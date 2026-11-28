@@ -37,8 +37,24 @@ def fresh() -> str:
     return record
 
 
+def expected_case_flips() -> set[str]:
+    """The labels of the cases tests/expected_flips.txt lists (`<this file>::case:<label>`), when every
+    switch is on; the cases whose recorded result is expected to differ in that run."""
+    from omni_parse_bench import switches
+    if not all(switches.state().values()):
+        return set()
+    prefix = "tests/test_scoring_reference.py::case:"
+    lines = (ROOT / "tests" / "expected_flips.txt").read_text().splitlines()
+    return {x.split("#")[0].strip().removeprefix(prefix) for x in lines if x.startswith(prefix)}
+
+
 def test_every_case_still_gives_what_it_claims():
     bad = render.broken(render.load(), fresh())
+    if flips := expected_case_flips():
+        named = {line.split("`")[1]: line for line in bad}
+        held = sorted(flips - set(named))
+        assert not held, f"listed as expected flips but they still hold: {held}"
+        bad = [line for label, line in named.items() if label not in flips]
     assert not bad, ("A scorer change made these documented claims false. Update each case (mark, "
                      f"expectation, rule) and the prose that cites it, then run {REGENERATE}:\n  "
                      + "\n  ".join(bad))
@@ -46,6 +62,13 @@ def test_every_case_still_gives_what_it_claims():
 
 def test_the_record_is_up_to_date():
     want, got = render.parse(render.OBSERVED.read_text(encoding="utf-8")), render.parse(fresh())
+    if flips := expected_case_flips():
+        moved = {k for t in want.keys() | got.keys() for k in want.get(t, {}).keys() | got.get(t, {}).keys()
+                 if want.get(t, {}).get(k) != got.get(t, {}).get(k)}
+        same = sorted(flips - moved)
+        assert not same, f"listed as expected flips but their record did not change: {same}"
+        want = {t: {k: v for k, v in x.items() if k not in flips} for t, x in want.items()}
+        got = {t: {k: v for k, v in x.items() if k not in flips} for t, x in got.items()}
     hunks = []
     for t in sorted(set(want) | set(got)):
         if want.get(t) != got.get(t):
