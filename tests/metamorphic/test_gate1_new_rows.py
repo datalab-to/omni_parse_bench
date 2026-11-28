@@ -177,7 +177,7 @@ def test_gate1_M2_guard_the_unit_as_written_passes_and_the_case_of_words_stays_f
 
 # ---- M3: a bare signed number in an order argument keeps its sign
 @pytest.mark.row("M3")
-@pytest.mark.parametrize("sign_page, bare_page", [("<p>-5 mm</p><p>alpha</p>", "<p>5 mm</p><p>alpha</p>"), ("<p>−5</p><p>alpha</p>", "<p>5</p><p>alpha</p>")])
+@pytest.mark.parametrize("sign_page, bare_page", [("<p>-5 then</p><p>alpha</p>", "<p>5 then</p><p>alpha</p>"), ("<p>−5</p><p>alpha</p>", "<p>5</p><p>alpha</p>")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_M3_an_order_before_with_a_bare_signed_number_needs_the_sign(sign_page, bare_page, k):
     assert order("-5", "alpha", sign_page, k)
@@ -188,17 +188,17 @@ def test_gate1_M3_an_order_before_with_a_bare_signed_number_needs_the_sign(sign_
 @pytest.mark.row("M3")
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_M3_an_order_after_with_a_bare_signed_number_needs_the_sign(k):
-    assert order("alpha", "-5", "<p>alpha</p><p>-5 mm</p>", k)
-    assert not order("alpha", "-5", "<p>alpha</p><p>5 mm</p>", k)
-    assert not order("alpha", "5", "<p>alpha</p><p>-5 mm</p>", k)
-    assert not order("alpha", "-5", "<p>alpha</p><p>+5 mm</p>", k)
+    assert order("alpha", "-5", "<p>alpha</p><p>-5 then</p>", k)
+    assert not order("alpha", "-5", "<p>alpha</p><p>5 then</p>", k)
+    assert not order("alpha", "5", "<p>alpha</p><p>-5 then</p>", k)
+    assert not order("alpha", "-5", "<p>alpha</p><p>+5 then</p>", k)
 
 
 @pytest.mark.row("M3")
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_M3_guard_a_changed_digit_fails_with_the_sign(k):
-    assert not order("-5", "alpha", "<p>-6 mm</p><p>alpha</p>", k)
-    assert not order("alpha", "-5", "<p>alpha</p><p>-6 mm</p>", k)
+    assert not order("-5", "alpha", "<p>-6 then</p><p>alpha</p>", k)
+    assert not order("alpha", "-5", "<p>alpha</p><p>-6 then</p>", k)
 
 
 # ---- M1 on the Number arg (where the mutation suite's survivors are): `4.8` as a `number` test (a Words test whose gold is one Qty)
@@ -221,3 +221,24 @@ def test_gate1_M1_a_number_arg_passes_on_the_same_quantity_and_brackets(gold, ou
 def test_gate1_M1_guard_a_number_arg_never_drops_a_unit_or_a_sign(gold, out):
     from metamorphic.gate1 import number
     assert not number(gold, para(out))
+
+
+@pytest.mark.row("M3")
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M3_R12_a_bare_signed_number_fails_on_the_same_number_with_a_unit(k):
+    # R12: the unit after the number is part of the quantity, so bare `-5` is not found in `-5 mm`
+    assert not order("-5", "alpha", "<p>-5 mm</p><p>alpha</p>", k)
+    assert not order("alpha", "-5", "<p>alpha</p><p>-5 mm</p>", k)
+
+
+@pytest.mark.row("R15")
+@pytest.mark.parametrize("d", ["-", "\u2212", "\u2013", "\ufe63"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_R15_an_x_between_numbers_is_an_operator_so_a_sign_after_it_is_a_sign(d, k):
+    gold = "series 3.2x1.5x0.8 mm"
+    assert present(gold, para(gold), k)
+    for signed in (f"series 3.2x{d}1.5x0.8 mm", f"series 3.2x1.5x{d}0.8 mm"):
+        assert not present(gold, para(signed), k), signed
+        assert not present(signed, para(gold), k), signed
+        assert not order("alpha", gold, f"<p>alpha</p>{para(signed)}", k)
+    assert not present("series 3.2×1.5×0.8 mm", para("series 3.2×−1.5×0.8 mm"), k)
