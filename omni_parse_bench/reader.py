@@ -476,6 +476,8 @@ def _qty_one(
         and _is_digit(u[j + 1])
         and _digit_zero(u[j + 1]) == zero
     ):
+        if u[j] == "," and _digit_run(u, j + 1) - (j + 1) >= 4:
+            break  # a comma before four digits or more is no number separator (`7,2016`): punctuation
         j = _digit_run(u, j + 1)
     # exponent
     if j < n and u[j] in "eE":

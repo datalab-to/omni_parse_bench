@@ -131,3 +131,8 @@ start at the digit after it, so `$x^2$` is not found in `$x^<b>-2</b>$` at any b
 
 A decimal point in decimal position is any of `.`, `．`, `·`, `∙`, `・`, `･`, a leading one too (`·05`, `p<・05`), and
 reads as `.` in the quantity's spelling. `⋅` and `•` are not decimal points (R8).
+
+## A comma before four digits (Gate 1 row B7b)
+
+A comma that stands before four digits or more is punctuation, not a separator of the number (`7,2016` is `7`, `,`,
+`2016`); a comma before one to three digits is a grouping or decimal comma and one protected span.
