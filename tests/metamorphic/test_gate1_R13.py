@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Gate 1, row R13 (signed 13:30): a sign glued before a number (after the start, a space or punctuation, CJK `。` included; not
 after a letter or digit, R3) is a sign: adding or removing it fails at every budget, inside longer golds too, in present, order
-and repeat. Survivors reported by 1128-sonnet-mutation (W2-sign add, order tests, k=1)."""
+and repeat. Survivors of the mutation suite (W2-sign add, order tests, k=1)."""
 import pytest
 
 from metamorphic.gate1 import order, para, present, repeat

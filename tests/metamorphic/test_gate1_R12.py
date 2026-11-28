@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Gate 1, row R12 (signed 13:50): a recognized unit or % right after a number, glued or one space/NBSP, is part of the
 quantity: a bare gold `4.8` fails on `4.8%`, `4.8 %`, `4.8kg`, `4.8 kg`, passes before prose or punctuation (`4.8 in stock`).
-Ambiguous unit words (in, s, m) bind only in approved context: not asserted here. Terra's list was not available to me, so the
+Ambiguous unit words (in, s, m) bind only in approved context: not asserted here. The
 cases are built from the ruling (both directions, k0/k1, Text/Cased/Words, present/absent/order, the number arg, mixed scripts)."""
 import pytest
 

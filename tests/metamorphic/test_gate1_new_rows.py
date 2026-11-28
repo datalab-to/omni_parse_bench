@@ -2,7 +2,7 @@
 """Gate 1, rows found after the first pass: B15 (exponent letter case), B16 (NUL), B17 (line-start bullet), B7b (`7,2016`),
 B9 leader (a run of em dashes is free in length), B19 (`x[2] and y` on `x and y`), B20 (`12 4` on `12[3] 4`, NO RULING:
 the legacy verdict is asserted), and the mutation survivors M1 (`4.8` vs `4.8%`), M2 (unit case), M3 (a bare signed number
-in order args). Sources: ~/git/.hv/1127-sonnet-formal-core/g0a_triage.md, rulings.md, the mutation report."""
+in order args). Sources: the Gate 0 triage, the signed rulings, the mutation report."""
 import pytest
 
 from metamorphic.gate1 import at, order, para, present
