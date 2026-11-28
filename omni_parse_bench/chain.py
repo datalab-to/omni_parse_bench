@@ -255,12 +255,11 @@ def cells(
                     signed.append(len(out) + 1)
                 bullet = (
                     cased
-                    and not gold
                     and t.cls == SYM
                     and c in _BULLETS
                     and "bullet_free" in rules
-                    and (i == 0 or tokens[i - 1].cls == BREAK or tokens[i - 1].line != t.line)
-                )  # a bullet that starts a line of the page is free to leave out, as the page's list marker
+                    and (i == 0 or tokens[i - 1].cls == BREAK or (not gold and tokens[i - 1].line != t.line))
+                )  # a bullet that starts a line (of the page or the gold) is free to leave out: a list marker
                 out.append(Cell(c, "d" if digit else kind, i, first, last, bullet, group))
     for p in signed:
         if p < len(out):

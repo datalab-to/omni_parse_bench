@@ -136,3 +136,6 @@ reads as `.` in the quantity's spelling. `⋅` and `•` are not decimal points 
 
 A comma that stands before four digits or more is punctuation, not a separator of the number (`7,2016` is `7`, `,`,
 `2016`); a comma before one to three digits is a grouping or decimal comma and one protected span.
+
+A bullet that starts the gold's first line or any line of it is free to leave out too (a list marker): a gold
+`• CORTLAND` finds a page that writes the item as a list. An inline bullet in the gold stays text.
