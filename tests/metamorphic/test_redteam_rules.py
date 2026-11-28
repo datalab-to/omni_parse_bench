@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import re
 
-from metamorphic.common import HOLDS, relation
+from metamorphic.common import HOLDS, passes, relation
 from metamorphic.test_chain import STRINGS, page
 from omni_parse_bench import chain, switches
+from omni_parse_bench.scorers.unit_tests import runners
 
 
 def found(gold: str, html: str, k: int = 0, point: str = chain.WORDS, **off: bool) -> bool:
@@ -116,3 +117,33 @@ def test_any_dash_before_a_number_is_its_minus_sign_in_the_claim_and_in_the_page
             for d in DASHES:
                 other = re.sub(r"(?<![\w\-−])[-−](\d)", d + r"\1", x)
                 assert found(x, page_html(other)) and found(other, page_html(x)), (x, d)
+
+
+def blank_test(label: str, stops: tuple[str, ...] = ()) -> runners.Present:
+    return runners.Present(runners.Text(label, 0), True, runners.Text("__/__/____", 0), tuple(runners.Text(x, 0) for x in stops))
+
+
+@relation(HOLDS, domain="a blank-field label and a verbatim region's ends, each with a word or a number glued on in the page, in "
+                        "Latin, Cyrillic and Greek; the same ends with the glued text spaced")
+def test_a_region_anchor_never_ends_inside_a_glued_word_in_any_script():
+    """A filled field whose value is glued to its label (`SignatureJohnDoe`, `ПідписІванов`, `ΥπογραφήΙωάννης`) fails the
+    blank-field test, and a verbatim region whose start or end is glued to the text next to it (`Total1,000 due END`,
+    `ПочатокЗайве слова тут Кінець`) is never read with that text dropped; with a space between, the verdicts are
+    the field's own. [M229]
+    Why it matters for a score: a locator is where the page prints it, at word edges: a field with a value reads as
+    filled, and a region keeps every word and number the page prints between its ends."""
+    with switches.set_all(True):
+        for label, value in [("Signature", "JohnDoe"), ("Підпис", "Іванов"), ("Υπογραφή", "Ιωάννης"), ("Подпись", "Иванов")]:
+            t = blank_test(label)
+            assert not passes(t, f"<p>{label}{value}</p>"), (label, value)
+            assert not passes(t, f"<p>{label} {value}</p>"), (label, value)
+            assert passes(t, f"<p>{label}</p>"), label
+        for start, end, content, extra in [("Total", "END", "due", "1,000"), ("Begin", "End", "words", "here"),
+                                           ("Початок", "Кінець", "слова тут", "Зайве"), ("Αρχή", "Τέλος", "λέξεις εδώ", "Επιπλέον")]:
+            glued, spaced = f"<p>{start}{extra} {content} {end}</p>", f"<p>{start} {extra} {content} {end}</p>"
+            glued_end = f"<p>{start} {content} {extra}{end}</p>"
+            v = runners.Verbatim(start, end, content, 0)
+            assert not passes(v, glued), (start, glued)
+            assert not passes(v, glued_end), (start, glued_end)
+            assert not passes(v, spaced), (start, spaced)
+            assert passes(v, f"<p>{start} {content} {end}</p>"), start

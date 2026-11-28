@@ -258,10 +258,11 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     from omni_parse_bench import chain
 
     out = chain.tokens_of_output(_NOTHING.sub("", html))
-    free = chain.rules_now() - {"cell_windows"}
+    free = chain.rules_now() - {"cell_windows", "glue_edges"}  # a locator ends at a token edge: no seam rule
+    anchored = chain.rules_now() - {"glue_edges"}
 
     def copies(text: str) -> list:
-        ws = chain.windows(chain.tokens_of_gold(text), out, chain.WORDS, 0)    # a label stays in one cell
+        ws = chain.windows(chain.tokens_of_gold(text), out, chain.WORDS, 0, rules=anchored)  # one cell
         return quantifiers.select(ws)
 
     stops = [w for x in t.stops for w in copies(x.text)]
@@ -820,7 +821,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     `max_diffs` (a region runs across table cells). For all anchors: every one must be closed and right."""
     from omni_parse_bench import chain
     out = chain.tokens_of_output(_NOTHING.sub("", v.html))
-    free = chain.rules_now() - {"cell_windows"}
+    free = chain.rules_now() - {"cell_windows", "glue_edges"}  # an anchor ends at a token edge: no seam rule
 
     def copies(text: str, longer: str | None = None) -> list[chain.Window]:
         ws = chain.windows(chain.tokens_of_gold(text), out, chain.WORDS, 0, rules=free)
