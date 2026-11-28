@@ -26,6 +26,7 @@ def para(text: str) -> str:
 def at(gold: str, page: str, point: str, k: int = 0) -> bool:
     """Whether the gold is found in the HTML `page` at the chain's `point` ('text', 'cased', 'words')."""
     p = {"text": chain.TEXT, "cased": chain.CASED, "words": chain.WORDS}[point]
+    k = 0 if point == "cased" else k  # exact_case claims run at k=0 (runners.Text)
     with switches.set_all(True):
         return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), p, k)
 

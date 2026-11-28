@@ -9,7 +9,7 @@ from metamorphic.gate1 import at, order, para, present, repeat
 
 pytestmark = pytest.mark.row("B6")
 
-DOTS = ["·", "•", "⋅", "∙", "・"]      # the raised points the chain folds
+DOTS = ["·", "∙", "・", "･", "．"]      # DOT of spec v1 §1: `.`, `．`, `·`, `∙`, `・`, `･` in decimal position
 PAIRS = [("p < .05", "p < {d}05"), ("p<.05", "p<{d}05"), ("r = .79", "r = {d}79"), ("area .5 ha", "area {d}5 ha"),
          ("(.25, .75)", "({d}25, {d}75)"), ("-.5 mg", "-{d}5 mg"), ("p = .2480550383", "p = {d}2480550383")]
 MID = ["·"]
@@ -39,6 +39,14 @@ def test_gate1_B6_present_order_and_repeat(gold, out):
 def test_gate1_B6_every_raised_point_form_reads_as_the_point(d):
     assert present("p < .05", para(f"p < {d}05"))
     assert present("r = .79", para(f"r = {d}79"))
+
+
+@pytest.mark.parametrize("d", ["•", "⋅"])
+@pytest.mark.parametrize("k", [0])
+def test_gate1_B6_R8_a_bullet_or_dot_operator_is_no_decimal_point(d, k):
+    # R8 / spec v1 §1: `⋅` and `•` are not decimal points
+    assert not present("r = .79", para(f"r = {d}79"), k)
+    assert not present(f"r = {d}79", para("r = .79"), k)
 
 
 @pytest.mark.parametrize("gold, out", [

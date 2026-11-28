@@ -7,54 +7,74 @@ import pytest
 
 from metamorphic.gate1 import at, order, para, present
 
-# ---- B15: the letter of an exponent is case-free at Cased, the digits and the sign of the exponent are not
+# ---- B15 (spec v1 §2.2, R3 reconciled 7): the letter of an exponent folds at Words only, the digits and the sign never
 EXP = [("0E0", "0e0"), ("0e0", "0E0"), ("1E5 kg", "1e5 kg"), ("1.5E-3", "1.5e-3"), ("1.5e-3", "1.5E-3"), ("Total 2.5E4 here", "Total 2.5e4 here"), ("6.02E23", "6.02e23")]
 
 
 @pytest.mark.row("B15")
 @pytest.mark.parametrize("gold, out", EXP)
-@pytest.mark.parametrize("point", ["cased", "words"])
-def test_gate1_B15_exponent_letter_case_is_free(gold, out, point):
-    assert at(gold, para(out), point)
+def test_gate1_B15_exponent_letter_case_is_free_at_words(gold, out):
+    assert at(gold, para(out), "words")
+
+
+@pytest.mark.row("B15")
+@pytest.mark.parametrize("gold, out", EXP)
+@pytest.mark.parametrize("point", ["text", "cased"])
+def test_gate1_B15_exponent_letter_case_is_kept_at_text_and_cased(gold, out, point):
+    assert not at(gold, para(out), point)
+    assert not present(gold, para(out), exact=True)
 
 
 @pytest.mark.row("B15")
 @pytest.mark.parametrize("gold, out", EXP)
 def test_gate1_B15_present_and_order(gold, out):
-    assert present(gold, para(out), exact=True)
     assert present(gold, para(out))
     assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
 
 
 @pytest.mark.row("B15")
-@pytest.mark.parametrize("gold, out", [("1e-3", "1E+3"), ("1.5E-3", "1.5e3"), ("1E5", "1e6"), ("0E0", "0e1"), ("1E5 kg", "1e5 KG"), ("1.5E-3", "1.5e-4")])
+@pytest.mark.parametrize("gold, out", [("1e-3", "1E+3"), ("1.5E-3", "1.5e3"), ("1E5", "1e6"), ("0E0", "0e1"), ("1.5E-3", "1.5e-4"), ("1E5 kg", "1e5 mg")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_B15_guard_a_changed_exponent_digit_sign_or_unit_fails_at_every_budget(gold, out, k):
     assert not present(gold, para(out), k)
 
 
-# ---- B16: a NUL on the page is a replacement character, never nothing
+# ---- B16 / R11 / O1 (signed): a NUL is a deleted control, it creates no boundary: `re\x00sign` reads `resign`
 @pytest.mark.row("B16")
-@pytest.mark.parametrize("gold", ["resign", "re-sign", "Total 41"])
-@pytest.mark.parametrize("page", ["<p>re\x00sign</p>", "<p>re\x00\x00sign</p>", "<p>re\x00-sign</p>"])
-def test_gate1_B16_a_nul_on_the_page_does_not_let_a_gold_pass(gold, page):
-    if gold == "Total 41":
-        page = page.replace("re\x00sign", "Total 4\x001").replace("re\x00\x00sign", "Total 4\x001").replace("re\x00-sign", "Total\x0041")
-    assert not present(gold, page)
-    assert not at(gold, page, "words") and not at(gold, page, "cased")
+@pytest.mark.parametrize("page", ["<p>re\x00sign</p>", "<p>re\x00\x00sign</p>", "<p>re\x07sign</p>"])
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+def test_gate1_B16_a_nul_is_deleted_so_the_word_reads_whole(page, point):
+    assert at("resign", page, point) and present("resign", page)
+
+
+@pytest.mark.row("B16")
+@pytest.mark.parametrize("page", ["<p>re\x00sign</p>", "<p>re\x00\x00sign</p>"])
+@pytest.mark.parametrize("gold", ["sign", "re"])
+@pytest.mark.parametrize("k", [0, 1])
+def test_gate1_B16_a_nul_makes_no_boundary_so_a_part_of_the_word_is_not_a_witness(gold, page, k):
+    assert not present(gold, page, k)
+
+
+@pytest.mark.row("B16")
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B16_R11_a_gold_space_may_be_deleted_before_a_nul_separated_word(point):
+    assert at("re sign", "<p>re\x00sign</p>", point)
+
+
+@pytest.mark.row("B16")
+def test_gate1_B16_R11_text_keeps_the_gold_space():
+    assert not at("re sign", "<p>re\x00sign</p>", "text", 0)
+
+
+@pytest.mark.row("B16")
+@pytest.mark.parametrize("page", ["<p>Total 4\x001</p>", "<p>Total 41</p>"])
+def test_gate1_B16_a_nul_inside_a_number_does_not_split_it(page):
+    assert present("Total 41", page) and not present("Total 42", page)
 
 
 @pytest.mark.row("B16")
 def test_gate1_B16_guard_the_plain_word_still_passes():
     assert present("resign", "<p>resign</p>")
-
-
-@pytest.mark.row("B16")
-@pytest.mark.parametrize("point", ["cased", "words"])
-def test_gate1_B16_R11_a_nul_is_no_separator_so_a_gold_space_may_be_deleted(point):
-    # ruling R11: gold `re sign` passes on `re\x00sign` at Cased and Words (the gold-space rule), and `resign` still fails
-    assert at("re sign", "<p>re\x00sign</p>", point)
-    assert not at("resign", "<p>re\x00sign</p>", point)
 
 
 # ---- B17: a bullet at the start of a line is page text, as inline

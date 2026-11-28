@@ -1,6 +1,6 @@
 # ruff: noqa: E501
 """Gate 1, row B5: a hyphen after a letter or between figures is no sign, so dropping it costs one edit
-(`A-12` ~ `A12`, `COVID-19` ~ `COVID19`, `2026-11-26` ~ `2026 11-26`) at budget 1 and fails at budget 0, in
+(`A-12` ~ `A12`, `COVID-19` ~ `COVID19`) at budget 1 and fails at budget 0, in
 present and order. Probe `txt-hyphen`; tests/test_number_guard.py. The digits stay exact at every budget:
 `A-12` is never `A13` or `A 13`, and never `-12`. Only the gold-to-output direction is tested: adding a
 hyphen the gold lacks is listed as unclear in the report."""
@@ -11,7 +11,7 @@ from metamorphic.gate1 import order, para, present
 pytestmark = pytest.mark.row("B5")
 
 DROPPED = [
-    ("table 2026-11-26 ok", "table 2026 11-26 ok"), ("see A-12 and B-7", "see A12 and B-7"), ("pages 1-2 here", "pages 1 2 here"),
+    ("see A-12 and B-7", "see A12 and B-7"), ("pages 1-2 here", "pages 1 2 here"),
     ("COVID-19 cases", "COVID19 cases"), ("Case A-12 ok", "Case A12 ok"), ("model GPT-4 here", "model GPT4 here"),
     ("the H-2 gas", "the H2 gas"), ("Room B-7 here", "Room B7 here"), ("Terminal F-16 here", "Terminal F16 here"),
     ("Тип А-12 здесь", "Тип А12 здесь"),
@@ -34,7 +34,7 @@ def test_gate1_B5_guard_a_dropped_hyphen_fails_at_budget_zero(gold, out):
 @pytest.mark.parametrize("gold, out", [
     ("Case A-12 ok", "Case A13 ok"), ("Case A-12 ok", "Case A-13 ok"), ("Case A-12 ok", "Case A 13 ok"), ("Case A-12 ok", "Case A-1 2 ok"),
     ("Case A-12 ok", "Case A-120 ok"), ("Case A-12 ok", "Case A 1 2 ok"), ("COVID-19 cases", "COVID-20 cases"),
-    ("table 2026-11-26 ok", "table 2026 11-27 ok"), ("pages 1-2 here", "pages 1 3 here"),
+    ("table 2026-11-26 ok", "table 2026 11-27 ok"), ("table 2026-11-26 ok", "table 2026 11-26 ok"), ("table 2026-11-26 ok", "table 2026/11/26 ok"), ("pages 1-2 here", "pages 1 3 here"),
 ])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_B5_guard_a_changed_digit_fails_with_or_without_the_hyphen(gold, out, k):
