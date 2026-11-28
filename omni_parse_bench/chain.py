@@ -45,6 +45,7 @@ CHAIN_RULES = (
     "cjk_latin_space",
     "osa",
     "qty_atomic",
+    "digit_exact",
     "marks_free",
     "wrap_free",
     "break_free",
@@ -59,11 +60,14 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
+EXACT = ("q", "d")  # the kinds of cell no edit touches: a quantity, a digit of a word (`FY2023`, `CO2`)
+
+
 class Cell(NamedTuple):
     """One symbol of the distance: a grapheme cluster, an atomic quantity, a space, a break or a wrap."""
 
     sym: str
-    kind: str  # c: cluster, q: quantity, s: space, b: break, w: wrap
+    kind: str  # c: cluster, q: quantity, d: digit of a word, s: space, b: break, w: wrap, m: mark
     tok: int  # index of its token in the token list
     start: bool  # a window may start before it
     end: bool  # a window may end after it
@@ -134,7 +138,8 @@ def cells(
                 last = j == len(parts) - 1 or not edges or (glue and _glued(parts[j], parts[j + 1]))
                 if r >= RANK[WORDS] and word:
                     c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
-                out.append(Cell(c, kind, i, first, last, False, group))
+                digit = word and "digit_exact" in rules and c[:1].isdigit()
+                out.append(Cell(c, "d" if digit else kind, i, first, last, False, group))
     return out
 
 
@@ -210,7 +215,7 @@ class Window(NamedTuple):
 def _sub(g: Cell, o: Cell) -> int:
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
-    if g.kind == "q" or o.kind == "q":
+    if g.kind in EXACT or o.kind in EXACT:
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     return 0 if g.sym == o.sym else 1
 
@@ -237,7 +242,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
             for st, c0 in list(row[j0].items()):
                 j, c = j0, c0
                 while j < n:
-                    c += INF if b[j].kind == "q" else (0 if b[j].free else 1)
+                    c += INF if b[j].kind in EXACT else (0 if b[j].free else 1)
                     if c > k:
                         break
                     j += 1
@@ -258,7 +263,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
     prev2: Row = {}
     for i in range(1, m + 1):
         g = a[i - 1]
-        dg = INF if g.kind == "q" else (0 if g.free else 1)
+        dg = INF if g.kind in EXACT else (0 if g.free else 1)
         new: Row = {}
         for j, d in row.items():
             for st, c in d.items():
