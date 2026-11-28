@@ -48,6 +48,7 @@ CHAIN_RULES = (
     "digit_exact",
     "marks_free",
     "marks_compared",
+    "sup_digits",
     "wrap_free",
     "break_free",
     "cell_windows",
@@ -106,6 +107,11 @@ def cells(
                     group += 1
                 seen = (t.cell,)
         if t.cls == MARK and cased and "marks_free" in rules and not keep_marks:
+            if not gold and "sup_digits" in rules and _sup_digits(tokens, i):
+                # a superscript digit after a letter may be a footnote mark (free to leave out) or the digit
+                # of a glued `m²` or `Leng¹`, which the gold reads as a digit: a free digit cell serves both
+                for x, d in enumerate(t.text):
+                    out.append(Cell(d, "d", i, False, x == len(t.text) - 1, True, group))
             continue
         if t.cls == SPACE:
             if gold:
@@ -145,6 +151,20 @@ def cells(
 
 
 _CJK_NAMES = ("CJK", "HIRAGANA", "KATAKANA", "HANGUL")
+
+
+def _sup_digits(tokens: list[Token], i: int) -> bool:
+    """A mark of one to three digits written right after a letter (`m<sup>2</sup>`, `Leng<sup>1</sup>`)."""
+    t = tokens[i]
+    prev = tokens[i - 1] if i else None
+    return (
+        t.text.isdigit()
+        and len(t.text) <= 3
+        and prev is not None
+        and prev.cls == WORD
+        and prev.end == t.start
+        and prev.text[-1:].isalpha()
+    )
 
 
 def _cjk_latin(tokens: list[Token], i: int) -> bool:
@@ -243,7 +263,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
             for st, c0 in list(row[j0].items()):
                 j, c = j0, c0
                 while j < n:
-                    c += INF if b[j].kind in EXACT else (0 if b[j].free else 1)
+                    c += 0 if b[j].free else (INF if b[j].kind in EXACT else 1)
                     if c > k:
                         break
                     j += 1

@@ -388,7 +388,8 @@ def test_a_quantity_matches_only_a_quantity_and_a_mark_never_stands_for_one():
     assert not chain.equal(tok_("1"), sup, "Text") and not chain.equal(tok_("1"), sup, "Words")
     # both ways: a gold that names the mark as a number fails; a gold without it passes where marks are free
     page = "<p>Smith<sup>1</sup></p>"
-    assert not ok("Smith 1", page) and not ok("Smith 1", page, "Text") and not ok("Smith1", page)
+    assert not ok("Smith 1", page) and not ok("Smith 1", page, "Text")
+    assert ok("Smith1", page)  # a digit glued after a letter is the glyph's: `Leng¹` and `Leng<sup>1</sup>` (sup_digits)
     assert ok("Smith", page, "Cased") and ok("Smith", page, "Words")
 
 

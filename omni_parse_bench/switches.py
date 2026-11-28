@@ -92,6 +92,14 @@ _SWITCHES = (
         False,
     ),
     Switch(
+        "sup_digits",
+        "A superscript digit written right after a letter in the page (`m<sup>2</sup>`, `Leng<sup>1</sup>`) "
+        "is free to leave out, as a footnote mark is, and also serves as the digit of the gold's `m²` or "
+        "`Leng¹`; a different digit is never matched.",
+        4,
+        True,
+    ),
+    Switch(
         "glue_edges",
         "A window may start or end inside an output word at the seam of two glued non-Latin words (a "
         "lower-case letter then an upper-case one): a missing space at the gold's own boundary does not hide "

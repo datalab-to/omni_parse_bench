@@ -203,3 +203,34 @@ def test_inline_math_with_spaces_inside_is_one_math_token_and_its_closing_dollar
         both = "<p>first $a = 1$ then $b = 2$</p>"
         assert ordered("a = 1", "b = 2", both) and not ordered("b = 2", "a = 1", both)
     assert not found("n = 11 samples", "we set $n = 10$ samples") and not found("0.06", "with $\\alpha = 0.05$ and")
+
+
+UNICODE_SUP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+@relation(HOLDS, domain="a digit written as a superscript glyph in the claim or as `<sup>` in the page after a letter, at Cased and Words, "
+                        "with the rule on and off; the digit changed in the page; the mark left out of the page")
+def test_a_superscript_digit_after_a_letter_is_the_glyph_and_a_different_digit_is_not():
+    """The claim `area 50 m² total` is found in `area 50 m<sup>2</sup> total`, and `Huaqian Leng¹, Ji Zhang⁵` in the page
+    that writes `<sup>1</sup>` and `<sup>5</sup>`, at Cased and at Words, only with `sup_digits` on; with another digit
+    in the `<sup>` (`m<sup>3</sup>`, `Leng<sup>2</sup>`), or none, the claim is not found, and a claim without the digit is
+    found in a page that has the mark. [M233]
+    Why it matters for a score: an author list with affiliation marks and a unit with an exponent are written both ways
+    by the systems: the digit is compared as the digit it is, and a page that adds a footnote mark stays faithful."""
+    for gold, html in [("area 50 m² total", "area 50 m<sup>2</sup> total"),
+                       ("Huaqian Leng¹, Ji Zhang⁵", "Huaqian Leng<sup>1</sup>, Ji Zhang<sup>5</sup>"),
+                       ("Leng¹", "Leng<sup>1</sup>"), ("CO₂ gas", "CO<sub>2</sub> gas")]:
+        for point in (chain.CASED, chain.WORDS):
+            assert found(gold, html, 0, point), (gold, html, point)
+        if "CO" not in gold:
+            assert not found(gold, html, 0, chain.WORDS, sup_digits=False), (gold, html, "does not need the rule")
+    for gold, html in [("area 50 m² total", "area 50 m<sup>3</sup> total"), ("area 50 m² total", "area 50 m total"),
+                       ("Huaqian Leng¹, Ji Zhang⁵", "Huaqian Leng<sup>2</sup>, Ji Zhang<sup>5</sup>"),
+                       ("Huaqian Leng¹, Ji Zhang⁵", "Huaqian Leng, Ji Zhang")]:
+        for point in (chain.CASED, chain.WORDS):
+            for k in (0,) if point == chain.CASED else (0, 1):  # a Cased claim keeps its budget at 0
+                assert not found(gold, html, k, point), (gold, html, point, k)
+    assert found("Huaqian Leng, Ji Zhang", "Huaqian Leng<sup>1</sup>, Ji Zhang<sup>5</sup>")
+    for n in "0123456789":
+        assert found(f"m{n.translate(UNICODE_SUP)} here", f"m<sup>{n}</sup> here"), n
+        assert not found(f"m{n.translate(UNICODE_SUP)} here", f"m<sup>{(int(n) + 1) % 10}</sup> here"), n
