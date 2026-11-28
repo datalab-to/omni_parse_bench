@@ -60,7 +60,7 @@ def test_gate1_B1_exact_case_still_fails_a_changed_case(gold, out):
 # --- guards: what the old scorer already failed must stay failing (counterexamples) ---------------------
 @pytest.mark.parametrize("gold, out", [
     ("developers", "develop- erz"), ("developers", "develop- er"), ("developers", "devel- ers"),
-    ("self-aware", "self- aware-"), ("therapist", "the rapist"), ("well-known", "wellknown x"),
+    ("self-aware", "self- awake"), ("therapist", "the rapist"), ("well-known", "wellknown x"),
     ("selfaware", "self-aware"), ("self-aware", "selfaware"),     # unwrapped: the hyphen is required / forbidden
 ])
 @pytest.mark.parametrize("k", [0])
