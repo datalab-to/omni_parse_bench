@@ -574,7 +574,7 @@ def _check_fold():
         ("Word", "fix"), ("Word", "the"), ("Sym", '"'), ("Word", "quote"), ("Sym", '"'), ("Sym", "-"),
         ("Word", "x"), ("Qty", "1"), ("Word", "ABC"), ("Qty", "12"), ("Qty", "34"), ("Word", "a"),
         ("Word", "b")]
-    assert toks("<p>• Bullet</p>") == [("Word", "Bullet")]
+    assert toks("<p>• Bullet</p>") == [("Sym", "•"), ("Word", "Bullet")]  # B17: the bullet is text, free to leave out
 
 
 def test_a_quantity_keeps_its_spelling_through_the_fold():

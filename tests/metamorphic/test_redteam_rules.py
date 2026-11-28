@@ -78,8 +78,11 @@ def test_a_bracket_mark_both_sides_carry_is_compared_and_a_mark_only_the_page_la
         for point in (chain.CASED, chain.WORDS):
             assert not found(gold, html, 0, point), (gold, html, point)
             assert found(gold, html, 0, point, marks_compared=False), (gold, html, point)
-    for gold, html in [("[12] Smith, J. Deep learning.", "Smith, J. Deep learning."), ("[12] Smith", "[12] Smith"),
-                       ("Smith [12] J.", "Smith J."),
+    # B19: a bracket mark the claim writes is text, a page without it does not hold the claim
+    for gold, html in [("[12] Smith, J. Deep learning.", "Smith, J. Deep learning."), ("Smith [12] J.", "Smith J.")]:
+        for point in (chain.CASED, chain.WORDS):
+            assert not found(gold, html, 0, point), (gold, html, point)
+    for gold, html in [("[12] Smith", "[12] Smith"),
                        ("Smith, J. Deep", "[3] Smith, J. Deep"), ("x[1] = 5", "x[1] = 5")]:
         for point in (chain.CASED, chain.WORDS):
             assert found(gold, html, 0, point), (gold, html, point)
@@ -256,8 +259,11 @@ def test_a_page_may_glue_a_number_and_its_unit_the_claim_spaces_but_not_the_othe
         if gold.replace(" ", "") != html.replace(" ", "") or gold != html:
             if gold != html:
                 assert not found(gold, html, 0, chain.WORDS, gold_glued_units=False, unit_after_number=False), (gold, html)
-    for gold, html in [("weight 10kg net", "weight 10 kg net"), ("rate 45% up", "rate 45 % up"), ("cost $45 total", "cost $ 45 total"),
-                       ("weight 10 kg net", "weight 20kg net"), ("rate 45 % up", "rate 46% up")]:
+    # R19: the space between a number and its unit is free both ways at Cased and Words
+    for gold, html in [("weight 10kg net", "weight 10 kg net"), ("rate 45% up", "rate 45 % up"), ("cost $45 total", "cost $ 45 total")]:
+        for point in (chain.CASED, chain.WORDS):
+            assert found(gold, html, 0, point), (gold, html, point)
+    for gold, html in [("weight 10 kg net", "weight 20kg net"), ("rate 45 % up", "rate 46% up")]:
         for point in (chain.CASED, chain.WORDS):
             assert not found(gold, html, 0, point), (gold, html, point)
     for x in UNITS[:100]:

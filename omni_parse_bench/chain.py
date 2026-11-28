@@ -410,6 +410,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
     """A digit of a number and a digit of a word are the same cell when they spell the same digit, but a
     number's digit is never a free superscript digit that may be a footnote mark (`Smith 1`, `Smith¹`)."""
     pair = {g.kind, o.kind}
+    if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
+        return True  # the sign of a formula's number is the sign the text writes (`x+1`)
     return pair == {"n", "d"} and not (g.free or o.free)
 
 

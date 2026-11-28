@@ -1000,8 +1000,8 @@ def _math_segments(segments: list, across: bool = False) -> tuple[list, list[str
         {(m.start(), m.end()) for m in brackets}
         | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)}
     )
-    if across:
-        return _math_across(segments, plain, spans)
+    if across:  # across markup, never across a line
+        return _math_across(segments, plain, [x for x in spans if SOFT_BREAK not in plain[x[0] : x[1]]])
     out: list = []
     srcs: list[str] = []
     pos = 0

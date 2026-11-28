@@ -418,8 +418,8 @@ def test_a_math_span_is_read_as_the_text_it_renders(gold, html):
 
 def test_a_math_span_across_markup_or_lines_stays_text():
     with switches.using(math_spans=True):
-        toks = reader.read("<p>a $x <b>y</b> z$ b</p>").tokens
-        assert not any(t.cls == "Math" for t in toks)
+        toks = reader.read("<p>a $x <b>y</b> z$ b</p>").tokens  # C9: a span reads across inline markup
+        assert any(t.cls == "Math" for t in toks)
         assert not any(t.cls == "Math" for t in reader.read("<p>$$\nE=mc^2\n$$</p>").tokens)
 
 

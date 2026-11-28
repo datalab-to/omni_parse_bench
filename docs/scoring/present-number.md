@@ -38,8 +38,8 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | a no-break or narrow space for the gold's space | `1 240` | `1&nbsp;240` | pass | `num-space-width` |
-| I | a currency sign (rewrite, R19: a currency sign binds like a unit, so this fails) | `1,240.00` | `$1,240.00` | pass | `num-currency` |
-| I | a space before `%` (also at budget 0 on the chain, R19: one space inside a quantity is free both ways) | `-4.8%` | `-4.8 %` | pass | `num-percent-space` |
+| I | a currency sign | `1,240.00` | `$1,240.00` | pass | `num-currency` |
+| I | a space before `%` | `-4.8%` | `-4.8 %` | pass | `num-percent-space` |
 | I | a minus sign or an en dash for `-` | `-4.8%` | `–4.8%` | pass | `num-minus` |
 | I | parentheses around it | `4.8` | `(4.8)` | pass | `num-parens` |
 | I | a full stop after it | `5` | `5.` | pass | `num-stop` |
@@ -58,7 +58,7 @@ What it does not look at, so a wrong output passes:
 | B | letters glued to it | `123` | `x123y` | pass | `num-letters` |
 | B | a hyphen after a word is not a sign | `3` | `COVID-3` | pass | `num-word-hyphen` |
 | B | any place on the page | `42` | `Page 42 of 100` | pass | `num-context` |
-| B | a percent sign the gold lacks (rewrite, R12: a percent sign or unit after a number is part of it, so this fails) | `4.8` | `4.8%` | pass | `num-percent-extra` |
+| B | a percent sign the gold lacks | `4.8` | `4.8%` | pass | `num-percent-extra` |
 <!-- /cases -->
 
 A space groups digits, and the test does not tie a number to its line: `500` is found in `12 500`, and `12 500`
