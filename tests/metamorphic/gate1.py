@@ -1,4 +1,4 @@
-"""Helpers of the Gate 1 tests (`test_gate1_<row>.py`): one verdict per test type, on the new chain, at one point.
+"""Helpers of the Gate 1 tests (`test_gate1_<row>.py`): one verdict per test type, at one point.
 
 These tests state what a fix to a queued formal-core row must make true. They were written from the old
 scorer's guarantees (docs, probes) and the signed rulings, not from the fixes, so each one has a faithful case
@@ -24,7 +24,7 @@ def para(text: str) -> str:
 
 
 def at(gold: str, page: str, point: str, k: int = 0) -> bool:
-    """Whether the gold string is found in the HTML `page` at the chain's `point` ('text', 'cased', 'words')."""
+    """Whether the gold is found in the HTML `page` at the chain's `point` ('text', 'cased', 'words')."""
     p = {"text": chain.TEXT, "cased": chain.CASED, "words": chain.WORDS}[point]
     with switches.set_all(True):
         return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), p, k)

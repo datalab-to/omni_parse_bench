@@ -7,7 +7,7 @@ sides (decision 7), a line break or block break matches a space, two table cells
 B4 and B7 hold the per-row cases; this file holds the rule's own scope."""
 import pytest
 
-from metamorphic.gate1 import at, order, para, present
+from metamorphic.gate1 import at, para, present
 
 pytestmark = pytest.mark.row("space")
 

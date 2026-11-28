@@ -33,7 +33,7 @@ def test_gate1_B5_guard_a_dropped_hyphen_fails_at_budget_zero(gold, out):
 
 @pytest.mark.parametrize("gold, out", [
     ("Case A-12 ok", "Case A13 ok"), ("Case A-12 ok", "Case A-13 ok"), ("Case A-12 ok", "Case A 13 ok"), ("Case A-12 ok", "Case A-1 2 ok"),
-    ("Case A-12 ok", "Case -12 ok"), ("Case A-12 ok", "Case A-120 ok"), ("Case A-12 ok", "Case A 1 2 ok"), ("COVID-19 cases", "COVID-20 cases"),
+    ("Case A-12 ok", "Case A-120 ok"), ("Case A-12 ok", "Case A 1 2 ok"), ("COVID-19 cases", "COVID-20 cases"),
     ("table 2026-11-26 ok", "table 2026 11-27 ok"), ("pages 1-2 here", "pages 1 3 here"),
 ])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
@@ -43,8 +43,12 @@ def test_gate1_B5_guard_a_changed_digit_fails_with_or_without_the_hyphen(gold, o
 
 
 @pytest.mark.parametrize("gold, out", [("Case A-12 ok", "Case A-12 ok"), ("COVID-19 cases", "COVID-19 cases"), ("COVID-19 cases", "COVID 19 cases")])
-@pytest.mark.parametrize("k", [0, 1, 3])
+@pytest.mark.parametrize("k", [1, 3])
 def test_gate1_B5_guard_the_hyphen_written_or_spaced_passes(gold, out, k):
-    if out == "COVID 19 cases" and k == 0:
-        pytest.skip("one edit at budget 0 is not free")
     assert present(gold, para(out), k)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B5_deleting_the_letter_before_a_hyphen_never_makes_the_hyphen_a_sign(k):
+    # `A-12` -> `-12`: the output would gain a sign the gold does not have (cf. B14)
+    assert not present("Case A-12 ok", para("Case -12 ok"), k)
