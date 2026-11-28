@@ -237,3 +237,110 @@ def unit_parts(unit: str) -> list[tuple[str, object]]:
             parts.append(("x", unit[p]))
             p += 1
     return parts
+
+
+# Spec section 2.4 (U8): a Code is a maximal run of letters, digits and `_` with an explicit separator (`-`, `·`, `/`)
+# between alphanumerics, holding a digit and a letter. Its digits are protected: only a component that is all digits,
+# or the leading digits of a component after a separator, is exposed to a bare number claim; the rest is the Code's.
+CODE_SEPARATORS = "-·/"
+_CODE_DECIMALS = frozenset(".·．∙・･")
+
+
+def _code_char(u: str, j: int, cluster) -> bool:
+    c = u[j]
+    if not (c.isalnum() or c == "_" or unicodedata.category(c).startswith("M") or c in "‌‍"):
+        return False
+    return not (c.isalpha() and cluster(c))
+
+
+def code_at(u: str, i: int, cluster) -> tuple[int, list[tuple[int, int]]] | None:
+    """The Code that starts at `i` of the reader's line `u`, as its end and its components (start, end), or None.
+    `cluster(ch)` says a letter is of a script written without spaces (such a letter ends a Code)."""
+    n = len(u)
+    j, cs, comps = i, i, []
+    has_digit = has_letter = False
+    while True:
+        while True:
+            while j < n and _code_char(u, j, cluster):
+                has_digit |= unicodedata.category(u[j]) == "Nd"
+                has_letter |= u[j].isalpha()
+                j += 1
+            if (
+                j + 1 < n
+                and u[j] in _CODE_DECIMALS
+                and j > i
+                and unicodedata.category(u[j - 1]) == "Nd"
+                and unicodedata.category(u[j + 1]) == "Nd"
+            ):
+                j += 1  # an identifier protects its decimal (`Total40.5`, `v1.2`)
+                continue
+            break
+        if j + 1 < n and u[j] in CODE_SEPARATORS and _code_char(u, j + 1, cluster):
+            comps.append((cs, j))
+            j += 1
+            cs = j
+            continue
+        break
+    comps.append((cs, j))
+    if not (has_digit and has_letter) or j == i:
+        return None
+    return j, comps
+
+
+def code_exposed(u: str, i: int, comps: list[tuple[int, int]]) -> list[tuple[int, int, int]]:
+    """The pieces of a Code as (start, end, kind): kind 0 a protected piece, 1 an exposed digit run (the whole
+    component when it is all digits, else the leading digits of a component after a separator)."""
+    out = []
+    for a, b in comps:
+        text = u[a:b]
+        digits = [unicodedata.category(c) == "Nd" for c in text]
+        if text and all(digits):
+            out.append((a, b, 1))
+        elif len(comps) > 1 and a > i and digits and digits[0]:
+            m = digits.index(False)
+            out.extend([(a, a + m, 1), (a + m, b, 0)])
+        elif a < b:
+            out.append((a, b, 0))
+    return out
+
+
+def bare_chain(u: str, p: int) -> int:
+    """Whether a unit chain with no number before it starts at `p` and is a token of its own (section 2.6, O6): a
+    chain of two or more units joined by an operator, a space or glued with exponents, one of which has an exponent
+    (`W·K-1`, `M-1s-1`, `mM kg-1`), or a single unit with a superscript exponent (`m²`). Then it is no Code (`K-1s`
+    is one: a single unit with a dash exponent). Returns the end of the chain, or 0 when there is none."""
+    n = len(u)
+    units, has_exp, sup_exp, end = 0, False, False, 0
+    q = p
+    while True:
+        found = unit_at(u, q)
+        if found is None:
+            break
+        e = found[0]
+        units += 1
+        x = exponent_at(u, e)
+        nxt = e
+        if x is not None:
+            has_exp = True
+            sup_exp |= u[e] == SUP_OPEN or u[e] in _SUP_GLYPHS or u[e] == "⁻"
+            nxt = x
+        end = nxt
+        q2 = None
+        if nxt < n and u[nxt] in UNIT_JOIN:
+            q2 = nxt + 1
+        elif nxt + 1 < n and u[nxt] == " ":
+            nu = unit_at(u, nxt + 1)
+            if nu is not None and (exponent_at(u, nu[0]) is not None or nu[1] not in RESERVED):
+                q2 = nxt + 1
+        if q2 is None:
+            nu = unit_at(u, nxt)
+            if x is not None and nu is not None and exponent_at(u, nu[0]) is not None:
+                q = nxt
+                continue
+            break
+        if unit_at(u, q2) is None:
+            break
+        q = q2
+    if units == 0:
+        return 0
+    return end if (sup_exp if units == 1 else has_exp) else 0

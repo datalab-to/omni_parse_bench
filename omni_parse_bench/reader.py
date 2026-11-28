@@ -541,8 +541,8 @@ def _qty_one(
         u.startswith(x, j) and not (j + len(x) < n and _glues(u[j + len(x)])) for x in _SUFFIX_BY_LENGTH
     ):
         return j, core
-    if j < n and (u[j] in _PERCENT or unicodedata.category(u[j]) == "Sc"):
-        j += 1
+    if j < n and (u[j] in _PERCENT or (not spec and unicodedata.category(u[j]) == "Sc")):
+        j += 1  # (spec section 2.5: a currency sign binds before the number only; a sign after it is a Sym)
     elif spec and spaced_unit and (e := _spec_spaced_end(u, j)) is not None:
         j = e  # spec section 2.5: one space, then a percent sign, or a unit outside P, or a P member continued
     elif spaced_unit and not spec and (e := _spaced_unit_end(u, j)) is not None:
@@ -646,6 +646,7 @@ def _tokenize_line(
     spec = "quantity_spec" in rules
     op_end = -1  # where the operand after an `x` operator starts
     last_end = -1  # where the last quantity ended
+    chain_to = 0  # where the bare unit chain that starts before ends: no Code starts inside it
     last = [""]  # class of the last content-bearing token on the line
     neg_at = -1  # where the number of a unit exponent starts (its dash was read as a Sym): it is negative
 
@@ -723,6 +724,12 @@ def _tokenize_line(
                 put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
                 i = j
                 continue
+        if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1])):
+            e = m.end()  # spec 2.4 (R4 C3, C4): `0x1F`, `4K` and `8K` are identifiers, tried before a number
+            if not (e < n and _glues_or_underscore(u[e])):
+                put(WORD, i, e)
+                last_end = i = e
+                continue
         # a quantity
         sign_ok = True
         if c in _SIGNS:
@@ -768,6 +775,9 @@ def _tokenize_line(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
                 (across_sup and i == neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
             )
+            if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, put)):
+                last_end = i = e  # a number glued to `_` is the start of a Code (`5501_5506del`)
+                continue
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]
                 if end > core and _blank(u[core]) and u[core + 1 : end] in _CJK_MAGNITUDES_SPACED:
@@ -776,6 +786,9 @@ def _tokenize_line(
                 put(QTY, i, end, canon=("-" if i == neg_at else "") + qty_canon(raw))
                 last_end = end
                 i = end
+                continue
+            if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put)):
+                last_end = i = e
                 continue
             if end is None and core > i and (_is_digit(c) or (c in _SIGNS and sign_ok and core > i + 1)):
                 # letters glued to the digits: the whole run is one Word, with the sign that starts it
@@ -789,6 +802,11 @@ def _tokenize_line(
             i += 1
             continue
         # a Word or a Sym, by clusters
+        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7" and _number_before_operator(u, i)):
+            chain_to = max(chain_to, quantity.bare_chain(u, i))  # a unit chain with an exponent: no Code inside (2.6)
+        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7" and _number_before_operator(u, i)) and (e := _put_code(u, i, put)):
+            last_end = i = e
+            continue
         if _word_start(u, i):
             j, script = _word_run(u, i, boundary)
             put(WORD, i, j, script=script)
@@ -1183,6 +1201,36 @@ def _spaced_letter(u: str, i: int) -> bool:
 def _character(u: str, i: int) -> bool:
     """Whether `u[i]` is a Han or kana letter."""
     return 0 <= i < len(u) and _is_letter(u[i]) and script_class(u[i]) == CHARACTER
+
+
+def _put_code(u: str, i: int, put) -> int | None:
+    """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the separators
+    as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
+    found = quantity.code_at(u, i, lambda ch: script_class(ch) != SPACED)
+    if found is None:
+        return None
+    end, comps = found
+    d = comps[0][1]
+    if len(comps) > 1 and u[d] in _MINUS and quantity.exponent_at(u, d) is not None and _unit_exponent_dash(u, d):
+        return None  # the dash of a unit exponent, by the context before the unit (`mM kg-1`; see disagreements.md D16)
+    at = i
+    for a, b, exposed in quantity.code_exposed(u, i, comps):
+        while at < a:
+            put(SYM, at, at + 1)
+            at += 1
+        if exposed:
+            put(QTY, a, b, canon=qty_canon(u[a:b]))
+        else:
+            put(WORD, a, b)
+        at = b
+    return end
+
+
+_IDENTIFIER = regex.compile(r"0[xX][0-9A-Fa-f]+|[48]K")
+
+
+def _glues_or_underscore(ch: str) -> bool:
+    return ch == "_" or ch.isalnum()
 
 
 def _word_start(u: str, i: int) -> bool:

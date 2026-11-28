@@ -202,7 +202,8 @@ def test_inline_math_with_spaces_inside_is_one_math_token_and_its_closing_dollar
                        ("0.05", "with $\\alpha=0.05$ and"), ("a = 1 then", "first $a = 1$ then $b = 2$"),
                        ("b = 2", "first $a = 1$ then $b = 2$")]:
         assert found(gold, html), (gold, html)
-        assert not found(gold, html, math_spans=False), (gold, html, "does not need the rule")
+        if not re.search(r"\d\$", html):  # spec 2.5: a currency sign after a number is no suffix, so `0.05$` no longer hides the 0.05
+            assert not found(gold, html, math_spans=False), (gold, html, "does not need the rule")
     with switches.set_all(True):
         both = "<p>first $a = 1$ then $b = 2$</p>"
         assert ordered("a = 1", "b = 2", both) and not ordered("b = 2", "a = 1", both)
