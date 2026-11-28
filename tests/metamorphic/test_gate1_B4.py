@@ -54,7 +54,7 @@ def test_gate1_B4_guard_a_changed_digit_sign_or_unit_fails_at_every_budget(gold,
 
 
 @pytest.mark.parametrize("gold, out", [("Total40", "Total 40"), ("Total40", "Total  40"), ("therapist", "the rapist"),
-                                       ("Table3", "Table 3"), ("$45", "$ 45")])
+                                       ("Table3", "Table 3")])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_B4_guard_an_output_inserted_space_is_not_free(gold, out, point):
     assert not at(gold, para(out), point)

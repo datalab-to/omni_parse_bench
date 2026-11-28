@@ -27,7 +27,7 @@ def test_gate1_space_text_keeps_the_spacing(gold, out):
     assert not at(gold, para(out), "text")
 
 
-UNIT_SPACES = {("10 kg", "10kg"), ("45 %", "45%"), ("Total 40 kg", "Total40kg"), ("12 kg", "12kg")}   # R19: free both ways
+UNIT_SPACES = {("10 kg", "10kg"), ("45 %", "45%"), ("Total 40 kg", "Total40kg"), ("12 kg", "12kg"), ("$ 45", "$45"), ("€ 5", "€5")}   # R19: free both ways
 
 
 @pytest.mark.parametrize("gold, out", [(o, g) for g, o in DELETABLE if (g, o) not in UNIT_SPACES])
@@ -72,7 +72,7 @@ def test_gate1_space_two_table_cells_never_form_one_window():
 
 
 # --- ruling 13:20 / R2: an output-inserted space is one edit (fail at k=0, pass at k>=1) unless it splits a protected component
-INSERTED = [("Total40", "Total 40"), ("(1.13,3.99)", "(1.13, 3.99)"), ("June 7,2016", "June 7, 2016"), ("$45", "$ 45"), ("Table3", "Table 3")]
+INSERTED = [("Total40", "Total 40"), ("(1.13,3.99)", "(1.13, 3.99)"), ("June 7,2016", "June 7, 2016"), ("Table3", "Table 3")]
 
 
 @pytest.mark.parametrize("gold, out", INSERTED)
@@ -93,4 +93,23 @@ def test_gate1_space_R2_an_inserted_space_costs_one_edit(gold, out, k):
                                        ("3.14", "3. 14"), ("12", "1 2")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_space_R2_an_inserted_space_that_splits_a_protected_component_fails_at_every_budget(gold, out, k):
+    assert not present(gold, para(out), k)
+
+
+# --- R19(b): inside a quantity (number + unit, %, currency; one space or NBSP) spacing is free both ways at budget 0
+NB = "\u00a0"
+QUANTITY = [("Rate 5%", "Rate 5 %"), ("Rate 5%", f"Rate 5{NB}%"), ("10kg", "10 kg"), ("10kg", f"10{NB}kg"), ("4.8kg", "4.8 kg"), ("$45", "$ 45"), ("$45", f"${NB}45"),
+            ("€5", "€ 5"), ("£5.5", "£ 5.5"), ("¥500", "¥ 500"), ("-4.8%", "-4.8 %"), ("12mm", "12 mm")]
+
+
+@pytest.mark.parametrize("gold, out", QUANTITY + [(o, g) for g, o in QUANTITY])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_space_R19_spacing_inside_a_quantity_is_free_both_ways(gold, out, point):
+    assert at(gold, para(out), point) and present(gold, para(out))
+    assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
+
+
+@pytest.mark.parametrize("gold, out", [("$45", "$ 46"), ("$45", "€ 45"), ("10kg", "10 mg"), ("Rate 5%", "Rate 5 ‰"), ("$45", "$ 4 5"), ("10kg", "1 0 kg")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_space_R19_guard_free_spacing_never_hides_a_changed_digit_or_unit(gold, out, k):
     assert not present(gold, para(out), k)
