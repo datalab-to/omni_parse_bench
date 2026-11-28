@@ -76,6 +76,7 @@ RULES = (
     "dash_signs",
     "unit_after_number",
     "wrap_flat",
+    "stray_lt",
 )
 
 
@@ -1418,7 +1419,12 @@ _HINT = re.compile(r"\bhidden\b|display\s*:\s*none|visibility\s*:\s*hidden|<temp
 _ALT_HINT = re.compile(r"<img\b[^<>]*\balt\s*=|!\[", re.I)
 
 
-def _parse(h: str):
+_STRAY_LT = re.compile(r"<(?=[A-Za-z][^<>]*(?:<|\Z))")
+
+
+def _parse(h: str, stray_lt: bool = False):
+    if stray_lt:
+        h = _STRAY_LT.sub("&lt;", h)  # `x <y then`: a `<` and a letter that no `>` closes is text, not a tag
     root = html5lib.parse(h, treebuilder="etree", namespaceHTMLElements=False, scripting=True)
     for el in root.iter():  # MathML and SVG elements keep a namespace: read by local name
         if isinstance(el.tag, str) and el.tag.startswith("{"):
@@ -1472,7 +1478,7 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
         raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
     rules = _rules(rules)
     before = work.snapshot()
-    root = _parse(h)
+    root = _parse(h, "stray_lt" in rules)
     maths: dict[int, str] = {}
     for el in list(root.iter("math")):  # a math element is its source: its children are not text
         maths[id(el)] = _math_source(el)

@@ -99,3 +99,7 @@ A dash after a one-letter unit symbol, of either case, is the dash of a unit exp
 
 A `number` argument is found as a `text` argument of no budget is: on the chain, with the same reader, so a quantity, its sign, its unit or percent sign and its edges are read one way in both. The number path and the text path give one verdict on one claim.
 
+
+## A stray `<` (switch `stray_lt`, Gate 1 row B12)
+
+A `<` directly before a letter that no `>` closes before the next `<` (or the end of the page) is text, not the start of a tag, so the text after it stays visible: `if x <y then`, `p <q and Total due`, `<title>x <q</title>`. A tag that is closed (`<b>`, `<a href="x>y">`) is read as before.
