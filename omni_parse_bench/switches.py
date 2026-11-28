@@ -175,7 +175,8 @@ _SWITCHES = (
     Switch(
         "bullet_free",
         "A bullet glyph that starts a line of the page is text, not dropped: a gold with it finds it, and "
-        "a gold without it still finds the line (the bullet is free to leave out). An inline bullet stays text.",
+        "a gold without it still finds the line (the bullet is free to leave out). An inline bullet stays "
+        "text.",
         4,
         True,
     ),
