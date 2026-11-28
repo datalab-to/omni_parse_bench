@@ -87,8 +87,8 @@ _SWITCHES = (
     ),
     Switch(
         "qty_spaced_suffix",
-        "One space between a number and a CJK magnitude (`万`, `億`, ...) does not change the quantity "
-        "(`2100 万` and `2100万` are one spelling); a spaced Latin unit stays a word.",
+        "One space between a number and a CJK magnitude (`万`, `萬`, `億`, `亿`, ...) does not change the "
+        "quantity (`2100 万` and `2100万` are one spelling); a spaced Latin unit stays a word.",
         4,
         False,
     ),

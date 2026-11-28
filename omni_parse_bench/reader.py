@@ -298,6 +298,15 @@ QTY_SUFFIX: frozenset[str] = frozenset(
     {p + u for u in _SI_UNITS for p in _SI_PREFIXES} | set(_COMMON_UNITS) | set(_MAGNITUDES)
 )
 _CJK_MAGNITUDES = frozenset(s for s in _MAGNITUDES if not s.isascii())
+_TRADITIONAL_MAGNITUDES = ("萬", "亿")  # with qty_spaced_suffix the other CJK spellings bind too
+_CJK_MAGNITUDES_SPACED = _CJK_MAGNITUDES | frozenset(_TRADITIONAL_MAGNITUDES)
+_CJK_FIRST = frozenset(s[0] for s in _CJK_MAGNITUDES_SPACED)
+
+
+def _blank(c: str) -> bool:
+    """A space the number and its CJK magnitude may be written with: a plain or no-break space, or the line
+    break of the source text (HTML reads it as a space); a `<br>` is not one."""
+    return (c.isspace() and c not in "\n\r\u2028\u2029") or c == SOFT_BREAK
 _SUFFIX_BY_LENGTH = tuple(sorted(QTY_SUFFIX, key=lambda s: (-len(s), s)))
 _SUFFIX_FIRST = frozenset(s[0] for s in QTY_SUFFIX)
 
@@ -481,12 +490,14 @@ def _qty_one(
         j += 1
     elif j < n and (
         u[j] in _SUFFIX_FIRST
-        or (spaced_suffix and u[j] == " " and j + 1 < n and u[j + 1] in _SUFFIX_FIRST)
+        or (spaced_suffix and u[j] in _TRADITIONAL_MAGNITUDES)
+        or (spaced_suffix and _blank(u[j]) and j + 1 < n and u[j + 1] in _CJK_FIRST)
     ):
-        # one ordinary space may stand between a number and its suffix
-        at = j + 1 if u[j] == " " else j
-        for s in _SUFFIX_BY_LENGTH:
-            if u[j] == " " and s not in _CJK_MAGNITUDES:
+        # one space may stand between a number and a CJK magnitude
+        spaced = _blank(u[j])
+        at = j + 1 if spaced else j
+        for s in _SUFFIX_BY_LENGTH + (_TRADITIONAL_MAGNITUDES if spaced_suffix else ()):
+            if spaced and s not in _CJK_MAGNITUDES_SPACED:
                 continue  # after a space only a CJK magnitude binds: a spaced unit stays a word of its own
             if u.startswith(s, at) and not (at + len(s) < n and _glues(u[at + len(s)])):
                 j = at + len(s)
@@ -621,7 +632,8 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
             )
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]
-                if end > core and u[core] == " ":  # not part of the spelling
+                if end > core and _blank(u[core]) and u[core + 1 : end] in _CJK_MAGNITUDES_SPACED:
+                    # the space is not part of the spelling
                     raw = u[i:core] + u[core + 1 : end]
                 put(QTY, i, end, canon=("-" if i == neg_at else "") + qty_canon(raw))
                 i = end

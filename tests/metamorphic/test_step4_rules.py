@@ -14,10 +14,10 @@ from omni_parse_bench import chain, switches
 CJK = re.compile("[一-鿿가-힣]")
 
 
-def holds(gold: str, html: str, **off: bool) -> bool:
+def holds(gold: str, html: str, point: str = chain.WORDS, **off: bool) -> bool:
     """The gold is found in the html fragment (written as one paragraph) with every rule on and the named ones off."""
     with switches.set_all(True), switches.using(**off):
-        return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"), chain.WORDS, 0)
+        return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"), point, 0)
 
 
 def only_with(rule: str, accepts: list[tuple[str, str]]) -> None:
@@ -44,15 +44,26 @@ def test_glue_edges_let_a_claim_end_at_a_seam_of_a_glued_word_and_no_other_edge(
              ("iPhone 15", "iPhone15"), ("McDonald", "Mc Donald")])
 
 
-@relation(HOLDS, domain="3 spaced and unspaced CJK magnitudes, with the rule on and off; 6 Latin suffixes that must not be bound")
+@relation(HOLDS, domain="spaced and unspaced CJK magnitudes (simplified and traditional) at Text, Cased and Words, with the rule on "
+                        "and off, in both directions; 8 other claims that must stay different")
 def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffix_is_not():
-    """`2100万` and `2100 万` are one claim in either direction only with `qty_spaced_suffix` on; `2100 m` and `2100m`,
-    `5 kg` and `5kg`, `220 ab` and `220ab` stay different quantities. [M222]
+    """`2100万`, `2100萬`, `3亿` and `3億` are one claim with or without a space before the magnitude, at Text, at Cased and
+    at Words, in either direction, with a no-break space or a line break of the source in place of the space, only with
+    `qty_spaced_suffix` on; `2100 m` and `2100m`, `5 kg` and `5kg`, `220 ab` and `220ab` stay different quantities, a
+    `3` is not found in `3 万` (it is 30000), and the two spellings of one magnitude are two magnitudes. [M222]
     Why it matters for a score: a magnitude written in CJK is spaced as the writer pleases, but a number followed by a
     unit or a letter is the number with its own unit, and a different spacing there is not a free edit."""
-    only_with("qty_spaced_suffix", [("2100万", "2100 万"), ("2100 万", "2100万"), ("5 万円", "5万円")])
+    pairs = [("2100万", "2100 万"), ("2100 万", "2100万"), ("2100萬", "2100 萬"), ("2100 萬", "2100萬"), ("3亿", "3 亿"),
+             ("3 亿", "3亿"), ("3億", "3 億"), ("3 億", "3億"), ("5 万円", "5万円"), ("2100万", "2100&nbsp;万"),
+             ("2100 万", "2100&nbsp;万"), ("2100万", "2100\n万"), ("2100 万", "2100\n万"), ("3万 yen", "3 万 yen"),
+             ("3万", "3 万元")]
+    for gold, html in pairs:
+        for point in (chain.TEXT, chain.CASED, chain.WORDS):
+            assert holds(gold, html, point), (gold, html, point)
+    for gold, html in pairs[:8]:
+        assert not holds(gold, html, chain.TEXT, qty_spaced_suffix=False), (gold, html, "does not need the rule")
     rejects([("2100 m", "2100m"), ("2100m", "2100 m"), ("5 kg", "5kg"), ("5 GB", "5GB"), ("220 ab", "220ab"),
-             ("Revenue 3 M", "Revenue 3M")])
+             ("Revenue 3 M", "Revenue 3M"), ("3", "3 万"), ("万", "3 万"), ("3億", "3 亿"), ("3萬", "3 万"), ("2100  万", "2100万")])
 
 
 @relation(HOLDS, domain="exponents of a unit written with braces, a caret or a superscript, with the sign kept; 14 spellings that must stay different")
