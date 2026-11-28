@@ -384,7 +384,7 @@ def test_quantities(s, want):
         ("(-5)", [("Sym", "("), ("Qty", "-5"), ("Sym", ")")]),
         ("= -5", [("Sym", "="), ("Qty", "-5")]),
         ("a -5", [("Word", "a"), ("Qty", "-5")]),
-        ("- 0.756", [("Qty", "-0.756")]),
+        ("- 0.756", [("Sym", "-"), ("Qty", "0.756")]),  # U2: a dash with a space after it is no sign
         ("a − 0.756", [("Word", "a"), ("Sym", "−"), ("Qty", "0.756")]),
         ("5 − 3", [("Qty", "5"), ("Sym", "−"), ("Qty", "3")]),
         ("中-5", [("Word", "中"), ("Qty", "-5")]),
@@ -557,7 +557,7 @@ def test_a_rowspan_holds_its_column_in_the_rows_below():
 
 def test_a_grouping_space_is_part_of_a_quantity_and_a_sign_gap_is_not():
     assert gold("1\u2009234")[0] == ("Qty", "1\u2009234") != gold("1234")[0]
-    assert gold("- 0.756") == [("Qty", "-0.756")]
+    assert gold("- 0.756") == [("Sym", "-"), ("Qty", "0.756")]  # U2: a spaced dash is no sign
 
 
 def test_a_hyphen_after_a_combining_mark_stays_in_the_word():

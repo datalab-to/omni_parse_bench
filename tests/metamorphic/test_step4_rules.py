@@ -77,8 +77,9 @@ def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffi
             assert holds(gold, html, point), (gold, html, point)
     for gold, html in pairs[:8]:
         assert not holds(gold, html, chain.TEXT, qty_spaced_suffix=False), (gold, html, "does not need the rule")
-    rejects([("2100m", "2100 m"), ("220 qq", "220qq"), ("220qq", "220 qq"),
-             ("Revenue 3M", "Revenue 3 M"), ("3", "3 万"), ("万", "3 万"), ("3億", "3 亿"), ("3萬", "3 万")])
+    assert holds("Revenue 3M", "Revenue 3 M") and holds("2100m", "2100 m")  # R19 and spec section 2.5: the space inside a quantity is free both ways
+    rejects([("220 qq", "220qq"), ("220qq", "220 qq"),
+             ("3", "3 万"), ("万", "3 万"), ("3億", "3 亿"), ("3萬", "3 万")])
 
 
 @relation(HOLDS, domain="exponents of a unit written with braces, a caret or a superscript, with the sign kept; 14 spellings that must stay different")
@@ -148,7 +149,10 @@ def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_and_the_exponent_ke
     Why it matters for a score: the unit after an exponent is the unit, never a suffix of the exponent, and the number
     of the exponent is still compared with its sign."""
     page_html = "kon (M<sup>−1</sup>s<sup>−1</sup>)"
-    only_with("qty_suffix_across_sup", [("kon (M-1s-1)", page_html), ("kon (M−1s−1)", page_html)])
+    # unit_candidate (spec section 2.5): the letters of the unit after the exponent are exact cells, so the page that
+    # writes the unit and its exponents as superscripts holds the plain claim with the rule off as well
+    for gold in ("kon (M-1s-1)", "kon (M−1s−1)"):
+        assert holds(gold, page_html), (gold, page_html)
     # R16b: `M-1s` alone is a code (the unit after the exponent has no exponent of its own), not the exponent
     assert holds("-1", "M<sup>-1</sup>s") and not holds("M-1s", "M<sup>-1</sup>s")
     rejects([("kon (M-1s-2)", page_html), ("kon (M-1s-1)", "kon (M<sup>-1</sup> s<sup>-1</sup>)"),

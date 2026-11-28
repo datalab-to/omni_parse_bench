@@ -82,7 +82,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
-EXACT = ("q", "d", "n", "e", "u", "p")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+EXACT = ("q", "d", "n", "e", "u", "p", "x")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
 class Cell(NamedTuple):
@@ -388,17 +388,26 @@ def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str]) -> list[Ce
 def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
     """Spec section 2.5: a word written after a number, across one plain space, that names a unit is also read as that
     unit: the unit it names (an exact member of U; at Words a unique case-fold of one) and the kind of its cells,
-    `p` for a reserved form (still a word too, and equal to its own letters), `u` for any other unit."""
+    `p` for a reserved form, `x` for any other unit; both stay a word too, equal to their own letters."""
     t = pieces[x][1]
     k = x - 1
     if k >= 0 and pieces[k][1].cls == SPACE and pieces[k][1].text == " ":
         k -= 1
     if k < 0 or pieces[k][1].cls != QTY or not pieces[k][1].canon[-1:].isdigit():
         return None
+    num = pieces[k][1]
+    if "sup" in num.markup:
+        return None  # the exponent of a unit: the word after it is the next unit, never a suffix (spec section 2.6)
+    if k >= 1:
+        before = pieces[k - 1][1]
+        if before.end == num.start and (
+            before.cls == WORD and before.text in quantity.UNITS or before.cls == SYM and before.text in "-\u2212"
+        ):
+            return None  # `M-1s`: the number is the exponent of the unit before it
     ident = quantity.identity(t.text, fold=fold)
     if ident is None:
         return None
-    return ident, ("p" if quantity.reserved(ident) else "u")
+    return ident, ("p" if quantity.reserved(ident) else "x")
 
 
 def _mark_glue(out: list[Cell]) -> None:
@@ -570,8 +579,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
     """A digit of a number and a digit of a word are the same cell when they spell the same digit, but a
     number's digit is never a free superscript digit that may be a footnote mark (`Smith 1`, `Smith¹`)."""
     pair = {g.kind, o.kind}
-    if pair == {"u", "p"}:
-        return True  # a reserved word's unit candidate is the unit of the same letters
+    if len(pair) == 2 and pair <= {"u", "p", "x"}:
+        return True  # a word's unit candidate is the unit of the same letters
     if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
         return True  # the sign of a formula's number is the sign the text writes (`x+1`)
     return pair == {"n", "d"} and not (g.free or o.free)
@@ -585,6 +594,8 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
+        if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
+            return 0  # a word of the gold is found in the same letters the page also reads as a unit
         if "p" in (g.kind, o.kind) and {g.kind, o.kind} == {"p", "c"}:
             p, c = (g, o) if g.kind == "p" else (o, g)  # the Word reading of a reserved word (spec section 2.5)
             if p.sym == c.sym or (p.words and p.sym.lower() == c.sym):
