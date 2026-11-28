@@ -429,6 +429,10 @@ def _mark_glue(out: list[Cell]) -> None:
             continue
         if (x > 0 and out[x - 1].kind in digits) or (x + 1 < len(out) and out[x + 1].kind in digits):
             out[x] = c._replace(glue=True)
+    for x in range(1, len(out)):  # the letters of a word after its digits are a unit candidate's letters: kind `y`
+        c, p = out[x], out[x - 1]
+        if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):
+            out[x] = c._replace(kind="y")
 
 
 def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: frozenset[str]) -> list[Cell]:
@@ -602,6 +606,8 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
+        if g.kind == "u" and o.kind == "y" and g.sym == o.sym:
+            return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
             return 0  # a word of the gold is found in the same letters the page also reads as a unit
         if "p" in (g.kind, o.kind) and {g.kind, o.kind} == {"p", "c"}:
