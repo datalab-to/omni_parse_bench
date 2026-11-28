@@ -64,7 +64,7 @@ def test_glue_edges_let_a_claim_end_at_a_seam_of_glued_non_latin_words_and_in_no
 def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffix_is_not():
     """`2100万`, `2100萬`, `3亿` and `3億` are one claim with or without a space before the magnitude, at Text, at Cased and
     at Words, in either direction, with a no-break space or a line break of the source in place of the space, only with
-    `qty_spaced_suffix` on; `2100 m` and `2100m`, `5 kg` and `5kg`, `220 ab` and `220ab` stay different quantities, a
+    `qty_spaced_suffix` on; a Latin unit the claim glues is not found spaced (`2100m` is not `2100 m`; the claim that spaces it is found glued, M234), and `220 qq` and `220qq` (not units) stay different, a
     `3` is not found in `3 万` (it is 30000), and the two spellings of one magnitude are two magnitudes. [M222]
     Why it matters for a score: a magnitude written in CJK is spaced as the writer pleases, but a number followed by a
     unit or a letter is the number with its own unit, and a different spacing there is not a free edit."""
@@ -77,8 +77,8 @@ def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffi
             assert holds(gold, html, point), (gold, html, point)
     for gold, html in pairs[:8]:
         assert not holds(gold, html, chain.TEXT, qty_spaced_suffix=False), (gold, html, "does not need the rule")
-    rejects([("2100 m", "2100m"), ("2100m", "2100 m"), ("5 kg", "5kg"), ("5 GB", "5GB"), ("220 ab", "220ab"),
-             ("Revenue 3 M", "Revenue 3M"), ("3", "3 万"), ("万", "3 万"), ("3億", "3 亿"), ("3萬", "3 万"), ("2100  万", "2100万")])
+    rejects([("2100m", "2100 m"), ("5kg", "5 kg"), ("5GB", "5 GB"), ("220 qq", "220qq"), ("220qq", "220 qq"),
+             ("Revenue 3M", "Revenue 3 M"), ("3", "3 万"), ("万", "3 万"), ("3億", "3 亿"), ("3萬", "3 万")])
 
 
 @relation(HOLDS, domain="exponents of a unit written with braces, a caret or a superscript, with the sign kept; 14 spellings that must stay different")

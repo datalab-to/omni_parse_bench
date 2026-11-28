@@ -8,7 +8,7 @@ import re
 
 from metamorphic.common import HOLDS, passes, relation
 from metamorphic.test_chain import STRINGS, ordered, page
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain, reader, switches
 from omni_parse_bench.scorers.unit_tests import runners
 
 
@@ -234,3 +234,38 @@ def test_a_superscript_digit_after_a_letter_is_the_glyph_and_a_different_digit_i
     for n in "0123456789":
         assert found(f"m{n.translate(UNICODE_SUP)} here", f"m<sup>{n}</sup> here"), n
         assert not found(f"m{n.translate(UNICODE_SUP)} here", f"m<sup>{(int(n) + 1) % 10}</sup> here"), n
+
+
+UNITS = [x for x in STRINGS if re.search(r"\d [A-Za-z%$€£]|[$€£] \d", x) and len(x) < 140]
+
+
+@relation(HOLDS, domain="claims that space a number and its unit, `%` or currency sign, against pages that glue or space them, at "
+                        "Cased and Words, with the rule on and off; the loaded strings with such a spacing, glued in the page")
+def test_a_page_may_glue_a_number_and_its_unit_the_claim_spaces_but_not_the_other_way_round():
+    """The claims `weight 10 kg net`, `rate 45 % up` and `cost $ 45 total` are found in the pages that write `10kg`, `45%`
+    and `$45`, at Cased and at Words, only with `gold_glued_units` on; a claim that glues them is not found in a page that
+    spaces them, a different number is not found, and the number of a glued quantity is never split. [M234]
+    Why it matters for a score: a gold that spaces a number and its unit is not wrong for the page that prints them
+    together, but the page that splits what the claim glues is a different spelling."""
+    for gold, html in [("weight 10 kg net", "weight 10kg net"), ("rate 45 % up", "rate 45% up"),
+                       ("cost $ 45 total", "cost $45 total"), ("PREMIUM: $ 5,120", "PREMIUM: $5,120"),
+                       ("weight 10 kg net", "weight 10 kg net")]:
+        for point in (chain.CASED, chain.WORDS):
+            assert found(gold, html, 0, point), (gold, html, point)
+        if gold.replace(" ", "") != html.replace(" ", "") or gold != html:
+            if gold != html:
+                assert not found(gold, html, 0, chain.WORDS, gold_glued_units=False), (gold, html)
+    for gold, html in [("weight 10kg net", "weight 10 kg net"), ("rate 45% up", "rate 45 % up"), ("cost $45 total", "cost $ 45 total"),
+                       ("weight 10 kg net", "weight 20kg net"), ("rate 45 % up", "rate 46% up"), ("10 kg and 20 kg", "10kg and 20 kg")]:
+        for point in (chain.CASED, chain.WORDS):
+            assert not found(gold, html, 0, point), (gold, html, point)
+    for x in UNITS[:100]:
+        with switches.set_all(True):
+            toks = chain.tokens_of_gold(x)
+        spots = [i for i, t in enumerate(toks) if t.cls == chain.SPACE and 0 < i < len(toks) - 1 and t.text == " "
+                 and ((toks[i - 1].cls == chain.QTY and toks[i + 1].text in {*reader.QTY_SUFFIX, "%"})
+                      or (toks[i - 1].text in "$€£" and toks[i + 1].cls == chain.QTY))]
+        if len(spots) == 1 and found(x, page_html(x)):
+            i = spots[0]
+            glued = "".join(t.text for j, t in enumerate(toks) if j != i)
+            assert found(x, page_html(glued)), (x, glued)

@@ -46,6 +46,7 @@ CHAIN_RULES = (
     "osa",
     "qty_atomic",
     "digit_exact",
+    "gold_glued_units",
     "marks_free",
     "marks_compared",
     "sup_digits",
@@ -326,8 +327,50 @@ def windows(
     rules: Iterable[str] | None = None,
 ) -> list[Window]:
     """Every window of `out` within `k` edits of `gold`, read at `point`: the raw candidates. Identified by
-    the content tokens they cover, the cheapest per identity."""
+    the content tokens they cover, the cheapest per identity. With `gold_glued_units` the gold is also read
+    with the space between a number and its unit, `%` or currency sign taken out (`10 kg` as `10kg`)."""
     rules = rules_now() if rules is None else frozenset(rules)
+    found = _windows(gold, out, point, k, whole, rules)
+    if "gold_glued_units" in rules and point in (CASED, WORDS):
+        glued = _glued_units(gold)
+        if glued is not None:
+            more = _windows(glued, out, point, k, whole, rules)
+            if whole:
+                found = found or more
+            else:
+                have = {(w.first, w.last, w.lo) for w in found}
+                found = sorted(
+                    found + [w for w in more if (w.first, w.last, w.lo) not in have],
+                    key=lambda w: (w.first, -w.last),
+                )
+    return found
+
+
+def _glued_units(gold: list[Token]) -> list[Token] | None:
+    """The gold with the one space dropped between a quantity and a unit word, `%` or a currency sign (and
+    between a currency sign and its number), or None when it has none."""
+    parts, changed = [], False
+    for i, t in enumerate(gold):
+        if t.cls == SPACE and 0 < i < len(gold) - 1 and t.text == " ":
+            a, b = gold[i - 1], gold[i + 1]
+            if (a.cls == QTY and _unit_like(b)) or (_currency(a) and b.cls == QTY):
+                changed = True
+                continue
+        parts.append(t.text if t.cls != BREAK else "\n")
+    return tokens_of_gold("".join(parts)) if changed else None
+
+
+def _currency(t: Token) -> bool:
+    return t.cls == SYM and len(t.text) == 1 and unicodedata.category(t.text) == "Sc"
+
+
+def _unit_like(t: Token) -> bool:
+    return (t.cls == WORD and t.text in reader.QTY_SUFFIX) or (t.cls == SYM and t.text in ("%", "‰"))
+
+
+def _windows(
+    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
+) -> list[Window]:
     if point == CASED and k:
         raise ValueError(
             "a Cased claim keeps its budget at 0 (case-protected edits with a budget are defeated by "

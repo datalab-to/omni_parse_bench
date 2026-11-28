@@ -100,6 +100,14 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "gold_glued_units",
+        "A gold that spaces a number and its unit, `%` or currency sign (`10 kg`, `45 %`, `$ 45`) is also "
+        "read glued (`10kg`): a page that glues them is faithful. A gold that glues them is not matched by "
+        "a page that spaces them.",
+        4,
+        True,
+    ),
+    Switch(
         "glue_edges",
         "A window may start or end inside an output word at the seam of two glued non-Latin words (a "
         "lower-case letter then an upper-case one): a missing space at the gold's own boundary does not hide "
