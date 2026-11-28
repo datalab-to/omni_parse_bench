@@ -167,8 +167,8 @@ _SWITCHES = (
     ),
     Switch(
         "gold_marks_kept",
-        "A bracket footnote mark in the gold (`x[2] and y`) is part of its text: a page that has no such mark, "
-        "or another, does not hold it. A mark only the page carries stays free.",
+        "A bracket footnote mark in the gold (`x[2] and y`) is part of its text: a page without it, or with "
+        "another, does not hold it. A mark only the page carries stays free.",
         4,
         True,
     ),
