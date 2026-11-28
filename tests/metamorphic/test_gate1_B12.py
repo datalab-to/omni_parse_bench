@@ -29,7 +29,7 @@ def test_gate1_B12_present_finds_it(page, gold):
 
 
 @pytest.mark.parametrize("page, gold", [("<p>if x <y then</p><p>Total due 40</p>", "Total due 41"),
-                                        ("<p>p <q and Total due</p>", "p <z and Total due")])
+                                        ("<p>p <q and Total due</p>", "p <zz and Total due")])  # two edits: one letter is within a budget of 1
 @pytest.mark.parametrize("k", [0, 1])
 def test_gate1_B12_guard_a_wrong_text_or_digit_after_it_fails(page, gold, k):
     assert not present(gold, page, k)

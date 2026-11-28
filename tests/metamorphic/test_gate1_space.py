@@ -113,3 +113,37 @@ def test_gate1_space_R19_spacing_inside_a_quantity_is_free_both_ways(gold, out, 
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_space_R19_guard_free_spacing_never_hides_a_changed_digit_or_unit(gold, out, k):
     assert not present(gold, para(out), k)
+
+
+# --- spec v1 (U6/R19): the Text point keeps the printed quantity spacing (one edit); Cased/Words free it both ways
+TEXT_SPACED = [("Rate 5%", "Rate 5 %"), ("10kg", "10 kg"), ("4.8kg", "4.8 kg"), ("$45", "$ 45"), ("€5", "€ 5"), ("12mm", "12 mm"),
+               ("-4.8%", "-4.8 %"), ("$.5", "$ .5")]
+
+
+@pytest.mark.row("U6")
+@pytest.mark.parametrize("gold, out", TEXT_SPACED + [(o, g) for g, o in TEXT_SPACED])
+def test_gate1_space_U6_at_text_a_quantity_space_costs_one_edit(gold, out):
+    assert not at(gold, para(out), "text", 0)
+    assert at(gold, para(out), "text", 1)
+
+
+@pytest.mark.row("U6")
+@pytest.mark.parametrize("gold, out", [("$.5", "$ .5"), ("$ .5", "$.5")])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_space_U6_a_dollar_and_a_leading_dot_pass_spaced_or_glued_at_cased_and_words(gold, out, point):
+    assert at(gold, para(out), point, 0)
+
+
+@pytest.mark.row("R19")
+@pytest.mark.parametrize("out", ["$ .5", "$.5"])
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_space_R19_a_bare_leading_dot_number_fails_on_a_currency_quantity(out, point, k):
+    assert not at(".5", para(out), point, k) and not present(".5", para(out), k)
+
+
+@pytest.mark.row("R19")
+@pytest.mark.parametrize("gold, out", [("$-5", "-$5"), ("-$5", "$-5")])
+def test_gate1_space_R19_currency_and_sign_in_either_order_are_one_quantity_at_cased_and_words(gold, out):
+    assert at(gold, para(out), "cased", 0) and at(gold, para(out), "words", 0)
+    assert not at(gold, para(out), "text", 0) and at(gold, para(out), "text", 1)

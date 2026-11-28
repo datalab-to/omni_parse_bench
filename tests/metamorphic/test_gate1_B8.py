@@ -33,3 +33,9 @@ def test_gate1_B8_present_and_order(gold, out):
 def test_gate1_B8_one_changed_digit_of_a_fraction_fails_at_every_budget(gold, out, k):
     assert not present(gold, para(out), k)
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+
+
+# spec v1 (§2.3, §8): a bare vulgar fraction and its ASCII form are equivalent already at Text (mixed numbers are not asserted at Text)
+@pytest.mark.parametrize("gold, out", [("½", "1/2"), ("1/2", "½"), ("¾", "3/4"), ("3/4", "¾"), ("about ½ left", "about 1/2 left")])
+def test_gate1_B8_spec_a_bare_fraction_glyph_equals_its_ascii_form_at_text(gold, out):
+    assert at(gold, para(out), "text", 0)

@@ -160,22 +160,40 @@ def test_gate1_M1_a_bare_gold_number_fails_when_the_page_adds_a_unit_percent_or_
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
 
 
-# ---- M2 / R10 (amended): a unit's case is exact at Text and Cased and folded at Words
-UNIT_CASE = [("70μA", "70μa"), ("5mV", "5MV"), ("3Mb", "3mb"), ("8GB", "8gb"), ("2pF", "2PF"), ("70μA", "70Μa"), ("70 μA", "70 μa"), ("70 μA", "70 Μa"),
-             ("5 mV", "5 MV"), ("3 Mb", "3 mb"), ("8 GB", "8 gb"), ("2 pF", "2 PF"), ("10 kg", "10 KG"), ("4.8 kg", "4.8 Kg")]
+# ---- M2 / U1 (spec v1): exact distinct unit IDs never merge, at any point; Words folds a spelling only when it is
+# not itself an exact unit and its fold names exactly one unit (`NM` -> `nm`, `KG` -> `kg`; not `gb`: GB and Gb; not `MM`: mm and Mm)
+UNIT_DISTINCT = [("70μA", "70μF"), ("5mV", "5MV"), ("3Mb", "3mb"), ("2pF", "2PF"), ("5 mV", "5 MV"), ("3 Mb", "3 mb"), ("2 pF", "2 PF"),
+                 ("8GB", "8gb"), ("8 GB", "8 gb"), ("4.8 mm", "4.8 MM"), ("4.8 MB", "4.8 mb"), ("4.8 ms", "4.8 Ms")]
+UNIT_FOLDS = [("10 kg", "10 KG"), ("4.8 kg", "4.8 Kg"), ("4.8kg", "4.8KG"), ("775 nm", "775 NM")]
 
 
 @pytest.mark.row("M2")
-@pytest.mark.parametrize("gold, out", UNIT_CASE + [(o, g) for g, o in UNIT_CASE])
+@pytest.mark.parametrize("gold, out", UNIT_DISTINCT + [(o, g) for g, o in UNIT_DISTINCT])
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M2_distinct_units_never_merge_at_any_point_or_budget(gold, out, point, k):
+    assert not at(gold, para(out), point, k)
+
+
+@pytest.mark.row("M2")
+@pytest.mark.parametrize("gold, out", UNIT_DISTINCT + [(o, g) for g, o in UNIT_DISTINCT])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M2_distinct_units_fail_in_present_and_order_too(gold, out, k):
+    assert not present(gold, para(out), k)
+    assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+
+
+@pytest.mark.row("M2")
+@pytest.mark.parametrize("gold, out", UNIT_FOLDS)
 @pytest.mark.parametrize("point", ["text", "cased"])
-def test_gate1_M2_a_unit_case_change_fails_at_text_and_cased(gold, out, point):
-    assert not at(gold, para(out), point)
-    assert not present(gold, para(out), exact=True)
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M2_a_unit_spelling_that_is_no_unit_does_not_resolve_at_text_or_cased(gold, out, point, k):
+    assert not at(gold, para(out), point, k)
 
 
 @pytest.mark.row("M2")
-@pytest.mark.parametrize("gold, out", UNIT_CASE + [(o, g) for g, o in UNIT_CASE])
-def test_gate1_M2_a_unit_case_change_passes_at_words(gold, out):
+@pytest.mark.parametrize("gold, out", UNIT_FOLDS)
+def test_gate1_M2_a_unique_fold_resolves_at_words(gold, out):
     assert at(gold, para(out), "words") and present(gold, para(out))
     assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
 

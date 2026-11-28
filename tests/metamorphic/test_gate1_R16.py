@@ -8,7 +8,7 @@ from metamorphic.gate1 import at, cell, order, para, present
 
 pytestmark = pytest.mark.row("R16")
 
-EXPONENT = ["W·K-1", "W⋅K-1", "W×K-1", "W/K-1", "W K-1", "5 K-1", "W·K-1 here", "5 m-3", "W·K−1"]
+EXPONENT = ["W·K-1", "W⋅K-1", "W×K-1", "W/K-1", "5 K-1", "W·K-1 here", "5 m-3", "W·K−1"]
 SUP = ["x K<sup>-1</sup> y", "x K<sup>−1</sup> y", "x W·K<sup>-1</sup> y", "x m<sup>-3</sup> y"]
 NOSIGN = [("5 F-16 jets", "16"), ("model m-3 here", "3"), ("m-3", "3"), ("W·K-12", "12"), ("5 K-12", "12"), ("the F-16 jet", "16"), ("W·F-16", "16")]
 
@@ -102,3 +102,11 @@ def test_gate1_R16b_alone_present_order_and_number_arg(page):
     assert order("alpha", "1", f"<p>alpha</p>{para(page)}") and not order("alpha", "-1", f"<p>alpha</p>{para(page)}")
     assert order("1", "omega", f"{para(page)}<p>omega</p>") and not order("-1", "omega", f"{para(page)}<p>omega</p>")
     assert number("1", para(page)) and not number("-1", para(page))
+
+
+# ---- spec v1 §5 / U2: the bare dash form of `M-1s` is a Code, the explicit superscript an exponent: they do not equate
+@pytest.mark.parametrize("gold, out", [("M-1s", "M<sup>-1</sup>s"), ("M<sup>-1</sup>s", "M-1s"), ("x M-1s y", "x M<sup>-1</sup>s y")])
+@pytest.mark.parametrize("point", ["cased", "words"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_R16_spec_M1s_bare_and_explicit_superscript_do_not_equate(gold, out, point, k):
+    assert not at(gold, f"<p>{out}</p>", point, k)

@@ -15,7 +15,7 @@ MARKED = [
     ("Smith and Jones", "Smith and [12] Jones"), ("Smith and Jones", "Smith [12][13] and Jones"),
     ("Smith and Jones", "Smith [12, 13] and Jones"), ("Smith and Jones", "Smith [12] and Jones [3]"),
     ("the Mann-Whitney test", "the Mann-Whitney [4] test"), ("n = 40 and 41", "n = 40 [1] and 41"),
-    ("Total due 1,240 units", "Total due [2] 1,240 units"), ("Smith [1] Smith", "Smith Smith"),
+    ("Total due 1,240 units", "Total due [2] 1,240 units"),
     ("Smith Smith", "Smith [1] Smith"),
 ]
 
@@ -24,6 +24,12 @@ MARKED = [
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_B3_a_bracket_mark_with_its_spaces_is_free(gold, out, point):
     assert at(gold, para(out), point)
+
+
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+def test_gate1_B3_B19_a_mark_in_the_gold_is_compared_not_free(point):
+    # B19 supersedes the old pair: gold 'Smith [1] Smith' is not found on 'Smith Smith'
+    assert not at("Smith [1] Smith", para("Smith Smith"), point)
 
 
 @pytest.mark.parametrize("gold, out", MARKED)
@@ -61,3 +67,24 @@ def test_gate1_B3_guard_what_a_mark_must_not_pay_for(gold, out, k):
 def test_gate1_B3_guard_a_mark_between_digits_never_joins_them(gold, out):
     # C14: `12[3]4` is the digits 12 and 4 next to a mark, never one number 124 and never `12 4`'s two numbers read as joined
     assert not present(gold, para(out))
+
+
+# ---- spec v1 §9: numeric citation marks (`[1,2,5]`, `[1-3]`, `[17, 18]`): gold digits protected, output-only apparatus free
+CITES = ["[1,2,5]", "[1-3]", "[17, 18]"]
+
+
+@pytest.mark.parametrize("cite", CITES)
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B3_spec9_an_output_only_citation_mark_is_free(cite, point):
+    assert at("Smith and Jones", para(f"Smith {cite} and Jones"), point)
+    assert present("Smith and Jones", para(f"Smith {cite} and Jones"))
+
+
+@pytest.mark.parametrize("cite", CITES)
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B3_spec9_a_gold_citation_mark_is_protected(cite, point, k):
+    gold = f"Smith {cite} and Jones"
+    assert at(gold, para(gold), point, k)
+    assert not at(gold, para("Smith and Jones"), point, k)
+    assert not at(gold, para(gold.replace("1", "9", 1)), point, k)

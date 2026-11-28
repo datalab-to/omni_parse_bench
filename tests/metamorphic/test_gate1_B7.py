@@ -2,8 +2,9 @@
 """Gate 1, row B7 (and the general one-sided space rule): a gold space after a comma between numbers may be dropped
 at Cased and Words (`(1.13, 3.99)` is found in `(1.13,3.99)`, `12, 19 November` in `12,19 November`), at budget 0, in
 present, order and repeat. A comma that is a thousands mark or a decimal comma is never a free space:
-`1,000` is not `1000`, `1.2` is not `1, 2`. Text keeps the spacing. The reverse direction (an output space the
-gold lacks) is listed as unclear in the report and is not tested."""
+`1,000` is not `1000`, `1.2` is not `1, 2`. Text keeps the spacing. Spec v1 (R2-2): the free deletion holds only inside explicit bracket or tuple contexts, so the bare-prose cases
+(`12, 19 November`, `1, 2, 3`, `3.5, 4.5 and 6`) are no longer asserted free (asked of 1127-terra-formal-core-critic). The
+reverse direction (an output space the gold lacks) costs 1 at Cased/Words: see test_gate1_spec_v1.py."""
 import pytest
 
 from metamorphic.gate1 import at, order, para, present, repeat
@@ -11,9 +12,9 @@ from metamorphic.gate1 import at, order, para, present, repeat
 pytestmark = pytest.mark.row("B7")
 
 TIGHT = [
-    ("CI (1.13, 3.99) here", "CI (1.13,3.99) here"), ("on 12, 19 November 2012", "on 12,19 November 2012"),
-    ("[-100, -60, 80, 10]", "[-100,-60,80,10]"), ("(0.39, 1.56)", "(0.39,1.56)"), ("1, 2, 3", "1,2,3"),
-    ("values 3.5, 4.5 and 6", "values 3.5,4.5 and 6"), ("range (10, 20)", "range (10,20)"), ("x = (1, 2)", "x = (1,2)"),
+    ("CI (1.13, 3.99) here", "CI (1.13,3.99) here"),
+    ("[-100, -60, 80, 10]", "[-100,-60,80,10]"), ("(0.39, 1.56)", "(0.39,1.56)"),
+    ("range (10, 20)", "range (10,20)"), ("x = (1, 2)", "x = (1,2)"),
     ("(1.13, 3.99)", "(1.13,3.99)"), ("95% CI (0.8, 1.2)", "95% CI (0.8,1.2)"),
 ]
 

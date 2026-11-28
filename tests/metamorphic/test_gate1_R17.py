@@ -45,22 +45,6 @@ def test_gate1_R12_prose_after_a_number_binds_to_nothing(page):
     assert at("4.8", para(page), "words") and order("4.8", "zzzz", f"{para(page)}<p>zzzz</p>")
 
 
-R12_CASE = [("4.8 kg", "4.8 Kg"), ("4.8 kg", "4.8 KG"), ("4.8 mm", "4.8 MM"), ("4.8 MB", "4.8 mb"), ("4.8kg", "4.8KG"), ("4.8 ms", "4.8 Ms")]
-
-
-@pytest.mark.row("R12")
-@pytest.mark.parametrize("gold, out", R12_CASE + [(o, g) for g, o in R12_CASE])
-@pytest.mark.parametrize("point", ["text", "cased"])
-def test_gate1_R12_a_unit_case_change_fails_at_text_and_cased(gold, out, point):
-    assert not at(gold, para(out), point)
-
-
-@pytest.mark.row("R12")
-@pytest.mark.parametrize("gold, out", R12_CASE + [(o, g) for g, o in R12_CASE])
-def test_gate1_R12_a_unit_case_change_passes_at_words(gold, out):
-    assert at(gold, para(out), "words") and present(gold, para(out))
-
-
 @pytest.mark.row("R12")
 @pytest.mark.parametrize("gold, out", [("4.8 kg", "4.8 mg"), ("4.8 mm", "4.8 cm"), ("4.8 MB", "4.8 GB"), ("4.8kg", "4.8kN")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])

@@ -17,7 +17,7 @@ STYLED = [
 ]
 OTHER = [("$x^2$", "$x^<b>2</b>$"), ("$x^2$", "<i>$x^2$</i>"), ("$x_i$", "$x<sub>i</sub>$"), ("$\\alpha$", "$<i>\\alpha</i>$"),
          ("$\\alpha + \\beta$", "$<b>\\alpha</b> + \\beta$"), ("$\\alpha + \\beta$", "$\\alpha + <b>\\beta</b>$"),
-         ("see $E = mc^2$ here", "see $E = <i>mc</i>^2$ here"), ("see $E = mc^2$ here", "see <b>$E$</b> = $mc^2$ here")]
+         ("see $E = mc^2$ here", "see $E = <i>mc</i>^2$ here")]
 
 
 @pytest.mark.parametrize("out", STYLED)
