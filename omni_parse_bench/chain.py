@@ -67,6 +67,7 @@ CHAIN_RULES = (
     "digit_glue",
     "list_comma",
     "exponent_case",
+    "mixed_fraction",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -122,6 +123,7 @@ def cells(
     if inside is not None:
         pieces = list(_split_lists(tokens, pieces, inside))
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
+    mixed: list[int] = []  # the implied boundary cells of a mixed number written with a fraction glyph
     for x, (i, t) in enumerate(pieces):
         if t.cls in CONTENT:
             if "cell_windows" in rules:
@@ -187,6 +189,9 @@ def cells(
                 out.append(Cell("-", "c", i, True, False, False, group))
                 out.append(Cell(" ", "b", i, False, True, False, group))
         elif t.cls == QTY and "qty_atomic" in rules:
+            if _glyph_after_integer(tokens, i, t, rules):
+                mixed.append(len(out))
+                out.append(Cell(" ", "s", i, False, False, True, group))  # the implied boundary: a free blank
             head, blank, unit = _split_unit(t.canon) if "unit_after_number" in rules else (t.canon, "", "")
             if r >= RANK[WORDS] and "exponent_case" in rules:
                 head = _EXPONENT.sub(lambda m: "e", head)
@@ -260,6 +265,9 @@ def cells(
     for p in signed:
         if p < len(out):
             out[p] = out[p]._replace(start=False)
+    for p in mixed:  # one protected value: no window starts or ends at the seam
+        out[p - 1] = out[p - 1]._replace(end=False)
+        out[p + 1] = out[p + 1]._replace(start=False)
     if "digit_glue" in rules:
         _mark_glue(out)
     if "digit_runs" in rules:
@@ -315,6 +323,20 @@ def _split_lists(tokens: list[Token], pieces, inside: list[bool]):
                     yield i, dataclasses.replace(t, text=part, canon=part)
                 continue
         yield i, t
+
+
+def _glyph_after_integer(tokens: list[Token], i: int, t: Token, rules: frozenset[str]) -> bool:
+    """Spec section 2.3 (U9/B8, v1.4): a vulgar fraction glyph directly after an integer is a mixed number with an
+    implied zero-width boundary: `1½` is `1 1/2`, one protected value."""
+    if "mixed_fraction" not in rules or i == 0:
+        return False
+    prev = tokens[i - 1]
+    return (
+        prev.cls == QTY
+        and prev.end == t.start
+        and prev.canon[-1:].isdigit()
+        and regex.match(r"\d+/\d+", t.canon) is not None  # glued to an integer, only a glyph reads so
+    )
 
 
 def _mark_glue(out: list[Cell]) -> None:

@@ -83,3 +83,9 @@ protected span.
 
 At Words the `e` or `E` between a number and its exponent is one marker (`1.2E-5` is `1.2e-5`); at Text and Cased
 the case is kept. The sign and the digits of the exponent are exact at every point.
+
+## A mixed number with a fraction glyph (switch `mixed_fraction`, spec section 2.3)
+
+A fraction glyph directly after an integer (`1½`, `2¾ cups`) is a mixed number with an implied zero-width boundary:
+the chain reads a free blank between the integer and the fraction, so it is `1 1/2`, and no window starts or ends at
+the seam (the mixed number is one protected value). `11/2` stays a different number.
