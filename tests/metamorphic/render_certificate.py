@@ -30,7 +30,10 @@ from metamorphic.common import (CHECKS, DATASET_REVISION, DEVIATIONS, HOLDS, MAN
 from metamorphic.mutation_check import MUTATIONS  # noqa: E402
 
 COMMAND = "PYTHONPATH=. uv run python tests/metamorphic/render_certificate.py --write"
-MODULES = sorted(p.stem for p in HERE.glob("test_*.py") if p.stem != "test_certificate")
+# The `test_gate1_*` files hold the independent red tests of the formal-core fixes (Gate 1): example
+# tests of queued rows, marked `row(<id>)`, not relations with a label and a promise. Left out here.
+MODULES = sorted(p.stem for p in HERE.glob("test_*.py")
+                 if p.stem != "test_certificate" and not p.stem.startswith("test_gate1_"))
 
 
 def load_every_test_file() -> None:
