@@ -521,10 +521,13 @@ _WRAP_HYPHEN = frozenset("-‐‑")
 _JOINERS = frozenset("\u200c\u200d")  # ZWNJ and ZWJ: part of the word they sit inside
 
 
-def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str]) -> None:
+def _tokenize_line(
+    u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str], cut: bool = False
+) -> None:
     """Tokens of one line `u` (with `<sup>` runs wrapped in SUP_OPEN/SUP_CLOSE, source line breaks as
     SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
-    called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included)."""
+    called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included). `cut` says `u` is a
+    stretch of a line cut out for a second reading: what stood before it is unknown."""
     if "dash_signs" in rules:
         u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
     n = len(u)
@@ -643,7 +646,7 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
                     or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
                     or (p in "x×X" and j >= 1 and _is_digit(u[j - 1]))  # `3.2x-1.5`: the x is an operator
                 )
-        if unit_dash and c in _MINUS and _unit_exponent_dash(u, i):
+        if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
             neg_at = i + 1
         spaced_ok = last[0] not in (
@@ -713,7 +716,7 @@ def _cjk_punct(ch: str) -> bool:
     return block and unicodedata.category(ch).startswith("P")
 
 
-def _unit_exponent_dash(u: str, i: int) -> bool:
+def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
     """Whether the minus at `u[i]` is the dash of a unit exponent: directly after a unit word (after a number
     too: `24 h-1`, as the superscript form `24 h⁻¹` reads), perhaps with a `{` (or `^{`) between (`kg{-1}`,
     `kg^{-1}`). A space before the dash keeps it a sign (`dm -3` beside `dm$^{-3}$`)."""
@@ -730,22 +733,28 @@ def _unit_exponent_dash(u: str, i: int) -> bool:
     word = u[j + 1 : end]
     if word not in QTY_SUFFIX or word == "in":  # "in -5" is a word and a number
         return False
-    if len(word) == 1 and word.isupper():
-        # a one-letter capital that is a unit symbol is also the letter of a code (`F-16`, `B-7`, `A-12`): its
-        # dash is an exponent only when a number or another unit stands before it (`W m-1 K-1`, `5 K-1`)
+    if len(word) == 1:
+        # a one-letter unit symbol is also the letter of a code (`F-16`, `B-7`, `model m-3`): an explicit
+        # superscript is always its exponent; a dash is one only when a number or another unit stands before
+        # the symbol (a space, `·`, `⋅`, `×` or `/` between) and the exponent is one digit (`W·K-1`, `5 m-3`);
+        # the unit that follows the exponent glued to it (`M-1s-1`) says the same
+        if u[i - 1] == SUP_OPEN:
+            return True
         m = i + 1
-        while m < len(u) and (_is_digit(u[m]) or u[m] in (SUP_OPEN, SUP_CLOSE)):
+        while m < len(u) and (_is_digit(u[m]) or u[m] in _SUP_DIGITS):
             m += 1
+        if m - (i + 1) != 1:
+            return False
         w = m
         while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
             w += 1
         if w > m and u[m:w] in QTY_SUFFIX and u[m:w] != "in":
-            return True  # the next unit follows the exponent glued to it (`M-1s-1`)
+            return True
         k = j
-        while k >= 0 and u[k] in (" ", "\u00a0", SUP_OPEN, SUP_CLOSE):
+        while k >= 0 and u[k] in _UNIT_SEPARATORS:
             k -= 1
         if k < 0:
-            return False
+            return cut  # the start of a cut stretch: what stood before is unknown
         if _is_digit(u[k]):
             return True
         if k == j:
@@ -755,6 +764,9 @@ def _unit_exponent_dash(u: str, i: int) -> bool:
             k -= 1
         return u[k + 1 : e] in QTY_SUFFIX and u[k + 1 : e] != "in"
     return True
+
+
+_UNIT_SEPARATORS = frozenset(" \u00a0·⋅×/")
 
 
 _INNER = frozenset("-‐‑'’ʼ")     # hyphens and apostrophes
@@ -791,6 +803,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
                 lambda *r, _a=again: _a.append(r),
                 output=False,
                 rules=rules,
+                cut=i > 0,
             )
             while again and again[0][0] == SPACE and not out:
                 again.pop(0)

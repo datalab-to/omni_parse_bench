@@ -91,3 +91,7 @@ A `√` with an operand (`√2`, `√x`, `√(a+b)`, `√ 2`) is a root, not a t
 
 A hyphen directly after a letter (or a mark) and followed by one or more spaces and a letter (`develop- ers`, `self- aware`, `HAR- BOR`) is read as a word wrapped at a line end, in the gold and in the output. From Cased on, the hyphen and the space are free to keep or drop (`developers`, `develop-ers`, `develop- ers` all agree; `self- aware` equals `self-aware` and `selfaware`), and the halves of the word are no word edges (`wrap_edge`); at Text the hyphen and the space are ordinary cells. A hyphen after a digit, or before a digit or a symbol, is no wrap. The absent test reads the same way, so a forbidden reading printed `har- bor` is caught.
 
+## One-letter units and codes (Gate 1 rows B14 and R16)
+
+A dash after a one-letter unit symbol, of either case, is the dash of a unit exponent only when a number or another unit stands before the symbol (a space, `·`, `⋅`, `×` or `/` between) and the exponent is one digit (`W·K-1`, `5 m-3`, `M-1s-1`); an explicit superscript after a unit is always an exponent (`K<sup>-1</sup>`). Otherwise the hyphen follows a letter and is no sign: `F-16`, `model m-3`, `W·K-12`. The second reading of a stretch of a line (after a fold changed it) does not know what stood before the stretch, and takes the dash as an exponent when the symbol starts it.
+

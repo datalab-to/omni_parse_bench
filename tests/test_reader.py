@@ -231,6 +231,11 @@ def test_the_classes_of_the_design_table():
 
 
 def test_a_hyphen_or_apostrophe_between_two_letters_stays_in_the_word():
+    with switches.using(wrap_flat=False):  # `a- x` on one line is a wrap with it (Gate 1, row B1)
+        _hyphens_in_a_word()
+
+
+def _hyphens_in_a_word():
     assert toks("<p>self-aware don't l\u2019eau</p>") == [
         ("Word", "self-aware"), ("Word", "don't"), ("Word", "l\u2019eau")]
     assert toks("<p>-aware a- x-5 COVID-19 it's-</p>") == [
@@ -499,7 +504,8 @@ def test_a_hyphen_ending_a_line_before_a_lowercase_letter_is_a_wrap():
     ],
 )
 def test_other_hyphens_are_no_wrap(h):
-    assert "Wrap" not in {c for c, _ in toks(h)}
+    with switches.using(wrap_flat=False):  # a hyphen and a space on one line is a wrap with wrap_flat
+        assert "Wrap" not in {c for c, _ in toks(h)}
 
 
 def test_a_gold_string_has_no_wrap():
