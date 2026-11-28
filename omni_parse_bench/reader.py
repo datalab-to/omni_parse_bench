@@ -807,7 +807,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
         lo, hi = recs[i][3], recs[j - 1][4]
         at = [x for x in range(lo, hi) if u[x] not in (SUP_OPEN, SUP_CLOSE)]  # raw position -> offset in u
         raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
-        raw = _hold_root(raw, u[hi] if hi < len(u) else "")
+        raw = _hold_root(raw, u[hi : hi + 2])
         folded = fold_gap(raw, line_start=i == 0)
         if folded == raw:
             out.extend(recs[i:j])
@@ -836,13 +836,13 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
 
 _ROOT_HELD = "\ufdd4"  # stands for a `√` whose operand is beyond the stretch being folded
 _ROOT_NEXT = re.compile(r"[\w(\[{\\\u221a.+\-\u2212]")
-_ROOT_NEXT_SPACED = re.compile(r"[\d(\[{\\]")
+_ROOT_NEXT_SPACED = re.compile(r"[+\-\u2212]?[\d(\[{\\]")
 
 
 def _hold_root(raw: str, after: str) -> str:
     """`raw` with its last `√` held back from the checkbox fold when the character right after the stretch (a
     quantity, a bracket, a backslash: what the fold cannot see) makes it a root (`√2`, `√ 2`), not a tick."""
-    body = raw.rstrip(" \t")
+    body = raw.rstrip()
     if not body.endswith("\u221a") or not after:
         return raw
     spaced = len(body) < len(raw)
