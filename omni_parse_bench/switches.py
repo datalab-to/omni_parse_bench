@@ -166,6 +166,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "gold_marks_kept",
+        "A bracket footnote mark in the gold (`x[2] and y`) is part of its text: a page that has no such mark, "
+        "or another, does not hold it. A mark only the page carries stays free.",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

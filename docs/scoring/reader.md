@@ -111,3 +111,7 @@ An ideographic or half-width full stop between two digits (`12。34`) is a decim
 ## The space a footnote mark leaves (switch `mark_space`, Gate 1 row B3)
 
 A bracketed list of numbers (`[12, 13]`, `[3-5]`) is a footnote mark like `[12]`. The space that follows a mark left out of the reading (Cased and Words) is free in the output, so `Smith [12] and Jones` is `Smith and Jones` in present, order and repeat; the digits around a mark stay exact, and a gold that holds a mark compares it. Left open: `repeat` reads a list mark and a gold that holds its own mark through the old text view.
+
+## A footnote mark in the gold (switch `gold_marks_kept`, Gate 1 row B19)
+
+A bracket mark in the gold (`x[2] and y`, `Smith [12] and Jones`) is part of the gold's text and is compared at every point: a page without it, or with another mark in its place, does not hold the gold. A mark that only the page carries is still free.

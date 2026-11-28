@@ -22,6 +22,7 @@ raw candidates only grow along the chain (law L1). A candidate is identified by 
 
 from __future__ import annotations
 
+import collections
 import dataclasses
 import functools
 import unicodedata
@@ -55,6 +56,7 @@ CHAIN_RULES = (
     "gold_glued_units",
     "marks_free",
     "mark_space",
+    "gold_marks_kept",
     "marks_compared",
     "sup_digits",
     "wrap_free",
@@ -587,8 +589,14 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window) -> bool:
         lo -= 1
     while hi + 1 < len(out) and out[hi + 1].cls in (MARK, SPACE):
         hi += 1
-    marks = (out[x] for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("["))
-    return all(_mark_text(t) in have for t in marks)
+    brackets = [out[x] for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
+    marks = [_mark_text(t) for t in brackets]
+    if "gold_marks_kept" in rules_now():
+        # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
+        need = collections.Counter(_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("["))
+        if need - collections.Counter(marks):
+            return False
+    return all(m in have for m in marks)
 
 
 def _mark_text(t: Token) -> str:
