@@ -1,0 +1,63 @@
+# ruff: noqa: E501
+"""Gate 1, row B3: the space a footnote mark leaves behind is free. `Smith [12] and Jones` is `Smith and
+Jones` at Cased and Words (a bracket mark is deleted, and the space it leaves must not count as an inserted
+output space), in present, order and repeat. Text keeps marks, so no Text claim is made here.
+Guards: the digits of the text around a mark stay exact at every budget; a gold that itself holds a mark
+compares it (F2); a mark is not a number."""
+import pytest
+
+from metamorphic.gate1 import at, order, para, present, repeat
+
+pytestmark = pytest.mark.row("B3")
+
+MARKED = [
+    ("Smith and Jones", "Smith [12] and Jones"), ("Smith and Jones", "Smith [1] and Jones"),
+    ("Smith and Jones", "Smith and [12] Jones"), ("Smith and Jones", "Smith [12][13] and Jones"),
+    ("Smith and Jones", "Smith [12, 13] and Jones"), ("Smith and Jones", "Smith [12] and Jones [3]"),
+    ("the Mann-Whitney test", "the Mann-Whitney [4] test"), ("n = 40 and 41", "n = 40 [1] and 41"),
+    ("Total due 1,240 units", "Total due [2] 1,240 units"), ("Smith [1] Smith", "Smith Smith"),
+    ("Smith Smith", "Smith [1] Smith"),
+]
+
+
+@pytest.mark.parametrize("gold, out", MARKED)
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B3_a_bracket_mark_with_its_spaces_is_free(gold, out, point):
+    assert at(gold, para(out), point)
+
+
+@pytest.mark.parametrize("gold, out", MARKED)
+def test_gate1_B3_present_order_and_repeat_ignore_the_mark(gold, out):
+    assert present(gold, para(out))
+    assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
+    assert order(gold, "omega", f"{para(out)}<p>omega</p>")
+    assert repeat(gold, 1, para(out))
+
+
+@pytest.mark.parametrize("gold, out", [("Smith and Jones", "Smith <sup>12</sup> and Jones"), ("Smith and Jones", "Smith<sup>12</sup> and Jones")])
+def test_gate1_B3_a_superscript_mark_is_free_too(gold, out):
+    assert present(gold, out and f"<p>{out}</p>")
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B3_one_changed_digit_fails_at_every_budget(k):
+    gold = "n = 40 and 41 here"
+    assert present(gold, para("n = 40 [1] and 41 here"), k)
+    for wrong in ("n = 40 [1] and 42 here", "n = 41 [1] and 41 here", "n = 40 [1] and 4 here", "n = 40 [1] and -41 here"):
+        assert not present(gold, para(wrong), k), wrong
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+@pytest.mark.parametrize("gold, out", [
+    ("Smith [12] and Jones", "Smith [13] and Jones"),       # the gold's own mark is compared (F2)
+    ("Smith and Jones 41", "Smith [1] and Jones 4 1"),      # a mark never splits a number
+    ("Smith and Jones 41", "Smith [1] and Jones 4[1]"),     # nor stands for a digit
+])
+def test_gate1_B3_guard_what_a_mark_must_not_pay_for(gold, out, k):
+    assert not present(gold, para(out), k)
+
+
+@pytest.mark.parametrize("gold, out", [("12 4", "12[3]4"), ("Smith 12 4", "Smith 12[3]4")])
+def test_gate1_B3_guard_a_mark_between_digits_never_joins_them(gold, out):
+    # C14: `12[3]4` is the digits 12 and 4 next to a mark, never one number 124 and never `12 4`'s two numbers read as joined
+    assert not present(gold, para(out))
