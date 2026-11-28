@@ -63,6 +63,7 @@ CHAIN_RULES = (
     "wrap_free",
     "break_free",
     "cell_windows",
+    "math_digits",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -112,7 +113,9 @@ def cells(
     cased, text = r >= RANK[CASED], r >= RANK[TEXT]
     out: list[Cell] = []
     group, seen = 0, None  # the cell group changes where content moves from one table cell to another
-    for i, t in _expanded(tokens):
+    pieces = list(_expanded(tokens))
+    signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
+    for x, (i, t) in enumerate(pieces):
         if t.cls in CONTENT:
             if "cell_windows" in rules:
                 if seen is not None and t.cell != seen[0]:
@@ -223,6 +226,17 @@ def cells(
                     if "final_sigma" in rules and c == "ς":
                         c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
+                if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
+                    t.cls == SYM
+                    and "math_digits" in rules
+                    and tokens[i].cls == MATH
+                    and c in _MATH_SIGNS
+                    and x + 1 < len(pieces)
+                    and pieces[x + 1][0] == i
+                    and pieces[x + 1][1].canon[:1].isdigit()
+                ):
+                    digit = True
+                    signed.append(len(out) + 1)
                 bullet = (
                     cased
                     and not gold
@@ -232,6 +246,9 @@ def cells(
                     and (i == 0 or tokens[i - 1].cls == BREAK or tokens[i - 1].line != t.line)
                 )  # a bullet that starts a line of the page is free to leave out, as the page's list marker
                 out.append(Cell(c, "d" if digit else kind, i, first, last, bullet, group))
+    for p in signed:
+        if p < len(out):
+            out[p] = out[p]._replace(start=False)
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
     return out
@@ -247,6 +264,7 @@ def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: f
     return [Cell(num, "q", i, start, end, False, group)]
 
 
+_MATH_SIGNS = frozenset("-−－﹣+＋±")
 _SEPARATORS = frozenset("-,.\u2010\u2011")
 
 

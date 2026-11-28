@@ -80,6 +80,7 @@ RULES = (
     "fullwidth_marks",
     "mark_space",
     "bullet_free",
+    "math_across_markup",
 )
 
 
@@ -977,7 +978,7 @@ def _math_reading(src: str) -> str:
     return read if read and read != src else src
 
 
-def _math_segments(segments: list) -> tuple[list, list[str]]:
+def _math_segments(segments: list, across: bool = False) -> tuple[list, list[str]]:
     """The segments of a line with each math span (`$..$`, `$$..$$`, `\\(..\\)`, `\\[..\\]`) replaced by one
     placeholder character, and the spans' source in order: the reader reads each as one `Math` token. A span
     that crosses a change of markup is left as text."""
@@ -999,6 +1000,8 @@ def _math_segments(segments: list) -> tuple[list, list[str]]:
         {(m.start(), m.end()) for m in brackets}
         | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)}
     )
+    if across:
+        return _math_across(segments, plain, spans)
     out: list = []
     srcs: list[str] = []
     pos = 0
@@ -1015,6 +1018,35 @@ def _math_segments(segments: list) -> tuple[list, list[str]]:
         if at < hi:
             out.append((plain[at:hi], markup))
         pos = hi
+    return out, srcs
+
+
+def _math_across(segments: list, plain: str, spans: list) -> tuple[list, list[str]]:
+    """The segments with each math span replaced by one placeholder, also a span that crosses a change of
+    markup (`$<b>U</b>$`): the placeholder carries the markup every part of the span has in common."""
+    bounds, pos = [], 0
+    for text, markup in segments:
+        bounds.append((pos, pos + len(text), markup))
+        pos += len(text)
+    out: list = []
+    srcs: list[str] = []
+
+    def copy(lo: int, hi: int) -> None:
+        for a, b, markup in bounds:
+            x, y = max(a, lo), min(b, hi)
+            if x < y:
+                out.append((plain[x:y], markup))
+
+    cur = 0
+    for s0, s1 in spans:
+        if s0 < cur:
+            continue
+        copy(cur, s0)
+        common = frozenset.intersection(*[m for a, b, m in bounds if a < s1 and b > s0])
+        out.append((_MATH_HOLDER, common))
+        srcs.append(plain[s0:s1])
+        cur = s1
+    copy(cur, len(plain))
     return out, srcs
 
 
@@ -1208,7 +1240,7 @@ class _Builder:
         maths: list[str] = []
         if "math_spans" in self.rules:
             segments = [(t.replace(_MATH_HOLDER, "\ufffd"), m) for t, m in segments]
-            segments, maths = _math_segments(segments)
+            segments, maths = _math_segments(segments, "math_across_markup" in self.rules)
         for text, markup in segments:
             sup = "sup" in markup
             if sup and not in_sup:

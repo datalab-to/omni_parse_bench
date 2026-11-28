@@ -119,3 +119,10 @@ A bracket mark in the gold (`x[2] and y`, `Smith [12] and Jones`) is part of the
 ## A bullet that starts a line (switch `bullet_free`, Gate 1 row B17)
 
 A bullet glyph (`•`, `‣`, `◦`, `▪`, `▶`, `∙`, `●`) that starts a line of the page is kept as a symbol, not folded away. A gold that writes the bullet finds it, and a gold that leaves it out still finds the line: the page's line-start bullet is free to leave out, as a list marker is. A bullet inside a line is text, and a gold that holds one does not find a page without it.
+
+## A math span across inline markup (switch `math_across_markup`, Gate 1 row C9)
+
+A `$...$` span is read across inline markup: `$<b>U</b>$`, `<b>$</b>U$` and `$U<i>$</i>` are the span `$U$`, and
+its markup is what its parts have in common. Switch `math_digits` (chain) keeps the formula's reading exact where
+this reads more of it: the sign before a digit inside a formula is exact like the digit, and a window does not
+start at the digit after it, so `$x^2$` is not found in `$x^<b>-2</b>$` at any budget.
