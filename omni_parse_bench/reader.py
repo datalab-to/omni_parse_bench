@@ -512,11 +512,6 @@ def _qty_one(
             if u.startswith(s, at) and not (at + len(s) < n and _glues(u[at + len(s)])):
                 j = at + len(s)
                 break
-    if j == core and j < n and spaced_unit:
-        # a listed unit of two letters or more in capitals (`775 NM`, `5 KV`), glued or after one space
-        at = j + 1 if u[j] in _SPACE_BEFORE_UNIT else j
-        if (e := _folded_unit_end(u, at)) is not None:
-            j = e
     if j == core and j < n and _glues(u[j]) and not (script_class(u[j]) != SPACED and _is_letter(u[j])):
         return None, core  # letters, digits or marks glued on: a Word
     return j, core
@@ -710,28 +705,6 @@ def _tokenize_line(
 
 _AMBIGUOUS_UNITS = frozenset({"in"})  # words that are also units: they bind only glued
 _SPACE_BEFORE_UNIT = frozenset(" \u00a0\u202f\u2009")
-
-
-_PROSE_UNITS = frozenset(
-    "in as am at mi pt ft hr yr sec min bar bit cal gal rad mol lb oz pc".split()
-)  # listed units that are also ordinary words or abbreviations: they bind in their listed case only
-_FOLDED_UNITS = frozenset(
-    s.casefold() for s in QTY_SUFFIX if len(s) >= 2 and s.isalpha() and s.casefold() not in _PROSE_UNITS
-)
-
-
-def _folded_unit_end(u: str, at: int) -> int | None:
-    """Where a listed unit of two letters or more in capitals starts at `u[at]` and ends: the whole run
-    of letters must be the unit (`NM`, `KV`), and an ordinary word that is also a unit is left out. A unit
-    written in another case that is not listed (`Kg`, `gb`) stays a word."""
-    n = len(u)
-    e = at
-    while e < n and u[e].isalpha() and script_class(u[e]) == SPACED:
-        e += 1
-    word = u[at:e]
-    if e - at >= 2 and word.isupper() and word.casefold() in _FOLDED_UNITS and not (e < n and _glues(u[e])):
-        return e
-    return None
 
 
 def _spaced_unit_end(u: str, j: int) -> int | None:
