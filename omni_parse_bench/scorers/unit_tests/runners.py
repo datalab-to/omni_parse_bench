@@ -925,25 +925,21 @@ def _uncompared(tokens: list) -> list:
 
 def _spaced_across_wrap(gold: list, window: list) -> bool:
     """Whether an anchor reads a space where the page breaks a word at a line end: the halves of a wrapped
-    word are one word (`selfaware`), so a gold with a space between the same two halves (`self aware`) is no
-    copy. A gold space elsewhere (a deleted one, R4) does not matter."""
-    for x, t in enumerate(window):
-        if t.cls != reader.WRAP:
-            continue
-        left = next((w for w in reversed(window[:x]) if w.cls == reader.WORD), None)
-        right = next((w for w in window[x + 1 :] if w.cls == reader.WORD), None)
-        if left is None or right is None:
-            continue
-        a, b = left.canon.lower(), right.canon.lower()
-        for y in range(1, len(gold) - 1):
-            if (
-                gold[y].cls == reader.SPACE
-                and gold[y - 1].cls == reader.WORD
-                and gold[y + 1].cls == reader.WORD
-                and gold[y - 1].canon.lower().endswith(a)
-                and gold[y + 1].canon.lower().startswith(b)
-            ):
-                return True
+    word are one word (`selfaware`), so a gold with a space at the very place of the wrap (`self aware`) is no
+    copy. The place is the count of letters before it, which a copy shares with the gold whatever spaces the
+    gold deletes elsewhere (R4); the same halves elsewhere in the text do not matter."""
+
+    def letters(tokens: list) -> int:
+        return sum(len(t.canon) for t in tokens if t.cls in (reader.WORD, reader.QTY))
+
+    places = {letters(window[:x]) for x, t in enumerate(window) if t.cls == reader.WRAP}
+    if not places:
+        return False
+    seen = 0
+    for t in gold:
+        if t.cls == reader.SPACE and seen in places:
+            return True
+        seen += letters([t])
     return False
 
 
