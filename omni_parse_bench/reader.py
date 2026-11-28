@@ -660,9 +660,15 @@ def _tokenize_line(
             or c in _SIGNS
             or (dot and c == "." and i + 1 < n and _is_digit(u[i + 1]))
         )
+        # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
+        # unit-like letters glued to it are the next word (`M-1s-1` is read where the dash is an exponent)
+        code_tail = (
+            unit_dash and _is_digit(c) and i >= 2 and u[i - 1] in _MINUS and _is_letter(u[i - 2])
+        )
         if starts_number and (c in _SIGNS or not prev_glues(i)):
             end, core = _qty_end(
-                u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix, across_sup and i == neg_at, spaced_unit
+                u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
+                (across_sup and i == neg_at) or code_tail, spaced_unit,
             )
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]
@@ -768,11 +774,15 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
             m += 1
         if m - (i + 1) != 1:
             return False
-        w = m
+        s0 = m
+        while s0 < len(u) and u[s0] in _UNIT_SEPARATORS:
+            s0 += 1
+        w = s0
         while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
             w += 1
-        if w > m and u[m:w] in QTY_SUFFIX and u[m:w] != "in":
-            return True
+        own = w < len(u) and (u[w] in _MINUS or u[w] == SUP_OPEN)
+        if w > s0 and u[s0:w] in QTY_SUFFIX and u[s0:w] != "in" and own:
+            return True  # a chain of units, each with its own exponent (`M-1s-1`, `M-1 s-1`, `M-1/s-1`)
         k = j
         while k >= 0 and u[k] in _UNIT_SEPARATORS:
             k -= 1
