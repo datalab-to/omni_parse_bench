@@ -644,6 +644,7 @@ def _tokenize_line(
                     or (script_class(p) != SPACED and _is_letter(p))
                     or unicodedata.category(p) in ("Ps", "Pi")
                     or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
+                    or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
                     or (p in "x×X" and j >= 1 and _is_digit(u[j - 1]))  # `3.2x-1.5`: the x is an operator
                 )
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
