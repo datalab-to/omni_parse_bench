@@ -85,3 +85,5 @@ A percent sign, a per mille sign or a unit of the glued table written after a nu
 
 A sign after an `x` or `×` that stands right after a digit (`3.2x-1.5`, `3.2×−1.5`) is a sign: the letter is a dimension operator between two numbers (Gate 1, row R15). A sign after any other letter is a hyphen.
 
+A `√` with an operand (`√2`, `√x`, `√(a+b)`, `√ 2`) is a root, not a tick, even when the operand is a quantity or a bracket that the text fold of the stretch before it cannot see: the fold is told what follows the stretch (Gate 1, row B10). A root against a checked box is one symbol substitution (row R14).
+

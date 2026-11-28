@@ -761,6 +761,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
         lo, hi = recs[i][3], recs[j - 1][4]
         at = [x for x in range(lo, hi) if u[x] not in (SUP_OPEN, SUP_CLOSE)]  # raw position -> offset in u
         raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
+        raw = _hold_root(raw, u[hi] if hi < len(u) else "")
         folded = fold_gap(raw, line_start=i == 0)
         if folded == raw:
             out.extend(recs[i:j])
@@ -780,9 +781,32 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
             span = _fold_map(raw, folded, line_start=i == 0)
             for c, t, k, a, b, sc in again:
                 src = [span[x] for x in range(a, b)] or [span[min(a, len(folded) - 1)]]
-                out.append((c, t, k, at[min(x[0] for x in src)], at[max(x[1] for x in src)] + 1, sc))
+                lo_, hi_ = at[min(x[0] for x in src)], at[max(x[1] for x in src)] + 1
+                out.append((c, _free_root(t), _free_root(k), lo_, hi_, sc))
         i = j
     return out
+
+
+_ROOT_HELD = "\ufdd4"  # stands for a `√` whose operand is beyond the stretch being folded
+_ROOT_NEXT = re.compile(r"[\w(\[{\\\u221a.+\-\u2212]")
+_ROOT_NEXT_SPACED = re.compile(r"[\d(\[{\\]")
+
+
+def _hold_root(raw: str, after: str) -> str:
+    """`raw` with its last `√` held back from the checkbox fold when the character right after the stretch (a
+    quantity, a bracket, a backslash: what the fold cannot see) makes it a root (`√2`, `√ 2`), not a tick."""
+    body = raw.rstrip(" \t")
+    if not body.endswith("\u221a") or not after:
+        return raw
+    spaced = len(body) < len(raw)
+    if (_ROOT_NEXT_SPACED if spaced else _ROOT_NEXT).match(after):
+        head = body.rstrip("\u221a")
+        return head + _ROOT_HELD * (len(body) - len(head)) + raw[len(body):]
+    return raw
+
+
+def _free_root(x):
+    return x.replace(_ROOT_HELD, "\u221a") if isinstance(x, str) else x
 
 
 _CHUNKS = (64, 512, 4096)  # a stretch longer than the first is aligned piece by piece (difflib is quadratic)
