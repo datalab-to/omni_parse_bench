@@ -79,3 +79,30 @@ PAGES = ["end.-5", "end!-5", "end)-5", "end.5", "end -5", "end 5", "4.8%", "4.8 
 @pytest.mark.parametrize("page", PAGES)
 def test_gate1_R17_the_number_arg_and_the_text_path_agree(n, page):
     assert number(n, para(page)) == present(n, para(page)), (n, page)
+
+
+# ---- R15 refinement and R18: a call or identifier before `x` binds it; a bare parenthesised number is a number; `1.-5` is no sign
+def _both(page, signed):
+    n, other = ("-5", "5") if signed else ("5", "-5")
+    assert present(n, para(page)) and not present(other, para(page)), page
+    assert number(n, para(page)) and not number(other, para(page)), page
+    assert order("alpha", n, f"<p>alpha</p>{para(page)}") and not order("alpha", other, f"<p>alpha</p>{para(page)}"), page
+    assert order(n, "omega", f"{para(page)}<p>omega</p>") and not order(other, "omega", f"{para(page)}<p>omega</p>"), page
+
+
+@pytest.mark.row("R15")
+@pytest.mark.parametrize("page", ["abc(1)x-5", "f(2)x-5", "g(10)x-5", "foo(1)x-5 end"])
+def test_gate1_R15_x_after_a_call_or_identifier_is_no_operator_so_the_dash_is_no_sign(page):
+    _both(page, signed=False)
+
+
+@pytest.mark.row("R15")
+@pytest.mark.parametrize("page", ["(3)x-5", "( 3 )x-5"])
+def test_gate1_R15_control_a_bare_parenthesised_number_before_x_makes_the_dash_a_sign(page):
+    _both(page, signed=True)
+
+
+@pytest.mark.row("R18")
+@pytest.mark.parametrize("page", ["1.-5", "end 1.-5", "7.-5 ok"])
+def test_gate1_R18_a_dash_after_a_full_stop_that_follows_a_digit_is_no_sign(page):
+    _both(page, signed=False)
