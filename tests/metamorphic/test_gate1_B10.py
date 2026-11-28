@@ -1,0 +1,43 @@
+# ruff: noqa: E501
+"""Gate 1, row B10: a `√` with an operand (`√2`, `√x`, `√(a+b)`, `√ 2`) is a root, not a checked box, in either
+direction, at Text, Cased and Words and at every budget that is not paid for the sign; a `√` with no operand is a
+tick and equals the checked-box glyphs both ways (normalize Note 25; tests/test_text.py)."""
+import pytest
+
+from metamorphic.gate1 import at, order, para, present
+
+pytestmark = pytest.mark.row("B10")
+
+ROOTS = ["√2 Yes", "√x Yes", "√(a+b) Yes", "√{x} Yes", "√ 2 Yes", "√ (a+b) Yes", "√-1 Yes", "√√2 Yes"]
+CHECKED = ["☒", "☑", "✓", "✔"]
+
+
+@pytest.mark.parametrize("root", ROOTS)
+@pytest.mark.parametrize("glyph", CHECKED)
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+def test_gate1_B10_a_root_is_not_a_checked_box_gold_root(root, glyph, point):
+    out = glyph + root[1:]
+    assert at(root, para(root), point)                      # it passes on its own text
+    assert not at(root, para(out), point), (root, out)
+
+
+@pytest.mark.parametrize("root", ROOTS)
+@pytest.mark.parametrize("glyph", CHECKED)
+@pytest.mark.parametrize("k", [0, 1])
+def test_gate1_B10_present_and_order_in_both_directions(root, glyph, k):
+    box = glyph + root[1:]
+    assert not present(root, para(box), k)
+    assert not present(box, para(root), k)
+    assert not order("alpha", root, f"<p>alpha</p>{para(box)}", k)
+    assert not order(box, "omega", f"{para(root)}<p>omega</p>", k)
+
+
+@pytest.mark.parametrize("glyph", ["√", "✓", "✔", "☑", "☒"])
+def test_gate1_B10_guard_a_tick_with_no_operand_equals_the_checked_glyphs_both_ways(glyph):
+    assert present(f"{glyph} Done", para("√ Done")) and present("√ Done", para(f"{glyph} Done"))
+    assert at(f"{glyph} Done", para("√ Done"), "text") and at("√ Done", para(f"{glyph} Done"), "text")
+
+
+def test_gate1_B10_guard_a_tick_is_not_an_unchecked_box():
+    assert not present("√ Done", para("☐ Done"))
+    assert not present("☐ Done", para("√ Done"))
