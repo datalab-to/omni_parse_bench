@@ -503,7 +503,7 @@ def _qty_one(
     if d == j:
         return None, i
     zero = _digit_zero(u[j])
-    first_len, at_point = d - j, False
+    first_len = d - j
     j = d
     while (
         j + 1 < n
@@ -515,9 +515,6 @@ def _qty_one(
             break  # a comma before four digits or more is no number separator (`7,2016`): punctuation
         if spec and u[j] in "'\u2019" and (first_len > 3 or _digit_run(u, j + 1) - (j + 1) != 3):
             break  # spec section 2.2 (Q32): an apostrophe groups only a 1-3 digit first group and exactly three digits
-        if spec and u[j] == "," and at_point:
-            break  # a comma after a decimal point is no separator (`1.066,50`)
-        at_point = at_point or u[j] in ".\uff0e\u00b7\u2219"
         j = _digit_run(u, j + 1)
     # exponent
     if j < n and u[j] in "eE":

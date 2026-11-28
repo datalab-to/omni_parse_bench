@@ -368,7 +368,7 @@ def qtys(s: str) -> list[str]:
         ("12/05/2024", ["12/05/2024"]),
         ("1 / 2", ["1", "2"]),
         ("+1.55 ±0.3", ["+1.55", "±0.3"]),
-        ("5kg/m", ["5kg"]),
+        ("5kg/m", ["5kg/m"]),  # spec 2.5: a unit chain
         ("3/4kg", ["3/4kg"]),
     ],
 )
@@ -387,7 +387,7 @@ def test_quantities(s, want):
         ("- 0.756", [("Sym", "-"), ("Qty", "0.756")]),  # U2: a dash with a space after it is no sign
         ("a − 0.756", [("Word", "a"), ("Sym", "−"), ("Qty", "0.756")]),
         ("5 − 3", [("Qty", "5"), ("Sym", "−"), ("Qty", "3")]),
-        ("中-5", [("Word", "中"), ("Qty", "-5")]),
+        ("中-5", [("Word", "中"), ("Sym", "-"), ("Qty", "5")]),  # spec 2.4: a letter before a glued dash: no sign (CJK too)
         ("COVID-19", [("Word", "COVID"), ("Sym", "-"), ("Qty", "19")]),
     ],
 )
@@ -587,15 +587,16 @@ def test_with_text_fold_off_the_reading_is_the_unfolded_one():
 
 
 def test_long_inputs_are_linear_and_do_not_recurse():
-    """A fraction chain of any length reads as one quantity, and a very long line of symbols reads in time
-    linear in its length (these once recursed and went quadratic)."""
+    """A long fraction chain reads without recursion (a fraction is one `a/b`, spec 2.3, so with the spec on it is a
+    run of fractions), and a very long line of symbols reads in time linear in its length (these once recursed and
+    went quadratic)."""
     import time
 
     from omni_parse_bench import reader
 
     t0 = time.time()
     chain = reader.tokenize("1/" * 20000 + "1")
-    assert len(chain) == 1 and chain[0].cls == reader.QTY
+    assert chain[0].cls == reader.QTY and all(t.cls in (reader.QTY, reader.SYM) for t in chain)
     syms = reader.tokenize("§" * 200000)
     assert len(syms) == 200000
     assert time.time() - t0 < 20
@@ -726,4 +727,4 @@ def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_when_the_rule_is_on
         assert [t.canon for t in reader.tokenize("kg{1}") if t.cls == "Qty"] == ["1"]
     with switches.using(unit_exponent_dash=True, qty_suffix_across_sup=False):
         plain = reader.tokenize("M-1s-1")
-        assert [t.canon for t in plain if t.cls == "Qty"] == ["-1s", "-1"]  # the plain reading
+        assert [t.canon for t in plain if t.cls == "Qty"] == ["-1s-1"]  # the plain reading: one chain (spec 2.6)

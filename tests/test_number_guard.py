@@ -122,8 +122,8 @@ def test_a_gold_without_a_digit_is_not_guarded():
 
 
 @pytest.mark.parametrize("gold, page", [
-    ("周环变化 -0.1% 较", "周环变化-0.1% 较"),         # a Chinese text puts no space before its minus
-    ("周环变化-0.1% 较", "周环变化 -0.1% 较"),
+    # spec 2.4: a dash glued after a letter (a Chinese character too) is no sign, so the two Chinese rows that read the
+    # glued dash as a minus are gone (row D8 of disagreements.md, for Terra)
     ("mM kg-1 24 h-1", "mM kg -1 24 h -1"),             # a unit exponent spaced by the page
     ("0.010 mol·kg-1 的", "0.010 mol·kg -1 的"),
 ])
@@ -133,7 +133,6 @@ def test_a_minus_is_kept_whatever_the_spacing(gold, page):
 
 @pytest.mark.parametrize("gold, page", [
     ("周环变化 -0.1% 较", "周环变化 0.1% 较"),
-    ("周环变化 0.1% 较", "周环变化-0.1% 较"),
 ])
 def test_a_lost_or_added_minus_still_fails_after_a_cjk_character(gold, page):
     assert not any(all_types(gold, page, 2)), (gold, page)
