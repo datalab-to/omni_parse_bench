@@ -70,6 +70,7 @@ CHAIN_RULES = (
     "mixed_fraction",
     "currency_sign_order",
     "unit_candidate",
+    "decade_edge",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -155,7 +156,13 @@ def cells(
                     and tokens[i - 1].cls == MARK
                     and "marks_free" in rules
                 )
-                free = cased and (joined or after_mark or "space_one_sided" not in rules)
+                unit_gap = (  # the space before a word that is also a unit (R19: free both ways inside a quantity)
+                    "unit_candidate" in rules
+                    and x + 1 < len(pieces)
+                    and pieces[x + 1][1].cls == WORD
+                    and _unit_word(pieces, x + 1, True) is not None
+                )
+                free = cased and (joined or after_mark or unit_gap or "space_one_sided" not in rules)
             prev = tokens[i - 1] if i > 0 else None
             nxt = tokens[i + 1] if i + 1 < len(tokens) else None
             if (
@@ -220,7 +227,8 @@ def cells(
             else:
                 # the number and its unit are two exact cells; the space between them (one at most) is free in
                 # the gold from Cased on and costs an edit in the output
-                out.extend(_number_cells(head, i, True, False, group, rules))
+                decade = unit == "s" and "decade_edge" in rules and _decade(tokens, i, head)
+                out.extend(_number_cells(head, i, True, decade, group, rules))
                 if blank:
                     free = cased and (gold or "qty_space_free" in rules)
                     out.append(Cell(" ", "s", i, False, False, free, group))
@@ -332,6 +340,25 @@ def _split_lists(tokens: list[Token], pieces, inside: list[bool]):
                     yield i, dataclasses.replace(t, text=part, canon=part)
                 continue
         yield i, t
+
+
+def _decade(tokens: list[Token], i: int, head: str) -> bool:
+    """Spec section 2.2 (v1.2): a number of a glued `s` is also a decade candidate that adds an edge at the number:
+    four digits from 1000 to 2099 ending in 0 (`1990s`), or a tens number of two digits after an apostrophe (`'80s`;
+    a bare `80s` stays seconds). The reading with the unit stays."""
+    if not head.isdecimal():
+        return False
+    if len(head) == 4:
+        return 1000 <= int(head) <= 2099 and head.endswith("0")
+    prev = tokens[i - 1] if i else None
+    return (
+        len(head) == 2
+        and head.endswith("0")
+        and prev is not None
+        and prev.cls == SYM
+        and prev.text in ("'", "\u2019", "\u2018")
+        and prev.end == tokens[i].start
+    )
 
 
 def _glyph_after_integer(tokens: list[Token], i: int, t: Token, rules: frozenset[str]) -> bool:

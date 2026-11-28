@@ -80,6 +80,7 @@ RULES = (
     "fullwidth_marks",
     "mark_space",
     "date_span",
+    "magnitude_run",
     "bullet_free",
     "math_across_markup",
 )
@@ -431,15 +432,16 @@ def _qty_end(
     exponent: bool = False,
     spaced_unit: bool = False,
     date: bool = False,
+    magnitude: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse)."""
-    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, date)
+    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, date, magnitude)
     if j is None:
         return None, core
     n = len(u)
     while j < n and u[j] == "/":
-        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, False)
+        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, False, magnitude)
         if r is None:
             break
         j = r
@@ -457,6 +459,7 @@ def _qty_one(
     exponent: bool = False,
     spaced_unit: bool = False,
     date: bool = False,
+    magnitude: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
     when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
@@ -550,6 +553,14 @@ def _qty_one(
                 continue  # after a space only a CJK magnitude binds: a spaced unit stays a word of its own
             if u.startswith(s, at) and not (at + len(s) < n and _glues(u[at + len(s)])):
                 j = at + len(s)
+                break
+        while magnitude and j > core and u[j - 1] in _CJK_MAGNITUDES_SPACED:
+            # spec section 2.3: a glued run of magnitude characters, or of (digits magnitude) pairs, is one span
+            if j < n and u[j] in _CJK_MAGNITUDES_SPACED:
+                j += 1
+            elif (d := _digit_run(u, j)) > j and d < n and u[d] in _CJK_MAGNITUDES_SPACED:
+                j = d + 1
+            else:
                 break
     if j == core and j < n and _glues(u[j]) and not (script_class(u[j]) != SPACED and _is_letter(u[j])):
         return None, core  # letters, digits or marks glued on: a Word
@@ -720,7 +731,7 @@ def _tokenize_line(
         if starts_number and (c in _SIGNS or not prev_glues(i)):
             end, core = _qty_end(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
-                (across_sup and i == neg_at) or code_tail, spaced_unit, "date_span" in rules,
+                (across_sup and i == neg_at) or code_tail, spaced_unit, "date_span" in rules, "magnitude_run" in rules,
             )
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]

@@ -243,6 +243,20 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "magnitude_run",
+        "A glued run of CJK magnitude characters, or of (digits magnitude) pairs, is one span: `3千` is not "
+        "inside `3千万` (spec section 2.3).",
+        4,
+        True,
+    ),
+    Switch(
+        "decade_edge",
+        "A glued `s` after 1000-2099 ending in 0, or after a tens number with an apostrophe (`1990s`, `'80s`), adds "
+        "an edge at the number; the seconds reading stays (spec section 2.2, v1.2).",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

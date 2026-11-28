@@ -99,3 +99,10 @@ too: its cells equal the letters of the same word and the unit's. So `12 V` is n
 not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare number `775` also passes), and
 `4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `quantity_tables.json`: the signed U (774
 spellings) and P v2 (92 forms).
+
+## A decade adds an edge (switch `decade_edge`, spec section 2.2, v1.2)
+
+A number of four digits from 1000 to 2099 ending in 0 with a glued `s` (`1990s`), or a two-digit tens number with
+a glued `s` after an apostrophe (`'80s`), is also a decade candidate: the number is a witness of its own, and the
+reading with the unit stays (`1200 s` is `1200s`). A bare `30s` is seconds: `30` is not found in it. The space before
+a word that is also a unit is free both ways inside the quantity (R19).

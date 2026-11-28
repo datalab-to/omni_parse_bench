@@ -149,3 +149,8 @@ quantity is `$ .5`, so a bare `.5` is not found in it (spec section 2.5, U6/R19)
 year of two to four digits) and the year-first form with exactly four digits, both separators alike, are one
 protected quantity written as they stand: the year is no witness of its own (`2024` is not found in `12/03/2024`)
 and a different separator is a different date (`12-05-2021` is not `12/05/2021`).
+
+## A run of magnitude characters is one span (switch `magnitude_run`, spec section 2.3)
+
+A glued run of CJK magnitude characters, or of (digits magnitude) pairs (`3千万`, `3千5百万`), is one quantity: the
+maximal run is protected and no witness stands inside it, so `3千` is not found in `3千万`.
