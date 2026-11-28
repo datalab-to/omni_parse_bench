@@ -49,6 +49,14 @@ def test_gate1_B16_guard_the_plain_word_still_passes():
     assert present("resign", "<p>resign</p>")
 
 
+@pytest.mark.row("B16")
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B16_R11_a_nul_is_no_separator_so_a_gold_space_may_be_deleted(point):
+    # ruling R11: gold `re sign` passes on `re\x00sign` at Cased and Words (the gold-space rule), and `resign` still fails
+    assert at("re sign", "<p>re\x00sign</p>", point)
+    assert not at("resign", "<p>re\x00sign</p>", point)
+
+
 # ---- B17: a bullet at the start of a line is page text, as inline
 BULLET_PAGES = ["<p>P.O. BOX 2000</p><p>• CORTLAND, NY 13045-0900</p>", "<p>P.O. BOX 2000 • CORTLAND, NY 13045-0900</p>"]
 
@@ -154,7 +162,7 @@ def test_gate1_M1_a_bare_gold_number_fails_when_the_page_adds_a_unit_percent_or_
 
 # ---- M2: units are case-sensitive (the case of a unit is protected, at Words too)
 @pytest.mark.row("M2")
-@pytest.mark.parametrize("gold, out", [("70μA", "70μa"), ("5mV", "5MV"), ("3Mb", "3mb"), ("8GB", "8gb"), ("2pF", "2PF")])
+@pytest.mark.parametrize("gold, out", [("70μA", "70μa"), ("5mV", "5MV"), ("3Mb", "3mb"), ("8GB", "8gb"), ("2pF", "2PF"), ("70μA", "70Μa"), ("70 μA", "70 μa"), ("70 μA", "70 Μa"), ("5 mV", "5 MV"), ("3 Mb", "3 mb"), ("8 GB", "8 gb"), ("2 pF", "2 PF"), ("10 kg", "10 mg"), ("Total 5 mV", "TOTAL 5 MV")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_M2_a_unit_case_change_fails_at_every_budget(gold, out, k):
     assert not present(gold, para(out), k)
@@ -162,7 +170,7 @@ def test_gate1_M2_a_unit_case_change_fails_at_every_budget(gold, out, k):
 
 
 @pytest.mark.row("M2")
-@pytest.mark.parametrize("gold, out", [("70μA", "70μA"), ("Total 5mV", "TOTAL 5mV"), ("Total 5 mV", "TOTAL 5 MV")])
+@pytest.mark.parametrize("gold, out", [("70μA", "70μA"), ("Total 5mV", "TOTAL 5mV"), ("Total 5 mV", "TOTAL 5 mV")])
 def test_gate1_M2_guard_the_unit_as_written_passes_and_the_case_of_words_stays_free(gold, out):
     assert present(gold, para(out))
 
@@ -191,3 +199,25 @@ def test_gate1_M3_an_order_after_with_a_bare_signed_number_needs_the_sign(k):
 def test_gate1_M3_guard_a_changed_digit_fails_with_the_sign(k):
     assert not order("-5", "alpha", "<p>-6 mm</p><p>alpha</p>", k)
     assert not order("alpha", "-5", "<p>alpha</p><p>-6 mm</p>", k)
+
+
+# ---- M1 on the Number arg (where the mutation suite's survivors are): `4.8` as a `number` test (a Words test whose gold is one Qty)
+@pytest.mark.row("M1")
+@pytest.mark.parametrize("out", ["4.8%", "(4.8%)", "4.8‰", "$4.8", "4.8 %"])
+def test_gate1_M1_a_number_arg_without_a_unit_fails_on_a_page_that_adds_one(out):
+    from metamorphic.gate1 import number
+    assert not number("4.8", para(out))
+
+
+@pytest.mark.row("M1")
+@pytest.mark.parametrize("gold, out", [("4.8", "4.8"), ("4.8", "(4.8)"), ("4.8%", "(4.8%)"), ("4.8%", "4.8%")])
+def test_gate1_M1_a_number_arg_passes_on_the_same_quantity_and_brackets(gold, out):
+    from metamorphic.gate1 import number
+    assert number(gold, para(out))
+
+
+@pytest.mark.row("M1")
+@pytest.mark.parametrize("gold, out", [("4.8%", "4.8"), ("4.8%", "(4.8)"), ("4.8", "-4.8"), ("-4.8", "4.8"), ("4.8", "(−4.8)")])
+def test_gate1_M1_guard_a_number_arg_never_drops_a_unit_or_a_sign(gold, out):
+    from metamorphic.gate1 import number
+    assert not number(gold, para(out))
