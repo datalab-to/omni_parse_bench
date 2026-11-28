@@ -10,7 +10,7 @@ from metamorphic.gate1 import at, number, order, para, present
 pytestmark = pytest.mark.row("B14")
 
 CODES = [("F-16", "16", "the F-16 jet"), ("B-7", "7", "Room B-7"), ("A-12", "12", "Type A-12"), ("H-2", "2", "the H-2 gas"),
-         ("T-5", "5", "model T-5 here"), ("C-3", "3", "the C-3 route"), ("N-1", "1", "the N-1 test"), ("V-2", "2", "the V-2 rocket")]
+         ("T-5", "5", "model T-5 here"), ("C-3", "3", "the C-3 route"), ("N-1", "1", "the N-1 test"), ("V-2", "2", "the V-2 rocket"), ("m-3", "3", "model m-3 here")]
 
 
 @pytest.mark.parametrize("code, digits, page", CODES)
