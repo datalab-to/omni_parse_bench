@@ -115,3 +115,7 @@ A bracketed list of numbers (`[12, 13]`, `[3-5]`) is a footnote mark like `[12]`
 ## A footnote mark in the gold (switch `gold_marks_kept`, Gate 1 row B19)
 
 A bracket mark in the gold (`x[2] and y`, `Smith [12] and Jones`) is part of the gold's text and is compared at every point: a page without it, or with another mark in its place, does not hold the gold. A mark that only the page carries is still free.
+
+## A bullet that starts a line (switch `bullet_free`, Gate 1 row B17)
+
+A bullet glyph (`•`, `‣`, `◦`, `▪`, `▶`, `∙`, `●`) that starts a line of the page is kept as a symbol, not folded away. A gold that writes the bullet finds it, and a gold that leaves it out still finds the line: the page's line-start bullet is free to leave out, as a list marker is. A bullet inside a line is text, and a gold that holds one does not find a page without it.

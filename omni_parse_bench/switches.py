@@ -173,6 +173,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "bullet_free",
+        "A bullet glyph that starts a line of the page is text, not dropped: a gold with it finds it, and a "
+        "gold without it still finds the line (the bullet is free to leave out). An inline bullet stays text.",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

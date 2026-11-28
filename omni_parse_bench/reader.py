@@ -79,6 +79,7 @@ RULES = (
     "stray_lt",
     "fullwidth_marks",
     "mark_space",
+    "bullet_free",
 )
 
 
@@ -846,7 +847,8 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
         at = [x for x in range(lo, hi) if u[x] not in (SUP_OPEN, SUP_CLOSE)]  # raw position -> offset in u
         raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
         raw = _hold_root(raw, u[hi : hi + 2])
-        folded = fold_gap(raw, line_start=i == 0)
+        at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
+        folded = fold_gap(raw, line_start=at_start)
         if folded == raw:
             out.extend(recs[i:j])
         else:
@@ -863,7 +865,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
                 again.pop(0)
             while again and again[-1][0] == SPACE and j == n:
                 again.pop()
-            span = _fold_map(raw, folded, line_start=i == 0)
+            span = _fold_map(raw, folded, line_start=at_start)
             for c, t, k, a, b, sc in again:
                 src = [span[x] for x in range(a, b)] or [span[min(a, len(folded) - 1)]]
                 lo_, hi_ = at[min(x[0] for x in src)], at[max(x[1] for x in src)] + 1

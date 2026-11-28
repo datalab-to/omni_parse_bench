@@ -57,6 +57,7 @@ CHAIN_RULES = (
     "marks_free",
     "mark_space",
     "gold_marks_kept",
+    "bullet_free",
     "marks_compared",
     "sup_digits",
     "wrap_free",
@@ -64,6 +65,7 @@ CHAIN_RULES = (
     "cell_windows",
 )
 INF = 1 << 30
+_BULLETS = frozenset("•‣◦▪▶∙●")
 _CLUSTER = regex.compile(r"\X")
 
 
@@ -221,7 +223,15 @@ def cells(
                     if "final_sigma" in rules and c == "ς":
                         c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
-                out.append(Cell(c, "d" if digit else kind, i, first, last, False, group))
+                bullet = (
+                    cased
+                    and not gold
+                    and t.cls == SYM
+                    and c in _BULLETS
+                    and "bullet_free" in rules
+                    and (i == 0 or tokens[i - 1].cls == BREAK or tokens[i - 1].line != t.line)
+                )  # a bullet that starts a line of the page is free to leave out, as the page's list marker
+                out.append(Cell(c, "d" if digit else kind, i, first, last, bullet, group))
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
     return out
