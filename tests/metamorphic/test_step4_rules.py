@@ -91,12 +91,21 @@ def test_the_dash_of_a_unit_exponent_is_a_symbol_but_the_exponent_keeps_its_sign
                         "the loaded strings with such a seam, spaced and unspaced in the page")
 def test_a_space_between_a_cjk_word_and_a_latin_word_is_free_and_a_latin_space_is_not():
     """`东京Tokyo` and `东京 Tokyo` (and `东京2020`, `Tokyo东京`, `한국Seoul`) are one claim in either direction,
-    only with `cjk_latin_space` on; Latin words stay apart (`abcd` is not `ab cd`, `Tokyo 2020` is not `Tokyo2020`), and
+    only with `cjk_latin_space` on (at Cased and Words, not at Text, which keeps spaces); a space between CJK and
+    Arabic, Hebrew, Cyrillic, Greek, Indic or Thai text stays a difference, on either side; Latin words stay apart (`abcd` is not `ab cd`, `Tokyo 2020` is not `Tokyo2020`), and
     a quantity with its unit in brackets is still an anchor (`2 m (6.5 ft)`, in order and as a whole). [M224]
     Why it matters for a score: a model that spaces CJK and Latin differently from the gold is not marked wrong, but
     Latin words are not glued or split by it, and the rule does not make an order test or a quantity loose."""
     only_with("cjk_latin_space", [("东京Tokyo", "东京 Tokyo"), ("东京2020", "东京 2020"), ("Tokyo东京", "Tokyo 东京"),
-                                   ("한국Seoul", "한국 Seoul")])
+                                   ("한국Seoul", "한국 Seoul"), ("2020东京", "2020 东京"), ("カタカナABC", "カタカナ ABC"),
+                                   ("东京é", "东京 é")])
+    for gold, html in [("东京Tokyo", "东京 Tokyo"), ("Tokyo东京", "Tokyo 东京")]:
+        assert holds(gold, html, chain.CASED) and not holds(gold, html, chain.TEXT), (gold, html)  # Text keeps spaces
+    # another script next to CJK keeps the space as a difference, in both orders, at Text and at Cased
+    for other in ("مرحبا", "שלום", "Москва", "Ελλάδα", "हिन्दी", "คน"):
+        for gold, html in [(f"东京{other}", f"东京 {other}"), (f"{other}东京", f"{other} 东京")]:
+            for point in (chain.TEXT, chain.CASED, chain.WORDS):
+                assert not holds(gold, html, point), (gold, html, point)
     assert holds("东京 Tokyo", "东京Tokyo")
     rejects([("abcd", "ab cd"), ("Tokyo 2020", "Tokyo2020"), ("2 m (6.5 ft)", "2 m"), ("2 m (6.5 ft)", "6.5 ft (2 m)"),
              ("2 m (6.5 ft)", "(6.5 ft) 2 m")])

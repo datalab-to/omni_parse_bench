@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import unicodedata
 from collections.abc import Iterable
 from typing import NamedTuple
 
@@ -137,20 +138,28 @@ def cells(
     return out
 
 
+_CJK_NAMES = ("CJK", "HIRAGANA", "KATAKANA", "HANGUL")
+
+
 def _cjk_latin(tokens: list[Token], i: int) -> bool:
-    """A space between a Han, kana or Hangul character and a Latin-script word or a number."""
+    """A space between a Han, kana or Hangul character and a Latin letter or a digit, by the Unicode script of
+    the character on each side of the space (not of the token): Arabic, Hebrew, Indic, Greek and Cyrillic next
+    to CJK keep the space as a difference."""
     j, k = i - 1, i + 1
     if j < 0 or k >= len(tokens):
         return False
-
-    def cjk(t: Token) -> bool:
-        return t.cls == WORD and t.script in ("character", "hangul")
-
-    def latin(t: Token) -> bool:
-        return (t.cls == WORD and t.script == "") or t.cls == QTY
-
     a, b = tokens[j], tokens[k]
-    return (cjk(a) and latin(b)) or (latin(a) and cjk(b))
+
+    def cjk(t: Token, end: int) -> bool:
+        return t.cls == WORD and bool(t.text) and unicodedata.name(t.text[end], "").startswith(_CJK_NAMES)
+
+    def latin(t: Token, end: int) -> bool:
+        if not t.text or t.cls not in (WORD, QTY):
+            return False
+        name = unicodedata.name(t.text[end], "")
+        return name.startswith(("LATIN", "DIGIT"))
+
+    return (cjk(a, -1) and latin(b, 0)) or (latin(a, -1) and cjk(b, 0))
 
 
 def _glued(a: str, b: str) -> bool:
