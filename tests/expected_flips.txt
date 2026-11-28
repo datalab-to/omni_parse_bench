@@ -3,3 +3,10 @@
 # start with # are ignored. Only the all-on run reads this file: there each listed test is xfail(strict=True),
 # so a listed test that starts to pass fails the run, and an unlisted failure fails it too. The switches-off
 # run never reads it. Start empty; add a test only with the change that flips it, and say which.
+tests/metamorphic/test_present_absent.py::test_an_absent_test_is_the_negation_of_a_present_test_on_the_visible_page  # alt_text_out: an image description is no page text (design 2, decision 4, provisional)
+tests/test_runners.py::test_a_cell_that_is_only_an_image_reads_as_its_alt_text  # alt_text_out: an image alone has no text (design 2, decision 4)
+tests/test_text.py::test_seen_view_leaves_out_image_alt_text  # alt_text_out: the text view leaves out alt text (design 2, decision 4)
+tests/test_present_absent.py::test_an_image_description_is_not_read_though_present_reads_it[<img alt='Johnathan Quincy Smithers'>]  # alt_text_out: present no longer reads an image description (design 2, decision 4)
+tests/test_present_absent.py::test_an_image_description_is_not_read_though_present_reads_it[<p>x</p><img src='a.png' alt="Patient: Johnathan Quincy Smithers" />]  # alt_text_out: present no longer reads an image description (design 2, decision 4)
+tests/test_present_absent.py::test_an_image_description_is_not_read_though_present_reads_it[![Johnathan Quincy Smithers](a.png)]  # alt_text_out: present no longer reads an image description (design 2, decision 4)
+tests/test_present_absent.py::test_an_image_description_is_not_read_though_present_reads_it[<figure><img alt='Johnathan Quincy Smithers'><figcaption>Fig. 1</figcaption></figure>]  # alt_text_out: present no longer reads an image description (design 2, decision 4)
