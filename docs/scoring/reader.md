@@ -83,3 +83,5 @@ A sign glued before a number stays a sign after the start of a line, a space, an
 
 A percent sign, a per mille sign or a unit of the glued table written after a number with one space or no-break space (`4.8 %`, `4.8 kg`, `4.8 °C`) is part of the quantity, as when glued; `in` binds only glued. The chain reads the quantity as two exact cells, the number and the unit, with an optional space cell between them: a gold `4.8` is not found in `4.8 kg` or `4.8%`; a gold `4.8 kg` is found in `4.8kg` (a gold space is free from Cased on); a gold `4.8kg` is found in `4.8 kg` only at a budget of one (the output's space is an edit). The `number` argument refuses a hit that has a unit or a percent sign the gold does not.
 
+A sign after an `x` or `×` that stands right after a digit (`3.2x-1.5`, `3.2×−1.5`) is a sign: the letter is a dimension operator between two numbers (Gate 1, row R15). A sign after any other letter is a hyphen.
+

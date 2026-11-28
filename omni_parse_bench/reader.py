@@ -623,6 +623,7 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
                     or (script_class(p) != SPACED and _is_letter(p))
                     or unicodedata.category(p) in ("Ps", "Pi")
                     or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
+                    or (p in "x×X" and j >= 1 and _is_digit(u[j - 1]))  # `3.2x-1.5`: the x is an operator
                 )
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
