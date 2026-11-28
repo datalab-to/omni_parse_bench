@@ -398,8 +398,10 @@ def test_digits_glued_to_letters_of_a_spaced_script_make_one_word(s):
 
 
 def test_digits_glued_to_a_unit_are_a_quantity_and_to_cjk_are_not_glued():
-    with switches.using(qty_spaced_suffix=False):
+    with switches.using(qty_spaced_suffix=False, unit_after_number=False):
         assert gold("10 kg") == [("Qty", "10"), ("Word", "kg")]  # a unit with a space is a Word
+    with switches.using(qty_spaced_suffix=False, unit_after_number=True):
+        assert gold("10 kg") == [("Qty", "10 kg")]  # unless unit_after_number binds it (Gate 1, row R12)
     assert gold("3章") == [("Qty", "3"), ("Word", "章")]
     assert gold("第3章") == [("Word", "第"), ("Qty", "3"), ("Word", "章")]
 
@@ -678,7 +680,7 @@ def test_a_math_span_in_the_text_is_one_math_token_when_the_rule_is_on():
 
 
 def test_one_space_before_a_cjk_magnitude_is_not_part_of_the_quantity_when_the_rule_is_on():
-    with switches.using(qty_spaced_suffix=True):
+    with switches.using(qty_spaced_suffix=True, unit_after_number=False):
         assert gold("2100 万") == gold("2100万") == [("Qty", "2100万")]
         a, b = reader.tokenize("3.5 億"), reader.tokenize("3.5億")
         assert [t.canon for t in a] == [t.canon for t in b] == ["3.5億"]
