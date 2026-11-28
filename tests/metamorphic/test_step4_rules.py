@@ -55,18 +55,25 @@ def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffi
              ("Revenue 3 M", "Revenue 3M")])
 
 
-@relation(HOLDS, domain="3 exponents of a unit written with braces or a superscript; 8 spellings of an exponent that must stay different")
-def test_the_dash_of_a_unit_exponent_is_a_symbol_and_every_other_exponent_spelling_stays_different():
-    """The `1` of `kg^{-1}` is found, but not the `-1`, only with `unit_exponent_dash` on; `kg^{-1}` is not `kg-1`,
-    `kg -1` is not `kg-1`, `kg-1` is not `kg-2` or `kg 1`, and a bare `-1` is not read inside a unit. [M223]
-    Why it matters for a score: the rule frees the dash of an exponent from the quantity next to it and nothing else:
-    two exponents, or an exponent and a sign, are never taken as equal."""
-    assert holds("1", "kg^{-1}") and not holds("1", "kg^{-1}", unit_exponent_dash=False)
-    assert holds("1", "kg{-1}") and not holds("1", "kg{-1}", unit_exponent_dash=False)
-    assert holds("kg-1", "kg<sup>-1</sup>") and holds("kg-1", "kg<sup>−1</sup>")
-    rejects([("kg-1", "kg^{-1}"), ("kg^{-1}", "kg-1"), ("kg-1", "kg{-1}"), ("kg{-1}", "kg^{-1}"), ("kg -1", "kg-1"),
-             ("kg-1", "kg -1"), ("kg-1", "kg-2"), ("kg-1", "kg 1"), ("kg-1", "kg<sup>1</sup>"), ("-1", "kg^{-1}"),
-             ("kg^{-1}", "kg<sup>-1</sup>")])
+@relation(HOLDS, domain="exponents of a unit written with braces, a caret or a superscript, with the sign kept; 14 spellings that must stay different")
+def test_the_dash_of_a_unit_exponent_is_a_symbol_but_the_exponent_keeps_its_sign():
+    """The exponent of `kg^{-1}` is the quantity `-1` (so a bare `-1` is found in it and a bare `1` is not), `kg{-1}`
+    is not `kg{1}` or `kg{-2}` at any budget, `kg-1` is `kg<sup>-1</sup>`, and `kg-1` is not `kg 1`, `kg -1`, `kg-2`
+    or `kg<sup>1</sup>`. [M223]
+    Why it matters for a score: the rule frees the dash of an exponent from the quantity next to it, never the sign
+    of the exponent: two exponents of different sign or size are never taken as equal."""
+    assert holds("-1", "kg^{-1}") and holds("-1", "kg{-1}") and holds("-1", "kg-1")
+    assert holds("kg{-1}", "kg{-1}") and holds("kg^{-1}", "kg^{-1}") and holds("kg{-1}", "kg{−1}")
+    assert holds("kg-1", "kg<sup>-1</sup>") and holds("kg-1", "kg<sup>−1</sup>") and holds("mg kg-1 day-1", "mg kg<sup>-1</sup> day<sup>-1</sup>")
+    for k in (0, 1, 2):
+        for gold, html in [("kg{-1}", "kg{1}"), ("kg{-1}", "kg{-2}"), ("kg{1}", "kg{-1}"), ("kg-1", "kg<sup>1</sup>"),
+                           ("kg<sup>1</sup>", "kg-1")]:
+            with switches.set_all(True):
+                assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"),
+                                       chain.WORDS, k), (gold, html, k)
+    rejects([("1", "kg^{-1}"), ("1", "kg{-1}"), ("1", "kg-1"), ("kg-1", "kg^{-1}"), ("kg^{-1}", "kg-1"), ("kg-1", "kg{-1}"),
+             ("kg{-1}", "kg^{-1}"), ("kg -1", "kg-1"), ("kg-1", "kg -1"), ("kg-1", "kg-2"), ("kg-1", "kg 1"),
+             ("kg-1", "kg<sup>1</sup>"), ("kg^{-1}", "kg<sup>-1</sup>")])
 
 
 @relation(HOLDS, domain="5 spaced and unspaced seams of a CJK word and a Latin word or a quantity; 5 Latin and anchor cases that must not be; "
@@ -98,12 +105,15 @@ def test_a_space_between_a_cjk_word_and_a_latin_word_is_free_and_a_latin_space_i
         assert not found(s, page(cut)), (s, cut)
 
 
-@relation(HOLDS, domain="3 suffixes written after a superscript, with the rule on and off; 4 claims that must stay different")
-def test_a_suffix_after_a_superscript_binds_to_its_quantity_and_a_different_exponent_does_not():
-    """`kon (M-1s-1)` is found in `M<sup>−1</sup>s<sup>−1</sup>` only with `qty_suffix_across_sup` on; a different exponent
-    (`s-2`), a spaced suffix, a word that only starts like a suffix, and the exponent without its sign are not. [M225]
-    Why it matters for a score: a unit written as a superscript is the unit, but the number inside it is still compared."""
+@relation(HOLDS, domain="exponents of a unit written plain or as a superscript, with the rule on and off; 7 spellings that must stay different")
+def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_and_the_exponent_keeps_its_sign_and_size():
+    """`kon (M-1s-1)` is found in `M<sup>−1</sup>s<sup>−1</sup>` only with `qty_suffix_across_sup` on; a gold `1s` is not
+    found in `M<sup>-1</sup>s`, and a different sign, size or unit, or a spaced unit, is not found. [M225]
+    Why it matters for a score: the unit after an exponent is the unit, never a suffix of the exponent, and the number
+    of the exponent is still compared with its sign."""
     page_html = "kon (M<sup>−1</sup>s<sup>−1</sup>)"
     only_with("qty_suffix_across_sup", [("kon (M-1s-1)", page_html), ("kon (M−1s−1)", page_html)])
+    assert holds("-1", "M<sup>-1</sup>s") and holds("M-1s", "M<sup>-1</sup>s")
     rejects([("kon (M-1s-2)", page_html), ("kon (M-1s-1)", "kon (M<sup>-1</sup> s<sup>-1</sup>)"),
-             ("a1second", "a<sup>1</sup>second"), ("kon (M-1s)", page_html)])
+             ("1s", "M<sup>-1</sup>s"), ("-1s", "M<sup>-1</sup>s"), ("kon (M1s-1)", page_html),
+             ("kon (M-1s-1)", "kon (M<sup>1</sup>s<sup>−1</sup>)"), ("kon (M-1m-1)", page_html)])

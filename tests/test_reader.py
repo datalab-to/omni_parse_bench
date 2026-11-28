@@ -705,14 +705,17 @@ def test_the_dash_of_a_unit_exponent_is_a_symbol_when_the_rule_is_on():
         assert kinds("kg{-1}") == ["Word", "Sym", "Qty", "Sym"]
 
 
-def test_a_suffix_after_the_end_of_a_sup_binds_to_the_quantity_inside_when_the_rule_is_on():
+def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_when_the_rule_is_on():
     html = "<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>"
-    with switches.using(qty_suffix_across_sup=True):
-        got = [(t.cls, t.text) for t in reader.read(html).tokens if t.cls != "Space"]
-        assert ("Qty", "1s") in got and ("Word", "s") not in got
-        assert [t.canon for t in reader.read(html).tokens if t.cls == "Qty"] == ["1s", "1"]
-        # a word that only starts like a suffix, and a mark, are not bound
-        other = reader.read("<p>a<sup>1</sup>second</p>").tokens
-        assert ("Word", "second") in [(t.cls, t.text) for t in other]
-    with switches.using(qty_suffix_across_sup=False):
-        assert ("Word", "s") in [(t.cls, t.text) for t in reader.read(html).tokens]
+    with switches.using(unit_exponent_dash=True, qty_suffix_across_sup=True):
+        got = [(t.cls, t.text, t.canon) for t in reader.read(html).tokens if t.cls not in ("Space", "Sym")]
+        assert ("Qty", "1", "-1") in got and ("Word", "s", "s") in got
+        assert [t.canon for t in reader.read(html).tokens if t.cls == "Qty"] == ["-1", "1"]
+        assert [t.canon for t in reader.tokenize("M-1s-1") if t.cls == "Qty"] == ["-1", "1"]
+        # a word that only starts like a suffix is not split off, and a unit exponent keeps its sign
+        assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]
+        assert [t.canon for t in reader.tokenize("kg{-1}") if t.cls == "Qty"] == ["-1"]
+        assert [t.canon for t in reader.tokenize("kg{1}") if t.cls == "Qty"] == ["1"]
+    with switches.using(unit_exponent_dash=True, qty_suffix_across_sup=False):
+        plain = reader.tokenize("M-1s-1")
+        assert [t.canon for t in plain if t.cls == "Qty"] == ["-1s", "1"]  # the plain reading

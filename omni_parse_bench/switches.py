@@ -94,15 +94,15 @@ _SWITCHES = (
     ),
     Switch(
         "qty_suffix_across_sup",
-        "A unit suffix right after the end of a `<sup>` binds to the quantity inside it: `M<sup>-1</sup>s` "
-        "reads the `1s` of `M-1s`.",
+        "After the exponent of a unit (`M-1s-1`, `M<sup>-1</sup>s<sup>-1</sup>`) a unit word is the next "
+        "unit, not a suffix of the exponent: both spellings read `M`, `-1`, `s`, `-1`.",
         4,
         False,
     ),
     Switch(
         "unit_exponent_dash",
-        "A minus after a unit word with no digit before it, with a `{` between (`kg{-1}`), is a symbol, as "
-        "in `kg-1`, never the sign of a number.",
+        "The minus of a unit exponent (`kg-1`, `kg{-1}`, `kg^{-1}`, `kg<sup>-1</sup>`) is a symbol, as in "
+        "`kg-1`, and the exponent keeps its sign: `kg{-1}` is never `kg{1}`.",
         4,
         False,
     ),

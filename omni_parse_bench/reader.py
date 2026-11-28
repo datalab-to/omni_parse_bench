@@ -391,16 +391,16 @@ def _qty_end(
     spaced_ok: bool = False,
     dot: bool = False,
     spaced_suffix: bool = False,
-    across_sup: bool = False,
+    exponent: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse)."""
-    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, across_sup)
+    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent)
     if j is None:
         return None, core
     n = len(u)
     while j < n and u[j] == "/":
-        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, across_sup)
+        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix)
         if r is None:
             break
         j = r
@@ -415,11 +415,12 @@ def _qty_one(
     spaced_ok: bool = False,
     dot: bool = False,
     spaced_suffix: bool = False,
-    across_sup: bool = False,
+    exponent: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
     when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
-    it."""
+    it. `exponent` says the number is the exponent of a unit (`kg-1`): a unit word after it is the next unit,
+    not its suffix."""
     n, j = len(u), i
     if j < n and u[j] in _SIGNS:
         if not sign_ok:
@@ -470,15 +471,20 @@ def _qty_one(
             j = e
     core = j
     # suffix
+    if exponent and j < n and u[j] == SUP_CLOSE:
+        return j, core  # the end of a superscript exponent: what follows is the next unit
+    if exponent and any(
+        u.startswith(x, j) and not (j + len(x) < n and _glues(u[j + len(x)])) for x in _SUFFIX_BY_LENGTH
+    ):
+        return j, core
     if j < n and (u[j] in _PERCENT or unicodedata.category(u[j]) == "Sc"):
         j += 1
     elif j < n and (
         u[j] in _SUFFIX_FIRST
         or (spaced_suffix and u[j] == " " and j + 1 < n and u[j + 1] in _SUFFIX_FIRST)
-        or (across_sup and u[j] == SUP_CLOSE and j + 1 < n and u[j + 1] in _SUFFIX_FIRST)
     ):
-        # one ordinary space, or the end of a <sup>, may stand between the number and its suffix
-        at = j + 1 if u[j] in (" ", SUP_CLOSE) else j
+        # one ordinary space may stand between a number and its suffix
+        at = j + 1 if u[j] == " " else j
         for s in _SUFFIX_BY_LENGTH:
             if u[j] == " " and s not in _CJK_MAGNITUDES:
                 continue  # after a space only a CJK magnitude binds: a spaced unit stays a word of its own
@@ -522,6 +528,7 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
         return j >= 0 and _glues(u[j])
 
     last = [""]  # class of the last content-bearing token on the line
+    neg_at = -1  # where the number of a unit exponent starts (its dash was read as a Sym): it is negative
 
     def put(cls: str, lo: int, hi: int, canon: str | None = None, script: str = "", raw: str | None = None):
         text = raw if raw is not None else u[lo:hi].replace(SUP_OPEN, "").replace(SUP_CLOSE, "")
@@ -595,8 +602,9 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
                     or (script_class(p) != SPACED and _is_letter(p))
                     or unicodedata.category(p) in ("Ps", "Pi")
                 )
-        if sign_ok and unit_dash and c in _MINUS and _unit_exponent_dash(u, i):
-            sign_ok = False  # `kg -1`, `kg{-1}`: the dash of a unit exponent is a Sym, as in `kg-1`
+        if unit_dash and c in _MINUS and _unit_exponent_dash(u, i):
+            sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
+            neg_at = i + 1
         spaced_ok = last[0] not in (
             QTY,
             WORD,
@@ -608,12 +616,14 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
             or (dot and c == "." and i + 1 < n and _is_digit(u[i + 1]))
         )
         if starts_number and (c in _SIGNS or not prev_glues(i)):
-            end, core = _qty_end(u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix, across_sup)
+            end, core = _qty_end(
+                u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix, across_sup and i == neg_at
+            )
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]
-                if end > core and u[core] in (" ", SUP_CLOSE):  # not part of the spelling
+                if end > core and u[core] == " ":  # not part of the spelling
                     raw = u[i:core] + u[core + 1 : end]
-                put(QTY, i, end, canon=qty_canon(raw))
+                put(QTY, i, end, canon=("-" if i == neg_at else "") + qty_canon(raw))
                 i = end
                 continue
             if end is None and core > i and _is_digit(c):
@@ -653,6 +663,8 @@ def _unit_exponent_dash(u: str, i: int) -> bool:
         return False
     if j >= 0 and u[j] == " ":
         j -= 1
+    while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
+        j -= 1  # the end of a superscript before the unit is not a digit: `M<sup>-1</sup>s<sup>-1</sup>`
     return not (j >= 0 and (_is_digit(u[j]) or u[j] in ".,"))
 
 
