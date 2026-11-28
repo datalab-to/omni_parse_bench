@@ -88,3 +88,31 @@ def test_a_bracket_mark_both_sides_carry_is_compared_and_a_mark_only_the_page_la
         if without and found(x, page_html(x), 0):
             assert not found(x, page_html(other), 0), (x, other)
             assert found(x, page_html(without), 0), (x, without)
+
+
+DASHES = "‐‑‒–—―﹣－−"
+SIGNED = [x for x in STRINGS if re.search(r"(?<![\w\-−])[-−]\d", x) and len(x) < 160]
+
+
+@relation(HOLDS, domain="a minus sign written as each of 10 dash variants, in the claim or in the page, before a number; a bare "
+                        "number against a page that negates it with each variant; the loaded strings with a signed number")
+def test_any_dash_before_a_number_is_its_minus_sign_in_the_claim_and_in_the_page():
+    """`-12.5` written as a hyphen, a figure dash, an en dash, an em dash, a minus sign or any other dash variant is one
+    claim, on either side, and a bare `3.31` is not found in a page that writes `–3.31`, `‒3.31` or `−3.31`, with the
+    rule on, at any budget of 0 to 2. [M228]
+    Why it matters for a score: PDF text prints a minus as an en dash: a negative number is still negative, and a loss
+    is never read as a profit."""
+    for d in DASHES:
+        assert found("change -12.5 pct", f"change {d}12.5 pct"), d
+        assert found(f"change {d}12.5 pct", "change -12.5 pct"), d
+        assert found(f"change {d}12.5 pct", f"change {chr(0x2212)}12.5 pct"), d
+        for k in (0, 1, 2):
+            assert not found("3.31", f"Net income: {d}3.31", k), (d, k)
+            assert not found(f"change {d}12.5 pct", "change 12.5 pct", min(k, 1)), (d, k)
+    assert found("change –12.5 pct", "change 12.5 pct", 1, dash_signs=False)
+    assert found("pages 10–20", "pages 10-20") and found("pages 10-20", "pages 10–20") and found("a – b", "a - b")
+    for x in SIGNED[:80]:
+        if found(x, page_html(x)):
+            for d in DASHES:
+                other = re.sub(r"(?<![\w\-−])[-−](\d)", d + r"\1", x)
+                assert found(x, page_html(other)) and found(other, page_html(x)), (x, d)

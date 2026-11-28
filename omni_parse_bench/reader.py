@@ -73,6 +73,7 @@ RULES = (
     "qty_spaced_suffix",
     "unit_exponent_dash",
     "qty_suffix_across_sup",
+    "dash_signs",
 )
 
 
@@ -312,6 +313,7 @@ _SUFFIX_FIRST = frozenset(s[0] for s in QTY_SUFFIX)
 
 _SIGNS = frozenset("-−－﹣+＋±")
 _MINUS = frozenset("-−－﹣")
+_DASH_FOLD = str.maketrans(dict.fromkeys("‐‑‒–—―﹣－", "-"))  # the fold writes these "-": signs too
 _PERCENT = frozenset("%‰")
 _THIN = frozenset("  ")
 _DECIMAL_POINTS = frozenset(".,'．·∙")  # between two digits; the last three are decimal-point variants
@@ -517,6 +519,8 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
     """Tokens of one line `u` (with `<sup>` runs wrapped in SUP_OPEN/SUP_CLOSE, source line breaks as
     SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
     called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included)."""
+    if "dash_signs" in rules:
+        u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
     n = len(u)
     sup_exp = "sup_exponent" in rules
     dot = "leading_dot" in rules

@@ -85,6 +85,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "dash_signs",
+        "An en dash, figure dash or other dash variant before a number is a minus sign as `-` and `−` are: "
+        "the dashes are folded before the quantities are read, so `–3.31` is not a bare `3.31`.",
+        4,
+        False,
+    ),
+    Switch(
         "glue_edges",
         "A window may start or end inside an output word at the seam of two glued non-Latin words (a "
         "lower-case letter then an upper-case one): a missing space at the gold's own boundary does not hide "
