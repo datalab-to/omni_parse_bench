@@ -717,8 +717,15 @@ def _number_before_operator(u: str, j: int) -> bool:
     k = j - 1
     while k >= 0 and u[k] in " \u00a0":
         k -= 1
-    if k >= 1 and u[k] == ")":
-        return _is_digit(u[k - 1])
+    if k >= 1 and u[k] == ")":  # `(3)x`, `( 3 )x`: a group of one number that no name or digit stands before
+        close = k
+        k -= 1
+        while k >= 0 and (u[k] in " \u00a0" or _is_digit(u[k]) or u[k] in ".,"):
+            k -= 1
+        if k < 0 or u[k] != "(" or not any(_is_digit(x) for x in u[k + 1 : close]):
+            return False
+        k -= 1
+        return not (k >= 0 and (_is_letter(u[k]) or _is_digit(u[k]) or u[k] == "_"))
     if k < 0 or not _is_digit(u[k]):
         return False
     while k >= 0 and (_is_digit(u[k]) or u[k] in ".,"):
