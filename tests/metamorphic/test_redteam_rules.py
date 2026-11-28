@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 
 from metamorphic.common import HOLDS, passes, relation
-from metamorphic.test_chain import STRINGS, page
+from metamorphic.test_chain import STRINGS, ordered, page
 from omni_parse_bench import chain, switches
 from omni_parse_bench.scorers.unit_tests import runners
 
@@ -164,3 +164,23 @@ def test_a_negative_format_test_is_not_passed_by_a_page_that_writes_no_mark_at_a
             assert not passes(absent, page_html_) and not passes(wanted, page_html_), page_html_
         assert passes(absent, "<p>the total due</p><p><i>other</i></p>")
         assert not passes(absent, "<p>the <b>total</b> due</p>") and passes(wanted, "<p>the <b>total</b> due</p>")
+
+
+@relation(HOLDS, domain="a page with a literal U+FFFC, or a reader's own placeholder, before a math span; one character inserted into "
+                        "unrelated text")
+def test_a_stray_object_character_in_a_page_moves_no_math_span():
+    """A page that holds a literal U+FFFC (an inline object a PDF extractor writes), or the characters the reader uses for
+    its own bookkeeping, before an inline math span reads the span where it is: in `￼ and $x+1$ end` the span `x+1` comes
+    after `and`, never before it, whichever character stands in front. [M231]
+    Why it matters for a score: an order test is never passed by a page that writes the two the wrong way round because
+    of a symbol in front of them."""
+    html = "<p>￼ and $x+1$ end</p>"
+    with switches.set_all(True):
+        toks = chain.tokens_of_output(html)
+        assert [t.text for t in toks if t.cls == chain.MATH] == ["$x+1$"]
+        assert found("x+1 end", "￼ and $x+1$ end") and not ordered("x+1", "and", html)
+        assert ordered("and", "x+1", html)
+        for stray in ["￼", "﷐", "﷑", "﷒", "﷓", "�"]:
+            h = f"<p>{stray} and $x+1$ end</p>"
+            assert not ordered("x+1", "and", h) and ordered("and", "x+1", h), stray
+            assert found("x+1 end", f"{stray} and $x+1$ end"), stray

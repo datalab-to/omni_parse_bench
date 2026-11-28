@@ -791,7 +791,7 @@ def _align(rm: str, fm: str, line_start: bool) -> list[tuple[int, int]]:
     return out
 
 
-_MATH_HOLDER = "\ufffc"
+_MATH_HOLDER = "﷓"  # a noncharacter, as SUP_OPEN is: no text of a page can be taken for it
 _BRACKET_MATH = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
 
 
@@ -1030,6 +1030,7 @@ class _Builder:
         in_sup = False
         maths: list[str] = []
         if "math_spans" in self.rules:
+            segments = [(t.replace(_MATH_HOLDER, "\ufffd"), m) for t, m in segments]
             segments, maths = _math_segments(segments)
         for text, markup in segments:
             sup = "sup" in markup
