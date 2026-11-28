@@ -69,7 +69,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
-EXACT = ("q", "d")  # the kinds of cell no edit touches: a quantity, a digit of a word (`FY2023`, `CO2`)
+EXACT = ("q", "d", "n")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
 class Cell(NamedTuple):
@@ -207,7 +207,7 @@ def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: f
     takes the complete run only (it starts and ends at the number's edges)."""
     if "digit_runs" in rules and num.isdecimal():
         last = len(num) - 1
-        return [Cell(c, "d", i, start and j == 0, end and j == last, False, group) for j, c in enumerate(num)]
+        return [Cell(c, "n", i, start and j == 0, end and j == last, False, group) for j, c in enumerate(num)]
     return [Cell(num, "q", i, start, end, False, group)]
 
 
@@ -221,18 +221,18 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
     other."""
     n, x = len(out), 0
     while x < n:
-        if out[x].kind != "d":
+        if out[x].kind not in ("d", "n"):
             x += 1
             continue
         y = x + 1
         while y < n and (out[y].kind in ("s", "b") or (out[y].kind == "c" and out[y].sym in _SEPARATORS)):
             y += 1
-        if y < n and out[y].kind == "d" and y > x + 1:
+        if y < n and out[y].kind in ("d", "n") and y > x + 1:
             gap = range(x + 1, y)
             if len(gap) >= 2 or out[x + 1].kind in ("s", "b"):
                 for z in gap:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
-                    out[z] = out[z]._replace(sym=sym, kind="d", free=False)
+                    out[z] = out[z]._replace(sym=sym, kind="n", free=False)
         x = max(y, x + 1)
 
 
@@ -352,13 +352,20 @@ class Window(NamedTuple):
     hi: int
 
 
+def _digits_agree(g: Cell, o: Cell) -> bool:
+    """A digit of a number and a digit of a word are the same cell when they spell the same digit, but a
+    number's digit is never a free superscript digit that may be a footnote mark (`Smith 1`, `Smith¹`)."""
+    pair = {g.kind, o.kind}
+    return pair == {"n", "d"} and not (g.free or o.free)
+
+
 def _sub(g: Cell, o: Cell) -> int:
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind in EXACT or o.kind in EXACT:
-        if g.kind == o.kind and g.sym == o.sym:
+        if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
-        if {g.sym, o.sym} == {"-", " "} and {g.kind, o.kind} == {"c", "d"}:
+        if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF
     return 0 if g.sym == o.sym else 1

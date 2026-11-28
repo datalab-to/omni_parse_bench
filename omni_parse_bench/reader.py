@@ -665,7 +665,12 @@ def _tokenize_line(
         # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
         # unit-like letters glued to it are the next word (`M-1s-1` is read where the dash is an exponent)
         code_tail = (
-            unit_dash and _is_digit(c) and i >= 2 and u[i - 1] in _MINUS and _is_letter(u[i - 2])
+            across_sup
+            and unit_dash
+            and _is_digit(c)
+            and i >= 2
+            and u[i - 1] in _MINUS
+            and _is_letter(u[i - 2])
         )
         if starts_number and (c in _SIGNS or not prev_glues(i)):
             end, core = _qty_end(
