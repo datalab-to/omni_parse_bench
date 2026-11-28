@@ -60,3 +60,7 @@ twice is the fold applied once; a swap of gold and output gives the same whole-s
 ## Underscores
 
 A run of three or more underscores (and the other leaders: dots, dashes, equals signs, asterisks) folds to a space at Text, except underscores alone that touch a letter or a digit on either side (`token____`, `foo___bar`, `____init`): part of an identifier, which Text keeps.
+
+## Digit runs (switch `digit_runs`, Gate 1 row B5)
+
+The digits of a whole number (plain digits, with or without a unit after it) are cells of their own, exact like the digits of a word, so `12` and the digits of `A12` compare cell by cell: a gold `A-12` is found in `A12` at a budget of one (the dropped hyphen), a gold `12` is found in `A-12`, never inside `A123` or `312` (a window starts and ends at the edges of the number or word). What stands between two digits splits the number and is exact: a space or a break (`1 2`), or two or more spaces, breaks and separators (`4- 2`, `1, 240`); one separator alone (`1-2`, `1,240`) is an ordinary cell, and a hyphen and a space replace each other at one edit (`1-2` for `1 2`).

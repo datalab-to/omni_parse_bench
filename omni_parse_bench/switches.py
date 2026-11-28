@@ -130,6 +130,14 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "digit_runs",
+        "The digits of a whole number are cells of their own, as the digits of a word are, so `12` and the "
+        "digits of `A12` compare cell by cell: a number is found as the complete run of digits, never inside "
+        "a longer one, and a space between two digits is neither inserted nor deleted.",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

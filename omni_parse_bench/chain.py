@@ -49,6 +49,7 @@ CHAIN_RULES = (
     "wrap_edge",
     "unit_after_number",
     "wrap_flat",
+    "digit_runs",
     "final_sigma",
     "gold_glued_units",
     "marks_free",
@@ -149,11 +150,11 @@ def cells(
         elif t.cls == QTY and "qty_atomic" in rules:
             head, blank, unit = _split_unit(t.canon) if "unit_after_number" in rules else (t.canon, "", "")
             if not unit:
-                out.append(Cell(t.canon, "q", i, True, True, False, group))
+                out.extend(_number_cells(head, i, True, True, group, rules))
             else:
                 # the number and its unit are two exact cells; the space between them (one at most) is free in
                 # the gold from Cased on and costs an edit in the output
-                out.append(Cell(head, "q", i, True, False, False, group))
+                out.extend(_number_cells(head, i, True, False, group, rules))
                 if blank:
                     out.append(Cell(" ", "s", i, False, False, cased if gold else False, group))
                 out.append(Cell(unit, "q", i, False, True, False, group))
@@ -178,7 +179,44 @@ def cells(
                         c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
                 out.append(Cell(c, "d" if digit else kind, i, first, last, False, group))
+    if "digit_runs" in rules:
+        _fix_digit_gaps(out)
     return out
+
+
+def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: frozenset[str]) -> list[Cell]:
+    """The cells of a whole number: one exact atom, or, for plain digits, a run of digit cells as a word's
+    digits are, so a number and the digits of a word (`12` and `A12`) are compared cell by cell, and a window
+    takes the complete run only (it starts and ends at the number's edges)."""
+    if "digit_runs" in rules and num.isdecimal():
+        last = len(num) - 1
+        return [Cell(c, "d", i, start and j == 0, end and j == last, False, group) for j, c in enumerate(num)]
+    return [Cell(num, "q", i, start, end, False, group)]
+
+
+_SEPARATORS = frozenset("-,.\u2010\u2011")
+
+
+def _fix_digit_gaps(out: list[Cell]) -> None:
+    """What stands between two digit cells splits the digits of a number (`1 2`, `4- 2`, `1, 240`): a space, a
+    break, or two or more of those and separators are exact, neither inserted nor deleted for free. One
+    separator alone (`1-2`, `1,240`) stays an ordinary cell, so a hyphen and a space still replace each
+    other."""
+    n, x = len(out), 0
+    while x < n:
+        if out[x].kind != "d":
+            x += 1
+            continue
+        y = x + 1
+        while y < n and (out[y].kind in ("s", "b") or (out[y].kind == "c" and out[y].sym in _SEPARATORS)):
+            y += 1
+        if y < n and out[y].kind == "d" and y > x + 1:
+            gap = range(x + 1, y)
+            if len(gap) >= 2 or out[x + 1].kind in ("s", "b"):
+                for z in gap:
+                    sym = " " if out[z].kind in ("s", "b") else out[z].sym
+                    out[z] = out[z]._replace(sym=sym, kind="d", free=False)
+        x = max(y, x + 1)
 
 
 def _split_unit(canon: str) -> tuple[str, str, str]:
@@ -288,7 +326,11 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind in EXACT or o.kind in EXACT:
-        return 0 if g.kind == o.kind and g.sym == o.sym else INF
+        if g.kind == o.kind and g.sym == o.sym:
+            return 0
+        if {g.sym, o.sym} == {"-", " "} and {g.kind, o.kind} == {"c", "d"}:
+            return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
+        return INF
     return 0 if g.sym == o.sym else 1
 
 
