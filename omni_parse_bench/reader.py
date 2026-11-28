@@ -461,8 +461,13 @@ def _qty_one(
                 j = k
     if j < n and unicodedata.category(u[j]) == "Sc":
         j += 1
-        if spaced_unit and j + 1 < n and u[j] in " \u00a0" and _is_digit(u[j + 1]):
-            j += 1  # `$ 45`: one space between a currency sign and its number is inside the quantity
+        if (
+            spaced_unit
+            and j + 1 < n
+            and u[j] in " \u00a0"
+            and (_is_digit(u[j + 1]) or (dot and u[j + 1] in _LEAD_DOTS and j + 2 < n and _is_digit(u[j + 2])))
+        ):
+            j += 1  # `$ 45`, `$ .5`: one space between a currency sign and its number is inside the quantity
     if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
     d = _digit_run(u, j)

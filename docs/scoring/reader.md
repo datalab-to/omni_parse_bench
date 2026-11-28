@@ -139,3 +139,6 @@ A comma that stands before four digits or more is punctuation, not a separator o
 
 A bullet that starts the gold's first line or any line of it is free to leave out too (a list marker): a gold
 `• CORTLAND` finds a page that writes the item as a list. An inline bullet in the gold stays text.
+
+A currency sign binds a number written with a leading decimal point across one space too (`$ .5`, `$.5`): the
+quantity is `$ .5`, so a bare `.5` is not found in it (spec section 2.5, U6/R19).
