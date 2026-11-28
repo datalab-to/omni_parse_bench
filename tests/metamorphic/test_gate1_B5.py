@@ -61,3 +61,11 @@ def test_gate1_B5_R3_a_hyphen_added_after_a_letter_is_one_edit_not_a_sign(gold, 
     for k in (1, 2, 3):
         assert present(gold, para(out), k)
         assert order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+
+
+@pytest.mark.parametrize("page", ["A123", "312", "Case A123 ok", "see 312 here", "A-123", "A1234", "0.12", "12.5.3", "1,12"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B5_guard_a_number_is_not_found_inside_a_longer_one(page, k):
+    # a dropped hyphen is one edit (B5) but a gold `12` is never cut out of A123, 312, 0.12 or another number
+    assert not present("12", para(page), k)
+    assert not order("alpha", "12", f"<p>alpha</p>{para(page)}", k)
