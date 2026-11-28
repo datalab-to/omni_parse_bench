@@ -47,6 +47,7 @@ CHAIN_RULES = (
     "qty_atomic",
     "digit_exact",
     "marks_free",
+    "marks_compared",
     "wrap_free",
     "break_free",
     "cell_windows",
@@ -350,7 +351,30 @@ def windows(
             old = found.get(key)
             if old is None or w.cost < old.cost:
                 found[key] = w
-    return sorted(found.values(), key=lambda w: (w.first, -w.last))
+    wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
+    if "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
+        wins = [w for w in wins if _marks_agree(gold, out, w)]
+    return wins
+
+
+def _marks_agree(gold: list[Token], out: list[Token], w: Window) -> bool:
+    """A bracket mark (`[12]`) that both the gold and the window carry is compared: when the gold has any, the
+    window holds none the gold lacks. A mark only the window carries is free when the gold has none, and a
+    gold's mark the window lacks is free (marks are deleted from Cased on)."""
+    have = {_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")}
+    if not have:
+        return True
+    lo, hi = w.first, w.last
+    while lo > 0 and out[lo - 1].cls in (MARK, SPACE):  # a mark just before or after the window's content
+        lo -= 1
+    while hi + 1 < len(out) and out[hi + 1].cls in (MARK, SPACE):
+        hi += 1
+    marks = (out[x] for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("["))
+    return all(_mark_text(t) in have for t in marks)
+
+
+def _mark_text(t: Token) -> str:
+    return "".join(t.text.split())
 
 
 def match(

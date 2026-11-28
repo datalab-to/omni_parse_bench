@@ -78,6 +78,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "marks_compared",
+        "A bracket mark (`[12]`) that the gold and the page both carry is compared: `[12]` is not `[13]`. A "
+        "mark only the page carries, or one the page lacks, is still free (`marks_free`).",
+        4,
+        True,
+    ),
+    Switch(
         "glue_edges",
         "A window may start or end inside an output word at the seam of two glued non-Latin words (a "
         "lower-case letter then an upper-case one): a missing space at the gold's own boundary does not hide "
