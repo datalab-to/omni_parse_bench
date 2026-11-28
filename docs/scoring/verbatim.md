@@ -235,7 +235,7 @@ anchor reads `start <text> not found whole, at a word edge`, `end <text> not fou
 
 With `region` on, the region is read on the normalizer chain (`chain.md`) instead of by the folded-string search above:
 
-- an anchor is a copy of its text at Words, at token edges, budget 0 (a space of the gold is free, so `Date of birth:` also finds `Dateofbirth:`; a wrapped hyphen of the page is free);
+- an anchor is a copy of its text at Words, at token edges, budget 0 (a space of the gold is free, so `Date of birth:` also finds `Dateofbirth:`; a wrapped hyphen of the page is free, but a wrapped word reads joined: `Date of selfaware birth:` is found in `Date of self-<br>aware birth:`, `Date of self aware birth:` is not, switch `anchor_wrap_joined`);
 - each copy of `start` pairs with the first copy of `end` after it; if `start` opens again before that end, the first copy is not closed and fails (there is no nesting). A missing `end` fails; with no `end` in the test the region runs to the page end;
 - the region equals `content` as a whole at Text, within `max_diffs`: case is kept, a number is one atomic symbol (`10kg` is never `10mg`, `1,5` is never `1.5`), and a region may run across table cells;
 - still not compared (a parameter of the region relation, applied to both sides, each behind its own switch, `region_underscore` and `region_bullet`): a run of one or two underscores that touches no word or number (three or more is a leader, which the Text fold removes before the region is read, so `text_fold` decides it), and a bullet glyph before a space;

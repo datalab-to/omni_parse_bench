@@ -123,6 +123,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "anchor_wrap_joined",
+        "A verbatim anchor that holds a wrapped word is found joined, not spaced: `Date of selfaware birth:` "
+        "in `Date of self-<br>aware birth:`, never `Date of self aware birth:`.",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

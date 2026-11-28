@@ -832,7 +832,10 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     free = chain.rules_now() - {"cell_windows", "glue_edges"}  # an anchor ends at a token edge: no seam rule
 
     def copies(text: str, longer: str | None = None) -> list[chain.Window]:
-        ws = chain.windows(chain.tokens_of_gold(text), out, chain.WORDS, 0, rules=free)
+        gold_tokens = chain.tokens_of_gold(text)
+        ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=free)
+        if switches.on("anchor_wrap_joined"):
+            ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
         if longer is not None and len(longer) > len(text):
             outer = chain.windows(chain.tokens_of_gold(longer), out, chain.WORDS, 0, rules=free)
             ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
@@ -918,6 +921,15 @@ def _uncompared(tokens: list) -> list:
             continue    # a dropped glyph leaves one space, as a run of white space is one
         keep.append(tok)
     return keep
+
+
+def _spaced_across_wrap(gold: list, window: list) -> bool:
+    """Whether an anchor reads a space where the page breaks a word at a line end: a window holding a wrapped
+    word reads it joined (`selfaware`), so a gold with more spaces than it (`self aware`) is no copy."""
+    if not any(t.cls == reader.WRAP for t in window):
+        return False
+    spaces = sum(t.cls == reader.SPACE for t in gold)
+    return spaces > sum(t.cls in (reader.SPACE, reader.BREAK) for t in window)
 
 
 def verbatim_anchor_copies(page_text: str, anchor: str) -> int:
