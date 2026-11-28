@@ -27,7 +27,10 @@ def test_gate1_space_text_keeps_the_spacing(gold, out):
     assert not at(gold, para(out), "text")
 
 
-@pytest.mark.parametrize("gold, out", [(o, g) for g, o in DELETABLE])
+UNIT_SPACES = {("10 kg", "10kg"), ("45 %", "45%"), ("Total 40 kg", "Total40kg"), ("12 kg", "12kg")}   # R19: free both ways
+
+
+@pytest.mark.parametrize("gold, out", [(o, g) for g, o in DELETABLE if (g, o) not in UNIT_SPACES])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_space_an_output_inserted_space_is_not_free(gold, out, point):
     assert not at(gold, para(out), point)
@@ -69,8 +72,7 @@ def test_gate1_space_two_table_cells_never_form_one_window():
 
 
 # --- ruling 13:20 / R2: an output-inserted space is one edit (fail at k=0, pass at k>=1) unless it splits a protected component
-INSERTED = [("Total40", "Total 40"), ("(1.13,3.99)", "(1.13, 3.99)"), ("Rate 5%", "Rate 5 %"), ("June 7,2016", "June 7, 2016"), ("10kg", "10 kg"),
-            ("$45", "$ 45"), ("Table3", "Table 3")]
+INSERTED = [("Total40", "Total 40"), ("(1.13,3.99)", "(1.13, 3.99)"), ("June 7,2016", "June 7, 2016"), ("$45", "$ 45"), ("Table3", "Table 3")]
 
 
 @pytest.mark.parametrize("gold, out", INSERTED)

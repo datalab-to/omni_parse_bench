@@ -62,12 +62,6 @@ def test_gate1_R12_the_same_quantity_passes_a_gold_space_may_be_deleted(gold, ou
     assert at(gold, para(out), point)
 
 
-@pytest.mark.parametrize("gold, out", [("4.8kg", "4.8 kg"), ("4.8%", "4.8 %"), ("4.8kg", f"4.8{NB}kg")])
-def test_gate1_R12_an_inserted_space_inside_the_quantity_costs_one_edit(gold, out):
-    assert not present(gold, para(out), 0)
-    assert present(gold, para(out), 1)
-
-
 @pytest.mark.parametrize("reading, page, passes", [
     ("Total revenue grew by 4.8", "Total revenue grew by 4.8%", True),        # the reading is not printed: absent passes
     ("Total revenue grew by 4.8", "Total revenue grew by 4.8 kg", True),
