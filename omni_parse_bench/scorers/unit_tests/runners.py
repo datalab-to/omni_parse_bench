@@ -823,6 +823,13 @@ def verbatim(t: Verbatim, v: views.Html) -> Mark:
 
 
 def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
+    """A verbatim test reads its anchors and its region with no unit bound to a number (R20): an anchor is a
+    locator, not a number claim, so it may start at the unit of `795 nm`. See `_chain_verbatim_read`."""
+    with switches.using(unit_after_number=False):
+        return _chain_verbatim_read(t, v)
+
+
+def _chain_verbatim_read(t: Verbatim, v: views.Html) -> Mark:
     """The closed region on the chain (`chain.py`): anchors are copies of `start` and `end` at Words, at token
     edges, budget 0; each anchor of `start` pairs with the first copy of `end` after it, and is closed only if
     no other anchor comes between; the region between them equals `content` as a whole at Text, within
