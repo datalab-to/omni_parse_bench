@@ -138,6 +138,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "qty_space_free",
+        "One space or no-break space inside a quantity (a number and its unit or percent sign) is no edit in "
+        "either direction: `-4.8%` is found in `-4.8 %`, as `4.8 kg` is found in `4.8kg`.",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

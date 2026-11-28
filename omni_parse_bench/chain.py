@@ -48,6 +48,7 @@ CHAIN_RULES = (
     "digit_exact",
     "wrap_edge",
     "unit_after_number",
+    "qty_space_free",
     "wrap_flat",
     "digit_runs",
     "final_sigma",
@@ -156,7 +157,8 @@ def cells(
                 # the gold from Cased on and costs an edit in the output
                 out.extend(_number_cells(head, i, True, False, group, rules))
                 if blank:
-                    out.append(Cell(" ", "s", i, False, False, cased if gold else False, group))
+                    free = cased and (gold or "qty_space_free" in rules)
+                    out.append(Cell(" ", "s", i, False, False, free, group))
                 out.append(Cell(unit, "q", i, False, True, False, group))
         else:
             word = t.cls == WORD
