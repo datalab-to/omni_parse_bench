@@ -160,13 +160,43 @@ def test_gate1_M1_a_bare_gold_number_fails_when_the_page_adds_a_unit_percent_or_
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
 
 
-# ---- M2: units are case-sensitive (the case of a unit is protected, at Words too)
+# ---- M2 / R10 (amended): a unit's case is exact at Text and Cased and folded at Words
+UNIT_CASE = [("70μA", "70μa"), ("5mV", "5MV"), ("3Mb", "3mb"), ("8GB", "8gb"), ("2pF", "2PF"), ("70μA", "70Μa"), ("70 μA", "70 μa"), ("70 μA", "70 Μa"),
+             ("5 mV", "5 MV"), ("3 Mb", "3 mb"), ("8 GB", "8 gb"), ("2 pF", "2 PF"), ("10 kg", "10 KG"), ("4.8 kg", "4.8 Kg")]
+
+
 @pytest.mark.row("M2")
-@pytest.mark.parametrize("gold, out", [("70μA", "70μa"), ("5mV", "5MV"), ("3Mb", "3mb"), ("8GB", "8gb"), ("2pF", "2PF"), ("70μA", "70Μa"), ("70 μA", "70 μa"), ("70 μA", "70 Μa"), ("5 mV", "5 MV"), ("3 Mb", "3 mb"), ("8 GB", "8 gb"), ("2 pF", "2 PF"), ("10 kg", "10 mg"), ("Total 5 mV", "TOTAL 5 MV")])
+@pytest.mark.parametrize("gold, out", UNIT_CASE + [(o, g) for g, o in UNIT_CASE])
+@pytest.mark.parametrize("point", ["text", "cased"])
+def test_gate1_M2_a_unit_case_change_fails_at_text_and_cased(gold, out, point):
+    assert not at(gold, para(out), point)
+    assert not present(gold, para(out), exact=True)
+
+
+@pytest.mark.row("M2")
+@pytest.mark.parametrize("gold, out", UNIT_CASE + [(o, g) for g, o in UNIT_CASE])
+def test_gate1_M2_a_unit_case_change_passes_at_words(gold, out):
+    assert at(gold, para(out), "words") and present(gold, para(out))
+    assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
+
+
+@pytest.mark.row("M2")
+@pytest.mark.parametrize("gold, out", [("10 kg", "10 mg"), ("5 mV", "5 mA"), ("70μA", "70μF"), ("8GB", "8MB"), ("2pF", "2nF")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
-def test_gate1_M2_a_unit_case_change_fails_at_every_budget(gold, out, k):
-    assert not present(gold, para(out), k)
-    assert not present(out, para(gold), k)
+def test_gate1_M2_a_changed_unit_letter_fails_at_every_budget_and_point(gold, out, k):
+    assert not present(gold, para(out), k) and not present(out, para(gold), k)
+
+
+@pytest.mark.row("M2")
+@pytest.mark.parametrize("reading, page, passes", [
+    ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 NM", False),    # absent at Words: the folded reading is printed
+    ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 nm", False),
+    ("Peak emission wavelength 775 nm", "Peak emission wavelength 776 NM", True),
+    ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 mm", True),
+])
+def test_gate1_M2_absent_reads_a_unit_at_words(reading, page, passes):
+    from metamorphic.gate1 import absent
+    assert absent(reading, para(page)) is passes
 
 
 @pytest.mark.row("M2")

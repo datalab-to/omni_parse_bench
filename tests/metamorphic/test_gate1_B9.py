@@ -87,3 +87,64 @@ def test_gate1_B9_R4_paired_negative_a_space_at_the_wrap_or_an_unwrapped_hyphen_
 def test_gate1_B9_R4_a_filled_field_on_the_same_page_still_fails():
     filled = "<p>Dateof self-<br>aware birth: 1990</p><p>Place of birth:</p>"
     assert not verdict(filled, "Date of selfaware birth:", POB)
+
+
+# ---- R20: an anchor may cut between a number and its spaced unit
+R20_PAGE = "<p>Peak (795 nm) was seen</p><p>Next row</p>"
+
+
+@pytest.mark.row("R20")
+@pytest.mark.parametrize("page", [R20_PAGE, "<p>Peak (795nm) was seen</p>", "<p>Peak (795 nm) was seen</p>"])
+def test_gate1_R20_an_end_anchor_cut_between_number_and_unit_passes(page):
+    assert verdict(page, "Peak (", "nm)", "795")
+
+
+@pytest.mark.row("R20")
+@pytest.mark.parametrize("page, content, end", [
+    (R20_PAGE, "796", "nm)"),     # a changed digit in the content
+    (R20_PAGE, "795", "mm)"),     # a changed unit letter in the end anchor
+    ("<p>Peak (795 nm) was seen</p>", "759", "nm)"),
+])
+def test_gate1_R20_a_changed_digit_or_unit_still_fails(page, content, end):
+    assert not verdict(page, "Peak (", end, content)
+
+
+# ---- B9 (Terra review): the wrap join applies at the wrapped occurrence, not at the spaced one
+TWO_SELF = "<p>self aware self-<br>aware: </p><p>Place of birth:</p>"
+
+
+def test_gate1_B9_the_wrap_join_applies_at_the_second_occurrence_and_a_blank_region_passes():
+    assert verdict(TWO_SELF, "self aware selfaware:", POB)
+
+
+def test_gate1_B9_paired_negative_a_split_at_the_wrong_occurrence_is_not_found():
+    assert not verdict(TWO_SELF, "selfaware self aware:", POB)
+
+
+# ---- stop-rule class: a protected value inside verbatim content is exact at every budget
+def region_verdict(page: str, content: str, k: int) -> bool:
+    args = {"start": {"text": "Start:", "max_diffs": 0}, "end": {"text": "End:", "max_diffs": 0},
+            "content": {"text": content, "max_diffs": k}}
+    tests = gold.parse("p", {"tests": [{"id": "a", "test_type": "verbatim", "output_type": "html", "derivation": "authored",
+                                        "tags": [], "args": args, "settings": {}}]})
+    with switches.set_all(True):
+        return score({"html": page}, tests)[0].result == "pass"
+
+
+@pytest.mark.row("stop-rule")
+@pytest.mark.parametrize("content, page", [
+    ("10 kg", "<p>Start: 10 mg End:</p>"),
+    ("10 mg", "<p>Start: 10 kg End:</p>"),
+    ("5 mV", "<p>Start: 5 MV End:</p>"),
+    ("5 MV", "<p>Start: 5 mV End:</p>"),
+])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_stoprule_a_changed_unit_in_verbatim_content_fails_at_every_budget(content, page, k):
+    assert not region_verdict(page, content, k)
+
+
+@pytest.mark.row("stop-rule")
+@pytest.mark.parametrize("content", ["10 kg", "5 mV"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_stoprule_guard_the_unit_as_printed_passes(content, k):
+    assert region_verdict(f"<p>Start: {content} End:</p>", content, k)
