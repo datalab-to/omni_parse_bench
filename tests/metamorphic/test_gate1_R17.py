@@ -13,7 +13,7 @@ NB = " "
 
 # ---- R13: a sign glued after ASCII closing punctuation is a sign
 @pytest.mark.row("R13")
-@pytest.mark.parametrize("page", ["end.-5", "end!-5", "end)-5", "end?-5", "end;-5", "end,-5", "(see 3)-5", "end.−-5"[:5]])
+@pytest.mark.parametrize("page", ["end.-5", "end!-5", "end)-5", "end?-5", "end;-5", "end,-5", "(see 3)-5", "end.\u22125"])
 def test_gate1_R13_a_sign_after_closing_punctuation_is_a_sign_in_present_order_and_the_number_arg(page):
     assert present("-5", para(page)) and not present("5", para(page))
     assert order("alpha", "-5", f"<p>alpha</p>{para(page)}") and not order("alpha", "5", f"<p>alpha</p>{para(page)}")
