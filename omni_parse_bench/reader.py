@@ -78,6 +78,7 @@ RULES = (
     "wrap_flat",
     "stray_lt",
     "fullwidth_marks",
+    "mark_space",
 )
 
 
@@ -332,6 +333,8 @@ SUP_OPEN, SUP_CLOSE = "﷐", "﷑"  # noncharacters: wrap a <sup> run on the raw
 SOFT_BREAK = "﷒"  # a source line break inside a text node (not a <br>)
 
 _FOOTNOTE_BRACKET = regex.compile(r"\[\^\s*\w{1,3}\s*\]|\[\s*\d{1,3}\s*\]")
+_FOOTNOTE_LIST = regex.compile(r"\[\s*\d{1,3}(?:\s*[,;\u2013-]\s*\d{1,3})+\s*\]")  # `[12, 13]`, `[3-5]`
+_FOOTNOTE_ANY = regex.compile(_FOOTNOTE_BRACKET.pattern + "|" + _FOOTNOTE_LIST.pattern)
 _SUP_MARK = regex.compile(rf"{SUP_OPEN}\s*(?:[0-9]{{1,3}}|[*†‡§¶#]{{1,3}})\s*{SUP_CLOSE}")
 _SUP_EXPONENT = regex.compile(rf"{SUP_OPEN}\s*([-−]?\d+)\s*{SUP_CLOSE}")
 
@@ -601,7 +604,8 @@ def _tokenize_line(
             i += 1
             continue
         # a bracketed footnote marker, not between digits
-        if c == "[" and (m := _FOOTNOTE_BRACKET.match(u, i)):
+        pattern = _FOOTNOTE_BRACKET if "mark_space" not in rules else _FOOTNOTE_ANY
+        if c == "[" and (m := pattern.match(u, i)):
             e = m.end()
             before = u[i - 1] if i else ""
             after = u[e] if e < n else ""

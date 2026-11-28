@@ -107,3 +107,7 @@ A `<` directly before a letter that no `>` closes before the next `<` (or the en
 ## Full-width marks between digits (switch `fullwidth_marks`, Gate 1 row B13)
 
 An ideographic or half-width full stop between two digits (`12。34`) is a decimal point, and an ideographic, full-width or half-width comma or enumeration comma before exactly three digits (`1，234`, `1､234`) is a thousands separator: the number reads as `12.34`, `1,234`, in the gold and in the output. A full-width comma that does not stand before three digits is a list comma (`1。13，3。99`) and is not part of the number. Left open: a list comma against `, ` (a space the output adds costs one edit).
+
+## The space a footnote mark leaves (switch `mark_space`, Gate 1 row B3)
+
+A bracketed list of numbers (`[12, 13]`, `[3-5]`) is a footnote mark like `[12]`. The space that follows a mark left out of the reading (Cased and Words) is free in the output, so `Smith [12] and Jones` is `Smith and Jones` in present, order and repeat; the digits around a mark stay exact, and a gold that holds a mark compares it. Left open: `repeat` reads a list mark and a gold that holds its own mark through the old text view.

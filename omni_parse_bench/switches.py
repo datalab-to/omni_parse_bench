@@ -159,6 +159,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "mark_space",
+        "The space that follows a footnote mark left out of the reading is free: `Smith [12] and Jones` is "
+        "`Smith and Jones` at Cased and Words, as when the mark and its space are one.",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

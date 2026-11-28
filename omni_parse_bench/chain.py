@@ -54,6 +54,7 @@ CHAIN_RULES = (
     "final_sigma",
     "gold_glued_units",
     "marks_free",
+    "mark_space",
     "marks_compared",
     "sup_digits",
     "wrap_free",
@@ -127,7 +128,15 @@ def cells(
                 joined = tokens[i].cls == SPACE and (
                     _script_free(tokens, i) or ("cjk_latin_space" in rules and _cjk_latin(tokens, i))
                 )
-                free = cased and (joined or "space_one_sided" not in rules)
+                # the space after a footnote mark left out of the reading is the mark's, no insertion
+                after_mark = (
+                    "mark_space" in rules
+                    and not keep_marks
+                    and i > 0
+                    and tokens[i - 1].cls == MARK
+                    and "marks_free" in rules
+                )
+                free = cased and (joined or after_mark or "space_one_sided" not in rules)
             prev = tokens[i - 1] if i > 0 else None
             nxt = tokens[i + 1] if i + 1 < len(tokens) else None
             if (

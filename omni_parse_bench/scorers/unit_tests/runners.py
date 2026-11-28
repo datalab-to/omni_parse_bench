@@ -614,6 +614,8 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
     n = _text_copies(text, v.seen)
     if n == t.expected_count:
         return True, ""
+    if switches.on("mark_space") and _text_copies(text, v.seen, drop_marks=True) == t.expected_count:
+        return True, ""  # the page's footnote marks and the spaces they leave are no part of the text
     h = _hyphenated_count(text, v.seen)
     if h == t.expected_count:
         return True, ""
@@ -631,12 +633,12 @@ _UNSPACED = ("\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1100-\u11ff\u1780-\u17ff\
 _GLUED = rf"(?!(?:[{_UNSPACED}]))[^\W_]"    # a letter or digit that is not of an unspaced script
 
 
-def _text_copies(text: str, page: str) -> int:
+def _text_copies(text: str, page: str, drop_marks: bool = False) -> int:
     """How many whole-word copies of `text` the page holds, after `normalize.fold` on both: no letter or digit
     glued to either end, unless it is of a script written without spaces (`_UNSPACED`)."""
     chars = [c for c in normalize.fold(text) if not c.isspace()]
     pattern = rf"(?<!{_GLUED})" + r"\s*".join(re.escape(c) for c in chars) + rf"(?!{_GLUED})"
-    return len(re.findall(pattern, normalize.fold(page)))
+    return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
 
 
 @functools.lru_cache(maxsize=64)
