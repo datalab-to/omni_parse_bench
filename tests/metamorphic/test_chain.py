@@ -239,7 +239,7 @@ def ordered(before: str, after: str, html: str) -> bool:
         out = chain.tokens_of_output(html)
         b = chain.windows(chain.tokens_of_gold(before), out, chain.WORDS, 0)
         a = chain.windows(chain.tokens_of_gold(after), out, chain.WORDS, 0)
-    return any(x.last < y.first for x in b for y in a)
+    return any(chain.before(x, y) for x in b for y in a)
 
 
 @relation(HOLDS, domain="every pair of loaded text strings x the two written as two paragraphs, in order",

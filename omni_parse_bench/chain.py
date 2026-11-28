@@ -164,9 +164,13 @@ def _cjk_latin(tokens: list[Token], i: int) -> bool:
 
 def _glued(a: str, b: str) -> bool:
     """Whether two neighbouring clusters of one Word sit at the seam of two glued words: a lower-case letter
-    then an upper-case one (`ПостачальникТовариство`), or a letter and a digit (`Dollars2`)."""
+    then an upper-case one of a script that has no identifiers of its own (`ПостачальникТовариство`). Latin
+    camel case (`catDog`) and a letter next to a digit (`Total2`) are identifiers: no claim ends in one."""
     x, y = a[:1], b[:1]
-    return (x.islower() and y.isupper()) or (x.isalpha() and y.isdigit()) or (x.isdigit() and y.isalpha())
+    if not (x.islower() and y.isupper()):
+        return False
+    nx, ny = unicodedata.name(x, ""), unicodedata.name(y, "")
+    return bool(nx) and not nx.startswith("LATIN") and nx.split()[0] == ny.split()[0]
 
 
 def _expanded(tokens: list[Token]):
@@ -187,6 +191,12 @@ def _script_free(tokens: list[Token], i: int) -> bool:
         return False
     a, b = tokens[j], tokens[k]
     return a.cls == WORD and b.cls == WORD and a.script == b.script and a.script in ("hangul", "phrase")
+
+
+def before(x: Window, y: Window) -> bool:
+    """Whether the window `x` ends before the window `y` begins: by tokens, and by position when both sit in
+    one word (the two halves of glued words)."""
+    return x.last < y.first or (x.last == y.first and x.hi <= y.lo)
 
 
 class Window(NamedTuple):
@@ -323,9 +333,18 @@ def windows(
             if not toks:
                 continue
             w = Window(toks[0], toks[-1], cost, lo + s, lo + e)
-            old = found.get((w.first, w.last))
+            # a window that starts or ends inside a word (glued words) is told apart by where it sits
+            inside = (lo + s > 0 and b[lo + s - 1].tok == b[lo + s].tok) or (
+                lo + e < len(b) and b[lo + e - 1].tok == b[lo + e].tok
+            )
+            if inside:  # where its first and last letters sit, whatever spaces the window also holds
+                body = [x for x in range(lo + s, lo + e) if b[x].kind not in ("s", "b")]
+                key = (w.first, w.last, body[0], body[-1])
+            else:
+                key = (w.first, w.last)
+            old = found.get(key)
             if old is None or w.cost < old.cost:
-                found[(w.first, w.last)] = w
+                found[key] = w
     return sorted(found.values(), key=lambda w: (w.first, -w.last))
 
 

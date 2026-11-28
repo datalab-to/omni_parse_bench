@@ -40,8 +40,11 @@ def test_tokens_stay_fixed_so_a_glued_pair_never_matches_at_any_point():
     with switches.using(glue_edges=False):
         for point in ("Text", "Cased", "Words"):
             assert not ok("Total", "<p>TotalDue</p>", point)
-    with switches.using(glue_edges=True):  # a seam of two glued words is where a cut may fall
-        assert ok("Total", "<p>TotalDue</p>") and not ok("Tota", "<p>TotalDue</p>")
+            assert not ok("Постачальник", "<p>ПостачальникТовариство</p>", point)
+    with switches.using(glue_edges=True):  # a seam of two glued non-Latin words is where a cut may fall
+        assert ok("Постачальник", "<p>ПостачальникТовариство</p>")
+        assert not ok("Постачальни", "<p>ПостачальникТовариство</p>")
+        assert not ok("Total", "<p>TotalDue</p>")  # an identifier: no claim ends inside it
 
 
 def test_case_with_a_budget_is_refused_at_cased():
@@ -442,9 +445,8 @@ def test_a_window_may_cut_a_glued_word_at_its_seam_when_the_rule_is_on():
     html = "<p>ПостачальникТовариство з обмеженою</p>"
     with switches.using(glue_edges=True):
         assert _found("Товариство з обмеженою", html)
-        assert _found("Postachalnik", "<p>PostachalnikTovarystvo x</p>")
-        assert _found("Tovarystvo x", "<p>PostachalnikTovarystvo x</p>")
-        assert _found("Plan", "<p>Dollars2Plan</p>")  # a letter and a digit seam
+        assert _found("Постачальник", "<p>ПостачальникТовариство x</p>")
+        assert _found("Греція", "<p>ΕλλάδαΓρεκία</p>") is False and _found("Ελλάδα", "<p>ΕλλάδαΓρεκία</p>")
     with switches.using(glue_edges=False):
         assert not _found("Товариство з обмеженою", html)
 
@@ -455,6 +457,10 @@ def test_a_cut_inside_a_word_that_is_not_a_seam_still_fails_with_glue_edges_on()
         assert not _found("cat", "<p>Concatenate</p>")
         assert not _found("amount paid in ful", "<p>amount paid in full</p>")
         assert not _found("ate", "<p>PostachalnikTovarystvate</p>")  # the seam is elsewhere
+        # identifiers: Latin camel case and a letter next to a digit are never cut
+        for g, h in (("Mc", "McDonald"), ("Donald", "McDonald"), ("cat", "catDog"), ("Total", "Total2"),
+                     ("Plan", "Dollars2Plan"), ("Pro", "iPhone15Pro"), ("15", "iPhone15")):
+            assert not _found(g, f"<p>{h}</p>"), (g, h)
 
 
 # ------------------------------------------------- a space between CJK and Latin or digits (cjk_latin_space)

@@ -563,11 +563,11 @@ def _chain_order(t: Order, v: views.Html) -> Mark:
         if not w:
             code = ",".join(chain.blame(g, out, chain.WORDS, d)) or "chain"
             return False, f"[{code}] {name!r} text {x[:40]!r} not found within {d} edits"
-    pairs = [(b, a) for b in wins[0] for a in wins[1] if b.last < a.first]
+    pairs = [(b, a) for b in wins[0] for a in wins[1] if chain.before(b, a)]
     if not pairs:
         return False, f"[order] {t.before[:34]!r} does not appear before {t.after[:34]!r}"
     first = (min(wins[0], key=lambda w: w.first), min(wins[1], key=lambda w: w.first))
-    if first[0].last < first[1].first:
+    if chain.before(first[0], first[1]):
         return True, ""
     return True, "[copy] ordered by a copy other than the first"
 

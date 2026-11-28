@@ -31,17 +31,32 @@ def rejects(cases: list[tuple[str, str]]) -> None:
         assert not holds(gold, html), (gold, html)
 
 
-@relation(HOLDS, domain="6 claims found inside a glued word, with the rule on and off; 7 claims that must not be")
-def test_glue_edges_let_a_claim_end_at_a_seam_of_a_glued_word_and_no_other_edge(
-):
-    """A word written as two glued words (a lower-case letter then a capital, or a letter then a digit) can be matched by
-    either part alone only with `glue_edges` on; a cut inside an ordinary word, a quantity cut from its word, and the
-    gold's own space are not made free by it. [M221]
-    Why it matters for a score: `McDonald` credits a claim for `Mc` or `Donald`, but `Don` or `15` are still not found."""
-    only_with("glue_edges", [("Mc", "McDonald"), ("Donald", "McDonald"), ("iPhone", "iPhone15"), ("Pro", "iPhone15Pro"),
-                             ("Total", "Total5"), ("Data", "dataData")])
-    rejects([("Don", "McDonald"), ("15", "iPhone15"), ("ab", "abcd"), ("cd", "abcd"), ("5", "Total5"),
-             ("iPhone 15", "iPhone15"), ("McDonald", "Mc Donald")])
+@relation(HOLDS, domain="halves of non-Latin glued words, found, ordered and counted by position, with the rule on and off; 12 cuts of "
+                        "Latin camel case, of a letter and a digit, and inside words, that must not be found")
+def test_glue_edges_let_a_claim_end_at_a_seam_of_glued_non_latin_words_and_in_no_identifier():
+    """The halves of `ПостачальникТовариство`, `ΕλλάδαΓρεκία` (a lower-case letter then a capital of a script with no
+    identifiers) are found, ordered by where they sit in the word (`ПостачальникТовариство` has them in order, not
+    reversed) and counted once each, only with `glue_edges` on; Latin camel case and a letter next to a digit are
+    identifiers, cut by no claim, on either side: `Total` is not found in `Total2`, `cat` not in `catDog` or
+    `concatenate`, `Dog` not in `catDog`, `2` not in `Total2`. [M221]
+    Why it matters for a score: a glued Ukrainian or Greek phrase can still be credited for the word the claim names, but
+    a claim about `cat` is never credited by `catDog`, and an order test on the halves of one word uses their positions."""
+    only_with("glue_edges", [("Постачальник", "ПостачальникТовариство"), ("Товариство", "ПостачальникТовариство"),
+                             ("Ελλάδα", "ΕλλάδαΓρεκία"), ("Γρεκία", "ΕλλάδαΓρεκία")])
+    page_html = "<p>ПостачальникТовариство</p>"
+    with switches.set_all(True):
+        assert ordered("Постачальник", "Товариство", page_html)
+        assert not ordered("Товариство", "Постачальник", page_html)
+        assert len(chain.windows(chain.tokens_of_gold("Товариство"), chain.tokens_of_output(page_html), chain.WORDS, 0)) == 1
+        twice = chain.tokens_of_output(page_html + page_html)
+        assert len(chain.windows(chain.tokens_of_gold("Товариство"), twice, chain.WORDS, 0)) == 2
+    with switches.set_all(True), switches.using(glue_edges=False):
+        assert not chain.windows(chain.tokens_of_gold("Товариство"), chain.tokens_of_output(page_html), chain.WORDS, 0)
+    rejects([("Total", "Total2"), ("2", "Total2"), ("cat", "catDog"), ("Dog", "catDog"), ("cat", "concatenate"),
+             ("Mc", "McDonald"), ("Donald", "McDonald"), ("iPhone", "iPhone15"), ("15", "iPhone15"), ("Pro", "iPhone15Pro"),
+             ("Постачальни", "ПостачальникТовариство"), ("ПостачальникТовар", "ПостачальникТовариство")])
+    with switches.set_all(True):
+        assert not ordered("foo", "Bar", "<p>fooBar</p>") and not ordered("cat", "Dog", "<p>catDog</p>")
 
 
 @relation(HOLDS, domain="spaced and unspaced CJK magnitudes (simplified and traditional) at Text, Cased and Words, with the rule on "

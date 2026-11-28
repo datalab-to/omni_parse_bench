@@ -72,9 +72,10 @@ _SWITCHES = (
     ),
     Switch(
         "glue_edges",
-        "A window may start or end inside an output word at the seam of two glued words (a lower-case letter "
-        "then an upper-case one, or a letter and a digit): a missing space at the gold's own boundary does "
-        "not hide it. A cut anywhere else inside a word still fails (`word_edges`).",
+        "A window may start or end inside an output word at the seam of two glued non-Latin words (a "
+        "lower-case letter then an upper-case one): a missing space at the gold's own boundary does not hide "
+        "it. Latin camel case, a letter next to a digit and any other cut inside a word still fail "
+        "(`word_edges`).",
         4,
         True,
     ),
