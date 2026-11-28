@@ -677,6 +677,30 @@ def _unit_exponent_dash(u: str, i: int) -> bool:
     word = u[j + 1 : end]
     if word not in QTY_SUFFIX or word == "in":  # "in -5" is a word and a number
         return False
+    if len(word) == 1 and word.isupper():
+        # a one-letter capital that is a unit symbol is also the letter of a code (`F-16`, `B-7`, `A-12`): its
+        # dash is an exponent only when a number or another unit stands before it (`W m-1 K-1`, `5 K-1`)
+        m = i + 1
+        while m < len(u) and (_is_digit(u[m]) or u[m] in (SUP_OPEN, SUP_CLOSE)):
+            m += 1
+        w = m
+        while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
+            w += 1
+        if w > m and u[m:w] in QTY_SUFFIX and u[m:w] != "in":
+            return True  # the next unit follows the exponent glued to it (`M-1s-1`)
+        k = j
+        while k >= 0 and u[k] in (" ", "\u00a0", SUP_OPEN, SUP_CLOSE):
+            k -= 1
+        if k < 0:
+            return False
+        if _is_digit(u[k]):
+            return True
+        if k == j:
+            return False
+        e = k + 1
+        while k >= 0 and u[k].isalpha() and script_class(u[k]) == SPACED:
+            k -= 1
+        return u[k + 1 : e] in QTY_SUFFIX and u[k + 1 : e] != "in"
     return True
 
 
