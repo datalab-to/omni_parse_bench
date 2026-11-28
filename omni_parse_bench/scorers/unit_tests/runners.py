@@ -78,7 +78,11 @@ def found(a: Arg, v: views.Html) -> Mark:
 
         present(Present(Text("Total due", max_diffs=1)), views.html("<p>Total due: 40</p>"))
         # -> (True, "")"""
-    if isinstance(a, Number): return _number_found(a.number, v)
+    if isinstance(a, Number):
+        # a number claim is a text claim with no budget: both paths read numbers one way (row R17)
+        if switches.on("chain") and switches.on("number_on_chain"):
+            return _chain_found(Text(a.number, 0), v)
+        return _number_found(a.number, v)
     if isinstance(a, Latex): return _latex_found(a.latex, v)
     if switches.on("chain"): return _chain_found(a, v)
     # Note: `exact_case` runs every path below on the case-kept fold (fold_cased); nothing else changes.
