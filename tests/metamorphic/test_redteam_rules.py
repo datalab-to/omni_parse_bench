@@ -290,3 +290,26 @@ def test_the_case_of_a_greek_word_that_ends_in_sigma_changes_no_verdict_at_words
     for x in GREEK[:80]:
         if found(x, page_html(x)):
             assert found(x, page_html(x.upper())) and found(x.upper(), page_html(x)), x
+
+
+LOWER_START = [x for x in STRINGS if re.match(r"[a-z]{3,}\b", x) and "\n" not in x and len(x) < 120]
+
+
+@relation(HOLDS, domain="claims that begin or end with the half of a word the page wraps at a hyphen (`non-⏎toxic`), against the same "
+                        "page with the hyphen inline; the loaded strings that begin with a lower-case word, behind `non-⏎`")
+def test_the_half_of_a_word_the_page_wraps_at_a_hyphen_is_found_as_it_is_in_an_inline_hyphen_word():
+    """`toxic here` is not found in `it is non-⏎toxic here` (nor `likely` in `un-⏎likely`, nor `it is non` before the
+    wrap), as it is not in `it is non-toxic here`; the whole word `non-toxic`, and the claim before the wrap, are still
+    found. [M236]
+    Why it matters for a score: the wrapped spelling of a word is one word: a claim about `toxic` is not credited by
+    `non-toxic`, nor a claim about `likely` by `unlikely`."""
+    wrapped, inline = "it is non-\ntoxic here", "it is non-toxic here"
+    for gold in ["toxic here", "it is non", "national", "likely", "non", "toxic"]:
+        html = {"national": "inter-\nnational", "likely": "un-\nlikely"}.get(gold, wrapped)
+        plain = {"national": "inter-national", "likely": "un-likely"}.get(gold, inline)
+        assert not found(gold, html) and not found(gold, plain), gold
+        assert found(gold, html, 0, chain.WORDS, wrap_edge=False) or gold in ("non", "toxic", "national", "likely"), gold
+    assert found("it is", wrapped) and found("non-toxic here", wrapped) and found("it is non-toxic", wrapped)
+    assert found("nontoxic here", wrapped)  # the wrap's hyphen is free to leave out
+    for x in LOWER_START[:100]:
+        assert found(x, "non-\n" + page_html(x)) == found(x, "non-" + page_html(x)), x

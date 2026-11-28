@@ -46,6 +46,7 @@ CHAIN_RULES = (
     "osa",
     "qty_atomic",
     "digit_exact",
+    "wrap_edge",
     "final_sigma",
     "gold_glued_units",
     "marks_free",
@@ -129,7 +130,8 @@ def cells(
             out.append(Cell(" ", "b", i, True, True, free, group))
         elif t.cls == WRAP:
             if text and not gold and "wrap_free" in rules:
-                out.append(Cell("-", "w", i, True, True, True, group))
+                edge = "wrap_edge" not in rules  # a window neither starts nor ends at the wrap's hyphen
+                out.append(Cell("-", "w", i, edge, edge, True, group))
             else:
                 out.append(Cell("-", "c", i, True, False, False, group))
                 out.append(Cell(" ", "b", i, False, True, False, group))
@@ -141,10 +143,15 @@ def cells(
             parts = _CLUSTER.findall(body)
             edges = "word_edges" in rules
             glue = "glue_edges" in rules and word
+            wrap_edge = "wrap_edge" in rules and edges
             kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
             for j, c in enumerate(parts):
                 first = j == 0 or not edges or (glue and _glued(parts[j - 1], parts[j]))
                 last = j == len(parts) - 1 or not edges or (glue and _glued(parts[j], parts[j + 1]))
+                if wrap_edge and word:  # a word wrapped at a hyphen is inside its word: no edge at the wrap
+                    first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
+                    nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
+                    last = last and not (j == len(parts) - 1 and nxt == WRAP)
                 if r >= RANK[WORDS] and word:
                     c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
                     if "final_sigma" in rules and c == "ς":
