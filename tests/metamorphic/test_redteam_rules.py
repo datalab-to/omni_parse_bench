@@ -5,6 +5,7 @@ strings; some also run over the loaded text strings."""
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from metamorphic.common import HOLDS, passes, relation
 from metamorphic.test_chain import STRINGS, ordered, page
@@ -269,3 +270,23 @@ def test_a_page_may_glue_a_number_and_its_unit_the_claim_spaces_but_not_the_othe
             i = spots[0]
             glued = "".join(t.text for j, t in enumerate(toks) if j != i)
             assert found(x, page_html(glued)), (x, glued)
+
+
+GREEK = [x for x in STRINGS if "ς" in x and len(x) < 120 and unicodedata.normalize("NFD", x) == x]  # no accents
+
+
+@relation(HOLDS, domain="Greek words that end in a final sigma, in lower case and in capitals, claim and page, at Words, with the rule on and "
+                        "off; the loaded strings with a `ς`, written as the page in capitals")
+def test_the_case_of_a_greek_word_that_ends_in_sigma_changes_no_verdict_at_words():
+    """`κοσμος` is found in `ΚΟΣΜΟΣ`, `ΚΟΣΜΟΣ` in `κοσμος`, and a word with a final sigma in its capitals, at Words, only
+    with `final_sigma` on; a different letter is still a different word, and at Cased the case still counts. [M235]
+    Why it matters for a score: a page set in capitals is not wrong for a Greek word because the capital sigma has one
+    lower case and the claim writes the other."""
+    for gold, html in [("κοσμος", "ΚΟΣΜΟΣ"), ("ΚΟΣΜΟΣ", "κοσμος"), ("ο κοσμος", "Ο ΚΟΣΜΟΣ"), ("λογος και σοφος", "ΛΟΓΟΣ ΚΑΙ ΣΟΦΟΣ")]:
+        assert found(gold, html), (gold, html)
+        assert not found(gold, html, 0, chain.WORDS, final_sigma=False), (gold, html)
+        assert not found(gold, html, 0, chain.CASED), (gold, html)
+    assert not found("κοσμος", "ΚΟΣΜΟΝ") and not found("κοσμος", "ΚΟΣΜΟ")
+    for x in GREEK[:80]:
+        if found(x, page_html(x)):
+            assert found(x, page_html(x.upper())) and found(x.upper(), page_html(x)), x

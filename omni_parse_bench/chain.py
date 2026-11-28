@@ -46,6 +46,7 @@ CHAIN_RULES = (
     "osa",
     "qty_atomic",
     "digit_exact",
+    "final_sigma",
     "gold_glued_units",
     "marks_free",
     "marks_compared",
@@ -146,6 +147,8 @@ def cells(
                 last = j == len(parts) - 1 or not edges or (glue and _glued(parts[j], parts[j + 1]))
                 if r >= RANK[WORDS] and word:
                     c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
+                    if "final_sigma" in rules and c == "ς":
+                        c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
                 digit = word and "digit_exact" in rules and c[:1].isdigit()
                 out.append(Cell(c, "d" if digit else kind, i, first, last, False, group))
     return out
