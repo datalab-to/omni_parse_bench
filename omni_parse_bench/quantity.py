@@ -159,9 +159,14 @@ def spaced_end(u: str, j: int) -> int | None:
     if found is None:
         return None
     e, word = found
-    if word not in RESERVED:
-        return chain_end(u, e, word)
     end = chain_end(u, e, word)
+    for c in sorted(COMPOUNDS, key=len, reverse=True):  # a pinned compound (v1.1) may end in a glued digit: `m/s2`
+        if u.startswith(c, at) and len(c) > end - at and not (at + len(c) < n and (u[at + len(c)].isalnum() or u[at + len(c)] == "_")):
+            return at + len(c)
+    if end < n and (u[end].isalnum() or u[end] == "_") and not (u[end - 1].isdigit() or u[end - 1] in _SUP_GLYPHS or u[end - 1] == SUP_CLOSE):
+        return None  # an identifier guard (section 2): a unit chain glued to more letters or digits is a word (`5 m/s2`)
+    if word not in RESERVED:
+        return end
     if end == e:
         return None
     text = u[at:end]

@@ -1316,6 +1316,8 @@ class _Builder:
         self._block_kind, self._block_cell = kind, cell
 
     def text(self, s: str, markup: frozenset[str], pre: bool = False) -> None:
+        if "quantity_spec" in self.rules:
+            s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")  # spec O1: controls are deleted
         if not s:
             return
         if self._open is None:
