@@ -657,9 +657,9 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
 
 
 def _unit_exponent_dash(u: str, i: int) -> bool:
-    """Whether the minus at `u[i]` is the dash of a unit exponent: directly after a unit word with no digit
-    before it, perhaps with a `{` (or `^{`) between (`kg{-1}`, `kg^{-1}`). A space before the dash keeps it a
-    sign (`dm -3` beside `dm$^{-3}$`)."""
+    """Whether the minus at `u[i]` is the dash of a unit exponent: directly after a unit word (after a number
+    too: `24 h-1`, as the superscript form `24 h⁻¹` reads), perhaps with a `{` (or `^{`) between (`kg{-1}`,
+    `kg^{-1}`). A space before the dash keeps it a sign (`dm -3` beside `dm$^{-3}$`)."""
     j = i - 1
     while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
         j -= 1
@@ -673,11 +673,7 @@ def _unit_exponent_dash(u: str, i: int) -> bool:
     word = u[j + 1 : end]
     if word not in QTY_SUFFIX or word == "in":  # "in -5" is a word and a number
         return False
-    if j >= 0 and u[j] == " ":
-        j -= 1
-    while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
-        j -= 1  # the end of a superscript before the unit is not a digit: `M<sup>-1</sup>s<sup>-1</sup>`
-    return not (j >= 0 and (_is_digit(u[j]) or u[j] in ".,"))
+    return True
 
 
 _INNER = frozenset("-‐‑'’ʼ")     # hyphens and apostrophes

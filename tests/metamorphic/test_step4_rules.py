@@ -90,6 +90,7 @@ def test_the_dash_of_a_unit_exponent_is_a_symbol_but_the_exponent_keeps_its_sign
     of the exponent: two exponents of different sign or size are never taken as equal."""
     assert holds("-1", "kg^{-1}") and holds("-1", "kg{-1}") and holds("-1", "kg-1")
     assert holds("kg{-1}", "kg{-1}") and holds("kg^{-1}", "kg^{-1}") and holds("kg{-1}", "kg{−1}")
+    assert holds("RESP (mM CO2 OM kg−1 24 h−1)", "RESP (mM CO₂ OM kg⁻¹ 24 h⁻¹)")  # a unit after a number too
     assert holds("kg-1", "kg<sup>-1</sup>") and holds("kg-1", "kg<sup>−1</sup>") and holds("mg kg-1 day-1", "mg kg<sup>-1</sup> day<sup>-1</sup>")
     for k in (0, 1, 2):
         for gold, html in [("kg{-1}", "kg{1}"), ("kg{-1}", "kg{-2}"), ("kg{1}", "kg{-1}"), ("kg-1", "kg<sup>1</sup>"),

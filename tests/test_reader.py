@@ -710,12 +710,12 @@ def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_when_the_rule_is_on
     with switches.using(unit_exponent_dash=True, qty_suffix_across_sup=True):
         got = [(t.cls, t.text, t.canon) for t in reader.read(html).tokens if t.cls not in ("Space", "Sym")]
         assert ("Qty", "1", "-1") in got and ("Word", "s", "s") in got
-        assert [t.canon for t in reader.read(html).tokens if t.cls == "Qty"] == ["-1", "1"]
-        assert [t.canon for t in reader.tokenize("M-1s-1") if t.cls == "Qty"] == ["-1", "1"]
+        assert [t.canon for t in reader.read(html).tokens if t.cls == "Qty"] == ["-1", "-1"]
+        assert [t.canon for t in reader.tokenize("M-1s-1") if t.cls == "Qty"] == ["-1", "-1"]
         # a word that only starts like a suffix is not split off, and a unit exponent keeps its sign
         assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]
         assert [t.canon for t in reader.tokenize("kg{-1}") if t.cls == "Qty"] == ["-1"]
         assert [t.canon for t in reader.tokenize("kg{1}") if t.cls == "Qty"] == ["1"]
     with switches.using(unit_exponent_dash=True, qty_suffix_across_sup=False):
         plain = reader.tokenize("M-1s-1")
-        assert [t.canon for t in plain if t.cls == "Qty"] == ["-1s", "1"]  # the plain reading
+        assert [t.canon for t in plain if t.cls == "Qty"] == ["-1s", "-1"]  # the plain reading
