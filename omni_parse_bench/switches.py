@@ -108,6 +108,14 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "unit_after_number",
+        "A percent sign or a unit written after a number with one space or no-break space (`4.8 %`, "
+        "`4.8 kg`, `4.8 °C`) is part of the quantity, as when glued: a gold `4.8` is not found in them, and "
+        "the space inside costs one edit when the output adds it. Ambiguous words (`in`) bind only glued.",
+        4,
+        True,
+    ),
+    Switch(
         "final_sigma",
         "At Words the Greek final sigma `ς` is the sigma `σ`, as the capital `Σ` has one lower case: "
         "`ΚΟΣΜΟΣ` is `κοσμος`.",

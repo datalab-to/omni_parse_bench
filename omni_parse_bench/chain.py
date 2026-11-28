@@ -47,6 +47,7 @@ CHAIN_RULES = (
     "qty_atomic",
     "digit_exact",
     "wrap_edge",
+    "unit_after_number",
     "final_sigma",
     "gold_glued_units",
     "marks_free",
@@ -136,7 +137,16 @@ def cells(
                 out.append(Cell("-", "c", i, True, False, False, group))
                 out.append(Cell(" ", "b", i, False, True, False, group))
         elif t.cls == QTY and "qty_atomic" in rules:
-            out.append(Cell(t.canon, "q", i, True, True, False, group))
+            head, blank, unit = _split_unit(t.canon) if "unit_after_number" in rules else (t.canon, "", "")
+            if not unit:
+                out.append(Cell(t.canon, "q", i, True, True, False, group))
+            else:
+                # the number and its unit are two exact cells; the space between them (one at most) is free in
+                # the gold from Cased on and costs an edit in the output
+                out.append(Cell(head, "q", i, True, False, False, group))
+                if blank:
+                    out.append(Cell(" ", "s", i, False, False, cased if gold else False, group))
+                out.append(Cell(unit, "q", i, False, True, False, group))
         else:
             word = t.cls == WORD
             body = t.canon if t.cls in (QTY, MATH) else t.text
@@ -159,6 +169,20 @@ def cells(
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
                 out.append(Cell(c, "d" if digit else kind, i, first, last, False, group))
     return out
+
+
+def _split_unit(canon: str) -> tuple[str, str, str]:
+    """A quantity's spelling cut into its number, the blank before the unit ("" when glued) and its unit
+    or percent sign: `4.8 kg` -> `4.8`, ` `, `kg`. A quantity that ends in a digit has no unit."""
+    k = len(canon)
+    while k > 0 and not canon[k - 1].isdigit():
+        k -= 1
+    if k == 0 or k == len(canon):
+        return canon, "", ""
+    head, tail = canon[:k], canon[k:]
+    if tail[0].isspace():
+        return head, " ", tail[1:] or ""
+    return head, "", tail
 
 
 def _sign_of_word(parts: list[str], j: int) -> bool:

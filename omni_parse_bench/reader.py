@@ -74,6 +74,7 @@ RULES = (
     "unit_exponent_dash",
     "qty_suffix_across_sup",
     "dash_signs",
+    "unit_after_number",
 )
 
 
@@ -403,15 +404,16 @@ def _qty_end(
     dot: bool = False,
     spaced_suffix: bool = False,
     exponent: bool = False,
+    spaced_unit: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse)."""
-    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent)
+    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit)
     if j is None:
         return None, core
     n = len(u)
     while j < n and u[j] == "/":
-        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix)
+        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit)
         if r is None:
             break
         j = r
@@ -427,6 +429,7 @@ def _qty_one(
     dot: bool = False,
     spaced_suffix: bool = False,
     exponent: bool = False,
+    spaced_unit: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
     when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
@@ -490,6 +493,8 @@ def _qty_one(
         return j, core
     if j < n and (u[j] in _PERCENT or unicodedata.category(u[j]) == "Sc"):
         j += 1
+    elif spaced_unit and (e := _spaced_unit_end(u, j)) is not None:
+        j = e  # `4.8 %`, `4.8 kg`: one space or no-break space, then a percent sign or an unambiguous unit
     elif j < n and (
         u[j] in _SUFFIX_FIRST
         or (spaced_suffix and u[j] in _TRADITIONAL_MAGNITUDES)
@@ -525,6 +530,7 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
     sup_exp = "sup_exponent" in rules
     dot = "leading_dot" in rules
     spaced_suffix = "qty_spaced_suffix" in rules
+    spaced_unit = "unit_after_number" in rules
     across_sup = "qty_suffix_across_sup" in rules
     unit_dash = "unit_exponent_dash" in rules
     starts = [m.start() for m in _CLUSTER.finditer(u)]
@@ -633,7 +639,7 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
         )
         if starts_number and (c in _SIGNS or not prev_glues(i)):
             end, core = _qty_end(
-                u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix, across_sup and i == neg_at
+                u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix, across_sup and i == neg_at, spaced_unit
             )
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]
@@ -659,6 +665,27 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
         j = following[i]
         put(SYM, i, j)
         i = j
+
+
+_AMBIGUOUS_UNITS = frozenset({"in"})  # words that are also units: they bind only glued
+_SPACE_BEFORE_UNIT = frozenset(" \u00a0\u202f\u2009")
+
+
+def _spaced_unit_end(u: str, j: int) -> int | None:
+    """Where a unit or percent sign written after one space (or no-break space) at `u[j]` ends, or None:
+    `%`, `‰`, and a unit of the glued table of two letters or more that is no ordinary word (`kg`, `°C`)."""
+    n = len(u)
+    if j + 1 >= n or u[j] not in _SPACE_BEFORE_UNIT:
+        return None
+    at = j + 1
+    if u[at] in _PERCENT:
+        return at + 1
+    for s in _SUFFIX_BY_LENGTH:
+        if len(s) >= 2 and s not in _AMBIGUOUS_UNITS and u.startswith(s, at):
+            e = at + len(s)
+            if not (e < n and _glues(u[e])):
+                return e
+    return None
 
 
 def _cjk_punct(ch: str) -> bool:

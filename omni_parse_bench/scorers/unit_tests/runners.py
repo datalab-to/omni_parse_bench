@@ -23,7 +23,7 @@ from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
 from rapidfuzz.distance import OSA
 
-from omni_parse_bench import markdown, marks, mathspans, normalize, switches, tables, views
+from omni_parse_bench import markdown, marks, mathspans, normalize, reader, switches, tables, views
 from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, schema
 
 # Note: a ratio test (table_cell, or present's first pass) allowing k edits in an n-character string
@@ -489,6 +489,10 @@ def _number_found(text: str, v: views.Html) -> Mark:
     assert n is not None, text
     written = _NUMBER.match(text.strip())["body"]
     hits = list(_number_pattern(written).finditer(normalize.fold(v.text).translate(_NUM_CLEAN)))
+    if switches.on("unit_after_number"):
+        # a unit or percent sign right after the number (glued or one space) is part of the quantity: a bare
+        # gold number is not found in `4.8 kg` or `4.8%`
+        hits = [m for m in hits if bool(m["pct"]) == n.percent and not _UNIT_AFTER.match(m.string, m.end())]
     if not hits:
         return False, f"{text!r} not found digit-for-digit"
     negative = [(m["pre"] or "").strip() == "-" for m in hits]
@@ -1333,6 +1337,17 @@ _NUMBER = re.compile(
     r"^(?P<open>\()?(?P<sign>[-−–])?(?P<cur>[$€£¥])?"
     r"(?P<body>\d{1,3}(?:[,.\u202f ]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
     r"(?P<pct>%)?(?P<close>\))?[.,;:]?$")
+def _unit_pattern() -> re.Pattern[str]:
+    """What may follow a number as its unit: `%` or `‰`, a unit of two letters or more after one space or
+    none, any unit of the glued table right after it."""
+    units = reader.QTY_SUFFIX
+    long_ = sorted((re.escape(u) for u in units if len(u) >= 2 and u != "in"), key=lambda x: -len(x))
+    every = sorted((re.escape(u) for u in units), key=lambda x: -len(x))
+    # the text is folded (lower case), so the units are read in any case
+    return re.compile(rf" ?(?:[%‰]|(?:{'|'.join(long_)})(?!\w))|(?:{'|'.join(every)})(?!\w)", re.I)
+
+
+_UNIT_AFTER = _unit_pattern()
 _NUM_CLEAN = str.maketrans({"\u00a0": " ", "\u202f": " ", "−": "-", "–": "-", "—": "-"})
 
 
