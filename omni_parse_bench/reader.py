@@ -668,10 +668,7 @@ def _tokenize_line(
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
             neg_at = i + 1
-        spaced_ok = last[0] not in (
-            QTY,
-            WORD,
-        )  # a spaced sign ("- 0.756"): no Qty or letter stands directly before
+        spaced_ok = False  # U2: a dash with a space after it is never a sign
         starts_number = (
             _is_digit(c)
             or unicodedata.category(c) == "Sc"
