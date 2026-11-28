@@ -8,7 +8,8 @@ from metamorphic.gate1 import at, order, para, present
 
 pytestmark = pytest.mark.row("B10")
 
-ROOTS = ["√2 Yes", "√x Yes", "√(a+b) Yes", "√{x} Yes", "√ 2 Yes", "√ (a+b) Yes", "√-1 Yes", "√√2 Yes"]
+ROOTS = ["√2 Yes", "√x Yes", "√(a+b) Yes", "√{x} Yes", "√ 2 Yes", "√ (a+b) Yes", "√√2 Yes"]
+GLUED_SIGN = ["√-1 Yes", "√-2 Yes", "√+2 Yes", "√−3 Yes"]   # a dash right after √ (an Sm operator) is a Sign (spec v1 §2.4)
 CHECKED = ["☒", "☑", "✓", "✔"]
 
 
@@ -62,3 +63,22 @@ def test_gate1_B10_R14_other_unicode_spaces_and_a_signed_operand_keep_the_root(r
         assert present(root, para(box), k) and present(box, para(root), k)
         assert order("alpha", root, f"<p>alpha</p>{para(box)}", k)
         assert order(box, "omega", f"{para(root)}<p>omega</p>", k)
+
+
+@pytest.mark.parametrize("root", GLUED_SIGN)
+@pytest.mark.parametrize("glyph", CHECKED + ["☐"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B10_spec_a_sign_right_after_a_root_is_a_sign_after_a_checkbox_it_is_not(root, glyph, k):
+    # spec v1 §2.4: a dash glued after an Sm operator (`√`) is a unary Sign; after a checkbox glyph it is no sign, so the
+    # protected sign of the root's operand is lost or gained and the pair fails at every budget, both directions
+    box = glyph + root[1:]
+    assert not present(root, para(box), k) and not present(box, para(root), k)
+    assert not order("alpha", root, f"<p>alpha</p>{para(box)}", k)
+    assert not order(box, "omega", f"{para(root)}<p>omega</p>", k)
+
+
+@pytest.mark.parametrize("root", GLUED_SIGN)
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+def test_gate1_B10_spec_guard_a_signed_root_passes_itself_and_a_dropped_sign_fails(root, point):
+    assert at(root, para(root), point)
+    assert not at(root, para(root.replace("-", "").replace("+", "").replace("−", "")), point, 0)
