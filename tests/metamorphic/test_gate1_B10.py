@@ -44,3 +44,21 @@ def test_gate1_B10_guard_a_tick_with_no_operand_equals_the_checked_glyphs_both_w
 def test_gate1_B10_guard_a_tick_is_not_an_unchecked_box():
     assert not present("√ Done", para("☐ Done"))
     assert not present("☐ Done", para("√ Done"))
+
+
+SPACED_ROOTS = ["√\u00a02 Yes", "√\u202f2 Yes", "√\u20092 Yes", "√\u30002 Yes", "√ +2 Yes", "√ -2 Yes", "√\u00a0+2 Yes", "√\u00a0-2 Yes", "√\u202f(a+b) Yes"]
+
+
+@pytest.mark.parametrize("root", SPACED_ROOTS)
+@pytest.mark.parametrize("glyph", CHECKED)
+def test_gate1_B10_R14_other_unicode_spaces_and_a_signed_operand_keep_the_root(root, glyph):
+    # R14 scope: NBSP, NNBSP and other Unicode spaces between the root and its operand behave like an ASCII space,
+    # and a signed operand is an operand: a root against a checked box fails at k=0 and passes at k>=1, both directions
+    box = glyph + root[1:]
+    assert not present(root, para(box), 0) and not present(box, para(root), 0)
+    assert not order("alpha", root, f"<p>alpha</p>{para(box)}", 0)
+    assert not order(box, "omega", f"{para(root)}<p>omega</p>", 0)
+    for k in (1, 2, 3):
+        assert present(root, para(box), k) and present(box, para(root), k)
+        assert order("alpha", root, f"<p>alpha</p>{para(box)}", k)
+        assert order(box, "omega", f"{para(root)}<p>omega</p>", k)
