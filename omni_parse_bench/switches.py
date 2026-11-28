@@ -208,6 +208,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "exponent_case",
+        "At Words the `e` or `E` of a scientific exponent is one marker: `1.2E-5` is `1.2e-5`; its sign and "
+        "digits stay exact (spec section 2.2).",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

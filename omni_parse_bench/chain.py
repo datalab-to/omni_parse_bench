@@ -66,6 +66,7 @@ CHAIN_RULES = (
     "math_digits",
     "digit_glue",
     "list_comma",
+    "exponent_case",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -187,6 +188,8 @@ def cells(
                 out.append(Cell(" ", "b", i, False, True, False, group))
         elif t.cls == QTY and "qty_atomic" in rules:
             head, blank, unit = _split_unit(t.canon) if "unit_after_number" in rules else (t.canon, "", "")
+            if r >= RANK[WORDS] and "exponent_case" in rules:
+                head = _EXPONENT.sub(lambda m: "e", head)
             lead = _split_currency(head) if "unit_after_number" in rules else None
             if lead is not None:
                 # a currency sign (and a sign) before the number: an exact cell, the blank after it (one at
@@ -264,6 +267,7 @@ def cells(
     return out
 
 
+_EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")  # the marker of a scientific exponent (spec section 2.2)
 _OPENERS, _CLOSERS = "([{", ")]}"
 _GROUPED = regex.compile(r"\d{3}(?!\d)")
 

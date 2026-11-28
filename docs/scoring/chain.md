@@ -78,3 +78,8 @@ the list `a`, `,`, `b` (a comma before exactly three digits after a group of one
 comma). A comma between numbers inside a bracket does not split the digits around it, so a gold `(1.13, 3.99)`
 finds `(1.13,3.99)` (its space is free), while a space the output adds costs one edit. At Text the spelling is one
 protected span.
+
+## The marker of a scientific exponent (switch `exponent_case`, spec section 2.2)
+
+At Words the `e` or `E` between a number and its exponent is one marker (`1.2E-5` is `1.2e-5`); at Text and Cased
+the case is kept. The sign and the digits of the exponent are exact at every point.
