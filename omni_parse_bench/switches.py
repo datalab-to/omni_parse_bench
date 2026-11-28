@@ -229,6 +229,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "date_span",
+        "A date `dd/mm/yyyy`, `yyyy-mm-dd` (separators alike, month 1-12, day 1-31) is one protected span: its "
+        "year is no witness of its own, `12-05-2021` is not `12/05/2021` (spec section 2.3, U5).",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

@@ -79,6 +79,7 @@ RULES = (
     "stray_lt",
     "fullwidth_marks",
     "mark_space",
+    "date_span",
     "bullet_free",
     "math_across_markup",
 )
@@ -404,6 +405,21 @@ def _digit_run(u: str, i: int) -> int:
     return j
 
 
+_DATE = re.compile(
+    r"(?:(?P<a>\d{1,2})(?P<s>[/.\-])(?P<b>\d{1,2})(?P=s)(?P<y>\d{2,4})|(?P<y1>\d{4})(?P<s1>[/.\-])(?P<c>\d{1,2})(?P=s1)(?P<d>\d{1,2}))"
+)
+
+
+def _date_fields(m) -> bool:
+    """Spec section 2.3: a date has a month of 1-12 and a day of 1-31 (either order, no calendar check) and a year
+    of two to four digits (exactly four when it comes first); both separators are one of `/`, `-`, `.`."""
+    if m["y1"]:
+        x, y = int(m["c"]), int(m["d"])
+    else:
+        x, y = int(m["a"]), int(m["b"])
+    return (1 <= x <= 12 and 1 <= y <= 31) or (1 <= x <= 31 and 1 <= y <= 12)
+
+
 def _qty_end(
     u: str,
     i: int,
@@ -414,15 +430,16 @@ def _qty_end(
     spaced_suffix: bool = False,
     exponent: bool = False,
     spaced_unit: bool = False,
+    date: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse)."""
-    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit)
+    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, date)
     if j is None:
         return None, core
     n = len(u)
     while j < n and u[j] == "/":
-        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit)
+        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, False)
         if r is None:
             break
         j = r
@@ -439,6 +456,7 @@ def _qty_one(
     spaced_suffix: bool = False,
     exponent: bool = False,
     spaced_unit: bool = False,
+    date: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
     when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
@@ -472,6 +490,10 @@ def _qty_one(
         j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5` (spec section 2.5, R2-9/O5)
     if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
+    if date and j == i:
+        m = _DATE.match(u, j)
+        if m and _date_fields(m) and not (m.end() < n and _glues(u[m.end()])):
+            return m.end(), m.end()  # a protected date (spec section 2.3): one span, literal separators
     d = _digit_run(u, j)
     if d == j:
         return None, i
@@ -698,7 +720,7 @@ def _tokenize_line(
         if starts_number and (c in _SIGNS or not prev_glues(i)):
             end, core = _qty_end(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
-                (across_sup and i == neg_at) or code_tail, spaced_unit,
+                (across_sup and i == neg_at) or code_tail, spaced_unit, "date_span" in rules,
             )
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]

@@ -142,3 +142,10 @@ A bullet that starts the gold's first line or any line of it is free to leave ou
 
 A currency sign binds a number written with a leading decimal point across one space too (`$ .5`, `$.5`): the
 quantity is `$ .5`, so a bare `.5` is not found in it (spec section 2.5, U6/R19).
+
+## A date is one span (switch `date_span`, spec section 2.3, Gate 1 row C11/C12 and U5)
+
+`dd/mm/yyyy`, `dd-mm-yyyy`, `dd.mm.yyyy` (day and month in either order, month 1-12, day 1-31, no calendar check,
+year of two to four digits) and the year-first form with exactly four digits, both separators alike, are one
+protected quantity written as they stand: the year is no witness of its own (`2024` is not found in `12/03/2024`)
+and a different separator is a different date (`12-05-2021` is not `12/05/2021`).
