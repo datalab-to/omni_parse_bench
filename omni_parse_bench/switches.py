@@ -137,14 +137,6 @@ _SWITCHES = (
         False,
     ),
     Switch(
-        "format_locator",
-        "A negative `format` test is a locator and a claim: the context must be found, and no occurrence of "
-        "it carries a forbidden mark. An output with no marks at all passes it when the context is there "
-        "(before: it failed, since nothing showed a mark could have been written).",
-        4,
-        True,
-    ),
-    Switch(
         "region_blank",
         "A blank field's label outside a table cell is read on the chain's region relation: each copy of the "
         "label opens a region to the next stop or label, blank when it holds only white space and "

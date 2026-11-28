@@ -147,3 +147,20 @@ def test_a_region_anchor_never_ends_inside_a_glued_word_in_any_script():
             assert not passes(v, glued_end), (start, glued_end)
             assert not passes(v, spaced), (start, spaced)
             assert passes(v, f"<p>{start} {content} {end}</p>"), start
+
+
+@relation(HOLDS, domain="a negative and a positive format test on one span, on a page with its marks, with none, with an empty "
+                        "element, and with a mark elsewhere")
+def test_a_negative_format_test_is_not_passed_by_a_page_that_writes_no_mark_at_all():
+    """A `format` test that asks a span not to be bold fails a page that writes no mark of that kind anywhere (plain text,
+    or only an empty `<b></b>` or an icon), and passes a page that writes marks elsewhere and leaves the span plain; the
+    positive test on the same span fails on the plain page. [M230]
+    Why it matters for a score: a system that never writes marks gets no credit for not marking: stripping every mark
+    from a page never turns a failing negative test into a passing one."""
+    absent = runners.Format("the ", "total", " due", 0, (), ("bold",))
+    wanted = runners.Format("the ", "total", " due", 0, ("bold",), ())
+    with switches.set_all(True):
+        for page_html_ in ["<p>the total due</p>", "<p>the total due</p><b></b><i class=fa></i>"]:
+            assert not passes(absent, page_html_) and not passes(wanted, page_html_), page_html_
+        assert passes(absent, "<p>the total due</p><p><i>other</i></p>")
+        assert not passes(absent, "<p>the <b>total</b> due</p>") and passes(wanted, "<p>the <b>total</b> due</p>")

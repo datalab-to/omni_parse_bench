@@ -116,15 +116,14 @@ def test_a_table_cell_with_a_shape_is_a_for_all_row():
 
 
 def test_a_negative_format_test_is_a_locator_and_a_claim():
-    from omni_parse_bench import switches, views
+    from omni_parse_bench import views
 
     t = runners.Format(None, "Total", None, 0, (), ("bold",))
     plain, bold = views.html("<p>Total due</p>"), views.html("<p><b>Total</b> due</p>")
     absent_target = views.html("<p>Nothing here</p>")
-    with switches.using(format_locator=False):
-        assert not runners.format_mark(t, plain)[0]          # no marks anywhere: nothing shows one could be
-    with switches.using(format_locator=True):
-        assert runners.format_mark(t, plain)[0]              # the target is there and carries no bold
-        assert not runners.format_mark(t, bold)[0]           # the claim has a witness
-        assert not runners.format_mark(t, absent_target)[0]  # the locator has none
-        assert not runners.format_mark(t, views.html(""))[0]
+    other_mark = views.html("<p>Total due</p><p><i>other</i></p>")
+    assert not runners.format_mark(t, plain)[0]          # no marks anywhere: nothing shows one could be
+    assert runners.format_mark(t, other_mark)[0]         # the target is there, carries no bold, a mark is written
+    assert not runners.format_mark(t, bold)[0]           # the claim has a witness
+    assert not runners.format_mark(t, absent_target)[0]  # the locator has none
+    assert not runners.format_mark(t, views.html(""))[0]
