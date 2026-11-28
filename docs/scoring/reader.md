@@ -160,3 +160,6 @@ maximal run is protected and no witness stands inside it, so `3千` is not found
 A pinned compound (`m/s`, `km/h`, `m/s2`, `kg/m3`, `mol/L`... `quantity.COMPOUNDS`) binds to the number before it, glued
 or after one space, even though its parts are reserved words: `5 m/s` is one quantity and the bare `5` is not found in
 it. `5 A/B tests` is not a compound: the bare `5` passes. The list is provisional until the signed table exists.
+
+A full-width comma between digits inside an open bracket of the line is the ASCII list comma (any number of digits
+after it), so `(1。13，3。99)` is `(1.13,3.99)` (row B13, spec section 2.2).

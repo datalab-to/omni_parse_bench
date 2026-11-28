@@ -82,6 +82,7 @@ RULES = (
     "date_span",
     "magnitude_run",
     "compound_units",
+    "list_comma",
     "bullet_free",
     "math_across_markup",
 )
@@ -581,6 +582,20 @@ _FULLWIDTH_MARKS = {"。": ".", "｡": ".", "，": ",", "､": ",", "、": ","}
 # a full stop between digits is a decimal point; a comma between digits is a thousands separator only before
 # exactly three digits (`1，234`), else it is a list comma that the fold spaces (`1。13，3。99`)
 _FULLWIDTH_BETWEEN_DIGITS = re.compile(r"(?<=\d)(?:[。｡](?=\d)|[，､、](?=\d{3}(?!\d)))")
+_FULLWIDTH_LIST_COMMA = re.compile(r"(?<=\d)[，､、](?=\d)")  # a list comma inside a bracket, any number of digits
+
+
+def _fullwidth_list_comma(u: str) -> str:
+    """Spec section 2.2 with row B13: a full-width comma between digits inside an open bracket of the line is the
+    ASCII list comma (one character for one)."""
+
+    def sub(m):
+        text = u[: m.start()]
+        depth = sum(text.count(c) for c in "([{（［｛") - sum(text.count(c) for c in ")]}）］｝")
+        return _FULLWIDTH_MARKS[m[0]] if depth > 0 else m[0]
+
+    return _FULLWIDTH_LIST_COMMA.sub(sub, u)
+
 
 
 def _tokenize_line(
@@ -594,6 +609,8 @@ def _tokenize_line(
         u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
     if "fullwidth_marks" in rules:
         u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)  # one character for one
+        if "list_comma" in rules:
+            u = _fullwidth_list_comma(u)
     n = len(u)
     sup_exp = "sup_exponent" in rules
     dot = "leading_dot" in rules
