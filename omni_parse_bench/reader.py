@@ -645,7 +645,7 @@ def _tokenize_line(
                     or unicodedata.category(p) in ("Ps", "Pi")
                     or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
                     or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
-                    or (p in "x×X" and j >= 1 and _is_digit(u[j - 1]))  # `3.2x-1.5`: the x is an operator
+                    or (p in "x×X" and _number_before_operator(u, j))  # `3.2x-1.5`: the x is an operator
                 )
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
@@ -709,6 +709,21 @@ def _spaced_unit_end(u: str, j: int) -> int | None:
             if not (e < n and _glues(u[e])):
                 return e
     return None
+
+
+def _number_before_operator(u: str, j: int) -> bool:
+    """Whether the `x` at `u[j]` stands after a whole number (spaces between allowed, or a `)` that
+    closes one): `3.2x`, `3 x`, `(3)x`; not after a digit that ends an identifier (`abc1x`, `a_1x`)."""
+    k = j - 1
+    while k >= 0 and u[k] in " \u00a0":
+        k -= 1
+    if k >= 1 and u[k] == ")":
+        return _is_digit(u[k - 1])
+    if k < 0 or not _is_digit(u[k]):
+        return False
+    while k >= 0 and (_is_digit(u[k]) or u[k] in ".,"):
+        k -= 1
+    return not (k >= 0 and (_is_letter(u[k]) or u[k] == "_"))
 
 
 def _cjk_punct(ch: str) -> bool:
