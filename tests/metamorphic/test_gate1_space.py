@@ -41,9 +41,10 @@ def test_gate1_space_a_free_space_never_hides_a_changed_digit_sign_or_unit(gold,
 
 
 @pytest.mark.parametrize("gold, out", [("10 kg", "10 mg"), ("45 %", "45‰"), ("$ 45", "€45")])
-def test_gate1_space_a_free_space_never_hides_a_changed_unit_at_budget_zero(gold, out):
-    # C11: a unit or currency change costs one edit, so only budget 0 is asserted
-    assert not present(gold, para(out), 0)
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_space_a_free_space_never_hides_a_changed_unit(gold, out, k):
+    # ruling R7: a unit, currency or percent change is protected, so it fails at every budget
+    assert not present(gold, para(out), k)
 
 
 @pytest.mark.parametrize("gold, out", [("서울 대학교 입학", "서울대학교 입학"), ("서울대학교 입학", "서울 대학교 입학"), ("한국어 문장", "한국어문장")])
@@ -65,3 +66,29 @@ def test_gate1_space_two_table_cells_never_form_one_window():
     assert not at("Total 40", page, "words")
     assert not at("Total40", page, "words")
     assert not present("Total 40", page)
+
+
+# --- ruling 13:20 / R2: an output-inserted space is one edit (fail at k=0, pass at k>=1) unless it splits a protected component
+INSERTED = [("Total40", "Total 40"), ("(1.13,3.99)", "(1.13, 3.99)"), ("Rate 5%", "Rate 5 %"), ("June 7,2016", "June 7, 2016"), ("10kg", "10 kg"),
+            ("$45", "$ 45"), ("Table3", "Table 3")]
+
+
+@pytest.mark.parametrize("gold, out", INSERTED)
+def test_gate1_space_R2_an_inserted_space_fails_at_budget_zero(gold, out):
+    assert not present(gold, para(out), 0)
+    assert not at(gold, para(out), "cased") and not at(gold, para(out), "words")
+
+
+@pytest.mark.parametrize("gold, out", INSERTED)
+@pytest.mark.parametrize("k", [1, 2, 3])
+def test_gate1_space_R2_an_inserted_space_costs_one_edit(gold, out, k):
+    assert present(gold, para(out), k)
+    assert order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+    assert at(gold, para(out), "words", k)
+
+
+@pytest.mark.parametrize("gold, out", [("2016", "20 16"), ("2016", "2 016"), ("1.5", "1 .5"), ("1,000", "1, 000"), ("Total 2016", "Total 20 16"),
+                                       ("3.14", "3. 14"), ("12", "1 2")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_space_R2_an_inserted_space_that_splits_a_protected_component_fails_at_every_budget(gold, out, k):
+    assert not present(gold, para(out), k)

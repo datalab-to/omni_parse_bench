@@ -62,3 +62,10 @@ def test_gate1_B9_a_respelled_region_keeps_its_pass(region):
 @pytest.mark.parametrize("region", ["12 May 1991", "13 May 1990", "12 May 19900", "1 2 May 1990"])
 def test_gate1_B9_guard_a_changed_digit_in_the_region_fails(region):
     assert not verdict(form(DOB, POB, region), DOB, POB, "12 May 1990")
+
+
+@pytest.mark.parametrize("page, blank", [("<p>Dateofbirth: </p><p>Place of birth:</p>", True), ("<p>Dateofbirth:</p><p>Place of birth:</p>", True),
+                                         ("<p>Dateofbirth: 1990</p><p>Place of birth:</p>", False), ("<p>Dateofbirth:1990</p><p>Place of birth:</p>", False)])
+def test_gate1_B9_R4_gold_spaces_in_an_anchor_may_be_deleted_but_a_glued_value_still_fails(page, blank):
+    # ruling R4: 'Date of birth:' ~ 'Dateofbirth:' at Words; a value glued onto the anchor is still a value (F4)
+    assert verdict(page) is blank

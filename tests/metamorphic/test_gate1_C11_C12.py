@@ -16,9 +16,9 @@ def test_gate1_C11_the_same_quantity_in_brackets_passes(gold, out, point):
 
 
 @pytest.mark.parametrize("gold, out", [("4.8", "(4.8%)"), ("4.8%", "4.8"), ("4.8", "4.8%"), ("4.8", "(−4.8)"), ("-4.8", "(4.8)"), ("(4.8)", "-4.8"), ("5.00", "$5.00"),
-                                       ("5%", "5‰"), ("5%", "5 %"), ("rate 4.8 here", "rate (4.8%) here")])
-@pytest.mark.parametrize("k", [0])
-def test_gate1_C11_guard_a_percent_unit_or_sign_change_fails_at_budget_zero(gold, out, k):
+                                       ("5%", "5‰"), ("rate 4.8 here", "rate (4.8%) here")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_C11_R7_a_percent_unit_currency_or_sign_change_fails_at_every_budget(gold, out, k):
     assert not present(gold, para(out), k)
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
 

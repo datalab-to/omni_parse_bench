@@ -104,3 +104,10 @@ def test_gate1_B1_a_break_in_one_cell_never_joins_the_next_cell():
     page = "<table><tr><td>develop-</td><td>ers</td></tr></table>"
     assert not at("developers", page, "words")
     assert not present("developers", page)
+
+
+@pytest.mark.parametrize("gold, out", [("developers", "develop- ers"), ("self-aware", "self- aware"), ("self- aware", "self-aware"), ("well- known method", "well known method")])
+def test_gate1_B1_R1_at_text_a_flat_wrap_is_an_ordinary_edit(gold, out):
+    # ruling R1: free only at Cased/Words; at Text it costs edits, so it fails at k=0
+    assert not at(gold, para(out), "text", 0)
+    assert at(gold, para(out), "text", 3)

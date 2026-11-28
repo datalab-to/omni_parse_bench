@@ -1,0 +1,193 @@
+# ruff: noqa: E501
+"""Gate 1, rows found after the first pass: B15 (exponent letter case), B16 (NUL), B17 (line-start bullet), B7b (`7,2016`),
+B9 leader (a run of em dashes is free in length), B19 (`x[2] and y` on `x and y`), B20 (`12 4` on `12[3] 4`, NO RULING:
+the legacy verdict is asserted), and the mutation survivors M1 (`4.8` vs `4.8%`), M2 (unit case), M3 (a bare signed number
+in order args). Sources: ~/git/.hv/1127-sonnet-formal-core/g0a_triage.md, rulings.md, the mutation report."""
+import pytest
+
+from metamorphic.gate1 import at, order, para, present
+
+# ---- B15: the letter of an exponent is case-free at Cased, the digits and the sign of the exponent are not
+EXP = [("0E0", "0e0"), ("0e0", "0E0"), ("1E5 kg", "1e5 kg"), ("1.5E-3", "1.5e-3"), ("1.5e-3", "1.5E-3"), ("Total 2.5E4 here", "Total 2.5e4 here"), ("6.02E23", "6.02e23")]
+
+
+@pytest.mark.row("B15")
+@pytest.mark.parametrize("gold, out", EXP)
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B15_exponent_letter_case_is_free(gold, out, point):
+    assert at(gold, para(out), point)
+
+
+@pytest.mark.row("B15")
+@pytest.mark.parametrize("gold, out", EXP)
+def test_gate1_B15_present_and_order(gold, out):
+    assert present(gold, para(out), exact=True)
+    assert present(gold, para(out))
+    assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
+
+
+@pytest.mark.row("B15")
+@pytest.mark.parametrize("gold, out", [("1e-3", "1E+3"), ("1.5E-3", "1.5e3"), ("1E5", "1e6"), ("0E0", "0e1"), ("1E5 kg", "1e5 KG"), ("1.5E-3", "1.5e-4")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B15_guard_a_changed_exponent_digit_sign_or_unit_fails_at_every_budget(gold, out, k):
+    assert not present(gold, para(out), k)
+
+
+# ---- B16: a NUL on the page is a replacement character, never nothing
+@pytest.mark.row("B16")
+@pytest.mark.parametrize("gold", ["resign", "re-sign", "Total 41"])
+@pytest.mark.parametrize("page", ["<p>re\x00sign</p>", "<p>re\x00\x00sign</p>", "<p>re\x00-sign</p>"])
+def test_gate1_B16_a_nul_on_the_page_does_not_let_a_gold_pass(gold, page):
+    if gold == "Total 41":
+        page = page.replace("re\x00sign", "Total 4\x001").replace("re\x00\x00sign", "Total 4\x001").replace("re\x00-sign", "Total\x0041")
+    assert not present(gold, page)
+    assert not at(gold, page, "words") and not at(gold, page, "cased")
+
+
+@pytest.mark.row("B16")
+def test_gate1_B16_guard_the_plain_word_still_passes():
+    assert present("resign", "<p>resign</p>")
+
+
+# ---- B17: a bullet at the start of a line is page text, as inline
+BULLET_PAGES = ["<p>P.O. BOX 2000</p><p>• CORTLAND, NY 13045-0900</p>", "<p>P.O. BOX 2000 • CORTLAND, NY 13045-0900</p>"]
+
+
+@pytest.mark.row("B17")
+@pytest.mark.parametrize("page", BULLET_PAGES)
+def test_gate1_B17_a_gold_with_the_bullet_is_found_at_a_line_start_and_inline(page):
+    assert present("P.O. BOX 2000 • CORTLAND, NY 13045-0900", page)
+    assert present("• CORTLAND, NY 13045-0900", page)
+    assert order("P.O. BOX 2000", "• CORTLAND, NY 13045-0900", page)
+
+
+@pytest.mark.row("B17")
+def test_gate1_B17_a_gold_without_the_bullet_is_found_when_the_bullet_starts_the_line():
+    assert present("P.O. BOX 2000 CORTLAND, NY 13045-0900", BULLET_PAGES[0])
+    assert present("CORTLAND, NY 13045-0900", BULLET_PAGES[0])
+
+
+@pytest.mark.row("B17")
+@pytest.mark.parametrize("gold, page", [("P.O. BOX 2000 • CORTLAND, NY 13045-0900", "<p>P.O. BOX 2000</p><p>• CORTLAND, NY 13045-0901</p>"),
+                                        ("P.O. BOX 2000 CORTLAND", BULLET_PAGES[1]), ("P.O. BOX 2000 • CORTLAND", "<p>P.O. BOX 2000 CORTLAND</p>")])
+@pytest.mark.parametrize("k", [0])
+def test_gate1_B17_guard_an_inline_bullet_is_text_and_a_changed_digit_fails(gold, page, k):
+    assert not present(gold, page, k)
+
+
+# ---- B7b: a comma before four digits is no number separator
+@pytest.mark.row("B7b")
+@pytest.mark.parametrize("gold, out", [("rate 7,2016 per", "rate 7;2016 per"), ("on 7,2016 and", "on 7 2016 and"), ("June 7,2016", "June 7;2016")])
+@pytest.mark.parametrize("k", [1, 2, 3])
+def test_gate1_B7b_a_changed_separator_before_four_digits_costs_one_edit(gold, out, k):
+    assert present(gold, para(out), k)
+
+
+@pytest.mark.row("B7b")
+@pytest.mark.parametrize("gold, out", [("rate 7,2016 per", "rate 7;2016 per"), ("on 7,2016 and", "on 7 2016 and")])
+def test_gate1_B7b_guard_it_is_still_an_edit_at_budget_zero(gold, out):
+    assert not present(gold, para(out), 0)
+
+
+@pytest.mark.row("B7b")
+@pytest.mark.parametrize("gold, out", [("on 7,2016 and", "on 7,2017 and"), ("on 7,2016 and", "on 7,20 16 and"), ("on 7,2016 and", "on 7,201 and"), ("on 7,2016 and", "on 8,2016 and")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B7b_guard_one_changed_digit_fails_at_every_budget(gold, out, k):
+    assert not present(gold, para(out), k)
+
+
+# ---- B9 leader: a run of em dashes (3 or more items) is free in length
+def dashes(n, c="—"):
+    return " ".join([c] * n)
+
+
+@pytest.mark.row("B9")
+@pytest.mark.parametrize("c", ["—", "―", "-"])
+@pytest.mark.parametrize("gn", [3, 4, 6])
+@pytest.mark.parametrize("on", [0, 3, 4, 5, 8])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B9_leader_a_run_of_dashes_keeps_its_free_length(c, gn, on, point):
+    gold = f"Total {dashes(gn, c)} 12"
+    out = f"Total {dashes(on, c)} 12" if on else "Total 12"
+    assert at(gold, para(out), point)
+
+
+@pytest.mark.row("B9")
+@pytest.mark.parametrize("gold, out", [("Total — — — — 12", "Total — — — — 13"), ("Total — — — — 12", "Total — — — — 1 2"), ("Total — — — — 12", "Totel — — — — 12")])
+@pytest.mark.parametrize("k", [0])
+def test_gate1_B9_leader_guard_the_text_around_the_run_is_still_compared(gold, out, k):
+    assert not present(gold, para(out), k)
+
+
+# ---- B19 / B20: a footnote mark on the page is free, but a gold mark is compared and never joins digits
+@pytest.mark.row("B19")
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B19_a_gold_with_a_bracket_mark_fails_on_a_page_that_has_none(k):
+    assert present("x[2] and y", para("x[2] and y"), k)
+    assert not present("x[2] and y", para("x and y"), k)
+    assert not present("x[2] and y", para("x[3] and y"), k)
+
+
+@pytest.mark.row("B19")
+@pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y"), ("Smith [12] and Jones", "Smith and Jones"), ("see [3] here", "see here")])
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+def test_gate1_B19_the_marks_of_the_gold_are_compared_at_every_point(gold, out, point):
+    assert not at(gold, para(out), point)
+
+
+@pytest.mark.row("B20")
+@pytest.mark.parametrize("k", [0, 1])
+def test_gate1_B20_NO_RULING_a_mark_between_digits_is_not_a_space(k):
+    # legacy (tests/test_runners.py): gold `12 4` fails on `12[3] 4`, and `124` fails on `12[3]4`. No ruling yet.
+    assert not present("12 4", para("12[3] 4"), k)
+    assert not present("124", para("12[3]4"), k)
+
+
+# ---- M1: a unit, currency or percent that the gold lacks (C11, R7)
+@pytest.mark.row("M1")
+@pytest.mark.parametrize("gold, out", [("4.8", "4.8%"), ("4.8", "(4.8%)"), ("4.8", "$4.8")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M1_a_bare_gold_number_fails_when_the_page_adds_a_unit_percent_or_currency(gold, out, k):
+    assert not present(gold, para(out), k)
+    assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+
+
+# ---- M2: units are case-sensitive (the case of a unit is protected, at Words too)
+@pytest.mark.row("M2")
+@pytest.mark.parametrize("gold, out", [("70μA", "70μa"), ("5mV", "5MV"), ("3Mb", "3mb"), ("8GB", "8gb"), ("2pF", "2PF")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M2_a_unit_case_change_fails_at_every_budget(gold, out, k):
+    assert not present(gold, para(out), k)
+    assert not present(out, para(gold), k)
+
+
+@pytest.mark.row("M2")
+@pytest.mark.parametrize("gold, out", [("70μA", "70μA"), ("Total 5mV", "TOTAL 5mV"), ("Total 5 mV", "TOTAL 5 MV")])
+def test_gate1_M2_guard_the_unit_as_written_passes_and_the_case_of_words_stays_free(gold, out):
+    assert present(gold, para(out))
+
+
+# ---- M3: a bare signed number in an order argument keeps its sign
+@pytest.mark.row("M3")
+@pytest.mark.parametrize("sign_page, bare_page", [("<p>-5 mm</p><p>alpha</p>", "<p>5 mm</p><p>alpha</p>"), ("<p>−5</p><p>alpha</p>", "<p>5</p><p>alpha</p>")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M3_an_order_before_with_a_bare_signed_number_needs_the_sign(sign_page, bare_page, k):
+    assert order("-5", "alpha", sign_page, k)
+    assert not order("-5", "alpha", bare_page, k)
+    assert not order("5", "alpha", sign_page, k)
+
+
+@pytest.mark.row("M3")
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M3_an_order_after_with_a_bare_signed_number_needs_the_sign(k):
+    assert order("alpha", "-5", "<p>alpha</p><p>-5 mm</p>", k)
+    assert not order("alpha", "-5", "<p>alpha</p><p>5 mm</p>", k)
+    assert not order("alpha", "5", "<p>alpha</p><p>-5 mm</p>", k)
+    assert not order("alpha", "-5", "<p>alpha</p><p>+5 mm</p>", k)
+
+
+@pytest.mark.row("M3")
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_M3_guard_a_changed_digit_fails_with_the_sign(k):
+    assert not order("-5", "alpha", "<p>-6 mm</p><p>alpha</p>", k)
+    assert not order("alpha", "-5", "<p>alpha</p><p>-6 mm</p>", k)

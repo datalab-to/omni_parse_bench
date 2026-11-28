@@ -11,8 +11,8 @@ from metamorphic.gate1 import at, order, para, present
 
 pytestmark = pytest.mark.row("C10")
 
-SIGNED = [("net −5 total", "net − 5 total"), ("−0.756", "− 0.756"), ("x = −5", "x = − 5"), ("x = -5", "x = - 5"), ("(−5) net", "(− 5) net"),
-          ("(-5) net", "(- 5) net"), ("net −5 total", "net - 5 total"), ("− 0.756", "-0.756"), ("−$5.5 total", "− $5.5 total"), ("loss −5%", "loss − 5%"),
+SIGNED = [("net −5 total", "net − 5 total"), ("−0.756", "− 0.756"), ("x = −5", "x = − 5"), ("(−5) net", "(− 5) net"),
+          ("− 0.756", "-0.756"), ("−$5.5 total", "− $5.5 total"), ("loss −5%", "loss − 5%"),
           ("周环变化 -0.1% 较", "周环变化-0.1% 较"), ("周环变化-0.1% 较", "周环变化 -0.1% 较")]
 UNIT_EXPONENT = [("mM kg-1 24 h-1", "mM kg -1 24 h -1"), ("0.010 mol·kg-1 的", "0.010 mol·kg -1 的"), ("conc 0.100 mol·dm -3 here", "conc 0.100 mol·dm-3 here"),
                  ("dm -3", "dm-3"), ("dm-3", "dm -3")]
@@ -59,3 +59,14 @@ def test_gate1_C10_guard_a_lost_dash_or_changed_digit_of_a_range_fails(gold, out
 
 def test_gate1_C10_a_list_marker_before_a_number_is_no_sign():
     assert present("12", para("- 12")) and present("12", "<ul><li>12</li></ul>")
+
+
+@pytest.mark.parametrize("gold, out", [
+    ("net -5", "net - 5"), ("net - 5", "net -5"), ("net -5 total", "net - 5 total"), ("12.20 - 13.20 here", "12.20 -13.20 here"),
+    ("net 100 - 20 = 80", "net 100 -20 = 80"), ("12.20 - 13.20", "12.20 -13.20"),
+])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_C10_R6_an_ascii_hyphen_spaced_on_both_sides_is_a_dash_and_a_glued_one_a_sign(gold, out, k):
+    # ruling R6: spacing a hyphen changes its role, so it fails at any budget (tightening a range gains a sign)
+    assert not present(gold, para(out), k)
+    assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)

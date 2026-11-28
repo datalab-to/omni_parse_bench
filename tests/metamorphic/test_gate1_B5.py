@@ -52,3 +52,12 @@ def test_gate1_B5_guard_the_hyphen_written_or_spaced_passes(gold, out, k):
 def test_gate1_B5_deleting_the_letter_before_a_hyphen_never_makes_the_hyphen_a_sign(k):
     # `A-12` -> `-12`: the output would gain a sign the gold does not have (cf. B14)
     assert not present("Case A-12 ok", para("Case -12 ok"), k)
+
+
+@pytest.mark.parametrize("gold, out", [("Case A12 ok", "Case A-12 ok"), ("GPT4", "GPT-4"), ("COVID19 cases", "COVID-19 cases"), ("Room B7 here", "Room B-7 here")])
+def test_gate1_B5_R3_a_hyphen_added_after_a_letter_is_one_edit_not_a_sign(gold, out):
+    # ruling R3: a hyphen after a letter is no sign, so adding one costs 1 edit: fail at k=0, pass at k>=1
+    assert not present(gold, para(out), 0)
+    for k in (1, 2, 3):
+        assert present(gold, para(out), k)
+        assert order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
