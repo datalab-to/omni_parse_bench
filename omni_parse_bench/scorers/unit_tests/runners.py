@@ -924,12 +924,27 @@ def _uncompared(tokens: list) -> list:
 
 
 def _spaced_across_wrap(gold: list, window: list) -> bool:
-    """Whether an anchor reads a space where the page breaks a word at a line end: a window holding a wrapped
-    word reads it joined (`selfaware`), so a gold with more spaces than it (`self aware`) is no copy."""
-    if not any(t.cls == reader.WRAP for t in window):
-        return False
-    spaces = sum(t.cls == reader.SPACE for t in gold)
-    return spaces > sum(t.cls in (reader.SPACE, reader.BREAK) for t in window)
+    """Whether an anchor reads a space where the page breaks a word at a line end: the halves of a wrapped
+    word are one word (`selfaware`), so a gold that has a space between the same two halves (`self aware`) is no
+    copy. A gold space elsewhere (a deleted one, R4) does not matter."""
+    for x, t in enumerate(window):
+        if t.cls != reader.WRAP:
+            continue
+        left = next((w for w in reversed(window[:x]) if w.cls == reader.WORD), None)
+        right = next((w for w in window[x + 1 :] if w.cls == reader.WORD), None)
+        if left is None or right is None:
+            continue
+        a, b = left.canon.lower(), right.canon.lower()
+        for y in range(1, len(gold) - 1):
+            if (
+                gold[y].cls == reader.SPACE
+                and gold[y - 1].cls == reader.WORD
+                and gold[y + 1].cls == reader.WORD
+                and gold[y - 1].canon.lower().endswith(a)
+                and gold[y + 1].canon.lower().startswith(b)
+            ):
+                return True
+    return False
 
 
 def verbatim_anchor_copies(page_text: str, anchor: str) -> int:
