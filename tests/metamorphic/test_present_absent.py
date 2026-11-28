@@ -10,7 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, relation, text_strings
-from omni_parse_bench import markdown, normalize, views
+from omni_parse_bench import markdown, normalize, switches, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 
@@ -70,7 +70,8 @@ def test_an_absent_test_is_the_negation_of_a_present_test_on_the_visible_page():
     cap or the cap (a quarter of its folded length) passes exactly where a `present` test of the same text arg
     fails on the page's visible html (the page with its images left out): on an empty page, the string, the
     string with a character dropped or doubled, its words reversed, the string beside other text, and the
-    string written only as an image description, where `present` passes and the absent test passes too. [M170]
+    string written only as an image description, where `present` passes and the absent test passes too (with
+    `alt_text_out`, `present` fails there and the absent test passes). [M170]
     Why it matters for a score: an absent test inherits every rule of the `present` search (fold, numbers, glued words,
     line hyphens) and no other, on what the page shows, so what `present` would credit as the reading in the
     visible text, an absent test faults, and a figure's description is never faulted."""
@@ -88,8 +89,9 @@ def test_an_absent_test_is_the_negation_of_a_present_test_on_the_visible_page():
                 n += 1
                 if absent(x, md, html) is present(x, md, visible):
                     bad.append((x[:40], md, html[:40]))
-            if not (present(x, md, pages[-1][0]) and absent(x, md, pages[-1][0])):
-                bad.append((x[:40], md, "image description: present and absent should both pass"))
+            # Note: with `alt_text_out` an image description is no page text: present fails on it, absent passes
+            if present(x, md, pages[-1][0]) is switches.on("alt_text_out") or not absent(x, md, pages[-1][0]):
+                bad.append((x[:40], md, "image description: present and absent disagree with alt_text_out"))
     assert not bad, f"{len(bad)} of {n} cases break, e.g. {bad[:5]}"
 
 

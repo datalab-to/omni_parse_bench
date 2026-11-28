@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import score, views
+from omni_parse_bench import score, switches, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -368,4 +368,5 @@ def test_a_table_the_page_does_not_draw_is_not_an_anchor_of_a_shape_guard():
     assert verdict(args, TWO + hidden)
     assert not verdict(args, hidden)    # its anchor is not drawn
     assert not verdict({"cell": text("100"), "right": EMPTY}, hidden)
-    assert verdict({"cell": text("70")}, hidden)    # a plain cell test keeps reading it
+    # a plain cell test keeps reading it, unless `visibility` hides the <template> and all inside it
+    assert verdict({"cell": text("70")}, hidden) is not switches.on("visibility")
