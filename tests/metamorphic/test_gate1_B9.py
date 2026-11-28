@@ -1,0 +1,64 @@
+# ruff: noqa: E501
+"""Gate 1, row B9: a verbatim test finds its anchors under the one fold the page is read with: a respelled anchor
+(spacing, `&nbsp;`, markup, case, a line break) gives the verdict the printed one gives (a blank field passes, a filled
+one fails); and an anchor whose word is broken at a line end is found under the joined
+reading only (`Date of selfaware birth:` in `Date of self-<br>aware birth:`, never `Date of self aware birth:`).
+Cases from tests/test_verbatim.py::test_an_anchor_is_found_under_fold_and_only_there and
+metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced_or_styled."""
+import pytest
+
+from omni_parse_bench import score, switches
+from omni_parse_bench.scorers.unit_tests import tests as gold
+
+pytestmark = pytest.mark.row("B9")
+
+DOB, POB = "Date of birth:", "Place of birth:"
+
+
+def verdict(html: str, start: str | None = DOB, end: str | None = POB, content: str | None = None) -> bool:
+    args = {r: {"text": x, "max_diffs": 0} for r, x in (("start", start), ("end", end)) if x is not None}
+    if content is not None:
+        args["content"] = {"text": content, "max_diffs": 0}
+    tests = gold.parse("p", {"tests": [{"id": "a", "test_type": "verbatim", "output_type": "html", "derivation": "authored",
+                                        "tags": [], "args": args, "settings": {}}]})
+    with switches.set_all(True):
+        return score({"html": html}, tests)[0].result == "pass"
+
+
+def form(dob: str = DOB, pob: str = POB, value: str = "") -> str:
+    return f"<p>Name: Ann Lee</p><p>{dob} {value}</p><p>{pob} Paris</p>"
+
+
+RESPELLED = ["DATE OF BIRTH:", "Date  of  birth:", "Date&nbsp;of&nbsp;birth:", "<b>Date</b> of birth:", "Date of<br>birth:", "date of birth:"]
+
+
+@pytest.mark.parametrize("dob", RESPELLED)
+@pytest.mark.parametrize("pob", [POB, "PLACE OF BIRTH:", "<i>Place</i> of birth:", "Place of<br>birth:"])
+def test_gate1_B9_a_respelled_anchor_keeps_the_verdict_of_the_printed_one(dob, pob):
+    assert verdict(form(dob, pob, ""))             # a blank field passes
+    assert not verdict(form(dob, pob, "1990"))     # a filled one fails
+
+
+@pytest.mark.parametrize("page", ["<p>Date of self-<br>aware birth: </p><p>Place of birth:</p>",
+                                  "<p>Date of self- aware birth: </p><p>Place of birth:</p>",
+                                  "<p>Date of self-\naware birth: </p><p>Place of birth:</p>"])
+def test_gate1_B9_an_anchor_with_a_wrapped_word_is_found_joined_and_only_joined(page):
+    assert verdict(page, "Date of selfaware birth:", POB)
+    assert not verdict(page, "Date of self aware birth:", POB)
+
+
+def test_gate1_B9_guard_an_unwrapped_hyphen_is_not_a_joined_word():
+    page = "<p>Date of self-aware birth: </p><p>Place of birth:</p>"
+    assert not verdict(page, "Date of selfaware birth:", POB)
+    assert not verdict(page, "Date of self aware birth:", POB)
+
+
+@pytest.mark.parametrize("region", ["12 May 1990", "<b>12</b> May 1990", "12<br>May 1990", "12&nbsp;May 1990"])
+def test_gate1_B9_a_respelled_region_keeps_its_pass(region):
+    page = form(DOB, POB, region)
+    assert verdict(page, DOB, POB, "12 May 1990")
+
+
+@pytest.mark.parametrize("region", ["12 May 1991", "13 May 1990", "12 May 19900", "1 2 May 1990"])
+def test_gate1_B9_guard_a_changed_digit_in_the_region_fails(region):
+    assert not verdict(form(DOB, POB, region), DOB, POB, "12 May 1990")

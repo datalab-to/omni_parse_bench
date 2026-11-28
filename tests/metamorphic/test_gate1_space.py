@@ -1,0 +1,67 @@
+# ruff: noqa: E501
+"""Gate 1, the general one-sided space rule (F8/B4/B7; ruling): at Cased and Words a gold space may be deleted if every
+component's identity, digits, sign and unit is unchanged (`Total 40` ~ `Total40`, `10 kg` ~ `10kg`, `45 %` ~ `45%`,
+`$ 45` ~ `$45`, `(1.13, 3.99)` ~ `(1.13,3.99)` only after a comma between numbers); an output-inserted space is not free;
+Text keeps the spacing; `1,000` vs `1000` still fails. Scope edges: Hangul and phrase-spaced scripts are free on both
+sides (decision 7), a line break or block break matches a space, two table cells never form one window.
+B4 and B7 hold the per-row cases; this file holds the rule's own scope."""
+import pytest
+
+from metamorphic.gate1 import at, order, para, present
+
+pytestmark = pytest.mark.row("space")
+
+DELETABLE = [("Total 40", "Total40"), ("10 kg", "10kg"), ("45 %", "45%"), ("$ 45", "$45"), ("(1.13, 3.99)", "(1.13,3.99)"),
+             ("Total Due", "TotalDue"), ("in to", "into"), ("Total 40 kg", "Total40kg"), ("12 kg", "12kg"), ("€ 5", "€5"), ("Fig. 3", "Fig.3")]
+
+
+@pytest.mark.parametrize("gold, out", DELETABLE)
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_space_a_gold_space_is_free_when_nothing_else_changes(gold, out, point):
+    assert at(gold, para(out), point)
+    assert present(gold, para(out))
+
+
+@pytest.mark.parametrize("gold, out", DELETABLE)
+def test_gate1_space_text_keeps_the_spacing(gold, out):
+    assert not at(gold, para(out), "text")
+
+
+@pytest.mark.parametrize("gold, out", [(o, g) for g, o in DELETABLE])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_space_an_output_inserted_space_is_not_free(gold, out, point):
+    assert not at(gold, para(out), point)
+
+
+@pytest.mark.parametrize("gold, out", [("10 kg", "11kg"), ("10 kg", "1 0kg"), ("45 %", "46%"), ("$ 45", "$ 46"),
+                                       ("1,000", "1000"), ("1,000", "1 000"), ("Total 40", "Total 4 0"), ("(1.13, 3.99)", "(1.133.99)"), ("12 4", "124"), ("1 2 kg", "12 kg")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_space_a_free_space_never_hides_a_changed_digit_sign_or_unit(gold, out, k):
+    assert not present(gold, para(out), k)
+
+
+@pytest.mark.parametrize("gold, out", [("10 kg", "10 mg"), ("45 %", "45‰"), ("$ 45", "€45")])
+def test_gate1_space_a_free_space_never_hides_a_changed_unit_at_budget_zero(gold, out):
+    # C11: a unit or currency change costs one edit, so only budget 0 is asserted
+    assert not present(gold, para(out), 0)
+
+
+@pytest.mark.parametrize("gold, out", [("서울 대학교 입학", "서울대학교 입학"), ("서울대학교 입학", "서울 대학교 입학"), ("한국어 문장", "한국어문장")])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_space_hangul_spacing_is_free_on_both_sides(gold, out, point):
+    assert at(gold, para(out), point)
+    assert not at(gold, para(out), "text") or gold == out
+
+
+@pytest.mark.parametrize("page", ["<p>Total</p><p>40</p>", "Total<br>40", "<p>Total</p>\n<p>40</p>", "<ul><li>Total</li><li>40</li></ul>"])
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+def test_gate1_space_a_line_or_block_break_matches_a_gold_space(page, point):
+    page = page if page.startswith("<") else f"<p>{page}</p>"
+    assert at("Total 40", page, point)
+
+
+def test_gate1_space_two_table_cells_never_form_one_window():
+    page = "<table><tr><td>Total</td><td>40</td></tr></table>"
+    assert not at("Total 40", page, "words")
+    assert not at("Total40", page, "words")
+    assert not present("Total 40", page)
