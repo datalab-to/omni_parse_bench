@@ -70,3 +70,11 @@ The digits of a whole number (plain digits, with or without a unit after it) are
 A letter cell directly next to a digit cell of a number or a word is glued to it, and inserting, deleting or
 substituting it costs infinity: `40` is not found in `40a`, `2023` not in `FY2023` or `2023b`. A letter of an
 unspaced script is exempt, and so is one a space or mark separates from the digit.
+
+## A list comma inside brackets (switch `list_comma`, spec section 2.2)
+
+At Cased and Words, a quantity written `a,b` with no space inside an open bracket of its line is also read as
+the list `a`, `,`, `b` (a comma before exactly three digits after a group of one to three stays a grouping
+comma). A comma between numbers inside a bracket does not split the digits around it, so a gold `(1.13, 3.99)`
+finds `(1.13,3.99)` (its space is free), while a space the output adds costs one edit. At Text the spelling is one
+protected span.

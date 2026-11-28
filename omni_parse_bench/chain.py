@@ -65,6 +65,7 @@ CHAIN_RULES = (
     "cell_windows",
     "math_digits",
     "digit_glue",
+    "list_comma",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -116,6 +117,9 @@ def cells(
     out: list[Cell] = []
     group, seen = 0, None  # the cell group changes where content moves from one table cell to another
     pieces = list(_expanded(tokens))
+    inside = _bracket_context(tokens) if cased and "list_comma" in rules else None
+    if inside is not None:
+        pieces = list(_split_lists(tokens, pieces, inside))
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
     for x, (i, t) in enumerate(pieces):
         if t.cls in CONTENT:
@@ -216,6 +220,8 @@ def cells(
             glue = "glue_edges" in rules and word
             wrap_edge = "wrap_edge" in rules and edges
             kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
+            if inside is not None and t.cls == SYM and body == "," and inside[i]:
+                kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
             for j, c in enumerate(parts):
                 first = j == 0 or not edges or (glue and _glued(parts[j - 1], parts[j]))
                 last = j == len(parts) - 1 or not edges or (glue and _glued(parts[j], parts[j + 1]))
@@ -256,6 +262,55 @@ def cells(
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
     return out
+
+
+_OPENERS, _CLOSERS = "([{", ")]}"
+_GROUPED = regex.compile(r"\d{3}(?!\d)")
+
+
+def _bracket_context(tokens: list[Token]) -> list[bool]:
+    """For each token, whether it stands inside an open bracket of its own line and cell (spec section 2.2: an
+    explicit bracket or tuple context). One pass; a line or cell boundary closes every bracket."""
+    inside, depth, at = [], 0, None
+    for t in tokens:
+        key = (t.line, t.cell)
+        if t.cls == BREAK or key != at:
+            depth, at = 0, key
+        inside.append(depth > 0)
+        if t.cls == SYM and t.text in _OPENERS:
+            depth += 1
+        elif t.cls == SYM and t.text in _CLOSERS and depth:
+            depth -= 1
+    return inside
+
+
+def _list_parts(canon: str) -> list[str]:
+    """The numbers of a comma list a quantity's spelling may also be read as: `1.13,3.99` -> `1.13`, `3.99`; a
+    comma before exactly three digits that follow a group of one to three is a grouping comma, not a separator."""
+    parts = canon.split(",")
+    out = [parts[0]]
+    for p in parts[1:]:
+        if _GROUPED.match(p) and regex.search(r"(?<!\d)\d{1,3}$", out[-1]):
+            out[-1] += "," + p
+        else:
+            out.append(p)
+    return out
+
+
+def _split_lists(tokens: list[Token], pieces, inside: list[bool]):
+    """Spec section 2.2 (R2-2): inside a bracket or tuple a number written `a,b` with no space may also be read as
+    the list `a`, `,`, `b`, so a gold that writes the list with a space aligns with it at Cased and Words. The
+    spelling as one protected span stays the reading at Text."""
+    for i, t in pieces:
+        if t.cls == QTY and "," in t.canon and inside[i]:
+            parts = _list_parts(t.canon)
+            if len(parts) > 1:
+                for n, part in enumerate(parts):
+                    if n:
+                        yield i, dataclasses.replace(t, cls=SYM, text=",", canon=",")
+                    yield i, dataclasses.replace(t, text=part, canon=part)
+                continue
+        yield i, t
 
 
 def _mark_glue(out: list[Cell]) -> None:
