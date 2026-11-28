@@ -69,3 +69,21 @@ def test_gate1_B9_guard_a_changed_digit_in_the_region_fails(region):
 def test_gate1_B9_R4_gold_spaces_in_an_anchor_may_be_deleted_but_a_glued_value_still_fails(page, blank):
     # ruling R4: 'Date of birth:' ~ 'Dateofbirth:' at Words; a value glued onto the anchor is still a value (F4)
     assert verdict(page) is blank
+
+
+WRAPPED_GLUED = "<p>Dateof self-<br>aware birth: </p><p>Place of birth:</p>"
+
+
+def test_gate1_B9_R4_a_glued_and_wrapped_anchor_is_found_and_a_blank_region_passes():
+    # gold-space deletion (`Dateof`) plus the wrap join (`selfaware`): the field is blank, so the verdict is a pass
+    assert verdict(WRAPPED_GLUED, "Date of selfaware birth:", POB)
+
+
+@pytest.mark.parametrize("start", ["Date of self aware birth:", "Date of selfaware birth: 1990"])
+def test_gate1_B9_R4_paired_negative_a_space_at_the_wrap_or_an_unwrapped_hyphen_is_not_found(start):
+    assert not verdict(WRAPPED_GLUED, start, POB)
+
+
+def test_gate1_B9_R4_a_filled_field_on_the_same_page_still_fails():
+    filled = "<p>Dateof self-<br>aware birth: 1990</p><p>Place of birth:</p>"
+    assert not verdict(filled, "Date of selfaware birth:", POB)
