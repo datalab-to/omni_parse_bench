@@ -126,3 +126,8 @@ A `$...$` span is read across inline markup: `$<b>U</b>$`, `<b>$</b>U$` and `$U<
 its markup is what its parts have in common. Switch `math_digits` (chain) keeps the formula's reading exact where
 this reads more of it: the sign before a digit inside a formula is exact like the digit, and a window does not
 start at the digit after it, so `$x^2$` is not found in `$x^<b>-2</b>$` at any budget.
+
+## A leading decimal point written raised (spec section 2.2, Gate 1 row B6)
+
+A decimal point in decimal position is any of `.`, `．`, `·`, `∙`, `・`, `･`, a leading one too (`·05`, `p<・05`), and
+reads as `.` in the quantity's spelling. `⋅` and `•` are not decimal points (R8).

@@ -323,6 +323,7 @@ _MINUS = frozenset("-−－﹣")
 _DASH_FOLD = str.maketrans(dict.fromkeys("‐‑‒–—―﹣－", "-"))  # the fold writes these "-": signs too
 _PERCENT = frozenset("%‰")
 _THIN = frozenset("  ")
+_LEAD_DOTS = frozenset(".．·∙・･")  # spec section 2.2: DOT in decimal position, a leading one too
 _DECIMAL_POINTS = frozenset(".,'．·∙")  # between two digits; the last three are decimal-point variants
 _SUP_DIGITS = {c: str(i) for i, c in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
 _SUP_MINUS = "⁻"
@@ -384,7 +385,7 @@ def qty_canon(text: str) -> str:
             out.append("-")
         elif c in "＋":
             out.append("+")
-        elif c in "．·∙":
+        elif c in "．·∙・･":
             out.append(".")
         else:
             out.append(_canon_digit(c))
@@ -455,14 +456,14 @@ def _qty_one(
             if k < n and (
                 _is_digit(u[k])
                 or unicodedata.category(u[k]) == "Sc"
-                or (dot and u[k] == "." and k + 1 < n and _is_digit(u[k + 1]))
+                or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))
             ):
                 j = k
     if j < n and unicodedata.category(u[j]) == "Sc":
         j += 1
         if spaced_unit and j + 1 < n and u[j] in " \u00a0" and _is_digit(u[j + 1]):
             j += 1  # `$ 45`: one space between a currency sign and its number is inside the quantity
-    if dot and j + 1 < n and u[j] == "." and _is_digit(u[j + 1]):
+    if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
     d = _digit_run(u, j)
     if d == j:
@@ -673,7 +674,7 @@ def _tokenize_line(
             _is_digit(c)
             or unicodedata.category(c) == "Sc"
             or c in _SIGNS
-            or (dot and c == "." and i + 1 < n and _is_digit(u[i + 1]))
+            or (dot and c in _LEAD_DOTS and i + 1 < n and _is_digit(u[i + 1]))
         )
         # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
         # unit-like letters glued to it are the next word (`M-1s-1` is read where the dash is an exponent)
