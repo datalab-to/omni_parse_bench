@@ -164,7 +164,7 @@ def cells(
                     if blank:
                         free = cased and (gold or "qty_space_free" in rules)
                         out.append(Cell(" ", "s", i, False, False, free, group))
-                    out.append(Cell(unit, "q", i, False, True, False, group))
+                    out.append(Cell(_unit_sym(unit, r), "q", i, False, True, False, group))
             elif not unit:
                 out.extend(_number_cells(head, i, True, True, group, rules))
             else:
@@ -174,7 +174,7 @@ def cells(
                 if blank:
                     free = cased and (gold or "qty_space_free" in rules)
                     out.append(Cell(" ", "s", i, False, False, free, group))
-                out.append(Cell(unit, "q", i, False, True, False, group))
+                out.append(Cell(_unit_sym(unit, r), "q", i, False, True, False, group))
         else:
             word = t.cls == WORD
             body = t.canon if t.cls in (QTY, MATH) else t.text
@@ -234,6 +234,26 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
                     out[z] = out[z]._replace(sym=sym, kind="n", free=False)
         x = max(y, x + 1)
+
+
+def _unit_sym(unit: str, rank: int) -> str:
+    """A unit's cell: its spelling, but a unit in capitals that is not itself a listed unit (`NM`, `KV`)
+    reads as the listed unit at Words (`nm`, `kV`), where case is folded; at Text and Cased it keeps its case.
+    A listed unit keeps its spelling everywhere (`mV` and `MV` differ: milli and mega)."""
+    if rank >= RANK[WORDS] and unit not in reader.QTY_SUFFIX:
+        return _CAPITAL_UNITS.get(unit.casefold(), unit)
+    return unit
+
+
+def _capital_units() -> dict[str, str]:
+    table: dict[str, str] = {}
+    for s in sorted(reader.QTY_SUFFIX, key=lambda x: (x != x.lower(), x)):
+        if len(s) >= 2 and s.isalpha() and s.casefold() in reader._FOLDED_UNITS:
+            table.setdefault(s.casefold(), s)
+    return table
+
+
+_CAPITAL_UNITS = _capital_units()
 
 
 def _split_currency(num: str) -> tuple[str, str, str] | None:
