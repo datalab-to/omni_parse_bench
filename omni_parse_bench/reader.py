@@ -816,6 +816,13 @@ def _math_segments(segments: list) -> tuple[list, list[str]]:
     plain = "".join(t for t, _ in segments)
     if "$" not in plain and "\\" not in plain:
         return segments, []
+    joined: list = []
+    for text, markup in segments:  # neighbours of one markup are one run, not across a line
+        if joined and joined[-1][1] == markup and SOFT_BREAK not in text and SOFT_BREAK not in joined[-1][0]:
+            joined[-1] = (joined[-1][0] + text, markup)
+        else:
+            joined.append((text, markup))
+    segments = joined
     brackets = [m for m in _BRACKET_MATH.finditer(plain) if "$" not in m[0][2:-2]]
     apart = tuple((m.start(), m.end()) for m in brackets)
     spans = sorted(

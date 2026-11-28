@@ -184,3 +184,22 @@ def test_a_stray_object_character_in_a_page_moves_no_math_span():
             h = f"<p>{stray} and $x+1$ end</p>"
             assert not ordered("x+1", "and", h) and ordered("and", "x+1", h), stray
             assert found("x+1 end", f"{stray} and $x+1$ end"), stray
+
+
+@relation(HOLDS, domain="inline math spans written with and without spaces inside, against the claim written as plain text, "
+                        "present and order, with the rule on and off")
+def test_inline_math_with_spaces_inside_is_one_math_token_and_its_closing_dollar_is_no_currency():
+    """`we set $n = 10$ samples` holds the claim `n = 10 samples`, and `with $\\alpha = 0.05$ and` holds `0.05`, as the
+    unspaced `$n=10$` does; two spans in one paragraph are found in order; only with `math_spans` on. [M232]
+    Why it matters for a score: the spaces a writer puts inside a formula do not decide whether the formula is
+    read: its closing `$` is a delimiter, never the currency suffix of the number before it."""
+    for gold, html in [("n = 10 samples", "we set $n = 10$ samples"), ("n = 10 samples", "we set $n=10$ samples"),
+                       ("n=10 samples", "we set $n=10$ samples"), ("0.05", "with $\\alpha = 0.05$ and"),
+                       ("0.05", "with $\\alpha=0.05$ and"), ("a = 1 then", "first $a = 1$ then $b = 2$"),
+                       ("b = 2", "first $a = 1$ then $b = 2$")]:
+        assert found(gold, html), (gold, html)
+        assert not found(gold, html, math_spans=False), (gold, html, "does not need the rule")
+    with switches.set_all(True):
+        both = "<p>first $a = 1$ then $b = 2$</p>"
+        assert ordered("a = 1", "b = 2", both) and not ordered("b = 2", "a = 1", both)
+    assert not found("n = 11 samples", "we set $n = 10$ samples") and not found("0.06", "with $\\alpha = 0.05$ and")
