@@ -435,11 +435,14 @@ def _mark_glue(out: list[Cell]) -> None:
             out[x] = c._replace(kind="y")
 
 
+_PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")  # one separator between digit runs: cells too, as a word's digits are
+
+
 def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: frozenset[str]) -> list[Cell]:
     """The cells of a whole number: one exact atom, or, for plain digits, a run of digit cells as a word's
     digits are, so a number and the digits of a word (`12` and `A12`) are compared cell by cell, and a window
     takes the complete run only (it starts and ends at the number's edges)."""
-    if "digit_runs" in rules and num.isdecimal():
+    if "digit_runs" in rules and (num.isdecimal() or ("quantity_spec" in rules and _PLAIN_DECIMAL.fullmatch(num))):
         last = len(num) - 1
         return [Cell(c, "n", i, start and j == 0, end and j == last, False, group) for j, c in enumerate(num)]
     return [Cell(num, "q", i, start, end, False, group)]
@@ -595,6 +598,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
         return True  # a word's unit candidate is the unit of the same letters
     if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
         return True  # the sign of a formula's number is the sign the text writes (`x+1`)
+    if pair == {"n", "c"} and g.sym == o.sym and g.sym in ".," and g.kind == "n" and "quantity_spec" in rules_now():
+        return True  # the separator of a plain decimal and the same character inside a word (`1.240`, `Summe1.240`)
     return pair == {"n", "d"} and not (g.free or o.free)
 
 
