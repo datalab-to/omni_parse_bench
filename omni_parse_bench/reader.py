@@ -616,6 +616,7 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
                     or p in _SIGN_BEFORE
                     or (script_class(p) != SPACED and _is_letter(p))
                     or unicodedata.category(p) in ("Ps", "Pi")
+                    or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
                 )
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
@@ -642,8 +643,8 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
                 put(QTY, i, end, canon=("-" if i == neg_at else "") + qty_canon(raw))
                 i = end
                 continue
-            if end is None and core > i and _is_digit(c):
-                # letters glued to the digits: the whole run is one Word
+            if end is None and core > i and (_is_digit(c) or (c in _SIGNS and sign_ok and core > i + 1)):
+                # letters glued to the digits: the whole run is one Word, with the sign that starts it
                 j = _word_end(u, core)
                 put(WORD, i, j)
                 i = j
@@ -658,6 +659,12 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
         j = following[i]
         put(SYM, i, j)
         i = j
+
+
+def _cjk_punct(ch: str) -> bool:
+    """Whether `ch` is a punctuation mark of CJK text (the ideographic and full-width blocks)."""
+    block = 0x3000 <= ord(ch) <= 0x303F or 0xFF00 <= ord(ch) <= 0xFFEF
+    return block and unicodedata.category(ch).startswith("P")
 
 
 def _unit_exponent_dash(u: str, i: int) -> bool:

@@ -156,9 +156,15 @@ def cells(
                     c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
                     if "final_sigma" in rules and c == "ς":
                         c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
-                digit = word and "digit_exact" in rules and c[:1].isdigit()
+                digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
                 out.append(Cell(c, "d" if digit else kind, i, first, last, False, group))
     return out
+
+
+def _sign_of_word(parts: list[str], j: int) -> bool:
+    """Whether cluster `j` is the sign that starts a word of digits and letters (`-3.2x1.5`): exact."""
+    signs = ("-", "−", "－", "﹣", "+", "＋", "±")
+    return j == 0 and len(parts) > 1 and parts[0] in signs and parts[1][:1].isdigit()
 
 
 _CJK_NAMES = ("CJK", "HIRAGANA", "KATAKANA", "HANGUL")
