@@ -77,6 +77,7 @@ RULES = (
     "unit_after_number",
     "wrap_flat",
     "stray_lt",
+    "fullwidth_marks",
 )
 
 
@@ -524,6 +525,12 @@ _WRAP_HYPHEN = frozenset("-‐‑")
 _JOINERS = frozenset("\u200c\u200d")  # ZWNJ and ZWJ: part of the word they sit inside
 
 
+_FULLWIDTH_MARKS = {"。": ".", "｡": ".", "，": ",", "､": ",", "、": ","}
+# a full stop between digits is a decimal point; a comma between digits is a thousands separator only before
+# exactly three digits (`1，234`), else it is a list comma that the fold spaces (`1。13，3。99`)
+_FULLWIDTH_BETWEEN_DIGITS = re.compile(r"(?<=\d)(?:[。｡](?=\d)|[，､、](?=\d{3}(?!\d)))")
+
+
 def _tokenize_line(
     u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str], cut: bool = False
 ) -> None:
@@ -533,6 +540,8 @@ def _tokenize_line(
     stretch of a line cut out for a second reading: what stood before it is unknown."""
     if "dash_signs" in rules:
         u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
+    if "fullwidth_marks" in rules:
+        u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)  # one character for one
     n = len(u)
     sup_exp = "sup_exponent" in rules
     dot = "leading_dot" in rules

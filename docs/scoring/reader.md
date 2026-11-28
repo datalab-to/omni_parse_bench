@@ -103,3 +103,7 @@ A `number` argument is found as a `text` argument of no budget is: on the chain,
 ## A stray `<` (switch `stray_lt`, Gate 1 row B12)
 
 A `<` directly before a letter that no `>` closes before the next `<` (or the end of the page) is text, not the start of a tag, so the text after it stays visible: `if x <y then`, `p <q and Total due`, `<title>x <q</title>`. A tag that is closed (`<b>`, `<a href="x>y">`) is read as before.
+
+## Full-width marks between digits (switch `fullwidth_marks`, Gate 1 row B13)
+
+An ideographic or half-width full stop between two digits (`12。34`) is a decimal point, and an ideographic, full-width or half-width comma or enumeration comma before exactly three digits (`1，234`, `1､234`) is a thousands separator: the number reads as `12.34`, `1,234`, in the gold and in the output. A full-width comma that does not stand before three digits is a list comma (`1。13，3。99`) and is not part of the number. Left open: a list comma against `, ` (a space the output adds costs one edit).

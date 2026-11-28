@@ -152,6 +152,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "fullwidth_marks",
+        "A full-width or ideographic full stop between two digits, or a comma before three digits (`12。34`, "
+        "`1，234`, `1､234`), is the ASCII mark: the number reads as `12.34`, `1,234`.",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",
