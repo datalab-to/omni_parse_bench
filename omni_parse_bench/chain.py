@@ -31,7 +31,7 @@ from typing import NamedTuple
 
 import regex
 
-from . import reader, switches, work
+from . import quantity, reader, switches, work
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
@@ -69,6 +69,7 @@ CHAIN_RULES = (
     "exponent_case",
     "mixed_fraction",
     "currency_sign_order",
+    "unit_candidate",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -80,7 +81,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
-EXACT = ("q", "d", "n", "e")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+EXACT = ("q", "d", "n", "e", "u", "p")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
 class Cell(NamedTuple):
@@ -94,6 +95,7 @@ class Cell(NamedTuple):
     free: bool  # deleting it (as the gold's cell or as the output's) costs nothing
     group: int  # the cell group of its token: a window stays in one group
     glue: bool = False  # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38)
+    words: bool = False  # read at Words: the letters of a word are folded
 
 
 def _lower(c: str) -> str:
@@ -212,7 +214,7 @@ def cells(
                     if blank:
                         free = cased and (gold or "qty_space_free" in rules)
                         out.append(Cell(" ", "s", i, False, False, free, group))
-                    out.append(Cell(unit, "q", i, False, True, False, group))
+                    out.extend(_unit_cells(unit, i, group, rules))
             elif not unit:
                 out.extend(_number_cells(head, i, True, True, group, rules))
             else:
@@ -222,7 +224,12 @@ def cells(
                 if blank:
                     free = cased and (gold or "qty_space_free" in rules)
                     out.append(Cell(" ", "s", i, False, False, free, group))
-                out.append(Cell(unit, "q", i, False, True, False, group))
+                out.extend(_unit_cells(unit, i, group, rules))
+        elif t.cls == WORD and text and "unit_candidate" in rules and (cand := _unit_word(pieces, x, r >= RANK[WORDS])):
+            ident, kind = cand
+            last = len(ident) - 1
+            for j, ch in enumerate(ident):
+                out.append(Cell(ch, kind, i, j == 0, j == last, False, group, False, r >= RANK[WORDS]))
         else:
             word = t.cls == WORD
             body = t.canon if t.cls in (QTY, MATH) else t.text
@@ -339,6 +346,32 @@ def _glyph_after_integer(tokens: list[Token], i: int, t: Token, rules: frozenset
         and prev.canon[-1:].isdigit()
         and regex.match(r"\d+/\d+", t.canon) is not None  # glued to an integer, only a glyph reads so
     )
+
+
+def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str]) -> list[Cell]:
+    """The cells of a unit (spec section 2.5): one exact cell for a percent or currency sign, else one exact cell per
+    letter, so a unit and a word written after a number with the same letters are the same cells (`kon` unit
+    candidate, below) and a different letter is infinity (`12 V` is not `12 W`)."""
+    if "unit_candidate" not in rules or not any(c.isalpha() for c in unit):
+        return [Cell(unit, "q", i, False, True, False, group)]
+    last = len(unit) - 1
+    return [Cell(c, "u", i, False, j == last, False, group) for j, c in enumerate(unit)]
+
+
+def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
+    """Spec section 2.5: a word written after a number, across one plain space, that names a unit is also read as that
+    unit: the unit it names (an exact member of U; at Words a unique case-fold of one) and the kind of its cells,
+    `p` for a reserved form (still a word too, and equal to its own letters), `u` for any other unit."""
+    t = pieces[x][1]
+    k = x - 1
+    if k >= 0 and pieces[k][1].cls == SPACE and pieces[k][1].text == " ":
+        k -= 1
+    if k < 0 or pieces[k][1].cls != QTY or not pieces[k][1].canon[-1:].isdigit():
+        return None
+    ident = quantity.identity(t.text, fold=fold)
+    if ident is None:
+        return None
+    return ident, ("p" if quantity.reserved(ident) else "u")
 
 
 def _mark_glue(out: list[Cell]) -> None:
@@ -510,6 +543,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
     """A digit of a number and a digit of a word are the same cell when they spell the same digit, but a
     number's digit is never a free superscript digit that may be a footnote mark (`Smith 1`, `Smith¹`)."""
     pair = {g.kind, o.kind}
+    if pair == {"u", "p"}:
+        return True  # a reserved word's unit candidate is the unit of the same letters
     if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
         return True  # the sign of a formula's number is the sign the text writes (`x+1`)
     return pair == {"n", "d"} and not (g.free or o.free)
@@ -523,6 +558,10 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
+        if "p" in (g.kind, o.kind) and {g.kind, o.kind} == {"p", "c"}:
+            p, c = (g, o) if g.kind == "p" else (o, g)  # the Word reading of a reserved word (spec section 2.5)
+            if p.sym == c.sym or (p.words and p.sym.lower() == c.sym):
+                return 0
         if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "currency_sign_order" in rules_now():
             return 1  # `$-5` and `-$5` at Text: the order of the two signs is spelling, one edit
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):

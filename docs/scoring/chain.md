@@ -89,3 +89,13 @@ the case is kept. The sign and the digits of the exponent are exact at every poi
 A fraction glyph directly after an integer (`1½`, `2¾ cups`) is a mixed number with an implied zero-width boundary:
 the chain reads a free blank between the integer and the fraction, so it is `1 1/2`, and no window starts or ends at
 the seam (the mixed number is one protected value). `11/2` stays a different number.
+
+## Units are exact, letter by letter (switch `unit_candidate`, spec section 2.5)
+
+A unit is a run of exact cells, one per letter, and a word written after a number across one plain space that names
+a unit (an exact member of U; at Words a unique case-fold of one, for a spelling that is no member) is also read as
+that unit (`quantity.identity`). A reserved form (`quantity.RESERVED`, set P: `V`, `in`, `at`, `m`...) stays a word
+too: its cells equal the letters of the same word and the unit's. So `12 V` is not `12 W` at any budget, `mV` is
+not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare number `775` also passes), and
+`4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `quantity_tables.json`: the signed U (774
+spellings) and P v2 (92 forms).
