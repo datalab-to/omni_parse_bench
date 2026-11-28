@@ -69,7 +69,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
-EXACT = ("q", "d", "n")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+EXACT = ("q", "d", "n", "e")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
 class Cell(NamedTuple):
@@ -128,7 +128,22 @@ def cells(
                     _script_free(tokens, i) or ("cjk_latin_space" in rules and _cjk_latin(tokens, i))
                 )
                 free = cased and (joined or "space_one_sided" not in rules)
-            out.append(Cell(" ", "s", i, True, True, free, group))
+            prev = tokens[i - 1] if i > 0 else None
+            nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+            if (
+                gold
+                and "digit_runs" in rules
+                and prev is not None
+                and prev.cls == QTY
+                and prev.canon[-1:].isdecimal()
+                and nxt is not None
+                and nxt.cls == WORD
+            ):
+                # a space of the gold after a number is exact, as when the number was one atom: `220 qq` is
+                # not `220qq`, a word glued to digits
+                out.append(Cell(" ", "e", i, True, True, False, group))
+            else:
+                out.append(Cell(" ", "s", i, True, True, free, group))
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             out.append(Cell(" ", "b", i, True, True, free, group))
@@ -382,6 +397,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 def _sub(g: Cell, o: Cell) -> int:
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
+    if g.kind == "e" and o.kind in ("s", "b"):
+        return 0  # the gold's exact space is matched by the page's space or break
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0

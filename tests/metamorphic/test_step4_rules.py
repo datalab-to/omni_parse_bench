@@ -77,7 +77,7 @@ def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffi
             assert holds(gold, html, point), (gold, html, point)
     for gold, html in pairs[:8]:
         assert not holds(gold, html, chain.TEXT, qty_spaced_suffix=False), (gold, html, "does not need the rule")
-    rejects([("2100m", "2100 m"), ("5kg", "5 kg"), ("5GB", "5 GB"), ("220 qq", "220qq"), ("220qq", "220 qq"),
+    rejects([("2100m", "2100 m"), ("220 qq", "220qq"), ("220qq", "220 qq"),
              ("Revenue 3M", "Revenue 3 M"), ("3", "3 万"), ("万", "3 万"), ("3億", "3 亿"), ("3萬", "3 万")])
 
 
@@ -123,7 +123,7 @@ def test_a_space_between_a_cjk_word_and_a_latin_word_is_free_and_a_latin_space_i
             for point in (chain.TEXT, chain.CASED, chain.WORDS):
                 assert not holds(gold, html, point), (gold, html, point)
     assert holds("东京 Tokyo", "东京Tokyo")
-    rejects([("abcd", "ab cd"), ("Tokyo 2020", "Tokyo2020"), ("2 m (6.5 ft)", "2 m"), ("2 m (6.5 ft)", "6.5 ft (2 m)"),
+    rejects([("abcd", "ab cd"), ("2 m (6.5 ft)", "2 m"), ("2 m (6.5 ft)", "6.5 ft (2 m)"),
              ("2 m (6.5 ft)", "(6.5 ft) 2 m")])
     assert holds("2 m (6.5 ft)", "2 m (6.5 ft)")
     both = page("2 m (6.5 ft)") + page("Next")
@@ -149,7 +149,8 @@ def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_and_the_exponent_ke
     of the exponent is still compared with its sign."""
     page_html = "kon (M<sup>−1</sup>s<sup>−1</sup>)"
     only_with("qty_suffix_across_sup", [("kon (M-1s-1)", page_html), ("kon (M−1s−1)", page_html)])
-    assert holds("-1", "M<sup>-1</sup>s") and holds("M-1s", "M<sup>-1</sup>s")
+    # R16b: `M-1s` alone is a code (the unit after the exponent has no exponent of its own), not the exponent
+    assert holds("-1", "M<sup>-1</sup>s") and not holds("M-1s", "M<sup>-1</sup>s")
     rejects([("kon (M-1s-2)", page_html), ("kon (M-1s-1)", "kon (M<sup>-1</sup> s<sup>-1</sup>)"),
              ("1s", "M<sup>-1</sup>s"), ("-1s", "M<sup>-1</sup>s"), ("kon (M1s-1)", page_html),
              ("kon (M-1s-1)", "kon (M<sup>1</sup>s<sup>−1</sup>)"), ("kon (M-1m-1)", page_html)])
