@@ -67,3 +67,38 @@ def test_gate1_R16_a_changed_digit_fails_at_every_budget(page, digits, k):
 @pytest.mark.parametrize("gold, page, ok", [("W·K-1", "W·K-1", True), ("W·K-1", "W·K1", False), ("W·K-1", "W·K 1", False), ("F-16", "F-16", True), ("W·K-1", "W·K-2", False)])
 def test_gate1_R16_table_cell_keeps_the_exponent_sign(gold, page, ok):
     assert cell(gold, page) is ok
+
+
+# ---- R16b: a following unit gives context only when it has its own exponent (a chain)
+CHAIN = ["M-1s-1", "M-1 s-1", "M-1·s-1", "M-1⋅s-1", "M-1/s-1"]
+ALONE = ["K-1s", "K-1 s", "K-1 here", "K-1s here"]
+
+
+@pytest.mark.parametrize("page", CHAIN)
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+def test_gate1_R16b_a_chain_of_units_with_exponents_is_signed(page, point):
+    assert at("-1", para(page), point) and not at("1", para(page), point)
+
+
+@pytest.mark.parametrize("page", CHAIN)
+def test_gate1_R16b_chain_present_order_and_number_arg(page):
+    from metamorphic.gate1 import number
+    assert present("-1", para(page)) and not present("1", para(page))
+    assert order("alpha", "-1", f"<p>alpha</p>{para(page)}") and not order("alpha", "1", f"<p>alpha</p>{para(page)}")
+    assert order("-1", "omega", f"{para(page)}<p>omega</p>") and not order("1", "omega", f"{para(page)}<p>omega</p>")
+    assert number("-1", para(page)) and not number("1", para(page))
+
+
+@pytest.mark.parametrize("page", ALONE)
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+def test_gate1_R16b_a_following_unit_without_its_own_exponent_gives_no_context(page, point):
+    assert at("1", para(page), point) and not at("-1", para(page), point)
+
+
+@pytest.mark.parametrize("page", ALONE)
+def test_gate1_R16b_alone_present_order_and_number_arg(page):
+    from metamorphic.gate1 import number
+    assert present("1", para(page)) and not present("-1", para(page))
+    assert order("alpha", "1", f"<p>alpha</p>{para(page)}") and not order("alpha", "-1", f"<p>alpha</p>{para(page)}")
+    assert order("1", "omega", f"{para(page)}<p>omega</p>") and not order("-1", "omega", f"{para(page)}<p>omega</p>")
+    assert number("1", para(page)) and not number("-1", para(page))
