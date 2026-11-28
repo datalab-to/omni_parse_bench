@@ -68,6 +68,7 @@ CHAIN_RULES = (
     "list_comma",
     "exponent_case",
     "mixed_fraction",
+    "currency_sign_order",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -200,6 +201,8 @@ def cells(
                 # a currency sign (and a sign) before the number: an exact cell, the blank after it (one at
                 # most), then the number
                 sign, gap, num = lead
+                if cased and "currency_sign_order" in rules and len(sign) > 1:
+                    sign = "".join(sorted(sign))  # `$-5` and `-$5` carry the same sign and currency
                 out.append(Cell(sign, "q", i, True, False, False, group))
                 if gap:
                     free = cased and (gold or "qty_space_free" in rules)
@@ -520,6 +523,8 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
+        if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "currency_sign_order" in rules_now():
+            return 1  # `$-5` and `-$5` at Text: the order of the two signs is spelling, one edit
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF

@@ -222,6 +222,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "currency_sign_order",
+        "At Cased and Words `$-5` and `-$5` carry the same sign and currency; at Text the order is spelling "
+        "(spec section 2.5, R2-9).",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",

@@ -468,6 +468,8 @@ def _qty_one(
             and (_is_digit(u[j + 1]) or (dot and u[j + 1] in _LEAD_DOTS and j + 2 < n and _is_digit(u[j + 2])))
         ):
             j += 1  # `$ 45`, `$ .5`: one space between a currency sign and its number is inside the quantity
+    if j > i and j < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS and j + 1 < n and _is_digit(u[j + 1]):
+        j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5` (spec section 2.5, R2-9/O5)
     if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
     d = _digit_run(u, j)
