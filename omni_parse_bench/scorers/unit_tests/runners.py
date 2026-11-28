@@ -925,7 +925,7 @@ def _uncompared(tokens: list) -> list:
 
 def _spaced_across_wrap(gold: list, window: list) -> bool:
     """Whether an anchor reads a space where the page breaks a word at a line end: the halves of a wrapped
-    word are one word (`selfaware`), so a gold that has a space between the same two halves (`self aware`) is no
+    word are one word (`selfaware`), so a gold with a space between the same two halves (`self aware`) is no
     copy. A gold space elsewhere (a deleted one, R4) does not matter."""
     for x, t in enumerate(window):
         if t.cls != reader.WRAP:
