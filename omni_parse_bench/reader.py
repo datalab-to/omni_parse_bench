@@ -75,6 +75,7 @@ RULES = (
     "qty_suffix_across_sup",
     "dash_signs",
     "unit_after_number",
+    "wrap_flat",
 )
 
 
@@ -531,6 +532,7 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
     dot = "leading_dot" in rules
     spaced_suffix = "qty_spaced_suffix" in rules
     spaced_unit = "unit_after_number" in rules
+    wrap_flat = "wrap_flat" in rules
     across_sup = "qty_suffix_across_sup" in rules
     unit_dash = "unit_exponent_dash" in rules
     starts = [m.start() for m in _CLUSTER.finditer(u)]
@@ -606,6 +608,22 @@ def _tokenize_line(u: str, mk: list[frozenset[str]], emit, *, output: bool, rule
                 j += 1
             if j < n and _is_letter(u[j]) and u[j].islower():
                 put(WRAP, i, j, raw=c + "\n", canon=c + "\n")
+                i = j
+                continue
+        # a word broken on one line: "-" and a space inside a word (`develop- ers`), as a wrap does
+        if (
+            wrap_flat
+            and c in _WRAP_HYPHEN
+            and i > 0
+            and (_is_letter(u[i - 1]) or unicodedata.category(u[i - 1]).startswith("M"))
+            and i + 1 < n
+            and u[i + 1] in " \u00a0"
+        ):
+            j = i + 1
+            while j < n and u[j] in " \u00a0":
+                j += 1
+            if j < n and _is_letter(u[j]):
+                put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
                 i = j
                 continue
         # a quantity

@@ -116,6 +116,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "wrap_flat",
+        "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
+        "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",
+        4,
+        True,
+    ),
+    Switch(
         "final_sigma",
         "At Words the Greek final sigma `ς` is the sigma `σ`, as the capital `Σ` has one lower case: "
         "`ΚΟΣΜΟΣ` is `κοσμος`.",

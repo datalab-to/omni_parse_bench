@@ -87,3 +87,7 @@ A sign after an `x` or `×` that stands right after a digit (`3.2x-1.5`, `3.2×�
 
 A `√` with an operand (`√2`, `√x`, `√(a+b)`, `√ 2`) is a root, not a tick, even when the operand is a quantity or a bracket that the text fold of the stretch before it cannot see: the fold is told what follows the stretch (Gate 1, row B10). A root against a checked box is one symbol substitution (row R14).
 
+## A word broken on one line (switch `wrap_flat`, Gate 1 rows B1 and B2)
+
+A hyphen directly after a letter (or a mark) and followed by one or more spaces and a letter (`develop- ers`, `self- aware`, `HAR- BOR`) is read as a word wrapped at a line end, in the gold and in the output. From Cased on, the hyphen and the space are free to keep or drop (`developers`, `develop-ers`, `develop- ers` all agree; `self- aware` equals `self-aware` and `selfaware`), and the halves of the word are no word edges (`wrap_edge`); at Text the hyphen and the space are ordinary cells. A hyphen after a digit, or before a digit or a symbol, is no wrap. The absent test reads the same way, so a forbidden reading printed `har- bor` is caught.
+

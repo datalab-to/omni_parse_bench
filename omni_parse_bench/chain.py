@@ -48,6 +48,7 @@ CHAIN_RULES = (
     "digit_exact",
     "wrap_edge",
     "unit_after_number",
+    "wrap_flat",
     "final_sigma",
     "gold_glued_units",
     "marks_free",
@@ -129,6 +130,15 @@ def cells(
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             out.append(Cell(" ", "b", i, True, True, free, group))
+        elif t.cls == WRAP and t.canon.endswith(" "):
+            # a word broken at a hyphen and a space on one line: free from Cased on, an edit at Text
+            if cased and "wrap_free" in rules:
+                edge = "wrap_edge" not in rules
+                out.append(Cell("-", "w", i, edge, edge, True, group))
+                out.append(Cell(" ", "b", i, False, edge, True, group))
+            else:
+                out.append(Cell("-", "c", i, True, False, False, group))
+                out.append(Cell(" ", "b", i, False, True, False, group))
         elif t.cls == WRAP:
             if text and not gold and "wrap_free" in rules:
                 edge = "wrap_edge" not in rules  # a window neither starts nor ends at the wrap's hyphen
