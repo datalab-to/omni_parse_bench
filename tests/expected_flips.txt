@@ -1,0 +1,5 @@
+# Tests that are expected to fail when every scorer switch is on (OPB_SWITCHES=all), because the rule they
+# name moves a verdict on purpose. One pytest node id per line, then `# why`. Blank lines and lines that
+# start with # are ignored. Only the all-on run reads this file: there each listed test is xfail(strict=True),
+# so a listed test that starts to pass fails the run, and an unlisted failure fails it too. The switches-off
+# run never reads it. Start empty; add a test only with the change that flips it, and say which.
