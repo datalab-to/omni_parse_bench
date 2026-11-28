@@ -453,6 +453,8 @@ def _qty_one(
                 j = k
     if j < n and unicodedata.category(u[j]) == "Sc":
         j += 1
+        if spaced_unit and j + 1 < n and u[j] in " \u00a0" and _is_digit(u[j + 1]):
+            j += 1  # `$ 45`: one space between a currency sign and its number is inside the quantity
     if dot and j + 1 < n and u[j] == "." and _is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
     d = _digit_run(u, j)

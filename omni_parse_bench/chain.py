@@ -150,7 +150,22 @@ def cells(
                 out.append(Cell(" ", "b", i, False, True, False, group))
         elif t.cls == QTY and "qty_atomic" in rules:
             head, blank, unit = _split_unit(t.canon) if "unit_after_number" in rules else (t.canon, "", "")
-            if not unit:
+            lead = _split_currency(head) if "unit_after_number" in rules else None
+            if lead is not None:
+                # a currency sign (and a sign) before the number: an exact cell, the blank after it (one at
+                # most), then the number
+                sign, gap, num = lead
+                out.append(Cell(sign, "q", i, True, False, False, group))
+                if gap:
+                    free = cased and (gold or "qty_space_free" in rules)
+                    out.append(Cell(" ", "s", i, False, False, free, group))
+                out.extend(_number_cells(num, i, False, not unit, group, rules))
+                if unit:
+                    if blank:
+                        free = cased and (gold or "qty_space_free" in rules)
+                        out.append(Cell(" ", "s", i, False, False, free, group))
+                    out.append(Cell(unit, "q", i, False, True, False, group))
+            elif not unit:
                 out.extend(_number_cells(head, i, True, True, group, rules))
             else:
                 # the number and its unit are two exact cells; the space between them (one at most) is free in
@@ -219,6 +234,19 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
                     out[z] = out[z]._replace(sym=sym, kind="d", free=False)
         x = max(y, x + 1)
+
+
+def _split_currency(num: str) -> tuple[str, str, str] | None:
+    """A number written with a currency sign before it cut into the sign (with any sign before it), the blank
+    after it ("" when glued) and the number: `$ 45` -> `$`, ` `, `45`; None when there is no currency sign."""
+    k = 0
+    while k < len(num) and not num[k].isdigit() and num[k] != ".":
+        k += 1
+    lead = num[:k]
+    if not any(unicodedata.category(c) == "Sc" for c in lead):
+        return None
+    sign = "".join(c for c in lead if not c.isspace())
+    return sign, " " if len(sign) < len(lead) else "", num[k:]
 
 
 def _split_unit(canon: str) -> tuple[str, str, str]:
