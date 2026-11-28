@@ -154,3 +154,9 @@ and a different separator is a different date (`12-05-2021` is not `12/05/2021`)
 
 A glued run of CJK magnitude characters, or of (digits magnitude) pairs (`3千万`, `3千5百万`), is one quantity: the
 maximal run is protected and no witness stands inside it, so `3千` is not found in `3千万`.
+
+## Pinned compound units (switch `compound_units`, spec section 2.5, v1.1)
+
+A pinned compound (`m/s`, `km/h`, `m/s2`, `kg/m3`, `mol/L`... `quantity.COMPOUNDS`) binds to the number before it, glued
+or after one space, even though its parts are reserved words: `5 m/s` is one quantity and the bare `5` is not found in
+it. `5 A/B tests` is not a compound: the bare `5` passes. The list is provisional until the signed table exists.

@@ -43,3 +43,13 @@ def identity(word: str, *, fold: bool) -> str | None:
 def reserved(word: str) -> bool:
     """Whether the word is in P: after a number across one space it is a Word with a unit candidate, not a unit."""
     return word in RESERVED
+
+
+# Spec section 2.5 (v1.1, c): a reserved unit binds through a unit operator when the whole chain is in this pinned
+# list of compound units. PROVISIONAL: the list named in the amendment, until the signed table (with counts) exists.
+COMPOUNDS: frozenset[str] = frozenset(
+    {
+        "m/s", "km/h", "m/s\u00b2", "m/s2", "kg/m\u00b3", "kg/m3", "mol/L", "g/L", "mg/L", "N/m", "W/m\u00b2", "W/m2",
+        "A/m", "V/m", "rad/s",
+    }
+)

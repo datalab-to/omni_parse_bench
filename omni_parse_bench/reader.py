@@ -38,7 +38,7 @@ from collections.abc import Iterable, Iterator
 import html5lib
 import regex
 
-from . import switches, work
+from . import quantity, switches, work
 from .views import MalformedOutput
 
 # ------------------------------------------------------------------------------------------ token classes
@@ -81,6 +81,7 @@ RULES = (
     "mark_space",
     "date_span",
     "magnitude_run",
+    "compound_units",
     "bullet_free",
     "math_across_markup",
 )
@@ -319,6 +320,7 @@ def _blank(c: str) -> bool:
     return (c.isspace() and c not in "\n\r\u2028\u2029") or c == SOFT_BREAK
 _SUFFIX_BY_LENGTH = tuple(sorted(QTY_SUFFIX, key=lambda s: (-len(s), s)))
 _SUFFIX_FIRST = frozenset(s[0] for s in QTY_SUFFIX)
+_COMPOUND_FIRST = tuple(sorted(quantity.COMPOUNDS, key=lambda s: (-len(s), s)))  # spec section 2.5 (v1.1 c)
 
 _SIGNS = frozenset("-−－﹣+＋±")
 _MINUS = frozenset("-−－﹣")
@@ -433,15 +435,16 @@ def _qty_end(
     spaced_unit: bool = False,
     date: bool = False,
     magnitude: bool = False,
+    compound: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse)."""
-    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, date, magnitude)
+    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, date, magnitude, compound)
     if j is None:
         return None, core
     n = len(u)
     while j < n and u[j] == "/":
-        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, False, magnitude)
+        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, False, magnitude, compound)
         if r is None:
             break
         j = r
@@ -460,6 +463,7 @@ def _qty_one(
     spaced_unit: bool = False,
     date: bool = False,
     magnitude: bool = False,
+    compound: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
     when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
@@ -538,7 +542,7 @@ def _qty_one(
         return j, core
     if j < n and (u[j] in _PERCENT or unicodedata.category(u[j]) == "Sc"):
         j += 1
-    elif spaced_unit and (e := _spaced_unit_end(u, j)) is not None:
+    elif spaced_unit and (e := _spaced_unit_end(u, j, compound)) is not None:
         j = e  # `4.8 %`, `4.8 kg`: one space or no-break space, then a percent sign or an unambiguous unit
     elif j < n and (
         u[j] in _SUFFIX_FIRST
@@ -548,7 +552,7 @@ def _qty_one(
         # one space may stand between a number and a CJK magnitude
         spaced = _blank(u[j])
         at = j + 1 if spaced else j
-        for s in _SUFFIX_BY_LENGTH + (_TRADITIONAL_MAGNITUDES if spaced_suffix else ()):
+        for s in (_COMPOUND_FIRST if compound else ()) + _SUFFIX_BY_LENGTH + (_TRADITIONAL_MAGNITUDES if spaced_suffix else ()):
             if spaced and s not in _CJK_MAGNITUDES_SPACED:
                 continue  # after a space only a CJK magnitude binds: a spaced unit stays a word of its own
             if u.startswith(s, at) and not (at + len(s) < n and _glues(u[at + len(s)])):
@@ -731,7 +735,7 @@ def _tokenize_line(
         if starts_number and (c in _SIGNS or not prev_glues(i)):
             end, core = _qty_end(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
-                (across_sup and i == neg_at) or code_tail, spaced_unit, "date_span" in rules, "magnitude_run" in rules,
+                (across_sup and i == neg_at) or code_tail, spaced_unit, "date_span" in rules, "magnitude_run" in rules, "compound_units" in rules,
             )
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]
@@ -763,7 +767,7 @@ _AMBIGUOUS_UNITS = frozenset({"in"})  # words that are also units: they bind onl
 _SPACE_BEFORE_UNIT = frozenset(" \u00a0\u202f\u2009")
 
 
-def _spaced_unit_end(u: str, j: int) -> int | None:
+def _spaced_unit_end(u: str, j: int, compound: bool = False) -> int | None:
     """Where a unit or percent sign written after one space (or no-break space) at `u[j]` ends, or None:
     `%`, `‰`, and a unit of the glued table of two letters or more that is no ordinary word (`kg`, `°C`)."""
     n = len(u)
@@ -772,7 +776,7 @@ def _spaced_unit_end(u: str, j: int) -> int | None:
     at = j + 1
     if u[at] in _PERCENT:
         return at + 1
-    for s in _SUFFIX_BY_LENGTH:
+    for s in _COMPOUND_FIRST + _SUFFIX_BY_LENGTH if compound else _SUFFIX_BY_LENGTH:
         if len(s) >= 2 and s not in _AMBIGUOUS_UNITS and u.startswith(s, at):
             e = at + len(s)
             if not (e < n and _glues(u[e])):

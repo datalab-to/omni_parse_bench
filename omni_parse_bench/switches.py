@@ -257,6 +257,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "compound_units",
+        "A pinned compound unit (`m/s`, `km/h`, `kg/m3`) binds to the number before it even when its parts are "
+        "reserved words; `5 A/B tests` stays a bare number (spec section 2.5, v1.1).",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",
