@@ -63,14 +63,7 @@ CHAIN_RULES = (
     "wrap_free",
     "break_free",
     "cell_windows",
-    "math_digits",
-    "digit_glue",
-    "list_comma",
-    "exponent_case",
-    "mixed_fraction",
-    "currency_sign_order",
-    "unit_candidate",
-    "decade_edge",
+    "quantity_spec",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -123,7 +116,7 @@ def cells(
     out: list[Cell] = []
     group, seen = 0, None  # the cell group changes where content moves from one table cell to another
     pieces = list(_expanded(tokens))
-    inside = _bracket_context(tokens) if cased and "list_comma" in rules else None
+    inside = _bracket_context(tokens) if cased and "quantity_spec" in rules else None
     if inside is not None:
         pieces = list(_split_lists(tokens, pieces, inside))
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
@@ -157,7 +150,7 @@ def cells(
                     and "marks_free" in rules
                 )
                 unit_gap = (  # the space before a word that is also a unit (R19: free both ways inside a quantity)
-                    "unit_candidate" in rules
+                    "quantity_spec" in rules
                     and x + 1 < len(pieces)
                     and pieces[x + 1][1].cls == WORD
                     and _unit_word(pieces, x + 1, True) is not None
@@ -202,15 +195,19 @@ def cells(
             if _glyph_after_integer(tokens, i, t, rules):
                 mixed.append(len(out))
                 out.append(Cell(" ", "s", i, False, False, True, group))  # the implied boundary: a free blank
-            head, blank, unit = _split_unit(t.canon) if "unit_after_number" in rules else (t.canon, "", "")
-            if r >= RANK[WORDS] and "exponent_case" in rules:
+            head, blank, unit = (
+                (quantity.split_unit if "quantity_spec" in rules else _split_unit)(t.canon)
+                if "unit_after_number" in rules
+                else (t.canon, "", "")
+            )
+            if r >= RANK[WORDS] and "quantity_spec" in rules:
                 head = _EXPONENT.sub(lambda m: "e", head)
             lead = _split_currency(head) if "unit_after_number" in rules else None
             if lead is not None:
                 # a currency sign (and a sign) before the number: an exact cell, the blank after it (one at
                 # most), then the number
                 sign, gap, num = lead
-                if cased and "currency_sign_order" in rules and len(sign) > 1:
+                if cased and "quantity_spec" in rules and len(sign) > 1:
                     sign = "".join(sorted(sign))  # `$-5` and `-$5` carry the same sign and currency
                 out.append(Cell(sign, "q", i, True, False, False, group))
                 if gap:
@@ -227,13 +224,13 @@ def cells(
             else:
                 # the number and its unit are two exact cells; the space between them (one at most) is free in
                 # the gold from Cased on and costs an edit in the output
-                decade = unit == "s" and "decade_edge" in rules and _decade(tokens, i, head)
+                decade = unit == "s" and "quantity_spec" in rules and _decade(tokens, i, head)
                 out.extend(_number_cells(head, i, True, decade, group, rules))
                 if blank:
                     free = cased and (gold or "qty_space_free" in rules)
                     out.append(Cell(" ", "s", i, False, False, free, group))
                 out.extend(_unit_cells(unit, i, group, rules))
-        elif t.cls == WORD and text and "unit_candidate" in rules and (cand := _unit_word(pieces, x, r >= RANK[WORDS])):
+        elif t.cls == WORD and text and "quantity_spec" in rules and (cand := _unit_word(pieces, x, r >= RANK[WORDS])):
             ident, kind = cand
             last = len(ident) - 1
             for j, ch in enumerate(ident):
@@ -262,7 +259,7 @@ def cells(
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
                 if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
                     t.cls == SYM
-                    and "math_digits" in rules
+                    and "quantity_spec" in rules
                     and tokens[i].cls == MATH
                     and c in _MATH_SIGNS
                     and x + 1 < len(pieces)
@@ -285,7 +282,7 @@ def cells(
     for p in mixed:  # one protected value: no window starts or ends at the seam
         out[p - 1] = out[p - 1]._replace(end=False)
         out[p + 1] = out[p + 1]._replace(start=False)
-    if "digit_glue" in rules:
+    if "quantity_spec" in rules:
         _mark_glue(out)
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
@@ -364,7 +361,7 @@ def _decade(tokens: list[Token], i: int, head: str) -> bool:
 def _glyph_after_integer(tokens: list[Token], i: int, t: Token, rules: frozenset[str]) -> bool:
     """Spec section 2.3 (U9/B8, v1.4): a vulgar fraction glyph directly after an integer is a mixed number with an
     implied zero-width boundary: `1½` is `1 1/2`, one protected value."""
-    if "mixed_fraction" not in rules or i == 0:
+    if "quantity_spec" not in rules or i == 0:
         return False
     prev = tokens[i - 1]
     return (
@@ -379,10 +376,21 @@ def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str]) -> list[Ce
     """The cells of a unit (spec section 2.5): one exact cell for a percent or currency sign, else one exact cell per
     letter, so a unit and a word written after a number with the same letters are the same cells (`kon` unit
     candidate, below) and a different letter is infinity (`12 V` is not `12 W`)."""
-    if "unit_candidate" not in rules or not any(c.isalpha() for c in unit):
+    if "quantity_spec" not in rules or not any(c.isalpha() for c in unit):
         return [Cell(unit, "q", i, False, True, False, group)]
-    last = len(unit) - 1
-    return [Cell(c, "u", i, False, j == last, False, group) for j, c in enumerate(unit)]
+    # a chain of units: a letter per cell; a signed exponent is one exposed cell (`W·K-1` exposes `-1`, spec section
+    # 2.6), a positive one a hidden cell equal in every spelling (`m2`, `m²`, `m<sup>2</sup>`)
+    cells = []
+    for kind, value in quantity.unit_parts(unit):
+        if kind == "e":
+            cells.append(
+                Cell(str(value), "q", i, True, True, False, group)
+                if value < 0
+                else Cell(f"^{value}", "u", i, False, False, False, group)
+            )
+        else:
+            cells.extend(Cell(c, "u", i, False, False, False, group) for c in str(value))
+    return cells[:-1] + [cells[-1]._replace(end=True)]
 
 
 def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
@@ -600,7 +608,7 @@ def _sub(g: Cell, o: Cell) -> int:
             p, c = (g, o) if g.kind == "p" else (o, g)  # the Word reading of a reserved word (spec section 2.5)
             if p.sym == c.sym or (p.words and p.sym.lower() == c.sym):
                 return 0
-        if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "currency_sign_order" in rules_now():
+        if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "quantity_spec" in rules_now():
             return 1  # `$-5` and `-$5` at Text: the order of the two signs is spelling, one edit
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)

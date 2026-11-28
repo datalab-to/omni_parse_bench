@@ -8,6 +8,7 @@ identities (`B` is not `b`, `mV` is not `MV`); dimensions never equate spellings
 from __future__ import annotations
 
 import functools
+import unicodedata
 import json
 from pathlib import Path
 
@@ -53,3 +54,186 @@ COMPOUNDS: frozenset[str] = frozenset(
         "A/m", "V/m", "rad/s",
     }
 )
+
+
+# --------------------------------------------------------------------------------------------- unit chains
+# Spec section 2.5-2.6 (v1.1, v1.2): the unit written after a number, its exponent, and the chain of units joined by
+# a unit operator. These functions read the reader's line `u`, where a `<sup>` run is wrapped in SUP_OPEN/SUP_CLOSE.
+
+SUP_OPEN, SUP_CLOSE = "﷐", "﷑"  # the reader's own sentinels (checked equal there)
+UNIT_JOIN = "·⋅×/"  # O6: `·`, `⋅`, `×` and `/`
+LENGTH_UNITS = frozenset({"m", "cm", "mm", "km", "dm", "μm", "nm", "ft", "in", "yd", "mi"})
+_SUP_GLYPHS = {c: str(i) for i, c in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
+_MINUS = "-−－﹣"
+
+
+def _unit_char(c: str) -> bool:
+    return c.isalpha() or c == "°" or unicodedata.category(c).startswith("M")
+
+
+def unit_at(u: str, p: int) -> tuple[int, str] | None:
+    """The unit spelled by the whole letter run at `p` (an exact member of U, after the NFKC compatibility map of
+    section 2: `℃` is `°C`, the micro sign is Greek mu), as (end, spelling); None when the run is no unit (a suffix may
+    not consume the prefix of a longer word)."""
+    n, e = len(u), p
+    while e < n and _unit_char(u[e]):
+        e += 1
+    if e == p:
+        return None
+    word = u[p:e]
+    if word in UNITS:
+        return e, word
+    mapped = unicodedata.normalize("NFKC", word).replace("µ", "μ")
+    return (e, mapped) if mapped in UNITS else None
+
+
+def exponent_at(u: str, p: int) -> int | None:
+    """End of the exponent of a unit that starts at `p`: a dash and exactly one digit (`-1`), a superscript run of one
+    or two digits with an optional minus (a `<sup>` or the glyphs `²`, `⁻¹`), or `^` with one or two digits (section
+    2.6). None when there is none."""
+    n = len(u)
+    if p >= n:
+        return None
+    c = u[p]
+    if c == SUP_OPEN:
+        e = u.find(SUP_CLOSE, p)
+        body = u[p + 1 : e].strip() if e > 0 else ""
+        if body[:1] in tuple(_MINUS):
+            body = body[1:]
+        return e + 1 if e > 0 and 1 <= len(body) <= 2 and all(ch.isdigit() for ch in body) else None
+    if c in _SUP_GLYPHS or c == "⁻":
+        q = p + 1 if c == "⁻" else p
+        e = q
+        while e < n and u[e] in _SUP_GLYPHS:
+            e += 1
+        return e if 1 <= e - q <= 2 else None
+    if c in _MINUS and p + 1 < n and u[p + 1].isdigit() and not (p + 2 < n and u[p + 2].isdigit()):
+        return p + 2
+    if c == "^":
+        q = p + 1
+        if q < n and u[q] in _MINUS:
+            q += 1
+        e = q
+        while e < n and u[e].isdigit() and e - q < 3:
+            e += 1
+        if 1 <= e - q <= 2 and not (e < n and (u[e].isdigit() or u[e].isalpha())):
+            return e
+    return None
+
+
+def chain_end(u: str, e: int, first: str, *, bound_spaced: bool = False) -> int:
+    """The end of the unit chain whose first unit is `first`, ending at `e` (section 2.5, 2.6; O6): the exponent of a
+    unit (a glued `2` or `3` too for a length unit), then a unit operator and a further unit, repeated. A chain
+    stops at the first operator that no unit follows."""
+    n = len(u)
+    cur = first
+    while True:
+        x = exponent_at(u, e)
+        if x is None and cur in LENGTH_UNITS and e < n and u[e] in "23" and not (e + 1 < n and (u[e + 1].isalnum() or u[e + 1] == "_")):
+            x = e + 1  # `100 m2`: a glued 2 or 3 after a length unit
+        if x is not None:
+            e = x
+        if e < n and u[e] in UNIT_JOIN:
+            nxt = unit_at(u, e + 1)
+            if nxt is not None:
+                e, cur = nxt
+                continue
+        elif e + 1 < n and u[e] == " " and e > 0:
+            nxt = unit_at(u, e + 1)
+            if nxt is not None and (exponent_at(u, nxt[0]) is not None or nxt[1] not in RESERVED):
+                e, cur = nxt
+                continue
+        return e
+
+
+def spaced_end(u: str, j: int) -> int | None:
+    """The end of the unit written after one plain space at `u[j]` (section 2.5): a unit outside P binds to the number;
+    a member of P binds only when a unit operator or an exponent continues it, `5 m/s` and `100 m2` but not `5 m away`;
+    a continuation by a unit operator needs the unit after it outside P, or an exponent on it, or the whole chain in the
+    pinned list (v1.1). None when the word stays a word."""
+    n = len(u)
+    if j + 1 >= n or u[j] not in "    ":
+        return None
+    at = j + 1
+    found = unit_at(u, at)
+    if found is None:
+        return None
+    e, word = found
+    if word not in RESERVED:
+        return chain_end(u, e, word)
+    end = chain_end(u, e, word)
+    if end == e:
+        return None
+    text = u[at:end]
+    if text in COMPOUNDS:
+        return end
+    # an exponent on the first unit, or a continuation whose later unit is outside P or carries an exponent
+    if exponent_at(u, e) is not None or (e < n and u[e] in "23" and word in LENGTH_UNITS):
+        return end
+    if e < n and u[e] in UNIT_JOIN:
+        nxt = unit_at(u, e + 1)
+        if nxt is not None and (nxt[1] not in RESERVED or exponent_at(u, nxt[0]) is not None):
+            return end
+    return None
+
+
+def split_unit(canon: str) -> tuple[str, str, str]:
+    """A quantity's spelling cut into its number (with any sign and currency sign), the blank before the unit ("" when
+    glued) and the unit chain or percent sign: `5 K-1` -> `5`, ` `, `K-1`; `4.8 kg` -> `4.8`, ` `, `kg`. The number is
+    read from the front, so a unit that ends in a digit (an exponent) is no number."""
+    n, k = len(canon), 0
+    while k < n and not canon[k].isdigit():
+        k += 1
+    if k == n:
+        return canon, "", ""
+    while k < n:
+        c = canon[k]
+        if c.isdigit():
+            k += 1
+        elif c in ".,'’·∙．    " and k + 1 < n and canon[k + 1].isdigit():
+            k += 1
+        elif c in "eE" and k + 1 < n and (canon[k + 1].isdigit() or (canon[k + 1] in "+-−" and k + 2 < n and canon[k + 2].isdigit())):
+            k += 2
+        elif c in _SUP_GLYPHS or c == "⁻":
+            k += 1
+        elif c == "^" and k + 1 < n and (canon[k + 1].isdigit() or canon[k + 1] in "-−"):
+            k += 2
+        else:
+            break
+    head, tail = canon[:k], canon[k:]
+    if not tail:
+        return head, "", ""
+    if tail[0].isspace():
+        return head, " ", tail[1:]
+    return head, "", tail
+
+
+def unit_parts(unit: str) -> list[tuple[str, object]]:
+    """A unit chain cut into its parts, in order: ('u', spelling), ('j', operator or space), ('e', signed exponent).
+    A glued `2` or `3` after a length unit is an exponent (v1.1); anything else the scan does not know is ('x', char)."""
+    parts: list[tuple[str, object]] = []
+    p, n = 0, len(unit)
+    while p < n:
+        if (found := unit_at(unit, p)) is not None:
+            e, word = found
+            parts.append(("u", word))
+            x = exponent_at(unit, e)
+            if x is not None:
+                body = unit[e:x].strip(SUP_OPEN + SUP_CLOSE)
+                body = "".join(_SUP_GLYPHS.get(c, c) for c in body).replace("⁻", "-").replace("^", "")
+                neg = body[:1] in tuple(_MINUS)
+                digits = body[1:] if neg else body
+                parts.append(("e", -int(digits) if neg else int(digits)))
+                p = x
+            elif word in LENGTH_UNITS and e < n and unit[e] in "23":
+                parts.append(("e", int(unit[e])))
+                p = e + 1
+            else:
+                p = e
+        elif unit[p] in UNIT_JOIN or unit[p] == " ":
+            parts.append(("j", unit[p]))
+            p += 1
+        else:
+            parts.append(("x", unit[p]))
+            p += 1
+    return parts

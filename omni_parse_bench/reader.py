@@ -79,12 +79,9 @@ RULES = (
     "stray_lt",
     "fullwidth_marks",
     "mark_space",
-    "date_span",
-    "magnitude_run",
-    "compound_units",
-    "list_comma",
     "bullet_free",
     "math_across_markup",
+    "quantity_spec",
 )
 
 
@@ -321,7 +318,6 @@ def _blank(c: str) -> bool:
     return (c.isspace() and c not in "\n\r\u2028\u2029") or c == SOFT_BREAK
 _SUFFIX_BY_LENGTH = tuple(sorted(QTY_SUFFIX, key=lambda s: (-len(s), s)))
 _SUFFIX_FIRST = frozenset(s[0] for s in QTY_SUFFIX)
-_COMPOUND_FIRST = tuple(sorted(quantity.COMPOUNDS, key=lambda s: (-len(s), s)))  # spec section 2.5 (v1.1 c)
 
 _SIGNS = frozenset("-−－﹣+＋±")
 _MINUS = frozenset("-−－﹣")
@@ -434,21 +430,23 @@ def _qty_end(
     spaced_suffix: bool = False,
     exponent: bool = False,
     spaced_unit: bool = False,
-    date: bool = False,
-    magnitude: bool = False,
-    compound: bool = False,
+    spec: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse)."""
-    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, date, magnitude, compound)
+    j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, spec)
     if j is None:
         return None, core
     n = len(u)
+    if spec and (j != core or _DATE.fullmatch(u, i, j)):
+        return j, core  # spec section 2.3: a fraction is one `a/b` of two bare numbers
     while j < n and u[j] == "/":
-        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, False, magnitude, compound)
+        r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, spec, True)
         if r is None:
             break
         j = r
+        if spec:
+            break
     return j, core
 
 
@@ -462,9 +460,8 @@ def _qty_one(
     spaced_suffix: bool = False,
     exponent: bool = False,
     spaced_unit: bool = False,
-    date: bool = False,
-    magnitude: bool = False,
-    compound: bool = False,
+    spec: bool = False,
+    second: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
     when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
@@ -498,7 +495,7 @@ def _qty_one(
         j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5` (spec section 2.5, R2-9/O5)
     if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
-    if date and j == i:
+    if spec and j == i and not second:  # the second part of a fraction is no date
         m = _DATE.match(u, j)
         if m and _date_fields(m) and not (m.end() < n and _glues(u[m.end()])):
             return m.end(), m.end()  # a protected date (spec section 2.3): one span, literal separators
@@ -506,15 +503,21 @@ def _qty_one(
     if d == j:
         return None, i
     zero = _digit_zero(u[j])
+    first_len, at_point = d - j, False
     j = d
     while (
         j + 1 < n
-        and (u[j] in _DECIMAL_POINTS or u[j] in _THIN)
+        and (u[j] in _DECIMAL_POINTS or u[j] in _THIN or (spec and u[j] == "\u2019"))
         and _is_digit(u[j + 1])
         and _digit_zero(u[j + 1]) == zero
     ):
         if u[j] == "," and _digit_run(u, j + 1) - (j + 1) >= 4:
             break  # a comma before four digits or more is no number separator (`7,2016`): punctuation
+        if spec and u[j] in "'\u2019" and (first_len > 3 or _digit_run(u, j + 1) - (j + 1) != 3):
+            break  # spec section 2.2 (Q32): an apostrophe groups only a 1-3 digit first group and exactly three digits
+        if spec and u[j] == "," and at_point:
+            break  # a comma after a decimal point is no separator (`1.066,50`)
+        at_point = at_point or u[j] in ".\uff0e\u00b7\u2219"
         j = _digit_run(u, j + 1)
     # exponent
     if j < n and u[j] in "eE":
@@ -543,7 +546,9 @@ def _qty_one(
         return j, core
     if j < n and (u[j] in _PERCENT or unicodedata.category(u[j]) == "Sc"):
         j += 1
-    elif spaced_unit and (e := _spaced_unit_end(u, j, compound)) is not None:
+    elif spec and spaced_unit and (e := _spec_spaced_end(u, j)) is not None:
+        j = e  # spec section 2.5: one space, then a percent sign, or a unit outside P, or a P member continued
+    elif spaced_unit and not spec and (e := _spaced_unit_end(u, j)) is not None:
         j = e  # `4.8 %`, `4.8 kg`: one space or no-break space, then a percent sign or an unambiguous unit
     elif j < n and (
         u[j] in _SUFFIX_FIRST
@@ -553,13 +558,18 @@ def _qty_one(
         # one space may stand between a number and a CJK magnitude
         spaced = _blank(u[j])
         at = j + 1 if spaced else j
-        for s in (_COMPOUND_FIRST if compound else ()) + _SUFFIX_BY_LENGTH + (_TRADITIONAL_MAGNITUDES if spaced_suffix else ()):
+        for s in _SUFFIX_BY_LENGTH + (_TRADITIONAL_MAGNITUDES if spaced_suffix else ()):
             if spaced and s not in _CJK_MAGNITUDES_SPACED:
                 continue  # after a space only a CJK magnitude binds: a spaced unit stays a word of its own
-            if u.startswith(s, at) and not (at + len(s) < n and _glues(u[at + len(s)])):
+            if u.startswith(s, at) and (
+                not (at + len(s) < n and _glues(u[at + len(s)]))
+                or (spec and s in quantity.LENGTH_UNITS and u[at + len(s)] in "23" and not _word_after(u, at + len(s) + 1))
+            ):
                 j = at + len(s)
+                if spec and not spaced and s not in _CJK_MAGNITUDES_SPACED:
+                    j = quantity.chain_end(u, j, s)  # spec sections 2.5-2.6: exponents and a chain of units
                 break
-        while magnitude and j > core and u[j - 1] in _CJK_MAGNITUDES_SPACED:
+        while spec and j > core and u[j - 1] in _CJK_MAGNITUDES_SPACED:
             # spec section 2.3: a glued run of magnitude characters, or of (digits magnitude) pairs, is one span
             if j < n and u[j] in _CJK_MAGNITUDES_SPACED:
                 j += 1
@@ -567,6 +577,8 @@ def _qty_one(
                 j = d + 1
             else:
                 break
+    if spec and j == core and j + 1 < n and u[j] in "xX\u00d7" and _operand_start(u, j + 1, dot):
+        return j, core  # spec section 2.4: `3x4` is two numbers and an operator
     if j == core and j < n and _glues(u[j]) and not (script_class(u[j]) != SPACED and _is_letter(u[j])):
         return None, core  # letters, digits or marks glued on: a Word
     return j, core
@@ -609,7 +621,7 @@ def _tokenize_line(
         u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
     if "fullwidth_marks" in rules:
         u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)  # one character for one
-        if "list_comma" in rules:
+        if "quantity_spec" in rules:
             u = _fullwidth_list_comma(u)
     n = len(u)
     sup_exp = "sup_exponent" in rules
@@ -634,6 +646,9 @@ def _tokenize_line(
             j -= 1
         return j >= 0 and _glues(u[j])
 
+    spec = "quantity_spec" in rules
+    op_end = -1  # where the operand after an `x` operator starts
+    last_end = -1  # where the last quantity ended
     last = [""]  # class of the last content-bearing token on the line
     neg_at = -1  # where the number of a unit exponent starts (its dash was read as a Sym): it is negative
 
@@ -717,7 +732,9 @@ def _tokenize_line(
             j = i - 1
             while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
                 j -= 1
-            if j >= 0:
+            if j >= 0 and "quantity_spec" in rules:
+                sign_ok = _spec_sign_ok(u, j)
+            elif j >= 0:
                 p = u[j]
                 sign_ok = (
                     p.isspace()
@@ -749,10 +766,10 @@ def _tokenize_line(
             and u[i - 1] in _MINUS
             and _is_letter(u[i - 2])
         )
-        if starts_number and (c in _SIGNS or not prev_glues(i)):
+        if starts_number and (c in _SIGNS or not prev_glues(i) or i == op_end or (spec and unicodedata.category(c) == "Sc")):
             end, core = _qty_end(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
-                (across_sup and i == neg_at) or code_tail, spaced_unit, "date_span" in rules, "magnitude_run" in rules, "compound_units" in rules,
+                (across_sup and i == neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
             )
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
                 raw = u[i:end]
@@ -760,6 +777,7 @@ def _tokenize_line(
                     # the space is not part of the spelling
                     raw = u[i:core] + u[core + 1 : end]
                 put(QTY, i, end, canon=("-" if i == neg_at else "") + qty_canon(raw))
+                last_end = end
                 i = end
                 continue
             if end is None and core > i and (_is_digit(c) or (c in _SIGNS and sign_ok and core > i + 1)):
@@ -768,6 +786,11 @@ def _tokenize_line(
                 put(WORD, i, j)
                 i = j
                 continue
+        if spec and c in "xX\u00d7" and last[0] == QTY and last_end == i and _operand_start(u, i + 1, dot):
+            put(SYM, i, i + 1)  # an operator between two numbers: the number after it may start glued to it
+            op_end = i + 1
+            i += 1
+            continue
         # a Word or a Sym, by clusters
         if _word_start(u, i):
             j, script = _word_run(u, i, boundary)
@@ -784,7 +807,47 @@ _AMBIGUOUS_UNITS = frozenset({"in"})  # words that are also units: they bind onl
 _SPACE_BEFORE_UNIT = frozenset(" \u00a0\u202f\u2009")
 
 
-def _spaced_unit_end(u: str, j: int, compound: bool = False) -> int | None:
+def _operand_start(u: str, k: int, dot: bool) -> bool:
+    """Whether a numeric operand starts at `u[k]`: a digit, a sign and a digit, or a leading dot and a digit."""
+    n = len(u)
+    if k < n and u[k] in _SIGNS:
+        k += 1
+    if k < n and u[k] in _LEAD_DOTS and dot:
+        k += 1
+    return k < n and _is_digit(u[k])
+
+
+def _spec_sign_ok(u: str, j: int) -> bool:
+    """Spec section 2.4: a dash glued to a number is a sign after the start, a space, an opening bracket, an operator
+    or punctuation, not directly after a letter or digit, a dot that follows a digit, or a percent sign; a closing
+    bracket that ends a numeric group (`(3)`) ends a value, so the dash after it is binary."""
+    p = u[j]
+    if p.isspace() or p == SOFT_BREAK:
+        return True
+    if p in ")]}":
+        k = j - 1
+        while k >= 0 and (u[k].isdigit() or u[k] in " \u00a0.,+-\u2212%"):
+            k -= 1
+        return not (k >= 0 and u[k] == {")": "(", "]": "[", "}": "{"}[p] and any(x.isdigit() for x in u[k + 1 : j]))
+    if p == "." and j >= 1 and _is_digit(u[j - 1]):
+        return False
+    if p in _PERCENT:
+        return False
+    cat = unicodedata.category(p)
+    return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True)
+
+
+def _word_after(u: str, k: int) -> bool:
+    return k < len(u) and (u[k].isalnum() or u[k] == "_")
+
+
+def _spec_spaced_end(u: str, j: int) -> int | None:
+    if j + 1 < len(u) and u[j] in _SPACE_BEFORE_UNIT and u[j + 1] in _PERCENT:
+        return j + 2
+    return quantity.spaced_end(u, j)
+
+
+def _spaced_unit_end(u: str, j: int) -> int | None:
     """Where a unit or percent sign written after one space (or no-break space) at `u[j]` ends, or None:
     `%`, `‰`, and a unit of the glued table of two letters or more that is no ordinary word (`kg`, `°C`)."""
     n = len(u)
@@ -793,7 +856,7 @@ def _spaced_unit_end(u: str, j: int, compound: bool = False) -> int | None:
     at = j + 1
     if u[at] in _PERCENT:
         return at + 1
-    for s in _COMPOUND_FIRST + _SUFFIX_BY_LENGTH if compound else _SUFFIX_BY_LENGTH:
+    for s in _SUFFIX_BY_LENGTH:
         if len(s) >= 2 and s not in _AMBIGUOUS_UNITS and u.startswith(s, at):
             e = at + len(s)
             if not (e < n and _glues(u[e])):
@@ -801,7 +864,7 @@ def _spaced_unit_end(u: str, j: int, compound: bool = False) -> int | None:
     return None
 
 
-def _number_before_operator(u: str, j: int) -> bool:
+def _number_before_operator(u: str, j: int, spec: bool = False) -> bool:
     """Whether the `x` at `u[j]` stands after a whole number (spaces between allowed, or a `)` that
     closes one): `3.2x`, `3 x`, `(3)x`; not after a digit that ends an identifier (`abc1x`, `a_1x`)."""
     k = j - 1
@@ -820,6 +883,8 @@ def _number_before_operator(u: str, j: int) -> bool:
         return False
     while k >= 0 and (_is_digit(u[k]) or u[k] in ".,"):
         k -= 1
+    if spec and k >= 0 and u[k] in "xX\u00d7":
+        return _number_before_operator(u, k, spec)  # `3.2x1.5x-1`: the first x is an operator too
     return not (k >= 0 and (_is_letter(u[k]) or u[k] == "_"))
 
 

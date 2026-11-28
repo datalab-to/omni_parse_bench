@@ -65,13 +65,13 @@ A run of three or more underscores (and the other leaders: dots, dashes, equals 
 
 The digits of a whole number (plain digits, with or without a unit after it) are cells of their own, exact like the digits of a word, so `12` and the digits of `A12` compare cell by cell: a gold `A-12` is found in `A12` at a budget of one (the dropped hyphen), a gold `12` is found in `A-12`, never inside `A123` or `312` (a window starts and ends at the edges of the number or word). What stands between two digits splits the number and is exact: a space or a break (`1 2`), or two or more spaces, breaks and separators (`4- 2`, `1, 240`); one separator alone (`1-2`, `1,240`) is an ordinary cell, and a hyphen and a space replace each other at one edit (`1-2` for `1 2`).
 
-## A letter glued to a digit (switch `digit_glue`, spec section 4, Q37-Q38)
+## A letter glued to a digit (switch `quantity_spec`, spec section 4, Q37-Q38)
 
 A letter cell directly next to a digit cell of a number or a word is glued to it, and inserting, deleting or
 substituting it costs infinity: `40` is not found in `40a`, `2023` not in `FY2023` or `2023b`. A letter of an
 unspaced script is exempt, and so is one a space or mark separates from the digit.
 
-## A list comma inside brackets (switch `list_comma`, spec section 2.2)
+## A list comma inside brackets (switch `quantity_spec`, spec section 2.2)
 
 At Cased and Words, a quantity written `a,b` with no space inside an open bracket of its line is also read as
 the list `a`, `,`, `b` (a comma before exactly three digits after a group of one to three stays a grouping
@@ -79,18 +79,18 @@ comma). A comma between numbers inside a bracket does not split the digits aroun
 finds `(1.13,3.99)` (its space is free), while a space the output adds costs one edit. At Text the spelling is one
 protected span.
 
-## The marker of a scientific exponent (switch `exponent_case`, spec section 2.2)
+## The marker of a scientific exponent (switch `quantity_spec`, spec section 2.2)
 
 At Words the `e` or `E` between a number and its exponent is one marker (`1.2E-5` is `1.2e-5`); at Text and Cased
 the case is kept. The sign and the digits of the exponent are exact at every point.
 
-## A mixed number with a fraction glyph (switch `mixed_fraction`, spec section 2.3)
+## A mixed number with a fraction glyph (switch `quantity_spec`, spec section 2.3)
 
 A fraction glyph directly after an integer (`1½`, `2¾ cups`) is a mixed number with an implied zero-width boundary:
 the chain reads a free blank between the integer and the fraction, so it is `1 1/2`, and no window starts or ends at
 the seam (the mixed number is one protected value). `11/2` stays a different number.
 
-## Units are exact, letter by letter (switch `unit_candidate`, spec section 2.5)
+## Units are exact, letter by letter (switch `quantity_spec`, spec section 2.5)
 
 A unit is a run of exact cells, one per letter, and a word written after a number across one plain space that names
 a unit (an exact member of U; at Words a unique case-fold of one, for a spelling that is no member) is also read as
@@ -100,7 +100,7 @@ not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare
 `4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `quantity_tables.json`: the signed U (774
 spellings) and P v2 (92 forms).
 
-## A decade adds an edge (switch `decade_edge`, spec section 2.2, v1.2)
+## A decade adds an edge (switch `quantity_spec`, spec section 2.2, v1.2)
 
 A number of four digits from 1000 to 2099 ending in 0 with a glued `s` (`1990s`), or a two-digit tens number with
 a glued `s` after an apostrophe (`'80s`), is also a decade candidate: the number is a witness of its own, and the

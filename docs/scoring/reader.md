@@ -123,7 +123,7 @@ A bullet glyph (`•`, `‣`, `◦`, `▪`, `▶`, `∙`, `●`) that starts a l
 ## A math span across inline markup (switch `math_across_markup`, Gate 1 row C9)
 
 A `$...$` span is read across inline markup: `$<b>U</b>$`, `<b>$</b>U$` and `$U<i>$</i>` are the span `$U$`, and
-its markup is what its parts have in common. Switch `math_digits` (chain) keeps the formula's reading exact where
+its markup is what its parts have in common. Switch `quantity_spec` (chain) keeps the formula's reading exact where
 this reads more of it: the sign before a digit inside a formula is exact like the digit, and a window does not
 start at the digit after it, so `$x^2$` is not found in `$x^<b>-2</b>$` at any budget.
 
@@ -143,23 +143,26 @@ A bullet that starts the gold's first line or any line of it is free to leave ou
 A currency sign binds a number written with a leading decimal point across one space too (`$ .5`, `$.5`): the
 quantity is `$ .5`, so a bare `.5` is not found in it (spec section 2.5, U6/R19).
 
-## A date is one span (switch `date_span`, spec section 2.3, Gate 1 row C11/C12 and U5)
+## A date is one span (switch `quantity_spec`, spec section 2.3, Gate 1 row C11/C12 and U5)
 
 `dd/mm/yyyy`, `dd-mm-yyyy`, `dd.mm.yyyy` (day and month in either order, month 1-12, day 1-31, no calendar check,
 year of two to four digits) and the year-first form with exactly four digits, both separators alike, are one
 protected quantity written as they stand: the year is no witness of its own (`2024` is not found in `12/03/2024`)
 and a different separator is a different date (`12-05-2021` is not `12/05/2021`).
 
-## A run of magnitude characters is one span (switch `magnitude_run`, spec section 2.3)
+## A run of magnitude characters is one span (switch `quantity_spec`, spec section 2.3)
 
 A glued run of CJK magnitude characters, or of (digits magnitude) pairs (`3千万`, `3千5百万`), is one quantity: the
 maximal run is protected and no witness stands inside it, so `3千` is not found in `3千万`.
 
-## Pinned compound units (switch `compound_units`, spec section 2.5, v1.1)
+## Unit chains (switch `quantity_spec`, spec sections 2.5-2.6, v1.1)
 
-A pinned compound (`m/s`, `km/h`, `m/s2`, `kg/m3`, `mol/L`... `quantity.COMPOUNDS`) binds to the number before it, glued
-or after one space, even though its parts are reserved words: `5 m/s` is one quantity and the bare `5` is not found in
-it. `5 A/B tests` is not a compound: the bare `5` passes. The list is provisional until the signed table exists.
+`quantity.unit_at`, `exponent_at`, `chain_end` and `spaced_end` read the unit after a number: an exact unit of the table U,
+an exponent (`-1`, `<sup>2</sup>`, `²`, `^-2`, a glued 2 or 3 after a length unit), and further units joined by `·`, `⋅`,
+`×` or `/` (`125 ng/mL`, `250 kb/s`, `0.25 m²`, `0.010 mol·kg⁻¹`). After one space a unit outside P binds; a member of P
+binds only when continued by an exponent or by a unit operator whose next unit is outside P, carries an exponent, or makes
+a pinned compound (`quantity.COMPOUNDS`: `5 m/s` binds, `5 A/B tests` does not, the bare `5` passes). The pinned list is
+provisional until the signed table exists.
 
 A full-width comma between digits inside an open bracket of the line is the ASCII list comma (any number of digits
 after it), so `(1。13，3。99)` is `(1.13,3.99)` (row B13, spec section 2.2).

@@ -188,78 +188,9 @@ _SWITCHES = (
         True,
     ),
     Switch(
-        "math_digits",
-        "In a formula the sign before a digit is exact like the digit: `x^-2` is not `x^2`.",
-        4,
-        True,
-    ),
-    Switch(
-        "digit_glue",
-        "A letter glued to a digit of a number or word is never edited at the ordinary cost: `40` is not "
-        "`40a`, `2023` is not `FY2023` (spec section 4, Q37-Q38).",
-        4,
-        True,
-    ),
-    Switch(
-        "list_comma",
-        "Inside a bracket or tuple a number written `a,b` may also be read as the list `a, b` at Cased and Words, "
-        "so a gold with the space aligns (spec section 2.2).",
-        4,
-        True,
-    ),
-    Switch(
-        "exponent_case",
-        "At Words the `e` or `E` of a scientific exponent is one marker: `1.2E-5` is `1.2e-5`; its sign and "
-        "digits stay exact (spec section 2.2).",
-        4,
-        True,
-    ),
-    Switch(
-        "mixed_fraction",
-        "A fraction glyph after an integer (`1½`) is a mixed number with an implied boundary: it is `1 1/2`, "
-        "one protected value with no edge at the seam (spec section 2.3).",
-        4,
-        True,
-    ),
-    Switch(
-        "currency_sign_order",
-        "At Cased and Words `$-5` and `-$5` carry the same sign and currency; at Text the order is spelling "
-        "(spec section 2.5, R2-9).",
-        4,
-        True,
-    ),
-    Switch(
-        "date_span",
-        "A date `dd/mm/yyyy`, `yyyy-mm-dd` (separators alike, month 1-12, day 1-31) is one protected span: its "
-        "year is no witness of its own, `12-05-2021` is not `12/05/2021` (spec section 2.3, U5).",
-        4,
-        True,
-    ),
-    Switch(
-        "unit_candidate",
-        "A unit is exact letter by letter, and a word written after a number (`12 V`) is also read as that unit at "
-        "Cased and Words, so `12 V` is not `12 W` (spec section 2.5).",
-        4,
-        True,
-    ),
-    Switch(
-        "magnitude_run",
-        "A glued run of CJK magnitude characters, or of (digits magnitude) pairs, is one span: `3千` is not "
-        "inside `3千万` (spec section 2.3).",
-        4,
-        True,
-    ),
-    Switch(
-        "decade_edge",
-        "A glued `s` after 1000-2099 ending in 0, or after a tens number with an apostrophe (`1990s`, `'80s`), adds "
-        "an edge at the number; the seconds reading stays (spec section 2.2, v1.2).",
-        4,
-        True,
-    ),
-    Switch(
-        "compound_units",
-        "A pinned compound unit (`m/s`, `km/h`, `kg/m3`) binds to the number before it even when its parts are "
-        "reserved words; `5 A/B tests` stays a bare number (spec section 2.5, v1.1).",
+        "quantity_spec",
+        "Numbers, dates, fractions, units and identifiers are read as the signed quantity spec v1 says, by "
+        "`quantity.py`; off reads as the earlier scorer does.",
         4,
         True,
     ),
