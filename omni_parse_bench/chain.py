@@ -64,6 +64,7 @@ CHAIN_RULES = (
     "break_free",
     "cell_windows",
     "math_digits",
+    "digit_glue",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -88,6 +89,7 @@ class Cell(NamedTuple):
     end: bool  # a window may end after it
     free: bool  # deleting it (as the gold's cell or as the output's) costs nothing
     group: int  # the cell group of its token: a window stays in one group
+    glue: bool = False  # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38)
 
 
 def _lower(c: str) -> str:
@@ -249,9 +251,24 @@ def cells(
     for p in signed:
         if p < len(out):
             out[p] = out[p]._replace(start=False)
+    if "digit_glue" in rules:
+        _mark_glue(out)
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
     return out
+
+
+def _mark_glue(out: list[Cell]) -> None:
+    """Spec §4 (Q37-Q38): a letter cell directly next to a digit cell of a number or word is glued to it, and an
+    edit of it (insertion, deletion, substitution) costs infinity, so `40` is not `40a` nor `Total40`'s digits and
+    `2023` is not `FY2023`. A cell of an unspaced script is exempt, and so is any cell not directly adjacent: a
+    space or a mark between them keeps the ordinary cost."""
+    digits = ("d", "n")
+    for x, c in enumerate(out):
+        if c.kind != "c" or not c.sym.isalpha() or reader.script_class(c.sym[0]) != reader.SPACED:
+            continue
+        if (x > 0 and out[x - 1].kind in digits) or (x + 1 < len(out) and out[x + 1].kind in digits):
+            out[x] = c._replace(glue=True)
 
 
 def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: frozenset[str]) -> list[Cell]:
@@ -426,6 +443,8 @@ def _sub(g: Cell, o: Cell) -> int:
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF
+    if g.sym != o.sym and (g.glue or o.glue):
+        return INF
     return 0 if g.sym == o.sym else 1
 
 
@@ -451,7 +470,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
             for st, c0 in list(row[j0].items()):
                 j, c = j0, c0
                 while j < n:
-                    c += 0 if b[j].free else (INF if b[j].kind in EXACT else 1)
+                    c += 0 if b[j].free else (INF if b[j].kind in EXACT or b[j].glue else 1)
                     if c > k:
                         break
                     j += 1
@@ -472,7 +491,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
     prev2: Row = {}
     for i in range(1, m + 1):
         g = a[i - 1]
-        dg = INF if g.kind in EXACT else (0 if g.free else 1)
+        dg = INF if g.kind in EXACT or g.glue else (0 if g.free else 1)
         new: Row = {}
         for j, d in row.items():
             for st, c in d.items():

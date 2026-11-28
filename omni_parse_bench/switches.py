@@ -194,6 +194,13 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "digit_glue",
+        "A letter glued to a digit of a number or word is never edited at the ordinary cost: `40` is not "
+        "`40a`, `2023` is not `FY2023` (spec section 4, Q37-Q38).",
+        4,
+        True,
+    ),
+    Switch(
         "wrap_flat",
         "A word broken at a hyphen and a space on one line (`develop- ers`, `self- aware`) is read as a word "
         "wrapped at a line end: the hyphen is free to keep or drop, in the gold and in the output.",
