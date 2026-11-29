@@ -401,7 +401,6 @@ def cells(
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens)
         _unit_character_words(tokens, out)
-        _math_currency_suffix(tokens, out)
         for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
             if tokens[c.tok].math and not gold:
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
@@ -803,24 +802,6 @@ def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> Non
             out[x] = c._replace(sym=m if at_text else "-")
         elif at_text and c.sym.isdecimal():
             out[x] = c._replace(sym=sup[int(c.sym)], kind="g", between=True)
-
-
-def _math_currency_suffix(tokens: list[Token], out: list[Cell]) -> None:
-    """Spec v1.5 D17 on a page's math: a currency sign one space after a math span that ends in a number is that number's
-    suffix (the quantity changes), unless a digit, dot or sign follows: no edit may insert or delete it."""
-    for i in range(2, len(tokens)):
-        t = tokens[i]
-        if not (t.cls == SYM and len(t.text) == 1 and unicodedata.category(t.text) == "Sc"):
-            continue
-        sp, m = tokens[i - 1], tokens[i - 2]
-        if not (sp.cls == SPACE and sp.text == " " and m.cls == MATH and m.canon[-1:].isdigit()):
-            continue
-        after = tokens[i + 1].text[:1] if i + 1 < len(tokens) else ""
-        if after and (after.isdigit() or after in ".,+-\u2212"):
-            continue
-        for x, c in enumerate(out):
-            if c.tok == i:
-                out[x] = c._replace(kind="q")
 
 
 def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:

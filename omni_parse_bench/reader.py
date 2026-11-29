@@ -978,8 +978,9 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
         spaced = after in _SPACE_BEFORE_UNIT
         if spaced:
             after = u[j + 3 : j + 4]
-        if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
-            return j + 2  # spec v1.5 D17: one space and a currency sign after a number (`45 $`), unless a number follows it (a letter does not stop it: `2020 $n`)
+        glued = bool(after) and not spaced and _glues(after)  # a letter after a space is the next word (`5 € here`)
+        if not (after and (glued or _is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
+            return j + 2  # spec v1.5 D17: one space and a currency sign after a number (`45 $`), unless a number follows it
     return quantity.spaced_end(u, j)
 
 
