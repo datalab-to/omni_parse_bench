@@ -134,6 +134,10 @@ def cells(
                 for x, d in enumerate(t.text):
                     out.append(Cell(d, "d", i, False, x == len(t.text) - 1, True, group))
             continue
+        if t.cls == SPACE and "quantity_spec" in rules and _signed_after_unit(tokens, i):
+            # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
+            out.append(Cell(" ", "e", i, True, True, False, group))
+            continue
         if t.cls == SPACE:
             if gold:
                 free = cased  # a space of the gold is free from Cased on (one-sided, or squeezed)
@@ -497,6 +501,15 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
                     out[z] = out[z]._replace(sym=sym, kind="n", free=False)
         x = max(y, x + 1)
+
+
+def _signed_after_unit(tokens: list[Token], i: int) -> bool:
+    t = tokens[i]
+    if t.text != " " or i == 0 or i + 1 >= len(tokens):
+        return False
+    a, b = tokens[i - 1], tokens[i + 1]
+    unit = (a.cls == WORD and a.text in quantity.UNITS) or (a.cls == QTY and a.canon[-1:].isalpha())
+    return unit and b.cls == QTY and b.canon[:1] in ("-", "\u2212")
 
 
 def _written_after(t: Token) -> bool:
