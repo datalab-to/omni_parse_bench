@@ -750,7 +750,7 @@ def _tokenize_line(
             k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
             gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
             k += gap
-            if k < n and _is_digit(u[k]) and not (k == i + 3 and False):
+            if k < n and (_is_digit(u[k]) or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
                 e, _core = _qty_end(u, k, False, sup_exp, False, dot, spaced_suffix, False, spaced_unit, True)
                 if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
                     put(QTY, i, e, canon=u[i : i + 3] + (" " if gap else "") + qty_canon(u[k:e]))
@@ -1030,7 +1030,7 @@ def _enclosed(c: str) -> bool:
     return 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF
 
 
-_ENUM_HELD = "\u29bf"  # stands for a circled digit while the text fold runs
+_ENUM_HELDS = "\ufdd3\ufdd4\ufdd5\ufdd6"  # noncharacters: one stands for an enclosed alphanumeric while the text fold runs
 
 
 def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tuple]:
@@ -1057,8 +1057,12 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
         if "quantity_spec" in rules and any(_enclosed(c) for c in raw):
             # spec v1.5 D5: a circled digit is no number, so the fold leaves it as it is
             held = [c for c in raw if _enclosed(c)]
-            folded = fold_gap("".join(_ENUM_HELD if _enclosed(c) else c for c in raw), line_start=at_start)
-            folded = "".join(held.pop(0) if c == _ENUM_HELD and held else c for c in folded)
+            mark = next((c for c in _ENUM_HELDS if c not in raw), None)  # a placeholder the line does not hold
+            if mark is None:
+                folded = fold_gap(raw, line_start=at_start)
+            else:
+                folded = fold_gap("".join(mark if _enclosed(c) else c for c in raw), line_start=at_start)
+                folded = "".join(held.pop(0) if c == mark and held else c for c in folded)
         else:
             folded = fold_gap(raw, line_start=at_start)
         if folded == raw:

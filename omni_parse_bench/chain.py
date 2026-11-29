@@ -207,9 +207,12 @@ def cells(
                 # a currency sign (and a sign) before the number: an exact cell, the blank after it (one at
                 # most), then the number
                 sign, gap, num = lead
+                suffix = not cased and "quantity_spec" in rules and _written_after(t)
+                if suffix:
+                    out.append(Cell("\x00", "c", i, True, False, False, group))  # `5€` against `€5`: the order is spelling at Text
                 if cased and "quantity_spec" in rules and len(sign) > 1:
                     sign = "".join(sorted(sign))  # `$-5` and `-$5` carry the same sign and currency
-                out.append(Cell(sign, "q", i, True, False, False, group))
+                out.append(Cell(sign, "q", i, not suffix, False, False, group))
                 if gap:
                     free = cased and (gold or "qty_space_free" in rules)
                     out.append(Cell(" ", "s", i, False, False, free, group))
@@ -494,6 +497,12 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
                     out[z] = out[z]._replace(sym=sym, kind="n", free=False)
         x = max(y, x + 1)
+
+
+def _written_after(t: Token) -> bool:
+    """A quantity whose currency sign is written after the number (the reader keeps its canon with the sign first)."""
+    w = t.text.rstrip()
+    return bool(w) and unicodedata.category(w[-1]) == "Sc" and unicodedata.category(w[0]) != "Sc" and w[0] not in "+-\u2212\u00b1"
 
 
 def _split_currency(num: str) -> tuple[str, str, str] | None:
