@@ -324,7 +324,7 @@ def cells(
                 if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
                     t.cls == SYM
                     and "quantity_spec" in rules
-                    and (tokens[i].cls == MATH or (i > 0 and tokens[i - 1].cls == SYM and tokens[i - 1].text in "^_" and tokens[i - 1].end == t.start))
+                    and (tokens[i].cls == MATH or (i > 0 and tokens[i - 1].text[-1:] in ("^", "_") and tokens[i - 1].cls in (SYM, WORD) and tokens[i - 1].end == t.start))
                     and c in _MATH_SIGNS
                     and x + 1 < len(pieces)
                     and (pieces[x + 1][1].canon[:1].isdigit() or pieces[x + 1][1].text[:1].isdigit())

@@ -880,3 +880,10 @@ def test_e11_a_window_in_the_next_paragraph_does_not_borrow_the_marks_of_the_one
 @pytest.mark.parametrize("text", ["5 7", "a 5 7", "1 2", "3 4 5", "a 5 b", "1 000", "Total 40"])
 def test_a_text_with_blanks_between_numbers_matches_itself(text, point):
     assert found(text, text, point, 0)
+
+
+# D3: a sign after `_` stays protected as after `^` (72b3e49): `x_-1` is not `x_1` at any budget
+@pytest.mark.parametrize("point, k", [("Text", 0), ("Text", 1), ("Words", 0), ("Words", 1), ("Words", 2)])
+@pytest.mark.parametrize("gold, out", [("x_-1", "x_1"), ("x_1", "x_-1"), ("x_-1 and", "x_1 and"), ("x^-2", "x^2")])
+def test_a_sign_after_an_underscore_or_caret_is_never_an_edit(gold, out, point, k):
+    assert not found(gold, out, point, k)
