@@ -1200,6 +1200,10 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
                         # the printed form of a superscript glyph exponent (`x⁻¹`): the text of its sign and of its digits;
                         # the canon stays folded
                         t = glyphs[:1] if c == SYM and glyphs[0] == "\u207b" else glyphs[1:] if c == QTY and glyphs[0] == "\u207b" and k.isdecimal() else glyphs
+                if "quantity_spec" in rules and c == QTY:
+                    glyphs = raw[min(x[0] for x in src) : max(x[1] for x in src) + 1]
+                    if glyphs != t and any(unicodedata.name(ch, "").startswith("VULGAR FRACTION") for ch in glyphs):
+                        t = glyphs  # spec v1.5n-F: the text keeps the fraction glyph (the canon stays `1/2`): one cell at Text and Cased
                 out.append((c, t, k, lo_, hi_, sc))
         i = j
     return out

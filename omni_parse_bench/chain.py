@@ -230,6 +230,11 @@ def cells(
             )
             if r >= RANK[WORDS] and "quantity_spec" in rules:
                 head = _EXPONENT.sub(lambda m: "e", head)
+            if "quantity_spec" in rules and r < RANK[CASED] and "/" in head and _glyph_after_integer(tokens, i, t, rules):
+                glyph = next((ch for ch in t.text if unicodedata.name(ch, "").startswith("VULGAR FRACTION")), None)
+                if glyph is not None:
+                    # spec v1.5n-F: a fraction glyph is one cell, never equal to the spelled `1/2` at Text (gate1 B8: the same at Cased)
+                    head = regex.sub(r"\d+/\d+", glyph, head, count=1)
             lead = _split_currency(head) if "unit_after_number" in rules else None
             if lead is not None:
                 # a currency sign (and a sign) before the number: an exact cell, the blank after it (one at

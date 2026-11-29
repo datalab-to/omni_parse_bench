@@ -734,3 +734,14 @@ def test_math_delimiters_are_cells():
 
 def test_a_sign_after_a_caret_keeps_its_role_in_a_reflexive_formula():
     assert found("$x^-2$", "$x^-2$", "Words", 0) and found("x^-2 and", "x^-2 and", "Cased", 0)
+
+
+# v1.5n-F: a fraction glyph is one cell; it never equals the spelled fraction at Text (gate1 B8 keeps Cased equal)
+@pytest.mark.parametrize("gold, out, point, k", [("1½", "1 1/2", "Text", 0), ("1½ kg", "1 1/2kg", "Text", 1), ("1½ kg", "1 1/2 kg", "Text", 0)])
+def test_a_fraction_glyph_is_not_the_spelled_fraction_at_text(gold, out, point, k):
+    assert not found(gold, out, point, k) and not found(out, gold, point, k)
+
+
+@pytest.mark.parametrize("gold, out", [("1½", "1½"), ("1½ kg", "1½kg"), ("1/2 kg", "1/2kg"), ("½", "½")])
+def test_a_fraction_glyph_still_equals_itself(gold, out):
+    assert found(gold, out, "Text", 1)
