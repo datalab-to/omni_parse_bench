@@ -896,3 +896,42 @@ def test_d17_fz1064k1p_the_first_stray_dollar_before_x_is_outside_the_window(): 
 @pytest.mark.parametrize("text", ["¹⁰y", "¹⁰10ab", "¹⁰ 10ab", "x ¹⁰10ab", "¹⁰10", "x ² y", "$$\\cdoty^{10}10^{ab}$$", "$$\\cdoty^{10}10^{ab}$$ the", "$\\cdoty^{10}$"])
 def test_m2_a_text_with_a_superscript_digit_mark_equals_itself(text, point):
     assert found(text, text, point, 0)
+
+
+# D17 (1117/Terra): ONE Quantity binding law for every Number, whatever its source (text or a math span's reading), on H-normalised space (NBSP included):
+# a currency one blank after a Number binds as its suffix unless a digit, dot or sign follows; a letter does not stop it
+@pytest.mark.parametrize("text", ["2020 $n", "2020\u00a0$n", "12 March 2020 $n = $10$ page", "5 €x", "5\u202f€x"])
+def test_d17_a_currency_one_blank_after_a_number_binds_even_before_a_letter(text):
+    with switches.set_all(True):
+        tokens = chain.tokens_of_gold(text)
+    assert any(t.cls == "Qty" and t.text[-1:] in "$€" and len(t.text) > 2 and t.text[-2].isspace() for t in tokens), [(t.text, t.cls) for t in tokens]
+
+
+@pytest.mark.parametrize("text", ["5 $7", "5 $.5", "5 $-3", "5 $ 7", "5\u00a0$7"])
+def test_d17_a_currency_before_a_digit_dot_or_sign_is_the_prefix_of_what_follows(text):
+    with switches.set_all(True):
+        tokens = chain.tokens_of_gold(text)
+    assert not any(t.cls == "Qty" and t.text[-1:] == "$" for t in tokens), [(t.text, t.cls) for t in tokens]
+
+
+@pytest.mark.parametrize(
+    "gold, html, k",
+    [
+        ("$n = 10$ $n = 10$ 12 March 2020 $n = 10$ page", "<p>$n = 10$ $n = 10$ 12 March 2020 $n = $10$ page</p>", 1),
+        ("45 kg $n = 10$ $n = 10$ не x⁻¹ $n = 10$", "<p>45 kg $n = 10$ $n = $10$ не x⁻¹ $n = 10$</p>", 1),
+        ("Итого 7% $0.05$ $n = 10$ Итого 7%", "<p>Итого 7% $0.05$ $n = $10$ Итого 7%</p>", 1),
+        ("$n = 10$ n", "<p>$n = 10$ $n</p>", 1),  # Terra's counterexample: the '$' binds as the suffix of 10
+        ("$n = 10$ n", "<p>$n = 10$\u00a0$n</p>", 1),  # NBSP twin
+        ("$n = 10$ n", "<p>$n = 10$\u202f$n</p>", 1),
+        ("the value 10 n", "<p>the value 10 $n</p>", 1),  # the same law on a text number
+    ],
+)
+def test_d17_a_stray_currency_one_blank_after_a_number_changes_that_quantity(gold, html, k):
+    with switches.set_all(True):
+        assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), "Words", k)
+
+
+@pytest.mark.parametrize("html", ["<p>$n = 10$ $7</p>", "<p>$n = 10$ $.5</p>", "<p>$n = 10$ $-3</p>"])
+def test_d17_a_currency_before_a_digit_dot_or_sign_after_math_does_not_bind(html):
+    with switches.set_all(True):
+        assert chain.match(chain.tokens_of_gold("$n = 10$"), chain.tokens_of_output(html), "Words", 0)

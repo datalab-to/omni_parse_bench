@@ -401,6 +401,7 @@ def cells(
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens)
         _unit_character_words(tokens, out)
+        _math_currency_suffix(tokens, out)
         for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
             if tokens[c.tok].math and not gold:
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
@@ -802,6 +803,33 @@ def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> Non
             out[x] = c._replace(sym=m if at_text else "-")
         elif at_text and c.sym.isdecimal():
             out[x] = c._replace(sym=sup[int(c.sym)], kind="g", between=True)
+
+
+def _math_currency_suffix(tokens: list[Token], out: list[Cell]) -> None:
+    """Spec v1.5 D17, the one Quantity binding law (`reader._spec_spaced_end`) for a Number whatever its source: a math span
+    that reads to a number is followed by one blank (NBSP included) and a currency sign that binds as its suffix, so
+    no edit may insert or delete that sign."""
+    for i in range(2, len(tokens)):
+        t = tokens[i]
+        sp, m = tokens[i - 1], tokens[i - 2]
+        if not (
+            t.cls == SYM
+            and len(t.text) == 1
+            and unicodedata.category(t.text) == "Sc"
+            and sp.cls == SPACE
+            and len(sp.text) == 1
+            and m.cls == MATH
+            and m.canon[-1:].isdigit()
+        ):
+            continue
+        following = "".join(u.text for u in tokens[i + 1 : i + 3])[:2]
+        if reader._spec_spaced_end(sp.text + t.text + following, 0) is None:
+            continue
+        for x, c in enumerate(out):
+            if c.tok == i:
+                out[x] = c._replace(kind="q")
+            elif c.tok == i - 1 or (c.tok == i - 2 and (x + 1 == len(out) or out[x + 1].tok != i - 2)):
+                out[x] = c._replace(end=False)  # the Quantity is `10 $`: no window ends between the number and its suffix
 
 
 def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
