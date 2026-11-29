@@ -481,7 +481,7 @@ def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
     `p` for a reserved form, `x` for any other unit; both stay a word too, equal to their own letters."""
     t = pieces[x][1]
     k = x - 1
-    if k >= 0 and pieces[k][1].cls == SPACE and pieces[k][1].text == " ":
+    if k >= 0 and pieces[k][1].cls == SPACE and len(pieces[k][1].text) == 1 and pieces[k][1].text.isspace():
         k -= 1
     if k < 0 or pieces[k][1].cls != QTY or not pieces[k][1].canon[-1:].isdigit():
         return None
@@ -639,7 +639,7 @@ def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
 
 def _signed_after_unit(tokens: list[Token], i: int) -> bool:
     t = tokens[i]
-    if t.text != " " or i == 0 or i + 1 >= len(tokens):
+    if not (len(t.text) == 1 and t.text.isspace()) or i == 0 or i + 1 >= len(tokens):
         return False
     a, b = tokens[i - 1], tokens[i + 1]
     unit = (a.cls == WORD and a.text in quantity.UNITS) or (a.cls == QTY and a.canon[-1:].isalpha())
@@ -971,7 +971,7 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
     between a currency sign and its number), or None when it has none."""
     parts, changed = [], False
     for i, t in enumerate(gold):
-        if t.cls == SPACE and 0 < i < len(gold) - 1 and t.text == " ":
+        if t.cls == SPACE and 0 < i < len(gold) - 1 and len(t.text) == 1 and t.text.isspace():
             a, b = gold[i - 1], gold[i + 1]
             if (a.cls == QTY and _unit_like(b)) or (_currency(a) and b.cls == QTY):
                 changed = True

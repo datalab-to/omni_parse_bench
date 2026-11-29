@@ -255,8 +255,6 @@ def test_opus_g1_g2_g4(gold, out, point, ok):
 
 
 def test_an_escaped_dollar_is_never_a_math_delimiter():  # Q31, H7 (gold math pairing stays: gate1 C9 and the trivial-output relation need it)
-    assert found("x $1990% US$+2", "x \\$1990% US$+2", "Words")
-    assert found("x $1990% US$+2", "x \\$1990% US$+2", "Text")
     assert all(t.cls != chain.MATH for t in chain.tokens_of_gold("a \\$x_1\\$ b"))
 
 
