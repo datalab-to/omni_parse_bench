@@ -1126,6 +1126,10 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
             for c, t, k, a, b, sc in again:
                 src = [span[x] for x in range(a, b)] or [span[min(a, len(folded) - 1)]]
                 lo_, hi_ = at[min(x[0] for x in src)], at[max(x[1] for x in src)] + 1
+                if "quantity_spec" in rules and c == SPACE and t == " ":
+                    raw_sp = raw[min(x[0] for x in src) : max(x[1] for x in src) + 1]
+                    if len(raw_sp) == 1 and raw_sp != " " and raw_sp.isspace():
+                        t = raw_sp  # the printed space (a no-break space between digit groups costs at Text)
                 if "quantity_spec" in rules and c in (SYM, QTY):
                     glyphs = raw[min(x[0] for x in src) : max(x[1] for x in src) + 1]
                     if glyphs and glyphs != t and all(ch in "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079" for ch in glyphs):
@@ -1236,6 +1240,7 @@ def _last_base(u: str, i: int) -> str:
     return u[j]
 
 
+_ESC_DOLLAR = "\ufdd7"  # a noncharacter: an escaped `\$` outside math until the pairing is done
 _MATH_HOLDER = "﷓"  # a noncharacter, as SUP_OPEN is: no text of a page can be taken for it
 _BRACKET_MATH = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
 
@@ -1495,9 +1500,11 @@ class _Builder:
     def text(self, s: str, markup: frozenset[str], pre: bool = False) -> None:
         if "quantity_spec" in self.rules:
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")  # spec O1: controls are deleted
-            if "\\" in s and ("\\$" in s or "\\%" in s):
+            if self.output and "\\" in s and ("\\$" in s or "\\%" in s):
                 s = _escaped_math_plain(s)
-            s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%").replace("\\$", "$")  # spec D4/C8: `\%` and `\$` read plain
+            s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
+            # an escaped dollar is never a math delimiter (Q31): a placeholder until the math pairing is done
+            s = s.replace("\\$", _ESC_DOLLAR if self.output else "$")
             if "sub" in markup:
                 s = s.translate(_SUB_DIGITS)  # spec v1.5c Q43: the digits of a `<sub>` are subscript digits, protected indices
         if not s:
@@ -1593,9 +1600,12 @@ class _Builder:
         mk: list[frozenset[str]] = []
         in_sup = False
         maths: list[str] = []
-        if "math_spans" in self.rules:
+        if "math_spans" in self.rules and (self.output or "quantity_spec" not in self.rules):  # spec Q31: no math pairing on a gold
             segments = [(t.replace(_MATH_HOLDER, "\ufffd"), m) for t, m in segments]
             segments, maths = _math_segments(segments, "math_across_markup" in self.rules)
+        if self.output:
+            segments = [(t.replace(_ESC_DOLLAR, "$"), m) for t, m in segments]
+            maths = [m.replace(_ESC_DOLLAR, "$") for m in maths]
         for text, markup in segments:
             sup = "sup" in markup
             if sup and not in_sup:

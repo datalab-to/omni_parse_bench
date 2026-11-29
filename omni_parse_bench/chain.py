@@ -223,10 +223,19 @@ def cells(
                 sign, gap, num = lead
                 suffix = not cased and "quantity_spec" in rules and _written_after(t)
                 if suffix:
-                    out.append(Cell("\x00", "c", i, True, False, False, group))  # `5€` against `€5`: the order is spelling at Text
-                if cased and "quantity_spec" in rules and len(sign) > 1:
+                    raw = t.text.rstrip()
+                    spaced = len(raw) > 1 and raw[-2].isspace()  # `5 €` against `5€`: the blank costs one at Text (U6)
+                    out.append(Cell("\x01" if spaced else "\x00", "c", i, True, False, False, group))  # `5€` against `€5`: the order is spelling at Text
+                if cased and "quantity_spec" in rules and len(sign) > 1 and not sign.isalpha():
                     sign = "".join(sorted(sign))  # `$-5` and `-$5` carry the same sign and currency
-                out.append(Cell(sign, "q", i, not suffix, False, False, group))
+                if "quantity_spec" in rules and sign in quantity.ISO4217:
+                    # spec v1.5k Q1: the letters of an ISO code are ordinary letters that no edit inserts or deletes; a
+                    # lowercase `usd` binds as USD at Words (the fold), a case change is an edit at Text
+                    for j, ch in enumerate(sign):
+                        low = r >= RANK[WORDS]
+                        out.append(Cell(_lower(ch) if low else ch, "c", i, (not suffix) and j == 0, False, False, group, True))
+                else:
+                    out.append(Cell(sign, "q", i, not suffix, False, False, group))
                 if gap:
                     free = cased and (gold or "qty_space_free" in rules)
                     out.append(Cell(" ", "s", i, False, False, free, group))
@@ -353,6 +362,10 @@ def cells(
         _unit_character_words(tokens, out)
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
+        if "quantity_spec" in rules and r == RANK[TEXT]:
+            for x, c in enumerate(out):  # spec v1.5k Q3: a digit group's no-break space is not an ASCII space at Text
+                if c.kind == "n" and c.sym == " " and tokens[c.tok].cls == SPACE and tokens[c.tok].text not in ("", " "):
+                    out[x] = c._replace(sym=tokens[c.tok].text)
     return out
 
 
@@ -592,6 +605,12 @@ def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> Non
         for x, c in enumerate(out):
             if c.sym == "\u207b" and c.kind in ("c", "n") and tokens[c.tok].canon == "-":
                 out[x] = c._replace(sym="-")  # Cased and Words read the folded sign
+    if at_text:
+        for x, c in enumerate(out):  # `12m²` is not `12m2` at Text: the printed exponent form (Q2, v1.5k)
+            if c.kind == "u" and c.sym[:1] == "^" and c.sym[1:].lstrip("-").isdecimal() and tokens[c.tok].cls == QTY \
+                    and any(ch in sup for ch in tokens[c.tok].text):
+                digits = "".join(sup[int(ch)] if ch.isdecimal() else ch for ch in c.sym[1:])
+                out[x] = c._replace(sym="^" + digits)
     if not marked:
         return
     for x, c in enumerate(out):
@@ -807,6 +826,12 @@ def _sub(g: Cell, o: Cell) -> int:
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
                 return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
+        if g.kind == o.kind == "n" and g.sym != o.sym and g.sym.isspace() and o.sym.isspace():
+            return 1  # the separator of a digit group in another space (NBSP for ASCII): one edit at Text
+        if g.kind == o.kind == "u" and g.sym != o.sym and g.sym[:1] == o.sym[:1] == "^":
+            plain = {ord(ch): str(i) for i, ch in enumerate("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")}
+            if g.sym[1:].translate(plain) == o.sym[1:].translate(plain):
+                return 1  # a unit's exponent written as a glyph or as digits: one edit at Text (v1.5k Q2)
         if g.kind == o.kind == "n" and "\u207b" in (g.sym, o.sym) and {g.sym, o.sym} - {"\u207b"} <= {"-", "\u2212"}:
             return 1  # the printed form of an exponent sign (`kg⁻¹`, `kg-1`): one edit at Text
         if g.kind == o.kind == "n" and {g.sym, o.sym} == {"-", "\u2212"}:

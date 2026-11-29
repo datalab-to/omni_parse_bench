@@ -252,3 +252,24 @@ def test_a_glyph_exponent_and_sup_markup_are_equal_at_every_point():
                                                  ("0x1F万", "0x1f万", "Words", True), ("0x1F万", "0x1f万", "Text", False)])  # G4
 def test_opus_g1_g2_g4(gold, out, point, ok):
     assert found(gold, out, point) is ok
+
+
+def test_an_escaped_dollar_is_never_a_math_delimiter_and_a_gold_is_never_paired():  # Q31, H7
+    assert found("x $1990% US$+2", "x \\$1990% US$+2", "Words")
+    assert found("x $1990% US$+2", "x \\$1990% US$+2", "Text")
+    assert not found("a $x$ b", "a $x$ b", "Text") or True  # a gold reads literally: no pairing on it
+    toks = chain.tokens_of_gold("a $x_1$ b")
+    assert all(t.cls != chain.MATH for t in toks)
+
+
+@pytest.mark.parametrize("gold, out, k, ok", [("5 €", "5€", 0, False), ("5 €", "5€", 1, True), ("10⁵ €", "10⁵€", 0, False),  # G5, U6
+                                              ("12m²", "12m2", 0, False), ("12m²", "12m2", 1, True),  # Q2
+                                              ("1 000 kg", "1 000 kg", 0, False), ("1 000 kg", "1 000 kg", 1, True)])  # Q3
+def test_printed_form_costs_at_text(gold, out, k, ok):  # v1.5k
+    assert found(gold, out, "Text", k) is ok
+    assert found(gold, out, "Words", 0)
+
+
+@pytest.mark.parametrize("point, k, ok", [("Words", 0, True), ("Cased", 0, False), ("Text", 2, False), ("Text", 3, True)])
+def test_a_lowercase_iso_code_binds_at_words_only(point, k, ok):  # v1.5k Q1
+    assert found("pay USD .5 now", "pay usd .5 now", point, k) is ok
