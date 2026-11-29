@@ -65,6 +65,7 @@ CHAIN_RULES = (
     "break_free",
     "cell_windows",
     "quantity_spec",
+    "space_charged",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -156,7 +157,16 @@ def cells(
             out.append(Cell(" ", "e", i, True, True, False, group))
             continue
         if t.cls == SPACE:
-            if gold:
+            if "space_charged" in rules:
+                # SP1: every space edit costs one at every level, gold side or output side; SP2: the unambiguous contexts stay free
+                unit_gap = (
+                    "quantity_spec" in rules
+                    and x + 1 < len(pieces)
+                    and pieces[x + 1][1].cls == WORD
+                    and _unit_word(pieces, x + 1, True) is not None
+                )
+                free = cased and (unit_gap or _space_free_context(tokens, i, rules, keep_marks))
+            elif gold:
                 free = cased or (  # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
                     "quantity_spec" in rules
                     and "marks_free" in rules
@@ -1193,6 +1203,25 @@ def _expanded(tokens: list[Token]):
         else:
             yield i, t
             i += 1
+
+
+def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep_marks: bool) -> bool:
+    """SP2 (space_charged): the contexts where a space edit stays free from Cased on, on either side: a space beside a
+    Mark that is left out of the reading (v1.5n-S1); between Han/kana, Hangul or phrase-spaced clusters or beside a Latin
+    letter or digit (reader); next to a script written without word spaces (script-free)."""
+    prev = tokens[i - 1] if i > 0 else None
+    nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+    if "marks_free" in rules and not keep_marks and ((prev is not None and prev.cls == MARK) or (nxt is not None and nxt.cls == MARK)):
+        return True
+    if prev is None or nxt is None:
+        return False
+    if _script_free(tokens, i) or _cjk_latin(tokens, i):
+        return True
+
+    def unspaced(t: Token, end: int) -> bool:
+        return t.cls == WORD and bool(t.text) and reader.script_class(t.text[end]) in (reader.CHARACTER, reader.PHRASE)
+
+    return unspaced(prev, -1) or unspaced(nxt, 0)
 
 
 def _script_free(tokens: list[Token], i: int) -> bool:

@@ -1,0 +1,72 @@
+"""Measurement switch `space_charged` (SP1-SP3): every space edit costs one, both directions, except the SP2 contexts."""
+
+from __future__ import annotations
+
+import pytest
+
+from omni_parse_bench import chain, switches
+
+
+@pytest.fixture(autouse=True)
+def rules_on():
+    with switches.set_all(True):  # `all` leaves the measurement switch off
+        yield
+
+
+def ok(gold: str, html: str, point: str = "Words", k: int = 0) -> bool:
+    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, k)
+
+
+def charged():
+    return switches.using(space_charged=True)
+
+
+def test_all_does_not_turn_the_measurement_switch_on():
+    assert not switches.on("space_charged")
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_sp3_the_three_examples_fail_at_k0_and_pass_at_k1_both_ways(point):
+    with charged():
+        for gold, out in [("therapist", "the rapist"), ("the rapist", "therapist"), ("atypical", "a typical"),
+                          ("a typical", "atypical"), ("Total Due", "TotalDue"), ("TotalDue", "Total Due")]:
+            html = f"<p>{out}</p>"
+            assert not ok(gold, html, point), (gold, out)
+            assert ok(gold, html, point, k=1), (gold, out)
+
+
+def test_off_the_gold_space_is_still_free():
+    assert ok("Total Due", "<p>TotalDue</p>") and not ok("TotalDue", "<p>Total Due</p>")
+
+
+def test_a_space_beside_a_mark_stays_free():
+    with charged():
+        assert ok("Smith and Jones", "<p>Smith<sup>1</sup> and Jones</p>")
+        assert ok("Smith and Jones", "<p>Smith [2] and Jones</p>")
+
+
+def test_han_kana_spaces_stay_free():
+    with charged():
+        assert ok("日本語です", "<p>日本語 です</p>") and ok("日本語 です", "<p>日本語です</p>")
+        assert ok("東京 Tokyo", "<p>東京Tokyo</p>") and ok("東京Tokyo", "<p>東京 Tokyo</p>")
+
+
+def test_a_space_in_a_currency_quantity_stays_free():
+    with charged():
+        assert ok("$ 45", "<p>$45</p>") and ok("$45", "<p>$ 45</p>")
+
+
+def test_a_break_and_a_line_end_wrap_stay_free():
+    with charged():
+        assert ok("a b", "<p>a</p><p>b</p>") and ok("a b", "<p>a<br>b</p>")
+        assert ok("selfaware", "<p>self-<br>aware</p>")
+
+
+def test_an_ordinary_inner_space_costs_one_between_words():
+    with charged():
+        assert not ok("cat dog", "<p>catdog</p>") and ok("cat dog", "<p>catdog</p>", k=1)
+
+
+def test_a_cased_claim_has_no_budget_so_the_dropped_space_fails_there():
+    with charged():
+        assert not ok("Total Due", "<p>TotalDue</p>", "Cased") and not ok("TotalDue", "<p>Total Due</p>", "Cased")

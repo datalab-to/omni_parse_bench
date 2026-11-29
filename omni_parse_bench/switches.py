@@ -324,6 +324,14 @@ _SWITCHES = (
         False,
     ),
     Switch(
+        "space_charged",
+        "MEASUREMENT ONLY (not part of `all`): every space edit costs one at every level, deleting a gold space as "
+        "inserting one (`Total Due` does not match `TotalDue` at k0); free stay a space beside a Mark, between or "
+        "beside unspaced scripts and Han/kana/Hangul, a space inside a quantity, a line break and a line-end wrap.",
+        2,
+        True,
+    ),
+    Switch(
         "osa",
         "A swap of two neighbouring characters is one edit (OSA); off: it is two (Levenshtein).",
         2,
@@ -348,6 +356,7 @@ _SWITCHES = (
     ),
 )
 SWITCHES: dict[str, Switch] = {s.name: s for s in _SWITCHES}
+MEASUREMENT = frozenset({"space_charged"})  # measurement-only switches: never part of `all`, always asked for by name
 
 _override: contextvars.ContextVar[Mapping[str, bool]] = contextvars.ContextVar(
     "opb_switches", default=MappingProxyType({})
@@ -361,7 +370,7 @@ def _environment() -> dict[str, bool]:
         if not part:
             continue
         if part in ("all", "none"):
-            out = dict.fromkeys(SWITCHES, part == "all")
+            out = {n: part == "all" and n not in MEASUREMENT for n in SWITCHES}
             continue
         name = part.removeprefix("-")
         if name not in SWITCHES:
@@ -380,7 +389,7 @@ def on(name: str) -> bool:
     env = _environment()
     if name in env:
         return env[name]
-    return DEFAULT_ON
+    return DEFAULT_ON and name not in MEASUREMENT
 
 
 def state() -> dict[str, bool]:
@@ -404,5 +413,5 @@ def using(**named: bool) -> Iterator[None]:
 @contextlib.contextmanager
 def set_all(value: bool) -> Iterator[None]:
     """Every switch on (or off) for the block."""
-    with using(**dict.fromkeys(SWITCHES, value)):
+    with using(**{n: value and n not in MEASUREMENT for n in SWITCHES}):
         yield
