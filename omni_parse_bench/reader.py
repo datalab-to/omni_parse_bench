@@ -657,6 +657,12 @@ def _tokenize_line(
         j = k - 1
         while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
             j -= 1
+        if j >= 0 and spec and _is_mark(u[j]):
+            b = j
+            while b > 0 and _is_mark(u[b]):
+                b -= 1
+            if _is_letter(u[b]) and script_class(u[b]) != SPACED:
+                return False  # spec v1.5 D11: marks of an unspaced script's letter do not glue a digit (Khmer ទី១)
         return j >= 0 and _glues(u[j])
 
     spec = "quantity_spec" in rules
