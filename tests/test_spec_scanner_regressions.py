@@ -628,3 +628,7 @@ def test_c9_a_changed_script_or_sign_fails_at_every_budget(gold, out, k):
 
 def test_c9_a_gold_with_markup_text_is_judged_on_its_literal_text():
     assert not found("$x<sub>i</sub>$", "$x_i$", "Words", 0)
+def test_n3_a_space_beside_an_unspaced_script_letter_is_free_to_delete():
+    assert found("较 4K万", "较4K万", "Words", 0)
+
+

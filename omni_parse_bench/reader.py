@@ -810,7 +810,7 @@ def _tokenize_line(
             put(MARK, i, j)  # spec v1.5 D6: a superscript glyph that starts a line or follows a space is a Mark
             i = j
             continue
-        if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1])):
+        if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1]) or _character(u, i - 1)):  # v1.5n N3: a Han letter glues nothing
             e = m.end()  # spec 2.4 (R4 C3, C4): `0x1F`, `4K` and `8K` are identifiers, tried before a number
             if not (e < n and (u[e] == "_" or _glues(u[e]))):
                 put(WORD, i, e)

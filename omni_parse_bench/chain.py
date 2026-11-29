@@ -545,8 +545,11 @@ def _merge_role(tokens: list[Token], i: int) -> bool:
     Code into a word): `the USD .5` / `theUSD .5`, `4K USD` / `4KUSD`, `A-12b price` / `A-12bprice`."""
     prev, nxt = tokens[i - 1], tokens[i + 1]
     code_before = _is_code_at(tokens, i - 1, -1)
-    return (prev.cls == WORD and (_is_currency(nxt) or _is_code_at(tokens, i + 1, 1))) or (
-        code_before and (nxt.cls == WORD or _is_currency(nxt))
+    # v1.5n N3: an unspaced-script letter (Han, Kana, Thai, ...) is its own cell and never glues into a Code
+    word_before = prev.cls == WORD and reader.script_class(prev.text[-1:]) == reader.SPACED
+    word_after = nxt.cls == WORD and reader.script_class(nxt.text[:1]) == reader.SPACED
+    return (word_before and (_is_currency(nxt) or _is_code_at(tokens, i + 1, 1))) or (
+        code_before and (word_after or _is_currency(nxt))
     )
 
 
