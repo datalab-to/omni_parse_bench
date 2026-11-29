@@ -8,7 +8,7 @@ from metamorphic.gate1 import at, cell, order, para, present
 
 pytestmark = pytest.mark.row("R16")
 
-EXPONENT = ["W·K-1", "W⋅K-1", "W×K-1", "W/K-1", "5 K-1", "W·K-1 here", "5 m-3", "W·K−1"]
+EXPONENT = ["W·K-1", "W⋅K-1", "W×K-1", "W/K-1", "W·K-1 here", "W·K−1"]
 SUP = ["x K<sup>-1</sup> y", "x K<sup>−1</sup> y", "x W·K<sup>-1</sup> y", "x m<sup>-3</sup> y"]
 NOSIGN = [("5 F-16 jets", "16"), ("model m-3 here", "3"), ("m-3", "3"), ("W·K-12", "12"), ("5 K-12", "12"), ("the F-16 jet", "16"), ("W·F-16", "16"), ("W K-1", "1")]
 
@@ -110,3 +110,10 @@ def test_gate1_R16b_alone_present_order_and_number_arg(page):
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_R16_spec_M1s_bare_and_explicit_superscript_do_not_equate(gold, out, point, k):
     assert not at(gold, f"<p>{out}</p>", point, k)
+
+
+# spec v1.5d: a signed exponent inside a number-bound Quantity is not exposed to a bare-number claim (R16 exposes it only in standalone chains)
+@pytest.mark.parametrize("page, claims", [("5 K-1", ["-1", "1"]), ("5 m-3", ["-3", "3"]), ("see 5 K-1 here", ["-1", "1"])])
+def test_gate1_R16_v15d_a_signed_exponent_in_a_number_bound_quantity_is_not_a_bare_number(page, claims):
+    for c in claims:
+        assert not present(c, para(page)) and not at(c, para(page), "words", 0)

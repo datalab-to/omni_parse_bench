@@ -144,3 +144,73 @@ def test_gate1_v15_Q8_a_cyrillic_x_between_numbers_is_the_dimension_operator(gol
 @pytest.mark.parametrize("gold, out", [("3x4", "3\u04454"), ("3\u04454", "3x4")])
 def test_gate1_v15_Q8_at_text_the_spelling_costs_one(gold, out):
     assert not at(gold, para(out), "text", 0) and at(gold, para(out), "text", 1)
+
+
+# v1.5c Q42: a date is an unsigned atom: a sign or currency next to it is a separate Sym token, never part of a Quantity
+@pytest.mark.parametrize("page", ["-12/05/2021", "$12/05/2021", "see -12/05/2021 here"])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_v15_Q42_a_bare_date_is_found_beside_a_sign_or_currency_symbol(page, point):
+    assert at("12/05/2021", para(page), point, 0) and present("12/05/2021", para(page))
+
+
+@pytest.mark.parametrize("gold, out", [("-12/05/2021", "12/05/2021"), ("$12/05/2021", "12/05/2021")])
+@pytest.mark.parametrize("point", POINTS)
+def test_gate1_v15_Q42_a_gold_symbol_before_a_date_is_an_ordinary_edit(gold, out, point):
+    assert not at(gold, para(out), point, 0) and at(gold, para(out), point, 1)
+
+
+@pytest.mark.parametrize("gold, out", [("12/05/2021", "12/06/2021"), ("-12/05/2021", "-12/05/2022")])
+def test_gate1_v15_Q42_guard_a_changed_date_digit_fails(gold, out):
+    assert fails_everywhere(gold, out)
+
+
+# v1.5c Q43: a subscript digit after a letter is a protected component of the word: CO₂ == CO2 == CO<sub>2</sub> at Cased/Words
+@pytest.mark.parametrize("gold, out", [("CO₂", "CO2"), ("CO2", "CO₂"), ("H₂O", "H2O"), ("H2O", "H₂O"), ("CO₂", "CO<sub>2</sub>"), ("CO<sub>2</sub>", "CO₂")])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_v15_Q43_a_subscript_digit_equals_the_plain_digit_at_cased_and_words(gold, out, point):
+    if "<sub>" in gold:   # a gold is plain text: its subscript is the glyph
+        gold = gold.replace("<sub>2</sub>", "₂")
+    assert at(gold, f"<p>{out}</p>", point, 0)
+
+
+@pytest.mark.parametrize("gold, out", [("CO₂", "CO2"), ("H₂O", "H2O")])
+def test_gate1_v15_Q43_at_text_the_subscript_costs_one_edit(gold, out):
+    assert not at(gold, para(out), "text", 0) and at(gold, para(out), "text", 1)
+
+
+@pytest.mark.parametrize("gold, out", [("CO₂", "CO₃"), ("CO₂", "CO3"), ("H₂O", "H3O"), ("CO2", "CO₃")])
+def test_gate1_v15_Q43_a_changed_subscript_digit_fails_at_every_budget(gold, out):
+    assert fails_everywhere(gold, out)
+
+
+@pytest.mark.parametrize("page", ["CO₂", "H₂O", "CO<sub>2</sub>", "H<sub>2</sub>O"])
+def test_gate1_v15_Q43_a_subscript_digit_is_never_a_bare_number_witness(page):
+    assert not present("2", para(page)) and not at("2", para(page), "words", 0) and not at("2", para(page), "text", 0)
+
+
+# spec v1.5d: a Code formed only by legal gold-space deletions is compared by its components, units protected
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_v15d_a_gold_with_spaces_matches_the_code_formed_by_deleting_them(point):
+    assert at("Total 40 kg", para("Total40kg"), point, 0)
+
+
+def test_gate1_v15d_a_changed_unit_or_digit_in_that_code_fails():
+    assert fails_everywhere("Total 40 kg", "Total40mg") and fails_everywhere("Total 40 kg", "Total41kg")
+
+
+# spec v1.4: a mixed number with a glued fraction glyph is one protected value with no internal bare-number edge;
+# ASCII `1 1/2` keeps its base edges; math `$10^5$` reads like `10<sup>5</sup>`
+@pytest.mark.parametrize("page, claim", [("1½", "1"), ("-1½", "1"), ("see 2¾ cups", "2")])
+def test_gate1_v14_a_glued_mixed_number_exposes_no_inner_bare_number(page, claim):
+    assert fails_everywhere(claim, page)
+
+
+@pytest.mark.parametrize("claim", ["1", "1/2"])
+def test_gate1_v14_an_ascii_mixed_number_keeps_its_base_edges(claim):
+    assert present(claim, para("1 1/2"))
+
+
+@pytest.mark.parametrize("page", ["<p>$10^5$</p>", "<p>10<sup>5</sup></p>"])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_v14_a_math_exponent_reads_like_a_superscript(page, point):
+    assert at("10⁵", page, point, 0) and not at("105", page, point, 0) and not present("105", page)
