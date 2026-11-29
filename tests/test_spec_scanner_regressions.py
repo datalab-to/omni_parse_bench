@@ -269,3 +269,17 @@ def test_printed_form_costs_at_text(gold, out, k, ok):  # v1.5k
 @pytest.mark.parametrize("point, k, ok", [("Words", 0, True), ("Cased", 0, False), ("Text", 2, False), ("Text", 3, True)])
 def test_a_lowercase_iso_code_binds_at_words_only(point, k, ok):  # v1.5k Q1
     assert found("pay USD .5 now", "pay usd .5 now", point, k) is ok
+
+
+@pytest.mark.parametrize("page, wrap", [("<p>non-<br>toxic</p>", True), ("<p>NON-<br>TOXIC</p>", True), ("<p>occa-<br>So</p>", False),
+                                       ("<p>OCCA-<br>so</p>", False), ("<p>occa-</p><p>So</p>", False)])
+def test_a_line_wrap_needs_the_same_case_either_side_of_the_break(page, wrap):  # v1.5l
+    with switches.set_all(True):
+        toks = chain.tokens_of_output(page)
+    assert any(t.cls == chain.WRAP for t in toks) is wrap
+
+
+@pytest.mark.parametrize("gold, out, ok", [("str[3][10]", "str[3][10]", True), ("str[3][10]", "str[10][3]", False), ("a [1] b [2]", "a [2] b [1]", False)])
+@pytest.mark.parametrize("point, k", [("Words", 0), ("Words", 1), ("Cased", 0)])
+def test_the_marks_of_a_gold_keep_their_order(gold, out, ok, point, k):  # mutation W7 swap-entity numbers
+    assert found(gold, out, point, k) is ok

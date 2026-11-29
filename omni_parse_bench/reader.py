@@ -727,7 +727,9 @@ def _tokenize_line(
             j = i + 1
             while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
                 j += 1
-            if j < n and _is_letter(u[j]) and u[j].islower():
+            if j < n and _is_letter(u[j]) and (
+                u[j].islower() if not spec else _wrap_case_ok(u[j], _last_base(u, i))
+            ):  # spec v1.5l: the case and script of the letter after the break match those before the hyphen
                 put(WRAP, i, j, raw=c + "\n", canon=c + "\n")
                 i = j
                 continue
@@ -1660,12 +1662,20 @@ class _Builder:
         self.flush()
         # a wrapped word across a <br>: "-" ending a line, a lowercase Word beginning the next
         if self.output:
-            _join_wraps(self.doc)
+            _join_wraps(self.doc, "quantity_spec" in self.rules)
         self.doc.text = "".join(self._parts)
         return self.doc
 
 
-def _join_wraps(doc: Document) -> None:
+def _wrap_case_ok(after: str, before: str) -> bool:
+    """Spec v1.5l: a Wrap needs the letter after the break to match the case of the letter before the hyphen
+    (lower-lower or UPPER-UPPER) in the same script."""
+    if not after or not before or not after.isalpha() or not before.isalpha():
+        return False
+    return after.isupper() == before.isupper() and _letter_script(after) == _letter_script(before)
+
+
+def _join_wraps(doc: Document, spec: bool = False) -> None:
     """A hyphen ending one line of a block and a lowercase letter beginning the next (across a <br> or a
     paragraph-internal line) is a `Wrap`, the line break part of it."""
     t = doc.tokens
@@ -1681,7 +1691,7 @@ def _join_wraps(doc: Document) -> None:
             and t[k + 1].cls == BREAK
             and t[k + 2].cls == WORD
             and t[k + 2].block == tok.block
-            and t[k + 2].text[:1].islower()
+            and (t[k + 2].text[:1].islower() if not spec else _wrap_case_ok(t[k + 2].text[:1], out[-1].text[-1:] if out else ""))
             and out
             and out[-1].cls == WORD
             and out[-1].end == tok.start

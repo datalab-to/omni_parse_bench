@@ -108,6 +108,7 @@ def cells(
     gold: bool,
     rules: frozenset[str] | None = None,
     keep_marks: bool = False,
+    free_marks: bool = False,
 ) -> list[Cell]:
     """The cells of `tokens` read at `point`, as the gold (`gold`) or as the output."""
     if point not in RANK:
@@ -349,7 +350,7 @@ def cells(
                 if kind == "m" and c.isspace() and "quantity_spec" in rules:
                     c = " "  # spec v1.5g: a no-break space inside a citation Mark is a space
                     bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
-                out.append(Cell(c, "d" if digit else kind, i, first, last, bullet, group))
+                out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m"), group))
     for p in signed:
         if p < len(out):
             out[p] = out[p]._replace(start=False)
@@ -1056,8 +1057,12 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window) -> bool:
     marks = [_mark_text(t) for t in brackets]
     if "gold_marks_kept" in rules_now():
         # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
-        need = collections.Counter(_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("["))
-        if need - collections.Counter(marks):
+        need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
+        if "quantity_spec" in rules_now():
+            it = iter(marks)  # the gold's marks, in its order, are among the window's (`str[3][10]` is not `str[10][3]`)
+            if not all(m in it for m in need):
+                return False
+        elif collections.Counter(need) - collections.Counter(marks):
             return False
     return all(m in have for m in marks)
 
