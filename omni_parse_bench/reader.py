@@ -587,7 +587,7 @@ def _qty_one(
                 j = d + 1
             else:
                 break
-    if spec and j == core and j + 1 < n and u[j] in "xX\u00d7" and _operand_start(u, j + 1, dot):
+    if spec and j == core and j + 1 < n and u[j] in "xX\u00d7\u0445" and _operand_start(u, j + 1, dot):
         return j, core  # spec section 2.4: `3x4` is two numbers and an operator
     if j == core and j < n and _glues(u[j]) and not (script_class(u[j]) != SPACED and _is_letter(u[j])):
         return None, core  # letters, digits or marks glued on: a Word
@@ -780,7 +780,7 @@ def _tokenize_line(
                     or unicodedata.category(p) in ("Ps", "Pi")
                     or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
                     or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
-                    or (p in "x×X" and _number_before_operator(u, j))  # `3.2x-1.5`: the x is an operator
+                    or (p in "x×X\u0445" and _number_before_operator(u, j))  # `3.2x-1.5`: the x is an operator
                 )
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
@@ -835,15 +835,15 @@ def _tokenize_line(
                 put(WORD, i, j)
                 i = j
                 continue
-        if spec and c in "xX\u00d7" and last[0] == QTY and last_end == i and _operand_start(u, i + 1, dot):
+        if spec and c in "xX\u00d7\u0445" and last[0] == QTY and last_end == i and _operand_start(u, i + 1, dot):
             put(SYM, i, i + 1)  # an operator between two numbers: the number after it may start glued to it
             op_end = i + 1
             i += 1
             continue
         # a Word or a Sym, by clusters
-        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7" and _number_before_operator(u, i)):
+        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)):
             chain_to = max(chain_to, quantity.bare_chain(u, i))  # a unit chain with an exponent: no Code inside (2.6)
-        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7" and _number_before_operator(u, i)) and (e := _put_code(u, i, put)):
+        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, put)):
             last_end = i = e
             continue
         if _word_start(u, i):
@@ -945,7 +945,7 @@ def _number_before_operator(u: str, j: int, spec: bool = False) -> bool:
         return False
     while k >= 0 and (_is_digit(u[k]) or u[k] in ".,"):
         k -= 1
-    if spec and k >= 0 and u[k] in "xX\u00d7":
+    if spec and k >= 0 and u[k] in "xX\u00d7\u0445":
         return _number_before_operator(u, k, spec)  # `3.2x1.5x-1`: the first x is an operator too
     return not (k >= 0 and (_is_letter(u[k]) or u[k] == "_"))
 

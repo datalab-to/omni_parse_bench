@@ -256,6 +256,8 @@ def cells(
                     c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
                     if "final_sigma" in rules and c == "ς":
                         c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
+                if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
+                    c = "x"  # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
                 if (  # the decimal point inside a word between digits is one of the word's digits (`Summe1.240`)
                     word
@@ -642,6 +644,8 @@ def _sub(g: Cell, o: Cell) -> int:
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF
+    if {g.sym, o.sym} == {"x", "\u0445"} and g.kind == o.kind == "c":
+        return 1  # spec v1.5 Q8: at Text the Cyrillic spelling of the operator is one edit
     if g.sym != o.sym and (g.glue or o.glue):
         return INF
     return 0 if g.sym == o.sym else 1
@@ -770,7 +774,7 @@ def _currency(t: Token) -> bool:
 
 
 def _unit_like(t: Token) -> bool:
-    return (t.cls == WORD and t.text in reader.QTY_SUFFIX) or (t.cls == SYM and t.text in ("%", "‰"))
+    return (t.cls == WORD and (t.text in reader.QTY_SUFFIX or t.text in reader._CJK_MAGNITUDES_SPACED)) or (t.cls == SYM and t.text in ("%", "‰"))
 
 
 def _windows(

@@ -387,7 +387,7 @@ def test_quantities(s, want):
         ("- 0.756", [("Sym", "-"), ("Qty", "0.756")]),  # U2: a dash with a space after it is no sign
         ("a − 0.756", [("Word", "a"), ("Sym", "−"), ("Qty", "0.756")]),
         ("5 − 3", [("Qty", "5"), ("Sym", "−"), ("Qty", "3")]),
-        ("中-5", [("Word", "中"), ("Sym", "-"), ("Qty", "5")]),  # spec 2.4: a letter before a glued dash: no sign (CJK too)
+        ("中-5", [("Word", "中"), ("Qty", "-5")]),  # spec v1.5 D8: after a letter of an unspaced script a glued dash is a sign
         ("COVID-19", [("Word", "COVID"), ("Sym", "-"), ("Qty", "19")]),
     ],
 )
@@ -688,9 +688,11 @@ def test_a_math_span_in_the_text_is_one_math_token_when_the_rule_is_on():
 
 def test_one_space_before_a_cjk_magnitude_is_not_part_of_the_quantity_when_the_rule_is_on():
     with switches.using(qty_spaced_suffix=True, unit_after_number=False):
-        assert gold("2100 万") == gold("2100万") == [("Qty", "2100万")]
+        # spec v1.5 D2 (this fixture has the spec on): a spaced magnitude is a Number and a Word, not one quantity
+        assert gold("2100万") == [("Qty", "2100万")]
+        assert gold("2100 万") == [("Qty", "2100"), ("Word", "万")]
         a, b = reader.tokenize("3.5 億"), reader.tokenize("3.5億")
-        assert [t.canon for t in a] == [t.canon for t in b] == ["3.5億"]
+        assert [t.canon for t in a] == ["3.5", " ", "億"] and [t.canon for t in b] == ["3.5億"]
         assert [t.cls for t in reader.tokenize("2100  万")] == ["Qty", "Space", "Word"]  # one space only
         # a spaced unit stays a word of its own: a typo in it stays one edit, as before
         for s in ("20 kg", "6.5 ft", "763791104 b Account", "200 µL", "5 s"):

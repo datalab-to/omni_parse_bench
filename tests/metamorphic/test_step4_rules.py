@@ -73,13 +73,14 @@ def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffi
              ("2100 万", "2100&nbsp;万"), ("2100万", "2100\n万"), ("2100 万", "2100\n万"), ("3万 yen", "3 万 yen"),
              ("3万", "3 万元")]
     for gold, html in pairs:
-        for point in (chain.TEXT, chain.CASED, chain.WORDS):
+        for point in (chain.CASED, chain.WORDS):  # spec v1.5 D2: at Text the space of `2100 万` costs one edit
             assert holds(gold, html, point), (gold, html, point)
     for gold, html in pairs[:8]:
         assert not holds(gold, html, chain.TEXT, qty_spaced_suffix=False), (gold, html, "does not need the rule")
     assert holds("Revenue 3M", "Revenue 3 M") and holds("2100m", "2100 m")  # R19 and spec section 2.5: the space inside a quantity is free both ways
     rejects([("220 qq", "220qq"), ("220qq", "220 qq"),
-             ("3", "3 万"), ("万", "3 万"), ("3億", "3 亿"), ("3萬", "3 万")])
+             # spec v1.5 D2: `3 万` is the Number 3 and the Word 万, so a bare 3 and a bare 万 are found in it
+             ("3億", "3 亿"), ("3萬", "3 万")])
 
 
 @relation(HOLDS, domain="exponents of a unit written with braces, a caret or a superscript, with the sign kept; 14 spellings that must stay different")
