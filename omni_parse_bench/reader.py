@@ -628,6 +628,7 @@ def _tokenize_line(
     SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
     called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included). `cut` says `u` is a
     stretch of a line cut out for a second reading: what stood before it is unknown."""
+    em = frozenset(k for k, ch in enumerate(u) if ch == "\u2014")  # spec D18: an em dash is not a Code separator
     if "dash_signs" in rules:
         u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
     if "fullwidth_marks" in rules:
@@ -807,7 +808,7 @@ def _tokenize_line(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
                 (across_sup and i == neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
             )
-            if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, put)):
+            if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, put, em)):
                 last_end = i = e  # a number glued to `_` is the start of a Code (`5501_5506del`)
                 continue
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
@@ -822,7 +823,7 @@ def _tokenize_line(
                 last_end = end
                 i = end
                 continue
-            if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put)):
+            if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put, em)):
                 last_end = i = e
                 continue
             if end is None and spec and _is_digit(c) and core > i:
@@ -843,7 +844,7 @@ def _tokenize_line(
         # a Word or a Sym, by clusters
         if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)):
             chain_to = max(chain_to, quantity.bare_chain(u, i))  # a unit chain with an exponent: no Code inside (2.6)
-        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, put)):
+        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, put, em)):
             last_end = i = e
             continue
         if _word_start(u, i):
@@ -1266,10 +1267,13 @@ def _character(u: str, i: int) -> bool:
     return 0 <= i < len(u) and _is_letter(u[i]) and script_class(u[i]) == CHARACTER
 
 
-def _put_code(u: str, i: int, put) -> int | None:
+def _put_code(u: str, i: int, put, em: frozenset[int] = frozenset()) -> int | None:
     """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the separators
     as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
-    found = quantity.code_at(u, i, lambda ch: script_class(ch) != SPACED)
+    uc = u
+    if em:
+        uc = "".join("\u2014" if k in em else ch for k, ch in enumerate(u))
+    found = quantity.code_at(uc, i, lambda ch: script_class(ch) != SPACED)
     if found is None:
         return None
     end, comps = found
