@@ -650,3 +650,12 @@ def test_g8_a_listed_unit_after_a_number_stays_free_to_glue(gold, out):
 def test_q5_deleting_the_space_between_a_structured_quantity_and_a_code_fails(gold, out, point, k):
     assert not found(gold, out, point, k)
 
+
+# v1.5k Q8: an unclosed `(` is no list context: a comma inside a currency number keeps its role
+@pytest.mark.parametrize("gold, out", [("x ( $7,2016", "x ( $7, 2016"), ("( 年 1,000 V", "see ( 年 1, 000 V here")])
+def test_q8_an_unclosed_bracket_is_no_list_context(gold, out):
+    assert not found(gold, out, "Words", 1)
+
+
+def test_q8_a_closed_bracket_is_still_a_list_context():
+    assert found("x ($7,2016)", "x ($7, 2016)", "Words", 1)

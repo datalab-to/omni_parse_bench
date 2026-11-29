@@ -406,18 +406,21 @@ _GROUPED = regex.compile(r"\d{3}(?!\d)")
 
 
 def _bracket_context(tokens: list[Token]) -> list[bool]:
-    """For each token, whether it stands inside an open bracket of its own line and cell (spec section 2.2: an
-    explicit bracket or tuple context). One pass; a line or cell boundary closes every bracket."""
-    inside, depth, at = [], 0, None
-    for t in tokens:
+    """For each token, whether it stands inside a CLOSED bracket of its own line and cell (spec section 2.2: an
+    explicit bracket or tuple context; v1.5k Q8: an unclosed `(` is no list context). One pass; a line or cell
+    boundary leaves every open bracket unclosed."""
+    inside = [False] * len(tokens)
+    stack: list[int] = []
+    at = None
+    for x, t in enumerate(tokens):
         key = (t.line, t.cell)
         if t.cls == BREAK or key != at:
-            depth, at = 0, key
-        inside.append(depth > 0)
+            stack, at = [], key
         if t.cls == SYM and t.text in _OPENERS:
-            depth += 1
-        elif t.cls == SYM and t.text in _CLOSERS and depth:
-            depth -= 1
+            stack.append(x)
+        elif t.cls == SYM and t.text in _CLOSERS and stack:
+            for y in range(stack.pop() + 1, x):
+                inside[y] = True
     return inside
 
 
