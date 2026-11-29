@@ -1018,6 +1018,11 @@ _INNER = frozenset("-‐‑'’ʼ")     # hyphens and apostrophes
 
 from .fold import _ENUMERATORS  # noqa: E402
 
+def _enclosed(c: str) -> bool:
+    """Spec v1.5e: enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
+    return 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF
+
+
 _ENUM_HELD = "\u29bf"  # stands for a circled digit while the text fold runs
 
 
@@ -1042,10 +1047,10 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
         raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
         raw = _hold_root(raw, u[hi : hi + 2])
         at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
-        if "quantity_spec" in rules and any(ord(c) in _ENUMERATORS for c in raw):
+        if "quantity_spec" in rules and any(_enclosed(c) for c in raw):
             # spec v1.5 D5: a circled digit is no number, so the fold leaves it as it is
-            held = [c for c in raw if ord(c) in _ENUMERATORS]
-            folded = fold_gap("".join(_ENUM_HELD if ord(c) in _ENUMERATORS else c for c in raw), line_start=at_start)
+            held = [c for c in raw if _enclosed(c)]
+            folded = fold_gap("".join(_ENUM_HELD if _enclosed(c) else c for c in raw), line_start=at_start)
             folded = "".join(held.pop(0) if c == _ENUM_HELD and held else c for c in folded)
         else:
             folded = fold_gap(raw, line_start=at_start)
@@ -1355,6 +1360,19 @@ def _word_run(u: str, i: int, boundary: set[int]) -> tuple[int, str]:
 # ------------------------------------------------------------------------------------- building a document
 
 
+def _unit_characters() -> dict[int, str]:
+    """Spec v1.5 Q4: a compatibility character of a unit (`℃`, `Ω`, `K`, `㎏`, `µ`) is its NFKC spelling at every point."""
+    table = {}
+    for cp in (0xB5, 0x2103, 0x2109, 0x2126, 0x212A, 0x212B, *range(0x3371, 0x33E0)):
+        k = unicodedata.normalize("NFKC", chr(cp))
+        if k != chr(cp) and all(c.isalnum() or c in "\u00b0%/" for c in k):
+            table[cp] = k
+    return table
+
+
+_UNIT_CHARACTERS = _unit_characters()
+
+
 class _Builder:
     """Collects the text of the page as lines of (text, markup) segments, a block at a time."""
 
@@ -1376,6 +1394,7 @@ class _Builder:
     def text(self, s: str, markup: frozenset[str], pre: bool = False) -> None:
         if "quantity_spec" in self.rules:
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")  # spec O1: controls are deleted
+            s = s.translate(_UNIT_CHARACTERS)
         if not s:
             return
         if self._open is None:
