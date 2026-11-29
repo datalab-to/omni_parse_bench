@@ -122,3 +122,23 @@ def test_a_minus_sign_is_not_a_hyphen_at_text(gold, out):  # v1.5g
 
 def test_the_operator_x_folds_at_words_only():  # S1
     assert found("a 2x2 grid", "a 2X2 grid", "Words") and not found("a 2x2 grid", "a 2X2 grid", "Cased")
+
+
+@pytest.mark.parametrize("gold, out", [("较-3", "较 -3"), ("较 -3", "较-3"), ("周环变化-0.1% 较", "周环变化 -0.1% 较")])
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_a_space_between_a_han_letter_and_a_signed_number_is_free(gold, out, point):  # v1.5 D8
+    assert found(gold, out, point)
+
+
+def test_a_changed_han_sign_still_fails():
+    assert not found("较-3", "较 -4", "Words", 3) and not found("较-3", "较3", "Words", 3)
+
+
+@pytest.mark.parametrize("gold, out", [("5 Ω", "5 Ωm"), ("5 Ωm", "5 Ω")])
+@pytest.mark.parametrize("point, k", [("Text", 0), ("Text", 3), ("Words", 3)])
+def test_a_unit_character_is_not_the_start_of_a_longer_word(gold, out, point, k):  # v1.5h Q4 guard
+    assert not found(gold, out, point, k)
+
+
+def test_a_word_that_starts_with_a_unit_character_equals_itself():
+    assert found("5 Ωm", "5 Ωm", "Text")

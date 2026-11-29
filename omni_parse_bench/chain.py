@@ -347,6 +347,7 @@ def cells(
         out[p + 1] = out[p + 1]._replace(start=False)
     if "quantity_spec" in rules:
         _mark_glue(out)
+        _unit_character_words(tokens, out)
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
     return out
@@ -556,6 +557,20 @@ def _between_digits(tokens: list[Token], i: int) -> bool:
     return bool(a and b and a.cls == QTY and b.cls == QTY and a.canon[-1:].isdigit() and b.canon[:1].isdigit())
 
 
+def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
+    """Spec (v1.5h, Q4 guard): a word after a number that starts with a reserved unit character is that word, not the
+    unit plus letters (`5 Ωm` is not `5 Ω`): its letters are never inserted or deleted."""
+    for x, c in enumerate(out):
+        t = tokens[c.tok]
+        if c.kind != "c" or t.cls != WORD or len(t.text) < 2 or not quantity.reserved(t.text[0]):
+            continue
+        j = c.tok - 1
+        if j >= 0 and tokens[j].cls == SPACE:
+            j -= 1
+        if j >= 0 and tokens[j].cls == QTY and tokens[j].canon[-1:].isdecimal():
+            out[x] = c._replace(glue=True)
+
+
 def _signed_after_unit(tokens: list[Token], i: int) -> bool:
     t = tokens[i]
     if t.text != " " or i == 0 or i + 1 >= len(tokens):
@@ -637,7 +652,10 @@ def _cjk_latin(tokens: list[Token], i: int) -> bool:
     def latin(t: Token, end: int) -> bool:
         if not t.text or t.cls not in (WORD, QTY):
             return False
-        name = unicodedata.name(t.text[end], "")
+        text = t.text
+        if end == 0 and t.cls == QTY and "quantity_spec" in rules_now():
+            text = text.lstrip("+-\u2212") or text  # spec D8: the sign after a Han letter is glued to its number
+        name = unicodedata.name(text[end], "")
         return name.startswith(("LATIN", "DIGIT"))
 
     return (cjk(a, -1) and latin(b, 0)) or (latin(a, -1) and cjk(b, 0))
