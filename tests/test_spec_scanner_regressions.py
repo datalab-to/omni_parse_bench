@@ -686,3 +686,9 @@ def test_e11_a_gold_with_a_leading_mark_beside_an_unrelated_cell_passes(gold, po
     html = f"<table><tr><td>unrelated words</td><td>{gold}</td></tr></table>"
     with switches.set_all(True):
         assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, 0)
+
+
+# v1.5k Q5/A3 (G10): deleting the gold space between a quantity with its unit and a plain Number is legal
+def test_g10_the_gold_space_between_a_unit_and_a_plain_number_is_free_to_delete():
+    assert found(".5m 1 000", ".5m1 000", "Words", 2)
+    assert found(".5m 1 000", ".5m1 000", "Words", 0)

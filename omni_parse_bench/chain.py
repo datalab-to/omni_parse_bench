@@ -1152,6 +1152,9 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
     for i, t in enumerate(gold):
         if t.cls == SPACE and 0 < i < len(gold) - 1 and len(t.text) == 1 and t.text.isspace():
             a, b = gold[i - 1], gold[i + 1]
+            if "quantity_spec" in rules_now() and a.cls == QTY and a.canon[-1:].isalpha() and b.cls == QTY and b.canon[:1].isdigit():
+                changed = True  # v1.5k Q5/A3: a plain Number after a quantity with its unit: the gold space may be deleted (`.5m 1 000`)
+                continue
             if (a.cls == QTY and _unit_like(b) and not ('quantity_spec' in rules_now() and _merge_role(gold, i))) or (_currency(a) and b.cls == QTY):
                 changed = True
                 continue
