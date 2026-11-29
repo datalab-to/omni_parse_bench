@@ -97,6 +97,7 @@ class Token:
     markup: frozenset[str]  # inline formatting every character of it carries (`b`, `i`, `sup`, ...)
     cell: tuple[int, int, int] | None = None  # (table, row, column) of the cell it sits in
     script: str = ""  # a Word of one cluster in an unsegmented script: its class
+    soft: bool = False  # a `Space` that is a source line break inside a text node: it binds nothing (spec 2.5/Q14)
     math: bool = False  # in a literal reading: the token lies inside a span the paired reading reads as math (spec v1.5m M1)
 
 
@@ -1679,12 +1680,12 @@ class _Builder:
             self.doc.blocks.append(Block(kind, cell, first, len(self.doc.tokens)))
             self._last_block = index
 
-    def _add(self, cls, text, canon, block, line, markup, cell, script="", math=False) -> None:
+    def _add(self, cls, text, canon, block, line, markup, cell, script="", math=False, soft=False) -> None:
         start = self._offset
         self._offset += len(text)
         self._parts.append(text)
         self.doc.tokens.append(
-            Token(cls, text, canon, block, line, start, self._offset, markup, cell, script, math=math)
+            Token(cls, text, canon, block, line, start, self._offset, markup, cell, script, math=math, soft=soft)
         )
 
     def math(self, tex: str, display: bool, markup: frozenset[str]) -> None:
@@ -1747,7 +1748,7 @@ class _Builder:
             in_sup = sup
             if _SOFT in markup:
                 u_parts.append(SOFT_BREAK)
-                mk.append(markup - _TAGS_NOT_MARKUP)
+                mk.append((markup - _TAGS_NOT_MARKUP) | {_SOFT})
                 continue
             if _MATH_SEG not in markup:
                 text = text.translate(into)
@@ -1785,7 +1786,7 @@ class _Builder:
                 return
             if back:
                 text, canon = text.translate(back), canon.translate(back)
-            self._add(cls, text, canon, block, line, both, cell, script, math=any(_MATH_FOLD in m for m in ms))
+            self._add(cls, text, canon, block, line, both, cell, script, math=any(_MATH_FOLD in m for m in ms), soft=cls == SPACE and any(_SOFT in m for m in ms))
 
         recs: list[tuple] = []
         _tokenize_line(u, mk, lambda *r: recs.append(r), output=self.output, rules=self.rules)
@@ -2178,7 +2179,7 @@ def tokenize(s: str, *, output: bool = False, rules: Iterable[str] | None = None
     b.flush()
     toks = b.finish().tokens
     return [
-        t if t.block < 0 else Token(t.cls, t.text, t.canon, -1, -1, t.start, t.end, t.markup, None, t.script, math=t.math)
+        t if t.block < 0 else Token(t.cls, t.text, t.canon, -1, -1, t.start, t.end, t.markup, None, t.script, math=t.math, soft=t.soft)
         for t in toks
     ]
 

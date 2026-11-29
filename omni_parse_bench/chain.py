@@ -1010,7 +1010,7 @@ def _math_quantity(tokens: list[Token], i: int, reading: str):
     included) or none, the scanner reads the two as one Quantity. Returns (the tokens of the reading with that Quantity, the
     count of source tokens consumed), or None. A Code that ends in a digit is no Number: the scanner does not bind it."""
     j = i + 1
-    blank = tokens[j].text if j < len(tokens) and tokens[j].cls == SPACE and len(tokens[j].text) == 1 else ""
+    blank = tokens[j].text if j < len(tokens) and tokens[j].cls == SPACE and len(tokens[j].text) == 1 and not tokens[j].soft else ""
     j += bool(blank)
     if not (j < len(tokens) and tokens[j].cls == SYM and len(tokens[j].text) == 1 and unicodedata.category(tokens[j].text) == "Sc"):
         return None

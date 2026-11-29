@@ -1041,3 +1041,35 @@ def test_blame_does_not_crash_on_a_math_quantity_with_a_rule_off():  # Opus adap
     with switches.set_all(True):
         gold, out = chain.tokens_of_gold("$n = 10$ n"), chain.tokens_of_output("<p>$n = 10$ $n</p>")
         assert chain.blame(gold, out, "Words", 6) is not None
+
+
+# Terra on c6fd90a: a source line break binds nothing (§2.5/Q14), for a math-ended Number as for a text Number
+def _page(h: str) -> list:
+    with switches.set_all(True):
+        return chain.tokens_of_output(h)
+
+
+@pytest.mark.parametrize("sep", ["\n", "\r", "<br>"])
+@pytest.mark.parametrize("num", ["$10$", "10"])
+def test_d17_a_line_break_between_a_number_and_a_currency_binds_nothing(num, sep):
+    h = f"<p>{num}{sep}€</p>"
+    with switches.set_all(True):
+        assert chain.match(chain.tokens_of_gold("10"), _page(h), "Words", 0)
+        assert not chain.match(chain.tokens_of_gold("10 €"), _page(h), "Words", 0)
+
+
+def test_d17_a_table_cell_boundary_binds_nothing_for_math_and_text():
+    for num in ("$10$", "10"):
+        page = _page(f"<table><tr><td>{num}</td><td>€</td></tr></table>")
+        with switches.set_all(True):
+            assert chain.match(chain.tokens_of_gold("10"), page, "Words", 0)
+            assert not chain.match(chain.tokens_of_gold("10 €"), page, "Words", 0)
+
+
+@pytest.mark.parametrize("blank", [" ", " ", " ", ""])
+@pytest.mark.parametrize("num", ["$10$", "10"])
+def test_d17_an_ordinary_blank_still_binds(num, blank):
+    page = _page(f"<p>{num}{blank}€</p>")
+    with switches.set_all(True):
+        assert not chain.match(chain.tokens_of_gold("10"), page, "Words", 0)
+        assert chain.match(chain.tokens_of_gold("10 €"), page, "Words", 0)
