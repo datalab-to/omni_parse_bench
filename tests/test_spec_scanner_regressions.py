@@ -664,3 +664,9 @@ def test_q8_a_closed_bracket_is_still_a_list_context():
 # v1.5k Q6: a currency sign between two numbers after a deletion is the prefix of the following number
 def test_q6_a_currency_between_two_numbers_is_the_prefix_of_the_second():
     assert found("100 $12", "100$12", "Words", 1)
+
+
+# v1.5k Q7: the `]` that closes a citation Mark is punctuation, a dash after it is a sign (a numeric `(3)-5` stays binary)
+def test_q7_a_dash_after_a_citation_mark_is_a_sign():
+    assert found("[1] -3 %", "[1]-3 %", "Text", 2)
+    assert not found("(3) -5", "(3)-5", "Words", 3)

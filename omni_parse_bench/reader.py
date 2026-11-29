@@ -948,6 +948,8 @@ def _spec_sign_ok(u: str, j: int) -> bool:
         k = j - 1
         while k >= 0 and (u[k].isdigit() or u[k] in " \u00a0.,+-\u2212%"):
             k -= 1
+        if p == "]" and k >= 0 and u[k] == "[" and (m := _FOOTNOTE_ANY.match(u, k)) and m.end() == j + 1:
+            return True  # spec v1.5k Q7: the `]` that closes a citation Mark is punctuation: a dash after it is a sign
         return not (k >= 0 and u[k] == {")": "(", "]": "[", "}": "{"}[p] and any(x.isdigit() for x in u[k + 1 : j]))
     if p == "." and j >= 1 and _is_digit(u[j - 1]):
         return False
