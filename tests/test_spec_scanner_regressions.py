@@ -177,3 +177,12 @@ def test_a_case_edit_of_a_glued_letter_no_digit_touches_is_ordinary(gold, out, k
 @pytest.mark.parametrize("gold, out", [("0x1F", "0X1F"), ("1F", "1f"), ("x1F", "X1F"), ("W11", "w11"), ("0xAb", "0XAb")])
 def test_a_case_edit_of_a_letter_touching_a_digit_fails_at_text(gold, out):
     assert not found(gold, out, "Text", 3)
+
+
+@pytest.mark.parametrize("gold, out", [("fooBar", "foo- Bar"), ("foo\u03b2", "foo- \u03b2")])
+def test_an_uppercase_or_other_script_word_after_hyphen_space_is_no_flat_wrap(gold, out):  # Terra at 72dc2ce
+    assert not found(gold, out, "Words", 0)
+
+
+def test_a_double_space_hyphen_wrap_is_still_a_wrap():
+    assert found("foobar", "foo-  bar", "Words", 0)

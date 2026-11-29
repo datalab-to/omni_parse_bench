@@ -747,7 +747,10 @@ def _tokenize_line(
             while e < n and (_is_letter(u[e]) or unicodedata.category(u[e]).startswith("M")):
                 e += 1
             closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
-            if j < n and _is_letter(u[j]) and not closed:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
+            same = not spec or (
+                u[j : j + 1].islower() and _letter_script(u[j]) == _letter_script(_last_base(u, i))
+            )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
+            if j < n and _is_letter(u[j]) and not closed and same:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
                 put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
                 i = j
                 continue
@@ -1204,6 +1207,18 @@ def _align(rm: str, fm: str, line_start: bool) -> list[tuple[int, int]]:
         elif b1 > b0:
             out.extend([(a0, max(a1, a0 + 1) - 1)] * (b1 - b0))
     return out
+
+
+def _letter_script(c: str) -> str:
+    return unicodedata.name(c, "?").split(" ")[0]
+
+
+def _last_base(u: str, i: int) -> str:
+    """The letter before position `i`, skipping combining marks."""
+    j = i - 1
+    while j > 0 and unicodedata.category(u[j]).startswith("M"):
+        j -= 1
+    return u[j]
 
 
 _MATH_HOLDER = "﷓"  # a noncharacter, as SUP_OPEN is: no text of a page can be taken for it
