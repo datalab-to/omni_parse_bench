@@ -582,8 +582,8 @@ def _qty_one(
         u.startswith(x, j) and not (j + len(x) < n and _glues(u[j + len(x)])) for x in _SUFFIX_BY_LENGTH
     ):
         return j, core
-    if j < n and (u[j] in _PERCENT or unicodedata.category(u[j]) == "Sc"):
-        j += 1  # (spec v1.5 D17: a currency sign glued after a number binds too)
+    if j < n and (u[j] in _PERCENT or (unicodedata.category(u[j]) == "Sc" and not (spec and j + 1 < n and _is_digit(u[j + 1])))):
+        j += 1  # (spec v1.5k Q6: not before a number, whose prefix it is) (spec v1.5 D17: a currency sign glued after a number binds too)
     elif spec and spaced_unit and (e := _spec_spaced_end(u, j)) is not None:
         j = e  # spec section 2.5: one space, then a percent sign, or a unit outside P, or a P member continued
     elif spaced_unit and not spec and (e := _spaced_unit_end(u, j)) is not None:

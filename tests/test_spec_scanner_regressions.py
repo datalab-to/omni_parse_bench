@@ -659,3 +659,8 @@ def test_q8_an_unclosed_bracket_is_no_list_context(gold, out):
 
 def test_q8_a_closed_bracket_is_still_a_list_context():
     assert found("x ($7,2016)", "x ($7, 2016)", "Words", 1)
+
+
+# v1.5k Q6: a currency sign between two numbers after a deletion is the prefix of the following number
+def test_q6_a_currency_between_two_numbers_is_the_prefix_of_the_second():
+    assert found("100 $12", "100$12", "Words", 1)
