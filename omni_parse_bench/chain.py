@@ -195,6 +195,9 @@ def cells(
                 # a space of the gold after a number is exact, as when the number was one atom: `220 qq` is
                 # not `220qq`, a word glued to digits
                 out.append(Cell(" ", "e", i, True, True, False, group))
+            elif gold and "quantity_spec" in rules and prev is not None and nxt is not None and _merge_role(tokens, i):
+                # spec v1.5k Q4: the space between a word and a Currency or a Code is exact (deleting it merges two roles)
+                out.append(Cell(" ", "e", i, True, True, False, group))
             else:
                 out.append(Cell(" ", "s", i, True, True, free, group))
         elif t.cls == BREAK:
@@ -491,6 +494,49 @@ def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str], bound: boo
 
 
 _UNIT_DOTS = "\u00b7\u2219\u22c5"
+
+
+def _glued_text(tokens: list[Token], i: int, step: int) -> str:
+    """The text of the tokens glued (no gap) to `tokens[i]`, running from it away in direction `step`, as written."""
+    run = [tokens[i]]
+    j = i + step
+    while 0 <= j < len(tokens) and tokens[j].cls in (WORD, SYM, QTY):
+        a, b = (tokens[j], run[-1]) if step < 0 else (run[-1], tokens[j])
+        if a.end != b.start:
+            break
+        run.append(tokens[j])
+        j += step
+    return "".join(t.text for t in (reversed(run) if step < 0 else run))
+
+
+def _is_code_at(tokens: list[Token], i: int, step: int) -> bool:
+    """Whether the run of glued tokens at the edge `tokens[i]` (looking in `step`) is one Code (spec 2.4: `A-12b`, `4K`)."""
+    if tokens[i].cls not in (WORD, QTY):
+        return False
+    text = _glued_text(tokens, i, step)
+    found = quantity.code_at(text, 0, lambda ch: reader.script_class(ch) != reader.SPACED)
+    return (
+        found is not None
+        and found[0] == len(text)
+        and (reader._IDENTIFIER.fullmatch(text) is not None or any(ch in text for ch in "-_\u00b7/"))
+    )  # `Figure 2b` is no Code: a Code has a separator (U8) or is a pinned identifier
+
+
+def _is_currency(t: Token) -> bool:
+    if t.cls != QTY:
+        return False
+    lead = _split_currency(t.canon)
+    return lead is not None and lead[0] in quantity.ISO4217
+
+
+def _merge_role(tokens: list[Token], i: int) -> bool:
+    """Spec v1.5k Q4: whether deleting the space between `prev` and `nxt` merges a word into a Currency or a Code (or a
+    Code into a word): `the USD .5` / `theUSD .5`, `4K USD` / `4KUSD`, `A-12b price` / `A-12bprice`."""
+    prev, nxt = tokens[i - 1], tokens[i + 1]
+    code_before = _is_code_at(tokens, i - 1, -1)
+    return (prev.cls == WORD and (_is_currency(nxt) or _is_code_at(tokens, i + 1, 1))) or (
+        code_before and (nxt.cls == WORD or _is_currency(nxt))
+    )
 
 
 def _exp_unit(tokens: list[Token], i: int) -> bool:

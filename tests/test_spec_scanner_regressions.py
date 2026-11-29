@@ -552,3 +552,25 @@ def test_a_unit_with_an_exponent_matches_itself_and_a_word_stays_case_free():
 
 def test_a_unit_exponent_written_as_a_glyph_or_a_dash_is_the_same_unit():
     assert found("kg−1", "kg⁻¹", "Words") and found("m²", "m<sup>2</sup>", "Words")
+
+
+# v1.5k Q4: deleting the gold space that merges a word into a Currency or a Code is a role change, at every budget
+@pytest.mark.parametrize("point, k", [("Text", 3), ("Cased", 0), ("Words", 0), ("Words", 2), ("Words", 4)])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("the USD .5", "theUSD .5"),
+        ("4K USD .5", "4KUSD .5"),
+        ("A-12b price", "A-12bprice"),
+        ("A-12b FY", "A-12bFY"),
+    ],
+)
+def test_deleting_the_space_that_merges_a_word_into_a_currency_or_code_fails(gold, out, point, k):
+    if point == "Cased" and k:
+        pytest.skip("Cased is k=0")
+    assert not found(gold, out, point, k)
+
+
+@pytest.mark.parametrize("gold, out", [("the USD .5", "the USD .5"), ("A-12b price", "A-12b price"), ("the cat", "thecat"), ("a Total 40", "a Total40")])
+def test_a_space_beside_no_currency_or_code_is_still_free_to_delete(gold, out):
+    assert found(gold, out, "Words", 0)
