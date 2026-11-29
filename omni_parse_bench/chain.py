@@ -172,6 +172,7 @@ def cells(
             if (
                 gold
                 and "digit_runs" in rules
+                and "quantity_spec" not in rules  # spec: deleting the gold space before a letter is free from Cased on (C12)
                 and prev is not None
                 and prev.cls == QTY
                 and prev.canon[-1:].isdecimal()
@@ -193,7 +194,7 @@ def cells(
                 out.append(Cell("-", "w", i, edge, edge, True, group))
                 out.append(Cell(" ", "b", i, False, edge, True, group))
             else:
-                out.append(Cell("-", "c", i, True, False, False, group))
+                out.append(Cell("-", "c", i, True, "quantity_spec" in rules, False, group))
                 out.append(Cell(" ", "b", i, False, True, False, group))
         elif t.cls == WRAP:
             if text and not gold and "wrap_free" in rules:
@@ -270,6 +271,8 @@ def cells(
                     c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
                     if "final_sigma" in rules and c == "ς":
                         c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
+                if cased and t.cls == SYM and c in "\u2212\u2010\u2011\u2012\u2013\u2014\u2015\ufe63\uff0d" and "quantity_spec" in rules:
+                    c = "-"  # spec v1.5g: the dash variants are one dash at Cased/Words outside a Sign role
                 if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
                     c = "x"  # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
@@ -330,6 +333,9 @@ def cells(
                     and "bullet_free" in rules
                     and (i == 0 or tokens[i - 1].cls == BREAK or (not gold and tokens[i - 1].line != t.line))
                 )  # a bullet that starts a line (of the page or the gold) is free to leave out: a list marker
+                if kind == "m" and c.isspace() and "quantity_spec" in rules:
+                    c = " "  # spec v1.5g: a no-break space inside a citation Mark is a space
+                    bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
                 out.append(Cell(c, "d" if digit else kind, i, first, last, bullet, group))
     for p in signed:
         if p < len(out):
@@ -489,7 +495,7 @@ def _mark_glue(out: list[Cell]) -> None:
     for x in range(1, len(out)):  # the letters of a word after its digits are a unit candidate's letters: kind `y`
         c, p = out[x], out[x - 1]
         if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):
-            out[x] = c._replace(kind="y")
+            out[x] = c._replace(kind="y", glue=True)  # Q38: a letter glued to a number's digits is never edited (F8)
 
 
 _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")  # one separator between digit runs: cells too, as a word's digits are
@@ -736,6 +742,7 @@ def _sub(g: Cell, o: Cell) -> int:
             p, c = (g, o) if g.kind == "p" else (o, g)  # the Word reading of a reserved word (spec section 2.5)
             if p.sym == c.sym or (p.words and p.sym.lower() == c.sym):
                 return 0
+            return 1  # only one side reads a unit candidate here: its letters are an ordinary edit (F9, C1 needs both sides)
         if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "quantity_spec" in rules_now():
             return 1  # `$-5` and `-$5` at Text: the order of the two signs is spelling, one edit
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):

@@ -78,7 +78,8 @@ def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffi
     for gold, html in pairs[:8]:
         assert not holds(gold, html, chain.TEXT, qty_spaced_suffix=False), (gold, html, "does not need the rule")
     assert holds("Revenue 3M", "Revenue 3 M") and holds("2100m", "2100 m")  # R19 and spec section 2.5: the space inside a quantity is free both ways
-    rejects([("220 qq", "220qq"), ("220qq", "220 qq"),
+    assert holds("220 qq", "220qq")  # spec C12 (reference f24b5a3): deleting the gold space before letters is free from Cased on
+    rejects([("220qq", "220 qq"),
              # spec v1.5 D2: `3 万` is the Number 3 and the Word 万, so a bare 3 and a bare 万 are found in it
              ("3億", "3 亿"), ("3萬", "3 万")])
 

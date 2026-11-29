@@ -63,3 +63,30 @@ def test_a_suffix_currency_quantity_is_found_in_its_own_sentence(point, gold, ou
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 def test_a_number_after_a_spaced_currency_sign_keeps_the_sign_out_of_the_first_number(point):
     assert not found("5 €", "5 € 6", point)
+
+
+# Red-team F2-F9 (reference f24b5a3 agrees on every row): present-style claims at (point, budget)
+@pytest.mark.parametrize(
+    "gold, out, point, k",
+    [
+        ("[17, 18]", "[17,18]", "Cased", 0), ("[17,18]", "[17, 18]", "Words", 0),                                # F2 / v1.5f
+        ("Smith [17, 18] and", "Smith [17, 18] and", "Words", 0),                                           # v1.5g NBSP = space
+        ("5 nM", "5nM", "Words", 0), (".5 mM", ".5mM", "Cased", 0), ("5nM", "5 nM", "Words", 0),              # F3
+        ("$30 price", "$30price", "Cased", 0), ("US$5 item", "US$5item", "Words", 0),                         # F4
+        ("30 price", "30price", "Cased", 0), ("220 qq", "220qq", "Words", 0),
+        ("item —", "item—", "Cased", 0),                                                          # F5
+        ("€-3 较", "€-3较", "Cased", 0),                                                  # F6
+        ("1990kg A-12b", "1990kg a-12b", "Words", 2),                                                          # F7
+        ("80 W", "80 w", "Text", 1),                                                                           # F9
+        ("5%", "5\\%", "Text", 0), ("\\$5", "$5", "Text", 0),                                                  # S6
+    ],
+)
+def test_red_team_rows_found(gold, out, point, k):
+    with switches.set_all(True):
+        assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
+
+
+@pytest.mark.parametrize("point, k", [("Text", 2), ("Words", 1), ("Words", 2)])
+def test_a_glued_letter_makes_a_different_token_at_every_budget(point, k):  # F8
+    with switches.set_all(True):
+        assert not chain.match(chain.tokens_of_gold("1990kg"), chain.tokens_of_output("<p>1990kgx</p>"), point, k)

@@ -307,6 +307,7 @@ QTY_SUFFIX: frozenset[str] = frozenset(
     {p + u for u in _SI_UNITS for p in _SI_PREFIXES} | set(_COMMON_UNITS) | set(_MAGNITUDES)
 )
 _CJK_MAGNITUDES = frozenset(s for s in _MAGNITUDES if not s.isascii())
+_SPEC_UNITS = ("mM", "\u03bcM", "nM")  # spec v1.5 D16: the signed table adds these to U
 _TRADITIONAL_MAGNITUDES = ("萬", "亿")  # with qty_spaced_suffix the other CJK spellings bind too
 _CJK_MAGNITUDES_SPACED = _CJK_MAGNITUDES | frozenset(_TRADITIONAL_MAGNITUDES)
 _CJK_FIRST = frozenset(s[0] for s in _CJK_MAGNITUDES_SPACED)
@@ -560,7 +561,7 @@ def _qty_one(
         # one space may stand between a number and a CJK magnitude
         spaced = _blank(u[j])
         at = j + 1 if spaced else j
-        for s in _SUFFIX_BY_LENGTH + (_TRADITIONAL_MAGNITUDES if spaced_suffix else ()):
+        for s in _SUFFIX_BY_LENGTH + (_TRADITIONAL_MAGNITUDES if spaced_suffix else ()) + (_SPEC_UNITS if spec else ()):
             if spaced and s not in _CJK_MAGNITUDES_SPACED:
                 continue  # after a space only a CJK magnitude binds: a spaced unit stays a word of its own
             if u.startswith(s, at) and (
@@ -628,7 +629,7 @@ def _tokenize_line(
     SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
     called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included). `cut` says `u` is a
     stretch of a line cut out for a second reading: what stood before it is unknown."""
-    em = frozenset(k for k, ch in enumerate(u) if ch == "\u2014")  # spec D18: an em dash is not a Code separator
+    em: frozenset[int] = frozenset()  # (spec v1.5g, reference 12be689: the dash variants, em dash too, are Code separators again)
     if "dash_signs" in rules:
         u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
     if "fullwidth_marks" in rules:
@@ -752,6 +753,8 @@ def _tokenize_line(
             k += gap
             if k < n and (_is_digit(u[k]) or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
                 e, _core = _qty_end(u, k, False, sup_exp, False, dot, spaced_suffix, False, spaced_unit, True)
+                if e is None and _core > k and not (_core < n and u[_core] == "_"):
+                    e = _core  # `USD30price`: the currency and its number, then the letters (the reference reads a Quantity and a Word)
                 if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
                     put(QTY, i, e, canon=u[i : i + 3] + (" " if gap else "") + qty_canon(u[k:e]))
                     last_end = i = e
@@ -837,6 +840,10 @@ def _tokenize_line(
                 continue
             if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put, em)):
                 last_end = i = e
+                continue
+            if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and _is_digit(u[i + 1]):
+                put(QTY, i, core, canon=qty_canon(u[i:core]))  # `$30price`: the currency and its number, then the letters
+                last_end = i = core
                 continue
             if end is None and spec and _is_digit(c) and core > i:
                 put(QTY, i, core, canon=qty_canon(u[i:core]))  # spec 2.4: no Code (a separator inside): the number, then the letters
@@ -1298,7 +1305,7 @@ def _character(u: str, i: int) -> bool:
 def _put_code(u: str, i: int, put, em: frozenset[int] = frozenset()) -> int | None:
     """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the separators
     as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
-    uc = u
+    uc = u.replace("\u2212", "-")  # a minus sign separates the components of a Code like a hyphen (`ϵ−1/2`)
     if em:
         uc = "".join("\u2014" if k in em else ch for k, ch in enumerate(u))
     found = quantity.code_at(uc, i, lambda ch: script_class(ch) != SPACED)
@@ -1429,7 +1436,7 @@ class _Builder:
     def text(self, s: str, markup: frozenset[str], pre: bool = False) -> None:
         if "quantity_spec" in self.rules:
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")  # spec O1: controls are deleted
-            s = s.translate(_UNIT_CHARACTERS)
+            s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%").replace("\\$", "$")  # spec D4/C8: `\%` and `\$` read plain
             if "sub" in markup:
                 s = s.translate(_SUB_DIGITS)  # spec v1.5c Q43: the digits of a `<sub>` are subscript digits, protected indices
         if not s:
