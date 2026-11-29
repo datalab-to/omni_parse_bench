@@ -876,6 +876,8 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     if p in _PERCENT:
         return False
     cat = unicodedata.category(p)
+    if cat[0] == "L" and script_class(p) != SPACED:
+        return True  # spec v1.5 D8: after a letter of an unspaced script (Han, kana, Hangul, Thai, ...) the dash is a sign
     return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True)
 
 
