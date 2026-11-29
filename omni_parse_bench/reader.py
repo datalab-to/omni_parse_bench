@@ -1033,7 +1033,7 @@ from .fold import _ENUMERATORS  # noqa: E402
 
 def _enclosed(c: str) -> bool:
     """Spec v1.5e: enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
-    return 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF
+    return 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF or 0x2080 <= ord(c) <= 0x2089  # (+ v1.5c Q43 subscripts)
 
 
 _ENUM_HELDS = "\ufdd3\ufdd4\ufdd5\ufdd6"  # noncharacters: one stands for an enclosed alphanumeric while the text fold runs

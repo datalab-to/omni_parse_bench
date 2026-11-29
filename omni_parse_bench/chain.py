@@ -75,7 +75,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
-EXACT = ("q", "d", "n", "e", "u", "p", "x")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+EXACT = ("q", "d", "n", "e", "u", "p", "x", "z")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
 class Cell(NamedTuple):
@@ -303,6 +303,18 @@ def cells(
                     and tokens[i + 1].start == t.end
                 ):
                     kind = "n"
+                if (  # spec v1.5c Q43: a subscript digit after a letter is a digit of the word, `CO₂` is `CO2` from Cased on
+                    t.cls == SYM
+                    and "quantity_spec" in rules
+                    and c in _SUBSCRIPTS
+                    and i > 0
+                    and tokens[i - 1].cls == WORD
+                    and tokens[i - 1].end == t.start
+                ):
+                    kind = "z"  # a subscript digit: equal to the plain digit of a word, never a bare number's witness
+                    first = False
+                    if cased:
+                        c = str(ord(c) - 0x2080)
                 bullet = (
                     cased
                     and t.cls == SYM
@@ -324,6 +336,7 @@ def cells(
     return out
 
 
+_SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
 _EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")  # the marker of a scientific exponent (spec section 2.2)
 _OPENERS, _CLOSERS = "([{", ")]}"
 _GROUPED = regex.compile(r"\d{3}(?!\d)")
@@ -646,6 +659,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
     pair = {g.kind, o.kind}
     if len(pair) == 2 and pair <= {"u", "p", "x"}:
         return True  # a word's unit candidate is the unit of the same letters
+    if pair == {"z", "d"} and g.sym == o.sym:
+        return True
     if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
         return True  # the sign of a formula's number is the sign the text writes (`x+1`)
     return pair == {"n", "d"} and not (g.free or o.free)
@@ -659,6 +674,10 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
+        if {g.kind, o.kind} <= {"d", "z"} and len(g.sym) == len(o.sym) == 1 and (g.sym in _SUBSCRIPTS) != (o.sym in _SUBSCRIPTS):
+            sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
+            if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
+                return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
         if g.kind == "u" and o.kind == "y" and g.sym == o.sym:
             return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
