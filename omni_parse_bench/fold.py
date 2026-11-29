@@ -36,7 +36,7 @@ def _nfc(s: str) -> str:
 
 
 def _nfkc(s: str) -> str:
-    return unicodedata.normalize("NFKC", s)
+    return normalize.nfkc(s)
 
 
 def _invisible(s: str) -> str:
@@ -89,6 +89,10 @@ def enumerator_digits(s: str) -> str:
     """A circled or parenthesized digit is the digit (condition A1: a careful reader takes `①` and `1` as the
     same enumerator, and `①` against `②` stays a different number). The reader runs this before it scans for
     quantities, so the digit is a quantity like any other; `FOLD` lists it for the record."""
+    from . import switches
+
+    if switches.on("quantity_spec"):
+        return s  # spec N3: an enclosed alphanumeric keeps its glyph, `⑴` is not `(1)`
     return s.translate(_ENUMERATORS) if _ENUMERATORS else s
 
 

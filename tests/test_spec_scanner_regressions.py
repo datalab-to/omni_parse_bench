@@ -1073,3 +1073,23 @@ def test_d17_an_ordinary_blank_still_binds(num, blank):
     with switches.set_all(True):
         assert not chain.match(chain.tokens_of_gold("10"), page, "Words", 0)
         assert chain.match(chain.tokens_of_gold("10 €"), page, "Words", 0)
+
+
+# N3 (1117, spec §9.3): the enclosed alphanumerics U+2460-24FF stay out of NFKC, one reading everywhere (present, absent, order, table_cell)
+@pytest.mark.parametrize("point, k", [("Text", 0), ("Text", 1), ("Text", 2), ("Cased", 0), ("Words", 0), ("Words", 1), ("Words", 2)])
+@pytest.mark.parametrize(
+    "gold, out",
+    [("item ⑴ text", "item (1) text"), ("item (1) text", "item ⑴ text"), ("item ⒈ text", "item 1. text"), ("item 1. text", "item ⒈ text"),
+     ("item ① text", "item 1 text"), ("item 1 text", "item ① text"), ("see ①② here", "see 12 here"), ("A1 here", "A① here"), ("item ⑩ text", "item 10 text")],
+)
+def test_n3_an_enclosed_alphanumeric_is_not_nfkc_folded(gold, out, point, k):
+    assert not found(gold, out, point, k)
+
+
+def test_n3_the_shared_fold_keeps_the_enclosed_glyph_with_quantity_spec_on_and_folds_it_off():
+    from omni_parse_bench import normalize
+
+    with switches.set_all(True):
+        assert normalize.fold("⑴ ①") == "⑴ ①"
+    with switches.set_all(False):
+        assert normalize.fold("①") == "1"

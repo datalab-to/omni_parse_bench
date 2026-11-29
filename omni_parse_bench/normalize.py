@@ -106,6 +106,26 @@ _DECIMAL_MIDDOT = re.compile(r"(?:(?<=\d)|(?<![^\W_])(?<![)\]}]))[·∙](?=\d)")
 _MIDDLE_DOT = re.compile(r"[ㆍ・･‧]")
 
 
+def nfkc(s: str) -> str:
+    """NFKC, except (with `quantity_spec` on) the enclosed alphanumerics U+2460-24FF and U+3200-32FF, which keep their glyph: `⑴` is
+    not `(1)` and `⒈` is not `1.` (spec N3; the one reading everywhere, the reader's own `_enclosed` set)."""
+    from . import switches
+
+    if not switches.on("quantity_spec") or not any(0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF for c in s):
+        return unicodedata.normalize("NFKC", s)
+    out: list[str] = []
+    run: list[str] = []
+    for c in s:
+        if 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF:
+            out.append(unicodedata.normalize("NFKC", "".join(run)))
+            run = []
+            out.append(c)
+        else:
+            run.append(c)
+    out.append(unicodedata.normalize("NFKC", "".join(run)))
+    return "".join(out)
+
+
 def _digit_at(s: str, i: int, step: int) -> bool:
     """Whether the first character from `i` going `step`, skipping invisible format characters (which
     `fold` strips later), is a digit once NFKC has folded it (², ₂, ②, ０)."""
@@ -226,7 +246,7 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     # Note: NFKC writes "½" as "1⁄2", so "1½" would read "11/2"; a space keeps the whole number apart, as
     # "1 1/2" is written.
     s = _VULGAR_FRACTION.sub(r" \1", s)
-    s = _INVISIBLE.sub("", unicodedata.normalize("NFKC", _primes(s)))
+    s = _INVISIBLE.sub("", nfkc(_primes(s)))
     s = boxes(s)
     # Note: a space before the marker, so "12.3%[1]" isn't read as "12.3%1"; `squeeze` still
     # matches a text layer's "Probiotic1".
@@ -293,7 +313,7 @@ def _primes(s: str) -> str:
 def typography(s: str, *, preserve_dashes: bool = False) -> str:
     """`s` with its character forms unified (compatibility forms, invisibles, dashes, quotes,
     spaces, arrows) and nothing else: markup such as `**` and case are left alone."""
-    s = _INVISIBLE.sub("", unicodedata.normalize("NFKC", _primes(s))).replace("⁄", "/")
+    s = _INVISIBLE.sub("", nfkc(_primes(s))).replace("⁄", "/")
     if not preserve_dashes:
         s = _DASH.sub("-", s)
     s = s.translate(_POST_NFKC)
