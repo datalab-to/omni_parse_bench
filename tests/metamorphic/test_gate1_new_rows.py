@@ -206,7 +206,7 @@ def test_gate1_M2_distinct_units_fail_in_present_and_order_too(gold, out, k):
 
 
 @pytest.mark.row("M2")
-@pytest.mark.parametrize("gold, out", UNIT_FOLDS)
+@pytest.mark.parametrize("gold, out", UNIT_FOLDS + [(o, g) for g, o in UNIT_FOLDS])
 @pytest.mark.parametrize("point", ["text", "cased"])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_M2_a_unit_spelling_that_is_no_unit_does_not_resolve_at_text_or_cased(gold, out, point, k):
@@ -214,7 +214,7 @@ def test_gate1_M2_a_unit_spelling_that_is_no_unit_does_not_resolve_at_text_or_ca
 
 
 @pytest.mark.row("M2")
-@pytest.mark.parametrize("gold, out", UNIT_FOLDS)
+@pytest.mark.parametrize("gold, out", UNIT_FOLDS + [(o, g) for g, o in UNIT_FOLDS])   # spec v1.5b Q5: symmetric
 def test_gate1_M2_a_unique_fold_resolves_at_words(gold, out):
     assert at(gold, para(out), "words") and present(gold, para(out))
     assert order("alpha", gold, f"<p>alpha</p>{para(out)}")

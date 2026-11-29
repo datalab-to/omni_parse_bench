@@ -74,3 +74,16 @@ def test_gate1_C10_R6_an_ascii_hyphen_spaced_on_both_sides_is_a_dash_and_a_glued
     # ruling R6: spacing a hyphen changes its role, so it fails at any budget (tightening a range gains a sign)
     assert not present(gold, para(out), k)
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+
+
+# spec v1.5b Q1 (D16: mM is a unit): `kg-1` (an exponent) and `kg -1` (a unit and a signed number) differ at every point and budget
+UNIT_EXPONENT = [("mM kg-1 24 h-1", "mM kg -1 24 h -1"), ("0.010 mol·kg-1 的", "0.010 mol·kg -1 的"),
+                 ("conc 0.100 mol·dm -3 here", "conc 0.100 mol·dm-3 here"), ("dm -3", "dm-3"), ("dm-3", "dm -3"), ("kg-1", "kg -1")]
+
+
+@pytest.mark.parametrize("gold, out", UNIT_EXPONENT + [(o, g) for g, o in UNIT_EXPONENT])
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_C10_Q1_a_glued_unit_exponent_and_a_spaced_signed_number_differ(gold, out, point, k):
+    assert not at(gold, para(out), point, k)
+    assert not present(gold, para(out), k)

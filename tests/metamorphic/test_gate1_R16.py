@@ -10,7 +10,7 @@ pytestmark = pytest.mark.row("R16")
 
 EXPONENT = ["W·K-1", "W⋅K-1", "W×K-1", "W/K-1", "5 K-1", "W·K-1 here", "5 m-3", "W·K−1"]
 SUP = ["x K<sup>-1</sup> y", "x K<sup>−1</sup> y", "x W·K<sup>-1</sup> y", "x m<sup>-3</sup> y"]
-NOSIGN = [("5 F-16 jets", "16"), ("model m-3 here", "3"), ("m-3", "3"), ("W·K-12", "12"), ("5 K-12", "12"), ("the F-16 jet", "16"), ("W·F-16", "16")]
+NOSIGN = [("5 F-16 jets", "16"), ("model m-3 here", "3"), ("m-3", "3"), ("W·K-12", "12"), ("5 K-12", "12"), ("the F-16 jet", "16"), ("W·F-16", "16"), ("W K-1", "1")]
 
 
 def digit(page: str) -> str:

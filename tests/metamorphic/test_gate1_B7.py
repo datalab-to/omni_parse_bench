@@ -57,3 +57,14 @@ def test_gate1_B7_one_changed_digit_sign_or_separator_fails_at_every_budget(gold
 @pytest.mark.parametrize("k", [1, 2, 3])
 def test_gate1_B7_guard_a_dropped_thousands_or_decimal_comma_is_a_number_change(gold, out, k):
     assert not present(gold, para(out), k)
+
+
+# spec v1.5b Q3 (D1): outside brackets a glued comma and a comma-space are different roles: fail at every point and budget
+PROSE = [("on 12, 19 November 2012", "on 12,19 November 2012"), ("1, 2, 3", "1,2,3"), ("values 3.5, 4.5 and 6", "values 3.5,4.5 and 6")]
+
+
+@pytest.mark.parametrize("gold, out", PROSE + [(o, g) for g, o in PROSE])
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B7_Q3_prose_comma_space_and_glued_comma_are_different_roles(gold, out, point, k):
+    assert not at(gold, para(out), point, k) and not present(gold, para(out), k)
