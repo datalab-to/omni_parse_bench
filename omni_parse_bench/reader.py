@@ -1225,6 +1225,31 @@ _MATH_HOLDER = "﷓"  # a noncharacter, as SUP_OPEN is: no text of a page can be
 _BRACKET_MATH = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
 
 
+_ESCAPE = re.compile(r"\\([$%#&_])")
+
+
+def _escaped_math_plain(s: str) -> str:
+    """Spec v1.5h: an escaped currency or percent sign inside a math span reads as the plain character, so the span
+    carries the tokens HTML gives (`$\\$5$` is `$5`): a span whose body, once its escapes are removed, has no
+    markup is the plain text of that body."""
+    from . import mathspans
+
+    brackets = [m for m in _BRACKET_MATH.finditer(s) if "$" not in m[0][2:-2]]
+    apart = tuple((m.start(), m.end()) for m in brackets)
+    spans = {(m.start(), m.end(), m[0][2:-2]) for m in brackets}
+    spans |= {(x.start, x.end, x.body) for x in mathspans.find(s, apart=apart) if not x.display or True}
+    out, pos = [], 0
+    for a, b, body in sorted(spans):
+        if a < pos or not _ESCAPE.search(body):
+            continue
+        plain = _ESCAPE.sub(r"\1", body.strip())
+        if mathspans.has_markup(plain) or mathspans.LETTERS.fullmatch(plain):
+            continue
+        out += [s[pos:a], plain]
+        pos = b
+    return "".join(out) + s[pos:]
+
+
 def _math_reading(src: str) -> str:
     """A math span's text reading, as the text view writes it (letters and plain symbols as written, LaTeX
     converted to Unicode); the source itself when it is math too long or too spaced to read."""
@@ -1455,6 +1480,8 @@ class _Builder:
     def text(self, s: str, markup: frozenset[str], pre: bool = False) -> None:
         if "quantity_spec" in self.rules:
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")  # spec O1: controls are deleted
+            if "\\" in s and ("\\$" in s or "\\%" in s):
+                s = _escaped_math_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%").replace("\\$", "$")  # spec D4/C8: `\%` and `\$` read plain
             if "sub" in markup:
                 s = s.translate(_SUB_DIGITS)  # spec v1.5c Q43: the digits of a `<sub>` are subscript digits, protected indices

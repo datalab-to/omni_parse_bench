@@ -186,3 +186,9 @@ def test_an_uppercase_or_other_script_word_after_hyphen_space_is_no_flat_wrap(go
 
 def test_a_double_space_hyphen_wrap_is_still_a_wrap():
     assert found("foobar", "foo-  bar", "Words", 0)
+
+
+@pytest.mark.parametrize("gold, out", [("$5", "$\\$5$"), ("50%", "$50\\%$"), ("costs $5", "costs $\\$5$ today"), ("1½%", "$1½\\% $−3/s")])
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_an_escaped_currency_or_percent_in_math_reads_like_html(gold, out, point):  # v1.5h
+    assert found(gold.replace(" today", ""), out, point)
