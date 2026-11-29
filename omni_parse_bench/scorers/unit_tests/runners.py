@@ -834,7 +834,10 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     out = chain.tokens_of_output(_NOTHING.sub("", v.html))
     free = chain.rules_now() - {"cell_windows", "glue_edges"}  # an anchor ends at a token edge: no seam rule
     if switches.on("quantity_spec"):
+        literal = getattr(out, "literal", None)
         out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])  # spec R20
+        if literal is not None:
+            out = chain.with_literal(out, literal)
 
     def copies(text: str, longer: str | None = None) -> list[chain.Window]:
         gold_tokens = chain.tokens_of_gold(text)
@@ -879,7 +882,15 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
             region = region[1:]
         while region and region[-1].cls in (chain.SPACE, chain.BREAK):
             region = region[:-1]
-        if not chain.equal(gold, region, chain.TEXT, t.max_diffs, rules=free):
+        lit = chain.literal_slice(out, last + 1, stop)  # the page's other reading of its math (v1.5n-R): add-only
+        lit = None if lit is None else _uncompared(lit)
+        while lit and lit[0].cls in (chain.SPACE, chain.BREAK):
+            lit = lit[1:]
+        while lit and lit[-1].cls in (chain.SPACE, chain.BREAK):
+            lit = lit[:-1]
+        if not chain.equal(gold, region, chain.TEXT, t.max_diffs, rules=free) and not (
+            lit is not None and chain.equal(gold, lit, chain.TEXT, t.max_diffs, rules=free)
+        ):
             have = re.sub(r"\s+", " ", "".join(x.text for x in region)).strip()
             want = re.sub(r"\s+", " ", "".join(x.text for x in gold)).strip()
             shown, wanted = _difference(have, want)

@@ -587,7 +587,6 @@ def test_a_space_beside_no_currency_or_code_is_still_free_to_delete(gold, out):
         ("US$1½€ $12.5 mM $−3 mM", "US$1½€ $12.5 mM $−3 mM"),
         ("$1 and $2", "$1 and $2"),
         ("a $x$ b", "a $x$ b"),
-        ("$x$", "x"),
     ],
 )
 def test_an_output_equal_to_the_gold_reading_passes_and_math_pairing_only_adds(gold, out, point):
@@ -598,3 +597,34 @@ def test_an_output_equal_to_the_gold_reading_passes_and_math_pairing_only_adds(g
 def test_the_literal_reading_never_pays_for_an_edit_inside_a_math_span(k):
     assert not found("$x^2$", "$x^<b>-2</b>$", "Words", k)
     assert not found("$x^2$", "$x^3$", "Words", k)
+
+
+# v1.5n-R (H7/Q31 + M1): the gold has ONE reading, plain literal; the verdict is a minimum over OUTPUT readings only
+def test_a_gold_with_dollars_is_plain_text_and_never_matches_the_bare_inside():
+    assert not found("$x$", "x", "Words", 0)
+
+
+def test_a_gold_formula_is_not_a_unicode_superscript():
+    assert not found("$x^2$", "x²", "Words", 0)
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_styled_math_in_an_output_reads_as_the_gold_text(point):
+    assert found("$x_i$", "$x<sub>i</sub>$", point, 0)
+    assert not found("$x^2$", "$x^<b>-2</b>$", point, 0)
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize("gold, out", [("$x_i$", "$x<sub>i</sub>$"), ("$x_{ij}$", "$x<sub>ij</sub>$"), ("$x^{-1}$", "$x<sup>-1</sup>$")])
+def test_c9_a_script_of_the_page_inside_a_math_span_reads_as_the_gold_script(gold, out, point):
+    assert found(gold, out, point, 0)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+@pytest.mark.parametrize("gold, out", [("$x^2$", "$x<sub>2</sub>$"), ("$x^{1}$", "$x<sup>-1</sup>$"), ("$x^2$", "$x^<b>-2</b>$")])
+def test_c9_a_changed_script_or_sign_fails_at_every_budget(gold, out, k):
+    assert not found(gold, out, "Words", k)
+
+
+def test_c9_a_gold_with_markup_text_is_judged_on_its_literal_text():
+    assert not found("$x<sub>i</sub>$", "$x_i$", "Words", 0)

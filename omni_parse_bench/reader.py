@@ -1383,6 +1383,32 @@ def _math_segments(segments: list, across: bool = False, escaped: frozenset[int]
     return out, srcs
 
 
+def _script_math(segments: list) -> list:
+    """Spec v1.5n-R (C9): inside an output math span the page's `<sub>T</sub>` reads as `_T` (`_{T}` for more than one
+    character) and `<sup>T</sup>` as `^T`, unless an explicit `_` or `^` comes right before it: `$x<sub>i</sub>$` is
+    `$x_i$`, `$x<sub>ij</sub>$` is `$x_{ij}$`."""
+    from . import mathspans
+
+    plain = "".join(t for t, _ in segments)
+    if "$" not in plain and "\\" not in plain:
+        return segments
+    brackets = [m for m in _BRACKET_MATH.finditer(plain) if "$" not in m[0][2:-2]]
+    apart = tuple((m.start(), m.end()) for m in brackets)
+    spans = sorted({(m.start(), m.end()) for m in brackets} | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)})
+    out, pos = [], 0
+    for text, markup in segments:
+        lo, hi = pos, pos + len(text)
+        pos = hi
+        mark = "_" if "sub" in markup else "^" if "sup" in markup else ""
+        if mark == "^" and text.isdigit():
+            mark = ""  # a bare digit after a letter is a footnote mark, as everywhere else (the reader's sup rules)
+        if mark and text and any(a <= lo and hi <= b for a, b in spans) and plain[lo - 1 : lo] != mark:
+            text = mark + (text if len(text) == 1 else "{" + text + "}")
+            markup = markup - {"sub", "sup"}
+        out.append((text, markup))
+    return out
+
+
 def _math_across(segments: list, plain: str, spans: list) -> tuple[list, list[str]]:
     """The segments with each math span replaced by one placeholder, also a span that crosses a change of
     markup (`$<b>U</b>$`): the placeholder carries the markup every part of the span has in common."""
@@ -1668,7 +1694,9 @@ class _Builder:
                 plain.append((head, markup))
                 pos += len(head)
             segments = plain
-        if "math_spans" in self.rules:
+        if self.output and "quantity_spec" in self.rules and any("sub" in m or "sup" in m for _, m in segments):
+            segments = _script_math(segments)
+        if "math_spans" in self.rules and (self.output or "quantity_spec" not in self.rules):  # spec v1.5n-R: a gold has one reading, plain
             segments, maths = _math_segments(segments, "math_across_markup" in self.rules, frozenset(escaped))
         # the scan alphabet (the sentinels of `u`) is never the text's own: a literal one stands in as an
         # unassigned code point the line does not hold, and takes its own character back in each token

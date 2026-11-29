@@ -76,7 +76,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
-EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g", "i")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
 class Cell(NamedTuple):
@@ -381,7 +381,7 @@ def cells(
         for x, c in enumerate(out):  # spec v1.5m M1: in the literal reading the inside of a math span is exact
             if tokens[c.tok].math:
                 if c.kind not in EXACT and c.kind not in "sb":
-                    c = c._replace(kind="d")
+                    c = c._replace(kind="i")  # equal to the gold's plain letter, never inserted or edited
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
                 edge_l = c.tok == 0 or not tokens[c.tok - 1].math
                 edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
@@ -934,6 +934,8 @@ def _sub(g: Cell, o: Cell) -> int:
             return 0  # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (v1.5g, reference)
         if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym:  # (symmetric: spec v1.5b Q5)
             return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
+        if g.kind == "c" and o.kind == "i" and g.sym == o.sym:
+            return 0  # the inside of a math span of the page, read literally: the gold's plain letters meet it
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
             return 0  # a word of the gold is found in the same letters the page also reads as a unit
         if "p" in (g.kind, o.kind) and {g.kind, o.kind} == {"p", "c"}:
@@ -1104,6 +1106,22 @@ def windows(
             have.add((a, b))
             mapped.append(Window(a, b, w.cost, w.lo, w.hi))
     return sorted(found + mapped, key=lambda w: (w.first, -w.last))
+
+
+def with_literal(tokens: list[Token], literal: list[Token]) -> list[Token]:
+    reading = _Reading(tokens)
+    reading.literal = literal
+    return reading
+
+
+def literal_slice(out: list[Token], first: int, stop: int) -> list[Token] | None:
+    """The tokens of `out[first:stop]` in the literal reading of an output with paired math (None when it has none),
+    placed by offsets: the literal tokens that start inside the span of the slice."""
+    literal = getattr(out, "literal", None)
+    if literal is None or first >= stop or first >= len(out):
+        return None
+    lo, hi = out[first].start, out[min(stop, len(out)) - 1].end
+    return [t for t in literal if lo <= t.start < hi]
 
 
 def _glued_units(gold: list[Token]) -> list[Token] | None:
@@ -1545,8 +1563,4 @@ def tokens_of_output(html: str) -> list[Token]:
 
 
 def tokens_of_gold(text: str) -> list[Token]:
-    rules = reader_rules()
-    tokens = _Reading(_read_gold(text, rules))
-    if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
-        tokens.literal = list(_read_gold(text, rules - {"math_spans"}))  # a gold is plain text: no exact interior
-    return tokens
+    return list(_read_gold(text, reader_rules()))
