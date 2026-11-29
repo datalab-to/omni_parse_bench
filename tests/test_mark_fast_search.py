@@ -75,7 +75,8 @@ def _ref_marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int
         while c0 > 0 and spent <= n + k:
             c0 -= 1
             spent += 1 if ins[c0] else 0
-            out_c.append(c0)
+            if wc[c0].start:
+                out_c.append(c0)
         return out_c
 
     def ends() -> list[int]:
@@ -83,7 +84,8 @@ def _ref_marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int
         while c1 < m and spent <= n + k:
             spent += 1 if ins[c1] else 0
             c1 += 1
-            out_c.append(c1)
+            if wc[c1 - 1].end:
+                out_c.append(c1)
         return out_c
 
     cand_ends = ends()

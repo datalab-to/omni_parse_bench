@@ -1224,7 +1224,8 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         while c0 > 0 and spent <= n + k:
             c0 -= 1
             spent += 1 if ins[c0] else 0
-            out_c.append(c0)
+            if wc[c0].start:  # a window starts only where a cell lets it (never inside a word)
+                out_c.append(c0)
         return out_c
 
     def ends() -> list[int]:
@@ -1232,7 +1233,8 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         while c1 < m and spent <= n + k:
             spent += 1 if ins[c1] else 0
             c1 += 1
-            out_c.append(c1)
+            if wc[c1 - 1].end:  # and ends only after a cell that lets it
+                out_c.append(c1)
         return out_c
 
     cand_ends = ends()

@@ -483,3 +483,18 @@ def test_words_inserted_beside_a_mark_are_charged_with_one_gold_space_around_it(
     # stripping a Mark leaves one gold space where ' [m] ' had two: the free run cannot use both, so each inserted word pays
     assert found(gold, out, "Words", cost)
     assert not found(gold, out, "Words", cost - 1)
+
+
+@pytest.mark.parametrize(
+    ("gold", "out"),
+    [("y [9] z", "alpha [9] z"), ("x [9] x", "alpha [9] x"), ("y [9] z", "qq [9] [2] z")],
+)
+def test_a_mark_whose_left_anchor_is_missing_fails_and_no_window_starts_inside_a_word(gold, out):
+    # clause (c): the anchor `y` is substituted by the whole word before the Mark (a window never starts inside it)
+    assert not found(gold, out, "Words", 1)
+    assert found(gold, out, "Words", 5)
+
+
+@pytest.mark.parametrize("gold, out", [("[9] x", "alpha [9] x"), ("[9] x", "[9] [2] x")])
+def test_a_mark_with_nothing_before_it_still_passes_beside_other_words(gold, out):
+    assert found(gold, out, "Words", 0)
