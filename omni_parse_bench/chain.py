@@ -219,6 +219,20 @@ def cells(
             else:
                 out.append(Cell("-", "c", i, True, False, False, group))
                 out.append(Cell(" ", "b", i, False, True, False, group))
+        elif (
+            t.cls == QTY
+            and "quantity_spec" in rules
+            and r >= RANK[CASED]
+            and i > 0
+            and tokens[i - 1].cls == WORD
+            and tokens[i - 1].end == t.start
+            and regex.fullmatch(r"[-\u2212]\d+", t.canon)
+            and "sup" in t.markup
+        ):
+            # a signed `<sup>` exponent after a word (`5 x<sup>-1</sup>`) is the sign and its digits, as `x⁻¹` reads (v1.5j: the forms are equal)
+            out.append(Cell("-", "c", i, True, False, False, group))
+            out.extend(Cell(ch, "n", i, False, False, False, group) for ch in t.canon[1:])
+            out[-1] = out[-1]._replace(end=True)
         elif t.cls == QTY and "qty_atomic" in rules:
             if _glyph_after_integer(tokens, i, t, rules):
                 mixed.append(len(out))
@@ -324,7 +338,7 @@ def cells(
                 if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
                     t.cls == SYM
                     and "quantity_spec" in rules
-                    and (tokens[i].cls == MATH or (i > 0 and tokens[i - 1].text[-1:] in ("^", "_") and tokens[i - 1].cls in (SYM, WORD) and tokens[i - 1].end == t.start))
+                    and (tokens[i].cls == MATH or tokens[i].math or (i > 0 and tokens[i - 1].text[-1:] in ("^", "_") and tokens[i - 1].cls in (SYM, WORD) and tokens[i - 1].end == t.start))
                     and c in _MATH_SIGNS
                     and x + 1 < len(pieces)
                     and (pieces[x + 1][1].canon[:1].isdigit() or pieces[x + 1][1].text[:1].isdigit())
@@ -384,7 +398,7 @@ def cells(
         _mark_glue(out, tokens)
         _unit_character_words(tokens, out)
         for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
-            if tokens[c.tok].math:
+            if tokens[c.tok].math and not gold:
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
                 edge_l = c.tok == 0 or not tokens[c.tok - 1].math
                 edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
@@ -705,7 +719,7 @@ def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: f
     return [Cell(num, "q", i, start, end, False, group)]
 
 
-_MATH_SIGNS = frozenset("-−－﹣+＋±")
+_MATH_SIGNS = frozenset("-−－﹣+＋±⁻⁺")
 _SEPARATORS = frozenset("-,.\u2010\u2011\u3001")
 
 
@@ -716,7 +730,7 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
     other."""
     n, x = len(out), 0
     while x < n:
-        if out[x].kind not in ("d", "n"):
+        if out[x].kind not in ("d", "n") or (out[x].kind == "d" and out[x].free):  # a `<sup>` digit is no digit of a number (`m³ 7`)
             x += 1
             continue
         y = x + 1
@@ -913,6 +927,7 @@ def _math_exponents(tex: str, reading: str) -> str:
         return reading
     from . import normalize
 
+    tex = regex.sub(r"\s+(?=[\^_])", "", tex)  # a space before the script is no blank: `x ^2` is `x²`, never `x ²` (a footnote mark)
     swapped = _TEX_INDEX.sub(lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex)
     try:
         read = normalize._math_to_text(swapped)
@@ -1136,6 +1151,7 @@ class _Reading(list):
     M1: math pairing on an output is add-only, every `$` stays a literal character beside the paired reading)."""
 
     literal: list | None = None
+    folded: list | None = None
 
 
 def windows(
@@ -1150,7 +1166,7 @@ def windows(
     """Every window of `out` within `k` edits of `gold`, read at `point`; for an output with paired math also the
     windows of its literal reading, placed on the paired tokens by their offsets (add-only, v1.5m M1)."""
     found = _windows_read(gold, out, point, k, whole=whole, rules=rules)
-    literal = getattr(out, "literal", None)
+    literal = _literal_for(out, gold)
     gold_literal = getattr(gold, "literal", None)
     if literal is None and gold_literal is None:
         return found
@@ -1175,16 +1191,26 @@ def windows(
     return sorted(found + mapped, key=lambda w: (w.first, -w.last))
 
 
-def with_literal(tokens: list[Token], literal: list[Token]) -> list[Token]:
+def with_literal(tokens: list[Token], literal: list[Token], folded: list[Token] | None = None) -> list[Token]:
     reading = _Reading(tokens)
     reading.literal = literal
+    reading.folded = folded
     return reading
 
 
-def literal_slice(out: list[Token], first: int, stop: int) -> list[Token] | None:
+def _literal_for(out: list[Token], gold: list[Token] | None) -> list[Token] | None:
+    """The literal reading of an output with paired math that a gold is read against: a gold that holds a math span is
+    read as the text view reads it (`fold`, v1.5n-R amendment 2), so the output's literal reading is read so too;
+    any other gold meets the literal `$` (a plain `105` is not `$10^5$`)."""
+    if gold is not None and any(t.math for t in gold):
+        return getattr(out, "folded", None)
+    return getattr(out, "literal", None)
+
+
+def literal_slice(out: list[Token], first: int, stop: int, gold: list[Token] | None = None) -> list[Token] | None:
     """The tokens of `out[first:stop]` in the literal reading of an output with paired math (None when it has none),
     placed by offsets: the literal tokens that start inside the span of the slice."""
-    literal = getattr(out, "literal", None)
+    literal = _literal_for(out, gold)
     if literal is None or first >= stop or first >= len(out):
         return None
     lo, hi = out[first].start, out[min(stop, len(out)) - 1].end
@@ -1618,12 +1644,42 @@ def reader_rules() -> frozenset[str]:
     return frozenset(r for r in reader.RULES if switches.on(r))
 
 
+def _literal_fold(tokens: list[Token], read) -> list[Token]:
+    """The reading with every math span read as the text view reads it (`fold` of its source); its tokens inside a span
+    carry `math` (their letters are exact). They are placed on the paired reading's offsets: a span's tokens inside the
+    paired `Math` token, what follows it shifted by what the fold took out of the span."""
+    spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
+    runs: list[list[int]] = []  # the literal tokens of each span (consecutive, math)
+    for n, t in enumerate(read):
+        if t.math:
+            if runs and runs[-1][-1] == n - 1:
+                runs[-1].append(n)
+            else:
+                runs.append([n])
+    if len(runs) != len(spans):
+        return list(read)
+    out = list(read)
+    shift = 0
+    inside: dict[int, int] = {}
+    for i, r in enumerate(runs):
+        for n in r:
+            inside[n] = i
+    for n, t in enumerate(read):
+        if n in inside:
+            r, (lo, hi) = runs[inside[n]], spans[inside[n]]
+            base = lo - read[r[0]].start
+            out[n] = dataclasses.replace(t, start=t.start + base, end=hi if n == r[-1] else t.end + base)
+            if n == r[-1]:
+                shift = hi - t.end
+        else:
+            out[n] = dataclasses.replace(t, start=t.start + shift, end=t.end + shift)
+    return out
+
+
 def _literal(tokens: list[Token], read) -> list[Token]:
     """The reading with every `$` literal; its tokens inside a paired span carry `math` (their letters are exact)."""
     spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
-    return [
-        dataclasses.replace(t, math=True) if any(a <= t.start < b for a, b in spans) else t for t in read
-    ]
+    return [dataclasses.replace(t, math=True) if any(a <= t.start < b for a, b in spans) else t for t in read]
 
 
 def tokens_of_output(html: str) -> list[Token]:
@@ -1631,6 +1687,7 @@ def tokens_of_output(html: str) -> list[Token]:
     tokens = _Reading(_read_output(html, rules))
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
+        tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
     return tokens
 
 

@@ -230,7 +230,10 @@ def unit_parts(unit: str) -> list[tuple[str, object]]:
                 body = "".join(_SUP_GLYPHS.get(c, c) for c in body).replace("⁻", "-").replace("^", "")
                 neg = body[:1] in tuple(_MINUS)
                 digits = body[1:] if neg else body
-                parts.append(("e", -int(digits) if neg else int(digits)))
+                if not (digits.isascii() and digits.isdecimal()):  # a subscript digit (`ab-₅` from `$ab_{-5}$`) is no exponent
+                    parts.append(("x", unit[e:x]))
+                else:
+                    parts.append(("e", -int(digits) if neg else int(digits)))
                 p = x
             elif word in LENGTH_UNITS and e < n and unit[e] in "23":
                 parts.append(("e", int(unit[e])))
