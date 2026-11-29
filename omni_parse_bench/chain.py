@@ -419,8 +419,10 @@ def _bracket_context(tokens: list[Token]) -> list[bool]:
         if t.cls == SYM and t.text in _OPENERS:
             stack.append(x)
         elif t.cls == SYM and t.text in _CLOSERS and stack:
-            for y in range(stack.pop() + 1, x):
-                inside[y] = True
+            # a MATCHED pair (Q8): the closer is the kind of the innermost open bracket; `(1, 2]` is no list context
+            if tokens[stack[-1]].text == _OPENERS[_CLOSERS.index(t.text)]:
+                for y in range(stack.pop() + 1, x):
+                    inside[y] = True
     return inside
 
 

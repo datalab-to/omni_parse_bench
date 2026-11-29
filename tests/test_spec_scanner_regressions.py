@@ -698,3 +698,19 @@ def test_g10_the_gold_space_between_a_unit_and_a_plain_number_is_free_to_delete(
 def test_g6_a_nbsp_and_a_space_between_a_number_and_its_unit_are_one_blank():
     assert found("$12.5 W·K-1", "$12.5  W·K-1", "Words", 0)
     assert found("12 kg", "12  kg", "Words", 0)
+
+
+# v1.5k Q8 (Terra): a bracket-list context needs a MATCHED pair of the same kind
+@pytest.mark.parametrize("gold, out", [("(1, 2]", "(1,2]"), ("[1, 2)", "[1,2)"), ("{1, 2)", "{1,2)"), ("(1, 2]", "(1, 2)")])
+def test_q8_mismatched_brackets_are_no_list_context(gold, out):
+    assert not found(gold, out, "Words", 0)
+
+
+@pytest.mark.parametrize("gold, out", [("(1, 2)", "(1,2)"), ("([1, 2])", "([1,2])"), ("([1, 2])", "([1, 2])"), ("{1, 2}", "{1,2}")])
+def test_q8_a_matched_pair_is_a_list_context_gold_space_free(gold, out):
+    assert found(gold, out, "Words", 0)
+
+
+@pytest.mark.parametrize("gold, out", [("(1,2)", "(1, 2)")])
+def test_q8_an_output_inserted_space_in_a_matched_list_costs_one(gold, out):
+    assert not found(gold, out, "Words", 0) and found(gold, out, "Words", 1)
