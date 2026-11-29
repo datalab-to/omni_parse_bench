@@ -730,6 +730,12 @@ def test_a_fraction_glyph_is_not_the_spelled_fraction_at_text(gold, out, point, 
     assert not found(gold, out, point, k) and not found(out, gold, point, k)
 
 
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize("gold, out", [("1½", "1 1/2"), ("1 1/2", "1½"), ("2¾ cups", "2 3/4 cups"), ("1½ kg", "1 1/2 kg")])
+def test_a_mixed_number_glyph_equals_the_spelled_fraction_at_cased_and_words(gold, out, point):  # D1 (withdrawn by Opus): regression guard, gate1 B8
+    assert found(gold, out, point, 0)
+
+
 @pytest.mark.parametrize("gold, out", [("1½", "1½"), ("1½ kg", "1½kg"), ("1/2 kg", "1/2kg"), ("½", "½")])
 def test_a_fraction_glyph_still_equals_itself(gold, out):
     assert found(gold, out, "Text", 1)
