@@ -22,6 +22,7 @@ raw candidates only grow along the chain (law L1). A candidate is identified by 
 
 from __future__ import annotations
 
+import bisect
 import collections
 import dataclasses
 import functools
@@ -1037,11 +1038,11 @@ def _windows(
                 found[key] = w
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
     if "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
-        wins = [w for w in wins if _marks_agree(gold, out, w)]
+        wins = [w for w in wins if _marks_agree(gold, out, w, k)]
     return wins
 
 
-def _marks_agree(gold: list[Token], out: list[Token], w: Window) -> bool:
+def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0) -> bool:
     """A bracket mark (`[12]`) that both the gold and the window carry is compared: when the gold has any, the
     window holds none the gold lacks. A mark only the window carries is free when the gold has none, and a
     gold's mark the window lacks is free (marks are deleted from Cased on)."""
@@ -1059,9 +1060,23 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window) -> bool:
         # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
         need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
         if "quantity_spec" in rules_now():
-            it = iter(marks)  # the gold's marks, in its order, are among the window's (`str[3][10]` is not `str[10][3]`)
-            if not all(m in it for m in need):
-                return False
+            # spec v1.5l: a gold's mark sits between the same aligned neighbours: the gold's marks, in its order, are among
+            # the window's, each as many words from either end of the text as in the gold, give or take the budget
+            # (`str[3][10]` is not `str[10][3]`, `x[2] and y` is not `x and y[2]`)
+            g_at, seen = [], 0
+            for t in gold:
+                if t.cls in CONTENT:
+                    seen += 1
+                elif t.cls == MARK and t.text.startswith("["):
+                    g_at.append(seen)
+            g_n = seen
+            inside = [x for x in range(w.first, w.last + 1) if out[x].cls in CONTENT]
+            w_n = len(inside)
+            at = [(_mark_text(out[x]), bisect.bisect_left(inside, x)) for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
+            it = iter(at)
+            for m, g in zip(need, g_at, strict=True):
+                if not any(t == m and abs(i - g) <= k and abs((w_n - i) - (g_n - g)) <= k for t, i in it):
+                    return False
         elif collections.Counter(need) - collections.Counter(marks):
             return False
     return all(m in have for m in marks)

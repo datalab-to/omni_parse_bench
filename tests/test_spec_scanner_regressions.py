@@ -283,3 +283,20 @@ def test_a_line_wrap_needs_the_same_case_either_side_of_the_break(page, wrap):  
 @pytest.mark.parametrize("point, k", [("Words", 0), ("Words", 1), ("Cased", 0)])
 def test_the_marks_of_a_gold_keep_their_order(gold, out, ok, point, k):  # mutation W7 swap-entity numbers
     assert found(gold, out, point, k) is ok
+
+
+@pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a b[1]", "a[1] b"), ("a b c[7] d", "a[7] b c d")])
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_a_gold_mark_moved_to_other_neighbours_fails(gold, out, point):  # v1.5l §3 Mark row, W7: same aligned neighbours
+    assert not found(gold, out, point, 0)
+
+
+@pytest.mark.parametrize("gold, out", [("x[2] and y", "x[2] and y"), ("a[1] b", "a [1] b"), ("a[1] b", "a[1] b."), ("a b[1] c", "a b [1] c"), ("str[3][10]", "str [3][10]")])
+@pytest.mark.parametrize("point, k", [("Cased", 0), ("Words", 0), ("Words", 1)])
+def test_a_gold_mark_between_its_own_neighbours_passes(gold, out, point, k):
+    assert found(gold, out, point, k)
+
+
+@pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]")])
+def test_a_moved_gold_mark_costs_at_text(gold, out):
+    assert not found(gold, out, "Text", 0)
