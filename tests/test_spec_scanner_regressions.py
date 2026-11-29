@@ -208,3 +208,9 @@ def test_something_inserted_between_two_numbers_is_an_ordinary_insertion():  # m
 def test_a_hyphen_before_a_non_breaking_space_at_the_end_of_a_stretch_does_not_crash():  # fuzz seed 7
     assert found("pre- 1 1/2", "see pre-\u00a01 1/2 here", "Cased", 0)
     assert found("= pre- \u22123 \u20ac", "see =\u00a0pre- \u22123 \u20ac here", "Words", 1)
+
+
+@pytest.mark.parametrize("out, wrap", [("HAR- BOR", True), ("har- bor", True), ("FOO- bar", False), ("foo- Bar", False), ("Foo- bar", True), ("foo- β", False)])
+def test_a_flat_wrap_needs_the_same_case_and_script_either_side_of_the_hyphen(out, wrap):  # v1.5j
+    gold = out.replace("- ", "")
+    assert found(gold, out, "Words", 0) is wrap
