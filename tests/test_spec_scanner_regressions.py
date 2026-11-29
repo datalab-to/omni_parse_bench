@@ -396,3 +396,16 @@ def test_a_gold_mark_between_its_own_neighbours_passes(gold, out, point, k):
 @pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]")])
 def test_a_moved_gold_mark_costs_at_text(gold, out):
     assert not found(gold, out, "Text", 0)
+
+
+@pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a b[1]", "a[1] b"), ("a b c[7] d", "a[7] b c d"), ("a[1] bc", "a bc[1]")])
+@pytest.mark.parametrize("k", [1, 2, 3])
+def test_a_moved_gold_mark_fails_at_every_budget(gold, out, k):  # a protected atom: k never pays for moving it (Terra on e420d95)
+    assert not found(gold, out, "Words", k)
+
+
+@pytest.mark.parametrize("gold, out", [("a[1] bc", "a[1] bd"), ("a[1] bc", "a [1] bd"), ("ab[1] c", "ax[1] c"), ("x[2] and y", "x[2] ant y")])
+@pytest.mark.parametrize("k", [1, 2, 3])
+def test_a_spelling_edit_beside_a_gold_mark_is_paid_by_the_budget(gold, out, k):
+    assert found(gold, out, "Words", k)
+    assert not found(gold, out, "Words", 0)

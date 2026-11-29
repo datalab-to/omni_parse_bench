@@ -1038,11 +1038,11 @@ def _windows(
                 found[key] = w
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
     if "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
-        wins = [w for w in wins if _marks_agree(gold, out, w, k)]
+        wins = [w for w in wins if _marks_agree(gold, out, w, k, point)]
     return wins
 
 
-def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0) -> bool:
+def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, point: str = CASED) -> bool:
     """A bracket mark (`[12]`) that both the gold and the window carry is compared: when the gold has any, the
     window holds none the gold lacks. A mark only the window carries is free when the gold has none, and a
     gold's mark the window lacks is free (marks are deleted from Cased on)."""
@@ -1060,26 +1060,62 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0) -> 
         # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
         need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
         if "quantity_spec" in rules_now():
-            # spec v1.5l: a gold's mark sits between the same aligned neighbours: the gold's marks, in its order, are among
-            # the window's, each as many words from either end of the text as in the gold, give or take the budget
-            # (`str[3][10]` is not `str[10][3]`, `x[2] and y` is not `x and y[2]`)
-            g_at, seen = [], 0
+            # spec v1.5l §3 Mark row: a gold's mark is a protected atom and sits between the same aligned neighbours: the gold's
+            # marks, in its order, are among the window's, and the text before and after each one is within the budget of the
+            # gold's own (so moving a mark is never paid for, and a spelling edit beside one is)
+            fold = (lambda x: x.casefold()) if RANK[point] >= RANK[WORDS] else (lambda x: x)
+            g_before, g_after, seen = [], [], []
             for t in gold:
                 if t.cls in CONTENT:
-                    seen += 1
+                    seen.append(fold(t.canon))
                 elif t.cls == MARK and t.text.startswith("["):
-                    g_at.append(seen)
-            g_n = seen
+                    g_before.append(" ".join(seen))
+                    g_after.append(len(seen))
+            g_all = list(seen)
             inside = [x for x in range(w.first, w.last + 1) if out[x].cls in CONTENT]
-            w_n = len(inside)
+            w_words = [fold(out[x].canon) for x in inside]
             at = [(_mark_text(out[x]), bisect.bisect_left(inside, x)) for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
             it = iter(at)
-            for m, g in zip(need, g_at, strict=True):
-                if not any(t == m and abs(i - g) <= k and abs((w_n - i) - (g_n - g)) <= k for t, i in it):
+            for m, before, n_before in zip(need, g_before, g_after, strict=True):
+                after = " ".join(g_all[n_before:])
+                near = (g_all[n_before - 1] if n_before else None, g_all[n_before] if n_before < len(g_all) else None)
+                if not any(
+                    t == m
+                    and _neighbours_within(near, (w_words[i - 1] if i else None, w_words[i] if i < len(w_words) else None), k)
+                    and _split_within(before, after, " ".join(w_words[:i]), " ".join(w_words[i:]), k)
+                    for t, i in it
+                ):
                     return False
         elif collections.Counter(need) - collections.Counter(marks):
             return False
     return all(m in have for m in marks)
+
+
+def _neighbours_within(gold: tuple, window: tuple, k: int) -> bool:
+    """The words either side of a mark: each side is there in both or in neither, and the same word give or take `k`
+    edits that leave some of it (a whole word replaced is not an aligned word)."""
+    return all((g is None) == (w is None) and (g is None or g == w or _edits(g, w, min(k, max(len(g), len(w)) - 1)) <= min(k, max(len(g), len(w)) - 1)) for g, w in zip(gold, window, strict=True))
+
+
+def _split_within(a1: str, a2: str, b1: str, b2: str, k: int) -> bool:
+    """Whether `a1`+`a2` and `b1`+`b2` are within `k` edits of each other when cut at the same place."""
+    d = _edits(a1, b1, k)
+    return d <= k and d + _edits(a2, b2, k - d) <= k
+
+
+def _edits(a: str, b: str, cap: int) -> int:
+    """The edit distance of two strings, or `cap + 1` when it is more than `cap`."""
+    if abs(len(a) - len(b)) > cap:
+        return cap + 1
+    prev = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, y in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y))
+        if min(cur) > cap:
+            return cap + 1
+        prev = cur
+    return min(prev[-1], cap + 1)
 
 
 def _mark_text(t: Token) -> str:
