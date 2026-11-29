@@ -555,7 +555,7 @@ def _qty_one(
     elif j < n and (
         u[j] in _SUFFIX_FIRST
         or (spaced_suffix and u[j] in _TRADITIONAL_MAGNITUDES)
-        or (spaced_suffix and _blank(u[j]) and j + 1 < n and u[j + 1] in _CJK_FIRST)
+        or (spaced_suffix and not spec and _blank(u[j]) and j + 1 < n and u[j + 1] in _CJK_FIRST)  # (spec v1.5 D2: no spaced magnitude)
     ):
         # one space may stand between a number and a CJK magnitude
         spaced = _blank(u[j])
@@ -566,6 +566,14 @@ def _qty_one(
             if u.startswith(s, at) and (
                 not (at + len(s) < n and _glues(u[at + len(s)]))
                 or (spec and s in quantity.LENGTH_UNITS and u[at + len(s)] in "23" and not _word_after(u, at + len(s) + 1))
+                or (  # spec 2.3 (R2-10, C5): `3千5百万` is one run of (digits magnitude) pairs
+                    spec
+                    and not spaced
+                    and s in _CJK_MAGNITUDES_SPACED
+                    and (d := _digit_run(u, at + len(s))) > at + len(s)
+                    and d < n
+                    and u[d] in _CJK_MAGNITUDES_SPACED
+                )
             ):
                 j = at + len(s)
                 if spec and not spaced and s not in _CJK_MAGNITUDES_SPACED:
@@ -630,7 +638,7 @@ def _tokenize_line(
     n = len(u)
     sup_exp = "sup_exponent" in rules
     dot = "leading_dot" in rules
-    spaced_suffix = "qty_spaced_suffix" in rules
+    spaced_suffix = "qty_spaced_suffix" in rules  
     spaced_unit = "unit_after_number" in rules
     wrap_flat = "wrap_flat" in rules
     across_sup = "qty_suffix_across_sup" in rules
