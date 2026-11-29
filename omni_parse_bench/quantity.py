@@ -46,14 +46,11 @@ def reserved(word: str) -> bool:
     return word in RESERVED
 
 
-# Spec section 2.5 (v1.1, c): a reserved unit binds through a unit operator when the whole chain is in this pinned
-# list of compound units. PROVISIONAL: the list named in the amendment, until the signed table (with counts) exists.
-COMPOUNDS: frozenset[str] = frozenset(
-    {
-        "m/s", "km/h", "m/s\u00b2", "m/s2", "kg/m\u00b3", "kg/m3", "mol/L", "g/L", "mg/L", "N/m", "W/m\u00b2", "W/m2",
-        "A/m", "V/m", "rad/s",
-    }
-)
+# Spec section 2.5 (v1.1, c; signed table v1.5e): a reserved unit binds through a unit operator when the whole chain is in
+# this pinned list of compound units (quantity_tables.json, from compound_units_v11.json, 23 entries).
+COMPOUNDS: frozenset[str] = frozenset(_DATA["compounds"])
+# Spec v1.5 D13 (signed ISO 4217 table, 155 codes): a code glued or one space before a number is a currency.
+ISO4217: frozenset[str] = frozenset(_DATA["iso4217"])
 
 
 # --------------------------------------------------------------------------------------------- unit chains
