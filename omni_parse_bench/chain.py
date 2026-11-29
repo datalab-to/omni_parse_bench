@@ -195,7 +195,7 @@ def cells(
                 # a space of the gold after a number is exact, as when the number was one atom: `220 qq` is
                 # not `220qq`, a word glued to digits
                 out.append(Cell(" ", "e", i, True, True, False, group))
-            elif gold and "quantity_spec" in rules and prev is not None and nxt is not None and (_merge_role(tokens, i) or (_role_change(tokens, i) and not (prev.cls == QTY and nxt.cls == QTY))):
+            elif gold and "quantity_spec" in rules and prev is not None and nxt is not None and (_merge_role(tokens, i) or _role_change(tokens, i)):
                 # spec v1.5k Q4: the space between a word and a Currency or a Code is exact (deleting it merges two roles)
                 out.append(Cell(" ", "e", i, True, True, False, group))
             else:
