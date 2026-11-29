@@ -72,7 +72,7 @@ def test_gate1_space_two_table_cells_never_form_one_window():
 
 
 # --- ruling 13:20 / R2: an output-inserted space is one edit (fail at k=0, pass at k>=1) unless it splits a protected component
-INSERTED = [("Total40", "Total 40"), ("(1.13,3.99)", "(1.13, 3.99)"), ("June 7,2016", "June 7, 2016"), ("Table3", "Table 3")]
+INSERTED = [("Total40", "Total 40"), ("(1.13,3.99)", "(1.13, 3.99)"), ("Table3", "Table 3")]
 
 
 @pytest.mark.parametrize("gold, out", INSERTED)

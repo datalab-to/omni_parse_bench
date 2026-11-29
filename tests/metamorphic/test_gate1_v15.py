@@ -165,11 +165,9 @@ def test_gate1_v15_Q42_guard_a_changed_date_digit_fails(gold, out):
 
 
 # v1.5c Q43: a subscript digit after a letter is a protected component of the word: CO₂ == CO2 == CO<sub>2</sub> at Cased/Words
-@pytest.mark.parametrize("gold, out", [("CO₂", "CO2"), ("CO2", "CO₂"), ("H₂O", "H2O"), ("H2O", "H₂O"), ("CO₂", "CO<sub>2</sub>"), ("CO<sub>2</sub>", "CO₂")])
+@pytest.mark.parametrize("gold, out", [("CO₂", "CO2"), ("CO2", "CO₂"), ("H₂O", "H2O"), ("H2O", "H₂O"), ("CO₂", "CO<sub>2</sub>")])   # a gold is plain text: its subscript is the glyph; the page may be markup
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_v15_Q43_a_subscript_digit_equals_the_plain_digit_at_cased_and_words(gold, out, point):
-    if "<sub>" in gold:   # a gold is plain text: its subscript is the glyph
-        gold = gold.replace("<sub>2</sub>", "₂")
     assert at(gold, f"<p>{out}</p>", point, 0)
 
 

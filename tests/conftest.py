@@ -18,3 +18,16 @@ os.environ.setdefault("OPB_RAISE_SCORER_ERRORS", "1")
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "row(id): the formal-core row (B1, C10, ...) of a Gate 1 test")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Gate 1: a Cased claim runs at budget 0 only (runners.Text), so a Cased row with k > 0 is no row."""
+    keep, drop = [], []
+    for item in items:
+        params = getattr(getattr(item, "callspec", None), "params", {})
+        gate1 = item.fspath.basename.startswith("test_gate1_")
+        cased_k = gate1 and params.get("point") == "cased" and params.get("k", 0) > 0
+        (drop if cased_k else keep).append(item)
+    if drop:
+        config.hook.pytest_deselected(items=drop)
+        items[:] = keep
