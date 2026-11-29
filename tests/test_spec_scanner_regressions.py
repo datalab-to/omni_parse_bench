@@ -285,6 +285,102 @@ def test_the_marks_of_a_gold_keep_their_order(gold, out, ok, point, k):  # mutat
     assert found(gold, out, point, k) is ok
 
 
+# The former in-band placeholders (noncharacters the reader used to write into its own text): U+FDD0 and U+FDD1 wrap a
+# `<sup>` run, U+FDD2 a source line break, U+FDD3 to U+FDD6 held an enclosed alphanumeric (U+FDD4 also a root) and a
+# math span, U+FDD7 an escaped dollar. None of them has a role now: each is ordinary text on either side.
+_FORMER_PLACEHOLDERS = [chr(c) for c in range(0xFDD0, 0xFDD8)]
+_ALL_POINTS = ["Id", "Text", "Cased", "Words"]
+
+
+def _texts(tokens):
+    return "".join(t.text for t in tokens if t.cls not in (chain.BREAK,))
+
+
+@pytest.mark.parametrize("x", _FORMER_PLACEHOLDERS)
+@pytest.mark.parametrize("template", ["a{x}b", "5{x}", "{x}5 kg", "x{x}²{x}", "$x$ {x} \\$5", "see\n{x}\nmore", "[ ] {x} ①{x}", "√{x}2", "{x}{x}{x}"])
+def test_a_former_placeholder_in_both_gold_and_page_is_ordinary_text(x, template):
+    text = template.format(x=x)
+    page = text.replace("\n", "<br>") if "\n" in text else text
+    for point in _ALL_POINTS:
+        assert found(text, page, point), (point, text)
+    with switches.set_all(True):
+        assert x in _texts(chain.tokens_of_gold(text)) and x in _texts(chain.tokens_of_output(f"<p>{page}</p>"))
+
+
+@pytest.mark.parametrize("x", _FORMER_PLACEHOLDERS)
+@pytest.mark.parametrize("other", ["$", "\\$", "�", " ", "<sup>1</sup>", " ", "a", "5", "$x$", "͸"])
+@pytest.mark.parametrize("point", _ALL_POINTS)
+def test_a_former_placeholder_is_not_what_it_used_to_stand_for(x, other, point):
+    assert not found(f"a{x}b", f"a{other}b", point)
+    assert not found(f"a{other}b", f"a{x}b", point)
+    assert not found(f"5 {x}", f"5 {other}", point)
+
+
+@pytest.mark.parametrize("x, y", [(a, b) for a in _FORMER_PLACEHOLDERS for b in _FORMER_PLACEHOLDERS if a != b])
+def test_two_former_placeholders_are_two_different_characters(x, y):
+    for point in _ALL_POINTS:
+        assert not found(f"p{x}q", f"p{y}q", point)
+
+
+@pytest.mark.parametrize("x", _FORMER_PLACEHOLDERS)
+def test_a_line_that_holds_every_stand_in_candidate_still_reads_its_literals(x):
+    crowd = "".join(chr(c) for c in range(0x378, 0x400) if not chr(c).isprintable())
+    text = f"a{x}{crowd}b m<sup>2</sup>{x}\u0378 \\$5 $y$"
+    with switches.set_all(True):
+        toks = chain.tokens_of_output(f"<p>{text}</p>")
+    got = "".join(t.text for t in toks)
+    assert x in got and crowd in got and "\u0378" in got
+    assert found(text.replace("<sup>2</sup>", "\u00b2"), text, "Words")
+
+
+# Property tests for the scan alphabet (U+FDD0-FDD2 stand in for a literal one, restored per token).
+from hypothesis import HealthCheck, given, settings, strategies as st  # noqa: E402
+
+_ODD = _FORMER_PLACEHOLDERS + ["͸", "͹", "΀", "\U000e0080"]
+_PIECE = st.sampled_from(_ODD + ["a", "b", "k", "5", "12", "3.5", "<sup>2</sup>", "<br>", "\n", "$", "\\$"])
+_LINES = st.lists(_PIECE, min_size=1, max_size=9)
+_OPT = settings(max_examples=400, deadline=None, suppress_health_check=list(HealthCheck))
+
+
+def _join(parts, sep=" "):
+    return sep.join(parts)
+
+
+@pytest.mark.parametrize("stand_in, dollars", [("pqrstuvwxyzdefgh", False), ("¦¨¯´¸»¿¡«∞∂∆", True)])
+@given(_LINES, st.data())
+@_OPT
+def test_scoring_is_the_same_with_the_odd_characters_read_as_ordinary_text(stand_in, dollars, parts, data):
+    """The odd characters act as text: swapping each for its own ordinary character (a letter; where dollars are
+    in play a symbol, as a letter would change what a dollar span reads), the same on both sides, leaves every
+    verdict as it was."""
+    if not dollars:
+        parts = [x for x in parts if "$" not in x]
+        if not parts:
+            return
+    swap = str.maketrans(dict(zip(_ODD, stand_in, strict=False)))
+    gold = _join(parts)
+    page_parts = list(parts)
+    if data.draw(st.booleans()) and len(page_parts) > 1:
+        page_parts.pop(data.draw(st.integers(0, len(page_parts) - 1)))
+    if data.draw(st.booleans()):
+        page_parts.reverse()
+    page = _join(page_parts)
+    gold_plain = gold.replace("<sup>2</sup>", "\u00b2").replace("<br>", "\n")  # the gold is text, not markup
+    for point in _ALL_POINTS:
+        assert found(gold_plain, page, point) == found(gold_plain.translate(swap), page.translate(swap), point), (gold_plain, page, point)
+
+
+@given(st.lists(st.sampled_from(_ODD + ["a", "b", "5", "12", "k"]), min_size=1, max_size=12), st.booleans())
+@_OPT
+def test_every_token_gets_its_original_characters_back(parts, with_sup):
+    text = " ".join(parts)
+    page = f"<p>{text}" + ("<sup>7</sup>" if with_sup else "") + "</p>"
+    with switches.set_all(True):
+        for toks, want in ((chain.tokens_of_gold(text), text), (chain.tokens_of_output(page), text + ("7" if with_sup else ""))):
+            got = "".join("".join(t.text for t in toks if t.cls != chain.BREAK).split())
+            assert got == "".join(want.split())
+
+
 @pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a b[1]", "a[1] b"), ("a b c[7] d", "a[7] b c d")])
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 def test_a_gold_mark_moved_to_other_neighbours_fails(gold, out, point):  # v1.5l §3 Mark row, W7: same aligned neighbours

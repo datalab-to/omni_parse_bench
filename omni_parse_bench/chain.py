@@ -227,7 +227,7 @@ def cells(
                 if suffix:
                     raw = t.text.rstrip()
                     spaced = len(raw) > 1 and raw[-2].isspace()  # `5 €` against `5€`: the blank costs one at Text (U6)
-                    out.append(Cell("\x01" if spaced else "\x00", "c", i, True, False, False, group))  # `5€` against `€5`: the order is spelling at Text
+                    out.append(Cell("after:spaced" if spaced else "after:glued", "c", i, True, False, False, group))  # `5€` against `€5`: the order is spelling at Text
                 if cased and "quantity_spec" in rules and len(sign) > 1 and not sign.isalpha():
                     sign = "".join(sorted(sign))  # `$-5` and `-$5` carry the same sign and currency
                 if "quantity_spec" in rules and sign in quantity.ISO4217:

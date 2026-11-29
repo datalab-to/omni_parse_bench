@@ -334,8 +334,42 @@ _SUP_MINUS = "⁻"
 _SIGN_BEFORE = frozenset("([{<=:;,/*×÷^|&~\"'“‘«¿¡")
 _FOOT_SYMBOLS = frozenset("*†‡§¶#")
 
-SUP_OPEN, SUP_CLOSE = "﷐", "﷑"  # noncharacters: wrap a <sup> run on the raw line, so a scan sees it
-SOFT_BREAK = "﷒"  # a source line break inside a text node (not a <br>)
+# The scan alphabet: characters of `u`, the line the scanner reads, that no text can be (a literal one in a line is
+# replaced by an unassigned stand-in the line does not hold, and takes its own character back in each token).
+SUP_OPEN, SUP_CLOSE = "﷐", "﷑"  # wrap a <sup> run on the raw line, so a scan sees it
+SOFT_BREAK = "﷒"  # a source line break inside a text node (not a <br>); before the scan it is a segment tagged `_SOFT`
+
+
+class _Tag:
+    """A marker in the markup of a segment that no page can write: markup names are strings, a tag is not."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def __repr__(self) -> str:
+        return f"<{self.name}>"
+
+
+_SOFT = _Tag("soft break")  # a segment that is the source line break inside a text node
+_MATH_SEG = _Tag("math span")  # a segment that stands for one math span
+_MATH_FILL = "\ufdd3"  # the one character a math span takes in the scan: no role of its own, the tag says what it is
+_TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG})
+_SCAN_CHARACTERS = (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)
+
+
+def _unassigned(taken, count: int) -> list[str]:
+    """`count` unassigned code points (Unicode category Cn, as a stray noncharacter is) that `taken` does not
+    hold and the scan alphabet does not use: stand-ins for the literal characters of the scan alphabet a line
+    holds, so that none of them is ever taken for a sentinel."""
+    seen = set(taken) | set(_SCAN_CHARACTERS)
+    out: list[str] = []
+    for cp in range(0x378, 0x110000):
+        ch = chr(cp)
+        if ch not in seen and unicodedata.category(ch) == "Cn":
+            out.append(ch)
+            if len(out) == count:
+                break
+    return out
 
 _FOOTNOTE_BRACKET = regex.compile(r"\[\^\s*\w{1,3}\s*\]|\[\s*\d{1,3}\s*\]")
 _FOOTNOTE_LIST = regex.compile(r"\[\s*\d{1,3}(?:\s*[,;\u2013-]\s*\d{1,3})+\s*\]")  # `[12, 13]`, `[3-5]`
@@ -1072,16 +1106,42 @@ def _held(raw: str, k: int) -> bool:
     return _enclosed(c) or c == "\u2212" or (c in _SUP_DIGITS and k > 0 and raw[k - 1].isalpha())  # Q6: `m²` is not `m2`; v1.5g: a minus sign is a dash variant that folds only at Cased/Words
 
 
-_ENUM_HELDS = "\ufdd3\ufdd4\ufdd5\ufdd6"  # noncharacters: one stands for an enclosed alphanumeric while the text fold runs
+def _fold_around(raw: str, held: list[bool], line_start: bool) -> tuple[str, list[tuple[int, int]]]:
+    """`fold_gap(raw)` with the characters flagged in `held` left as they are, and for each character of the result
+    the (first, last) raw positions it comes from. The fold runs on each stretch between held characters (a held
+    character is an annotation by offset, not a character the fold could mistake) and a held character maps to
+    itself."""
+    from .fold import fold_gap
+
+    out: list[str] = []
+    span: list[tuple[int, int]] = []
+    k, n = 0, len(raw)
+    while k < n:
+        j = k
+        if held[k]:
+            while j < n and held[j]:
+                j += 1
+            out.append(raw[k:j])
+            span.extend((x, x) for x in range(k, j))
+        else:
+            while j < n and not held[j]:
+                j += 1
+            first = line_start and k == 0
+            piece = fold_gap(raw[k:j], line_start=first)
+            out.append(piece)
+            span.extend((k + x, k + y) for x, y in _fold_map(raw[k:j], piece, first))
+        k = j
+    return "".join(out), span
 
 
-def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tuple]:
+def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: frozenset[int] = frozenset()) -> list[tuple]:
     """The Id -> Text fold between the quantity scan and word tokenization: each run of Word, Sym and Space
     records is folded as text and, when the fold changed it, read into tokens again. A quantity, a mark and a
     wrap keep what the scan made of them. A re-read token stands for the whole run in the source (`lo:hi`)."""
     from .fold import fold_gap
 
     out: list[tuple] = []
+    spec = "quantity_spec" in rules
     i, n = 0, len(recs)
     while i < n:
         if recs[i][0] not in (WORD, SYM, SPACE):
@@ -1094,18 +1154,13 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
         lo, hi = recs[i][3], recs[j - 1][4]
         at = [x for x in range(lo, hi) if u[x] not in (SUP_OPEN, SUP_CLOSE)]  # raw position -> offset in u
         raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
-        raw = _hold_root(raw, u[hi : hi + 2])
+        roots = _root_held(raw, u[hi : hi + 2])
         at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
-        flags = [_held(raw, k) for k in range(len(raw))] if "quantity_spec" in rules else []
+        flags = [(spec and _held(raw, k)) or k in roots or at[k] in math_slots for k in range(len(raw))]
+        span = None
         if any(flags):
             # spec v1.5 D5/Q6/Q43: enclosed alphanumerics, subscripts and the superscript digit of a letter keep their glyph
-            held = [c for c, f in zip(raw, flags, strict=True) if f]
-            mark = next((c for c in _ENUM_HELDS if c not in raw), None)  # a placeholder the line does not hold
-            if mark is None:
-                folded = fold_gap(raw, line_start=at_start)
-            else:
-                folded = fold_gap("".join(mark if f else c for c, f in zip(raw, flags, strict=True)), line_start=at_start)
-                folded = "".join(held.pop(0) if c == mark and held else c for c in folded)
+            folded, span = _fold_around(raw, flags, at_start)
         else:
             folded = fold_gap(raw, line_start=at_start)
         if folded == raw:
@@ -1124,7 +1179,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
                 again.pop(0)
             while again and again[-1][0] == SPACE and j == n:
                 again.pop()
-            span = _fold_map(raw, folded, line_start=at_start)
+            span = span or _fold_map(raw, folded, line_start=at_start)
             for c, t, k, a, b, sc in again:
                 src = [span[x] for x in range(a, b)] or [span[min(a, len(folded) - 1)]]
                 lo_, hi_ = at[min(x[0] for x in src)], at[max(x[1] for x in src)] + 1
@@ -1138,31 +1193,26 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
                         # the printed form of a superscript glyph exponent (`x⁻¹`): the text of its sign and of its digits;
                         # the canon stays folded
                         t = glyphs[:1] if c == SYM and glyphs[0] == "\u207b" else glyphs[1:] if c == QTY and glyphs[0] == "\u207b" and k.isdecimal() else glyphs
-                out.append((c, _free_root(t), _free_root(k), lo_, hi_, sc))
+                out.append((c, t, k, lo_, hi_, sc))
         i = j
     return out
 
 
-_ROOT_HELD = "\ufdd4"  # stands for a `√` whose operand is beyond the stretch being folded
 _ROOT_NEXT = re.compile(r"[\w(\[{\\\u221a.+\-\u2212]")
 _ROOT_NEXT_SPACED = re.compile(r"[+\-\u2212]?[\d(\[{\\]")
 
 
-def _hold_root(raw: str, after: str) -> str:
-    """`raw` with its last `√` held back from the checkbox fold when the character right after the stretch (a
-    quantity, a bracket, a backslash: what the fold cannot see) makes it a root (`√2`, `√ 2`), not a tick."""
+def _root_held(raw: str, after: str) -> set[int]:
+    """The offsets in `raw` of its last `√` run, kept from the checkbox fold when the character right after the
+    stretch (a quantity, a bracket, a backslash: what the fold cannot see) makes it a root (`√2`, `√ 2`), not
+    a tick."""
     body = raw.rstrip()
     if not body.endswith("\u221a") or not after:
-        return raw
+        return set()
     spaced = len(body) < len(raw)
     if (_ROOT_NEXT_SPACED if spaced else _ROOT_NEXT).match(after):
-        head = body.rstrip("\u221a")
-        return head + _ROOT_HELD * (len(body) - len(head)) + raw[len(body):]
-    return raw
-
-
-def _free_root(x):
-    return x.replace(_ROOT_HELD, "\u221a") if isinstance(x, str) else x
+        return set(range(len(body.rstrip("\u221a")), len(body)))
+    return set()
 
 
 _CHUNKS = (64, 512, 4096)  # a stretch longer than the first is aligned piece by piece (difflib is quadratic)
@@ -1242,8 +1292,6 @@ def _last_base(u: str, i: int) -> str:
     return u[j]
 
 
-_ESC_DOLLAR = "\ufdd7"  # a noncharacter: an escaped `\$` outside math until the pairing is done
-_MATH_HOLDER = "﷓"  # a noncharacter, as SUP_OPEN is: no text of a page can be taken for it
 _BRACKET_MATH = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
 
 
@@ -1284,10 +1332,11 @@ def _math_reading(src: str) -> str:
     return read if read and read != src else src
 
 
-def _math_segments(segments: list, across: bool = False) -> tuple[list, list[str]]:
+def _math_segments(segments: list, across: bool = False, escaped: frozenset[int] = frozenset()) -> tuple[list, list[str]]:
     """The segments of a line with each math span (`$..$`, `$$..$$`, `\\(..\\)`, `\\[..\\]`) replaced by one
     placeholder character, and the spans' source in order: the reader reads each as one `Math` token. A span
-    that crosses a change of markup is left as text."""
+    that crosses a change of markup is left as text. `escaped` is where the line has a dollar that was escaped
+    (`\\$`, Q31): the pairing reads it as a character that is no dollar, one the text does not hold."""
     from . import mathspans
 
     plain = "".join(t for t, _ in segments)
@@ -1295,11 +1344,17 @@ def _math_segments(segments: list, across: bool = False) -> tuple[list, list[str
         return segments, []
     joined: list = []
     for text, markup in segments:  # neighbours of one markup are one run, not across a line
-        if joined and joined[-1][1] == markup and SOFT_BREAK not in text and SOFT_BREAK not in joined[-1][0]:
+        if joined and joined[-1][1] == markup and _SOFT not in markup:
             joined[-1] = (joined[-1][0] + text, markup)
         else:
             joined.append((text, markup))
     segments = joined
+    # a source line break reads as one character that is no blank and no delimiter, one the text does not hold
+    real = "".join(t for t, _ in segments)
+    line_break, not_dollar = _unassigned(real, 2)
+    plain = "".join(line_break if _SOFT in m else t for t, m in segments)
+    if escaped:
+        plain = "".join(not_dollar if x in escaped else c for x, c in enumerate(plain))
     brackets = [m for m in _BRACKET_MATH.finditer(plain) if "$" not in m[0][2:-2]]
     apart = tuple((m.start(), m.end()) for m in brackets)
     spans = sorted(
@@ -1307,7 +1362,7 @@ def _math_segments(segments: list, across: bool = False) -> tuple[list, list[str
         | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)}
     )
     if across:  # across markup, never across a line
-        return _math_across(segments, plain, [x for x in spans if SOFT_BREAK not in plain[x[0] : x[1]]])
+        return _math_across(segments, real, [x for x in spans if line_break not in plain[x[0] : x[1]]])
     out: list = []
     srcs: list[str] = []
     pos = 0
@@ -1317,12 +1372,12 @@ def _math_segments(segments: list, across: bool = False) -> tuple[list, list[str
         for s0, s1 in spans:
             if s0 >= at and s1 <= hi:
                 if s0 > at:
-                    out.append((plain[at:s0], markup))
-                out.append((_MATH_HOLDER, markup))
-                srcs.append(plain[s0:s1])
+                    out.append((real[at:s0], markup))
+                out.append((_MATH_FILL, markup | {_MATH_SEG}))
+                srcs.append(real[s0:s1])
                 at = s1
         if at < hi:
-            out.append((plain[at:hi], markup))
+            out.append((real[at:hi], markup))
         pos = hi
     return out, srcs
 
@@ -1349,7 +1404,7 @@ def _math_across(segments: list, plain: str, spans: list) -> tuple[list, list[st
             continue
         copy(cur, s0)
         common = frozenset.intersection(*[m for a, b, m in bounds if a < s1 and b > s0])
-        out.append((_MATH_HOLDER, common))
+        out.append((_MATH_FILL, common | {_MATH_SEG}))
         srcs.append(plain[s0:s1])
         cur = s1
     copy(cur, len(plain))
@@ -1505,8 +1560,6 @@ class _Builder:
             if "\\" in s and ("\\$" in s or "\\%" in s):
                 s = _escaped_math_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
-            # an escaped dollar is never a math delimiter (Q31): a placeholder until the math pairing is done
-            s = s.replace("\\$", _ESC_DOLLAR)
             if "sub" in markup:
                 s = s.translate(_SUB_DIGITS)  # spec v1.5c Q43: the digits of a `<sub>` are subscript digits, protected indices
         if not s:
@@ -1535,13 +1588,13 @@ class _Builder:
     @staticmethod
     def _space(lines, markup, soft: bool = False) -> None:
         seg = lines[-1]
-        if seg and seg[-1][0] in (" ", SOFT_BREAK):
-            if soft and seg[-1][0] == " ":
-                seg[-1] = (SOFT_BREAK, seg[-1][1])
+        if seg and seg[-1][0] == " ":
+            if soft and _SOFT not in seg[-1][1]:
+                seg[-1] = (" ", seg[-1][1] | {_SOFT})
             return
         if not seg:
             return  # no leading space on a line
-        seg.append((SOFT_BREAK if soft else " ", markup))
+        seg.append((" ", markup | {_SOFT} if soft else markup))
 
     def line_break(self) -> None:
         if self._open is None:
@@ -1557,7 +1610,7 @@ class _Builder:
         index = len(self.doc.blocks)
         emitted = False
         for line in lines:
-            while line and line[-1][0] in (" ", SOFT_BREAK):
+            while line and line[-1][0] == " ":
                 line.pop()
             if line and line[-1][0][-1:] in (" ", "\t", "\f"):
                 line[-1] = (line[-1][0].rstrip(" \t\f"), line[-1][1])
@@ -1602,27 +1655,47 @@ class _Builder:
         mk: list[frozenset[str]] = []
         in_sup = False
         maths: list[str] = []
+        escaped: set[int] = set()
+        if "quantity_spec" in self.rules and any("\\$" in t for t, _ in segments):
+            # an escaped dollar reads as `$` and is never a math delimiter (Q31): where each one is stays an annotation
+            plain, pos = [], 0
+            for text, markup in segments:
+                head, *rest = text.split("\\$")
+                for part in rest:
+                    escaped.add(pos + len(head))
+                    head += "$" + part
+                plain.append((head, markup))
+                pos += len(head)
+            segments = plain
         if "math_spans" in self.rules:
-            segments = [(t.replace(_MATH_HOLDER, "\ufffd"), m) for t, m in segments]
-            segments, maths = _math_segments(segments, "math_across_markup" in self.rules)
-        segments = [(t.replace(_ESC_DOLLAR, "$"), m) for t, m in segments]
-        maths = [m.replace(_ESC_DOLLAR, "$") for m in maths]
+            segments, maths = _math_segments(segments, "math_across_markup" in self.rules, frozenset(escaped))
+        # the scan alphabet (the sentinels of `u`) is never the text's own: a literal one stands in as an
+        # unassigned code point the line does not hold, and takes its own character back in each token
+        held = "".join(t for t, m in segments if _SOFT not in m and _MATH_SEG not in m)
+        literal = [c for c in _SCAN_CHARACTERS if c in held]
+        into = dict(zip(map(ord, literal), _unassigned(held, len(literal)), strict=True)) if literal else {}
+        back = {ord(v): chr(k) for k, v in into.items()}
         for text, markup in segments:
             sup = "sup" in markup
             if sup and not in_sup:
                 u_parts.append(SUP_OPEN)
-                mk.append(markup)
+                mk.append(markup - _TAGS_NOT_MARKUP)
             if not sup and in_sup:
                 u_parts.append(SUP_CLOSE)
-                mk.append(markup)
+                mk.append(markup - _TAGS_NOT_MARKUP)
             in_sup = sup
-            text = text.replace(SUP_OPEN, "�").replace(SUP_CLOSE, "�")
-            if "text_fold" in self.rules and "quantity_spec" not in self.rules:  # spec v1.5 D5: a circled digit is no number
-                from .fold import enumerator_digits
+            if _SOFT in markup:
+                u_parts.append(SOFT_BREAK)
+                mk.append(markup - _TAGS_NOT_MARKUP)
+                continue
+            if _MATH_SEG not in markup:
+                text = text.translate(into)
+                if "text_fold" in self.rules and "quantity_spec" not in self.rules:  # spec v1.5 D5: a circled digit is no number
+                    from .fold import enumerator_digits
 
-                text = enumerator_digits(text)
+                    text = enumerator_digits(text)
             u_parts.append(text)
-            mk.extend([markup] * len(text))
+            mk.extend([markup - {_SOFT}] * len(text))
         if in_sup:
             u_parts.append(SUP_CLOSE)
             mk.append(segments[-1][1])
@@ -1644,17 +1717,19 @@ class _Builder:
                 ms = set(seen)
             else:
                 ms = {frozenset()}
-            both = frozenset.intersection(*ms)
-            if text == _MATH_HOLDER and maths:
+            both = frozenset.intersection(*ms) - _TAGS_NOT_MARKUP
+            if maths and text == _MATH_FILL and any(_MATH_SEG in m for m in ms):
                 tex = maths.pop(0)
                 self._add(MATH, tex, _math_reading(tex), block, line, both, cell, script)
                 return
+            if back:
+                text, canon = text.translate(back), canon.translate(back)
             self._add(cls, text, canon, block, line, both, cell, script)
 
         recs: list[tuple] = []
         _tokenize_line(u, mk, lambda *r: recs.append(r), output=self.output, rules=self.rules)
         if "text_fold" in self.rules:
-            recs = _fold_records(u, recs, self.rules)
+            recs = _fold_records(u, recs, self.rules, frozenset(x for x, m in enumerate(mk) if _MATH_SEG in m))
         for r in recs:
             emit(*r)
 
