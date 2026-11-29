@@ -825,6 +825,10 @@ def _tokenize_line(
             if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put)):
                 last_end = i = e
                 continue
+            if end is None and spec and _is_digit(c) and core > i:
+                put(QTY, i, core, canon=qty_canon(u[i:core]))  # spec 2.4: no Code (a separator inside): the number, then the letters
+                last_end = i = core
+                continue
             if end is None and core > i and (_is_digit(c) or (c in _SIGNS and sign_ok and core > i + 1)):
                 # letters glued to the digits: the whole run is one Word, with the sign that starts it
                 j = _word_end(u, core)
