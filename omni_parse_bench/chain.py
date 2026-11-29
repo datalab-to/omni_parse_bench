@@ -1060,57 +1060,104 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poi
         # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
         need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
         if "quantity_spec" in rules_now():
-            # spec v1.5l §3 Mark row (O8): a gold's mark is a protected atom. The window carries each one, in the gold's
-            # order, between the same ALIGNED neighbours: on the cells as read at this point (free spacing and folds
-            # are already gone from them), the mark splits the gold and the window where an optimal alignment of the
-            # two splits them, and the cell beside it on each side is aligned with the one beside the gold's.
-            # Moving a mark is never paid for; a spelling edit beside it is.
+            # spec v1.5m-B/C (the Mark law): strip the marks from gold and window; the gold's marks pair, in order, with window marks
+            # of the same text (the others are free), and ONE minimum-cost alignment of the stripped gold against the stripped
+            # window must put each gold mark's gap among the window gaps its paired mark sits in. Only minimum-cost
+            # alignments count, so no budget pays for moving a mark.
             keep = ("s", "b")
             g_cells = [(c.tok, c) for c in cells(gold, point, gold=True) if c.kind not in keep]
-            w_cells = [(c.tok, c) for c in cells(out, point, gold=False) if c.kind not in keep and lo <= c.tok <= hi]
-            g_marks = [x for x, t in enumerate(gold) if t.cls == MARK and t.text.startswith("[")]
-            at = [(_mark_text(out[x]), x) for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
-            it = iter(at)
-            cap = k + 8
-            for m, gx in zip(need, g_marks, strict=True):
-                gp, gs = [c for t, c in g_cells if t < gx], [c for t, c in g_cells if t > gx]
-                if not any(t == m and _same_place(gp, gs, [c for u, c in w_cells if u < x], [c for u, c in w_cells if u > x], cap) for t, x in it):
-                    return False
+            g_gaps = [sum(1 for t, _ in g_cells if t < x) for x, t in enumerate(gold) if t.cls == MARK and t.text.startswith("[")]
+            all_w = [c for c in cells(out, point, gold=False) if c.kind not in keep]
+            inner = [i for i, c in enumerate(all_w) if lo <= c.tok <= hi]
+            spans = [(0, 0)]
+            if inner and k:  # the window may also take cells beside it at their cost (the Mark law reads every window)
+                spans += [(a, b) for a in range(min(k, 6) + 1) for b in range(min(k, 6) + 1) if a or b]
+            for ext_a, ext_b in spans:
+                if inner:
+                    sub = all_w[max(inner[0] - ext_a, 0) : inner[-1] + 1 + ext_b]
+                    if any(c.group != all_w[inner[0]].group for c in sub):
+                        continue
+                    lo2, hi2 = min(lo, sub[0].tok), max(hi, sub[-1].tok)
+                else:
+                    sub, lo2, hi2 = [], lo, hi
+                while lo2 > 0 and out[lo2 - 1].cls in (MARK, SPACE):
+                    lo2 -= 1
+                while hi2 + 1 < len(out) and out[hi2 + 1].cls in (MARK, SPACE):
+                    hi2 += 1
+                w_cells = [c for c in all_w if lo2 <= c.tok <= hi2]
+                o_marks = [
+                    (_mark_text(out[x]), sum(1 for c in w_cells if c.tok < x))
+                    for x in range(lo2, hi2 + 1)
+                    if out[x].cls == MARK and out[x].text.startswith("[")
+                ]
+                if _marks_pair(need, g_gaps, o_marks, [c for _, c in g_cells], w_cells, _insertion_costs(out, w_cells), k + 8, k if ext_a or ext_b else None):
+                    return True
+            return False
         elif collections.Counter(need) - collections.Counter(marks):
             return False
     return all(m in have for m in marks)
 
 
-def _same_place(gp: list, gs: list, wp: list, ws: list, cap: int) -> bool:
-    """Whether a mark between `gp` and `gs` in the gold sits between the aligned neighbours `wp` and `ws`: the cells
-    before it, and the cells after it, are each within the budget of the gold's, the split costs no more than the best
-    alignment of the whole, and the cell beside the mark on each side is aligned with the gold's."""
-    if bool(gp) != bool(wp) or bool(gs) != bool(ws):
-        return False
-    a, b = _lev(gp, wp, cap), _lev(gs, ws, cap)
-    if a + b > cap or a + b > _lev(gp + gs, wp + ws, cap):
-        return False
-    if gp and _lev(gp[:-1], wp[:-1], cap) + min(_sub(gp[-1], wp[-1]), cap + 1) != a:
-        return False
-    return not gs or _lev(gs[1:], ws[1:], cap) + min(_sub(gs[0], ws[0]), cap + 1) == b
+def _insertion_costs(out: list[Token], w: list[Cell]) -> list[int]:
+    """What each cell of the window costs to insert: a letter costs 1, and the word it ends also costs the space that
+    separates it (spec 2 R2-2: an output space insertion costs 1), unless a Mark sits beside that space."""
+    costs = []
+    for x, c in enumerate(w):
+        cost = 0 if c.free else 1
+        if cost and (x + 1 == len(w) or w[x + 1].tok != c.tok):  # the last cell of its word
+            beside = any(out[y].cls == MARK for y in range(max(c.tok - 2, 0), min(c.tok + 3, len(out))) if y != c.tok)
+            cost += 0 if beside else 1
+        costs.append(cost)
+    return costs
 
 
-def _lev(a: list[Cell], b: list[Cell], cap: int) -> int:
-    """The edit distance of two runs of cells (the cost the chain gives a substitution, a free cell costs nothing to
-    delete or insert), or `cap + 1` when it is more than `cap`."""
-    if a == b:
-        return 0
-    prev = [0]
-    for y in b:
-        prev.append(prev[-1] + (0 if y.free else 1))
-    for x in a:
-        cur = [prev[0] + (0 if x.free else 1)]
-        for j, y in enumerate(b, 1):
-            cur[j:] = [min(prev[j] + (0 if x.free else 1), cur[j - 1] + (0 if y.free else 1), prev[j - 1] + min(_sub(x, y), cap + 1))]
-        if min(cur) > cap:
-            return cap + 1
+def _marks_pair(
+    need: list[str], g_gaps: list[int], o_marks: list[tuple[str, int]], g: list[Cell], w: list[Cell], ins: list[int], cap: int, limit: int | None = None
+) -> bool:
+    """Whether the gold's marks (`need`, each at gap `g_gaps` of the stripped gold `g`) pair in order with `o_marks` (text,
+    gap of the stripped window `w`) so that one minimum-cost alignment of `g` against `w` keeps every pair in place."""
+    best = _align_cost(g, w, ins, (), cap)
+    if best > cap or (limit is not None and best > limit):
+        return False
+    budget = [200]
+
+    def pairs(i: int, j: int, chosen: tuple) -> bool:
+        if i == len(need):
+            return _align_cost(g, w, ins, chosen, cap) == best
+        for x in range(j, len(o_marks)):
+            if o_marks[x][0] == need[i]:
+                budget[0] -= 1
+                if budget[0] < 0:
+                    return False
+                if pairs(i + 1, x + 1, chosen + ((g_gaps[i], o_marks[x][1]),)):
+                    return True
+        return False
+
+    return pairs(0, 0, ())
+
+
+def _align_cost(g: list[Cell], w: list[Cell], ins: list[int], pairs: tuple, cap: int) -> int:
+    """The cost of the cheapest alignment of the cells `g` against `w` (a substitution costs what the chain gives it, a
+    free cell costs nothing to delete or insert) that keeps every pair `(p, q)`: no cell of `g` before gap `p` is aligned
+    with a cell of `w` at or after gap `q`, and none after it with one before, and the two cells of `g` beside the gap
+    (where there are any) are aligned, never deleted (v1.5m-C). `cap + 1` when it costs more than `cap`."""
+    n, m, big = len(g), len(w), cap + 1
+    prev = [0] * (m + 1)
+    for j in range(1, m + 1):
+        prev[j] = min(prev[j - 1] + ins[j - 1], big)
+    for i in range(1, n + 1):
+        gi = g[i - 1]
+        dg = 0 if gi.free else 1
+        if any(i == p or i == p + 1 for p, _ in pairs):
+            dg = big  # the cell beside a mark is not deleted
+        cur = [min(prev[0] + dg, big)] + [big] * m
+        for j in range(1, m + 1):
+            best = min(prev[j] + dg, cur[j - 1] + ins[j - 1])
+            if all(not ((i - 1 < p) != (j - 1 < q)) for p, q in pairs):
+                best = min(best, prev[j - 1] + _sub(gi, w[j - 1]))
+            cur[j] = min(best, big)
         prev = cur
-    return min(prev[-1], cap + 1)
+    return prev[m]
 
 
 def _mark_text(t: Token) -> str:

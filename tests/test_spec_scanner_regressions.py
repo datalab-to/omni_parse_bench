@@ -381,26 +381,10 @@ def test_every_token_gets_its_original_characters_back(parts, with_sup):
             assert got == "".join(want.split())
 
 
-@pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a b[1]", "a[1] b"), ("a b c[7] d", "a[7] b c d")])
-@pytest.mark.parametrize("point", ["Cased", "Words"])
-def test_a_gold_mark_moved_to_other_neighbours_fails(gold, out, point):  # v1.5l §3 Mark row, W7: same aligned neighbours
-    assert not found(gold, out, point, 0)
-
-
-@pytest.mark.parametrize("gold, out", [("x[2] and y", "x[2] and y"), ("a[1] b", "a [1] b"), ("a[1] b", "a[1] b."), ("a b[1] c", "a b [1] c"), ("str[3][10]", "str [3][10]")])
-@pytest.mark.parametrize("point, k", [("Cased", 0), ("Words", 0), ("Words", 1)])
-def test_a_gold_mark_between_its_own_neighbours_passes(gold, out, point, k):
-    assert found(gold, out, point, k)
-
-
-@pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]")])
-def test_a_moved_gold_mark_costs_at_text(gold, out):
-    assert not found(gold, out, "Text", 0)
-
-
-@pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a b[1]", "a[1] b"), ("a b c[7] d", "a[7] b c d"), ("a[1] bc", "a bc[1]")])
-@pytest.mark.parametrize("k", [1, 2, 3])
-def test_a_moved_gold_mark_fails_at_every_budget(gold, out, k):  # a protected atom: k never pays for moving it (Terra on e420d95)
+@pytest.mark.parametrize("gold, out", [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a[1] bc", "a bc[1]"),
+                                       ("alpha beta [1] gamma delta", "alpha beta gamma [1] delta")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3, 4])
+def test_a_moved_gold_mark_fails_at_every_budget(gold, out, k):  # v1.5m-B: only minimum-cost alignments count, k never pays for a move
     assert not found(gold, out, "Words", k)
 
 
@@ -427,3 +411,53 @@ def test_a_genuinely_moved_gold_mark_still_fails(gold, out, k):
                                                  ("x[1] Leng¹ [7]", "x[1] Leng<sup>1</sup> [7]", "Words", 0), ("Leng¹ [7]", "Leng<sup>1</sup> [7]", "Words", 0)])  # E2 sup-after-letter
 def test_a_gold_with_marks_still_passes_a_free_or_budgeted_edit_elsewhere(gold, out, point, k):
     assert found(gold, out, point, k)
+
+
+# Spec v1.5m-B/C (the Mark law): strip the marks from the gold and from the window; each gold mark must pair, in order, with an
+# output mark of the same text, and ONE minimum-cost alignment of the stripped texts must map its gap to a range of output gaps
+# that holds the paired mark, with the gold's two cells beside the gap aligned (never deleted); insertions there widen the range.
+# Unpaired output marks are free at Cased/Words.
+@pytest.mark.parametrize("gold, out", [("a b [1] c d", "a b c [1] d"), ("x a [1] a y", "x a a [1] y"), ("a [1] a", "a a [1]"), ("end. [1] Next", "end [1]. Next"),
+                                       ("alpha [1] beta", "[1] beta"), ("a[1] b", "a[2] b"), ("Smith [1] Smith", "Smith Smith")])
+@pytest.mark.parametrize("k", range(10))
+def test_a_gold_mark_not_in_its_gap_or_unpaired_fails_at_every_budget(gold, out, k):
+    assert not found(gold, out, "Words", k)
+
+
+@pytest.mark.parametrize("gold, out, cost", [("cat [1] dog", "dog [1] cat", 6), ("alpha [1] beta", "alpha gamma [1] beta", 4), ("alpha [1] beta", "alpha [1] gamma beta", 4),
+                                             ("a b [1] c d", "b [1] c d", 1)])
+def test_a_gold_mark_in_its_gap_passes_at_the_cost_of_the_edits_around_it(gold, out, cost):
+    assert found(gold, out, "Words", cost) and not found(gold, out, "Words", cost - 1)
+
+
+@pytest.mark.parametrize("gold, out", [("alpha [1] beta", "alpha [1] beta [7]"), ("a[1] b", "a[1][2] b"), ("a[1] b", "a[2][1] b"),
+                                       ("alpha [1] beta", "alpha [3] [1] beta"), ("a[1] b c", "a[1] b [4] c"), ("a b[1]", "a b[1] [2]")])
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_an_output_only_mark_is_free_at_cased_and_words(gold, out, point):
+    assert found(gold, out, point, 0)
+
+
+@pytest.mark.parametrize(
+    "gold, out, k",
+    [
+        ("c d d [1]", "c d d b b [1]", 3),  # words between the last anchor and its mark are paid for (a letter and its space each, the space beside the Mark free), the mark stays
+        ("[2] c [1] a", "[2] c b [1] a", 1),
+        ("b [1] a [2]", "b [1] b a [2]", 1),
+    ],
+)
+def test_a_word_inserted_between_an_anchor_and_its_mark_passes_at_its_cost(gold, out, k):
+    assert found(gold, out, "Words", k)
+    assert not found(gold, out, "Words", k - 1)
+
+
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("b [1] b [2] b", "b b [1] [2] b"),
+        ("[1] c d c c [2]", "[1] c [2] d c c c"),
+        ("[2] c b [1]", "[2] d [1]"),
+        ("[1] a a [2] d", "[1] [1] a [2] d b"),
+    ],
+)
+def test_marks_are_checked_against_one_shared_alignment(gold, out):
+    assert not found(gold, out, "Words", 4)

@@ -77,7 +77,7 @@ def test_a_bracket_mark_both_sides_carry_is_compared_and_a_mark_only_the_page_la
     Why it matters for a score: a reference list or an array index keeps its number: a wrong citation is not a
     transcription of the right one, while a page that drops its footnote marks is still faithful."""
     for gold, html in [("[12] Smith, J. Deep learning.", "[13] Smith, J. Deep learning."), ("x[1] = 5", "x[2] = 5"),
-                       ("Smith [12] J. Deep", "Smith [13] J. Deep"), ("[12] Smith", "[12][3] Smith")]:
+                       ("Smith [12] J. Deep", "Smith [13] J. Deep")]:
         for point in (chain.CASED, chain.WORDS):
             assert not found(gold, html, 0, point), (gold, html, point)
             assert found(gold, html, 0, point, marks_compared=False), (gold, html, point)
@@ -86,7 +86,8 @@ def test_a_bracket_mark_both_sides_carry_is_compared_and_a_mark_only_the_page_la
         for point in (chain.CASED, chain.WORDS):
             assert not found(gold, html, 0, point), (gold, html, point)
     for gold, html in [("[12] Smith", "[12] Smith"),
-                       ("Smith, J. Deep", "[3] Smith, J. Deep"), ("x[1] = 5", "x[1] = 5")]:
+                       ("Smith, J. Deep", "[3] Smith, J. Deep"), ("x[1] = 5", "x[1] = 5"),
+                       ("[12] Smith", "[12][3] Smith")]:  # v1.5m-B: a page mark the claim lacks is free, also beside a kept one
         for point in (chain.CASED, chain.WORDS):
             assert found(gold, html, 0, point), (gold, html, point)
     for x in BRACKETED[:80]:
