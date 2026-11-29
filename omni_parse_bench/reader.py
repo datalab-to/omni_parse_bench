@@ -546,8 +546,8 @@ def _qty_one(
         u.startswith(x, j) and not (j + len(x) < n and _glues(u[j + len(x)])) for x in _SUFFIX_BY_LENGTH
     ):
         return j, core
-    if j < n and (u[j] in _PERCENT or (not spec and unicodedata.category(u[j]) == "Sc")):
-        j += 1  # (spec section 2.5: a currency sign binds before the number only; a sign after it is a Sym)
+    if j < n and (u[j] in _PERCENT or unicodedata.category(u[j]) == "Sc"):
+        j += 1  # (spec v1.5 D17: a currency sign glued after a number binds too)
     elif spec and spaced_unit and (e := _spec_spaced_end(u, j)) is not None:
         j = e  # spec section 2.5: one space, then a percent sign, or a unit outside P, or a P member continued
     elif spaced_unit and not spec and (e := _spaced_unit_end(u, j)) is not None:
@@ -797,6 +797,9 @@ def _tokenize_line(
                 if end > core and _blank(u[core]) and u[core + 1 : end] in _CJK_MAGNITUDES_SPACED:
                     # the space is not part of the spelling
                     raw = u[i:core] + u[core + 1 : end]
+                if spec and end > core and unicodedata.category(raw[-1]) == "Sc" and not unicodedata.category(raw[0]) == "Sc":
+                    k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 D17: a currency sign after the number reads as the sign before it
+                    raw = raw[:k] + raw[-1] + raw[k:-1].rstrip(" \u00a0")
                 put(QTY, i, end, canon=("-" if i == neg_at else "") + qty_canon(raw))
                 last_end = end
                 i = end
@@ -873,6 +876,12 @@ def _word_after(u: str, k: int) -> bool:
 def _spec_spaced_end(u: str, j: int) -> int | None:
     if j + 1 < len(u) and u[j] in _SPACE_BEFORE_UNIT and u[j + 1] in _PERCENT:
         return j + 2
+    if j + 1 < len(u) and u[j] in _SPACE_BEFORE_UNIT and unicodedata.category(u[j + 1]) == "Sc":
+        after = u[j + 2 : j + 3]
+        if after in _SPACE_BEFORE_UNIT:
+            after = u[j + 3 : j + 4]
+        if not (after and (_is_digit(after) or _glues(after) or after in _SIGNS or after in _LEAD_DOTS)):
+            return j + 2  # spec v1.5 D17: one space and a currency sign after a number (`45 $`), unless a number follows it
     return quantity.spaced_end(u, j)
 
 
