@@ -809,6 +809,12 @@ def _tokenize_line(
             and u[i - 1] in _MINUS
             and _is_letter(u[i - 2])
         )
+        if spec and (c in _SIGNS or unicodedata.category(c) == "Sc") and i + 1 < n and not prev_glues(i):
+            dm = _DATE.match(u, i + 1)
+            if dm and _date_fields(dm) and not (dm.end() < n and _glues(u[dm.end()])):
+                put(SYM, i, i + 1)  # spec v1.5c Q42: a date is an unsigned atom; a sign or currency sign beside it is a Sym
+                i += 1
+                continue
         if starts_number and (c in _SIGNS or not prev_glues(i) or i == op_end or (spec and unicodedata.category(c) == "Sc")):
             end, core = _qty_end(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
