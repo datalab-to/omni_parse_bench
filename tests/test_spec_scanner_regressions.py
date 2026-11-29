@@ -692,3 +692,9 @@ def test_e11_a_gold_with_a_leading_mark_beside_an_unrelated_cell_passes(gold, po
 def test_g10_the_gold_space_between_a_unit_and_a_plain_number_is_free_to_delete():
     assert found(".5m 1 000", ".5m1 000", "Words", 2)
     assert found(".5m 1 000", ".5m1 000", "Words", 0)
+
+
+# v1.5n G6 (U6): a no-break space beside a plain space between a number and its unit is the one internal blank
+def test_g6_a_nbsp_and_a_space_between_a_number_and_its_unit_are_one_blank():
+    assert found("$12.5 W·K-1", "$12.5  W·K-1", "Words", 0)
+    assert found("12 kg", "12  kg", "Words", 0)

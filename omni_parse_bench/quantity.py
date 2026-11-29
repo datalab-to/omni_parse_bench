@@ -153,6 +153,8 @@ def spaced_end(u: str, j: int) -> int | None:
     if j + 1 >= n or u[j] not in "    ":
         return None
     at = j + 1
+    if at < n and u[at] in "    " and "\u00a0" in (u[j], u[at]):
+        at += 1  # v1.5n G6: a no-break space and a plain space are the one blank (U6: the internal space is free at Words)
     found = unit_at(u, at)
     if found is None:
         return None

@@ -383,12 +383,16 @@ def _canon_digit(ch: str) -> str:
     return "0123456789"[ord(ch) - 0xFF10] if "０" <= ch <= "９" else ch
 
 
+_DOUBLE_BLANK = regex.compile(r"\u00a0 | \u00a0")
+
+
 def qty_canon(text: str) -> str:
     """A quantity's spelling for comparison: both superscript forms of an exponent written `^`, full-width
     digits as ASCII, minus variants as "-", decimal-point variants as ".", the space of a spaced sign and the
     markers of a `<sup>` removed. Digit scripts, thousands separators and case are left as written:
     equality is by spelling, never by value."""
     out: list[str] = []
+    text = _DOUBLE_BLANK.sub(" ", text)  # v1.5n G6: a no-break space beside a plain space is the one blank
     i, n = 0, len(text)
     while i < n:
         c = text[i]
