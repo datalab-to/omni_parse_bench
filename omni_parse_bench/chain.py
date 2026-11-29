@@ -132,6 +132,7 @@ def cells(
             and cased
             and "marks_free" in rules
             and not keep_marks
+            and not (not gold and "quantity_spec" in rules and _between_digits(tokens, i))  # B20: a mark between digits is no space
             and not (gold and "quantity_spec" in rules and t.text and all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in t.text))
         ):
             if not gold and "sup_digits" in rules and _sup_digits(tokens, i):
@@ -231,7 +232,7 @@ def cells(
                     if blank:
                         free = cased and (gold or "qty_space_free" in rules)
                         out.append(Cell(" ", "s", i, False, False, free, group))
-                    out.extend(_unit_cells(unit, i, group, rules))
+                    out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
             elif not unit:
                 out.extend(_number_cells(head, i, True, True, group, rules))
             else:
@@ -242,7 +243,7 @@ def cells(
                 if blank:
                     free = cased and (gold or "qty_space_free" in rules)
                     out.append(Cell(" ", "s", i, False, False, free, group))
-                out.extend(_unit_cells(unit, i, group, rules))
+                out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
         elif t.cls == WORD and text and "quantity_spec" in rules and (cand := _unit_word(pieces, x, r >= RANK[WORDS])):
             ident, kind = cand
             last = len(ident) - 1
@@ -308,8 +309,7 @@ def cells(
                     and "quantity_spec" in rules
                     and c in _SUBSCRIPTS
                     and x > 0
-                    and pieces[x - 1][1].cls == WORD
-                    and pieces[x - 1][1].end == t.start
+                    and _index_base(pieces[x - 1][1], _SUBSCRIPTS, t)
                 ):
                     kind = "z"  # a subscript digit: equal to the plain digit of a word, never a bare number's witness
                     first = False
@@ -320,8 +320,7 @@ def cells(
                     and "quantity_spec" in rules
                     and c in _SUPERSCRIPTS
                     and x > 0
-                    and pieces[x - 1][1].cls == WORD
-                    and pieces[x - 1][1].end == t.start
+                    and _index_base(pieces[x - 1][1], _SUPERSCRIPTS, t)
                 ):
                     kind, first = "g", False
                 bullet = (
@@ -430,7 +429,7 @@ def _glyph_after_integer(tokens: list[Token], i: int, t: Token, rules: frozenset
     )
 
 
-def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str]) -> list[Cell]:
+def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str], bound: bool = False) -> list[Cell]:
     """The cells of a unit (spec section 2.5): one exact cell for a percent or currency sign, else one exact cell per
     letter, so a unit and a word written after a number with the same letters are the same cells (`kon` unit
     candidate, below) and a different letter is infinity (`12 V` is not `12 W`)."""
@@ -442,7 +441,7 @@ def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str]) -> list[Ce
     for kind, value in quantity.unit_parts(unit):
         if kind == "e":
             cells.append(
-                Cell(str(value), "q", i, True, True, False, group)
+                Cell(str(value), "q", i, not (bound and "quantity_spec" in rules), True, False, group)  # v1.5d: not exposed to a bare number
                 if value < 0
                 else Cell(f"^{value}", "u", i, False, False, False, group)
             )
@@ -532,6 +531,23 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
         x = max(y, x + 1)
 
 
+def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
+    """Whether `t`, a glyph digit, follows a Word or a glyph digit of the same kind directly (`CO₂₃`)."""
+    return prev.end == t.start and (
+        prev.cls == WORD or (prev.cls == SYM and prev.text in glyphs) or (prev.cls == QTY and prev.canon[-1:].isdigit())
+    )
+
+
+def _between_digits(tokens: list[Token], i: int) -> bool:
+    """A Mark whose neighbours are numbers (with at most one space after it): `12[3] 4`, `12[3]4`."""
+    a = tokens[i - 1] if i > 0 else None
+    j = i + 1
+    if j < len(tokens) and tokens[j].cls == SPACE:
+        j += 1
+    b = tokens[j] if j < len(tokens) else None
+    return bool(a and b and a.cls == QTY and b.cls == QTY and a.canon[-1:].isdigit() and b.canon[:1].isdigit())
+
+
 def _signed_after_unit(tokens: list[Token], i: int) -> bool:
     t = tokens[i]
     if t.text != " " or i == 0 or i + 1 >= len(tokens):
@@ -544,7 +560,8 @@ def _signed_after_unit(tokens: list[Token], i: int) -> bool:
 def _written_after(t: Token) -> bool:
     """A quantity whose currency sign is written after the number (the reader keeps its canon with the sign first)."""
     w = t.text.rstrip()
-    return bool(w) and unicodedata.category(w[-1]) == "Sc" and unicodedata.category(w[0]) != "Sc" and w[0] not in "+-\u2212\u00b1"
+    w = w.lstrip("+-\u2212\u00b1")  # a leading sign does not change the side of the currency sign
+    return bool(w) and unicodedata.category(w[-1]) == "Sc" and unicodedata.category(w[0]) != "Sc"
 
 
 def _split_currency(num: str) -> tuple[str, str, str] | None:
@@ -711,7 +728,7 @@ def _sub(g: Cell, o: Cell) -> int:
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
                 return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
-        if g.kind == "u" and o.kind == "y" and g.sym == o.sym:
+        if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym:  # (symmetric: spec v1.5b Q5)
             return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
             return 0  # a word of the gold is found in the same letters the page also reads as a unit

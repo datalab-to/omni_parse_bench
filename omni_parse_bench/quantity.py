@@ -313,6 +313,7 @@ def bare_chain(u: str, p: int) -> int:
     is one: a single unit with a dash exponent). Returns the end of the chain, or 0 when there is none."""
     n = len(u)
     units, has_exp, sup_exp, end = 0, False, False, 0
+    spaced, plain = False, False  # a space joins two units; one unit is not reserved (spec v1.5b Q2)
     q = p
     while True:
         found = unit_at(u, q)
@@ -320,6 +321,7 @@ def bare_chain(u: str, p: int) -> int:
             break
         e = found[0]
         units += 1
+        plain |= found[1] not in RESERVED
         x = exponent_at(u, e)
         nxt = e
         if x is not None:
@@ -334,6 +336,7 @@ def bare_chain(u: str, p: int) -> int:
             nu = unit_at(u, nxt + 1)
             if nu is not None and (exponent_at(u, nu[0]) is not None or nu[1] not in RESERVED):
                 q2 = nxt + 1
+                spaced |= x is None
         if q2 is None:
             nu = unit_at(u, nxt)
             if x is not None and nu is not None and exponent_at(u, nu[0]) is not None:
@@ -345,4 +348,6 @@ def bare_chain(u: str, p: int) -> int:
         q = q2
     if units == 0:
         return 0
+    if units > 1 and spaced and not plain:
+        return 0  # spec v1.5b Q2: a space-joined chain without a number needs a unit that is not reserved (`W K-1` is a Code)
     return end if (sup_exp if units == 1 else has_exp) else 0

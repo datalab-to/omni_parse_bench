@@ -915,9 +915,11 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
         return j + 2
     if j + 1 < len(u) and u[j] in _SPACE_BEFORE_UNIT and unicodedata.category(u[j + 1]) == "Sc":
         after = u[j + 2 : j + 3]
-        if after in _SPACE_BEFORE_UNIT:
+        spaced = after in _SPACE_BEFORE_UNIT
+        if spaced:
             after = u[j + 3 : j + 4]
-        if not (after and (_is_digit(after) or _glues(after) or after in _SIGNS or after in _LEAD_DOTS)):
+        glued = bool(after) and not spaced and _glues(after)  # a letter after a space is the next word (`5 € here`)
+        if not (after and (glued or _is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
             return j + 2  # spec v1.5 D17: one space and a currency sign after a number (`45 $`), unless a number follows it
     return quantity.spaced_end(u, j)
 
@@ -1019,7 +1021,10 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
         e = k + 1
         while k >= 0 and u[k].isalpha() and script_class(u[k]) == SPACED:
             k -= 1
-        return u[k + 1 : e] in QTY_SUFFIX and u[k + 1 : e] != "in"
+        before = u[k + 1 : e]
+        if before in quantity.RESERVED and word in quantity.RESERVED and not u[e : j + 1].strip(" \u00a0"):
+            return False  # spec v1.5b Q2: two reserved units joined by a space and no number: `W K-1` is a Code, not a chain
+        return before in QTY_SUFFIX and before != "in"
     return True
 
 
@@ -1400,6 +1405,9 @@ def _unit_characters() -> dict[int, str]:
 _UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"}  # + spec v1.5 Q7: U+FF64 is U+3001 (NFKC)
 
 
+_SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
+
+
 class _Builder:
     """Collects the text of the page as lines of (text, markup) segments, a block at a time."""
 
@@ -1422,6 +1430,8 @@ class _Builder:
         if "quantity_spec" in self.rules:
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")  # spec O1: controls are deleted
             s = s.translate(_UNIT_CHARACTERS)
+            if "sub" in markup:
+                s = s.translate(_SUB_DIGITS)  # spec v1.5c Q43: the digits of a `<sub>` are subscript digits, protected indices
         if not s:
             return
         if self._open is None:

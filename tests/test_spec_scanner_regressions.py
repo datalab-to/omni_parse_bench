@@ -33,3 +33,33 @@ def test_the_source_order_of_a_currency_sign_costs_at_text(gold, out):
 @pytest.mark.parametrize("gold, out", [("①⦿", "⦿①"), ("㉓⦿", "⦿㉓"), ("①﷓", "﷓①"), ("㉓﷓", "﷓㉓")])
 def test_enclosed_alphanumerics_are_not_swapped_with_their_neighbours(point, gold, out):
     assert not found(gold, out, point)
+
+
+@pytest.mark.parametrize("gold, out", [("-5€", "-€5"), ("+5€", "+€5"), ("-€5", "-5€"), ("+€5", "+5€")])
+def test_the_source_order_of_a_signed_currency_costs_at_text(gold, out):
+    assert not found(gold, out, "Text")
+    assert found(gold, out, "Cased") and found(gold, out, "Words")
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize("gold, out", [("CO₂₃", "CO23"), ("CO23", "CO₂₃"), ("CO₂", "CO<sub>2</sub>"), ("10₁₂", "10<sub>12</sub>"), ("10<sub>12</sub>", "10₁₂")])
+def test_subscript_digits_equal_the_plain_digits_of_a_word_and_a_sub_element(point, gold, out):
+    gold = gold.replace("<sub>12</sub>", "₁₂")
+    assert found(gold, out, point)
+
+
+@pytest.mark.parametrize("point", ["Id", "Text", "Cased", "Words"])
+@pytest.mark.parametrize("gold, out", [("CO₂₃", "CO₂₄"), ("CO₂₃", "CO₃₂"), ("10₁₂", "1012"), ("1012", "10<sub>12</sub>"), ("2", "CO<sub>2</sub>")])
+def test_a_subscript_index_is_protected_and_never_a_bare_number_witness(point, gold, out):
+    assert not found(gold, out, point)
+
+
+@pytest.mark.parametrize("point", ["Id", "Text", "Cased", "Words"])
+@pytest.mark.parametrize("gold, out", [("5 €", "see 5 € here"), ("5€", "see 5€ here"), ("45 $", "a 45 $ b"), ("5 €", "see 5 €")])
+def test_a_suffix_currency_quantity_is_found_in_its_own_sentence(point, gold, out):
+    assert found(gold, out, point)
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+def test_a_number_after_a_spaced_currency_sign_keeps_the_sign_out_of_the_first_number(point):
+    assert not found("5 €", "5 € 6", point)
