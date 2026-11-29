@@ -76,7 +76,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
-EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g", "i")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
 class Cell(NamedTuple):
@@ -319,11 +319,11 @@ def cells(
                 if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
                     t.cls == SYM
                     and "quantity_spec" in rules
-                    and tokens[i].cls == MATH
+                    and (tokens[i].cls == MATH or (i > 0 and tokens[i - 1].cls == SYM and tokens[i - 1].text in "^_" and tokens[i - 1].end == t.start))
                     and c in _MATH_SIGNS
                     and x + 1 < len(pieces)
-                    and pieces[x + 1][0] == i
-                    and pieces[x + 1][1].canon[:1].isdigit()
+                    and (pieces[x + 1][1].canon[:1].isdigit() or pieces[x + 1][1].text[:1].isdigit())
+                    and (pieces[x + 1][0] == i or (tokens[i].cls != MATH and pieces[x + 1][1].start == t.end))
                 ):
                     digit = True
                     signed.append(len(out) + 1)
@@ -378,10 +378,8 @@ def cells(
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens)
         _unit_character_words(tokens, out)
-        for x, c in enumerate(out):  # spec v1.5m M1: in the literal reading the inside of a math span is exact
+        for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
             if tokens[c.tok].math:
-                if c.kind not in EXACT and c.kind not in "sb":
-                    c = c._replace(kind="i")  # equal to the gold's plain letter, never inserted or edited
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
                 edge_l = c.tok == 0 or not tokens[c.tok - 1].math
                 edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
@@ -957,8 +955,6 @@ def _sub(g: Cell, o: Cell) -> int:
             return 0  # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (v1.5g, reference)
         if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym:  # (symmetric: spec v1.5b Q5)
             return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
-        if g.kind == "c" and o.kind == "i" and g.sym == o.sym:
-            return 0  # the inside of a math span of the page, read literally: the gold's plain letters meet it
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
             return 0  # a word of the gold is found in the same letters the page also reads as a unit
         if "p" in (g.kind, o.kind) and {g.kind, o.kind} == {"p", "c"}:

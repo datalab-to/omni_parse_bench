@@ -714,3 +714,23 @@ def test_q8_a_matched_pair_is_a_list_context_gold_space_free(gold, out):
 @pytest.mark.parametrize("gold, out", [("(1,2)", "(1, 2)")])
 def test_q8_an_output_inserted_space_in_a_matched_list_costs_one(gold, out):
     assert not found(gold, out, "Words", 0) and found(gold, out, "Words", 1)
+
+
+# v1.5n-R addendum: inside a math span read literally cells cost what they cost elsewhere (no blanket exact interior)
+def test_a_letter_substitution_inside_math_costs_one():
+    assert not found("$cat$", "$bat$", "Words", 0) and found("$cat$", "$bat$", "Words", 1)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_a_changed_digit_or_sign_inside_math_is_exact_at_every_budget(k):
+    assert not found("$x^2$", "$x^3$", "Words", k)
+    assert not found("$x^2$", "$x^<b>-2</b>$", "Words", k)
+    assert not found("$x^-2$", "$x^2$", "Words", k)
+
+
+def test_math_delimiters_are_cells():
+    assert not found("$x$", "x", "Words", 0)
+
+
+def test_a_sign_after_a_caret_keeps_its_role_in_a_reflexive_formula():
+    assert found("$x^-2$", "$x^-2$", "Words", 0) and found("x^-2 and", "x^-2 and", "Cased", 0)
