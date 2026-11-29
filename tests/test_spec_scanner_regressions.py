@@ -228,3 +228,27 @@ def _cell(gold, text, k=0):
                                             ("12foo", "12 foo", False), ("T3", "T 3", False)])
 def test_a_whole_cell_space_is_free_only_next_to_a_listed_unit(gold, text, ok):  # E4b, Terra at f0d140d
     assert _cell(gold, text) is ok
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_a_glyph_exponent_equals_its_ascii_form_from_cased_on(point):  # v1.5j ruling
+    assert found("x⁻¹", "x-1", point) and found("x-1", "x⁻¹", point)
+
+
+def test_a_glyph_exponent_costs_at_text():  # printed form differs; the reference needs two edits
+    for gold, out in (("x⁻¹", "x-1"), ("x-1", "x⁻¹")):
+        assert not found(gold, out, "Text", 0) and not found(gold, out, "Text", 1) and found(gold, out, "Text", 2)
+
+
+def test_a_glyph_exponent_and_sup_markup_are_equal_at_every_point():
+    from metamorphic.gate1 import at
+
+    for point in ("text", "cased", "words"):
+        assert at("x⁻¹", "<p>x<sup>-1</sup></p>", point, 0)
+
+
+@pytest.mark.parametrize("gold, out, point, ok", [("$+2kg item", "$+2KG ITEM", "Words", True), ("$-2kg", "$-2KG", "Words", True),  # G1
+                                                 ("4K", "4k", "Words", False), ("4K", "4K", "Words", True),  # G2: 4K is a Code
+                                                 ("0x1F万", "0x1f万", "Words", True), ("0x1F万", "0x1f万", "Text", False)])  # G4
+def test_opus_g1_g2_g4(gold, out, point, ok):
+    assert found(gold, out, point) is ok

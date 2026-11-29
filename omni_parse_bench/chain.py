@@ -303,7 +303,7 @@ def cells(
                 if (  # spec v1.5b Q1: the dash of a unit exponent (`kg-1`) is part of the exponent it signs: an exact cell
                     t.cls == SYM
                     and "quantity_spec" in rules
-                    and c in ("-", "\u2212")
+                    and c in ("-", "\u2212", "\u207b")
                     and i + 1 < len(tokens)
                     and tokens[i + 1].cls == QTY
                     and tokens[i + 1].canon[:1] == "-"
@@ -348,7 +348,8 @@ def cells(
         out[p - 1] = out[p - 1]._replace(end=False)
         out[p + 1] = out[p + 1]._replace(start=False)
     if "quantity_spec" in rules:
-        _mark_glue(out)
+        _glyph_exponents(tokens, out, r == RANK[TEXT])
+        _mark_glue(out, tokens)
         _unit_character_words(tokens, out)
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
@@ -486,7 +487,7 @@ def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
     return ident, ("p" if quantity.reserved(ident) else "x")
 
 
-def _mark_glue(out: list[Cell]) -> None:
+def _mark_glue(out: list[Cell], tokens: list[Token] | None = None) -> None:
     """Spec §4 (Q37-Q38): a letter cell directly next to a digit cell of a number or word is glued to it, and an
     edit of it (insertion, deletion, substitution) costs infinity, so `40` is not `40a` nor `Total40`'s digits and
     `2023` is not `FY2023`. A cell of an unspaced script is exempt, and so is any cell not directly adjacent: a
@@ -509,6 +510,8 @@ def _mark_glue(out: list[Cell]) -> None:
             out[x] = c._replace(glue=True, touch=True, between=op)
     for x in range(1, len(out)):  # the letters of a word after its digits are a unit candidate's letters: kind `y`
         c, p = out[x], out[x - 1]
+        if tokens is not None and tokens[c.tok].cls == WORD and reader._IDENTIFIER.fullmatch(tokens[c.tok].canon):
+            continue  # spec C4: `4K` and `0x1F` are Codes, their letters no unit candidate (roles are classified before the fold)
         if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):
             out[x] = c._replace(kind="y", glue=True, touch=p.kind == "d" or p.kind == "n")  # Q38: a letter glued to a number's digits is never edited (F8)
 
@@ -567,6 +570,38 @@ def _between_digits(tokens: list[Token], i: int) -> bool:
         j += 1
     b = tokens[j] if j < len(tokens) else None
     return bool(a and b and a.cls == QTY and b.cls == QTY and a.canon[-1:].isdigit() and b.canon[:1].isdigit())
+
+
+def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None:
+    """Spec v1.5j ruling: at Text the printed form of a letter's negative exponent counts (`x⁻¹` is not `x-1`; a
+    `<sup>-1</sup>` is the glyph form). The sign and digits of one are glyph cells here; at Cased and Words the
+    folded reading is read, where the forms are equal."""
+    sup = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
+    marked: dict[int, str] = {}
+    for i in range(1, len(tokens) - 1):
+        a, s, d = tokens[i - 1], tokens[i], tokens[i + 1]
+        if not (a.cls == WORD and s.cls == SYM and s.canon == "-" and d.cls == QTY and d.canon.isdecimal()):
+            continue
+        if not (s.start == a.end and d.start == s.end):
+            continue
+        glyph = (s.text == "\u207b" and d.text and all(ch in sup for ch in d.text)) or ("sup" in s.markup and "sup" in d.markup)
+        if glyph:
+            marked[i] = "\u207b"
+            marked[i + 1] = d.canon
+    if not at_text:
+        for x, c in enumerate(out):
+            if c.sym == "\u207b" and c.kind in ("c", "n") and tokens[c.tok].canon == "-":
+                out[x] = c._replace(sym="-")  # Cased and Words read the folded sign
+    if not marked:
+        return
+    for x, c in enumerate(out):
+        m = marked.get(c.tok)
+        if m is None:
+            continue
+        if m == "\u207b":
+            out[x] = c._replace(sym=m if at_text else "-")
+        elif at_text and c.sym.isdecimal():
+            out[x] = c._replace(sym=sup[int(c.sym)], kind="g", between=True)
 
 
 def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
@@ -762,12 +797,18 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
+        if "g" in (g.kind, o.kind) and "n" in (g.kind, o.kind) and (g if g.kind == "g" else o).between:
+            gl, nn = (g, o) if g.kind == "g" else (o, g)
+            if gl.sym in _SUPERSCRIPTS and nn.sym == str(_SUPERSCRIPTS.index(gl.sym)):
+                return 1  # the glyph digit of an exponent and its plain digit: one edit at Text (`x⁻¹`, `x-1`)
         if g.kind == "g" and o.kind == "d" and o.free and o.sym == str(_SUPERSCRIPTS.index(g.sym)):
             return 0  # the glyph and the `<sup>` digit are one superscript
         if {g.kind, o.kind} <= {"d", "z"} and len(g.sym) == len(o.sym) == 1 and (g.sym in _SUBSCRIPTS) != (o.sym in _SUBSCRIPTS):
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
                 return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
+        if g.kind == o.kind == "n" and "\u207b" in (g.sym, o.sym) and {g.sym, o.sym} - {"\u207b"} <= {"-", "\u2212"}:
+            return 1  # the printed form of an exponent sign (`kg⁻¹`, `kg-1`): one edit at Text
         if g.kind == o.kind == "n" and {g.sym, o.sym} == {"-", "\u2212"}:
             return 0  # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (v1.5g, reference)
         if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym:  # (symmetric: spec v1.5b Q5)

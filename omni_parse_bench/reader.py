@@ -775,7 +775,7 @@ def _tokenize_line(
             continue
         if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1])):
             e = m.end()  # spec 2.4 (R4 C3, C4): `0x1F`, `4K` and `8K` are identifiers, tried before a number
-            if not (e < n and _glues_or_underscore(u[e])):
+            if not (e < n and (u[e] == "_" or _glues(u[e]))):
                 put(WORD, i, e)
                 last_end = i = e
                 continue
@@ -848,8 +848,10 @@ def _tokenize_line(
             if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put, em)):
                 last_end = i = e
                 continue
-            if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and _is_digit(u[i + 1]):
-                put(QTY, i, core, canon=qty_canon(u[i:core]))  # `$30price`: the currency and its number, then the letters
+            if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and (
+                _is_digit(u[i + 1]) or (u[i + 1] in _SIGNS and _is_digit(u[i + 2 : i + 3] or " "))
+            ):
+                put(QTY, i, core, canon=qty_canon(u[i:core]))  # `$30price`, `$+2KG`: the currency and its number, then the letters
                 last_end = i = core
                 continue
             if end is None and spec and _is_digit(c) and core > i:
@@ -1124,6 +1126,12 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
             for c, t, k, a, b, sc in again:
                 src = [span[x] for x in range(a, b)] or [span[min(a, len(folded) - 1)]]
                 lo_, hi_ = at[min(x[0] for x in src)], at[max(x[1] for x in src)] + 1
+                if "quantity_spec" in rules and c in (SYM, QTY):
+                    glyphs = raw[min(x[0] for x in src) : max(x[1] for x in src) + 1]
+                    if glyphs and glyphs != t and all(ch in "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079" for ch in glyphs):
+                        # the printed form of a superscript glyph exponent (`x⁻¹`): the text of its sign and of its digits;
+                        # the canon stays folded
+                        t = glyphs[:1] if c == SYM and glyphs[0] == "\u207b" else glyphs[1:] if c == QTY and glyphs[0] == "\u207b" and k.isdecimal() else glyphs
                 out.append((c, _free_root(t), _free_root(k), lo_, hi_, sc))
         i = j
     return out
