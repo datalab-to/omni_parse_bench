@@ -1092,6 +1092,69 @@ def _insertion_costs(out: list[Token], w: list[Cell]) -> list[int]:
     return costs
 
 
+class _Fit:
+    """What `_marks_fit` reads of one (gold, page, point): the stripped cells, the Mark rows of the gold, and per cell group of
+    the page the stripped cells, their insertion costs and their Marks. Built once and shared by every window of the claim."""
+
+    def __init__(self, gold: list[Token], out: list[Token], point: str) -> None:
+        self.gold, self.out = gold, out  # held so that the ids of their tokens stay unique while this is cached
+        keep = ("s", "b")
+        self.g = [c for c in cells(gold, point, gold=True) if c.kind not in keep]
+        g_tok = [c.tok for c in self.g]
+        self.rows: dict[int, list[str]] = {}
+        for x, t in enumerate(gold):
+            if t.cls == MARK and t.text.startswith("["):
+                self.rows.setdefault(bisect.bisect_left(g_tok, x), []).append(_mark_text(t))
+        self.dg = [0 if c.free else 1 for c in self.g]
+        self.all_w = [c for c in cells(out, point, gold=False) if c.kind not in keep]
+        self.groups: dict[int | None, tuple] = {}
+        self.sub: dict[tuple[int, int], int] = {}
+        self.results: dict[tuple, bool] = {}
+
+    def group(self, key: int | None) -> tuple:
+        got = self.groups.get(key)
+        if got is None:
+            out = self.out
+            wc = self.all_w if key is None else [c for c in self.all_w if c.group == key]
+            if wc:
+                ins = _insertion_costs(out, wc)
+                glo, ghi = wc[0].tok, wc[-1].tok
+                while glo > 0 and out[glo - 1].cls in (MARK, SPACE):
+                    glo -= 1
+                while ghi + 1 < len(out) and out[ghi + 1].cls in (MARK, SPACE):
+                    ghi += 1
+                toks = [c.tok for c in wc]
+                o_marks = [
+                    (_mark_text(out[x]), bisect.bisect_left(toks, x))
+                    for x in range(glo, ghi + 1)
+                    if out[x].cls == MARK and out[x].text.startswith("[")
+                ]
+            else:
+                ins, o_marks, toks = [], [], []
+            got = self.groups[key] = (wc, ins, o_marks, toks)
+        return got
+
+    def cost(self, i: int, j: int, wc: list[Cell], key: int | None) -> int:
+        k = (i, j) if key is None else (i, j, key)
+        v = self.sub.get(k)  # type: ignore[call-overload]
+        if v is None:
+            v = self.sub[k] = _sub(self.g[i], wc[j])  # type: ignore[index]
+        return v
+
+
+_FITS: dict[tuple, _Fit] = {}
+
+
+def _fit_for(gold: list[Token], out: list[Token], point: str) -> _Fit:
+    key = (tuple(map(id, gold)), tuple(map(id, out)), point, rules_now())
+    fit = _FITS.get(key)
+    if fit is None:
+        if len(_FITS) >= 8:
+            _FITS.pop(next(iter(_FITS)))
+        fit = _FITS[key] = _Fit(gold, out, point)
+    return fit
+
+
 def _marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int, point: str, need: list[str]) -> bool:
     """Spec v1.5m-B/C, exactly: some window `W` of the page (the supplied one `lo..hi` or any window that holds it, within
     `k` edits of the gold) and a minimum-cost alignment of the stripped gold against the stripped `W` keep every gold
@@ -1099,41 +1162,33 @@ def _marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int, po
     page cells inserted between the cell before the gap and the cell after it, both aligned, never deleted) holds the
     gap of an output Mark of the same text; marks of one row take distinct output marks in order. The runs of two rows
     are disjoint and ordered, so rows pair independently: a lattice search over (row, column, run start), polynomial,
-    with no cap on candidates."""
-    keep = ("s", "b")
-    g = [c for c in cells(gold, point, gold=True) if c.kind not in keep]
-    g_tok = [c.tok for c in g]
-    rows: dict[int, list[str]] = {}
-    for x, t in enumerate(gold):
-        if t.cls == MARK and t.text.startswith("["):
-            rows.setdefault(sum(1 for y in g_tok if y < x), []).append(_mark_text(t))
-    all_w = [c for c in cells(out, point, gold=False) if c.kind not in keep]
-    inner = [i for i, c in enumerate(all_w) if lo <= c.tok <= hi]
+    with no cap on candidates. Only alignments of cost at most `k` (and the supplied window's own) are ever looked at,
+    so the tables hold just the cells that cheap: the answer is the full table's, in time that follows the cost."""
+    fit = _fit_for(gold, out, point)
+    all_w = fit.all_w
+    first_tok = bisect.bisect_left([c.tok for c in all_w], lo)
+    last_tok = bisect.bisect_right([c.tok for c in all_w], hi)
+    inner = list(range(first_tok, last_tok)) if first_tok < last_tok else []
     if inner:
-        group = all_w[inner[0]].group
-        wc = [c for c in all_w if c.group == group]
+        gkey: int | None = all_w[inner[0]].group
+        wc, ins, o_marks, _ = fit.group(gkey)
         first = wc.index(all_w[inner[0]])
         end = first + len(inner)
     else:
-        wc = all_w
-        first = end = sum(1 for c in wc if c.tok < lo)
-    m, n = len(wc), len(g)
-    if not wc:
-        return False
-    ins = _insertion_costs(out, wc)
-    glo, ghi = wc[0].tok, wc[-1].tok
-    while glo > 0 and out[glo - 1].cls in (MARK, SPACE):
-        glo -= 1
-    while ghi + 1 < len(out) and out[ghi + 1].cls in (MARK, SPACE):
-        ghi += 1
-    o_marks = [
-        (_mark_text(out[x]), bisect.bisect_left([c.tok for c in wc], x))
-        for x in range(glo, ghi + 1)
-        if out[x].cls == MARK and out[x].text.startswith("[")
-    ]
-    dg = [0 if c.free else 1 for c in g]
-    sub = [[_sub(gi, wj) for wj in wc] for gi in g]
-    big = 10**6
+        gkey = None
+        wc, ins, o_marks, toks = fit.group(None)
+        first = end = bisect.bisect_left(toks, lo)
+    memo_key = (gkey, first, end, k)
+    got = fit.results.get(memo_key)
+    if got is None:
+        got = fit.results[memo_key] = bool(wc) and _fit_search(fit, gkey, wc, ins, o_marks, first, end, k)
+    return got
+
+
+def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int) -> bool:
+    n, m, rows = len(fit.g), len(wc), fit.rows
+    dg = fit.dg
+    sub = lambda i, j: fit.cost(i, j, wc, gkey)  # noqa: E731
 
     memo: dict[tuple[int, int, int], bool] = {}
 
@@ -1165,35 +1220,91 @@ def _marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int, po
         return out_c
 
     cand_ends = ends()
+    top = max(cand_ends)
+    ends_set = set(cand_ends)
     for c0 in starts():
-        top = max(cand_ends)
-        f = [[big] * (top + 1) for _ in range(n + 1)]
-        f[0][c0] = 0
-        for j in range(c0 + 1, top + 1):
-            f[0][j] = min(f[0][j - 1] + ins[j - 1], big)
-        for i in range(1, n + 1):
-            f[i][c0] = min(f[i - 1][c0] + dg[i - 1], big)
-            for j in range(c0 + 1, top + 1):
-                f[i][j] = min(f[i - 1][j] + dg[i - 1], f[i][j - 1] + ins[j - 1], f[i - 1][j - 1] + sub[i - 1][j - 1], big)
-        for c1 in cand_ends:
-            best = f[n][c1]
-            if c1 < c0 or (best > k and (c0, c1) != (first, end)):  # the supplied window passed the search at its cost
+        bound = k
+        while True:
+            f = _forward(n, c0, top, bound, dg, ins, sub)
+            last = f[n]
+            if c0 != first or end in last or bound >= sum(dg) + sum(ins[c0:top]):
+                break
+            bound = bound * 2 + 1  # the supplied window passed at its own cost, whatever it is: widen until it is reached
+        for c1 in sorted(last):
+            if c1 not in ends_set:
                 continue
-            if _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok, big):
+            best = last[c1]
+            if best > k and (c0, c1) != (first, end):  # the supplied window passed the search at its cost
+                continue
+            if _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok):
                 return True
     return False
 
 
-def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok, big) -> bool:
+def _forward(n: int, c0: int, top: int, bound: int, dg, ins, sub) -> list[dict[int, int]]:
+    """Row `i` of the alignment table from (0, c0): column -> cost, for the cells that cost at most `bound`."""
+    row: dict[int, int] = {}
+    cost = 0
+    for j in range(c0, top + 1):
+        if j > c0:
+            cost += ins[j - 1]
+        if cost > bound:
+            break
+        row[j] = cost
+    f = [row]
+    for i in range(1, n + 1):
+        d = dg[i - 1]
+        cand: dict[int, int] = {}
+        for j, c in row.items():
+            v = c + d
+            if v <= bound and v < cand.get(j, bound + 1):
+                cand[j] = v
+            if j < top:
+                v = c + sub(i - 1, j)
+                if v <= bound and v < cand.get(j + 1, bound + 1):
+                    cand[j + 1] = v
+        row = {}
+        if cand:
+            run = bound + 1
+            for j in range(min(cand), top + 1):
+                run = run + ins[j - 1] if j - 1 in row else bound + 1
+                v = cand.get(j)
+                if v is not None and v < run:
+                    run = v
+                if run > bound:
+                    if j >= max(cand):
+                        break
+                    continue
+                row[j] = run
+        f.append(row)
+    return f
+
+
+def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok) -> bool:
     """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the row runs of `rows` (see `_marks_fit`)."""
-    b = [[big] * (c1 + 2) for _ in range(n + 2)]
+    inf = best + 1
+    b: list[dict[int, int]] = [{} for _ in range(n + 1)]
     b[n][c1] = 0
     for j in range(c1 - 1, c0 - 1, -1):
-        b[n][j] = min(b[n][j + 1] + ins[j], big)
+        if j in f[n]:
+            nxt = b[n].get(j + 1)
+            if nxt is not None:
+                b[n][j] = nxt + ins[j]
     for i in range(n - 1, -1, -1):
-        b[i][c1] = min(b[i + 1][c1] + dg[i], big)
-        for j in range(c1 - 1, c0 - 1, -1):
-            b[i][j] = min(b[i + 1][j] + dg[i], b[i][j + 1] + ins[j], b[i + 1][j + 1] + sub[i][j], big)
+        fi, bi, bn = f[i], b[i], b[i + 1]
+        for j in range(c1, c0 - 1, -1):
+            if j not in fi:
+                continue
+            v = inf
+            if j in bn:
+                v = bn[j] + dg[i]
+            if j < c1:
+                if j + 1 in bi:
+                    v = min(v, bi[j + 1] + ins[j])
+                if j + 1 in bn:
+                    v = min(v, bn[j + 1] + sub(i, j))
+            if v < inf:
+                bi[j] = v
     marked = set(rows)
     seen: set[tuple[int, int, int]] = set()
     start = c0 if 0 in marked else -1
@@ -1207,12 +1318,15 @@ def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok, big) -> bool:
             if i in marked and not run_ok(i, s, j):
                 continue
             return True
-        if j < c1 and f[i][j] + ins[j] + b[i][j + 1] == best:  # a page cell inserted: the run goes on
+        fij = f[i].get(j)
+        if fij is None:
+            continue
+        if j < c1 and j + 1 in b[i] and fij + ins[j] + b[i][j + 1] == best:  # a page cell inserted: the run goes on
             stack.append((i, j + 1, s))
-        if i < n and j < c1 and f[i][j] + sub[i][j] + b[i + 1][j + 1] == best:  # aligned: the run of row i ends here
+        if i < n and j < c1 and j + 1 in b[i + 1] and fij + sub(i, j) + b[i + 1][j + 1] == best:  # aligned: the run of row i ends here
             if i not in marked or run_ok(i, s, j):
                 stack.append((i + 1, j + 1, j + 1 if i + 1 in marked else -1))
-        if i < n and f[i][j] + dg[i] + b[i + 1][j] == best and i not in marked and i + 1 not in marked:  # a gold cell deleted
+        if i < n and j in b[i + 1] and fij + dg[i] + b[i + 1][j] == best and i not in marked and i + 1 not in marked:  # a gold cell deleted
             stack.append((i + 1, j, -1))
     return False
 
