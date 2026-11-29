@@ -106,17 +106,24 @@ _DECIMAL_MIDDOT = re.compile(r"(?:(?<=\d)|(?<![^\W_])(?<![)\]}]))[·∙](?=\d)")
 _MIDDLE_DOT = re.compile(r"[ㆍ・･‧]")
 
 
+def enclosed(c: str) -> bool:
+    """The enclosed alphanumerics NFKC leaves alone (spec N3, oracle 5821a01): U+2460-24FF, U+2776-2793 and U+3251-32BF. The rest of the
+    U+3200 block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
+    o = ord(c)
+    return 0x2460 <= o <= 0x24FF or 0x2776 <= o <= 0x2793 or 0x3251 <= o <= 0x32BF
+
+
 def nfkc(s: str) -> str:
-    """NFKC, except (with `quantity_spec` on) the enclosed alphanumerics U+2460-24FF and U+3200-32FF, which keep their glyph: `⑴` is
+    """NFKC, except (with `quantity_spec` on) the enclosed alphanumerics U+2460-24FF, U+2776-2793 and U+3251-32BF, which keep their glyph: `⑴` is
     not `(1)` and `⒈` is not `1.` (spec N3; the one reading everywhere, the reader's own `_enclosed` set)."""
     from . import switches
 
-    if not switches.on("quantity_spec") or not any(0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF for c in s):
+    if not switches.on("quantity_spec") or not any(enclosed(c) for c in s):
         return unicodedata.normalize("NFKC", s)
     out: list[str] = []
     run: list[str] = []
     for c in s:
-        if 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF:
+        if enclosed(c):
             out.append(unicodedata.normalize("NFKC", "".join(run)))
             run = []
             out.append(c)

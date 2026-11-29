@@ -1108,7 +1108,9 @@ from .fold import _ENUMERATORS  # noqa: E402
 def _enclosed(c: str) -> bool:
     """Spec v1.5e: enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
     # (+ v1.5 Q7: the ideographic comma stays a list separator; v1.5b Q6 / v1.5c Q43: superscript and subscript digits)
-    return 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF or 0x2080 <= ord(c) <= 0x2089 or c == "\u3001"
+    from .normalize import enclosed
+
+    return enclosed(c) or 0x2080 <= ord(c) <= 0x2089 or c == "\u3001"
 
 
 def _exponent_base(prev: str, c: str) -> bool:

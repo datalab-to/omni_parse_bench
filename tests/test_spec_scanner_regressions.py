@@ -1109,3 +1109,22 @@ def test_n2_a_standalone_squared_unit_symbol_is_not_the_code(gold, out, point, k
 
 def test_n2_a_squared_unit_symbol_flattens_like_12m2_at_words_only():
     assert found("10 ㎡", "10 m2", "Words", 0) and not found("10 ㎡", "10 m2", "Text", 0)
+
+
+# N3 boundaries (Terra, oracle 5821a01): the NFKC exclusion is U+2460-24FF, U+2776-2793 and U+3251-32BF, not the whole U+3200 block
+@pytest.mark.parametrize("ch, kept", [("㉏", False), ("㉑", True), ("㊿", True), ("㋀", False), ("㈀", False), ("㋿", False), ("❶", True), ("➓", True), ("➔", False), ("①", True), ("⓿", True)])
+def test_n3_the_enclosed_exclusion_is_exactly_its_ranges(ch, kept):
+    import unicodedata
+
+    from omni_parse_bench import normalize
+
+    with switches.set_all(True):
+        assert normalize.enclosed(ch) is kept
+        assert (normalize.nfkc(ch) == ch) == (kept or unicodedata.normalize("NFKC", ch) == ch)
+
+
+def test_n3_the_neighbours_of_the_boundary_still_fold():
+    from omni_parse_bench import normalize
+
+    with switches.set_all(True):
+        assert normalize.nfkc("㋀") == "1月" and normalize.nfkc("㈀") == "(ᄀ)" and normalize.nfkc("㉑") == "㉑"
