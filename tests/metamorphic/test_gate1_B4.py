@@ -13,7 +13,7 @@ pytestmark = pytest.mark.row("B4")
 GLUED = [
     ("Total 40", "Total40"), ("Page 12 of 14", "Page12 of 14"), ("Table 3", "Table3"), ("Figure 2b", "Figure2b"),
     ("Total 40 here", "Total40 here"), ("Room 7", "Room7"), ("Summe 1.240", "Summe1.240"),
-    ("Total 40", "TOTAL40"), ("Total 40 kg", "Total40kg"), ("Total 40", "Total40."),
+    ("Total 40 kg", "Total40kg"), ("Total 40", "Total40."),
     ("Total 40", "<b>Total</b>40"), ("Gesamt 40", "Gesamt40"),
     ("合計 40", "合計40"), ("Итого 40", "Итого40"),
 ]
@@ -35,6 +35,10 @@ def test_gate1_B4_present_order_and_repeat_accept_the_glued_form(gold, out):
     assert order("alpha", gold, f"<p>alpha</p>{page}")
     assert order(gold, "omega", f"{page}<p>omega</p>")
     assert repeat(gold, 1, page)
+
+
+def test_gate1_B4_a_case_change_beside_the_deleted_space_passes_at_words_only():
+    assert at("Total 40", para("TOTAL40"), "words") and not at("Total 40", para("TOTAL40"), "cased")
 
 
 @pytest.mark.parametrize("gold, out", [("Total 40", "Total40"), ("Total 40 here", "Total40 here")])

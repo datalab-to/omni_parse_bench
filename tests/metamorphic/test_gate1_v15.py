@@ -156,7 +156,9 @@ def test_gate1_v15_Q42_a_bare_date_is_found_beside_a_sign_or_currency_symbol(pag
 @pytest.mark.parametrize("gold, out", [("-12/05/2021", "12/05/2021"), ("$12/05/2021", "12/05/2021")])
 @pytest.mark.parametrize("point", POINTS)
 def test_gate1_v15_Q42_a_gold_symbol_before_a_date_is_an_ordinary_edit(gold, out, point):
-    assert not at(gold, para(out), point, 0) and at(gold, para(out), point, 1)
+    assert not at(gold, para(out), point, 0)
+    if point != "cased":   # a Cased claim runs at budget 0 only
+        assert at(gold, para(out), point, 1)
 
 
 @pytest.mark.parametrize("gold, out", [("12/05/2021", "12/06/2021"), ("-12/05/2021", "-12/05/2022")])
@@ -183,7 +185,8 @@ def test_gate1_v15_Q43_a_changed_subscript_digit_fails_at_every_budget(gold, out
 
 @pytest.mark.parametrize("page", ["CO₂", "H₂O", "CO<sub>2</sub>", "H<sub>2</sub>O"])
 def test_gate1_v15_Q43_a_subscript_digit_is_never_a_bare_number_witness(page):
-    assert not present("2", para(page)) and not at("2", para(page), "words", 0) and not at("2", para(page), "text", 0)
+    html = f"<p>{page}</p>"   # the page may be markup: para() would escape the tag
+    assert not present("2", html) and not at("2", html, "words", 0) and not at("2", html, "text", 0)
 
 
 # spec v1.5d: a Code formed only by legal gold-space deletions is compared by its components, units protected

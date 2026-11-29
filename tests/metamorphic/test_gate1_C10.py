@@ -44,8 +44,9 @@ def test_gate1_C10_U2_a_bare_number_alone_is_found_after_a_spaced_dash(gold, out
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_C10_D25_a_spaced_dash_between_gold_neighbours_is_an_inserted_token_of_two_edits(gold, out, point):
     # spec v1.5 D25: the dash and its space are two edits: fail at k0 and k1, pass at k>=2
-    assert not at(gold, para(out), point, 0) and not at(gold, para(out), point, 1)
-    assert at(gold, para(out), point, 2) and at(gold, para(out), point, 3)
+    assert not at(gold, para(out), point, 0)
+    if point == "words":   # a Cased claim runs at budget 0 only
+        assert not at(gold, para(out), point, 1) and at(gold, para(out), point, 2) and at(gold, para(out), point, 3)
 
 
 @pytest.mark.parametrize("gold, out", [("周环变化 -0.1% 较", "周环变化-0.1% 较"), ("周环变化-0.1% 较", "周环变化 -0.1% 较"), ("较-3", "较 -3")])

@@ -43,7 +43,9 @@ def test_gate1_spec_U7_a_list_comma_space_may_be_deleted_in_the_gold(gold, out, 
 @pytest.mark.parametrize("gold, out", [("(1.13,3.99)", "(1.13, 3.99)")])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_spec_U7_an_inserted_list_space_costs_one(gold, out, point):
-    assert not at(gold, para(out), point, 0) and at(gold, para(out), point, 1)
+    assert not at(gold, para(out), point, 0)
+    if point == "words":   # a Cased claim runs at budget 0 only
+        assert at(gold, para(out), point, 1)
 
 
 # §5 U5: a year is no edge inside a longer date; §9 `5 %` on `3,5 %`; `250` on `1 250 300` keeps its edge
