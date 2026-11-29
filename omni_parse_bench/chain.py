@@ -195,7 +195,7 @@ def cells(
                 # a space of the gold after a number is exact, as when the number was one atom: `220 qq` is
                 # not `220qq`, a word glued to digits
                 out.append(Cell(" ", "e", i, True, True, False, group))
-            elif gold and "quantity_spec" in rules and prev is not None and nxt is not None and _merge_role(tokens, i):
+            elif gold and "quantity_spec" in rules and prev is not None and nxt is not None and (_merge_role(tokens, i) or _role_change(tokens, i)):
                 # spec v1.5k Q4: the space between a word and a Currency or a Code is exact (deleting it merges two roles)
                 out.append(Cell(" ", "e", i, True, True, False, group))
             else:
@@ -554,6 +554,47 @@ def _unlisted_chain(tokens: list[Token], i: int) -> bool:
     """Whether the word at `i` starts a glued slash or dot chain that is no listed compound unit (`A/B`)."""
     text = _glued_text(tokens, i, 1)
     return any(ch in text for ch in "/\u00b7") and text not in quantity.COMPOUNDS
+
+
+def _unit_word_text(text: str) -> bool:
+    return (
+        quantity.identity(text, fold=True) is not None
+        or quantity.reserved(text)
+        or text in reader.QTY_SUFFIX
+        or text in reader._CJK_MAGNITUDES_SPACED
+    )
+
+
+def _norm_read(text: str) -> list[tuple[str, str]]:
+    """The tokens of `text` as (class, canon without blanks), a number and the unit word after it as one quantity
+    (`12 V` and `12V` are the one value read two ways, spec D2/Q9 candidates)."""
+    out: list[tuple[str, str]] = []
+    for t in _read_gold(text, reader_rules()):
+        if t.cls in (SPACE, BREAK):
+            continue
+        canon = regex.sub(r"[ \u00a0\u202f\u2009]", "", t.canon)
+        if out and out[-1][0] == QTY and t.cls == WORD and _unit_word_text(t.text):
+            out[-1] = (QTY, out[-1][1] + canon)
+        else:
+            out.append((t.cls, canon))
+    return out
+
+
+def _role_change(tokens: list[Token], i: int) -> bool:
+    """Spec v1.5n-J: deleting the gold space at `i` is free only if re-reading the glued text gives the same tokens with the
+    same roles (`5m 2` glued is a unit with an exponent, `0x1F 2` a longer Code, `5 xy` a Word). Checked for a space
+    after a token that holds a digit; a number glued to a listed unit, the blank of a digit group is no deletion."""
+    prev, nxt = tokens[i - 1], tokens[i + 1]
+    unit_before = (
+        prev.cls == WORD and nxt.cls == QTY and nxt.canon[:1].isdigit() and _unit_word_text(prev.text)
+    )  # `5 s 2`: the unit and the digits after it
+    if not (any(ch.isdigit() for ch in prev.text) or unit_before) or nxt.cls not in (WORD, QTY):
+        return False
+    if nxt.cls == QTY and regex.match(r"\d{3}(?![\d.,])", nxt.canon) and regex.search(r"(?<!\d)\d{1,3}$", prev.text):
+        return False  # the blank of a digit group (`.5m 1 000`)
+    right = _glued_text(tokens, i + 1, 1)
+    left = _glued_text(tokens, i - 1, -1)
+    return _norm_read(left + " " + right) != _norm_read(left + right)
 
 
 def _merge_role(tokens: list[Token], i: int) -> bool:
@@ -933,6 +974,8 @@ def _sub(g: Cell, o: Cell) -> int:
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):
         return 0  # the gold's exact space is matched by the page's space or break
+    if g.kind == "e" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules_now():
+        return 0  # ... and by the page's blank beside a number: the same blank, read as the digit gap's (v1.5n-J reflexivity)
     if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules_now():
         return 0  # the gold's space between two numbers meets a page space that something was inserted after (`12.5 #0.05`)
     if g.kind in EXACT or o.kind in EXACT:
@@ -1155,10 +1198,7 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
     for i, t in enumerate(gold):
         if t.cls == SPACE and 0 < i < len(gold) - 1 and len(t.text) == 1 and t.text.isspace():
             a, b = gold[i - 1], gold[i + 1]
-            if "quantity_spec" in rules_now() and a.cls == QTY and a.canon[-1:].isalpha() and b.cls == QTY and b.canon[:1].isdigit():
-                changed = True  # v1.5k Q5/A3: a plain Number after a quantity with its unit: the gold space may be deleted (`.5m 1 000`)
-                continue
-            if (a.cls == QTY and _unit_like(b) and not ('quantity_spec' in rules_now() and _merge_role(gold, i))) or (_currency(a) and b.cls == QTY):
+            if (a.cls == QTY and _unit_like(b) and not ('quantity_spec' in rules_now() and (_merge_role(gold, i) or _role_change(gold, i)))) or (_currency(a) and b.cls == QTY):
                 changed = True
                 continue
         parts.append(t.text if t.cls != BREAK else "\n")

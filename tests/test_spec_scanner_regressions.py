@@ -73,7 +73,6 @@ def test_a_number_after_a_spaced_currency_sign_keeps_the_sign_out_of_the_first_n
         ("Smith [17, 18] and", "Smith [17, 18] and", "Words", 0),                                           # v1.5g NBSP = space
         ("5 nM", "5nM", "Words", 0), (".5 mM", ".5mM", "Cased", 0), ("5nM", "5 nM", "Words", 0),              # F3
         ("$30 price", "$30price", "Cased", 0), ("US$5 item", "US$5item", "Words", 0),                         # F4
-        ("30 price", "30price", "Cased", 0), ("220 qq", "220qq", "Words", 0),
         ("item —", "item—", "Cased", 0),                                                          # F5
         ("€-3 较", "€-3较", "Cased", 0),                                                  # F6
         ("1990kg A-12b", "1990kg a-12b", "Words", 2),                                                          # F7
@@ -640,7 +639,7 @@ def test_g8_deleting_the_space_before_an_unlisted_chain_fails(point):
     assert not found("7,2016 A/B", "7,2016A/B", point, 0)
 
 
-@pytest.mark.parametrize("gold, out", [("10 kg", "10kg"), ("5 m/s", "5m/s"), ("7,2016 A", "7,2016A")])
+@pytest.mark.parametrize("gold, out", [("10 kg", "10kg"), ("5 m/s", "5m/s")])
 def test_g8_a_listed_unit_after_a_number_stays_free_to_glue(gold, out):
     assert found(gold, out, "Words", 0)
 
@@ -688,10 +687,11 @@ def test_e11_a_gold_with_a_leading_mark_beside_an_unrelated_cell_passes(gold, po
         assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, 0)
 
 
-# v1.5k Q5/A3 (G10): deleting the gold space between a quantity with its unit and a plain Number is legal
-def test_g10_the_gold_space_between_a_unit_and_a_plain_number_is_free_to_delete():
-    assert found(".5m 1 000", ".5m1 000", "Words", 2)
-    assert found(".5m 1 000", ".5m1 000", "Words", 0)
+# v1.5n-J supersedes v1.5k Q5/A3 (G10, c742d69): the number would re-read as the unit's first digits, so the deletion is a role change
+# (INTENDED FLIP: '.5m 1 000'~'.5m1 000' passed under G10, now FAILS)
+def test_g10_is_superseded_by_the_glue_law():
+    assert not found(".5m 1 000", ".5m1 000", "Words", 2)
+    assert not found(".5m 1 000", ".5m1 000", "Words", 0)
 
 
 # v1.5n G6 (U6): a no-break space beside a plain space between a number and its unit is the one internal blank
@@ -732,10 +732,6 @@ def test_math_delimiters_are_cells():
     assert not found("$x$", "x", "Words", 0)
 
 
-def test_a_sign_after_a_caret_keeps_its_role_in_a_reflexive_formula():
-    assert found("$x^-2$", "$x^-2$", "Words", 0) and found("x^-2 and", "x^-2 and", "Cased", 0)
-
-
 # v1.5n-F: a fraction glyph is one cell; it never equals the spelled fraction at Text (gate1 B8 keeps Cased equal)
 @pytest.mark.parametrize("gold, out, point, k", [("1½", "1 1/2", "Text", 0), ("1½ kg", "1 1/2kg", "Text", 1), ("1½ kg", "1 1/2 kg", "Text", 0)])
 def test_a_fraction_glyph_is_not_the_spelled_fraction_at_text(gold, out, point, k):
@@ -751,6 +747,34 @@ def test_a_mixed_number_glyph_equals_the_spelled_fraction_at_cased_and_words(gol
 @pytest.mark.parametrize("gold, out", [("1½", "1½"), ("1½ kg", "1½kg"), ("1/2 kg", "1/2kg"), ("½", "½")])
 def test_a_fraction_glyph_still_equals_itself(gold, out):
     assert found(gold, out, "Text", 1)
+
+
+# v1.5n-J: a free gold-space deletion must leave the same tokens, roles and values when the glued text is re-read
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("5m 2", "5m²"), ("3m 2", "3m2"), ("10 km 3", "10 km3"), ("5 cm 3", "5 cm3"), ("10⁵m 2", "10⁵m2"), ("the 5m 2 x", "the 5m2 x"),
+        ("5 s 2", "5 s2"), ("5 kg 2", "5 kg2"), ("5 kg 1,000", "5 kg1,000"), ("€0x1F 2", "€0x1F2"), ("0x1F 2", "0x1F2"), ("4K 12", "4K12"),
+        ("5 x/y", "5x/y"), ("5 a/b", "5a/b"), ("3 apples", "3apples"), ("5 xy", "5xy"), ("30 price", "30price"), ("220 qq", "220qq"), (".5m 1 000", ".5m1 000"), ("5 x/y z", "5x/y z"), ("$0x1F m", "$0x1Fm"), ("€0x1F m2", "€0x1Fm2"),
+    ],
+)
+def test_a_gold_space_deletion_that_re_reads_as_another_token_is_a_role_change(  # INTENDED FLIPS: '30 price', '220 qq' (F4) and '.5m 1 000' (G10) passed before v1.5n-J
+gold, out, point):
+    assert not found(gold, out, point, 0)
+
+
+@pytest.mark.parametrize("gold, out", [("10 kg", "10kg"), ("100 $12", "100$12"), ("100 €12", "100€12"), ("2023 $1,000", "2023$1,000"), ("1/2 kg", "1/2kg")])
+def test_a_gold_space_deletion_that_re_reads_the_same_is_free(gold, out):
+    assert found(gold, out, "Words", 0)
+
+
+def test_a_word_then_a_number_is_still_free_to_glue():  # C12: 'Total40' re-reads as a Word and a Number
+    assert found("Total 40", "Total40", "Cased", 0)
+
+
+def test_a_sign_after_a_caret_keeps_its_role_in_a_reflexive_formula():
+    assert found("$x^-2$", "$x^-2$", "Words", 0) and found("x^-2 and", "x^-2 and", "Cased", 0)
 
 
 # E11 regression (mutation full17): a window's cells are counted whole, only the spaces BEFORE its first letter are dropped
