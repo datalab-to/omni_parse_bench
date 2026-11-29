@@ -144,6 +144,10 @@ def cells(
                 # of a glued `m²` or `Leng¹`, which the gold reads as a digit: a free digit cell serves both
                 for x, d in enumerate(t.text):
                     out.append(Cell(d, "d", i, False, x == len(t.text) - 1, True, group))
+            elif not gold and "quantity_spec" in rules and t.text and all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in t.text):
+                # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own reading): the page's, free to leave out
+                for x, d in enumerate(t.text):
+                    out.append(Cell(d, "m", i, x == 0, x == len(t.text) - 1, True, group))
             continue
         if t.cls == SPACE and "quantity_spec" in rules and _signed_after_unit(tokens, i):
             # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
@@ -219,6 +223,20 @@ def cells(
             else:
                 out.append(Cell("-", "c", i, True, False, False, group))
                 out.append(Cell(" ", "b", i, False, True, False, group))
+        elif (
+            t.cls == QTY
+            and "quantity_spec" in rules
+            and r >= RANK[CASED]
+            and i > 0
+            and tokens[i - 1].cls == WORD
+            and tokens[i - 1].end == t.start
+            and regex.fullmatch(r"[-\u2212]\d+", t.canon)
+            and "sup" in t.markup
+        ):
+            # a signed `<sup>` exponent after a word (`5 x<sup>-1</sup>`) is the sign and its digits, as `x⁻¹` reads (v1.5j: the forms are equal)
+            out.append(Cell("-", "c", i, True, False, False, group))
+            out.extend(Cell(ch, "n", i, False, False, False, group) for ch in t.canon[1:])
+            out[-1] = out[-1]._replace(end=True)
         elif t.cls == QTY and "qty_atomic" in rules:
             if _glyph_after_integer(tokens, i, t, rules):
                 mixed.append(len(out))
@@ -324,7 +342,7 @@ def cells(
                 if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
                     t.cls == SYM
                     and "quantity_spec" in rules
-                    and (tokens[i].cls == MATH or (i > 0 and tokens[i - 1].text[-1:] in ("^", "_") and tokens[i - 1].cls in (SYM, WORD) and tokens[i - 1].end == t.start))
+                    and (tokens[i].cls == MATH or tokens[i].math or (i > 0 and tokens[i - 1].text[-1:] in ("^", "_") and tokens[i - 1].cls in (SYM, WORD) and tokens[i - 1].end == t.start))
                     and c in _MATH_SIGNS
                     and x + 1 < len(pieces)
                     and (pieces[x + 1][1].canon[:1].isdigit() or pieces[x + 1][1].text[:1].isdigit())
@@ -362,6 +380,14 @@ def cells(
                     and _index_base(pieces[x - 1][1], _SUPERSCRIPTS, t)
                 ):
                     kind, first = "g", False
+                if (  # spec exponent law: a raised or lowered glyph inside a word, on a digit or other non-letter base, is printed, never flattened
+                    word
+                    and "quantity_spec" in rules
+                    and c in _SUBSCRIPTS + _SUPERSCRIPTS
+                    and j > 0
+                    and _word_script_base(parts, j) is False
+                ):
+                    kind, digit, first = "g", False, False
                 bullet = (
                     cased
                     and t.cls == SYM
@@ -384,7 +410,7 @@ def cells(
         _mark_glue(out, tokens)
         _unit_character_words(tokens, out)
         for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
-            if tokens[c.tok].math:
+            if tokens[c.tok].math and not gold:
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
                 edge_l = c.tok == 0 or not tokens[c.tok - 1].math
                 edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
@@ -705,7 +731,7 @@ def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: f
     return [Cell(num, "q", i, start, end, False, group)]
 
 
-_MATH_SIGNS = frozenset("-−－﹣+＋±")
+_MATH_SIGNS = frozenset("-−－﹣+＋±⁻⁺")
 _SEPARATORS = frozenset("-,.\u2010\u2011\u3001")
 
 
@@ -716,7 +742,7 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
     other."""
     n, x = len(out), 0
     while x < n:
-        if out[x].kind not in ("d", "n"):
+        if out[x].kind not in ("d", "n") or (out[x].kind == "d" and out[x].free):  # a `<sup>` digit is no digit of a number (`m³ 7`)
             x += 1
             continue
         y = x + 1
@@ -729,6 +755,15 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
                     out[z] = out[z]._replace(sym=sym, kind="n", free=False)
         x = max(y, x + 1)
+
+
+def _word_script_base(parts: list[str], j: int) -> bool:
+    """Whether the glyph run that part `j` of a word belongs to stands on a letter (`CO₂`): False when its base is a digit
+    or another character that is no letter (`kg10₅`, `)₂`)."""
+    k = j - 1
+    while k >= 0 and parts[k] in _SUBSCRIPTS + _SUPERSCRIPTS:
+        k -= 1
+    return k >= 0 and parts[k][-1:].isalpha()
 
 
 def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
@@ -748,6 +783,48 @@ def _between_digits(tokens: list[Token], i: int) -> bool:
     return bool(a and b and a.cls == QTY and b.cls == QTY and a.canon[-1:].isdigit() and b.canon[:1].isdigit())
 
 
+def _exact_exponents(tokens: list[Token], sup: str) -> dict[int, tuple[str, dict[str, str]]]:
+    """Spec exponent flattening law: a raised exponent (superscript glyphs, or a `<sup>` element) whose base is a
+    number, a symbol or a closing bracket is printed, never flattened: its sign and digits are exact cells (token
+    index -> (the printed text, digit -> printed digit)), at every level and k. After a letter the exponent may
+    flatten (`x⁻¹` is `x-1` at Cased and Words), and `_glyph_exponents` reads that case."""
+    subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
+    tables = {"sup": {str(d): g for d, g in enumerate(sup)}, "sub": {str(d): g for d, g in enumerate(subs)}}
+    signs = {"sup": "\u207b", "sub": "\u208b"}
+    found: dict[int, tuple[str, dict[str, str]]] = {}
+    base: dict[int, Token] = {}  # the token a run of raised or lowered glyphs stands on
+    for i in range(1, len(tokens)):
+        t, a = tokens[i], tokens[i - 1]
+        if t.cls not in (SYM, QTY) or a.end != t.start:
+            continue
+        glyph = bool(t.text) and (all(ch in sup or ch == "\u207b" for ch in t.text) or all(ch in subs or ch == "\u208b" for ch in t.text))
+        form = "sub" if "sub" in t.markup else "sup"
+        raised = ("sup" in t.markup or "sub" in t.markup) and (t.canon.isdecimal() or t.canon == "-")
+        if not (glyph or raised):
+            continue
+        root = base.get(i - 1, a)
+        base[i] = root
+        if root.cls == WORD:
+            continue
+        if glyph:
+            printed, table = t.text, tables["sub" if all(ch in subs or ch == "\u208b" for ch in t.text) else "sup"]
+        else:
+            printed = signs[form] if t.canon == "-" else "".join(tables[form].get(ch, ch) for ch in t.canon)
+            table = tables[form]
+        found[i] = (printed, table)
+    return found
+
+
+def _printed_cell(c: Cell, printed: str, table: dict[str, str]) -> str:
+    """The printed glyph of one cell of a raised or lowered run: the token's printed text when the cell stands for all of
+    it, else the glyph of its own digit or sign."""
+    if len(c.sym) != 1:
+        return printed
+    if c.sym in "-\u2212\u207b\u208b":
+        return printed[0] if printed[:1] in ("\u207b", "\u208b") else c.sym
+    return table.get(c.sym, c.sym)
+
+
 def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None:
     """Spec v1.5j ruling: at Text the printed form of a letter's negative exponent counts (`x⁻¹` is not `x-1`; a
     `<sup>-1</sup>` is the glyph form). The sign and digits of one are glyph cells here; at Cased and Words the
@@ -764,6 +841,11 @@ def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> Non
         if glyph:
             marked[i] = "\u207b"
             marked[i + 1] = d.canon
+    exponent = _exact_exponents(tokens, sup)
+    if exponent:
+        for x, c in enumerate(out):
+            if c.tok in exponent and c.kind in ("c", "n", "q", "z"):
+                out[x] = c._replace(sym=_printed_cell(c, *exponent[c.tok]), kind="g", free=False, start=False)
     if not at_text:
         for x, c in enumerate(out):
             if c.sym == "\u207b" and c.kind in ("c", "n") and tokens[c.tok].canon == "-":
@@ -781,9 +863,9 @@ def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> Non
         if m is None:
             continue
         if m == "\u207b":
-            out[x] = c._replace(sym=m if at_text else "-")
+            out[x] = c._replace(sym=m if at_text else "-", kind="g", between=True, free=False, start=False)
         elif at_text and c.sym.isdecimal():
-            out[x] = c._replace(sym=sup[int(c.sym)], kind="g", between=True)
+            out[x] = c._replace(sym=sup[int(c.sym)], kind="g", between=True, start=False)
 
 
 def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
@@ -913,6 +995,7 @@ def _math_exponents(tex: str, reading: str) -> str:
         return reading
     from . import normalize
 
+    tex = regex.sub(r"\s+(?=[\^_])", "", tex)  # a space before the script is no blank: `x ^2` is `x²`, never `x ²` (a footnote mark)
     swapped = _TEX_INDEX.sub(lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex)
     try:
         read = normalize._math_to_text(swapped)
@@ -921,16 +1004,43 @@ def _math_exponents(tex: str, reading: str) -> str:
     return read or reading
 
 
+def _math_quantity(tokens: list[Token], i: int, reading: str):
+    """Spec v1.5 D17, the one Quantity binding law (`reader._spec_spaced_end`, through the shared scanner) for a Number whatever
+    its source: when the reading of the math span at `i` ends in a Number and a currency sign follows it after one blank (NBSP
+    included) or none, the scanner reads the two as one Quantity. Returns (the tokens of the reading with that Quantity, the
+    count of source tokens consumed), or None. A Code that ends in a digit is no Number: the scanner does not bind it."""
+    j = i + 1
+    blank = tokens[j].text if j < len(tokens) and tokens[j].cls == SPACE and len(tokens[j].text) == 1 else ""
+    j += bool(blank)
+    if not (j < len(tokens) and tokens[j].cls == SYM and len(tokens[j].text) == 1 and unicodedata.category(tokens[j].text) == "Sc"):
+        return None
+    follow = "".join(u.text for u in tokens[j + 1 : j + 3])[:2]
+    line = reading + blank + tokens[j].text + follow
+    read = list(reader.tokenize(line, rules=reader_rules()))
+    stop = len(reading) + len(blank) + 1
+    for n, u in enumerate(read):
+        if u.cls == QTY and u.start < len(reading) <= stop <= u.end:
+            return read[: n + 1], j + 1 - i
+    return None
+
+
 def _expanded(tokens: list[Token]):
     """(index, token) pairs, a `Math` token replaced by the tokens of its text reading, each with the math
     token's index: math reads as words, quantities and symbols as the text around it does."""
-    for i, t in enumerate(tokens):
+    i, spec = 0, "quantity_spec" in rules_now()
+    while i < len(tokens):
+        t = tokens[i]
         if t.cls == MATH:
-            reading = _math_exponents(t.text, t.canon) if "quantity_spec" in rules_now() else t.canon
-            for u in reader.tokenize(reading, rules=reader_rules()):
+            reading = _math_exponents(t.text, t.canon) if spec else t.canon
+            read, used = list(reader.tokenize(reading, rules=reader_rules())), 1
+            if spec and (bound := _math_quantity(tokens, i, reading)) is not None:
+                read, used = bound
+            for u in read:
                 yield i, dataclasses.replace(u, cell=t.cell)
+            i += used
         else:
             yield i, t
+            i += 1
 
 
 def _script_free(tokens: list[Token], i: int) -> bool:
@@ -964,6 +1074,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
         return True  # a word's unit candidate is the unit of the same letters
     if pair == {"z", "d"} and g.sym == o.sym:
         return True
+    if pair == {"g", "c"} and g.sym == o.sym == "-" and (g if g.kind == "g" else o).between:
+        return True  # the sign of a letter's raised exponent is the hyphen the page writes at Cased and Words (v1.5j)
     if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
         return True  # the sign of a formula's number is the sign the text writes (`x+1`)
     return pair == {"n", "d"} and not (g.free or o.free)
@@ -985,6 +1097,8 @@ def _sub(g: Cell, o: Cell) -> int:
             gl, nn = (g, o) if g.kind == "g" else (o, g)
             if gl.sym in _SUPERSCRIPTS and nn.sym == str(_SUPERSCRIPTS.index(gl.sym)):
                 return 1  # the glyph digit of an exponent and its plain digit: one edit at Text (`x⁻¹`, `x-1`)
+        if {g.kind, o.kind} == {"g", "c"} and {g.sym, o.sym} == {"\u207b", "-"} and (g if g.kind == "g" else o).between:
+            return 1  # the printed sign of a letter's exponent and the page's hyphen: one edit at Text (`x⁻¹`, `x-1`)
         if g.kind == "g" and o.kind == "d" and o.free and o.sym == str(_SUPERSCRIPTS.index(g.sym)):
             return 0  # the glyph and the `<sup>` digit are one superscript
         if {g.kind, o.kind} <= {"d", "z"} and len(g.sym) == len(o.sym) == 1 and (g.sym in _SUBSCRIPTS) != (o.sym in _SUBSCRIPTS):
@@ -1136,6 +1250,7 @@ class _Reading(list):
     M1: math pairing on an output is add-only, every `$` stays a literal character beside the paired reading)."""
 
     literal: list | None = None
+    folded: list | None = None
 
 
 def windows(
@@ -1150,7 +1265,7 @@ def windows(
     """Every window of `out` within `k` edits of `gold`, read at `point`; for an output with paired math also the
     windows of its literal reading, placed on the paired tokens by their offsets (add-only, v1.5m M1)."""
     found = _windows_read(gold, out, point, k, whole=whole, rules=rules)
-    literal = getattr(out, "literal", None)
+    literal = _literal_for(out, gold)
     gold_literal = getattr(gold, "literal", None)
     if literal is None and gold_literal is None:
         return found
@@ -1175,16 +1290,26 @@ def windows(
     return sorted(found + mapped, key=lambda w: (w.first, -w.last))
 
 
-def with_literal(tokens: list[Token], literal: list[Token]) -> list[Token]:
+def with_literal(tokens: list[Token], literal: list[Token], folded: list[Token] | None = None) -> list[Token]:
     reading = _Reading(tokens)
     reading.literal = literal
+    reading.folded = folded
     return reading
 
 
-def literal_slice(out: list[Token], first: int, stop: int) -> list[Token] | None:
+def _literal_for(out: list[Token], gold: list[Token] | None) -> list[Token] | None:
+    """The literal reading of an output with paired math that a gold is read against: a gold that holds a math span is
+    read as the text view reads it (`fold`, v1.5n-R amendment 2), so the output's literal reading is read so too;
+    any other gold meets the literal `$` (a plain `105` is not `$10^5$`)."""
+    if gold is not None and any(t.math for t in gold):
+        return getattr(out, "folded", None)
+    return getattr(out, "literal", None)
+
+
+def literal_slice(out: list[Token], first: int, stop: int, gold: list[Token] | None = None) -> list[Token] | None:
     """The tokens of `out[first:stop]` in the literal reading of an output with paired math (None when it has none),
     placed by offsets: the literal tokens that start inside the span of the slice."""
-    literal = getattr(out, "literal", None)
+    literal = _literal_for(out, gold)
     if literal is None or first >= stop or first >= len(out):
         return None
     lo, hi = out[first].start, out[min(stop, len(out)) - 1].end
@@ -1253,6 +1378,8 @@ def _windows(
             )
             if inside:  # where its first and last letters sit, whatever spaces the window also holds
                 body = [x for x in range(lo + s, lo + e) if b[x].kind not in ("s", "b")]
+                if not body:
+                    continue  # a window of blanks alone inside one token holds no content
                 key = (w.first, w.last, body[0], body[-1])
             else:
                 key = (w.first, w.last)
@@ -1618,12 +1745,42 @@ def reader_rules() -> frozenset[str]:
     return frozenset(r for r in reader.RULES if switches.on(r))
 
 
+def _literal_fold(tokens: list[Token], read) -> list[Token]:
+    """The reading with every math span read as the text view reads it (`fold` of its source); its tokens inside a span
+    carry `math` (their letters are exact). They are placed on the paired reading's offsets: a span's tokens inside the
+    paired `Math` token, what follows it shifted by what the fold took out of the span."""
+    spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
+    runs: list[list[int]] = []  # the literal tokens of each span (consecutive, math)
+    for n, t in enumerate(read):
+        if t.math:
+            if runs and runs[-1][-1] == n - 1:
+                runs[-1].append(n)
+            else:
+                runs.append([n])
+    if len(runs) != len(spans):
+        return list(read)
+    out = list(read)
+    shift = 0
+    inside: dict[int, int] = {}
+    for i, r in enumerate(runs):
+        for n in r:
+            inside[n] = i
+    for n, t in enumerate(read):
+        if n in inside:
+            r, (lo, hi) = runs[inside[n]], spans[inside[n]]
+            base = lo - read[r[0]].start
+            out[n] = dataclasses.replace(t, start=t.start + base, end=hi if n == r[-1] else t.end + base)
+            if n == r[-1]:
+                shift = hi - t.end
+        else:
+            out[n] = dataclasses.replace(t, start=t.start + shift, end=t.end + shift)
+    return out
+
+
 def _literal(tokens: list[Token], read) -> list[Token]:
     """The reading with every `$` literal; its tokens inside a paired span carry `math` (their letters are exact)."""
     spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
-    return [
-        dataclasses.replace(t, math=True) if any(a <= t.start < b for a, b in spans) else t for t in read
-    ]
+    return [dataclasses.replace(t, math=True) if any(a <= t.start < b for a, b in spans) else t for t in read]
 
 
 def tokens_of_output(html: str) -> list[Token]:
@@ -1631,6 +1788,7 @@ def tokens_of_output(html: str) -> list[Token]:
     tokens = _Reading(_read_output(html, rules))
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
+        tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
     return tokens
 
 
