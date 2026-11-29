@@ -1093,3 +1093,19 @@ def test_n3_the_shared_fold_keeps_the_enclosed_glyph_with_quantity_spec_on_and_f
         assert normalize.fold("⑴ ①") == "⑴ ①"
     with switches.set_all(False):
         assert normalize.fold("①") == "1"
+
+
+# N2 (1117, spec §9.3): a squared or cubed unit symbol reads as unit + Exponent (㎡ is m²), not as NFKC's m2
+@pytest.mark.parametrize("gold, out", [("10 ㎡", "10 m²"), ("10 m²", "10 ㎡"), ("10 ㎥", "10 m³"), ("5 ㎠", "5 cm²"), ("2 ㎢", "2 km²"), ("7 ㎟", "7 mm²")])
+def test_n2_a_squared_unit_symbol_is_the_unit_with_its_exponent(gold, out):
+    assert all(found(gold, out, p, 0) for p in ("Text", "Cased", "Words"))
+
+
+@pytest.mark.parametrize("point, k", [("Text", 0), ("Text", 1), ("Text", 2), ("Cased", 0), ("Words", 0), ("Words", 1), ("Words", 2)])
+@pytest.mark.parametrize("gold, out", [("see ㎡ here", "see m2 here"), ("see ㎥ here", "see m3 here")])
+def test_n2_a_standalone_squared_unit_symbol_is_not_the_code(gold, out, point, k):
+    assert not found(gold, out, point, k)
+
+
+def test_n2_a_squared_unit_symbol_flattens_like_12m2_at_words_only():
+    assert found("10 ㎡", "10 m2", "Words", 0) and not found("10 ㎡", "10 m2", "Text", 0)

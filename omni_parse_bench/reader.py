@@ -331,6 +331,8 @@ _LEAD_DOTS = frozenset(".．·∙・･")  # spec section 2.2: DOT in decimal po
 _DECIMAL_POINTS = frozenset(".,'．·∙")  # between two digits; the last three are decimal-point variants
 _SUP_DIGITS = {c: str(i) for i, c in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
 _SUP_MINUS = "⁻"
+# spec N2: the squared and cubed unit symbols read as unit + Exponent (`㎡` is `m²`), not as NFKC's `m2`
+_SQUARED_UNITS = {ord(k): v for k, v in {"㎡": "m²", "㎥": "m³", "㎠": "cm²", "㎢": "km²", "㎟": "mm²", "㎦": "km³", "㎤": "cm³", "㎣": "mm³"}.items()}
 # A character that, directly before a sign, makes it a sign: a start of line, space, opening bracket, "=", an
 # operator or a CJK character. After a letter or a digit with no space a sign is a `Sym`.
 _SIGN_BEFORE = frozenset("([{<=:;,/*×÷^|&~\"'“‘«¿¡")
@@ -1579,7 +1581,7 @@ def _unit_characters() -> dict[int, str]:
     return table
 
 
-_UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"}  # + spec v1.5 Q7: U+FF64 is U+3001 (NFKC)
+_UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"} | _SQUARED_UNITS  # + spec v1.5 Q7: U+FF64 is U+3001 (NFKC); + N2: `㎡` is `m²`
 
 
 _SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
