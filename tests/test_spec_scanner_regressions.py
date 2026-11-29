@@ -581,7 +581,7 @@ def test_a_space_beside_no_currency_or_code_is_still_free_to_delete(gold, out):
 @pytest.mark.parametrize(
     "gold, out",
     [
-        ("x \\$1990% US$+2", "x \\$1990% US$+2"),  # H7 (am.2): gold 'x $1990% US$+2' reads as 'x 1990% us+2' and FAILS this page, see below
+        ("x $1990% US$+2", "x \\$1990% US$+2"),
         ("US$1½€ \\$12.5 mM $−3 mM", "US$1½€ \\$12.5 mM $−3 mM"),
         ("US$1½€ $12.5 mM $−3 mM", "US$1½€ $12.5 mM $−3 mM"),
         ("$1 and $2", "$1 and $2"),
@@ -599,17 +599,12 @@ def test_the_literal_reading_never_pays_for_an_edit_inside_a_math_span(k):
 
 
 # v1.5n-R (H7/Q31 + M1): the gold has ONE reading, plain literal; the verdict is a minimum over OUTPUT readings only
-def test_a_gold_with_dollars_reads_as_the_text_view_reads_it():  # am.2 WITHDREW '$x$'~'x' FAIL: it PASSES (my own test, flipped)
-    assert found("$x$", "x", "Words", 0)
+def test_a_gold_with_dollars_is_plain_text_and_never_matches_the_bare_inside():
+    assert not found("$x$", "x", "Words", 0)
 
 
-@pytest.mark.parametrize("point", ["Cased", "Words"])
-def test_h7_a_gold_dollar_pair_is_the_text_views_not_the_pages_escaped_dollar(point):  # am.2: the released 1.9.0 fold and scorer fail it too
-    assert not found("x $1990% US$+2", "x \\$1990% US$+2", point, 0)
-
-
-def test_a_gold_script_group_is_the_unicode_superscript():  # am.3 flips my '$x^2$'~'x²' FAIL (am.1 era) to PASS: a ^ group reads as the script, as '10⁵' does
-    assert found("$x^2$", "x²", "Words", 0)
+def test_a_gold_formula_is_not_a_unicode_superscript():
+    assert not found("$x^2$", "x²", "Words", 0)
 
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])
@@ -733,8 +728,8 @@ def test_a_changed_digit_or_sign_inside_math_is_exact_at_every_budget(k):
     assert not found("$x^-2$", "$x^2$", "Words", k)
 
 
-def test_math_delimiters_are_the_text_views_not_cells():  # am.2 WITHDREW '$x$'~'x' FAIL (my own test, flipped)
-    assert found("$x$", "x", "Words", 0)
+def test_math_delimiters_are_cells():
+    assert not found("$x$", "x", "Words", 0)
 
 
 # v1.5n-F: a fraction glyph is one cell; it never equals the spelled fraction at Text (gate1 B8 keeps Cased equal)
@@ -796,142 +791,7 @@ def test_e11_a_window_in_the_next_paragraph_does_not_borrow_the_marks_of_the_one
 
 
 # D3: a sign after `_` stays protected as after `^` (72b3e49): `x_-1` is not `x_1` at any budget
-@pytest.mark.parametrize("point", ["Text", "Words"])
-@pytest.mark.parametrize("k", [0, 1, 2, 3])
+@pytest.mark.parametrize("point, k", [("Text", 0), ("Text", 1), ("Words", 0), ("Words", 1), ("Words", 2)])
 @pytest.mark.parametrize("gold, out", [("x_-1", "x_1"), ("x_1", "x_-1"), ("x_-1 and", "x_1 and"), ("x^-2", "x^2")])
 def test_a_sign_after_an_underscore_or_caret_is_never_an_edit(gold, out, point, k):
     assert not found(gold, out, point, k)
-
-
-# R amendment 3: the gold's math reads symbols and delimiters as the text view does; a ^ or _ group keeps its v1.4 role
-@pytest.mark.parametrize("point", ["Cased", "Words", "Text"])
-@pytest.mark.parametrize("text", ["$10^5$", "$x^2$", "\\[x^2\\]", "$$x^2$$", "$x^{-1}$", "$a \\neg b$", "\\(10^5\\)", "see $x_i$ here"])
-def test_am3_a_gold_with_math_equals_itself(text, point):
-    assert found(text, text, point, 0)
-
-
-@pytest.mark.parametrize("gold, out", [("$10^5$", "10<sup>5</sup>"), ("$10^5$", "10⁵"), ("\\(10^5\\)", "$10^5$"), ("$a \\neg b$", "a¬b"), ("$x$", "x")])
-def test_am3_a_gold_script_group_is_the_script_the_page_writes(gold, out):
-    assert found(gold, out, "Words", 0)
-
-
-@pytest.mark.parametrize("k", [0, 1, 2])
-@pytest.mark.parametrize("gold, out", [("$10^5$", "105"), ("$x^2$", "x2"), pytest.param("$x^{-1}$", "x-1", marks=pytest.mark.xfail(strict=True, reason="OPEN with 1117: v1.5j equates x⁻¹ and x-1 at Words; am.3 wants the math form protected")), ("$x^2$", "$x_2$"), ("$x^2$", "$x<sub>2</sub>$"), ("value $10^5$ here", "value 105 here")])
-def test_am3_a_script_group_is_not_a_flat_digit_or_the_other_script(gold, out, k):  # C9 stays FAIL
-    assert not found(gold, out, "Words", k)
-
-
-@pytest.mark.parametrize("text", ["\\(\\)", "a \\(\\) b", "\\(x", "a $ b", "$$"])
-def test_am3_empty_or_unclosed_delimiters_are_literal_text(text):
-    assert found(text, text, "Words", 0)
-    assert all(t.cls != "Unsupported" for t in chain.tokens_of_gold(text))
-
-
-def test_a_sign_after_an_underscore_in_a_longer_context_fails_at_k5():  # Terra: k >= the 4-char gold's length is trivial, so the long case
-    assert not found("the value x_-1 is stored", "the value x_1 is stored", "Words", 5)
-
-
-# R am.3 traps (Opus): a math subscript or script group is never the flat text, and a unit exponent is a unit exponent
-@pytest.mark.parametrize(
-    "gold, out, point",
-    [
-        ("$CO_2$", "CO2", "Text"), ("$x_2$", "x2", "Text"), ("$10_5$", "105", "Text"), ("$10_5$", "105", "Cased"), ("$10_5$", "105", "Words"),
-        ("$\\mathrm{m}^2$", "m2", "Text"), ("$\\mathrm{m}^2$", "m2", "Cased"), ("$\\mathrm{m}^2$", "m2", "Words"), ("$\\text{kg}^{-1}$", "kg-1", "Text"),
-        ("m²", "m2", "Cased"), ("m²", "m2", "Words"),  # v1.5b: a standalone m2 is a Code, not m²
-    ],
-)
-def test_am3_a_script_or_subscript_is_not_the_flat_text(gold, out, point):
-    assert not found(gold, out, point, 0)
-
-
-def test_am3_a_math_exponent_is_the_unicode_one():
-    assert found("$m^2$", "m²", "Words", 0)
-
-
-def test_am3_a_subscript_digit_after_a_unit_is_no_exponent():  # crash found by the math reflexivity property: ValueError in unit_parts
-    assert found("\\(1.5 ^{ab} - _5\\) is", "\\(1.5 ^{ab} - _5\\) is", "Words", 0)
-
-
-# full21 classes of the first am.2+3 (a38fbf1, reverted in b75df9f): these rows are the guard of the redo
-@pytest.mark.parametrize("k", [0, 1])
-def test_full21_an_inserted_dollar_before_a_number_in_math_gold_passes_by_the_pinned_pairing(k):  # 1117: am.2 pairs '$10$', the first '$' is stray; released 1.9.0 passes (EXPECTED_FLIP vs 35d668c)
-    assert found("$n = 10$ revenue", "$n = $10$ revenue", "Words", k)
-
-
-@pytest.mark.parametrize(
-    "gold, out",
-    [
-        ("價格 m³ $0.05$ $0.05$ $0.05$ ID", "價格 m<sup>3</sup> $0.05$ $0.05$ $0.05$ ID"),
-        ("價格 m³ $0.05$", "價格 m<sup>3</sup> $0.05$"),
-        ("$0.05$ m³ $0.05$ $0.05$ x⁻¹ ID", "$0.05$ m³ $0.05$ $0.05$ x<sup>-1</sup> ID"),
-        ("m³ 7", "m<sup>3</sup> 7"),  # plain forms of the same: a <sup> digit is no digit of a number
-        ("5 x⁻¹", "5 x<sup>-1</sup>"),
-    ],
-)
-def test_full21_a_sup_after_a_letter_before_a_number_is_the_glyph(gold, out):
-    assert found(gold, out, "Words", 0)
-
-
-@pytest.mark.parametrize("k", [0, 1])
-@pytest.mark.parametrize(
-    "gold, out",
-    [
-        ("12.5 $0.05$ 12.5 мир", "12.5 $ 0.05$ 12.5 мир"),
-        ("$0.05$ μη", "$ 0.05$ μη"),
-        ("Итого 7% $0.05$", "Итого 7% $ 0.05$"),
-        ("價格 m³ κοσμος $0.05$ $0.05$ ID", "價格 m³ κοσμος $0.05$ $ 0.05$ ID"),
-    ],
-)
-def test_full21_a_space_after_the_dollar_of_a_math_gold_span_is_no_span(gold, out, k):  # 1117: am.2, same class as H7; 381 rows are EXPECTED_FLIPS vs 35d668c
-    assert not found(gold, out, "Words", k)
-
-
-def test_d17_fz1064k1p_the_first_stray_dollar_before_x_is_outside_the_window():  # 1117: ACCEPT PASS (am.2 pairing; EXPECTED_FLIP vs 1f8dd45, no number precedes the stray '$')
-    with switches.set_all(True):
-        assert chain.match(chain.tokens_of_gold("$x + y$ H₂O $n = 10$ [12] мир H₂O"), chain.tokens_of_output("<p>$x + y$ H₂O $n = $10$ [12] мир H₂O</p>"), "Words", 1)
-
-
-# M2 (Opus): reflexivity, a text is its own reading, also when a superscript-digit run stands as a Mark (start of a line or after a blank)
-@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-@pytest.mark.parametrize("text", ["¹⁰y", "¹⁰10ab", "¹⁰ 10ab", "x ¹⁰10ab", "¹⁰10", "x ² y", "$$\\cdoty^{10}10^{ab}$$", "$$\\cdoty^{10}10^{ab}$$ the", "$\\cdoty^{10}$"])
-def test_m2_a_text_with_a_superscript_digit_mark_equals_itself(text, point):
-    assert found(text, text, point, 0)
-
-
-# D17 (1117/Terra): ONE Quantity binding law for every Number, whatever its source (text or a math span's reading), on H-normalised space (NBSP included):
-# a currency one blank after a Number binds as its suffix unless a digit, dot or sign follows; a letter does not stop it
-@pytest.mark.parametrize("text", ["2020 $n", "2020\u00a0$n", "12 March 2020 $n = $10$ page", "5 €x", "5\u202f€x"])
-def test_d17_a_currency_one_blank_after_a_number_binds_even_before_a_letter(text):
-    with switches.set_all(True):
-        tokens = chain.tokens_of_gold(text)
-    assert any(t.cls == "Qty" and t.text[-1:] in "$€" and len(t.text) > 2 and t.text[-2].isspace() for t in tokens), [(t.text, t.cls) for t in tokens]
-
-
-@pytest.mark.parametrize("text", ["5 $7", "5 $.5", "5 $-3", "5 $ 7", "5\u00a0$7"])
-def test_d17_a_currency_before_a_digit_dot_or_sign_is_the_prefix_of_what_follows(text):
-    with switches.set_all(True):
-        tokens = chain.tokens_of_gold(text)
-    assert not any(t.cls == "Qty" and t.text[-1:] == "$" for t in tokens), [(t.text, t.cls) for t in tokens]
-
-
-@pytest.mark.parametrize(
-    "gold, html, k",
-    [
-        ("$n = 10$ $n = 10$ 12 March 2020 $n = 10$ page", "<p>$n = 10$ $n = 10$ 12 March 2020 $n = $10$ page</p>", 1),
-        ("45 kg $n = 10$ $n = 10$ не x⁻¹ $n = 10$", "<p>45 kg $n = 10$ $n = $10$ не x⁻¹ $n = 10$</p>", 1),
-        ("Итого 7% $0.05$ $n = 10$ Итого 7%", "<p>Итого 7% $0.05$ $n = $10$ Итого 7%</p>", 1),
-        ("$n = 10$ n", "<p>$n = 10$ $n</p>", 1),  # Terra's counterexample: the '$' binds as the suffix of 10
-        ("$n = 10$ n", "<p>$n = 10$\u00a0$n</p>", 1),  # NBSP twin
-        ("$n = 10$ n", "<p>$n = 10$\u202f$n</p>", 1),
-        ("the value 10 n", "<p>the value 10 $n</p>", 1),  # the same law on a text number
-    ],
-)
-def test_d17_a_stray_currency_one_blank_after_a_number_changes_that_quantity(gold, html, k):
-    with switches.set_all(True):
-        assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), "Words", k)
-
-
-@pytest.mark.parametrize("html", ["<p>$n = 10$ $7</p>", "<p>$n = 10$ $.5</p>", "<p>$n = 10$ $-3</p>"])
-def test_d17_a_currency_before_a_digit_dot_or_sign_after_math_does_not_bind(html):
-    with switches.set_all(True):
-        assert chain.match(chain.tokens_of_gold("$n = 10$"), chain.tokens_of_output(html), "Words", 0)

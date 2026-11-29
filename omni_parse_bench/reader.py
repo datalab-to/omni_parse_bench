@@ -138,7 +138,7 @@ def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     if rules is None:
         return frozenset(r for r in RULES if switches.on(r))
     rules = frozenset(rules)
-    if unknown := rules - set(RULES) - {"math_fold"}:  # `math_fold` is the literal reading's own marker, not a switch
+    if unknown := rules - set(RULES):
         raise KeyError(f"unknown rule {sorted(unknown)}; known: {RULES}")
     return rules
 
@@ -354,8 +354,7 @@ class _Tag:
 _SOFT = _Tag("soft break")  # a segment that is the source line break inside a text node
 _MATH_SEG = _Tag("math span")  # a segment that stands for one math span
 _MATH_FILL = "\ufdd3"  # the one character a math span takes in the scan: no role of its own, the tag says what it is
-_MATH_FOLD = _Tag("folded math span")  # a segment that is a math span read as the text view reads it (v1.5n-R, amendment 2)
-_TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG, _MATH_FOLD})
+_TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG})
 _SCAN_CHARACTERS = (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)
 
 
@@ -978,8 +977,9 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
         spaced = after in _SPACE_BEFORE_UNIT
         if spaced:
             after = u[j + 3 : j + 4]
-        if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
-            return j + 2  # spec v1.5 D17: one blank and a currency sign after a number (`45 $`), unless a digit, dot or sign follows (a letter does not stop it: `2020 $n`)
+        glued = bool(after) and not spaced and _glues(after)  # a letter after a space is the next word (`5 € here`)
+        if not (after and (glued or _is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
+            return j + 2  # spec v1.5 D17: one space and a currency sign after a number (`45 $`), unless a number follows it
     return quantity.spaced_end(u, j)
 
 
@@ -1668,12 +1668,12 @@ class _Builder:
             self.doc.blocks.append(Block(kind, cell, first, len(self.doc.tokens)))
             self._last_block = index
 
-    def _add(self, cls, text, canon, block, line, markup, cell, script="", math=False) -> None:
+    def _add(self, cls, text, canon, block, line, markup, cell, script="") -> None:
         start = self._offset
         self._offset += len(text)
         self._parts.append(text)
         self.doc.tokens.append(
-            Token(cls, text, canon, block, line, start, self._offset, markup, cell, script, math=math)
+            Token(cls, text, canon, block, line, start, self._offset, markup, cell, script)
         )
 
     def math(self, tex: str, display: bool, markup: frozenset[str]) -> None:
@@ -1706,19 +1706,8 @@ class _Builder:
             segments = plain
         if self.output and "quantity_spec" in self.rules and any("sub" in m or "sup" in m for _, m in segments):
             segments = _script_math(segments)
-        if "math_spans" in self.rules and (self.output or "quantity_spec" not in self.rules):
+        if "math_spans" in self.rules and (self.output or "quantity_spec" not in self.rules):  # spec v1.5n-R: a gold has one reading, plain
             segments, maths = _math_segments(segments, "math_across_markup" in self.rules, frozenset(escaped))
-        elif "quantity_spec" in self.rules and ("math_fold" in self.rules or (not self.output and "math_spans" in self.rules)):
-            # spec v1.5n-R (amendment 2): a gold has ONE reading, the released text view's: each math span is `fold` of its
-            # source (TeX symbols rendered, delimiters removed), the same function as the output's literal reading
-            from .chain import _math_exponents
-
-            segments, spans = _math_segments(segments, "math_across_markup" in self.rules, frozenset(escaped))
-            # (spec v1.5n-R amendment 3: a `^` or `_` group keeps its v1.4 role, the glyph script the page would write)
-            segments = [
-                (_math_exponents(src := spans.pop(0), _math_reading(src)), (m - {_MATH_SEG}) | {_MATH_FOLD}) if _MATH_SEG in m else (t, m)
-                for t, m in segments
-            ]
         # the scan alphabet (the sentinels of `u`) is never the text's own: a literal one stands in as an
         # unassigned code point the line does not hold, and takes its own character back in each token
         held = "".join(t for t, m in segments if _SOFT not in m and _MATH_SEG not in m)
@@ -1774,7 +1763,7 @@ class _Builder:
                 return
             if back:
                 text, canon = text.translate(back), canon.translate(back)
-            self._add(cls, text, canon, block, line, both, cell, script, math=any(_MATH_FOLD in m for m in ms))
+            self._add(cls, text, canon, block, line, both, cell, script)
 
         recs: list[tuple] = []
         _tokenize_line(u, mk, lambda *r: recs.append(r), output=self.output, rules=self.rules)
@@ -2167,7 +2156,7 @@ def tokenize(s: str, *, output: bool = False, rules: Iterable[str] | None = None
     b.flush()
     toks = b.finish().tokens
     return [
-        t if t.block < 0 else Token(t.cls, t.text, t.canon, -1, -1, t.start, t.end, t.markup, None, t.script, math=t.math)
+        t if t.block < 0 else Token(t.cls, t.text, t.canon, -1, -1, t.start, t.end, t.markup, None, t.script)
         for t in toks
     ]
 
