@@ -884,3 +884,35 @@ def test_full21_a_sup_after_a_letter_before_a_number_is_the_glyph(gold, out):
 )
 def test_full21_a_space_after_the_dollar_of_a_math_gold_span_is_no_span(gold, out, k):  # 1117: am.2, same class as H7; 381 rows are EXPECTED_FLIPS vs 35d668c
     assert not found(gold, out, "Words", k)
+
+
+# D17 (1117): a currency sign one space after a Number binds as its suffix unless a digit, dot or sign follows; a letter after it does NOT stop it
+@pytest.mark.parametrize("text", ["2020 $n", "12 March 2020 $n = $10$ page", "5 €x"])
+def test_d17_a_currency_one_space_after_a_number_binds_even_before_a_letter(text):
+    with switches.set_all(True):
+        tokens = chain.tokens_of_gold(text)
+    assert any(t.cls == "Qty" and t.text[-1:] in "$€" and " " in t.text for t in tokens), [(t.text, t.cls) for t in tokens]
+
+
+@pytest.mark.parametrize("text", ["5 $7", "5 $.5", "5 $-3", "5 $ 7"])
+def test_d17_a_currency_before_a_digit_dot_or_sign_is_the_prefix_of_what_follows(text):
+    with switches.set_all(True):
+        tokens = chain.tokens_of_gold(text)
+    assert not any(t.cls == "Qty" and t.text[-1:] == "$" for t in tokens), [(t.text, t.cls) for t in tokens]
+
+
+@pytest.mark.parametrize(
+    "gold, html",
+    [
+        ("$n = 10$ $n = 10$ 12 March 2020 $n = 10$ page", "<p>$n = 10$ $n = 10$ 12 March 2020 $n = $10$ page</p>"),
+        ("45 kg $n = 10$ $n = 10$ не x⁻¹ $n = 10$", "<p>45 kg $n = 10$ $n = $10$ не x⁻¹ $n = 10$</p>"),
+        ("Итого 7% $0.05$ $n = 10$ Итого 7%", "<p>Итого 7% $0.05$ $n = $10$ Итого 7%</p>"),
+        pytest.param(
+            "$x + y$ H₂O $n = 10$ [12] мир H₂O", "<p>$x + y$ H₂O $n = $10$ [12] мир H₂O</p>",
+            marks=pytest.mark.xfail(strict=True, reason="OPEN with 1117 (fz1064k1p): the pinned pairing leaves the first '$' stray outside the window; no number precedes it"),
+        ),
+    ],
+)
+def test_d17_a_stray_dollar_one_space_after_a_number_changes_that_quantity(gold, html):  # the 4 full21 rows that stay FAIL
+    with switches.set_all(True):
+        assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), "Words", 1)
