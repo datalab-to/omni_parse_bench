@@ -88,3 +88,26 @@ def test_gate1_B3_spec9_a_gold_citation_mark_is_protected(cite, point, k):
     assert at(gold, para(gold), point, k)
     assert not at(gold, para("Smith and Jones"), point, k)
     assert not at(gold, para(gold.replace("1", "9", 1)), point, k)
+
+
+# ---- spec v1.5f: spaces inside a numeric citation mark are free at Cased/Words both ways (digits protected); Text costs 1 per space
+CITE_SPACING = [("Smith [17, 18] and", "Smith [17,18] and"), ("Smith [1, 2] and", "Smith [1,2] and"), ("Smith [1, 2, 5] and", "Smith [1,2,5] and")]
+
+
+@pytest.mark.parametrize("gold, out", CITE_SPACING + [(o, g) for g, o in CITE_SPACING])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B3_v15f_a_space_inside_a_citation_mark_is_free_both_ways(gold, out, point):
+    assert at(gold, para(out), point, 0)
+
+
+@pytest.mark.parametrize("gold, out", CITE_SPACING + [(o, g) for g, o in CITE_SPACING])
+def test_gate1_B3_v15f_at_text_each_space_costs_one(gold, out):
+    spaces = abs(gold.count(" ") - out.count(" "))
+    assert not at(gold, para(out), "text", spaces - 1) and at(gold, para(out), "text", spaces)
+
+
+@pytest.mark.parametrize("gold, out", [("Smith [17, 18] and", "Smith [17,19] and"), ("Smith [1, 2] and", "Smith [12] and"), ("Smith [1, 2] and", "Smith [2,1] and")])
+@pytest.mark.parametrize("point", ["text", "cased", "words"])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B3_v15f_the_digits_of_a_citation_mark_stay_protected(gold, out, point, k):
+    assert not at(gold, para(out), point, k)
