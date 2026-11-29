@@ -1407,11 +1407,7 @@ def _marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int, po
     last_tok = bisect.bisect_right([c.tok for c in all_w], hi)
     inner = list(range(first_tok, last_tok)) if first_tok < last_tok else []
     if inner:
-        # the cells of the window's own content: a space before its first letter may sit in the cell before (a Mark and
-        # a space after a cell break), and a window across cells is refused later, so it is judged by its first cell
-        inner = [x for x in inner if not all_w[x].sym.isspace()] or inner
         gkey: int | None = all_w[inner[0]].group
-        inner = [x for x in inner if all_w[x].group == gkey]
         wc, ins, o_marks, _ = fit.group(gkey)
         first = wc.index(all_w[inner[0]])
         end = first + len(inner)

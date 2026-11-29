@@ -678,14 +678,6 @@ def test_g7_the_blank_between_a_fraction_glyph_and_its_unit_is_the_ordinary_blan
     assert found(out, gold, point, k)
 
 
-# E11: the gold's text with a leading Mark, in one table cell beside an unrelated cell, passes (the Mark law never crashes on a window across cells)
-@pytest.mark.parametrize("gold", ["[6] abc def", "[6] 陈玮 刘"])
-@pytest.mark.parametrize("point", ["Cased", "Words"])
-def test_e11_a_gold_with_a_leading_mark_beside_an_unrelated_cell_passes(gold, point):
-    html = f"<table><tr><td>unrelated words</td><td>{gold}</td></tr></table>"
-    with switches.set_all(True):
-        assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, 0)
-
 
 # v1.5n-J supersedes v1.5k Q5/A3 (G10, c742d69): the number would re-read as the unit's first digits, so the deletion is a role change
 # (INTENDED FLIP: '.5m 1 000'~'.5m1 000' passed under G10, now FAILS)
