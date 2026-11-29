@@ -90,3 +90,35 @@ def test_red_team_rows_found(gold, out, point, k):
 def test_a_glued_letter_makes_a_different_token_at_every_budget(point, k):  # F8
     with switches.set_all(True):
         assert not chain.match(chain.tokens_of_gold("1990kg"), chain.tokens_of_output("<p>1990kgx</p>"), point, k)
+
+
+@pytest.mark.parametrize(
+    "gold, out",
+    [("and post-test scores", "the pre- and post-test scores"), ("to long-term plan", "the short- to long-term plan")],
+)
+def test_a_hyphen_space_before_a_closed_class_word_is_no_wrap(gold, out):  # S5: signed wrap_closed_class.json v2.0.0
+    assert found(gold, out, "Words")
+
+
+def test_a_hyphen_space_before_an_ordinary_word_is_still_a_wrap():
+    assert found("developers", "develop- ers", "Words")
+
+
+@pytest.mark.parametrize("point, k", [("Text", 1), ("Text", 2), ("Words", 1)])
+def test_an_output_space_in_a_bracket_list_costs_one(point, k):  # S2 at Text/Words (reference 3d1742e)
+    assert found("(1.13,3.99)", "(1.13, 3.99)", point, k) and not found("(1.13,3.99)", "(1.13, 3.99)", point, 0)
+
+
+@pytest.mark.parametrize("gold, out, expect", [("30·K-1", "30·K−1", True), ("A-12b", "A−12b", True)])
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_dash_variants_fold_at_cased_and_words(point, gold, out, expect):  # v1.5g
+    assert found(gold, out, point) is expect
+
+
+@pytest.mark.parametrize("gold, out", [("A-12b", "A−12b"), ("pre-", "see pre− here")])
+def test_a_minus_sign_is_not_a_hyphen_at_text(gold, out):  # v1.5g
+    assert not found(gold, out, "Text")
+
+
+def test_the_operator_x_folds_at_words_only():  # S1
+    assert found("a 2x2 grid", "a 2X2 grid", "Words") and not found("a 2x2 grid", "a 2X2 grid", "Cased")

@@ -116,7 +116,7 @@ def cells(
     out: list[Cell] = []
     group, seen = 0, None  # the cell group changes where content moves from one table cell to another
     pieces = list(_expanded(tokens))
-    inside = _bracket_context(tokens) if cased and "quantity_spec" in rules else None
+    inside = _bracket_context(tokens) if "quantity_spec" in rules else None
     if inside is not None:
         pieces = list(_split_lists(tokens, pieces, inside))
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
@@ -273,6 +273,8 @@ def cells(
                         c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
                 if cased and t.cls == SYM and c in "\u2212\u2010\u2011\u2012\u2013\u2014\u2015\ufe63\uff0d" and "quantity_spec" in rules:
                     c = "-"  # spec v1.5g: the dash variants are one dash at Cased/Words outside a Sign role
+                if r >= RANK[WORDS] and t.cls == SYM and c == "X" and "quantity_spec" in rules:
+                    c = "x"  # S1: the dimension operator `X` is the `x` at Words
                 if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
                     c = "x"  # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
@@ -299,7 +301,7 @@ def cells(
                 if (  # spec v1.5b Q1: the dash of a unit exponent (`kg-1`) is part of the exponent it signs: an exact cell
                     t.cls == SYM
                     and "quantity_spec" in rules
-                    and c == "-"
+                    and c in ("-", "\u2212")
                     and i + 1 < len(tokens)
                     and tokens[i + 1].cls == QTY
                     and tokens[i + 1].canon[:1] == "-"
@@ -734,6 +736,8 @@ def _sub(g: Cell, o: Cell) -> int:
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
                 return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
+        if g.kind == o.kind == "n" and {g.sym, o.sym} == {"-", "\u2212"}:
+            return 0  # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (v1.5g, reference)
         if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym:  # (symmetric: spec v1.5b Q5)
             return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):

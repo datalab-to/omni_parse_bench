@@ -16,6 +16,7 @@ _DATA = json.loads((Path(__file__).with_name("quantity_tables.json")).read_text(
 
 UNITS: frozenset[str] = frozenset(_DATA["units"])
 RESERVED: frozenset[str] = frozenset(_DATA["reserved"])
+WRAP_CLOSED: frozenset[str] = frozenset(_DATA["wrap_closed"])  # signed wrap_closed_class.json v2.0.0 (spec v1 R2-8)
 
 
 @functools.cache

@@ -743,7 +743,11 @@ def _tokenize_line(
             j = i + 1
             while j < n and u[j] in " \u00a0":
                 j += 1
-            if j < n and _is_letter(u[j]):
+            e = j
+            while e < n and (_is_letter(u[e]) or unicodedata.category(u[e]).startswith("M")):
+                e += 1
+            closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
+            if j < n and _is_letter(u[j]) and not closed:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
                 put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
                 i = j
                 continue
@@ -1051,7 +1055,7 @@ def _enclosed(c: str) -> bool:
 
 def _held(raw: str, k: int) -> bool:
     c = raw[k]
-    return _enclosed(c) or (c in _SUP_DIGITS and k > 0 and raw[k - 1].isalpha())  # Q6: `m²` is not `m2`
+    return _enclosed(c) or c == "\u2212" or (c in _SUP_DIGITS and k > 0 and raw[k - 1].isalpha())  # Q6: `m²` is not `m2`; v1.5g: a minus sign is a dash variant that folds only at Cased/Words
 
 
 _ENUM_HELDS = "\ufdd3\ufdd4\ufdd5\ufdd6"  # noncharacters: one stands for an enclosed alphanumeric while the text fold runs
