@@ -43,6 +43,9 @@ def test_a_digit_of_a_word_is_exact_at_any_budget_and_its_letters_keep_their_cas
             continue
         for k in (0, 1):  # a budget of 2 may delete the two letters of `CO` and match ` gas` alone
             assert not found(gold, html, k), (gold, html, k)
+        if "₂" in gold:  # spec v1.5c Q43: a subscript digit is exact whatever the rule, `CO₂` is never `CO₃`
+            assert not found(gold, html, 1, digit_exact=False), (gold, html)
+            continue
         assert found(gold, html, 1, digit_exact=False), (gold, html)
     assert found("FY2023 revenue", "fy2023 REVENUE") and found("FY2023 revenu", "FY2023 revenue", 1)
     assert found("FY2023 revenue", "FY2023 revnue", 1) and not found("FY2023 revenue", "FY2023 revnue", 0)

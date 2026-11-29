@@ -1033,7 +1033,13 @@ from .fold import _ENUMERATORS  # noqa: E402
 
 def _enclosed(c: str) -> bool:
     """Spec v1.5e: enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
-    return 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF or 0x2080 <= ord(c) <= 0x2089  # (+ v1.5c Q43 subscripts)
+    # (+ v1.5 Q7: the ideographic comma stays a list separator; v1.5b Q6 / v1.5c Q43: superscript and subscript digits)
+    return 0x2460 <= ord(c) <= 0x24FF or 0x3200 <= ord(c) <= 0x32FF or 0x2080 <= ord(c) <= 0x2089 or c == "\u3001"
+
+
+def _held(raw: str, k: int) -> bool:
+    c = raw[k]
+    return _enclosed(c) or (c in _SUP_DIGITS and k > 0 and raw[k - 1].isalpha())  # Q6: `m²` is not `m2`
 
 
 _ENUM_HELDS = "\ufdd3\ufdd4\ufdd5\ufdd6"  # noncharacters: one stands for an enclosed alphanumeric while the text fold runs
@@ -1060,14 +1066,15 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
         raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
         raw = _hold_root(raw, u[hi : hi + 2])
         at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
-        if "quantity_spec" in rules and any(_enclosed(c) for c in raw):
-            # spec v1.5 D5: a circled digit is no number, so the fold leaves it as it is
-            held = [c for c in raw if _enclosed(c)]
+        flags = [_held(raw, k) for k in range(len(raw))] if "quantity_spec" in rules else []
+        if any(flags):
+            # spec v1.5 D5/Q6/Q43: enclosed alphanumerics, subscripts and the superscript digit of a letter keep their glyph
+            held = [c for c, f in zip(raw, flags, strict=True) if f]
             mark = next((c for c in _ENUM_HELDS if c not in raw), None)  # a placeholder the line does not hold
             if mark is None:
                 folded = fold_gap(raw, line_start=at_start)
             else:
-                folded = fold_gap("".join(mark if _enclosed(c) else c for c in raw), line_start=at_start)
+                folded = fold_gap("".join(mark if f else c for c, f in zip(raw, flags, strict=True)), line_start=at_start)
                 folded = "".join(held.pop(0) if c == mark and held else c for c in folded)
         else:
             folded = fold_gap(raw, line_start=at_start)
@@ -1390,7 +1397,7 @@ def _unit_characters() -> dict[int, str]:
     return table
 
 
-_UNIT_CHARACTERS = _unit_characters()
+_UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"}  # + spec v1.5 Q7: U+FF64 is U+3001 (NFKC)
 
 
 class _Builder:

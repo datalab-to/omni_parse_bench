@@ -75,7 +75,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
-EXACT = ("q", "d", "n", "e", "u", "p", "x", "z")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
 class Cell(NamedTuple):
@@ -307,14 +307,23 @@ def cells(
                     t.cls == SYM
                     and "quantity_spec" in rules
                     and c in _SUBSCRIPTS
-                    and i > 0
-                    and tokens[i - 1].cls == WORD
-                    and tokens[i - 1].end == t.start
+                    and x > 0
+                    and pieces[x - 1][1].cls == WORD
+                    and pieces[x - 1][1].end == t.start
                 ):
                     kind = "z"  # a subscript digit: equal to the plain digit of a word, never a bare number's witness
                     first = False
                     if cased:
                         c = str(ord(c) - 0x2080)
+                if (  # spec v1.5b Q6: a superscript digit glyph after a letter is the superscript, `m²` is not `m2`
+                    t.cls == SYM
+                    and "quantity_spec" in rules
+                    and c in _SUPERSCRIPTS
+                    and x > 0
+                    and pieces[x - 1][1].cls == WORD
+                    and pieces[x - 1][1].end == t.start
+                ):
+                    kind, first = "g", False
                 bullet = (
                     cased
                     and t.cls == SYM
@@ -337,6 +346,7 @@ def cells(
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
+_SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 _EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")  # the marker of a scientific exponent (spec section 2.2)
 _OPENERS, _CLOSERS = "([{", ")]}"
 _GROUPED = regex.compile(r"\d{3}(?!\d)")
@@ -497,7 +507,7 @@ def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: f
 
 
 _MATH_SIGNS = frozenset("-−－﹣+＋±")
-_SEPARATORS = frozenset("-,.\u2010\u2011")
+_SEPARATORS = frozenset("-,.\u2010\u2011\u3001")
 
 
 def _fix_digit_gaps(out: list[Cell]) -> None:
@@ -515,7 +525,7 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
             y += 1
         if y < n and out[y].kind in ("d", "n") and y > x + 1:
             gap = range(x + 1, y)
-            if len(gap) >= 2 or out[x + 1].kind in ("s", "b") or (out[x].kind == out[y].kind == "n" and out[x].tok != out[y].tok and out[x + 1].sym == ","):
+            if len(gap) >= 2 or out[x + 1].kind in ("s", "b") or (out[x].kind == out[y].kind == "n" and out[x].tok != out[y].tok and out[x + 1].sym in (",", "\u3001")):
                 for z in gap:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
                     out[z] = out[z]._replace(sym=sym, kind="n", free=False)
@@ -619,12 +629,33 @@ def _glued(a: str, b: str) -> bool:
     return bool(nx) and not nx.startswith("LATIN") and nx.split()[0] == ny.split()[0]
 
 
+_TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,2})\}|(\d))")
+_SUP_TABLE = str.maketrans("-0123456789", "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+_SUB_TABLE = str.maketrans("-0123456789", "\u208b\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
+
+
+def _math_exponents(tex: str, reading: str) -> str:
+    """Spec v1.4/v1.5c: a math exponent or index is read as the superscript or subscript the page would write
+    (`$10^5$` is `10<sup>5</sup>`), where the flat reading of `normalize` drops the difference."""
+    if "^" not in tex and "_" not in tex:
+        return reading
+    from . import normalize
+
+    swapped = _TEX_INDEX.sub(lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex)
+    try:
+        read = normalize._math_to_text(swapped)
+    except Exception:
+        return reading
+    return read or reading
+
+
 def _expanded(tokens: list[Token]):
     """(index, token) pairs, a `Math` token replaced by the tokens of its text reading, each with the math
     token's index: math reads as words, quantities and symbols as the text around it does."""
     for i, t in enumerate(tokens):
         if t.cls == MATH:
-            for u in reader.tokenize(t.canon, rules=reader_rules()):
+            reading = _math_exponents(t.text, t.canon) if "quantity_spec" in rules_now() else t.canon
+            for u in reader.tokenize(reading, rules=reader_rules()):
                 yield i, dataclasses.replace(u, cell=t.cell)
         else:
             yield i, t
@@ -674,6 +705,8 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
+        if g.kind == "g" and o.kind == "d" and o.free and o.sym == str(_SUPERSCRIPTS.index(g.sym)):
+            return 0  # the glyph and the `<sup>` digit are one superscript
         if {g.kind, o.kind} <= {"d", "z"} and len(g.sym) == len(o.sym) == 1 and (g.sym in _SUBSCRIPTS) != (o.sym in _SUBSCRIPTS):
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
