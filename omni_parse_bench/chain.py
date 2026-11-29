@@ -1140,11 +1140,15 @@ class _Fit:
                 while ghi + 1 < len(out) and out[ghi + 1].cls in (MARK, SPACE):
                     ghi += 1
                 toks = [c.tok for c in wc]
-                o_marks = [
-                    (_mark_text(out[x]), bisect.bisect_left(toks, x))
-                    for x in range(glo, ghi + 1)
-                    if out[x].cls == MARK and out[x].text.startswith("[")
-                ]
+                o_marks = []
+                for x in range(glo, ghi + 1):
+                    if out[x].cls == MARK and out[x].text.startswith("["):
+                        q = bisect.bisect_left(toks, x)
+                        # beside a window only through spaces and Marks: a mark at the window's edge belongs to it when
+                        # nothing else (a break, a word) stands between it and the cell on that side
+                        att_left = q == 0 or all(out[y].cls in (MARK, SPACE) for y in range(toks[q - 1] + 1, x))
+                        att_right = q == len(wc) or all(out[y].cls in (MARK, SPACE) for y in range(x + 1, toks[q]))
+                        o_marks.append((_mark_text(out[x]), q, att_left, att_right))
             else:
                 ins, o_marks, toks = [], [], []
             got = self.groups[key] = (wc, ins, o_marks, toks)
@@ -1206,15 +1210,16 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     dg = fit.dg
     sub = lambda i, j: fit.cost(i, j, wc, gkey)  # noqa: E731
 
-    memo: dict[tuple[int, int, int], bool] = {}
+    memo: dict[tuple[int, int, int, int, int], bool] = {}
 
-    def run_ok(p: int, s: int, e: int) -> bool:
-        key = (p, s, e)
+    def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
+        key = (p, s, e, c0, c1)
         if key not in memo:
             texts = rows[p]
             at = 0
-            for text, q in o_marks:
-                if s <= q <= e and at < len(texts) and text == texts[at]:
+            for text, q, att_left, att_right in o_marks:
+                inside = c0 < q < c1 or (q == c0 and att_right) or (q == c1 and att_left)
+                if inside and s <= q <= e and at < len(texts) and text == texts[at]:
                     at += 1
             memo[key] = at == len(texts)
         return memo[key]
@@ -1333,7 +1338,7 @@ def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok) -> bool:
             continue
         seen.add((i, j, s))
         if i == n and j == c1:
-            if i in marked and not run_ok(i, s, j):
+            if i in marked and not run_ok(i, s, j, c0, c1):
                 continue
             return True
         fij = f[i].get(j)
@@ -1342,7 +1347,7 @@ def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok) -> bool:
         if j < c1 and j + 1 in b[i] and fij + ins[j] + b[i][j + 1] == best:  # a page cell inserted: the run goes on
             stack.append((i, j + 1, s))
         if i < n and j < c1 and j + 1 in b[i + 1] and fij + sub(i, j) + b[i + 1][j + 1] == best:  # aligned: the run of row i ends here
-            if i not in marked or run_ok(i, s, j):
+            if i not in marked or run_ok(i, s, j, c0, c1):
                 stack.append((i + 1, j + 1, j + 1 if i + 1 in marked else -1))
         if i < n and j in b[i + 1] and fij + dg[i] + b[i + 1][j] == best and i not in marked and i + 1 not in marked:  # a gold cell deleted
             stack.append((i + 1, j, -1))

@@ -498,3 +498,30 @@ def test_a_mark_whose_left_anchor_is_missing_fails_and_no_window_starts_inside_a
 @pytest.mark.parametrize("gold, out", [("[9] x", "alpha [9] x"), ("[9] x", "[9] [2] x")])
 def test_a_mark_with_nothing_before_it_still_passes_beside_other_words(gold, out):
     assert found(gold, out, "Words", 0)
+
+
+@pytest.mark.parametrize(
+    ("gold", "out"),
+    [
+        ("$n = 10$ [7]", "$n = 10$ [8]</p><p>[7] Привет"),
+        ("x⁻¹ [12]", "x⁻¹ [1]</p><p>[12] x[1] 不"),
+        ("x [7]", "x [8]</p><p>[7] x"),
+        ("x [7]", "x</p><p>[7] x"),
+    ],
+)
+def test_a_mark_in_the_next_paragraph_is_not_a_mark_of_the_window(gold, out):
+    # the Mark law reads the Marks beside a window through spaces and Marks only: a break ends the run
+    assert not found(gold, out, "Words", 0)
+
+
+@pytest.mark.parametrize(
+    ("gold", "out"),
+    [
+        ("$n = 10$ [7]", "$n = 10$ [7]</p><p>[8] Привет"),
+        ("x [7]", "x [7]</p><p>[8] x"),
+        ("x [7]", "x [7] [8]</p><p>[9] x"),
+        ("[7] x", "y [8] [7] x"),
+    ],
+)
+def test_the_marks_beside_a_window_are_still_read_through_spaces_and_marks(gold, out):
+    assert found(gold, out, "Words", 0)
