@@ -644,3 +644,9 @@ def test_g8_deleting_the_space_before_an_unlisted_chain_fails(point):
 def test_g8_a_listed_unit_after_a_number_stays_free_to_glue(gold, out):
     assert found(gold, out, "Words", 0)
 
+
+# v1.5k Q5: a structured quantity (exponent, currency sign) and a Code are two roles; the space between is exact
+@pytest.mark.parametrize("gold, out, point, k", [("10⁵ A-12b", "10⁵A-12b", "Words", 1), ("€0x1F m2", "€0x1Fm2", "Text", 1)])
+def test_q5_deleting_the_space_between_a_structured_quantity_and_a_code_fails(gold, out, point, k):
+    assert not found(gold, out, point, k)
+

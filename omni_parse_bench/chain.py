@@ -525,6 +525,8 @@ def _is_code_at(tokens: list[Token], i: int, step: int) -> bool:
     if tokens[i].cls not in (WORD, QTY):
         return False
     text = _glued_text(tokens, i, step)
+    if step < 0 and text[:1] and unicodedata.category(text[0]) == "Sc":
+        text = text[1:]  # v1.5k Q5: a currency sign before a Code (`€0x1F`) is a structured quantity, its Code still a Code
     found = quantity.code_at(text, 0, lambda ch: reader.script_class(ch) != reader.SPACED)
     return (
         found is not None
@@ -559,6 +561,8 @@ def _merge_role(tokens: list[Token], i: int) -> bool:
         # suffix onto the number (`7,2016 A/B` is not `7,2016A/B`); a listed unit (`10 kg`, `5 m/s`) stays free (F8)
         if _unlisted_chain(tokens, i + 1):
             return True
+    if prev.cls == QTY and "^" in prev.canon and _is_code_at(tokens, i + 1, 1):
+        return True  # v1.5k Q5: a quantity with an exponent and the Code after it are two roles (`10⁵ A-12b`)
     return (word_before and (_is_currency(nxt) or _is_code_at(tokens, i + 1, 1))) or (
         code_before and (word_after or _is_currency(nxt))
     )
