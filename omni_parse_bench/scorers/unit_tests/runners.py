@@ -2001,8 +2001,25 @@ def _same_numbers(want: str, got: str) -> bool:
     return numbers == ours
 
 
+class _Threshold(float):
+    """A cell's ratio threshold that also carries its edit budget `k` (the test's max_diffs), which the chain reads when
+    `quantity_spec` is on: the ratio and its floor are the legacy reading only."""
+
+    k: int = 0
+
+
 def _cell_threshold(cell: str, max_diffs: int) -> float:
-    return max(TABLE_MIN_RATIO, 1.0 - max_diffs / max(1, len(cell)))
+    thr = _Threshold(max(TABLE_MIN_RATIO, 1.0 - max_diffs / max(1, len(cell))))
+    thr.k = max_diffs
+    return thr
+
+
+def _chain_cell(want: str, got: str, k: int) -> bool:
+    """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read through the chain and its shared
+    laws (quantity roles, units, exponents, signs, enclosed glyphs), not by the legacy ratio on the fold."""
+    from omni_parse_bench import chain
+
+    return chain.equal(chain.tokens_of_gold(want), chain.tokens_of_output(f"<p>{html_lib.escape(got, quote=False)}</p>"), chain.WORDS, k)
 
 
 _UNIT_SPACE = re.compile(r"(?<=\d) (?=[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")
@@ -2192,8 +2209,11 @@ def _goes_on(a: tables.Table, b: tables.Table, kind: str) -> bool:
 def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) -> bool:
     """Whether cell text `got`, or one of its lines (unless `lines` is False), matches the folded `want`; or,
     given `raw` (the gold as written), is it with a hyphen a line broke after read kept or dropped
-    (`_hyphenated_cell`)."""
+    (`_hyphenated_cell`, the legacy reading; with `quantity_spec` on the chain's wrap law alone decides)."""
     parts = [x for x in {got, *(got.split("\n") if lines else ())} if x.strip()]
+    if switches.on("quantity_spec"):
+        # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it: no fallback of its own
+        return any(_chain_cell(raw or want, f, getattr(thr, "k", 0)) for f in parts)
     # Note: an edit may not touch a number: the cell holds the gold's numbers, no more, no fewer, as `present`
     # keeps them (`_numbers_kept`), at any budget.
     return (any(_cell_ratio(want, f) >= thr - EPS and _same_numbers(want, f) for f in map(_fold_cell, parts))
