@@ -257,6 +257,15 @@ def cells(
                     if "final_sigma" in rules and c == "ς":
                         c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
                 digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
+                if (  # the decimal point inside a word between digits is one of the word's digits (`Summe1.240`)
+                    word
+                    and "quantity_spec" in rules
+                    and c in ".,"
+                    and 0 < j < len(parts) - 1
+                    and parts[j - 1][:1].isdigit()
+                    and parts[j + 1][:1].isdigit()
+                ):
+                    digit = True
                 if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
                     t.cls == SYM
                     and "quantity_spec" in rules
@@ -467,7 +476,7 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
             y += 1
         if y < n and out[y].kind in ("d", "n") and y > x + 1:
             gap = range(x + 1, y)
-            if len(gap) >= 2 or out[x + 1].kind in ("s", "b"):
+            if len(gap) >= 2 or out[x + 1].kind in ("s", "b") or (out[x].kind == out[y].kind == "n" and out[x].tok != out[y].tok and out[x + 1].sym == ","):
                 for z in gap:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
                     out[z] = out[z]._replace(sym=sym, kind="n", free=False)
@@ -598,8 +607,6 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
         return True  # a word's unit candidate is the unit of the same letters
     if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
         return True  # the sign of a formula's number is the sign the text writes (`x+1`)
-    if pair == {"n", "c"} and g.sym == o.sym and g.sym in ".," and g.kind == "n" and "quantity_spec" in rules_now():
-        return True  # the separator of a plain decimal and the same character inside a word (`1.240`, `Summe1.240`)
     return pair == {"n", "d"} and not (g.free or o.free)
 
 
