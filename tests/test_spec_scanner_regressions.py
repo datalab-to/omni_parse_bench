@@ -142,3 +142,19 @@ def test_a_unit_character_is_not_the_start_of_a_longer_word(gold, out, point, k)
 
 def test_a_word_that_starts_with_a_unit_character_equals_itself():
     assert found("5 Ωm", "5 Ωm", "Text")
+
+
+def _region(page, start, content, end):
+    from omni_parse_bench import score, switches
+    from omni_parse_bench.scorers.unit_tests import tests as gold
+
+    args = {"start": {"text": start, "max_diffs": 0}, "end": {"text": end, "max_diffs": 0}, "content": {"text": content, "max_diffs": 0}}
+    tests = gold.parse("p", {"tests": [{"id": "a", "test_type": "verbatim", "output_type": "html", "derivation": "authored",
+                                        "tags": [], "args": args, "settings": {}}]})
+    with switches.set_all(True):
+        return score({"html": page}, tests)[0].result == "pass"
+
+
+def test_a_start_anchor_may_cut_between_a_number_and_its_unit():  # R20, start side
+    page = "<p>Peak (795 nm) was seen</p>"
+    assert _region(page, "Peak (795", "nm", ")") and not _region(page, "Peak (795", "mm", ")")

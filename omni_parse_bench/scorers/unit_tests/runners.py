@@ -9,6 +9,7 @@ constants (a threshold, a fill ratio) are module constants here, never parameter
 from __future__ import annotations
 
 import collections
+import dataclasses
 import functools
 import html as html_lib
 import itertools
@@ -832,6 +833,8 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     from omni_parse_bench import chain
     out = chain.tokens_of_output(_NOTHING.sub("", v.html))
     free = chain.rules_now() - {"cell_windows", "glue_edges"}  # an anchor ends at a token edge: no seam rule
+    if switches.on("quantity_spec"):
+        out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])  # spec R20
 
     def copies(text: str, longer: str | None = None) -> list[chain.Window]:
         gold_tokens = chain.tokens_of_gold(text)
@@ -885,6 +888,35 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     if not reasons:
         return True, ""
     return False, reasons[0] + (f" (and {len(reasons) - 1} more)" if len(reasons) > 1 else "")
+
+
+def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:
+    """Spec R20 (v1.5f): an anchor may cut between a number and its unit (`nm)` after `795 nm`). A quantity with a
+    unit is cut into its number, the blank and the unit word where an anchor starts with the unit's letters or ends
+    with the number's digits; the content between then reads the number alone."""
+    from omni_parse_bench import chain, quantity
+    if not any(x.cls == chain.QTY for x in out):
+        return out
+    folded = [chain.tokens_of_gold(a) for a in anchors]
+    texts = ["".join(x.text for x in f) for f in folded]
+    res: list = []
+    for tok in out:
+        if tok.cls != chain.QTY:
+            res.append(tok)
+            continue
+        head, blank, unit = quantity.split_unit(tok.canon)
+        if not unit or not tok.text.startswith(head) or len(tok.text) != len(head) + len(blank) + len(unit):
+            res.append(tok)
+            continue
+        if not any(a.startswith(unit) or a.rstrip().endswith(head) for a in texts):
+            res.append(tok)
+            continue
+        e = tok.start + len(head)
+        res.append(dataclasses.replace(tok, cls=chain.QTY, text=head, canon=head, end=e))
+        if blank:
+            res.append(dataclasses.replace(tok, cls=chain.SPACE, text=blank, canon=blank, start=e, end=e + len(blank)))
+        res.append(dataclasses.replace(tok, cls=chain.WORD, text=unit, canon=unit, start=e + len(blank), end=tok.end, script=""))
+    return res
 
 
 def _where(t: Verbatim) -> str:
