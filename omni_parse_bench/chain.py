@@ -93,6 +93,7 @@ class Cell(NamedTuple):
     words: bool = False  # read at Words: the letters of a word are folded
     touch: bool = False  # a glued letter directly beside a digit (a case edit of one is never ordinary)
     between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
+    solo: bool = False  # a gold space that only deletes: stripping a Mark leaves one space where ' [m] ' had two (v1.5m-B)
 
 
 def _lower(c: str) -> str:
@@ -196,7 +197,20 @@ def cells(
                 # not `220qq`, a word glued to digits
                 out.append(Cell(" ", "e", i, True, True, False, group))
             else:
-                out.append(Cell(" ", "s", i, True, True, free, group))
+                solo = (  # spec v1.5m-B: the space after a stripped mid-scope Mark is deletion-only, so the two gold spaces around it count as one
+                    gold
+                    and cased
+                    and "quantity_spec" in rules
+                    and "marks_free" in rules
+                    and not keep_marks
+                    and prev is not None
+                    and prev.cls == MARK
+                    and any(ch.isdigit() for ch in prev.text)
+                    and not all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in prev.text)
+                    and i >= 2
+                    and tokens[i - 2].cls == SPACE
+                )
+                out.append(Cell(" ", "s", i, True, True, free, group, solo=solo))
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             out.append(Cell(" ", "b", i, True, True, free, group))
@@ -818,6 +832,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell) -> int:
+    if g.solo:
+        return INF
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):

@@ -467,3 +467,19 @@ def test_a_space_before_an_unpaired_output_mark_is_free_to_insert():
     # spec 2 R2-2 (output space insertion costs 1) except beside a Mark, before it as after it: the inserted `c` costs 1
     assert found("a [2] d a b", "a [2] d [2] c a b b", "Words", 1)
     assert not found("a [2] d a b", "a [2] d [2] c a b b", "Words", 0)
+
+
+@pytest.mark.parametrize(
+    ("gold", "out", "cost"),
+    [
+        ("[2] c b [3] c", "[2] c b b b [3] c", 3),
+        ("[1] b [2] c b [3] c c b", "[1] b [2] c b b b [3] c c a", 4),
+        ("[2] [2] c c d [1] a", "[2] [2] [2] c c d c d [1] a", 3),
+        ("d b [1] [2] a [1]", "d b [1] [2] b a a a [1]", 4),
+        ("[1] [2] a d [1] d b", "[1] [2] a a a d [1] d b", 3),
+    ],
+)
+def test_words_inserted_beside_a_mark_are_charged_with_one_gold_space_around_it(gold, out, cost):
+    # stripping a Mark leaves one gold space where ' [m] ' had two: the free run cannot use both, so each inserted word pays
+    assert found(gold, out, "Words", cost)
+    assert not found(gold, out, "Words", cost - 1)
