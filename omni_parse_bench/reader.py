@@ -748,7 +748,7 @@ def _tokenize_line(
                 e += 1
             closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
             same = not spec or (
-                u[j : j + 1].islower() and _letter_script(u[j]) == _letter_script(_last_base(u, i))
+                (not u[j : j + 1].isupper() or _last_base(u, i).isupper()) and _letter_script(u[j]) == _letter_script(_last_base(u, i))
             )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
             if j < n and _is_letter(u[j]) and not closed and same:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
                 put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
@@ -797,7 +797,7 @@ def _tokenize_line(
                     or unicodedata.category(p) in ("Ps", "Pi")
                     or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
                     or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
-                    or (p in "x×X\u0445" and _number_before_operator(u, j))  # `3.2x-1.5`: the x is an operator
+                    or (p in "x×X\u0445" and _number_before_operator(u, j, False, spec))  # `3.2x-1.5`: the x is an operator
                 )
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
@@ -917,7 +917,7 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     cat = unicodedata.category(p)
     if cat[0] == "L" and script_class(p) != SPACED:
         return True  # spec v1.5 D8: after a letter of an unspaced script (Han, kana, Hangul, Thai, ...) the dash is a sign
-    return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True)
+    return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
 
 
 def _word_after(u: str, k: int) -> bool:
@@ -955,7 +955,7 @@ def _spaced_unit_end(u: str, j: int) -> int | None:
     return None
 
 
-def _number_before_operator(u: str, j: int, spec: bool = False) -> bool:
+def _number_before_operator(u: str, j: int, spec: bool = False, exponent: bool = False) -> bool:
     """Whether the `x` at `u[j]` stands after a whole number (spaces between allowed, or a `)` that
     closes one): `3.2x`, `3 x`, `(3)x`; not after a digit that ends an identifier (`abc1x`, `a_1x`)."""
     k = j - 1
@@ -976,6 +976,8 @@ def _number_before_operator(u: str, j: int, spec: bool = False) -> bool:
         k -= 1
     if spec and k >= 0 and u[k] in "xX\u00d7\u0445":
         return _number_before_operator(u, k, spec)  # `3.2x1.5x-1`: the first x is an operator too
+    if exponent and k >= 1 and (u[k] in _MINUS or u[k] == _SUP_MINUS) and _is_letter(u[k - 1]):
+        return False  # spec: the digits are the exponent of the unit before (`x-1 x-1`), no number stands before this x
     return not (k >= 0 and (_is_letter(u[k]) or u[k] == "_"))
 
 
@@ -1029,6 +1031,11 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
         if k < 0:
             return cut  # the start of a cut stretch: what stood before is unknown
         if _is_digit(u[k]):
+            d = k
+            while d >= 0 and (_is_digit(u[d]) or u[d] in _SUP_DIGITS):
+                d -= 1
+            if d >= 1 and (u[d] in _MINUS or u[d] == _SUP_MINUS) and (u[d - 1].isalpha() or u[d - 1] in (SUP_OPEN, SUP_CLOSE)) and k != j:
+                return False  # the digit is the exponent of the unit before (`x-1 x-1`): no number stands before this symbol
             return True
         if k == j:
             return False

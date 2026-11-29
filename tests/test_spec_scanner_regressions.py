@@ -192,3 +192,14 @@ def test_a_double_space_hyphen_wrap_is_still_a_wrap():
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 def test_an_escaped_currency_or_percent_in_math_reads_like_html(gold, out, point):  # v1.5h
     assert found(gold.replace(" today", ""), out, point)
+
+
+@pytest.mark.parametrize("page", ["<p>x<sup>-1</sup> x⁻¹</p>", "<p>x⁻¹ x<sup>-1</sup></p>"])
+def test_the_exponent_of_a_unit_is_no_number_before_the_next_letter_x(page):  # mutation E2 sup-after-letter
+    from metamorphic.gate1 import at
+
+    assert at("x⁻¹ x⁻¹", page, "words", 0)
+
+
+def test_something_inserted_between_two_numbers_is_an_ordinary_insertion():  # mutation E5 fffc-before-math, reference
+    assert found("12.5 $0.05$ x", "12.5 ￼$0.05$ x", "Words", 1) and not found("12.5 $0.05$ x", "12.5 ￼$0.05$ x", "Words", 0)

@@ -757,6 +757,8 @@ def _sub(g: Cell, o: Cell) -> int:
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):
         return 0  # the gold's exact space is matched by the page's space or break
+    if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules_now():
+        return 0  # the gold's space between two numbers meets a page space that something was inserted after (`12.5 #0.05`)
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
             return 0
