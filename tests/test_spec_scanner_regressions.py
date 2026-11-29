@@ -528,3 +528,27 @@ def test_a_mark_in_the_next_paragraph_is_not_a_mark_of_the_window(gold, out):
 )
 def test_the_marks_beside_a_window_are_still_read_through_spaces_and_marks(gold, out):
     assert found(gold, out, "Words", 0)
+
+
+# v1.5m M3: unit symbols are case-exact at every level; a unit that carries an exponent (`m²`, `·K-1`) is a unit
+@pytest.mark.parametrize("point, k", [("Cased", 0), ("Words", 0), ("Words", 1), ("Words", 3)])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("M² REVENUE", "m² revenue"),
+        ("m² of area", "M² of area"),
+        ("V [1] 7,2016·K-1", "v [1] 7,2016·k-1"),
+        ("7,2016·K-1", "7,2016·k-1"),
+    ],
+)
+def test_a_unit_with_an_exponent_is_case_exact_at_every_level(gold, out, point, k):
+    assert not found(gold, out, point, k)
+
+
+def test_a_unit_with_an_exponent_matches_itself_and_a_word_stays_case_free():
+    assert found("M² REVENUE", "M² REVENUE", "Cased") and found("M² REVENUE", "M² revenue", "Words")
+    assert found("m² of area", "m² OF AREA", "Words") and found("M REVENUE", "m revenue", "Words")
+
+
+def test_a_unit_exponent_written_as_a_glyph_or_a_dash_is_the_same_unit():
+    assert found("kg−1", "kg⁻¹", "Words") and found("m²", "m<sup>2</sup>", "Words")

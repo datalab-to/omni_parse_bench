@@ -272,6 +272,10 @@ def cells(
             last = len(ident) - 1
             for j, ch in enumerate(ident):
                 out.append(Cell(ch, kind, i, j == 0, j == last, False, group, False, r >= RANK[WORDS]))
+        elif "quantity_spec" in rules and _exp_unit(tokens, i):
+            last = len(t.text) - 1  # v1.5m M3: the unit's letters are exact cells, equal only to the same spelling
+            for j, ch in enumerate(t.text):
+                out.append(Cell(ch, "u", i, j == 0, j == last, False, group))
         else:
             word = t.cls == WORD
             body = t.canon if t.cls in (QTY, MATH) else t.text
@@ -484,6 +488,30 @@ def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str], bound: boo
         else:
             cells.extend(Cell(c, "u", i, False, False, False, group) for c in str(value))
     return cells[:-1] + [cells[-1]._replace(end=True)]
+
+
+_UNIT_DOTS = "\u00b7\u2219\u22c5"
+
+
+def _exp_unit(tokens: list[Token], i: int) -> bool:
+    """Spec v1.5m M3: a word that is an exact unit spelling and carries its exponent (`m²`, or after a unit operator
+    `K-1`, `K⁻¹`) is that unit: its letters are exact at every level, a case change is no edit."""
+    t = tokens[i]
+    if t.cls != WORD or quantity.identity(t.text, fold=False) is None:
+        return False
+    nxt = tokens[i + 1] if i + 1 < len(tokens) and tokens[i + 1].start == t.end else None
+    if nxt is not None and nxt.cls == MARK and nxt.text.isdigit() and len(nxt.text) <= 2:
+        return True  # `m<sup>2</sup>`: the exponent as markup is the exponent of `m²`
+    if nxt is None or nxt.cls != SYM:
+        return False
+    if nxt.text in quantity._SUP_GLYPHS:
+        return True  # `m²`
+    after = tokens[i + 2] if i + 2 < len(tokens) and tokens[i + 2].start == nxt.end else None
+    negative = after is not None and after.cls == QTY and (
+        (nxt.text in "-\u2212" and after.canon[:1] in "-\u2212" and len(after.canon) == 2) or (nxt.text == "\u207b" and after.canon.isdigit())
+    )
+    prev = tokens[i - 1] if i > 0 and tokens[i - 1].end == t.start else None
+    return bool(negative and prev is not None and prev.cls == SYM and prev.text in _UNIT_DOTS)  # `·K-1`, `·K⁻¹`
 
 
 def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
