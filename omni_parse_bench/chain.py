@@ -277,6 +277,17 @@ def cells(
                 ):
                     digit = True
                     signed.append(len(out) + 1)
+                if (  # spec v1.5b Q1: the dash of a unit exponent (`kg-1`) is part of the exponent it signs: an exact cell
+                    t.cls == SYM
+                    and "quantity_spec" in rules
+                    and c == "-"
+                    and i + 1 < len(tokens)
+                    and tokens[i + 1].cls == QTY
+                    and tokens[i + 1].canon[:1] == "-"
+                    and tokens[i + 1].text[:1] != "-"
+                    and tokens[i + 1].start == t.end
+                ):
+                    kind = "n"
                 bullet = (
                     cased
                     and t.cls == SYM

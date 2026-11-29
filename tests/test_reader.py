@@ -572,7 +572,7 @@ def test_the_text_fold_runs_between_the_quantity_scan_and_word_tokenization():
 def _check_fold():
     assert toks("<p>ﬁx the “quote” – x ① ＡＢＣ 12 ３４ a…b</p>") == [
         ("Word", "fix"), ("Word", "the"), ("Sym", '"'), ("Word", "quote"), ("Sym", '"'), ("Sym", "-"),
-        ("Word", "x"), ("Qty", "1"), ("Word", "ABC"), ("Qty", "12"), ("Qty", "34"), ("Word", "a"),
+        ("Word", "x"), ("Sym", "①"), ("Word", "ABC"), ("Qty", "12"), ("Qty", "34"), ("Word", "a"),
         ("Word", "b")]
     assert toks("<p>• Bullet</p>") == [("Sym", "•"), ("Word", "Bullet")]  # B17: the bullet is text, free to leave out
 

@@ -222,12 +222,13 @@ def test_whole_mode_compares_the_whole_unit_and_refuses_one_across_cells():
 
 
 def test_a_circled_digit_is_the_digit_but_another_circled_digit_is_another_number():
-    assert ok("1", "<p>①</p>") and ok("①", "<p>1</p>") and ok("10", "<p>⑩</p>")
-    assert not ok("①", "<p>②</p>") and not ok("①", "<p>②</p>", k=1)
+    # spec v1.5 D5: a circled digit is no number, so it is not the digit
+    assert not ok("1", "<p>①</p>") and not ok("①", "<p>1</p>") and not ok("10", "<p>⑩</p>")
+    assert not ok("①", "<p>②</p>")
 
 
 def test_a_parenthesized_digit_reads_with_its_parentheses():
-    assert ok("1", "<p>⑴</p>") and grid("(1)", "⑴", "Text") and not grid("1", "⑴", "Text")
+    assert not ok("1", "<p>⑴</p>")  # spec v1.5 D5
 
 
 def test_a_fold_keeps_the_markup_of_the_words_it_did_not_touch():

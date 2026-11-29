@@ -731,6 +731,13 @@ def _tokenize_line(
                 put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
                 i = j
                 continue
+        if spec and c in _SUP_DIGITS and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
+            j = i + 1
+            while j < n and u[j] in _SUP_DIGITS:
+                j += 1
+            put(MARK, i, j)  # spec v1.5 D6: a superscript glyph that starts a line or follows a space is a Mark
+            i = j
+            continue
         if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1])):
             e = m.end()  # spec 2.4 (R4 C3, C4): `0x1F`, `4K` and `8K` are identifiers, tried before a number
             if not (e < n and _glues_or_underscore(u[e])):
@@ -976,6 +983,11 @@ _UNIT_SEPARATORS = frozenset(" \u00a0·⋅×/")
 _INNER = frozenset("-‐‑'’ʼ")     # hyphens and apostrophes
 
 
+from .fold import _ENUMERATORS  # noqa: E402
+
+_ENUM_HELD = "\u29bf"  # stands for a circled digit while the text fold runs
+
+
 def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tuple]:
     """The Id -> Text fold between the quantity scan and word tokenization: each run of Word, Sym and Space
     records is folded as text and, when the fold changed it, read into tokens again. A quantity, a mark and a
@@ -997,7 +1009,13 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str]) -> list[tupl
         raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
         raw = _hold_root(raw, u[hi : hi + 2])
         at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
-        folded = fold_gap(raw, line_start=at_start)
+        if "quantity_spec" in rules and any(ord(c) in _ENUMERATORS for c in raw):
+            # spec v1.5 D5: a circled digit is no number, so the fold leaves it as it is
+            held = [c for c in raw if ord(c) in _ENUMERATORS]
+            folded = fold_gap("".join(_ENUM_HELD if ord(c) in _ENUMERATORS else c for c in raw), line_start=at_start)
+            folded = "".join(held.pop(0) if c == _ENUM_HELD and held else c for c in folded)
+        else:
+            folded = fold_gap(raw, line_start=at_start)
         if folded == raw:
             out.extend(recs[i:j])
         else:
@@ -1431,7 +1449,7 @@ class _Builder:
                 mk.append(markup)
             in_sup = sup
             text = text.replace(SUP_OPEN, "�").replace(SUP_CLOSE, "�")
-            if "text_fold" in self.rules:
+            if "text_fold" in self.rules and "quantity_spec" not in self.rules:  # spec v1.5 D5: a circled digit is no number
                 from .fold import enumerator_digits
 
                 text = enumerator_digits(text)
