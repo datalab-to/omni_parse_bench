@@ -574,7 +574,7 @@ def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
     unit plus letters (`5 Ωm` is not `5 Ω`): its letters are never inserted or deleted."""
     for x, c in enumerate(out):
         t = tokens[c.tok]
-        if c.kind != "c" or t.cls != WORD or len(t.text) < 2 or not quantity.reserved(t.text[0]):
+        if c.kind != "c" or t.cls != WORD or len(t.text) < 2 or t.text[0].isascii() or not quantity.reserved(t.text[0]):
             continue
         j = c.tok - 1
         if j >= 0 and tokens[j].cls == SPACE:

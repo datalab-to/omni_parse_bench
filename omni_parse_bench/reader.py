@@ -1034,7 +1034,7 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
             d = k
             while d >= 0 and (_is_digit(u[d]) or u[d] in _SUP_DIGITS):
                 d -= 1
-            if d >= 1 and (u[d] in _MINUS or u[d] == _SUP_MINUS) and (u[d - 1].isalpha() or u[d - 1] in (SUP_OPEN, SUP_CLOSE)) and k != j:
+            if d >= 1 and (u[d] in _MINUS or u[d] == _SUP_MINUS) and (u[d - 1].isalpha() or u[d - 1] in (SUP_OPEN, SUP_CLOSE)) and k != j and word in ("x", "X"):
                 return False  # the digit is the exponent of the unit before (`x-1 x-1`): no number stands before this symbol
             return True
         if k == j:
