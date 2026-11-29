@@ -1994,7 +1994,21 @@ def _cell_threshold(cell: str, max_diffs: int) -> float:
     return max(TABLE_MIN_RATIO, 1.0 - max_diffs / max(1, len(cell)))
 
 
-_UNIT_SPACE = re.compile(r"(?<=\d) (?=[^\W\d_]|[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")
+_UNIT_SPACE = re.compile(r"(?<=\d) (?=[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")
+_SPACED_WORD = re.compile(r"(?<=\d) ([^\W\d_]+)(?![^\W_])")
+_UNITS_FOLDED = None
+
+
+def _unit_spaces_gone(cell: str) -> str:
+    """The cell without the space between a number and a listed unit, `%` or currency sign (spec R19, E4b); a space
+    before any other word stays (`5 cats` is not `5cats`)."""
+    global _UNITS_FOLDED
+    if _UNITS_FOLDED is None:
+        from omni_parse_bench import quantity
+
+        _UNITS_FOLDED = frozenset(u.lower() for u in quantity.UNITS)
+    cell = _UNIT_SPACE.sub("", cell)
+    return _SPACED_WORD.sub(lambda m: m[1] if m[1].lower() in _UNITS_FOLDED else m[0], cell)
 
 
 def _cell_ratio(a: str, b: str) -> float:
@@ -2002,7 +2016,7 @@ def _cell_ratio(a: str, b: str) -> float:
     if switches.on("quantity_spec"):
         # spec E4b: a space the cell gains or loses is an edit of the whole cell, except the one between a number and its
         # unit, percent or currency sign (R19), which is free
-        a2, b2 = _UNIT_SPACE.sub("", a), _UNIT_SPACE.sub("", b)
+        a2, b2 = _unit_spaces_gone(a), _unit_spaces_gone(b)
         return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
     return max(fuzz.ratio(a, b), fuzz.ratio(a.replace(" ", ""), b.replace(" ", ""))) / 100.0
 

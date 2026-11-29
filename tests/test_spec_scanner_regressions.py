@@ -214,3 +214,17 @@ def test_a_hyphen_before_a_non_breaking_space_at_the_end_of_a_stretch_does_not_c
 def test_a_flat_wrap_needs_the_same_case_and_script_either_side_of_the_hyphen(out, wrap):  # v1.5j
     gold = out.replace("- ", "")
     assert found(gold, out, "Words", 0) is wrap
+
+
+def _cell(gold, text, k=0):
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    with switches.set_all(True):
+        return R.table_cell(R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{text}</td></tr></table>"))[0]
+
+
+@pytest.mark.parametrize("gold, text, ok", [("12kg", "12 kg", True), ("12 kg", "12kg", True), ("5%", "5 %", True), ("5cats", "5 cats", False),
+                                            ("12foo", "12 foo", False), ("T3", "T 3", False)])
+def test_a_whole_cell_space_is_free_only_next_to_a_listed_unit(gold, text, ok):  # E4b, Terra at f0d140d
+    assert _cell(gold, text) is ok
