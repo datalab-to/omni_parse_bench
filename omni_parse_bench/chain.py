@@ -1073,35 +1073,7 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poi
             # of the same text (the others are free), and ONE minimum-cost alignment of the stripped gold against the stripped
             # window must put each gold mark's gap among the window gaps its paired mark sits in. Only minimum-cost
             # alignments count, so no budget pays for moving a mark.
-            keep = ("s", "b")
-            g_cells = [(c.tok, c) for c in cells(gold, point, gold=True) if c.kind not in keep]
-            g_gaps = [sum(1 for t, _ in g_cells if t < x) for x, t in enumerate(gold) if t.cls == MARK and t.text.startswith("[")]
-            all_w = [c for c in cells(out, point, gold=False) if c.kind not in keep]
-            inner = [i for i, c in enumerate(all_w) if lo <= c.tok <= hi]
-            spans = [(0, 0)]
-            if inner and k:  # the window may also take cells beside it at their cost (the Mark law reads every window)
-                spans += [(a, b) for a in range(min(k, 6) + 1) for b in range(min(k, 6) + 1) if a or b]
-            for ext_a, ext_b in spans:
-                if inner:
-                    sub = all_w[max(inner[0] - ext_a, 0) : inner[-1] + 1 + ext_b]
-                    if any(c.group != all_w[inner[0]].group for c in sub):
-                        continue
-                    lo2, hi2 = min(lo, sub[0].tok), max(hi, sub[-1].tok)
-                else:
-                    sub, lo2, hi2 = [], lo, hi
-                while lo2 > 0 and out[lo2 - 1].cls in (MARK, SPACE):
-                    lo2 -= 1
-                while hi2 + 1 < len(out) and out[hi2 + 1].cls in (MARK, SPACE):
-                    hi2 += 1
-                w_cells = [c for c in all_w if lo2 <= c.tok <= hi2]
-                o_marks = [
-                    (_mark_text(out[x]), sum(1 for c in w_cells if c.tok < x))
-                    for x in range(lo2, hi2 + 1)
-                    if out[x].cls == MARK and out[x].text.startswith("[")
-                ]
-                if _marks_pair(need, g_gaps, o_marks, [c for _, c in g_cells], w_cells, _insertion_costs(out, w_cells), k + 8, k if ext_a or ext_b else None):
-                    return True
-            return False
+            return _marks_fit(gold, out, lo, hi, k, point, need)
         elif collections.Counter(need) - collections.Counter(marks):
             return False
     return all(m in have for m in marks)
@@ -1120,53 +1092,129 @@ def _insertion_costs(out: list[Token], w: list[Cell]) -> list[int]:
     return costs
 
 
-def _marks_pair(
-    need: list[str], g_gaps: list[int], o_marks: list[tuple[str, int]], g: list[Cell], w: list[Cell], ins: list[int], cap: int, limit: int | None = None
-) -> bool:
-    """Whether the gold's marks (`need`, each at gap `g_gaps` of the stripped gold `g`) pair in order with `o_marks` (text,
-    gap of the stripped window `w`) so that one minimum-cost alignment of `g` against `w` keeps every pair in place."""
-    best = _align_cost(g, w, ins, (), cap)
-    if best > cap or (limit is not None and best > limit):
+def _marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int, point: str, need: list[str]) -> bool:
+    """Spec v1.5m-B/C, exactly: some window `W` of the page (the supplied one `lo..hi` or any window that holds it, within
+    `k` edits of the gold) and a minimum-cost alignment of the stripped gold against the stripped `W` keep every gold
+    Mark. A gold Mark at gap `p` of the gold (rows `0..n`) is kept when the alignment's horizontal run on row `p` (the
+    page cells inserted between the cell before the gap and the cell after it, both aligned, never deleted) holds the
+    gap of an output Mark of the same text; marks of one row take distinct output marks in order. The runs of two rows
+    are disjoint and ordered, so rows pair independently: a lattice search over (row, column, run start), polynomial,
+    with no cap on candidates."""
+    keep = ("s", "b")
+    g = [c for c in cells(gold, point, gold=True) if c.kind not in keep]
+    g_tok = [c.tok for c in g]
+    rows: dict[int, list[str]] = {}
+    for x, t in enumerate(gold):
+        if t.cls == MARK and t.text.startswith("["):
+            rows.setdefault(sum(1 for y in g_tok if y < x), []).append(_mark_text(t))
+    all_w = [c for c in cells(out, point, gold=False) if c.kind not in keep]
+    inner = [i for i, c in enumerate(all_w) if lo <= c.tok <= hi]
+    if inner:
+        group = all_w[inner[0]].group
+        wc = [c for c in all_w if c.group == group]
+        first = wc.index(all_w[inner[0]])
+        end = first + len(inner)
+    else:
+        wc = all_w
+        first = end = sum(1 for c in wc if c.tok < lo)
+    m, n = len(wc), len(g)
+    if not wc:
         return False
-    budget = [200]
+    ins = _insertion_costs(out, wc)
+    glo, ghi = wc[0].tok, wc[-1].tok
+    while glo > 0 and out[glo - 1].cls in (MARK, SPACE):
+        glo -= 1
+    while ghi + 1 < len(out) and out[ghi + 1].cls in (MARK, SPACE):
+        ghi += 1
+    o_marks = [
+        (_mark_text(out[x]), bisect.bisect_left([c.tok for c in wc], x))
+        for x in range(glo, ghi + 1)
+        if out[x].cls == MARK and out[x].text.startswith("[")
+    ]
+    dg = [0 if c.free else 1 for c in g]
+    sub = [[_sub(gi, wj) for wj in wc] for gi in g]
+    big = 10**6
 
-    def pairs(i: int, j: int, chosen: tuple) -> bool:
-        if i == len(need):
-            return _align_cost(g, w, ins, chosen, cap) == best
-        for x in range(j, len(o_marks)):
-            if o_marks[x][0] == need[i]:
-                budget[0] -= 1
-                if budget[0] < 0:
-                    return False
-                if pairs(i + 1, x + 1, chosen + ((g_gaps[i], o_marks[x][1]),)):
-                    return True
-        return False
+    memo: dict[tuple[int, int, int], bool] = {}
 
-    return pairs(0, 0, ())
+    def run_ok(p: int, s: int, e: int) -> bool:
+        key = (p, s, e)
+        if key not in memo:
+            texts = rows[p]
+            at = 0
+            for text, q in o_marks:
+                if s <= q <= e and at < len(texts) and text == texts[at]:
+                    at += 1
+            memo[key] = at == len(texts)
+        return memo[key]
+
+    def starts() -> list[int]:  # windows that start at `first` or earlier, spending at most n + k non-free cells
+        out_c, c0, spent = [first], first, 0
+        while c0 > 0 and spent <= n + k:
+            c0 -= 1
+            spent += 1 if ins[c0] else 0
+            out_c.append(c0)
+        return out_c
+
+    def ends() -> list[int]:
+        out_c, c1, spent = [end], end, 0
+        while c1 < m and spent <= n + k:
+            spent += 1 if ins[c1] else 0
+            c1 += 1
+            out_c.append(c1)
+        return out_c
+
+    cand_ends = ends()
+    for c0 in starts():
+        top = max(cand_ends)
+        f = [[big] * (top + 1) for _ in range(n + 1)]
+        f[0][c0] = 0
+        for j in range(c0 + 1, top + 1):
+            f[0][j] = min(f[0][j - 1] + ins[j - 1], big)
+        for i in range(1, n + 1):
+            f[i][c0] = min(f[i - 1][c0] + dg[i - 1], big)
+            for j in range(c0 + 1, top + 1):
+                f[i][j] = min(f[i - 1][j] + dg[i - 1], f[i][j - 1] + ins[j - 1], f[i - 1][j - 1] + sub[i - 1][j - 1], big)
+        for c1 in cand_ends:
+            best = f[n][c1]
+            if c1 < c0 or (best > k and (c0, c1) != (first, end)):  # the supplied window passed the search at its cost
+                continue
+            if _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok, big):
+                return True
+    return False
 
 
-def _align_cost(g: list[Cell], w: list[Cell], ins: list[int], pairs: tuple, cap: int) -> int:
-    """The cost of the cheapest alignment of the cells `g` against `w` (a substitution costs what the chain gives it, a
-    free cell costs nothing to delete or insert) that keeps every pair `(p, q)`: no cell of `g` before gap `p` is aligned
-    with a cell of `w` at or after gap `q`, and none after it with one before, and the two cells of `g` beside the gap
-    (where there are any) are aligned, never deleted (v1.5m-C). `cap + 1` when it costs more than `cap`."""
-    n, m, big = len(g), len(w), cap + 1
-    prev = [0] * (m + 1)
-    for j in range(1, m + 1):
-        prev[j] = min(prev[j - 1] + ins[j - 1], big)
-    for i in range(1, n + 1):
-        gi = g[i - 1]
-        dg = 0 if gi.free else 1
-        if any(i == p or i == p + 1 for p, _ in pairs):
-            dg = big  # the cell beside a mark is not deleted
-        cur = [min(prev[0] + dg, big)] + [big] * m
-        for j in range(1, m + 1):
-            best = min(prev[j] + dg, cur[j - 1] + ins[j - 1])
-            if all(not ((i - 1 < p) != (j - 1 < q)) for p, q in pairs):
-                best = min(best, prev[j - 1] + _sub(gi, w[j - 1]))
-            cur[j] = min(best, big)
-        prev = cur
-    return prev[m]
+def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok, big) -> bool:
+    """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the row runs of `rows` (see `_marks_fit`)."""
+    b = [[big] * (c1 + 2) for _ in range(n + 2)]
+    b[n][c1] = 0
+    for j in range(c1 - 1, c0 - 1, -1):
+        b[n][j] = min(b[n][j + 1] + ins[j], big)
+    for i in range(n - 1, -1, -1):
+        b[i][c1] = min(b[i + 1][c1] + dg[i], big)
+        for j in range(c1 - 1, c0 - 1, -1):
+            b[i][j] = min(b[i + 1][j] + dg[i], b[i][j + 1] + ins[j], b[i + 1][j + 1] + sub[i][j], big)
+    marked = set(rows)
+    seen: set[tuple[int, int, int]] = set()
+    start = c0 if 0 in marked else -1
+    stack = [(0, c0, start)]
+    while stack:
+        i, j, s = stack.pop()
+        if (i, j, s) in seen:
+            continue
+        seen.add((i, j, s))
+        if i == n and j == c1:
+            if i in marked and not run_ok(i, s, j):
+                continue
+            return True
+        if j < c1 and f[i][j] + ins[j] + b[i][j + 1] == best:  # a page cell inserted: the run goes on
+            stack.append((i, j + 1, s))
+        if i < n and j < c1 and f[i][j] + sub[i][j] + b[i + 1][j + 1] == best:  # aligned: the run of row i ends here
+            if i not in marked or run_ok(i, s, j):
+                stack.append((i + 1, j + 1, j + 1 if i + 1 in marked else -1))
+        if i < n and f[i][j] + dg[i] + b[i + 1][j] == best and i not in marked and i + 1 not in marked:  # a gold cell deleted
+            stack.append((i + 1, j, -1))
+    return False
 
 
 def _mark_text(t: Token) -> str:
