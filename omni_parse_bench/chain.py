@@ -501,9 +501,9 @@ def _split_currency(num: str) -> tuple[str, str, str] | None:
     while k < len(num) and not num[k].isdigit() and num[k] != ".":
         k += 1
     lead = num[:k]
-    if not any(unicodedata.category(c) == "Sc" for c in lead):
-        return None
     sign = "".join(c for c in lead if not c.isspace())
+    if not any(unicodedata.category(c) == "Sc" for c in lead) and sign not in quantity.ISO4217:
+        return None  # (spec v1.5 D13: an ISO 4217 code is a currency sign too)
     return sign, " " if len(sign) < len(lead) else "", num[k:]
 
 

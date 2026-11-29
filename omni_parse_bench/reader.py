@@ -731,6 +731,16 @@ def _tokenize_line(
                 put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
                 i = j
                 continue
+        if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (i == 0 or not _glues_or_underscore(u[i - 1])):
+            k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
+            gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
+            k += gap
+            if k < n and _is_digit(u[k]) and not (k == i + 3 and False):
+                e, _core = _qty_end(u, k, False, sup_exp, False, dot, spaced_suffix, False, spaced_unit, True)
+                if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
+                    put(QTY, i, e, canon=u[i : i + 3] + (" " if gap else "") + qty_canon(u[k:e]))
+                    last_end = i = e
+                    continue
         if spec and c in _SUP_DIGITS and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
             j = i + 1
             while j < n and u[j] in _SUP_DIGITS:
