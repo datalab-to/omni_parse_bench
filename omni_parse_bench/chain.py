@@ -144,6 +144,10 @@ def cells(
                 # of a glued `m²` or `Leng¹`, which the gold reads as a digit: a free digit cell serves both
                 for x, d in enumerate(t.text):
                     out.append(Cell(d, "d", i, False, x == len(t.text) - 1, True, group))
+            elif not gold and "quantity_spec" in rules and t.text and all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in t.text):
+                # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own reading): the page's, free to leave out
+                for x, d in enumerate(t.text):
+                    out.append(Cell(d, "m", i, x == 0, x == len(t.text) - 1, True, group))
             continue
         if t.cls == SPACE and "quantity_spec" in rules and _signed_after_unit(tokens, i):
             # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`

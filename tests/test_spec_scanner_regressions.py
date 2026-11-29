@@ -907,12 +907,20 @@ def test_d17_a_currency_before_a_digit_dot_or_sign_is_the_prefix_of_what_follows
         ("$n = 10$ $n = 10$ 12 March 2020 $n = 10$ page", "<p>$n = 10$ $n = 10$ 12 March 2020 $n = $10$ page</p>"),
         ("45 kg $n = 10$ $n = 10$ не x⁻¹ $n = 10$", "<p>45 kg $n = 10$ $n = $10$ не x⁻¹ $n = 10$</p>"),
         ("Итого 7% $0.05$ $n = 10$ Итого 7%", "<p>Итого 7% $0.05$ $n = $10$ Итого 7%</p>"),
-        pytest.param(
-            "$x + y$ H₂O $n = 10$ [12] мир H₂O", "<p>$x + y$ H₂O $n = $10$ [12] мир H₂O</p>",
-            marks=pytest.mark.xfail(strict=True, reason="OPEN with 1117 (fz1064k1p): the pinned pairing leaves the first '$' stray outside the window; no number precedes it"),
-        ),
     ],
 )
 def test_d17_a_stray_dollar_one_space_after_a_number_changes_that_quantity(gold, html):  # the 4 full21 rows that stay FAIL
     with switches.set_all(True):
         assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), "Words", 1)
+
+
+def test_d17_fz1064k1p_the_first_stray_dollar_before_x_is_outside_the_window():  # 1117: ACCEPT PASS (am.2 pairing; EXPECTED_FLIP vs 1f8dd45, no number precedes the stray '$')
+    with switches.set_all(True):
+        assert chain.match(chain.tokens_of_gold("$x + y$ H₂O $n = 10$ [12] мир H₂O"), chain.tokens_of_output("<p>$x + y$ H₂O $n = $10$ [12] мир H₂O</p>"), "Words", 1)
+
+
+# M2 (Opus): reflexivity, a text is its own reading, also when a superscript-digit run stands as a Mark (start of a line or after a blank)
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("text", ["¹⁰y", "¹⁰10ab", "¹⁰ 10ab", "x ¹⁰10ab", "¹⁰10", "x ² y", "$$\\cdoty^{10}10^{ab}$$", "$$\\cdoty^{10}10^{ab}$$ the", "$\\cdoty^{10}$"])
+def test_m2_a_text_with_a_superscript_digit_mark_equals_itself(text, point):
+    assert found(text, text, point, 0)
