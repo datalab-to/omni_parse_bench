@@ -197,6 +197,8 @@ def split_unit(canon: str) -> tuple[str, str, str]:
             k += 1
         elif c in "eE" and k + 1 < n and (canon[k + 1].isdigit() or (canon[k + 1] in "+-−" and k + 2 < n and canon[k + 2].isdigit())):
             k += 2
+        elif c == "/" and k > 0 and canon[k - 1].isdigit() and k + 1 < n and canon[k + 1].isdigit():
+            k += 1  # the stroke of a fraction (`1/2`, a fraction glyph's spelling): part of the number
         elif c in _SUP_GLYPHS or c == "⁻":
             k += 1
         elif c == "^" and k + 1 < n and (canon[k + 1].isdigit() or canon[k + 1] in "-−"):

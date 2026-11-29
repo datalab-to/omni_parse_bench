@@ -670,3 +670,10 @@ def test_q6_a_currency_between_two_numbers_is_the_prefix_of_the_second():
 def test_q7_a_dash_after_a_citation_mark_is_a_sign():
     assert found("[1] -3 %", "[1]-3 %", "Text", 2)
     assert not found("(3) -5", "(3)-5", "Words", 3)
+
+
+# v1.5n G7: the unit after a fraction glyph reads like the unit after any number (the blank is U6: free at Words, 1 at Text)
+@pytest.mark.parametrize("gold, out, point, k", [("1½ nM", "1½nM", "Words", 0), ("1½ 万", "1½万", "Text", 1)])
+def test_g7_the_blank_between_a_fraction_glyph_and_its_unit_is_the_ordinary_blank(gold, out, point, k):
+    assert found(gold, out, point, k)
+    assert found(out, gold, point, k)
