@@ -103,18 +103,20 @@ def test_gate1_B17_guard_an_inline_bullet_is_text_and_a_changed_digit_fails(gold
     assert not present(gold, page, k)
 
 
-# ---- B7b: a comma before four digits is no number separator
+# ---- B7b (spec amendment v1.5 D1/D24): `7,2016` is one protected span (decimal role); a changed separator is a role change
 @pytest.mark.row("B7b")
-@pytest.mark.parametrize("gold, out", [("rate 7,2016 per", "rate 7;2016 per"), ("on 7,2016 and", "on 7 2016 and"), ("June 7,2016", "June 7;2016")])
-@pytest.mark.parametrize("k", [1, 2, 3])
-def test_gate1_B7b_a_changed_separator_before_four_digits_costs_one_edit(gold, out, k):
-    assert present(gold, para(out), k)
+@pytest.mark.parametrize("gold, out", [("rate 7,2016 per", "rate 7;2016 per"), ("on 7,2016 and", "on 7 2016 and"), ("June 7,2016", "June 7;2016"),
+                                       ("June 7, 2016", "June 7,2016"), ("June 7,2016", "June 7, 2016"), ("rate 1,022508 per", "rate 1, 022508 per")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_B7b_a_changed_or_spaced_separator_inside_the_span_fails_at_every_budget(gold, out, k):
+    assert not present(gold, para(out), k)
+    assert not at(gold, para(out), "words", k) and not at(gold, para(out), "text", k)
 
 
 @pytest.mark.row("B7b")
-@pytest.mark.parametrize("gold, out", [("rate 7,2016 per", "rate 7;2016 per"), ("on 7,2016 and", "on 7 2016 and")])
-def test_gate1_B7b_guard_it_is_still_an_edit_at_budget_zero(gold, out):
-    assert not present(gold, para(out), 0)
+@pytest.mark.parametrize("gold", ["rate 7,2016 per", "June 7,2016", "rate 1,022508 per"])
+def test_gate1_B7b_guard_the_span_as_written_passes(gold):
+    assert present(gold, para(gold))
 
 
 @pytest.mark.row("B7b")
