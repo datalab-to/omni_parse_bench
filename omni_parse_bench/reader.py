@@ -97,6 +97,7 @@ class Token:
     markup: frozenset[str]  # inline formatting every character of it carries (`b`, `i`, `sup`, ...)
     cell: tuple[int, int, int] | None = None  # (table, row, column) of the cell it sits in
     script: str = ""  # a Word of one cluster in an unsegmented script: its class
+    math: bool = False  # in a literal reading: the token lies inside a span the paired reading reads as math (spec v1.5m M1)
 
 
 @dataclass(frozen=True, slots=True)

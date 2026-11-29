@@ -378,6 +378,17 @@ def cells(
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens)
         _unit_character_words(tokens, out)
+        for x, c in enumerate(out):  # spec v1.5m M1: in the literal reading the inside of a math span is exact
+            if tokens[c.tok].math:
+                if c.kind not in EXACT and c.kind not in "sb":
+                    c = c._replace(kind="d")
+                # a window neither starts nor ends inside the span: only at its opening and closing `$`
+                edge_l = c.tok == 0 or not tokens[c.tok - 1].math
+                edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
+                out[x] = c._replace(
+                    start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
+                    end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
+                )
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
         if "quantity_spec" in rules and r == RANK[TEXT]:
@@ -1022,7 +1033,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
     return [(st, j, c) for j, d in row.items() if j == 0 or b[j - 1].end for st, c in d.items()]
 
 
-def windows(
+def _windows_read(
     gold: list[Token],
     out: list[Token],
     point: str,
@@ -1049,6 +1060,50 @@ def windows(
                     key=lambda w: (w.first, -w.last),
                 )
     return found
+
+
+class _Reading(list):
+    """The tokens of an output read with its dollar spans paired as math, carrying the literal reading too (spec v1.5m
+    M1: math pairing on an output is add-only, every `$` stays a literal character beside the paired reading)."""
+
+    literal: list | None = None
+
+
+def windows(
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    k: int = 0,
+    *,
+    whole: bool = False,
+    rules: Iterable[str] | None = None,
+) -> list[Window]:
+    """Every window of `out` within `k` edits of `gold`, read at `point`; for an output with paired math also the
+    windows of its literal reading, placed on the paired tokens by their offsets (add-only, v1.5m M1)."""
+    found = _windows_read(gold, out, point, k, whole=whole, rules=rules)
+    literal = getattr(out, "literal", None)
+    gold_literal = getattr(gold, "literal", None)
+    if literal is None and gold_literal is None:
+        return found
+    literal = out if literal is None else literal
+    more = _windows_read(gold if gold_literal is None else gold_literal, literal, point, k, whole=whole, rules=rules)
+    if whole:
+        return found or more
+    if literal is out:
+        return sorted(found + [w for w in more if (w.first, w.last) not in {(f.first, f.last) for f in found}], key=lambda w: (w.first, -w.last))
+    starts = [t.start for t in out]
+
+    def place(off: int) -> int:
+        return max(bisect.bisect_right(starts, off) - 1, 0)
+
+    have = {(w.first, w.last) for w in found}
+    mapped = []
+    for w in more:
+        a, b = place(literal[w.first].start), place(literal[w.last].end - 1)
+        if (a, b) not in have:
+            have.add((a, b))
+            mapped.append(Window(a, b, w.cost, w.lo, w.hi))
+    return sorted(found + mapped, key=lambda w: (w.first, -w.last))
 
 
 def _glued_units(gold: list[Token]) -> list[Token] | None:
@@ -1473,9 +1528,25 @@ def reader_rules() -> frozenset[str]:
     return frozenset(r for r in reader.RULES if switches.on(r))
 
 
+def _literal(tokens: list[Token], read) -> list[Token]:
+    """The reading with every `$` literal; its tokens inside a paired span carry `math` (their letters are exact)."""
+    spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
+    return [
+        dataclasses.replace(t, math=True) if any(a <= t.start < b for a, b in spans) else t for t in read
+    ]
+
+
 def tokens_of_output(html: str) -> list[Token]:
-    return list(_read_output(html, reader_rules()))
+    rules = reader_rules()
+    tokens = _Reading(_read_output(html, rules))
+    if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
+        tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
+    return tokens
 
 
 def tokens_of_gold(text: str) -> list[Token]:
-    return list(_read_gold(text, reader_rules()))
+    rules = reader_rules()
+    tokens = _Reading(_read_gold(text, rules))
+    if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
+        tokens.literal = list(_read_gold(text, rules - {"math_spans"}))  # a gold is plain text: no exact interior
+    return tokens

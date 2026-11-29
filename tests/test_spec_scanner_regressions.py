@@ -574,3 +574,27 @@ def test_deleting_the_space_that_merges_a_word_into_a_currency_or_code_fails(gol
 @pytest.mark.parametrize("gold, out", [("the USD .5", "the USD .5"), ("A-12b price", "A-12b price"), ("the cat", "thecat"), ("a Total 40", "a Total40")])
 def test_a_space_beside_no_currency_or_code_is_still_free_to_delete(gold, out):
     assert found(gold, out, "Words", 0)
+
+
+# v1.5m M1/M5: gold is plain text (never math-paired); output pairing is add-only (the literal `$` stays beside it);
+# an escaped `\$` is never a delimiter and never consumes a later `$`
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("x $1990% US$+2", "x \\$1990% US$+2"),
+        ("US$1½€ \\$12.5 mM $−3 mM", "US$1½€ \\$12.5 mM $−3 mM"),
+        ("US$1½€ $12.5 mM $−3 mM", "US$1½€ $12.5 mM $−3 mM"),
+        ("$1 and $2", "$1 and $2"),
+        ("a $x$ b", "a $x$ b"),
+        ("$x$", "x"),
+    ],
+)
+def test_an_output_equal_to_the_gold_reading_passes_and_math_pairing_only_adds(gold, out, point):
+    assert found(gold, out, point, 0)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_the_literal_reading_never_pays_for_an_edit_inside_a_math_span(k):
+    assert not found("$x^2$", "$x^<b>-2</b>$", "Words", k)
+    assert not found("$x^2$", "$x^3$", "Words", k)
