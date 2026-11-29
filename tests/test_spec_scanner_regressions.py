@@ -409,3 +409,21 @@ def test_a_moved_gold_mark_fails_at_every_budget(gold, out, k):  # a protected a
 def test_a_spelling_edit_beside_a_gold_mark_is_paid_by_the_budget(gold, out, k):
     assert found(gold, out, "Words", k)
     assert not found(gold, out, "Words", 0)
+
+
+@pytest.mark.parametrize("gold, out, point", [("12.5 m/s [1]", "12.5m/s [1]", "Cased"), ("a b [1]", "ab [1]", "Cased"), ("A-12b [17, 18]", "A−12b [17, 18]", "Cased"),
+                                              ("[1] post-test", "[1]post−test", "Words"), ("a [1] b", "a[1] b", "Cased"), ("a [1] b", "a[1]b", "Words")])
+def test_a_free_edit_beside_a_gold_mark_does_not_move_it(gold, out, point):  # the Mark's neighbours are compared after free folds (O8)
+    assert found(gold, out, point, 0)
+
+
+@pytest.mark.parametrize("gold, out", [("see [1] here", "see here [1]"), ("see [1] here", "[1] see here")])
+@pytest.mark.parametrize("k", [1, 3])
+def test_a_genuinely_moved_gold_mark_still_fails(gold, out, k):
+    assert not found(gold, out, "Words", k)
+
+
+@pytest.mark.parametrize("gold, out, point, k", [("[12] Q3 Q3 [12] the", "[12] Q-3 Q3 [12] the", "Words", 1), ("[12] Q3 Q3 [12] the", "[12] Q3 Q-3 [12] the", "Words", 1),  # mutation W3 hyphen-letter (R3: one edit)
+                                                 ("x[1] Leng¹ [7]", "x[1] Leng<sup>1</sup> [7]", "Words", 0), ("Leng¹ [7]", "Leng<sup>1</sup> [7]", "Words", 0)])  # E2 sup-after-letter
+def test_a_gold_with_marks_still_passes_a_free_or_budgeted_edit_elsewhere(gold, out, point, k):
+    assert found(gold, out, point, k)

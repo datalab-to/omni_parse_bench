@@ -1060,58 +1060,53 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poi
         # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
         need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
         if "quantity_spec" in rules_now():
-            # spec v1.5l §3 Mark row: a gold's mark is a protected atom and sits between the same aligned neighbours: the gold's
-            # marks, in its order, are among the window's, and the text before and after each one is within the budget of the
-            # gold's own (so moving a mark is never paid for, and a spelling edit beside one is)
-            fold = (lambda x: x.casefold()) if RANK[point] >= RANK[WORDS] else (lambda x: x)
-            g_before, g_after, seen = [], [], []
-            for t in gold:
-                if t.cls in CONTENT:
-                    seen.append(fold(t.canon))
-                elif t.cls == MARK and t.text.startswith("["):
-                    g_before.append(" ".join(seen))
-                    g_after.append(len(seen))
-            g_all = list(seen)
-            inside = [x for x in range(w.first, w.last + 1) if out[x].cls in CONTENT]
-            w_words = [fold(out[x].canon) for x in inside]
-            at = [(_mark_text(out[x]), bisect.bisect_left(inside, x)) for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
+            # spec v1.5l §3 Mark row (O8): a gold's mark is a protected atom. The window carries each one, in the gold's
+            # order, between the same ALIGNED neighbours: on the cells as read at this point (free spacing and folds
+            # are already gone from them), the mark splits the gold and the window where an optimal alignment of the
+            # two splits them, and the cell beside it on each side is aligned with the one beside the gold's.
+            # Moving a mark is never paid for; a spelling edit beside it is.
+            keep = ("s", "b")
+            g_cells = [(c.tok, c) for c in cells(gold, point, gold=True) if c.kind not in keep]
+            w_cells = [(c.tok, c) for c in cells(out, point, gold=False) if c.kind not in keep and lo <= c.tok <= hi]
+            g_marks = [x for x, t in enumerate(gold) if t.cls == MARK and t.text.startswith("[")]
+            at = [(_mark_text(out[x]), x) for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
             it = iter(at)
-            for m, before, n_before in zip(need, g_before, g_after, strict=True):
-                after = " ".join(g_all[n_before:])
-                near = (g_all[n_before - 1] if n_before else None, g_all[n_before] if n_before < len(g_all) else None)
-                if not any(
-                    t == m
-                    and _neighbours_within(near, (w_words[i - 1] if i else None, w_words[i] if i < len(w_words) else None), k)
-                    and _split_within(before, after, " ".join(w_words[:i]), " ".join(w_words[i:]), k)
-                    for t, i in it
-                ):
+            cap = k + 8
+            for m, gx in zip(need, g_marks, strict=True):
+                gp, gs = [c for t, c in g_cells if t < gx], [c for t, c in g_cells if t > gx]
+                if not any(t == m and _same_place(gp, gs, [c for u, c in w_cells if u < x], [c for u, c in w_cells if u > x], cap) for t, x in it):
                     return False
         elif collections.Counter(need) - collections.Counter(marks):
             return False
     return all(m in have for m in marks)
 
 
-def _neighbours_within(gold: tuple, window: tuple, k: int) -> bool:
-    """The words either side of a mark: each side is there in both or in neither, and the same word give or take `k`
-    edits that leave some of it (a whole word replaced is not an aligned word)."""
-    return all((g is None) == (w is None) and (g is None or g == w or _edits(g, w, min(k, max(len(g), len(w)) - 1)) <= min(k, max(len(g), len(w)) - 1)) for g, w in zip(gold, window, strict=True))
+def _same_place(gp: list, gs: list, wp: list, ws: list, cap: int) -> bool:
+    """Whether a mark between `gp` and `gs` in the gold sits between the aligned neighbours `wp` and `ws`: the cells
+    before it, and the cells after it, are each within the budget of the gold's, the split costs no more than the best
+    alignment of the whole, and the cell beside the mark on each side is aligned with the gold's."""
+    if bool(gp) != bool(wp) or bool(gs) != bool(ws):
+        return False
+    a, b = _lev(gp, wp, cap), _lev(gs, ws, cap)
+    if a + b > cap or a + b > _lev(gp + gs, wp + ws, cap):
+        return False
+    if gp and _lev(gp[:-1], wp[:-1], cap) + min(_sub(gp[-1], wp[-1]), cap + 1) != a:
+        return False
+    return not gs or _lev(gs[1:], ws[1:], cap) + min(_sub(gs[0], ws[0]), cap + 1) == b
 
 
-def _split_within(a1: str, a2: str, b1: str, b2: str, k: int) -> bool:
-    """Whether `a1`+`a2` and `b1`+`b2` are within `k` edits of each other when cut at the same place."""
-    d = _edits(a1, b1, k)
-    return d <= k and d + _edits(a2, b2, k - d) <= k
-
-
-def _edits(a: str, b: str, cap: int) -> int:
-    """The edit distance of two strings, or `cap + 1` when it is more than `cap`."""
-    if abs(len(a) - len(b)) > cap:
-        return cap + 1
-    prev = list(range(len(b) + 1))
-    for i, x in enumerate(a, 1):
-        cur = [i] + [0] * len(b)
+def _lev(a: list[Cell], b: list[Cell], cap: int) -> int:
+    """The edit distance of two runs of cells (the cost the chain gives a substitution, a free cell costs nothing to
+    delete or insert), or `cap + 1` when it is more than `cap`."""
+    if a == b:
+        return 0
+    prev = [0]
+    for y in b:
+        prev.append(prev[-1] + (0 if y.free else 1))
+    for x in a:
+        cur = [prev[0] + (0 if x.free else 1)]
         for j, y in enumerate(b, 1):
-            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y))
+            cur[j:] = [min(prev[j] + (0 if x.free else 1), cur[j - 1] + (0 if y.free else 1), prev[j - 1] + min(_sub(x, y), cap + 1))]
         if min(cur) > cap:
             return cap + 1
         prev = cur
