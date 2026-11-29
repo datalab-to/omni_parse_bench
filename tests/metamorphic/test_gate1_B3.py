@@ -111,3 +111,31 @@ def test_gate1_B3_v15f_at_text_each_space_costs_one(gold, out):
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_B3_v15f_the_digits_of_a_citation_mark_stay_protected(gold, out, point, k):
     assert not at(gold, para(out), point, k)
+
+
+# ---- spec v1.5l §3 Mark row (W7): a gold mark must sit between the same aligned neighbours; a moved mark fails at k0
+MOVED = [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a b[1]", "a[1] b"), ("a b c[7] d", "a[7] b c d"),
+         ("str[3][10]", "str[10][3]")]
+
+
+@pytest.mark.parametrize("gold, out", MOVED)
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B3_W7_a_gold_mark_moved_to_other_neighbours_fails_at_k0(gold, out, point):
+    assert not at(gold, para(out), point, 0)
+
+
+@pytest.mark.parametrize("gold, out", MOVED[:2])
+def test_gate1_B3_W7_the_first_two_also_fail_at_text(gold, out):
+    assert not at(gold, para(out), "text", 0)
+
+
+@pytest.mark.parametrize("gold, out", [("x[2] and y", "x[2] and y"), ("a[1] b", "a [1] b"), ("a[1] b", "a[1] b."), ("a b[1] c", "a b [1] c"),
+                                       ("str[3][10]", "str [3][10]")])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_B3_W7_a_mark_between_its_own_neighbours_passes_with_free_spacing(gold, out, point):
+    assert at(gold, para(out), point, 0)
+
+
+@pytest.mark.parametrize("gold, out", [("x[2] and y", "x[2] and y"), ("a[1] b", "a [1] b"), ("a[1] b", "a[1] b."), ("a b[1] c", "a b [1] c"), ("str[3][10]", "str [3][10]")])
+def test_gate1_B3_W7_the_same_pass_cases_hold_at_words_with_a_budget(gold, out):
+    assert at(gold, para(out), "words", 1)
