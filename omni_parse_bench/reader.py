@@ -1500,11 +1500,11 @@ class _Builder:
     def text(self, s: str, markup: frozenset[str], pre: bool = False) -> None:
         if "quantity_spec" in self.rules:
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")  # spec O1: controls are deleted
-            if self.output and "\\" in s and ("\\$" in s or "\\%" in s):
+            if "\\" in s and ("\\$" in s or "\\%" in s):
                 s = _escaped_math_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
             # an escaped dollar is never a math delimiter (Q31): a placeholder until the math pairing is done
-            s = s.replace("\\$", _ESC_DOLLAR if self.output else "$")
+            s = s.replace("\\$", _ESC_DOLLAR)
             if "sub" in markup:
                 s = s.translate(_SUB_DIGITS)  # spec v1.5c Q43: the digits of a `<sub>` are subscript digits, protected indices
         if not s:
@@ -1600,12 +1600,11 @@ class _Builder:
         mk: list[frozenset[str]] = []
         in_sup = False
         maths: list[str] = []
-        if "math_spans" in self.rules and (self.output or "quantity_spec" not in self.rules):  # spec Q31: no math pairing on a gold
+        if "math_spans" in self.rules:
             segments = [(t.replace(_MATH_HOLDER, "\ufffd"), m) for t, m in segments]
             segments, maths = _math_segments(segments, "math_across_markup" in self.rules)
-        if self.output:
-            segments = [(t.replace(_ESC_DOLLAR, "$"), m) for t, m in segments]
-            maths = [m.replace(_ESC_DOLLAR, "$") for m in maths]
+        segments = [(t.replace(_ESC_DOLLAR, "$"), m) for t, m in segments]
+        maths = [m.replace(_ESC_DOLLAR, "$") for m in maths]
         for text, markup in segments:
             sup = "sup" in markup
             if sup and not in_sup:

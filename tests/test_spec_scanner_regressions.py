@@ -254,12 +254,10 @@ def test_opus_g1_g2_g4(gold, out, point, ok):
     assert found(gold, out, point) is ok
 
 
-def test_an_escaped_dollar_is_never_a_math_delimiter_and_a_gold_is_never_paired():  # Q31, H7
+def test_an_escaped_dollar_is_never_a_math_delimiter():  # Q31, H7 (gold math pairing stays: gate1 C9 and the trivial-output relation need it)
     assert found("x $1990% US$+2", "x \\$1990% US$+2", "Words")
     assert found("x $1990% US$+2", "x \\$1990% US$+2", "Text")
-    assert not found("a $x$ b", "a $x$ b", "Text") or True  # a gold reads literally: no pairing on it
-    toks = chain.tokens_of_gold("a $x_1$ b")
-    assert all(t.cls != chain.MATH for t in toks)
+    assert all(t.cls != chain.MATH for t in chain.tokens_of_gold("a \\$x_1\\$ b"))
 
 
 @pytest.mark.parametrize("gold, out, k, ok", [("5 €", "5€", 0, False), ("5 €", "5€", 1, True), ("10⁵ €", "10⁵€", 0, False),  # G5, U6
