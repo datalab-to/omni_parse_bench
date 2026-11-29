@@ -139,3 +139,17 @@ def test_gate1_B3_W7_a_mark_between_its_own_neighbours_passes_with_free_spacing(
 @pytest.mark.parametrize("gold, out", [("x[2] and y", "x[2] and y"), ("a[1] b", "a [1] b"), ("a[1] b", "a[1] b."), ("a b[1] c", "a b [1] c"), ("str[3][10]", "str [3][10]")])
 def test_gate1_B3_W7_the_same_pass_cases_hold_at_words_with_a_budget(gold, out):
     assert at(gold, para(out), "words", 1)
+
+
+# W7 correction: k never pays for moving a protected mark; a spelling edit beside a mark is still an ordinary edit
+@pytest.mark.parametrize("gold, out", MOVED)
+@pytest.mark.parametrize("point", ["cased", "words"])
+@pytest.mark.parametrize("k", [1, 2, 3])
+def test_gate1_B3_W7_a_moved_mark_fails_at_every_budget(gold, out, point, k):
+    assert not at(gold, para(out), point, k)
+
+
+@pytest.mark.parametrize("k", [1, 2, 3])
+def test_gate1_B3_W7_a_spelling_edit_beside_a_mark_is_paid_by_the_budget(k):
+    assert at("a[1] bc", para("a[1] bd"), "words", k)
+    assert not at("a[1] bc", para("a[1] bd"), "words", 0)
