@@ -1994,8 +1994,16 @@ def _cell_threshold(cell: str, max_diffs: int) -> float:
     return max(TABLE_MIN_RATIO, 1.0 - max_diffs / max(1, len(cell)))
 
 
+_UNIT_SPACE = re.compile(r"(?<=\d) (?=[^\W\d_]|[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")
+
+
 def _cell_ratio(a: str, b: str) -> float:
     """How alike two folded cells are, also with their spaces removed ("1: 1" and "1:1")."""
+    if switches.on("quantity_spec"):
+        # spec E4b: a space the cell gains or loses is an edit of the whole cell, except the one between a number and its
+        # unit, percent or currency sign (R19), which is free
+        a2, b2 = _UNIT_SPACE.sub("", a), _UNIT_SPACE.sub("", b)
+        return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
     return max(fuzz.ratio(a, b), fuzz.ratio(a.replace(" ", ""), b.replace(" ", ""))) / 100.0
 
 
