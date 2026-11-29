@@ -202,7 +202,7 @@ def test_the_exponent_of_a_unit_is_no_number_before_the_next_letter_x(page):  # 
 
 
 def test_something_inserted_between_two_numbers_is_an_ordinary_insertion():  # mutation E5 fffc-before-math, reference
-    assert found("12.5 $0.05$ x", "12.5 ￼$0.05$ x", "Words", 1) and not found("12.5 $0.05$ x", "12.5 ￼$0.05$ x", "Words", 0)
+    assert found("12.5 0.05 x", "12.5 \ufffc 0.05 x", "Words", 2) and not found("12.5 0.05 x", "12.5 \ufffc 0.05 x", "Words", 1)
 
 
 def test_a_hyphen_before_a_non_breaking_space_at_the_end_of_a_stretch_does_not_crash():  # fuzz seed 7
