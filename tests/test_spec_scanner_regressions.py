@@ -472,15 +472,18 @@ def test_a_space_before_an_unpaired_output_mark_is_free_to_insert():
 @pytest.mark.parametrize(
     ("gold", "out", "cost"),
     [
-        ("[2] c b [3] c", "[2] c b b b [3] c", 3),
-        ("[1] b [2] c b [3] c c b", "[1] b [2] c b b b [3] c c a", 4),
-        ("[2] [2] c c d [1] a", "[2] [2] [2] c c d c d [1] a", 3),
-        ("d b [1] [2] a [1]", "d b [1] [2] b a a a [1]", 4),
-        ("[1] [2] a d [1] d b", "[1] [2] a a a d [1] d b", 3),
+        ("[2] c b [3] c", "[2] c b b b [3] c", 2),
+        ("[1] b [2] c b [3] c c b", "[1] b [2] c b b b [3] c c a", 3),
+        ("[2] [2] c c d [1] a", "[2] [2] [2] c c d c d [1] a", 2),
+        ("d b [1] [2] a [1]", "d b [1] [2] b a a a [1]", 3),
+        ("[1] [2] a d [1] d b", "[1] [2] a a a d [1] d b", 2),
+        ("b a d [2] [3] a a a d", "b a d b [2] [3] d a a a d", 2),
+        ("a [1] b", "a x [1] y b", 2),
     ],
 )
-def test_words_inserted_beside_a_mark_are_charged_with_one_gold_space_around_it(gold, out, cost):
-    # stripping a Mark leaves one gold space where ' [m] ' had two: the free run cannot use both, so each inserted word pays
+def test_spaces_beside_a_mark_are_priced_cell_by_cell(gold, out, cost):
+    # v1.5n-S1: edit distance over cells; a space matches a space at 0; an inserted or deleted space is free beside a Mark,
+    # else 1; the Marks are stripped and checked on one minimum-cost alignment
     assert found(gold, out, "Words", cost)
     assert not found(gold, out, "Words", cost - 1)
 

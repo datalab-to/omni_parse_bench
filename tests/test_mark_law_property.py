@@ -1,8 +1,7 @@
 """Spec v1.5m-B/C (the Mark law): the scorer agrees with a brute-force model of the law on random short cases.
 
-The model (`mark_law_model.py`, from the red team) works on one-letter words and marks `[1]`, `[2]`. A case where the
-scorer disagrees with the model about the same text without any marks is a word-edit matter, not the Mark law's, and
-is left out.
+The model (`mark_law_model.py`, from the red team, v1.5n-S1: cell-by-cell pricing of spaces) works on one-letter words and
+marks `[1]`, `[2]`. No case is left out.
 """
 from __future__ import annotations
 
@@ -64,11 +63,7 @@ def _plain(tokens):
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_the_scorer_agrees_with_the_model_of_the_mark_law(seed):
     wrong = []
-    for g, o, k, want in _cases(seed, 150):
-        words_g, words_o = " ".join(_plain(g)), " ".join(_plain(o))
-        plain = model.law_cost(_plain(g), _plain(o))
-        if plain is None or _scorer(words_g, words_o, k) != (plain <= k):
-            continue  # the words alone already differ from the model
+    for g, o, k, want in _cases(seed, 300):
         if _scorer(" ".join(g), " ".join(o), k) != want:
             wrong.append((" ".join(g), " ".join(o), k, want))
     assert not wrong, wrong[:5]

@@ -93,7 +93,6 @@ class Cell(NamedTuple):
     words: bool = False  # read at Words: the letters of a word are folded
     touch: bool = False  # a glued letter directly beside a digit (a case edit of one is never ordinary)
     between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
-    solo: bool = False  # a gold space that only deletes: stripping a Mark leaves one space where ' [m] ' had two (v1.5m-B)
 
 
 def _lower(c: str) -> str:
@@ -197,20 +196,7 @@ def cells(
                 # not `220qq`, a word glued to digits
                 out.append(Cell(" ", "e", i, True, True, False, group))
             else:
-                solo = (  # spec v1.5m-B: the space after a stripped mid-scope Mark is deletion-only, so the two gold spaces around it count as one
-                    gold
-                    and cased
-                    and "quantity_spec" in rules
-                    and "marks_free" in rules
-                    and not keep_marks
-                    and prev is not None
-                    and prev.cls == MARK
-                    and any(ch.isdigit() for ch in prev.text)
-                    and not all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in prev.text)
-                    and i >= 2
-                    and tokens[i - 2].cls == SPACE
-                )
-                out.append(Cell(" ", "s", i, True, True, free, group, solo=solo))
+                out.append(Cell(" ", "s", i, True, True, free, group))
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             out.append(Cell(" ", "b", i, True, True, free, group))
@@ -832,8 +818,6 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell) -> int:
-    if g.solo:
-        return INF
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):
@@ -1114,15 +1098,38 @@ class _Fit:
 
     def __init__(self, gold: list[Token], out: list[Token], point: str) -> None:
         self.gold, self.out = gold, out  # held so that the ids of their tokens stay unique while this is cached
-        keep = ("s", "b")
-        self.g = [c for c in cells(gold, point, gold=True) if c.kind not in keep]
+        self.g = cells(gold, point, gold=True)  # spaces and breaks are cells: the law prices them one by one (v1.5n-S)
         g_tok = [c.tok for c in self.g]
-        self.rows: dict[int, list[str]] = {}
+        letters = [x for x, c in enumerate(self.g) if not c.sym.isspace()]
+        # a gold Mark sits between its nearest non-space neighbours L and R (v1.5m-C: both aligned, never deleted); the Marks
+        # between the same two neighbours form one span whose texts pair, in order, with Marks in the run between their images
+        self.spans: list[list[str]] = []
+        key_of: dict[tuple[int, int | None], int] = {}
+        self.opens: dict[int, int] = {}  # gold cell L -> span that starts after it
+        self.closes: dict[int, int] = {}  # gold cell R -> span that ends at it
+        self.edge_left = self.edge_right = None
         for x, t in enumerate(gold):
             if t.cls == MARK and t.text.startswith("["):
-                self.rows.setdefault(bisect.bisect_left(g_tok, x), []).append(_mark_text(t))
+                p = bisect.bisect_left(g_tok, x)
+                left = bisect.bisect_left(letters, p) - 1
+                lc = letters[left] if left >= 0 else -1
+                rc = letters[left + 1] if left + 1 < len(letters) else None
+                sid = key_of.get((lc, rc))
+                if sid is None:
+                    sid = key_of[(lc, rc)] = len(self.spans)
+                    self.spans.append([])
+                    if lc >= 0:
+                        self.opens[lc] = sid
+                    else:
+                        self.edge_left = sid
+                    if rc is not None:
+                        self.closes[rc] = sid
+                    else:
+                        self.edge_right = sid
+                self.spans[sid].append(_mark_text(t))
+        self.anchors = set(self.opens) | set(self.closes)  # the gold cells no alignment may delete
         self.dg = [0 if c.free else 1 for c in self.g]
-        self.all_w = [c for c in cells(out, point, gold=False) if c.kind not in keep]
+        self.all_w = cells(out, point, gold=False)
         self.groups: dict[int | None, tuple] = {}
         self.sub: dict[tuple[int, int], int] = {}
         self.results: dict[tuple, bool] = {}
@@ -1133,7 +1140,7 @@ class _Fit:
             out = self.out
             wc = self.all_w if key is None else [c for c in self.all_w if c.group == key]
             if wc:
-                ins = _insertion_costs(out, wc)
+                ins = [0 if c.free else 1 for c in wc]  # an output space is free beside a Mark (a cell flag), every other cell costs 1
                 glo, ghi = wc[0].tok, wc[-1].tok
                 while glo > 0 and out[glo - 1].cls in (MARK, SPACE):
                     glo -= 1
@@ -1144,11 +1151,7 @@ class _Fit:
                 for x in range(glo, ghi + 1):
                     if out[x].cls == MARK and out[x].text.startswith("["):
                         q = bisect.bisect_left(toks, x)
-                        # beside a window only through spaces and Marks: a mark at the window's edge belongs to it when
-                        # nothing else (a break, a word) stands between it and the cell on that side
-                        att_left = q == 0 or all(out[y].cls in (MARK, SPACE) for y in range(toks[q - 1] + 1, x))
-                        att_right = q == len(wc) or all(out[y].cls in (MARK, SPACE) for y in range(x + 1, toks[q]))
-                        o_marks.append((_mark_text(out[x]), q, att_left, att_right))
+                        o_marks.append((_mark_text(out[x]), q, x))
             else:
                 ins, o_marks, toks = [], [], []
             got = self.groups[key] = (wc, ins, o_marks, toks)
@@ -1158,7 +1161,9 @@ class _Fit:
         k = (i, j) if key is None else (i, j, key)
         v = self.sub.get(k)  # type: ignore[call-overload]
         if v is None:
-            v = self.sub[k] = _sub(self.g[i], wc[j])  # type: ignore[index]
+            g, o = self.g[i], wc[j]  # type: ignore[index]
+            # a space is never substituted by a letter (v1.5n-S1), whatever the word search allows
+            v = self.sub[k] = INF if g.sym.isspace() != o.sym.isspace() else _sub(g, o)
         return v
 
 
@@ -1206,7 +1211,8 @@ def _marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int, po
 
 
 def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int) -> bool:
-    n, m, rows = len(fit.g), len(wc), fit.rows
+    n, m = len(fit.g), len(wc)
+    out, toks = fit.out, fit.group(gkey)[3]
     dg = fit.dg
     sub = lambda i, j: fit.cost(i, j, wc, gkey)  # noqa: E731
 
@@ -1215,21 +1221,32 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
         key = (p, s, e, c0, c1)
         if key not in memo:
-            texts = rows[p]
+            texts = fit.spans[p]
             at = 0
-            for text, q, att_left, att_right in o_marks:
-                inside = c0 < q < c1 or (q == c0 and att_right) or (q == c1 and att_left)
-                if inside and s <= q <= e and at < len(texts) and text == texts[at]:
+            for text, q, x in o_marks:
+                # a Mark beside the window belongs to it when only spaces and Marks stand between it and the window's
+                # first (last) cell
+                inside = (
+                    c0 < q < c1
+                    or (q <= c0 < m and all(out[y].cls in (MARK, SPACE) for y in range(x + 1, toks[c0])))
+                    or (1 <= c1 <= q and all(out[y].cls in (MARK, SPACE) for y in range(toks[c1 - 1] + 1, x)))
+                )
+                if inside and s <= min(max(q, c0), c1) <= e and at < len(texts) and text == texts[at]:
                     at += 1
             memo[key] = at == len(texts)
         return memo[key]
+
+    while first < end and wc[first].sym.isspace():  # the supplied window is read from its first to its last letter
+        first += 1
+    while end > first and wc[end - 1].sym.isspace():
+        end -= 1
 
     def starts() -> list[int]:  # windows that start at `first` or earlier, spending at most n + k non-free cells
         out_c, c0, spent = [first], first, 0
         while c0 > 0 and spent <= n + k:
             c0 -= 1
             spent += 1 if ins[c0] else 0
-            if wc[c0].start:  # a window starts only where a cell lets it (never inside a word)
+            if wc[c0].start and not wc[c0].sym.isspace():  # a window starts at a letter that lets it (never inside a word)
                 out_c.append(c0)
         return out_c
 
@@ -1238,7 +1255,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         while c1 < m and spent <= n + k:
             spent += 1 if ins[c1] else 0
             c1 += 1
-            if wc[c1 - 1].end:  # and ends only after a cell that lets it
+            if wc[c1 - 1].end and not wc[c1 - 1].sym.isspace():  # and ends after a letter that lets it
                 out_c.append(c1)
         return out_c
 
@@ -1246,20 +1263,9 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     top = max(cand_ends)
     ends_set = set(cand_ends)
     for c0 in starts():
-        bound = k
-        while True:
-            f = _forward(n, c0, top, bound, dg, ins, sub)
-            last = f[n]
-            if c0 != first or end in last or bound >= sum(dg) + sum(ins[c0:top]):
-                break
-            bound = bound * 2 + 1  # the supplied window passed at its own cost, whatever it is: widen until it is reached
-        for c1 in sorted(last):
-            if c1 not in ends_set:
-                continue
-            best = last[c1]
-            if best > k and (c0, c1) != (first, end):  # the supplied window passed the search at its cost
-                continue
-            if _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok):
+        f = _forward(n, c0, top, k, dg, ins, sub)  # the law's cost is the window's own: at most `k`, for every window
+        for c1 in sorted(f[n]):
+            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, f[n][c1], dg, ins, sub, run_ok):
                 return True
     return False
 
@@ -1303,8 +1309,8 @@ def _forward(n: int, c0: int, top: int, bound: int, dg, ins, sub) -> list[dict[i
     return f
 
 
-def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok) -> bool:
-    """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the row runs of `rows` (see `_marks_fit`)."""
+def _fit_path(fit, n, c0, c1, f, best, dg, ins, sub, run_ok) -> bool:
+    """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the Mark spans of `fit` (see `_marks_fit`)."""
     inf = best + 1
     b: list[dict[int, int]] = [{} for _ in range(n + 1)]
     b[n][c1] = 0
@@ -1328,17 +1334,16 @@ def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok) -> bool:
                     v = min(v, bn[j + 1] + sub(i, j))
             if v < inf:
                 bi[j] = v
-    marked = set(rows)
+    opens, closes, anchors = fit.opens, fit.closes, fit.anchors
     seen: set[tuple[int, int, int]] = set()
-    start = c0 if 0 in marked else -1
-    stack = [(0, c0, start)]
+    stack = [(0, c0, c0 if fit.edge_left is not None else -1)]  # s: where the open span's run starts (-1: none open)
     while stack:
         i, j, s = stack.pop()
         if (i, j, s) in seen:
             continue
         seen.add((i, j, s))
         if i == n and j == c1:
-            if i in marked and not run_ok(i, s, j, c0, c1):
+            if s >= 0 and not run_ok(fit.edge_right, s, j, c0, c1):
                 continue
             return True
         fij = f[i].get(j)
@@ -1346,11 +1351,13 @@ def _fit_path(n, c0, c1, f, best, dg, ins, sub, rows, run_ok) -> bool:
             continue
         if j < c1 and j + 1 in b[i] and fij + ins[j] + b[i][j + 1] == best:  # a page cell inserted: the run goes on
             stack.append((i, j + 1, s))
-        if i < n and j < c1 and j + 1 in b[i + 1] and fij + sub(i, j) + b[i + 1][j + 1] == best:  # aligned: the run of row i ends here
-            if i not in marked or run_ok(i, s, j, c0, c1):
-                stack.append((i + 1, j + 1, j + 1 if i + 1 in marked else -1))
-        if i < n and j in b[i + 1] and fij + dg[i] + b[i + 1][j] == best and i not in marked and i + 1 not in marked:  # a gold cell deleted
-            stack.append((i + 1, j, -1))
+        if i < n and j < c1 and j + 1 in b[i + 1] and fij + sub(i, j) + b[i + 1][j + 1] == best:  # aligned
+            if i in closes and not run_ok(closes[i], s, j, c0, c1):  # the span ends at this cell: its run is s..j
+                pass
+            else:
+                stack.append((i + 1, j + 1, j + 1 if i in opens else (-1 if i in closes else s)))
+        if i < n and i not in anchors and j in b[i + 1] and fij + dg[i] + b[i + 1][j] == best:  # a gold cell deleted
+            stack.append((i + 1, j, s))
     return False
 
 

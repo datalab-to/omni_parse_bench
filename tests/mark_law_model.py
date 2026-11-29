@@ -1,86 +1,96 @@
-"""Brute-force model of Mark law v1.5m-C on single-letter word sequences (unit cost per word ins/del/sub).
-Tokens: words 'a'..'d', marks '[1]','[2]'. law_cost(gold, out) -> min k at which the claim passes, or None."""
-import functools, itertools
+"""Mark law v1.5m-B/C + v1.5n-M + v1.5n-S/S1 (exact cell pricing; a space matches any space at 0), brute-force model.
+Tokens: words (strings of EGCs, here ASCII letters) and marks '[n]'. Sequences are joined with single spaces.
+Cells: each EGC, each space, each Mark. Marks are stripped for alignment; a space keeps a 'free' flag if either
+neighbour in its own UNSTRIPPED string is a Mark (free to insert/delete), else ins/del costs 1. EGC ins/del 1,
+EGC sub 1 (0 if equal); space<->EGC substitution not allowed. (b)/(c) checked on ONE min-cost alignment (v1.5n-M):
+each gold Mark's nearest non-space neighbours (or scope edge) are aligned by match/sub and bracket its paired output Mark.
+law_cost(gold_tokens, out_tokens) -> min over windows (token boundaries) of C(W), or None."""
+import functools
 def is_mark(t): return t.startswith('[')
-def strip(ts):
-    words, gaps = [], []          # gaps: list of (gap_index, mark) ; gap i = before words[i]
-    for t in ts:
-        if is_mark(t): gaps.append((len(words), t))
-        else: words.append(t)
-    return words, gaps
-def lev(a, b):
-    d = list(range(len(b) + 1))
-    for i, x in enumerate(a, 1):
-        p, d[0] = d[0], i
-        for j, y in enumerate(b, 1):
-            p, d[j] = d[j], min(d[j] + 1, d[j-1] + 1, p + (x != y))
-    return d[-1]
-def alignments(g, o, ins=None):
-    """All minimum-cost monotone alignments; each is a dict gold_index->out_index (deleted golds absent).
-    ins: per-output-word insertion cost (default 1)."""
-    n, m = len(g), len(o)
-    ins = ins or tuple(len(x) for x in o)
-    @functools.lru_cache(None)
-    def D(i, j):
-        if i == n: return sum(ins[j:])
-        if j == m: return sum(len(x) for x in g[i:])
-        return min(D(i+1, j+1) + lev(g[i], o[j]), D(i+1, j) + len(g[i]), D(i, j+1) + ins[j])
-    out = []
-    def walk(i, j, acc):
-        if i == n and j == m: out.append(dict(acc)); return
-        if i < n and j < m and D(i, j) == D(i+1, j+1) + lev(g[i], o[j]): walk(i+1, j+1, acc + [(i, j)])
-        if i < n and D(i, j) == D(i+1, j) + len(g[i]): walk(i+1, j, acc)
-        if j < m and D(i, j) == D(i, j+1) + ins[j]: walk(i, j+1, acc)
-    walk(0, 0, [])
-    return D(0, 0), out
+def cells(ts):
+    """-> list of (char, free) for stripped cells, and marks [(stripped_pos, label)]"""
+    raw = []
+    for i, t in enumerate(ts):
+        if i: raw.append(' ')
+        raw.append(t) if is_mark(t) else raw.extend(t)
+    out, marks = [], []
+    for i, c in enumerate(raw):
+        if is_mark(c): marks.append((len(out), c)); continue
+        free = c == ' ' and ((i > 0 and is_mark(raw[i-1])) or (i + 1 < len(raw) and is_mark(raw[i+1])))
+        out.append((c, free))
+    return out, marks
 def pairings(gm, om):
-    """Order-preserving injective pairings of gold marks to output marks with equal label."""
     res = []
     def rec(gi, oi, acc):
         if gi == len(gm): res.append(list(acc)); return
         for k in range(oi, len(om)):
-            if om[k][1] == gm[gi][1]: rec(gi+1, k+1, acc + [k])
+            if om[k][1] == gm[gi][1]: rec(gi + 1, k + 1, acc + [k])
     rec(0, 0, []); return res
-def ok_alignment(al, Sg, Sog, gm, om, pair):
-    for (gap, lab), k in zip(gm, pair):
-        j = om[k][0]
-        L, R = gap - 1, gap               # gold neighbour indices
-        if L >= 0:
-            if L not in al: return False
-            lo = al[L] + 1                # output gap must be after L's image
-        else: lo = 0
-        if R < len(Sg):
-            if R not in al: return False
-            hi = al[R]                    # output gap must be at or before R's image
-        else: hi = len(Sog)
-        if not (lo <= j <= hi): return False
-    return True
-def ins_costs(W, model):
-    if model == 'word': return None
-    c = []
-    idx = [i for i, t in enumerate(W) if not is_mark(t)]
-    for i in idx:
-        touch = (i > 0 and is_mark(W[i-1])) or (i + 1 < len(W) and is_mark(W[i+1]))
-        c.append(len(W[i]) + (0 if touch else 1))
-    return tuple(c)
-def law_cost(gold, out, model="chain"):
-    Sg, gm = strip(gold)
-    best = None
+INF = float('inf')
+GOLD_SPACE_DEL_FREE = [True]   # Cased/Words: deleting a gold space is free (spec cost model, lead 00:42)
+def gdc(c): return 0 if (c[0] == " " and GOLD_SPACE_DEL_FREE[0]) else dc(c)
+def dc(c): return 0 if c[1] else 1
+def sc(a, b):
+    if (a[0] == ' ') != (b[0] == ' '): return INF
+    return 0 if a[0] == b[0] else 1
+def C_and_check(G, gm, O, om):
+    n, m = len(G), len(O)
+    @functools.lru_cache(None)
+    def B(i, j):   # min cost from (i,j) to end
+        if i == n and j == m: return 0
+        r = INF
+        if i < n and j < m: r = min(r, sc(G[i], O[j]) + B(i + 1, j + 1))
+        if i < n: r = min(r, gdc(G[i]) + B(i + 1, j))
+        if j < m: r = min(r, dc(O[j]) + B(i, j + 1))
+        return r
+    best = B(0, 0)
+    if best == INF: return None, False
+    def nb(pos):
+        L = pos - 1
+        while L >= 0 and G[L][0] == ' ': L -= 1
+        R = pos
+        while R < n and G[R][0] == ' ': R += 1
+        return L, R
+    ok = False
+    for pr in pairings(gm, om):
+        allow = {}   # gold row -> predicate on out column for its diagonal step; row must be diagonal
+        good = True
+        for (gp, _), k in zip(gm, pr):
+            j = om[k][0]; L, R = nb(gp)
+            for row, f in ((L, lambda x, j=j: x < j), (R, lambda x, j=j: x >= j)):
+                if 0 <= row < n:
+                    prev = allow.get(row)
+                    allow[row] = f if prev is None else (lambda x, p=prev, f=f: p(x) and f(x))
+        @functools.lru_cache(None)
+        def reach(i, j, acc):   # can we reach the end along optimal edges with constraints, acc = cost so far
+            if i == n and j == m: return True
+            if i < n and j < m:
+                c = sc(G[i], O[j])
+                if acc + c + B(i + 1, j + 1) == best and (i not in allow or allow[i](j)) and reach(i + 1, j + 1, acc + c): return True
+            if i < n and i not in allow:
+                c = gdc(G[i])
+                if acc + c + B(i + 1, j) == best and reach(i + 1, j, acc + c): return True
+            if j < m:
+                c = dc(O[j])
+                if acc + c + B(i, j + 1) == best and reach(i, j + 1, acc + c): return True
+            return False
+        if reach(0, 0, 0): ok = True; break
+    return best, ok
+def law_cost(gold, out, model=None):
+    if isinstance(gold, str): gold = gold.split()
+    if isinstance(out, str): out = out.split()
+    G, gm = cells(gold); best = None
     for a in range(len(out)):
         for b in range(a + 1, len(out) + 1):
             W = out[a:b]
-            So, om = strip(W)
-            if not gm and not any(not is_mark(t) for t in W): continue
-            c, als = alignments(tuple(Sg), tuple(So), ins_costs(W, model))
-            if best is not None and c >= best: continue
-            prs = pairings(gm, om)
-            if not prs: continue
-            if any(ok_alignment(al, Sg, So, gm, om, p) for al in als for p in prs):
-                best = c
+            if not gm and all(is_mark(t) for t in W): continue
+            O, om = cells(W)
+            if len(om) < len(gm): continue
+            c, ok = C_and_check(tuple(G), tuple(gm), tuple(O), tuple(om))
+            if ok and (best is None or c < best): best = c
     return best
 if __name__ == '__main__':
-    T = lambda s: s.split()
-    for g, o, exp in [('a b [1] c d', 'a b c [1] d', None), ('x a [1] a y', 'x a a [1] y', None), ('a [1] a', 'a a [1]', None),
-                      ('alpha [1] beta', '[1] beta', None), ('a b [1] c d', 'b [1] c d', 1), ('a b [1] c', 'a c [1] b', 2),
-                      ('a b [1]', 'a [1] b', None), ('a a a [1] a a a', 'a a a a [1] a a', 1), ('a [1] b', 'a b c [1] b', 2)]:
-        print(g, '~', o, '->', law_cost(T(g), T(o)), 'expect', exp)
+    for g, o, exp in [('[2] c b [3] c', '[2] c b b b [3] c', 2), ('b a d [2] [3] a a a d', 'b a d b [2] [3] d a a a d', 2),
+                      ('a [1] b', 'a x [1] y b', 2), ('a b [1] c d', 'a b c [1] d', None), ('a [1] b', 'a [1] b', 0),
+                      ('cat [1] dog', 'dog [1] cat', 6), ('a b [1]', 'a [1] b', None)]:
+        print(repr(g), '~', repr(o), '->', law_cost(g, o), 'expect', exp)
