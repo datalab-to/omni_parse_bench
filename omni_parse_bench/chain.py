@@ -90,6 +90,8 @@ class Cell(NamedTuple):
     group: int  # the cell group of its token: a window stays in one group
     glue: bool = False  # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38)
     words: bool = False  # read at Words: the letters of a word are folded
+    touch: bool = False  # a glued letter directly beside a digit (a case edit of one is never ordinary)
+    between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
 
 
 def _lower(c: str) -> str:
@@ -493,12 +495,22 @@ def _mark_glue(out: list[Cell]) -> None:
     for x, c in enumerate(out):
         if c.kind != "c" or not c.sym.isalpha() or reader.script_class(c.sym[0]) != reader.SPACED:
             continue
-        if (x > 0 and out[x - 1].kind in digits) or (x + 1 < len(out) and out[x + 1].kind in digits):
-            out[x] = c._replace(glue=True)
+        before = x > 0 and out[x - 1].kind in digits
+        after = x + 1 < len(out) and out[x + 1].kind in digits
+        if before or after:
+            op = before and after
+            if op and c.sym in "xX" and out[x - 1].sym == "0" and (x < 2 or out[x - 2].kind not in digits):
+                tail = ""  # `0x1F` is a hex number, one value: its x is no operator
+                for d in out[x + 1 :]:
+                    if d.kind not in ("d", "y", "n", "c") or len(d.sym) != 1 or not d.sym.isalnum():
+                        break
+                    tail += d.sym
+                op = not (tail and all(ch in "0123456789abcdefABCDEF" for ch in tail))
+            out[x] = c._replace(glue=True, touch=True, between=op)
     for x in range(1, len(out)):  # the letters of a word after its digits are a unit candidate's letters: kind `y`
         c, p = out[x], out[x - 1]
         if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):
-            out[x] = c._replace(kind="y", glue=True)  # Q38: a letter glued to a number's digits is never edited (F8)
+            out[x] = c._replace(kind="y", glue=True, touch=p.kind == "d" or p.kind == "n")  # Q38: a letter glued to a number's digits is never edited (F8)
 
 
 _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")  # one separator between digit runs: cells too, as a word's digits are
@@ -773,6 +785,10 @@ def _sub(g: Cell, o: Cell) -> int:
     if {g.sym, o.sym} == {"x", "\u0445"} and g.kind == o.kind == "c":
         return 1  # spec v1.5 Q8: at Text the Cyrillic spelling of the operator is one edit
     if g.sym != o.sym and (g.glue or o.glue):
+        if g.sym.lower() == o.sym.lower() and "quantity_spec" in rules_now() and (
+            not (g.touch or o.touch) or (g.between or o.between) and g.sym.lower() == "x"
+        ):
+            return 1  # a case edit of a glued letter that no digit touches (`1Fs`/`1FS`), or of the operator in `0x1`
         return INF
     return 0 if g.sym == o.sym else 1
 

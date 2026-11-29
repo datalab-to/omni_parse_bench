@@ -158,3 +158,22 @@ def _region(page, start, content, end):
 def test_a_start_anchor_may_cut_between_a_number_and_its_unit():  # R20, start side
     page = "<p>Peak (795 nm) was seen</p>"
     assert _region(page, "Peak (795", "nm", ")") and not _region(page, "Peak (795", "mm", ")")
+
+
+def test_repeat_ignores_a_citation_mark_that_lists_numbers():  # B3
+    from omni_parse_bench import switches, views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    with switches.set_all(True):
+        for out in ("Smith [12, 13] and Jones", "Smith [3-5] and Jones", "Smith [12] and Jones"):
+            assert R.repeat(R.Repeat(R.Text("Smith and Jones", 0), 1), views.html(f"<p>{out}</p>"))[0]
+
+
+@pytest.mark.parametrize("gold, out, k", [("0x1Fs", "0X1FS", 2), ("0x1Fs", "0x1FS", 1), ("ab1Fs", "ab1FS", 1), ("1Fs", "1FS", 1)])
+def test_a_case_edit_of_a_glued_letter_no_digit_touches_is_ordinary(gold, out, k):  # reference 12be689
+    assert found(gold, out, "Text", k) and not found(gold, out, "Text", k - 1)
+
+
+@pytest.mark.parametrize("gold, out", [("0x1F", "0X1F"), ("1F", "1f"), ("x1F", "X1F"), ("W11", "w11"), ("0xAb", "0XAb")])
+def test_a_case_edit_of_a_letter_touching_a_digit_fails_at_text(gold, out):
+    assert not found(gold, out, "Text", 3)

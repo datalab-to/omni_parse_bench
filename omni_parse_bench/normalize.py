@@ -30,6 +30,8 @@ _TICK = re.compile(r"√(?![\w(\[{\\√.+\-\u2212]|[ \t]+[\d(\[{\\])")
 _BRACKET_CHECKED = re.compile(r"\[(?:[xX✓✗]|checked)\]", re.I)
 _BRACKET_UNCHECKED = re.compile(r"\[[ \u2029]?\]|\[unchecked\]", re.I)   # a block break reads as a space
 _FOOTNOTE = re.compile(r"\[\^\s*(\w{1,3})\s*\]|\[\s*(\d{1,3})\s*\]")
+# spec B3 (v1.5f): a citation Mark may list several numbers or a range (`[12, 13]`, `[3-5]`); read only to drop one
+_FOOTNOTE_LIST = re.compile(r"\[\^\s*(\w{1,3})\s*\]|\[\s*(\d{1,3}(?:\s*[,;\u2013-]\s*\d{1,3})*)\s*\]")
 # Note: ■ and ◼ aren't here; they are checked boxes (_CHECKED).
 # Note: a block break (`views.BREAK`) is white space before a bullet, as a space is, but no line start.
 _BULLET = re.compile(r"(?m)^([ \t\u2029]*)[•‣◦▪▶∙●](?=\s|$)")
@@ -228,7 +230,10 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     s = boxes(s)
     # Note: a space before the marker, so "12.3%[1]" isn't read as "12.3%1"; `squeeze` still
     # matches a text layer's "Probiotic1".
-    s = _FOOTNOTE.sub(functools.partial(_footnote, drop=drop_footnotes), s)
+    from . import switches
+
+    mark = _FOOTNOTE_LIST if drop_footnotes and switches.on("quantity_spec") else _FOOTNOTE
+    s = mark.sub(functools.partial(_footnote, drop=drop_footnotes), s)
     s = _BULLET.sub(r"\1 ", s)
     s = _LEADERS.sub(_leader_in_word if keep_word_underscores else " ", s).replace(views.BREAK, " ")
     s = typography(s, preserve_dashes=preserve_dashes)
