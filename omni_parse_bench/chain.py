@@ -127,7 +127,13 @@ def cells(
                 if seen is not None and t.cell != seen[0]:
                     group += 1
                 seen = (t.cell,)
-        if t.cls == MARK and cased and "marks_free" in rules and not keep_marks:
+        if (
+            t.cls == MARK
+            and cased
+            and "marks_free" in rules
+            and not keep_marks
+            and not (gold and "quantity_spec" in rules and t.text and all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in t.text))
+        ):
             if not gold and "sup_digits" in rules and _sup_digits(tokens, i):
                 # a superscript digit after a letter may be a footnote mark (free to leave out) or the digit
                 # of a glued `m²` or `Leng¹`, which the gold reads as a digit: a free digit cell serves both
@@ -705,6 +711,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
                         break
                     d[st] = c
 
+    spec = "quantity_spec" in rules_now()
     row: Row = {}
     if whole:
         row[0] = {0: 0}
@@ -716,7 +723,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
     prev2: Row = {}
     for i in range(1, m + 1):
         g = a[i - 1]
-        dg = INF if g.kind in EXACT or g.glue else (0 if g.free else 1)
+        dg = INF if g.kind in EXACT or g.glue or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)  # v1.5b: a gold Mark is protected
         new: Row = {}
         for j, d in row.items():
             for st, c in d.items():
