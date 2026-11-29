@@ -677,3 +677,12 @@ def test_q7_a_dash_after_a_citation_mark_is_a_sign():
 def test_g7_the_blank_between_a_fraction_glyph_and_its_unit_is_the_ordinary_blank(gold, out, point, k):
     assert found(gold, out, point, k)
     assert found(out, gold, point, k)
+
+
+# E11: the gold's text with a leading Mark, in one table cell beside an unrelated cell, passes (the Mark law never crashes on a window across cells)
+@pytest.mark.parametrize("gold", ["[6] abc def", "[6] 陈玮 刘"])
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_e11_a_gold_with_a_leading_mark_beside_an_unrelated_cell_passes(gold, point):
+    html = f"<table><tr><td>unrelated words</td><td>{gold}</td></tr></table>"
+    with switches.set_all(True):
+        assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, 0)
