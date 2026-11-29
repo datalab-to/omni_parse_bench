@@ -632,3 +632,15 @@ def test_n3_a_space_beside_an_unspaced_script_letter_is_free_to_delete():
     assert found("较 4K万", "较4K万", "Words", 0)
 
 
+
+
+# v1.5n G8: deleting the gold space between a number and a letter-initial chain that is no listed unit is a role change
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_g8_deleting_the_space_before_an_unlisted_chain_fails(point):
+    assert not found("7,2016 A/B", "7,2016A/B", point, 0)
+
+
+@pytest.mark.parametrize("gold, out", [("10 kg", "10kg"), ("5 m/s", "5m/s"), ("7,2016 A", "7,2016A")])
+def test_g8_a_listed_unit_after_a_number_stays_free_to_glue(gold, out):
+    assert found(gold, out, "Words", 0)
+

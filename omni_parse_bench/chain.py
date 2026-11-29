@@ -540,6 +540,12 @@ def _is_currency(t: Token) -> bool:
     return lead is not None and lead[0] in quantity.ISO4217
 
 
+def _unlisted_chain(tokens: list[Token], i: int) -> bool:
+    """Whether the word at `i` starts a glued slash or dot chain that is no listed compound unit (`A/B`)."""
+    text = _glued_text(tokens, i, 1)
+    return any(ch in text for ch in "/\u00b7") and text not in quantity.COMPOUNDS
+
+
 def _merge_role(tokens: list[Token], i: int) -> bool:
     """Spec v1.5k Q4: whether deleting the space between `prev` and `nxt` merges a word into a Currency or a Code (or a
     Code into a word): `the USD .5` / `theUSD .5`, `4K USD` / `4KUSD`, `A-12b price` / `A-12bprice`."""
@@ -548,6 +554,11 @@ def _merge_role(tokens: list[Token], i: int) -> bool:
     # v1.5n N3: an unspaced-script letter (Han, Kana, Thai, ...) is its own cell and never glues into a Code
     word_before = prev.cls == WORD and reader.script_class(prev.text[-1:]) == reader.SPACED
     word_after = nxt.cls == WORD and reader.script_class(nxt.text[:1]) == reader.SPACED
+    if prev.cls == QTY and prev.canon[-1:].isdigit() and nxt.cls == WORD and word_after:
+        # v1.5n G8: a space between a number and a letter-initial slash/dot chain that is no listed unit: deleting it glues a
+        # suffix onto the number (`7,2016 A/B` is not `7,2016A/B`); a listed unit (`10 kg`, `5 m/s`) stays free (F8)
+        if _unlisted_chain(tokens, i + 1):
+            return True
     return (word_before and (_is_currency(nxt) or _is_code_at(tokens, i + 1, 1))) or (
         code_before and (word_after or _is_currency(nxt))
     )
@@ -1134,7 +1145,7 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
     for i, t in enumerate(gold):
         if t.cls == SPACE and 0 < i < len(gold) - 1 and len(t.text) == 1 and t.text.isspace():
             a, b = gold[i - 1], gold[i + 1]
-            if (a.cls == QTY and _unit_like(b)) or (_currency(a) and b.cls == QTY):
+            if (a.cls == QTY and _unit_like(b) and not ('quantity_spec' in rules_now() and _merge_role(gold, i))) or (_currency(a) and b.cls == QTY):
                 changed = True
                 continue
         parts.append(t.text if t.cls != BREAK else "\n")
