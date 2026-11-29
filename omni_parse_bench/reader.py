@@ -747,7 +747,7 @@ def _tokenize_line(
             while e < n and (_is_letter(u[e]) or unicodedata.category(u[e]).startswith("M")):
                 e += 1
             closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
-            same = not spec or (
+            same = not spec or j >= n or (
                 (not u[j : j + 1].isupper() or _last_base(u, i).isupper()) and _letter_script(u[j]) == _letter_script(_last_base(u, i))
             )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
             if j < n and _is_letter(u[j]) and not closed and same:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
