@@ -206,5 +206,5 @@ def test_something_inserted_between_two_numbers_is_an_ordinary_insertion():  # m
 
 
 def test_a_hyphen_before_a_non_breaking_space_at_the_end_of_a_stretch_does_not_crash():  # fuzz seed 7
-    assert found("pre- 1 1/2", "see pre- 1 1/2 here", "Cased", 2)
-    assert found("= pre- −3 €", "see = pre- −3 € here", "Words", 1)
+    assert found("pre- 1 1/2", "see pre-\u00a01 1/2 here", "Cased", 0)
+    assert found("= pre- \u22123 \u20ac", "see =\u00a0pre- \u22123 \u20ac here", "Words", 1)
