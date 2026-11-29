@@ -873,3 +873,10 @@ def test_e11_a_window_in_the_next_paragraph_does_not_borrow_the_marks_of_the_one
         starts = [w.first for w in chain.windows(chain.tokens_of_gold(gold), out, "Words", 0)]
     second = next(i for i, t in enumerate(out) if t.cls == "Break") + 1
     assert starts and all(s < second for s in starts)
+
+
+# v1.5n-J regression: the gold blank between two numbers is the digit gap's, never a role change: a string is its own reading
+@pytest.mark.parametrize("point", ["Cased", "Words", "Text"])
+@pytest.mark.parametrize("text", ["5 7", "a 5 7", "1 2", "3 4 5", "a 5 b", "1 000", "Total 40"])
+def test_a_text_with_blanks_between_numbers_matches_itself(text, point):
+    assert found(text, text, point, 0)
