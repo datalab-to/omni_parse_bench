@@ -164,6 +164,15 @@ def cells(
                     and tokens[i - 1].cls == MARK
                     and "marks_free" in rules
                 )
+                if (  # spec 2 R2-2 / v1.5m: an output space beside a Mark costs nothing to insert, before it as after it
+                    "quantity_spec" in rules
+                    and "mark_space" in rules
+                    and not keep_marks
+                    and "marks_free" in rules
+                    and i + 1 < len(tokens)
+                    and tokens[i + 1].cls == MARK
+                ):
+                    after_mark = True
                 unit_gap = (  # the space before a word that is also a unit (R19: free both ways inside a quantity)
                     "quantity_spec" in rules
                     and x + 1 < len(pieces)

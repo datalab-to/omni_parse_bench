@@ -57,11 +57,6 @@ def _cases(seed: int, n: int):
     return out_cases
 
 
-# Cases where the model and the cells differ: an UNPAIRED output Mark inside the inserted run ('d [2] c a'): the model
-# lets the inserted word touch it (cost 1), the cells (two spaces beside it, one free) charge 2. Raised with the red team.
-KNOWN = {("a [2] d a b", "a [2] d [2] c a b b", 1)}
-
-
 def _plain(tokens):
     return [t for t in tokens if not t.startswith("[")]
 
@@ -74,8 +69,6 @@ def test_the_scorer_agrees_with_the_model_of_the_mark_law(seed):
         plain = model.law_cost(_plain(g), _plain(o))
         if plain is None or _scorer(words_g, words_o, k) != (plain <= k):
             continue  # the words alone already differ from the model
-        if (" ".join(g), " ".join(o), k) in KNOWN:
-            continue
         if _scorer(" ".join(g), " ".join(o), k) != want:
             wrong.append((" ".join(g), " ".join(o), k, want))
     assert not wrong, wrong[:5]

@@ -461,3 +461,9 @@ def test_a_word_inserted_between_an_anchor_and_its_mark_passes_at_its_cost(gold,
 )
 def test_marks_are_checked_against_one_shared_alignment(gold, out):
     assert not found(gold, out, "Words", 4)
+
+
+def test_a_space_before_an_unpaired_output_mark_is_free_to_insert():
+    # spec 2 R2-2 (output space insertion costs 1) except beside a Mark, before it as after it: the inserted `c` costs 1
+    assert found("a [2] d a b", "a [2] d [2] c a b b", "Words", 1)
+    assert not found("a [2] d a b", "a [2] d [2] c a b b", "Words", 0)
