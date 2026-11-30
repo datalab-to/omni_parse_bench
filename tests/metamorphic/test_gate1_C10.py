@@ -10,11 +10,11 @@ from metamorphic.gate1 import at, order, para, present
 pytestmark = pytest.mark.row("C10")
 
 # SS2 (1117/Hunter, 04:10): with a left operand a sign spaced on both sides is a binary operator and a glued one a Sign: different roles, every point and budget
-SIGNED = [("shall hold 6% ± 2% here", "shall hold 6% ±2% here"), ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"), ("12.20 -13.20 here", "12.20 - 13.20 here"),
-          ("−$5.5 total", "− $5.5 total")]  # the last is unsettled by SS1 (a currency after the blank): it fails today
+SIGNED = [("shall hold 6% ± 2% here", "shall hold 6% ±2% here"), ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"), ("12.20 -13.20 here", "12.20 - 13.20 here")]
 # SS1: a sign with no left operand (start, an opening bracket, `,` `;` `:` `=`, a Word) is a Sign and the blank before its number costs 1, both ways
 SS1 = [("net −5 total", "net − 5 total"), ("−0.756", "− 0.756"), ("x = −5", "x = − 5"), ("(−5) net", "(− 5) net"),
-       ("− 0.756", "-0.756"), ("loss −5%", "loss − 5%"), ("net -5", "net - 5")]
+       ("− 0.756", "-0.756"), ("loss −5%", "loss − 5%"), ("net -5", "net - 5"),
+       ("−$5.5 total", "− $5.5 total"), ("$ −5", "$ − 5"), ("USD −5", "USD − 5")]  # SS1b/c: a currency symbol or ISO code is no left operand
 
 
 @pytest.mark.parametrize("gold, out", SIGNED + [(o, g) for g, o in SIGNED])

@@ -139,7 +139,7 @@ def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     if rules is None:
         return frozenset(r for r in RULES if switches.on(r))
     rules = frozenset(rules)
-    if unknown := rules - set(RULES) - {"math_fold"}:  # `math_fold` is the literal reading's own marker, not a switch
+    if unknown := rules - set(RULES) - {"math_fold", "in_cell"}:  # `math_fold` and `in_cell` are reading markers, not switches
         raise KeyError(f"unknown rule {sorted(unknown)}; known: {RULES}")
     return rules
 
@@ -541,11 +541,14 @@ def _qty_one(
                 _is_digit(u[j + 1])
                 or (dot and u[j + 1] in _LEAD_DOTS and j + 2 < n and _is_digit(u[j + 2]))
                 or (spec and u[j + 1] in _SIGNS and j + 2 < n and _is_digit(u[j + 2]))
+                or (spec and u[j + 1] in _SIGNS and j + 3 < n and u[j + 2] in _SPACE_BEFORE_UNIT and _is_digit(u[j + 3]))  # SS1b: `$ − 5`
             )
         ):
             j += 1  # `$ 45`, `$ .5`, `$ -5`: one space between a currency sign and its number (signed or not) is inside the quantity (W9)
     if j > i and j < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS and j + 1 < n and _is_digit(u[j + 1]):
         j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5` (spec section 2.5, R2-9/O5)
+    elif spec and j > i and j + 2 < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS and u[j + 1] in _SPACE_BEFORE_UNIT and _is_digit(u[j + 2]):
+        j += 2  # SS1b: a sign, one blank and the number after a currency sign: `$ − 5` (no left operand: the currency)
     if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
     if spec and j == i and not second:  # the second part of a fraction is no date
@@ -843,7 +846,7 @@ def _tokenize_line(
             k += gap
             signed = k + 1 < n and u[k] in _SIGNS and _digit_after_code(u, i + 3, dot)  # W9: a sign glued to the digit is a sign with or without the blank
             if k < n and (_is_digit(u[k]) or signed or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
-                e, _core = _qty_end(u, k, signed, sup_exp, False, dot, spaced_suffix, False, spaced_unit, True)
+                e, _core = _qty_end(u, k, signed, sup_exp, signed and k + 1 < n and u[k + 1] in _SPACE_BEFORE_UNIT, dot, spaced_suffix, False, spaced_unit, True)
                 if e is None and _core > k and not (_core < n and u[_core] == "_"):
                     e = _core  # `USD30price`: the currency and its number, then the letters (the reference reads a Quantity and a Word)
                 if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
@@ -887,7 +890,7 @@ def _tokenize_line(
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
             neg_at = i + 1
         # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could operate on
-        spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot))  # U2 otherwise: a dash with a space after it is no sign
+        spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot, "in_cell" in rules))  # U2 otherwise: a dash with a space after it is no sign
         starts_number = (
             _is_digit(c)
             or unicodedata.category(c) == "Sc"
@@ -1012,18 +1015,18 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
 
 
-def _spaced_sign(u: str, i: int, dot: bool) -> bool:
+def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False) -> bool:
     """SS1: the sign at `u[i]` is followed by exactly one blank and a number, and has no left operand: the nearest
     non-blank before it is the start of the line, an opening bracket, `,` `;` `:` `=`, or a Word (not a unit that
     stands after a number)."""
     n = len(u)
-    if not (i + 2 < n and u[i + 1] in _SPACE_BEFORE_UNIT and (_is_digit(u[i + 2]) or (dot and u[i + 2] in _LEAD_DOTS and i + 3 < n and _is_digit(u[i + 3])))):
+    if not (i + 2 < n and u[i + 1] in _SPACE_BEFORE_UNIT and (_is_digit(u[i + 2]) or unicodedata.category(u[i + 2]) == "Sc" or (dot and u[i + 2] in _LEAD_DOTS and i + 3 < n and _is_digit(u[i + 3])))):
         return False
     j = i - 1
     while j >= 0 and (u[j].isspace() or u[j] in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)):
         j -= 1
     if j < 0:
-        return u[i] != "-"  # the start of a line: a bare hyphen there is a list marker (`- 12`), the other signs are signs
+        return in_cell or u[i] != "-"  # the start of a line: a bare hyphen there is a list marker (`- 12`; in a table cell it is a sign), the other signs are signs
     p = u[j]
     if p in "([{,;:=\uff08\uff1a\uff1b\uff0c":
         return True
@@ -1050,6 +1053,8 @@ def _digit_after_code(u: str, k: int, dot: bool) -> bool:
         k += 1
     if k < n and u[k] in _SIGNS and k + 1 < n:
         k += 1
+        if k + 1 < n and u[k] in _SPACE_BEFORE_UNIT and _is_digit(u[k + 1]):
+            k += 1  # SS1b: `USD − 5`, the blank after the sign
     return k < n and (_is_digit(u[k]) or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1])))
 
 
@@ -1912,9 +1917,10 @@ class _Builder:
             self._add(cls, text, canon, block, line, both, cell, script, math=any(_MATH_FOLD in m for m in ms), soft=cls == SPACE and any(_SOFT in m for m in ms))
 
         recs: list[tuple] = []
-        _tokenize_line(u, mk, lambda *r: recs.append(r), output=self.output, rules=self.rules)
+        rules = self.rules | {"in_cell"} if cell is not None else self.rules  # in a table cell no `- ` is a list marker
+        _tokenize_line(u, mk, lambda *r: recs.append(r), output=self.output, rules=rules)
         if "text_fold" in self.rules:
-            recs = _fold_records(u, recs, self.rules, frozenset(x for x, m in enumerate(mk) if _MATH_SEG in m))
+            recs = _fold_records(u, recs, rules, frozenset(x for x, m in enumerate(mk) if _MATH_SEG in m))
         for r in recs:
             emit(*r)
 

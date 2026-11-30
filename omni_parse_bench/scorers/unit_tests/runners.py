@@ -2032,12 +2032,12 @@ def _chain_cell_cached(want: str, got: str, k: int, state: tuple, markup: str = 
     from omni_parse_bench import chain
 
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
-    gold = chain.tokens_of_gold(want)
-    if chain.equal(gold, chain.tokens_of_output(page), chain.WORDS, k):
+    gold = chain.tokens_of_gold(want, in_cell=True)
+    if chain.equal(gold, chain.tokens_of_output(page, in_cell=True), chain.WORDS, k):
         return True
     # a footnote letter or symbol written as the cell's last superscript is not content (`2023<sup>a</sup>`), as present's window leaves it
     bare = _TRAILING_NOTE.sub("", markup) if markup else markup
-    return bare != markup and chain.equal(gold, chain.tokens_of_output(f"<div>{bare}</div>"), chain.WORDS, k)
+    return bare != markup and chain.equal(gold, chain.tokens_of_output(f"<div>{bare}</div>", in_cell=True), chain.WORDS, k)
 
 
 _UNIT_SPACE = re.compile(r"(?<=\d) (?=[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")

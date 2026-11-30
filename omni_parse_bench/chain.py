@@ -76,6 +76,7 @@ def rules_now() -> frozenset[str]:
     return frozenset(r for r in CHAIN_RULES if switches.on(r))
 
 
+_CURRENCY_SPACED_SIGN = regex.compile(r"(?:\p{Sc}|[A-Z]{3})[ \u00a0\u202f\u2009]?[-\u2212\uff0d\ufe63+\uff0b\u00b1][ \u00a0\u202f\u2009]\S")
 EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
 
@@ -423,6 +424,14 @@ def cells(
                 out[x] = out[x]._replace(end=False)
                 out.insert(x + 1, Cell("\u2423", "s", out[x].tok, False, last, False, out[x].group))  # its own symbol: no page blank is this one
                 x += 1
+            elif t.cls == QTY and _CURRENCY_SPACED_SIGN.match(t.text) and (x == 0 or out[x - 1].tok != out[x].tok):
+                y = x  # SS1b: `$ − 5`, `USD − 5`: the blank after the sign, before the number, is the same cell
+                while y < len(out) and out[y].tok == out[x].tok and out[y].kind not in ("n", "d"):
+                    y += 1
+                if y < len(out) and out[y].tok == out[x].tok:
+                    out[y - 1] = out[y - 1]._replace(end=False) if y - 1 >= x else out[y - 1]
+                    out.insert(y, Cell("\u2423", "s", out[x].tok, False, False, False, out[x].group))
+                    x = y
             x += 1
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
@@ -1899,8 +1908,8 @@ def _literal(tokens: list[Token], read) -> list[Token]:
     return [dataclasses.replace(t, math=True) if any(a <= t.start < b for a, b in spans) else t for t in read]
 
 
-def tokens_of_output(html: str) -> list[Token]:
-    rules = reader_rules()
+def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
+    rules = reader_rules() | ({"in_cell"} if in_cell else frozenset())
     tokens = _Reading(_read_output(html, rules))
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
@@ -1918,5 +1927,5 @@ def claim_cost(text: str) -> int | None:
     return sum(1 for c in cells_ if not c.free)
 
 
-def tokens_of_gold(text: str) -> list[Token]:
-    return list(_read_gold(text, reader_rules()))
+def tokens_of_gold(text: str, in_cell: bool = False) -> list[Token]:
+    return list(_read_gold(text, reader_rules() | ({"in_cell"} if in_cell else frozenset())))

@@ -1807,3 +1807,41 @@ def test_ss2_with_a_left_operand_spaced_and_glued_signs_differ_at_every_budget_b
     for a, b in ((gold, out), (out, gold)):
         assert not any(_p(a, b, k) for k in range(5)), (a, b)
         assert not any(_p(a, b, k, cell=True) for k in range(5)), (a, b)
+
+
+# (b) (1117): a '- ' at the start of a block is a list marker (C10, accepted); inside a table cell SS1 applies: '- 12' there is a Sign
+@pytest.mark.parametrize("gold, out", [("12", "- 12"), ("12 kg", "- 12 kg")])
+def test_ss1_a_hyphen_and_a_blank_at_the_start_of_a_block_is_a_list_marker(gold, out):
+    assert _p(gold, out, 0) and _p(gold, out, 1)
+
+
+@pytest.mark.parametrize("gold, out", [("−12", "- 12"), ("-12", "- 12"), ("- 12", "−12")])
+def test_ss1_a_hyphen_and_a_blank_at_the_start_of_a_cell_is_a_sign(gold, out):
+    assert not _p(gold, out, 0, cell=True) and _p(gold, out, 1, cell=True), (gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("12", "- 12"), ("- 12", "12")])
+def test_ss1_a_sign_at_the_start_of_a_cell_is_not_lost_or_added(gold, out):
+    assert not any(_p(gold, out, k, cell=True) for k in range(5)), (gold, out)
+
+
+# SS1b + SS1c (1117): a currency symbol or an ISO code is no left operand ('$ − 5' is a Sign, as '− 0.756'); a Quantity that starts with a currency sign
+# ('−$5.5 total') takes the spaced sign too; '-5' ~ '- 5' in a cell is a Sign pair (k0 fails, k1 passes)
+SS1B_PAIRS = [("$ − 5", "$ −5"), ("USD − 5", "USD −5"), ("€ + 7", "€ +7"), ("−$5.5 total", "− $5.5 total"), ("-5", "- 5")]
+
+
+@pytest.mark.parametrize("gold, out", SS1B_PAIRS)
+@pytest.mark.parametrize("cell", [False, True])
+def test_ss1bc_a_spaced_sign_after_or_before_a_currency_costs_one_blank_both_ways(gold, out, cell):
+    if not cell and gold == "-5":
+        pytest.skip("a bare '- 5' at the start of a block is a list marker")
+    for a, b in ((gold, out), (out, gold)):
+        assert not _p(a, b, 0, cell=cell) and _p(a, b, 1, cell=cell), (a, b, cell)
+
+
+@pytest.mark.parametrize("gold, lost", [("$ − 5", "$ 5"), ("USD − 5", "USD 5"), ("−$5.5 total", "$5.5 total"), ("−$5.5 total", "$ 5.5 total"),
+                                        ("$ 5", "$ − 5"), ("USD 5", "USD − 5")])
+@pytest.mark.parametrize("cell", [False, True])
+def test_ss1bc_a_lost_or_added_sign_fails_at_every_budget(gold, lost, cell):
+    for a, b in ((gold, lost), (lost, gold)):
+        assert not any(_p(a, b, k, cell=cell) for k in range(6)), (a, b, cell)
