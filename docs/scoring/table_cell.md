@@ -40,8 +40,9 @@ the gold or the cell) read kept or dropped, so a hyphenated compound broken at a
   cell of the row.
 - `row_groups`: these texts, in order, among the cells to the left in the cell's rows.
 
-Every arg of a test shares one `max_diffs`. A cell never matches below a ratio of 0.5, whatever the edit budget, so
-a budget over half the cell's length does not widen the match.
+Every arg of a test shares one `max_diffs`. With `quantity_spec` on, a cell matches by the edit budget alone, as
+`present` does (Hunter, 1127 dropped the 0.5 ratio floor): `Rent` matches `Rents!` with two edits and not with one,
+and a budget over half the cell's length widens the match.
 
 ## Rules
 
