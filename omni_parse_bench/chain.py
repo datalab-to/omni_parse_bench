@@ -1394,20 +1394,20 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
     return pair == {"n", "d"} and not (g.free or o.free)
 
 
-def _sub(g: Cell, o: Cell) -> int:
+def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
         return INF  # a Sign after a blank and an exponent's sign are two roles
-    if {g.kind, o.kind} == {"g", "m"} and g.sym == o.sym and g.sym in _SUPERSCRIPTS and "space_charged" in rules_now():
+    if {g.kind, o.kind} == {"g", "m"} and g.sym == o.sym and g.sym in _SUPERSCRIPTS and "space_charged" in rules:
         return 0  # 03:10 L6: a raised digit after a word that is no listed unit is a Mark on the page, a glyph in the gold: the same cell
-    if {g.kind, o.kind} in ({"s", "y"}, {"e", "y"}) and (g if g.kind == "y" else o).between and (g if g.kind == "y" else o).touch and "space_charged" in rules_now():
+    if {g.kind, o.kind} in ({"s", "y"}, {"e", "y"}) and (g if g.kind == "y" else o).between and (g if g.kind == "y" else o).touch and "space_charged" in rules:
         return 2  # 03:10 L6: a blank for the letter a number gets glued that is no listed unit's: an ordinary blank-for-character substitution, two edits
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):
         return 0  # the gold's exact space is matched by the page's space or break
-    if g.kind == "e" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules_now():
+    if g.kind == "e" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules:
         return 0  # ... and by the page's blank beside a number: the same blank, read as the digit gap's (v1.5n-J reflexivity)
-    if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules_now():
+    if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules:
         return 0  # the gold's space between two numbers meets a page space that something was inserted after (`12.5 #0.05`)
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o) or ({g.kind, o.kind} == {"n", "c"} and g.sym in ("-", "\u2212", ","))):
@@ -1424,7 +1424,7 @@ def _sub(g: Cell, o: Cell) -> int:
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
                 return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
-        if {g.kind, o.kind} == {"q", "n"} and "space_charged" in rules_now():
+        if {g.kind, o.kind} == {"q", "n"} and "space_charged" in rules:
             q, d = (g, o) if g.kind == "q" else (o, g)
             if q.touch and d.touch and len(q.sym) == 2 and q.sym[1:] == d.sym and d.sym.isdigit() and q.start and q.end:
                 return 0  # 03:05 (ii): the digit of a standalone code `kg-1` and the number of `kg 1`: the hyphen is the one edit
@@ -1451,21 +1451,21 @@ def _sub(g: Cell, o: Cell) -> int:
             if p.sym == c.sym or (p.words and p.sym.lower() == c.sym):
                 return 0
             return 1  # only one side reads a unit candidate here: its letters are an ordinary edit (F9, C1 needs both sides)
-        if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "quantity_spec" in rules_now():
+        if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "quantity_spec" in rules:
             return 1  # `$-5` and `-$5` at Text: the order of the two signs is spelling, one edit
-        if g.kind == o.kind == "q" and len(g.sym) == 4 and o.sym in (g.sym[1:] + g.sym[0], g.sym[-1] + g.sym[:-1]) and "quantity_spec" in rules_now():
+        if g.kind == o.kind == "q" and len(g.sym) == 4 and o.sym in (g.sym[1:] + g.sym[0], g.sym[-1] + g.sym[:-1]) and "quantity_spec" in rules:
             return 1  # `USD-5` and `-USD5` at Text: the same, the sign and the code of an ISO currency
-        if {g.kind, o.kind} == {"e", "c"} and {g.sym, o.sym} == {" ", "-"} and not (g.touch or o.touch) and "space_charged" in rules_now():
+        if {g.kind, o.kind} == {"e", "c"} and {g.sym, o.sym} == {" ", "-"} and not (g.touch or o.touch) and "space_charged" in rules:
             return 1  # 03:05 (ii): the separator law reaches the exact blank before a number: standalone `kg 1` and `kg-1` (a code, rule D) are one edit apart; a protected exponent hyphen is not this cell
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF
-    if (g.kind == "s") != (o.kind == "s") and "space_charged" in rules_now() and {g.kind, o.kind} <= {"s", "c"} and not (g.sym in _COMPOUND_SEPARATORS and o.sym in _COMPOUND_SEPARATORS and not (g.touch or o.touch)):
+    if (g.kind == "s") != (o.kind == "s") and "space_charged" in rules and {g.kind, o.kind} <= {"s", "c"} and not (g.sym in _COMPOUND_SEPARATORS and o.sym in _COMPOUND_SEPARATORS and not (g.touch or o.touch)):
         return INF  # grid1 L1 (law): a blank and an intra-word hyphen are both separators: separator for separator costs 1; a blank for any other character, or the reverse, costs 2 (delete + insert)
     if {g.sym, o.sym} == {"x", "\u0445"} and g.kind == o.kind == "c":
         return 1  # spec v1.5 Q8: at Text the Cyrillic spelling of the operator is one edit
     if g.sym != o.sym and (g.glue or o.glue):
-        if g.sym.lower() == o.sym.lower() and "quantity_spec" in rules_now() and (
+        if g.sym.lower() == o.sym.lower() and "quantity_spec" in rules and (
             not (g.touch or o.touch) or (g.between or o.between) and g.sym.lower() == "x"
         ):
             return 1  # a case edit of a glued letter that no digit touches (`1Fs`/`1FS`), or of the operator in `0x1`
@@ -1482,7 +1482,7 @@ def _enclosed_numeral(sym: str) -> bool:
     return name.startswith(("CIRCLED DIGIT", "CIRCLED NUMBER", "PARENTHESIZED", "DINGBAT", "DOUBLE CIRCLED")) or ("FULL STOP" in name and name.startswith(("DIGIT", "NUMBER")))
 
 
-def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> list[tuple[int, int, int]]:
+def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rules: frozenset[str]) -> list[tuple[int, int, int]]:
     """(start, end, cost) of each window of `b` (cell offsets) within `k` of `a`: starting at a cell a
     window may start before, ending after one it may end after; `whole` takes `b` entire. One row per cell of
     `a`, kept sparse: for each offset of `b`, the starts whose cost is at most `k`."""
@@ -1514,8 +1514,8 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
                         break
                     d[st] = c
 
-    spec = "quantity_spec" in rules_now()
-    spec_ins = spec and "space_charged" in rules_now()  # 02:55 (b): a letter inserted after the first of a unit's letters glues to that letter, not to the Number
+    spec = "quantity_spec" in rules
+    spec_ins = spec and "space_charged" in rules  # 02:55 (b): a letter inserted after the first of a unit's letters glues to that letter, not to the Number
     row: Row = {}
     if whole:
         row[0] = {0: 0}
@@ -1542,7 +1542,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
                     relax(new, j, c, st)
         if g.bundle != (0, 0):
             before, after = g.bundle
-            blank = 1 if "space_charged" in rules_now() else 0  # W4 under SP (03:45): the gold blank deleted with its word costs its one
+            blank = 1 if "space_charged" in rules else 0  # W4 under SP (03:45): the gold blank deleted with its word costs its one
             if before and (cost := blank + sum(gone(a[x]) for x in range(i - 1 - before, i - 1))) < INF:
                 for j, d in raw[i - 1 - before].items():  # the word before the blank goes with it
                     for st, c in d.items():
@@ -1557,7 +1557,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
             for st, c in d.items():
                 if c + dg <= k:
                     relax(new, j, c + dg, st)
-                if j < n and (cs := c + _sub(g, b[j])) <= k:
+                if j < n and (cs := c + _sub(g, b[j], rules)) <= k:
                     relax(new, j + 1, cs, st)
         if osa and i >= 2 and g.kind == "c" and a[i - 2].kind == "c" and g.sym != a[i - 2].sym:
             for j, d in prev2.items():
@@ -1729,7 +1729,7 @@ def _windows(
         # equals an empty unit (free spaces and breaks aside)
         if len({c.group for c in b if out[c.tok].cls in CONTENT}) > 1:
             return []
-        found = [Window(-1, -1, c, 0, len(b)) for _, _, c in _search(a, b, k, whole=True, osa="osa" in rules)]
+        found = [Window(-1, -1, c, 0, len(b)) for _, _, c in _search(a, b, k, whole=True, osa="osa" in rules, rules=rules)]
         if found and "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
             # the Mark law holds for the whole unit as for a window (a gold's `[1]` is not a printed `1`)
             ends = [x for x, t in enumerate(out) if t.cls in CONTENT or t.cls == MARK]
@@ -1746,7 +1746,7 @@ def _windows(
             bounds.append(x)
     bounds.append(len(b))
     for lo, hi in zip(bounds, bounds[1:], strict=False):
-        for s, e, cost in _search(a, b[lo:hi], k, whole=whole, osa=osa):
+        for s, e, cost in _search(a, b[lo:hi], k, whole=whole, osa=osa, rules=rules):
             toks = [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls in CONTENT]
             toks = toks or [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls == MARK]
             if not toks:
@@ -1818,6 +1818,7 @@ class _Fit:
     the page the stripped cells, their insertion costs and their Marks. Built once and shared by every window of the claim."""
 
     def __init__(self, gold: list[Token], out: list[Token], point: str) -> None:
+        self.rules = rules_now()  # read once: the cost table runs per cell pair
         self.gold, self.out = gold, out  # held so that the ids of their tokens stay unique while this is cached
         self.g = cells(gold, point, gold=True)  # spaces and breaks are cells: the law prices them one by one (v1.5n-S)
         g_tok = [c.tok for c in self.g]
@@ -1888,7 +1889,7 @@ class _Fit:
         if v is None:
             g, o = self.g[i], wc[j]  # type: ignore[index]
             # a space is never substituted by a letter (v1.5n-S1), whatever the word search allows
-            v = self.sub[k] = INF if g.sym.isspace() != o.sym.isspace() else _sub(g, o)
+            v = self.sub[k] = INF if g.sym.isspace() != o.sym.isspace() else _sub(g, o, self.rules)
         return v
 
 

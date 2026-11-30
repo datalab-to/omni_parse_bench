@@ -495,3 +495,13 @@ def test_the_failure_code_is_computed_only_when_asked(monkeypatch):
         quick = verdict("therapist", "<p>the rapist</p>")
     assert asked.result == quick.result == "fail"
     assert asked.why.startswith("[space_one_sided]") and quick.why.startswith("[chain]"), (asked.why, quick.why)
+
+
+def test_a_rule_off_reaches_the_cost_table_itself():
+    """Speed 3: the rule set is read once per `windows()` call and passed down to `_sub`/`_search`, so `rules=` governs the cost table too
+    (`blame` can name `space_charged`, which lives only in `_sub`)."""
+    g, o = chain.tokens_of_gold("a - b"), chain.tokens_of_output("<p>a-b</p>")
+    with switches.set_all(True):
+        assert not chain.match(g, o, "Words", 0)
+        assert chain.match(g, o, "Words", 0, rules=chain.rules_now() - {"space_charged"})
+        assert "space_charged" in chain.blame(g, o, "Words", 0)
