@@ -1485,7 +1485,7 @@ def _glyph_marks(pieces, tokens):
                 and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
             digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
             t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
-        elif (t.cls == SYM and tokens[i].cls == MATH and tokens[i].text.startswith("$^") and x > 0 and pieces[x - 1][0] != i and pieces[x - 1][1].cls == WORD
+        elif (t.cls == SYM and tokens[i].cls == MATH and tokens[i].text.startswith("$^") and x > 0 and pieces[x - 1][0] != i and pieces[x - 1][1].cls in (WORD, SYM)
                 and t.text and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in t.text) and (x + 1 == len(pieces) or pieces[x + 1][0] != i)):
             t = dataclasses.replace(t, cls=MARK)  # 12:10 C: a math span that is only a raised glyph (`$^{\\ddagger}$`) is the glyph's Mark like `<sup>‡</sup>`
         out.append((i, t))
@@ -1572,6 +1572,9 @@ def _binary_pm(tokens: list[Token], j: int) -> bool:
 _INNER_OPEN, _INNER_CLOSE = frozenset("([{"), frozenset(")]}")
 
 
+_DAGGERS = frozenset("\u2020\u2021\u00a7\u00b6")
+
+
 def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep_marks: bool) -> bool:
     """SP2 (space_charged): the contexts where a space edit stays free from Cased on, on either side: a space beside a
     Mark that is left out of the reading (v1.5n-S1); between Han/kana, Hangul or phrase-spaced clusters or beside a Latin
@@ -1586,6 +1589,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return True
     if "space_charged" in rules and nxt.text and unicodedata.category(nxt.text[0]) in ("Mn", "Mc"):
         return True  # 1117 12:10 B/K: a blank before ANY combining mark (Mn/Mc), also after a base+vowel+tone stack, is an artefact: free from Cased on, one edit at Text
+    if "space_charged" in rules and nxt.cls == SYM and nxt.text in _DAGGERS and prev.cls in (WORD, SYM) and not nxt.text.isspace():
+        return True  # 1117 12:10 C, every form: a blank before a dagger-class glyph (the plain form of a raised mark) is free from Cased on, one edit at Text
     if "quantity_spec" in rules and (_binary_pm(tokens, i - 1) or _binary_pm(tokens, i + 1)):
         return True  # 02:25: the blanks of a binary ± or ∓ between two Numbers are typographic
     if "space_charged" in rules and ((prev.cls == SYM and prev.text in _INNER_OPEN) or (nxt.cls == SYM and nxt.text in _INNER_CLOSE)):
