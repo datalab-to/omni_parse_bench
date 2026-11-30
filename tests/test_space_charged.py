@@ -188,11 +188,29 @@ def test_a_character_glued_before_a_phrase_script_cluster_costs_one(gold, out):
 
 
 # 1117 02:50 grid1 L3: a Number's sign borrowed from a dash glued behind a unit is the exponent, not the Number's Sign; a digit glued after a dash continues the token
-def test_a_number_does_not_bind_as_the_exponent_of_a_unit_before_it():
-    assert not any(ok("−5", "<p>sr−5</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
+# (the `sr−5` half of L3 is open with 1117: Hunter's pins hold("-1", "kg-1") and kg−1 want the borrowed sign to match)
 
 
 @pytest.mark.parametrize("gold, out", [("B−", "B−5"), ("m-", "m-5")])
 def test_a_digit_glued_after_a_dash_is_an_insertion_not_a_window_edge(gold, out):
+    for pt in ("Text", "Words"):
+        assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
+
+
+# 1117 02:50 grid1 L4: an output-only Mark may not touch a gold superscript digit
+def test_an_output_mark_touching_a_gold_superscript_digit_fails_every_k():
+    assert not any(ok("⁵", "<p>⁵<sup>1</sup></p>", pt, k) for pt in ("Text", "Words") for k in range(4))
+
+
+# 1117 02:50 grid1 L7: a zero-width space is invisible
+@pytest.mark.parametrize("gold, out", [("5$", "5​$"), ("pay 5$ now", "pay 5​$ now")])
+def test_a_zero_width_space_is_invisible(gold, out):
+    for pt in ("Text", "Words"):
+        assert ok(gold, f"<p>{out}</p>", pt) and ok(out, f"<p>{gold}</p>", pt)
+
+
+# 1117 03:00: the law behind L1: a blank and an intra-word hyphen are both separators, so separator for separator costs 1 (Hunter's B5 pins), a blank for any other character 2
+@pytest.mark.parametrize("gold, out", [("COVID-19 cases", "COVID 19 cases"), ("COVID 19 cases", "COVID-19 cases"), ("cat-sat", "cat sat"), ("cat sat", "cat-sat")])
+def test_a_blank_and_a_hyphen_are_both_separators_one_edit(gold, out):
     for pt in ("Text", "Words"):
         assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)

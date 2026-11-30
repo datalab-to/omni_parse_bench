@@ -463,11 +463,20 @@ def cells(
                     start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
                 )
+    if not gold and "space_charged" in rules and "quantity_spec" in rules:
+        for x, c in enumerate(out):  # grid1 L4: an output-only Mark may not touch a superscript digit (`⁵<sup>1</sup>`): no free insertion beside it
+            if c.kind == "m" and c.free and c.tok > 0:
+                t = tokens[c.tok]
+                prev = tokens[c.tok - 1]
+                nxt = tokens[c.tok + 1] if c.tok + 1 < len(tokens) else None
+                if (prev.cls == MARK and prev.end == t.start and prev.text in tuple(_SUPERSCRIPTS)) or (nxt is not None and nxt.cls == MARK and nxt.start == t.end and nxt.text in tuple(_SUPERSCRIPTS)):
+                    out[x] = c._replace(free=False, glue=True)
+            elif c.kind == "m" and c.sym in _SUPERSCRIPTS and (
+                (c.tok + 1 < len(tokens) and tokens[c.tok + 1].cls == MARK and tokens[c.tok + 1].start == tokens[c.tok].end)
+                or (c.tok > 0 and tokens[c.tok - 1].cls == MARK and tokens[c.tok - 1].end == tokens[c.tok].start)
+            ):
+                out[x] = c._replace(sym=c.sym + "+")  # a superscript digit with a Mark touching it is no gold's superscript digit: it never matches one
     if "space_charged" in rules and "quantity_spec" in rules:
-        for x, c in enumerate(out):  # grid1 L3: a sign the Number borrows from the dash glued before it (`sr−5`: the exponent of sr) is another role than the Sign of a Number
-            t = tokens[c.tok]
-            if c.kind == "q" and c.sym[:1] in ("-", "\u2212") and t.cls == QTY and t.text[:1] not in ("-", "\u2212") and t.canon[:1] in ("-", "\u2212"):
-                out[x] = c._replace(touch=True)
         if not gold:
             for x, c in enumerate(out):  # grid1 L3: a digit glued after a dash continues the token (`B−5`, `m-5`): no window ends at the dash
                 if c.kind == "c" and c.sym in ("-", "\u2212") and c.end and c.tok + 1 < len(tokens):
@@ -557,6 +566,7 @@ def cells(
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
 _SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+_COMPOUND_SEPARATORS = (" ", "-")  # what separates the parts of a compound: a blank, an intra-word hyphen
 _EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")  # the marker of a scientific exponent (spec section 2.2)
 _OPENERS, _CLOSERS = "([{", ")]}"
 _GROUPED = regex.compile(r"\d{3}(?!\d)")
@@ -1337,8 +1347,6 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell) -> int:
-    if g.kind == o.kind == "q" and g.sym == o.sym and g.touch != o.touch and g.sym[:1] in ("-", "\u2212") and "space_charged" in rules_now():
-        return INF  # grid1 L3: the Sign of a Number and the sign it borrows from a glued dash (an exponent) are two roles
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
         return INF  # a Sign after a blank and an exponent's sign are two roles
     if g.kind == "m" or o.kind == "m":
@@ -1394,8 +1402,8 @@ def _sub(g: Cell, o: Cell) -> int:
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF
-    if (g.kind == "s") != (o.kind == "s") and "space_charged" in rules_now() and {g.kind, o.kind} <= {"s", "c"}:
-        return INF  # grid1 L1: a blank is never substituted by a character (or the reverse): two edits, delete and insert
+    if (g.kind == "s") != (o.kind == "s") and "space_charged" in rules_now() and {g.kind, o.kind} <= {"s", "c"} and not (g.sym in _COMPOUND_SEPARATORS and o.sym in _COMPOUND_SEPARATORS):
+        return INF  # grid1 L1 (law): a blank and an intra-word hyphen are both separators: separator for separator costs 1; a blank for any other character, or the reverse, costs 2 (delete + insert)
     if {g.sym, o.sym} == {"x", "\u0445"} and g.kind == o.kind == "c":
         return 1  # spec v1.5 Q8: at Text the Cyrillic spelling of the operator is one edit
     if g.sym != o.sym and (g.glue or o.glue):
@@ -2053,11 +2061,15 @@ def blame(gold: list[Token], out: list[Token], point: str, k: int = 0) -> list[s
 
 @functools.lru_cache(maxsize=256)
 def _read_output(html: str, rules: frozenset[str]) -> tuple[Token, ...]:
+    if "quantity_spec" in rules:
+        html = html.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
     return tuple(reader.read(html, rules=rules).tokens)
 
 
 @functools.lru_cache(maxsize=1024)
 def _read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
+    if "quantity_spec" in rules:
+        text = text.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
     return tuple(reader.tokenize(text, rules=rules))
 
 
