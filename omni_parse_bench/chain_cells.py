@@ -1488,9 +1488,29 @@ def _expanded(tokens: list[Token]):
             i += 1
 
 
+def _raised_glyph_run(pieces, x: int, i: int) -> bool:
+    """Whether piece `x` is within the reading of math span `i` that is only raised non-alphanumeric glyphs, set after a word, a symbol or a number."""
+    a = x
+    while a > 0 and pieces[a - 1][0] == i:
+        a -= 1
+    b = x
+    while b + 1 < len(pieces) and pieces[b + 1][0] == i:
+        b += 1
+    return a > 0 and pieces[a - 1][1].cls in (WORD, SYM, QTY) and all(
+        p.cls == SPACE or (p.cls == SYM and p.text and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in p.text)) for _, p in pieces[a : b + 1])
+
+
 def _glyph_marks(pieces, tokens):
     """09:30 / fix list (e): the page's raised digit written as glyphs (`Cases¹`) after a word that is no operand is a Mark, as `Cases<sup>1</sup>` is: the gold's plain
     digit meets it at the same price (one edit at Text, free from Cased on). An operand's exponent (`x² + y²`) stays what it is."""
+    joined = []
+    for i, t in pieces:  # 13:50 D: the glyphs of one raised run (`Browser²⁴`, held whole by the reader) are one raised token, as `<sup>24</sup>` is one Mark
+        if (joined and t.cls == SYM and t.text and all(ch in _SUPERSCRIPTS for ch in t.text) and joined[-1][1].cls == SYM
+                and joined[-1][1].end == t.start and all(ch in _SUPERSCRIPTS for ch in joined[-1][1].text)):
+            joined[-1] = (joined[-1][0], dataclasses.replace(joined[-1][1], text=joined[-1][1].text + t.text, canon=joined[-1][1].canon + t.canon, end=t.end))
+        else:
+            joined.append((i, t))
+    pieces = joined
     raised = _exponents(pieces, tokens, strict=True)  # a math span's `$^1$` after a word is a Mark like the glyph (1117 (e)); an operator beside it still makes an exponent
     out = []
     for x, (i, t) in enumerate(pieces):
@@ -1498,9 +1518,8 @@ def _glyph_marks(pieces, tokens):
                 and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
             digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
             t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
-        elif (t.cls == SYM and tokens[i].cls == MATH and tokens[i].text.startswith("$^") and x > 0 and pieces[x - 1][0] != i and pieces[x - 1][1].cls in (WORD, SYM)
-                and t.text and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in t.text) and (x + 1 == len(pieces) or pieces[x + 1][0] != i)):
-            t = dataclasses.replace(t, cls=MARK)  # 12:10 C: a math span that is only a raised glyph (`$^{\\ddagger}$`) is the glyph's Mark like `<sup>‡</sup>`
+        elif t.cls in (SYM, SPACE) and tokens[i].cls == MATH and tokens[i].text.startswith(("$^", "\\(^")) and _raised_glyph_run(pieces, x, i):
+            t = dataclasses.replace(t, cls=MARK) if t.cls == SYM else t  # 12:10 C: a math span that is only a raised glyph (`$^{\\ddagger}$`, a run of them: `$^{***}$`) is the glyph's Mark like `<sup>‡</sup>`; 13:50 E: after a number too
         out.append((i, t))
     return out
 

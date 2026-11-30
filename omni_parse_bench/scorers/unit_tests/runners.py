@@ -644,12 +644,12 @@ _UNSPACED = ("\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1100-\u11ff\u1780-\u17ff\
 _GLUED = rf"(?!(?:[{_UNSPACED}]))[^\W_]"    # a letter or digit that is not of an unspaced script
 
 
-_RAISED_MARK = re.compile(r"(?<=[^\W\d_])(?:[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+|\\?\(\s*\^\{?\d+\}?\s*\\?\)|\$\s*\^\{?\d+\}?\s*\$)")
+_RAISED_MARK = re.compile(r"(?<=[^\W\d_])(?:[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+|\\?\(\s*\^\{?\d+\}?\s*\\?\)|\$\s*\^\{?\d+\}?\s*\$)|(?<=[^\W\d_]\})\^\{?\d+\}?")
 
 
 def _unit_before(page: str, at: int) -> bool:
     """Whether the word that ends at `at` is a listed unit (its raised digit is its exponent, not a Mark)."""
-    word = re.search(r"[^\W\d_]+$", page[:at])
+    word = re.search(r"[^\W\d_]+$", page[:at].rstrip("}"))
     return bool(word) and word[0] in quantity.UNITS
 
 

@@ -858,7 +858,7 @@ class _LineScan:
         if c == SUP_OPEN:
             after_digit = i > 0 and _is_digit(u[i - 1])
             m = _SUP_MARK.match(u, i)
-            if m is not None and (not after_digit or not sup_exp):
+            if m is not None and (not after_digit or not sup_exp or ("space_charged" in self.rules and not any(_is_digit(ch) for ch in m[0]))):  # 13:50 E: a raised run with no digit (`1.57<sup>***</sup>`) is no exponent: it is a Mark after a number too
                 self.put(MARK, i, m.end())
                 if spec and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
                     self.mark_end = m.end()
@@ -1410,9 +1410,15 @@ def _exponent_base(prev: str, c: str) -> bool:
     return not prev.isspace() and prev not in _SUP_DIGITS and prev != _SUP_MINUS
 
 
-def _held(raw: str, k: int, before: str = "", frac: bool = False) -> bool:
+def _held(raw: str, k: int, before: str = "", frac: bool = False, run: bool = False) -> bool:
     c = raw[k]
     prev = raw[k - 1] if k > 0 else before
+    if run and c in _SUP_DIGITS and prev in _SUP_DIGITS:
+        b = k - 1
+        while b > 0 and raw[b - 1] in _SUP_DIGITS:
+            b -= 1
+        if (raw[b - 1] if b > 0 else before).isalpha():
+            return True  # 13:50 D (space_charged): a raised digit run glued after a letter is held whole (`Browser²⁴`), as `<sup>24</sup>` is one Mark
     if frac and prev.isalpha() and unicodedata.name(c, "").startswith("VULGAR FRACTION"):
         return True  # grid2/03:10: a fraction glyph glued to a letter keeps its glyph (the fold's `3/4` would leak its `3` into the word)
     return _enclosed(c) or c == "\u2212" or ((c in _SUP_DIGITS or c == _SUP_MINUS) and bool(prev) and _exponent_base(prev, c))  # Q6: `m²` is not `m2`; v1.5g: a minus sign is a dash variant that folds only at Cased/Words
@@ -1469,7 +1475,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
         roots = _root_held(raw, u[hi : hi + 2])
         at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
         before = u[lo - 1] if lo > 0 and u[lo - 1] not in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK) else ""
-        flags = [(spec and _held(raw, k, before, "window_edges" in rules)) or k in roots or at[k] in math_slots for k in range(len(raw))]
+        flags = [(spec and _held(raw, k, before, "window_edges" in rules, "space_charged" in rules)) or k in roots or at[k] in math_slots for k in range(len(raw))]
         span = None
         if any(flags):
             # spec v1.5 D5/Q6/Q43: enclosed alphanumerics, subscripts and the superscript digit of a letter keep their glyph
