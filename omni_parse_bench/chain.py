@@ -192,7 +192,7 @@ def cells(
         pieces = _gold_math_blanks(pieces)
     if "space_charged" in rules:
         pieces = _underscore_runs(pieces)
-    if not gold and "space_charged" in rules and "quantity_spec" in rules:
+    if not gold and "space_charged" in rules and "quantity_spec" in rules and not keep_marks:
         pieces = _glyph_marks(pieces, tokens)
     inside = _bracket_context(tokens) if "quantity_spec" in rules else None
     if inside is not None:
