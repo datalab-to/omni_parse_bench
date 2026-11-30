@@ -185,3 +185,14 @@ def test_a_blank_after_a_mark_is_not_free():
 def test_a_character_glued_before_a_phrase_script_cluster_costs_one(gold, out):
     assert not ok(gold, f"<p>{out}</p>", "Words") and ok(gold, f"<p>{out}</p>", "Words", 1)
     assert not ok(gold, f"<p>{out}</p>", "Text") and ok(gold, f"<p>{out}</p>", "Text", 1)
+
+
+# 1117 02:50 grid1 L3: a Number's sign borrowed from a dash glued behind a unit is the exponent, not the Number's Sign; a digit glued after a dash continues the token
+def test_a_number_does_not_bind_as_the_exponent_of_a_unit_before_it():
+    assert not any(ok("−5", "<p>sr−5</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
+
+
+@pytest.mark.parametrize("gold, out", [("B−", "B−5"), ("m-", "m-5")])
+def test_a_digit_glued_after_a_dash_is_an_insertion_not_a_window_edge(gold, out):
+    for pt in ("Text", "Words"):
+        assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)

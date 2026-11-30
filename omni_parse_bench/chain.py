@@ -463,6 +463,17 @@ def cells(
                     start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
                 )
+    if "space_charged" in rules and "quantity_spec" in rules:
+        for x, c in enumerate(out):  # grid1 L3: a sign the Number borrows from the dash glued before it (`sr−5`: the exponent of sr) is another role than the Sign of a Number
+            t = tokens[c.tok]
+            if c.kind == "q" and c.sym[:1] in ("-", "\u2212") and t.cls == QTY and t.text[:1] not in ("-", "\u2212") and t.canon[:1] in ("-", "\u2212"):
+                out[x] = c._replace(touch=True)
+        if not gold:
+            for x, c in enumerate(out):  # grid1 L3: a digit glued after a dash continues the token (`B−5`, `m-5`): no window ends at the dash
+                if c.kind == "c" and c.sym in ("-", "\u2212") and c.end and c.tok + 1 < len(tokens):
+                    t, nxt = tokens[c.tok], tokens[c.tok + 1]
+                    if t.cls == SYM and nxt.start == t.end and nxt.cls == QTY and nxt.text[:1].isdigit() and (x + 1 == len(out) or out[x + 1].tok != c.tok):
+                        out[x] = c._replace(end=False)
     if not gold and "space_charged" in rules:
         for x, c in enumerate(out):  # grid1 L2: a window never opens at a phrase-script cluster glued to another script's character (`Bព្`, `-ါင`): the page's extra character is an insertion
             t = tokens[c.tok]
@@ -1326,6 +1337,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell) -> int:
+    if g.kind == o.kind == "q" and g.sym == o.sym and g.touch != o.touch and g.sym[:1] in ("-", "\u2212") and "space_charged" in rules_now():
+        return INF  # grid1 L3: the Sign of a Number and the sign it borrows from a glued dash (an exponent) are two roles
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
         return INF  # a Sign after a blank and an exponent's sign are two roles
     if g.kind == "m" or o.kind == "m":
