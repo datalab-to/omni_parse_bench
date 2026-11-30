@@ -7,7 +7,6 @@ cheapest window of each identity. `chain._windows` decides what to search and fi
 from __future__ import annotations
 
 from . import work
-from .chain import CONTENT, MARK, Token
 from .chain_core import (
     EXACT,
     INF,
@@ -15,6 +14,7 @@ from .chain_core import (
     Window,
 )
 from .chain_cost import _sub
+from .reader import CONTENT, MARK, Token
 
 Row = dict[int, dict[int, int]]
 

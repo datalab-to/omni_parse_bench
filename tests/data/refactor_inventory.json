@@ -152,7 +152,6 @@
    "omni_parse_bench.chain": [
     "before",
     "blame",
-    "cells",
     "claim_cost",
     "equal",
     "literal_slice",
@@ -1361,9 +1360,6 @@
   "digit_runs": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
-     "literal"
-    ],
     "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
@@ -2138,9 +2134,6 @@
   "marks_free": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
-     "literal"
-    ],
     "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
@@ -3487,9 +3480,6 @@
   "space_charged": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
-     "literal"
-    ],
     "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
