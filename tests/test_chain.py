@@ -61,7 +61,7 @@ def test_case_with_a_budget_is_refused_at_cased():
         ("$45", "<p>45</p>", False),
         ("45", "<p>$45</p>", False),
         ("10-12", "<p>10-12</p>", True),
-        ("-5", "<p>x-5</p>", True),  # 12:20 restated: a window may start at the letter|non-letter cut (03:10 window_edges)
+        ("-5", "<p>x-5</p>", False),
         ("5", "<p>x-5</p>", True),
         ("10", "<p>10<sup>2</sup></p>", False),
         ("4.2", "<p>4.2<sup>1</sup></p>", False),

@@ -56,8 +56,9 @@ def test_gate1_R12_a_changed_unit_letter_fails_at_every_budget(gold, out, k):
 @pytest.mark.row("R15")
 @pytest.mark.parametrize("page", ["abc1x-5", "ab1x-5", "a1x-5 b", "_1x-5", "a_1x-5", "x-5", "abc1x-5 end", "foo2x-5"])
 def test_gate1_R15_an_x_inside_an_identifier_is_no_operator_so_the_dash_is_no_sign(page):
-    # 12:20 restated: the dash is no Sign of the identifier's `5`, yet the claim `-5` is found at a letter|non-letter cut (03:10)
-    _found_both(page)
+    assert present("5", para(page)) and not present("-5", para(page))
+    assert number("5", para(page)) and not number("-5", para(page))
+    assert order("alpha", "5", f"<p>alpha</p>{para(page)}") and not order("alpha", "-5", f"<p>alpha</p>{para(page)}")
 
 
 @pytest.mark.row("R15")
@@ -81,13 +82,6 @@ def test_gate1_R17_the_number_arg_and_the_text_path_agree(n, page):
 
 
 # ---- R15 refinement and R18: a call or identifier before `x` binds it; a bare parenthesised number is a number; `1.-5` is no sign
-def _found_both(page):
-    """12:20 (03:10 window_edges): a window may start at a letter|non-letter cut, so `-5` is also found in `x-5`: the bare and the signed claim both hold."""
-    for n in ("5", "-5"):
-        assert present(n, para(page)) and number(n, para(page)), (page, n)
-        assert order("alpha", n, f"<p>alpha</p>{para(page)}") and order(n, "omega", f"{para(page)}<p>omega</p>"), (page, n)
-
-
 def _both(page, signed):
     n, other = ("-5", "5") if signed else ("5", "-5")
     assert present(n, para(page)) and not present(other, para(page)), page
@@ -99,7 +93,7 @@ def _both(page, signed):
 @pytest.mark.row("R15")
 @pytest.mark.parametrize("page", ["abc(1)x-5", "f(2)x-5", "g(10)x-5", "foo(1)x-5 end"])
 def test_gate1_R15_x_after_a_call_or_identifier_is_no_operator_so_the_dash_is_no_sign(page):
-    _found_both(page)  # 12:20 restated (03:10 window_edges)
+    _both(page, signed=False)
 
 
 @pytest.mark.row("R15")
