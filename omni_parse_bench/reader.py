@@ -1085,6 +1085,15 @@ class _LineScan:
             return e
         return None
 
+    def _scan_word(self, i: int) -> int | None:
+        """A Word: the end of what it reads at `i`, or None when it is not here."""
+        u, boundary = self.u, self.boundary
+        if _word_start(u, i):
+            j, script = _word_run(u, i, boundary)
+            self.put(WORD, i, j, script=script)
+            return j
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -1125,10 +1134,8 @@ class _LineScan:
             if (e := self._scan_code(i)) is not None:
                 i = e
                 continue
-            if _word_start(u, i):
-                j, script = _word_run(u, i, boundary)
-                self.put(WORD, i, j, script=script)
-                i = j
+            if (e := self._scan_word(i)) is not None:
+                i = e
                 continue
             # a Sym: one cluster
             j = following[i]
