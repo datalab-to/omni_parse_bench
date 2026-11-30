@@ -24,7 +24,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from test_invariants import DATASET, answer, fixture_tests
 
-from omni_parse_bench import data, equations, normalize, views
+from omni_parse_bench import data, equations, normalize, reader, views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 
@@ -221,6 +221,11 @@ def test_an_order_item_with_a_digit_glued_on_never_passes(digits, glue, front):
     assert not runners.order(runners.Order(item, "Omega", 0), page)[0]
 
 
+def _roles(s: str) -> list:
+    """The quantities of `s` (number, sign, unit: what the reader reads as one) and the words that hold a digit."""
+    return [(t.cls, t.canon) for t in reader.tokenize(s) if t.cls == "Qty" or any(c.isdigit() for c in t.text)]
+
+
 @given(st.lists(WORD, min_size=2, max_size=8).map(" ".join), st.data())
 def test_text_within_its_edits_is_found(text, data):
     k = data.draw(st.integers(1, max(1, len(text) // 5)))
@@ -236,6 +241,9 @@ def test_text_within_its_edits_is_found(text, data):
             del out[i]
     # Note: an edit that changes, splits or drops a number (a run of digits) is beyond any budget.
     kept = re.findall(r"\d+", text) == re.findall(r"\d+", "".join(out))
+    # Note (Hunter, 1127): a mutation never changes a token's role: no edit makes or breaks a number, a sign or a unit (`A7` -> `#7` makes a number
+    # of a code; pinned in test_spec_scanner_regressions)
+    assume(_roles(text) == _roles("".join(out)))
     assert runners.found(runners.Text(text, k), views.html(f"<p>{''.join(out)}</p>"))[0] is kept
 
 

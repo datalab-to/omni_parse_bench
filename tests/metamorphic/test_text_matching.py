@@ -632,6 +632,9 @@ def test_every_real_text_test_with_a_number_keeps_it_exact():
 VULGAR = re.compile("[\u00bc-\u00be\u2150-\u215e\u2189]")
 
 
+VULGAR_THEN_DIGIT = re.compile("[\u00bc-\u00be\u2150-\u215e\u2189][0-9]")
+
+
 def ascii_fractions(s: str) -> str:
     """`s` with each vulgar fraction written in ASCII (`½` -> `1/2`), set apart from a digit before it by a
     space (`1½` -> `1 1/2`)."""
@@ -653,6 +656,9 @@ def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep
     Why it matters for a score: `1½` and `1 1/2` print the same quantity; neither may glue the whole number
     to the numerator (`11/2`)."""
     text = sep.join(gold)
+    # Note (Hunter, 1127): the generator never puts a digit right after the glyph: `½0` is the fraction and a digit, `1/20` one number
+    # (the role law reads them as two different values; pinned in test_spec_scanner_regressions)
+    assume(not (VULGAR_THEN_DIGIT.search(text) or VULGAR_THEN_DIGIT.search(sep.join(other))))
     # Given a text test and two pages: its text, and another text
     for page in (text, sep.join(other)):
         p = runners.Present(runners.Text(text, k))
