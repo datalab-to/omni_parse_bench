@@ -1063,6 +1063,16 @@ class _LineScan:
                 return j
         return None
 
+    def _scan_operator(self, i: int) -> int | None:
+        """The x operator between two numbers: the end of what it reads at `i`, or None when it is not here."""
+        u, dot, spec = self.u, self.dot, self.spec
+        c = u[i]
+        if spec and c in "xX\u00d7\u0445" and self.last == QTY and self.last_end == i and _operand_start(u, i + 1, dot):
+            self.put(SYM, i, i + 1)  # an operator between two numbers: the number after it may start glued to it
+            self.op_end = i + 1
+            return i + 1
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -1097,10 +1107,8 @@ class _LineScan:
             if (e := self._scan_quantity(i)) is not None:
                 i = e
                 continue
-            if spec and c in "xX\u00d7\u0445" and self.last == QTY and self.last_end == i and _operand_start(u, i + 1, dot):
-                self.put(SYM, i, i + 1)  # an operator between two numbers: the number after it may start glued to it
-                self.op_end = i + 1
-                i += 1
+            if (e := self._scan_operator(i)) is not None:
+                i = e
                 continue
             # a Word or a Sym, by clusters
             if spec and (_is_letter(c) or c == "_") and i >= self.chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)):
