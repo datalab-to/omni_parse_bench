@@ -868,6 +868,31 @@ class _LineScan:
                 return e
         return None
 
+    def _scan_wrap(self, i: int) -> int | None:
+        """A wrapped word across a break: the end of what it reads at `i`, or None when it is not here."""
+        u, u0, n, output, no_wrap, spec = self.u, self.u0, self.n, self.output, self.no_wrap, self.spec
+        c = u[i]
+        # a wrapped word: "-" at the end of a line before a lowercase letter
+        if (
+            output
+            and c in _WRAP_HYPHEN
+            and u0[i] in _WRAP_HYPHEN
+            and i not in no_wrap
+            and i > 0
+            and _is_letter(u[i - 1])
+            and i + 1 < n
+            and u[i + 1] == SOFT_BREAK
+        ):
+            j = i + 1
+            while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
+                j += 1
+            if j < n and _is_letter(u[j]) and (
+                u[j].islower() if not spec else _wrap_case_ok(u[j], _last_base(u, i))
+            ):  # spec v1.5l: the case and script of the letter after the break match those before the hyphen
+                self.put(WRAP, i, j, raw=c + "\n", canon=c + "\n")
+                return j
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -884,26 +909,9 @@ class _LineScan:
             if (e := self._scan_bracket_mark(i)) is not None:
                 i = e
                 continue
-            # a wrapped word: "-" at the end of a line before a lowercase letter
-            if (
-                output
-                and c in _WRAP_HYPHEN
-                and u0[i] in _WRAP_HYPHEN
-                and i not in no_wrap
-                and i > 0
-                and _is_letter(u[i - 1])
-                and i + 1 < n
-                and u[i + 1] == SOFT_BREAK
-            ):
-                j = i + 1
-                while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
-                    j += 1
-                if j < n and _is_letter(u[j]) and (
-                    u[j].islower() if not spec else _wrap_case_ok(u[j], _last_base(u, i))
-                ):  # spec v1.5l: the case and script of the letter after the break match those before the hyphen
-                    self.put(WRAP, i, j, raw=c + "\n", canon=c + "\n")
-                    i = j
-                    continue
+            if (e := self._scan_wrap(i)) is not None:
+                i = e
+                continue
             # a word broken on one line: "-" and a space inside a word (`develop- ers`), as a wrap does
             if (
                 wrap_flat
