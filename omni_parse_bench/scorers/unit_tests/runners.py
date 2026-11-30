@@ -732,8 +732,8 @@ def page_near_empty(t: PageNearEmpty, v: views.Html) -> Mark:
 
 def _characters(v: views.Html) -> int:
     """How many characters a reader sees outside image alt text (`page_near_empty` counts them)."""
-    seen = views.text(_NOTHING.sub("", v.html), alt=False)
-    return sum(unicodedata.category(c) != "Cf" for c in re.sub(r"\s", "", seen))
+    seen = views.text(_NOTHING.sub("", v.html), alt=False).replace("\x00", "\ufffd")
+    return sum(unicodedata.category(c) not in ("Cf", "Cc", "Zs", "Zl", "Zp") for c in re.sub(r"\s", "", seen))  # 03:20/04:41: blanks, controls and invisibles after the reader (a NUL is already U+FFFD, visible)
 
 
 # --------------------------------------------------------------------------- negative tests need an output
