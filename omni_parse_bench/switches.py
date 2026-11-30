@@ -367,6 +367,13 @@ _SWITCHES = (
         2,
         False,
     ),
+    Switch(
+        "order_own_diffs",
+        "The two args of an `order` test may carry different `max_diffs`, each arg keeping its own budget. "
+        "Off: the args of one test share `max_diffs` and a test whose args differ is refused, as at 1.9.0.",
+        3,
+        True,
+    ),
     Switch("marks_free", "From Cased on a footnote mark is deleted from gold and output.", 2, False),
     Switch(
         "wrap_free", "A hyphen wrapped over a line end is free in the output, or equals a gold `-`.", 2, False

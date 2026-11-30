@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from omni_parse_bench import chain, equations, normalize, views, vocab
+from omni_parse_bench import chain, equations, normalize, switches, views, vocab
 
 from . import runners, schema
 
@@ -203,6 +203,8 @@ def _params(where: str, test_type: str, args: Any, settings: Any) -> Any:
                                        tuple(_arg(where, "stops", a) for a in args.get("stops", [])))
             case "order":
                 _no(where, settings)
+                if not switches.on("order_own_diffs"):
+                    return runners.Order(text("before"), text("after"), diffs(["before", "after"]))
                 b, a = (args[r]["max_diffs"] for r in ("before", "after"))
                 return runners.Order(text("before"), text("after"), b, None if a == b else a)
             case "repeat":

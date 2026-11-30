@@ -1,11 +1,12 @@
 # ruff: noqa: E501
 """Cases for docs/scoring/internals.md: how an output becomes the text the tests compare."""
 import collections
+import contextlib
 import random
 
 from cases import cell, code, folds, order, reading, repeat, table, text
 
-from omni_parse_bench import markdown, normalize, tables, views, vocab
+from omni_parse_bench import markdown, normalize, switches, tables, views, vocab
 from omni_parse_bench.scorers.unit_tests import runners as R
 from omni_parse_bench.scorers.unit_tests import tests as T
 
@@ -25,14 +26,15 @@ def seen(label, rule, out, expect):
     return reading(label, rule, code(out), expect, lambda: normalize.fold(views.html(out).seen))
 
 
-def loads(label, rule, test_type, args, expect, settings=None, show=None):
+def loads(label, rule, test_type, args, expect, settings=None, show=None, on=None):
     """Whether a test with these args loads: "loads", or "refused"."""
     t = {"id": "t", "test_type": test_type, "output_type": vocab.READS[test_type], "derivation": vocab.DERIVATIONS[0],
          "tags": [], "args": args, "settings": settings or {}}
 
     def run():
         try:
-            T.test("page", t)
+            with switches.using(**{on: True}) if on else contextlib.nullcontext():     # `on`: a rule read only with that switch on
+                T.test("page", t)
             return "loads"
         except ValueError:
             return "refused"
@@ -183,8 +185,8 @@ TABLES = [
         loads("load-md-max", "`max_diffs` must be below the folded length", "present", {"content": {"text": "ab", "max_diffs": 2}}, "refused"),
         loads("load-md-ok", "one edit on two characters", "present", {"content": {"text": "ab", "max_diffs": 1}}, "loads"),
         loads("load-repeat-md", "`repeat` takes no edits", "repeat", {"content": {"text": "ab", "max_diffs": 1}}, "refused", {"expected_count": 1}),
-        loads("load-shared-md", "the args of one `table_cell` test share `max_diffs`", "table_cell", {"cell": {"text": "abc", "max_diffs": 1}, "right": {"text": "abc", "max_diffs": 0}}, "refused"),
-        loads("load-order-md", "an `order` test's args keep their own `max_diffs`", "order", {"before": {"text": "abc", "max_diffs": 1}, "after": {"text": "abc", "max_diffs": 0}}, "loads"),
+        loads("load-shared-md", "the args of one test share `max_diffs`", "order", {"before": {"text": "abc", "max_diffs": 1}, "after": {"text": "abc", "max_diffs": 0}}, "refused"),
+        loads("load-order-md", "with `order_own_diffs` on, an `order` test's args keep their own `max_diffs`", "order", {"before": {"text": "abc", "max_diffs": 1}, "after": {"text": "abc", "max_diffs": 0}}, "loads", on="order_own_diffs"),
         loads("load-empty", "a gold that folds to nothing", "present", {"content": {"text": "\u200b", "max_diffs": 0}}, "refused",
               show="present: content U+200B (md 0)"),
         loads("load-latex-empty", "a latex gold that renders nothing", "present", {"content": {"latex": "\\quad"}}, "refused"),
