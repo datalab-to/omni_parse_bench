@@ -247,6 +247,17 @@
     "style_marks",
     "with_scripts"
    ],
+   "omni_parse_bench.mathread": [
+    "BRACKET",
+    "ESCAPE",
+    "across",
+    "escaped_plain",
+    "exponents",
+    "reading",
+    "scripts",
+    "segments",
+    "spans"
+   ],
    "omni_parse_bench.mathspans": [
     "LETTERS",
     "SPACED_DIGITS",
@@ -548,7 +559,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 34,
+    "chain": 35,
     "cli": 4,
     "data": 7,
     "equations": 7,
@@ -556,12 +567,13 @@
     "harness": 10,
     "markdown": 13,
     "marks": 3,
-    "mathspans": 1,
+    "mathread": 1,
+    "mathspans": 2,
     "normalize": 15,
     "policy": 2,
     "pooling": 1,
     "quantity": 2,
-    "reader": 8,
+    "reader": 9,
     "score": 19,
     "summarize": 1,
     "switches": 60,
