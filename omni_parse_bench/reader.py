@@ -1094,53 +1094,35 @@ class _LineScan:
             return j
         return None
 
+    def _scan_sym(self, i: int) -> int:
+        """A Sym: one cluster (the last phase: it reads whatever the others left), the end of the cluster at `i`."""
+        j = self.following[i]
+        self.put(SYM, i, j)
+        return j
+
     def run(self) -> None:
-        u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
-        em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
-        wrap_flat, across_sup, unit_dash, boundary, following, spec = self.wrap_flat, self.across_sup, self.unit_dash, self.boundary, self.following, self.spec
-        i = 0
+        phases = (
+            self._scan_space,
+            self._scan_sup,
+            self._scan_bracket_mark,
+            self._scan_wrap,
+            self._scan_wrap_flat,
+            self._scan_iso_currency,
+            self._scan_sup_mark,
+            self._scan_identifier,
+            self._scan_quantity,
+            self._scan_operator,
+            self._scan_code,
+            self._scan_word,
+        )  # in this order: the first that reads at `i` wins
+        i, n = 0, self.n
         while i < n:
-            c = u[i]
-            if (e := self._scan_space(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_sup(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_bracket_mark(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_wrap(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_wrap_flat(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_iso_currency(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_sup_mark(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_identifier(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_quantity(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_operator(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_code(i)) is not None:
-                i = e
-                continue
-            if (e := self._scan_word(i)) is not None:
-                i = e
-                continue
-            # a Sym: one cluster
-            j = following[i]
-            self.put(SYM, i, j)
-            i = j
+            for phase in phases:
+                if (e := phase(i)) is not None:
+                    i = e
+                    break
+            else:
+                i = self._scan_sym(i)
 
 
 def _tokenize_line(
