@@ -448,6 +448,16 @@ def cells(
                 )
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
+        if "quantity_spec" in rules:
+            for x in range(1, len(out) - 1):  # D: the blank of a digit group is one cell on both sides (the gold's was exact before a decimal: `12\xa0345,5` was not its own match)
+                if (
+                    out[x].kind == "e"
+                    and out[x].sym == " "
+                    and tokens[out[x].tok].cls == SPACE
+                    and out[x - 1].kind == out[x + 1].kind == "n"
+                    and out[x - 1].tok != out[x + 1].tok
+                ):
+                    out[x] = out[x]._replace(kind="n")
         if "quantity_spec" in rules and r != RANK[TEXT]:
             for x, c in enumerate(out):  # D: a digit group's thin or narrow no-break space is a space beyond Text, as the NBSP's cell is
                 if c.kind == "n" and c.sym in ("\u2009", "\u202f"):
@@ -848,7 +858,7 @@ def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
         x = y
 
 
-_THIN_GROUPED = regex.compile(r"\d{1,3}(?:[\u2009\u202f]\d{3})+")  # D: digit groups in a thin or narrow no-break space: cells like the NBSP reading, so a space of another width is one edit at Text
+_THIN_GROUPED = regex.compile(r"\d{1,3}(?:[\u2009\u202f]\d{3})+(?:[.,]\d+)?")  # D: digit groups in a thin or narrow no-break space: cells like the NBSP reading, so a space of another width is one edit at Text
 _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")  # one separator between digit runs: cells too, as a word's digits are
 
 

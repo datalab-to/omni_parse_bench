@@ -2073,3 +2073,39 @@ def test_c_a_gold_that_stops_at_the_comma_of_a_list_of_numbers_passes(gold, out)
 @pytest.mark.parametrize("gold, out", [("Total 5,", "Total 5; 6"), ("Total 5,", "Total 5 6"), ("Total 5, 7", "Total 5, 6")])
 def test_c_a_dropped_comma_or_a_changed_digit_still_fails(gold, out):
     assert not _p(gold, out, 0), (gold, out)
+
+
+# D follow-up (1117 rulings a-d): a thin space is a digit-group separator like the NBSP and the NNBSP; one Text price for all of them, integers and decimals alike;
+# every string matches itself at k0 at every point (the Text reflexivity of '12<NBSP>345,5')
+GROUP_SPACES = [" ", " ", " "]
+
+
+@pytest.mark.parametrize("sep", GROUP_SPACES)
+@pytest.mark.parametrize("tail", ["", ",5", ".5", ".50"])
+@pytest.mark.parametrize("point", ["Id", "Text", "Cased", "Words"])
+def test_d2_a_grouped_number_matches_itself_at_every_point(sep, tail, point):
+    s = f"12{sep}345{tail}"
+    assert found(s, s, point, 0), (s, point)
+
+
+@pytest.mark.parametrize("sep", GROUP_SPACES)
+@pytest.mark.parametrize("tail", ["", ",5", ".5", ".50"])
+def test_d2_a_group_space_against_a_plain_space_costs_one_at_text_and_nothing_beyond(sep, tail):
+    for gold, out in ((f"12 345{tail}", f"12{sep}345{tail}"), (f"12{sep}345{tail}", f"12 345{tail}")):
+        assert not found(gold, out, "Text", 0) and found(gold, out, "Text", 1), (gold, out)
+        assert found(gold, out, "Cased", 0) and found(gold, out, "Words", 0), (gold, out)
+
+
+@pytest.mark.parametrize("tail", ["", ",5", ".5"])
+@pytest.mark.parametrize("a", [" "] + GROUP_SPACES)
+@pytest.mark.parametrize("b", [" "] + GROUP_SPACES)
+def test_d2_all_group_separators_are_one_class(a, b, tail):
+    gold, out = f"12{a}345{tail}", f"12{b}345{tail}"
+    assert found(gold, out, "Text", 0 if a == b else 1) and (a == b or not found(gold, out, "Text", 0)), (gold, out)
+    assert found(gold, out, "Cased", 0) and found(gold, out, "Words", 0), (gold, out)
+
+
+@pytest.mark.parametrize("sep", [" "] + GROUP_SPACES)
+def test_d2_the_decimal_mark_stays_protected_beside_a_group_separator(sep):
+    assert not found(f"12{sep}345,5", "12 345.5", "Text", 0) and not found(f"12{sep}345,5", "12 345.5", "Text", 1)
+    assert not found(f"12{sep}345,5", "12 345.5", "Cased", 0) and not found(f"12{sep}345,5", "12 345.5", "Words", 0)
