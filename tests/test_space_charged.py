@@ -161,3 +161,15 @@ def test_a_blank_before_a_combining_mark_is_free_from_cased_on_both_ways(gold, o
     for a, b in ((gold, out), (out, gold)):
         assert ok(a, f"<p>{b}</p>", "Cased") and ok(a, f"<p>{b}</p>", "Words"), (a, b)
         assert not ok(a, f"<p>{b}</p>", "Text", 0) and ok(a, f"<p>{b}</p>", "Text", 1), (a, b)
+
+
+# 1117 02:50 grid1 L1: a blank is never substituted by a character (or the reverse): delete + insert = 2 edits, at Text and Words
+@pytest.mark.parametrize("gold, out", [
+    ("the cat sat", "the cat;sat"), ("cat sat", "catxsat"), ("net, y total", "net,my total"),
+    ("a b c d", "a b=c d"), ("the cat sat", "the c t sat"),
+])
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_a_blank_is_never_substituted_it_costs_two(gold, out, point):
+    assert not ok(gold, f"<p>{out}</p>", point, 0)
+    assert not ok(gold, f"<p>{out}</p>", point, 1)
+    assert ok(gold, f"<p>{out}</p>", point, 2)
