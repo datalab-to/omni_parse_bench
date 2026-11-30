@@ -16,7 +16,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import (HOLDS, escaped, every_real_test, more_evidence, passes,
                                 relation)
-from omni_parse_bench import markdown, views
+from omni_parse_bench import markdown, switches, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 TARGET, MASK = "Date of birth:", "__/__/____"
@@ -296,6 +296,9 @@ def test_a_present_test_without_blank_after_gives_the_verdict_it_gave_before(old
     leaders, each on its own text, an altered copy, a label-and-blank form, a filled form, a table and a
     word-edged copy (1,800 cases). [M103]
     Why it matters for a score: the new setting and its roles change no existing test's score."""
+    if switches.on("chain") or switches.on("word_edges") or (switches.on("digit_exact") and switches.on("quantity_spec")):
+        pytest.skip("ruling: quantity_spec_v1.5f.md line 49 / Q38 (spec_decisions_Q28-40.md); word_edges token-edge rule; "
+                    "chain rewrites the why text; 1117 ruling 15:15 pins (the all-on scorer legitimately differs from 1.9.0)")
     # Given random present text tests and pages built from their strings, in forms and tables
     rnd = random.Random(103)
     word = lambda: "".join(rnd.choices(string.ascii_letters + string.digits + " :", k=rnd.randint(3, 9)))  # noqa: E731
