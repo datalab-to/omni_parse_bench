@@ -66,3 +66,35 @@ def test_n1_the_cell_verdict_cache_is_keyed_on_the_switch_state():  # a stale hi
             other = verdict()
         again = verdict()
     assert (first, other, again) == (True, False, True)
+
+
+# 1117 on 8448052: a cell is read with its markup (`<sup>`, `<sub>`), as `present` reads a `<p>`, not as flattened text
+def _markup(gold: str, inner: str, k: int = 0) -> tuple[bool, bool]:
+    with switches.set_all(True):
+        cell_ok = R.table_cell(R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{inner}</td></tr></table>"))[0]
+        para_ok = R.found(R.Text(gold, k), views.html(f"<p>{inner}</p>"))[0]
+    return cell_ok, para_ok
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+@pytest.mark.parametrize(
+    "gold, inner",
+    [("10⁵", "10<sup>5</sup>"), ("CO₂", "CO<sub>2</sub>"), ("x²", "x<sup>2</sup>"), ("m²", "m<sup>2</sup>"), ("12m²", "12m<sup>2</sup>"),
+     ("x⁻¹ m²", "x⁻¹ m<sup>2</sup>"), ("H₂O", "H<sub>2</sub>O"), ("2⁻³", "2<sup>-3</sup>"), ("a₁", "a<sub>1</sub>")],
+)
+def test_n1_a_cell_with_sup_or_sub_markup_is_read_as_present_reads_it(gold, inner, k):
+    cell_ok, para_ok = _markup(gold, inner, k)
+    assert cell_ok == para_ok, (gold, inner)
+    assert cell_ok
+
+
+@pytest.mark.parametrize("gold, inner", [("10⁵", "105"), ("10⁵", "10<sup>6</sup>"), ("CO₂", "CO<sub>3</sub>"), ("10⁵", "10<sub>5</sub>"), ("10⁵", "10 5")])
+def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent(gold, inner):
+    cell_ok, para_ok = _markup(gold, inner, 0)
+    assert cell_ok == para_ok == False  # noqa: E712
+
+
+@pytest.mark.parametrize("gold, inner", [("10⁵", "10<sup>5</sup>"), ("2⁻³", "2<sup>-3</sup>")])
+def test_n1_a_markup_cell_is_not_cached_as_its_flattened_text(gold, inner):  # the same text, with and without markup, gives its own verdicts
+    flat = inner.replace("<sup>", "").replace("</sup>", "").replace("<sub>", "").replace("</sub>", "")
+    assert _markup(gold, inner)[0] and not cell(gold, flat) and _markup(gold, inner)[0]

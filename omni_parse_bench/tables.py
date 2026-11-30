@@ -6,6 +6,7 @@ A rewrite of olmOCR-bench's table parser (https://github.com/allenai/olmocr, Apa
 from __future__ import annotations
 
 import functools
+import re
 from collections.abc import Callable
 from typing import Literal, NamedTuple
 
@@ -133,10 +134,22 @@ def _next_table(tag):
     return None
 
 
+class CellText(str):
+    """A cell's text that also keeps the cell's markup in `html`, when it holds `<sup>` or `<sub>` (else ""), so
+    the shared reader can read the script boundary the flattened text loses (`10<sup>5</sup>` is `10⁵`, not `105`)."""
+    html: str = ""
+
+
+_SCRIPTS = re.compile(r"<su[pb][\s>/]", re.I)
+
+
 def _text(td) -> str:
     """A cell's text, read the way the page's text is (`views.text`): inputs, alt text and math."""
     s = td.decode_contents()
-    return views.text(s, alt=False).strip() or views.text(s).strip()
+    out = CellText(views.text(s, alt=False).strip() or views.text(s).strip())
+    if _SCRIPTS.search(s):
+        out.html = s
+    return out
 
 
 def heading(table: Table, cell: Cell, direction: Direction) -> frozenset[Cell]:

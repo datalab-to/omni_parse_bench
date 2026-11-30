@@ -2015,19 +2015,20 @@ def _cell_threshold(cell: str, max_diffs: int) -> float:
     return thr
 
 
-def _chain_cell(want: str, got: str, k: int) -> bool:
+def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
     """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read through the chain and its shared
     laws (quantity roles, units, exponents, signs, enclosed glyphs), not by the legacy ratio on the fold. The verdict is a pure function of
     the three strings and the switch state, so one table's many comparisons (each cell against the anchor, each neighbour, each section run)
     are computed once per distinct pair."""
-    return _chain_cell_cached(want, got, k, (os.environ.get("OPB_SWITCHES", ""), tuple(sorted(switches._override.get().items()))))
+    return _chain_cell_cached(want, got, k, (os.environ.get("OPB_SWITCHES", ""), tuple(sorted(switches._override.get().items()))), markup)
 
 
 @functools.lru_cache(maxsize=65536)
-def _chain_cell_cached(want: str, got: str, k: int, state: tuple) -> bool:  # `state`: the switch state, the cache's other key
+def _chain_cell_cached(want: str, got: str, k: int, state: tuple, markup: str = "") -> bool:  # `state` and `markup`: the cache's other keys
     from omni_parse_bench import chain
 
-    return chain.equal(chain.tokens_of_gold(want), chain.tokens_of_output(f"<p>{html_lib.escape(got, quote=False)}</p>"), chain.WORDS, k)
+    page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
+    return chain.equal(chain.tokens_of_gold(want), chain.tokens_of_output(page), chain.WORDS, k)
 
 
 _UNIT_SPACE = re.compile(r"(?<=\d) (?=[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")
@@ -2221,7 +2222,14 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) 
     parts = [x for x in {got, *(got.split("\n") if lines else ())} if x.strip()]
     if switches.on("quantity_spec"):
         # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it: no fallback of its own
-        return any(_chain_cell(raw or want, f, getattr(thr, "k", 0)) for f in parts)
+        k = getattr(thr, "k", 0)
+        markup = getattr(got, "html", "")   # a cell with <sup>/<sub> is read with its markup, as present reads a paragraph
+        if markup:
+            pieces = markup.split("\n")
+            wholes = [(got, markup)] + ([(x, h) for x, h in zip(got.split("\n"), pieces, strict=True) if x.strip()]
+                                        if lines and len(pieces) == len(got.split("\n")) else [])
+            return any(_chain_cell(raw or want, f, k, h) for f, h in wholes)
+        return any(_chain_cell(raw or want, f, k) for f in parts)
     # Note: an edit may not touch a number: the cell holds the gold's numbers, no more, no fewer, as `present`
     # keeps them (`_numbers_kept`), at any budget.
     return (any(_cell_ratio(want, f) >= thr - EPS and _same_numbers(want, f) for f in map(_fold_cell, parts))
