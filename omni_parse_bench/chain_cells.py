@@ -553,10 +553,10 @@ def _quantity_protection(out: list[Cell], tokens: list[Token], gold: bool, rules
             if tokens[c.tok].math and not gold:
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
                 edge_l = c.tok == 0 or not tokens[c.tok - 1].math
-                last = c.tok
-                while "space_charged" in rules and last + 1 < len(tokens) and _raised_pair(tokens[last], tokens[last + 1]):
-                    last += 1  # the glyphs of one raised run (`m¹⁰`) are one token after `_glyph_marks`: the span's edge is after the run's last glyph
-                edge_r = last + 1 == len(tokens) or not tokens[last + 1].math
+                edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
+                if "space_charged" in rules:  # v1.5m M1 (18:40a): the literal reading is add-only, its characters are text: a window may open or close inside the span, never at the name of a TeX command (`alpha` after `\`)
+                    edge_l = edge_l or not (tokens[c.tok - 1].text[-1:] == "\\" and tokens[c.tok - 1].end == tokens[c.tok].start)
+                    edge_r = c.tok + 1 == len(tokens) or not _raised_pair(tokens[c.tok], tokens[c.tok + 1])  # the glyphs of one raised run (`m¹⁰`) stay one unit
                 out[x] = c._replace(
                     start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
