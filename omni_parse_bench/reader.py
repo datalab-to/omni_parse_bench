@@ -1478,7 +1478,9 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
         lo, hi = recs[i][3], recs[j - 1][4]
         at = [x for x in range(lo, hi) if u[x] not in (SUP_OPEN, SUP_CLOSE)]  # raw position -> offset in u
         # 09:25: a source line end keeps its newline for the fold, which a leader run never crosses (`funny ...` then `...` on the next line)
-        raw = "".join(("\n" if "space_charged" in rules else " ") if u[x] == SOFT_BREAK else u[x] for x in at)
+        raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
+        # the newline is carried to the fold only (a leader run never crosses it); everywhere else it is the blank it reads as (W2a)
+        fold_raw = "".join("\n" if u[x] == SOFT_BREAK else u[x] for x in at) if "space_charged" in rules and SOFT_BREAK in u[lo:hi] else raw
         roots = _root_held(raw, u[hi : hi + 2])
         at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
         before = u[lo - 1] if lo > 0 and u[lo - 1] not in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK) else ""
@@ -1488,7 +1490,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
             # spec v1.5 D5/Q6/Q43: enclosed alphanumerics, subscripts and the superscript digit of a letter keep their glyph
             folded, span = _fold_around(raw, flags, at_start, (i == 0 and "math_reading" not in rules) if "space_charged" in rules else None)
         else:
-            folded = fold_gap(raw, line_start=at_start, leader_start=(i == 0 and "math_reading" not in rules) if "space_charged" in rules else None)
+            folded = fold_gap(fold_raw, line_start=at_start, leader_start=(i == 0 and "math_reading" not in rules) if "space_charged" in rules else None)
         if folded == raw:
             out.extend(recs[i:j])
         else:
