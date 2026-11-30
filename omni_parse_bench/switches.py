@@ -325,7 +325,7 @@ _SWITCHES = (
     ),
     Switch(
         "space_charged",
-        "MEASUREMENT ONLY (not part of `all`): every space edit costs one at every level, deleting a gold space as "
+        "Every space edit costs one at every level, deleting a gold space as "
         "inserting one (`Total Due` does not match `TotalDue` at k0); free stay a space beside a Mark, between or "
         "beside unspaced scripts and Han/kana/Hangul, a space inside a quantity, a line break and a line-end wrap.",
         2,
@@ -356,7 +356,7 @@ _SWITCHES = (
     ),
 )
 SWITCHES: dict[str, Switch] = {s.name: s for s in _SWITCHES}
-MEASUREMENT = frozenset({"space_charged"})  # measurement-only switches: never part of `all`, always asked for by name
+MEASUREMENT: frozenset[str] = frozenset()  # measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` joined `all` in 1.10.0
 
 _override: contextvars.ContextVar[Mapping[str, bool]] = contextvars.ContextVar(
     "opb_switches", default=MappingProxyType({})

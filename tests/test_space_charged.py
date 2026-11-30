@@ -21,8 +21,10 @@ def charged():
     return switches.using(space_charged=True)
 
 
-def test_all_does_not_turn_the_measurement_switch_on():
-    assert not switches.on("space_charged")
+def test_all_turns_the_space_charge_on_and_none_leaves_it_off():  # 1.10.0 (Hunter 03:45): part of `all`; was a measurement switch
+    assert switches.on("space_charged")
+    with switches.set_all(False):
+        assert not switches.on("space_charged")
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
@@ -36,7 +38,8 @@ def test_sp3_the_three_examples_fail_at_k0_and_pass_at_k1_both_ways(point):
 
 
 def test_off_the_gold_space_is_still_free():
-    assert ok("Total Due", "<p>TotalDue</p>") and not ok("TotalDue", "<p>Total Due</p>")
+    with switches.using(space_charged=False):
+        assert ok("Total Due", "<p>TotalDue</p>") and not ok("TotalDue", "<p>Total Due</p>")
 
 
 def test_a_space_beside_a_mark_stays_free():
