@@ -51,7 +51,8 @@ _LEADERS = re.compile(
     rf"|(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}|(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
 # 09:25 (space_charged): `...` is content. Dots and dashes are a leader only from 4 units on (`…` counts 3) and only at the end of the line or cell, or between text and a following
 # number on that line; mid-text they are content. A run of asterisks is a fill line only after a blank or at the start (glued to a word it is content: `2.61***`).
-_LEADER_RUN = re.compile(rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DASH}(?!\d)){_IN_BLOCK_SPACE}*)+")
+_IN_LINE_SPACE = r"[^\S\u2029\n]"  # 09:25: a leader run does not cross a newline: `funny ...` and `...` on the next line are two runs of 3, content
+_LEADER_RUN = re.compile(rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DASH}(?!\d)){_IN_LINE_SPACE}*)+")
 _LEADER_UNDERSCORE_EQ = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_UNDERSCORES = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_EQUALS = re.compile(rf"(?:={_IN_BLOCK_SPACE}*){{3,}}")

@@ -1477,7 +1477,8 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
             j += 1
         lo, hi = recs[i][3], recs[j - 1][4]
         at = [x for x in range(lo, hi) if u[x] not in (SUP_OPEN, SUP_CLOSE)]  # raw position -> offset in u
-        raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
+        # 09:25: a source line end keeps its newline for the fold, which a leader run never crosses (`funny ...` then `...` on the next line)
+        raw = "".join(("\n" if "space_charged" in rules else " ") if u[x] == SOFT_BREAK else u[x] for x in at)
         roots = _root_held(raw, u[hi : hi + 2])
         at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
         before = u[lo - 1] if lo > 0 and u[lo - 1] not in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK) else ""
