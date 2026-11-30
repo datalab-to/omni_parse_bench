@@ -676,29 +676,7 @@ def cells(
             if "typo_dash" in t.markup and c.end and ((c.kind == "c" and t.cls == SYM and t.canon not in ("-", "\u2212")) or (t.cls == QTY and c.sym == "," and c.kind in ("l", "n", "c"))):
                 grown.append(Cell(" ", "s", c.tok, False, False, True, c.group))
         out = grown
-    if gold and cased and "quantity_spec" in rules:
-        per_tok = collections.Counter(c.tok for c in out)  # a word's cells are one run: its length is the count of its token
-        for x, c in enumerate(out):  # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
-            if c.kind == "e" and tokens[c.tok].cls == SPACE and not _signed_after_unit(tokens, c.tok):  # Q1: the blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1` standing as a number)
-                before = after = 0
-                if x and tokens[out[x - 1].tok].cls == WORD:
-                    before = per_tok[out[x - 1].tok]
-                    if x - before > 0 and out[x - before - 1].kind not in ("s", "e", "b"):
-                        before = 0  # the cell left of the word is glued to it: deleting the word and the blank would merge two roles
-                if x + 1 < len(out) and tokens[out[x + 1].tok].cls == WORD:
-                    after = per_tok[out[x + 1].tok]
-                    if x + 1 + after < len(out) and out[x + 1 + after].kind not in ("s", "e", "b"):
-                        after = 0  # likewise on the right
-                if before and x - before > 0:
-                    left = next((out[y] for y in range(x - before - 1, -1, -1) if out[y].kind not in ("s", "e", "b")), None)
-                    if left is not None and left.kind in EXACT and x + 1 < len(out) and out[x + 1].kind in EXACT:
-                        before = 0  # deleting the word and its blanks would join two exact cells (`1 to 2` -> `12`): a merge
-                if after and x > 0:
-                    right = next((out[y] for y in range(x + 1 + after, len(out)) if out[y].kind not in ("s", "e", "b")), None)
-                    if right is not None and right.kind in EXACT and out[x - 1].kind in EXACT:
-                        after = 0  # likewise
-                if before or after:
-                    out[x] = c._replace(bundle=(before, after))
+    _gold_word_bundles(out, tokens, gold, rules, cased)
     out = _affiliation_marks_free(out, tokens, gold, rules, cased)
     return out
 
@@ -725,6 +703,33 @@ def _affiliation_marks_free(out: list[Cell], tokens: list[Token], gold: bool, ru
                     free_tok.update(y for y in range(x, c.tok + 1) if tokens[y].cls == SPACE)  # the run's own blanks
         out = [c._replace(free=True) if (lead.get(c.tok) or c.tok in free_tok) else c for c in out]
     return out
+
+
+def _gold_word_bundles(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], cased: bool) -> None:
+    """Spec W4: deleting a gold word costs its letters, its gold blank is free (an exact one too); the cells of a gold blank record the words that go with it."""
+    if gold and cased and "quantity_spec" in rules:
+        per_tok = collections.Counter(c.tok for c in out)  # a word's cells are one run: its length is the count of its token
+        for x, c in enumerate(out):  # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
+            if c.kind == "e" and tokens[c.tok].cls == SPACE and not _signed_after_unit(tokens, c.tok):  # Q1: the blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1` standing as a number)
+                before = after = 0
+                if x and tokens[out[x - 1].tok].cls == WORD:
+                    before = per_tok[out[x - 1].tok]
+                    if x - before > 0 and out[x - before - 1].kind not in ("s", "e", "b"):
+                        before = 0  # the cell left of the word is glued to it: deleting the word and the blank would merge two roles
+                if x + 1 < len(out) and tokens[out[x + 1].tok].cls == WORD:
+                    after = per_tok[out[x + 1].tok]
+                    if x + 1 + after < len(out) and out[x + 1 + after].kind not in ("s", "e", "b"):
+                        after = 0  # likewise on the right
+                if before and x - before > 0:
+                    left = next((out[y] for y in range(x - before - 1, -1, -1) if out[y].kind not in ("s", "e", "b")), None)
+                    if left is not None and left.kind in EXACT and x + 1 < len(out) and out[x + 1].kind in EXACT:
+                        before = 0  # deleting the word and its blanks would join two exact cells (`1 to 2` -> `12`): a merge
+                if after and x > 0:
+                    right = next((out[y] for y in range(x + 1 + after, len(out)) if out[y].kind not in ("s", "e", "b")), None)
+                    if right is not None and right.kind in EXACT and out[x - 1].kind in EXACT:
+                        after = 0  # likewise
+                if before or after:
+                    out[x] = c._replace(bundle=(before, after))
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
