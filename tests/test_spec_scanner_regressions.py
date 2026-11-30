@@ -1739,3 +1739,14 @@ def test_s2_a_hyphen_followed_by_a_space_and_a_letter_is_still_a_wrap(hyphen):
 
     with switches.set_all(True):
         assert [t.cls for t in chain.tokens_of_output(f"<p>devel{hyphen} oping</p>")] == ["Word", "Wrap", "Word"]
+
+
+# S3 (Opus 601): a fraction glyph before a spaced unit chain whose exponent is the scan's own record: '½ W·K-1' binds as '1/2 W·K-1' does
+@pytest.mark.parametrize("gold, out", [("½ W·K-1", "½W·K-1"), ("€1½ W·K-1", "€1½W·K−1"), ("1½ W·K-1", "1½W·K-1"), ("1/2 W·K-1", "1/2W·K-1")])
+def test_s3_a_fraction_glyph_before_a_spaced_chain_with_an_exponent_binds_like_the_ascii_fraction(gold, out):
+    assert _p(gold, out, 1) and _p(gold, out, 0)
+
+
+def test_s3_the_exponent_stays_exact():
+    assert not _p("½ W·K-1", "½W·K-2", 1) and not _p("½ W·K-1", "½W·K", 1)
+

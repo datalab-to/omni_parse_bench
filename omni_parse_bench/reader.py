@@ -1256,9 +1256,19 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
             printed = frozenset(x for x, (a0, b0) in enumerate(span) if any(ch in _SUP_GLYPH_CHARS for ch in raw[a0 : b0 + 1]))
             # a dash the fold turned into `-` (an em dash) is no line-break hyphen: it never was one (S2)
             no_wrap = frozenset(x for x, ch in enumerate(folded) if ch in _WRAP_HYPHEN and x < len(span) and raw[span[x][0]] not in _WRAP_HYPHEN)
+            # S3: a sign that ends the stretch is the sign of the exponent the scan took as the next record (`½ W·K-1`): the
+            # re-read sees it, and what it reads there stays the record's (a token inside it is dropped, one across it takes it)
+            tail_at: list[int] = []
+            if spec and j < n and recs[j][0] == QTY and recs[j][3] == hi and folded[-1:] in ("-", "\u2212", "+") and folded[-2:-1].isalpha():
+                tail_at = [x for x in range(recs[j][3], recs[j][4]) if u[x] not in (SUP_OPEN, SUP_CLOSE)]
+            tail = "".join(u[x] for x in tail_at)
+            scan, whole = folded + tail, len(folded)
+            span = span + [(len(raw) + m, len(raw) + m) for m in range(len(tail))]
+            at = at + tail_at
+            raw = raw + tail
             _tokenize_line(
-                folded,
-                [frozenset()] * len(folded),
+                scan,
+                [frozenset()] * len(scan),
                 lambda *r, _a=again: _a.append(r),
                 output=False,
                 rules=rules,
@@ -1266,12 +1276,16 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
                 printed=printed,
                 no_wrap=no_wrap,
             )
+            if tail:
+                again = [r for r in again if r[3] < whole]  # a token wholly inside the exponent is the record's own
+                if again and again[-1][4] > whole:
+                    j += 1  # a token reads across into the exponent: it takes the record
             while again and again[0][0] == SPACE and not out:
                 again.pop(0)
             while again and again[-1][0] == SPACE and j == n:
                 again.pop()
             for c, t, k, a, b, sc in again:
-                src = [span[x] for x in range(a, b)] or [span[min(a, len(folded) - 1)]]
+                src = [span[x] for x in range(a, b)] or [span[min(a, len(scan) - 1)]]
                 lo_, hi_ = at[min(x[0] for x in src)], at[max(x[1] for x in src)] + 1
                 if "quantity_spec" in rules and c == SPACE and t == " ":
                     raw_sp = raw[min(x[0] for x in src) : max(x[1] for x in src) + 1]
