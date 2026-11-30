@@ -358,7 +358,7 @@ def _symbol_cells(out: list[Cell], x: int, i: int, t: Token, pieces: list, token
                 first = first and not (j == 0 and _block_wrap(tokens, i - 3))
                 last = last and not (j == len(parts) - 1 and _block_wrap(tokens, i))
         if wrap_edge and t.cls == SYM and not gold and "space_charged" in rules and _block_wrap(tokens, i - 1):
-            first = last = False  # nor at the hyphen of that wrap
+            first = False  # no window starts at the hyphen of that wrap; one may end after it (M22b: a gold that ends in the hyphen)
         if r >= RANK[WORDS] and word:
             c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
             if "final_sigma" in rules and c == "ς":
