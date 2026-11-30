@@ -426,15 +426,16 @@ def cells(
                 if c.kind == "n" and c.sym == " " and tokens[c.tok].cls == SPACE and tokens[c.tok].text not in ("", " "):
                     out[x] = c._replace(sym=tokens[c.tok].text)
     if gold and cased and "quantity_spec" in rules:
+        per_tok = collections.Counter(c.tok for c in out)  # a word's cells are one run: its length is the count of its token
         for x, c in enumerate(out):  # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
             if c.kind == "e" and tokens[c.tok].cls == SPACE and not _signed_after_unit(tokens, c.tok):  # Q1: the blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1` standing as a number)
                 before = after = 0
                 if x and tokens[out[x - 1].tok].cls == WORD:
-                    before = sum(1 for y in range(x) if out[y].tok == out[x - 1].tok)
+                    before = per_tok[out[x - 1].tok]
                     if x - before > 0 and out[x - before - 1].kind not in ("s", "e", "b"):
                         before = 0  # the cell left of the word is glued to it: deleting the word and the blank would merge two roles
                 if x + 1 < len(out) and tokens[out[x + 1].tok].cls == WORD:
-                    after = sum(1 for y in range(x + 1, len(out)) if out[y].tok == out[x + 1].tok)
+                    after = per_tok[out[x + 1].tok]
                     if x + 1 + after < len(out) and out[x + 1 + after].kind not in ("s", "e", "b"):
                         after = 0  # likewise on the right
                 if before and x - before > 0:
