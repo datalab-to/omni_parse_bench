@@ -969,6 +969,100 @@ class _LineScan:
                 return e
         return None
 
+    def _scan_quantity(self, i: int) -> int | None:
+        """A quantity (or the Word, Code or Sym a number-like run reads as): the end of what it reads at `i`, or None when it is not here."""
+        u, n, rules, cut, em, sup_exp, dot, spaced_suffix, spaced_unit, across_sup, unit_dash, boundary, spec = self.u, self.n, self.rules, self.cut, self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit, self.across_sup, self.unit_dash, self.boundary, self.spec
+        c = u[i]
+        # a quantity
+        sign_ok = True
+        if c in _SIGNS:
+            j = i - 1
+            while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
+                j -= 1
+            if j >= 0 and "quantity_spec" in rules:
+                sign_ok = _spec_sign_ok(u, j)
+            elif j >= 0:
+                p = u[j]
+                sign_ok = (
+                    p.isspace()
+                    or p == SOFT_BREAK
+                    or p in _SIGN_BEFORE
+                    or (script_class(p) != SPACED and _is_letter(p))
+                    or unicodedata.category(p) in ("Ps", "Pi")
+                    or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
+                    or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
+                    or (p in "x×X\u0445" and _number_before_operator(u, j, False, spec))  # `3.2x-1.5`: the x is an operator
+                )
+        if spec and i == self.mark_end and c in _SIGNS:
+            sign_ok = True  # F: a sign glued after a footnote mark is a sign
+        if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
+            sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
+            self.neg_at = i + 1
+        # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could operate on
+        spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot, "in_cell" in rules, "separator_dash" in rules))  # U2 otherwise: a dash with a space after it is no sign
+        starts_number = (
+            _is_digit(c)
+            or unicodedata.category(c) == "Sc"
+            or c in _SIGNS
+            or (dot and c in _LEAD_DOTS and i + 1 < n and _is_digit(u[i + 1]))
+        )
+        # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
+        # unit-like letters glued to it are the next word (`M-1s-1` is read where the dash is an exponent)
+        code_tail = (
+            across_sup
+            and unit_dash
+            and _is_digit(c)
+            and i >= 2
+            and u[i - 1] in _MINUS
+            and _is_letter(u[i - 2])
+        )
+        if spec and (c in _SIGNS or unicodedata.category(c) == "Sc") and i + 1 < n and not self.prev_glues(i):
+            dm = _DATE.match(u, i + 1)
+            if dm and _date_fields(dm) and not (dm.end() < n and _glues(u[dm.end()])):
+                self.put(SYM, i, i + 1)  # spec v1.5c Q42: a date is an unsigned atom; a sign or currency sign beside it is a Sym
+                return i + 1
+        if starts_number and (c in _SIGNS or not self.prev_glues(i) or i == self.op_end or (spec and unicodedata.category(c) == "Sc")):
+            end, core = _qty_end(
+                u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
+                (across_sup and i == self.neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
+            )
+            if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, self.put, em, self.bind)):
+                self.last_end = e  # a number glued to `_` is the start of a Code (`5501_5506del`)
+                return e
+            if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
+                raw = u[i:end]
+                if end > core and _blank(u[core]) and u[core + 1 : end] in _CJK_MAGNITUDES_SPACED:
+                    # the space is not part of the spelling
+                    raw = u[i:core] + u[core + 1 : end]
+                if spec and end > core and unicodedata.category(raw[-1]) == "Sc" and not unicodedata.category(raw[0]) == "Sc":
+                    k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 D17: a currency sign after the number reads as the sign before it
+                    raw = raw[:k] + raw[-1] + raw[k:-1].rstrip(" \u00a0")
+                if spec and end > core and raw[-3:] in quantity.ISO4217 and raw[-3:].isupper() and not unicodedata.category(raw[0]) == "Sc":
+                    k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 W3: an ISO 4217 code after the number reads as the code before it, as a symbol does
+                    raw = raw[:k] + raw[-3:] + raw[k:-3].rstrip(" \u00a0")
+                self.put(QTY, i, end, canon=("-" if i == self.neg_at else "") + qty_canon(raw))
+                self.last_end = end
+                return end
+            if end is None and spec and _is_digit(c) and (e := _put_code(u, i, self.put, em, self.bind)):
+                self.last_end = e
+                return e
+            if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and (
+                _is_digit(u[i + 1]) or (u[i + 1] in _SIGNS and _is_digit(u[i + 2 : i + 3] or " "))
+            ):
+                self.put(QTY, i, core, canon=qty_canon(u[i:core]))  # `$30price`, `$+2KG`: the currency and its number, then the letters
+                self.last_end = core
+                return core
+            if end is None and spec and _is_digit(c) and core > i:
+                self.put(QTY, i, core, canon=qty_canon(u[i:core]))  # spec 2.4: no Code (a separator inside): the number, then the letters
+                self.last_end = core
+                return core
+            if end is None and core > i and (_is_digit(c) or (c in _SIGNS and sign_ok and core > i + 1)):
+                # letters glued to the digits: the whole run is one Word, with the sign that starts it
+                j = _word_end(u, core)
+                self.put(WORD, i, j)
+                return j
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -1000,97 +1094,9 @@ class _LineScan:
             if (e := self._scan_identifier(i)) is not None:
                 i = e
                 continue
-            # a quantity
-            sign_ok = True
-            if c in _SIGNS:
-                j = i - 1
-                while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
-                    j -= 1
-                if j >= 0 and "quantity_spec" in rules:
-                    sign_ok = _spec_sign_ok(u, j)
-                elif j >= 0:
-                    p = u[j]
-                    sign_ok = (
-                        p.isspace()
-                        or p == SOFT_BREAK
-                        or p in _SIGN_BEFORE
-                        or (script_class(p) != SPACED and _is_letter(p))
-                        or unicodedata.category(p) in ("Ps", "Pi")
-                        or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
-                        or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
-                        or (p in "x×X\u0445" and _number_before_operator(u, j, False, spec))  # `3.2x-1.5`: the x is an operator
-                    )
-            if spec and i == self.mark_end and c in _SIGNS:
-                sign_ok = True  # F: a sign glued after a footnote mark is a sign
-            if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
-                sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
-                self.neg_at = i + 1
-            # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could operate on
-            spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot, "in_cell" in rules, "separator_dash" in rules))  # U2 otherwise: a dash with a space after it is no sign
-            starts_number = (
-                _is_digit(c)
-                or unicodedata.category(c) == "Sc"
-                or c in _SIGNS
-                or (dot and c in _LEAD_DOTS and i + 1 < n and _is_digit(u[i + 1]))
-            )
-            # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
-            # unit-like letters glued to it are the next word (`M-1s-1` is read where the dash is an exponent)
-            code_tail = (
-                across_sup
-                and unit_dash
-                and _is_digit(c)
-                and i >= 2
-                and u[i - 1] in _MINUS
-                and _is_letter(u[i - 2])
-            )
-            if spec and (c in _SIGNS or unicodedata.category(c) == "Sc") and i + 1 < n and not self.prev_glues(i):
-                dm = _DATE.match(u, i + 1)
-                if dm and _date_fields(dm) and not (dm.end() < n and _glues(u[dm.end()])):
-                    self.put(SYM, i, i + 1)  # spec v1.5c Q42: a date is an unsigned atom; a sign or currency sign beside it is a Sym
-                    i += 1
-                    continue
-            if starts_number and (c in _SIGNS or not self.prev_glues(i) or i == self.op_end or (spec and unicodedata.category(c) == "Sc")):
-                end, core = _qty_end(
-                    u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
-                    (across_sup and i == self.neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
-                )
-                if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, self.put, em, self.bind)):
-                    self.last_end = i = e  # a number glued to `_` is the start of a Code (`5501_5506del`)
-                    continue
-                if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
-                    raw = u[i:end]
-                    if end > core and _blank(u[core]) and u[core + 1 : end] in _CJK_MAGNITUDES_SPACED:
-                        # the space is not part of the spelling
-                        raw = u[i:core] + u[core + 1 : end]
-                    if spec and end > core and unicodedata.category(raw[-1]) == "Sc" and not unicodedata.category(raw[0]) == "Sc":
-                        k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 D17: a currency sign after the number reads as the sign before it
-                        raw = raw[:k] + raw[-1] + raw[k:-1].rstrip(" \u00a0")
-                    if spec and end > core and raw[-3:] in quantity.ISO4217 and raw[-3:].isupper() and not unicodedata.category(raw[0]) == "Sc":
-                        k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 W3: an ISO 4217 code after the number reads as the code before it, as a symbol does
-                        raw = raw[:k] + raw[-3:] + raw[k:-3].rstrip(" \u00a0")
-                    self.put(QTY, i, end, canon=("-" if i == self.neg_at else "") + qty_canon(raw))
-                    self.last_end = end
-                    i = end
-                    continue
-                if end is None and spec and _is_digit(c) and (e := _put_code(u, i, self.put, em, self.bind)):
-                    self.last_end = i = e
-                    continue
-                if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and (
-                    _is_digit(u[i + 1]) or (u[i + 1] in _SIGNS and _is_digit(u[i + 2 : i + 3] or " "))
-                ):
-                    self.put(QTY, i, core, canon=qty_canon(u[i:core]))  # `$30price`, `$+2KG`: the currency and its number, then the letters
-                    self.last_end = i = core
-                    continue
-                if end is None and spec and _is_digit(c) and core > i:
-                    self.put(QTY, i, core, canon=qty_canon(u[i:core]))  # spec 2.4: no Code (a separator inside): the number, then the letters
-                    self.last_end = i = core
-                    continue
-                if end is None and core > i and (_is_digit(c) or (c in _SIGNS and sign_ok and core > i + 1)):
-                    # letters glued to the digits: the whole run is one Word, with the sign that starts it
-                    j = _word_end(u, core)
-                    self.put(WORD, i, j)
-                    i = j
-                    continue
+            if (e := self._scan_quantity(i)) is not None:
+                i = e
+                continue
             if spec and c in "xX\u00d7\u0445" and self.last == QTY and self.last_end == i and _operand_start(u, i + 1, dot):
                 self.put(SYM, i, i + 1)  # an operator between two numbers: the number after it may start glued to it
                 self.op_end = i + 1
