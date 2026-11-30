@@ -537,9 +537,13 @@ def _qty_one(
             spaced_unit
             and j + 1 < n
             and u[j] in " \u00a0"
-            and (_is_digit(u[j + 1]) or (dot and u[j + 1] in _LEAD_DOTS and j + 2 < n and _is_digit(u[j + 2])))
+            and (
+                _is_digit(u[j + 1])
+                or (dot and u[j + 1] in _LEAD_DOTS and j + 2 < n and _is_digit(u[j + 2]))
+                or (spec and u[j + 1] in _SIGNS and j + 2 < n and _is_digit(u[j + 2]))
+            )
         ):
-            j += 1  # `$ 45`, `$ .5`: one space between a currency sign and its number is inside the quantity
+            j += 1  # `$ 45`, `$ .5`, `$ -5`: one space between a currency sign and its number (signed or not) is inside the quantity (W9)
     if j > i and j < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS and j + 1 < n and _is_digit(u[j + 1]):
         j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5` (spec section 2.5, R2-9/O5)
     if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
@@ -830,7 +834,7 @@ def _tokenize_line(
             k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
             gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
             k += gap
-            signed = not gap and k + 1 < n and u[k] in _SIGNS and _digit_after_code(u, i + 3, dot)
+            signed = k + 1 < n and u[k] in _SIGNS and _digit_after_code(u, i + 3, dot)  # W9: a sign glued to the digit is a sign with or without the blank
             if k < n and (_is_digit(u[k]) or signed or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
                 e, _core = _qty_end(u, k, signed, sup_exp, False, dot, spaced_suffix, False, spaced_unit, True)
                 if e is None and _core > k and not (_core < n and u[_core] == "_"):

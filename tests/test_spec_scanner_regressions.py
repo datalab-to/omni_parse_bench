@@ -1587,3 +1587,25 @@ def test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol(gold, o
 def test_w3m_a_signed_second_number_after_a_currency_passes_both_ways_at_k0(sym, code):
     for c in (sym, code):
         assert _p(f"1{c} -5", f"1{c}-5", 0) and _p(f"1 {c} -5", f"1 {c}-5", 0) and _p(f"1 {c} +5", f"1{c}+5", 0)
+
+
+# W9: a '-' glued to a digit right after a currency (symbol or ISO code, at most one blank between) is a SIGN whatever the blank
+W9_SIGNED = [
+    ("1C -5", "1C-5"), ("1C-5", "1C -5"), ("C -5", "C-5"), ("C-5", "C -5"), ("1 C -5", "1 C-5"), ("1 C-5", "1 C -5"),
+    ("1 C -5", "1 C -5"), ("1 C-5", "1 C-5"), ("C +5", "C+5"), ("C+5", "C +5"),
+]
+
+
+@pytest.mark.parametrize("sym, code", ISO_PAIRS)
+@pytest.mark.parametrize("gold, out", W9_SIGNED)
+def test_w9_a_dash_glued_to_a_digit_after_a_currency_is_a_sign_both_ways(gold, out, sym, code):
+    for c in (sym, code):
+        assert _p(gold.replace("C", c), out.replace("C", c), 0), (gold, out, c)
+
+
+@pytest.mark.parametrize("sym, code", ISO_PAIRS)
+def test_w9_a_dash_that_is_not_glued_to_the_digit_stays_a_separator(sym, code):
+    for c in (sym, code):
+        assert not _p(f"{c}-5", f"{c} 5", 0)
+        assert not _p(f"{c} 5", f"{c}-5", 0)
+
