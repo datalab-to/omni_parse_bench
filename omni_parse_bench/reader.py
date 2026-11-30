@@ -923,6 +923,27 @@ class _LineScan:
                 return j
         return None
 
+    def _scan_iso_currency(self, i: int) -> int | None:
+        """An ISO 4217 currency code before a number: the end of what it reads at `i`, or None when it is not here."""
+        u, n, sup_exp, dot, spaced_suffix, spaced_unit, boundary, spec = self.u, self.n, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit, self.boundary, self.spec
+        c = u[i]
+        if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (
+            i == 0 or not _glues_or_underscore(u[i - 1]) or (self.last == QTY and self.last_end == i and _is_digit(u[i - 1]))
+        ):
+            k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
+            gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
+            k += gap
+            signed = k + 1 < n and u[k] in _SIGNS and _digit_after_code(u, i + 3, dot)  # W9: a sign glued to the digit is a sign with or without the blank
+            if k < n and (_is_digit(u[k]) or signed or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
+                e, _core = _qty_end(u, k, signed, sup_exp, signed and k + 1 < n and u[k + 1] in _SPACE_BEFORE_UNIT, dot, spaced_suffix, False, spaced_unit, True)
+                if e is None and _core > k and not (_core < n and u[_core] == "_"):
+                    e = _core  # `USD30price`: the currency and its number, then the letters (the reference reads a Quantity and a Word)
+                if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
+                    self.put(QTY, i, e, canon=u[i : i + 3] + (" " if gap else "") + qty_canon(u[k:e]))
+                    self.last_end = e
+                    return e
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -945,21 +966,9 @@ class _LineScan:
             if (e := self._scan_wrap_flat(i)) is not None:
                 i = e
                 continue
-            if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (
-                i == 0 or not _glues_or_underscore(u[i - 1]) or (self.last == QTY and self.last_end == i and _is_digit(u[i - 1]))
-            ):
-                k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
-                gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
-                k += gap
-                signed = k + 1 < n and u[k] in _SIGNS and _digit_after_code(u, i + 3, dot)  # W9: a sign glued to the digit is a sign with or without the blank
-                if k < n and (_is_digit(u[k]) or signed or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
-                    e, _core = _qty_end(u, k, signed, sup_exp, signed and k + 1 < n and u[k + 1] in _SPACE_BEFORE_UNIT, dot, spaced_suffix, False, spaced_unit, True)
-                    if e is None and _core > k and not (_core < n and u[_core] == "_"):
-                        e = _core  # `USD30price`: the currency and its number, then the letters (the reference reads a Quantity and a Word)
-                    if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
-                        self.put(QTY, i, e, canon=u[i : i + 3] + (" " if gap else "") + qty_canon(u[k:e]))
-                        self.last_end = i = e
-                        continue
+            if (e := self._scan_iso_currency(i)) is not None:
+                i = e
+                continue
             if spec and c in _SUP_DIGITS and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
                 j = i + 1
                 while j < n and u[j] in _SUP_DIGITS:
