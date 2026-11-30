@@ -34,3 +34,20 @@ def test_name_stars_math_costs_one_at_text():
 @pytest.mark.parametrize("page", ["<p>1.57<sup>***</sup> (0.83–2.98)</p>", "<p>1.57$^{***}$ (0.83–2.98)</p>"])
 def test_inserted_stars_stay_free_at_cased(page):
     assert at("1.57 (0.83–2.98)", page, "Cased") and at("1.57 (0.83–2.98)", page, "Words")
+
+
+# the real realDR row 24: the second copy of a repeat is a word then a math span that is one word with its raised digits
+
+from omni_parse_bench import views
+from omni_parse_bench.scorers.unit_tests import runners as R
+
+
+@pytest.mark.parametrize("cell", ["C-Reactive Protein, \\(Cardiac^{02}\\)", "C-Reactive Protein, $Cardiac^{02}$"])
+def test_a_math_word_with_its_raised_digits_is_the_word_and_a_mark(cell):
+    page = f"<p>C-Reactive Protein, Cardiac</p><table><tr><td>{cell}</td><td>1.88</td></tr></table>"
+    assert R.repeat(R.Repeat(R.Text("C-Reactive Protein, Cardiac", 0), 2), views.html(page))[0]
+
+
+@pytest.mark.parametrize("page", ["<p>the area is $x^{2}$ and $cm^{2}$</p>"])
+def test_an_operand_exponent_in_math_stays_an_exponent(page):
+    assert not at("the area is x2", page, "Cased")
