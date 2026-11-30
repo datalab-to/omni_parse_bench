@@ -145,8 +145,9 @@ def cells(
             if not gold and "sup_digits" in rules and _sup_digits(tokens, i):
                 # a superscript digit after a letter may be a footnote mark (free to leave out) or the digit
                 # of a glued `m²` or `Leng¹`, which the gold reads as a digit: a free digit cell serves both
+                in_word = "space_charged" in rules and _inside_word(tokens, i)  # 02:55 (a): a Mark inside a word costs one at every point
                 for x, d in enumerate(t.text):
-                    out.append(Cell(d, "d", i, False, x == len(t.text) - 1, True, group))
+                    out.append(Cell(_SUPERSCRIPTS[int(d)], "m", i, False, x == len(t.text) - 1, False, group) if in_word else Cell(d, "d", i, False, x == len(t.text) - 1, True, group))
             elif not gold and "quantity_spec" in rules and t.text and all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in t.text):
                 # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own reading): the page's, free to leave out
                 for x, d in enumerate(t.text):
@@ -403,6 +404,8 @@ def cells(
                     and _index_base(pieces[x - 1][1], _SUPERSCRIPTS, t)
                 ):
                     kind, first = "g", False
+                    if "space_charged" in rules and not gold and pieces[x - 1][1].cls == WORD and pieces[x - 1][1].text not in quantity.UNITS:
+                        kind, first = "m", True  # 03:10 L6: only a listed unit's raised digit is its exponent; after any other word it is a Mark (`P⁹`)
                 if (  # spec exponent law: a raised or lowered glyph inside a word, on a digit or other non-letter base, is printed, never flattened
                     word
                     and "quantity_spec" in rules
@@ -421,7 +424,8 @@ def cells(
                 if kind == "m" and c.isspace() and "quantity_spec" in rules:
                     c = " "  # spec v1.5g: a no-break space inside a citation Mark is a space
                     bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
-                out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m"), group))
+                edge_mark = not gold and kind == "m" and "space_charged" in rules and "quantity_spec" in rules and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)  # 02:55 (a): an output-only Mark at a token edge is free at every point
+                out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m") or edge_mark, group))
     for p in signed:
         if p < len(out):
             out[p] = out[p]._replace(start=False)
@@ -925,7 +929,12 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
         if tokens is not None and tokens[c.tok].cls == WORD and reader._IDENTIFIER.fullmatch(tokens[c.tok].canon):
             continue  # spec C4: `4K` and `0x1F` are Codes, their letters no unit candidate (roles are classified before the fold)
         if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):
-            out[x] = c._replace(kind="y", glue=True, touch=p.kind == "d" or p.kind == "n")  # Q38: a letter glued to a number's digits is never edited (F8)
+            run = ""
+            y = x - 1
+            while y >= 0 and out[y].kind == "y" and out[y].tok == c.tok:
+                run = out[y].sym + run
+                y -= 1
+            out[x] = c._replace(kind="y", glue=True, touch=p.kind == "d" or p.kind == "n", between=p.kind == "y" and run not in quantity.UNITS)  # Q38: a letter glued to a number's digits is never edited (F8); 02:55 (b): a later letter glued to letters that are no listed unit is the word's, `between` marks it insertable
     if fold and tokens is not None:
         _fold_unit_case(out, tokens)
 
@@ -1183,6 +1192,14 @@ def _sign_of_word(parts: list[str], j: int) -> bool:
 _CJK_NAMES = ("CJK", "HIRAGANA", "KATAKANA", "HANGUL")
 
 
+def _inside_word(tokens: list[Token], i: int) -> bool:
+    """A Mark between two glued letters or digits (`a<sup>1</sup>s`, `a<sup>1</sup>7`): it sits inside its word."""
+    t = tokens[i]
+    prev = tokens[i - 1] if i > 0 else None
+    nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+    return bool(prev and nxt and prev.cls == WORD and prev.end == t.start and prev.text[-1:].isalnum() and nxt.start == t.end and nxt.cls in (WORD, QTY) and nxt.text[:1].isalnum())
+
+
 def _sup_digits(tokens: list[Token], i: int) -> bool:
     """A mark of one to three digits written right after a letter (`m<sup>2</sup>`, `Leng<sup>1</sup>`)."""
     t = tokens[i]
@@ -1372,6 +1389,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 def _sub(g: Cell, o: Cell) -> int:
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
         return INF  # a Sign after a blank and an exponent's sign are two roles
+    if {g.kind, o.kind} == {"g", "m"} and g.sym == o.sym and g.sym in _SUPERSCRIPTS and "space_charged" in rules_now():
+        return 0  # 03:10 L6: a raised digit after a word that is no listed unit is a Mark on the page, a glyph in the gold: the same cell
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):
@@ -1389,7 +1408,7 @@ def _sub(g: Cell, o: Cell) -> int:
                 return 1  # the glyph digit of an exponent and its plain digit: one edit at Text (`x⁻¹`, `x-1`)
         if {g.kind, o.kind} == {"g", "c"} and {g.sym, o.sym} == {"\u207b", "-"} and (g if g.kind == "g" else o).between:
             return 1  # the printed sign of a letter's exponent and the page's hyphen: one edit at Text (`x⁻¹`, `x-1`)
-        if g.kind == "g" and o.kind == "d" and o.free and len(g.sym) == 1 and g.sym in _SUPERSCRIPTS and o.sym == str(_SUPERSCRIPTS.index(g.sym)):
+        if g.kind == "g" and o.kind == "d" and (o.free or o.touch) and len(g.sym) == 1 and g.sym in _SUPERSCRIPTS and o.sym == str(_SUPERSCRIPTS.index(g.sym)):
             return 0  # the glyph and the `<sup>` digit are one superscript
         if {g.kind, o.kind} <= {"d", "z"} and len(g.sym) == len(o.sym) == 1 and (g.sym in _SUBSCRIPTS) != (o.sym in _SUBSCRIPTS):
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
@@ -1475,7 +1494,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
             for st, c0 in list(row[j0].items()):
                 j, c = j0, c0
                 while j < n:
-                    c += 0 if b[j].free else (INF if b[j].kind in EXACT or b[j].glue else 1)
+                    c += 0 if b[j].free else (INF if b[j].kind in EXACT or (b[j].glue and not (b[j].kind == "y" and b[j].between and not b[j].touch and spec_ins)) else 1)
                     if c > k:
                         break
                     j += 1
@@ -1486,6 +1505,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
                     d[st] = c
 
     spec = "quantity_spec" in rules_now()
+    spec_ins = spec and "space_charged" in rules_now()  # 02:55 (b): a letter inserted after the first of a unit's letters glues to that letter, not to the Number
     row: Row = {}
     if whole:
         row[0] = {0: 0}

@@ -237,3 +237,34 @@ def test_a_standalone_unit_hyphen_digit_is_a_code_the_separator_law_applies_and_
             assert not ok(a, f"<p>{b}</p>", pt) and ok(a, f"<p>{b}</p>", pt, 1)
     for a, b in (("5 kg-1", "5 kg 1"), ("5 kg 1", "5 kg-1"), ("kg-1", "kg -1")):
         assert not any(ok(a, f"<p>{b}</p>", pt, k) for pt in ("Text", "Words") for k in range(4)), (a, b)
+
+
+# 1117 02:55 (a): an output-only Mark at a token edge is free at every point; inside a word it costs one at every point
+@pytest.mark.parametrize("gold, out", [("Revenue rose", "Revenue<sup>1</sup> rose"), ("net income rose", "net income<sup>2</sup> rose")])
+def test_an_output_mark_at_a_token_edge_is_free_at_every_point(gold, out):
+    for pt in ("Text", "Cased", "Words"):
+        assert ok(gold, f"<p>{out}</p>", pt)
+
+
+@pytest.mark.parametrize("gold, out", [("as", "a<sup>1</sup>s"), ("a7", "a<sup>1</sup>7"), ("the cat sat", "the c<sup>1</sup>at sat")])
+def test_an_output_mark_inside_a_word_costs_one_at_every_point(gold, out):
+    for pt in ("Text", "Words"):
+        assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
+
+
+# 1117 03:10 L6: only a listed unit's raised digit is its exponent; after any other word it is a Mark
+def test_a_raised_digit_after_an_unlisted_word_is_a_mark_a_listed_unit_s_is_an_exponent():
+    assert ok("⁹", "<p>P⁹</p>", "Words") and ok("⁹", "<p>P⁹</p>", "Text")
+    assert not any(ok("⁹", "<p>m⁹</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
+
+
+# 1117 02:55 (b): a letter added after a unit's first letter glues to that letter, not to the Number: an ordinary insertion; one glued to the Number still fails
+@pytest.mark.parametrize("gold, out", [("5x", "5xm"), ("pay 5x now", "pay 5xm now")])
+def test_a_letter_after_a_units_first_letter_is_an_ordinary_insertion(gold, out):
+    for pt in ("Text", "Words"):
+        assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
+
+
+@pytest.mark.parametrize("gold, out", [("5", "5m"), ("pay 5 now", "pay 5m now")])
+def test_a_letter_glued_to_the_number_still_fails_every_k(gold, out):
+    assert not any(ok(gold, f"<p>{out}</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
