@@ -223,3 +223,15 @@ def test_a_cell_that_runs_down_beside_a_section_row_still_reads_as_the_section_o
 def test_red_team_a_lone_one_column_cell_beside_a_carried_cell_is_not_a_section():
     with switches.set_all(True):
         assert not _under(_N, "9", section="n (%)")
+
+
+_OVERLAP = ('<table><tr><td>Head</td><td>c1</td><td>c2</td></tr><tr><td>a</td><td>1</td><td rowspan="3">p</td></tr>'
+            '<tr><td colspan="3">SEC</td></tr><tr><td>b</td><td>2</td></tr></table>')
+
+
+def test_a_section_cell_whose_colspan_overlaps_a_carried_rowspan_is_still_the_section():
+    # real9 row 3: SEC holds the free slots left of p's carried column; its colspan reaches the last column
+    with switches.using(table_grid_whatwg=True, table_section_own_cells=True):
+        assert _under(_OVERLAP, "2", headings=("c1",), section="SEC")
+    with switches.using(table_grid_whatwg=True, table_section_own_cells=False):
+        assert not _under(_OVERLAP, "2", headings=("c1",), section="SEC")

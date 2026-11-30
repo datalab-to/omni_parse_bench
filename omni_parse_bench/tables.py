@@ -273,7 +273,10 @@ def _own_label(table: Table, r: int) -> Cell | None:
     if not own: return None
     if len(own) == 1:
         cols = table.covers[own[0]][1]
-        return own[0] if len(cols) > 1 and max(cols) == width - 1 and table.text[own[0]].strip() else None
+        # Note: it reaches the last column when every slot right of it is a carried cell's: a colspan that overlaps
+        # a rowspan holds the free slots up to it (WHATWG), and a merged label there is still the row's label.
+        reaches = all(table.grid[r][c] is not None for c in range(max(cols) + 1, width))
+        return own[0] if len(cols) > 1 and reaches and table.text[own[0]].strip() else None
     full = [x for x in own if table.text[x].strip()]
     return own[0] if len(full) == 1 and full[0] == own[0] else None
 
