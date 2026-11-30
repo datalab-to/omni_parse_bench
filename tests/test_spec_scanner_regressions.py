@@ -1964,11 +1964,11 @@ def test_the_two_unit_tables_agree_on_every_unit_of_the_reader_that_is_a_bare_sp
     assert {"sr", "rad", "mol", "Hz"} <= quantity.UNITS & reader.QTY_SUFFIX
 
 
-def test_ruleD_letters_after_the_exponent_digit_that_are_no_unit_do_not_make_a_code_of_it():
+def test_ruleD_kg_1st_is_a_word_with_no_exponent():
     from omni_parse_bench import reader
 
     with switches.set_all(True):
-        assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]   # '1st' stays one word (the unit-exponent reading of the dash)
+        assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]   # '1st' is one Word: no unit letters follow the digit, so the dash is no exponent's
 
 
 # G (1117, B12): an unclosed <title> hides nothing (the text is read as the text view reads it); CDATA reads the same in the format reader and the text view
@@ -1988,3 +1988,9 @@ def test_g_cdata_reads_the_same_in_the_format_reader_and_the_text_view(html):
 
     with switches.set_all(True):
         assert marks.read(html).text == marks.fold(views.html(html).text), html
+
+
+@pytest.mark.parametrize("gold, out", [("kg-1st", "kg1st")])
+def test_ruleD_kg_1st_has_no_exponent_so_a_hyphen_is_one_edit_both_ways(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert not _p(a, b, 0) and _p(a, b, 1), (a, b)
