@@ -42,10 +42,7 @@ def test_grid_of_specs(name, whatwg):
 @pytest.mark.parametrize("name", sorted(HTML))
 def test_parse_of_html(name, cfg):
     tables.parse.cache_clear()
-    if cfg == "all":
-        with switches.set_all(True):
-            ts = tables.parse(HTML[name])
-    else:
+    with switches.set_all(cfg == "all"):  # each config pinned, whatever OPB_SWITCHES says
         ts = tables.parse(HTML[name])
     assert repr(tuple(tuple(t) for t in ts)) == GOLDEN[f"html:{name}/{cfg}"]
 
