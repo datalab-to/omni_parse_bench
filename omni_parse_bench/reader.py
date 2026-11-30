@@ -1960,6 +1960,11 @@ class _Builder:
         segments, escaped = _unescape_dollars(segments, self.rules)
         segments, maths = _segment_math(segments, escaped, self.rules, self.output)
         u, mk, back = _scan_text(segments, self.rules)
+        self._emit_line(u, mk, back, maths, block, cell)
+
+    def _emit_line(self, u: str, mk: list[frozenset[str]], back: dict[int, str], maths: list[str], block: int, cell) -> None:
+        """The emit phase of `_tokenize`: scans `u`, folds the records, and adds one token per record with
+        the markup common to its span, the math sources `maths` going to the math fill in order."""
         line = self._line
 
         # the markup of `u` as runs, so the markup common to a span costs one step per run, not per character
