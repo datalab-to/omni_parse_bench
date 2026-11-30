@@ -1922,8 +1922,11 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
 def claim_cost(text: str) -> int | None:
     """What deleting the whole of a gold claim costs in the chain's edit units (a free blank costs nothing); None when
     a cell no edit touches (a quantity, a digit of a word, a glued or protected cell) keeps it from ever being deleted."""
-    cells_ = cells(tokens_of_gold(text), WORDS, gold=True)
+    tokens = tokens_of_gold(text)
+    cells_ = cells(tokens, WORDS, gold=True)
     spec = "quantity_spec" in rules_now()
+    if spec and any(t.cls == MARK and any(ch.isdigit() for ch in t.text) for t in tokens):
+        return None  # a numeric citation Mark (`[25]`) is protected like digits: no edit deletes it (spec v1.5e/g)
     if any(c.kind in EXACT or c.glue or (spec and c.kind == "m" and not c.sym.isspace()) for c in cells_):
         return None
     return sum(1 for c in cells_ if not c.free)

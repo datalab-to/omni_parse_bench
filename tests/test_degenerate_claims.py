@@ -25,3 +25,18 @@ def test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error(text,
 def test_a_budget_below_the_cost_of_the_claim_or_a_claim_with_a_quantity_loads(text, k):
     with switches.set_all(True):
         assert load(text, k)
+
+
+# 1117 (mutation): a gold numeric citation Mark is protected like digits: deleting it is no edit, so a claim holding one has no deletion cost
+@pytest.mark.parametrize("claim", ["[25]", "[28]", "[2]", "[1,2]", "[12] [12]", "x [25]", "[25] a", "25", "(25)", "[25.1]"])
+def test_a_claim_with_a_numeric_citation_mark_is_never_deleted(claim):
+    from omni_parse_bench import chain
+
+    with switches.set_all(True):
+        assert chain.claim_cost(claim) is None, claim
+
+
+@pytest.mark.parametrize("text", ["[25]", "[28]"])
+def test_a_present_claim_that_is_a_numeric_citation_mark_loads_at_budget_zero_and_one(text):
+    with switches.set_all(True):
+        assert load(text, 0) and load(text, 1)
