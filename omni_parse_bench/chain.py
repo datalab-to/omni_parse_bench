@@ -1471,6 +1471,12 @@ def _expanded(tokens: list[Token]):
             if spec and (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound
             sp = spec and "space_charged" in rules_now()
+            if (sp and used == 1 and len(read) == 1 and read[0].cls == SYM and read[0].canon in ("-", "+") and i + 1 < len(tokens)
+                    and tokens[i + 1].cls == QTY and tokens[i + 1].start == t.end and tokens[i + 1].canon[:1].isdigit()):
+                q = tokens[i + 1]  # 1117 (8): a math span that is only a sign, glued to a number, is that number's sign (`$-$11` is `-11`)
+                yield i, dataclasses.replace(q, text=read[0].canon + q.text, canon=read[0].canon + q.canon, start=t.start, cell=t.cell)
+                i += 2
+                continue
             prev = None
             for u in read:
                 if sp and prev is not None and prev.cls not in (SPACE, BREAK) and u.cls not in (SPACE, BREAK) and not (set(prev.text[-1:] + u.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS)):
