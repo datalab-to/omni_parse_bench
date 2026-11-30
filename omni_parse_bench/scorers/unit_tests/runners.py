@@ -690,7 +690,7 @@ def _number_copies(text: str, v: views.Html) -> int:
         for m in pattern.finditer(line):
             if ((m["pre"] or "").strip() == "-") != n.negative or not (m["pct"] or not n.percent):
                 continue
-            if qualified and (bool(m["pct"]) != n.percent or _UNIT_AFTER.match(line, m.end()) or (bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())) != gold_currency):
+            if qualified and (bool(m["pct"]) != n.percent or (_UNIT_AFTER_CASED if switches.on("space_charged") else _UNIT_AFTER).match(line, m.end()) or (bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())) != gold_currency):
                 continue  # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100 kg`), as `present` finds it
             if (starts_group and re.search(r"(?<![\w.,])\d{1,3}(?: \d{3})* $", line[:m.start()])
                     or grouped and re.match(r" \d{3}(?!\w)", line[m.end():])):
@@ -1434,17 +1434,18 @@ _NUMBER = re.compile(
     r"^(?P<open>\()?(?P<sign>[-−–])?(?P<cur>[$€£¥])?"
     r"(?P<body>\d{1,3}(?:[,.\u202f ]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
     r"(?P<pct>%)?(?P<close>\))?[.,;:]?$")
-def _unit_pattern() -> re.Pattern[str]:
+def _unit_pattern(flags: int = re.I) -> re.Pattern[str]:
     """What may follow a number as its unit: `%` or `‰`, a unit of two letters or more after one space or
     none, any unit of the glued table right after it."""
     units = reader.QTY_SUFFIX
     long_ = sorted((re.escape(u) for u in units if len(u) >= 2 and u != "in"), key=lambda x: -len(x))
     every = sorted((re.escape(u) for u in units), key=lambda x: -len(x))
     # the text is folded (lower case), so the units are read in any case
-    return re.compile(rf" ?(?:[%‰]|(?:{'|'.join(long_)})(?!\w))|(?:{'|'.join(every)})(?!\w)", re.I)
+    return re.compile(rf" ?(?:[%‰]|(?:{'|'.join(long_)})(?!\w))|(?:{'|'.join(every)})(?!\w)", flags)
 
 
 _UNIT_AFTER = _unit_pattern()
+_UNIT_AFTER_CASED = _unit_pattern(0)  # a line that keeps its case binds a unit as the reader does: `123 et` is no `123 ET`
 _CURRENCY_FIRST = re.compile(r"(?:-|\(\s?)?[$€£¥]")
 _CODE_BEFORE = re.compile(r"(?<![^\W\d_])([A-Z]{3})\s?$")
 _CODE_AFTER = re.compile(r"\s?([A-Z]{3})(?![^\W\d_])")

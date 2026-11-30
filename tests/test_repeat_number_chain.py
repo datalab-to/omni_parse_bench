@@ -56,3 +56,18 @@ def test_a_repeat_number_counts_what_present_finds(number, page, expected, ok):
 def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, page, expected, ok):
     """1117 red team (186e59c): a gold `$1` counts the qualified copies of itself; a bare `100` still counts no `$100`."""
     assert repeats(number, page, expected) is ok
+
+
+@pytest.mark.parametrize(
+    "number, page, expected, ok",
+    [
+        ("123", "fig. 123 et suiv.", 1, True),
+        ("123", "fig. 123 et suiv.", 2, False),
+        ("123", "fig. 123 ET suiv.", 1, False),
+        ("123", "fig. 123 mm", 1, False),
+        ("123", "fig. 123 ft", 1, False),
+    ],
+)
+def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page, expected, ok):
+    """1117 fix list (2): 'et' is no unit ET; case folding is add-only (v1.2 A1)."""
+    assert repeats(number, page, expected) is ok
