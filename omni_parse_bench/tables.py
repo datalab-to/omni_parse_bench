@@ -12,7 +12,7 @@ from typing import Literal, NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, ProcessingInstruction
 
-from omni_parse_bench import normalize, views
+from omni_parse_bench import normalize, switches, views
 
 Cell = tuple[int, int]
 Direction = Literal["up", "down", "left", "right"]
@@ -50,9 +50,13 @@ class Table(NamedTuple):
     follower: int | None = None   # the index (in `parse`'s result) of the table written right after this one
 
 
-@functools.lru_cache(maxsize=16)
 def parse(html: str) -> tuple[Table, ...]:
     """Every table in `html` with at least one cell."""
+    return _parse(html, switches.on("table_grid_whatwg"))
+
+
+@functools.lru_cache(maxsize=16)
+def _parse(html: str, whatwg: bool) -> tuple[Table, ...]:   # keyed by the switches it reads: a verdict never outlives its rule
     out: list[Table] = []
     tags: list = []
     # Note: a soup of its own, because <br> tags are rewritten in place below.
@@ -73,13 +77,16 @@ def parse(html: str) -> tuple[Table, ...]:
                 row.append((_text(td, markup), rowspan, _span(td.get("colspan")), td.name == "th" or in_thead,
                             td.find(FIGURES) is not None))
             specs.append(row)
-        if specs and (table := _grid(specs)):
+        if specs and (table := _grid(specs, whatwg)):
             out.append(table)
             tags.append(tag)
     where = {id(tag): i for i, tag in enumerate(tags)}
     return tuple(t._replace(follower=where.get(id(_next_table(tag))), column_headed=_column_headed(tag),
                             hidden=_hidden(tag))
                  for t, tag in zip(out, tags, strict=True))
+
+
+parse.cache_clear = _parse.cache_clear   # type: ignore[attr-defined]
 
 
 def _column_headed(tag) -> bool:
@@ -280,7 +287,7 @@ def _covered(table: Table, cell: Cell) -> tuple[tuple[int, ...], tuple[int, ...]
     return table.covers[cell]
 
 
-def _grid(specs: list[list[tuple]]) -> Table | None:
+def _grid(specs: list[list[tuple]], whatwg: bool | None = None) -> Table | None:
     """Places cells on a grid, carrying rowspans down, then links each cell to its neighbours."""
     text: dict[Cell, str] = {}
     headings: set[Cell] = set()
@@ -293,7 +300,11 @@ def _grid(specs: list[list[tuple]]) -> Table | None:
         carried[col] = (cell, left - 1) if left > 1 else None
         return cell
 
+    if whatwg is None: whatwg = switches.on("table_grid_whatwg")
     for r, row in enumerate(specs):
+        if whatwg:
+            grid.append(_place_row(r, row, carried, carry, text, headings, figures))
+            continue
         slots: list[Cell | None] = []
         col = i = 0
         while i < len(row) or col < len(carried):
@@ -336,8 +347,8 @@ def _grid(specs: list[list[tuple]]) -> Table | None:
             r, c = r + dr, c + dc
         return None
 
-    # Note: neighbours are read off the slots each cell holds, not the spans it declares: a later
-    # cell's colspan can cut a rowspan short, and the grid, not the HTML, is what the tests read.
+    # Note: neighbours are read off the slots each cell holds, not the spans it declares: the grid, not the
+    # HTML, is what the tests read.
     steps = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
     rel: dict[str, dict[Cell, set[Cell]]] = {d: {c: set() for c in text} for d in steps}
     for r, row in enumerate(grid):
@@ -357,6 +368,29 @@ def _grid(specs: list[list[tuple]]) -> Table | None:
     return Table(text, frozenset(headings), *({c: frozenset(v) for c, v in rel[d].items()}
                                               for d in ("up", "down", "left", "right")),
                  tuple(tuple(row) for row in grid), covers, _labels(text), frozenset(figures))
+
+
+def _place_row(r, row, carried, carry, text, headings, figures) -> list[Cell | None]:
+    """One row of the grid by the WHATWG table model: the slots a rowspan still holds are taken first, then each
+    cell takes the first free slot from where the last one ended. A cell that reaches over a slot already taken
+    leaves it to its holder, whose rowspan is never cut short; the cell holds the free slots it covers."""
+    slots: list[Cell | None] = [carry(c) if carried[c] is not None else None for c in range(len(carried))]
+    col = 0
+    for t, rowspan, colspan, is_heading, *rest in row:
+        while col < len(slots) and slots[col] is not None: col += 1
+        cell = (r, col)
+        text[cell] = t
+        if is_heading: headings.add(cell)
+        if rest and rest[0]: figures.add(cell)
+        end = col + colspan
+        slots.extend([None] * (end - len(slots)))
+        carried.extend([None] * (end - len(carried)))
+        for c in range(col, end):
+            if slots[c] is None:
+                slots[c] = cell
+                carried[c] = (cell, rowspan - 1) if rowspan > 1 else None
+        col = end
+    return slots
 
 
 def _span(value: str | int | None) -> int:

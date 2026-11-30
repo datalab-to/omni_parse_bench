@@ -1,3 +1,4 @@
+from omni_parse_bench import switches
 from omni_parse_bench.tables import _grid
 
 # A rowspan cut short by a later colspan: e and h each declare 4 rows but hold one.
@@ -15,14 +16,16 @@ SPECS = [
 
 
 def _neighbours(name: str) -> dict[str, list[str]]:
-    t = _grid(SPECS)
+    with switches.pinned(table_grid_whatwg=False):   # the older reading, where a later colspan cuts a rowspan short
+        t = _grid(SPECS)
     cell = next(c for c, x in t.text.items() if x == name)
     return {d: sorted(t.text[x] for x in getattr(t, d)[cell]) for d in ("up", "down", "left", "right")}
 
 
 def test_a_malformed_span_grid_builds_instead_of_raising():
     # Spans that run past the last row used to index past the grid in `first`.
-    assert _grid(SPECS) is not None
+    with switches.pinned(table_grid_whatwg=False):
+        assert _grid(SPECS) is not None
 
 
 def test_a_cut_short_span_has_the_neighbours_the_grid_shows():

@@ -369,6 +369,14 @@ _SWITCHES = (
         2,
         False,
     ),
+    Switch(
+        "table_grid_whatwg",
+        "A table's grid follows the WHATWG table model: a cell takes the first free slot, and where it "
+        "overlaps an earlier cell that cell keeps its slots and its rowspan is never cut short. Off: a later "
+        "colspan cuts an earlier rowspan short.",
+        3,
+        True,
+    ),
 )
 SWITCHES: dict[str, Switch] = {s.name: s for s in _SWITCHES}
 MEASUREMENT: frozenset[str] = frozenset()  # measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` joined `all` in 1.10.0
