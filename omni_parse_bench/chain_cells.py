@@ -492,7 +492,7 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token]) -> list[Cell]:
         nxt = out[x + 1] if x + 1 < len(out) else None
         if _raised_run_token(t) and c.kind != "s" and nxt is not None and nxt.tok != c.tok and nxt.kind != "s":
             nt = tokens[nxt.tok]
-            if nt.start == t.end and nt.cls not in (SPACE, BREAK) and not _raised_run_token(nt):
+            if nt.start == t.end and nt.cls not in (SPACE, BREAK) and not _raised_run_token(nt) and not ("sub" in nt.markup or "sup" in nt.markup):  # a lowered digit after the run joins it
                 res.append(Cell(" ", "s", c.tok, False, False, True, c.group))
     return res
 
