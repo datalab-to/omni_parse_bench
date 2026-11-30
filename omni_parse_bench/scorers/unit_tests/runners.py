@@ -2110,6 +2110,8 @@ def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
 def _chain_cell_cached(want: str, got: str, k: int, state: tuple, markup: str = "") -> bool:  # `state` and `markup`: the cache's other keys
     from omni_parse_bench import chain
 
+    if markup and "<math" in markup and switches.on("space_charged"):
+        markup = views._MATH.sub(views._math, markup)  # 1117 (6): a cell's MathML is read as the cell text view reads it (`$\\pm$`), also beside a <br/>
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
     gold = chain.tokens_of_gold(want, in_cell=True)
     if chain.equal(gold, chain.tokens_of_output(page, in_cell=True), chain.WORDS, k):
