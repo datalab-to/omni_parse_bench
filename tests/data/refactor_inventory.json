@@ -253,10 +253,12 @@
     "across",
     "escaped_plain",
     "exponents",
+    "project",
     "reading",
     "scripts",
     "segments",
-    "spans"
+    "spans",
+    "unescape_dollars"
    ],
    "omni_parse_bench.mathspans": [
     "LETTERS",
@@ -2136,6 +2138,9 @@
   "math_across_markup": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/mathread.py": [
+     "literal"
+    ],
     "omni_parse_bench/policy.py": [
      "literal"
     ],
@@ -2210,6 +2215,9 @@
    "in_all": true,
    "production": {
     "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/mathread.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -2809,6 +2817,9 @@
     "omni_parse_bench/fold.py": [
      "literal",
      "on()"
+    ],
+    "omni_parse_bench/mathread.py": [
+     "literal"
     ],
     "omni_parse_bench/normalize.py": [
      "literal",

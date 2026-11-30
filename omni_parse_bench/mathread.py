@@ -178,3 +178,49 @@ def exponents(tex: str, read: str) -> str:
     except Exception:
         return read
     return out or read
+
+
+def unescape_dollars(segs: list) -> tuple[list, frozenset[int]]:
+    """An escaped dollar reads as `$` and is never a math delimiter (Q31): the segments with each `\\$` as `$`, and
+    where each one is (offsets in the unescaped line). Port of the first block of `Reader._tokenize`; the caller
+    applies it only under `quantity_spec`."""
+    escaped: set[int] = set()
+    plain, pos = [], 0
+    for text, markup in segs:
+        head, *rest = text.split("\\$")
+        for part in rest:
+            escaped.add(pos + len(head))
+            head += "$" + part
+        plain.append((head, markup))
+        pos += len(head)
+    return plain, frozenset(escaped)
+
+
+def project(segs: list, rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
+    """The math projection of a line, as `Reader._tokenize` takes it before the scan: (segments, the span sources the
+    scan reads as `Math` tokens). Three explicit projections, chosen by the reader's rules and direction:
+
+    * output with `math_spans`, or a gold without `quantity_spec`: spans become `_MATH_SEG` placeholders (sources kept);
+    * `quantity_spec` and (`math_fold`, or a gold with `math_spans`): each span is its gold fold with the add-only
+      exponent reading, tagged `_MATH_FOLD` (the span sources are consumed);
+    * otherwise the segments are unchanged.
+
+    Port of the inline block of `Reader._tokenize`; the switch reads stay with the caller, who passes `rules`."""
+    from . import reader as r
+
+    escaped: frozenset[int] = frozenset()
+    if "quantity_spec" in rules and any("\\$" in t for t, _ in segs):
+        segs, escaped = unescape_dollars(segs)
+    if output and "quantity_spec" in rules and any("sub" in m or "sup" in m for _, m in segs):
+        segs = scripts(segs)
+    across_markup = "math_across_markup" in rules
+    if "math_spans" in rules and (output or "quantity_spec" not in rules):
+        return segments(segs, across_markup, escaped)
+    if "quantity_spec" in rules and ("math_fold" in rules or (not output and "math_spans" in rules)):
+        segs, found = segments(segs, across_markup, escaped)
+        found = list(found)
+        return [
+            (exponents(src := found.pop(0), reading(src)), (m - {r._MATH_SEG}) | {r._MATH_FOLD}) if r._MATH_SEG in m else (t, m)
+            for t, m in segs
+        ], []
+    return segs, []

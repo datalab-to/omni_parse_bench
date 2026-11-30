@@ -104,3 +104,44 @@ def test_the_pairing_primitive_equals_the_three_inline_copies():
 @pytest.mark.parametrize("src", ["$a$", "x_{1}^{2}", "\\alpha+\\beta", "$$\\frac{1}{2}$$", "\\(x\\)", "<math>"])
 def test_known_readings_do_not_regress(src):
     assert mathread.reading(src) == reader._math_reading(src)
+
+
+def _inline(segs, rules, output):
+    """The reader's `_tokenize` prologue, verbatim from the original, over the original helpers."""
+    maths: list = []
+    escaped: set[int] = set()
+    if "quantity_spec" in rules and any("\\$" in t for t, _ in segs):
+        plain, pos = [], 0
+        for text, markup in segs:
+            head, *rest = text.split("\\$")
+            for part in rest:
+                escaped.add(pos + len(head))
+                head += "$" + part
+            plain.append((head, markup))
+            pos = pos + len(head)
+        segs = plain
+    if output and "quantity_spec" in rules and any("sub" in m or "sup" in m for _, m in segs):
+        segs = reader._script_math(segs)
+    if "math_spans" in rules and (output or "quantity_spec" not in rules):
+        segs, maths = reader._math_segments(segs, "math_across_markup" in rules, frozenset(escaped))
+    elif "quantity_spec" in rules and ("math_fold" in rules or (not output and "math_spans" in rules)):
+        segs, spans = reader._math_segments(segs, "math_across_markup" in rules, frozenset(escaped))
+        segs = [
+            (chain._math_exponents(src := spans.pop(0), reader._math_reading(src)), (m - {reader._MATH_SEG}) | {reader._MATH_FOLD}) if reader._MATH_SEG in m else (t, m)
+            for t, m in segs
+        ]
+    return segs, maths
+
+
+RULESETS = [
+    frozenset(), frozenset({"math_spans"}), frozenset({"quantity_spec"}), frozenset({"quantity_spec", "math_spans"}),
+    frozenset({"quantity_spec", "math_fold"}), frozenset({"quantity_spec", "math_spans", "math_across_markup"}),
+    frozenset({"quantity_spec", "math_fold", "math_spans", "math_across_markup"}), frozenset({"math_spans", "math_across_markup"}),
+]
+
+
+def test_project_equals_the_tokenize_prologue():
+    for s in CORPUS[::3]:
+        for segs in list(splits(s))[:6]:
+            for rules, output in itertools.product(RULESETS, (False, True)):
+                assert mathread.project(segs, rules, output) == _inline(segs, rules, output), (segs, rules, output)
