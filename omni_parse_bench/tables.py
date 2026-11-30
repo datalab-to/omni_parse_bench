@@ -266,8 +266,9 @@ def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = N
 
 def _own_label(table: Table, r: int) -> Cell | None:
     """The label of row `r` read from the cells that start in it (cells a rowspan carries in do not count): one
-    own cell that spans two or more columns and reaches the last one, or an own first cell holding the only text
-    among two or more own cells. A lone one-column own cell beside carried cells is data, not a label."""
+    own cell that spans two or more columns and reaches the last one (the carried cells holding the rest), or a lone
+    own cell in the first column (the reference's (ii)), or an own first cell holding the only text among two or
+    more own cells. A lone one-column own cell right of a carried cell is data, not a label."""
     width = len(table.grid[0]) if table.grid else 0
     own = sorted({x for x in table.grid[r] if x is not None and x[0] == r}, key=lambda x: x[1])
     if not own: return None
@@ -276,7 +277,7 @@ def _own_label(table: Table, r: int) -> Cell | None:
         # Note: it reaches the last column when every slot right of it is a carried cell's: a colspan that overlaps
         # a rowspan holds the free slots up to it (WHATWG), and a merged label there is still the row's label.
         reaches = all(table.grid[r][c] is not None for c in range(max(cols) + 1, width))
-        return own[0] if len(cols) > 1 and reaches and table.text[own[0]].strip() else None
+        return own[0] if (cols[0] == 0 or (len(cols) > 1 and reaches)) and table.text[own[0]].strip() else None
     full = [x for x in own if table.text[x].strip()]
     return own[0] if len(full) == 1 and full[0] == own[0] else None
 

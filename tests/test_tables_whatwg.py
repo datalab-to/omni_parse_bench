@@ -235,3 +235,23 @@ def test_a_section_cell_whose_colspan_overlaps_a_carried_rowspan_is_still_the_se
         assert _under(_OVERLAP, "2", headings=("c1",), section="SEC")
     with switches.using(table_grid_whatwg=True, table_section_own_cells=False):
         assert not _under(_OVERLAP, "2", headings=("c1",), section="SEC")
+
+
+_OVERSHOOT = ("<table><tr><th>V</th><th>R</th><th>NR</th><th>p</th></tr><tr><td colspan=4>Etiology</td></tr>"
+              "<tr><td>x</td><td>1</td><td>2</td><td rowspan=3>0.7</td></tr><tr><td>y</td><td>3</td><td>4</td></tr>"
+              "<tr><td colspan=4>MRI, n (%)</td></tr><tr><td>Multi</td><td>19</td><td>17 (51.5%)</td><td>0.8</td></tr></table>")
+
+
+def test_real9_a_rowspan_that_overshoots_its_group_does_not_unmake_the_next_section_row():
+    # the reference reads the declared colspan: it reaches the last column over the carried slot
+    with switches.set_all(True):
+        assert _under(_OVERSHOOT, "17 (51.5%)", headings=("NR",), section="MRI, n (%)")
+
+
+def test_a_lone_own_cell_in_the_first_column_is_a_section_row_though_cells_are_carried_beside_it():
+    # the reference's (ii): the first own cell is the only label and no other own cell has text
+    html = ("<table><tr><th>V</th><th>R</th><th>NR</th></tr><tr><td>x</td><td rowspan=3>9</td><td rowspan=3>8</td></tr>"
+            "<tr><td>Loss</td></tr><tr><td>b</td></tr></table>")
+    with switches.set_all(True):
+        t = tables.parse(html)[0]
+        assert tables.section(t, _at(t, "b")) == ["Loss"]
