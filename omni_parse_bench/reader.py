@@ -85,6 +85,7 @@ RULES = (
     "quantity_spec",
     "separator_dash",
     "space_charged",
+    "window_edges",
 )
 
 
@@ -1254,9 +1255,11 @@ def _exponent_base(prev: str, c: str) -> bool:
     return not prev.isspace() and prev not in _SUP_DIGITS and prev != _SUP_MINUS
 
 
-def _held(raw: str, k: int, before: str = "") -> bool:
+def _held(raw: str, k: int, before: str = "", frac: bool = False) -> bool:
     c = raw[k]
     prev = raw[k - 1] if k > 0 else before
+    if frac and prev.isalpha() and unicodedata.name(c, "").startswith("VULGAR FRACTION"):
+        return True  # grid2/03:10: a fraction glyph glued to a letter keeps its glyph (the fold's `3/4` would leak its `3` into the word)
     return _enclosed(c) or c == "\u2212" or ((c in _SUP_DIGITS or c == _SUP_MINUS) and bool(prev) and _exponent_base(prev, c))  # Q6: `m²` is not `m2`; v1.5g: a minus sign is a dash variant that folds only at Cased/Words
 
 
@@ -1311,7 +1314,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
         roots = _root_held(raw, u[hi : hi + 2])
         at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
         before = u[lo - 1] if lo > 0 and u[lo - 1] not in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK) else ""
-        flags = [(spec and _held(raw, k, before)) or k in roots or at[k] in math_slots for k in range(len(raw))]
+        flags = [(spec and _held(raw, k, before, "window_edges" in rules)) or k in roots or at[k] in math_slots for k in range(len(raw))]
         span = None
         if any(flags):
             # spec v1.5 D5/Q6/Q43: enclosed alphanumerics, subscripts and the superscript digit of a letter keep their glyph

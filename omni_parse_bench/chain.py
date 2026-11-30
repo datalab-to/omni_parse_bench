@@ -67,6 +67,7 @@ CHAIN_RULES = (
     "row_windows",
     "quantity_spec",
     "space_charged",
+    "window_edges",
 )
 INF = 1 << 30
 _BULLETS = frozenset("•‣◦▪▶∙●")
@@ -1865,6 +1866,8 @@ class _Reading(list):
 
     literal: list | None = None
     folded: list | None = None
+    text: str = ""  # the document text the tokens' offsets point into (grid2/03:10: the cut readings re-read it)
+    cuts: list | None = None  # the cut parts of its Codes, read once (`_cut_parts`)
 
 
 def windows(
@@ -1879,6 +1882,8 @@ def windows(
     """Every window of `out` within `k` edits of `gold`, read at `point`; for an output with paired math also the
     windows of its literal reading, placed on the paired tokens by their offsets (add-only, v1.5m M1)."""
     found = _windows_read(gold, out, point, k, whole=whole, rules=rules)
+    if not whole:
+        found = _with_cuts(found, gold, out, point, k, rules)
     literal = _literal_for(out, gold)
     gold_literal = getattr(gold, "literal", None)
     if literal is None and gold_literal is None:
@@ -1902,6 +1907,68 @@ def windows(
             have.add((a, b))
             mapped.append(Window(a, b, w.cost, w.lo, w.hi))
     return sorted(found + mapped, key=lambda w: (w.first, -w.last))
+
+
+_CUT_RUN = 48  # a Code longer than this (in characters) has no cut reading
+
+
+def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
+    """The cut readings of an output's Codes (spec 03:10, window edges): in a run of touching words, symbols and
+    quantities, an edge may fall at a letter|non-letter boundary (never inside a digit run), and what stands
+    between two edges is read by its own roles: `-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a fraction.
+    A part that starts at a letter or a digit is not a cut reading (a digit glued to a letter stays glued, Q38).
+    Each is (offset of the part in the text, its tokens); only those that read otherwise than the page's tokens."""
+    cached = getattr(out, "cuts", None)
+    if cached is not None:
+        return cached
+    parts: list[tuple[int, list[Token]]] = []
+    text = getattr(out, "text", "")
+    if text:
+        rules = reader_rules()
+        n, i = len(out), 0
+        while i < n:
+            j = i
+            while j + 1 < n and out[j].end == out[j + 1].start and out[j + 1].cls in (WORD, QTY, SYM):
+                j += 1
+            a, b = out[i].start, out[j].end
+            if j > i and out[i].cls in (WORD, QTY, SYM) and 0 < b - a <= _CUT_RUN and b <= len(text):
+                cuts = [p for p in range(a + 1, b) if text[p - 1].isalpha() != text[p].isalpha()]
+                for c1 in cuts:
+                    if text[c1].isalpha() or text[c1].isdecimal():
+                        continue
+                    for c2 in [c for c in cuts if c > c1] + [b]:
+                        part = text[c1:c2]
+                        alt = reader.tokenize(part, rules=rules)
+                        if sum(len(t.text) for t in alt) != len(part):
+                            continue
+                        here = [t for t in out if c1 <= t.start and t.end <= c2 and t.cls in (WORD, QTY, SYM)]
+                        if here and here[0].start == c1 and here[-1].end == c2 and [(t.cls, t.canon) for t in here] == [(t.cls, t.canon) for t in alt]:
+                            continue  # the page reads it so already
+                        parts.append((c1, alt))
+            i = j + 1
+    try:
+        out.cuts = parts
+    except AttributeError:
+        pass
+    return parts
+
+
+def _with_cuts(found: list[Window], gold: list[Token], out: list[Token], point: str, k: int, rules: frozenset[str] | None) -> list[Window]:
+    """`found` and the windows of the cut readings of `out`, placed on the page's tokens by their offsets."""
+    rules_ = rules_now() if rules is None else frozenset(rules)
+    if "window_edges" not in rules_ or "quantity_spec" not in rules_ or not any(t.cls == QTY for t in gold) or not getattr(out, "text", ""):
+        return found
+    starts = [t.start for t in out]
+    have = {(w.first, w.last) for w in found}
+    more: list[Window] = []
+    for c1, alt in _cut_parts(out):
+        for w in _windows_read(gold, alt, point, k, rules=rules_):
+            first = max(bisect.bisect_right(starts, c1 + alt[w.first].start) - 1, 0)
+            last = max(bisect.bisect_right(starts, c1 + alt[w.last].end - 1) - 1, 0)
+            if (first, last) not in have:
+                have.add((first, last))
+                more.append(Window(first, last, w.cost, w.lo, w.hi))
+    return sorted(found + more, key=lambda w: (w.first, -w.last)) if more else found
 
 
 def with_literal(tokens: list[Token], literal: list[Token], folded: list[Token] | None = None) -> list[Token]:
@@ -2425,7 +2492,16 @@ def blame(gold: list[Token], out: list[Token], point: str, k: int = 0) -> list[s
 def _read_output(html: str, rules: frozenset[str]) -> tuple[Token, ...]:
     if "quantity_spec" in rules:
         html = html.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
-    return tuple(reader.read(html, rules=rules).tokens)
+    doc = reader.read(html, rules=rules)
+    out = _Out(doc.tokens)
+    out.text = doc.text
+    return out
+
+
+class _Out(tuple):
+    """The tokens of an output read, with the document text they point into."""
+
+    text: str = ""
 
 
 @functools.lru_cache(maxsize=1024)
@@ -2479,7 +2555,9 @@ def _literal(tokens: list[Token], read) -> list[Token]:
 
 def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     rules = reader_rules() | ({"in_cell"} if in_cell else frozenset())
-    tokens = _Reading(_read_output(html, rules))
+    read = _read_output(html, rules)
+    tokens = _Reading(read)
+    tokens.text = read.text
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
         tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))

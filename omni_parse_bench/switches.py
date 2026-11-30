@@ -340,6 +340,14 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "window_edges",
+        "Inside a Code a window may start or end at a letter|non-letter boundary, never inside a digit run: the part "
+        "between two edges is read by its own roles (`-5` holds in `x-5`, `\u00be` in `a\u00be`); a fraction glyph glued "
+        "to a letter keeps its glyph in the reading. Off: a window edge is a token edge.",
+        4,
+        True,
+    ),
+    Switch(
         "separator_dash",
         "A `-`, U+2010 or U+2011 with a blank on both sides, after a Word or a Number, is a separator, not a Sign "
         "(`D - 1/NRMC` matches `D-1/NRMC` at a small k; `D - 1` and `D -1` stay two roles). Off: the spaced Sign of SS1.",
