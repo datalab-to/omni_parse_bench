@@ -553,6 +553,16 @@ def _qty_prefix(u: str, i: int, sign_ok: bool, spaced_ok: bool, dot: bool, space
     return j
 
 
+def _qty_date(u: str, i: int, j: int, spec: bool, second: bool) -> int | None:
+    """Phase 2 of `_qty_one`: the end of a protected date at `j` when nothing was consumed before it (`j == i`),
+    else None. The second part of a fraction is no date."""
+    if spec and j == i and not second:
+        m = _DATE.match(u, j)
+        if m and _date_fields(m) and not (m.end() < len(u) and _glues(u[m.end()])):
+            return m.end()
+    return None
+
+
 def _qty_one(
     u: str,
     i: int,
@@ -574,10 +584,8 @@ def _qty_one(
     j = _qty_prefix(u, i, sign_ok, spaced_ok, dot, spaced_unit, spec)
     if j is None:
         return None, i
-    if spec and j == i and not second:  # the second part of a fraction is no date
-        m = _DATE.match(u, j)
-        if m and _date_fields(m) and not (m.end() < n and _glues(u[m.end()])):
-            return m.end(), m.end()  # a protected date (spec section 2.3): one span, literal separators
+    if (e := _qty_date(u, i, j, spec, second)) is not None:
+        return e, e  # a protected date (spec section 2.3): one span, literal separators
     d = _digit_run(u, j)
     if d == j:
         return None, i
