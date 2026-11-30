@@ -1151,6 +1151,15 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
         d -= 1
     if d < j and d >= 0 and u[d].isalpha():
         return False  # the letters follow the digits of a code (`X9kg-3`, `H2a-24`, `B5s-7`): a word's tail, not a unit
+    m = i + 1
+    while m < len(u) and _is_digit(u[m]):
+        m += 1
+    if m > i + 1 and m < len(u) and u[m].isalpha() and script_class(u[m]) == SPACED:
+        w = m
+        while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
+            w += 1
+        if not (u[m:w] in QTY_SUFFIX and w < len(u) and (u[w] in _MINUS or u[w] == SUP_OPEN)):
+            return False  # rule D: a letter right after the exponent digits makes the token a code (`PL-8W`), unless a unit with its own exponent follows (`M-1s-1`)
     if len(word) == 1:
         # a one-letter unit symbol is also the letter of a code (`F-16`, `B-7`, `model m-3`): an explicit
         # superscript is always its exponent; a dash is one only when a number or another unit stands before
@@ -1163,6 +1172,8 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
             m += 1
         if m - (i + 1) != 1:
             return False
+        if word not in ("x", "X") and (j < 0 or not (u[j].isalnum() or u[j] in _UNIT_SEPARATORS)) and not (m < len(u) and u[m].isalnum()):
+            return True  # rule D: a listed unit that starts its token and one digit that ends it: the exponent's sign is protected (`m-2`, `A-2`)
         s0 = m
         while s0 < len(u) and u[s0] in _UNIT_SEPARATORS:
             s0 += 1
@@ -1170,7 +1181,7 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
         while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
             w += 1
         own = w < len(u) and (u[w] in _MINUS or u[w] == SUP_OPEN)
-        if w > s0 and u[s0:w] in QTY_SUFFIX and u[s0:w] != "in" and own:
+        if w > s0 and (u[s0:w] in QTY_SUFFIX or u[s0:w] == "sr") and u[s0:w] != "in" and own:  # (`sr`, the steradian, is no member of U but a unit chain of the SI: `W m-2 sr-1`)
             return True  # a chain of units, each with its own exponent (`M-1s-1`, `M-1 s-1`, `M-1/s-1`)
         k = j
         while k >= 0 and u[k] in _UNIT_SEPARATORS:

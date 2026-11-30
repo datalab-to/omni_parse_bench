@@ -1883,3 +1883,59 @@ def test_class3_an_invisible_character_after_the_code_alone_still_reads_as_the_c
 def test_class4_the_case_fold_at_words_reaches_a_code_that_holds_unit_letters(gold):
     page = "unrelated words that say nothing " + gold.upper()
     assert _p(gold, page, 0), (gold, page)
+
+
+# Role-law pins (Hunter, via 1117): the two counterexamples the generators of #121 and #64 are narrowed against
+@pytest.mark.parametrize("gold, out", [("½0", "1/20"), ("A7 lorem", "#7 lorem")])
+def test_a_change_of_role_is_no_edit_at_any_budget_both_ways(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert not any(_p(a, b, k) for k in range(4)), (a, b)
+
+
+# Rule D (1117): the unit-exponent dash law needs the exponent digits to END the token (white space, punctuation, the end, a unit separator, or a unit
+# with an exponent of its own: `M-1s-1`); a letter after them makes the hyphen an ordinary edit of a code.
+def _first_qty(s: str):
+    from omni_parse_bench import reader
+
+    with switches.set_all(True):
+        return next(t for t in reader.tokenize(s) if t.cls == "Qty")
+
+
+@pytest.mark.parametrize("s", ["PL-8W", "MG-2A", "XR-1020V", "pL-8W", "m-2K"])
+def test_ruleD_a_letter_after_the_exponent_digits_makes_a_code_not_an_exponent(s):
+    assert not _first_qty(s).canon.startswith("-"), s
+
+
+@pytest.mark.parametrize("s", ["pL-8", "kg m-2 s-1", "PL-8 ", "PL-8,", "M-1s-1", "W·K-1"])
+def test_ruleD_a_dash_before_exponent_digits_that_end_the_token_is_an_exponent(s):
+    assert _first_qty(s).canon.startswith("-") or any(t.canon.startswith("-") for t in _all_qty(s)), s
+
+
+def _all_qty(s: str):
+    from omni_parse_bench import reader
+
+    with switches.set_all(True):
+        return [t for t in reader.tokenize(s) if t.cls == "Qty"]
+
+
+@pytest.mark.parametrize("gold, out", [("PL8W", "PL-8W"), ("MG2A", "MG-2A")])
+def test_ruleD_a_hyphen_inserted_in_such_a_code_costs_one(gold, out):
+    assert not _p(gold, out, 0) and _p(gold, out, 1)
+
+
+def test_ruleD_a_number_before_a_one_letter_unit_keeps_its_exponent():
+    assert _first_qty("5 m-2.").text == "5 m-2"
+
+
+# Rule D, refined (1117, oracle 2688960): the unit-exponent law needs EXACTLY ONE digit that ENDS the token, on a listed unit in exact spelling: the sign of such an
+# exponent is protected (losing or adding it changes the value); two digits or a letter after them make a code, and a hyphen in a code is an ordinary edit
+@pytest.mark.parametrize("gold, out", [("pL-8", "pL8"), ("m-2", "m2"), ("kg-1", "kg1"), ("cm-3", "cm3"), ("kg m-2", "kg m2"), ("m-2 s", "m2 s"), ("s-1 m", "s1 m"),
+                                                 ("W m-2 sr-1", "W m2 sr-1"), ("A-2", "A2")])
+def test_ruleD_the_sign_of_a_unit_exponent_is_protected_both_ways(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert not any(_p(a, b, k) for k in range(4)), (a, b)
+
+
+@pytest.mark.parametrize("gold, out", [("A12", "A-12"), ("PL8W", "PL-8W"), ("F16", "F-16"), ("W K1", "W K-1"), ("m12", "m-12"), ("x2", "x-2")])
+def test_ruleD_a_hyphen_in_a_code_is_one_edit(gold, out):
+    assert not _p(gold, out, 0) and _p(gold, out, 1), (gold, out)
