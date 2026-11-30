@@ -565,7 +565,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 35,
+    "chain": 36,
     "cli": 4,
     "data": 7,
     "equations": 7,
