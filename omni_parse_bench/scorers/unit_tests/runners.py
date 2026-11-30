@@ -679,6 +679,8 @@ def _number_copies(text: str, v: views.Html) -> int:
     grouped = bool(re.fullmatch(r"\d{1,3}(?: \d{3})*", plain))
     starts_group = grouped and bool(re.match(r"\d{3}(?: |$)", plain))
     copies = 0
+    qualified = switches.on("unit_after_number") and switches.on("chain") and switches.on("number_on_chain")
+    gold_currency = bool(_CURRENCY_FIRST.match(written))
     # Note: a gold written with spaces ("12 500") has a place between its groups where a footnote marker could
     # be dropped and join two numbers that `present` reads as two ("12<sup>2</sup> 500"), so it is counted on
     # the lines with their markers kept; a marker after it ("12 500<sup>1</sup>") is still not a group
@@ -687,6 +689,8 @@ def _number_copies(text: str, v: views.Html) -> int:
         for m in pattern.finditer(line):
             if ((m["pre"] or "").strip() == "-") != n.negative or not (m["pct"] or not n.percent):
                 continue
+            if qualified and (bool(m["pct"]) != n.percent or _UNIT_AFTER.match(line, m.end()) or bool(_CURRENCY_FIRST.match(m[0])) != gold_currency):
+                continue  # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100 kg`), as `present` finds it
             if (starts_group and re.search(r"(?<![\w.,])\d{1,3}(?: \d{3})* $", line[:m.start()])
                     or grouped and re.match(r" \d{3}(?!\w)", line[m.end():])):
                 continue
@@ -1431,6 +1435,7 @@ def _unit_pattern() -> re.Pattern[str]:
 
 
 _UNIT_AFTER = _unit_pattern()
+_CURRENCY_FIRST = re.compile(r"(?:-|\(\s?)?[$€£¥]")
 _NUM_CLEAN = str.maketrans({"\u00a0": " ", "\u202f": " ", "−": "-", "–": "-", "—": "-"})
 
 
