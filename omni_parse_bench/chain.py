@@ -458,20 +458,10 @@ def cells(
                     and out[x - 1].tok != out[x + 1].tok
                 ):
                     out[x] = out[x]._replace(kind="n")
-        if "quantity_spec" in rules and r != RANK[TEXT]:
-            for x, c in enumerate(out):  # D: a digit group's thin or narrow no-break space is a space beyond Text, as the NBSP's cell is
-                if c.kind == "n" and c.sym in ("\u2009", "\u202f"):
+        if "quantity_spec" in rules:
+            for x, c in enumerate(out):  # D/S4 (02:20): the separators of a digit group (space, NBSP, NNBSP, thin) are one Space class at every point: a change is free
+                if c.kind == "n" and c.sym in ("\u2009", "\u202f", "\u00a0"):
                     out[x] = c._replace(sym=" ")
-        if "quantity_spec" in rules and r == RANK[TEXT]:
-            for x, c in enumerate(out):  # spec v1.5k Q3: a digit group's no-break space is not an ASCII space at Text
-                if (
-                    c.kind == "n"
-                    and c.sym == " "
-                    and tokens[c.tok].cls == SPACE
-                    and tokens[c.tok].text not in ("", " ")
-                    and not (c.tok and tokens[c.tok - 1].cls == QTY and regex.search(r"[.,]\d*$", tokens[c.tok - 1].text))
-                ):  # S4: after a decimal (`3,5\xa07`) the no-break space is no group separator, a plain Space
-                    out[x] = c._replace(sym=tokens[c.tok].text)
     if gold and cased and "quantity_spec" in rules:
         per_tok = collections.Counter(c.tok for c in out)  # a word's cells are one run: its length is the count of its token
         for x, c in enumerate(out):  # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too

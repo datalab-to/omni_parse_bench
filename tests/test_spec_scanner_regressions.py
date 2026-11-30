@@ -259,7 +259,7 @@ def test_an_escaped_dollar_is_never_a_math_delimiter():  # Q31, H7 (gold math pa
 
 @pytest.mark.parametrize("gold, out, k, ok", [("5 €", "5€", 0, False), ("5 €", "5€", 1, True), ("10⁵ €", "10⁵€", 0, False),  # G5, U6
                                               ("12m²", "12m2", 0, False), ("12m²", "12m2", 1, True),  # Q2
-                                              ("1 000 kg", "1 000 kg", 0, False), ("1 000 kg", "1 000 kg", 1, True)])  # Q3
+                                              ("1 000 kg", "1 000 kg", 0, True), ("1 000 kg", "1 000 kg", 1, True)])  # Q3, restated 02:20: a digit-group space of another width is free at Text
 def test_printed_form_costs_at_text(gold, out, k, ok):  # v1.5k
     assert found(gold, out, "Text", k) is ok
     assert found(gold, out, "Words", 0)
@@ -1698,12 +1698,12 @@ def test_s4_a_no_break_space_after_a_decimal_is_a_plain_space_at_text(gold, out)
         assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), "Text", 0)
 
 
-def test_s4_a_no_break_space_inside_a_digit_group_is_still_one_edit_at_text():
+def test_s4_a_no_break_space_inside_a_digit_group_is_free_at_text():
     from omni_parse_bench import chain, switches
 
     with switches.set_all(True):
-        assert not chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 0)
-        assert chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 1)
+        assert chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 0)  # restated 02:20: free
+        assert chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 1)  # (still passes: free)
 
 
 # S1 (v1.5n-S1, Opus 601): a space beside a Mark in its own string is free to insert or delete from Text on; elsewhere a space edit costs
@@ -2006,10 +2006,9 @@ def test_ruleD_kg_1st_has_no_exponent_so_a_hyphen_is_one_edit_both_ways(gold, ou
 
 # D (1117): a digit group in another width of space is the NBSP case: one edit at Text, equal at Cased and Words; a digit or the grouping itself still counts
 @pytest.mark.parametrize("sep", [" ", " ", " "])
-def test_d_a_digit_group_space_of_another_width_costs_one_at_text_and_nothing_at_words(sep):
+def test_d_a_digit_group_space_of_another_width_is_free_at_every_point(sep):  # restated 02:20: the Text price of 1 is withdrawn (one Space class, D/S4)
     for gold, out in (("1 240", f"1{sep}240"), (f"1{sep}240", "1 240")):
-        assert not found(gold, out, "Text", 0) and found(gold, out, "Text", 1), (gold, out)
-        assert found(gold, out, "Cased", 0) and found(gold, out, "Words", 0), (gold, out)
+        assert all(found(gold, out, pt, 0) for pt in ("Text", "Cased", "Words")), (gold, out)
 
 
 @pytest.mark.parametrize("sep", [" ", " "])
@@ -2090,10 +2089,9 @@ def test_d2_a_grouped_number_matches_itself_at_every_point(sep, tail, point):
 
 @pytest.mark.parametrize("sep", GROUP_SPACES)
 @pytest.mark.parametrize("tail", ["", ",5", ".5", ".50"])
-def test_d2_a_group_space_against_a_plain_space_costs_one_at_text_and_nothing_beyond(sep, tail):
+def test_d2_a_group_space_against_a_plain_space_is_free_at_every_point(sep, tail):  # restated 02:20
     for gold, out in ((f"12 345{tail}", f"12{sep}345{tail}"), (f"12{sep}345{tail}", f"12 345{tail}")):
-        assert not found(gold, out, "Text", 0) and found(gold, out, "Text", 1), (gold, out)
-        assert found(gold, out, "Cased", 0) and found(gold, out, "Words", 0), (gold, out)
+        assert all(found(gold, out, pt, 0) for pt in ("Text", "Cased", "Words")), (gold, out)
 
 
 @pytest.mark.parametrize("tail", ["", ",5", ".5"])
@@ -2101,11 +2099,15 @@ def test_d2_a_group_space_against_a_plain_space_costs_one_at_text_and_nothing_be
 @pytest.mark.parametrize("b", [" "] + GROUP_SPACES)
 def test_d2_all_group_separators_are_one_class(a, b, tail):
     gold, out = f"12{a}345{tail}", f"12{b}345{tail}"
-    assert found(gold, out, "Text", 0 if a == b else 1) and (a == b or not found(gold, out, "Text", 0)), (gold, out)
-    assert found(gold, out, "Cased", 0) and found(gold, out, "Words", 0), (gold, out)
+    assert all(found(gold, out, pt, 0) for pt in ("Text", "Cased", "Words")), (gold, out)  # restated 02:20: one Space class, free at every point
 
 
 @pytest.mark.parametrize("sep", [" "] + GROUP_SPACES)
 def test_d2_the_decimal_mark_stays_protected_beside_a_group_separator(sep):
     assert not found(f"12{sep}345,5", "12 345.5", "Text", 0) and not found(f"12{sep}345,5", "12 345.5", "Text", 1)
     assert not found(f"12{sep}345,5", "12 345.5", "Cased", 0) and not found(f"12{sep}345,5", "12 345.5", "Words", 0)
+
+
+def test_d3_a_nbsp_between_two_numbers_is_free_at_text():  # 02:20 (3)
+    for gold, out in (("12 34", "12\u00a034"), ("12\u00a034", "12 34")):
+        assert found(gold, out, "Text", 0), (gold, out)
