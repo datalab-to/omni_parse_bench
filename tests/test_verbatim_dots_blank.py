@@ -22,3 +22,8 @@ def test_a_field_of_only_dots_is_blank(value):
 def test_dots_with_anything_else_are_a_value(value):
     ok, _ = verdict(form(value))
     assert not ok
+
+
+def test_a_page_of_only_dots_with_no_anchor_is_no_blank_field():
+    """1117 12:50: the 11:40 rule is for a region with an anchor; with no anchors the region is the whole page and a page of dots is not blank (Hunter's without-anchors test)."""
+    assert not verdict("<p>.</p>", None, None)[0] and not verdict("<p>…</p>", None, None)[0]
