@@ -54,6 +54,7 @@ def test_a_part_between_two_letter_edges_reads_by_its_own_roles(gold, out, point
         ("5", "a5"),  # a digit glued to a letter stays glued (Q38)
         ("5", "ab-5xyz"),
         ("-5", "x-57"),
+        (".5", "see Fig.5 here"),  # a leading dot after a letter is no number's dot (R3): the cut keeps its left context
     ],
 )
 def test_no_edge_falls_inside_a_digit_run_and_a_glued_digit_stays_glued(gold, out, point):
