@@ -167,3 +167,29 @@ def test_n1_a_line_break_or_a_bracketless_note_does_not_make_the_claim(gold, inn
 @pytest.mark.parametrize("k", [0, 1, 2])
 def test_n1_a_footnote_letter_after_a_number_is_not_cell_content(k):  # present reads 2023 inside 2023<sup>a</sup>
     assert _markup("2023", "2023<sup>a</sup>", k) == (True, True)
+
+
+# Mutation subset on 5416424 (189 newly wrong rows): a bracketed mark in a table cell, a row group or a cell, is compared like present's window
+# compares it. Whole mode lacked the Mark law (fixed in ab806f8); these are the real rows' shapes.
+def _cell_rows(args: dict, page: str, k: int = 0) -> bool:
+    with switches.set_all(True):
+        return R.table_cell(R.TableCell(args["cell"], args.get("relations", {}), k, row_groups=tuple(args.get("row_groups", ()))), views.html(page))[0]
+
+
+@pytest.mark.parametrize(
+    "gold, got, ok",
+    [("92 [41]", "92 [41]", True), ("92 [41]", "92 [42]", False), ("92 [41]", "92 [4]", False), ("92 [41]", "92", False),
+     ("RNA hybrid [ 69 ]", "RNA hybrid [ 60 ]", False), ("RNA hybrid [ 69 ]", "RNA hybrid [ 69 ]", True)],
+)
+def test_a_bracketed_mark_in_a_cell_is_compared_as_present_compares_it(gold, got, ok):
+    assert cell(gold, got, 0) is ok
+    assert _present(gold, got, 0) is ok
+
+
+@pytest.mark.parametrize(
+    "got, ok", [("Yerrabothala, 2018 [ 45 ]; Boluda, 2021 [ 46 ]", True), ("Yerrabothala, 2018 [ 46 ]; Boluda, 2021 [ 45 ]", False), ("Yerrabothala, 2018 [ 45 ]; Boluda, 2021", False)]
+)
+def test_a_bracketed_mark_in_a_row_group_is_compared(got, ok):
+    gold = "Yerrabothala, 2018 [ 45 ]; Boluda, 2021 [ 46 ]"
+    page = f'<table><tr><th rowspan="2">{got}</th><td>x</td></tr><tr><td></td></tr></table>'
+    assert _cell_rows({"cell": "x", "row_groups": [gold]}, page) is ok
