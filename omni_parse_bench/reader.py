@@ -508,27 +508,13 @@ def _qty_end(
     return j, core
 
 
-def _qty_one(
-    u: str,
-    i: int,
-    sign_ok: bool,
-    sup_exponent: bool = True,
-    spaced_ok: bool = False,
-    dot: bool = False,
-    spaced_suffix: bool = False,
-    exponent: bool = False,
-    spaced_unit: bool = False,
-    spec: bool = False,
-    second: bool = False,
-) -> tuple[int | None, int]:
-    """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
-    when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
-    it. `exponent` says the number is the exponent of a unit (`kg-1`): a unit word after it is the next unit,
-    not its suffix."""
+def _qty_prefix(u: str, i: int, sign_ok: bool, spaced_ok: bool, dot: bool, spaced_unit: bool, spec: bool) -> int | None:
+    """Phase 1 of `_qty_one`: where the number of the quantity starting at `i` begins, after its sign, ISO code or
+    currency sign and a leading dot; None when a sign is there that may not start a quantity."""
     n, j = len(u), i
     if j < n and u[j] in _SIGNS:
         if not sign_ok:
-            return None, i
+            return None
         j += 1
         if j < n and u[j].isspace() and spaced_ok:
             k = j
@@ -564,6 +550,30 @@ def _qty_one(
         j += 2  # SS1b: a sign, one blank and the number after a currency sign: `$ − 5` (no left operand: the currency)
     if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
+    return j
+
+
+def _qty_one(
+    u: str,
+    i: int,
+    sign_ok: bool,
+    sup_exponent: bool = True,
+    spaced_ok: bool = False,
+    dot: bool = False,
+    spaced_suffix: bool = False,
+    exponent: bool = False,
+    spaced_unit: bool = False,
+    spec: bool = False,
+    second: bool = False,
+) -> tuple[int | None, int]:
+    """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
+    when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
+    it. `exponent` says the number is the exponent of a unit (`kg-1`): a unit word after it is the next unit,
+    not its suffix."""
+    n = len(u)
+    j = _qty_prefix(u, i, sign_ok, spaced_ok, dot, spaced_unit, spec)
+    if j is None:
+        return None, i
     if spec and j == i and not second:  # the second part of a fraction is no date
         m = _DATE.match(u, j)
         if m and _date_fields(m) and not (m.end() < n and _glues(u[m.end()])):
