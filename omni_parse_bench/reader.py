@@ -323,7 +323,7 @@ def _blank(c: str) -> bool:
 _SUFFIX_BY_LENGTH = tuple(sorted(QTY_SUFFIX, key=lambda s: (-len(s), s)))
 _SUFFIX_FIRST = frozenset(s[0] for s in QTY_SUFFIX)
 
-_SIGNS = frozenset("-−－﹣+＋±")
+_SIGNS = frozenset("-−－﹣+＋±∓")
 _MINUS = frozenset("-−－﹣")
 _TYPOGRAPHIC_SPACING = frozenset("\u2013\u2014\uff0c\u3002\uff1b\uff1a\uff01\uff1f\u3001\uff08\uff09\uff3b\uff3d\uff5b\uff5d\u3010\u3011\u300c\u300d\u300e\u300f\u3008\u3009\u300a\u300b")  # an em or en dash, and the fullwidth CJK punctuation: a space beside them is typographic
 _DASH_FOLD = str.maketrans(dict.fromkeys("‐‑‒–—―﹣－", "-"))  # the fold writes these "-": signs too
@@ -423,7 +423,7 @@ def qty_canon(text: str) -> str:
             i = j
             continue
         if c.isspace():
-            if "".join(out) in ("-", "+", "±"):    # the gap of a spaced sign; a grouping space is content
+            if "".join(out) in ("-", "+", "±", "∓"):    # the gap of a spaced sign; a grouping space is content
                 i += 1
                 continue
             out.append(c)

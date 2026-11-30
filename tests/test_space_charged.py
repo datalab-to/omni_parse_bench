@@ -130,3 +130,26 @@ def test_a_mark_moved_across_a_word_still_fails_at_every_k(gold, out):
 def test_a_claim_of_marks_only_prices_its_blanks_as_any_other(gold, out):
     assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 1), (gold, out)
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
+
+
+# 1117 02:25: between two Numbers, ± (and ∓) is a Sign ONLY when glued to the right Number with a blank on its left ('34.8 ±2.6'); every other spacing is an operator,
+# free between operator forms from Cased on and 1 per blank at Text; operator vs Sign fails at every k
+@pytest.mark.parametrize("sign", ["±", "∓"])
+def test_pm_operator_forms_are_free_from_cased_on_and_cost_a_blank_each_at_text(sign):
+    forms = [f"34.8{sign}2.6", f"34.8 {sign} 2.6", f"34.8{sign} 2.6"]
+    cost = {forms[0]: 0, forms[1]: 2, forms[2]: 1}
+    for a in forms:
+        for b in forms:
+            if a == b:
+                continue
+            assert ok(a, f"<p>{b}</p>", "Cased") and ok(a, f"<p>{b}</p>", "Words"), (a, b)
+            d = abs(cost[a] - cost[b])
+            assert not ok(a, f"<p>{b}</p>", "Text", d - 1) and ok(a, f"<p>{b}</p>", "Text", d), (a, b, d)
+
+
+@pytest.mark.parametrize("sign", ["±", "∓"])
+def test_pm_operator_against_sign_fails_at_every_k(sign):
+    signed = f"34.8 {sign}2.6"
+    for other in (f"34.8{sign}2.6", f"34.8 {sign} 2.6", f"34.8{sign} 2.6"):
+        for a, b in ((signed, other), (other, signed)):
+            assert not any(ok(a, f"<p>{b}</p>", pt, k) for pt in ("Text", "Words") for k in range(4)), (a, b)

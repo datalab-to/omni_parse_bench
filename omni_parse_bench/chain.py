@@ -1218,6 +1218,19 @@ def _expanded(tokens: list[Token]):
             i += 1
 
 
+def _binary_pm(tokens: list[Token], j: int) -> bool:
+    """Whether token `j` is a ± or ∓ operator between two Numbers (each side a Quantity, blanks aside)."""
+    if not (0 <= j < len(tokens)) or tokens[j].cls != SYM or tokens[j].text not in ("\u00b1", "\u2213"):
+        return False
+    a = j - 1
+    while a >= 0 and tokens[a].cls == SPACE:
+        a -= 1
+    b = j + 1
+    while b < len(tokens) and tokens[b].cls == SPACE:
+        b += 1
+    return a >= 0 and b < len(tokens) and tokens[a].cls == QTY and tokens[b].cls == QTY and tokens[b].text[:1].isdigit()
+
+
 def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep_marks: bool) -> bool:
     """SP2 (space_charged): the contexts where a space edit stays free from Cased on, on either side: a space beside a
     Mark that is left out of the reading (v1.5n-S1); between Han/kana, Hangul or phrase-spaced clusters or beside a Latin
@@ -1230,6 +1243,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return False
     if _script_free(tokens, i) or _cjk_latin(tokens, i):
         return True
+    if "quantity_spec" in rules and (_binary_pm(tokens, i - 1) or _binary_pm(tokens, i + 1)):
+        return True  # 02:25: the blanks of a binary ± or ∓ between two Numbers are typographic
     if "quantity_spec" in rules and ("typo_dash" in prev.markup or "typo_dash" in nxt.markup):
         return True  # S2 (03:45): the spacing of an em or en dash is typographic, free both ways from Cased on
 
