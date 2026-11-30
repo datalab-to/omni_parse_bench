@@ -527,7 +527,11 @@ def _qty_one(
                 or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))
             ):
                 j = k
-    if j < n and unicodedata.category(u[j]) == "Sc":
+    if spec and j > i and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and _digit_after_code(u, j + 3, dot):
+        j += 3  # spec v1.5 W3m: a sign before an ISO code before its number (`-USD5`) is the sign of that quantity, as `-$5`
+        if j < n and u[j] in " \u00a0":
+            j += 1
+    elif j < n and unicodedata.category(u[j]) == "Sc":
         j += 1
         if (
             spaced_unit
@@ -593,6 +597,10 @@ def _qty_one(
         return j, core
     if j < n and (u[j] in _PERCENT or (unicodedata.category(u[j]) == "Sc" and not (spec and j + 1 < n and _is_digit(u[j + 1])))):
         j += 1  # (spec v1.5k Q6: not before a number, whose prefix it is) (spec v1.5 D17: a currency sign glued after a number binds too)
+    elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and _digit_after_code(u, j + 3, dot) and not (
+        u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT
+    ):
+        return j, core  # spec v1.5 W3m: `100USD12` is `100$12`: the code is the prefix of the number that follows, not a suffix
     elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and not _glues_or_underscore(u[j + 3 : j + 4]) and not (
         u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT and (u[j + 4 : j + 5].isdigit() or u[j + 4 : j + 5] in _SIGNS)
     ):
@@ -813,12 +821,15 @@ def _tokenize_line(
                 put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
                 i = j
                 continue
-        if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (i == 0 or not _glues_or_underscore(u[i - 1])):
+        if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (
+            i == 0 or not _glues_or_underscore(u[i - 1]) or (last[0] == QTY and last_end == i and _is_digit(u[i - 1]))
+        ):
             k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
             gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
             k += gap
-            if k < n and (_is_digit(u[k]) or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
-                e, _core = _qty_end(u, k, False, sup_exp, False, dot, spaced_suffix, False, spaced_unit, True)
+            signed = not gap and k + 1 < n and u[k] in _SIGNS and _digit_after_code(u, i + 3, dot)
+            if k < n and (_is_digit(u[k]) or signed or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
+                e, _core = _qty_end(u, k, signed, sup_exp, False, dot, spaced_suffix, False, spaced_unit, True)
                 if e is None and _core > k and not (_core < n and u[_core] == "_"):
                     e = _core  # `USD30price`: the currency and its number, then the letters (the reference reads a Quantity and a Word)
                 if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
@@ -988,6 +999,16 @@ def _spec_sign_ok(u: str, j: int) -> bool:
 
 def _word_after(u: str, k: int) -> bool:
     return k < len(u) and (u[k].isalnum() or u[k] == "_")
+
+
+def _digit_after_code(u: str, k: int, dot: bool) -> bool:
+    """Whether a number starts at `u[k]` after an ISO code ends there, one blank allowed (a sign: `USD-5`, `USD 5`)."""
+    n = len(u)
+    if k < n and u[k] in _SPACE_BEFORE_UNIT:
+        k += 1
+    if k < n and u[k] in _SIGNS and k + 1 < n:
+        k += 1
+    return k < n and (_is_digit(u[k]) or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1])))
 
 
 def _spec_spaced_end(u: str, j: int) -> int | None:

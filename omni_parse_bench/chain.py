@@ -951,8 +951,8 @@ def _split_currency(num: str) -> tuple[str, str, str] | None:
         k += 1
     lead = num[:k]
     sign = "".join(c for c in lead if not c.isspace())
-    if not any(unicodedata.category(c) == "Sc" for c in lead) and sign not in quantity.ISO4217:
-        return None  # (spec v1.5 D13: an ISO 4217 code is a currency sign too)
+    if not any(unicodedata.category(c) == "Sc" for c in lead) and sign.strip("+-\u2212\u00b1") not in quantity.ISO4217:
+        return None  # (spec v1.5 D13: an ISO 4217 code is a currency sign too, a sign beside it as for a symbol, W3m)
     return sign, " " if len(sign) < len(lead) else "", num[k:]
 
 
@@ -1172,6 +1172,8 @@ def _sub(g: Cell, o: Cell) -> int:
             return 1  # only one side reads a unit candidate here: its letters are an ordinary edit (F9, C1 needs both sides)
         if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "quantity_spec" in rules_now():
             return 1  # `$-5` and `-$5` at Text: the order of the two signs is spelling, one edit
+        if g.kind == o.kind == "q" and len(g.sym) == 4 and o.sym in (g.sym[1:] + g.sym[0], g.sym[-1] + g.sym[:-1]) and "quantity_spec" in rules_now():
+            return 1  # `USD-5` and `-USD5` at Text: the same, the sign and the code of an ISO currency
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF

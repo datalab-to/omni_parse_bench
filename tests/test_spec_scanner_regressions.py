@@ -1471,3 +1471,57 @@ def test_w6_a_superscript_exponent_is_never_a_number_that_binds_a_unit(k):  # Te
     for gold in ("x⁻¹ m²", "x⁻² m³", "x⁻¹ kg m²"):
         page = gold.replace("m²", "m<sup>2</sup>").replace("m³", "m<sup>3</sup>")
         assert _p(gold, page, k)
+
+
+# W3m (1117): an ISO code is a currency symbol in every position and spacing: for each template (C = the code or the symbol) the verdict with
+# the code equals the verdict with the symbol, Words k0..2. Terra's class (a code between two numbers, glued) and the signed forms are in it.
+ISO_MIRROR = [
+    ('100 C .5', '100C .5'),
+    ('100 C12', '100C12'),
+    ('100 C 12', '100C12'),
+    ('100 C 12', '100 C12'),
+    ('100 C12', '100 C 12'),
+    ('x C.5 y', 'x C .5 y'),
+    ('C12', 'C 12'),
+    ('C 12', 'C12'),
+    ('12C', '12 C'),
+    ('12 C', '12C'),
+    ('10C', 'C10'),
+    ('C10', '10C'),
+    ('pay 10 C now', 'pay C10 now'),
+    ('pay C10 now', 'pay 10 C now'),
+    ('pay 10 C now', 'pay 10C now'),
+    ('12 C 13', '12C13'),
+    ('12 C 13', '12 C13'),
+    ('12 C 13', '12C 13'),
+    ('C1,000', 'C 1,000'),
+    ('C12.5', 'C 12.5'),
+    ('-C5', 'C-5'),
+    ('C-5', 'C 5'),
+    ('C5', 'C6'),
+    ('C5', '5'),
+    ('5', 'C5'),
+    ('5', '5 C'),
+    ('pay 10 now', 'pay 10 C now'),
+    ('pay 10 now', 'pay C 10 now'),
+    ('C .5', 'C.5'),
+    ('.5 C', '.5C'),
+    ('C12 and C13', 'C12 and C 13'),
+    ('100 C12 total', '100C12 total'),
+]
+ISO_PAIRS = [("$", "USD"), ("€", "EUR"), ("£", "GBP")]
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+@pytest.mark.parametrize("sym, code", ISO_PAIRS)
+@pytest.mark.parametrize("gold, out", ISO_MIRROR)
+def test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol(gold, out, sym, code, k):
+    assert _p(gold.replace("C", code), out.replace("C", code), k) == _p(gold.replace("C", sym), out.replace("C", sym), k)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3, 4])
+@pytest.mark.parametrize("sym, code", ISO_PAIRS)
+def test_w3m_a_sign_after_a_code_before_digits_is_a_sign_not_a_separator(sym, code, k):
+    assert not _p(f"{code}-5", f"{code} 5", k) and not _p(f"{sym}-5", f"{sym} 5", k)
+    assert _p(f"-{code}5", f"{code}-5", 0) and _p(f"{code}-5", f"-{code}5", 0)
+    assert _p(f"100 {code}12", f"100{code}12", 0)
