@@ -159,6 +159,8 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
                 for c1 in cuts:
                     if text[c1].isalpha() or text[c1].isdecimal() or text[c1] in ".,":
                         continue  # a dot or comma after a letter opens no number (R3)
+                    if text[c1] in "-\u2212" and text[c1 - 1].isalpha():
+                        continue  # a dash after a letter is no Sign of a cut part (`F-16`, `x-5`); an exponent (`K-1`) is the page's own reading (O6, R16/R16b)
                     for c2 in [c for c in cuts if c > c1] + [b]:
                         part = text[c1:c2]
                         alt = reader.tokenize(part, rules=rules)

@@ -29,12 +29,8 @@ def found(gold: str, out: str, point: str = "Words", k: int = 0) -> bool:
 @pytest.mark.parametrize(
     ("gold", "out"),
     [
-        ("-5", "x-5"),
         ("−5", "sr−5"),
-        ("-5", "ab-5xyz"),  # the edge after the 5 is digit|letter
         ("-1", "kg-1"),
-        ("-5", "the x-5 jet"),  # the code starts after a blank: the cut run starts at its first word, not at the blank
-        ("-3", "model m-3 here"),
         ("¾", "a¾"),
         ("¾", "B¾"),
         ("¾", "sr¾"),
@@ -63,9 +59,8 @@ def test_no_edge_falls_inside_a_digit_run_and_a_glued_digit_stays_glued(gold, ou
 
 def test_the_rule_has_its_own_switch():
     with switches.using(window_edges=False):
-        assert not found("-5", "x-5")
         assert not found("¾", "a¾")
-    assert found("-5", "x-5") and found("¾", "a¾")
+    assert found("¾", "a¾")
 
 
 def test_the_page_keeps_a_fraction_glyph_glued_to_a_letter_as_the_text_it_is():
@@ -74,3 +69,15 @@ def test_the_page_keeps_a_fraction_glyph_glued_to_a_letter_as_the_text_it_is():
     assert doc.text == "a¾"
     assert [t.text for t in doc.tokens] == ["a", "¾"]
 
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+@pytest.mark.parametrize(("gold", "out"), [("-5", "x-5"), ("-5", "the x-5 jet"), ("-3", "model m-3 here"), ("-16", "the F-16 jet")])
+def test_a_cut_at_a_letter_and_a_dash_invents_no_sign(gold, out, point):
+    """Option B (03:10, signed R16/B14): the dash after a letter is no Sign of a cut part; the bare digits stay found."""
+    assert not found(gold, out, point) and found(gold[1:], out, point)
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_a_cut_dash_before_a_digit_run_glued_to_letters_finds_neither(point):
+    assert not found("-5", "ab-5xyz", point)
