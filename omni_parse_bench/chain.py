@@ -431,8 +431,12 @@ def cells(
                 before = after = 0
                 if x and tokens[out[x - 1].tok].cls == WORD:
                     before = sum(1 for y in range(x) if out[y].tok == out[x - 1].tok)
+                    if x - before > 0 and out[x - before - 1].kind not in ("s", "e", "b"):
+                        before = 0  # the cell left of the word is glued to it: deleting the word and the blank would merge two roles
                 if x + 1 < len(out) and tokens[out[x + 1].tok].cls == WORD:
                     after = sum(1 for y in range(x + 1, len(out)) if out[y].tok == out[x + 1].tok)
+                    if x + 1 + after < len(out) and out[x + 1 + after].kind not in ("s", "e", "b"):
+                        after = 0  # likewise on the right
                 if before or after:
                     out[x] = c._replace(bundle=(before, after))
     return out
@@ -1222,30 +1226,32 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
         for j in range(n):
             if b[j].start:
                 row[j] = {j: 0}
+    raw: list[Row] = [{j: dict(d) for j, d in row.items()}]  # each row before the page's insertions along it: a deleted word follows a match
     close(row)
     prev2: Row = {}
 
     def gone(g: Cell) -> int:
         return INF if g.kind in EXACT or g.glue or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)  # v1.5b: a gold Mark is protected
 
-    hist: list[Row] = [row]
     pending: dict[int, Row] = {}
     for i in range(1, m + 1):
         g = a[i - 1]
         dg = gone(g)
         new: Row = {}
-        for j, d in pending.pop(i, {}).items():
-            for st, c in d.items():
-                relax(new, j, c, st)
+        due = pending.pop(i, {})
+        if i < m:
+            for j, d in due.items():
+                for st, c in d.items():
+                    relax(new, j, c, st)
         if g.bundle != (0, 0):
             before, after = g.bundle
             if before and (cost := sum(gone(a[x]) for x in range(i - 1 - before, i - 1))) < INF:
-                for j, d in hist[i - 1 - before].items():  # the word before the blank goes with it
+                for j, d in raw[i - 1 - before].items():  # the word before the blank goes with it
                     for st, c in d.items():
                         if c + cost <= k:
                             relax(new, j, c + cost, st)
             if after and (cost := sum(gone(a[x]) for x in range(i, i + after))) < INF:
-                for j, d in row.items():  # the word after the blank goes with it
+                for j, d in raw[i - 1].items():  # the word after the blank goes with it
                     for st, c in d.items():
                         if c + cost <= k:
                             relax(pending.setdefault(i + after, {}), j, c + cost, st)
@@ -1267,9 +1273,13 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
                     for st, c in d.items():
                         if c + 1 <= k:
                             relax(new, j + 2, c + 1, st)
+        raw.append({j: dict(d) for j, d in new.items()})
         close(new)
+        if i == m:  # the gold ends with a deleted word: no letter of the page may be inserted after it (that is a merge, not a deletion)
+            for j, d in due.items():
+                for st, c in d.items():
+                    relax(new, j, c, st)
         prev2, row = row, new
-        hist.append(row)
         if not row and not pending:
             work.add("search_states", states)
             return []
