@@ -88,3 +88,10 @@ def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page
 def test_digits_glued_to_letters_are_no_copy(number, page, expected, ok):
     """1117 fix list (4): a code (`SNUVR220803`) and a glued quantity (`75亿`) hold no copy of their digits; a spaced `75 亿` and `No.12345` do."""
     assert repeats(number, page, expected) is ok
+
+
+@pytest.mark.parametrize("page, expected, ok", [("102 and (102/635) and 102", 2, True), ("102 and (102/635) and 102", 3, False), ("(1/102) and 102", 2, True)])
+def test_the_numerator_of_a_fraction_is_no_copy_of_a_repeat_number(page, expected, ok):
+    """1117 (A): `(102/635)` holds no copy of '102' (its denominator of another fraction stays a number as it was)."""
+    number = "102" if "102" in page else "2"
+    assert repeats(number, page, expected) is ok

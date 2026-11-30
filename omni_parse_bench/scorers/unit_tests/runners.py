@@ -692,6 +692,8 @@ def _number_copies(text: str, v: views.Html) -> int:
                 continue
             if qualified and (bool(m["pct"]) != n.percent or (_UNIT_AFTER_CASED if switches.on("space_charged") else _UNIT_AFTER).match(line, m.end()) or (bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())) != gold_currency):
                 continue  # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100 kg`), as `present` finds it
+            if switches.on("space_charged") and re.match(r"\s?[/\u2044]\s?\d", line[m.end():]) and not re.search(r"\d\s?[/\u2044]\s?$", line[:m.start()]):
+                continue  # 1117 (A): the numerator of a fraction (`(102/635)`) is no copy of the Number
             if switches.on("space_charged") and _glued_to_letters(line, m):
                 continue  # fix list (4): digits inside a glued code (`SNUVR220803`) or a glued quantity (`75亿`) are no copy, as the reader's tokens have it
             if (starts_group and re.search(r"(?<![\w.,])\d{1,3}(?: \d{3})* $", line[:m.start()])
