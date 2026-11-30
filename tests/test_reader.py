@@ -385,7 +385,7 @@ def test_quantities(s, want):
         ("= -5", [("Sym", "="), ("Qty", "-5")]),
         ("a -5", [("Word", "a"), ("Qty", "-5")]),
         ("- 0.756", [("Sym", "-"), ("Qty", "0.756")]),  # U2: a dash with a space after it is no sign
-        ("a − 0.756", [("Word", "a"), ("Sym", "−"), ("Qty", "0.756")]),
+        ("a − 0.756", [("Word", "a"), ("Qty", "-0.756")]),  # SS1: a Word on the left is no operand: the spaced sign is a Sign
         ("5 − 3", [("Qty", "5"), ("Sym", "−"), ("Qty", "3")]),
         ("中-5", [("Word", "中"), ("Qty", "-5")]),  # spec v1.5 D8: after a letter of an unspaced script a glued dash is a sign
         ("COVID-19", [("Word", "COVID"), ("Sym", "-"), ("Qty", "19")]),

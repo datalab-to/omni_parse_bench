@@ -415,6 +415,15 @@ def cells(
         out[p - 1] = out[p - 1]._replace(end=False)
         out[p + 1] = out[p + 1]._replace(start=False)
     if "quantity_spec" in rules:
+        x = 0
+        while x < len(out):  # SS1: the one blank between a sign and its number costs 1 (a cell of its own), in both directions
+            t = tokens[out[x].tok]
+            if t.cls == QTY and len(t.text) > 2 and t.text[0] in "-\u2212\uff0d\ufe63+\uff0b\u00b1" and t.text[1] in " \u00a0\u202f\u2009" and t.text[2].strip() and (x == 0 or out[x - 1].tok != out[x].tok):
+                last = x + 1 == len(out) or out[x + 1].tok != out[x].tok
+                out[x] = out[x]._replace(end=False)
+                out.insert(x + 1, Cell("\u2423", "s", out[x].tok, False, last, False, out[x].group))  # its own symbol: no page blank is this one
+                x += 1
+            x += 1
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
         _unit_character_words(tokens, out)

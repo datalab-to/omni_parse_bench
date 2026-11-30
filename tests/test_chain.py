@@ -428,7 +428,7 @@ def test_a_signed_or_fractional_leading_dot_decimal_is_one_quantity():
     for s in ("-.5", "1/.5", "$.50", "$ .5"):  # U2: "− .5" (a spaced dash) is no sign, so no longer here
         qs = [t for t in tok(s) if t.cls == "Qty"]
         assert len(qs) == 1, (s, [(t.cls, t.canon) for t in tok(s)])
-    assert ok(".5", "<p>− .5</p>") and not ok("1/.5", "<p>1 .5</p>", k=1)  # U2: the bare .5 is found after a spaced dash
+    assert not ok(".5", "<p>− .5</p>") and not ok("1/.5", "<p>1 .5</p>", k=1)  # SS1: a spaced sign with no left operand is a Sign: the bare .5 is not found
 
 
 def test_a_quantity_in_math_is_atomic_like_one_outside():

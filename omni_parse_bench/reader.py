@@ -886,7 +886,8 @@ def _tokenize_line(
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
             neg_at = i + 1
-        spaced_ok = False  # U2: a dash with a space after it is never a sign
+        # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could operate on
+        spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot))  # U2 otherwise: a dash with a space after it is no sign
         starts_number = (
             _is_digit(c)
             or unicodedata.category(c) == "Sc"
@@ -1009,6 +1010,33 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     if cat[0] == "L" and script_class(p) != SPACED:
         return True  # spec v1.5 D8: after a letter of an unspaced script (Han, kana, Hangul, Thai, ...) the dash is a sign
     return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
+
+
+def _spaced_sign(u: str, i: int, dot: bool) -> bool:
+    """SS1: the sign at `u[i]` is followed by exactly one blank and a number, and has no left operand: the nearest
+    non-blank before it is the start of the line, an opening bracket, `,` `;` `:` `=`, or a Word (not a unit that
+    stands after a number)."""
+    n = len(u)
+    if not (i + 2 < n and u[i + 1] in _SPACE_BEFORE_UNIT and (_is_digit(u[i + 2]) or (dot and u[i + 2] in _LEAD_DOTS and i + 3 < n and _is_digit(u[i + 3])))):
+        return False
+    j = i - 1
+    while j >= 0 and (u[j].isspace() or u[j] in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)):
+        j -= 1
+    if j < 0:
+        return u[i] != "-"  # the start of a line: a bare hyphen there is a list marker (`- 12`), the other signs are signs
+    p = u[j]
+    if p in "([{,;:=\uff08\uff1a\uff1b\uff0c":
+        return True
+    if not (_is_letter(p) and script_class(p) == SPACED):
+        return False
+    e = j + 1
+    while j >= 0 and _is_letter(u[j]) and script_class(u[j]) == SPACED:
+        j -= 1
+    k = j
+    while k >= 0 and (u[k].isspace() or u[k] in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)):
+        k -= 1
+    bound = k >= 0 and (_is_digit(u[k]) or u[k] in "%\u2030") and u[j + 1 : e] in QTY_SUFFIX
+    return not bound  # a unit after a number is the left operand; any other word is not
 
 
 def _word_after(u: str, k: int) -> bool:

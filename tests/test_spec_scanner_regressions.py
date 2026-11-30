@@ -1774,3 +1774,36 @@ def test_u1_the_case_of_a_spaced_p_unit_is_a_word_case():
     assert m("30 V", "30 v", "Words", 0) and not m("30 V", "30 v", "Cased", 0)
     assert not any(m("30V", "30v", "Text", k) for k in range(4))
     assert not any(m("30 V", "30 W", "Text", k) for k in range(2)) and not m("30 V", "30 W", "Words", 1)
+
+
+# SS1/SS2 (1117 + Hunter, 04:10). SS1: a sign + exactly one blank + a Number with no left operand (start, an opening bracket, `,` `;` `:` `=`, a Word)
+# is a Sign and its blank costs 1 each way; a lost sign fails at every k. SS2: with a left operand, spaced both sides (binary) and glued (Sign) differ at every k.
+SS1_PAIRS = [("− 0.756", "−0.756"), ("(− 5)", "(-5)"), ("net − 5", "net −5"), ("x = − 5", "x = −5"), ("a: + 7", "a: +7"), ("; ± 3", "; ±3")]
+
+
+@pytest.mark.parametrize("gold, out", SS1_PAIRS)
+def test_ss1_a_spaced_sign_with_no_left_operand_costs_one_blank_both_ways(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert not _p(a, b, 0) and _p(a, b, 1), (a, b)
+
+
+@pytest.mark.parametrize("gold, out", [("− 0.756", "−0.756"), ("−0.756", "− 0.756")])
+def test_ss1_the_same_in_a_table_cell(gold, out):
+    assert not _p(gold, out, 0, cell=True) and _p(gold, out, 1, cell=True)
+
+
+def test_ss1_two_blanks_cost_two():
+    for a, b in (("+ 0.30 (+ 23%)", "+0.30 (+23%)"), ("+0.30 (+23%)", "+ 0.30 (+ 23%)")):
+        assert not _p(a, b, 1) and _p(a, b, 2)
+
+
+@pytest.mark.parametrize("gold, lost", [("− 0.756", "0.756"), ("net − 5", "net 5"), ("(− 5)", "(5)"), ("0.756", "− 0.756")])
+def test_ss1_a_lost_or_added_sign_fails_at_every_budget(gold, lost):
+    assert not any(_p(gold, lost, k) for k in range(5)), (gold, lost)
+
+
+@pytest.mark.parametrize("gold, out", [("12.20 -13.20", "12.20 - 13.20"), ("6% ±2%", "6% ± 2%"), ("(3) -4", "(3) - 4"), ("5 kg -2", "5 kg - 2")])
+def test_ss2_with_a_left_operand_spaced_and_glued_signs_differ_at_every_budget_both_ways(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert not any(_p(a, b, k) for k in range(5)), (a, b)
+        assert not any(_p(a, b, k, cell=True) for k in range(5)), (a, b)

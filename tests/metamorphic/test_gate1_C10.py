@@ -9,10 +9,12 @@ from metamorphic.gate1 import at, order, para, present
 
 pytestmark = pytest.mark.row("C10")
 
-SIGNED = [("net −5 total", "net − 5 total"), ("−0.756", "− 0.756"), ("x = −5", "x = − 5"), ("(−5) net", "(− 5) net"),
-          ("− 0.756", "-0.756"), ("−$5.5 total", "− $5.5 total"), ("loss −5%", "loss − 5%"), ("net -5", "net - 5"),
-          ("shall hold 6% ± 2% here", "shall hold 6% ±2% here"), ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"),
-          ("12.20 -13.20 here", "12.20 - 13.20 here")]
+# SS2 (1117/Hunter, 04:10): with a left operand a sign spaced on both sides is a binary operator and a glued one a Sign: different roles, every point and budget
+SIGNED = [("shall hold 6% ± 2% here", "shall hold 6% ±2% here"), ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"), ("12.20 -13.20 here", "12.20 - 13.20 here"),
+          ("−$5.5 total", "− $5.5 total")]  # the last is unsettled by SS1 (a currency after the blank): it fails today
+# SS1: a sign with no left operand (start, an opening bracket, `,` `;` `:` `=`, a Word) is a Sign and the blank before its number costs 1, both ways
+SS1 = [("net −5 total", "net − 5 total"), ("−0.756", "− 0.756"), ("x = −5", "x = − 5"), ("(−5) net", "(− 5) net"),
+       ("− 0.756", "-0.756"), ("loss −5%", "loss − 5%"), ("net -5", "net - 5")]
 
 
 @pytest.mark.parametrize("gold, out", SIGNED + [(o, g) for g, o in SIGNED])
@@ -29,24 +31,33 @@ def test_gate1_C10_U2_present_and_order_agree(gold, out, k):
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
 
 
+@pytest.mark.parametrize("gold, out", SS1 + [(o, g) for g, o in SS1])
+def test_gate1_C10_SS1_the_blank_of_a_sign_with_no_left_operand_costs_one(gold, out):
+    assert not at(gold, para(out), "text", 0) and not at(gold, para(out), "cased", 0) and not at(gold, para(out), "words", 0)
+    assert at(gold, para(out), "text", 1) and at(gold, para(out), "words", 1) and present(gold, para(out), 1)
+    assert not present(gold, para(out), 0) and not order("alpha", gold, f"<p>alpha</p>{para(out)}", 0)
+    assert order("alpha", gold, f"<p>alpha</p>{para(out)}", 1)
+
+
 @pytest.mark.parametrize("page", ["net −5 total", "net −5 total"])
 def test_gate1_C10_U2_guard_the_glued_sign_as_written_passes(page):
     assert present("net −5 total", para(page)) and at("net −5 total", para(page), "text")
 
 
 @pytest.mark.parametrize("gold, out", [("0.756", "− 0.756")])
-def test_gate1_C10_U2_a_bare_number_alone_is_found_after_a_spaced_dash(gold, out):
-    # the dash is whitespace-surrounded, so the number after it carries no sign (U2): a bare claim finds it
-    assert present(gold, para(out))
+def test_gate1_C10_U2_a_bare_number_is_not_found_after_a_sign_with_no_left_operand(gold, out):
+    # SS1: the dash is the Sign of its number: a bare claim does not find it (an added Sign fails at every budget)
+    assert not any(present(gold, para(out), k) for k in range(4))
 
 
 @pytest.mark.parametrize("gold, out", [("net 5", "net − 5"), ("x = 5", "x = − 5"), ("net 5 total", "net - 5 total")])
 @pytest.mark.parametrize("point", ["cased", "words"])
-def test_gate1_C10_D25_a_spaced_dash_between_gold_neighbours_is_an_inserted_token_of_two_edits(gold, out, point):
-    # spec v1.5 D25: the dash and its space are two edits: fail at k0 and k1, pass at k>=2
-    assert not at(gold, para(out), point, 0)
-    if point == "words":   # a Cased claim runs at budget 0 only
-        assert not at(gold, para(out), point, 1) and at(gold, para(out), point, 2) and at(gold, para(out), point, 3)
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_C10_D25_an_inserted_sign_changes_the_number_so_it_fails_at_every_budget(gold, out, point, k):
+    # SS1 supersedes D25's two edits: a sign with no left operand is a Sign of the number (a lost or added Sign fails at every k)
+    if point == "cased" and k:
+        pytest.skip("Cased is k=0")
+    assert not at(gold, para(out), point, k)
 
 
 @pytest.mark.parametrize("gold, out", [("周环变化 -0.1% 较", "周环变化-0.1% 较"), ("周环变化-0.1% 较", "周环变化 -0.1% 较"), ("较-3", "较 -3")])
@@ -67,7 +78,7 @@ def test_gate1_C10_a_list_marker_before_a_number_is_no_sign():
 
 
 @pytest.mark.parametrize("gold, out", [
-    ("net -5", "net - 5"), ("net - 5", "net -5"), ("net -5 total", "net - 5 total"), ("12.20 - 13.20 here", "12.20 -13.20 here"),
+    ("12.20 - 13.20 here", "12.20 -13.20 here"),   # SS2: ("net -5", "net - 5") has no left operand, so it is SS1 (the blank costs 1)
     ("net 100 - 20 = 80", "net 100 -20 = 80"), ("12.20 - 13.20", "12.20 -13.20"),
 ])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
