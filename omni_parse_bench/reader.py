@@ -303,6 +303,7 @@ _COMMON_UNITS = (
     "pc",
     "ha",
     "rad",
+    "sr",
 )
 _MAGNITUDES = ("k", "K", "M", "B", "bn", "mn", "十", "百", "千", "万", "億", "兆")
 QTY_SUFFIX: frozenset[str] = frozenset(
@@ -1181,7 +1182,7 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
         while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
             w += 1
         own = w < len(u) and (u[w] in _MINUS or u[w] == SUP_OPEN)
-        if w > s0 and (u[s0:w] in QTY_SUFFIX or u[s0:w] == "sr") and u[s0:w] != "in" and own:  # (`sr`, the steradian, is no member of U but a unit chain of the SI: `W m-2 sr-1`)
+        if w > s0 and u[s0:w] in QTY_SUFFIX and u[s0:w] != "in" and own:
             return True  # a chain of units, each with its own exponent (`M-1s-1`, `M-1 s-1`, `M-1/s-1`)
         k = j
         while k >= 0 and u[k] in _UNIT_SEPARATORS:

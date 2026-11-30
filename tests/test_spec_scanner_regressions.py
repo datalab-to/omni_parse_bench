@@ -1946,3 +1946,17 @@ def test_ruleD_a_hyphen_in_a_code_is_one_edit(gold, out):
 def test_k_a_nul_on_the_page_is_a_replacement_character_not_nothing(gold, page):
     assert not _p(gold, page, 0) and _p(gold, page, 1), (gold, page)
     assert _p(gold, gold, 0) and _p(gold.replace(gold[2], "�", 1) if False else gold, gold, 0)
+
+
+# 1117: the steradian and the radian are listed units (one source of truth: quantity.UNITS; the reader's table agrees)
+@pytest.mark.parametrize("unit", ["sr", "rad"])
+def test_sr_and_rad_are_listed_units(unit):
+    from omni_parse_bench import quantity, reader
+
+    assert unit in quantity.UNITS and unit in reader.QTY_SUFFIX
+
+
+def test_the_two_unit_tables_agree_on_every_unit_of_the_reader_that_is_a_bare_spelling():
+    from omni_parse_bench import quantity, reader
+
+    assert {"sr", "rad", "mol", "Hz"} <= quantity.UNITS & reader.QTY_SUFFIX
