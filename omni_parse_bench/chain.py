@@ -668,14 +668,7 @@ def cells(
             merged.append(c)
             x += 1
         out = merged
-    if cased and "quantity_spec" in rules and "space_charged" in rules:
-        grown: list[Cell] = []
-        for c in out:  # D9 under SP: a fullwidth mark carries its typographic blank, a free optional one (`(1, 2)` is `(1，2)`)
-            grown.append(c)
-            t = tokens[c.tok]
-            if "typo_dash" in t.markup and c.end and ((c.kind == "c" and t.cls == SYM and t.canon not in ("-", "\u2212")) or (t.cls == QTY and c.sym == "," and c.kind in ("l", "n", "c"))):
-                grown.append(Cell(" ", "s", c.tok, False, False, True, c.group))
-        out = grown
+    out = _fullwidth_blanks(out, tokens, rules, cased)
     _gold_word_bundles(out, tokens, gold, rules, cased)
     out = _affiliation_marks_free(out, tokens, gold, rules, cased)
     return out
@@ -730,6 +723,19 @@ def _gold_word_bundles(out: list[Cell], tokens: list[Token], gold: bool, rules: 
                         after = 0  # likewise
                 if before or after:
                     out[x] = c._replace(bundle=(before, after))
+
+
+def _fullwidth_blanks(out: list[Cell], tokens: list[Token], rules: frozenset[str], cased: bool) -> list[Cell]:
+    """D9 under SP: a fullwidth mark carries its typographic blank, a free optional one."""
+    if cased and "quantity_spec" in rules and "space_charged" in rules:
+        grown: list[Cell] = []
+        for c in out:  # D9 under SP: a fullwidth mark carries its typographic blank, a free optional one (`(1, 2)` is `(1，2)`)
+            grown.append(c)
+            t = tokens[c.tok]
+            if "typo_dash" in t.markup and c.end and ((c.kind == "c" and t.cls == SYM and t.canon not in ("-", "\u2212")) or (t.cls == QTY and c.sym == "," and c.kind in ("l", "n", "c"))):
+                grown.append(Cell(" ", "s", c.tok, False, False, True, c.group))
+        out = grown
+    return out
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
