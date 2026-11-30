@@ -241,7 +241,8 @@ def cells(
                     and pieces[x + 1][1].cls == WORD
                     and _unit_word(pieces, x + 1, True) is not None
                 )
-                free = cased and (unit_gap or _space_free_context(tokens, i, rules, keep_marks))
+                run_gap = not gold and any(0 <= y < len(pieces) and "urun" in pieces[y][1].markup for y in (x - 1, x + 1))  # 11:50 (5): the blank beside a page's blank-field run goes with it
+                free = cased and (unit_gap or run_gap or _space_free_context(tokens, i, rules, keep_marks))
             elif gold:
                 free = cased or (  # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
                     "quantity_spec" in rules
@@ -413,7 +414,7 @@ def cells(
             for j, ch in enumerate(ident):
                 out.append(Cell(ch, kind, i, j == 0, j == last, False, group, False, r >= RANK[WORDS]))
         elif t.cls == SYM and "urun" in t.markup:
-            out.append(Cell("___", "c", i, True, True, False, group))  # 11:03: a run of underscores is ONE cell, equal only to another run
+            out.append(Cell("___", "c", i, True, True, cased and not gold, group))  # 11:50 (5): a page's run with no gold counterpart is layout, free from Cased on (1 at Text); 11:03: a run of underscores is ONE cell, equal only to another run
         elif "quantity_spec" in rules and _exp_unit(tokens, i):
             last = len(t.text) - 1  # v1.5m M3: the unit's letters are exact cells, equal only to the same spelling
             for j, ch in enumerate(t.text):
