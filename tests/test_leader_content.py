@@ -143,3 +143,18 @@ def test_no_real_character_is_read_as_an_underscore_run(real, point):
     assert least(gold, f"a {real} b", point) == 0 or real == "\ue010"
     assert least("a b \u2581\u2581\u2581 c", "a b \u2581\u2581\u2581 c", point) == 0
     assert least("a b \u2581\u2581\u2581 c", "a b c", point) != 0
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("gold", ["0,0295) cor", "0,0295)", "p = 0,0295)"])
+def test_a_decimal_comma_number_inside_an_open_bracket_is_one_number(gold, point):
+    """1117 fix list (3): a gold ending with ')' whose number sits inside a '(' on the page; `0,0295` is a decimal comma, not the list 0, 0295."""
+    assert least(gold, "(p = 0,0295) cor", point, top=0) == 0 if point != "Cased" else least(gold, "(p = 0,0295) cor", point) == 0
+
+
+def test_a_number_content_with_a_trailing_paren_is_found_inside_a_bracket():
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    assert R.present(R.Present(R.Number("0,0295)")), views.html("<p>(p = 0,0295) cor</p>"))[0]
+    assert R.present(R.Present(R.Number("0,0295)")), views.html("<p><em>(p = 0</em>,<em>0295) cor</em></p>"))[0]

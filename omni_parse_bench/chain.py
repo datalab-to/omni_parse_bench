@@ -711,6 +711,8 @@ def _list_parts(canon: str) -> list[str]:
     """The numbers of a comma list a quantity's spelling may also be read as: `1.13,3.99` -> `1.13`, `3.99`; a
     comma before exactly three digits that follow a group of one to three is a grouping comma, not a separator."""
     parts = canon.split(",")
+    if any(regex.match(r"0\d", p) for p in parts[1:]) and "space_charged" in rules_now():
+        return [canon]  # a part that starts with a zero and has more digits (`0,0295`) is no list element: a decimal comma, one number
     out = [parts[0]]
     for p in parts[1:]:
         if _GROUPED.match(p) and regex.search(r"(?<!\d)\d{1,3}$", out[-1]):
