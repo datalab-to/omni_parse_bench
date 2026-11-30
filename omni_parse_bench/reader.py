@@ -893,6 +893,36 @@ class _LineScan:
                 return j
         return None
 
+    def _scan_wrap_flat(self, i: int) -> int | None:
+        """A word broken on one line: the end of what it reads at `i`, or None when it is not here."""
+        u, u0, n, no_wrap, wrap_flat, spec = self.u, self.u0, self.n, self.no_wrap, self.wrap_flat, self.spec
+        c = u[i]
+        # a word broken on one line: "-" and a space inside a word (`develop- ers`), as a wrap does
+        if (
+            wrap_flat
+            and c in _WRAP_HYPHEN
+            and u0[i] in _WRAP_HYPHEN
+            and i not in no_wrap
+            and i > 0
+            and (_is_letter(u[i - 1]) or unicodedata.category(u[i - 1]).startswith("M"))
+            and i + 1 < n
+            and u[i + 1] in " \u00a0"
+        ):
+            j = i + 1
+            while j < n and u[j] in " \u00a0":
+                j += 1
+            e = j
+            while e < n and (_is_letter(u[e]) or unicodedata.category(u[e]).startswith("M")):
+                e += 1
+            closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
+            same = not spec or j >= n or (
+                u[j : j + 1].isupper() == _last_base(u, i).isupper() and _letter_script(u[j]) == _letter_script(_last_base(u, i))
+            )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
+            if j < n and _is_letter(u[j]) and not closed and same:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
+                self.put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
+                return j
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -912,31 +942,9 @@ class _LineScan:
             if (e := self._scan_wrap(i)) is not None:
                 i = e
                 continue
-            # a word broken on one line: "-" and a space inside a word (`develop- ers`), as a wrap does
-            if (
-                wrap_flat
-                and c in _WRAP_HYPHEN
-                and u0[i] in _WRAP_HYPHEN
-                and i not in no_wrap
-                and i > 0
-                and (_is_letter(u[i - 1]) or unicodedata.category(u[i - 1]).startswith("M"))
-                and i + 1 < n
-                and u[i + 1] in " \u00a0"
-            ):
-                j = i + 1
-                while j < n and u[j] in " \u00a0":
-                    j += 1
-                e = j
-                while e < n and (_is_letter(u[e]) or unicodedata.category(u[e]).startswith("M")):
-                    e += 1
-                closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
-                same = not spec or j >= n or (
-                    u[j : j + 1].isupper() == _last_base(u, i).isupper() and _letter_script(u[j]) == _letter_script(_last_base(u, i))
-                )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
-                if j < n and _is_letter(u[j]) and not closed and same:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
-                    self.put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
-                    i = j
-                    continue
+            if (e := self._scan_wrap_flat(i)) is not None:
+                i = e
+                continue
             if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (
                 i == 0 or not _glues_or_underscore(u[i - 1]) or (self.last == QTY and self.last_end == i and _is_digit(u[i - 1]))
             ):
