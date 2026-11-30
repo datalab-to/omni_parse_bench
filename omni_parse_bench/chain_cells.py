@@ -194,7 +194,7 @@ def cells(
             if out[x].kind == "m" and out[x].sym.isdigit() and out[x - 1].kind == "m" and out[x - 1].sym.isdigit() and out[x - 1].tok == out[x].tok:
                 out[x] = out[x]._replace(cont=True)
         for x, c in enumerate(out):
-            if c.kind == "m" and c.sym.isdigit() and c.tok > 0 and tokens[c.tok].cls == MARK and tokens[c.tok].text.isdigit() and tokens[c.tok - 1].cls == SPACE:
+            if c.kind == "m" and c.sym.isdigit() and c.tok > 0 and tokens[c.tok].cls == MARK and tokens[c.tok].text.isdecimal() and tokens[c.tok - 1].cls == SPACE:
                 out[x] = c._replace(sym=c.sym + "+")  # 1117 17:35 (c): a raised digit the page sets after a blank (`Name <sup>1</sup>`) is no gold's plain digit, spaced or glued: it never matches one
     if not gold and text and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:
         out = _free_raised_blanks(out, tokens, cased)

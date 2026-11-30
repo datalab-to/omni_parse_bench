@@ -34,7 +34,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 def _same_raised(g: Cell, o: Cell) -> bool:
     """A superscript glyph of the gold and the output's raised digit (`<sup>2</sup>`, a Mark) are one superscript, at every point (09:15 a)."""
     gl, mk = (g, o) if g.kind == "g" else (o, g)
-    return len(gl.sym) == 1 and gl.sym in _SUPERSCRIPTS and (mk.sym == gl.sym or mk.sym == str(_SUPERSCRIPTS.index(gl.sym)))
+    mark = mk.sym.rstrip("+")  # the `+` only keeps a spaced raised digit from meeting a PLAIN digit (Name 1 ~ Name <sup>1</sup>): a glyph of the gold is the same superscript
+    return len(gl.sym) == 1 and gl.sym in _SUPERSCRIPTS and (mark == gl.sym or mark == str(_SUPERSCRIPTS.index(gl.sym)))
 
 
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
