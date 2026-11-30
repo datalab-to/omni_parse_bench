@@ -463,6 +463,13 @@ def cells(
                     start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
                 )
+    if not gold and "space_charged" in rules:
+        for x, c in enumerate(out):  # grid1 L2: a window never opens at a phrase-script cluster glued to another script's character (`Bព្`, `-ါင`): the page's extra character is an insertion
+            t = tokens[c.tok]
+            if c.start and c.tok > 0 and (x == 0 or out[x - 1].tok != c.tok) and not c.sym.isspace():
+                prev = tokens[c.tok - 1]
+                if prev.end == t.start and prev.cls not in (SPACE, BREAK) and prev.text and reader.script_class(c.sym[0]) == reader.PHRASE and reader.script_class(prev.text[-1]) != reader.PHRASE:
+                    out[x] = c._replace(start=False)
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
         if "quantity_spec" in rules:
@@ -1275,6 +1282,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
     def unspaced(t: Token, end: int) -> bool:
         return t.cls == WORD and bool(t.text) and reader.script_class(t.text[end]) in (reader.CHARACTER, reader.PHRASE)
 
+    if "space_charged" in rules and prev.text and all(unicodedata.category(ch) in ("Mn", "Mc") for ch in prev.text):
+        return False  # grid1 L2: only a blank BEFORE a combining mark is an artefact; one after a dependent sign, before a letter, costs
     return unspaced(prev, -1) or unspaced(nxt, 0)
 
 

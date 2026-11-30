@@ -173,3 +173,15 @@ def test_a_blank_is_never_substituted_it_costs_two(gold, out, point):
     assert not ok(gold, f"<p>{out}</p>", point, 0)
     assert not ok(gold, f"<p>{out}</p>", point, 1)
     assert ok(gold, f"<p>{out}</p>", point, 2)
+
+
+# 1117 02:50 grid1 L2 (negative half): only a blank BEFORE a combining mark is free; a blank after a mark, a Latin letter glued to a Khmer cluster and a hyphen before a dependent vowel cost
+def test_a_blank_after_a_mark_is_not_free():
+    assert not ok("ីម", "<p>ី ម</p>", "Cased") and not ok("ីម", "<p>ី ម</p>", "Words")
+    assert ok("ីម", "<p>ី ម</p>", "Words", 1)
+
+
+@pytest.mark.parametrize("gold, out", [("ព្", "Bព្"), ("ါင", "-ါင")])
+def test_a_character_glued_before_a_phrase_script_cluster_costs_one(gold, out):
+    assert not ok(gold, f"<p>{out}</p>", "Words") and ok(gold, f"<p>{out}</p>", "Words", 1)
+    assert not ok(gold, f"<p>{out}</p>", "Text") and ok(gold, f"<p>{out}</p>", "Text", 1)
