@@ -701,15 +701,23 @@ def cells(
                     out[x] = c._replace(bundle=(before, after))
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
         # 1117 (d): a run of raised letters the page glues after a word (`Smith<sup>D.J.u</sup>`, `<sup>abc</sup>`) is an affiliation or footnote mark: free to leave out from Cased on
-        lead = {}
+        lead: dict[int, bool] = {}
+        free_tok: set[int] = set()
         for c in out:
             t = tokens[c.tok]
             if "sup" in t.markup and t.cls in (WORD, SYM) and c.kind not in EXACT:
                 x = c.tok
-                while x > 0 and "sup" in tokens[x - 1].markup and tokens[x - 1].end == tokens[x].start:
+                while x > 0 and (("sup" in tokens[x - 1].markup and tokens[x - 1].end == tokens[x].start) or (
+                        tokens[x - 1].cls == SPACE and x > 1 and "sup" in tokens[x - 2].markup)):
                     x -= 1
-                lead[c.tok] = x > 0 and tokens[x - 1].cls == WORD and tokens[x - 1].end == tokens[x].start and "sup" not in tokens[x - 1].markup
-        out = [c._replace(free=True) if lead.get(c.tok) else c for c in out]
+                glued = x > 0 and tokens[x - 1].cls == WORD and tokens[x - 1].end == tokens[x].start and "sup" not in tokens[x - 1].markup
+                apart = x > 1 and tokens[x - 1].cls == SPACE and tokens[x - 2].cls in (WORD, SYM, QTY) and "sup" not in tokens[x - 2].markup  # 1117 (2): blank-separated
+                lead[c.tok] = glued or apart
+                if apart:
+                    free_tok.add(x - 1)  # the blank before the run goes with it
+                if lead[c.tok]:
+                    free_tok.update(y for y in range(x, c.tok + 1) if tokens[y].cls == SPACE)  # the run's own blanks
+        out = [c._replace(free=True) if (lead.get(c.tok) or c.tok in free_tok) else c for c in out]
     return out
 
 
