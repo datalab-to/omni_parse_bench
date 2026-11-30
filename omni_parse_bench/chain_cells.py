@@ -497,6 +497,11 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True
     return res
 
 
+def _latin_letter(ch: str) -> bool:
+    """A Latin letter: the merge `pH₂` of a word and a Code is a role change inside one script (a Cyrillic word before `H₂O`, or the end of a math span, is no such word)."""
+    return bool(ch) and ch.isalpha() and unicodedata.name(ch, "").startswith("LATIN")
+
+
 def _raised_exponent_pass(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], pieces: list) -> None:
     """08:30/08:35: an output operand's raised digits are an exponent: one unit with the operand, never a free Mark."""
     if not gold and "space_charged" in rules and "quantity_spec" in rules:
@@ -691,7 +696,8 @@ def _gold_word_bundles(out: list[Cell], tokens: list[Token], gold: bool, rules: 
         for x, c in enumerate(out):  # Q4 (17:55): a gold word, one blank and a Code (a word with a digit, or a letter with a subscript digit glued) against the page's merged `pH₂`: three edits at Text and Words
             i = c.tok
             if (c.kind == "s" and c.sym == " " and tokens[i].cls == SPACE and 0 < i < len(tokens) - 2 and tokens[i - 1].cls == WORD and tokens[i + 1].cls == WORD and tokens[i - 1].end == tokens[i].start
-                    and tokens[i - 1].text[-1:].isalpha() and tokens[i + 1].start == tokens[i].end and tokens[i + 1].text[:1].isalpha()
+                    and not tokens[i - 1].math and not tokens[i + 1].math
+                    and _latin_letter(tokens[i - 1].text[-1:]) and tokens[i + 1].start == tokens[i].end and _latin_letter(tokens[i + 1].text[:1])
                     and (any(ch.isdigit() for ch in tokens[i + 1].text) or (tokens[i + 2].cls == SYM and tokens[i + 2].start == tokens[i + 1].end and tokens[i + 2].text in _SUBSCRIPTS))):
                 out[x] = c._replace(role=3, free=False)
     if gold and cased and "quantity_spec" in rules:
