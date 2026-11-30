@@ -553,41 +553,7 @@ def cells(
     for p in mixed:  # one protected value: no window starts or ends at the seam
         out[p - 1] = out[p - 1]._replace(end=False)
         out[p + 1] = out[p + 1]._replace(start=False)
-    if "quantity_spec" in rules:
-        x = 0
-        while x < len(out):  # SS1: the one blank between a sign and its number costs 1 (a cell of its own), in both directions
-            t = tokens[out[x].tok]
-            if t.cls == QTY and len(t.text) > 2 and t.text[0] in "-\u2212\uff0d\ufe63+\uff0b\u00b1" and t.text[1] in " \u00a0\u202f\u2009" and t.text[2].strip() and (x == 0 or out[x - 1].tok != out[x].tok):
-                last = x + 1 == len(out) or out[x + 1].tok != out[x].tok
-                out[x] = out[x]._replace(end=False)
-                out.insert(x + 1, Cell("\u2423", "s", out[x].tok, False, last, False, out[x].group))  # its own symbol: no page blank is this one
-                x += 1
-            elif t.cls == QTY and _CURRENCY_SPACED_SIGN.match(t.text) and (x == 0 or out[x - 1].tok != out[x].tok):
-                y = x  # SS1b: `$ − 5`, `USD − 5`: the blank after the sign, before the number, is the same cell
-                while y < len(out) and out[y].tok == out[x].tok and out[y].kind not in ("n", "d"):
-                    y += 1
-                if y < len(out) and out[y].tok == out[x].tok:
-                    out[y - 1] = out[y - 1]._replace(end=False) if y - 1 >= x else out[y - 1]
-                    out.insert(y, Cell("\u2423", "s", out[x].tok, False, False, False, out[x].group))
-                    x = y
-            x += 1
-        if "quantity_spec" in rules:
-            for x, c in enumerate(out):  # U2/SS1 (02:20): the sign after a blank behind a unit (`kg -1`) is a Sign, never the exponent of a unit (`kg-1`): a role change fails at every budget
-                if c.kind == "q" and tokens[c.tok].text[:1] in ("-", "\u2212") and c.tok >= 2 and _signed_after_unit(tokens, c.tok - 1):
-                    out[x] = c._replace(between=True)
-        _protect_exponent_sign(tokens, out)
-        _glyph_exponents(tokens, out, r == RANK[TEXT])
-        _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
-        _unit_character_words(tokens, out)
-        for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
-            if tokens[c.tok].math and not gold:
-                # a window neither starts nor ends inside the span: only at its opening and closing `$`
-                edge_l = c.tok == 0 or not tokens[c.tok - 1].math
-                edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
-                out[x] = c._replace(
-                    start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
-                    end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
-                )
+    _quantity_protection(out, tokens, gold, rules, r)
     _raised_mark_touch(out, tokens, gold, rules)
     _dash_and_code_flags(out, tokens, gold, rules)
     _phrase_script_starts(out, tokens, gold, rules)
@@ -762,6 +728,45 @@ def _raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: 
                 or (c.tok > 0 and tokens[c.tok - 1].cls == MARK and tokens[c.tok - 1].end == tokens[c.tok].start)
             ):
                 out[x] = c._replace(sym=c.sym + "+")  # a superscript digit with a Mark touching it is no gold's superscript digit: it never matches one
+
+
+def _quantity_protection(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], r: int) -> None:
+    """The quantity_spec passes: sign blanks, role-change flags, exponent protection, glue, unit words and the literal-reading window edges."""
+    if "quantity_spec" in rules:
+        x = 0
+        while x < len(out):  # SS1: the one blank between a sign and its number costs 1 (a cell of its own), in both directions
+            t = tokens[out[x].tok]
+            if t.cls == QTY and len(t.text) > 2 and t.text[0] in "-\u2212\uff0d\ufe63+\uff0b\u00b1" and t.text[1] in " \u00a0\u202f\u2009" and t.text[2].strip() and (x == 0 or out[x - 1].tok != out[x].tok):
+                last = x + 1 == len(out) or out[x + 1].tok != out[x].tok
+                out[x] = out[x]._replace(end=False)
+                out.insert(x + 1, Cell("\u2423", "s", out[x].tok, False, last, False, out[x].group))  # its own symbol: no page blank is this one
+                x += 1
+            elif t.cls == QTY and _CURRENCY_SPACED_SIGN.match(t.text) and (x == 0 or out[x - 1].tok != out[x].tok):
+                y = x  # SS1b: `$ − 5`, `USD − 5`: the blank after the sign, before the number, is the same cell
+                while y < len(out) and out[y].tok == out[x].tok and out[y].kind not in ("n", "d"):
+                    y += 1
+                if y < len(out) and out[y].tok == out[x].tok:
+                    out[y - 1] = out[y - 1]._replace(end=False) if y - 1 >= x else out[y - 1]
+                    out.insert(y, Cell("\u2423", "s", out[x].tok, False, False, False, out[x].group))
+                    x = y
+            x += 1
+        if "quantity_spec" in rules:
+            for x, c in enumerate(out):  # U2/SS1 (02:20): the sign after a blank behind a unit (`kg -1`) is a Sign, never the exponent of a unit (`kg-1`): a role change fails at every budget
+                if c.kind == "q" and tokens[c.tok].text[:1] in ("-", "\u2212") and c.tok >= 2 and _signed_after_unit(tokens, c.tok - 1):
+                    out[x] = c._replace(between=True)
+        _protect_exponent_sign(tokens, out)
+        _glyph_exponents(tokens, out, r == RANK[TEXT])
+        _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
+        _unit_character_words(tokens, out)
+        for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
+            if tokens[c.tok].math and not gold:
+                # a window neither starts nor ends inside the span: only at its opening and closing `$`
+                edge_l = c.tok == 0 or not tokens[c.tok - 1].math
+                edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
+                out[x] = c._replace(
+                    start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
+                    end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
+                )
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
