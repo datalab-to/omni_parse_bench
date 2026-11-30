@@ -2321,7 +2321,8 @@ def _traverse(root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int,
             elif tag == "li":
                 b.begin("li", cell_now[-1])
                 if lists and lists[-1][0]:
-                    b.text(f"{lists[-1][1]}. ", markup[-1])
+                    if "space_charged" not in rules:  # 1117: the number a browser draws is no printed text under space_charged (a gold '3. X' must be printed)
+                        b.text(f"{lists[-1][1]}. ", markup[-1])
                     lists[-1][1] += 1
             elif tag in _BLOCK_TAGS or tag in ("figcaption",):
                 b.begin(_KIND.get(tag, "text"), cell_now[-1])

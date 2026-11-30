@@ -701,15 +701,23 @@ def cells(
                     out[x] = c._replace(bundle=(before, after))
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
         # 1117 (d): a run of raised letters the page glues after a word (`Smith<sup>D.J.u</sup>`, `<sup>abc</sup>`) is an affiliation or footnote mark: free to leave out from Cased on
-        lead = {}
+        lead: dict[int, bool] = {}
+        free_tok: set[int] = set()
         for c in out:
             t = tokens[c.tok]
             if "sup" in t.markup and t.cls in (WORD, SYM) and c.kind not in EXACT:
                 x = c.tok
-                while x > 0 and "sup" in tokens[x - 1].markup and tokens[x - 1].end == tokens[x].start:
+                while x > 0 and (("sup" in tokens[x - 1].markup and tokens[x - 1].end == tokens[x].start) or (
+                        tokens[x - 1].cls == SPACE and x > 1 and "sup" in tokens[x - 2].markup)):
                     x -= 1
-                lead[c.tok] = x > 0 and tokens[x - 1].cls == WORD and tokens[x - 1].end == tokens[x].start and "sup" not in tokens[x - 1].markup
-        out = [c._replace(free=True) if lead.get(c.tok) else c for c in out]
+                glued = x > 0 and tokens[x - 1].cls == WORD and tokens[x - 1].end == tokens[x].start and "sup" not in tokens[x - 1].markup
+                apart = x > 1 and tokens[x - 1].cls == SPACE and tokens[x - 2].cls in (WORD, SYM, QTY) and "sup" not in tokens[x - 2].markup  # 1117 (2): blank-separated
+                lead[c.tok] = glued or apart
+                if apart:
+                    free_tok.add(x - 1)  # the blank before the run goes with it
+                if lead[c.tok]:
+                    free_tok.update(y for y in range(x, c.tok + 1) if tokens[y].cls == SPACE)  # the run's own blanks
+        out = [c._replace(free=True) if (lead.get(c.tok) or c.tok in free_tok) else c for c in out]
     return out
 
 
@@ -1463,6 +1471,12 @@ def _expanded(tokens: list[Token]):
             if spec and (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound
             sp = spec and "space_charged" in rules_now()
+            if (sp and used == 1 and len(read) == 1 and read[0].cls == SYM and read[0].canon in ("-", "+") and i + 1 < len(tokens)
+                    and tokens[i + 1].cls == QTY and tokens[i + 1].start == t.end and tokens[i + 1].canon[:1].isdigit()):
+                q = tokens[i + 1]  # 1117 (8): a math span that is only a sign, glued to a number, is that number's sign (`$-$11` is `-11`)
+                yield i, dataclasses.replace(q, text=read[0].canon + q.text, canon=read[0].canon + q.canon, start=t.start, cell=t.cell)
+                i += 2
+                continue
             prev = None
             for u in read:
                 if sp and prev is not None and prev.cls not in (SPACE, BREAK) and u.cls not in (SPACE, BREAK) and not (set(prev.text[-1:] + u.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS)):
@@ -1485,7 +1499,7 @@ def _glyph_marks(pieces, tokens):
                 and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
             digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
             t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
-        elif (t.cls == SYM and tokens[i].cls == MATH and tokens[i].text.startswith("$^") and x > 0 and pieces[x - 1][0] != i and pieces[x - 1][1].cls == WORD
+        elif (t.cls == SYM and tokens[i].cls == MATH and tokens[i].text.startswith("$^") and x > 0 and pieces[x - 1][0] != i and pieces[x - 1][1].cls in (WORD, SYM)
                 and t.text and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in t.text) and (x + 1 == len(pieces) or pieces[x + 1][0] != i)):
             t = dataclasses.replace(t, cls=MARK)  # 12:10 C: a math span that is only a raised glyph (`$^{\\ddagger}$`) is the glyph's Mark like `<sup>‡</sup>`
         out.append((i, t))
@@ -1572,6 +1586,9 @@ def _binary_pm(tokens: list[Token], j: int) -> bool:
 _INNER_OPEN, _INNER_CLOSE = frozenset("([{"), frozenset(")]}")
 
 
+_DAGGERS = frozenset("\u2020\u2021\u00a7\u00b6")
+
+
 def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep_marks: bool) -> bool:
     """SP2 (space_charged): the contexts where a space edit stays free from Cased on, on either side: a space beside a
     Mark that is left out of the reading (v1.5n-S1); between Han/kana, Hangul or phrase-spaced clusters or beside a Latin
@@ -1586,6 +1603,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return True
     if "space_charged" in rules and nxt.text and unicodedata.category(nxt.text[0]) in ("Mn", "Mc"):
         return True  # 1117 12:10 B/K: a blank before ANY combining mark (Mn/Mc), also after a base+vowel+tone stack, is an artefact: free from Cased on, one edit at Text
+    if "space_charged" in rules and nxt.cls == SYM and nxt.text in _DAGGERS and prev.cls in (WORD, SYM) and not nxt.text.isspace():
+        return True  # 1117 12:10 C, every form: a blank before a dagger-class glyph (the plain form of a raised mark) is free from Cased on, one edit at Text
     if "quantity_spec" in rules and (_binary_pm(tokens, i - 1) or _binary_pm(tokens, i + 1)):
         return True  # 02:25: the blanks of a binary ± or ∓ between two Numbers are typographic
     if "space_charged" in rules and ((prev.cls == SYM and prev.text in _INNER_OPEN) or (nxt.cls == SYM and nxt.text in _INNER_CLOSE)):

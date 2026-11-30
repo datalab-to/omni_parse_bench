@@ -285,16 +285,11 @@ def test_a_math_element_is_a_math_token_with_its_source():
 
 
 def test_checkboxes_and_numbered_lists_are_read():
-    assert toks("<input type=checkbox checked><input type=radio><ol start=3><li>a<li>b</ol>") == [
-        ("Sym", "☒"),
-        ("Sym", "☐"),
-        ("Qty", "3"),
-        ("Sym", "."),
-        ("Word", "a"),
-        ("Qty", "4"),
-        ("Sym", "."),
-        ("Word", "b"),
-    ]
+    html = "<input type=checkbox checked><input type=radio><ol start=3><li>a<li>b</ol>"
+    with switches.pinned(space_charged=False):  # the 1.9.0 reading: the number a browser draws is read as text
+        assert toks(html) == [("Sym", "☒"), ("Sym", "☐"), ("Qty", "3"), ("Sym", "."), ("Word", "a"), ("Qty", "4"), ("Sym", "."), ("Word", "b")]
+    with switches.pinned(space_charged=True):  # restated, 1117 (1) at combined 1bc3384 / spec 11:25(4): an <ol> number is not printed text
+        assert toks(html) == [("Sym", "☒"), ("Sym", "☐"), ("Word", "a"), ("Word", "b")]
 
 
 # --------------------------------------------------------------------------------------------- marks

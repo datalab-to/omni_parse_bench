@@ -21,3 +21,11 @@ def test_a_math_span_matches_itself(gold, point):
 @pytest.mark.parametrize("gold", ["$1_{-1}$", "$1.5+^2$"])
 def test_cased(gold):
     assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{gold}</p>"), "Cased", 0)
+
+
+@pytest.mark.parametrize("page", ["<p>$-$11</p>", "<p>\\(-\\)11</p>"])
+def test_a_math_minus_glued_to_a_number_is_the_number_sign(page):
+    """1117 (8) on combined 1bc3384: `$-$11` is the signed number -11 (U+2212 or the hyphen), as the plain '-11'."""
+    for gold in ("−11", "-11"):
+        for point in ("Text", "Words"):
+            assert chain.match(chain.tokens_of_gold(gold, in_cell=True), chain.tokens_of_output(page, in_cell=True), point, 0), (gold, page, point)
