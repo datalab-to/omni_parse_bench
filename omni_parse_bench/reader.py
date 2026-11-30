@@ -2134,6 +2134,10 @@ _ALT_HINT = re.compile(r"<img\b[^<>]*\balt\s*=|!\[", re.I)
 _STRAY_LT = re.compile(r"<(?=[A-Za-z][^<>]*(?:<|\Z))")
 
 
+_OPEN_TITLE = re.compile(r"<title\b[^>]*>", re.I)
+_CLOSE_TITLE = re.compile(r"</title", re.I)
+
+
 def _parse(h: str, stray_lt: bool = False):
     if stray_lt:
         h = _STRAY_LT.sub("&lt;", h)  # `x <y then`: a `<` and a letter that no `>` closes is text, not a tag
@@ -2190,6 +2194,8 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
         raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
     rules = _rules(rules)
     before = work.snapshot()
+    if "visibility" in rules and "<" in h:
+        h = _OPEN_TITLE.sub(lambda m: "<div>" if not _CLOSE_TITLE.search(h, m.end()) else m[0], h)  # G (B12): an unclosed `<title>` hides nothing
     if "quantity_spec" in rules and "\x00" in h:
         h = h.replace("\x00", "\ufffd")  # K: a NUL on a page is a replacement character, as an HTML parser reads it
     root = _parse(h, "stray_lt" in rules)

@@ -1239,11 +1239,13 @@ def test_w3_anchors(gold, out, ok, k):
 
 
 # W4 (1117): deleting a gold word costs its letters and its gold space is free at Cased/Words, also the exact blank after a number
-def _p(gold: str, page: str, k: int, cell: bool = False) -> bool:
+def _p(gold: str, page: str, k: int, cell: bool = False, raw: bool = False) -> bool:
     from omni_parse_bench import switches, views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
     with switches.set_all(True):
+        if raw:
+            return R.found(R.Text(gold, k), views.html(page))[0]
         if cell:
             return R.table_cell(R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{page}</td></tr></table>"))[0]
         return R.found(R.Text(gold, k), views.html(f"<p>{page}</p>"))[0]
@@ -1967,3 +1969,22 @@ def test_ruleD_letters_after_the_exponent_digit_that_are_no_unit_do_not_make_a_c
 
     with switches.set_all(True):
         assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]   # '1st' stays one word (the unit-exponent reading of the dash)
+
+
+# G (1117, B12): an unclosed <title> hides nothing (the text is read as the text view reads it); CDATA reads the same in the format reader and the text view
+@pytest.mark.parametrize("start", ["<html><head><title>t", "<title>t<body>", "<html><head><title>t<meta>", "<TITLE>t"])
+def test_g_an_unclosed_title_does_not_hide_the_page(start):
+    page = start + "<p>aaa <b>aaaa</b> aaaaa</p>"
+    assert _p("aaa aaaa aaaaa", page, 0, raw=True), page
+
+
+def test_g_a_closed_title_still_hides_its_text():
+    assert not _p("tt secret", "<html><head><title>tt secret</title></head><p>aaa</p>", 0, raw=True)
+
+
+@pytest.mark.parametrize("html", ["<![CDATA[aaa]]>", "<p>x</p><![CDATA[aaa]]><p>y</p>"])
+def test_g_cdata_reads_the_same_in_the_format_reader_and_the_text_view(html):
+    from omni_parse_bench import marks, views
+
+    with switches.set_all(True):
+        assert marks.read(html).text == marks.fold(views.html(html).text), html
