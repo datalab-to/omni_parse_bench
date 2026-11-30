@@ -13,7 +13,7 @@ from typing import Literal, NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, ProcessingInstruction
 
-from omni_parse_bench import normalize, reader, switches, tablegrid, tablereads, views
+from omni_parse_bench import reader, switches, tablegrid, tablereads, views
 
 Cell = tuple[int, int]
 Direction = Literal["up", "down", "left", "right"]
@@ -183,55 +183,9 @@ beside = tablereads.beside
 def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None) -> list[str]:
     """The labels of the section rows nearest above `cell`, top to bottom: the consecutive run of
     them closest to it ("1982" then "Age"), or [] when no section row is above it. With `repeated` (a test
-    of a label), a row that writes one label that passes it in every cell (`_repeated_label`) is one too."""
-    labels = label_rows(table)
-    width = len(table.grid[0]) if table.grid else 0
-    run: list[str] = []
-    for r in range(min(_covered(table, cell)[0]) - 1, -1, -1):
-        label = labels.get(r)
-        if label is None:
-            across = {x for x in table.grid[r] if x is not None}
-            if len(across) == 1 and (x := next(iter(across)))[0] == r and table.text[x].strip() and width > 1:
-                label = x
-            elif repeated is not None:
-                label = _repeated_label(table, r, repeated)
-            if label is None and switches.on("table_section_own_cells"):
-                label = _own_label(table, r)
-        if label is None:
-            # Note: a blank spacer row between two section rows doesn't end their run.
-            if run and any(x is not None and table.text[x].strip() for x in table.grid[r]): break
-            continue
-        run.insert(0, table.text[label])
-    return run
-
-
-def _own_label(table: Table, r: int) -> Cell | None:
-    """The label of row `r` read from the cells that start in it (cells a rowspan carries in do not count): one
-    own cell that spans two or more columns and reaches the last one (the carried cells holding the rest), or a lone
-    own cell in the first column (the reference's (ii)), or an own first cell holding the only text among two or
-    more own cells. A lone one-column own cell right of a carried cell is data, not a label."""
-    width = len(table.grid[0]) if table.grid else 0
-    own = sorted({x for x in table.grid[r] if x is not None and x[0] == r}, key=lambda x: x[1])
-    if not own: return None
-    if len(own) == 1:
-        cols = table.covers[own[0]][1]
-        # Note: it reaches the last column when every slot right of it is a carried cell's: a colspan that overlaps
-        # a rowspan holds the free slots up to it (WHATWG), and a merged label there is still the row's label.
-        reaches = all(table.grid[r][c] is not None for c in range(max(cols) + 1, width))
-        return own[0] if (cols[0] == 0 or (len(cols) > 1 and reaches)) and table.text[own[0]].strip() else None
-    full = [x for x in own if table.text[x].strip()]
-    return own[0] if len(full) == 1 and full[0] == own[0] else None
-
-
-def _repeated_label(table: Table, r: int, wanted: Callable[[str], bool]) -> Cell | None:
-    """The first cell of row `r` when the row writes one label in each cell instead of merging it, and
-    `wanted` accepts that label: every slot is a cell that starts in the row and covers no other, and all
-    fold to one string. Any other repeated row (`Yes Yes`, `0 0`) is data: only a test that names the label
-    reads its row as a section."""
-    row = table.grid[r]
-    if len(row) < 2 or any(x is None or x[0] != r or len(table.covers[x][0]) > 1 for x in row): return None
-    folded = {normalize.fold(table.text[x]) for x in row}
-    return row[0] if len(folded) == 1 and "" not in folded and wanted(table.text[row[0]]) else None
+    of a label), a row that writes one label that passes it in every cell (`tablereads.repeated_label`) is one too.
+    The switch `table_section_own_cells` is read here, where the rule is decided."""
+    return tablereads.section(table, cell, repeated, switches.on("table_section_own_cells"))
 
 
 def label_rows(table: Table) -> dict[int, Cell]:

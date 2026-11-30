@@ -511,7 +511,10 @@
     "Direction",
     "above",
     "beside",
-    "heading"
+    "heading",
+    "own_label",
+    "repeated_label",
+    "section"
    ],
    "omni_parse_bench.tables": [
     "Cell",
