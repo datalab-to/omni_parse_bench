@@ -1407,6 +1407,8 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
 
 
 def _currency(t: Token) -> bool:
+    if t.cls == WORD and t.text in quantity.ISO4217 and t.text.isupper():
+        return True  # spec W3m: an ISO code between two numbers takes the route of a currency symbol
     return t.cls == SYM and len(t.text) == 1 and unicodedata.category(t.text) == "Sc"
 
 

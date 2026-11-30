@@ -1567,3 +1567,23 @@ def test_digit_script_a_non_reserved_unit_after_a_separator_binds(script):
     assert _p(_digits("RNA/400 mL", script), _digits("RNA/400mL", script), 0)
     assert _p(_digits("RNA/400mL", script), _digits("RNA/400 mL", script), 0)
     assert not _p(_digits("RNA/400 mL", script), _digits("RNA/500mL", script), 0)
+
+
+# W3m/W8a (Terra on eff23b3): a currency between two numbers with a signed second number: the ISO code takes the symbol's route ('1USD -5' ~ '1USD-5' as '1$ -5' ~ '1$-5')
+ISO_SIGNED = [
+    ("1C -5", "1C-5"), ("1C-5", "1C -5"), ("1 C -5", "1 C-5"), ("1 C-5", "1C -5"), ("1 C -5", "1C-5"), ("1C +5", "1C+5"), ("1 C +5", "1C+5"),
+    ("1C+5", "1 C +5"), ("1 C-5", "1 C -5"), ("1 C -5", "1 C -5"), ("1C -5", "1 C-5"), ("1 C +5", "1 C+5"), ("1 C+5", "1 C +5"), ("1C -5", "1C -5"),
+]
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+@pytest.mark.parametrize("sym, code", ISO_PAIRS)
+@pytest.mark.parametrize("gold, out", ISO_SIGNED)
+def test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol(gold, out, sym, code, k):
+    assert _p(gold.replace("C", code), out.replace("C", code), k) == _p(gold.replace("C", sym), out.replace("C", sym), k)
+
+
+@pytest.mark.parametrize("sym, code", ISO_PAIRS)
+def test_w3m_a_signed_second_number_after_a_currency_passes_both_ways_at_k0(sym, code):
+    for c in (sym, code):
+        assert _p(f"1{c} -5", f"1{c}-5", 0) and _p(f"1 {c} -5", f"1 {c}-5", 0) and _p(f"1 {c} +5", f"1{c}+5", 0)
