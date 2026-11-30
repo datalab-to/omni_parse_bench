@@ -1760,3 +1760,17 @@ def test_u2_a_bound_p_unit_after_a_number_with_a_superscript_exponent_is_case_ex
 
 def test_u2_the_same_unit_after_the_same_number_matches_itself_and_the_ascii_chain_is_unchanged():
     assert _p("10⁵·K-1", "10⁵·K-1", 0) and not _p("5·K-1", "5·k-1", 1)
+
+
+# U1 (1117 ruling, Q9 stands): a spaced P member is a Word with a unit candidate: its case costs 1 at Text, is free at Words, an edit at Cased
+def test_u1_the_case_of_a_spaced_p_unit_is_a_word_case():
+    from omni_parse_bench import chain, switches
+
+    def m(g, o, point, k):
+        with switches.set_all(True):
+            return chain.match(chain.tokens_of_gold(g), chain.tokens_of_output(f"<p>{o}</p>"), point, k)
+
+    assert not m("30 V", "30 v", "Text", 0) and m("30 V", "30 v", "Text", 1)
+    assert m("30 V", "30 v", "Words", 0) and not m("30 V", "30 v", "Cased", 0)
+    assert not any(m("30V", "30v", "Text", k) for k in range(4))
+    assert not any(m("30 V", "30 W", "Text", k) for k in range(2)) and not m("30 V", "30 W", "Words", 1)
