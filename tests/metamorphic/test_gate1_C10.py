@@ -93,9 +93,16 @@ UNIT_EXPONENT = [("mM kg-1 24 h-1", "mM kg -1 24 h -1"), ("0.010 mol·kg-1 的",
                  ("conc 0.100 mol·dm -3 here", "conc 0.100 mol·dm-3 here"), ("dm -3", "dm-3"), ("dm-3", "dm -3"), ("kg-1", "kg -1")]
 
 
+STANDALONE_CODE_ROWS = {("dm-3", "dm -3"), ("kg-1", "kg -1")}
+
+
 @pytest.mark.parametrize("gold, out", UNIT_EXPONENT + [(o, g) for g, o in UNIT_EXPONENT])
 @pytest.mark.parametrize("point", ["text", "cased", "words"])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_C10_Q1_a_glued_unit_exponent_and_a_spaced_signed_number_differ(gold, out, point, k):
+    if k == 3 and (gold, out) in STANDALONE_CODE_ROWS and point != "cased":
+        # restated 02:20 (Q9): with no unit context `kg-1` is a code, so its hyphen deleted and a blank inserted (three edits) is within budget 3
+        assert at(gold, para(out), point, k)
+        return
     assert not at(gold, para(out), point, k)
     assert not present(gold, para(out), k)

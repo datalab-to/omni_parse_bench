@@ -1634,6 +1634,9 @@ def test_j1_deleting_the_blank_after_a_rate_unit_merges_a_word_into_it(k):
 @pytest.mark.parametrize("k", range(4))
 @pytest.mark.parametrize("gold, out", [("dm -3", "dm-3"), ("kg -1", "kg-1"), ("dm-3", "dm -3"), ("kg-1", "kg -1")])
 def test_q1_the_blank_between_a_unit_and_a_signed_number_is_never_deleted_with_the_unit(gold, out, k):
+    if k == 3 and (gold, out) in (("dm-3", "dm -3"), ("kg-1", "kg -1")):
+        assert _p(gold, out, k)  # restated 02:20 (Q9): the standalone `kg-1` is a code; its hyphen deleted and a blank inserted are three edits
+        return
     assert not _p(gold, out, k)
 
 
@@ -1931,11 +1934,19 @@ def test_ruleD_a_number_before_a_one_letter_unit_keeps_its_exponent():
 
 # Rule D, refined (1117, oracle 2688960): the unit-exponent law needs EXACTLY ONE digit that ENDS the token, on a listed unit in exact spelling: the sign of such an
 # exponent is protected (losing or adding it changes the value); two digits or a letter after them make a code, and a hyphen in a code is an ordinary edit
-@pytest.mark.parametrize("gold, out", [("pL-8", "pL8"), ("m-2", "m2"), ("kg-1", "kg1"), ("cm-3", "cm3"), ("kg m-2", "kg m2"), ("m-2 s", "m2 s"), ("s-1 m", "s1 m"),
-                                                 ("W m-2 sr-1", "W m2 sr-1"), ("A-2", "A2")])
-def test_ruleD_the_sign_of_a_unit_exponent_is_protected_both_ways(gold, out):
+@pytest.mark.parametrize("gold, out", [("kg m-2", "kg m2"), ("m-2 s", "m2 s"), ("s-1 m", "s1 m"), ("W m-2 sr-1", "W m2 sr-1"), ("5 m-2", "5 m2"), ("5 kg-1", "5 kg1"),
+                                                 ("5 cm-3", "5 cm3"), ("m-2·s", "m2·s"), ("kg/m-2", "kg/m2")])
+def test_ruleD_the_sign_of_a_unit_exponent_is_protected_in_unit_context_both_ways(gold, out):  # 02:20: in a Quantity or a run of 2+ units
     for a, b in ((gold, out), (out, gold)):
         assert not any(_p(a, b, k) for k in range(4)), (a, b)
+
+
+# 02:20 (Q9): outside unit context (not after a Number, no second unit beside it) `X-d` is a code: the hyphen costs one (this REVERSES "standalone m-2 fails every k")
+@pytest.mark.parametrize("gold, out", [("pL-8", "pL8"), ("PL-8", "PL8"), ("m-2", "m2"), ("kg-1", "kg1"), ("cm-3", "cm3"), ("sr-1", "sr1"), ("A-2", "A2"), ("B-7", "B7"),
+                                                 ("Room B-7", "Room B7"), ("the H-2 gas", "the H2 gas"), ("C-3.", "C3."), ("model m-3 here", "model m3 here")])
+def test_ruleD_outside_unit_context_the_hyphen_is_a_code_hyphen_costing_one(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert not _p(a, b, 0) and _p(a, b, 1), (a, b)
 
 
 @pytest.mark.parametrize("gold, out", [("A12", "A-12"), ("PL8W", "PL-8W"), ("F16", "F-16"), ("W K1", "W K-1"), ("m12", "m-12"), ("x2", "x-2")])

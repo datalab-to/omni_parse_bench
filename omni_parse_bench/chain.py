@@ -370,7 +370,8 @@ def cells(
                     and tokens[i + 1].text[:1] != "-"
                     and tokens[i + 1].start == t.end
                 ):
-                    kind = "n"
+                    if i == 0 or tokens[i - 1].cls != WORD or tokens[i - 1].end != t.start or tokens[i - 1].text not in quantity.UNITS or _exp_context(tokens, i):
+                        kind = "n"
                 if (  # spec v1.5c Q43: a subscript digit after a letter is a digit of the word, `CO₂` is `CO2` from Cased on
                     t.cls == SYM
                     and "quantity_spec" in rules
@@ -750,6 +751,25 @@ def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
     return ident, ("p" if quantity.reserved(ident) else "x")
 
 
+def _exp_context(tokens: list[Token], i: int) -> bool:
+    """02:20 (Q9): the unit-exponent reading of a hyphen (token `i`) after a unit needs unit context: the unit is in a Quantity (after a Number) or in a
+    run of 2+ units joined by a space, `\u00b7` or `/`. Elsewhere `X-d` is a code (`Room B-7`, standalone `m-2`) and its hyphen an ordinary edit."""
+    joiners = ("\u00b7", "\u22c5", "/")
+    in_context = False
+    if i >= 3:
+        before, pw = tokens[i - 2], tokens[i - 3]
+        if before.cls == SPACE or (before.cls == SYM and before.text in joiners):
+            in_context = pw.cls == QTY or (pw.cls == WORD and pw.text in quantity.UNITS)
+        elif before.cls == WORD or before.cls == SYM:
+            return False  # a letter or symbol glued before the unit (`xm-2`) is part of a word or code
+    elif i == 2 and tokens[0].cls == WORD:
+        return False
+    j = i + 2
+    if not in_context and j + 1 < len(tokens) and (tokens[j].cls == SPACE or (tokens[j].cls == SYM and tokens[j].text in joiners)):
+        in_context = tokens[j + 1].cls == WORD and tokens[j + 1].text in quantity.UNITS and tokens[j + 1].text != "in"
+    return in_context
+
+
 def _protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
     """Rule D (1117): the hyphen between a listed unit, in its exact spelling, and ONE digit that ends the token is the sign of an exponent
     (`m-2`, `A-2`, `pL-8`), read as a Code or as an exponent: losing or adding it changes the value, so no edit touches it. Two digits
@@ -773,14 +793,8 @@ def _protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
             tokens[i + 3].cls == WORD and tokens[i + 3].text in quantity.UNITS
         ):
             continue  # a `/` after the digit is a unit separator only when a listed unit follows it (`m-2/s`); `T-1/E` is a code
-        if i >= 2:
-            before = tokens[i - 2]
-            if before.cls == SPACE and i >= 3:
-                pw = tokens[i - 3]
-                if not (pw.cls == QTY or (pw.cls == WORD and pw.text in quantity.UNITS) or pw.cls == BREAK):
-                    continue  # after an ordinary word (`Room B-7`, `the H-2 gas`) the symbol is the letter of a code: B5/B14
-            elif before.cls == WORD or (before.cls == SYM and before.text not in ("\u00b7", "\u22c5", "\u00d7", "/", "(", "[", "{")):
-                continue
+        if not _exp_context(tokens, i):
+            continue
         if prev.text in quantity.RESERVED and i >= 3 and tokens[i - 2].cls == SPACE and tokens[i - 3].cls == WORD and tokens[i - 3].text in quantity.RESERVED:
             continue
         out[x] = c._replace(kind="n")
@@ -1239,6 +1253,10 @@ def _sub(g: Cell, o: Cell) -> int:
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
                 return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
+        if {g.kind, o.kind} == {"q", "d"}:
+            q, d = (g, o) if g.kind == "q" else (o, g)
+            if len(q.sym) == 2 and q.sym[0] in "-\u2212" and q.sym[1:] == d.sym and d.sym.isdigit() and q.start and q.end and not d.free:
+                return 0  # 02:20 (Q9): outside unit context the exponent's digit is a digit of a code (`kg-1`, `kg1`): its hyphen is the one edit
         if g.kind == o.kind == "n" and g.sym != o.sym and g.sym.isspace() and o.sym.isspace():
             return 1  # the separator of a digit group in another space (NBSP for ASCII): one edit at Text
         if g.kind == o.kind == "u" and g.sym != o.sym and g.sym[:1] == o.sym[:1] == "^":
