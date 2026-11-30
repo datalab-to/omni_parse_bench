@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from omni_parse_bench import equations, normalize, views, vocab
+from omni_parse_bench import chain, equations, normalize, views, vocab
 
 from . import runners, schema
 
@@ -452,6 +452,10 @@ def _diffs(where: str, role: str, a: Mapping[str, Any]) -> None:
     if not (isinstance(d, int) and not isinstance(d, bool) and 0 <= d < n):
         raise ValueError(f"{where}: {role}'s max_diffs must be a whole number from 0 to {n - 1} (its folded "
                          f"text has {n} characters), not {d!r}")
+    if "quantity_spec" in chain.rules_now() and (cost := chain.claim_cost(text)) is not None and d >= cost:
+        # Note: N4a: at `cost` edits the claim is deleted whole and any output passes.
+        raise ValueError(f"{where}: {role}'s max_diffs {d} reaches the cost of deleting the whole claim ({cost} edits): "
+                         "any output would pass")
 
 
 def _renders(where: str, role: str, a: Mapping[str, Any]) -> None:

@@ -1,0 +1,27 @@
+# ruff: noqa: E501
+"""N4a: a degenerate test is a load error. A text claim whose budget k reaches the cost of deleting the whole claim
+(in the chain's edit units: a blank costs nothing) is passed by any output, so the loader refuses it; a claim holding a
+Quantity, a digit of a word or any exact cell is never degenerate (spec v1.5n N4/N4a)."""
+from __future__ import annotations
+
+import pytest
+
+from omni_parse_bench import switches
+from omni_parse_bench.scorers.unit_tests import tests as gold
+
+
+def load(text: str, k: int) -> tuple[gold.Test, ...]:
+    return gold.parse("p", {"tests": [{"id": "a", "test_type": "present", "output_type": "html", "derivation": "authored", "tags": [],
+                                       "args": {"content": {"text": text, "max_diffs": k}}, "settings": {}}]})
+
+
+@pytest.mark.parametrize("text, k", [("①", 1), ("A①", 2), ("⑴", 1), ("⒈", 1), ("x y", 2), ("a b c", 3), ("ab", 2)])
+def test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error(text, k):
+    with switches.set_all(True), pytest.raises(ValueError, match="max_diffs"):
+        load(text, k)
+
+
+@pytest.mark.parametrize("text, k", [("①", 0), ("A①", 1), ("x y", 1), ("a b c", 2), ("ab", 1), ("pay 10 now", 2), ("FY2023", 3), ("USD 5", 4), ("5 mg", 3)])
+def test_a_budget_below_the_cost_of_the_claim_or_a_claim_with_a_quantity_loads(text, k):
+    with switches.set_all(True):
+        assert load(text, k)
