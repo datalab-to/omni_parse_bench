@@ -1792,6 +1792,7 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
     u_parts: list[str] = []
     mk: list[frozenset[str]] = []
     in_sup = False
+    run_form = ""
     # the scan alphabet (the sentinels of `u`) is never the text's own: a literal one stands in as an
     # unassigned code point the line does not hold, and takes its own character back in each token
     held = "".join(t for t, m in segments if _SOFT not in m and _MATH_SEG not in m)
@@ -1800,6 +1801,11 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
     back = {ord(v): chr(k) for k, v in into.items()}
     for text, markup in segments:
         sup = "sup" in markup or ("sub" in markup and "space_charged" in rules and "quantity_spec" in rules and not any(_is_digit(ch) for ch in text))  # 1117 11:50/12:40: a lowered non-digit run is its own token, as a raised one is, so the blank beside it can be free
+        form = "sup" if "sup" in markup else "sub"
+        if sup and in_sup and form != run_form and "space_charged" in rules and "quantity_spec" in rules:
+            u_parts.append(SUP_CLOSE)  # 1117 17:55(a): a form boundary is a token boundary: raised to lowered (or back) is a form change, the runs stay two tokens
+            mk.append(markup - _TAGS_NOT_MARKUP)
+            in_sup = False
         if sup and not in_sup:
             u_parts.append(SUP_OPEN)
             mk.append(markup - _TAGS_NOT_MARKUP)
@@ -1807,6 +1813,7 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
             u_parts.append(SUP_CLOSE)
             mk.append(markup - _TAGS_NOT_MARKUP)
         in_sup = sup
+        run_form = form
         if _SOFT in markup:
             u_parts.append(SOFT_BREAK)
             mk.append((markup - _TAGS_NOT_MARKUP) | {_SOFT})
