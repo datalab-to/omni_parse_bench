@@ -587,6 +587,9 @@ def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules
         for x, c in enumerate(out):  # 03:05 (ii): the one digit after a standalone word and a blank (`kg 1`): the digit the code `kg-1` can be read as
             if c.kind == "n" and c.start and c.end and len(c.sym) == 1 and c.sym.isdigit() and x > 0 and out[x - 1].sym == " " and out[x - 1].kind in ("e", "s") and c.tok >= 2 and tokens[c.tok - 1].cls == SPACE and tokens[c.tok].cls == QTY and _standalone_word(tokens, c.tok - 2):
                 out[x] = c._replace(touch=True)
+            elif (gold and c.kind == "n" and len(c.sym) == 1 and c.sym.isdigit() and c.tok >= 2 and tokens[c.tok].cls == QTY and tokens[c.tok].text.isdigit() and len(tokens[c.tok].text) <= 3
+                  and tokens[c.tok - 1].cls == SPACE and _standalone_word(tokens, c.tok - 2)):
+                out[x] = c._replace(touch=True)  # 1117 17:35: the digits of a short run after a word and a blank (`p 12`) meet a raised run as the one digit does
         if not gold:
             for x, c in enumerate(out):  # grid1 L3: a digit glued after a dash continues the token (`B−5`, `m-5`): no window ends at the dash
                 if c.kind == "c" and c.sym in ("-", "\u2212") and c.end and c.tok + 1 < len(tokens):
