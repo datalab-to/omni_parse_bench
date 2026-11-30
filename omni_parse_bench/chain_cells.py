@@ -456,7 +456,8 @@ def _symbol_cells(out: list[Cell], x: int, i: int, t: Token, pieces: list, token
         out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m") or edge_mark, group))
 
 
-_RAISED_MATH = regex.compile(r"\$[_^](?:\{[^\d{}$]+\}|[^\d{}$\\])\$")
+_RAISED_MATH = regex.compile(r"\$[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
+_RAISED_MATH_TAIL = regex.compile(r"\$([^\s_^{}$\\]+)[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")  # a base then a lowered or raised NON-digit run (`$p_{H_2}$`): the run starts after the base's letters
 
 
 def _raised_run_token(t: Token) -> bool:
@@ -473,8 +474,13 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token]) -> list[Cell]:
     output: the gold's `Name b` and the page's glued run meet. The cell for the blank the page leaves out is free to insert; the page's own blank is free by `_space_free_context`.
     A raised DIGIT run is an exponent whose blank stays ordinary."""
     res: list[Cell] = []
+    seen: dict[int, int] = {}
     for x, c in enumerate(out):
         t = tokens[c.tok]
+        if c.kind != "s":
+            seen[c.tok] = seen.get(c.tok, 0) + 1
+            if t.cls == MATH and not (res and res[-1].kind == "s") and (m := _RAISED_MATH_TAIL.fullmatch(t.text)) and seen[c.tok] == len(m[1]) + 1:
+                res.append(Cell(" ", "s", c.tok, False, False, True, c.group))  # 1117 (nested runs): the blank before the run inside a math span, as before `<sub>H</sub>`
         prev = out[x - 1] if x else None
         if _raised_run_token(t) and c.kind != "s" and (prev is None or prev.tok != c.tok):
             j = c.tok - 1
