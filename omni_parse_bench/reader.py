@@ -615,45 +615,23 @@ def _qty_exponent(u: str, j: int, sup_exponent: bool) -> int:
     return j
 
 
-def _qty_one(
-    u: str,
-    i: int,
-    sign_ok: bool,
-    sup_exponent: bool = True,
-    spaced_ok: bool = False,
-    dot: bool = False,
-    spaced_suffix: bool = False,
-    exponent: bool = False,
-    spaced_unit: bool = False,
-    spec: bool = False,
-    second: bool = False,
-) -> tuple[int | None, int]:
-    """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
-    when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
-    it. `exponent` says the number is the exponent of a unit (`kg-1`): a unit word after it is the next unit,
-    not its suffix."""
+def _qty_suffix(
+    u: str, j: int, core: int, sup_exponent: bool, dot: bool, spaced_suffix: bool, exponent: bool, spaced_unit: bool, spec: bool
+) -> tuple[int, bool]:
+    """Phase 5 of `_qty_one`: the end of the quantity after the suffix (percent, currency, ISO code, unit,
+    magnitude) of the number whose core ends at `core`, and whether that end is final (a `return` of the
+    recogniser: the next unit or the prefix of the next number, not a suffix)."""
     n = len(u)
-    j = _qty_prefix(u, i, sign_ok, spaced_ok, dot, spaced_unit, spec)
-    if j is None:
-        return None, i
-    if (e := _qty_date(u, i, j, spec, second)) is not None:
-        return e, e  # a protected date (spec section 2.3): one span, literal separators
-    j = _qty_digits(u, j, spec)
-    if j is None:
-        return None, i
-    j = _qty_exponent(u, j, sup_exponent)
-    core = j
-    # suffix
     if exponent and j < n and u[j] == SUP_CLOSE:
-        return j, core  # the end of a superscript exponent: what follows is the next unit
+        return j, True  # the end of a superscript exponent: what follows is the next unit
     if exponent and any(
         u.startswith(x, j) and not (j + len(x) < n and _glues(u[j + len(x)])) for x in _SUFFIX_BY_LENGTH
     ):
-        return j, core
+        return j, True
     if j < n and (u[j] in _PERCENT or (unicodedata.category(u[j]) == "Sc" and not (spec and _digit_after_code(u, j + 1, dot)))):
         j += 1  # (spec v1.5k Q6: not before a number, whose prefix it is) (spec v1.5 D17: a currency sign glued after a number binds too)
     elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and _digit_after_code(u, j + 3, dot):
-        return j, core  # spec v1.5 W3m: `100USD12` is `100$12`: the code is the prefix of the number that follows, not a suffix
+        return j, True  # spec v1.5 W3m: `100USD12` is `100$12`: the code is the prefix of the number that follows, not a suffix
     elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and not _glues_or_underscore(u[_visible(u, j + 3) : _visible(u, j + 3) + 1]) and not (
         u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT and (u[j + 4 : j + 5].isdigit() or u[j + 4 : j + 5] in _SIGNS)
     ):
@@ -697,6 +675,40 @@ def _qty_one(
                 j = d + 1
             else:
                 break
+    return j, False
+
+
+def _qty_one(
+    u: str,
+    i: int,
+    sign_ok: bool,
+    sup_exponent: bool = True,
+    spaced_ok: bool = False,
+    dot: bool = False,
+    spaced_suffix: bool = False,
+    exponent: bool = False,
+    spaced_unit: bool = False,
+    spec: bool = False,
+    second: bool = False,
+) -> tuple[int | None, int]:
+    """Where the quantity starting at `i` ends, or (None, core_end): no quantity, with the end of the number
+    when letters glued to it are what rule it out (the run is then one Word). `sign_ok` says a sign may start
+    it. `exponent` says the number is the exponent of a unit (`kg-1`): a unit word after it is the next unit,
+    not its suffix."""
+    n = len(u)
+    j = _qty_prefix(u, i, sign_ok, spaced_ok, dot, spaced_unit, spec)
+    if j is None:
+        return None, i
+    if (e := _qty_date(u, i, j, spec, second)) is not None:
+        return e, e  # a protected date (spec section 2.3): one span, literal separators
+    j = _qty_digits(u, j, spec)
+    if j is None:
+        return None, i
+    j = _qty_exponent(u, j, sup_exponent)
+    core = j
+    j, done = _qty_suffix(u, j, core, sup_exponent, dot, spaced_suffix, exponent, spaced_unit, spec)
+    if done:
+        return j, core
     if spec and j == core and j + 1 < n and u[j] in "xX\u00d7\u0445" and _operand_start(u, j + 1, dot):
         return j, core  # spec section 2.4: `3x4` is two numbers and an operator
     if j == core and j < n and _glues(u[j]) and not (script_class(u[j]) != SPACED and _is_letter(u[j])):
