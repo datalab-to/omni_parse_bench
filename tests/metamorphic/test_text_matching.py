@@ -655,8 +655,8 @@ def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep
     to the numerator (`11/2`)."""
     text = sep.join(gold)
     # Given a text test and two pages: its text, and another text
-    # With `chain` on, `½0` (the fraction and a digit) and `1/20` (one number) are two different values (v1.5n-F amendment, spec_decisions_v15.md
-    # l.154-155: a fraction glyph is one cell, 'no digit seam'); the old reading holds with `chain` off. The pin wraps the verdicts only.
+    # With `chain` on, `½0` (the fraction and a digit) and `1/20` (one number) are two different values (spec_decisions_v15.md 12:30(2); earlier: v1.5n-F
+    # amendment l.154-155, a fraction glyph is one cell, 'no digit seam'); the old reading holds with `chain` off. The pin wraps the verdicts only.
     with switches.pinned(chain=False):
         for page in (text, sep.join(other)):
             p = runners.Present(runners.Text(text, k))

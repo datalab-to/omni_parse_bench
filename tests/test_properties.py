@@ -237,7 +237,7 @@ def test_text_within_its_edits_is_found(text, data):
     # Note: an edit that changes, splits or drops a number (a run of digits) is beyond any budget.
     kept = re.findall(r"\d+", text) == re.findall(r"\d+", "".join(out))
     # `chain` (Q4/E4b: a mutation that makes or breaks a number, sign or unit is a role change, `A7` -> `#7`) reads a role change as an edit
-    # beyond any budget: the old reading of this law holds with `chain` off (spec_decisions_v15.md v1.5k Q4 l.66, v1.5n-J l.124-134; 1127 commit 375a5f7)
+    # beyond any budget: the old reading of this law holds with `chain` off (spec_decisions_v15.md 12:30(3); nearest earlier: v1.5k Q4 l.66, v1.5n-J l.124-134)
     with switches.pinned(chain=False):
         assert runners.found(runners.Text(text, k), views.html(f"<p>{''.join(out)}</p>"))[0] is kept
 
