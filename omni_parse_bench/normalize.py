@@ -53,6 +53,9 @@ _LEADERS = re.compile(
 # number on that line; mid-text they are content. A run of asterisks is a fill line only after a blank or at the start (glued to a word it is content: `2.61***`).
 _LEADER_RUN = re.compile(rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DASH}(?!\d)){_IN_BLOCK_SPACE}*)+")
 _LEADER_UNDERSCORE_EQ = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}")
+_LEADER_UNDERSCORES = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}")
+_LEADER_EQUALS = re.compile(rf"(?:={_IN_BLOCK_SPACE}*){{3,}}")
+RULE_MARK = "\u2017"  # 10:32: a run of underscores that is no leader is ONE token, apart from `_` (gold `__` ~ page `________` costs a substitution and a deletion)
 _LEADER_STARS = re.compile(rf"(?<!\S)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_STARS_MID = re.compile(rf"(?<=\s)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
 _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
@@ -68,11 +71,22 @@ def _leader_run_sp(m: re.Match) -> str:
     return run
 
 
+def _underscore_run_sp(m: re.Match) -> str:
+    """A run of 3+ underscores: a leader at a line or cell end or before a number (folds as ever), part of an identifier where it touches a letter or digit,
+    else one token `RULE_MARK`."""
+    rest = m.string[m.end():]
+    if not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest):
+        return _leader_in_word(m)
+    out = _leader_in_word(m)
+    return RULE_MARK + " " * (m.end() > len(m[0].rstrip()) + m.start()) if out == " " else out
+
+
 def leaders_sp(s: str, *, at_start: bool = True) -> str:
     """`_LEADERS` read as the 09:25 ruling has it (see above). A stretch that does not begin a line (`at_start`
     False: what follows a number the scan took) has no fill run of asterisks at its edge: `2.61***` keeps them."""
     s = _LEADER_RUN.sub(_leader_run_sp, s)
-    s = _LEADER_UNDERSCORE_EQ.sub(_leader_in_word, s)
+    s = _LEADER_UNDERSCORES.sub(_underscore_run_sp, s)
+    s = _LEADER_EQUALS.sub(_leader_in_word, s)
     return (_LEADER_STARS if at_start else _LEADER_STARS_MID).sub(" ", s)
 
 

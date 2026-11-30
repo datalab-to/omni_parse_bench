@@ -105,3 +105,18 @@ def test_a_four_dot_leader_in_a_left_heading_is_free():
 
     page = views.html("<table><tr><th>Station</th><th>P</th></tr><tr><td>Hettinger....</td><td>3.12</td></tr></table>")
     assert R.table_cell(R.TableCell("3.12", {"left_heading": "Hettinger"}, 0), page)[0]
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_a_mid_text_underscore_run_is_one_token(point):
+    """1117 10:32: gold '__' (two tokens) against a page run of eight is one substitution and one deletion, so 2."""
+    assert least("a __ b", "a ________ b", point) == 2
+    assert least("a ________ b", "a __ b", point) == 2
+    assert least("a ________ b", "a ________ b", point) == 0
+    assert least("a ________ b", "a _________ b", point) == 0
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_an_underscore_run_at_a_line_end_or_before_a_number_is_still_a_leader(point):
+    assert least("Name ________", "Name", point) == 0
+    assert least("Name ________ 12", "Name 12", point) == 0
