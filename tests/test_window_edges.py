@@ -33,6 +33,8 @@ def found(gold: str, out: str, point: str = "Words", k: int = 0) -> bool:
         ("−5", "sr−5"),
         ("-5", "ab-5xyz"),  # the edge after the 5 is digit|letter
         ("-1", "kg-1"),
+        ("-5", "the x-5 jet"),  # the code starts after a blank: the cut run starts at its first word, not at the blank
+        ("-3", "model m-3 here"),
         ("¾", "a¾"),
         ("¾", "B¾"),
         ("¾", "sr¾"),
