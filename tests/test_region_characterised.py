@@ -59,8 +59,7 @@ CONFIGS = ("all", "region")
 
 
 def run(html, start, end, content, k, cfg):
-    ctx = switches.set_all(True) if cfg == "all" else switches.using(region=True)
-    with ctx:
+    with switches.set_all(cfg == "all"), switches.using(region=True):  # each config pinned, whatever OPB_SWITCHES says
         out = R._chain_verbatim(R.Verbatim(start, end, content, k), views.html(html))
     return [bool(out[0]), out[1]]
 
