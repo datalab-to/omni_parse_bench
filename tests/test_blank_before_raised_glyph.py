@@ -29,3 +29,10 @@ def test_inside_a_sentence():
 
 def test_a_raised_digit_blank_stays_ordinary():
     assert not at("Name 2", "Name<sup>2</sup>", "Words")
+
+
+@pytest.mark.parametrize("gold, out", [("Name 1", "Name<sup>1</sup>"), ("Name 2", "Name<sup>2</sup>")])
+def test_a_raised_digit_blank_costs_exactly_one(gold, out):
+    """1117 13:40: the blank before a raised digit is one ordinary edit: it fails at k0 and passes at k1 at Words (at Text the raised digit itself is a second edit)."""
+    assert not at(gold, out, "Words", 0) and at(gold, out, "Words", 1)
+    assert not at(gold, out, "Text", 1) and at(gold, out, "Text", 2)

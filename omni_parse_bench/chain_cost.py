@@ -40,6 +40,8 @@ def _same_raised(g: Cell, o: Cell) -> bool:
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     if g.kind == "d" and o.kind == "m" and "space_charged" in rules and g.sym.isdigit() and (g.sym == o.sym or (len(o.sym) == 1 and o.sym in _SUPERSCRIPTS and _SUPERSCRIPTS.index(o.sym) == int(g.sym))):
         return 1  # 09:30: a gold plain digit glued after letters may be an output raised digit (one edit at Text; the Cased/Words reading is the same digit)
+    if g.kind == "n" and o.kind in ("d", "m") and (o.free or o.kind == "m") and g.touch and g.sym == o.sym and g.sym.isdigit() and "space_charged" in rules:
+        return 0 if o.kind == "d" else 1  # 13:40: a gold digit after a blank (`Name 1`) is the page's raised digit (`Name<sup>1</sup>`): the digit is the same (one edit at Text, like a glued gold digit, 09:30), the blank is the one edit
     if g.kind == o.kind == "c" and {g.sym, o.sym} == {"\u3001", ","} and "quantity_spec" in rules:
         return 0  # 09:05 (2): U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins digits)
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
