@@ -447,6 +447,10 @@ def cells(
                 )
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
+        if "quantity_spec" in rules and r != RANK[TEXT]:
+            for x, c in enumerate(out):  # D: a digit group's thin or narrow no-break space is a space beyond Text, as the NBSP's cell is
+                if c.kind == "n" and c.sym in ("\u2009", "\u202f"):
+                    out[x] = c._replace(sym=" ")
         if "quantity_spec" in rules and r == RANK[TEXT]:
             for x, c in enumerate(out):  # spec v1.5k Q3: a digit group's no-break space is not an ASCII space at Text
                 if (
@@ -804,6 +808,7 @@ def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
         x = y
 
 
+_THIN_GROUPED = regex.compile(r"\d{1,3}(?:[\u2009\u202f]\d{3})+")  # D: digit groups in a thin or narrow no-break space: cells like the NBSP reading, so a space of another width is one edit at Text
 _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")  # one separator between digit runs: cells too, as a word's digits are
 
 
@@ -811,7 +816,7 @@ def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: f
     """The cells of a whole number: one exact atom, or, for plain digits, a run of digit cells as a word's
     digits are, so a number and the digits of a word (`12` and `A12`) are compared cell by cell, and a window
     takes the complete run only (it starts and ends at the number's edges)."""
-    if "digit_runs" in rules and (num.isdecimal() or ("quantity_spec" in rules and _PLAIN_DECIMAL.fullmatch(num))):
+    if "digit_runs" in rules and (num.isdecimal() or ("quantity_spec" in rules and (_PLAIN_DECIMAL.fullmatch(num) or _THIN_GROUPED.fullmatch(num)))):
         last = len(num) - 1
         return [Cell(c, "n", i, start and j == 0, end and j == last, False, group) for j, c in enumerate(num)]
     return [Cell(num, "q", i, start, end, False, group)]

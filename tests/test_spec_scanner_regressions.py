@@ -1994,3 +1994,17 @@ def test_g_cdata_reads_the_same_in_the_format_reader_and_the_text_view(html):
 def test_ruleD_kg_1st_has_no_exponent_so_a_hyphen_is_one_edit_both_ways(gold, out):
     for a, b in ((gold, out), (out, gold)):
         assert not _p(a, b, 0) and _p(a, b, 1), (a, b)
+
+
+# D (1117): a digit group in another width of space is the NBSP case: one edit at Text, equal at Cased and Words; a digit or the grouping itself still counts
+@pytest.mark.parametrize("sep", [" ", " ", " "])
+def test_d_a_digit_group_space_of_another_width_costs_one_at_text_and_nothing_at_words(sep):
+    for gold, out in (("1 240", f"1{sep}240"), (f"1{sep}240", "1 240")):
+        assert not found(gold, out, "Text", 0) and found(gold, out, "Text", 1), (gold, out)
+        assert found(gold, out, "Cased", 0) and found(gold, out, "Words", 0), (gold, out)
+
+
+@pytest.mark.parametrize("sep", [" ", " "])
+def test_d_a_changed_digit_or_a_dropped_group_space_still_fails(sep):
+    for gold, out in ((f"1{sep}240", "1 241"), (f"1{sep}240", "1240"), ("1 240", f"1{sep}241"), (f"1{sep}240", "12 40")):
+        assert not any(found(gold, out, "Text", k) for k in range(3)), (gold, out)
