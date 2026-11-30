@@ -13,6 +13,7 @@ import dataclasses
 import functools
 import html as html_lib
 import itertools
+import os
 import re
 import unicodedata
 from collections.abc import Callable, Iterable, Sequence
@@ -2016,7 +2017,14 @@ def _cell_threshold(cell: str, max_diffs: int) -> float:
 
 def _chain_cell(want: str, got: str, k: int) -> bool:
     """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read through the chain and its shared
-    laws (quantity roles, units, exponents, signs, enclosed glyphs), not by the legacy ratio on the fold."""
+    laws (quantity roles, units, exponents, signs, enclosed glyphs), not by the legacy ratio on the fold. The verdict is a pure function of
+    the three strings and the switch state, so one table's many comparisons (each cell against the anchor, each neighbour, each section run)
+    are computed once per distinct pair."""
+    return _chain_cell_cached(want, got, k, (os.environ.get("OPB_SWITCHES", ""), tuple(sorted(switches._override.get().items()))))
+
+
+@functools.lru_cache(maxsize=65536)
+def _chain_cell_cached(want: str, got: str, k: int, state: tuple) -> bool:  # `state`: the switch state, the cache's other key
     from omni_parse_bench import chain
 
     return chain.equal(chain.tokens_of_gold(want), chain.tokens_of_output(f"<p>{html_lib.escape(got, quote=False)}</p>"), chain.WORDS, k)

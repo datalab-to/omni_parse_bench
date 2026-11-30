@@ -54,3 +54,15 @@ def test_n1_table_cell_agrees_with_present_on_the_same_text(gold, text):  # k0: 
 @pytest.mark.parametrize("gold, text", [("fooβ", "foo- β"), ("FOObar", "FOO- bar"), ("shortand", "short- and"), ("5kg", "5 k- g")])
 def test_n1_a_line_broken_hyphen_is_not_read_by_a_table_fallback(gold, text):
     assert not cell(gold, text, 0)
+
+
+def test_n1_the_cell_verdict_cache_is_keyed_on_the_switch_state():  # a stale hit would give the first verdict to every state
+    def verdict() -> bool:
+        return R.table_cell(R.TableCell("4.8%", {}, 0), views.html("<table><tr><td>4.8 %</td></tr></table>"))[0]
+
+    with switches.set_all(True):
+        first = verdict()
+        with switches.using(qty_space_free=False):
+            other = verdict()
+        again = verdict()
+    assert (first, other, again) == (True, False, True)
