@@ -1315,9 +1315,9 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
         span = None
         if any(flags):
             # spec v1.5 D5/Q6/Q43: enclosed alphanumerics, subscripts and the superscript digit of a letter keep their glyph
-            folded, span = _fold_around(raw, flags, at_start, i == 0 and "math_reading" not in rules)
+            folded, span = _fold_around(raw, flags, at_start, (i == 0 and "math_reading" not in rules) if "space_charged" in rules else None)
         else:
-            folded = fold_gap(raw, line_start=at_start, leader_start=i == 0 and "math_reading" not in rules)
+            folded = fold_gap(raw, line_start=at_start, leader_start=(i == 0 and "math_reading" not in rules) if "space_charged" in rules else None)
         if folded == raw:
             out.extend(recs[i:j])
         else:
