@@ -33,17 +33,24 @@ def dc(c): return 0 if c[1] else 1
 def sc(a, b):
     if (a[0] == ' ') != (b[0] == ' '): return INF
     return 0 if a[0] == b[0] else 1
+def bits(c):
+    """SP (1117 02:30): in a run of deleted gold cells, bit 1 = a letter, bit 4 = a charged blank."""
+    if GOLD_SPACE_DEL_FREE[0]: return 0
+    return 1 if c[0] != ' ' else (0 if c[1] else 4)
+def price(fl):
+    """A deleted gold word always pays one blank: a run with a letter and no charged blank pays one more."""
+    return 1 if (fl & 1 and not fl & 4) else 0
 def C_and_check(G, gm, O, om):
     n, m = len(G), len(O)
     @functools.lru_cache(None)
-    def B(i, j):   # min cost from (i,j) to end
-        if i == n and j == m: return 0
+    def B(i, j, fl):   # min cost from (i,j) to end, fl = the bits of the run of deleted gold cells just before
+        if i == n and j == m: return price(fl)
         r = INF
-        if i < n and j < m: r = min(r, sc(G[i], O[j]) + B(i + 1, j + 1))
-        if i < n: r = min(r, gdc(G[i]) + B(i + 1, j))
-        if j < m: r = min(r, dc(O[j]) + B(i, j + 1))
+        if i < n and j < m: r = min(r, sc(G[i], O[j]) + price(fl) + B(i + 1, j + 1, 0))
+        if i < n: r = min(r, gdc(G[i]) + B(i + 1, j, fl | bits(G[i])))
+        if j < m: r = min(r, dc(O[j]) + B(i, j + 1, fl))
         return r
-    best = B(0, 0)
+    best = B(0, 0, 0)
     if best == INF: return None, False
     def nb(pos):
         L = pos - 1
@@ -62,19 +69,19 @@ def C_and_check(G, gm, O, om):
                     prev = allow.get(row)
                     allow[row] = f if prev is None else (lambda x, p=prev, f=f: p(x) and f(x))
         @functools.lru_cache(None)
-        def reach(i, j, acc):   # can we reach the end along optimal edges with constraints, acc = cost so far
-            if i == n and j == m: return True
+        def reach(i, j, fl, acc):   # can we reach the end along optimal edges with constraints, acc = cost so far
+            if i == n and j == m: return acc + price(fl) == best
             if i < n and j < m:
-                c = sc(G[i], O[j])
-                if acc + c + B(i + 1, j + 1) == best and (i not in allow or allow[i](j)) and reach(i + 1, j + 1, acc + c): return True
+                c = sc(G[i], O[j]) + price(fl)
+                if acc + c + B(i + 1, j + 1, 0) == best and (i not in allow or allow[i](j)) and reach(i + 1, j + 1, 0, acc + c): return True
             if i < n and i not in allow:
                 c = gdc(G[i])
-                if acc + c + B(i + 1, j) == best and reach(i + 1, j, acc + c): return True
+                if acc + c + B(i + 1, j, fl | bits(G[i])) == best and reach(i + 1, j, fl | bits(G[i]), acc + c): return True
             if j < m:
                 c = dc(O[j])
-                if acc + c + B(i, j + 1) == best and reach(i, j + 1, acc + c): return True
+                if acc + c + B(i, j + 1, fl) == best and reach(i, j + 1, fl, acc + c): return True
             return False
-        if reach(0, 0, 0): ok = True; break
+        if reach(0, 0, 0, 0): ok = True; break
     return best, ok
 def law_cost(gold, out, model=None):
     if isinstance(gold, str): gold = gold.split()

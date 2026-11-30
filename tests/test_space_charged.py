@@ -109,3 +109,17 @@ def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_spa
 def test_n3_an_enclosed_numeral_glyph_is_never_substituted(gold, out):
     assert not any(ok(gold, f"<p>{out}</p>", "Words", k) for k in range(2)), (gold, out)
     assert ok(gold, f"<p>{out}</p>", "Words", 2) or ok(gold, f"<p>{out}</p>", "Words", 4), (gold, out)
+
+
+# 1117 02:30 (2): a Mark-adjacent blank is free only when no gold word is deleted next to it; a deleted gold word always pays one blank
+@pytest.mark.parametrize("gold, out", [("x [1] a a", "x [1] a"), ("x [1] q q", "x [1] q"), ("x [1] b c", "x [1] b")])
+def test_a_deleted_gold_word_beside_a_mark_still_pays_its_blank(gold, out):
+    for point in ("Words",):
+        assert not ok(gold, f"<p>{out}</p>", point, 0) and not ok(gold, f"<p>{out}</p>", point, 1), (gold, out)
+        assert ok(gold, f"<p>{out}</p>", point, 2), (gold, out)
+    assert ok(gold, f"<p>{out}</p>", "Text", 2), (gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("a [1] b", "a b [1]"), ("a b [1]", "a [1]"), ("[1] a b", "a [1] b")])
+def test_a_mark_moved_across_a_word_still_fails_at_every_k(gold, out):
+    assert not any(ok(gold, f"<p>{out}</p>", "Words", k) for k in range(5)), (gold, out)

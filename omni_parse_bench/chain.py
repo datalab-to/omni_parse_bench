@@ -1720,6 +1720,10 @@ class _Fit:
                 self.spans[sid].append(_mark_text(t))
         self.anchors = set(self.opens) | set(self.closes)  # the gold cells no alignment may delete
         self.dg = [0 if c.free else 1 for c in self.g]
+        # 02:30 (2): a deleted gold word always pays one blank, even beside a Mark: a run of deleted gold cells holding a letter and no charged blank pays
+        # one more (bit 1: a letter of a word, 4: a charged blank). The free Mark-adjacent blanks cannot carry a word's deletion.
+        pair = "space_charged" in rules_now()
+        self.bits = [((1 if c.kind == "c" and c.sym.isalnum() else 0) | (4 if c.sym.isspace() and not c.free else 0)) if pair else 0 for c in self.g]
         self.all_w = cells(out, point, gold=False)
         self.groups: dict[int | None, tuple] = {}
         self.sub: dict[tuple[int, int], int] = {}
@@ -1858,102 +1862,105 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     cand_ends = ends()
     top = max(cand_ends)
     ends_set = set(cand_ends)
+    bits = fit.bits
     for c0 in starts():
-        f = _forward(n, c0, top, k, dg, ins, sub)  # the law's cost is the window's own: at most `k`, for every window
-        for c1 in sorted(f[n]):
-            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, f[n][c1], dg, ins, sub, run_ok):
+        f = _forward(n, c0, top, k, dg, ins, sub, bits)  # the law's cost is the window's own: at most `k`, for every window
+        last: dict[int, int] = {}
+        for (j, fl), v in f[n].items():
+            v += _run_price(fl)
+            if v < last.get(j, INF):
+                last[j] = v
+        for c1 in sorted(last):
+            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, last[c1], dg, ins, sub, run_ok, bits):
                 return True
     return False
 
 
-def _forward(n: int, c0: int, top: int, bound: int, dg, ins, sub) -> list[dict[int, int]]:
-    """Row `i` of the alignment table from (0, c0): column -> cost, for the cells that cost at most `bound`."""
-    row: dict[int, int] = {}
-    cost = 0
-    for j in range(c0, top + 1):
-        if j > c0:
-            cost += ins[j - 1]
-        if cost > bound:
-            break
-        row[j] = cost
+def _run_price(fl: int) -> int:
+    """The extra price of a run of deleted gold cells with state `fl`: a deleted word that paid no blank (it rode on free Mark-adjacent blanks, or none) pays one."""
+    return 1 if (fl & 1 and not fl & 4) else 0
+
+
+def _forward(n: int, c0: int, top: int, bound: int, dg, ins, sub, bits) -> list[dict[tuple[int, int], int]]:
+    """Row `i` of the alignment table from (0, c0): (column, state of the run of deleted gold cells ending at cell i-1) -> cost, for the cells that cost at
+    most `bound`. The run's state is the `bits` of its cells; a run is priced when it ends (`_run_price`)."""
+
+    def close(row: dict[tuple[int, int], int]) -> None:
+        for j in range(c0, top):
+            for fl in range(8):
+                v = row.get((j, fl))
+                if v is not None and v + ins[j] <= bound and v + ins[j] < row.get((j + 1, fl), bound + 1):
+                    row[(j + 1, fl)] = v + ins[j]
+
+    row: dict[tuple[int, int], int] = {(c0, 0): 0}
+    close(row)
     f = [row]
     for i in range(1, n + 1):
         d = dg[i - 1]
-        cand: dict[int, int] = {}
-        for j, c in row.items():
+        cand: dict[tuple[int, int], int] = {}
+        for (j, fl), c in row.items():
             v = c + d
-            if v <= bound and v < cand.get(j, bound + 1):
-                cand[j] = v
+            nf = fl | bits[i - 1]
+            if v <= bound and v < cand.get((j, nf), bound + 1):
+                cand[(j, nf)] = v
             if j < top:
-                v = c + sub(i - 1, j)
-                if v <= bound and v < cand.get(j + 1, bound + 1):
-                    cand[j + 1] = v
-        row = {}
-        if cand:
-            run = bound + 1
-            for j in range(min(cand), top + 1):
-                run = run + ins[j - 1] if j - 1 in row else bound + 1
-                v = cand.get(j)
-                if v is not None and v < run:
-                    run = v
-                if run > bound:
-                    if j >= max(cand):
-                        break
-                    continue
-                row[j] = run
+                v = c + sub(i - 1, j) + _run_price(fl)
+                if v <= bound and v < cand.get((j + 1, 0), bound + 1):
+                    cand[(j + 1, 0)] = v
+        row = cand
+        close(row)
         f.append(row)
     return f
 
 
-def _fit_path(fit, n, c0, c1, f, best, dg, ins, sub, run_ok) -> bool:
+def _fit_path(fit, n, c0, c1, f, best, dg, ins, sub, run_ok, bits) -> bool:
     """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the Mark spans of `fit` (see `_marks_fit`)."""
     inf = best + 1
-    b: list[dict[int, int]] = [{} for _ in range(n + 1)]
-    b[n][c1] = 0
-    for j in range(c1 - 1, c0 - 1, -1):
-        if j in f[n]:
-            nxt = b[n].get(j + 1)
+    b: list[dict[tuple[int, int], int]] = [{} for _ in range(n + 1)]
+    for fl in range(8):
+        b[n][(c1, fl)] = _run_price(fl)
+        for j in range(c1 - 1, c0 - 1, -1):
+            nxt = b[n].get((j + 1, fl))
             if nxt is not None:
-                b[n][j] = nxt + ins[j]
+                b[n][(j, fl)] = nxt + ins[j]
     for i in range(n - 1, -1, -1):
-        fi, bi, bn = f[i], b[i], b[i + 1]
-        for j in range(c1, c0 - 1, -1):
-            if j not in fi:
-                continue
-            v = inf
-            if j in bn:
-                v = bn[j] + dg[i]
-            if j < c1:
-                if j + 1 in bi:
-                    v = min(v, bi[j + 1] + ins[j])
-                if j + 1 in bn:
-                    v = min(v, bn[j + 1] + sub(i, j))
-            if v < inf:
-                bi[j] = v
+        bi, bn = b[i], b[i + 1]
+        for fl in range(8):
+            for j in range(c1, c0 - 1, -1):
+                v = inf
+                if (j, fl | bits[i]) in bn:
+                    v = bn[(j, fl | bits[i])] + dg[i]
+                if j < c1:
+                    if (j + 1, fl) in bi:
+                        v = min(v, bi[(j + 1, fl)] + ins[j])
+                    if (j + 1, 0) in bn:
+                        v = min(v, bn[(j + 1, 0)] + sub(i, j) + _run_price(fl))
+                if v < inf:
+                    bi[(j, fl)] = v
     opens, closes, anchors = fit.opens, fit.closes, fit.anchors
-    seen: set[tuple[int, int, int]] = set()
-    stack = [(0, c0, c0 if fit.edge_left is not None else -1)]  # s: where the open span's run starts (-1: none open)
+    seen: set[tuple[int, int, int, int]] = set()
+    stack = [(0, c0, 0, c0 if fit.edge_left is not None else -1)]  # s: where the open span's run starts (-1: none open)
     while stack:
-        i, j, s = stack.pop()
-        if (i, j, s) in seen:
+        i, j, fl, s = stack.pop()
+        if (i, j, fl, s) in seen:
             continue
-        seen.add((i, j, s))
+        seen.add((i, j, fl, s))
         if i == n and j == c1:
             if s >= 0 and not run_ok(fit.edge_right, s, j, c0, c1):
                 continue
             return True
-        fij = f[i].get(j)
+        fij = f[i].get((j, fl))
         if fij is None:
             continue
-        if j < c1 and j + 1 in b[i] and fij + ins[j] + b[i][j + 1] == best:  # a page cell inserted: the run goes on
-            stack.append((i, j + 1, s))
-        if i < n and j < c1 and j + 1 in b[i + 1] and fij + sub(i, j) + b[i + 1][j + 1] == best:  # aligned
+        if j < c1 and (j + 1, fl) in b[i] and fij + ins[j] + b[i][(j + 1, fl)] == best:  # a page cell inserted: the run goes on
+            stack.append((i, j + 1, fl, s))
+        if i < n and j < c1 and (j + 1, 0) in b[i + 1] and fij + sub(i, j) + _run_price(fl) + b[i + 1][(j + 1, 0)] == best:  # aligned
             if i in closes and not run_ok(closes[i], s, j, c0, c1):  # the span ends at this cell: its run is s..j
                 pass
             else:
-                stack.append((i + 1, j + 1, j + 1 if i in opens else (-1 if i in closes else s)))
-        if i < n and i not in anchors and j in b[i + 1] and fij + dg[i] + b[i + 1][j] == best:  # a gold cell deleted
-            stack.append((i + 1, j, s))
+                stack.append((i + 1, j + 1, 0, j + 1 if i in opens else (-1 if i in closes else s)))
+        if i < n and i not in anchors and (j, fl | bits[i]) in b[i + 1] and fij + dg[i] + b[i + 1][(j, fl | bits[i])] == best:  # a gold cell deleted
+            stack.append((i + 1, j, fl | bits[i], s))
     return False
 
 
