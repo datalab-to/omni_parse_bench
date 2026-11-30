@@ -832,7 +832,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     no other anchor comes between; the region between them equals `content` as a whole at Text, within
     `max_diffs` (a region runs across table cells). For all anchors: every one must be closed and right."""
     from omni_parse_bench import chain
-    out = chain.tokens_of_output(_NOTHING.sub("", v.html))
+    out = chain.tokens_of_output(_NOTHING.sub("", v.html).replace(_WRAP, "\ufffd"))  # K: a page's own NUL is read as U+FFFD, as the text path reads it
     free = chain.rules_now() - {"cell_windows", "glue_edges"}  # an anchor ends at a token edge: no seam rule
     if switches.on("quantity_spec"):
         literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)

@@ -1943,11 +1943,19 @@ def test_ruleD_a_hyphen_in_a_code_is_one_edit(gold, out):
     assert not _p(gold, out, 0) and _p(gold, out, 1), (gold, out)
 
 
-# K (1117, Hunter's #136 test_a_nul_is_refused...): a NUL on a page is read as U+FFFD, as an HTML parser reads it: a character the gold does not have
-@pytest.mark.parametrize("gold, page", [("resign", "re\x00sign"), ("a b", "a\x00b")])
-def test_k_a_nul_on_the_page_is_a_replacement_character_not_nothing(gold, page):
-    assert not _p(gold, page, 0) and _p(gold, page, 1), (gold, page)
-    assert _p(gold, gold, 0) and _p(gold.replace(gold[2], "�", 1) if False else gold, gold, 0)
+# K (1117, Hunter's #136 test_a_nul_is_refused...): in a verbatim region a NUL on the page is U+FFFD, as an HTML parser reads it; elsewhere (present, order: R11) it is no separator
+def test_k_a_nul_on_the_page_is_a_replacement_character_in_a_verbatim_region():
+    from omni_parse_bench.scorers.unit_tests import runners as R
+    from omni_parse_bench import views
+
+    with switches.set_all(True):
+        ok, _ = R.verbatim(R.Verbatim(None, None, "resign", 0), views.html("<p>re\x00sign</p>"))
+        assert not ok
+
+
+def test_k_a_nul_on_the_page_is_no_separator_for_present_r11():
+    assert _p("resign", "re\x00sign", 0)
+
 
 
 # 1117: the steradian and the radian are listed units (one source of truth: quantity.UNITS; the reader's table agrees)
