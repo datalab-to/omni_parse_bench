@@ -1413,13 +1413,18 @@ def _expanded(tokens: list[Token]):
             i += 1
 
 
+def _script_glyph(ch: str) -> bool:
+    """A superscript or subscript glyph (`²`, `⁻`, `₁`): a math span's exponent or index glued to its operand."""
+    return unicodedata.name(ch, "").startswith(("SUPERSCRIPT", "SUBSCRIPT"))
+
+
 def _gold_math_blanks(pieces):
     """10:30 (c): the gold's math reads like the page's: a blank between two tokens of one math span (and one the span writes) is free to insert, to
     delete and to match (09:15 (3)), so `$\\alpha + \\beta$` and `α + β` are equal both ways."""
     out, prev = [], None
     for i, t in pieces:
         if t.math and t.cls not in (SPACE, BREAK):
-            if prev is not None and prev.math and prev.cls not in (SPACE, BREAK) and not (set(prev.text[-1:] + t.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS)):
+            if prev is not None and prev.math and prev.cls not in (SPACE, BREAK) and not any(_script_glyph(ch) for ch in prev.text[-1:] + t.text[:1]):
                 out.append((i, dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), math=True)))
         elif t.cls == SPACE and t.math:
             t = dataclasses.replace(t, markup=t.markup | {"mathblank"})
