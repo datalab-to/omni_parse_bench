@@ -146,7 +146,7 @@ def _operator_at(pieces, j: int, before: bool) -> bool:
     return False
 
 
-def _exponents(pieces, tokens: list[Token]) -> set[tuple[int, str]]:
+def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[int, str]]:
     """08:30: the raised digits (token index, glyph) that are an exponent: on a Word that is an operand of an operator (the Word before or after it,
     glued or one blank away), or anywhere in math. Elsewhere a raised digit run on a word is a Mark."""
     found: set[tuple[int, str]] = set()
@@ -154,7 +154,7 @@ def _exponents(pieces, tokens: list[Token]) -> set[tuple[int, str]]:
         raised = (t.cls == SYM and t.text and all(ch in _SUPERSCRIPTS for ch in t.text)) or (t.cls == MARK and ("sup" in t.markup or t.text.isdigit()))
         if not raised or x == 0 or pieces[x - 1][1].cls != WORD:
             continue
-        in_math = tokens[i].cls == MATH
+        in_math = tokens[i].cls == MATH and (not strict or pieces[x - 1][0] == i)  # strict: the base is in the same math span (`$x^2$`), not a word before a bare `$^1$`
         after = x + 1 + (x + 1 < len(pieces) and pieces[x + 1][1].cls == SPACE)
         w = x - 1
         bef = w - 1 - (w - 1 >= 0 and pieces[w - 1][1].cls == SPACE)
@@ -192,6 +192,8 @@ def cells(
         pieces = _gold_math_blanks(pieces)
     if "space_charged" in rules:
         pieces = _underscore_runs(pieces)
+    if not gold and "space_charged" in rules and "quantity_spec" in rules:
+        pieces = _glyph_marks(pieces, tokens)
     inside = _bracket_context(tokens) if "quantity_spec" in rules else None
     if inside is not None:
         pieces = list(_split_lists(tokens, pieces, inside))
@@ -1314,9 +1316,12 @@ def _sup_digits(tokens: list[Token], i: int) -> bool:
     """A mark of one to three digits written right after a letter (`m<sup>2</sup>`, `Leng<sup>1</sup>`)."""
     t = tokens[i]
     prev = tokens[i - 1] if i else None
+    text = t.text
+    if t.cls == MATH and "space_charged" in rules_now() and (m := regex.fullmatch(r"\$\^\{?(\d{1,3})\}?\$", text)):
+        text = m.group(1)  # 1117 (e): a math span that is only a raised digit (`Cases$^1$`) is the digit's Mark like `<sup>1</sup>`
     return (
-        t.text.isdigit()
-        and len(t.text) <= 3
+        text.isdigit()
+        and len(text) <= 3
         and prev is not None
         and prev.cls == WORD
         and prev.end == t.start
@@ -1423,6 +1428,20 @@ def _expanded(tokens: list[Token]):
         else:
             yield i, t
             i += 1
+
+
+def _glyph_marks(pieces, tokens):
+    """09:30 / fix list (e): the page's raised digit written as glyphs (`Cases¹`) after a word that is no operand is a Mark, as `Cases<sup>1</sup>` is: the gold's plain
+    digit meets it at the same price (one edit at Text, free from Cased on). An operand's exponent (`x² + y²`) stays what it is."""
+    raised = _exponents(pieces, tokens, strict=True)  # a math span's `$^1$` after a word is a Mark like the glyph (1117 (e)); an operator beside it still makes an exponent
+    out = []
+    for x, (i, t) in enumerate(pieces):
+        if (t.cls in (SYM, MARK) and t.text and all(ch in _SUPERSCRIPTS for ch in t.text) and x > 0 and pieces[x - 1][1].cls == WORD
+                and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
+            digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
+            t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
+        out.append((i, t))
+    return out
 
 
 def _underscore_runs(pieces):
@@ -1552,7 +1571,7 @@ def _same_raised(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
-    if g.kind == "d" and o.kind == "m" and g.sym == o.sym and g.sym.isdigit() and "space_charged" in rules:
+    if g.kind == "d" and o.kind == "m" and "space_charged" in rules and g.sym.isdigit() and (g.sym == o.sym or (len(o.sym) == 1 and o.sym in _SUPERSCRIPTS and _SUPERSCRIPTS.index(o.sym) == int(g.sym))):
         return 1  # 09:30: a gold plain digit glued after letters may be an output raised digit (one edit at Text; the Cased/Words reading is the same digit)
     if g.kind == o.kind == "c" and {g.sym, o.sym} == {"\u3001", ","} and "quantity_spec" in rules:
         return 0  # 09:05 (2): U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins digits)
@@ -1941,9 +1960,10 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poi
     if not have:
         return True
     lo, hi = w.first, w.last
-    while lo > 0 and out[lo - 1].cls in (MARK, SPACE):  # a mark just before or after the window's content
+    between = (MARK, SPACE, BREAK) if "space_charged" in rules_now() else (MARK, SPACE)  # 1117 11:23: a <br> before a mark is a line's seam, the mark is still just after the content
+    while lo > 0 and out[lo - 1].cls in between:  # a mark just before or after the window's content
         lo -= 1
-    while hi + 1 < len(out) and out[hi + 1].cls in (MARK, SPACE):
+    while hi + 1 < len(out) and out[hi + 1].cls in between:
         hi += 1
     brackets = [out[x] for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
     marks = [_mark_text(t) for t in brackets]
@@ -2164,8 +2184,10 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     open_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.start}
     close_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.end}
 
+    blanks = (SPACE, BREAK) if sp_edges else (SPACE,)  # 1117 11:23: a <br> between a window and its Mark is a blank, as a space is
+
     def bare(lo_: int, hi_: int, edge_sp: set[int]) -> bool:
-        return all(out[y].cls == MARK or (out[y].cls == SPACE and y not in edge_sp) for y in range(lo_, hi_))
+        return all(out[y].cls == MARK or (out[y].cls in blanks and y not in edge_sp) for y in range(lo_, hi_))
 
     def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
         key = (p, s, e, c0, c1)

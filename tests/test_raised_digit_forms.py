@@ -25,7 +25,7 @@ def test_a_gold_plain_digit_matches_an_output_raised_digit(gold, out):
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-@pytest.mark.parametrize("gold, out", [("Cases¹", "Cases1"), ("Cases¹ rose", "Cases1 rose"), ("Smith²", "Smith2"), ("Cases2", "Cases<sup>1</sup>"), ("Cases1", "Cases¹")])
+@pytest.mark.parametrize("gold, out", [("Cases¹", "Cases1"), ("Cases¹ rose", "Cases1 rose"), ("Smith²", "Smith2"), ("Cases2", "Cases<sup>1</sup>"), ("Cases2", "Cases¹")])  # 1117 fix list (e): the glyph is the sup form, so ("Cases1", "Cases¹") now matches (test below)
 def test_an_output_plain_digit_never_matches_a_gold_raised_one(gold, out, point):
     assert least(gold, out, point) is None
 
@@ -34,3 +34,15 @@ def test_an_output_plain_digit_never_matches_a_gold_raised_one(gold, out, point)
 def test_a_footnote_mark_after_the_word_is_still_free_to_leave_out(point):
     assert least("Cases", "Cases<sup>1</sup>", point) == 0
     assert least("Cases", "Cases¹", point) == 0
+
+
+@pytest.mark.parametrize("out", ["Cases¹", "Cases<sup>1</sup>", "Cases$^1$", "Cases$^{1}$"])
+def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):
+    """09:30 / 1117 fix list (e): glyph, <sup> and math are one form after a word that is no operand: 1 at Text, free from Cased on (one direction only)."""
+    g = chain.tokens_of_gold("Cases1")
+    o = chain.tokens_of_output(f"<p>{out}</p>")
+    assert not chain.match(g, o, "Text", 0)
+    assert chain.match(g, o, "Text", 1)
+    assert chain.match(g, o, "Cased", 0)
+    assert chain.match(g, o, "Words", 0)
+    assert not chain.match(chain.tokens_of_gold("Cases¹"), chain.tokens_of_output("<p>Cases1</p>"), "Words", 2)
