@@ -2219,8 +2219,11 @@ def _prepare_tree(h: str, rules: frozenset[str]):
         h = _OPEN_TITLE.sub(lambda m: "<div>" if not _CLOSE_TITLE.search(h, m.end()) else m[0], h)  # G (B12): an unclosed `<title>` hides nothing
     root = _parse(h, "stray_lt" in rules)
     maths: dict[int, str] = {}
+    bare: set[int] = set()  # the <math> elements that hold only TeX text
     for el in list(root.iter("math")):  # a math element is its source: its children are not text
         maths[id(el)] = _math_source(el)
+        if "space_charged" in rules and len(el) == 0 and el.attrib.get("display") != "block" and maths[id(el)] and "$" not in maths[id(el)]:
+            bare.add(id(el))  # 1350 (B): bare TeX in a <math> element reads like the `$..$` form, inside its line
         el.text = None
         for kid in list(el):
             el.remove(kid)
@@ -2229,10 +2232,10 @@ def _prepare_tree(h: str, rules: frozenset[str]):
         if "visibility" in rules
         else (lambda el: el.tag in ("script", "style", "head", "title"))
     )
-    return h, root, maths, hidden
+    return h, root, maths, hidden, bare
 
 
-def _traverse(root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int, str]) -> None:
+def _traverse(root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int, str], bare: set[int]) -> None:
     """The visibility traversal of `read`: walks the visible events of `root` in document order and feeds
     the builder `b` text, block/cell/list boundaries, breaks and math, tracking markup, tables and lists."""
     markup: list[frozenset[str]] = [frozenset()]
@@ -2314,6 +2317,8 @@ def _traverse(root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int,
                     b.text(f" {v} ", markup[-1])
             elif tag in ("checked", "unchecked"):
                 b.text(f" {'☒' if tag == 'checked' else '☐'} ", markup[-1])
+            elif tag == "math" and id(el) in bare:
+                b.text(f"${maths[id(el)]}$", markup[-1])
             elif tag == "math":
                 b.math(maths[id(el)], el.attrib.get("display") == "block", markup[-1])
             continue
@@ -2345,9 +2350,9 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
         raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
     rules = _rules(rules)
     before = work.snapshot()
-    h, root, maths, hidden = _prepare_tree(h, rules)
+    h, root, maths, hidden, bare = _prepare_tree(h, rules)
     b = _Builder(rules, output)
-    _traverse(root, hidden, b, rules, maths)
+    _traverse(root, hidden, b, rules, maths, bare)
     doc = b.finish()
     work.check_read(len(h), before)
     return doc
