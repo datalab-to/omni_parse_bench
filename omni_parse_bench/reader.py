@@ -743,33 +743,50 @@ def _fullwidth_list_comma(u: str) -> str:
 
 
 
-def _tokenize_line(
-    u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str], cut: bool = False, printed: frozenset[int] = frozenset(), no_wrap: frozenset[int] = frozenset()
-) -> None:
-    """Tokens of one line `u` (with `<sup>` runs wrapped in SUP_OPEN/SUP_CLOSE, source line breaks as
-    SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
-    called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included). `cut` says `u` is a
-    stretch of a line cut out for a second reading: what stood before it is unknown."""
-    em: frozenset[int] = frozenset()  # (spec v1.5g, reference 12be689: the dash variants, em dash too, are Code separators again)
-    u0 = u  # as written: the dash fold below makes an em dash a `-`, but it never was a line-break hyphen (S2)
-    if "dash_signs" in rules:
-        u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
-    if "fullwidth_marks" in rules:
-        if "quantity_spec" in rules:
-            u = _FULLWIDTH_COMMA.sub(",", u)  # one character for one
-        else:
-            u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)
-    n = len(u)
-    sup_exp = "sup_exponent" in rules
-    dot = "leading_dot" in rules
-    spaced_suffix = "qty_spaced_suffix" in rules  
-    spaced_unit = "unit_after_number" in rules
+class _LineScan:
+    """The scan of one line `u` by `_tokenize_line`: the line as the scan reads it (dash and full-width folds
+    applied), the rules in force as flags, and the state the phases of the scan share (`mark_end`, `op_end`,
+    `last_end`, `chain_to`, `last`, `neg_at`)."""
 
-    def bind(a: int) -> int | None:
+    def __init__(self, u, emit, output, rules, cut, printed, no_wrap) -> None:
+        self.em: frozenset[int] = frozenset()  # (spec v1.5g, reference 12be689: the dash variants, em dash too, are Code separators again)
+        self.u0 = u  # as written: the dash fold below makes an em dash a `-`, but it never was a line-break hyphen (S2)
+        if "dash_signs" in rules:
+            u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
+        if "fullwidth_marks" in rules:
+            if "quantity_spec" in rules:
+                u = _FULLWIDTH_COMMA.sub(",", u)  # one character for one
+            else:
+                u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)
+        self.u, self.emit, self.output, self.rules, self.cut, self.printed, self.no_wrap = u, emit, output, rules, cut, printed, no_wrap
+        n = self.n = len(u)
+        self.sup_exp = "sup_exponent" in rules
+        self.dot = "leading_dot" in rules
+        self.spaced_suffix = "qty_spaced_suffix" in rules
+        self.spaced_unit = "unit_after_number" in rules
+        self.wrap_flat = "wrap_flat" in rules
+        self.across_sup = "qty_suffix_across_sup" in rules
+        self.unit_dash = "unit_exponent_dash" in rules
+        starts = [m.start() for m in _CLUSTER.finditer(u)]
+        self.boundary = set(starts) | {n}
+        self.following = [n] * (n + 1)  # the start of the next cluster after each offset
+        for a, b in zip(starts, starts[1:] + [n], strict=False):  # no starts when `u` is empty
+            for x in range(a, b):
+                self.following[x] = b
+        self.spec = "quantity_spec" in rules
+        self.mark_end = -1  # where the last footnote Mark (a superscript digit run that starts a line or follows a space) ended
+        self.op_end = -1  # where the operand after an `x` operator starts
+        self.last_end = -1  # where the last quantity ended
+        self.chain_to = 0  # where the bare unit chain that starts before ends: no Code starts inside it
+        self.last = ""  # class of the last content-bearing token on the line
+        self.neg_at = -1  # where the number of a unit exponent starts (its dash was read as a Sym): it is negative
+
+    def bind(self, a: int) -> int | None:
         """Where the Quantity of the digit run at `a` ends, unit included (the ordinary law), or None."""
-        if a in printed:
+        u = self.u
+        if a in self.printed:
             return None  # a digit that was printed as a superscript glyph belongs to its exponent
-        e = _qty_end(u, a, False, sup_exp, False, dot, spaced_suffix, False, spaced_unit, spec)[0]
+        e = _qty_end(u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit, self.spec)[0]
         if e is None:
             return None
         number = a
@@ -778,20 +795,11 @@ def _tokenize_line(
         if e is not None and quantity.reserved(u[number:e].strip()):
             return None  # a reserved word (P) is no unit inside a code (`A-12b`): the digits stay the code's exposed Number
         return e
-    wrap_flat = "wrap_flat" in rules
-    across_sup = "qty_suffix_across_sup" in rules
-    unit_dash = "unit_exponent_dash" in rules
-    starts = [m.start() for m in _CLUSTER.finditer(u)]
-    boundary = set(starts) | {n}
-    following = [n] * (n + 1)  # the start of the next cluster after each offset
-    for a, b in zip(starts, starts[1:] + [n], strict=False):  # no starts when `u` is empty
-        for x in range(a, b):
-            following[x] = b
-    i = 0
 
-    def prev_glues(k: int) -> bool:
+    def prev_glues(self, k: int) -> bool:
         """Whether the character before `k` makes a number there part of a Word: spaced letter, digit, mark"""
-        if k == mark_end:
+        u, spec = self.u, self.spec
+        if k == self.mark_end:
             return False  # F: a footnote mark is no digit of the number that follows it
         j = k - 1
         while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
@@ -804,245 +812,252 @@ def _tokenize_line(
                 return False  # spec v1.5 D11: marks of an unspaced script's letter do not glue a digit (Khmer ទី១)
         return j >= 0 and _glues(u[j])
 
-    spec = "quantity_spec" in rules
-    mark_end = -1  # where the last footnote Mark (a superscript digit run that starts a line or follows a space) ended
-    op_end = -1  # where the operand after an `x` operator starts
-    last_end = -1  # where the last quantity ended
-    chain_to = 0  # where the bare unit chain that starts before ends: no Code starts inside it
-    last = [""]  # class of the last content-bearing token on the line
-    neg_at = -1  # where the number of a unit exponent starts (its dash was read as a Sym): it is negative
-
-    def put(cls: str, lo: int, hi: int, canon: str | None = None, script: str = "", raw: str | None = None):
-        text = raw if raw is not None else u[lo:hi].replace(SUP_OPEN, "").replace(SUP_CLOSE, "")
+    def put(self, cls: str, lo: int, hi: int, canon: str | None = None, script: str = "", raw: str | None = None):
+        text = raw if raw is not None else self.u[lo:hi].replace(SUP_OPEN, "").replace(SUP_CLOSE, "")
         text = text.replace(SOFT_BREAK, " ")  # W2a: a source newline inside a token is the Space it reads as
         canon = text if canon is None else canon.replace(SOFT_BREAK, " ")
-        emit(cls, text, canon, lo, hi, script)
+        self.emit(cls, text, canon, lo, hi, script)
         if cls not in (SPACE, MARK):
-            last[0] = cls
+            self.last = cls
 
-    while i < n:
-        c = u[i]
-        # white space
-        if c.isspace() or c == SOFT_BREAK:
-            j = i
-            while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
-                j += 1
-            if _character(u, i - 1) and _character(u, j) and "space_charged" not in rules:
-                i = j  # a space between two Han or kana characters is not content (under space_charged it is a blank the chain frees from Cased on, 09:00)
-                continue
-            put(SPACE, i, j, raw=u[i:j].replace(SOFT_BREAK, " "))
-            i = j
-            continue
-        # a sup run: a footnote mark, or an exponent the quantity scan did not take, or plain text
-        if c == SUP_OPEN:
-            after_digit = i > 0 and _is_digit(u[i - 1])
-            m = _SUP_MARK.match(u, i)
-            if m is not None and (not after_digit or not sup_exp):
-                put(MARK, i, m.end())
-                if spec and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
-                    mark_end = m.end()
-                i = m.end()
-                continue
-            i += 1
-            continue
-        if c == SUP_CLOSE:
-            i += 1
-            continue
-        # a bracketed footnote marker, not between digits
-        pattern = _FOOTNOTE_BRACKET if "mark_space" not in rules else _FOOTNOTE_ANY
-        if c == "[" and (m := pattern.match(u, i)):
-            e = m.end()
-            before = u[i - 1] if i else ""
-            after = u[e] if e < n else ""
-            if not (before.isdigit() and after.isdigit()):
-                put(MARK, i, e)
-                i = e
-                continue
-        # a wrapped word: "-" at the end of a line before a lowercase letter
-        if (
-            output
-            and c in _WRAP_HYPHEN
-            and u0[i] in _WRAP_HYPHEN
-            and i not in no_wrap
-            and i > 0
-            and _is_letter(u[i - 1])
-            and i + 1 < n
-            and u[i + 1] == SOFT_BREAK
-        ):
-            j = i + 1
-            while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
-                j += 1
-            if j < n and _is_letter(u[j]) and (
-                u[j].islower() if not spec else _wrap_case_ok(u[j], _last_base(u, i))
-            ):  # spec v1.5l: the case and script of the letter after the break match those before the hyphen
-                put(WRAP, i, j, raw=c + "\n", canon=c + "\n")
-                i = j
-                continue
-        # a word broken on one line: "-" and a space inside a word (`develop- ers`), as a wrap does
-        if (
-            wrap_flat
-            and c in _WRAP_HYPHEN
-            and u0[i] in _WRAP_HYPHEN
-            and i not in no_wrap
-            and i > 0
-            and (_is_letter(u[i - 1]) or unicodedata.category(u[i - 1]).startswith("M"))
-            and i + 1 < n
-            and u[i + 1] in " \u00a0"
-        ):
-            j = i + 1
-            while j < n and u[j] in " \u00a0":
-                j += 1
-            e = j
-            while e < n and (_is_letter(u[e]) or unicodedata.category(u[e]).startswith("M")):
-                e += 1
-            closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
-            same = not spec or j >= n or (
-                u[j : j + 1].isupper() == _last_base(u, i).isupper() and _letter_script(u[j]) == _letter_script(_last_base(u, i))
-            )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
-            if j < n and _is_letter(u[j]) and not closed and same:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
-                put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
-                i = j
-                continue
-        if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (
-            i == 0 or not _glues_or_underscore(u[i - 1]) or (last[0] == QTY and last_end == i and _is_digit(u[i - 1]))
-        ):
-            k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
-            gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
-            k += gap
-            signed = k + 1 < n and u[k] in _SIGNS and _digit_after_code(u, i + 3, dot)  # W9: a sign glued to the digit is a sign with or without the blank
-            if k < n and (_is_digit(u[k]) or signed or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
-                e, _core = _qty_end(u, k, signed, sup_exp, signed and k + 1 < n and u[k + 1] in _SPACE_BEFORE_UNIT, dot, spaced_suffix, False, spaced_unit, True)
-                if e is None and _core > k and not (_core < n and u[_core] == "_"):
-                    e = _core  # `USD30price`: the currency and its number, then the letters (the reference reads a Quantity and a Word)
-                if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
-                    put(QTY, i, e, canon=u[i : i + 3] + (" " if gap else "") + qty_canon(u[k:e]))
-                    last_end = i = e
+    def run(self) -> None:
+        u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
+        em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
+        wrap_flat, across_sup, unit_dash, boundary, following, spec = self.wrap_flat, self.across_sup, self.unit_dash, self.boundary, self.following, self.spec
+        i = 0
+        while i < n:
+            c = u[i]
+            # white space
+            if c.isspace() or c == SOFT_BREAK:
+                j = i
+                while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
+                    j += 1
+                if _character(u, i - 1) and _character(u, j) and "space_charged" not in rules:
+                    i = j  # a space between two Han or kana characters is not content (under space_charged it is a blank the chain frees from Cased on, 09:00)
                     continue
-        if spec and c in _SUP_DIGITS and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
-            j = i + 1
-            while j < n and u[j] in _SUP_DIGITS:
-                j += 1
-            put(MARK, i, j)  # spec v1.5 D6: a superscript glyph that starts a line or follows a space is a Mark
-            mark_end = j
-            i = j
-            continue
-        if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1]) or _character(u, i - 1)):  # v1.5n N3: a Han letter glues nothing
-            e = m.end()  # spec 2.4 (R4 C3, C4): `0x1F`, `4K` and `8K` are identifiers, tried before a number
-            if not (e < n and (u[e] == "_" or _glues(u[e]))):
-                put(WORD, i, e)
-                last_end = i = e
+                self.put(SPACE, i, j, raw=u[i:j].replace(SOFT_BREAK, " "))
+                i = j
                 continue
-        # a quantity
-        sign_ok = True
-        if c in _SIGNS:
-            j = i - 1
-            while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
-                j -= 1
-            if j >= 0 and "quantity_spec" in rules:
-                sign_ok = _spec_sign_ok(u, j)
-            elif j >= 0:
-                p = u[j]
-                sign_ok = (
-                    p.isspace()
-                    or p == SOFT_BREAK
-                    or p in _SIGN_BEFORE
-                    or (script_class(p) != SPACED and _is_letter(p))
-                    or unicodedata.category(p) in ("Ps", "Pi")
-                    or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
-                    or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
-                    or (p in "x×X\u0445" and _number_before_operator(u, j, False, spec))  # `3.2x-1.5`: the x is an operator
-                )
-        if spec and i == mark_end and c in _SIGNS:
-            sign_ok = True  # F: a sign glued after a footnote mark is a sign
-        if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
-            sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
-            neg_at = i + 1
-        # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could operate on
-        spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot, "in_cell" in rules, "separator_dash" in rules))  # U2 otherwise: a dash with a space after it is no sign
-        starts_number = (
-            _is_digit(c)
-            or unicodedata.category(c) == "Sc"
-            or c in _SIGNS
-            or (dot and c in _LEAD_DOTS and i + 1 < n and _is_digit(u[i + 1]))
-        )
-        # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
-        # unit-like letters glued to it are the next word (`M-1s-1` is read where the dash is an exponent)
-        code_tail = (
-            across_sup
-            and unit_dash
-            and _is_digit(c)
-            and i >= 2
-            and u[i - 1] in _MINUS
-            and _is_letter(u[i - 2])
-        )
-        if spec and (c in _SIGNS or unicodedata.category(c) == "Sc") and i + 1 < n and not prev_glues(i):
-            dm = _DATE.match(u, i + 1)
-            if dm and _date_fields(dm) and not (dm.end() < n and _glues(u[dm.end()])):
-                put(SYM, i, i + 1)  # spec v1.5c Q42: a date is an unsigned atom; a sign or currency sign beside it is a Sym
+            # a sup run: a footnote mark, or an exponent the quantity scan did not take, or plain text
+            if c == SUP_OPEN:
+                after_digit = i > 0 and _is_digit(u[i - 1])
+                m = _SUP_MARK.match(u, i)
+                if m is not None and (not after_digit or not sup_exp):
+                    self.put(MARK, i, m.end())
+                    if spec and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
+                        self.mark_end = m.end()
+                    i = m.end()
+                    continue
                 i += 1
                 continue
-        if starts_number and (c in _SIGNS or not prev_glues(i) or i == op_end or (spec and unicodedata.category(c) == "Sc")):
-            end, core = _qty_end(
-                u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
-                (across_sup and i == neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
-            )
-            if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, put, em, bind)):
-                last_end = i = e  # a number glued to `_` is the start of a Code (`5501_5506del`)
+            if c == SUP_CLOSE:
+                i += 1
                 continue
-            if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
-                raw = u[i:end]
-                if end > core and _blank(u[core]) and u[core + 1 : end] in _CJK_MAGNITUDES_SPACED:
-                    # the space is not part of the spelling
-                    raw = u[i:core] + u[core + 1 : end]
-                if spec and end > core and unicodedata.category(raw[-1]) == "Sc" and not unicodedata.category(raw[0]) == "Sc":
-                    k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 D17: a currency sign after the number reads as the sign before it
-                    raw = raw[:k] + raw[-1] + raw[k:-1].rstrip(" \u00a0")
-                if spec and end > core and raw[-3:] in quantity.ISO4217 and raw[-3:].isupper() and not unicodedata.category(raw[0]) == "Sc":
-                    k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 W3: an ISO 4217 code after the number reads as the code before it, as a symbol does
-                    raw = raw[:k] + raw[-3:] + raw[k:-3].rstrip(" \u00a0")
-                put(QTY, i, end, canon=("-" if i == neg_at else "") + qty_canon(raw))
-                last_end = end
-                i = end
-                continue
-            if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put, em, bind)):
-                last_end = i = e
-                continue
-            if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and (
-                _is_digit(u[i + 1]) or (u[i + 1] in _SIGNS and _is_digit(u[i + 2 : i + 3] or " "))
+            # a bracketed footnote marker, not between digits
+            pattern = _FOOTNOTE_BRACKET if "mark_space" not in rules else _FOOTNOTE_ANY
+            if c == "[" and (m := pattern.match(u, i)):
+                e = m.end()
+                before = u[i - 1] if i else ""
+                after = u[e] if e < n else ""
+                if not (before.isdigit() and after.isdigit()):
+                    self.put(MARK, i, e)
+                    i = e
+                    continue
+            # a wrapped word: "-" at the end of a line before a lowercase letter
+            if (
+                output
+                and c in _WRAP_HYPHEN
+                and u0[i] in _WRAP_HYPHEN
+                and i not in no_wrap
+                and i > 0
+                and _is_letter(u[i - 1])
+                and i + 1 < n
+                and u[i + 1] == SOFT_BREAK
             ):
-                put(QTY, i, core, canon=qty_canon(u[i:core]))  # `$30price`, `$+2KG`: the currency and its number, then the letters
-                last_end = i = core
-                continue
-            if end is None and spec and _is_digit(c) and core > i:
-                put(QTY, i, core, canon=qty_canon(u[i:core]))  # spec 2.4: no Code (a separator inside): the number, then the letters
-                last_end = i = core
-                continue
-            if end is None and core > i and (_is_digit(c) or (c in _SIGNS and sign_ok and core > i + 1)):
-                # letters glued to the digits: the whole run is one Word, with the sign that starts it
-                j = _word_end(u, core)
-                put(WORD, i, j)
+                j = i + 1
+                while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
+                    j += 1
+                if j < n and _is_letter(u[j]) and (
+                    u[j].islower() if not spec else _wrap_case_ok(u[j], _last_base(u, i))
+                ):  # spec v1.5l: the case and script of the letter after the break match those before the hyphen
+                    self.put(WRAP, i, j, raw=c + "\n", canon=c + "\n")
+                    i = j
+                    continue
+            # a word broken on one line: "-" and a space inside a word (`develop- ers`), as a wrap does
+            if (
+                wrap_flat
+                and c in _WRAP_HYPHEN
+                and u0[i] in _WRAP_HYPHEN
+                and i not in no_wrap
+                and i > 0
+                and (_is_letter(u[i - 1]) or unicodedata.category(u[i - 1]).startswith("M"))
+                and i + 1 < n
+                and u[i + 1] in " \u00a0"
+            ):
+                j = i + 1
+                while j < n and u[j] in " \u00a0":
+                    j += 1
+                e = j
+                while e < n and (_is_letter(u[e]) or unicodedata.category(u[e]).startswith("M")):
+                    e += 1
+                closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
+                same = not spec or j >= n or (
+                    u[j : j + 1].isupper() == _last_base(u, i).isupper() and _letter_script(u[j]) == _letter_script(_last_base(u, i))
+                )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
+                if j < n and _is_letter(u[j]) and not closed and same:  # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
+                    self.put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
+                    i = j
+                    continue
+            if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (
+                i == 0 or not _glues_or_underscore(u[i - 1]) or (self.last == QTY and self.last_end == i and _is_digit(u[i - 1]))
+            ):
+                k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
+                gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
+                k += gap
+                signed = k + 1 < n and u[k] in _SIGNS and _digit_after_code(u, i + 3, dot)  # W9: a sign glued to the digit is a sign with or without the blank
+                if k < n and (_is_digit(u[k]) or signed or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))):
+                    e, _core = _qty_end(u, k, signed, sup_exp, signed and k + 1 < n and u[k + 1] in _SPACE_BEFORE_UNIT, dot, spaced_suffix, False, spaced_unit, True)
+                    if e is None and _core > k and not (_core < n and u[_core] == "_"):
+                        e = _core  # `USD30price`: the currency and its number, then the letters (the reference reads a Quantity and a Word)
+                    if e is not None and (e in boundary or e == n or u[e] in (SUP_OPEN, SUP_CLOSE)):
+                        self.put(QTY, i, e, canon=u[i : i + 3] + (" " if gap else "") + qty_canon(u[k:e]))
+                        self.last_end = i = e
+                        continue
+            if spec and c in _SUP_DIGITS and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
+                j = i + 1
+                while j < n and u[j] in _SUP_DIGITS:
+                    j += 1
+                self.put(MARK, i, j)  # spec v1.5 D6: a superscript glyph that starts a line or follows a space is a Mark
+                self.mark_end = j
                 i = j
                 continue
-        if spec and c in "xX\u00d7\u0445" and last[0] == QTY and last_end == i and _operand_start(u, i + 1, dot):
-            put(SYM, i, i + 1)  # an operator between two numbers: the number after it may start glued to it
-            op_end = i + 1
-            i += 1
-            continue
-        # a Word or a Sym, by clusters
-        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)):
-            chain_to = max(chain_to, quantity.bare_chain(u, i))  # a unit chain with an exponent: no Code inside (2.6)
-        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, put, em, bind)):
-            last_end = i = e
-            continue
-        if _word_start(u, i):
-            j, script = _word_run(u, i, boundary)
-            put(WORD, i, j, script=script)
+            if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1]) or _character(u, i - 1)):  # v1.5n N3: a Han letter glues nothing
+                e = m.end()  # spec 2.4 (R4 C3, C4): `0x1F`, `4K` and `8K` are identifiers, tried before a number
+                if not (e < n and (u[e] == "_" or _glues(u[e]))):
+                    self.put(WORD, i, e)
+                    self.last_end = i = e
+                    continue
+            # a quantity
+            sign_ok = True
+            if c in _SIGNS:
+                j = i - 1
+                while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
+                    j -= 1
+                if j >= 0 and "quantity_spec" in rules:
+                    sign_ok = _spec_sign_ok(u, j)
+                elif j >= 0:
+                    p = u[j]
+                    sign_ok = (
+                        p.isspace()
+                        or p == SOFT_BREAK
+                        or p in _SIGN_BEFORE
+                        or (script_class(p) != SPACED and _is_letter(p))
+                        or unicodedata.category(p) in ("Ps", "Pi")
+                        or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
+                        or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
+                        or (p in "x×X\u0445" and _number_before_operator(u, j, False, spec))  # `3.2x-1.5`: the x is an operator
+                    )
+            if spec and i == self.mark_end and c in _SIGNS:
+                sign_ok = True  # F: a sign glued after a footnote mark is a sign
+            if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
+                sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
+                self.neg_at = i + 1
+            # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could operate on
+            spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot, "in_cell" in rules, "separator_dash" in rules))  # U2 otherwise: a dash with a space after it is no sign
+            starts_number = (
+                _is_digit(c)
+                or unicodedata.category(c) == "Sc"
+                or c in _SIGNS
+                or (dot and c in _LEAD_DOTS and i + 1 < n and _is_digit(u[i + 1]))
+            )
+            # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
+            # unit-like letters glued to it are the next word (`M-1s-1` is read where the dash is an exponent)
+            code_tail = (
+                across_sup
+                and unit_dash
+                and _is_digit(c)
+                and i >= 2
+                and u[i - 1] in _MINUS
+                and _is_letter(u[i - 2])
+            )
+            if spec and (c in _SIGNS or unicodedata.category(c) == "Sc") and i + 1 < n and not self.prev_glues(i):
+                dm = _DATE.match(u, i + 1)
+                if dm and _date_fields(dm) and not (dm.end() < n and _glues(u[dm.end()])):
+                    self.put(SYM, i, i + 1)  # spec v1.5c Q42: a date is an unsigned atom; a sign or currency sign beside it is a Sym
+                    i += 1
+                    continue
+            if starts_number and (c in _SIGNS or not self.prev_glues(i) or i == self.op_end or (spec and unicodedata.category(c) == "Sc")):
+                end, core = _qty_end(
+                    u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
+                    (across_sup and i == self.neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
+                )
+                if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, self.put, em, self.bind)):
+                    self.last_end = i = e  # a number glued to `_` is the start of a Code (`5501_5506del`)
+                    continue
+                if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
+                    raw = u[i:end]
+                    if end > core and _blank(u[core]) and u[core + 1 : end] in _CJK_MAGNITUDES_SPACED:
+                        # the space is not part of the spelling
+                        raw = u[i:core] + u[core + 1 : end]
+                    if spec and end > core and unicodedata.category(raw[-1]) == "Sc" and not unicodedata.category(raw[0]) == "Sc":
+                        k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 D17: a currency sign after the number reads as the sign before it
+                        raw = raw[:k] + raw[-1] + raw[k:-1].rstrip(" \u00a0")
+                    if spec and end > core and raw[-3:] in quantity.ISO4217 and raw[-3:].isupper() and not unicodedata.category(raw[0]) == "Sc":
+                        k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 W3: an ISO 4217 code after the number reads as the code before it, as a symbol does
+                        raw = raw[:k] + raw[-3:] + raw[k:-3].rstrip(" \u00a0")
+                    self.put(QTY, i, end, canon=("-" if i == self.neg_at else "") + qty_canon(raw))
+                    self.last_end = end
+                    i = end
+                    continue
+                if end is None and spec and _is_digit(c) and (e := _put_code(u, i, self.put, em, self.bind)):
+                    self.last_end = i = e
+                    continue
+                if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and (
+                    _is_digit(u[i + 1]) or (u[i + 1] in _SIGNS and _is_digit(u[i + 2 : i + 3] or " "))
+                ):
+                    self.put(QTY, i, core, canon=qty_canon(u[i:core]))  # `$30price`, `$+2KG`: the currency and its number, then the letters
+                    self.last_end = i = core
+                    continue
+                if end is None and spec and _is_digit(c) and core > i:
+                    self.put(QTY, i, core, canon=qty_canon(u[i:core]))  # spec 2.4: no Code (a separator inside): the number, then the letters
+                    self.last_end = i = core
+                    continue
+                if end is None and core > i and (_is_digit(c) or (c in _SIGNS and sign_ok and core > i + 1)):
+                    # letters glued to the digits: the whole run is one Word, with the sign that starts it
+                    j = _word_end(u, core)
+                    self.put(WORD, i, j)
+                    i = j
+                    continue
+            if spec and c in "xX\u00d7\u0445" and self.last == QTY and self.last_end == i and _operand_start(u, i + 1, dot):
+                self.put(SYM, i, i + 1)  # an operator between two numbers: the number after it may start glued to it
+                self.op_end = i + 1
+                i += 1
+                continue
+            # a Word or a Sym, by clusters
+            if spec and (_is_letter(c) or c == "_") and i >= self.chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)):
+                self.chain_to = max(self.chain_to, quantity.bare_chain(u, i))  # a unit chain with an exponent: no Code inside (2.6)
+            if spec and (_is_letter(c) or c == "_") and i >= self.chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, self.put, em, self.bind)):
+                self.last_end = i = e
+                continue
+            if _word_start(u, i):
+                j, script = _word_run(u, i, boundary)
+                self.put(WORD, i, j, script=script)
+                i = j
+                continue
+            # a Sym: one cluster
+            j = following[i]
+            self.put(SYM, i, j)
             i = j
-            continue
-        # a Sym: one cluster
-        j = following[i]
-        put(SYM, i, j)
-        i = j
+
+
+def _tokenize_line(
+    u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str], cut: bool = False, printed: frozenset[int] = frozenset(), no_wrap: frozenset[int] = frozenset()
+) -> None:
+    """Tokens of one line `u` (with `<sup>` runs wrapped in SUP_OPEN/SUP_CLOSE, source line breaks as
+    SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
+    called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included). `cut` says `u` is a
+    stretch of a line cut out for a second reading: what stood before it is unknown."""
+    _LineScan(u, emit, output, rules, cut, printed, no_wrap).run()
 
 
 _AMBIGUOUS_UNITS = frozenset({"in"})  # words that are also units: they bind only glued
