@@ -477,6 +477,16 @@ def cells(
             ):
                 out[x] = c._replace(sym=c.sym + "+")  # a superscript digit with a Mark touching it is no gold's superscript digit: it never matches one
     if "space_charged" in rules and "quantity_spec" in rules:
+        for x, c in enumerate(out):  # 03:05 (i): an en or em dash is no separator (S2): its cell, read as `-`, is flagged so the separator law leaves it out
+            if c.kind == "c" and c.sym == "-" and "typo_dash" in tokens[c.tok].markup:
+                out[x] = c._replace(touch=True)
+        for x, c in enumerate(out):  # 03:05 (ii): `kg-1` standing alone is a code (rule D): the exponent-like Number's digit is the code's digit, the hyphen a separator; flagged here so the digit and `kg 1`'s agree
+            t = tokens[c.tok]
+            if c.kind == "q" and c.sym[:1] in ("-", "\u2212") and t.cls == QTY and t.text[:1] not in ("-", "\u2212") and x > 0 and out[x - 1].kind == "c" and out[x - 1].sym in ("-", "\u2212") and out[x - 1].tok == c.tok - 1 and _standalone_word(tokens, c.tok - 2):
+                out[x] = c._replace(touch=True)
+        for x, c in enumerate(out):  # 03:05 (ii): the one digit after a standalone word and a blank (`kg 1`): the digit the code `kg-1` can be read as
+            if c.kind == "n" and c.start and c.end and len(c.sym) == 1 and c.sym.isdigit() and x > 0 and out[x - 1].sym == " " and out[x - 1].kind in ("e", "s") and c.tok >= 2 and tokens[c.tok - 1].cls == SPACE and tokens[c.tok].cls == QTY and _standalone_word(tokens, c.tok - 2):
+                out[x] = c._replace(touch=True)
         if not gold:
             for x, c in enumerate(out):  # grid1 L3: a digit glued after a dash continues the token (`B−5`, `m-5`): no window ends at the dash
                 if c.kind == "c" and c.sym in ("-", "\u2212") and c.end and c.tok + 1 < len(tokens):
@@ -844,6 +854,19 @@ def _exp_context(tokens: list[Token], i: int) -> bool:
     if not in_context and j + 1 < len(tokens) and (tokens[j].cls == SPACE or (tokens[j].cls == SYM and tokens[j].text in joiners)):
         in_context = tokens[j + 1].cls == WORD and tokens[j + 1].text in quantity.UNITS and tokens[j + 1].text != "in"
     return in_context
+
+
+def _standalone_word(tokens: list[Token], w: int) -> bool:
+    """The word at `w` stands alone (`kg-1` is a code, rule D): no unit or number before it, nor a unit operator glued to it."""
+    if w < 0 or tokens[w].cls != WORD:
+        return False
+    if w == 0:
+        return True
+    prev = tokens[w - 1]
+    if prev.cls in (SPACE, BREAK):
+        p2 = tokens[w - 2] if w >= 2 else None
+        return p2 is None or not (p2.cls == QTY or (p2.cls == WORD and p2.text in quantity.UNITS))
+    return False
 
 
 def _protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
@@ -1372,6 +1395,10 @@ def _sub(g: Cell, o: Cell) -> int:
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
                 return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
+        if {g.kind, o.kind} == {"q", "n"} and "space_charged" in rules_now():
+            q, d = (g, o) if g.kind == "q" else (o, g)
+            if q.touch and d.touch and len(q.sym) == 2 and q.sym[1:] == d.sym and d.sym.isdigit() and q.start and q.end:
+                return 0  # 03:05 (ii): the digit of a standalone code `kg-1` and the number of `kg 1`: the hyphen is the one edit
         if {g.kind, o.kind} == {"q", "d"}:
             q, d = (g, o) if g.kind == "q" else (o, g)
             if len(q.sym) == 2 and q.sym[0] in "-\u2212" and q.sym[1:] == d.sym and d.sym.isdigit() and q.start and q.end and not d.free:
@@ -1399,10 +1426,12 @@ def _sub(g: Cell, o: Cell) -> int:
             return 1  # `$-5` and `-$5` at Text: the order of the two signs is spelling, one edit
         if g.kind == o.kind == "q" and len(g.sym) == 4 and o.sym in (g.sym[1:] + g.sym[0], g.sym[-1] + g.sym[:-1]) and "quantity_spec" in rules_now():
             return 1  # `USD-5` and `-USD5` at Text: the same, the sign and the code of an ISO currency
+        if {g.kind, o.kind} == {"e", "c"} and {g.sym, o.sym} == {" ", "-"} and not (g.touch or o.touch) and "space_charged" in rules_now():
+            return 1  # 03:05 (ii): the separator law reaches the exact blank before a number: standalone `kg 1` and `kg-1` (a code, rule D) are one edit apart; a protected exponent hyphen is not this cell
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF
-    if (g.kind == "s") != (o.kind == "s") and "space_charged" in rules_now() and {g.kind, o.kind} <= {"s", "c"} and not (g.sym in _COMPOUND_SEPARATORS and o.sym in _COMPOUND_SEPARATORS):
+    if (g.kind == "s") != (o.kind == "s") and "space_charged" in rules_now() and {g.kind, o.kind} <= {"s", "c"} and not (g.sym in _COMPOUND_SEPARATORS and o.sym in _COMPOUND_SEPARATORS and not (g.touch or o.touch)):
         return INF  # grid1 L1 (law): a blank and an intra-word hyphen are both separators: separator for separator costs 1; a blank for any other character, or the reverse, costs 2 (delete + insert)
     if {g.sym, o.sym} == {"x", "\u0445"} and g.kind == o.kind == "c":
         return 1  # spec v1.5 Q8: at Text the Cyrillic spelling of the operator is one edit

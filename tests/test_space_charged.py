@@ -214,3 +214,26 @@ def test_a_zero_width_space_is_invisible(gold, out):
 def test_a_blank_and_a_hyphen_are_both_separators_one_edit(gold, out):
     for pt in ("Text", "Words"):
         assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
+
+
+# 1117 03:05: separator law details
+@pytest.mark.parametrize("hyphen", ["‐", "‑"])
+def test_the_unicode_hyphens_are_separators(hyphen):
+    for gold, out in ((f"COVID{hyphen}19", "COVID 19"), ("COVID 19", f"COVID{hyphen}19")):
+        for pt in ("Text", "Words"):
+            assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
+
+
+@pytest.mark.parametrize("dash", ["–", "—"])
+def test_an_en_or_em_dash_is_no_separator_a_blank_for_it_costs_two(dash):
+    for gold, out in ((f"COVID{dash}19", "COVID 19"), ("COVID 19", f"COVID{dash}19")):
+        for pt in ("Text", "Words"):
+            assert not ok(gold, f"<p>{out}</p>", pt, 1) and ok(gold, f"<p>{out}</p>", pt, 2)
+
+
+def test_a_standalone_unit_hyphen_digit_is_a_code_the_separator_law_applies_and_a_unit_exponent_is_protected():
+    for a, b in (("kg-1", "kg 1"), ("kg 1", "kg-1")):
+        for pt in ("Text", "Words"):
+            assert not ok(a, f"<p>{b}</p>", pt) and ok(a, f"<p>{b}</p>", pt, 1)
+    for a, b in (("5 kg-1", "5 kg 1"), ("5 kg 1", "5 kg-1"), ("kg-1", "kg -1")):
+        assert not any(ok(a, f"<p>{b}</p>", pt, k) for pt in ("Text", "Words") for k in range(4)), (a, b)
