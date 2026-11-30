@@ -118,3 +118,5 @@ tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Total \u2026]
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Total...]
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[U.S. . . . 12]
+tests/test_chain.py::test_the_fold_keeps_the_underscores_of_an_identifier_and_removes_a_leader
+tests/test_region.py::test_a_long_underscore_line_is_the_folds_and_an_identifier_is_kept
