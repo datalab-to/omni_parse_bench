@@ -75,6 +75,7 @@ class Cell(NamedTuple):
     touch: bool = False  # a glued letter directly beside a digit (a case edit of one is never ordinary)
     between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
     seam: bool = False  # the blank between two adjacent cells of one table row (B): never a digit-group blank
+    cont: bool = False  # the second or later digit of an output's raised run: the run's form change is one edit, charged on its first digit
     bundle: tuple[int, int] = (0, 0)  # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with it (W4)
 
 

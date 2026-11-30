@@ -187,6 +187,10 @@ def cells(
     out = _fullwidth_blanks(out, tokens, rules, cased)
     _gold_word_bundles(out, tokens, gold, rules, cased)
     out = _affiliation_marks_free(out, tokens, gold, rules, cased)
+    if not gold and "quantity_spec" in rules and "space_charged" in rules:
+        for x in range(1, len(out)):
+            if out[x].kind == "m" and out[x].sym.isdigit() and out[x - 1].kind == "m" and out[x - 1].sym.isdigit() and out[x - 1].tok == out[x].tok:
+                out[x] = out[x]._replace(cont=True)
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:
         out = _free_raised_blanks(out, tokens)
     return out
