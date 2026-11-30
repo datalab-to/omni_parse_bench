@@ -13,6 +13,9 @@ that is off behaves as the scorer did before it.
 
     with switches.using(visibility=True): ...
     switches.on("visibility")
+
+This module is the test and compatibility interface. The immutable policy value, the release path (every switch on)
+and the frozen table of what each `OPB_SWITCHES` combination means are in `policy.py`.
 """
 
 from __future__ import annotations
