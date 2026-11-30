@@ -66,3 +66,16 @@ def test_one_letter_block_seam_is_no_match(rules_on):
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 def test_a_plain_block_seam_is_still_free(rules_on, point):
     assert _cost("foo bar", "<p>foo</p><p>bar</p>", point) == 0
+
+
+@pytest.mark.parametrize("text", ["well-", "Head-", "re-"])
+@pytest.mark.parametrize("extra", ["known", "quarters", "done"])
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+def test_a_gold_ending_in_the_hyphen_may_end_before_the_seam(rules_on, text, extra, point):
+    """M22b: a window may end right after the hyphen, before the seam blank."""
+    assert _cost(text, f"<p>{text}</p><p>{extra}</p>", point) == 0
+    assert _cost(f"x {text}", f"<p>x {text}</p><p>{extra} y</p>", point) == 0
+
+
+def test_the_hyphen_is_still_no_window_start(rules_on):
+    assert _cost("-", "<p>the hydro-</p><p>gen mass x</p>", "Words") != 0
