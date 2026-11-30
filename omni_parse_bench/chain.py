@@ -1480,6 +1480,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
+    if g.kind == "d" and o.kind == "m" and g.sym == o.sym and g.sym.isdigit() and "space_charged" in rules:
+        return 1  # 09:30: a gold plain digit glued after letters may be an output raised digit (one edit at Text; the Cased/Words reading is the same digit)
     if g.kind == o.kind == "c" and {g.sym, o.sym} == {"\u3001", ","} and "quantity_spec" in rules:
         return 0  # 09:05 (2): U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins digits)
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):

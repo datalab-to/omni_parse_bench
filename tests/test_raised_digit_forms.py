@@ -1,0 +1,36 @@
+"""09:30 (1117; 08:55 (4) retracted, 09:15): ONE direction: a gold PLAIN digit glued after letters may match an output RAISED digit (Cased/Words k0, Text 1); an output plain digit
+NEVER matches a gold raised one ('Cases¹'~'Cases1', 'Smith²'~'Smith2' fail at every k). A footnote Mark after the word stays free to leave out."""
+
+import pytest
+
+from omni_parse_bench import chain, switches
+
+
+@pytest.fixture(autouse=True)
+def rules_on():
+    with switches.set_all(True):
+        yield
+
+
+def least(gold: str, out: str, point: str, top: int = 3):
+    g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>")
+    if point == "Cased":
+        return 0 if chain.match(g, o, point, 0) else None
+    return next((k for k in range(top + 1) if chain.match(g, o, point, k)), None)
+
+
+@pytest.mark.parametrize("gold, out", [("Cases1", "Cases<sup>1</sup>"), ("Cases1 rose", "Cases<sup>1</sup> rose"), ("Smith2", "Smith<sup>2</sup>")])
+def test_a_gold_plain_digit_matches_an_output_raised_digit(gold, out):
+    assert least(gold, out, "Text") == 1 and least(gold, out, "Cased") == 0 and least(gold, out, "Words") == 0
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("gold, out", [("Cases¹", "Cases1"), ("Cases¹ rose", "Cases1 rose"), ("Smith²", "Smith2"), ("Cases2", "Cases<sup>1</sup>"), ("Cases1", "Cases¹")])
+def test_an_output_plain_digit_never_matches_a_gold_raised_one(gold, out, point):
+    assert least(gold, out, point) is None
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+def test_a_footnote_mark_after_the_word_is_still_free_to_leave_out(point):
+    assert least("Cases", "Cases<sup>1</sup>", point) == 0
+    assert least("Cases", "Cases¹", point) == 0
