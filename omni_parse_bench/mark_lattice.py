@@ -18,7 +18,22 @@ from __future__ import annotations
 import bisect
 import collections
 
-from .chain import (BREAK, CASED, INF, MARK, SPACE, Cell, Token, Window, _mark_text, _sub, cells, rules_now)
+from .chain_core import (
+    _mark_text,
+    CASED,
+    Cell,
+    INF,
+    rules_now,
+    Window,
+)
+from .chain import (
+    _sub,
+    BREAK,
+    cells,
+    MARK,
+    SPACE,
+    Token,
+)
 
 
 def _line_seam(out: list[Token], y: int) -> bool:

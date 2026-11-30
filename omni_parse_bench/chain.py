@@ -27,77 +27,35 @@ import dataclasses
 import functools
 import unicodedata
 from collections.abc import Iterable
-from typing import NamedTuple
 
 import regex
 
 from . import mathread, quantity, reader, switches
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
-
-ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
-POINTS = (ID, TEXT, CASED, WORDS)
-RANK = {p: i for i, p in enumerate(POINTS)}
-
-# The chain's own rules: each a switch of the same name.
-CHAIN_RULES = (
-    "word_edges",
-    "glue_edges",
-    "space_one_sided",
-    "cjk_latin_space",
-    "osa",
-    "qty_atomic",
-    "digit_exact",
-    "wrap_edge",
-    "unit_after_number",
-    "qty_space_free",
-    "wrap_flat",
-    "digit_runs",
-    "final_sigma",
-    "gold_glued_units",
-    "marks_free",
-    "mark_space",
-    "gold_marks_kept",
-    "bullet_free",
-    "marks_compared",
-    "sup_digits",
-    "wrap_free",
-    "break_free",
-    "cell_windows",
-    "row_windows",
-    "quantity_spec",
-    "space_charged",
-    "window_edges",
+from .chain_core import (  # noqa: F401
+    _mark_text,
+    CASED,
+    Cell,
+    CHAIN_RULES,
+    EXACT,
+    ID,
+    INF,
+    POINTS,
+    RANK,
+    rules_now,
+    TEXT,
+    Window,
+    WORDS,
 )
-INF = 1 << 30
+
+
 _BULLETS = frozenset("•‣◦▪▶∙●")
 _CLUSTER = regex.compile(r"\X")
 
 
-def rules_now() -> frozenset[str]:
-    """The chain rules in force, as the switches stand."""
-    return switches.enabled(CHAIN_RULES)
-
 
 _CURRENCY_SPACED_SIGN = regex.compile(r"(?:\p{Sc}|[A-Z]{3})[ \u00a0\u202f\u2009]?[-\u2212\uff0d\ufe63+\uff0b\u00b1][ \u00a0\u202f\u2009]\S")
-EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
 
-
-class Cell(NamedTuple):
-    """One symbol of the distance: a grapheme cluster, an atomic quantity, a space, a break or a wrap."""
-
-    sym: str
-    kind: str  # c: cluster, q: quantity, d: digit of a word, s: space, b: break, w: wrap, m: mark
-    tok: int  # index of its token in the token list
-    start: bool  # a window may start before it
-    end: bool  # a window may end after it
-    free: bool  # deleting it (as the gold's cell or as the output's) costs nothing
-    group: int  # the cell group of its token: a window stays in one group
-    glue: bool = False  # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38)
-    words: bool = False  # read at Words: the letters of a word are folded
-    touch: bool = False  # a glued letter directly beside a digit (a case edit of one is never ordinary)
-    between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
-    seam: bool = False  # the blank between two adjacent cells of one table row (B): never a digit-group blank
-    bundle: tuple[int, int] = (0, 0)  # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with it (W4)
 
 
 def _colspan(markup) -> int:
@@ -1071,19 +1029,6 @@ def _script_free(tokens: list[Token], i: int) -> bool:
     return a.cls == WORD and b.cls == WORD and a.script == b.script and a.script in ("hangul", "phrase")
 
 
-def before(x: Window, y: Window) -> bool:
-    """Whether the window `x` ends before the window `y` begins: by tokens, and by position when both sit in
-    one word (the two halves of glued words)."""
-    return x.last < y.first or (x.last == y.first and x.hi <= y.lo)
-
-
-class Window(NamedTuple):
-    first: int  # the first content token it covers (index in the token list)
-    last: int  # the last content token it covers
-    cost: int
-    lo: int  # cell offsets in the output's cells
-    hi: int
-
 
 def _digits_agree(g: Cell, o: Cell) -> bool:
     """A digit of a number and a digit of a word are the same cell when they spell the same digit, but a
@@ -1440,9 +1385,6 @@ def _windows(
     return wins
 
 
-def _mark_text(t: Token) -> str:
-    return "".join(t.text.split())
-
 
 def match(
     gold: list[Token], out: list[Token], point: str, k: int = 0, *, rules: Iterable[str] | None = None
@@ -1563,3 +1505,9 @@ def tokens_of_gold(text: str, in_cell: bool = False) -> list[Token]:
 
 
 from . import chain_cells, chain_search, mark_lattice  # noqa: E402  (both read the chain's names; the chain asks them at call time)
+
+
+def before(x: Window, y: Window) -> bool:
+    """Whether the window `x` ends before the window `y` begins: by tokens, and by position when both sit in
+    one word (the two halves of glued words)."""
+    return x.last < y.first or (x.last == y.first and x.hi <= y.lo)

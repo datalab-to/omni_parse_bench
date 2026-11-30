@@ -150,13 +150,6 @@
     "default"
    ],
    "omni_parse_bench.chain": [
-    "CHAIN_RULES",
-    "Cell",
-    "EXACT",
-    "INF",
-    "POINTS",
-    "RANK",
-    "Window",
     "before",
     "blame",
     "cells",
@@ -165,7 +158,6 @@
     "literal_slice",
     "match",
     "reader_rules",
-    "rules_now",
     "tokens_of_gold",
     "tokens_of_output",
     "windows",
@@ -173,6 +165,16 @@
    ],
    "omni_parse_bench.chain_cells": [
     "cells"
+   ],
+   "omni_parse_bench.chain_core": [
+    "CHAIN_RULES",
+    "Cell",
+    "EXACT",
+    "INF",
+    "POINTS",
+    "RANK",
+    "Window",
+    "rules_now"
    ],
    "omni_parse_bench.chain_search": [
     "Row"
@@ -812,10 +814,10 @@
   "break_free": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -889,10 +891,10 @@
   "bullet_free": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -969,10 +971,10 @@
   "cell_windows": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -1129,10 +1131,10 @@
   "cjk_latin_space": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -1281,10 +1283,10 @@
   "digit_exact": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -1364,6 +1366,9 @@
     "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
+    "omni_parse_bench/chain_core.py": [
+     "literal"
+    ],
     "omni_parse_bench/policy.py": [
      "literal"
     ]
@@ -1435,10 +1440,10 @@
   "final_sigma": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -1586,10 +1591,10 @@
   "glue_edges": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -1669,6 +1674,9 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/chain_core.py": [
+     "literal"
+    ],
     "omni_parse_bench/policy.py": [
      "literal"
     ]
@@ -1740,7 +1748,7 @@
   "gold_marks_kept": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/mark_lattice.py": [
@@ -1968,10 +1976,10 @@
   "mark_space": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -2055,6 +2063,9 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/chain_core.py": [
+     "literal"
+    ],
     "omni_parse_bench/policy.py": [
      "literal"
     ]
@@ -2130,6 +2141,9 @@
      "literal"
     ],
     "omni_parse_bench/chain_cells.py": [
+     "literal"
+    ],
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -2515,6 +2529,9 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/chain_core.py": [
+     "literal"
+    ],
     "omni_parse_bench/chain_search.py": [
      "literal"
     ],
@@ -2591,10 +2608,10 @@
   "qty_atomic": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -2669,10 +2686,10 @@
   "qty_space_free": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -2899,6 +2916,9 @@
      "literal"
     ],
     "omni_parse_bench/chain_cells.py": [
+     "literal"
+    ],
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/chain_search.py": [
@@ -3304,10 +3324,10 @@
   "row_windows": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -3469,6 +3489,9 @@
     "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
+    "omni_parse_bench/chain_core.py": [
+     "literal"
+    ],
     "omni_parse_bench/chain_search.py": [
      "literal"
     ],
@@ -3566,10 +3589,10 @@
   "space_one_sided": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -3722,10 +3745,10 @@
   "sup_digits": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -4328,10 +4351,10 @@
   "unit_after_number": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -4572,6 +4595,9 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/chain_core.py": [
+     "literal"
+    ],
     "omni_parse_bench/policy.py": [
      "literal"
     ],
@@ -4649,10 +4675,10 @@
   "word_edges": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -4727,10 +4753,10 @@
   "wrap_edge": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -4804,7 +4830,7 @@
   "wrap_flat": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [
@@ -4881,10 +4907,10 @@
   "wrap_free": {
    "in_all": true,
    "production": {
-    "omni_parse_bench/chain.py": [
+    "omni_parse_bench/chain_cells.py": [
      "literal"
     ],
-    "omni_parse_bench/chain_cells.py": [
+    "omni_parse_bench/chain_core.py": [
      "literal"
     ],
     "omni_parse_bench/policy.py": [

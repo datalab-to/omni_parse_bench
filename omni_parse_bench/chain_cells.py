@@ -14,6 +14,16 @@ import unicodedata
 import regex
 
 from . import quantity, reader
+from .chain_core import (
+    CASED,
+    Cell,
+    EXACT,
+    POINTS,
+    RANK,
+    rules_now,
+    TEXT,
+    WORDS,
+)
 from .chain import (
     _between_digits,
     _bracket_context,
@@ -65,22 +75,14 @@ from .chain import (
     _word_script_base,
     _written_after,
     BREAK,
-    CASED,
-    Cell,
     CONTENT,
-    EXACT,
     MARK,
     MATH,
-    POINTS,
     QTY,
-    RANK,
-    rules_now,
     SPACE,
     SYM,
-    TEXT,
     Token,
     WORD,
-    WORDS,
     WRAP,
 )
 
