@@ -1,0 +1,161 @@
+"""The window search: the sparse edit-distance rows of the gold's cells against the output's cells, and the windows it yields.
+
+`_search` is the one dynamic program (OSA over cells, an exact cell touched by no edit, a deleted gold word priced as a bundle); `_Rows` holds its
+row transitions and the deterministic count of relaxations the work budget reads; `_collect_windows` runs it in each cell group of the output and keeps the
+cheapest window of each identity. `chain._windows` decides what to search and filters the result.
+"""
+from __future__ import annotations
+
+from . import work
+from .chain import CONTENT, EXACT, INF, MARK, Cell, Token, Window, _sub
+
+Row = dict[int, dict[int, int]]
+
+
+def _gone(spec: bool, g: Cell) -> int:
+    """What deleting the gold's cell `g` costs: INF when no edit touches it."""
+    return INF if g.kind in EXACT or g.glue or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)  # v1.5b: a gold Mark is protected
+
+
+class _Rows:
+    """The search's row transitions over the output's cells `b`: a relaxation (counted, the deterministic measure of the search's work) and the
+    insertions of the output's cells along a row."""
+
+    def __init__(self, b: list[Cell], k: int, spec_ins: bool) -> None:
+        self.b, self.k, self.spec_ins = b, k, spec_ins
+        self.states = 0
+
+    def relax(self, row: Row, j: int, c: int, st: int) -> None:
+        self.states += 1
+        d = row.setdefault(j, {})
+        if c < d.get(st, INF):
+            d[st] = c
+
+    def close(self, row: Row) -> None:
+        """Insertions of the output's cells along the row."""
+        b, n, k, spec_ins = self.b, len(self.b), self.k, self.spec_ins
+        for j0 in sorted(row):
+            for st, c0 in list(row[j0].items()):
+                j, c = j0, c0
+                while j < n:
+                    c += 0 if b[j].free else (INF if b[j].kind in EXACT or (b[j].glue and not (b[j].kind == "y" and b[j].between and not b[j].touch and spec_ins)) else 1)
+                    if c > k:
+                        break
+                    j += 1
+                    self.states += 1
+                    d = row.setdefault(j, {})
+                    if d.get(st, INF) <= c:
+                        break
+                    d[st] = c
+
+
+def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rules: frozenset[str]) -> list[tuple[int, int, int]]:
+    """(start, end, cost) of each window of `b` (cell offsets) within `k` of `a`: starting at a cell a
+    window may start before, ending after one it may end after; `whole` takes `b` entire. One row per cell of
+    `a`, kept sparse: for each offset of `b`, the starts whose cost is at most `k`."""
+    m, n = len(a), len(b)
+    spec = "quantity_spec" in rules
+    spec_ins = spec and "space_charged" in rules  # 02:55 (b): a letter inserted after the first of a unit's letters glues to that letter, not to the Number
+    dp = _Rows(b, k, spec_ins)
+    relax, close = dp.relax, dp.close
+    row: Row = {}
+    if whole:
+        row[0] = {0: 0}
+    else:
+        for j in range(n):
+            if b[j].start:
+                row[j] = {j: 0}
+    raw: list[Row] = [{j: dict(d) for j, d in row.items()}]  # each row before the page's insertions along it: a deleted word follows a match
+    close(row)
+    prev2: Row = {}
+
+    pending: dict[int, Row] = {}
+    for i in range(1, m + 1):
+        g = a[i - 1]
+        dg = _gone(spec, g)
+        new: Row = {}
+        due = pending.pop(i, {})
+        if i < m:
+            for j, d in due.items():
+                for st, c in d.items():
+                    relax(new, j, c, st)
+        if g.bundle != (0, 0):
+            before, after = g.bundle
+            blank = 1 if "space_charged" in rules else 0  # W4 under SP (03:45): the gold blank deleted with its word costs its one
+            if before and (cost := blank + sum(_gone(spec, a[x]) for x in range(i - 1 - before, i - 1))) < INF:
+                for j, d in raw[i - 1 - before].items():  # the word before the blank goes with it
+                    for st, c in d.items():
+                        if c + cost <= k:
+                            relax(new, j, c + cost, st)
+            if after and (cost := blank + sum(_gone(spec, a[x]) for x in range(i, i + after))) < INF:
+                for j, d in raw[i - 1].items():  # the word after the blank goes with it
+                    for st, c in d.items():
+                        if c + cost <= k:
+                            relax(pending.setdefault(i + after, {}), j, c + cost, st)
+        for j, d in row.items():
+            for st, c in d.items():
+                if c + dg <= k:
+                    relax(new, j, c + dg, st)
+                if j < n and (cs := c + _sub(g, b[j], rules)) <= k:
+                    relax(new, j + 1, cs, st)
+        if osa and i >= 2 and g.kind == "c" and a[i - 2].kind == "c" and g.sym != a[i - 2].sym:
+            for j, d in prev2.items():
+                if (
+                    j + 1 < n
+                    and b[j].kind == "c"
+                    and b[j + 1].kind == "c"
+                    and b[j].sym == g.sym
+                    and b[j + 1].sym == a[i - 2].sym
+                ):
+                    for st, c in d.items():
+                        if c + 1 <= k:
+                            relax(new, j + 2, c + 1, st)
+        raw.append({j: dict(d) for j, d in new.items()})
+        close(new)
+        if i == m:  # the gold ends with a deleted word: no letter of the page may be inserted after it (that is a merge, not a deletion)
+            for j, d in due.items():
+                for st, c in d.items():
+                    relax(new, j, c, st)
+        prev2, row = row, new
+        if not row and not pending:
+            work.add("search_states", dp.states)
+            return []
+    work.add("search_states", dp.states)
+    work.check_search(m, n, dp.states)
+    if whole:
+        return [(0, n, row[n][0])] if n in row and 0 in row[n] else []
+    return [(st, j, c) for j, d in row.items() if j == 0 or b[j - 1].end for st, c in d.items()]
+
+
+def _collect_windows(a: list[Cell], b: list[Cell], out: list[Token], k: int, whole: bool, rules: frozenset[str]) -> dict[tuple, Window]:
+    """The cheapest window of each identity (the content tokens it covers; inside a word, also where its first and last letters sit), searched
+    in each cell group of `b` alone."""
+    found: dict[tuple[int, int], Window] = {}
+    osa = "osa" in rules
+    bounds = [0]
+    for x in range(1, len(b)):
+        if b[x].group != b[x - 1].group:
+            bounds.append(x)
+    bounds.append(len(b))
+    for lo, hi in zip(bounds, bounds[1:], strict=False):
+        for s, e, cost in _search(a, b[lo:hi], k, whole=whole, osa=osa, rules=rules):
+            toks = [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls in CONTENT]
+            toks = toks or [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls == MARK]
+            if not toks:
+                continue
+            w = Window(toks[0], toks[-1], cost, lo + s, lo + e)
+            # a window that starts or ends inside a word (glued words) is told apart by where it sits
+            inside = (lo + s > 0 and b[lo + s - 1].tok == b[lo + s].tok) or (
+                lo + e < len(b) and b[lo + e - 1].tok == b[lo + e].tok
+            )
+            if inside:  # where its first and last letters sit, whatever spaces the window also holds
+                body = [x for x in range(lo + s, lo + e) if b[x].kind not in ("s", "b")]
+                if not body:
+                    continue  # a window of blanks alone inside one token holds no content
+                key = (w.first, w.last, body[0], body[-1])
+            else:
+                key = (w.first, w.last)
+            old = found.get(key)
+            if old is None or w.cost < old.cost:
+                found[key] = w
+    return found

@@ -156,7 +156,6 @@
     "INF",
     "POINTS",
     "RANK",
-    "Row",
     "Window",
     "before",
     "blame",
@@ -174,6 +173,9 @@
    ],
    "omni_parse_bench.chain_cells": [
     "cells"
+   ],
+   "omni_parse_bench.chain_search": [
+    "Row"
    ],
    "omni_parse_bench.cli": [
     "EXAMPLE_MODELS",
@@ -2513,6 +2515,9 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/chain_search.py": [
+     "literal"
+    ],
     "omni_parse_bench/policy.py": [
      "literal"
     ]
@@ -2894,6 +2899,9 @@
      "literal"
     ],
     "omni_parse_bench/chain_cells.py": [
+     "literal"
+    ],
+    "omni_parse_bench/chain_search.py": [
      "literal"
     ],
     "omni_parse_bench/fold.py": [
@@ -3459,6 +3467,9 @@
      "literal"
     ],
     "omni_parse_bench/chain_cells.py": [
+     "literal"
+    ],
+    "omni_parse_bench/chain_search.py": [
      "literal"
     ],
     "omni_parse_bench/fold.py": [
