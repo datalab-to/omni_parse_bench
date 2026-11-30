@@ -983,6 +983,15 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
             after = u[j + 3 : j + 4]
         if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
             return j + 2  # spec v1.5 D17: one blank and a currency sign after a number (`45 $`), unless a digit, dot or sign follows (a letter does not stop it: `2020 $n`)
+    code = u[j + 1 : j + 4]
+    if j + 3 < len(u) and u[j] in _SPACE_BEFORE_UNIT and code in quantity.ISO4217 and code.isupper():
+        e = j + 4
+        if not _glues_or_underscore(u[e : e + 1]) if e < len(u) else True:
+            after = u[e : e + 1]
+            if after in _SPACE_BEFORE_UNIT:
+                after = u[e + 1 : e + 2]
+            if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
+                return e  # spec v1.5 W3: an ISO 4217 code, a whole word, one blank after a number binds as the symbol does (D17)
     return quantity.spaced_end(u, j)
 
 

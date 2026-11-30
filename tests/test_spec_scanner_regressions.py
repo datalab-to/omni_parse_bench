@@ -1173,3 +1173,31 @@ def test_w1_the_same_text_in_one_cell_passes_and_an_edit_inside_one_cell_costs_a
     assert _row("pay 10 now", "pay 10 now")
     assert not _row("pay 10 now", "pay 10 nxx", k=1) and _row("pay 10 now", "pay 10 nxx", k=2)
     assert not _row("pay 10 now", "pay 10", "nxx", k=2)   # the other cell supplies nothing, at any budget a window could cross with
+
+
+# W3 (1117 18:00, D17): an ISO 4217 code one blank after a number binds like a currency symbol, whole-word only
+def _w3(gold: str, out: str, k: int) -> bool:
+    from omni_parse_bench import switches, views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    with switches.set_all(True):
+        return R.found(R.Text(gold, k), views.html(f"<p>{out}</p>"))[0]
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3, 4])
+@pytest.mark.parametrize("gold, out", [("pay 10 now", "pay 10 USD now"), ("pay 10 USD now", "pay 10 now"), ("pay 10 now", "pay 10 EUR now"),
+                                       ("pay 10 now", "pay 10 USD now"), ("pay 10 now", "pay 10 $ now")])
+def test_w3_a_code_after_a_number_is_not_free_text(gold, out, k):
+    assert not _w3(gold, out, k)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+def test_w3_a_code_after_a_number_follows_the_symbol_rule(k):
+    assert not _w3("10 USD", "USD 10", k) and not _w3("USD 10", "10 USD", k)   # as `10 $` against `$10`
+    assert _w3("10 USD", "10 USD", k) and _w3("10 USD", "10 USD", k)
+
+
+def test_w3_a_code_stays_a_word_when_it_is_not_bound():
+    assert _w3("10 USDx now", "10 USDx now", 0)
+    assert _w3("pay 10 now", "pay 10 usd now", 3)   # a lowercase word is no code: three letters deleted
+    assert not _w3("10 USD", "10 USDx", 0)
