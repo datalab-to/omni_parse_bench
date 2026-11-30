@@ -853,6 +853,21 @@ class _LineScan:
             return i + 1
         return None
 
+    def _scan_bracket_mark(self, i: int) -> int | None:
+        """A bracketed footnote marker: the end of what it reads at `i`, or None when it is not here."""
+        u, n, rules = self.u, self.n, self.rules
+        c = u[i]
+        # a bracketed footnote marker, not between digits
+        pattern = _FOOTNOTE_BRACKET if "mark_space" not in rules else _FOOTNOTE_ANY
+        if c == "[" and (m := pattern.match(u, i)):
+            e = m.end()
+            before = u[i - 1] if i else ""
+            after = u[e] if e < n else ""
+            if not (before.isdigit() and after.isdigit()):
+                self.put(MARK, i, e)
+                return e
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -866,16 +881,9 @@ class _LineScan:
             if (e := self._scan_sup(i)) is not None:
                 i = e
                 continue
-            # a bracketed footnote marker, not between digits
-            pattern = _FOOTNOTE_BRACKET if "mark_space" not in rules else _FOOTNOTE_ANY
-            if c == "[" and (m := pattern.match(u, i)):
-                e = m.end()
-                before = u[i - 1] if i else ""
-                after = u[e] if e < n else ""
-                if not (before.isdigit() and after.isdigit()):
-                    self.put(MARK, i, e)
-                    i = e
-                    continue
+            if (e := self._scan_bracket_mark(i)) is not None:
+                i = e
+                continue
             # a wrapped word: "-" at the end of a line before a lowercase letter
             if (
                 output
