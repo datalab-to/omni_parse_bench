@@ -605,7 +605,7 @@
     "reader": 10,
     "score": 19,
     "summarize": 1,
-    "switches": 62,
+    "switches": 63,
     "tables": 4,
     "task": 1,
     "texsymbols": 2,
@@ -631,7 +631,7 @@
     "quantifiers": 1,
     "runners": 65,
     "schema": 1,
-    "tests": 30,
+    "tests": 31,
     "unit_tests": 3
    },
    "omni_parse_bench.scorers.unit_tests.runners": {
@@ -5191,6 +5191,9 @@
    "uses_switches": true
   },
   "tests/test_leader_content.py": {
+   "uses_switches": true
+  },
+  "tests/test_loader_characterised.py": {
    "uses_switches": true
   },
   "tests/test_long_page_work.py": {
