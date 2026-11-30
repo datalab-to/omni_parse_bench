@@ -107,3 +107,24 @@ def test_real_education_section_holds_when_a_stray_less_than_cuts_no_cell():
     with switches.using(table_html5_parse=False):
         assert not _real("tbl_whatwg_education.html", "1.71 (1.70–1.72)", **kw)
 
+
+
+_SECTION = "<table><tr><th>X</th><th>A</th><th>B</th></tr>{row}<tr><td>r</td><td>1</td><td>2.5</td></tr></table>"
+
+
+import pytest
+
+
+@pytest.mark.parametrize("row", [
+    "<tr><td>Edu</td><td></td><td></td></tr>",
+    "<tr><th>Edu</th><td></td><td></td></tr>",
+    "<tr><td>Edu</td><td>&nbsp;</td><td> </td></tr>",
+    "<tr><td>Edu</td><td><br></td><td><span></span></td></tr>",
+    "<tr><td><b>Edu</b></td><td></td><td></td></tr>",
+    "<tr><td>Edu</td><td colspan=2></td></tr>",
+    "<tr><td>Edu</td></tr>",   # one cell: unchanged (1117 ruling 3)
+])
+def test_a_row_of_one_label_and_empty_cells_is_a_section_row(row):
+    with switches.set_all(True):
+        t = tables.parse(_SECTION.format(row=row))[0]
+        assert tables.section(t, _at(t, "2.5")) == ["Edu"]
