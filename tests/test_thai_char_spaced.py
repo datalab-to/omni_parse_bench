@@ -99,3 +99,21 @@ def test_thai_character_spaced_matches_the_oracle(kind, gold, after, html, text,
 def test_the_old_reading_with_space_charged_off():
     with switches.pinned(space_charged=False):
         assert min_k("present", "ข้าพเจ้าได้สดับ", None, "<p>ข ้ า พ เ จ ้ า ไ ด ้ ส ด ั บ</p>", chain.WORDS) != 0
+
+
+# synthetic rows with the shapes of the real tesseract/pymupdf4llm pages (invented text): one blank per character, stacked marks, a dropped character; oracle min k frozen
+SYNTH = [
+    ("นกเล็กกินข้าวสุกทุกวัน", "<p>น ก เล ็ ก ก ิ น ข ้ า ว ส ุ ก ท ก ว ั น</p>", 1),
+    ("แมวนอนบนเก้าอี้ ตัวใหญ่", "<p>แ ม ว น อ น บ น เ ก ้ า อ ี ้ ต ั ว ใ ห ย ่</p>", 1),
+    ("เด็กน้อยวิ่งเล่นที่สวน", "<p>เด ็ ก น ้ อ ย ว ิ ่ ง เล ่ น ท ี ่ ส น</p>", 1),
+    ("เด็กน้อยวิ่งเล่นที่สวน (ดอกไม้)", "<p>เด ็ ก น ้ อ ย ว ิ ่ ง เล ่ น ท ี ่ ส น ( ด อ ก ม ้ )</p>", 2),
+]
+
+
+@pytest.mark.parametrize("gold, html, words", SYNTH, ids=["s1", "s2", "s3", "s4"])
+def test_synthetic_rows_cased_k0_fails_by_design(gold, html, words):
+    """15:35 refused by design: the oracle's Cased min k > 0 means Cased at k0 fails (the scorer cannot ask more); Words and Text match the oracle."""
+    g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(html)
+    assert not chain.match(g, o, chain.CASED, 0)
+    assert min_k("present", gold, None, html, chain.WORDS) == words
+    assert min_k("present", gold, None, html, chain.TEXT) is None
