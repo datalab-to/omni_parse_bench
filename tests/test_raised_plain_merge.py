@@ -35,3 +35,10 @@ def verdicts(gold, out):
 ])
 def test_h_rows(gold, out, want):
     assert verdicts(gold, out) == want
+
+
+@pytest.mark.parametrize("gold", ["$x + y$ H₂O ok", "мир H₂O ok", "$x + y$ H2O ok"])
+def test_h_a_blank_after_a_math_span_or_another_script_is_no_word_code_merge(gold):
+    """Q4's role change is a Latin word and a Code in plain text: the blank after the end of a math span, or after a Cyrillic word, stays an ordinary blank (test_d17_fz1064k1p...)."""
+    page = gold.replace("$x + y$ ", "$x + y$").replace("мир ", "мир")
+    assert any(chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{page}</p>"), "Words", k) for k in (1,))
