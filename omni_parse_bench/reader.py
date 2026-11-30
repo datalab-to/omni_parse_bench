@@ -1762,6 +1762,45 @@ _UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"} | _SQUARED_UNITS  # +
 _SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
 
 
+def _unescape_dollars(segments: list, rules: frozenset[str]) -> tuple[list, set[int]]:
+    """An escaped dollar reads as `$` and is never a math delimiter (Q31): the segments with each `\\$` made
+    `$`, and where each one is (offsets in the plain text), kept as an annotation."""
+    escaped: set[int] = set()
+    if "quantity_spec" in rules and any("\\$" in t for t, _ in segments):
+        plain, pos = [], 0
+        for text, markup in segments:
+            head, *rest = text.split("\\$")
+            for part in rest:
+                escaped.add(pos + len(head))
+                head += "$" + part
+            plain.append((head, markup))
+            pos += len(head)
+        segments = plain
+    return segments, escaped
+
+
+def _segment_math(segments: list, escaped: set[int], rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
+    """The math phase of `_tokenize`: script markup read as math, then math spans cut out of the segments
+    (`maths` holds each span's source, in order). The segments are returned as they stand when no rule applies."""
+    maths: list[str] = []
+    if output and "quantity_spec" in rules and any("sub" in m or "sup" in m for _, m in segments):
+        segments = _script_math(segments)
+    if "math_spans" in rules and (output or "quantity_spec" not in rules):
+        segments, maths = _math_segments(segments, "math_across_markup" in rules, frozenset(escaped))
+    elif "quantity_spec" in rules and ("math_fold" in rules or (not output and "math_spans" in rules)):
+        # spec v1.5n-R (amendment 2): a gold has ONE reading, the released text view's: each math span is `fold` of its
+        # source (TeX symbols rendered, delimiters removed), the same function as the output's literal reading
+        from .chain import _math_exponents
+
+        segments, spans = _math_segments(segments, "math_across_markup" in rules, frozenset(escaped))
+        # (spec v1.5n-R amendment 3: a `^` or `_` group keeps its v1.4 role, the glyph script the page would write)
+        segments = [
+            (_math_exponents(src := spans.pop(0), _math_reading(src)), (m - {_MATH_SEG}) | {_MATH_FOLD}) if _MATH_SEG in m else (t, m)
+            for t, m in segments
+        ]
+    return segments, maths
+
+
 class _Builder:
     """Collects the text of the page as lines of (text, markup) segments, a block at a time."""
 
@@ -1880,34 +1919,8 @@ class _Builder:
         u_parts: list[str] = []
         mk: list[frozenset[str]] = []
         in_sup = False
-        maths: list[str] = []
-        escaped: set[int] = set()
-        if "quantity_spec" in self.rules and any("\\$" in t for t, _ in segments):
-            # an escaped dollar reads as `$` and is never a math delimiter (Q31): where each one is stays an annotation
-            plain, pos = [], 0
-            for text, markup in segments:
-                head, *rest = text.split("\\$")
-                for part in rest:
-                    escaped.add(pos + len(head))
-                    head += "$" + part
-                plain.append((head, markup))
-                pos += len(head)
-            segments = plain
-        if self.output and "quantity_spec" in self.rules and any("sub" in m or "sup" in m for _, m in segments):
-            segments = _script_math(segments)
-        if "math_spans" in self.rules and (self.output or "quantity_spec" not in self.rules):
-            segments, maths = _math_segments(segments, "math_across_markup" in self.rules, frozenset(escaped))
-        elif "quantity_spec" in self.rules and ("math_fold" in self.rules or (not self.output and "math_spans" in self.rules)):
-            # spec v1.5n-R (amendment 2): a gold has ONE reading, the released text view's: each math span is `fold` of its
-            # source (TeX symbols rendered, delimiters removed), the same function as the output's literal reading
-            from .chain import _math_exponents
-
-            segments, spans = _math_segments(segments, "math_across_markup" in self.rules, frozenset(escaped))
-            # (spec v1.5n-R amendment 3: a `^` or `_` group keeps its v1.4 role, the glyph script the page would write)
-            segments = [
-                (_math_exponents(src := spans.pop(0), _math_reading(src)), (m - {_MATH_SEG}) | {_MATH_FOLD}) if _MATH_SEG in m else (t, m)
-                for t, m in segments
-            ]
+        segments, escaped = _unescape_dollars(segments, self.rules)
+        segments, maths = _segment_math(segments, escaped, self.rules, self.output)
         # the scan alphabet (the sentinels of `u`) is never the text's own: a literal one stands in as an
         # unassigned code point the line does not hold, and takes its own character back in each token
         held = "".join(t for t, m in segments if _SOFT not in m and _MATH_SEG not in m)
@@ -2212,14 +2225,10 @@ def _walk(root, drop) -> Iterator[tuple[str, object]]:
                 yield "text", el.tail
 
 
-def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> Document:
-    """The document D of an output's HTML. Raises `MalformedOutput` when `h` is not a string. `rules`
-    names the reader's rules in force (default: the switches as they stand); a rule that is off reads as
-    the scorer did before it."""
-    if not isinstance(h, str):
-        raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
-    rules = _rules(rules)
-    before = work.snapshot()
+def _prepare_tree(h: str, rules: frozenset[str]):
+    """Structural prep of `read`: the HTML `h` as the reader sees it (an unclosed `<title>` hides nothing),
+    its parsed tree with each math element collapsed to its source, and the predicate of hidden elements.
+    Returns `(h, root, maths, hidden)`."""
     if "visibility" in rules and "<" in h:
         h = _OPEN_TITLE.sub(lambda m: "<div>" if not _CLOSE_TITLE.search(h, m.end()) else m[0], h)  # G (B12): an unclosed `<title>` hides nothing
     root = _parse(h, "stray_lt" in rules)
@@ -2234,7 +2243,12 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
         if "visibility" in rules
         else (lambda el: el.tag in ("script", "style", "head", "title"))
     )
-    b = _Builder(rules, output)
+    return h, root, maths, hidden
+
+
+def _traverse(root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int, str]) -> None:
+    """The visibility traversal of `read`: walks the visible events of `root` in document order and feeds
+    the builder `b` text, block/cell/list boundaries, breaks and math, tracking markup, tables and lists."""
     markup: list[frozenset[str]] = [frozenset()]
     cell_stack: list[list[int]] = []  # per open table: [table_id, row, col]
     tables = 0
@@ -2334,6 +2348,19 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
             if tag == "pre" and pre:
                 pre -= 1
             b.begin("text", cell_now[-1])
+
+
+def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> Document:
+    """The document D of an output's HTML. Raises `MalformedOutput` when `h` is not a string. `rules`
+    names the reader's rules in force (default: the switches as they stand); a rule that is off reads as
+    the scorer did before it."""
+    if not isinstance(h, str):
+        raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
+    rules = _rules(rules)
+    before = work.snapshot()
+    h, root, maths, hidden = _prepare_tree(h, rules)
+    b = _Builder(rules, output)
+    _traverse(root, hidden, b, rules, maths)
     doc = b.finish()
     work.check_read(len(h), before)
     return doc
