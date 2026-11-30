@@ -1434,7 +1434,7 @@ def _glued(a: str, b: str) -> bool:
     if not (x.islower() and y.isupper()):
         return False
     nx, ny = unicodedata.name(x, ""), unicodedata.name(y, "")
-    return bool(nx) and not nx.startswith("LATIN") and nx.split()[0] == ny.split()[0]
+    return bool(nx) and not nx.startswith(("LATIN", "ARMENIAN")) and nx.split()[0] == ny.split()[0]  # 1117: an Armenian word takes a capital only at its start: the glued `ըՄ` is no seam
 
 
 def _math_quantity(tokens: list[Token], i: int, reading: str):
