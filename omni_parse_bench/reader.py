@@ -97,7 +97,7 @@ class Token:
     markup: frozenset[str]  # inline formatting every character of it carries (`b`, `i`, `sup`, ...)
     cell: tuple[int, int, int] | None = None  # (table, row, column) of the cell it sits in
     script: str = ""  # a Word of one cluster in an unsegmented script: its class
-    soft: bool = False  # a `Space` that is a source line break inside a text node: it binds nothing (spec 2.5/Q14)
+    soft: bool = False  # a `Space` that is a source line break inside a text node: it reads as a Space and binds like one (W2a; Q14 is the <br> only)
     math: bool = False  # in a literal reading: the token lies inside a span the paired reading reads as math (spec v1.5m M1)
 
 
@@ -529,14 +529,14 @@ def _qty_one(
                 j = k
     if spec and j > i and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and _digit_after_code(u, j + 3, dot):
         j += 3  # spec v1.5 W3m: a sign before an ISO code before its number (`-USD5`) is the sign of that quantity, as `-$5`
-        if j < n and u[j] in " \u00a0":
+        if j < n and u[j] in _SPACE_BEFORE_UNIT:
             j += 1
     elif j < n and unicodedata.category(u[j]) == "Sc":
         j += 1
         if (
             spaced_unit
             and j + 1 < n
-            and u[j] in " \u00a0"
+            and u[j] in _SPACE_BEFORE_UNIT
             and (
                 _is_digit(u[j + 1])
                 or (dot and u[j + 1] in _LEAD_DOTS and j + 2 < n and _is_digit(u[j + 2]))
@@ -747,7 +747,9 @@ def _tokenize_line(
 
     def put(cls: str, lo: int, hi: int, canon: str | None = None, script: str = "", raw: str | None = None):
         text = raw if raw is not None else u[lo:hi].replace(SUP_OPEN, "").replace(SUP_CLOSE, "")
-        emit(cls, text, text if canon is None else canon, lo, hi, script)
+        text = text.replace(SOFT_BREAK, " ")  # W2a: a source newline inside a token is the Space it reads as
+        canon = text if canon is None else canon.replace(SOFT_BREAK, " ")
+        emit(cls, text, canon, lo, hi, script)
         if cls not in (SPACE, MARK):
             last[0] = cls
 
@@ -967,7 +969,7 @@ def _tokenize_line(
 
 
 _AMBIGUOUS_UNITS = frozenset({"in"})  # words that are also units: they bind only glued
-_SPACE_BEFORE_UNIT = frozenset(" \u00a0\u202f\u2009")
+_SPACE_BEFORE_UNIT = frozenset(" \u00a0\u202f\u2009" + SOFT_BREAK)  # W2a: a source newline reads as a Space in the Quantity scan
 
 
 def _operand_start(u: str, k: int, dot: bool) -> bool:
@@ -1061,12 +1063,12 @@ def _number_before_operator(u: str, j: int, spec: bool = False, exponent: bool =
     """Whether the `x` at `u[j]` stands after a whole number (spaces between allowed, or a `)` that
     closes one): `3.2x`, `3 x`, `(3)x`; not after a digit that ends an identifier (`abc1x`, `a_1x`)."""
     k = j - 1
-    while k >= 0 and u[k] in " \u00a0":
+    while k >= 0 and u[k] in _SPACE_BEFORE_UNIT:
         k -= 1
     if k >= 1 and u[k] == ")":  # `(3)x`, `( 3 )x`: a group of one number that no name or digit stands before
         close = k
         k -= 1
-        while k >= 0 and (u[k] in " \u00a0" or _is_digit(u[k]) or u[k] in ".,"):
+        while k >= 0 and (u[k] in _SPACE_BEFORE_UNIT or _is_digit(u[k]) or u[k] in ".,"):
             k -= 1
         if k < 0 or u[k] != "(" or not any(_is_digit(x) for x in u[k + 1 : close]):
             return False

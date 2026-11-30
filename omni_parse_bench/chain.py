@@ -1064,7 +1064,7 @@ def _math_quantity(tokens: list[Token], i: int, reading: str):
     included) or none, the scanner reads the two as one Quantity. Returns (the tokens of the reading with that Quantity, the
     count of source tokens consumed), or None. A Code that ends in a digit is no Number: the scanner does not bind it."""
     j = i + 1
-    blank = tokens[j].text if j < len(tokens) and tokens[j].cls == SPACE and len(tokens[j].text) == 1 and not tokens[j].soft else ""
+    blank = tokens[j].text if j < len(tokens) and tokens[j].cls == SPACE and len(tokens[j].text) == 1 else ""  # W2a: a source newline is a Space here too (a <br> is a Break token)
     j += bool(blank)
     code = j < len(tokens) and tokens[j].cls == WORD and tokens[j].text in quantity.ISO4217 and tokens[j].text.isupper()  # W3: a code binds as a sign does
     if not (code or (j < len(tokens) and tokens[j].cls == SYM and len(tokens[j].text) == 1 and unicodedata.category(tokens[j].text) == "Sc")):

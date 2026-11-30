@@ -1049,13 +1049,24 @@ def _page(h: str) -> list:
         return chain.tokens_of_output(h)
 
 
-@pytest.mark.parametrize("sep", ["\n", "\r", "<br>"])
 @pytest.mark.parametrize("num", ["$10$", "10"])
-def test_d17_a_line_break_between_a_number_and_a_currency_binds_nothing(num, sep):
-    h = f"<p>{num}{sep}€</p>"
+def test_d17_a_br_between_a_number_and_a_currency_binds_nothing(num):
+    h = f"<p>{num}<br>€</p>"
     with switches.set_all(True):
         assert chain.match(chain.tokens_of_gold("10"), _page(h), "Words", 0)
         assert not chain.match(chain.tokens_of_gold("10 €"), _page(h), "Words", 0)
+
+
+# W2a (1117): Q14 is <br> only; a source newline is a Space and binds the currency as a blank does
+@pytest.mark.parametrize("sep", ["\n", "\r"])
+@pytest.mark.parametrize("num", ["$10$", "10"])
+def test_d17_a_source_newline_between_a_number_and_a_currency_binds_like_a_blank(num, sep):
+    h, blank = f"<p>{num}{sep}€</p>", f"<p>{num} €</p>"
+    with switches.set_all(True):
+        for gold in ("10", "10 €"):
+            assert chain.match(chain.tokens_of_gold(gold), _page(h), "Words", 0) == chain.match(chain.tokens_of_gold(gold), _page(blank), "Words", 0)
+        assert not chain.match(chain.tokens_of_gold("10"), _page(h), "Words", 0)
+        assert chain.match(chain.tokens_of_gold("10 €"), _page(h), "Words", 0)
 
 
 def test_d17_a_table_cell_boundary_binds_nothing_for_math_and_text():
@@ -1650,3 +1661,27 @@ def test_n3b_an_enclosed_number_is_never_matched_by_an_inserted_number_only_the_
 @pytest.mark.parametrize("gold, out", [("Pages 1 to 2", "Pages 12"), ("p 1 and 2", "p 12")])
 def test_w4_deleting_the_word_between_two_numbers_never_joins_them(gold, out, k):
     assert not _p(gold, out, k)
+
+
+# W2a (Opus gate 2e0fa94): a source newline is a Space in the whole Quantity scan, so it binds a currency to its number as a blank does
+@pytest.mark.parametrize("k", range(4))
+@pytest.mark.parametrize(
+    "gold, out, same_as",
+    [
+        ("pay $10 now", "pay $\n10 now", "pay $ 10 now"),
+        ("pay USD 10 now", "pay USD\n10 now", "pay USD 10 now"),
+        ("pay €10 now", "pay €\n10 now", "pay € 10 now"),
+        ("total 10 here", "total 10\n$ here", "total 10 $ here"),
+        ("total 10 here", "total 10\nUSD here", "total 10 USD here"),
+        ("total 10 $ here", "total 10\n$ here", "total 10 $ here"),
+        ("5 kg", "5\nkg", "5 kg"),
+    ],
+)
+def test_w2a_a_source_newline_binds_like_a_blank_for_a_currency_too(gold, out, same_as, k):
+    assert _p(gold, out, k) == _p(gold, same_as, k)
+    assert _p(gold, out, k, cell=True) == _p(gold, same_as, k, cell=True)
+
+
+def test_w2a_the_rows():
+    assert _p("pay $10 now", "pay $\n10 now", 0)
+    assert not any(_p("total 10 here", "total 10\n$ here", k) for k in range(6))
