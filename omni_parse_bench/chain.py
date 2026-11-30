@@ -166,6 +166,13 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
                         alt = reader.tokenize(part, rules=rules)
                         if sum(len(t.text) for t in alt) != len(part):
                             continue
+                        s0 = c1
+                        while s0 > a and text[s0 - 1].isalpha():
+                            s0 -= 1
+                        if s0 < c1:  # the cut part read with the letters before it: a sign it owes to a lost name (`abc(1)x-5`, R15) is no cut reading
+                            ctx = {t.end - (c1 - s0): t.canon for t in reader.tokenize(text[s0:c2], rules=rules) if t.cls == QTY and t.start >= c1 - s0}
+                            if any(t.cls == QTY and t.canon != ctx.get(t.end, t.canon) and t.canon.lstrip("-\u2212+") == ctx.get(t.end, "") for t in alt):
+                                continue
                         here = [t for t in out if c1 <= t.start and t.end <= c2 and t.cls in (WORD, QTY, SYM)]
                         if any(t.cls == QTY and (t.canon[:1] in "-\u2212+" or "^" in t.canon) for t in here):
                             continue  # the page already reads a sign or an exponent here: a cut that drops its context (`W·K-1`) would lose it
