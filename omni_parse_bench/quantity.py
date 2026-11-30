@@ -105,8 +105,8 @@ def exponent_at(u: str, p: int) -> int | None:
         while e < n and u[e] in _SUP_GLYPHS:
             e += 1
         return e if 1 <= e - q <= 2 else None
-    if c in _MINUS and p + 1 < n and u[p + 1].isdigit() and not (p + 2 < n and u[p + 2].isdigit()):
-        return p + 2
+    if c in _MINUS and p + 1 < n and u[p + 1].isdigit() and not (p + 2 < n and u[p + 2].isdigit()) and not (p + 3 < n and u[p + 2] in _MINUS and u[p + 3].isdigit()):
+        return p + 2  # (rule D token end, 02:10: a hyphen and a digit after the exponent digit continue a code: `C-7-30` has no exponent)
     if c == "^":
         q = p + 1
         if q < n and u[q] in _MINUS:

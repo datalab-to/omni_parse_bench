@@ -2156,3 +2156,19 @@ def test_d3_a_nbsp_between_two_numbers_is_free_at_text():  # 02:20 (3)
 @pytest.mark.parametrize("gold, out", [("863.", "863. 18"), ("item 5.", "item 5. 6 more"), ("12.", "12. 3"), ("863.", "863. x")])
 def test_rc_a_gold_ending_in_a_period_is_found_before_a_blank_and_digits(gold, out):
     assert all(found(gold, out, pt, 0) for pt in ("Text", "Words")), (gold, out)
+
+
+# Rule D token end (1117 02:10 rule 3): the exponent digit ends the token at a blank, punctuation other than '-' or '/', or the end of text; '-' followed by a digit continues a code
+@pytest.mark.parametrize("page", ["Box 111 C-7-30", "Box 111 B-7-30", "Box 111 m-7-30"])
+def test_ruleD_a_hyphen_and_a_digit_after_the_exponent_digit_continue_a_code(page):
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    with switches.set_all(True):
+        assert R.present(R.Present(R.Number("111")), views.html(f"<p>{page}</p>"))[0], page
+
+
+@pytest.mark.parametrize("gold, out", [("5 m-2", "5 m2"), ("5 m-2.", "5 m2."), ("kg m-2", "kg m2")])
+def test_ruleD_a_real_exponent_before_a_blank_or_punctuation_stays_protected(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert not any(_p(a, b, k) for k in range(4)), (a, b)
