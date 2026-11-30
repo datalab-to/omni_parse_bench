@@ -20,6 +20,6 @@ GOLDS = ["$m^{10}$", "$\\mathrm{m}^{10}$", "$m ^{10}$", "$m^{100}$", "$cm^{10}$"
 @pytest.mark.parametrize("gold", GOLDS)
 @pytest.mark.parametrize("point", [chain.TEXT, chain.CASED, chain.WORDS])
 def test_a_gold_with_a_unit_and_an_exponent_matches_itself(gold, point):
-    page = f"<p>{html.escape(gold, quote=False)}</p>" if "<sup>" not in gold else f"<p>{gold}</p>"
+    page = f"<p>{html.escape(gold, quote=False)}</p>"  # the page writes the gold literally
     assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), point, 0)
     assert R.present(R.Present(R.Text(gold, 0)), views.html(page))[0]

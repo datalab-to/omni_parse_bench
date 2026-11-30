@@ -501,7 +501,10 @@ def _quantity_protection(out: list[Cell], tokens: list[Token], gold: bool, rules
             if tokens[c.tok].math and not gold:
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
                 edge_l = c.tok == 0 or not tokens[c.tok - 1].math
-                edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
+                last = c.tok
+                while "space_charged" in rules and last + 1 < len(tokens) and _raised_pair(tokens[last], tokens[last + 1]):
+                    last += 1  # the glyphs of one raised run (`m¹⁰`) are one token after `_glyph_marks`: the span's edge is after the run's last glyph
+                edge_r = last + 1 == len(tokens) or not tokens[last + 1].math
                 out[x] = c._replace(
                     start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
@@ -1529,6 +1532,12 @@ def _expanded(tokens: list[Token]):
         else:
             yield i, t
             i += 1
+
+
+def _raised_pair(a: Token, b: Token) -> bool:
+    """Whether two touching symbol tokens are glyphs of one raised digit run (`m¹⁰`), which `_glyph_marks` reads as one token."""
+    return (a.cls == SYM and b.cls == SYM and a.end == b.start and bool(a.text) and bool(b.text)
+            and all(ch in _SUPERSCRIPTS for ch in a.text + b.text))
 
 
 def _raised_glyph_run(pieces, x: int, i: int) -> bool:
