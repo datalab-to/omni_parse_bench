@@ -55,19 +55,6 @@ def marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poin
     return all(m in have for m in marks)
 
 
-def _insertion_costs(out: list[Token], w: list[Cell]) -> list[int]:
-    """What each cell of the window costs to insert: a letter costs 1, and the word it ends also costs the space that
-    separates it (spec 2 R2-2: an output space insertion costs 1), unless a Mark sits beside that space."""
-    costs = []
-    for x, c in enumerate(w):
-        cost = 0 if c.free else 1
-        if cost and (x + 1 == len(w) or w[x + 1].tok != c.tok):  # the last cell of its word
-            beside = any(out[y].cls == MARK for y in range(max(c.tok - 2, 0), min(c.tok + 3, len(out))) if y != c.tok)
-            cost += 0 if beside else 1
-        costs.append(cost)
-    return costs
-
-
 class _Fit:
     """What `_marks_fit` reads of one (gold, page, point): the stripped cells, the Mark rows of the gold, and per cell group of
     the page the stripped cells, their insertion costs and their Marks. Built once and shared by every window of the claim."""
