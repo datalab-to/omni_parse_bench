@@ -699,6 +699,12 @@ def cells(
                         after = 0  # likewise
                 if before or after:
                     out[x] = c._replace(bundle=(before, after))
+    out = _affiliation_marks_free(out, tokens, gold, rules, cased)
+    return out
+
+
+def _affiliation_marks_free(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], cased: bool) -> list[Cell]:
+    """1117 (d): a run of raised letters the page glues after a word (an affiliation or footnote mark) is free to leave out from Cased on."""
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
         # 1117 (d): a run of raised letters the page glues after a word (`Smith<sup>D.J.u</sup>`, `<sup>abc</sup>`) is an affiliation or footnote mark: free to leave out from Cased on
         lead: dict[int, bool] = {}
