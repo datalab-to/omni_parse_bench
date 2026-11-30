@@ -625,25 +625,7 @@ def cells(
                 prev = tokens[c.tok - 1]
                 if prev.end == t.start and prev.cls not in (SPACE, BREAK) and prev.text and reader.script_class(c.sym[0]) == reader.PHRASE and reader.script_class(prev.text[-1]) != reader.PHRASE:
                     out[x] = c._replace(start=False)
-    if "digit_runs" in rules:
-        _fix_digit_gaps(out)
-        for x, c in enumerate(out):  # B (08:10): no Number forms across a seam: the seam that would be a group's blank (`1`|`000`) is no blank of a gold group
-            if c.seam and c.kind == "n" and _group_seam(tokens, c.tok):
-                out[x] = c._replace(sym="\u2423")
-        if "quantity_spec" in rules:
-            for x in range(1, len(out) - 1):  # D: the blank of a digit group is one cell on both sides (the gold's was exact before a decimal: `12\xa0345,5` was not its own match)
-                if (
-                    out[x].kind == "e"
-                    and out[x].sym == " "
-                    and tokens[out[x].tok].cls == SPACE
-                    and out[x - 1].kind == out[x + 1].kind == "n"
-                    and out[x - 1].tok != out[x + 1].tok
-                ):
-                    out[x] = out[x]._replace(kind="n")
-        if "quantity_spec" in rules:
-            for x, c in enumerate(out):  # D/S4 (02:20): the separators of a digit group (space, NBSP, NNBSP, thin) are one Space class at every point: a change is free
-                if c.kind == "n" and c.sym in ("\u2009", "\u202f", "\u00a0"):
-                    out[x] = c._replace(sym=" ")
+    _digit_run_cells(out, tokens, rules)
     out = _rejoin_combining_marks(out, tokens, rules, cased)
     out = _fullwidth_blanks(out, tokens, rules, cased)
     _gold_word_bundles(out, tokens, gold, rules, cased)
@@ -742,6 +724,29 @@ def _rejoin_combining_marks(out: list[Cell], tokens: list[Token], rules: frozens
             x += 1
         out = merged
     return out
+
+
+def _digit_run_cells(out: list[Cell], tokens: list[Token], rules: frozenset[str]) -> None:
+    """digit_runs: the blank of a digit group is one cell on both sides and its separators are one Space class; no Number forms across a seam."""
+    if "digit_runs" in rules:
+        _fix_digit_gaps(out)
+        for x, c in enumerate(out):  # B (08:10): no Number forms across a seam: the seam that would be a group's blank (`1`|`000`) is no blank of a gold group
+            if c.seam and c.kind == "n" and _group_seam(tokens, c.tok):
+                out[x] = c._replace(sym="\u2423")
+        if "quantity_spec" in rules:
+            for x in range(1, len(out) - 1):  # D: the blank of a digit group is one cell on both sides (the gold's was exact before a decimal: `12\xa0345,5` was not its own match)
+                if (
+                    out[x].kind == "e"
+                    and out[x].sym == " "
+                    and tokens[out[x].tok].cls == SPACE
+                    and out[x - 1].kind == out[x + 1].kind == "n"
+                    and out[x - 1].tok != out[x + 1].tok
+                ):
+                    out[x] = out[x]._replace(kind="n")
+        if "quantity_spec" in rules:
+            for x, c in enumerate(out):  # D/S4 (02:20): the separators of a digit group (space, NBSP, NNBSP, thin) are one Space class at every point: a change is free
+                if c.kind == "n" and c.sym in ("\u2009", "\u202f", "\u00a0"):
+                    out[x] = c._replace(sym=" ")
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
