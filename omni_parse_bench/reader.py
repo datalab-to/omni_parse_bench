@@ -508,9 +508,11 @@ def _qty_end(
     return j, core
 
 
-def _qty_prefix(u: str, i: int, sign_ok: bool, spaced_ok: bool, dot: bool, spaced_unit: bool, spec: bool) -> int | None:
-    """Phase 1 of `_qty_one`: where the number of the quantity starting at `i` begins, after its sign, ISO code or
-    currency sign and a leading dot; None when a sign is there that may not start a quantity."""
+def _qty_prefix(
+    u: str, i: int, sign_ok: bool, spaced_ok: bool, dot: bool, spaced_unit: bool, spec: bool
+) -> int | None:
+    """Phase 1 of `_qty_one`: where the number of the quantity starting at `i` begins, after its sign, ISO
+    code or currency sign and a leading dot; None when a sign is there that may not start a quantity."""
     n, j = len(u), i
     if j < n and u[j] in _SIGNS:
         if not sign_ok:
@@ -554,8 +556,8 @@ def _qty_prefix(u: str, i: int, sign_ok: bool, spaced_ok: bool, dot: bool, space
 
 
 def _qty_date(u: str, i: int, j: int, spec: bool, second: bool) -> int | None:
-    """Phase 2 of `_qty_one`: the end of a protected date at `j` when nothing was consumed before it (`j == i`),
-    else None. The second part of a fraction is no date."""
+    """Phase 2 of `_qty_one`: the end of a protected date at `j` when nothing was consumed before it
+    (`j == i`), else None. The second part of a fraction is no date."""
     if spec and j == i and not second:
         m = _DATE.match(u, j)
         if m and _date_fields(m) and not (m.end() < len(u) and _glues(u[m.end()])):
@@ -616,7 +618,15 @@ def _qty_exponent(u: str, j: int, sup_exponent: bool) -> int:
 
 
 def _qty_suffix(
-    u: str, j: int, core: int, sup_exponent: bool, dot: bool, spaced_suffix: bool, exponent: bool, spaced_unit: bool, spec: bool
+    u: str,
+    j: int,
+    core: int,
+    sup_exponent: bool,
+    dot: bool,
+    spaced_suffix: bool,
+    exponent: bool,
+    spaced_unit: bool,
+    spec: bool,
 ) -> tuple[int, bool]:
     """Phase 5 of `_qty_one`: the end of the quantity after the suffix (percent, currency, ISO code, unit,
     magnitude) of the number whose core ends at `core`, and whether that end is final (a `return` of the
@@ -758,7 +768,8 @@ class _LineScan:
                 u = _FULLWIDTH_COMMA.sub(",", u)  # one character for one
             else:
                 u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)
-        self.u, self.emit, self.output, self.rules, self.cut, self.printed, self.no_wrap = u, emit, output, rules, cut, printed, no_wrap
+        self.u, self.emit, self.output, self.rules = u, emit, output, rules
+        self.cut, self.printed, self.no_wrap = cut, printed, no_wrap
         n = self.n = len(u)
         self.sup_exp = "sup_exponent" in rules
         self.dot = "leading_dot" in rules
@@ -786,7 +797,9 @@ class _LineScan:
         u = self.u
         if a in self.printed:
             return None  # a digit that was printed as a superscript glyph belongs to its exponent
-        e = _qty_end(u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit, self.spec)[0]
+        e = _qty_end(
+            u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit, self.spec
+        )[0]
         if e is None:
             return None
         number = a
@@ -812,7 +825,9 @@ class _LineScan:
                 return False  # spec v1.5 D11: marks of an unspaced script's letter do not glue a digit (Khmer ទី១)
         return j >= 0 and _glues(u[j])
 
-    def put(self, cls: str, lo: int, hi: int, canon: str | None = None, script: str = "", raw: str | None = None):
+    def put(
+        self, cls: str, lo: int, hi: int, canon: str | None = None, script: str = "", raw: str | None = None
+    ):
         text = raw if raw is not None else self.u[lo:hi].replace(SUP_OPEN, "").replace(SUP_CLOSE, "")
         text = text.replace(SOFT_BREAK, " ")  # W2a: a source newline inside a token is the Space it reads as
         canon = text if canon is None else canon.replace(SOFT_BREAK, " ")
@@ -924,8 +939,9 @@ class _LineScan:
         return None
 
     def _scan_iso_currency(self, i: int) -> int | None:
-        """An ISO 4217 currency code before a number: the end of what it reads at `i`, or None when it is not here."""
-        u, n, sup_exp, dot, spaced_suffix, spaced_unit, boundary, spec = self.u, self.n, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit, self.boundary, self.spec
+        """An ISO 4217 currency code before a number: the end of what it reads at `i`, or None."""
+        u, n, sup_exp, dot = self.u, self.n, self.sup_exp, self.dot
+        spaced_suffix, spaced_unit, boundary, spec = self.spaced_suffix, self.spaced_unit, self.boundary, self.spec
         c = u[i]
         if spec and c.isupper() and u[i : i + 3] in quantity.ISO4217 and (
             i == 0 or not _glues_or_underscore(u[i - 1]) or (self.last == QTY and self.last_end == i and _is_digit(u[i - 1]))
@@ -970,8 +986,10 @@ class _LineScan:
         return None
 
     def _scan_quantity(self, i: int) -> int | None:
-        """A quantity (or the Word, Code or Sym a number-like run reads as): the end of what it reads at `i`, or None when it is not here."""
-        u, n, rules, cut, em, sup_exp, dot, spaced_suffix, spaced_unit, across_sup, unit_dash, boundary, spec = self.u, self.n, self.rules, self.cut, self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit, self.across_sup, self.unit_dash, self.boundary, self.spec
+        """A quantity (or the Word, Code or Sym a number-like run reads as): the end of what it reads at `i`,
+        or None when it is not here."""
+        u, n, rules, cut, em, sup_exp = self.u, self.n, self.rules, self.cut, self.em, self.sup_exp
+        dot, spaced_suffix, spaced_unit, across_sup, unit_dash, boundary, spec = self.dot, self.spaced_suffix, self.spaced_unit, self.across_sup, self.unit_dash, self.boundary, self.spec
         c = u[i]
         # a quantity
         sign_ok = True
@@ -1064,7 +1082,7 @@ class _LineScan:
         return None
 
     def _scan_operator(self, i: int) -> int | None:
-        """The x operator between two numbers: the end of what it reads at `i`, or None when it is not here."""
+        """The x operator between two numbers: the end of what it reads at `i`, or None."""
         u, dot, spec = self.u, self.dot, self.spec
         c = u[i]
         if spec and c in "xX\u00d7\u0445" and self.last == QTY and self.last_end == i and _operand_start(u, i + 1, dot):
@@ -1095,7 +1113,7 @@ class _LineScan:
         return None
 
     def _scan_sym(self, i: int) -> int:
-        """A Sym: one cluster (the last phase: it reads whatever the others left), the end of the cluster at `i`."""
+        """A Sym: one cluster (the last phase, it reads what the others left); the end of the cluster."""
         j = self.following[i]
         self.put(SYM, i, j)
         return j
@@ -1915,7 +1933,9 @@ class _Builder:
         u, mk, back = _scan_text(segments, self.rules)
         self._emit_line(u, mk, back, maths, block, cell)
 
-    def _emit_line(self, u: str, mk: list[frozenset[str]], back: dict[int, str], maths: list[str], block: int, cell) -> None:
+    def _emit_line(
+        self, u: str, mk: list[frozenset[str]], back: dict[int, str], maths: list[str], block: int, cell
+    ) -> None:
         """The emit phase of `_tokenize`: scans `u`, folds the records, and adds one token per record with
         the markup common to its span, the math sources `maths` going to the math fill in order."""
         line = self._line
