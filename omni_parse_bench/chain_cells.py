@@ -160,6 +160,8 @@ def cells(
             out.append(Cell("-", "c", i, True, False, False, group))
             out.extend(Cell(ch, "n", i, False, False, False, group) for ch in t.canon[1:])
             out[-1] = out[-1]._replace(end=True)
+        elif not gold and _math_pm(tokens, i):
+            pass  # row 12: the Sign of the number glued after it, read with that number (its cells carry the glyph)
         elif t.cls == QTY and "qty_atomic" in rules:
             _quantity_cells(out, i, t, tokens, rules, r, cased, gold, group, mixed)
         elif t.cls == WORD and text and "quantity_spec" in rules and (cand := _unit_word(pieces, x, r >= RANK[WORDS])):
@@ -292,7 +294,7 @@ def _quantity_cells(out: list[Cell], i: int, t: Token, tokens: list[Token], rule
         mixed.append(len(out))
         out.append(Cell(" ", "s", i, False, False, True, group))  # the implied boundary: a free blank
     head, blank, unit = (
-        (quantity.split_unit if "quantity_spec" in rules else _split_unit)(t.canon)
+        (quantity.split_unit if "quantity_spec" in rules else _split_unit)(("\u00b1" if i > 0 and not gold and _math_pm(tokens, i - 1) else "") + t.canon)
         if "unit_after_number" in rules
         else (t.canon, "", "")
     )
@@ -1261,6 +1263,21 @@ def _after_glued_pm(tokens: list[Token], i: int, gold: bool, rules: frozenset[st
         return False
     p = tokens[i - 1]
     return p.cls == SYM and p.text == "\u00b1" and p.end == tokens[i].start
+
+
+def _math_pm(tokens: list[Token], i: int) -> bool:
+    """Row 12: a math span that is only a plus-minus (`$\\pm$`) glued to the digit after it reads as the glyph, and is that
+    number's Sign as the literal `\u00b17` is (14:45; spec 09:15: a math command is its glyph)."""
+    t = tokens[i]
+    return (
+        t.cls == MATH
+        and t.canon == "\u00b1"
+        and i + 1 < len(tokens)
+        and tokens[i + 1].cls == QTY
+        and tokens[i + 1].start == t.end
+        and tokens[i + 1].canon[:1].isdigit()
+        and "space_charged" in rules_now()
+    )
 
 
 def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: frozenset[str]) -> list[Cell]:
