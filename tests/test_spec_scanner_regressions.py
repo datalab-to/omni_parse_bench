@@ -1609,3 +1609,9 @@ def test_w9_a_dash_that_is_not_glued_to_the_digit_stays_a_separator(sym, code):
         assert not _p(f"{c}-5", f"{c} 5", 0)
         assert not _p(f"{c} 5", f"{c}-5", 0)
 
+
+
+# J1: deleting the blank that merges a word into a glued unit is the W4 merge, at every budget below deleting the word
+@pytest.mark.parametrize("k", range(6))
+def test_j1_deleting_the_blank_after_a_rate_unit_merges_a_word_into_it(k):
+    assert not _p("€2x2/s price", "€2x2/sprice", k)
