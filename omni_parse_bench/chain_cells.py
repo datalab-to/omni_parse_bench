@@ -324,12 +324,12 @@ def _quantity_cells(out: list[Cell], i: int, t: Token, tokens: list[Token], rule
                 out.append(Cell(" ", "s", i, False, False, free, group))
             out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
     elif not unit:
-        out.extend(_number_cells(head, i, True, True, group, rules))
+        out.extend(_number_cells(head, i, not _after_glued_pm(tokens, i, gold, rules), True, group, rules))
     else:
         # the number and its unit are two exact cells; the space between them (one at most) is free in
         # the gold from Cased on and costs an edit in the output
         decade = unit == "s" and "quantity_spec" in rules and _decade(tokens, i, head)
-        out.extend(_number_cells(head, i, True, decade, group, rules))
+        out.extend(_number_cells(head, i, not _after_glued_pm(tokens, i, gold, rules), decade, group, rules))
         if blank:
             free = cased and (gold or "qty_space_free" in rules)
             out.append(Cell(" ", "s", i, False, False, free, group))
@@ -1204,6 +1204,15 @@ _THIN_GROUPED = regex.compile(r"\d{1,3}(?:[\u2009\u202f]\d{3})+(?:[.,]\d+)?")  #
 
 
 _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")  # one separator between digit runs: cells too, as a word's digits are
+
+
+def _after_glued_pm(tokens: list[Token], i: int, gold: bool, rules: frozenset[str]) -> bool:
+    """14:45 (oracle): a Number glued after a plus-minus of a page belongs to it as its Sign: no bare-number window
+    starts there (`98.06\u00b15.88` does not expose 5.88; a spaced `\u00b1 5.88` and `\u2213` do)."""
+    if gold or "space_charged" not in rules or i == 0:
+        return False
+    p = tokens[i - 1]
+    return p.cls == SYM and p.text == "\u00b1" and p.end == tokens[i].start
 
 
 def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: frozenset[str]) -> list[Cell]:
