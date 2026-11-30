@@ -2015,6 +2015,10 @@ def _cell_threshold(cell: str, max_diffs: int) -> float:
     return thr
 
 
+_TRAILING_NOTE = re.compile(r"<sup>\s*[A-Za-z*†‡§¶#]{1,3}\s*</sup>\s*$", re.I)
+_BR = re.compile(r"<br\s*/?>", re.I)
+
+
 def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
     """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read through the chain and its shared
     laws (quantity roles, units, exponents, signs, enclosed glyphs), not by the legacy ratio on the fold. The verdict is a pure function of
@@ -2028,7 +2032,12 @@ def _chain_cell_cached(want: str, got: str, k: int, state: tuple, markup: str = 
     from omni_parse_bench import chain
 
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
-    return chain.equal(chain.tokens_of_gold(want), chain.tokens_of_output(page), chain.WORDS, k)
+    gold = chain.tokens_of_gold(want)
+    if chain.equal(gold, chain.tokens_of_output(page), chain.WORDS, k):
+        return True
+    # a footnote letter or symbol written as the cell's last superscript is not content (`2023<sup>a</sup>`), as present's window leaves it
+    bare = _TRAILING_NOTE.sub("", markup) if markup else markup
+    return bare != markup and chain.equal(gold, chain.tokens_of_output(f"<div>{bare}</div>"), chain.WORDS, k)
 
 
 _UNIT_SPACE = re.compile(r"(?<=\d) (?=[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")
@@ -2223,12 +2232,10 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) 
     if switches.on("quantity_spec"):
         # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it: no fallback of its own
         k = getattr(thr, "k", 0)
-        markup = getattr(got, "html", "")   # a cell with <sup>/<sub> is read with its markup, as present reads a paragraph
+        markup = getattr(got, "html", "")   # a cell with <sup>/<sub>/<br> is read with its markup, as present reads a paragraph
         if markup:
-            pieces = markup.split("\n")
-            wholes = [(got, markup)] + ([(x, h) for x, h in zip(got.split("\n"), pieces, strict=True) if x.strip()]
-                                        if lines and len(pieces) == len(got.split("\n")) else [])
-            return any(_chain_cell(raw or want, f, k, h) for f, h in wholes)
+            pieces = [markup, *(_BR.split(markup) if lines else ())]   # a line (<br>) is a reading of its own
+            return any(_chain_cell(raw or want, got, k, h) for h in dict.fromkeys(pieces) if _BR.sub("", h).strip())
         return any(_chain_cell(raw or want, f, k) for f in parts)
     # Note: an edit may not touch a number: the cell holds the gold's numbers, no more, no fewer, as `present`
     # keeps them (`_numbers_kept`), at any budget.

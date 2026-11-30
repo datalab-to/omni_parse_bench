@@ -98,3 +98,72 @@ def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent(gold, inn
 def test_n1_a_markup_cell_is_not_cached_as_its_flattened_text(gold, inner):  # the same text, with and without markup, gives its own verdicts
     flat = inner.replace("<sup>", "").replace("</sup>", "").replace("<sub>", "").replace("</sub>", "")
     assert _markup(gold, inner)[0] and not cell(gold, flat) and _markup(gold, inner)[0]
+
+
+# Opus gate on 5416424 (cellvspresent.py): table_cell on `<td>inner</td>` is present on `<p>inner</p>`, at every k (46 real-markup pairs)
+CELL_VS_PRESENT = [
+    ('10⁵', '10<sup>5</sup>'),
+    ('10⁵', '105'),
+    ('105', '10<sup>5</sup>'),
+    ('x⁻¹', 'x<sup>-1</sup>'),
+    ('x⁻¹', 'x-1'),
+    ('12 m²', '12 m<sup>2</sup>'),
+    ('12 m²', '12 m2'),
+    ('m²', 'm2'),
+    ('m²', 'm<sup>2</sup>'),
+    ('CO₂', 'CO<sub>2</sub>'),
+    ('CO₂', 'CO2'),
+    ('CO₂', 'CO<sub>3</sub>'),
+    ('10₅', '10<sub>5</sub>'),
+    ('10₅', '105'),
+    ('x²', 'x<sub>2</sub>'),
+    ('x²', 'x2'),
+    ('Revenue¹', 'Revenue<sup>1</sup>'),
+    ('Revenue¹', 'Revenue1'),
+    ('Revenue', 'Revenue<sup>1</sup>'),
+    ('kg m⁻²', 'kg m<sup>-2</sup>'),
+    ('kg m⁻²', 'kg m-2'),
+    ('5 kg', '5<br>kg'),
+    ('5 kg', '5\nkg'),
+    ('HARBOR', 'HAR-<br>BOR'),
+    ('harbor', 'har- bor'),
+    ('foo-Bar', 'foo- Bar'),
+    ('1,000', '1,000'),
+    ('1,000', '1 000'),
+    ('1,000', '1000'),
+    ('$12', '$ 12'),
+    ('$12', '12 $'),
+    ('4.8%', '4.8 %'),
+    ('-5', '−5'),
+    ('-5', '(5)'),
+    ('5 kg', '5kg'),
+    ('5 kg', '5 mg'),
+    ('½', '1/2'),
+    ('1½', '1 1/2'),
+    ('1½', '11/2'),
+    ('①', '1'),
+    ('2023', '2023<sup>a</sup>'),
+    ('10⁵', '10<sup>5</sup> kg'),
+    ('Total 40', 'Total40'),
+    ('40', 'Total40'),
+    ('[1]', '<sup>1</sup>'),
+    ('a [1] b', 'a<sup>1</sup> b'),
+]
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+@pytest.mark.parametrize("gold, inner", CELL_VS_PRESENT)
+def test_n1_a_cell_equals_present_on_the_same_markup(gold, inner, k):
+    cell_ok, para_ok = _markup(gold, inner, k)
+    assert cell_ok == para_ok, (gold, inner, k)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+@pytest.mark.parametrize("gold, inner", [("5 kg", "5<br>kg"), ("a [1] b", "a<sup>1</sup> b")])
+def test_n1_a_line_break_or_a_bracketless_note_does_not_make_the_claim(gold, inner, k):
+    assert _markup(gold, inner, k) == (False, False)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+def test_n1_a_footnote_letter_after_a_number_is_not_cell_content(k):  # present reads 2023 inside 2023<sup>a</sup>
+    assert _markup("2023", "2023<sup>a</sup>", k) == (True, True)

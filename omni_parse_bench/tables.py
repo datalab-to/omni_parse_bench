@@ -63,13 +63,14 @@ def parse(html: str) -> tuple[Table, ...]:
             in_thead = tr.find_parent("thead") is not None
             row = []
             for td in tr.find_all(["th", "td"], recursive=False):
+                markup = td.decode_contents()   # before the <br> tags below are read as newlines: the shared reader tells a line break from a newline
                 for br in td.find_all("br"):
                     br.replace_with("\n")
                 raw_rowspan = td.get("rowspan")
                 # Note: rowspan="0" means "to the end of the table section".
                 to_end = isinstance(raw_rowspan, str) and raw_rowspan.strip() == "0"
                 rowspan = max(1, len(rows) - r) if to_end else _span(raw_rowspan)
-                row.append((_text(td), rowspan, _span(td.get("colspan")), td.name == "th" or in_thead,
+                row.append((_text(td, markup), rowspan, _span(td.get("colspan")), td.name == "th" or in_thead,
                             td.find(FIGURES) is not None))
             specs.append(row)
         if specs and (table := _grid(specs)):
@@ -140,15 +141,16 @@ class CellText(str):
     html: str = ""
 
 
-_SCRIPTS = re.compile(r"<su[pb][\s>/]", re.I)
+_SCRIPTS = re.compile(r"<(?:su[pb]|br)[\s>/]", re.I)
 
 
-def _text(td) -> str:
-    """A cell's text, read the way the page's text is (`views.text`): inputs, alt text and math."""
+def _text(td, markup: str | None = None) -> str:
+    """A cell's text, read the way the page's text is (`views.text`): inputs, alt text and math. `markup`: the cell's
+    inner HTML as written, when `td` has been changed since (its `<br>` tags read as newlines)."""
     s = td.decode_contents()
     out = CellText(views.text(s, alt=False).strip() or views.text(s).strip())
-    if _SCRIPTS.search(s):
-        out.html = s
+    if _SCRIPTS.search(markup if markup is not None else s):
+        out.html = markup if markup is not None else s
     return out
 
 

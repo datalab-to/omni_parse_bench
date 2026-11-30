@@ -1355,7 +1355,13 @@ def _windows(
         # equals an empty unit (free spaces and breaks aside)
         if len({c.group for c in b if out[c.tok].cls in CONTENT}) > 1:
             return []
-        return [Window(-1, -1, c, 0, len(b)) for _, _, c in _search(a, b, k, whole=True, osa="osa" in rules)]
+        found = [Window(-1, -1, c, 0, len(b)) for _, _, c in _search(a, b, k, whole=True, osa="osa" in rules)]
+        if found and "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
+            # the Mark law holds for the whole unit as for a window (a gold's `[1]` is not a printed `1`)
+            ends = [x for x, t in enumerate(out) if t.cls in CONTENT or t.cls == MARK]
+            if ends and not _marks_agree(gold, out, Window(ends[0], ends[-1], 0, 0, len(b)), k, point):
+                return []
+        return found
     if not any(c.kind != "s" and c.kind != "b" for c in a):
         return []
     found: dict[tuple[int, int], Window] = {}
