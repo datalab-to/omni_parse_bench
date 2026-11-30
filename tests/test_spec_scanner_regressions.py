@@ -2061,3 +2061,15 @@ def test_h2_a_slash_after_the_exponent_digit_before_a_listed_unit_keeps_the_expo
 @pytest.mark.parametrize("gold, out", [("EV RNA-400 mL", "EV RNA-400mL"), ("EV RNA-400 mL of culture (ng)", "EV RNA-400mL of culture (ng)"), ("EV RNA-400mL", "EV RNA-400 mL")])
 def test_w6_a_multi_letter_unit_after_a_code_separator_binds_spaced_or_glued(gold, out):
     assert found(gold, out, "Words", 0) and found(gold, out, "Text", 1) and not found(gold, out, "Text", 0), (gold, out)
+
+
+# C (1117, Hunter's test_a_gold_that_stops_inside_a_list_of_numbers_passes): a gold that ends at the comma of a list of numbers is found in the list, at k0
+@pytest.mark.parametrize("gold, out", [("Total 5,", "Total 5, 6"), ("meet C&MS Items 630,", "meet C&MS Items 630, 632, 633 and"), ("conform with C&MS 625.11 and 725.06,", "conform with C&MS 625.11 and 725.06, 730"),
+                                       ("A 630,", "A 630, 632"), ("630,", "630, x")])
+def test_c_a_gold_that_stops_at_the_comma_of_a_list_of_numbers_passes(gold, out):
+    assert _p(gold, out, 0) and _p(gold, out, 1), (gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("Total 5,", "Total 5; 6"), ("Total 5,", "Total 5 6"), ("Total 5, 7", "Total 5, 6")])
+def test_c_a_dropped_comma_or_a_changed_digit_still_fails(gold, out):
+    assert not _p(gold, out, 0), (gold, out)
