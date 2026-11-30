@@ -820,6 +820,21 @@ class _LineScan:
         if cls not in (SPACE, MARK):
             self.last = cls
 
+    def _scan_space(self, i: int) -> int | None:
+        """White space: the end of what it reads at `i`, or None when it is not here."""
+        u, n, rules = self.u, self.n, self.rules
+        c = u[i]
+        # white space
+        if c.isspace() or c == SOFT_BREAK:
+            j = i
+            while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
+                j += 1
+            if _character(u, i - 1) and _character(u, j) and "space_charged" not in rules:
+                return j  # a space between two Han or kana characters is not content (under space_charged it is a blank the chain frees from Cased on, 09:00)
+            self.put(SPACE, i, j, raw=u[i:j].replace(SOFT_BREAK, " "))
+            return j
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -827,16 +842,8 @@ class _LineScan:
         i = 0
         while i < n:
             c = u[i]
-            # white space
-            if c.isspace() or c == SOFT_BREAK:
-                j = i
-                while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
-                    j += 1
-                if _character(u, i - 1) and _character(u, j) and "space_charged" not in rules:
-                    i = j  # a space between two Han or kana characters is not content (under space_charged it is a blank the chain frees from Cased on, 09:00)
-                    continue
-                self.put(SPACE, i, j, raw=u[i:j].replace(SOFT_BREAK, " "))
-                i = j
+            if (e := self._scan_space(i)) is not None:
+                i = e
                 continue
             # a sup run: a footnote mark, or an exponent the quantity scan did not take, or plain text
             if c == SUP_OPEN:
