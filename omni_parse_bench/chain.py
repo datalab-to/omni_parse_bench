@@ -1600,6 +1600,8 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         return 0  # ... and by the page's blank beside a number: the same blank, read as the digit gap's (v1.5n-J reflexivity)
     if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules and not o.seam:
         return 0  # the gold's space between two numbers meets a page space that something was inserted after (`12.5 #0.05`)
+    if {g.kind, o.kind} == {"g", "c"} and g.sym == o.sym and len(g.sym) == 1 and _script_glyph(g.sym) and "space_charged" in rules:
+        return 0  # 1117 11:41 (math identity): the same raised or lowered glyph, read as an exponent cell on one side (gold tokens) and as a plain symbol on the other (a page's math span)
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o) or ({g.kind, o.kind} == {"n", "c"} and g.sym in ("-", "\u2212", ","))):
             return 0  # (a protected exponent hyphen or the comma of a list of numbers, kind `n`, is the same character as the plain one, kind `c`: it only cannot be inserted or deleted, rule D, C)
