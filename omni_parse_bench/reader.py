@@ -1107,7 +1107,7 @@ class _LineScan:
         """A Word: the end of what it reads at `i`, or None when it is not here."""
         u, boundary = self.u, self.boundary
         if _word_start(u, i):
-            j, script = _word_run(u, i, boundary)
+            j, script = _word_run(u, i, boundary, self.no_wrap if "space_charged" in self.rules else frozenset())  # 1350 J: an em or en dash between two words is a boundary, no hyphen of a compound
             self.put(WORD, i, j, script=script)
             return j
         return None
@@ -1722,7 +1722,7 @@ def _word_end(u: str, i: int) -> int:
     return j
 
 
-def _word_run(u: str, i: int, boundary: set[int]) -> tuple[int, str]:
+def _word_run(u: str, i: int, boundary: set[int], cut: frozenset[int] = frozenset()) -> tuple[int, str]:
     """The Word starting at `i`: in a spaced script a run of letters, digits and marks; in any other script
     one cluster. Returns its end and, for a one-cluster Word, the script class."""
     n = len(u)
@@ -1741,7 +1741,7 @@ def _word_run(u: str, i: int, boundary: set[int]) -> tuple[int, str]:
             j += 1
         elif d in _JOINERS and j > i and j + 1 < n and (_is_letter(u[j + 1]) or _is_digit(u[j + 1])):
             j += 1
-        elif d in _INNER and j > i and _spaced_letter(u, j - 1) and _spaced_letter(u, j + 1):
+        elif d in _INNER and j not in cut and j > i and _spaced_letter(u, j - 1) and _spaced_letter(u, j + 1):
             j += 1           # a hyphen or apostrophe between two letters stays in the word
         elif (
             d in _DECIMAL_POINTS
