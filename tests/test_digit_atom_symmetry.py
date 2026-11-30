@@ -66,3 +66,10 @@ def test_a_unit_letter_after_a_number_stays_exact():
 @pytest.mark.parametrize("gold,out", [("1990kg", "1990kgx"), ("1990kg", "1990kgs"), ("12kg", "12kgx"), ("12kg", "12kgs"), ("7kg", "7kx")])
 def test_a_letter_glued_after_a_quantity_unit_fails_at_every_budget(gold, out, k, point):  # F8
     assert not found(gold, out, k, point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+@pytest.mark.parametrize("k", [1, 2, 3])
+@pytest.mark.parametrize("gold,out", [("AB7CD", "AB7CE"), ("7CD", "7CE"), ("7KG", "7KH"), ("AB7KG", "AB7KH"), ("7QD", "7QE"), ("AB7QD", "AB7QE")])
+def test_upper_case_letters_after_a_digit_are_code_letters(gold, out, k, point):  # 1117 15:35: the unit lexicon is case-sensitive
+    assert found(gold, out, k, point)
