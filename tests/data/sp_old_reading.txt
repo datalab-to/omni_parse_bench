@@ -82,7 +82,6 @@ tests/test_chain.py::test_blame_names_the_rule_that_decided
 tests/test_chain.py::test_present_text_goes_through_the_chain_when_it_is_on
 tests/test_chain.py::test_the_space_is_symmetric_with_the_rule_off
 tests/metamorphic/test_text_matching.py::test_present_needs_one_edit_per_inserted_or_deleted_letter
-tests/test_blank_after.py::test_a_blank_field_passes[a glued page]
 tests/test_blank_after.py::test_a_pass_is_a_plain_present_pass
 tests/test_digits_exact.py::test_no_digit_keeps_todays_verdicts
 tests/test_digits_exact.py::test_with_no_budget_numbers_are_exact_too[Total: 41-Total:41-True]
@@ -98,8 +97,6 @@ tests/test_reader.py::test_the_text_fold_runs_between_the_quantity_scan_and_word
 tests/metamorphic/test_fold_and_case.py::test_exact_case_still_folds_quotes_dashes_glyphs_and_wrapped_lines
 tests/metamorphic/test_fold_steps_and_table_rules.py::test_a_run_of_three_dots_dashes_equals_or_stars_is_a_leader_and_a_shorter_one_is_text
 tests/metamorphic/test_format_and_style.py::test_adding_a_paragraph_does_not_fail_a_passing_text_test
-tests/metamorphic/test_verbatim.py::test_a_blank_region_passes_however_the_blank_is_written_in_every_layout
-tests/metamorphic/test_verbatim.py::test_any_letter_or_digit_token_added_to_a_region_fails_it
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[... Total]
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Character: quiet, active, kind, funny ...]
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[DocuSigned by: Mark Worman 70ABE377123E401...]
@@ -121,4 +118,3 @@ tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Total \u2026]
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Total...]
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[U.S. . . . 12]
-tests/test_verbatim.py::test_a_blank_field_passes_however_the_blank_is_written[\u2026]

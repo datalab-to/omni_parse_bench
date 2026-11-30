@@ -893,13 +893,13 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
                 reasons.append(f"copy {k + 1} of {len(opens)}: {why}" if len(opens) > 1 else why)
                 continue
             stop = e.first
-        region = _uncompared(out[last + 1:stop])
+        region = _dots_blank(_uncompared(out[last + 1:stop]))
         while region and region[0].cls in (chain.SPACE, chain.BREAK):
             region = region[1:]
         while region and region[-1].cls in (chain.SPACE, chain.BREAK):
             region = region[:-1]
         lit = chain.literal_slice(out, last + 1, stop, gold)  # the page's other reading of its math (v1.5n-R): add-only
-        lit = None if lit is None else _uncompared(lit)
+        lit = None if lit is None else _dots_blank(_uncompared(lit))
         while lit and lit[0].cls in (chain.SPACE, chain.BREAK):
             lit = lit[1:]
         while lit and lit[-1].cls in (chain.SPACE, chain.BREAK):
@@ -953,6 +953,15 @@ def _where(t: Verbatim) -> str:
 
 
 _BULLETS = frozenset("•‣◦▪▶∙●")
+
+
+def _dots_blank(tokens: list) -> list:
+    """11:40 (space_charged): a stretch whose whole content is dots or ellipses (`…`, `...`, `. . .`, any count) is blank: the blank-field rule, apart from the leader law."""
+    from omni_parse_bench import chain
+    if switches.on("space_charged") and tokens and all(
+            x.cls in (chain.SPACE, chain.BREAK) or (x.cls == chain.SYM and x.text in ".\u2026\u00b7") for x in tokens):
+        return []
+    return tokens
 
 
 def _uncompared(tokens: list) -> list:
