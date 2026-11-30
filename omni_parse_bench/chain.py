@@ -677,6 +677,17 @@ def cells(
                         after = 0  # likewise
                 if before or after:
                     out[x] = c._replace(bundle=(before, after))
+    if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
+        # 1117 (d): a run of raised letters the page glues after a word (`Smith<sup>D.J.u</sup>`, `<sup>abc</sup>`) is an affiliation or footnote mark: free to leave out from Cased on
+        lead = {}
+        for c in out:
+            t = tokens[c.tok]
+            if "sup" in t.markup and t.cls in (WORD, SYM) and c.kind not in EXACT:
+                x = c.tok
+                while x > 0 and "sup" in tokens[x - 1].markup and tokens[x - 1].end == tokens[x].start:
+                    x -= 1
+                lead[c.tok] = x > 0 and tokens[x - 1].cls == WORD and tokens[x - 1].end == tokens[x].start and "sup" not in tokens[x - 1].markup
+        out = [c._replace(free=True) if lead.get(c.tok) else c for c in out]
     return out
 
 
