@@ -1801,6 +1801,47 @@ def _segment_math(segments: list, escaped: set[int], rules: frozenset[str], outp
     return segments, maths
 
 
+def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozenset[str]], dict[int, str]]:
+    """The scan phase of `_tokenize`: the line's segments as one string `u` for the scanner (the script and
+    soft-break sentinels in place), `mk` the markup of each of its characters, and `back` the map that gives a
+    literal sentinel character back its own in each token."""
+    u_parts: list[str] = []
+    mk: list[frozenset[str]] = []
+    in_sup = False
+    # the scan alphabet (the sentinels of `u`) is never the text's own: a literal one stands in as an
+    # unassigned code point the line does not hold, and takes its own character back in each token
+    held = "".join(t for t, m in segments if _SOFT not in m and _MATH_SEG not in m)
+    literal = [c for c in _SCAN_CHARACTERS if c in held]
+    into = dict(zip(map(ord, literal), _unassigned(held, len(literal)), strict=True)) if literal else {}
+    back = {ord(v): chr(k) for k, v in into.items()}
+    for text, markup in segments:
+        sup = "sup" in markup
+        if sup and not in_sup:
+            u_parts.append(SUP_OPEN)
+            mk.append(markup - _TAGS_NOT_MARKUP)
+        if not sup and in_sup:
+            u_parts.append(SUP_CLOSE)
+            mk.append(markup - _TAGS_NOT_MARKUP)
+        in_sup = sup
+        if _SOFT in markup:
+            u_parts.append(SOFT_BREAK)
+            mk.append((markup - _TAGS_NOT_MARKUP) | {_SOFT})
+            continue
+        if _MATH_SEG not in markup:
+            text = text.translate(into)
+            if "text_fold" in rules and "quantity_spec" not in rules:  # spec v1.5 D5: a circled digit is no number
+                from .fold import enumerator_digits
+
+                text = enumerator_digits(text)
+        u_parts.append(text)
+        mk.extend([markup - {_SOFT}] * len(text))
+    if in_sup:
+        u_parts.append(SUP_CLOSE)
+        mk.append(segments[-1][1])
+    u = "".join(u_parts)
+    return u, mk, back
+
+
 class _Builder:
     """Collects the text of the page as lines of (text, markup) segments, a block at a time."""
 
@@ -1916,42 +1957,9 @@ class _Builder:
         self._last_block = index
 
     def _tokenize(self, segments, block, cell) -> None:
-        u_parts: list[str] = []
-        mk: list[frozenset[str]] = []
-        in_sup = False
         segments, escaped = _unescape_dollars(segments, self.rules)
         segments, maths = _segment_math(segments, escaped, self.rules, self.output)
-        # the scan alphabet (the sentinels of `u`) is never the text's own: a literal one stands in as an
-        # unassigned code point the line does not hold, and takes its own character back in each token
-        held = "".join(t for t, m in segments if _SOFT not in m and _MATH_SEG not in m)
-        literal = [c for c in _SCAN_CHARACTERS if c in held]
-        into = dict(zip(map(ord, literal), _unassigned(held, len(literal)), strict=True)) if literal else {}
-        back = {ord(v): chr(k) for k, v in into.items()}
-        for text, markup in segments:
-            sup = "sup" in markup
-            if sup and not in_sup:
-                u_parts.append(SUP_OPEN)
-                mk.append(markup - _TAGS_NOT_MARKUP)
-            if not sup and in_sup:
-                u_parts.append(SUP_CLOSE)
-                mk.append(markup - _TAGS_NOT_MARKUP)
-            in_sup = sup
-            if _SOFT in markup:
-                u_parts.append(SOFT_BREAK)
-                mk.append((markup - _TAGS_NOT_MARKUP) | {_SOFT})
-                continue
-            if _MATH_SEG not in markup:
-                text = text.translate(into)
-                if "text_fold" in self.rules and "quantity_spec" not in self.rules:  # spec v1.5 D5: a circled digit is no number
-                    from .fold import enumerator_digits
-
-                    text = enumerator_digits(text)
-            u_parts.append(text)
-            mk.extend([markup - {_SOFT}] * len(text))
-        if in_sup:
-            u_parts.append(SUP_CLOSE)
-            mk.append(segments[-1][1])
-        u = "".join(u_parts)
+        u, mk, back = _scan_text(segments, self.rules)
         line = self._line
 
         # the markup of `u` as runs, so the markup common to a span costs one step per run, not per character
