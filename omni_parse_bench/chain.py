@@ -374,61 +374,7 @@ def cells(
             out.extend(Cell(ch, "n", i, False, False, False, group) for ch in t.canon[1:])
             out[-1] = out[-1]._replace(end=True)
         elif t.cls == QTY and "qty_atomic" in rules:
-            if _glyph_after_integer(tokens, i, t, rules):
-                mixed.append(len(out))
-                out.append(Cell(" ", "s", i, False, False, True, group))  # the implied boundary: a free blank
-            head, blank, unit = (
-                (quantity.split_unit if "quantity_spec" in rules else _split_unit)(t.canon)
-                if "unit_after_number" in rules
-                else (t.canon, "", "")
-            )
-            if r >= RANK[WORDS] and "quantity_spec" in rules:
-                head = _EXPONENT.sub(lambda m: "e", head)
-            if "quantity_spec" in rules and r < RANK[CASED] and "/" in head and _glyph_after_integer(tokens, i, t, rules):
-                glyph = next((ch for ch in t.text if unicodedata.name(ch, "").startswith("VULGAR FRACTION")), None)
-                if glyph is not None:
-                    # spec v1.5n-F: a fraction glyph is one cell, never equal to the spelled `1/2` at Text (gate1 B8: the same at Cased)
-                    head = regex.sub(r"\d+/\d+", glyph, head, count=1)
-            lead = _split_currency(head) if "unit_after_number" in rules else None
-            if lead is not None:
-                # a currency sign (and a sign) before the number: an exact cell, the blank after it (one at
-                # most), then the number
-                sign, gap, num = lead
-                suffix = not cased and "quantity_spec" in rules and _written_after(t)
-                if suffix:
-                    raw = t.text.rstrip()
-                    spaced = len(raw) > 1 and raw[-2].isspace()  # `5 €` against `5€`: the blank costs one at Text (U6)
-                    out.append(Cell("after:spaced" if spaced else "after:glued", "c", i, True, False, False, group))  # `5€` against `€5`: the order is spelling at Text
-                if cased and "quantity_spec" in rules and len(sign) > 1 and not sign.isalpha():
-                    sign = "".join(sorted(sign))  # `$-5` and `-$5` carry the same sign and currency
-                if "quantity_spec" in rules and sign in quantity.ISO4217:
-                    # spec v1.5k Q1: the letters of an ISO code are ordinary letters that no edit inserts or deletes; a
-                    # lowercase `usd` binds as USD at Words (the fold), a case change is an edit at Text
-                    for j, ch in enumerate(sign):
-                        low = r >= RANK[WORDS]
-                        out.append(Cell(_lower(ch) if low else ch, "c", i, (not suffix) and j == 0, False, False, group, True))
-                else:
-                    out.append(Cell(sign, "q", i, not suffix, False, False, group))
-                if gap:
-                    free = cased and (gold or "qty_space_free" in rules)
-                    out.append(Cell(" ", "s", i, False, False, free, group))
-                out.extend(_number_cells(num, i, False, not unit, group, rules))
-                if unit:
-                    if blank:
-                        free = cased and (gold or "qty_space_free" in rules)
-                        out.append(Cell(" ", "s", i, False, False, free, group))
-                    out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
-            elif not unit:
-                out.extend(_number_cells(head, i, True, True, group, rules))
-            else:
-                # the number and its unit are two exact cells; the space between them (one at most) is free in
-                # the gold from Cased on and costs an edit in the output
-                decade = unit == "s" and "quantity_spec" in rules and _decade(tokens, i, head)
-                out.extend(_number_cells(head, i, True, decade, group, rules))
-                if blank:
-                    free = cased and (gold or "qty_space_free" in rules)
-                    out.append(Cell(" ", "s", i, False, False, free, group))
-                out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
+            _quantity_cells(out, i, t, tokens, rules, r, cased, gold, group, mixed)
         elif t.cls == WORD and text and "quantity_spec" in rules and (cand := _unit_word(pieces, x, r >= RANK[WORDS])):
             ident, kind = cand
             last = len(ident) - 1
@@ -787,6 +733,65 @@ def _symbol_cells(out: list[Cell], x: int, i: int, t: Token, pieces: list, token
             bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
         edge_mark = not gold and kind == "m" and "space_charged" in rules and "quantity_spec" in rules and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)  # 02:55 (a): an output-only Mark at a token edge is free at every point
         out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m") or edge_mark, group))
+
+
+def _quantity_cells(out: list[Cell], i: int, t: Token, tokens: list[Token], rules: frozenset[str], r: int, cased: bool, gold: bool, group: int, mixed: list[int]) -> None:
+    """The cells of an atomic quantity: sign or currency, number, blank and unit."""
+    if _glyph_after_integer(tokens, i, t, rules):
+        mixed.append(len(out))
+        out.append(Cell(" ", "s", i, False, False, True, group))  # the implied boundary: a free blank
+    head, blank, unit = (
+        (quantity.split_unit if "quantity_spec" in rules else _split_unit)(t.canon)
+        if "unit_after_number" in rules
+        else (t.canon, "", "")
+    )
+    if r >= RANK[WORDS] and "quantity_spec" in rules:
+        head = _EXPONENT.sub(lambda m: "e", head)
+    if "quantity_spec" in rules and r < RANK[CASED] and "/" in head and _glyph_after_integer(tokens, i, t, rules):
+        glyph = next((ch for ch in t.text if unicodedata.name(ch, "").startswith("VULGAR FRACTION")), None)
+        if glyph is not None:
+            # spec v1.5n-F: a fraction glyph is one cell, never equal to the spelled `1/2` at Text (gate1 B8: the same at Cased)
+            head = regex.sub(r"\d+/\d+", glyph, head, count=1)
+    lead = _split_currency(head) if "unit_after_number" in rules else None
+    if lead is not None:
+        # a currency sign (and a sign) before the number: an exact cell, the blank after it (one at
+        # most), then the number
+        sign, gap, num = lead
+        suffix = not cased and "quantity_spec" in rules and _written_after(t)
+        if suffix:
+            raw = t.text.rstrip()
+            spaced = len(raw) > 1 and raw[-2].isspace()  # `5 €` against `5€`: the blank costs one at Text (U6)
+            out.append(Cell("after:spaced" if spaced else "after:glued", "c", i, True, False, False, group))  # `5€` against `€5`: the order is spelling at Text
+        if cased and "quantity_spec" in rules and len(sign) > 1 and not sign.isalpha():
+            sign = "".join(sorted(sign))  # `$-5` and `-$5` carry the same sign and currency
+        if "quantity_spec" in rules and sign in quantity.ISO4217:
+            # spec v1.5k Q1: the letters of an ISO code are ordinary letters that no edit inserts or deletes; a
+            # lowercase `usd` binds as USD at Words (the fold), a case change is an edit at Text
+            for j, ch in enumerate(sign):
+                low = r >= RANK[WORDS]
+                out.append(Cell(_lower(ch) if low else ch, "c", i, (not suffix) and j == 0, False, False, group, True))
+        else:
+            out.append(Cell(sign, "q", i, not suffix, False, False, group))
+        if gap:
+            free = cased and (gold or "qty_space_free" in rules)
+            out.append(Cell(" ", "s", i, False, False, free, group))
+        out.extend(_number_cells(num, i, False, not unit, group, rules))
+        if unit:
+            if blank:
+                free = cased and (gold or "qty_space_free" in rules)
+                out.append(Cell(" ", "s", i, False, False, free, group))
+            out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
+    elif not unit:
+        out.extend(_number_cells(head, i, True, True, group, rules))
+    else:
+        # the number and its unit are two exact cells; the space between them (one at most) is free in
+        # the gold from Cased on and costs an edit in the output
+        decade = unit == "s" and "quantity_spec" in rules and _decade(tokens, i, head)
+        out.extend(_number_cells(head, i, True, decade, group, rules))
+        if blank:
+            free = cased and (gold or "qty_space_free" in rules)
+            out.append(Cell(" ", "s", i, False, False, free, group))
+        out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
