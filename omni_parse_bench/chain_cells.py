@@ -352,6 +352,11 @@ def _symbol_cells(out: list[Cell], x: int, i: int, t: Token, pieces: list, token
             first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
             nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
             last = last and not (j == len(parts) - 1 and nxt == WRAP)
+            if "space_charged" in rules:  # 13:00 (a): a word wrapped at a block end (`hydro-</p><p>gen`) is as inside its word
+                first = first and not (j == 0 and _block_wrap(tokens, i - 3))
+                last = last and not (j == len(parts) - 1 and _block_wrap(tokens, i))
+        if wrap_edge and t.cls == SYM and not gold and "space_charged" in rules and _block_wrap(tokens, i - 1):
+            first = last = False  # nor at the hyphen of that wrap
         if r >= RANK[WORDS] and word:
             c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
             if "final_sigma" in rules and c == "ς":
@@ -741,6 +746,22 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
         if in_math or _operator_at(pieces, after, False) or _operator_at(pieces, bef, True):
             found.update((i, ch) for ch in t.text)
     return found
+
+
+def _block_wrap(tokens: list[Token], k: int) -> bool:
+    """A word, a hyphen and a break, then a lower-case word, from token `k` on: a word wrapped at the end of a block."""
+    if k < 0 or k + 3 >= len(tokens):
+        return False
+    a, b, c, d = tokens[k : k + 4]
+    return (
+        a.cls == WORD
+        and b.cls == SYM
+        and b.text in "-\u2010\u2011"
+        and c.cls == BREAK
+        and d.cls == WORD
+        and d.text[:1].islower()
+        and a.text[-1:].isalpha()
+    )
 
 
 def _lower(c: str) -> str:
