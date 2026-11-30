@@ -32,7 +32,7 @@ from typing import NamedTuple
 
 import regex
 
-from . import quantity, reader, switches, work
+from . import mathread, quantity, reader, switches, work
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
@@ -1417,27 +1417,6 @@ def _glued(a: str, b: str) -> bool:
     return bool(nx) and not nx.startswith("LATIN") and nx.split()[0] == ny.split()[0]
 
 
-_TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,2})\}|(\d))")
-_SUP_TABLE = str.maketrans("-0123456789", "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
-_SUB_TABLE = str.maketrans("-0123456789", "\u208b\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
-
-
-def _math_exponents(tex: str, reading: str) -> str:
-    """Spec v1.4/v1.5c: a math exponent or index is read as the superscript or subscript the page would write
-    (`$10^5$` is `10<sup>5</sup>`), where the flat reading of `normalize` drops the difference."""
-    if "^" not in tex and "_" not in tex:
-        return reading
-    from . import normalize
-
-    tex = regex.sub(r"\s+(?=[\^_])", "", tex)  # a space before the script is no blank: `x ^2` is `x²`, never `x ²` (a footnote mark)
-    swapped = _TEX_INDEX.sub(lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex)
-    try:
-        read = normalize._math_to_text(swapped)
-    except Exception:
-        return reading
-    return read or reading
-
-
 def _math_quantity(tokens: list[Token], i: int, reading: str):
     """Spec v1.5 D17, the one Quantity binding law (`reader._spec_spaced_end`, through the shared scanner) for a Number whatever
     its source: when the reading of the math span at `i` ends in a Number and a currency sign follows it after one blank (NBSP
@@ -1466,7 +1445,7 @@ def _expanded(tokens: list[Token]):
     while i < len(tokens):
         t = tokens[i]
         if t.cls == MATH:
-            reading = _math_exponents(t.text, t.canon) if spec else t.canon
+            reading = mathread.exponents(t.text, t.canon) if spec else t.canon
             read, used = list(reader.tokenize(reading, rules=reader_rules() | {"math_reading"})), 1
             if spec and (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound

@@ -49,6 +49,8 @@
   "omni_parse_bench/quantity_tables.json": "b793f529eb9db55aaaf8638aae30ac39ea3965d3e618f002168884860dc1e9c1",
   "pyproject.toml": "844ef0ec00a858eb93a118b5ef4236d1345d5252ffec62c735cee4d2b2acd71d",
   "tests/data/mark_rework_rows.jsonl": "a6d9399da7a33939d5906d25d87cb06cf4225f4d5b768c0713ee7d8f9019e64c",
+  "tests/data/mathread_corpus.json": "6a9f2b9bae6b7d3e933d0f1d1412ca86707d179351bd70a78d7e5868aeb017c0",
+  "tests/data/mathread_golden.json": "1983f8d5297b19ecbb9abf2c820c33b65fcf48ad3e24d9f471580b5cb0ee8b66",
   "tests/data/reflexive_rows.jsonl": "a54527c2dd8551dba197eedf837489332fbf23222ccc3c790d346555fa27e7e8",
   "tests/data/rw_old_reading.txt": "8612a174e9bdb79506c18686088cdb3f94e8d9412354ae3a8c87415baa6e15e8",
   "tests/data/sd_old_reading.txt": "2f6385a9d3d8923b98d90274296bb01118d9224a33802894f7e4c7a9cd85a5c9",
@@ -254,10 +256,12 @@
     "escaped_plain",
     "exponents",
     "project",
+    "project_math",
     "reading",
     "scripts",
     "segments",
     "spans",
+    "unescape",
     "unescape_dollars"
    ],
    "omni_parse_bench.mathspans": [
@@ -570,7 +574,7 @@
     "markdown": 13,
     "marks": 3,
     "mathread": 1,
-    "mathspans": 2,
+    "mathspans": 1,
     "normalize": 15,
     "policy": 2,
     "pooling": 1,
@@ -4919,6 +4923,12 @@
   },
   "tests/test_math_symbols_gold.py": {
    "uses_switches": true
+  },
+  "tests/test_mathread.py": {
+   "data_files": [
+    "mathread_corpus.json",
+    "mathread_golden.json"
+   ]
   },
   "tests/test_msup_cell.py": {
    "uses_switches": true

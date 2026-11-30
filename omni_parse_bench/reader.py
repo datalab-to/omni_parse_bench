@@ -38,7 +38,7 @@ from collections.abc import Iterable, Iterator
 import html5lib
 import regex
 
-from . import quantity, switches, work
+from . import mathread, quantity, switches, work
 from .views import MalformedOutput
 
 # ------------------------------------------------------------------------------------------ token classes
@@ -1474,151 +1474,6 @@ def _last_base(u: str, i: int) -> str:
     return u[j]
 
 
-_BRACKET_MATH = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
-
-
-_ESCAPE = re.compile(r"\\([$%#&_])")
-
-
-def _escaped_math_plain(s: str) -> str:
-    """Spec v1.5h: an escaped currency or percent sign inside a math span reads as the plain character, so the span
-    carries the tokens HTML gives (`$\\$5$` is `$5`): a span whose body, once its escapes are removed, has no
-    markup is the plain text of that body."""
-    from . import mathspans
-
-    brackets = [m for m in _BRACKET_MATH.finditer(s) if "$" not in m[0][2:-2]]
-    apart = tuple((m.start(), m.end()) for m in brackets)
-    spans = {(m.start(), m.end(), m[0][2:-2]) for m in brackets}
-    spans |= {(x.start, x.end, x.body) for x in mathspans.find(s, apart=apart) if not x.display or True}
-    out, pos = [], 0
-    for a, b, body in sorted(spans):
-        if a < pos or not _ESCAPE.search(body):
-            continue
-        plain = _ESCAPE.sub(r"\1", body.strip())
-        if mathspans.has_markup(plain) or mathspans.LETTERS.fullmatch(plain):
-            continue
-        out += [s[pos:a], plain]
-        pos = b
-    return "".join(out) + s[pos:]
-
-
-def _math_reading(src: str) -> str:
-    """A math span's text reading, as the text view writes it (letters and plain symbols as written, LaTeX
-    converted to Unicode); the source itself when it is math too long or too spaced to read."""
-    from . import normalize
-
-    try:
-        read = normalize._math_to_text(src)
-    except Exception:
-        return src
-    return read if read and read != src else src
-
-
-def _math_segments(segments: list, across: bool = False, escaped: frozenset[int] = frozenset()) -> tuple[list, list[str]]:
-    """The segments of a line with each math span (`$..$`, `$$..$$`, `\\(..\\)`, `\\[..\\]`) replaced by one
-    placeholder character, and the spans' source in order: the reader reads each as one `Math` token. A span
-    that crosses a change of markup is left as text. `escaped` is where the line has a dollar that was escaped
-    (`\\$`, Q31): the pairing reads it as a character that is no dollar, one the text does not hold."""
-    from . import mathspans
-
-    plain = "".join(t for t, _ in segments)
-    if "$" not in plain and "\\" not in plain:
-        return segments, []
-    joined: list = []
-    for text, markup in segments:  # neighbours of one markup are one run, not across a line
-        if joined and joined[-1][1] == markup and _SOFT not in markup:
-            joined[-1] = (joined[-1][0] + text, markup)
-        else:
-            joined.append((text, markup))
-    segments = joined
-    # a source line break reads as one character that is no blank and no delimiter, one the text does not hold
-    real = "".join(t for t, _ in segments)
-    line_break, not_dollar = _unassigned(real, 2)
-    plain = "".join(line_break if _SOFT in m else t for t, m in segments)
-    if escaped:
-        plain = "".join(not_dollar if x in escaped else c for x, c in enumerate(plain))
-    brackets = [m for m in _BRACKET_MATH.finditer(plain) if "$" not in m[0][2:-2]]
-    apart = tuple((m.start(), m.end()) for m in brackets)
-    spans = sorted(
-        {(m.start(), m.end()) for m in brackets}
-        | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)}
-    )
-    if across:  # across markup, never across a line
-        return _math_across(segments, real, [x for x in spans if line_break not in plain[x[0] : x[1]]])
-    out: list = []
-    srcs: list[str] = []
-    pos = 0
-    for text, markup in segments:
-        lo, hi = pos, pos + len(text)
-        at = lo
-        for s0, s1 in spans:
-            if s0 >= at and s1 <= hi:
-                if s0 > at:
-                    out.append((real[at:s0], markup))
-                out.append((_MATH_FILL, markup | {_MATH_SEG}))
-                srcs.append(real[s0:s1])
-                at = s1
-        if at < hi:
-            out.append((real[at:hi], markup))
-        pos = hi
-    return out, srcs
-
-
-def _script_math(segments: list) -> list:
-    """Spec v1.5n-R (C9): inside an output math span the page's `<sub>T</sub>` reads as `_T` (`_{T}` for more than one
-    character) and `<sup>T</sup>` as `^T`, unless an explicit `_` or `^` comes right before it: `$x<sub>i</sub>$` is
-    `$x_i$`, `$x<sub>ij</sub>$` is `$x_{ij}$`."""
-    from . import mathspans
-
-    plain = "".join(t for t, _ in segments)
-    if "$" not in plain and "\\" not in plain:
-        return segments
-    brackets = [m for m in _BRACKET_MATH.finditer(plain) if "$" not in m[0][2:-2]]
-    apart = tuple((m.start(), m.end()) for m in brackets)
-    spans = sorted({(m.start(), m.end()) for m in brackets} | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)})
-    out, pos = [], 0
-    for text, markup in segments:
-        lo, hi = pos, pos + len(text)
-        pos = hi
-        mark = "_" if "sub" in markup else "^" if "sup" in markup else ""
-        if mark == "^" and text.isdigit():
-            mark = ""  # a bare digit after a letter is a footnote mark, as everywhere else (the reader's sup rules)
-        if mark and text and any(a <= lo and hi <= b for a, b in spans) and plain[lo - 1 : lo] != mark:
-            text = mark + (text if len(text) == 1 else "{" + text + "}")
-            markup = markup - {"sub", "sup"}
-        out.append((text, markup))
-    return out
-
-
-def _math_across(segments: list, plain: str, spans: list) -> tuple[list, list[str]]:
-    """The segments with each math span replaced by one placeholder, also a span that crosses a change of
-    markup (`$<b>U</b>$`): the placeholder carries the markup every part of the span has in common."""
-    bounds, pos = [], 0
-    for text, markup in segments:
-        bounds.append((pos, pos + len(text), markup))
-        pos += len(text)
-    out: list = []
-    srcs: list[str] = []
-
-    def copy(lo: int, hi: int) -> None:
-        for a, b, markup in bounds:
-            x, y = max(a, lo), min(b, hi)
-            if x < y:
-                out.append((plain[x:y], markup))
-
-    cur = 0
-    for s0, s1 in spans:
-        if s0 < cur:
-            continue
-        copy(cur, s0)
-        common = frozenset.intersection(*[m for a, b, m in bounds if a < s1 and b > s0])
-        out.append((_MATH_FILL, common | {_MATH_SEG}))
-        srcs.append(plain[s0:s1])
-        cur = s1
-    copy(cur, len(plain))
-    return out, srcs
-
-
 def _spaced_letter(u: str, i: int) -> bool:
     """Whether the cluster `u[i]` is in has a spaced-script letter for its base (a mark looks back)."""
     while 0 < i < len(u) and _is_mark(u[i]):
@@ -1762,45 +1617,6 @@ _UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"} | _SQUARED_UNITS  # +
 _SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
 
 
-def _unescape_dollars(segments: list, rules: frozenset[str]) -> tuple[list, set[int]]:
-    """An escaped dollar reads as `$` and is never a math delimiter (Q31): the segments with each `\\$` made
-    `$`, and where each one is (offsets in the plain text), kept as an annotation."""
-    escaped: set[int] = set()
-    if "quantity_spec" in rules and any("\\$" in t for t, _ in segments):
-        plain, pos = [], 0
-        for text, markup in segments:
-            head, *rest = text.split("\\$")
-            for part in rest:
-                escaped.add(pos + len(head))
-                head += "$" + part
-            plain.append((head, markup))
-            pos += len(head)
-        segments = plain
-    return segments, escaped
-
-
-def _segment_math(segments: list, escaped: set[int], rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
-    """The math phase of `_tokenize`: script markup read as math, then math spans cut out of the segments
-    (`maths` holds each span's source, in order). The segments are returned as they stand when no rule applies."""
-    maths: list[str] = []
-    if output and "quantity_spec" in rules and any("sub" in m or "sup" in m for _, m in segments):
-        segments = _script_math(segments)
-    if "math_spans" in rules and (output or "quantity_spec" not in rules):
-        segments, maths = _math_segments(segments, "math_across_markup" in rules, frozenset(escaped))
-    elif "quantity_spec" in rules and ("math_fold" in rules or (not output and "math_spans" in rules)):
-        # spec v1.5n-R (amendment 2): a gold has ONE reading, the released text view's: each math span is `fold` of its
-        # source (TeX symbols rendered, delimiters removed), the same function as the output's literal reading
-        from .chain import _math_exponents
-
-        segments, spans = _math_segments(segments, "math_across_markup" in rules, frozenset(escaped))
-        # (spec v1.5n-R amendment 3: a `^` or `_` group keeps its v1.4 role, the glyph script the page would write)
-        segments = [
-            (_math_exponents(src := spans.pop(0), _math_reading(src)), (m - {_MATH_SEG}) | {_MATH_FOLD}) if _MATH_SEG in m else (t, m)
-            for t, m in segments
-        ]
-    return segments, maths
-
-
 def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozenset[str]], dict[int, str]]:
     """The scan phase of `_tokenize`: the line's segments as one string `u` for the scanner (the script and
     soft-break sentinels in place), `mk` the markup of each of its characters, and `back` the map that gives a
@@ -1864,7 +1680,7 @@ class _Builder:
         if "quantity_spec" in self.rules:
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")  # spec O1: controls are deleted
             if "\\" in s and ("\\$" in s or "\\%" in s):
-                s = _escaped_math_plain(s)
+                s = mathread.escaped_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
             if "sub" in markup:
                 s = s.translate(_SUB_DIGITS)  # spec v1.5c Q43: the digits of a `<sub>` are subscript digits, protected indices
@@ -1957,8 +1773,8 @@ class _Builder:
         self._last_block = index
 
     def _tokenize(self, segments, block, cell) -> None:
-        segments, escaped = _unescape_dollars(segments, self.rules)
-        segments, maths = _segment_math(segments, escaped, self.rules, self.output)
+        segments, escaped = mathread.unescape(segments, self.rules)
+        segments, maths = mathread.project_math(segments, escaped, self.rules, self.output)
         u, mk, back = _scan_text(segments, self.rules)
         self._emit_line(u, mk, back, maths, block, cell)
 
@@ -1985,7 +1801,7 @@ class _Builder:
             both = frozenset.intersection(*ms) - _TAGS_NOT_MARKUP
             if maths and text == _MATH_FILL and any(_MATH_SEG in m for m in ms):
                 tex = maths.pop(0)
-                self._add(MATH, tex, _math_reading(tex), block, line, both, cell, script)
+                self._add(MATH, tex, mathread.reading(tex), block, line, both, cell, script)
                 return
             if back:
                 text, canon = text.translate(back), canon.translate(back)

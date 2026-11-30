@@ -196,21 +196,25 @@ def unescape_dollars(segs: list) -> tuple[list, frozenset[int]]:
     return plain, frozenset(escaped)
 
 
-def project(segs: list, rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
-    """The math projection of a line, as `Reader._tokenize` takes it before the scan: (segments, the span sources the
-    scan reads as `Math` tokens). Three explicit projections, chosen by the reader's rules and direction:
+def unescape(segs: list, rules: frozenset[str]) -> tuple[list, frozenset[int]]:
+    """`unescape_dollars` where the rules read it (`quantity_spec` and a `\\$` in the line), else the line as it is."""
+    if "quantity_spec" in rules and any("\\$" in t for t, _ in segs):
+        return unescape_dollars(segs)
+    return segs, frozenset()
+
+
+def project_math(segs: list, escaped: frozenset[int], rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
+    """The math projection of a line (after `unescape`), as `Reader._tokenize` takes it before the scan: (segments, the
+    span sources the scan reads as `Math` tokens). Three explicit projections, chosen by the rules and direction:
 
     * output with `math_spans`, or a gold without `quantity_spec`: spans become `_MATH_SEG` placeholders (sources kept);
     * `quantity_spec` and (`math_fold`, or a gold with `math_spans`): each span is its gold fold with the add-only
       exponent reading, tagged `_MATH_FOLD` (the span sources are consumed);
     * otherwise the segments are unchanged.
 
-    Port of the inline block of `Reader._tokenize`; the switch reads stay with the caller, who passes `rules`."""
+    The switch reads stay with the caller, who passes `rules`."""
     from . import reader as r
 
-    escaped: frozenset[int] = frozenset()
-    if "quantity_spec" in rules and any("\\$" in t for t, _ in segs):
-        segs, escaped = unescape_dollars(segs)
     if output and "quantity_spec" in rules and any("sub" in m or "sup" in m for _, m in segs):
         segs = scripts(segs)
     across_markup = "math_across_markup" in rules
@@ -224,3 +228,9 @@ def project(segs: list, rules: frozenset[str], output: bool) -> tuple[list, list
             for t, m in segs
         ], []
     return segs, []
+
+
+def project(segs: list, rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
+    """`unescape` then `project_math`: the whole math prologue of a line."""
+    segs, escaped = unescape(segs, rules)
+    return project_math(segs, escaped, rules, output)
