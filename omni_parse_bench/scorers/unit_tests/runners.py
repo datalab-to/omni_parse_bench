@@ -735,7 +735,7 @@ def _unit_follows(line: str, at: int) -> bool:
         return False
     if at < len(line) and line[at] in " \u00a0\u202f\u2009" and reader._spec_spaced_end(line, at) is None:
         word = line[at + 1 : at + 1 + len(_UNIT_AFTER_CASED.match(line, at)[0].strip())]
-        return word in quantity.RESERVED and not word.islower()  # a word the reader leaves a word is no unit; an upper-case member of P (`123 ET`) stays one, as the pinned test has it
+        return word not in quantity.RESERVED or not word.islower()  # only a lower-case P word the reader leaves a word is no unit (`as`); a unit outside P cut by the identifier guard (`428 ml min1`) still binds (2.5 item 5), an upper-case member of P (`123 ET`) stays one, as the pinned test has it
     return True
 
 

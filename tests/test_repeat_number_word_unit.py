@@ -26,7 +26,7 @@ def repeats(number: str, page: str, expected: int) -> bool:
     ("0.05 m/s and 0.05 ml", 2, False),
     ("0.05 % and 0.05", 1, True),
     ("0.05 as compared", 0, False),
-    ("0.05 ml min1 and 0.05 ml min1", 2, True),   # the chain is glued to a digit: the reader reads Number, Word, Word
+    ("0.05 ml min1 and 0.05 ml min1", 2, False),  # ml is outside P: the unit binds, the chain cut back before the glued digit (oracle e93d00a)
     ("0.05 ml min-1 and 0.05 ml min-1", 2, False),
 ])
 def test_a_unit_that_is_a_word_after_a_blank_is_no_unit(page, expected, ok):
