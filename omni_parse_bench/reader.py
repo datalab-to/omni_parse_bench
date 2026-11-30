@@ -835,6 +835,24 @@ class _LineScan:
             return j
         return None
 
+    def _scan_sup(self, i: int) -> int | None:
+        """A superscript run: the end of what it reads at `i`, or None when it is not here."""
+        u, sup_exp, spec = self.u, self.sup_exp, self.spec
+        c = u[i]
+        # a sup run: a footnote mark, or an exponent the quantity scan did not take, or plain text
+        if c == SUP_OPEN:
+            after_digit = i > 0 and _is_digit(u[i - 1])
+            m = _SUP_MARK.match(u, i)
+            if m is not None and (not after_digit or not sup_exp):
+                self.put(MARK, i, m.end())
+                if spec and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
+                    self.mark_end = m.end()
+                return m.end()
+            return i + 1
+        if c == SUP_CLOSE:
+            return i + 1
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -845,20 +863,8 @@ class _LineScan:
             if (e := self._scan_space(i)) is not None:
                 i = e
                 continue
-            # a sup run: a footnote mark, or an exponent the quantity scan did not take, or plain text
-            if c == SUP_OPEN:
-                after_digit = i > 0 and _is_digit(u[i - 1])
-                m = _SUP_MARK.match(u, i)
-                if m is not None and (not after_digit or not sup_exp):
-                    self.put(MARK, i, m.end())
-                    if spec and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
-                        self.mark_end = m.end()
-                    i = m.end()
-                    continue
-                i += 1
-                continue
-            if c == SUP_CLOSE:
-                i += 1
+            if (e := self._scan_sup(i)) is not None:
+                i = e
                 continue
             # a bracketed footnote marker, not between digits
             pattern = _FOOTNOTE_BRACKET if "mark_space" not in rules else _FOOTNOTE_ANY
