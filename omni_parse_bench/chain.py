@@ -437,6 +437,14 @@ def cells(
                     after = sum(1 for y in range(x + 1, len(out)) if out[y].tok == out[x + 1].tok)
                     if x + 1 + after < len(out) and out[x + 1 + after].kind not in ("s", "e", "b"):
                         after = 0  # likewise on the right
+                if before and x - before > 0:
+                    left = next((out[y] for y in range(x - before - 1, -1, -1) if out[y].kind not in ("s", "e", "b")), None)
+                    if left is not None and left.kind in EXACT and x + 1 < len(out) and out[x + 1].kind in EXACT:
+                        before = 0  # deleting the word and its blanks would join two exact cells (`1 to 2` -> `12`): a merge
+                if after and x > 0:
+                    right = next((out[y] for y in range(x + 1 + after, len(out)) if out[y].kind not in ("s", "e", "b")), None)
+                    if right is not None and right.kind in EXACT and out[x - 1].kind in EXACT:
+                        after = 0  # likewise
                 if before or after:
                     out[x] = c._replace(bundle=(before, after))
     return out

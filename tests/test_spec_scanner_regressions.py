@@ -1643,3 +1643,10 @@ def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
 def test_n3b_an_enclosed_number_is_never_matched_by_an_inserted_number_only_the_window_after_its_deletion_passes(gold, out, cost):
     assert not any(_p(gold, out, k) for k in range(cost))
     assert _p(gold, out, cost)
+
+
+# W4 (all-on triage, test_digits_exact): deleting the word between two numbers with its blanks would join them: 'Pages 1 to 2' ~ 'Pages 12' fails at every budget
+@pytest.mark.parametrize("k", range(6))
+@pytest.mark.parametrize("gold, out", [("Pages 1 to 2", "Pages 12"), ("p 1 and 2", "p 12")])
+def test_w4_deleting_the_word_between_two_numbers_never_joins_them(gold, out, k):
+    assert not _p(gold, out, k)
