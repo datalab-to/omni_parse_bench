@@ -24,3 +24,10 @@ def test_a_run_of_three_or_more_is_layout(gold, out):
     assert least(gold, out, "Cased") == 0 and least(gold, out, "Words") == 0 and least(gold, out, "Text") == 1
 
 
+
+
+def test_two_glued_underscores_are_one_unit_of_content():
+    """12:50: no window starts or ends between the two underscores of a pair: gold 'a b' ~ page 'a __ b' costs 2 at Text and Words (10:32)."""
+    assert least("a b", "a __ b", "Text") == 2 and least("a b", "a __ b", "Words") is None
+    g, o = chain.tokens_of_gold("a b"), chain.tokens_of_output("<p>a __ b</p>")
+    assert not chain.match(g, o, "Words", 1) and chain.match(g, o, "Words", 2)

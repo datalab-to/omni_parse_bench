@@ -1527,6 +1527,10 @@ def _underscore_runs(pieces):
                 out.append((i, dataclasses.replace(t, text="___", canon="___", markup=t.markup | {"urun"})))
                 k = j
                 continue
+            if j - k == 2:
+                out.append((i, dataclasses.replace(t, text="__", canon="__", markup=t.markup)))  # 12:50: two glued underscores are content and one unit: no window starts or ends between them ('a b' ~ 'a __ b' is 2 edits)
+                k = j
+                continue
         out.append(pieces[k])
         k += 1
     return out
