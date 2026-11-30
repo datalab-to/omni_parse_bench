@@ -433,6 +433,7 @@ def cells(
                     out.insert(y, Cell("\u2423", "s", out[x].tok, False, False, False, out[x].group))
                     x = y
             x += 1
+        _protect_exponent_sign(tokens, out)
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
         _unit_character_words(tokens, out)
@@ -747,6 +748,30 @@ def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
     if ident is None:
         return None
     return ident, ("p" if quantity.reserved(ident) else "x")
+
+
+def _protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
+    """Rule D (1117): the hyphen between a listed unit, in its exact spelling, and ONE digit that ends the token is the sign of an exponent
+    (`m-2`, `A-2`, `pL-8`), read as a Code or as an exponent: losing or adding it changes the value, so no edit touches it. Two digits
+    (`A-12`), a letter after the digit (`PL-8W`), a word that is no unit (`x-2`) and two reserved units joined by a space (`W K-1`, Q2) leave it an
+    ordinary hyphen."""
+    for x, c in enumerate(out):
+        if c.kind != "c" or c.sym not in ("-", "\u2212"):
+            continue
+        i = c.tok
+        t = tokens[i]
+        if t.cls != SYM or i == 0 or i + 1 >= len(tokens):
+            continue
+        prev, nxt = tokens[i - 1], tokens[i + 1]
+        if not (prev.cls == WORD and prev.end == t.start and prev.text in quantity.UNITS and prev.text != "in"):
+            continue
+        if not (nxt.cls == QTY and nxt.start == t.end and len(nxt.canon.lstrip("-\u2212")) == 1 and nxt.canon.lstrip("-\u2212").isdigit()):
+            continue
+        if i + 2 < len(tokens) and tokens[i + 2].start == nxt.end and tokens[i + 2].cls in (WORD, QTY):
+            continue
+        if prev.text in quantity.RESERVED and i >= 3 and tokens[i - 2].cls == SPACE and tokens[i - 3].cls == WORD and tokens[i - 3].text in quantity.RESERVED:
+            continue
+        out[x] = c._replace(kind="n")
 
 
 def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = False) -> None:

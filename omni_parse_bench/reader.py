@@ -1173,8 +1173,6 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
             m += 1
         if m - (i + 1) != 1:
             return False
-        if word not in ("x", "X") and (j < 0 or not (u[j].isalnum() or u[j] in _UNIT_SEPARATORS)) and not (m < len(u) and u[m].isalnum()):
-            return True  # rule D: a listed unit that starts its token and one digit that ends it: the exponent's sign is protected (`m-2`, `A-2`)
         s0 = m
         while s0 < len(u) and u[s0] in _UNIT_SEPARATORS:
             s0 += 1
