@@ -1,0 +1,404 @@
+"""The Mark lattice: whether a gold's footnote marks (`[12]`) survive in a window of an output (spec v1.5m-B/C, the Mark law).
+
+The one public entry is `marks_agree(gold, out, window, k, point)`:
+
+    gold, out   the token lists of the claim and of the output
+    window      the candidate window (`chain.Window`: first and last content token); its Marks are the ones just beside its content
+    k, point    the claim's edit budget and its point of the chain (the lattice is built at `point`)
+
+The gold's marks pair, in order, with output marks of the same text; one minimum-cost alignment of the stripped gold against the
+stripped window must put each gold mark's gap among the window gaps its paired mark sits in. Only minimum-cost alignments count,
+so no budget pays for moving a mark. Alignments of cost at most `k` (and the window's own) are looked at; there is no cap on
+candidates. The lattice of one (gold, output, point, rule state) is built once (`_Fit`) and shared by every window of the claim; the
+cache is keyed on the tokens' identity and on the switches in force (`chain.rules_now()`), so a rule or switch change never reads
+a stale lattice (tests/test_long_page_work.py). This module owns the policy: adapters and the chain call `marks_agree`, nothing else.
+"""
+from __future__ import annotations
+
+import bisect
+import collections
+
+from .chain import (BREAK, CASED, INF, MARK, SPACE, Cell, Token, Window, _mark_text, _sub, cells, rules_now)
+
+
+def _line_seam(out: list[Token], y: int) -> bool:
+    """A `<br>` between two tokens of one block (a block break is no line seam)."""
+    return out[y].cls == BREAK and 0 < y < len(out) - 1 and out[y - 1].block == out[y + 1].block
+
+
+def marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, point: str = CASED) -> bool:
+    """A bracket mark (`[12]`) that both the gold and the window carry is compared: when the gold has any, the
+    window holds none the gold lacks. A mark only the window carries is free when the gold has none, and a
+    gold's mark the window lacks is free (marks are deleted from Cased on)."""
+    have = {_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")}
+    if not have:
+        return True
+    lo, hi = w.first, w.last
+    sp = "space_charged" in rules_now()  # 1117 11:23: a <br> inside one block, before a mark, is a line's seam: the mark is still just after the content (a block break is not)
+    while lo > 0 and (out[lo - 1].cls in (MARK, SPACE) or (sp and _line_seam(out, lo - 1))):  # a mark just before or after the window's content
+        lo -= 1
+    while hi + 1 < len(out) and (out[hi + 1].cls in (MARK, SPACE) or (sp and _line_seam(out, hi + 1))):
+        hi += 1
+    brackets = [out[x] for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
+    marks = [_mark_text(t) for t in brackets]
+    if "gold_marks_kept" in rules_now():
+        # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
+        need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
+        if "quantity_spec" in rules_now():
+            # spec v1.5m-B/C (the Mark law): strip the marks from gold and window; the gold's marks pair, in order, with window marks
+            # of the same text (the others are free), and ONE minimum-cost alignment of the stripped gold against the stripped
+            # window must put each gold mark's gap among the window gaps its paired mark sits in. Only minimum-cost
+            # alignments count, so no budget pays for moving a mark.
+            return _marks_fit(gold, out, lo, hi, k, point, need)
+        elif collections.Counter(need) - collections.Counter(marks):
+            return False
+    return all(m in have for m in marks)
+
+
+def _insertion_costs(out: list[Token], w: list[Cell]) -> list[int]:
+    """What each cell of the window costs to insert: a letter costs 1, and the word it ends also costs the space that
+    separates it (spec 2 R2-2: an output space insertion costs 1), unless a Mark sits beside that space."""
+    costs = []
+    for x, c in enumerate(w):
+        cost = 0 if c.free else 1
+        if cost and (x + 1 == len(w) or w[x + 1].tok != c.tok):  # the last cell of its word
+            beside = any(out[y].cls == MARK for y in range(max(c.tok - 2, 0), min(c.tok + 3, len(out))) if y != c.tok)
+            cost += 0 if beside else 1
+        costs.append(cost)
+    return costs
+
+
+class _Fit:
+    """What `_marks_fit` reads of one (gold, page, point): the stripped cells, the Mark rows of the gold, and per cell group of
+    the page the stripped cells, their insertion costs and their Marks. Built once and shared by every window of the claim."""
+
+    def __init__(self, gold: list[Token], out: list[Token], point: str) -> None:
+        self.rules = rules_now()  # read once: the cost table runs per cell pair
+        self.gold, self.out = gold, out  # held so that the ids of their tokens stay unique while this is cached
+        self.g = cells(gold, point, gold=True)  # spaces and breaks are cells: the law prices them one by one (v1.5n-S)
+        g_tok = [c.tok for c in self.g]
+        letters = [x for x, c in enumerate(self.g) if not c.sym.isspace()]
+        # a gold Mark sits between its nearest non-space neighbours L and R (v1.5m-C: both aligned, never deleted); the Marks
+        # between the same two neighbours form one span whose texts pair, in order, with Marks in the run between their images
+        self.spans: list[list[str]] = []
+        key_of: dict[tuple[int, int | None], int] = {}
+        self.opens: dict[int, int] = {}  # gold cell L -> span that starts after it
+        self.closes: dict[int, int] = {}  # gold cell R -> span that ends at it
+        self.edge_left = self.edge_right = None
+        for x, t in enumerate(gold):
+            if t.cls == MARK and t.text.startswith("["):
+                p = bisect.bisect_left(g_tok, x)
+                left = bisect.bisect_left(letters, p) - 1
+                lc = letters[left] if left >= 0 else -1
+                rc = letters[left + 1] if left + 1 < len(letters) else None
+                sid = key_of.get((lc, rc))
+                if sid is None:
+                    sid = key_of[(lc, rc)] = len(self.spans)
+                    self.spans.append([])
+                    if lc >= 0:
+                        self.opens[lc] = sid
+                    else:
+                        self.edge_left = sid
+                    if rc is not None:
+                        self.closes[rc] = sid
+                    else:
+                        self.edge_right = sid
+                self.spans[sid].append(_mark_text(t))
+        self.anchors = set(self.opens) | set(self.closes)  # the gold cells no alignment may delete
+        self.dg = [0 if c.free else 1 for c in self.g]
+        # the red team law (1128): a wholly deleted gold word pays exactly one blank; a free blank is free only when no gold word is deleted next to it.
+        # A per-word state machine over the gold cells (state = (pd, cur, credit, prevdel), see `_word_states`), tabulated as
+        # `dtab[i][state] = (cost, next state)` for a deleted gold cell and `atab[i][state]` for an aligned one.
+        self.nstates, self.dtab, self.atab = _word_tables(self.g, self.dg) if "space_charged" in rules_now() else (1, [{0: (d, 0)} for d in self.dg], [{0: 0} for _ in self.g])
+        self.all_w = cells(out, point, gold=False)
+        self.groups: dict[int | None, tuple] = {}
+        self.sub: dict[tuple[int, int], int] = {}
+        self.results: dict[tuple, bool] = {}
+
+    def group(self, key: int | None) -> tuple:
+        got = self.groups.get(key)
+        if got is None:
+            out = self.out
+            wc = self.all_w if key is None else [c for c in self.all_w if c.group == key]
+            if wc:
+                ins = [0 if c.free else 1 for c in wc]  # an output space is free beside a Mark (a cell flag), every other cell costs 1
+                glo, ghi = wc[0].tok, wc[-1].tok
+                while glo > 0 and out[glo - 1].cls in (MARK, SPACE):
+                    glo -= 1
+                while ghi + 1 < len(out) and out[ghi + 1].cls in (MARK, SPACE):
+                    ghi += 1
+                toks = [c.tok for c in wc]
+                o_marks = []
+                for x in range(glo, ghi + 1):
+                    if out[x].cls == MARK and out[x].text.startswith("["):
+                        q = bisect.bisect_left(toks, x)
+                        o_marks.append((_mark_text(out[x]), q, x))
+            else:
+                ins, o_marks, toks = [], [], []
+            got = self.groups[key] = (wc, ins, o_marks, toks)
+        return got
+
+    def cost(self, i: int, j: int, wc: list[Cell], key: int | None) -> int:
+        k = (i, j) if key is None else (i, j, key)
+        v = self.sub.get(k)  # type: ignore[call-overload]
+        if v is None:
+            g, o = self.g[i], wc[j]  # type: ignore[index]
+            # a space is never substituted by a letter (v1.5n-S1), whatever the word search allows
+            v = self.sub[k] = INF if g.sym.isspace() != o.sym.isspace() else _sub(g, o, self.rules)
+        return v
+
+
+_FITS: dict[tuple, _Fit] = {}
+
+
+def _fit_for(gold: list[Token], out: list[Token], point: str) -> _Fit:
+    key = (tuple(map(id, gold)), tuple(map(id, out)), point, rules_now())
+    fit = _FITS.get(key)
+    if fit is None:
+        if len(_FITS) >= 8:
+            _FITS.pop(next(iter(_FITS)))
+        fit = _FITS[key] = _Fit(gold, out, point)
+    return fit
+
+
+def _marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int, point: str, need: list[str]) -> bool:
+    """Spec v1.5m-B/C, exactly: some window `W` of the page (the supplied one `lo..hi` or any window that holds it, within
+    `k` edits of the gold) and a minimum-cost alignment of the stripped gold against the stripped `W` keep every gold
+    Mark. A gold Mark at gap `p` of the gold (rows `0..n`) is kept when the alignment's horizontal run on row `p` (the
+    page cells inserted between the cell before the gap and the cell after it, both aligned, never deleted) holds the
+    gap of an output Mark of the same text; marks of one row take distinct output marks in order. The runs of two rows
+    are disjoint and ordered, so rows pair independently: a lattice search over (row, column, run start), polynomial,
+    with no cap on candidates. Only alignments of cost at most `k` (and the supplied window's own) are ever looked at,
+    so the tables hold just the cells that cheap: the answer is the full table's, in time that follows the cost."""
+    fit = _fit_for(gold, out, point)
+    all_w = fit.all_w
+    first_tok = bisect.bisect_left([c.tok for c in all_w], lo)
+    last_tok = bisect.bisect_right([c.tok for c in all_w], hi)
+    inner = list(range(first_tok, last_tok)) if first_tok < last_tok else []
+    if inner:
+        # the cells of the window's own content: a space before its first letter may sit in the cell before (a Mark and
+        # a space after a cell break), and a window across cells is refused later, so it is judged by its first cell
+        lead = next((n for n, x in enumerate(inner) if not all_w[x].sym.isspace()), 0)
+        inner = inner[lead:]  # only the spaces BEFORE its first letter: the others are inside the window
+        gkey: int | None = all_w[inner[0]].group
+        inner = [x for x in inner if all_w[x].group == gkey]  # (a window across cells is refused later)
+        wc, ins, o_marks, _ = fit.group(gkey)
+        first = wc.index(all_w[inner[0]])
+        end = first + len(inner)
+    else:
+        gkey = None
+        wc, ins, o_marks, toks = fit.group(None)
+        first = end = bisect.bisect_left(toks, lo)
+    memo_key = (gkey, first, end, k)
+    got = fit.results.get(memo_key)
+    if got is None:
+        got = fit.results[memo_key] = bool(wc) and _fit_search(fit, gkey, wc, ins, o_marks, first, end, k)
+    return got
+
+
+def _enc(pd: int | None, cur: bool, credit: bool, prevdel: bool) -> int:
+    return (2 if pd is None else pd) + 3 * (cur + 2 * (credit + 2 * prevdel))
+
+
+def _dec(fl: int) -> tuple[int | None, bool, bool, bool]:
+    pd, rest = fl % 3, fl // 3
+    return (None if pd == 2 else pd), bool(rest & 1), bool(rest >> 1 & 1), bool(rest >> 2 & 1)
+
+
+_WORD_INIT = _enc(None, True, False, False)
+
+
+def _word_tables(g: list[Cell], dg: list[int]) -> tuple[int, list[dict[int, tuple[int, int]]], list[dict[int, int]]]:
+    """The red team law's deletion price (1128) as a state machine over the gold cells, in the order of the gold.
+    State: `pd`, the charge (0/1) of a deleted blank right before the current word (None: none); `cur`, the current word is all deleted so far;
+    `credit`, the previous word was wholly deleted with no blank yet (the next deleted blank is its paid blank, now free); `prevdel`, the previous
+    word was wholly deleted (a blank deleted next to it costs 1 even when it is free).
+    A wholly deleted word pays exactly one blank. -> (number of states, `dtab[i][state] = (cost, next state)` for deleting cell i, `atab[i][state]`
+    for aligning it)."""
+    n = len(g)
+    sp = [c.sym.isspace() for c in g]
+    states = range(24)
+    dtab: list[dict[int, tuple[int, int]]] = []
+    atab: list[dict[int, int]] = []
+    for i in range(n):
+        wstart = not sp[i] and (i == 0 or sp[i - 1])
+        wend = not sp[i] and (i == n - 1 or sp[i + 1])
+        d: dict[int, tuple[int, int]] = {}
+        a: dict[int, int] = {}
+        for fl in states:
+            pd, cur, credit, prevdel = _dec(fl)
+            if sp[i]:
+                c = 0 if credit else (1 if prevdel else dg[i])
+                d[fl] = (c, _enc(None if credit else c, True, False, False))
+                a[fl] = _WORD_INIT
+            else:
+                cu = True if wstart else cur
+                if wend:
+                    if cu:
+                        d[fl] = (dg[i] + ((1 - pd) if pd is not None else 1), _enc(None, True, pd is None, True))
+                    else:
+                        d[fl] = (dg[i], _WORD_INIT)
+                    a[fl] = _WORD_INIT
+                else:
+                    d[fl] = (dg[i], _enc(pd, cu, False, False))
+                    a[fl] = _enc(pd, False, False, False)
+        dtab.append(d)
+        atab.append(a)
+    return 24, dtab, atab
+
+
+def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int) -> bool:
+    n, m = len(fit.g), len(wc)
+    out, toks = fit.out, fit.group(gkey)[3]
+    sub = lambda i, j: fit.cost(i, j, wc, gkey)  # noqa: E731
+
+    memo: dict[tuple[int, int, int, int, int], bool] = {}
+    sp_edges = "space_charged" in rules_now()  # the only spaces that carry an edge flag are the ones beside a Mark
+    # 1128: a Mark belongs to a window of the law only when the window holds the space before it (after it), where a window can hold it
+    open_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.start}
+    close_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.end}
+
+    def bare(lo_: int, hi_: int, edge_sp: set[int]) -> bool:
+        return all(out[y].cls == MARK or (out[y].cls == SPACE and y not in edge_sp) or (sp_edges and _line_seam(out, y)) for y in range(lo_, hi_))
+
+    def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
+        key = (p, s, e, c0, c1)
+        if key not in memo:
+            texts = fit.spans[p]
+            at = 0
+            for text, q, x in o_marks:
+                # a Mark beside the window belongs to it when only spaces and Marks stand between it and the window's
+                # first (last) cell
+                inside = (
+                    c0 < q < c1
+                    or (q <= c0 < m and bare(x + 1, toks[c0], open_sp))
+                    or (1 <= c1 <= q and bare(toks[c1 - 1] + 1, x, close_sp))
+                )
+                if inside and s <= min(max(q, c0), c1) <= e and at < len(texts) and text == texts[at]:
+                    at += 1
+            memo[key] = at == len(texts)
+        return memo[key]
+
+    while first < end and wc[first].sym.isspace():  # the supplied window is read from its first to its last letter
+        first += 1
+    while end > first and wc[end - 1].sym.isspace():
+        end -= 1
+
+    def starts() -> list[int]:  # windows that start at `first` or earlier, spending at most n + k non-free cells
+        out_c, c0, spent = [first], first, 0
+        while c0 > 0 and spent <= n + k:
+            c0 -= 1
+            spent += 1 if ins[c0] else 0
+            if wc[c0].start and (not wc[c0].sym.isspace() or (sp_edges and wc[c0].kind == "s")):  # a window starts at a letter that lets it (never inside a word)
+                out_c.append(c0)
+        return out_c
+
+    def ends() -> list[int]:
+        out_c, c1, spent = [end], end, 0
+        while c1 < m and spent <= n + k:
+            spent += 1 if ins[c1] else 0
+            c1 += 1
+            if wc[c1 - 1].end and (not wc[c1 - 1].sym.isspace() or (sp_edges and wc[c1 - 1].kind == "s")):  # and ends after a letter that lets it
+                out_c.append(c1)
+        return out_c
+
+    cand_ends = ends()
+    top = max(cand_ends)
+    ends_set = set(cand_ends)
+    for c0 in starts():
+        f = _forward(n, c0, top, k, ins, sub, fit)  # the law's cost is the window's own: at most `k`, for every window
+        last: dict[int, int] = {}
+        for (j, fl), v in f[n].items():
+            if v < last.get(j, INF):
+                last[j] = v
+        for c1 in sorted(last):
+            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, last[c1], ins, sub, run_ok):
+                return True
+    return False
+
+
+def _forward(n: int, c0: int, top: int, bound: int, ins, sub, fit) -> list[dict[tuple[int, int], int]]:
+    """Row `i` of the alignment table from (0, c0): (column, state of the gold's deletions up to cell i-1, see `_word_tables`) -> cost, for the cells
+    that cost at most `bound`. A deleted gold word pays its blank when its last cell is deleted."""
+    dtab, atab, ns = fit.dtab, fit.atab, fit.nstates
+
+    def close(row: dict[tuple[int, int], int]) -> None:
+        for j in range(c0, top):
+            for fl in range(ns):
+                v = row.get((j, fl))
+                if v is not None and v + ins[j] <= bound and v + ins[j] < row.get((j + 1, fl), bound + 1):
+                    row[(j + 1, fl)] = v + ins[j]
+
+    row: dict[tuple[int, int], int] = {(c0, _WORD_INIT if ns > 1 else 0): 0}
+    close(row)
+    f = [row]
+    for i in range(1, n + 1):
+        cand: dict[tuple[int, int], int] = {}
+        for (j, fl), c in row.items():
+            d, nf = dtab[i - 1][fl]
+            v = c + d
+            if v <= bound and v < cand.get((j, nf), bound + 1):
+                cand[(j, nf)] = v
+            if j < top:
+                v = c + sub(i - 1, j)
+                nf = atab[i - 1][fl]
+                if v <= bound and v < cand.get((j + 1, nf), bound + 1):
+                    cand[(j + 1, nf)] = v
+        row = cand
+        close(row)
+        f.append(row)
+    return f
+
+
+def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok) -> bool:
+    """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the Mark spans of `fit` (see `_marks_fit`)."""
+    inf = best + 1
+    dtab, atab, ns = fit.dtab, fit.atab, fit.nstates
+    b: list[dict[tuple[int, int], int]] = [{} for _ in range(n + 1)]
+    for fl in range(ns):
+        b[n][(c1, fl)] = 0
+        for j in range(c1 - 1, c0 - 1, -1):
+            nxt = b[n].get((j + 1, fl))
+            if nxt is not None:
+                b[n][(j, fl)] = nxt + ins[j]
+    for i in range(n - 1, -1, -1):
+        bi, bn = b[i], b[i + 1]
+        for fl in range(ns):
+            d, nfd = dtab[i][fl]
+            nfa = atab[i][fl]
+            for j in range(c1, c0 - 1, -1):
+                v = inf
+                if (j, nfd) in bn:
+                    v = bn[(j, nfd)] + d
+                if j < c1:
+                    if (j + 1, fl) in bi:
+                        v = min(v, bi[(j + 1, fl)] + ins[j])
+                    if (j + 1, nfa) in bn:
+                        v = min(v, bn[(j + 1, nfa)] + sub(i, j))
+                if v < inf:
+                    bi[(j, fl)] = v
+    opens, closes, anchors = fit.opens, fit.closes, fit.anchors
+    seen: set[tuple[int, int, int, int]] = set()
+    stack = [(0, c0, _WORD_INIT if ns > 1 else 0, c0 if fit.edge_left is not None else -1)]  # s: where the open span's run starts (-1: none open)
+    while stack:
+        i, j, fl, s = stack.pop()
+        if (i, j, fl, s) in seen:
+            continue
+        seen.add((i, j, fl, s))
+        if i == n and j == c1:
+            if s >= 0 and not run_ok(fit.edge_right, s, j, c0, c1):
+                continue
+            return True
+        fij = f[i].get((j, fl))
+        if fij is None:
+            continue
+        if j < c1 and (j + 1, fl) in b[i] and fij + ins[j] + b[i][(j + 1, fl)] == best:  # a page cell inserted: the run goes on
+            stack.append((i, j + 1, fl, s))
+        if i < n and j < c1 and (j + 1, atab[i][fl]) in b[i + 1] and fij + sub(i, j) + b[i + 1][(j + 1, atab[i][fl])] == best:  # aligned
+            if i in closes and not run_ok(closes[i], s, j, c0, c1):  # the span ends at this cell: its run is s..j
+                pass
+            else:
+                stack.append((i + 1, j + 1, atab[i][fl], j + 1 if i in opens else (-1 if i in closes else s)))
+        if i < n and i not in anchors and (j, dtab[i][fl][1]) in b[i + 1] and fij + dtab[i][fl][0] + b[i + 1][(j, dtab[i][fl][1])] == best:  # a gold cell deleted
+            stack.append((i + 1, j, dtab[i][fl][1], s))
+    return False

@@ -229,6 +229,9 @@
     "enumerator_digits",
     "fold_gap"
    ],
+   "omni_parse_bench.mark_lattice": [
+    "marks_agree"
+   ],
    "omni_parse_bench.markdown": [
     "alt",
     "to_html",
@@ -1711,6 +1714,9 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/mark_lattice.py": [
+     "literal"
+    ],
     "omni_parse_bench/policy.py": [
      "literal"
     ]
@@ -2852,6 +2858,9 @@
      "literal",
      "on()"
     ],
+    "omni_parse_bench/mark_lattice.py": [
+     "literal"
+    ],
     "omni_parse_bench/mathread.py": [
      "literal"
     ],
@@ -3407,6 +3416,9 @@
     "omni_parse_bench/fold.py": [
      "literal",
      "on()"
+    ],
+    "omni_parse_bench/mark_lattice.py": [
+     "literal"
     ],
     "omni_parse_bench/policy.py": [
      "literal"
