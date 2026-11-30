@@ -192,106 +192,126 @@ def _check_roles(where: str, test_type: str, args: Any, settings: Any) -> None:
 
 def _build(where: str, test_type: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> Any:
     """The test type's parameter tuple from args that `_check_roles` has passed; what its type adds is checked
-    here, and a TypeError from building it is a load error."""
-    def text(r: str) -> str:
-        if (k := _kind(where, r, args[r])) != "text":
-            raise ValueError(f"{where}: {test_type}'s {r} compares text only, not {k}")
-        return args[r]["text"]
-    def diffs(rs: list[str]) -> int:
-        ds = {a["max_diffs"] for r in rs for a in (args[r] if isinstance(args[r], list) else [args[r]])}
-        if len(ds) != 1: raise ValueError(f"{where}: its args must share max_diffs, not {sorted(ds)}")
-        return ds.pop()
+    by its builder, and a TypeError from building it is a load error."""
     try:
-        match test_type:
-            case "present":
-                if "absent" in settings:
-                    return _absent(where, args, settings)
-                blank = _blank_after(where, args, settings)
-                content = _arg(where, "content", args["content"])
-                if not blank:
-                    return runners.Present(content)
-                return runners.Present(content, True, _arg(where, "printed", args["printed"])
-                                       if "printed" in args else None,
-                                       tuple(_arg(where, "stops", a) for a in args.get("stops", [])))
-            case "order":
-                _no(where, settings)
-                if not switches.on("order_own_diffs"):
-                    return runners.Order(text("before"), text("after"), diffs(["before", "after"]))
-                b, a = (args[r]["max_diffs"] for r in ("before", "after"))
-                return runners.Order(text("before"), text("after"), b, None if a == b else a)
-            case "repeat":
-                content = args["content"]
-                if _kind(where, "content", content) == "latex":
-                    raise ValueError(f"{where}: repeat's content compares text or a number, not latex")
-                if "number" in content and not (isinstance(content["number"], str)
-                                                 and runners.number(content["number"]) is not None):
-                    raise ValueError(f"{where}: repeat's number must read as one number, "
-                                     "e.g. 1,240.00 or -4.8%")
-                if "text" in content and content["max_diffs"] != 0:
-                    raise ValueError(f"{where}: repeat counts exact text: max_diffs must be 0")
-                if set(settings) != {"expected_count"}:
-                    raise ValueError(f"{where}: repeat's settings are exactly {{expected_count}}, how many "
-                                     f"times its content appears, not {sorted(settings)}")
-                return runners.Repeat(_arg(where, "content", content), settings["expected_count"])
-            case "page_near_empty":
-                if set(settings) != {"max_chars"}:
-                    raise ValueError(f"{where}: page_near_empty's settings are exactly {{max_chars}}")
-                return runners.PageNearEmpty(settings["max_chars"])
-            case "verbatim":
-                return _verbatim(where, args, settings)
-            case "no_excess_repeats":
-                _no(where, settings)
-                c = args["content"]
-                if not (isinstance(c, dict) and set(c) == {"text", "max_diffs"} and c["max_diffs"] == 0):
-                    raise ValueError(f"{where}: no_excess_repeats's content is the page's full text, a text "
-                                     f"arg {{text, max_diffs: 0}} (no place, no exact_case; its words are "
-                                     f"counted, not matched), not {c!r:.80}")
-                if not runners._words(c["text"]):
-                    raise ValueError(f"{where}: no_excess_repeats's content has no word to count")
-                if m := runners.UNSEGMENTED.search(c["text"]):
-                    raise ValueError(f"{where}: no_excess_repeats's content holds {m[0]!r}, of a script "
-                                     "written without spaces between words, which the test cannot count")
-                return runners.NoExcessRepeats(c["text"])
-            case "layout_kind":
-                if set(settings) != {"kind"}:
-                    raise ValueError(f"{where}: layout_kind's settings are exactly {{kind}}")
-                return runners.LayoutKind(_arg(where, "content", args["content"]), settings["kind"])
-            case "layout_absent":
-                return _layout_absent(where, args, settings)
-            case "format":
-                if set(settings) not in ({"marks"}, {"absent"}):
-                    raise ValueError(
-                        f"{where}: format's settings are exactly {{marks}} (what the span carries) or "
-                        f"{{absent}} (what it must not carry), a list of {runners.marks.KINDS}, not "
-                        f"{sorted(settings)}")
-                (key, kinds), = settings.items()
-                if not (isinstance(kinds, list) and kinds and all(isinstance(k, str) for k in kinds)):
-                    raise ValueError(
-                        f"{where}: format's {key} is a non-empty list of marks, not {kinds!r:.80}")
-                if bad := [r for r, a in args.items() if set(a) != {"text", "max_diffs"}]:
-                    raise ValueError(f"{where}: format's args are text and max_diffs only (no place, no "
-                                     f"exact_case): {bad}")
-                return runners.Format(*(text(r) if r in args else None for r in ("before", "span", "after")),
-                                      diffs([r for r in ARG_ROLES["format"] if r in args]),
-                                      tuple(kinds) if key == "marks" else (),
-                                      tuple(kinds) if key == "absent" else ())
-            case "table_cell":
-                _no(where, settings)
-                for r in args:
-                    for a in args[r] if r in LISTS else [args[r]]:
-                        if "text" not in a and not _flag(a):
-                            raise ValueError(f"{where}: table_cell's {r} compares text only")
-                shapes = {r: f for r in SIDES if r in args and (f := _flag(args[r]))}
-                return runners.TableCell(
-                    text("cell"), {r: text(r) for r in RELATIONS if r in args and r not in shapes},
-                    diffs([r for r in args if r not in shapes]),
-                    tuple(_frozen([a["text"] for a in args.get("headings", [])])),
-                    text("section") if "section" in args else None,
-                    tuple(_frozen([a["text"] for a in args.get("row_groups", [])])), shapes)
-            case _:
-                raise AssertionError(test_type)
+        return _BUILDERS[test_type](where, args, settings)
     except TypeError as e:
         raise ValueError(f"{where}: {e}") from None
+
+
+def _text(where: str, test_type: str, args: Mapping[str, Any], r: str) -> str:
+    """The text of role `r`, which must be a text arg."""
+    if (k := _kind(where, r, args[r])) != "text":
+        raise ValueError(f"{where}: {test_type}'s {r} compares text only, not {k}")
+    return args[r]["text"]
+
+
+def _shared_diffs(where: str, args: Mapping[str, Any], rs: list[str]) -> int:
+    """The one max_diffs the args of roles `rs` share."""
+    ds = {a["max_diffs"] for r in rs for a in (args[r] if isinstance(args[r], list) else [args[r]])}
+    if len(ds) != 1: raise ValueError(f"{where}: its args must share max_diffs, not {sorted(ds)}")
+    return ds.pop()
+
+
+def _present(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Present:
+    if "absent" in settings:
+        return _absent(where, args, settings)
+    blank = _blank_after(where, args, settings)
+    content = _arg(where, "content", args["content"])
+    if not blank:
+        return runners.Present(content)
+    return runners.Present(content, True, _arg(where, "printed", args["printed"])
+                           if "printed" in args else None,
+                           tuple(_arg(where, "stops", a) for a in args.get("stops", [])))
+
+
+def _order(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Order:
+    _no(where, settings)
+    if not switches.on("order_own_diffs"):
+        return runners.Order(_text(where, "order", args, "before"), _text(where, "order", args, "after"),
+                             _shared_diffs(where, args, ["before", "after"]))
+    b, a = (args[r]["max_diffs"] for r in ("before", "after"))
+    return runners.Order(_text(where, "order", args, "before"), _text(where, "order", args, "after"), b,
+                         None if a == b else a)
+
+
+def _repeat(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Repeat:
+    content = args["content"]
+    if _kind(where, "content", content) == "latex":
+        raise ValueError(f"{where}: repeat's content compares text or a number, not latex")
+    if "number" in content and not (isinstance(content["number"], str)
+                                     and runners.number(content["number"]) is not None):
+        raise ValueError(f"{where}: repeat's number must read as one number, "
+                         "e.g. 1,240.00 or -4.8%")
+    if "text" in content and content["max_diffs"] != 0:
+        raise ValueError(f"{where}: repeat counts exact text: max_diffs must be 0")
+    if set(settings) != {"expected_count"}:
+        raise ValueError(f"{where}: repeat's settings are exactly {{expected_count}}, how many "
+                         f"times its content appears, not {sorted(settings)}")
+    return runners.Repeat(_arg(where, "content", content), settings["expected_count"])
+
+
+def _page_near_empty(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.PageNearEmpty:
+    if set(settings) != {"max_chars"}:
+        raise ValueError(f"{where}: page_near_empty's settings are exactly {{max_chars}}")
+    return runners.PageNearEmpty(settings["max_chars"])
+
+
+def _no_excess_repeats(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.NoExcessRepeats:
+    _no(where, settings)
+    c = args["content"]
+    if not (isinstance(c, dict) and set(c) == {"text", "max_diffs"} and c["max_diffs"] == 0):
+        raise ValueError(f"{where}: no_excess_repeats's content is the page's full text, a text "
+                         f"arg {{text, max_diffs: 0}} (no place, no exact_case; its words are "
+                         f"counted, not matched), not {c!r:.80}")
+    if not runners._words(c["text"]):
+        raise ValueError(f"{where}: no_excess_repeats's content has no word to count")
+    if m := runners.UNSEGMENTED.search(c["text"]):
+        raise ValueError(f"{where}: no_excess_repeats's content holds {m[0]!r}, of a script "
+                         "written without spaces between words, which the test cannot count")
+    return runners.NoExcessRepeats(c["text"])
+
+
+def _layout_kind(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.LayoutKind:
+    if set(settings) != {"kind"}:
+        raise ValueError(f"{where}: layout_kind's settings are exactly {{kind}}")
+    return runners.LayoutKind(_arg(where, "content", args["content"]), settings["kind"])
+
+
+def _format(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Format:
+    if set(settings) not in ({"marks"}, {"absent"}):
+        raise ValueError(
+            f"{where}: format's settings are exactly {{marks}} (what the span carries) or "
+            f"{{absent}} (what it must not carry), a list of {runners.marks.KINDS}, not "
+            f"{sorted(settings)}")
+    (key, kinds), = settings.items()
+    if not (isinstance(kinds, list) and kinds and all(isinstance(k, str) for k in kinds)):
+        raise ValueError(
+            f"{where}: format's {key} is a non-empty list of marks, not {kinds!r:.80}")
+    if bad := [r for r, a in args.items() if set(a) != {"text", "max_diffs"}]:
+        raise ValueError(f"{where}: format's args are text and max_diffs only (no place, no "
+                         f"exact_case): {bad}")
+    return runners.Format(*(_text(where, "format", args, r) if r in args else None
+                            for r in ("before", "span", "after")),
+                          _shared_diffs(where, args, [r for r in ARG_ROLES["format"] if r in args]),
+                          tuple(kinds) if key == "marks" else (),
+                          tuple(kinds) if key == "absent" else ())
+
+
+def _table_cell(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.TableCell:
+    _no(where, settings)
+    for r in args:
+        for a in args[r] if r in LISTS else [args[r]]:
+            if "text" not in a and not _flag(a):
+                raise ValueError(f"{where}: table_cell's {r} compares text only")
+    shapes = {r: f for r in SIDES if r in args and (f := _flag(args[r]))}
+    text = lambda r: _text(where, "table_cell", args, r)  # noqa: E731
+    return runners.TableCell(
+        text("cell"), {r: text(r) for r in RELATIONS if r in args and r not in shapes},
+        _shared_diffs(where, args, [r for r in args if r not in shapes]),
+        tuple(_frozen([a["text"] for a in args.get("headings", [])])),
+        text("section") if "section" in args else None,
+        tuple(_frozen([a["text"] for a in args.get("row_groups", [])])), shapes)
 
 
 def _blank_after(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> bool:
@@ -399,6 +419,13 @@ def _layout_absent(where: str, args: Mapping[str, Any],
         raise ValueError(f"{where}: layout_absent cannot forbid text (page_near_empty reads text, and a list "
                          "or form block is text to layout_kind)")
     return runners.LayoutAbsent(tuple(kinds))
+
+
+_BUILDERS = {"present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,
+             "verbatim": _verbatim,
+             "no_excess_repeats": _no_excess_repeats, "layout_kind": _layout_kind,
+             "layout_absent": _layout_absent,
+             "format": _format, "table_cell": _table_cell}
 
 
 def arg_kinds(test_type: str, args: Mapping[str, Any]) -> tuple[str, ...]:
