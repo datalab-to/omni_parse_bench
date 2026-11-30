@@ -1927,11 +1927,14 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
         rules = reader_rules()
         n, i = len(out), 0
         while i < n:
+            if out[i].cls not in (WORD, QTY, SYM):
+                i += 1
+                continue
             j = i
             while j + 1 < n and out[j].end == out[j + 1].start and out[j + 1].cls in (WORD, QTY, SYM):
                 j += 1
             a, b = out[i].start, out[j].end
-            if j > i and out[i].cls in (WORD, QTY, SYM) and 0 < b - a <= _CUT_RUN and b <= len(text):
+            if j > i and 0 < b - a <= _CUT_RUN and b <= len(text):
                 cuts = [p for p in range(a + 1, b) if text[p - 1].isalpha() != text[p].isalpha()]
                 for c1 in cuts:
                     if text[c1].isalpha() or text[c1].isdecimal():
