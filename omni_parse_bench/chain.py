@@ -123,6 +123,40 @@ def _group_seam(tokens: list[Token], i: int) -> bool:
     return bool(_GROUP_HEAD.search(before.canon) and regex.fullmatch(r"\d{3}", after.canon))
 
 
+_OPERATORS = frozenset("+\u2212=\u00d7\u00f7<>\u2264\u2265")
+
+
+def _operator_at(pieces, j: int, before: bool) -> bool:
+    """Whether `pieces[j]` is an operator on the side `before` (it stands before / after the operand): a symbol of `_OPERATORS`, glued or a blank away
+    from the operand (the caller passes the index past the blank), or an ASCII `-` with a blank on both sides."""
+    if not (0 <= j < len(pieces)) or pieces[j][1].cls != SYM:
+        return False
+    text = pieces[j][1].text
+    if text in _OPERATORS:
+        return True
+    if text == "-":
+        left, right = (j - 1, j + 1)
+        return all(0 <= q < len(pieces) and pieces[q][1].cls == SPACE for q in (left, right))
+    return False
+
+
+def _exponents(pieces, tokens: list[Token]) -> set[tuple[int, str]]:
+    """08:30: the raised digits (token index, glyph) that are an exponent: on a Word that is an operand of an operator (the Word before or after it,
+    glued or one blank away), or anywhere in math. Elsewhere a raised digit run on a word is a Mark."""
+    found: set[tuple[int, str]] = set()
+    for x, (i, t) in enumerate(pieces):
+        raised = (t.cls == SYM and t.text and all(ch in _SUPERSCRIPTS for ch in t.text)) or (t.cls == MARK and ("sup" in t.markup or t.text.isdigit()))
+        if not raised or x == 0 or pieces[x - 1][1].cls != WORD:
+            continue
+        in_math = tokens[i].cls == MATH
+        after = x + 1 + (x + 1 < len(pieces) and pieces[x + 1][1].cls == SPACE)
+        w = x - 1
+        bef = w - 1 - (w - 1 >= 0 and pieces[w - 1][1].cls == SPACE)
+        if in_math or _operator_at(pieces, after, False) or _operator_at(pieces, bef, True):
+            found.update((i, ch) for ch in t.text)
+    return found
+
+
 def _lower(c: str) -> str:
     if c == "İ":
         return "i"
@@ -468,6 +502,12 @@ def cells(
                     bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
                 edge_mark = not gold and kind == "m" and "space_charged" in rules and "quantity_spec" in rules and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)  # 02:55 (a): an output-only Mark at a token edge is free at every point
                 out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m") or edge_mark, group))
+    if not gold and "space_charged" in rules and "quantity_spec" in rules:
+        raised = _exponents(pieces, tokens)  # 08:30/08:35: an operand's raised digits are an exponent: one unit with the operand, never a free Mark
+        for p, c in enumerate(out):
+            if (c.tok, c.sym) in raised and p > 0 and c.kind in ("m", "d"):
+                out[p] = Cell(c.sym, c.kind, c.tok, False, True, False, c.group)
+                out[p - 1] = out[p - 1]._replace(end=False)
     for p in signed:
         if p < len(out):
             out[p] = out[p]._replace(start=False)
