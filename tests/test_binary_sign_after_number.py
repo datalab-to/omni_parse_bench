@@ -1,0 +1,61 @@
+"""A sign or +- right after a Number (one blank allowed, digit glued) is a binary operator: it exposes the next number
+('5.88' in '98.06 +5.88 N'). After a non-number the sign stays the sign of one signed Number."""
+
+import pytest
+
+from omni_parse_bench import chain, switches
+
+
+def _hit(gold, page, point):
+    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), point, 0)
+
+
+@pytest.fixture(autouse=True)
+def rules_on():
+    with switches.set_all(True):
+        yield
+
+
+POINTS = ["Text", "Cased", "Words"]
+
+
+@pytest.mark.parametrize("point", POINTS)
+@pytest.mark.parametrize("page", [
+    "<p>98.06 +5.88 N</p>", "<p>98.06 -5.88 N</p>", "<p>98.06 −5.88</p>", "<p>98.06 ±5.88 N</p>",
+    "<table><tr><td>98.06 ±5.88</td></tr></table>",
+])
+def test_sign_after_a_number_exposes_the_next(point, page):
+    assert _hit("5.88", page, point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+def test_sign_after_a_word_is_one_signed_number(point):
+    assert not _hit("5.88", "<p>x -5.88 y</p>", point)
+    assert _hit("-5.88", "<p>x -5.88 y</p>", point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+def test_real_sign_without_left_operand_stays(point):
+    assert _hit("-5 m", "<p>-5 m</p>", point)
+    assert not _hit("5 m", "<p>a -5 m</p>", point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+def test_arithmetic_and_range_stay(point):
+    assert _hit("5 - 3", "<p>5 - 3</p>", point)
+    assert _hit("3-5", "<p>3-5</p>", point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+def test_currency_sign_form_keeps_its_verdict(point):
+    assert not _hit("290", "<p>2024 -$ 290 tax</p>", point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+def test_code_before_the_sign_is_no_number(point):
+    assert not _hit("5", "<p>Q3 -5 y</p>", point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+def test_signed_left_number_is_still_a_number(point):
+    assert _hit("5", "<p>-3 -5 y</p>", point)
