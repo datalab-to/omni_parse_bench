@@ -1156,7 +1156,8 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
             while y >= 0 and out[y].kind == "y" and out[y].tok == c.tok:
                 run = out[y].sym + run
                 y -= 1
-            out[x] = c._replace(kind="y", glue=True, touch=p.kind == "d" or p.kind == "n", between=(p.kind == "y" and run not in quantity.UNITS) or (p.kind in ("d", "n") and len(_letter_tail(tokens, c)) == 1 and _letter_tail(tokens, c) not in quantity.UNITS))  # Q38: a letter glued to a number's digits is never edited (F8); 02:55 (b): a later letter glued to letters that are no listed unit is the word's, `between` marks it insertable
+            later = p.kind == "y" and _letter_tail(tokens, c) not in quantity.UNITS  # 1117 (15:20, 02:55 (b), 03:10): only the digit run and the letter touching it are protected; a later letter of a word that is no unit is an ordinary edit
+            out[x] = c._replace(kind="y", glue=not later, touch=p.kind == "d" or p.kind == "n", between=(p.kind == "y" and run not in quantity.UNITS) or (p.kind in ("d", "n") and len(_letter_tail(tokens, c)) == 1 and _letter_tail(tokens, c) not in quantity.UNITS))  # Q38: a letter glued to a number's digits is never edited (F8); 02:55 (b): a later letter glued to letters that are no listed unit is the word's, `between` marks it insertable
     if fold and tokens is not None:
         _fold_unit_case(out, tokens)
 
