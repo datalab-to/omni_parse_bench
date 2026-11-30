@@ -25,7 +25,7 @@ from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
 from rapidfuzz.distance import OSA
 
-from omni_parse_bench import markdown, marks, mathspans, normalize, reader, switches, tables, views
+from omni_parse_bench import markdown, marks, mathspans, normalize, quantity, reader, switches, tables, views
 from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, schema
 
 # Note: a ratio test (table_cell, or present's first pass) allowing k edits in an n-character string
@@ -660,7 +660,7 @@ def _number_lines(html: str, marks: bool = False) -> tuple[str, ...]:
     fold. With `marks`, a footnote marker is kept, as `present` reads it (a spaced number)."""
     page = re.sub(r"<br\s*/?>", views.BREAK, re.sub(r"<(/?)ol\b", r"<\1ul", html, flags=re.I), flags=re.I)
     q = views.reading(views.Seq(page), alt=False, marks=marks)
-    return tuple(line if marks else normalize.unmarked(line) for line in q.s.split(views.BREAK))
+    return tuple(line if marks else normalize.unmarked_cased(line) for line in q.s.split(views.BREAK))  # case kept: an ISO code is upper case
 
 
 def _number_copies(text: str, v: views.Html) -> int:
@@ -689,7 +689,7 @@ def _number_copies(text: str, v: views.Html) -> int:
         for m in pattern.finditer(line):
             if ((m["pre"] or "").strip() == "-") != n.negative or not (m["pct"] or not n.percent):
                 continue
-            if qualified and (bool(m["pct"]) != n.percent or _UNIT_AFTER.match(line, m.end()) or bool(_CURRENCY_FIRST.match(m[0])) != gold_currency):
+            if qualified and (bool(m["pct"]) != n.percent or _UNIT_AFTER.match(line, m.end()) or (bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())) != gold_currency):
                 continue  # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100 kg`), as `present` finds it
             if (starts_group and re.search(r"(?<![\w.,])\d{1,3}(?: \d{3})* $", line[:m.start()])
                     or grouped and re.match(r" \d{3}(?!\w)", line[m.end():])):
@@ -1436,6 +1436,23 @@ def _unit_pattern() -> re.Pattern[str]:
 
 _UNIT_AFTER = _unit_pattern()
 _CURRENCY_FIRST = re.compile(r"(?:-|\(\s?)?[$€£¥]")
+_CODE_BEFORE = re.compile(r"(?<![^\W\d_])([A-Z]{3})\s?$")
+_CODE_AFTER = re.compile(r"\s?([A-Z]{3})(?![^\W\d_])")
+
+
+def _currency_around(line: str, start: int, end: int) -> bool:
+    """Whether the number at `line[start:end]` is a quantity of money as the reader reads one: a currency symbol
+    before it (`$100`, `-$5`, `₹100`, `$ 100`) or after it (`100€`), an ISO 4217 code before it (`USD100`, `USD 100`) or
+    after it (`100USD`, `100 USD`)."""
+    before, after = line[:start], line[end:]
+    head = before.rstrip()[-1:] if before[-1:] in " \u00a0" else before[-1:]
+    if head and unicodedata.category(head) == "Sc":
+        return True
+    tail = after.lstrip(" \u00a0")[:1] if after[:1] in " \u00a0" else after[:1]
+    if tail and unicodedata.category(tail) == "Sc":
+        return True
+    b, a = _CODE_BEFORE.search(before), _CODE_AFTER.match(after)
+    return bool(b and b[1] in quantity.ISO4217) or bool(a and a[1] in quantity.ISO4217)
 _NUM_CLEAN = str.maketrans({"\u00a0": " ", "\u202f": " ", "−": "-", "–": "-", "—": "-"})
 
 

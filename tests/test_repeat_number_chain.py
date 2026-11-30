@@ -27,6 +27,12 @@ def repeats(number: str, page: str, expected: int) -> bool:
         ("100%", "100% and 100%", 2, True),
         ("100%", "100 and 100", 2, False),
         ("1,500", "$1,500 and later 1,500", 1, True),
+        ("100", "USD100 and USD100", 2, False),
+        ("100", "100 USD and 100 USD", 2, False),
+        ("100", "100USD and 100 EUR", 2, False),
+        ("100", "₹100 and ₹100", 2, False),
+        ("100", "100€ and 100 €", 2, False),
+        ("100", "100 and later 100", 2, True),
     ],
 )
 def test_a_repeat_number_counts_what_present_finds(number, page, expected, ok):
