@@ -547,9 +547,7 @@ def cells(
             if (c.tok, c.sym) in raised and p > 0 and c.kind in ("m", "d"):
                 out[p] = Cell(c.sym, c.kind, c.tok, False, True, False, c.group)
                 out[p - 1] = out[p - 1]._replace(end=False)
-    for p in signed:
-        if p < len(out):
-            out[p] = out[p]._replace(start=False)
+    _signed_starts(out, signed)
     _mixed_seams(out, mixed)
     _quantity_protection(out, tokens, gold, rules, r)
     _raised_mark_touch(out, tokens, gold, rules)
@@ -772,6 +770,13 @@ def _mixed_seams(out: list[Cell], mixed: list[int]) -> None:
     for p in mixed:  # one protected value: no window starts or ends at the seam
         out[p - 1] = out[p - 1]._replace(end=False)
         out[p + 1] = out[p + 1]._replace(start=False)
+
+
+def _signed_starts(out: list[Cell], signed: list[int]) -> None:
+    """A window does not start at a cell that follows a formula's sign."""
+    for p in signed:
+        if p < len(out):
+            out[p] = out[p]._replace(start=False)
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
