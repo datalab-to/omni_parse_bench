@@ -377,6 +377,13 @@ _SWITCHES = (
         3,
         True,
     ),
+    Switch(
+        "table_html5_parse",
+        "Tables are built from the one WHATWG (html5lib) parse the reader uses, so a stray `<` "
+        "(`<td><High school</td>`) cuts the same cells there as in the page. Off: a lenient html.parser read.",
+        3,
+        True,
+    ),
 )
 SWITCHES: dict[str, Switch] = {s.name: s for s in _SWITCHES}
 MEASUREMENT: frozenset[str] = frozenset()  # measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` joined `all` in 1.10.0

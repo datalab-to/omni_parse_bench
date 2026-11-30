@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import functools
 import re
+import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from typing import Literal, NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, ProcessingInstruction
 
-from omni_parse_bench import normalize, switches, views
+from omni_parse_bench import normalize, reader, switches, views
 
 Cell = tuple[int, int]
 Direction = Literal["up", "down", "left", "right"]
@@ -52,15 +53,15 @@ class Table(NamedTuple):
 
 def parse(html: str) -> tuple[Table, ...]:
     """Every table in `html` with at least one cell."""
-    return _parse(html, switches.on("table_grid_whatwg"))
+    return _parse(html, switches.on("table_grid_whatwg"), switches.on("table_html5_parse"), switches.on("stray_lt"))
 
 
 @functools.lru_cache(maxsize=16)
-def _parse(html: str, whatwg: bool) -> tuple[Table, ...]:   # keyed by the switches it reads: a verdict never outlives its rule
+def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool) -> tuple[Table, ...]:   # keyed by the switches it reads: a verdict never outlives its rule
     out: list[Table] = []
     tags: list = []
     # Note: a soup of its own, because <br> tags are rewritten in place below.
-    for tag in _fresh_soup(html).find_all("table"):
+    for tag in _fresh_soup(html, html5, stray_lt).find_all("table"):
         rows = tag.find_all("tr")
         specs = []
         for r, tr in enumerate(rows):
@@ -402,8 +403,33 @@ def _span(value: str | int | None) -> int:
     return min(n, MAX_SPAN) if n > 0 else 1
 
 
-def _fresh_soup(html: str):
+def _fresh_soup(html: str, html5: bool = False, stray_lt: bool = False):
     import bs4
 
-    return bs4.BeautifulSoup(html, "html.parser")
+    if not html5:
+        return bs4.BeautifulSoup(html, "html.parser")
+    return _soup_of(reader._parse(html, stray_lt))
 
+
+def _soup_of(root):
+    """The tree of the reader's html5lib parse (`reader._parse`, the WHATWG algorithm) as a soup, which this
+    module walks: one parse for the reader and the tables, so a stray `<` that html.parser reads as a tag
+    start (`<td><High school</td>`) cuts a cell here only where it cuts one there."""
+    import bs4
+
+    soup = bs4.BeautifulSoup("", "html.parser")
+
+    def build(el, parent) -> None:
+        if not isinstance(el.tag, str):   # a comment or processing instruction
+            if el.tag is ET.Comment:
+                parent.append(Comment(el.text or ""))
+        else:
+            tag = soup.new_tag(el.tag, attrs=dict(el.attrib))
+            parent.append(tag)
+            if el.text: tag.append(bs4.NavigableString(el.text))
+            for child in el:
+                build(child, tag)
+        if el.tail: parent.append(bs4.NavigableString(el.tail))
+
+    build(root, soup)
+    return soup

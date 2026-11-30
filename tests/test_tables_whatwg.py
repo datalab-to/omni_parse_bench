@@ -71,3 +71,39 @@ def test_real_surya_row_groups_hold_when_the_rowspan_is_not_cut_short():
         assert _real("tbl_whatwg_surya_pm10.html", "2.07", **kw)
     with switches.using(table_grid_whatwg=False):
         assert not _real("tbl_whatwg_surya_pm10.html", "2.07", **kw)
+
+
+
+def test_a_stray_less_than_in_a_cell_does_not_swallow_the_cells_after_it():
+    with switches.using(table_html5_parse=True):
+        t = tables.parse(EDUCATION)[0]
+        assert [r for r, _ in t.text if r == 1] == [1, 1, 1, 1]
+        assert tables.section(t, _at(t, "1.71 (1.70–1.72)")) == ["Education"]
+
+
+def test_the_old_parse_reads_the_stray_less_than_as_a_tag():
+    with switches.using(table_html5_parse=False):
+        t = tables.parse(EDUCATION)[0]
+        assert len([c for c in t.text if c[0] == 1]) == 1
+
+
+def test_html5_and_old_parse_agree_on_a_plain_table():
+    html = "<table><thead><tr><th>A</th><th>B</th></tr></thead><tr><td>1<br>2</td><td><b>x</b></td></tr></table>"
+    with switches.using(table_html5_parse=True):
+        new = tables.parse(html)
+    with switches.using(table_html5_parse=False):
+        assert tables.parse(html) == new
+
+
+def test_html5_parse_is_in_the_all_set():
+    with switches.set_all(True):
+        assert switches.on("table_html5_parse")
+
+
+def test_real_education_section_holds_when_a_stray_less_than_cuts_no_cell():
+    kw = dict(headings=("Odd ratio (95% CI)", "40–59 years"), section="Education")
+    with switches.using(table_html5_parse=True):
+        assert _real("tbl_whatwg_education.html", "1.71 (1.70–1.72)", **kw)
+    with switches.using(table_html5_parse=False):
+        assert not _real("tbl_whatwg_education.html", "1.71 (1.70–1.72)", **kw)
+
