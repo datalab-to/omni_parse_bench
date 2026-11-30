@@ -850,11 +850,11 @@ def _is_code_at(tokens: list[Token], i: int, step: int) -> bool:
     text = _glued_text(tokens, i, step)
     if step < 0 and text[:1] and unicodedata.category(text[0]) == "Sc":
         text = text[1:]  # v1.5k Q5: a currency sign before a Code (`€0x1F`) is a structured quantity, its Code still a Code
-    return _is_code_text(text)
+    return _is_code_text(text, reader_rules())
 
 
 @functools.lru_cache(maxsize=65536)
-def _is_code_text(text: str) -> bool:  # a pure function of the glued text, asked again by every cell pass
+def _is_code_text(text: str, rules: frozenset[str]) -> bool:  # the glued text under the rule state, asked again by every cell pass (`rules` keys the cache)
     found = quantity.code_at(text, 0, lambda ch: reader.script_class(ch) != reader.SPACED)
     return (
         found is not None

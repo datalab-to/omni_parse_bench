@@ -3,7 +3,10 @@
 took 25 s with every switch on). Counts calls, so it does not depend on the machine."""
 from __future__ import annotations
 
+import contextlib
+import json
 import uuid
+from pathlib import Path
 
 from omni_parse_bench import chain, score, switches
 from omni_parse_bench.scorers.unit_tests import tests as gold
@@ -47,3 +50,24 @@ def test_the_rule_set_is_the_switches_asked_one_by_one():
     with switches.set_all(True), switches.pinned(space_charged=False), switches.using(osa=False):
         assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
         assert "space_charged" not in switches.enabled(names) and "osa" not in switches.enabled(names)
+
+
+def test_the_caches_do_not_carry_one_switch_state_into_another():
+    """One process, one input, three switch states in turn (and again): each verdict is the one a fresh state gives."""
+    rows = [(r["html"], r["test"]) for name in ("reflexive_rows", "mark_rework_rows")
+            for r in map(json.loads, (Path(__file__).parent / "data" / f"{name}.jsonl").read_text().splitlines())]
+    rows += [("<p>5 m 2 and word1 word2 A-12 b 4K USD .5</p>", {"id": "x", "test_type": "present", "output_type": "html", "derivation": "authored", "tags": [], "args": {"content": {"text": "5m 2 and word1word2 A-12b 4KUSD .5", "max_diffs": 1}}, "settings": {}})]
+    states = {"default": contextlib.nullcontext, "all": lambda: switches.set_all(True), "partial": lambda: switches.using(space_charged=False, quantity_spec=True)}
+
+    def run(state: str) -> list[tuple[str, str]]:
+        with states[state]():
+            return [(r.result, r.why) for h, t in rows for r in score({"html": h}, gold.parse("p", {"tests": [t]}))]
+
+    for name in states:
+        chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._read_gold.cache_clear()
+    fresh = {}
+    for name in states:  # each state on cold caches
+        chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._read_gold.cache_clear()
+        fresh[name] = run(name)
+    for name in ("all", "partial", "default", "all", "default", "partial"):  # warm caches, alternating
+        assert run(name) == fresh[name], name
