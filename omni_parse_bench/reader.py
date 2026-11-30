@@ -1216,8 +1216,12 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bo
     non-blank before it is the start of the line, an opening bracket, `,` `;` `:` `=`, or a Word (not a unit that
     stands after a number)."""
     n = len(u)
-    if u[i] in "\u00b1\u2213":
-        return False  # a spaced plus-minus is a Sym of its own, like a spaced dash: it never binds to the next number
+    if u[i] == "\u00b1":
+        k = i - 1
+        while k >= 0 and u[k] in _SPACE_BEFORE_UNIT:
+            k -= 1
+        if k >= 0 and u[k].isalnum():
+            return False  # 14:50: a spaced plus-minus after a Word or a Number is a Sym of its own (`x \u00b1 5.88`, `34.8 \u00b1 2.6`); with no left operand it is a Sign (SS1)
     if not (i + 2 < n and u[i + 1] in _SPACE_BEFORE_UNIT and (_is_digit(u[i + 2]) or unicodedata.category(u[i + 2]) == "Sc" or (dot and u[i + 2] in _LEAD_DOTS and i + 3 < n and _is_digit(u[i + 3])))):
         return False
     j = i - 1
