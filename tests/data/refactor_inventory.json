@@ -25,6 +25,7 @@
     "omni_parse_bench/scorers/unit_tests/compare.py"
    ],
    "OPB_SWITCHES": [
+    "omni_parse_bench/policy.py",
     "omni_parse_bench/scorers/unit_tests/runners.py",
     "omni_parse_bench/switches.py"
    ]
@@ -51,7 +52,10 @@
   "tests/data/reflexive_rows.jsonl": "a54527c2dd8551dba197eedf837489332fbf23222ccc3c790d346555fa27e7e8",
   "tests/data/rw_old_reading.txt": "8612a174e9bdb79506c18686088cdb3f94e8d9412354ae3a8c87415baa6e15e8",
   "tests/data/sd_old_reading.txt": "2f6385a9d3d8923b98d90274296bb01118d9224a33802894f7e4c7a9cd85a5c9",
-  "tests/data/sp_old_reading.txt": "277f61a17c4cf0e0d54dcccdc917fdb0f66c78ba79922a08af0dae9a90ceb1c5",
+  "tests/data/sp_old_reading.txt": "3fb89122a8148f02a1b7b53c8ec7032022d0714fb2239e25ad3e2055173f5779",
+  "tests/data/tbl_whatwg_education.html": "157b1e28bd99d8253c7ccb40723a377237c978ce175bcbd9080860125f5e2c16",
+  "tests/data/tbl_whatwg_surya_pm10.html": "127caaec77913a38d6060602b8774a4104de5f2558b051beb12e852cfa3415de",
+  "tests/data/ua_old_reading.txt": "b6ebdb2a58b3c744ac5aacc663fca3dd098ec58e04b71b0c7131a68edfae4b00",
   "tests/fixtures/invariants/gold/fx_blank-p1.json": "d94e41c1cc1a3f565b74f756f74ce1104da438b6573dbadb995e31a95428067e",
   "tests/fixtures/invariants/gold/fx_format-p1.json": "80a35b2331ba8f048bff7a806b197aff96c10b1807f68aff16d68a541559982e",
   "tests/fixtures/invariants/gold/fx_layout-p1.json": "7f4379b37dedc4407ece724dd02187b2f0163406340132e282fd5273430b6b83",
@@ -77,7 +81,7 @@
   "tests/fixtures/open_weights/pp_structurev3.json": "bacb0737629b6b0dd4142718f7b82f303e94e703260131def40209be99fb09e1",
   "tests/fixtures/open_weights/surya_ocr.json": "3d11c9679fe5169152396e40143769e90ea2cd069d2e4486ef972ebaabe6b8db",
   "tests/fixtures/open_weights/unlimited_ocr.json": "c011dd93aa28d83f045d24e5d5b5af3bcfe8c70828aa5f028749474f544d89e0",
-  "tests/metamorphic/CERTIFICATE.md": "1859ee00bf69effd1989bd84fd457a7fb1800cec4d31b9b410d4479cfd96315e",
+  "tests/metamorphic/CERTIFICATE.md": "f1b15b572fa30a341b5ee37f9295a841d42046ea20a622e4d021b2f88c25fa06",
   "tests/metamorphic/known_deviations.json": "076695f409e51be9f38cf82c0b645162d5316d84f88c192e0f8fddb6f429a895",
   "tests/metamorphic/verbatim_old_verdicts.json": "63eadc5a09088b1deb969a7464b5b89e31fd8e8f4d0ebc3248f0023d66a9c3d8",
   "uv.lock": "a160c14ba893f758a97a8001bf482e551b0bfd41e456755f72ca901aba81abf4"
@@ -261,12 +265,25 @@
     "enclosed",
     "fold",
     "fold_cased",
+    "leaders_sp",
     "nfkc",
     "read_math",
     "squeeze",
     "typography",
     "unmarked",
     "unmarked_cased"
+   ],
+   "omni_parse_bench.policy": [
+    "ANCHORED",
+    "COMPAT_TABLE",
+    "LOCATED",
+    "LOCATOR_OPTIONS",
+    "Policy",
+    "SCOPED",
+    "SWITCH_NAMES",
+    "current",
+    "locator_rules",
+    "release_state"
    ],
    "omni_parse_bench.pooling": [
     "effective_documents"
@@ -442,6 +459,7 @@
     "MEASUREMENT",
     "SWITCHES",
     "Switch",
+    "enabled",
     "on",
     "pinned",
     "set_all",
@@ -530,7 +548,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 17,
+    "chain": 32,
     "cli": 4,
     "data": 7,
     "equations": 7,
@@ -540,18 +558,19 @@
     "marks": 3,
     "mathspans": 1,
     "normalize": 15,
+    "policy": 2,
     "pooling": 1,
     "quantity": 2,
     "reader": 7,
-    "score": 18,
+    "score": 19,
     "summarize": 1,
-    "switches": 30,
-    "tables": 2,
+    "switches": 57,
+    "tables": 3,
     "task": 1,
     "texsymbols": 2,
     "uncertainty": 3,
-    "views": 53,
-    "vocab": 3,
+    "views": 59,
+    "vocab": 4,
     "work": 1
    },
    "omni_parse_bench.normalize": {
@@ -569,9 +588,9 @@
     "hyphenation": 1,
     "lines": 1,
     "quantifiers": 1,
-    "runners": 56,
+    "runners": 62,
     "schema": 1,
-    "tests": 28,
+    "tests": 30,
     "unit_tests": 3
    },
    "omni_parse_bench.scorers.unit_tests.runners": {
@@ -582,7 +601,7 @@
     "_override": 1
    },
    "omni_parse_bench.tables": {
-    "_grid": 1
+    "_grid": 2
    },
    "omni_parse_bench.views": {
     "Block": 1,
@@ -613,6 +632,9 @@
   "alt_text_out": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ],
@@ -623,6 +645,9 @@
    },
    "step": 1,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -635,25 +660,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -661,6 +706,9 @@
   "anchor_wrap_joined": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
      "literal",
      "on()"
@@ -668,6 +716,9 @@
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -680,25 +731,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -708,10 +779,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -724,25 +801,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -753,12 +850,18 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -771,25 +874,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -800,16 +923,19 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
-    "omni_parse_bench/reader.py": [
+    "omni_parse_bench/policy.py": [
      "literal"
     ],
-    "omni_parse_bench/scorers/unit_tests/runners.py": [
+    "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 1,
    "tests_force_off": [
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -822,25 +948,46 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_policy_locators.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -848,6 +995,9 @@
   "chain": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
      "literal",
      "on()"
@@ -855,7 +1005,12 @@
    },
    "step": 2,
    "tests_force_off": [
+    "tests/metamorphic/test_text_matching.py",
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
+    "tests/test_properties.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -868,25 +1023,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -896,11 +1071,17 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -913,25 +1094,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -939,12 +1140,18 @@
   "dash_signs": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -957,25 +1164,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -985,10 +1212,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1001,25 +1234,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1029,10 +1282,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1045,25 +1304,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1073,10 +1352,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1089,25 +1374,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1115,12 +1420,18 @@
   "fullwidth_marks": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1133,25 +1444,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1162,7 +1493,7 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
-    "omni_parse_bench/scorers/unit_tests/runners.py": [
+    "omni_parse_bench/policy.py": [
      "literal"
     ]
    },
@@ -1170,6 +1501,9 @@
    "tests_force_off": [
     "tests/metamorphic/test_step4_rules.py",
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1182,25 +1516,46 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_policy_locators.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1210,10 +1565,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1226,25 +1587,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1254,10 +1635,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1270,25 +1657,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1296,6 +1703,9 @@
   "label_order": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
      "literal",
      "on()"
@@ -1303,6 +1713,9 @@
    },
    "step": 3,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_schema.py",
     "tests/test_space_charged.py",
@@ -1316,26 +1729,46 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_schema.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1343,12 +1776,18 @@
   "leading_dot": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1361,25 +1800,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -1390,6 +1849,9 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ],
@@ -1400,6 +1862,9 @@
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1412,25 +1877,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1440,10 +1925,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1456,25 +1947,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1484,11 +1995,17 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1501,25 +2018,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -1527,12 +2064,18 @@
   "math_across_markup": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1545,25 +2088,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1574,12 +2137,18 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1592,25 +2161,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -1618,6 +2207,9 @@
   "number_on_chain": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
      "literal",
      "on()"
@@ -1625,6 +2217,9 @@
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1637,25 +2232,117 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "order_own_diffs": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
+    "omni_parse_bench/scorers/unit_tests/tests.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1665,11 +2352,17 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1682,25 +2375,46 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_policy_locators.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -1710,11 +2424,17 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1727,25 +2447,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -1755,10 +2495,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1772,25 +2518,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1798,12 +2564,18 @@
   "qty_spaced_suffix": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1816,25 +2588,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -1842,12 +2634,18 @@
   "qty_suffix_across_sup": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1860,25 +2658,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -1897,6 +2715,9 @@
      "literal",
      "on()"
     ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ],
@@ -1910,6 +2731,10 @@
    },
    "step": 4,
    "tests_force_off": [
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -1922,25 +2747,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1948,6 +2793,9 @@
   "region": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
      "literal",
      "on()"
@@ -1955,6 +2803,9 @@
    },
    "step": 3,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_region.py",
     "tests/test_space_charged.py",
@@ -1968,25 +2819,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -1994,6 +2865,9 @@
   "region_blank": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
      "literal",
      "on()"
@@ -2001,6 +2875,9 @@
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_region.py",
     "tests/test_space_charged.py",
@@ -2014,25 +2891,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2040,6 +2937,9 @@
   "region_bullet": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
      "literal",
      "on()"
@@ -2047,6 +2947,9 @@
    },
    "step": 3,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_region.py",
     "tests/test_space_charged.py",
@@ -2060,25 +2963,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2086,6 +3009,9 @@
   "region_underscore": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
      "literal",
      "on()"
@@ -2093,6 +3019,9 @@
    },
    "step": 3,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_region.py",
     "tests/test_space_charged.py",
@@ -2106,25 +3035,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2134,11 +3083,20 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
     "tests/conftest.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_row_windows.py",
     "tests/test_space_charged.py",
@@ -2152,25 +3110,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2178,6 +3156,9 @@
   "separator_dash": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
@@ -2185,6 +3166,9 @@
    "step": 1,
    "tests_force_off": [
     "tests/conftest.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
@@ -2198,25 +3182,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2227,11 +3231,23 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/fold.py": [
+     "literal",
+     "on()"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ],
     "omni_parse_bench/scorers/unit_tests/runners.py": [
-     "literal"
+     "literal",
+     "on()"
+    ],
+    "omni_parse_bench/views.py": [
+     "literal",
+     "on()"
     ]
    },
    "step": 2,
@@ -2239,6 +3255,9 @@
     "tests/conftest.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2251,25 +3270,46 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_policy_locators.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2279,11 +3319,17 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2296,25 +3342,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -2322,12 +3388,22 @@
   "stray_lt": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
+    ],
+    "omni_parse_bench/tables.py": [
+     "literal",
+     "on()"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2340,25 +3416,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2368,10 +3464,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2384,25 +3486,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2410,12 +3532,18 @@
   "sup_exponent": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 1,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2428,38 +3556,355 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
   },
+  "table_grid_whatwg": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
+    "omni_parse_bench/tables.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_tables.py",
+    "tests/test_tables_whatwg.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "table_html5_parse": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
+    "omni_parse_bench/tables.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/metamorphic/test_outputs_and_scores.py",
+    "tests/test_blank_after.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_tables_whatwg.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "table_newline_space": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
+    "omni_parse_bench/tables.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_tables_whatwg.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "table_section_own_cells": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
+    "omni_parse_bench/tables.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_tables_whatwg.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
   "text_fold": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2472,25 +3917,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -2498,12 +3963,18 @@
   "tokens": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 1,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2516,25 +3987,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -2543,6 +4034,9 @@
    "in_all": true,
    "production": {
     "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/policy.py": [
      "literal"
     ],
     "omni_parse_bench/reader.py": [
@@ -2555,6 +4049,10 @@
    },
    "step": 4,
    "tests_force_off": [
+    "tests/conftest.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2567,25 +4065,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2593,12 +4111,18 @@
   "unit_exponent_dash": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2611,25 +4135,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -2641,6 +4185,9 @@
      "literal",
      "on()"
     ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ],
@@ -2651,6 +4198,9 @@
    },
    "step": 1,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2663,25 +4213,120 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "window_edges": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
+    "tests/test_reader.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_window_edges.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2691,11 +4336,17 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2708,25 +4359,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -2736,10 +4407,16 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2752,25 +4429,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2781,12 +4478,18 @@
     "omni_parse_bench/chain.py": [
      "literal"
     ],
+    "omni_parse_bench/policy.py": [
+     "literal"
+    ],
     "omni_parse_bench/reader.py": [
      "literal"
     ]
    },
    "step": 4,
    "tests_force_off": [
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2799,25 +4502,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": true
@@ -2827,11 +4550,17 @@
    "production": {
     "omni_parse_bench/chain.py": [
      "literal"
+    ],
+    "omni_parse_bench/policy.py": [
+     "literal"
     ]
    },
    "step": 2,
    "tests_force_off": [
     "tests/test_chain.py",
+    "tests/test_long_page_work.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_policy.py",
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
@@ -2844,25 +4573,45 @@
     "tests/metamorphic/test_gate1_B9.py",
     "tests/metamorphic/test_redteam_rules.py",
     "tests/metamorphic/test_step4_rules.py",
+    "tests/test_blank_before_combining_mark.py",
+    "tests/test_blank_before_raised_glyph.py",
+    "tests/test_bracket_inner_blank.py",
+    "tests/test_break_before_mark.py",
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_degenerate_claims.py",
     "tests/test_exponent_operand.py",
     "tests/test_ideographic_comma.py",
+    "tests/test_leader_content.py",
+    "tests/test_long_page_work.py",
     "tests/test_mark_law_property.py",
     "tests/test_mark_law_redteam_rows.py",
     "tests/test_mark_rework_rows.py",
     "tests/test_marks_reference_cases.py",
+    "tests/test_math_identity.py",
+    "tests/test_math_reading.py",
+    "tests/test_math_symbols_gold.py",
+    "tests/test_msup_cell.py",
+    "tests/test_ol_numbering_not_text.py",
+    "tests/test_order_own_diffs.py",
+    "tests/test_policy.py",
+    "tests/test_raised_digit_forms.py",
     "tests/test_reader.py",
     "tests/test_reflexive_rows.py",
     "tests/test_region.py",
     "tests/test_repeat_number_chain.py",
+    "tests/test_repeat_text_seam.py",
     "tests/test_row_windows.py",
     "tests/test_separator_dash.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
+    "tests/test_sup_letters_free.py",
     "tests/test_switches_environment.py",
     "tests/test_table_cell_chain.py",
+    "tests/test_tables_whatwg.py",
+    "tests/test_underscore_run_layout.py",
+    "tests/test_verbatim_dots_blank.py",
+    "tests/test_window_edges.py",
     "tests/test_work.py"
    ],
    "wired": false
@@ -2873,7 +4622,8 @@
    "data_files": [
     "rw_old_reading.txt",
     "sd_old_reading.txt",
-    "sp_old_reading.txt"
+    "sp_old_reading.txt",
+    "ua_old_reading.txt"
    ],
    "uses_switches": true
   },
@@ -2892,6 +4642,9 @@
   "tests/metamorphic/test_gate1_B9.py": {
    "uses_switches": true
   },
+  "tests/metamorphic/test_outputs_and_scores.py": {
+   "uses_switches": true
+  },
   "tests/metamorphic/test_reader.py": {
    "uses_switches": true
   },
@@ -2904,8 +4657,29 @@
   "tests/metamorphic/test_tables_and_layout.py": {
    "compares_history": true
   },
+  "tests/metamorphic/test_text_matching.py": {
+   "uses_switches": true
+  },
   "tests/metamorphic/test_verbatim.py": {
    "compares_history": true
+  },
+  "tests/scoring_probes/internals.py": {
+   "uses_switches": true
+  },
+  "tests/test_blank_after.py": {
+   "uses_switches": true
+  },
+  "tests/test_blank_before_combining_mark.py": {
+   "uses_switches": true
+  },
+  "tests/test_blank_before_raised_glyph.py": {
+   "uses_switches": true
+  },
+  "tests/test_bracket_inner_blank.py": {
+   "uses_switches": true
+  },
+  "tests/test_break_before_mark.py": {
+   "uses_switches": true
   },
   "tests/test_chain.py": {
    "uses_switches": true
@@ -2920,6 +4694,12 @@
    "uses_switches": true
   },
   "tests/test_ideographic_comma.py": {
+   "uses_switches": true
+  },
+  "tests/test_leader_content.py": {
+   "uses_switches": true
+  },
+  "tests/test_long_page_work.py": {
    "uses_switches": true
   },
   "tests/test_mark_law_property.py": {
@@ -2937,7 +4717,37 @@
   "tests/test_marks_reference_cases.py": {
    "uses_switches": true
   },
+  "tests/test_math_identity.py": {
+   "uses_switches": true
+  },
+  "tests/test_math_reading.py": {
+   "uses_switches": true
+  },
+  "tests/test_math_symbols_gold.py": {
+   "uses_switches": true
+  },
+  "tests/test_msup_cell.py": {
+   "uses_switches": true
+  },
   "tests/test_number_guard.py": {
+   "uses_switches": true
+  },
+  "tests/test_ol_numbering_not_text.py": {
+   "uses_switches": true
+  },
+  "tests/test_order_own_diffs.py": {
+   "uses_switches": true
+  },
+  "tests/test_policy.py": {
+   "uses_switches": true
+  },
+  "tests/test_policy_locators.py": {
+   "uses_switches": true
+  },
+  "tests/test_properties.py": {
+   "uses_switches": true
+  },
+  "tests/test_raised_digit_forms.py": {
    "uses_switches": true
   },
   "tests/test_reader.py": {
@@ -2955,6 +4765,9 @@
   "tests/test_repeat_number_chain.py": {
    "uses_switches": true
   },
+  "tests/test_repeat_text_seam.py": {
+   "uses_switches": true
+  },
   "tests/test_row_windows.py": {
    "uses_switches": true
   },
@@ -2970,10 +4783,32 @@
   "tests/test_spec_scanner_regressions.py": {
    "uses_switches": true
   },
+  "tests/test_sup_letters_free.py": {
+   "uses_switches": true
+  },
   "tests/test_switches_environment.py": {
    "uses_switches": true
   },
   "tests/test_table_cell_chain.py": {
+   "uses_switches": true
+  },
+  "tests/test_tables.py": {
+   "uses_switches": true
+  },
+  "tests/test_tables_whatwg.py": {
+   "data_files": [
+    "tbl_whatwg_education.html",
+    "tbl_whatwg_surya_pm10.html"
+   ],
+   "uses_switches": true
+  },
+  "tests/test_underscore_run_layout.py": {
+   "uses_switches": true
+  },
+  "tests/test_verbatim_dots_blank.py": {
+   "uses_switches": true
+  },
+  "tests/test_window_edges.py": {
    "uses_switches": true
   },
   "tests/test_work.py": {

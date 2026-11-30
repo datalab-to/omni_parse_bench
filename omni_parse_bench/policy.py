@@ -39,12 +39,13 @@ SWITCH_NAMES: tuple[str, ...] = (
     "alt_text_out", "anchor_wrap_joined", "break_free", "bullet_free", "cell_windows", "chain",
     "cjk_latin_space", "dash_signs", "digit_exact", "digit_runs", "final_sigma", "fullwidth_marks",
     "glue_edges", "gold_glued_units", "gold_marks_kept", "label_order", "leading_dot", "mark_space",
-    "marks_compared", "marks_free", "math_across_markup", "math_spans", "number_on_chain", "osa",
-    "qty_atomic", "qty_space_free", "qty_spaced_suffix", "qty_suffix_across_sup", "quantity_spec",
+    "marks_compared", "marks_free", "math_across_markup", "math_spans", "number_on_chain", "order_own_diffs",
+    "osa", "qty_atomic", "qty_space_free", "qty_spaced_suffix", "qty_suffix_across_sup", "quantity_spec",
     "region", "region_blank", "region_bullet", "region_underscore", "row_windows", "separator_dash",
-    "space_charged", "space_one_sided", "stray_lt", "sup_digits", "sup_exponent", "text_fold", "tokens",
-    "unit_after_number", "unit_exponent_dash", "visibility", "word_edges", "wrap_edge", "wrap_flat",
-    "wrap_free",
+    "space_charged", "space_one_sided", "stray_lt", "sup_digits", "sup_exponent", "table_grid_whatwg",
+    "table_html5_parse", "table_newline_space", "table_section_own_cells", "text_fold", "tokens",
+    "unit_after_number", "unit_exponent_dash", "visibility", "window_edges", "word_edges", "wrap_edge",
+    "wrap_flat", "wrap_free",
 )  # fmt: skip
 
 
