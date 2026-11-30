@@ -563,6 +563,35 @@ def _qty_date(u: str, i: int, j: int, spec: bool, second: bool) -> int | None:
     return None
 
 
+def _qty_digits(u: str, j: int, spec: bool) -> int | None:
+    """Phase 3 of `_qty_one`: the end of the digits of one script starting at `j` with their group and decimal
+    separators; None when there are no digits."""
+    n = len(u)
+    d = _digit_run(u, j)
+    if d == j:
+        return None
+    zero = _digit_zero(u[j])
+    first_len = d - j
+    j = d
+    seen_point = False
+    while (
+        j + 1 < n
+        and (u[j] in _DECIMAL_POINTS or u[j] in _THIN or (spec and u[j] == "\u2019"))
+        and _is_digit(u[j + 1])
+        and _digit_zero(u[j + 1]) == zero
+    ):
+        if spec:
+            if u[j] == "," and seen_point:
+                break  # spec v1.5 D14: a comma after a decimal point separates two numbers (`12.5,3`, `1.066,50`)
+        elif u[j] == "," and _digit_run(u, j + 1) - (j + 1) >= 4:
+            break  # a comma before four digits or more is no number separator (`7,2016`): punctuation
+        seen_point |= u[j] in _DECIMAL_POINTS and u[j] != ","
+        if spec and u[j] in "'\u2019" and (first_len > 3 or _digit_run(u, j + 1) - (j + 1) != 3):
+            break  # spec section 2.2 (Q32): an apostrophe groups only a 1-3 digit first group and exactly three digits
+        j = _digit_run(u, j + 1)
+    return j
+
+
 def _qty_one(
     u: str,
     i: int,
@@ -586,28 +615,9 @@ def _qty_one(
         return None, i
     if (e := _qty_date(u, i, j, spec, second)) is not None:
         return e, e  # a protected date (spec section 2.3): one span, literal separators
-    d = _digit_run(u, j)
-    if d == j:
+    j = _qty_digits(u, j, spec)
+    if j is None:
         return None, i
-    zero = _digit_zero(u[j])
-    first_len = d - j
-    j = d
-    seen_point = False
-    while (
-        j + 1 < n
-        and (u[j] in _DECIMAL_POINTS or u[j] in _THIN or (spec and u[j] == "\u2019"))
-        and _is_digit(u[j + 1])
-        and _digit_zero(u[j + 1]) == zero
-    ):
-        if spec:
-            if u[j] == "," and seen_point:
-                break  # spec v1.5 D14: a comma after a decimal point separates two numbers (`12.5,3`, `1.066,50`)
-        elif u[j] == "," and _digit_run(u, j + 1) - (j + 1) >= 4:
-            break  # a comma before four digits or more is no number separator (`7,2016`): punctuation
-        seen_point |= u[j] in _DECIMAL_POINTS and u[j] != ","
-        if spec and u[j] in "'\u2019" and (first_len > 3 or _digit_run(u, j + 1) - (j + 1) != 3):
-            break  # spec section 2.2 (Q32): an apostrophe groups only a 1-3 digit first group and exactly three digits
-        j = _digit_run(u, j + 1)
     # exponent
     if j < n and u[j] in "eE":
         k = j + 1
