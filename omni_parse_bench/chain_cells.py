@@ -1659,22 +1659,28 @@ def _glyph_marks(pieces, tokens):
 
 def _combining_blanks(pieces):
     """1117 12:10 B/K, 11:58: the edit unit is the grapheme cluster, so a blank before a combining mark (Mn/Mc) that the page or the gold writes apart (`ꤢꤨ ꤭`) is an artefact: the mark
-    joins the cluster it belongs to, and the blank stays as a cell after it (free from Cased on by `_space_free_context`, one edit at Text)."""
+    joins the cluster it belongs to, and the blank stays as a cell after it (free from Cased on by `_space_free_context`, one edit at Text). 11:25 (2): every mark of a stack
+    (`น ี ้`) rejoins in turn."""
     out, x = [], 0
     while x < len(pieces):
         i, t = pieces[x]
-        if (t.cls == WORD and x + 2 < len(pieces) and pieces[x + 1][1].cls == SPACE and len(pieces[x + 1][1].text) == 1 and pieces[x + 2][1].cls in (WORD, SYM)
-                and pieces[x + 2][1].text and unicodedata.category(pieces[x + 2][1].text[0]) in ("Mn", "Mc") and pieces[x + 2][1].cell == t.cell
-                and pieces[x + 1][0] == i + 1 and pieces[x + 2][0] == i + 2):
-            k, m = pieces[x + 2]
-            mark = m.text if all(unicodedata.category(ch) in ("Mn", "Mc") for ch in m.text) else m.text[:1]
-            if mark == m.text:
-                out.append((i, dataclasses.replace(t, text=unicodedata.normalize("NFC", t.text + m.text), canon=unicodedata.normalize("NFC", t.canon + m.canon), end=t.end)))
-                out.append(pieces[x + 1])
-                x += 3
-                continue
-        out.append(pieces[x])
-        x += 1
+        if t.cls != WORD:
+            out.append(pieces[x])
+            x += 1
+            continue
+        joined, blanks, y, last = t, [], x, i
+        while (y + 2 < len(pieces) and pieces[y + 1][1].cls == SPACE and len(pieces[y + 1][1].text) == 1 and pieces[y + 2][1].cls in (WORD, SYM)
+               and pieces[y + 2][1].text and unicodedata.category(pieces[y + 2][1].text[0]) in ("Mn", "Mc") and pieces[y + 2][1].cell == t.cell
+               and pieces[y + 1][0] == last + 1 and pieces[y + 2][0] == last + 2
+               and all(unicodedata.category(ch) in ("Mn", "Mc") for ch in pieces[y + 2][1].text)):
+            m = pieces[y + 2][1]
+            joined = dataclasses.replace(joined, text=unicodedata.normalize("NFC", joined.text + m.text), canon=unicodedata.normalize("NFC", joined.canon + m.canon), end=joined.end)
+            blanks.append(pieces[y + 1])
+            last += 2
+            y += 2
+        out.append((i, joined))
+        out.extend(blanks)
+        x = y + 1
     return out
 
 
@@ -1768,9 +1774,16 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
     def unspaced(t: Token, end: int) -> bool:
         return t.cls == WORD and bool(t.text) and reader.script_class(t.text[end]) in (reader.CHARACTER, reader.PHRASE)
 
-    if "space_charged" in rules and prev.text and all(unicodedata.category(ch) in ("Mn", "Mc") for ch in prev.text):
+    if "space_charged" in rules and prev.text and all(unicodedata.category(ch) in ("Mn", "Mc") for ch in prev.text) and not _rejoined_mark(tokens, i - 1):
         return False  # grid1 L2: only a blank BEFORE a combining mark is an artefact; one after a dependent sign, before a letter, costs
     return unspaced(prev, -1) or unspaced(nxt, 0)
+
+
+def _rejoined_mark(tokens: list[Token], m: int) -> bool:
+    """11:25 (2): a lone mark that the page writes after a blank behind its base (`ข ้ า`) rejoins that base (`_combining_blanks`), so the blank after the joined cluster is an ordinary
+    blank beside an unspaced script; a mark with no base before it (`ី ម`) keeps its charge."""
+    return (m >= 2 and tokens[m - 1].cls == SPACE and len(tokens[m - 1].text) == 1 and (tokens[m - 2].cls == WORD or (tokens[m - 2].cls == SYM and bool(tokens[m - 2].text) and all(unicodedata.category(ch) in ("Mn", "Mc") for ch in tokens[m - 2].text))) and tokens[m - 2].cell == tokens[m].cell
+            and tokens[m - 1].start == tokens[m - 2].end and tokens[m].start == tokens[m - 1].end)
 
 
 def _script_free(tokens: list[Token], i: int) -> bool:
