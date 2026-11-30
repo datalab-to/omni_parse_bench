@@ -76,7 +76,7 @@ _CLUSTER = regex.compile(r"\X")
 
 def rules_now() -> frozenset[str]:
     """The chain rules in force, as the switches stand."""
-    return frozenset(r for r in CHAIN_RULES if switches.on(r))
+    return switches.enabled(CHAIN_RULES)
 
 
 _CURRENCY_SPACED_SIGN = regex.compile(r"(?:\p{Sc}|[A-Z]{3})[ \u00a0\u202f\u2009]?[-\u2212\uff0d\ufe63+\uff0b\u00b1][ \u00a0\u202f\u2009]\S")
@@ -850,6 +850,11 @@ def _is_code_at(tokens: list[Token], i: int, step: int) -> bool:
     text = _glued_text(tokens, i, step)
     if step < 0 and text[:1] and unicodedata.category(text[0]) == "Sc":
         text = text[1:]  # v1.5k Q5: a currency sign before a Code (`€0x1F`) is a structured quantity, its Code still a Code
+    return _is_code_text(text)
+
+
+@functools.lru_cache(maxsize=65536)
+def _is_code_text(text: str) -> bool:  # a pure function of the glued text, asked again by every cell pass
     found = quantity.code_at(text, 0, lambda ch: reader.script_class(ch) != reader.SPACED)
     return (
         found is not None
@@ -880,11 +885,11 @@ def _unit_word_text(text: str) -> bool:
     )
 
 
-def _norm_read(text: str) -> list[tuple[str, str]]:
+def _norm_read(text: str, rules: frozenset[str] | None = None) -> list[tuple[str, str]]:
     """The tokens of `text` as (class, canon without blanks), a number and the unit word after it as one quantity
     (`12 V` and `12V` are the one value read two ways, spec D2/Q9 candidates)."""
     out: list[tuple[str, str]] = []
-    for t in _read_gold(text, reader_rules()):
+    for t in _read_gold(text, reader_rules() if rules is None else rules):
         if t.cls in (SPACE, BREAK):
             continue
         canon = regex.sub(r"[ \u00a0\u202f\u2009]", "", t.canon)
@@ -909,7 +914,14 @@ def _role_change(tokens: list[Token], i: int) -> bool:
         return False  # the blank of a digit group (`.5m 1 000`)
     right = _glued_text(tokens, i + 1, 1)
     left = _glued_text(tokens, i - 1, -1)
-    return _norm_read(left + " " + right) != _norm_read(left + right)
+    return _roles_differ(left, right, reader_rules())
+
+
+@functools.lru_cache(maxsize=65536)
+def _roles_differ(left: str, right: str, rules: frozenset[str]) -> bool:
+    """The glued re-reading of one gap, once per pair of neighbours: `cells` runs once per cell pass (each claim, each
+    point, the page and the gold), always over the same gaps, and each reading is a full tokenize."""
+    return _norm_read(left + " " + right, rules) != _norm_read(left + right, rules)
 
 
 def _merge_role(tokens: list[Token], i: int) -> bool:
@@ -2517,7 +2529,7 @@ def _read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
 
 
 def reader_rules() -> frozenset[str]:
-    return frozenset(r for r in reader.RULES if switches.on(r))
+    return switches.enabled(reader.RULES)
 
 
 def _literal_fold(tokens: list[Token], read) -> list[Token]:

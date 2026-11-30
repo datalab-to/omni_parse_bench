@@ -21,7 +21,7 @@ import contextlib
 import contextvars
 import functools
 import os
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from types import MappingProxyType
 from typing import NamedTuple
 
@@ -466,6 +466,28 @@ def on(name: str) -> bool:
     if name in env:
         return env[name]
     return DEFAULT_ON and name not in MEASUREMENT
+
+
+def enabled(names: Iterable[str]) -> frozenset[str]:
+    """The ones of `names` that are in force: `on` for each, with the pinned, override and environment states read once
+    (a rule set is asked for in the scorer's inner loop)."""
+    pinned, state, env = _pinned.get(), _override.get(), _environment()
+    default = DEFAULT_ON
+    out = []
+    for name in names:
+        if name not in SWITCHES:
+            raise KeyError(f"unknown switch {name!r}; known: {sorted(SWITCHES)}")
+        if name in pinned:
+            hit = pinned[name]
+        elif name in state:
+            hit = state[name]
+        elif name in env:
+            hit = env[name]
+        else:
+            hit = default and name not in MEASUREMENT
+        if hit:
+            out.append(name)
+    return frozenset(out)
 
 
 def state() -> dict[str, bool]:

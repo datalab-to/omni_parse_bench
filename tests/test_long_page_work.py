@@ -36,3 +36,14 @@ def test_the_glued_reading_of_a_gap_is_made_once_per_pair_of_neighbours(monkeypa
 def test_the_work_is_linear_in_the_words(monkeypatch):
     small, large = _norm_reads(200, monkeypatch), _norm_reads(400, monkeypatch)
     assert large <= 2.2 * small
+
+
+def test_the_rule_set_is_the_switches_asked_one_by_one():
+    names = tuple(switches.SWITCHES)
+    for ctx in (switches.set_all(True), switches.set_all(False), switches.using(osa=True, marks_free=False),
+                switches.pinned(space_charged=False)):
+        with ctx:
+            assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
+    with switches.set_all(True), switches.pinned(space_charged=False), switches.using(osa=False):
+        assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
+        assert "space_charged" not in switches.enabled(names) and "osa" not in switches.enabled(names)
