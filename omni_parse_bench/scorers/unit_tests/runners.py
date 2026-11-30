@@ -1478,6 +1478,8 @@ def _currency_around(line: str, start: int, end: int) -> bool:
     if head and unicodedata.category(head) == "Sc":
         return True
     tail = after.lstrip(" \u00a0")[:1] if after[:1] in " \u00a0" else after[:1]
+    if tail == "$" and before.count("$") % 2 == 1 and switches.on("space_charged"):
+        tail = ""  # 1117 (2): the '$' that closes a math span (`$ (p = 0.03) $`) is no currency sign of the number inside it
     if tail and unicodedata.category(tail) == "Sc":
         return True
     b, a = _CODE_BEFORE.search(before), _CODE_AFTER.match(after)
