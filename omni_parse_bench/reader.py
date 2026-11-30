@@ -480,12 +480,19 @@ def _qty_end(
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse)."""
+    code_tail = spec and not exponent and i >= 2 and u[i - 1] in _MINUS and _is_letter(u[i - 2]) and u[i] != u[i - 1]
     j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, spec)
     if j is None:
         return None, core
+    if code_tail and j > core and regex.fullmatch(r"[ \u00a0\u202f\u2009]\p{L}[\u00b2\u00b3\u00b9\u2070-\u2079\u207b]+", u[core:j]):
+        j, core = _qty_one(u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, False, spec)  # H2: a one-letter unit with an exponent glyph after the digits of a code is no unit of them (`Q-3 m²`); a multi-letter one binds (W6: `RNA-400 mL`)
+        if j is None:
+            return None, core
     n = len(u)
     if spec and (j != core or _DATE.fullmatch(u, i, j)):
         return j, core  # spec section 2.3: a fraction is one `a/b` of two bare numbers
+    if code_tail:
+        return j, core  # H2 (R3): the digits after the hyphen of a code are its tail (`J-800/50` is `J800/50` with a hyphen): no fraction
     while j < n and u[j] == "/":
         r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, spec, True)
         if r is None:

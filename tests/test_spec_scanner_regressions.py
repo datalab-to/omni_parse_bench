@@ -2038,3 +2038,26 @@ def test_f_a_sign_glued_after_a_footnote_mark_is_a_sign(h):
         assert R.present(R.Present(R.Number("-4.8%")), views.html(h))[0], h
         assert not R.present(R.Present(R.Number("4.8%")), views.html(h))[0], h
 
+
+# H2 (1117, 1128 mutation full28; R3: a hyphen after a letter is no Sign): the digits after the hyphen of a code are the code's tail, so an inserted code hyphen is one edit
+H2_ROWS = [("T1/E", "T-1/E"), ("T1/E1", "T-1/E1"), ("T1/E1/CEPT", "T-1/E1/CEPT"), ("SPD1220/1", "SPD-1220/1"), ("SPD1220/18", "SPD-1220/18"),
+           ("SPD1220/18/00175", "SPD-1220/18/00175"), ("FE07/002", "FE-07/002"), ("5DAC5618", "5DAC-5618"), ("Barta 5DAC5618BBC74D4", "Barta 5DAC-5618BBC74D4"),
+           ("Q3 m²", "Q-3 m²"), ("Q3 m² x", "Q-3 m² x"), ("Q3 x", "Q-3 x"), ("J800/50 T", "J-800/50 T"), ("J800 T", "J-800 T"), ("J800", "J-800"), ("AC5618", "AC-5618"),
+           ("Q3 m", "Q-3 m"), ("45mL Q3 March", "45mL Q-3 March"), ("X1", "X-1")]
+
+
+@pytest.mark.parametrize("gold, out", H2_ROWS)
+def test_h2_a_hyphen_inserted_in_a_code_costs_one(gold, out):
+    assert not _p(gold, out, 0) and _p(gold, out, 1), (gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("m-2/s", "m2/s"), ("kg m-2 s", "kg m2 s")])
+def test_h2_a_slash_after_the_exponent_digit_before_a_listed_unit_keeps_the_exponent_sign(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert not any(_p(a, b, k) for k in range(4)), (a, b)
+
+
+# W6 (Terra): a multi-letter unit binds to the digits after a code separator, spaced or glued: the H2 code-tail law must not disturb it
+@pytest.mark.parametrize("gold, out", [("EV RNA-400 mL", "EV RNA-400mL"), ("EV RNA-400 mL of culture (ng)", "EV RNA-400mL of culture (ng)"), ("EV RNA-400mL", "EV RNA-400 mL")])
+def test_w6_a_multi_letter_unit_after_a_code_separator_binds_spaced_or_glued(gold, out):
+    assert found(gold, out, "Words", 0) and found(gold, out, "Text", 1) and not found(gold, out, "Text", 0), (gold, out)

@@ -769,6 +769,18 @@ def _protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
             continue
         if i + 2 < len(tokens) and tokens[i + 2].start == nxt.end and tokens[i + 2].cls in (WORD, QTY):
             continue
+        if i + 3 < len(tokens) and tokens[i + 2].cls == SYM and tokens[i + 2].text == "/" and tokens[i + 2].start == nxt.end and not (
+            tokens[i + 3].cls == WORD and tokens[i + 3].text in quantity.UNITS
+        ):
+            continue  # a `/` after the digit is a unit separator only when a listed unit follows it (`m-2/s`); `T-1/E` is a code
+        if i >= 2:
+            before = tokens[i - 2]
+            if before.cls == SPACE and i >= 3:
+                pw = tokens[i - 3]
+                if not (pw.cls == QTY or (pw.cls == WORD and pw.text in quantity.UNITS) or pw.cls == BREAK):
+                    continue  # after an ordinary word (`Room B-7`, `the H-2 gas`) the symbol is the letter of a code: B5/B14
+            elif before.cls == WORD or (before.cls == SYM and before.text not in ("\u00b7", "\u22c5", "\u00d7", "/", "(", "[", "{")):
+                continue
         if prev.text in quantity.RESERVED and i >= 3 and tokens[i - 2].cls == SPACE and tokens[i - 3].cls == WORD and tokens[i - 3].text in quantity.RESERVED:
             continue
         out[x] = c._replace(kind="n")
@@ -820,6 +832,9 @@ def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
             y += 1
         t = tokens[out[x].tok]
         tail = regex.search(r"[^\W\d_]+$", t.text) if t.cls == WORD else None
+        k = out[x].tok
+        if tail is not None and k + 2 < len(tokens) and tokens[k + 1].cls == SYM and tokens[k + 1].text in ("-", "\u2212") and tokens[k + 1].start == t.end and tokens[k + 2].cls == QTY and tokens[k + 2].start == tokens[k + 1].end:
+            tail = None  # H2: the letters of a word whose code goes on after a hyphen and digits (`5DAC-5618`) are no unit's letters, as in `5DAC5618`
         if tail is not None and len(tail.group()) == y - x and t.text[:1].isalpha():
             pass  # a code (`SI2C`, `AB4F8`, `H2a`) has no unit's letters to fold: its letters keep the case fold of a word's
         elif tail is not None and len(tail.group()) == y - x:
@@ -1210,8 +1225,8 @@ def _sub(g: Cell, o: Cell) -> int:
     if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules_now():
         return 0  # the gold's space between two numbers meets a page space that something was inserted after (`12.5 #0.05`)
     if g.kind in EXACT or o.kind in EXACT:
-        if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o)):
-            return 0
+        if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o) or ({g.kind, o.kind} == {"n", "c"} and g.sym in ("-", "\u2212"))):
+            return 0  # (a protected exponent hyphen, kind `n`, is the same hyphen as a code's, kind `c`: it only cannot be inserted or deleted, rule D)
         if "g" in (g.kind, o.kind) and "n" in (g.kind, o.kind) and (g if g.kind == "g" else o).between:
             gl, nn = (g, o) if g.kind == "g" else (o, g)
             if len(gl.sym) == 1 and gl.sym in _SUPERSCRIPTS and nn.sym == str(_SUPERSCRIPTS.index(gl.sym)):
