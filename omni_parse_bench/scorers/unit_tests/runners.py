@@ -713,7 +713,7 @@ def _number_copies(text: str, v: views.Html) -> int:
         for m in pattern.finditer(line):
             if ((m["pre"] or "").strip() == "-") != n.negative or not (m["pct"] or not n.percent):
                 continue
-            if qualified and (bool(m["pct"]) != n.percent or (_UNIT_AFTER_CASED if switches.on("space_charged") else _UNIT_AFTER).match(line, m.end()) or (bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())) != gold_currency):
+            if qualified and (bool(m["pct"]) != n.percent or _unit_follows(line, m.end()) or (bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())) != gold_currency):
                 continue  # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100 kg`), as `present` finds it
             if switches.on("space_charged") and re.match(r"[/\u2044]\d", line[m.end():]) and not re.search(r"\d[/\u2044]$", line[:m.start()]):
                 continue  # 1117 (A): the numerator of a fraction (`(102/635)`) is no copy of the Number; only a glued a/b is a Fraction (`6351 / 409` is Number, Sym, Number)
@@ -724,6 +724,19 @@ def _number_copies(text: str, v: views.Html) -> int:
                 continue
             copies += 1
     return copies
+
+
+def _unit_follows(line: str, at: int) -> bool:
+    """Whether a unit or percent sign follows the number that ends at `at` (R17: the number is then no bare Number). With `space_charged`, a unit after a blank that the reader
+    leaves a word (`spaced_end`, spec 2.5: `as`, `am`, `pm`; a chain glued to more letters or digits, `428 ml min1`) is no unit (`P < 0.05 as compared`)."""
+    if not switches.on("space_charged"):
+        return bool(_UNIT_AFTER.match(line, at))
+    if not _UNIT_AFTER_CASED.match(line, at):
+        return False
+    if at < len(line) and line[at] in " \u00a0\u202f\u2009" and reader._spec_spaced_end(line, at) is None:
+        word = line[at + 1 : at + 1 + len(_UNIT_AFTER_CASED.match(line, at)[0].strip())]
+        return word in quantity.RESERVED and not word.islower()  # a word the reader leaves a word is no unit; an upper-case member of P (`123 ET`) stays one, as the pinned test has it
+    return True
 
 
 def _glued_to_letters(line: str, m: re.Match) -> bool:
