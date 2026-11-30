@@ -2212,10 +2212,14 @@ def _walk(root, drop) -> Iterator[tuple[str, object]]:
                 yield "text", el.tail
 
 
-def _prepare_tree(h: str, rules: frozenset[str]):
-    """Structural prep of `read`: the HTML `h` as the reader sees it (an unclosed `<title>` hides nothing),
-    its parsed tree with each math element collapsed to its source, and the predicate of hidden elements.
-    Returns `(h, root, maths, hidden)`."""
+def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> Document:
+    """The document D of an output's HTML. Raises `MalformedOutput` when `h` is not a string. `rules`
+    names the reader's rules in force (default: the switches as they stand); a rule that is off reads as
+    the scorer did before it."""
+    if not isinstance(h, str):
+        raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
+    rules = _rules(rules)
+    before = work.snapshot()
     if "visibility" in rules and "<" in h:
         h = _OPEN_TITLE.sub(lambda m: "<div>" if not _CLOSE_TITLE.search(h, m.end()) else m[0], h)  # G (B12): an unclosed `<title>` hides nothing
     root = _parse(h, "stray_lt" in rules)
@@ -2230,12 +2234,7 @@ def _prepare_tree(h: str, rules: frozenset[str]):
         if "visibility" in rules
         else (lambda el: el.tag in ("script", "style", "head", "title"))
     )
-    return h, root, maths, hidden
-
-
-def _traverse(root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int, str]) -> None:
-    """The visibility traversal of `read`: walks the visible events of `root` in document order and feeds
-    the builder `b` text, block/cell/list boundaries, breaks and math, tracking markup, tables and lists."""
+    b = _Builder(rules, output)
     markup: list[frozenset[str]] = [frozenset()]
     cell_stack: list[list[int]] = []  # per open table: [table_id, row, col]
     tables = 0
@@ -2335,19 +2334,6 @@ def _traverse(root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int,
             if tag == "pre" and pre:
                 pre -= 1
             b.begin("text", cell_now[-1])
-
-
-def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> Document:
-    """The document D of an output's HTML. Raises `MalformedOutput` when `h` is not a string. `rules`
-    names the reader's rules in force (default: the switches as they stand); a rule that is off reads as
-    the scorer did before it."""
-    if not isinstance(h, str):
-        raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
-    rules = _rules(rules)
-    before = work.snapshot()
-    h, root, maths, hidden = _prepare_tree(h, rules)
-    b = _Builder(rules, output)
-    _traverse(root, hidden, b, rules, maths)
     doc = b.finish()
     work.check_read(len(h), before)
     return doc
