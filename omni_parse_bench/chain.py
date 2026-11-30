@@ -1289,16 +1289,6 @@ class _Out(tuple):
     text: str = ""
 
 
-@functools.lru_cache(maxsize=1024)
-def _read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
-    if "quantity_spec" in rules:
-        text = text.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
-    return tuple(reader.tokenize(text, rules=rules))
-
-
-def reader_rules() -> frozenset[str]:
-    return switches.enabled(reader.RULES)
-
 
 def _literal_fold(tokens: list[Token], read) -> list[Token]:
     """The reading with every math span read as the text view reads it (`fold` of its source); its tokens inside a span
@@ -1376,7 +1366,7 @@ from . import (  # noqa: E402  (both read the chain's names; the chain asks them
     chain_search,
     mark_lattice,
 )
-from .chain_core import _SUBSCRIPTS, _SUPERSCRIPTS
+from .chain_core import _SUBSCRIPTS, _SUPERSCRIPTS, _read_gold, reader_rules
 from .chain_cost import _script_glyph
 
 

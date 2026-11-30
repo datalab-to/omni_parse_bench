@@ -1,14 +1,15 @@
 """The chain's shared vocabulary: the points of the chain, the rule list and the rule state, the cell and window records.
 
 Everything the chain's modules (`chain`, `chain_cells`, `chain_cost`, `chain_search`, `mark_lattice`) agree on and nothing more: no search, no cell
-construction, no cost. Each of them imports this module at the top, so none has to import another to break a cycle.
+construction, no cost; and the reader's rule state and the cached reading of a gold text. Each of them imports this module at the top, so none has to import another to break a cycle.
 """
 
 from __future__ import annotations
 
+import functools
 from typing import NamedTuple
 
-from . import switches
+from . import reader, switches
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
@@ -100,3 +101,14 @@ _COMPOUND_SEPARATORS = (" ", "-")  # what separates the parts of a compound: a b
 
 
 _MATH_SIGNS = frozenset("-−－﹣+＋±⁻⁺")
+
+
+@functools.lru_cache(maxsize=1024)
+def _read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
+    if "quantity_spec" in rules:
+        text = text.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
+    return tuple(reader.tokenize(text, rules=rules))
+
+
+def reader_rules() -> frozenset[str]:
+    return switches.enabled(reader.RULES)

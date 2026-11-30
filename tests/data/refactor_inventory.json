@@ -157,7 +157,6 @@
     "equal",
     "literal_slice",
     "match",
-    "reader_rules",
     "tokens_of_gold",
     "tokens_of_output",
     "windows",
@@ -174,6 +173,7 @@
     "POINTS",
     "RANK",
     "Window",
+    "reader_rules",
     "rules_now"
    ],
    "omni_parse_bench.chain_cost": [],
