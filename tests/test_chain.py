@@ -484,3 +484,14 @@ def test_a_space_between_cjk_and_latin_or_a_digit_is_free_on_both_sides_from_cas
 def test_the_cjk_latin_space_does_not_free_a_space_between_two_latin_words():
     with switches.using(cjk_latin_space=True):
         assert not ok("abcd", "<p>ab cd</p>", "Cased") and not ok("therapist", "<p>the rapist</p>")
+
+
+def test_the_failure_code_is_computed_only_when_asked(monkeypatch):
+    """Speed: `chain.blame` re-runs the match once per rule, so a grade run (no `OPB_EXPLAIN`) reports `[chain]`; the verdict is the same."""
+    with switches.using(chain=True), switches.pinned(space_charged=False):
+        monkeypatch.setenv("OPB_EXPLAIN", "1")
+        asked = verdict("therapist", "<p>the rapist</p>")
+        monkeypatch.delenv("OPB_EXPLAIN")
+        quick = verdict("therapist", "<p>the rapist</p>")
+    assert asked.result == quick.result == "fail"
+    assert asked.why.startswith("[space_one_sided]") and quick.why.startswith("[chain]"), (asked.why, quick.why)

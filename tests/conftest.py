@@ -14,6 +14,8 @@ settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 
 # a scorer bug fails the suite; in a grade run it fails one test with a logged reason (see compare.py)
 os.environ.setdefault("OPB_RAISE_SCORER_ERRORS", "1")
+# the `[rule]` code of a chain failure costs one match per rule; a grade run skips it, the suite asks for it (OPB_EXPLAIN)
+os.environ.setdefault("OPB_EXPLAIN", "1")
 
 
 from pathlib import Path

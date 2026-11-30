@@ -118,6 +118,15 @@ def found(a: Arg, v: views.Html) -> Mark:
     return _mark(ok, f"{a.text[:60]!r} not found (best {r:.3f} < {thr:.3f}){near}")
 
 
+def _blame(gold, out, point: str, k: int) -> str:
+    """The `[rule]` code of a chain failure. Finding it re-runs the match once per rule in force, so it is computed
+    only when asked for (`OPB_EXPLAIN=1`: the review and explain tools, the test suite); a grade run says `[chain]`."""
+    from omni_parse_bench import chain
+    if os.environ.get("OPB_EXPLAIN") != "1":
+        return "chain"
+    return ",".join(chain.blame(gold, out, point, k)) or "chain"
+
+
 def _chain_found(a: Text, v: views.Html) -> Mark:
     """A text claim on the normalizer chain (`chain.py`): Words, or Cased with `exact_case`. A failure
     names the rules whose switching off alone would have passed it, as `[word_edges]`, else `[chain]`."""
@@ -126,7 +135,7 @@ def _chain_found(a: Text, v: views.Html) -> Mark:
     gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
     if chain.match(gold, out, point, a.max_diffs):
         return True, ""
-    code = ",".join(chain.blame(gold, out, point, a.max_diffs)) or "chain"
+    code = _blame(gold, out, point, a.max_diffs)
     return False, f"[{code}] {a.text[:60]!r} not found within {a.max_diffs} edits at {point}"
 
 
@@ -572,7 +581,7 @@ def _chain_order(t: Order, v: views.Html) -> Mark:
     wins = [chain.windows(g, out, chain.WORDS, d) for g, d in zip(gold, t.budgets, strict=True)]
     for name, w, g, x, d in zip(("before", "after"), wins, gold, (t.before, t.after), t.budgets, strict=True):
         if not w:
-            code = ",".join(chain.blame(g, out, chain.WORDS, d)) or "chain"
+            code = _blame(g, out, chain.WORDS, d)
             return False, f"[{code}] {name!r} text {x[:40]!r} not found within {d} edits"
     pairs = [(b, a) for b in wins[0] for a in wins[1] if chain.before(b, a)]
     if not pairs:
