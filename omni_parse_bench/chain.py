@@ -1095,11 +1095,11 @@ def _sub(g: Cell, o: Cell) -> int:
             return 0
         if "g" in (g.kind, o.kind) and "n" in (g.kind, o.kind) and (g if g.kind == "g" else o).between:
             gl, nn = (g, o) if g.kind == "g" else (o, g)
-            if gl.sym in _SUPERSCRIPTS and nn.sym == str(_SUPERSCRIPTS.index(gl.sym)):
+            if len(gl.sym) == 1 and gl.sym in _SUPERSCRIPTS and nn.sym == str(_SUPERSCRIPTS.index(gl.sym)):
                 return 1  # the glyph digit of an exponent and its plain digit: one edit at Text (`x⁻¹`, `x-1`)
         if {g.kind, o.kind} == {"g", "c"} and {g.sym, o.sym} == {"\u207b", "-"} and (g if g.kind == "g" else o).between:
             return 1  # the printed sign of a letter's exponent and the page's hyphen: one edit at Text (`x⁻¹`, `x-1`)
-        if g.kind == "g" and o.kind == "d" and o.free and o.sym == str(_SUPERSCRIPTS.index(g.sym)):
+        if g.kind == "g" and o.kind == "d" and o.free and len(g.sym) == 1 and g.sym in _SUPERSCRIPTS and o.sym == str(_SUPERSCRIPTS.index(g.sym)):
             return 0  # the glyph and the `<sup>` digit are one superscript
         if {g.kind, o.kind} <= {"d", "z"} and len(g.sym) == len(o.sym) == 1 and (g.sym in _SUBSCRIPTS) != (o.sym in _SUBSCRIPTS):
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)

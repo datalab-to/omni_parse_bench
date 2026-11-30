@@ -1128,3 +1128,23 @@ def test_n3_the_neighbours_of_the_boundary_still_fold():
 
     with switches.set_all(True):
         assert normalize.nfkc("㋀") == "1月" and normalize.nfkc("㈀") == "(ᄀ)" and normalize.nfkc("㉑") == "㉑"
+
+
+# Mutation on 003a1f3 (fz450k1p, fz987k1p, fz988k1p): after a signed superscript on a letter, m<sup>2</sup> is still m² (the printed-glyph cells crashed _sub on a sign glyph)
+@pytest.mark.parametrize(
+    "gold, html",
+    [("x⁻¹ m²", "<p>x⁻¹ m<sup>2</sup></p>"), ("x⁻¹ m² x[1] [12] 不", "<p>x⁻¹ m<sup>2</sup> x[1] [12] 不</p>"), ("x⁻¹ m² x[1]", "<p>x⁻¹ m<sup>2</sup> x[1]</p>"),
+     ("x⁻¹ kg m²", "<p>x⁻¹ kg m<sup>2</sup></p>"), ("x⁻² m³", "<p>x⁻² m<sup>3</sup></p>")],
+)
+@pytest.mark.parametrize("point, k", [("Cased", 0), ("Words", 0), ("Words", 1), ("Words", 2)])
+def test_a_sup_unit_exponent_still_equals_the_glyph_after_a_signed_exponent(gold, html, point, k):
+    with switches.set_all(True):
+        assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, k)
+
+
+@pytest.mark.parametrize("gold, out", [("x⁻¹", "x⁻¹"), ("x⁻¹ y²", "x⁻¹ y²"), ("10⁻¹ m²", "10⁻¹ m²"), ("(x)² m²", "(x)² m²")])
+def test_a_signed_or_group_based_exponent_never_crashes_the_cell_cost(gold, out):
+    for point in ("Text", "Cased", "Words"):
+        assert found(gold, out, point, 0)
+        for k in (1, 2):
+            found(gold, out + " <sup>2</sup>", point, k if point != "Cased" else 0)  # a free sup digit beside a printed sign glyph: no ValueError
