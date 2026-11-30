@@ -454,6 +454,8 @@ def _raised_run_token(t: Token) -> bool:
     """A token that is a raised or lowered run of NON-digit characters (`<sup>b</sup>`, `<sub>merge</sub>`, `$_{x}$`, `$^{x}$`)."""
     if t.cls == MATH:
         return bool(_RAISED_MATH.fullmatch(t.text))
+    if t.cls == MARK:
+        return bool(t.text) and not any(ch.isdigit() or ch in _SUPERSCRIPTS for ch in t.text) and not t.text.startswith("[")  # a raised glyph Mark (`‡`) the reader leaves without markup when text follows it
     return t.cls in (WORD, SYM, MARK) and bool(t.text) and ("sup" in t.markup or "sub" in t.markup) and not any(ch.isdigit() or ch in _SUPERSCRIPTS or ch in _SUBSCRIPTS for ch in t.text)
 
 
@@ -1723,6 +1725,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return False
     if _script_free(tokens, i) or _cjk_latin(tokens, i):
         return True
+    if "space_charged" in rules and "quantity_spec" in rules and (_raised_run_token(prev) or _raised_run_token(nxt)):
+        return True  # 1117 17:35: the page's own blank beside a raised or lowered non-digit run (`a <sub>x</sub> b`) is free from Cased on, one edit at Text
     if "space_charged" in rules and nxt.text and unicodedata.category(nxt.text[0]) in ("Mn", "Mc"):
         return True  # 1117 12:10 B/K: a blank before ANY combining mark (Mn/Mc), also after a base+vowel+tone stack, is an artefact: free from Cased on, one edit at Text
     if "space_charged" in rules and nxt.cls == SYM and nxt.text in _DAGGERS and prev.cls in (WORD, SYM) and not nxt.text.isspace():
