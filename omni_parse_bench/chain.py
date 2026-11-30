@@ -192,6 +192,8 @@ def cells(
         pieces = _gold_math_blanks(pieces)
     if "space_charged" in rules:
         pieces = _underscore_runs(pieces)
+        if cased:
+            pieces = _combining_blanks(pieces)  # (at Text the blank is a counted edit and the pieces stay apart)
     if not gold and "space_charged" in rules and "quantity_spec" in rules and not keep_marks:
         pieces = _glyph_marks(pieces, tokens)
     inside = _bracket_context(tokens) if "quantity_spec" in rules else None
@@ -1477,6 +1479,27 @@ def _glyph_marks(pieces, tokens):
     return out
 
 
+def _combining_blanks(pieces):
+    """1117 12:10 B/K, 11:58: the edit unit is the grapheme cluster, so a blank before a combining mark (Mn/Mc) that the page or the gold writes apart (`ꤢꤨ ꤭`) is an artefact: the mark
+    joins the cluster it belongs to, and the blank stays as a cell after it (free from Cased on by `_space_free_context`, one edit at Text)."""
+    out, x = [], 0
+    while x < len(pieces):
+        i, t = pieces[x]
+        if (t.cls == WORD and x + 2 < len(pieces) and pieces[x + 1][1].cls == SPACE and len(pieces[x + 1][1].text) == 1 and pieces[x + 2][1].cls in (WORD, SYM)
+                and pieces[x + 2][1].text and unicodedata.category(pieces[x + 2][1].text[0]) in ("Mn", "Mc") and pieces[x + 2][1].cell == t.cell
+                and pieces[x + 1][0] == i + 1 and pieces[x + 2][0] == i + 2):
+            k, m = pieces[x + 2]
+            mark = m.text if all(unicodedata.category(ch) in ("Mn", "Mc") for ch in m.text) else m.text[:1]
+            if mark == m.text:
+                out.append((i, dataclasses.replace(t, text=unicodedata.normalize("NFC", t.text + m.text), canon=unicodedata.normalize("NFC", t.canon + m.canon), end=t.end)))
+                out.append(pieces[x + 1])
+                x += 3
+                continue
+        out.append(pieces[x])
+        x += 1
+    return out
+
+
 def _underscore_runs(pieces):
     """11:03: a run of three or more glued underscore symbols is ONE token `___` (never a leader): gold `__` against the page's run is a substitution and a
     deletion. No character stands in for it, so no real character can meet it."""
@@ -1544,6 +1567,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return False
     if _script_free(tokens, i) or _cjk_latin(tokens, i):
         return True
+    if "space_charged" in rules and nxt.text and unicodedata.category(nxt.text[0]) in ("Mn", "Mc"):
+        return True  # 1117 12:10 B/K: a blank before ANY combining mark (Mn/Mc), also after a base+vowel+tone stack, is an artefact: free from Cased on, one edit at Text
     if "quantity_spec" in rules and (_binary_pm(tokens, i - 1) or _binary_pm(tokens, i + 1)):
         return True  # 02:25: the blanks of a binary ± or ∓ between two Numbers are typographic
     if "space_charged" in rules and ((prev.cls == SYM and prev.text in _INNER_OPEN) or (nxt.cls == SYM and nxt.text in _INNER_CLOSE)):
