@@ -184,6 +184,8 @@ def cells(
     pieces = list(_expanded(tokens))
     if gold and "space_charged" in rules and "quantity_spec" in rules:
         pieces = _gold_math_blanks(pieces)
+    if "space_charged" in rules:
+        pieces = _underscore_runs(pieces)
     inside = _bracket_context(tokens) if "quantity_spec" in rules else None
     if inside is not None:
         pieces = list(_split_lists(tokens, pieces, inside))
@@ -402,6 +404,8 @@ def cells(
             last = len(ident) - 1
             for j, ch in enumerate(ident):
                 out.append(Cell(ch, kind, i, j == 0, j == last, False, group, False, r >= RANK[WORDS]))
+        elif t.cls == SYM and "urun" in t.markup:
+            out.append(Cell("___", "c", i, True, True, False, group))  # 11:03: a run of underscores is ONE cell, equal only to another run
         elif "quantity_spec" in rules and _exp_unit(tokens, i):
             last = len(t.text) - 1  # v1.5m M3: the unit's letters are exact cells, equal only to the same spelling
             for j, ch in enumerate(t.text):
@@ -1411,6 +1415,25 @@ def _expanded(tokens: list[Token]):
         else:
             yield i, t
             i += 1
+
+
+def _underscore_runs(pieces):
+    """11:03: a run of three or more glued underscore symbols is ONE token `___` (never a leader): gold `__` against the page's run is a substitution and a
+    deletion. No character stands in for it, so no real character can meet it."""
+    out, k = [], 0
+    while k < len(pieces):
+        i, t = pieces[k]
+        if t.cls == SYM and t.text == "_":
+            j = k
+            while j < len(pieces) and pieces[j][1].cls == SYM and pieces[j][1].text == "_" and pieces[j][1].cell == t.cell:
+                j += 1
+            if j - k >= 3:
+                out.append((i, dataclasses.replace(t, text="___", canon="___", markup=t.markup | {"urun"})))
+                k = j
+                continue
+        out.append(pieces[k])
+        k += 1
+    return out
 
 
 def _script_glyph(ch: str) -> bool:

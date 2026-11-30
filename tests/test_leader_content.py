@@ -132,3 +132,14 @@ def test_a_real_double_low_line_is_no_run_token(point):
     assert least("a ________ b", "a ‗ b", point) != 0
     assert least("a ‗ b", "a ‗ b", point) == 0
     assert least("a ‗ b", "a b", point) == least("a ‗ b", "a b", point, top=5)
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+@pytest.mark.parametrize("real", ["\u2581", "\u2017", "\ue010"])
+def test_no_real_character_is_read_as_an_underscore_run(real, point):
+    """1117 11:xx: a real ▁ (sentencepiece, bar charts), U+2017 or a private-use character in the text is no run token."""
+    gold, page = f"a {real} b", "a ________ b"
+    assert least(gold, page, point) != 0
+    assert least(gold, f"a {real} b", point) == 0 or real == "\ue010"
+    assert least("a b \u2581\u2581\u2581 c", "a b \u2581\u2581\u2581 c", point) == 0
+    assert least("a b \u2581\u2581\u2581 c", "a b c", point) != 0
