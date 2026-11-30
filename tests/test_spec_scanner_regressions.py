@@ -1634,9 +1634,6 @@ def test_j1_deleting_the_blank_after_a_rate_unit_merges_a_word_into_it(k):
 @pytest.mark.parametrize("k", range(4))
 @pytest.mark.parametrize("gold, out", [("dm -3", "dm-3"), ("kg -1", "kg-1"), ("dm-3", "dm -3"), ("kg-1", "kg -1")])
 def test_q1_the_blank_between_a_unit_and_a_signed_number_is_never_deleted_with_the_unit(gold, out, k):
-    if k == 3 and (gold, out) in (("dm-3", "dm -3"), ("kg-1", "kg -1")):
-        assert _p(gold, out, k)  # restated 02:20 (Q9): the standalone `kg-1` is a code; its hyphen deleted and a blank inserted are three edits
-        return
     assert not _p(gold, out, k)
 
 

@@ -434,6 +434,10 @@ def cells(
                     out.insert(y, Cell("\u2423", "s", out[x].tok, False, False, False, out[x].group))
                     x = y
             x += 1
+        if "quantity_spec" in rules:
+            for x, c in enumerate(out):  # U2/SS1 (02:20): the sign after a blank behind a unit (`kg -1`) is a Sign, never the exponent of a unit (`kg-1`): a role change fails at every budget
+                if c.kind == "q" and tokens[c.tok].text[:1] in ("-", "\u2212") and c.tok >= 2 and _signed_after_unit(tokens, c.tok - 1):
+                    out[x] = c._replace(between=True)
         _protect_exponent_sign(tokens, out)
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
@@ -1230,6 +1234,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell) -> int:
+    if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
+        return INF  # a Sign after a blank and an exponent's sign are two roles
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):
