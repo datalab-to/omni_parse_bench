@@ -53,11 +53,11 @@ class Table(NamedTuple):
 
 def parse(html: str) -> tuple[Table, ...]:
     """Every table in `html` with at least one cell."""
-    return _parse(html, switches.on("table_grid_whatwg"), switches.on("table_html5_parse"), switches.on("stray_lt"))
+    return _parse(html, switches.on("table_grid_whatwg"), switches.on("table_html5_parse"), switches.on("stray_lt"), switches.on("table_newline_space"))
 
 
 @functools.lru_cache(maxsize=16)
-def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool) -> tuple[Table, ...]:   # keyed by the switches it reads: a verdict never outlives its rule
+def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool, newline: bool) -> tuple[Table, ...]:   # keyed by the switches it reads: a verdict never outlives its rule
     out: list[Table] = []
     tags: list = []
     # Note: a soup of its own, because <br> tags are rewritten in place below.
@@ -68,6 +68,7 @@ def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool) -> tuple[Table,
             in_thead = tr.find_parent("thead") is not None
             row = []
             for td in tr.find_all(["th", "td"], recursive=False):
+                if newline: _newlines_to_spaces(td)
                 markup = td.decode_contents()   # before the <br> tags below are read as newlines: the shared reader tells a line break from a newline
                 for br in td.find_all("br"):
                     br.replace_with("\n")
@@ -88,6 +89,18 @@ def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool) -> tuple[Table,
 
 
 parse.cache_clear = _parse.cache_clear   # type: ignore[attr-defined]
+
+
+_NEWLINE = re.compile(r"[ \t\r\f]*\n[ \t\r\n\f]*")
+
+
+def _newlines_to_spaces(td) -> None:
+    """A raw newline in a cell's source is whitespace, a space: only `<br>` and block elements make lines (T1.2).
+    Text in `<pre>` and `<textarea>` keeps its newlines."""
+    for node in td.find_all(string=True):
+        if "\n" in node and not isinstance(node, Comment | Doctype | ProcessingInstruction | Declaration) \
+                and node.find_parent(["pre", "textarea"]) is None:
+            node.replace_with(_NEWLINE.sub(" ", str(node)))
 
 
 def _column_headed(tag) -> bool:

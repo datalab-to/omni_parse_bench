@@ -128,3 +128,31 @@ def test_a_row_of_one_label_and_empty_cells_is_a_section_row(row):
     with switches.set_all(True):
         t = tables.parse(_SECTION.format(row=row))[0]
         assert tables.section(t, _at(t, "2.5")) == ["Edu"]
+
+
+NEWLINES = ("<table><tr><th>Author, year</th><th>Side</th><th>Differences in results</th></tr>"
+            "<tr><td>Okun et al.,\n2009 [116]</td><td>Unilateral</td><td>-Worse verbal fluency<br>-Greater QOL with GPi\nin the STN group</td></tr></table>")
+
+
+def test_a_raw_newline_in_a_cell_is_whitespace_and_only_a_br_is_a_line():
+    with switches.using(table_newline_space=True):
+        t = tables.parse(NEWLINES)[0]
+        assert t.text[_at(t, "Okun et al., 2009 [116]")] == "Okun et al., 2009 [116]"
+        assert t.text[(1, 2)] == "-Worse verbal fluency\n-Greater QOL with GPi in the STN group"
+    with switches.using(table_newline_space=False):
+        assert "\n" in tables.parse(NEWLINES)[0].text[(1, 0)]
+
+
+def test_a_raw_newline_in_a_cell_does_not_break_a_row_group():
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners
+    t = runners.TableCell("-Greater QOL with GPi in the STN group", {}, 0, headings=("Differences in results",),
+                          row_groups=("Okun et al., 2009 [116]", "Unilateral"))
+    v = views.html(NEWLINES.replace("-Worse verbal fluency<br>", ""))
+    with switches.using(table_newline_space=True):
+        assert runners.table_cell(t, v)[0]
+
+
+def test_newline_rule_is_in_the_all_set():
+    with switches.set_all(True):
+        assert switches.on("table_newline_space")

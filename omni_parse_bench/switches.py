@@ -384,6 +384,13 @@ _SWITCHES = (
         3,
         True,
     ),
+    Switch(
+        "table_newline_space",
+        "A raw newline in a table cell's source is whitespace, not a line break: only `<br>` and block elements "
+        "make lines in a cell (T1.2). Off: the newline is kept as a line break in the cell's text.",
+        3,
+        True,
+    ),
 )
 SWITCHES: dict[str, Switch] = {s.name: s for s in _SWITCHES}
 MEASUREMENT: frozenset[str] = frozenset()  # measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` joined `all` in 1.10.0
