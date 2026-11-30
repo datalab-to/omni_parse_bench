@@ -257,6 +257,21 @@ def _unit_like(t: Token) -> bool:
 
 
 
+def _reglue_quantity_tails(cs: list[Cell], toks: list[Token], other: list[Cell], other_toks: list[Token]) -> list[Cell]:
+    """1117 (15:35+): the letters a Word runs on past a one-letter unit are ordinary (`7CD`), unless the other side holds the
+    Quantity itself (`7m` against `7mx`): the extra letter is then glued to that Quantity, an edit of it never ordinary (F8, Q38)."""
+    quantities = {t.text for t in other_toks if t.cls == QTY}
+    if not quantities:
+        return cs
+    out = cs
+    for x, c in enumerate(cs):
+        if c.kind == "y" and not c.glue and toks[c.tok].cls == WORD and any(q != toks[c.tok].text and toks[c.tok].text.startswith(q) for q in quantities):
+            if out is cs:
+                out = list(cs)
+            out[x] = c._replace(glue=True)
+    return out
+
+
 def _windows(
     gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
 ) -> list[Window]:
@@ -269,6 +284,7 @@ def _windows(
     keep = not any(t.cls in CONTENT for t in gold) and any(t.cls == MARK for t in gold)
     a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
+    a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
     if whole:
         # the whole supplied unit: one cell group (a unit across table cells is refused), and an empty gold
         # equals an empty unit (free spaces and breaks aside)

@@ -73,3 +73,18 @@ def test_a_letter_glued_after_a_quantity_unit_fails_at_every_budget(gold, out, k
 @pytest.mark.parametrize("gold,out", [("AB7CD", "AB7CE"), ("7CD", "7CE"), ("7KG", "7KH"), ("AB7KG", "AB7KH"), ("7QD", "7QE"), ("AB7QD", "AB7QE")])
 def test_upper_case_letters_after_a_digit_are_code_letters(gold, out, k, point):  # 1117 15:35: the unit lexicon is case-sensitive
     assert found(gold, out, k, point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+@pytest.mark.parametrize("k", [1, 2, 3])
+@pytest.mark.parametrize("a,b", [("7m", "7mx"), ("12m", "12mx"), ("5K", "5Kx"), ("7C", "7Cx")])
+@pytest.mark.parametrize("flip", [False, True])
+def test_a_letter_glued_onto_a_one_letter_unit_quantity_fails_in_both_directions(a, b, flip, k, point):
+    gold, out = (b, a) if flip else (a, b)
+    assert not found(gold, out, k, point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+@pytest.mark.parametrize("k", [1, 2, 3])
+def test_letters_running_on_past_a_one_letter_unit_are_a_code_word(k, point):
+    assert found("7mQQQ", "7mQQx", k, point)
