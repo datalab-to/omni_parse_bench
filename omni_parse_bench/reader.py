@@ -82,6 +82,7 @@ RULES = (
     "bullet_free",
     "math_across_markup",
     "quantity_spec",
+    "separator_dash",
 )
 
 
@@ -907,7 +908,7 @@ def _tokenize_line(
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
             neg_at = i + 1
         # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could operate on
-        spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot, "in_cell" in rules))  # U2 otherwise: a dash with a space after it is no sign
+        spaced_ok = bool(spec and c in _SIGNS and _spaced_sign(u, i, dot, "in_cell" in rules, "separator_dash" in rules))  # U2 otherwise: a dash with a space after it is no sign
         starts_number = (
             _is_digit(c)
             or unicodedata.category(c) == "Sc"
@@ -995,6 +996,7 @@ def _tokenize_line(
 
 
 _AMBIGUOUS_UNITS = frozenset({"in"})  # words that are also units: they bind only glued
+_SEPARATOR_HYPHENS = frozenset("-\u2010\u2011")
 _SPACE_BEFORE_UNIT = frozenset(" \u00a0\u202f\u2009" + SOFT_BREAK)  # W2a: a source newline reads as a Space in the Quantity scan
 
 
@@ -1032,7 +1034,7 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
 
 
-def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False) -> bool:
+def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bool = False) -> bool:
     """SS1: the sign at `u[i]` is followed by exactly one blank and a number, and has no left operand: the nearest
     non-blank before it is the start of the line, an opening bracket, `,` `;` `:` `=`, or a Word (not a unit that
     stands after a number)."""
@@ -1042,6 +1044,9 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False) -> bool:
     j = i - 1
     while j >= 0 and (u[j].isspace() or u[j] in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)):
         j -= 1
+    # 08:00 A (amends SS1): a separator hyphen with a blank on both sides, after a Word or a Number, is a separator
+    if separator and u[i] in _SEPARATOR_HYPHENS and 0 <= j < i - 1 and u[i - 1] in _SPACE_BEFORE_UNIT and (u[j].isalnum() or u[j] in "%\u2030"):
+        return False
     if j < 0:
         return in_cell or u[i] != "-"  # the start of a line: a bare hyphen there is a list marker (`- 12`; in a table cell it is a sign), the other signs are signs
     p = u[j]

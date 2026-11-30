@@ -27,7 +27,22 @@ _SP_OLD = frozenset(
 )
 
 
+_SD_OLD = frozenset(
+    line.strip() for line in (Path(__file__).parent / "data" / "sd_old_reading.txt").read_text().splitlines() if line.strip() and not line.startswith("#")
+)
+
+
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def _separator_dash_old_reading(request):
+    """Cases written before 08:00 A (a spaced `-` after a Word is a separator): they keep their expectation with `separator_dash` off."""
+    if request.node.nodeid in _SD_OLD:
+        with switches.pinned(separator_dash=False):
+            yield
+    else:
+        yield
 
 
 @pytest.fixture(autouse=True)
