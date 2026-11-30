@@ -88,3 +88,17 @@ def test_s2_a_space_beside_an_em_or_en_dash_is_free_from_cased_on_and_costs_one_
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
     assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 2), (gold, out)
 
+
+
+# 1117 (SP/C11 family): a space beside fullwidth CJK punctuation is typographic: free both ways from Cased on, one at Text (D9 stays)
+@pytest.mark.parametrize("mark", ["，", "。", "；", "：", "！", "？", "、"])
+@pytest.mark.parametrize("gold, out", [("a{m}b", "a{m} b"), ("a{m} b", "a{m}b"), ("a {m}b", "a{m}b"), ("a{m}b", "a {m}b")])
+def test_a_space_beside_fullwidth_punctuation_is_free_from_cased_on_both_ways(gold, out, mark):
+    gold, out = gold.format(m=mark), out.format(m=mark)
+    assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
+    assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 1), (gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("(1, 2)", "(1，2)"), ("(1，2)", "(1, 2)"), ("(1,2)", "(1，2)")])
+def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_space(gold, out):
+    assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)

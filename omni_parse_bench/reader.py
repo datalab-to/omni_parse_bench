@@ -325,6 +325,7 @@ _SUFFIX_FIRST = frozenset(s[0] for s in QTY_SUFFIX)
 
 _SIGNS = frozenset("-−－﹣+＋±")
 _MINUS = frozenset("-−－﹣")
+_TYPOGRAPHIC_SPACING = frozenset("\u2013\u2014\uff0c\u3002\uff1b\uff1a\uff01\uff1f\u3001\uff08\uff09\uff3b\uff3d\uff5b\uff5d\u3010\u3011\u300c\u300d\u300e\u300f\u3008\u3009\u300a\u300b")  # an em or en dash, and the fullwidth CJK punctuation: a space beside them is typographic
 _DASH_FOLD = str.maketrans(dict.fromkeys("‐‑‒–—―﹣－", "-"))  # the fold writes these "-": signs too
 _PERCENT = frozenset("%‰")
 _THIN = frozenset("  ")
@@ -1952,8 +1953,8 @@ class _Builder:
                 return
             if back:
                 text, canon = text.translate(back), canon.translate(back)
-            if cls == SYM and "quantity_spec" in self.rules and hi == lo + 1 and 0 <= lo < len(u) and u[lo] in "\u2013\u2014":
-                both = both | {"typo_dash"}  # S2 (03:45): the fold makes it a `-`; its spacing stays typographic (chain: free from Cased on)
+            if "quantity_spec" in self.rules and 0 <= lo < hi <= len(u) and ((cls == SYM and hi == lo + 1 and u[lo] in _TYPOGRAPHIC_SPACING) or (cls == QTY and "\uff0c" in u[lo:hi])):
+                both = both | {"typo_dash"}  # S2 (03:45) and the fullwidth marks: the fold makes an em dash a `-`; the spacing stays typographic (chain: free from Cased on)
             self._add(cls, text, canon, block, line, both, cell, script, math=any(_MATH_FOLD in m for m in ms), soft=cls == SPACE and any(_SOFT in m for m in ms))
 
         recs: list[tuple] = []

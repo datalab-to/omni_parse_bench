@@ -479,6 +479,14 @@ def cells(
             for x, c in enumerate(out):  # D/S4 (02:20): the separators of a digit group (space, NBSP, NNBSP, thin) are one Space class at every point: a change is free
                 if c.kind == "n" and c.sym in ("\u2009", "\u202f", "\u00a0"):
                     out[x] = c._replace(sym=" ")
+    if cased and "quantity_spec" in rules and "space_charged" in rules:
+        grown: list[Cell] = []
+        for c in out:  # D9 under SP: a fullwidth mark carries its typographic blank, a free optional one (`(1, 2)` is `(1，2)`)
+            grown.append(c)
+            t = tokens[c.tok]
+            if "typo_dash" in t.markup and c.end and ((c.kind == "c" and t.cls == SYM and t.canon not in ("-", "\u2212")) or (t.cls == QTY and c.sym == "," and c.kind in ("l", "n", "c"))):
+                grown.append(Cell(" ", "s", c.tok, False, False, True, c.group))
+        out = grown
     if gold and cased and "quantity_spec" in rules:
         per_tok = collections.Counter(c.tok for c in out)  # a word's cells are one run: its length is the count of its token
         for x, c in enumerate(out):  # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
