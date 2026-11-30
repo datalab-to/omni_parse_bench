@@ -647,7 +647,20 @@ _GLUED = rf"(?!(?:[{_UNSPACED}]))[^\W_]"    # a letter or digit that is not of a
 def _text_copies(text: str, page: str, drop_marks: bool = False) -> int:
     """How many whole-word copies of `text` the page holds, after `normalize.fold` on both: no letter or digit
     glued to either end, unless it is of a script written without spaces (`_UNSPACED`)."""
-    chars = [c for c in normalize.fold(text) if not c.isspace()]
+    folded = normalize.fold(text)
+    chars = [c for c in folded if not c.isspace()]
+    if switches.on("space_charged"):
+        # 1117 11:47 (a): a cell seam, a paragraph or a line break is a BLANK: two glued letters or digits of the gold meet no blank on the page (`Card</td><td>iac` is no `Cardiac`)
+        spaced = [x for x, c in enumerate(folded) if c.isspace()]
+        glue_at = {len(re.sub(r"\s", "", folded[:x])) for x in spaced}  # a gold blank sits before this char
+        parts = []
+        for k, c in enumerate(chars):
+            if k:
+                strict = k not in glue_at and re.fullmatch(_GLUED, c) and re.fullmatch(_GLUED, chars[k - 1])
+                parts.append("" if strict else r"\s*")
+            parts.append(re.escape(c))
+        pattern = rf"(?<!{_GLUED})" + "".join(parts) + rf"(?!{_GLUED})"
+        return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
     pattern = rf"(?<!{_GLUED})" + r"\s*".join(re.escape(c) for c in chars) + rf"(?!{_GLUED})"
     return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
 
