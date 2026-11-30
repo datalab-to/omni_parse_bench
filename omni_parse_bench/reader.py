@@ -2189,6 +2189,8 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
         raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
     rules = _rules(rules)
     before = work.snapshot()
+    if "quantity_spec" in rules and "\x00" in h:
+        h = h.replace("\x00", "\ufffd")  # K: a NUL on a page is a replacement character, as an HTML parser reads it
     root = _parse(h, "stray_lt" in rules)
     maths: dict[int, str] = {}
     for el in list(root.iter("math")):  # a math element is its source: its children are not text

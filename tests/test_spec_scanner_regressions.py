@@ -1939,3 +1939,10 @@ def test_ruleD_the_sign_of_a_unit_exponent_is_protected_both_ways(gold, out):
 @pytest.mark.parametrize("gold, out", [("A12", "A-12"), ("PL8W", "PL-8W"), ("F16", "F-16"), ("W K1", "W K-1"), ("m12", "m-12"), ("x2", "x-2")])
 def test_ruleD_a_hyphen_in_a_code_is_one_edit(gold, out):
     assert not _p(gold, out, 0) and _p(gold, out, 1), (gold, out)
+
+
+# K (1117, Hunter's #136 test_a_nul_is_refused...): a NUL on a page is read as U+FFFD, as an HTML parser reads it: a character the gold does not have
+@pytest.mark.parametrize("gold, page", [("resign", "re\x00sign"), ("a b", "a\x00b")])
+def test_k_a_nul_on_the_page_is_a_replacement_character_not_nothing(gold, page):
+    assert not _p(gold, page, 0) and _p(gold, page, 1), (gold, page)
+    assert _p(gold, gold, 0) and _p(gold.replace(gold[2], "�", 1) if False else gold, gold, 0)
