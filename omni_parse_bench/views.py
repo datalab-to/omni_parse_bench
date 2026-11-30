@@ -22,6 +22,7 @@ _NO_MARKERS = {ord(HOLD_OPEN): None, ord(HOLD_CLOSE): None}
 _LIST_TAG = re.compile(r"<(/?)(ol|ul|li)\b([^<>]*)>", re.I)
 _START = re.compile(r"\bstart=[\"']?(\d+)", re.I)
 _MATH = re.compile(r"<math\b([^<>]*)>(.*?)</math>", re.I | re.S)
+_MATHML_SCRIPT = re.compile(r"<m(?:sup|sub|subsup)[\s>]", re.I)
 _TEX_ANNOTATION = re.compile(
     r"<annotation\b[^<>]*encoding=[\"']application/x-tex[\"'][^<>]*>(.*?)</annotation>", re.I | re.S)
 _CONTROL = re.compile(r"<input\b[^<>]*\btype=[\"']?(?:checkbox|radio)[\"']?[^<>]*>", re.I)
@@ -321,7 +322,14 @@ def _math(m: re.Match[str]) -> str:
     markup without one is read as its text, since there is no LaTeX to fold."""
     body = m[2].strip()
     if tex := _TEX_ANNOTATION.search(body): body = _html.unescape(tex[1].strip())
-    elif "<" in body: return f" {_html.unescape(re.sub(r'<[^<>]+>', '', body))} "
+    elif "<" in body:
+        if _MATHML_SCRIPT.search(body) and switches.on("space_charged"):
+            from . import reader  # 10:30 (d): a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
+
+            el = reader._parse(f"<math>{body}</math>").find(".//math")
+            if el is not None:
+                return f"${reader._mathml_tex(el).strip()}$"
+        return f" {_html.unescape(re.sub(r'<[^<>]+>', '', body))} "
     return f" $${body}$$ " if "block" in m[1] else f"${body}$"
 
 
