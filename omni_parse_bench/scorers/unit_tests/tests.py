@@ -151,6 +151,13 @@ def _tag(x: str) -> bool:
 
 def _params(where: str, test_type: str, args: Any, settings: Any) -> Any:
     """The runner's parameters from a test's args and settings."""
+    _check_roles(where, test_type, args, settings)
+    return _build(where, test_type, args, settings)
+
+
+def _check_roles(where: str, test_type: str, args: Any, settings: Any) -> None:
+    """Whether args and settings are objects, and each role of the args is the test type's own, present when
+    required, a list or one arg as it takes, and an arg of the kind its fields say (or a table_cell flag)."""
     if not isinstance(args, dict) or not isinstance(settings, dict):
         raise ValueError(f"{where}: args and settings must be objects")
     roles = ARG_ROLES[test_type]
@@ -181,6 +188,11 @@ def _params(where: str, test_type: str, args: Any, settings: Any) -> Any:
             match _kind(where, r, a):
                 case "text": _diffs(where, r, a)
                 case "latex": _renders(where, r, a)
+
+
+def _build(where: str, test_type: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> Any:
+    """The test type's parameter tuple from args that `_check_roles` has passed; what its type adds is checked
+    here, and a TypeError from building it is a load error."""
     def text(r: str) -> str:
         if (k := _kind(where, r, args[r])) != "text":
             raise ValueError(f"{where}: {test_type}'s {r} compares text only, not {k}")
