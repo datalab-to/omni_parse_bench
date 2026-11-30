@@ -89,3 +89,6 @@ tests/test_digits_exact.py::test_with_no_budget_numbers_are_exact_too[Total: 41-
 tests/test_number_guard.py::test_an_order_pair_is_found_with_exact_numbers_in_either_order_of_spacing
 tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Probiotic Bacteria-<p>Probioticbacteria</p>-False-True]
 tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Probiotic Bacteria-<p>ProbioticBacteria</p>-True-True]
+tests/test_chain.py::test_a_footnote_mark_is_free_from_cased_on
+tests/test_chain.py::test_with_marks_free_off_a_mark_is_a_character
+tests/test_region.py::test_a_footnote_mark_is_kept_at_text_and_never_equals_a_number

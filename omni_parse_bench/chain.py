@@ -934,9 +934,17 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
             while y >= 0 and out[y].kind == "y" and out[y].tok == c.tok:
                 run = out[y].sym + run
                 y -= 1
-            out[x] = c._replace(kind="y", glue=True, touch=p.kind == "d" or p.kind == "n", between=p.kind == "y" and run not in quantity.UNITS)  # Q38: a letter glued to a number's digits is never edited (F8); 02:55 (b): a later letter glued to letters that are no listed unit is the word's, `between` marks it insertable
+            out[x] = c._replace(kind="y", glue=True, touch=p.kind == "d" or p.kind == "n", between=(p.kind == "y" and run not in quantity.UNITS) or (p.kind in ("d", "n") and len(_letter_tail(tokens, c)) == 1 and _letter_tail(tokens, c) not in quantity.UNITS))  # Q38: a letter glued to a number's digits is never edited (F8); 02:55 (b): a later letter glued to letters that are no listed unit is the word's, `between` marks it insertable
     if fold and tokens is not None:
         _fold_unit_case(out, tokens)
+
+
+def _letter_tail(tokens: list[Token] | None, c: Cell) -> str:
+    """The letters of c's token after its digits (`P` of `0P`): what the Number would be read as a unit of."""
+    if tokens is None:
+        return ""
+    m = regex.search(r"\p{L}+$", tokens[c.tok].text)
+    return "m" if m is None or m.group().lower() == "x" else m.group()  # (no letters, or the operator `x`: read as a role, never as a plain letter)
 
 
 def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
@@ -1391,6 +1399,8 @@ def _sub(g: Cell, o: Cell) -> int:
         return INF  # a Sign after a blank and an exponent's sign are two roles
     if {g.kind, o.kind} == {"g", "m"} and g.sym == o.sym and g.sym in _SUPERSCRIPTS and "space_charged" in rules_now():
         return 0  # 03:10 L6: a raised digit after a word that is no listed unit is a Mark on the page, a glyph in the gold: the same cell
+    if {g.kind, o.kind} in ({"s", "y"}, {"e", "y"}) and (g if g.kind == "y" else o).between and (g if g.kind == "y" else o).touch and "space_charged" in rules_now():
+        return 2  # 03:10 L6: a blank for the letter a number gets glued that is no listed unit's: an ordinary blank-for-character substitution, two edits
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):

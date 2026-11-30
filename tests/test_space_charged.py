@@ -268,3 +268,11 @@ def test_a_letter_after_a_units_first_letter_is_an_ordinary_insertion(gold, out)
 @pytest.mark.parametrize("gold, out", [("5", "5m"), ("pay 5 now", "pay 5m now")])
 def test_a_letter_glued_to_the_number_still_fails_every_k(gold, out):
     assert not any(ok(gold, f"<p>{out}</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
+
+
+# 1117 03:10 L6: a letter glued to a Number that is no listed unit's is an ordinary character: a blank for it costs 2, and a bare gold Number still refuses a glued letter
+def test_a_blank_for_an_unlisted_letter_glued_to_a_number_costs_two():
+    for a, b in (("0 +", "0P+"), ("0P+", "0 +")):
+        for pt in ("Text", "Words"):
+            assert not ok(a, f"<p>{b}</p>", pt, 1) and ok(a, f"<p>{b}</p>", pt, 2)
+    assert not any(ok("40", "<p>40a</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
