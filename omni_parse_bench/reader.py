@@ -944,6 +944,19 @@ class _LineScan:
                     return e
         return None
 
+    def _scan_sup_mark(self, i: int) -> int | None:
+        """A superscript-glyph footnote mark: the end of what it reads at `i`, or None when it is not here."""
+        u, n, spec = self.u, self.n, self.spec
+        c = u[i]
+        if spec and c in _SUP_DIGITS and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
+            j = i + 1
+            while j < n and u[j] in _SUP_DIGITS:
+                j += 1
+            self.put(MARK, i, j)  # spec v1.5 D6: a superscript glyph that starts a line or follows a space is a Mark
+            self.mark_end = j
+            return j
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -969,13 +982,8 @@ class _LineScan:
             if (e := self._scan_iso_currency(i)) is not None:
                 i = e
                 continue
-            if spec and c in _SUP_DIGITS and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
-                j = i + 1
-                while j < n and u[j] in _SUP_DIGITS:
-                    j += 1
-                self.put(MARK, i, j)  # spec v1.5 D6: a superscript glyph that starts a line or follows a space is a Mark
-                self.mark_end = j
-                i = j
+            if (e := self._scan_sup_mark(i)) is not None:
+                i = e
                 continue
             if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1]) or _character(u, i - 1)):  # v1.5n N3: a Han letter glues nothing
                 e = m.end()  # spec 2.4 (R4 C3, C4): `0x1F`, `4K` and `8K` are identifiers, tried before a number
