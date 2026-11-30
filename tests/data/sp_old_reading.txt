@@ -84,6 +84,3 @@ tests/test_chain.py::test_a_symmetric_swap_holds_at_text_and_one_way_at_cased
 tests/test_chain.py::test_blame_names_the_rule_that_decided
 tests/test_chain.py::test_present_text_goes_through_the_chain_when_it_is_on
 tests/test_chain.py::test_the_space_is_symmetric_with_the_rule_off
-# interim (1117 to decide): the Mark-law model predates SP; a gold that is only Marks keeps them, so `[1] [1]` ~ `[1][1]` is charged at Cased/Words (the law says free)
-tests/test_spec_scanner_regressions.py::test_s1_a_space_beside_a_mark_is_free_at_text_both_ways[[1] [1]-[1][1]]
-tests/test_spec_scanner_regressions.py::test_s1_a_space_beside_a_mark_is_free_at_text_both_ways[[1][1]-[1] [1]]

@@ -123,3 +123,10 @@ def test_a_deleted_gold_word_beside_a_mark_still_pays_its_blank(gold, out):
 @pytest.mark.parametrize("gold, out", [("a [1] b", "a b [1]"), ("a b [1]", "a [1]"), ("[1] a b", "a [1] b")])
 def test_a_mark_moved_across_a_word_still_fails_at_every_k(gold, out):
     assert not any(ok(gold, f"<p>{out}</p>", "Words", k) for k in range(5)), (gold, out)
+
+
+# 1117 02:35: no special case for a claim of Marks only: '[1] [1]' ~ '[1][1]' is T1 C0 W0 both ways, as 'a [1] [1]' is
+@pytest.mark.parametrize("gold, out", [("[1] [1]", "[1][1]"), ("[1][1]", "[1] [1]"), ("[1] [2]", "[1][2]"), ("a [1] [1]", "a [1][1]")])
+def test_a_claim_of_marks_only_prices_its_blanks_as_any_other(gold, out):
+    assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 1), (gold, out)
+    assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)

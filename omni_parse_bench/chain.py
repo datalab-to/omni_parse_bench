@@ -1224,8 +1224,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
     letter or digit (reader); next to a script written without word spaces (script-free)."""
     prev = tokens[i - 1] if i > 0 else None
     nxt = tokens[i + 1] if i + 1 < len(tokens) else None
-    if "marks_free" in rules and not keep_marks and ((prev is not None and prev.cls == MARK) or (nxt is not None and nxt.cls == MARK)):
-        return True
+    if "marks_free" in rules and ((prev is not None and prev.cls == MARK) or (nxt is not None and nxt.cls == MARK)):
+        return True  # 02:35: no special case for a claim of Marks only: its blanks beside a Mark are as free as with a word around it
     if prev is None or nxt is None:
         return False
     if _script_free(tokens, i) or _cjk_latin(tokens, i):
