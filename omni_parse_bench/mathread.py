@@ -21,6 +21,8 @@ import re
 
 import regex
 
+from . import switches
+
 BRACKET = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
 ESCAPE = re.compile(r"\\([$%#&_])")
 
@@ -175,6 +177,12 @@ def exponents(tex: str, read: str) -> str:
     swapped = _TEX_INDEX.sub(lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex)
     try:
         out = normalize._math_to_text(swapped)
+        if out == swapped and switches.on("space_charged"):
+            # C9 (math close): a span whose only markup was the scripts is no math once they are glyphs (`R_{1}=237` -> `R₁=237`): the text view leaves it, `$`
+            # and all, and the closing `$` sticks to the number before it. The glyph in a brace group keeps the span math.
+            braced = _TEX_INDEX.sub(lambda m: "{" + (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE) + "}", tex)
+            if (again := normalize._math_to_text(braced)) != braced:
+                out = again
     except Exception:
         return read
     return out or read
