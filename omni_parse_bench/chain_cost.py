@@ -99,6 +99,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
             return 0  # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (v1.5g, reference)
         if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym and not (g if g.kind == "y" else o).words:  # (symmetric: spec v1.5b Q5)
             return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
+            return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
             return 0  # a word of the gold is found in the same letters the page also reads as a unit
         if "p" in (g.kind, o.kind) and {g.kind, o.kind} == {"p", "c"}:

@@ -1552,10 +1552,18 @@ def _underscore_runs(pieces):
 def _gold_math_blanks(pieces):
     """10:30 (c): the gold's math reads like the page's: a blank between two tokens of one math span (and one the span writes) is free to insert, to
     delete and to match (09:15 (3)), so `$\\alpha + \\beta$` and `α + β` are equal both ways."""
+    raised, run = set(), []  # a run of math tokens that holds a raised or lowered glyph keeps the page's reading (printed exponent cells): no gold blank in it
+    for x, (i, t) in enumerate(list(pieces) + [(None, None)]):
+        if t is not None and t.math:
+            run.append(x)
+        else:
+            if any(_script_glyph(ch) for y in run for ch in pieces[y][1].text):
+                raised.update(run)
+            run = []
     out, prev = [], None
-    for i, t in pieces:
+    for x, (i, t) in enumerate(pieces):
         if t.math and t.cls not in (SPACE, BREAK):
-            if prev is not None and prev.math and prev.cls not in (SPACE, BREAK) and not any(_script_glyph(ch) for ch in prev.text[-1:] + t.text[:1]):
+            if prev is not None and prev.math and prev.cls not in (SPACE, BREAK) and x not in raised and not any(_script_glyph(ch) for ch in prev.text[-1:] + t.text[:1]):
                 out.append((i, dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), math=True)))
         elif t.cls == SPACE and t.math:
             t = dataclasses.replace(t, markup=t.markup | {"mathblank"})
