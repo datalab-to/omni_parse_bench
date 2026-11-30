@@ -254,89 +254,7 @@ def cells(
             out.append(Cell(" ", "e", i, True, True, False, group))
             continue
         if t.cls == SPACE:
-            if "space_charged" in rules:
-                # SP1: every space edit costs one at every level, gold side or output side; SP2: the unambiguous contexts stay free
-                unit_gap = (
-                    "quantity_spec" in rules
-                    and x + 1 < len(pieces)
-                    and pieces[x + 1][1].cls == WORD
-                    and _unit_word(pieces, x + 1, True) is not None
-                )
-                run_gap = not gold and any(0 <= y < len(pieces) and "urun" in pieces[y][1].markup for y in (x - 1, x + 1))  # 11:50 (5): the blank beside a page's blank-field run goes with it
-                free = cased and (unit_gap or run_gap or _space_free_context(tokens, i, rules, keep_marks))
-            elif gold:
-                free = cased or (  # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
-                    "quantity_spec" in rules
-                    and "marks_free" in rules
-                    and ((i > 0 and tokens[i - 1].cls == MARK) or (i + 1 < len(tokens) and tokens[i + 1].cls == MARK))
-                )
-            else:
-                joined = tokens[i].cls == SPACE and (
-                    _script_free(tokens, i) or ("cjk_latin_space" in rules and _cjk_latin(tokens, i))
-                )
-                # the space after a footnote mark left out of the reading is the mark's, no insertion
-                after_mark = (
-                    "mark_space" in rules
-                    and not keep_marks
-                    and i > 0
-                    and tokens[i - 1].cls == MARK
-                    and "marks_free" in rules
-                )
-                if (  # spec 2 R2-2 / v1.5m: an output space beside a Mark costs nothing to insert, before it as after it
-                    "quantity_spec" in rules
-                    and "mark_space" in rules
-                    and not keep_marks
-                    and "marks_free" in rules
-                    and i + 1 < len(tokens)
-                    and tokens[i + 1].cls == MARK
-                ):
-                    after_mark = True
-                unit_gap = (  # the space before a word that is also a unit (R19: free both ways inside a quantity)
-                    "quantity_spec" in rules
-                    and x + 1 < len(pieces)
-                    and pieces[x + 1][1].cls == WORD
-                    and _unit_word(pieces, x + 1, True) is not None
-                )
-                free = (cased and (joined or after_mark or unit_gap or "space_one_sided" not in rules)) or (
-                    "quantity_spec" in rules  # S1: an output space beside a Mark (read or left out) is free from Text on
-                    and "marks_free" in rules
-                    and ((i > 0 and tokens[i - 1].cls == MARK) or (i + 1 < len(tokens) and tokens[i + 1].cls == MARK))
-                )
-            prev = tokens[i - 1] if i > 0 else None
-            nxt = tokens[i + 1] if i + 1 < len(tokens) else None
-            if (
-                gold
-                and "digit_runs" in rules
-                and "quantity_spec" not in rules  # spec: deleting the gold space before a letter is free from Cased on (C12)
-                and prev is not None
-                and prev.cls == QTY
-                and prev.canon[-1:].isdecimal()
-                and nxt is not None
-                and nxt.cls == WORD
-            ):
-                # a space of the gold after a number is exact, as when the number was one atom: `220 qq` is
-                # not `220qq`, a word glued to digits
-                out.append(Cell(" ", "e", i, True, True, False, group))
-            elif gold and "quantity_spec" in rules and prev is not None and nxt is not None and (_merge_role(tokens, i) or _role_change(tokens, i)):
-                # spec v1.5k Q4: the space between a word and a Currency or a Code is exact (deleting it merges two roles)
-                out.append(Cell(" ", "e", i, True, True, False, group))
-            else:
-                edge = not (not gold and "space_charged" in rules)  # SP (03:45): no window of the page opens or closes on a space, which would leave its gold neighbour's blank uncharged
-                if not edge and not keep_marks:  # the law's windows are runs of tokens (1128): a window that opens on a Mark holds the space after it, one that closes on a Mark the space before it
-                    after = i > 0 and tokens[i - 1].cls == MARK
-                    # the blank after a Mark that opens a table cell is that cell's: the group of the content that follows
-                    moved = (
-                        after
-                        and "cell_windows" in rules
-                        and seen is not None
-                        and i + 1 < len(tokens)
-                        and tokens[i + 1].cls in CONTENT
-                        and tokens[i + 1].cell != seen[0]
-                        and not ("row_windows" in rules and _seams(seen[0], tokens[i + 1].cell, seen[1]))
-                    )
-                    out.append(Cell(" ", "s", i, after, i + 1 < len(tokens) and tokens[i + 1].cls == MARK, free, group + 1 if moved else group))
-                else:
-                    out.append(Cell(" ", "s", i, edge, edge, free, group))
+            _space_cells(out, x, i, pieces, tokens, gold, rules, cased, keep_marks, group, seen)
         elif t.cls == BREAK and "row_windows" in rules and (seams := _seam_break(tokens, i)):
             out.extend(Cell(" ", "s", i, False, False, False, group, seam=True) for _ in range(seams))  # B: one blank per seam, never free
         elif t.cls == BREAK:
@@ -792,6 +710,93 @@ def _quantity_cells(out: list[Cell], i: int, t: Token, tokens: list[Token], rule
             free = cased and (gold or "qty_space_free" in rules)
             out.append(Cell(" ", "s", i, False, False, free, group))
         out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
+
+
+def _space_cells(out: list[Cell], x: int, i: int, pieces: list, tokens: list[Token], gold: bool, rules: frozenset[str], cased: bool, keep_marks: bool, group: int, seen: tuple | None) -> None:
+    """The cell of a space token under the rule state: free or charged, exact in a role change, with its window edges."""
+    if "space_charged" in rules:
+        # SP1: every space edit costs one at every level, gold side or output side; SP2: the unambiguous contexts stay free
+        unit_gap = (
+            "quantity_spec" in rules
+            and x + 1 < len(pieces)
+            and pieces[x + 1][1].cls == WORD
+            and _unit_word(pieces, x + 1, True) is not None
+        )
+        run_gap = not gold and any(0 <= y < len(pieces) and "urun" in pieces[y][1].markup for y in (x - 1, x + 1))  # 11:50 (5): the blank beside a page's blank-field run goes with it
+        free = cased and (unit_gap or run_gap or _space_free_context(tokens, i, rules, keep_marks))
+    elif gold:
+        free = cased or (  # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
+            "quantity_spec" in rules
+            and "marks_free" in rules
+            and ((i > 0 and tokens[i - 1].cls == MARK) or (i + 1 < len(tokens) and tokens[i + 1].cls == MARK))
+        )
+    else:
+        joined = tokens[i].cls == SPACE and (
+            _script_free(tokens, i) or ("cjk_latin_space" in rules and _cjk_latin(tokens, i))
+        )
+        # the space after a footnote mark left out of the reading is the mark's, no insertion
+        after_mark = (
+            "mark_space" in rules
+            and not keep_marks
+            and i > 0
+            and tokens[i - 1].cls == MARK
+            and "marks_free" in rules
+        )
+        if (  # spec 2 R2-2 / v1.5m: an output space beside a Mark costs nothing to insert, before it as after it
+            "quantity_spec" in rules
+            and "mark_space" in rules
+            and not keep_marks
+            and "marks_free" in rules
+            and i + 1 < len(tokens)
+            and tokens[i + 1].cls == MARK
+        ):
+            after_mark = True
+        unit_gap = (  # the space before a word that is also a unit (R19: free both ways inside a quantity)
+            "quantity_spec" in rules
+            and x + 1 < len(pieces)
+            and pieces[x + 1][1].cls == WORD
+            and _unit_word(pieces, x + 1, True) is not None
+        )
+        free = (cased and (joined or after_mark or unit_gap or "space_one_sided" not in rules)) or (
+            "quantity_spec" in rules  # S1: an output space beside a Mark (read or left out) is free from Text on
+            and "marks_free" in rules
+            and ((i > 0 and tokens[i - 1].cls == MARK) or (i + 1 < len(tokens) and tokens[i + 1].cls == MARK))
+        )
+    prev = tokens[i - 1] if i > 0 else None
+    nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+    if (
+        gold
+        and "digit_runs" in rules
+        and "quantity_spec" not in rules  # spec: deleting the gold space before a letter is free from Cased on (C12)
+        and prev is not None
+        and prev.cls == QTY
+        and prev.canon[-1:].isdecimal()
+        and nxt is not None
+        and nxt.cls == WORD
+    ):
+        # a space of the gold after a number is exact, as when the number was one atom: `220 qq` is
+        # not `220qq`, a word glued to digits
+        out.append(Cell(" ", "e", i, True, True, False, group))
+    elif gold and "quantity_spec" in rules and prev is not None and nxt is not None and (_merge_role(tokens, i) or _role_change(tokens, i)):
+        # spec v1.5k Q4: the space between a word and a Currency or a Code is exact (deleting it merges two roles)
+        out.append(Cell(" ", "e", i, True, True, False, group))
+    else:
+        edge = not (not gold and "space_charged" in rules)  # SP (03:45): no window of the page opens or closes on a space, which would leave its gold neighbour's blank uncharged
+        if not edge and not keep_marks:  # the law's windows are runs of tokens (1128): a window that opens on a Mark holds the space after it, one that closes on a Mark the space before it
+            after = i > 0 and tokens[i - 1].cls == MARK
+            # the blank after a Mark that opens a table cell is that cell's: the group of the content that follows
+            moved = (
+                after
+                and "cell_windows" in rules
+                and seen is not None
+                and i + 1 < len(tokens)
+                and tokens[i + 1].cls in CONTENT
+                and tokens[i + 1].cell != seen[0]
+                and not ("row_windows" in rules and _seams(seen[0], tokens[i + 1].cell, seen[1]))
+            )
+            out.append(Cell(" ", "s", i, after, i + 1 < len(tokens) and tokens[i + 1].cls == MARK, free, group + 1 if moved else group))
+        else:
+            out.append(Cell(" ", "s", i, edge, edge, free, group))
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
