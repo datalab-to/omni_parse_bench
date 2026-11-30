@@ -1487,6 +1487,12 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
     return pair == {"n", "d"} and not (g.free or o.free)
 
 
+def _same_raised(g: Cell, o: Cell) -> bool:
+    """A superscript glyph of the gold and the output's raised digit (`<sup>2</sup>`, a Mark) are one superscript, at every point (09:15 a)."""
+    gl, mk = (g, o) if g.kind == "g" else (o, g)
+    return len(gl.sym) == 1 and gl.sym in _SUPERSCRIPTS and (mk.sym == gl.sym or mk.sym == str(_SUPERSCRIPTS.index(gl.sym)))
+
+
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     if g.kind == "d" and o.kind == "m" and g.sym == o.sym and g.sym.isdigit() and "space_charged" in rules:
         return 1  # 09:30: a gold plain digit glued after letters may be an output raised digit (one edit at Text; the Cased/Words reading is the same digit)
@@ -1494,7 +1500,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         return 0  # 09:05 (2): U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins digits)
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
         return INF  # a Sign after a blank and an exponent's sign are two roles
-    if {g.kind, o.kind} == {"g", "m"} and g.sym == o.sym and g.sym in _SUPERSCRIPTS and "space_charged" in rules:
+    if {g.kind, o.kind} == {"g", "m"} and "space_charged" in rules and _same_raised(g, o):
         return 0  # 03:10 L6: a raised digit after a word that is no listed unit is a Mark on the page, a glyph in the gold: the same cell
     if {g.kind, o.kind} in ({"s", "y"}, {"e", "y"}) and (g if g.kind == "y" else o).between and (g if g.kind == "y" else o).touch and "space_charged" in rules:
         return 2  # 03:10 L6: a blank for the letter a number gets glued that is no listed unit's: an ordinary blank-for-character substitution, two edits

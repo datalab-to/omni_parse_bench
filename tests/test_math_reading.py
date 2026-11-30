@@ -42,3 +42,14 @@ def test_x2_passes_a_subscript(point):
 
 def test_a_blank_outside_a_math_span_is_still_content():
     assert least("a + b", "a+b", "Words") == 2
+
+
+FORMS = ["x²", "x<sup>2</sup>", "$x^2$", "<math><msup><mi>x</mi><mn>2</mn></msup></math>"]
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("out", FORMS)
+@pytest.mark.parametrize("gold", ["x²", "$x^2$"])
+def test_a_glyph_a_sup_and_a_math_exponent_are_one_form_at_every_point(gold, out, point):
+    """1117 10:14 / 09:15 (a): k0 at every point incl. Text, the gold a glyph or a math span, the page in any of the three forms."""
+    assert least(gold, out, point, top=0) == 0
