@@ -1148,3 +1148,28 @@ def test_a_signed_or_group_based_exponent_never_crashes_the_cell_cost(gold, out)
         assert found(gold, out, point, 0)
         for k in (1, 2):
             found(gold, out + " <sup>2</sup>", point, k if point != "Cased" else 0)  # a free sup digit beside a printed sign glyph: no ValueError
+
+
+# W1 (1117 18:00): a window never spans table cells; edits inside one cell cost as usual (R9)
+def _row(gold: str, *cells: str, k: int = 0) -> bool:
+    from omni_parse_bench import switches, views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    with switches.set_all(True):
+        return R.found(R.Text(gold, k), views.html("<table><tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr></table>"))[0]
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+@pytest.mark.parametrize(
+    "gold, cells",
+    [("pay 10 now", ("pay 10", "now")), ("pay 10 now", ("pay 10", "$ now")), ("pay 10 now", ("pay 10", "x now")), ("pay 10 now", ("pay 10", "€ now")),
+     ("pay 10 now", ("pay", "10 now")), ("pay 10 now", ("pay $", "10 now")), ("pay 10 $ now", ("pay 10", "$ now")), ("pay 10 kg now", ("pay 10", "kg now"))],
+)
+def test_w1_a_window_never_spans_table_cells(gold, cells, k):
+    assert not _row(gold, *cells, k=k)
+
+
+def test_w1_the_same_text_in_one_cell_passes_and_an_edit_inside_one_cell_costs_as_usual():
+    assert _row("pay 10 now", "pay 10 now")
+    assert not _row("pay 10 now", "pay 10 nxx", k=1) and _row("pay 10 now", "pay 10 nxx", k=2)
+    assert not _row("pay 10 now", "pay 10", "nxx", k=2)   # the other cell supplies nothing, at any budget a window could cross with
