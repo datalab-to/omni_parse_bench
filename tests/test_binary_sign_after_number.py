@@ -65,3 +65,10 @@ def test_signed_left_number_is_still_a_number(point):
 def test_plus_minus_glued_after_a_number_stays_a_sign(point):
     # Known deviation from the 13:45(1) ask: Gate 1 C10/SS2 and test_reader hold `0.2 \u00b10.1` as a Sign
     assert not _hit("0.1", "<p>a 0.2 \u00b10.1 b</p>", point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+def test_plus_minus_glued_on_both_sides_is_a_sign(point):
+    assert not _hit("5.88", "<p>98.06±5.88</p>", point)
+    assert not _hit("5.88", "<p>6%±5.88</p>", point)
+    assert _hit("5.88", "<p>107.87 ± 5.88 N</p>", point)
