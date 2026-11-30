@@ -541,12 +541,7 @@ def cells(
                     bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
                 edge_mark = not gold and kind == "m" and "space_charged" in rules and "quantity_spec" in rules and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)  # 02:55 (a): an output-only Mark at a token edge is free at every point
                 out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m") or edge_mark, group))
-    if not gold and "space_charged" in rules and "quantity_spec" in rules:
-        raised = _exponents(pieces, tokens)  # 08:30/08:35: an operand's raised digits are an exponent: one unit with the operand, never a free Mark
-        for p, c in enumerate(out):
-            if (c.tok, c.sym) in raised and p > 0 and c.kind in ("m", "d"):
-                out[p] = Cell(c.sym, c.kind, c.tok, False, True, False, c.group)
-                out[p - 1] = out[p - 1]._replace(end=False)
+    _raised_exponent_pass(out, tokens, gold, rules, pieces)
     _signed_starts(out, signed)
     _mixed_seams(out, mixed)
     _quantity_protection(out, tokens, gold, rules, r)
@@ -777,6 +772,16 @@ def _signed_starts(out: list[Cell], signed: list[int]) -> None:
     for p in signed:
         if p < len(out):
             out[p] = out[p]._replace(start=False)
+
+
+def _raised_exponent_pass(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], pieces: list) -> None:
+    """08:30/08:35: an output operand's raised digits are an exponent: one unit with the operand, never a free Mark."""
+    if not gold and "space_charged" in rules and "quantity_spec" in rules:
+        raised = _exponents(pieces, tokens)  # 08:30/08:35: an operand's raised digits are an exponent: one unit with the operand, never a free Mark
+        for p, c in enumerate(out):
+            if (c.tok, c.sym) in raised and p > 0 and c.kind in ("m", "d"):
+                out[p] = Cell(c.sym, c.kind, c.tok, False, True, False, c.group)
+                out[p - 1] = out[p - 1]._replace(end=False)
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
