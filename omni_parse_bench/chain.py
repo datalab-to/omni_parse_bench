@@ -550,9 +550,7 @@ def cells(
     for p in signed:
         if p < len(out):
             out[p] = out[p]._replace(start=False)
-    for p in mixed:  # one protected value: no window starts or ends at the seam
-        out[p - 1] = out[p - 1]._replace(end=False)
-        out[p + 1] = out[p + 1]._replace(start=False)
+    _mixed_seams(out, mixed)
     _quantity_protection(out, tokens, gold, rules, r)
     _raised_mark_touch(out, tokens, gold, rules)
     _dash_and_code_flags(out, tokens, gold, rules)
@@ -767,6 +765,13 @@ def _quantity_protection(out: list[Cell], tokens: list[Token], gold: bool, rules
                     start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
                 )
+
+
+def _mixed_seams(out: list[Cell], mixed: list[int]) -> None:
+    """A mixed number written with a fraction glyph is one protected value: no window starts or ends at its seam."""
+    for p in mixed:  # one protected value: no window starts or ends at the seam
+        out[p - 1] = out[p - 1]._replace(end=False)
+        out[p + 1] = out[p + 1]._replace(start=False)
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
