@@ -644,6 +644,15 @@ _UNSPACED = ("\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1100-\u11ff\u1780-\u17ff\
 _GLUED = rf"(?!(?:[{_UNSPACED}]))[^\W_]"    # a letter or digit that is not of an unspaced script
 
 
+_RAISED_MARK = re.compile(r"(?<=[^\W\d_])(?:[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+|\\?\(\s*\^\{?\d+\}?\s*\\?\)|\$\s*\^\{?\d+\}?\s*\$)")
+
+
+def _unit_before(page: str, at: int) -> bool:
+    """Whether the word that ends at `at` is a listed unit (its raised digit is its exponent, not a Mark)."""
+    word = re.search(r"[^\W\d_]+$", page[:at])
+    return bool(word) and word[0] in quantity.UNITS
+
+
 def _text_copies(text: str, page: str, drop_marks: bool = False) -> int:
     """How many whole-word copies of `text` the page holds, after `normalize.fold` on both: no letter or digit
     glued to either end, unless it is of a script written without spaces (`_UNSPACED`)."""
@@ -660,6 +669,7 @@ def _text_copies(text: str, page: str, drop_marks: bool = False) -> int:
                 parts.append("" if strict else r"\s*")
             parts.append(re.escape(c))
         pattern = rf"(?<!{_GLUED})" + "".join(parts) + rf"(?!{_GLUED})"
+        page = _RAISED_MARK.sub(lambda m: m[0] if _unit_before(page, m.start()) else "", page)  # 1117 (3): a raised digit run glued after a word (glyph or math form) is a Mark, as `<sup>02</sup>` already is
         return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
     pattern = rf"(?<!{_GLUED})" + r"\s*".join(re.escape(c) for c in chars) + rf"(?!{_GLUED})"
     return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
