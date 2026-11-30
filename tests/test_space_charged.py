@@ -102,3 +102,10 @@ def test_a_space_beside_fullwidth_punctuation_is_free_from_cased_on_both_ways(go
 @pytest.mark.parametrize("gold, out", [("(1, 2)", "(1，2)"), ("(1，2)", "(1, 2)"), ("(1,2)", "(1，2)")])
 def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_space(gold, out):
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
+
+
+# N3 (spec-ref 550f8e1, 1117): an enclosed numeral glyph is never substituted by another character; deleting it and its blank is the only route (k2)
+@pytest.mark.parametrize("gold, out", [("see ⑴", "see (1)"), ("⑴ here", "(1) here"), ("see ①", "see 1"), ("see ⒈", "see 1.")])
+def test_n3_an_enclosed_numeral_glyph_is_never_substituted(gold, out):
+    assert not any(ok(gold, f"<p>{out}</p>", "Words", k) for k in range(2)), (gold, out)
+    assert ok(gold, f"<p>{out}</p>", "Words", 2) or ok(gold, f"<p>{out}</p>", "Words", 4), (gold, out)

@@ -1341,7 +1341,16 @@ def _sub(g: Cell, o: Cell) -> int:
         ):
             return 1  # a case edit of a glued letter that no digit touches (`1Fs`/`1FS`), or of the operator in `0x1`
         return INF
+    if g.sym != o.sym and (_enclosed_numeral(g.sym) or _enclosed_numeral(o.sym)):
+        return INF  # N3 (spec-ref 550f8e1): an enclosed numeral glyph is never substituted by another character
     return 0 if g.sym == o.sym else 1
+
+
+def _enclosed_numeral(sym: str) -> bool:
+    if len(sym) != 1 or sym.isascii() or unicodedata.category(sym) != "No":
+        return False
+    name = unicodedata.name(sym, "")
+    return name.startswith(("CIRCLED DIGIT", "CIRCLED NUMBER", "PARENTHESIZED", "DINGBAT", "DOUBLE CIRCLED")) or ("FULL STOP" in name and name.startswith(("DIGIT", "NUMBER")))
 
 
 def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> list[tuple[int, int, int]]:
