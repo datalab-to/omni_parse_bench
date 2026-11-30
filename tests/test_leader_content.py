@@ -117,6 +117,18 @@ def test_a_mid_text_underscore_run_is_one_token(point):
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
-def test_an_underscore_run_at_a_line_end_or_before_a_number_is_still_a_leader(point):
-    assert least("Name ________", "Name", point) == 0
-    assert least("Name ________ 12", "Name 12", point) == 0
+@pytest.mark.parametrize("gold, out", [("__", "________"), ("__ 5", "________ 5"), ("5 __", "5 ________"), ("a __", "a ________"), ("__ a", "________ a"), ("a __ b", "a ________ b")])
+def test_underscores_are_never_leaders_the_run_is_one_token(gold, out, point):
+    """1117 11:03: leaders are dots and D-set dashes only; a run of underscores is ONE token, never dropped, at the start, the end, before a number or alone:
+    gold '__' (two '_' tokens) against the run is a substitution and a deletion, 2."""
+    assert least(gold, out, point) == 2
+    assert least(out, out, point) == 0
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_a_real_double_low_line_is_no_run_token(point):
+    """1117 10:40: the run token is its own character; a real U+2017 in the gold or on the page is an ordinary character, as before."""
+    assert least("a ‗ b", "a ________ b", point) != 0
+    assert least("a ________ b", "a ‗ b", point) != 0
+    assert least("a ‗ b", "a ‗ b", point) == 0
+    assert least("a ‗ b", "a b", point) == least("a ‗ b", "a b", point, top=5)

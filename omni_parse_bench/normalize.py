@@ -55,7 +55,7 @@ _LEADER_RUN = re.compile(rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DAS
 _LEADER_UNDERSCORE_EQ = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_UNDERSCORES = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_EQUALS = re.compile(rf"(?:={_IN_BLOCK_SPACE}*){{3,}}")
-RULE_MARK = "\u2017"  # 10:32: a run of underscores that is no leader is ONE token, apart from `_` (gold `__` ~ page `________` costs a substitution and a deletion)
+RULE_MARK = "\u2581"  # 10:32 (not U+2017: NFKC turns that one into a blank and a combining mark, a real one would meet it; private use is dropped by the fold): a run of underscores that is no leader is ONE token, apart from `_` (gold `__` ~ page `________` costs a substitution and a deletion)
 _LEADER_STARS = re.compile(rf"(?<!\S)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_STARS_MID = re.compile(rf"(?<=\s)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
 _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
@@ -72,11 +72,7 @@ def _leader_run_sp(m: re.Match) -> str:
 
 
 def _underscore_run_sp(m: re.Match) -> str:
-    """A run of 3+ underscores: a leader at a line or cell end or before a number (folds as ever), part of an identifier where it touches a letter or digit,
-    else one token `RULE_MARK`."""
-    rest = m.string[m.end():]
-    if not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest):
-        return _leader_in_word(m)
+    """A run of 3+ underscores (11:03: never a leader): part of an identifier where it touches a letter or a digit, else one token `RULE_MARK`."""
     out = _leader_in_word(m)
     return RULE_MARK + " " * (m.end() > len(m[0].rstrip()) + m.start()) if out == " " else out
 
