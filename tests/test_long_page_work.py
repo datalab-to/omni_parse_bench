@@ -41,8 +41,12 @@ def test_the_work_is_linear_in_the_words(monkeypatch):
     assert large <= 2.2 * small
 
 
-def test_the_rule_set_is_the_switches_asked_one_by_one():
+def test_the_rule_set_is_the_switches_asked_one_by_one(monkeypatch):
     names = tuple(switches.SWITCHES)
+    for text in ("", "all", "osa,-marks_free", "all,-space_charged", "none,osa"):  # the environment alone, asked again
+        monkeypatch.setenv("OPB_SWITCHES", text)
+        assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
+        assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
     for ctx in (switches.set_all(True), switches.set_all(False), switches.using(osa=True, marks_free=False),
                 switches.pinned(space_charged=False)):
         with ctx:
@@ -64,10 +68,10 @@ def test_the_caches_do_not_carry_one_switch_state_into_another():
             return [(r.result, r.why) for h, t in rows for r in score({"html": h}, gold.parse("p", {"tests": [t]}))]
 
     for name in states:
-        chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._read_gold.cache_clear()
+        chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._claim_cost.cache_clear(); chain._read_gold.cache_clear()
     fresh = {}
     for name in states:  # each state on cold caches
-        chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._read_gold.cache_clear()
+        chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._claim_cost.cache_clear(); chain._read_gold.cache_clear()
         fresh[name] = run(name)
     for name in ("all", "partial", "default", "all", "default", "partial"):  # warm caches, alternating
         assert run(name) == fresh[name], name

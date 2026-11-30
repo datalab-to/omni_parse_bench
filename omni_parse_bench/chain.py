@@ -2584,6 +2584,11 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
 def claim_cost(text: str) -> int | None:
     """What deleting the whole of a gold claim costs in the chain's edit units (a free blank costs nothing); None when
     a cell no edit touches (a quantity, a digit of a word, a glued or protected cell) keeps it from ever being deleted."""
+    return _claim_cost(text, switches.enabled(tuple(switches.SWITCHES)))  # the loader asks it of every gold, more than once
+
+
+@functools.lru_cache(maxsize=512)
+def _claim_cost(text: str, state: frozenset[str]) -> int | None:  # `state`, every switch in force, keys the cache
     tokens = tokens_of_gold(text)
     cells_ = cells(tokens, WORDS, gold=True)
     spec = "quantity_spec" in rules_now()

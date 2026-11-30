@@ -471,8 +471,18 @@ def on(name: str) -> bool:
 def enabled(names: Iterable[str]) -> frozenset[str]:
     """The ones of `names` that are in force: `on` for each, with the pinned, override and environment states read once
     (a rule set is asked for in the scorer's inner loop)."""
-    pinned, state, env = _pinned.get(), _override.get(), _environment()
-    default = DEFAULT_ON
+    pinned, state = _pinned.get(), _override.get()
+    if not pinned and not state and isinstance(names, tuple):
+        return _enabled_by_environment(names, os.environ.get("OPB_SWITCHES", ""), DEFAULT_ON)
+    return _enabled(names, pinned, state, _environment(), DEFAULT_ON)
+
+
+@functools.lru_cache(maxsize=256)
+def _enabled_by_environment(names: tuple[str, ...], text: str, default: bool) -> frozenset[str]:  # no pin, no override: the string decides
+    return _enabled(names, {}, {}, _parsed(text), default)
+
+
+def _enabled(names: Iterable[str], pinned: Mapping[str, bool], state: Mapping[str, bool], env: Mapping[str, bool], default: bool) -> frozenset[str]:
     out = []
     for name in names:
         if name not in SWITCHES:

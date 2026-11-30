@@ -160,6 +160,8 @@ def nfkc(s: str) -> str:
     not `(1)` and `⒈` is not `1.` (spec N3; the one reading everywhere, the reader's own `_enclosed` set)."""
     from . import switches
 
+    if s.isascii():
+        return s  # NFKC leaves ASCII alone, and no ASCII character is an enclosed alphanumeric
     if not switches.on("quantity_spec") or not any(enclosed(c) for c in s):
         return unicodedata.normalize("NFKC", s)
     out: list[str] = []
