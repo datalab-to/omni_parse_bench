@@ -38,6 +38,8 @@ def _same_raised(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
+    if g.kind == "s" and o.kind == "s" and o.role:
+        return o.role  # at Text the gold's blank met by the blank a raised or lowered run leaves out: the one edit of the blank (Q4: kept apart from the plain merge, which costs three)
     if g.kind == "d" and o.kind == "m" and "space_charged" in rules and g.sym.isdigit() and (g.sym == o.sym or (len(o.sym) == 1 and o.sym in _SUPERSCRIPTS and _SUPERSCRIPTS.index(o.sym) == int(g.sym))):
         return 0 if o.cont else 1  # 09:30: a gold plain digit glued after letters may be an output raised digit (one edit at Text for the run, v1.5 l.448; the Cased/Words reading is the same digit)
     if g.kind == "n" and o.kind in ("d", "m") and (o.free or o.kind == "m") and g.touch and g.sym == o.sym and g.sym.isdigit() and "space_charged" in rules:

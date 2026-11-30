@@ -21,6 +21,8 @@ Row = dict[int, dict[int, int]]
 
 def _gone(spec: bool, g: Cell) -> int:
     """What deleting the gold's cell `g` costs: INF when no edit touches it."""
+    if g.role:
+        return g.role
     return INF if g.kind in EXACT or g.glue or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)  # v1.5b: a gold Mark is protected
 
 

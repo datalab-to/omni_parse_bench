@@ -31,7 +31,7 @@ def test_h_the_blank_before_the_run_is_free_at_cased_and_words(gold, out, want):
 
 
 @pytest.mark.parametrize("gold, out, want", [
-    ("steady p H₂ values", "steady pH₂ values", (1, None, 1)),
+    ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),  # 17:55 (Q4) supersedes the earlier (1, None, 1): the plain word+Code merge is a role change
     ("steady pH₂ values", "steady p H₂ values", (1, None, 1)),
     ("steady pH₂ values", "steady p $_{H_2}$ values", (1, 0, 0)),
     ("steady p H₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),

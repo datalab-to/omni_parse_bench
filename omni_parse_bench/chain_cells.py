@@ -196,8 +196,8 @@ def cells(
         for x, c in enumerate(out):
             if c.kind == "m" and c.sym.isdigit() and c.tok > 0 and tokens[c.tok].cls == MARK and tokens[c.tok].text.isdigit() and tokens[c.tok - 1].cls == SPACE:
                 out[x] = c._replace(sym=c.sym + "+")  # 1117 17:35 (c): a raised digit the page sets after a blank (`Name <sup>1</sup>`) is no gold's plain digit, spaced or glued: it never matches one
-    if not gold and cased and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:
-        out = _free_raised_blanks(out, tokens)
+    if not gold and text and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:
+        out = _free_raised_blanks(out, tokens, cased)
     return out
 
 
@@ -469,7 +469,7 @@ def _raised_run_token(t: Token) -> bool:
     return t.cls in (WORD, SYM, MARK) and bool(t.text) and ("sup" in t.markup or "sub" in t.markup) and not any(ch.isdigit() or ch in _SUPERSCRIPTS or ch in _SUBSCRIPTS for ch in t.text)
 
 
-def _free_raised_blanks(out: list[Cell], tokens: list[Token]) -> list[Cell]:
+def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True) -> list[Cell]:
     """1117 11:50 / 12:40: a blank beside a raised or lowered NON-digit run (`Name <sup>b</sup>`, `p<sub>x</sub>`, `p$_{x}$`) is free from Cased on, one edit at Text, either side, gold or
     output: the gold's `Name b` and the page's glued run meet. The cell for the blank the page leaves out is free to insert; the page's own blank is free by `_space_free_context`.
     A raised DIGIT run is an exponent whose blank stays ordinary."""
@@ -480,20 +480,20 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token]) -> list[Cell]:
         if c.kind != "s":
             seen[c.tok] = seen.get(c.tok, 0) + 1
             if t.cls == MATH and not (res and res[-1].kind == "s") and (m := _RAISED_MATH_TAIL.fullmatch(t.text)) and seen[c.tok] == len(m[1]) + 1:
-                res.append(Cell(" ", "s", c.tok, False, False, True, c.group))  # 1117 (nested runs): the blank before the run inside a math span, as before `<sub>H</sub>`
+                res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))  # 1117 (nested runs): the blank before the run inside a math span, as before `<sub>H</sub>`
         prev = out[x - 1] if x else None
         if _raised_run_token(t) and c.kind != "s" and (prev is None or prev.tok != c.tok):
             j = c.tok - 1
             run_before = j >= 0 and _raised_run_token(tokens[j]) and tokens[j].end == t.start
             glued = j >= 0 and tokens[j].end == t.start and tokens[j].cls not in (SPACE, BREAK) and not run_before
             if glued and not (res and res[-1].kind == "s"):
-                res.append(Cell(" ", "s", c.tok, False, False, True, c.group))
+                res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))
         res.append(c)
         nxt = out[x + 1] if x + 1 < len(out) else None
         if _raised_run_token(t) and c.kind != "s" and nxt is not None and nxt.tok != c.tok and nxt.kind != "s":
             nt = tokens[nxt.tok]
             if nt.start == t.end and nt.cls not in (SPACE, BREAK) and not _raised_run_token(nt) and not ("sub" in nt.markup or "sup" in nt.markup):  # a lowered digit after the run joins it
-                res.append(Cell(" ", "s", c.tok, False, False, True, c.group))
+                res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))
     return res
 
 
@@ -687,6 +687,13 @@ def _fullwidth_blanks(out: list[Cell], tokens: list[Token], rules: frozenset[str
 
 def _gold_word_bundles(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], cased: bool) -> None:
     """Spec W4: deleting a gold word costs its letters, its gold blank is free (an exact one too); the cells of a gold blank record the words that go with it."""
+    if gold and "quantity_spec" in rules and "space_charged" in rules:
+        for x, c in enumerate(out):  # Q4 (17:55): a gold word, one blank and a Code (a word with a digit, or a letter with a subscript digit glued) against the page's merged `pH₂`: three edits at Text and Words
+            i = c.tok
+            if (c.kind == "s" and c.sym == " " and tokens[i].cls == SPACE and 0 < i < len(tokens) - 2 and tokens[i - 1].cls == WORD and tokens[i + 1].cls == WORD and tokens[i - 1].end == tokens[i].start
+                    and tokens[i - 1].text[-1:].isalpha() and tokens[i + 1].start == tokens[i].end and tokens[i + 1].text[:1].isalpha()
+                    and (any(ch.isdigit() for ch in tokens[i + 1].text) or (tokens[i + 2].cls == SYM and tokens[i + 2].start == tokens[i + 1].end and tokens[i + 2].text in _SUBSCRIPTS))):
+                out[x] = c._replace(role=3, free=False)
     if gold and cased and "quantity_spec" in rules:
         per_tok = collections.Counter(c.tok for c in out)  # a word's cells are one run: its length is the count of its token
         for x, c in enumerate(out):  # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
