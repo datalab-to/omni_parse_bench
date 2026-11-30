@@ -732,6 +732,8 @@ def _tokenize_line(
 
     def prev_glues(k: int) -> bool:
         """Whether the character before `k` makes a number there part of a Word: spaced letter, digit, mark"""
+        if k == mark_end:
+            return False  # F: a footnote mark is no digit of the number that follows it
         j = k - 1
         while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
             j -= 1
@@ -744,6 +746,7 @@ def _tokenize_line(
         return j >= 0 and _glues(u[j])
 
     spec = "quantity_spec" in rules
+    mark_end = -1  # where the last footnote Mark (a superscript digit run that starts a line or follows a space) ended
     op_end = -1  # where the operand after an `x` operator starts
     last_end = -1  # where the last quantity ended
     chain_to = 0  # where the bare unit chain that starts before ends: no Code starts inside it
@@ -777,6 +780,8 @@ def _tokenize_line(
             m = _SUP_MARK.match(u, i)
             if m is not None and (not after_digit or not sup_exp):
                 put(MARK, i, m.end())
+                if spec and (i == 0 or u[i - 1].isspace() or u[i - 1] == SOFT_BREAK):
+                    mark_end = m.end()
                 i = m.end()
                 continue
             i += 1
@@ -859,6 +864,7 @@ def _tokenize_line(
             while j < n and u[j] in _SUP_DIGITS:
                 j += 1
             put(MARK, i, j)  # spec v1.5 D6: a superscript glyph that starts a line or follows a space is a Mark
+            mark_end = j
             i = j
             continue
         if spec and c in "048" and (m := _IDENTIFIER.match(u, i)) and (i == 0 or not _glues_or_underscore(u[i - 1]) or _character(u, i - 1)):  # v1.5n N3: a Han letter glues nothing
@@ -887,6 +893,8 @@ def _tokenize_line(
                     or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
                     or (p in "x×X\u0445" and _number_before_operator(u, j, False, spec))  # `3.2x-1.5`: the x is an operator
                 )
+        if spec and i == mark_end and c in _SIGNS:
+            sign_ok = True  # F: a sign glued after a footnote mark is a sign
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
             neg_at = i + 1

@@ -2016,3 +2016,25 @@ def test_d_a_digit_group_space_of_another_width_costs_one_at_text_and_nothing_at
 def test_d_a_changed_digit_or_a_dropped_group_space_still_fails(sep):
     for gold, out in ((f"1{sep}240", "1 241"), (f"1{sep}240", "1240"), ("1 240", f"1{sep}241"), (f"1{sep}240", "12 40")):
         assert not any(found(gold, out, "Text", k) for k in range(3)), (gold, out)
+
+
+# F (1117): a footnote mark (a superscript digit run that starts a line or follows a space) is a Mark, never a digit of the number or the sign glued after it
+@pytest.mark.parametrize("h", ["<p><sup>1</sup>1,240.00</p>", "<p>¹1,240.00</p>", "<p>see <sup>2</sup>1,240.00</p>", "<p>see ²1,240.00</p>"])
+def test_f_a_footnote_mark_before_a_number_leaves_the_number_whole(h):
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    with switches.set_all(True):
+        assert R.present(R.Present(R.Number("1,240.00")), views.html(h))[0], h
+        assert not R.present(R.Present(R.Number("11,240.00")), views.html(h))[0], h
+
+
+@pytest.mark.parametrize("h", ["<p><sup>1</sup>-4.8%</p>", "<p>¹-4.8%</p>", "<p>see <sup>1</sup>-4.8%</p>"])
+def test_f_a_sign_glued_after_a_footnote_mark_is_a_sign(h):
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    with switches.set_all(True):
+        assert R.present(R.Present(R.Number("-4.8%")), views.html(h))[0], h
+        assert not R.present(R.Present(R.Number("4.8%")), views.html(h))[0], h
+
