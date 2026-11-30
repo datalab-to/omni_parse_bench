@@ -1251,3 +1251,26 @@ def test_w4_deleting_a_gold_word_next_to_a_number_costs_its_letters(gold, page, 
 @pytest.mark.parametrize("k", [0, 1, 2, 3, 4])
 def test_w4_the_blank_after_a_number_stays_exact_when_the_word_stays(k):  # `10 now` is not `10now`, the budget notwithstanding
     assert not _p("pay 10 now", "pay 10now", k)
+
+
+# W1 (1117 ruling, present): no window crosses a cell or a row; the other cell supplies nothing at any budget
+def _grid(gold: str, rows: list[list[str]], k: int) -> bool:
+    from omni_parse_bench import switches, views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    page = "<table>" + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+    with switches.set_all(True):
+        return R.found(R.Text(gold, k), views.html(page))[0]
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3, 4, 5])
+@pytest.mark.parametrize(
+    "gold, rows, alone",
+    [("pay 10 now", [["pay 10", "now"]], "pay 10"), ("pay 10 now", [["pay 10"], ["now"]], "pay 10"), ("pay 10 now", [["pay 10", "$ now"]], "pay 10"),
+     ("pay 10 now", [["pay 10", "zz"]], "pay 10"), ("pay 10 now", [["pay 10"], ["zz"]], "pay 10"), ("pay 10 now", [["pay", "10", "now"]], "pay"),
+     ("a b c d", [["a b", "c d"]], "a b"), ("a b c d", [["a b"], ["c d"]], "a b"), ("pay 10 now", [["pay 1", "0 now"]], "pay 1")],
+)
+def test_w1_a_window_crosses_neither_a_cell_nor_a_row(gold, rows, alone, k):
+    # what a cell holds, read as a paragraph of its own, is the whole of what it can give: the next cell adds nothing
+    best = max((_p(gold, c, k) for r in rows for c in r), default=False)
+    assert _grid(gold, rows, k) == best, (gold, rows, k)
