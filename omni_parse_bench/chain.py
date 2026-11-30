@@ -791,7 +791,9 @@ def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
             y += 1
         t = tokens[out[x].tok]
         tail = regex.search(r"[^\W\d_]+$", t.text) if t.cls == WORD else None
-        if tail is not None and len(tail.group()) == y - x:
+        if tail is not None and len(tail.group()) == y - x and t.text[:1].isalpha():
+            pass  # a code (`SI2C`, `AB4F8`, `H2a`) has no unit's letters to fold: its letters keep the case fold of a word's
+        elif tail is not None and len(tail.group()) == y - x:
             ident = quantity.identity(tail.group(), fold=True)
             if ident is not None and len(ident) == y - x:
                 for j in range(x, y):

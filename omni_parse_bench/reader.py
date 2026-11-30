@@ -606,7 +606,7 @@ def _qty_one(
         j += 1  # (spec v1.5k Q6: not before a number, whose prefix it is) (spec v1.5 D17: a currency sign glued after a number binds too)
     elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and _digit_after_code(u, j + 3, dot):
         return j, core  # spec v1.5 W3m: `100USD12` is `100$12`: the code is the prefix of the number that follows, not a suffix
-    elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and not _glues_or_underscore(u[j + 3 : j + 4]) and not (
+    elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and not _glues_or_underscore(u[_visible(u, j + 3) : _visible(u, j + 3) + 1]) and not (
         u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT and (u[j + 4 : j + 5].isdigit() or u[j + 4 : j + 5] in _SIGNS)
     ):
         j += 3  # spec v1.5 W3: a glued ISO 4217 code after a number binds as a glued symbol does (`10USD` as `10€`)
@@ -1071,7 +1071,7 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
     code = u[j + 1 : j + 4]
     if j + 3 < len(u) and u[j] in _SPACE_BEFORE_UNIT and code in quantity.ISO4217 and code.isupper():
         e = j + 4
-        if not _glues_or_underscore(u[e : e + 1]) if e < len(u) else True:
+        if not _glues_or_underscore(u[_visible(u, e) : _visible(u, e) + 1]):  # past invisible format characters: `EUR<ZWSP>OPE` is a word
             after = u[e : e + 1]
             if after in _SPACE_BEFORE_UNIT:
                 after = u[e + 1 : e + 2]
@@ -1146,6 +1146,11 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
     word = u[j + 1 : end]
     if word not in QTY_SUFFIX or word == "in":  # "in -5" is a word and a number
         return False
+    d = j
+    while d >= 0 and _is_digit(u[d]):
+        d -= 1
+    if d < j and d >= 0 and u[d].isalpha():
+        return False  # the letters follow the digits of a code (`X9kg-3`, `H2a-24`, `B5s-7`): a word's tail, not a unit
     if len(word) == 1:
         # a one-letter unit symbol is also the letter of a code (`F-16`, `B-7`, `model m-3`): an explicit
         # superscript is always its exponent; a dash is one only when a number or another unit stands before
@@ -1627,6 +1632,14 @@ def _put_code(u: str, i: int, put, em: frozenset[int] = frozenset(), bind=None) 
 
 
 _IDENTIFIER = regex.compile(r"0[xX][0-9A-Fa-f]+|[48]K")
+
+
+def _visible(u: str, k: int) -> int:
+    """The index of the first character at or after `k` that is not an invisible format character (zero-width space, soft hyphen, BOM): the
+    scorer strips those, so what stands past them is what the letters before them glue to."""
+    while k < len(u) and unicodedata.category(u[k]) == "Cf":
+        k += 1
+    return k
 
 
 def _glues_or_underscore(ch: str) -> bool:

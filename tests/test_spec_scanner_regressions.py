@@ -1845,3 +1845,41 @@ def test_ss1bc_a_spaced_sign_after_or_before_a_currency_costs_one_blank_both_way
 def test_ss1bc_a_lost_or_added_sign_fails_at_every_budget(gold, lost, cell):
     for a, b in ((gold, lost), (lost, gold)):
         assert not any(_p(a, b, k, cell=cell) for k in range(6)), (a, b, cell)
+
+
+# Mutation triage (1117, 1128 red team; classes 1-4). An uppercase final letter of a letter-digit code is no unit's letter: the code is a word whose case folds as a
+# word's at Words, an inserted hyphen or space beside it is an ordinary edit (k1), and no invisible character inside a word lets an ISO code bind its number.
+CODE_HYPHEN = [("XR1020V", "XR-1020V"), ("QX7K", "QX-7K"), ("MX5A", "MX-5A"), ("GT1020B", "GT-1020B"), ("GTMSK1020B", "GTMSK-1020B"),
+               ("SI2C", "SI-2C"), ("SI2C", "SI2-C"), ("A12", "A-12"), ("ZT30s", "ZT-30s"), ("KB12m", "KB-12m"), ("SPD1220", "SPD-1220")]
+
+
+@pytest.mark.parametrize("gold, out", CODE_HYPHEN)
+def test_class1_a_hyphen_inserted_in_a_code_costs_one(gold, out):
+    assert not _p(gold, out, 0) and _p(gold, out, 1), (gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("CD4F8", "CD4F 8"), ("AB4K8", "AB4K 8"), ("AB4F8", "AB4F 8"), ("FFBB4F8", "FFBB4F 8"), ("XY4m8", "XY4m 8")])
+def test_class2_a_space_inserted_after_the_letter_of_a_code_costs_one(gold, out):
+    assert not _p(gold, out, 0) and _p(gold, out, 1), (gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("AB4F 8", "AB4F8"), ("CD4F 8", "CD4F8")])
+def test_class2_a_number_the_gold_stands_alone_is_not_glued_into_the_code(gold, out):
+    assert not any(_p(gold, out, k) for k in range(5)), (gold, out)
+
+
+@pytest.mark.parametrize("word", ["EUROPE", "CADENCE", "USDA", "GBPX", "CHFX", "MADISON"])
+@pytest.mark.parametrize("mark", ["​", "­", "﻿"])
+def test_class3_an_invisible_character_inside_a_word_does_not_let_an_iso_code_bind(word, mark):
+    out = f"5 {word[:3]}{mark}{word[3:]}"
+    assert _p(f"5 {word}", out, 0) and _p(f"5 {word}", f"5 {word}", 0), out
+
+
+def test_class3_an_invisible_character_after_the_code_alone_still_reads_as_the_currency():
+    assert _p("5 EUR", "5 EUR​", 0)
+
+
+@pytest.mark.parametrize("gold", ["H2a-24 signs shall be mounted a minimum of", "K3m-12 signs shall be", "B5s-7 signs shall be", "X9kg-3 signs shall be", "the H2a-24 signs"])
+def test_class4_the_case_fold_at_words_reaches_a_code_that_holds_unit_letters(gold):
+    page = "unrelated words that say nothing " + gold.upper()
+    assert _p(gold, page, 0), (gold, page)
