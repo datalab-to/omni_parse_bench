@@ -998,7 +998,7 @@ class _LineScan:
             while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
                 j -= 1
             if j >= 0 and "quantity_spec" in rules:
-                sign_ok = (_spec_sign_ok(u, j) or ("space_charged" in rules and _glued_pm_after_number(u, i, j, dot))) and not (
+                sign_ok = _spec_sign_ok(u, j) and not (
                     "space_charged" in rules and u[j].isspace() and u[i] not in "\u00b1\u2213" and _binary_after_number(u, i, j, dot)
                 )  # a + or minus after a Number and a blank, glued to a digit, is a binary operator: it exposes the next number (not ±: Gate 1 C10/SS2 and test_reader hold `6% ±2%` as a Sign)
             elif j >= 0:
@@ -1192,19 +1192,6 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     if cat[0] == "L" and script_class(p) != SPACED:
         return True  # spec v1.5 D8: after a letter of an unspaced script (Han, kana, Hangul, Thai, ...) the dash is a sign
     return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
-
-
-def _glued_pm_after_number(u: str, i: int, j: int, dot: bool) -> bool:
-    """`98.06±5.88`: a `±` or `∓` glued to the digits that follow it and to a digit or percent sign before it is a Sign
-    (never a binary operator), as it is after a blank."""
-    n = len(u)
-    return (
-        u[i] in "\u00b1\u2213"
-        and j == i - 1
-        and (_is_digit(u[j]) or u[j] in "%\u2030")
-        and i + 1 < n
-        and (_is_digit(u[i + 1]) or (dot and u[i + 1] in _LEAD_DOTS and i + 2 < n and _is_digit(u[i + 2])))
-    )
 
 
 def _binary_after_number(u: str, i: int, j: int, dot: bool) -> bool:
