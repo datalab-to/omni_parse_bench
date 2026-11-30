@@ -2012,7 +2012,12 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
 
     memo: dict[tuple[int, int, int, int, int], bool] = {}
     sp_edges = "space_charged" in rules_now()  # the only spaces that carry an edge flag are the ones beside a Mark
-    skip = (MARK,) if sp_edges else (MARK, SPACE)  # 1128: a Mark belongs to a window of the law only when the window holds the space before it (after it)
+    # 1128: a Mark belongs to a window of the law only when the window holds the space before it (after it), where a window can hold it
+    open_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.start}
+    close_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.end}
+
+    def bare(lo_: int, hi_: int, edge_sp: set[int]) -> bool:
+        return all(out[y].cls == MARK or (out[y].cls == SPACE and y not in edge_sp) for y in range(lo_, hi_))
 
     def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
         key = (p, s, e, c0, c1)
@@ -2024,8 +2029,8 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
                 # first (last) cell
                 inside = (
                     c0 < q < c1
-                    or (q <= c0 < m and all(out[y].cls in skip for y in range(x + 1, toks[c0])))
-                    or (1 <= c1 <= q and all(out[y].cls in skip for y in range(toks[c1 - 1] + 1, x)))
+                    or (q <= c0 < m and bare(x + 1, toks[c0], open_sp))
+                    or (1 <= c1 <= q and bare(toks[c1 - 1] + 1, x, close_sp))
                 )
                 if inside and s <= min(max(q, c0), c1) <= e and at < len(texts) and text == texts[at]:
                     at += 1
@@ -2042,7 +2047,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         while c0 > 0 and spent <= n + k:
             c0 -= 1
             spent += 1 if ins[c0] else 0
-            if wc[c0].start and (sp_edges or not wc[c0].sym.isspace()):  # a window starts at a letter that lets it (never inside a word)
+            if wc[c0].start and (not wc[c0].sym.isspace() or (sp_edges and wc[c0].kind == "s")):  # a window starts at a letter that lets it (never inside a word)
                 out_c.append(c0)
         return out_c
 
@@ -2051,7 +2056,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         while c1 < m and spent <= n + k:
             spent += 1 if ins[c1] else 0
             c1 += 1
-            if wc[c1 - 1].end and (sp_edges or not wc[c1 - 1].sym.isspace()):  # and ends after a letter that lets it
+            if wc[c1 - 1].end and (not wc[c1 - 1].sym.isspace() or (sp_edges and wc[c1 - 1].kind == "s")):  # and ends after a letter that lets it
                 out_c.append(c1)
         return out_c
 

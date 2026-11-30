@@ -64,7 +64,7 @@ def _plain(tokens):
     "seed",
     [
         1,
-        pytest.param(2, marks=pytest.mark.xfail(strict=True, reason="1117 02:30: 2 of 300 cases disagree under SP: gold '[2] b a b b d' ~ 'b a [2] [2] b b d' and 'd d a d [1]' ~ 'd d [1] a d d' pass the scorer at k4 where the model finds no alignment keeping the Mark")),
+        2,
         3,
     ],
 )
