@@ -73,3 +73,17 @@ def test_an_ordinary_inner_space_costs_one_between_words():
 def test_a_cased_claim_has_no_budget_so_the_dropped_space_fails_there():
     with charged():
         assert not ok("Total Due", "<p>TotalDue</p>", "Cased") and not ok("TotalDue", "<p>Total Due</p>", "Cased")
+
+
+# 03:45 rulings (1117): (2) W4: a deleted gold word also costs its gold space; (4) S2: a space beside an em or en dash is typographic: free both ways from Cased on, 1 at Text
+@pytest.mark.parametrize("point", ["Words"])
+def test_w4_a_deleted_gold_word_also_costs_its_gold_space(point):
+    assert not any(ok("pay 10 now", "<p>pay 10</p>", point, k) for k in range(4)) and ok("pay 10 now", "<p>pay 10</p>", point, 4)
+
+
+@pytest.mark.parametrize("dash", ["—", "–"])
+@pytest.mark.parametrize("gold, out", [("yes{d}no", "yes {d} no"), ("yes {d} no", "yes{d}no"), ("a {d}", "a{d} b"), ("a{d}", "a {d} b")])
+def test_s2_a_space_beside_an_em_or_en_dash_is_free_from_cased_on_and_costs_one_at_text(gold, out, dash):
+    gold, out = gold.format(d=dash), out.format(d=dash)
+    assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
+    assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 2), (gold, out)

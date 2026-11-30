@@ -1952,6 +1952,8 @@ class _Builder:
                 return
             if back:
                 text, canon = text.translate(back), canon.translate(back)
+            if cls == SYM and "quantity_spec" in self.rules and hi == lo + 1 and 0 <= lo < len(u) and u[lo] in "\u2013\u2014":
+                both = both | {"typo_dash"}  # S2 (03:45): the fold makes it a `-`; its spacing stays typographic (chain: free from Cased on)
             self._add(cls, text, canon, block, line, both, cell, script, math=any(_MATH_FOLD in m for m in ms), soft=cls == SPACE and any(_SOFT in m for m in ms))
 
         recs: list[tuple] = []

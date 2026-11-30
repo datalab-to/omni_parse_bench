@@ -223,10 +223,12 @@ def cells(
                 # spec v1.5k Q4: the space between a word and a Currency or a Code is exact (deleting it merges two roles)
                 out.append(Cell(" ", "e", i, True, True, False, group))
             else:
-                out.append(Cell(" ", "s", i, True, True, free, group))
+                edge = not (not gold and "space_charged" in rules)  # SP (03:45): no window of the page opens or closes on a space, which would leave its gold neighbour's blank uncharged
+                out.append(Cell(" ", "s", i, edge, edge, free, group))
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
-            out.append(Cell(" ", "b", i, True, True, free, group))
+            edge = not (not gold and "space_charged" in rules)  # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
+            out.append(Cell(" ", "b", i, edge, edge, free, group))
         elif t.cls == WRAP and t.canon.endswith(" "):
             # a word broken at a hyphen and a space on one line: free from Cased on, an edit at Text
             if cased and "wrap_free" in rules:
@@ -1217,6 +1219,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return False
     if _script_free(tokens, i) or _cjk_latin(tokens, i):
         return True
+    if "quantity_spec" in rules and ("typo_dash" in prev.markup or "typo_dash" in nxt.markup):
+        return True  # S2 (03:45): the spacing of an em or en dash is typographic, free both ways from Cased on
 
     def unspaced(t: Token, end: int) -> bool:
         return t.cls == WORD and bool(t.text) and reader.script_class(t.text[end]) in (reader.CHARACTER, reader.PHRASE)
@@ -1388,12 +1392,13 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
                     relax(new, j, c, st)
         if g.bundle != (0, 0):
             before, after = g.bundle
-            if before and (cost := sum(gone(a[x]) for x in range(i - 1 - before, i - 1))) < INF:
+            blank = 1 if "space_charged" in rules_now() else 0  # W4 under SP (03:45): the gold blank deleted with its word costs its one
+            if before and (cost := blank + sum(gone(a[x]) for x in range(i - 1 - before, i - 1))) < INF:
                 for j, d in raw[i - 1 - before].items():  # the word before the blank goes with it
                     for st, c in d.items():
                         if c + cost <= k:
                             relax(new, j, c + cost, st)
-            if after and (cost := sum(gone(a[x]) for x in range(i, i + after))) < INF:
+            if after and (cost := blank + sum(gone(a[x]) for x in range(i, i + after))) < INF:
                 for j, d in raw[i - 1].items():  # the word after the blank goes with it
                     for st, c in d.items():
                         if c + cost <= k:
