@@ -82,14 +82,14 @@ def cells(
             and t.text
             and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in t.text)
             and i > 0
-            and tokens[i - 1].end == tokens[i].start
-            and tokens[i - 1].cls not in (SPACE, BREAK)
+            and ((tokens[i - 1].end == tokens[i].start and tokens[i - 1].cls not in (SPACE, BREAK))
+                 or (i > 1 and tokens[i - 1].cls == SPACE and tokens[i - 2].cls not in (SPACE, BREAK)))
         ):
             # 1117 12:10 C / 11:50 (1): a raised non-digit glyph (`<sup>‡</sup>`) glued to the token before it is a Mark with a free blank before it: a gold `Name ‡` meets it at
             # Cased/Words k0 and for one edit at Text (the glyph's Mark and the gold's plain symbol)
             # 09:25(1)/09:15(2): at Text the run is the plain run of the same glyphs, glued as written (`2.61***` against `2.61$^{***}$`: no blank, equal cells); from Cased on the free
             # blank and the free Mark cells stay (`Name ***`, `1.57<sup>***</sup> (0.83-2.98)`)
-            if cased:
+            if cased and tokens[i - 1].cls != SPACE:
                 out.append(Cell(" ", "s", i, False, False, True, group))
             for j, ch in enumerate(t.text):
                 out.append(Cell(ch, "m" if cased else "c", i, j == 0, j == len(t.text) - 1, cased, group, touch=True))
@@ -187,6 +187,8 @@ def cells(
     out = _fullwidth_blanks(out, tokens, rules, cased)
     _gold_word_bundles(out, tokens, gold, rules, cased)
     out = _affiliation_marks_free(out, tokens, gold, rules, cased)
+    if not gold and cased and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:
+        out = _free_raised_blanks(out, tokens)
     return out
 
 
@@ -443,6 +445,39 @@ def _symbol_cells(out: list[Cell], x: int, i: int, t: Token, pieces: list, token
             bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
         edge_mark = not gold and kind == "m" and "space_charged" in rules and "quantity_spec" in rules and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)  # 02:55 (a): an output-only Mark at a token edge is free at every point
         out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m") or edge_mark, group))
+
+
+_RAISED_MATH = regex.compile(r"\$[_^](?:\{[^\d{}$]+\}|[^\d{}$\\])\$")
+
+
+def _raised_run_token(t: Token) -> bool:
+    """A token that is a raised or lowered run of NON-digit characters (`<sup>b</sup>`, `<sub>merge</sub>`, `$_{x}$`, `$^{x}$`)."""
+    if t.cls == MATH:
+        return bool(_RAISED_MATH.fullmatch(t.text))
+    return t.cls in (WORD, SYM, MARK) and bool(t.text) and ("sup" in t.markup or "sub" in t.markup) and not any(ch.isdigit() or ch in _SUPERSCRIPTS or ch in _SUBSCRIPTS for ch in t.text)
+
+
+def _free_raised_blanks(out: list[Cell], tokens: list[Token]) -> list[Cell]:
+    """1117 11:50 / 12:40: a blank beside a raised or lowered NON-digit run (`Name <sup>b</sup>`, `p<sub>x</sub>`, `p$_{x}$`) is free from Cased on, one edit at Text, either side, gold or
+    output: the gold's `Name b` and the page's glued run meet. The cell for the blank the page leaves out is free to insert; the page's own blank is free by `_space_free_context`.
+    A raised DIGIT run is an exponent whose blank stays ordinary."""
+    res: list[Cell] = []
+    for x, c in enumerate(out):
+        t = tokens[c.tok]
+        prev = out[x - 1] if x else None
+        if _raised_run_token(t) and c.kind != "s" and (prev is None or prev.tok != c.tok):
+            j = c.tok - 1
+            run_before = j >= 0 and _raised_run_token(tokens[j]) and tokens[j].end == t.start
+            glued = j >= 0 and tokens[j].end == t.start and tokens[j].cls not in (SPACE, BREAK) and not run_before
+            if glued and not (res and res[-1].kind == "s"):
+                res.append(Cell(" ", "s", c.tok, False, False, True, c.group))
+        res.append(c)
+        nxt = out[x + 1] if x + 1 < len(out) else None
+        if _raised_run_token(t) and c.kind != "s" and nxt is not None and nxt.tok != c.tok and nxt.kind != "s":
+            nt = tokens[nxt.tok]
+            if nt.start == t.end and nt.cls not in (SPACE, BREAK) and not _raised_run_token(nt):
+                res.append(Cell(" ", "s", c.tok, False, False, True, c.group))
+    return res
 
 
 def _raised_exponent_pass(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], pieces: list) -> None:

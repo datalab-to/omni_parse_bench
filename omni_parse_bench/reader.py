@@ -1798,7 +1798,7 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
     into = dict(zip(map(ord, literal), _unassigned(held, len(literal)), strict=True)) if literal else {}
     back = {ord(v): chr(k) for k, v in into.items()}
     for text, markup in segments:
-        sup = "sup" in markup
+        sup = "sup" in markup or ("sub" in markup and "space_charged" in rules and "quantity_spec" in rules and not any(_is_digit(ch) for ch in text))  # 1117 11:50/12:40: a lowered non-digit run is its own token, as a raised one is, so the blank beside it can be free
         if sup and not in_sup:
             u_parts.append(SUP_OPEN)
             mk.append(markup - _TAGS_NOT_MARKUP)
