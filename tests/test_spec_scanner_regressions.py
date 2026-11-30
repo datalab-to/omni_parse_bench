@@ -1685,3 +1685,20 @@ def test_w2a_a_source_newline_binds_like_a_blank_for_a_currency_too(gold, out, s
 def test_w2a_the_rows():
     assert _p("pay $10 now", "pay $\n10 now", 0)
     assert not any(_p("total 10 here", "total 10\n$ here", k) for k in range(6))
+
+
+# S4 (Opus 601): a no-break space after a decimal is no digit-group separator but a Space: equal to the ASCII blank at Text
+@pytest.mark.parametrize("gold, out", [("3,5 7", "3,5 7"), ("3.5 7", "3.5 7"), ("3,5 7", "3,5 7")])
+def test_s4_a_no_break_space_after_a_decimal_is_a_plain_space_at_text(gold, out):
+    from omni_parse_bench import chain, switches
+
+    with switches.set_all(True):
+        assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), "Text", 0)
+
+
+def test_s4_a_no_break_space_inside_a_digit_group_is_still_one_edit_at_text():
+    from omni_parse_bench import chain, switches
+
+    with switches.set_all(True):
+        assert not chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 0)
+        assert chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 1)
