@@ -400,12 +400,36 @@ FLOOR_GOLD = ["abcd", "abcdef", "abcdefgh", "abcdefghij"]
 
 
 @relation(HOLDS, domain="4 golds of 4 to 10 distinct letters x every number of substitutions up to the whole "
+                        "cell x 4 edit budgets (0, half, the whole length, three times it)")
+def test_a_cell_never_matches_below_a_ratio_of_one_half_whatever_the_edit_budget():
+    """A `table_cell` test with a gold cell of n characters and any edit budget matches a cell with j characters
+    substituted when j is within the budget and at most n/2, and never when j is more than n/2, however large
+    the budget; raising the budget past n/2 changes no verdict. [M136]
+    Why it matters for a score: a test that allows many edits must not match an unrelated cell (docs/scoring/
+    table_cell.md: 'A cell never matches below a ratio of 0.5')."""
+    # Hunter's decision (1117, NFKC probe N1, spec_decisions_v15.md l.247): `table_cell` reads the chain and the 0.5 ratio floor is gone; this
+    # law is the old reading, held with `quantity_spec` off (test_a_cell_matches_by_the_edit_budget_alone_with_no_ratio_floor is the new one)
+    with switches.pinned(quantity_spec=False):
+        for gold in FLOOR_GOLD:
+            n = len(gold)
+            for j in range(n + 1):
+                page = rows_html([[td("9" * j + gold[j:])]])
+                verdicts = {}
+                for budget in [0, n // 2, n, 3 * n]:
+                    verdicts[budget] = cell_passes(cell_test(gold, max_diffs=budget), page)
+                    # Then it matches when j is within the budget and at most n/2
+                    assert verdicts[budget] == (j <= budget and 2 * j <= n), (gold, j, budget)
+                # And the verdict stops changing once the budget reaches n/2
+                assert verdicts[n // 2] <= verdicts[n] == verdicts[3 * n], (gold, j)
+
+
+@relation(HOLDS, domain="4 golds of 4 to 10 distinct letters x every number of substitutions up to the whole "
                         "cell x 4 edit budgets (0, half, the whole length, three times it), quantity_spec on")
 def test_a_cell_matches_by_the_edit_budget_alone_with_no_ratio_floor():
     """With `quantity_spec` on, a `table_cell` test with a gold cell of n characters and any edit budget matches
     a cell with j characters substituted exactly when j is within the budget, as `present` does: there is no
     ratio floor, so a budget past n/2 widens the match. `Rent` matches `Rents!` with two edits and not with one.
-    [M136]
+    [M136b]
     Why it matters for a score: one edit budget means the same in a cell as in a paragraph (docs/scoring/
     table_cell.md). Hunter dropped the old 0.5 floor."""
     with switches.set_all(True):
