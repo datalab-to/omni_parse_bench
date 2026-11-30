@@ -26,7 +26,7 @@ from rapidfuzz import fuzz
 from rapidfuzz.distance import OSA
 
 from omni_parse_bench import markdown, marks, mathspans, normalize, policy, quantity, reader, switches, tables, views
-from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, schema
+from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, regions, schema
 
 # Note: a ratio test (table_cell, or present's first pass) allowing k edits in an n-character string
 # passes at ratio 1 - k/n, and rapidfuzz returns exactly that ratio for k substitutions, which in binary lands
@@ -870,10 +870,8 @@ def verbatim(t: Verbatim, v: views.Html) -> Mark:
         why = (f"no end {t.end[:60]!r} after start {t.start[:60]!r}" if e is None
                else _closed(page[s:e], t))
         if why:
-            reasons.append(f"copy {k + 1} of {len(opens)}: {why}" if len(opens) > 1 else why)
-    if not reasons:
-        return True, ""
-    return False, reasons[0] + (f" (and {len(reasons) - 1} more)" if len(reasons) > 1 else "")
+            reasons.append(regions.label(k, len(opens), why))
+    return regions.summary(reasons)
 
 
 def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
@@ -891,55 +889,27 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         if literal is not None:
             out = chain.with_literal(out, literal, folded)
 
-    def copies(text: str, longer: str | None = None) -> list[chain.Window]:
-        gold_tokens = chain.tokens_of_gold(text)
-        ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=located)
-        if switches.on("anchor_wrap_joined"):
-            ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
-        if longer is not None and len(longer) > len(text):
-            outer = chain.windows(chain.tokens_of_gold(longer), out, chain.WORDS, 0, rules=located)
-            ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
-        return quantifiers.select(ws)
-
     if t.start is None:
         opens = [(-1, -1)]
-    elif not (anchors := copies(t.start, t.end)):
+    elif not (anchors := _anchor_copies(out, located, t.start, t.end)):
         return False, f"start {t.start[:60]!r} not found whole, at a word edge"
     else:
         opens = [(a.first, a.last) for a in anchors]
     ends = None
     if t.end is not None:
-        ends = copies(t.end)
+        ends = _anchor_copies(out, located, t.end)
         if not ends:
             return False, f"end {t.end[:60]!r} not found whole, at a word edge"
     gold = _uncompared(chain.tokens_of_gold(t.content or ""))
+    anchored = t.start is not None or t.end is not None
     reasons = []
-    for k, (_, last) in enumerate(opens):
-        nxt = opens[k + 1][0] if k + 1 < len(opens) else None
-        if ends is None:
-            stop = len(out)
-        else:
-            e = next((w for w in ends if w.first > last), None)
-            if e is None:
-                why = f"no end {t.end[:60]!r} after start {t.start[:60]!r}"
-                reasons.append(f"copy {k + 1} of {len(opens)}: {why}" if len(opens) > 1 else why)
-                continue
-            if nxt is not None and nxt < e.first:
-                why = f"start {t.start[:60]!r} opened again before an end {t.end[:60]!r}"
-                reasons.append(f"copy {k + 1} of {len(opens)}: {why}" if len(opens) > 1 else why)
-                continue
-            stop = e.first
-        region = _dots_blank(_uncompared(out[last + 1:stop]), t.start is not None or t.end is not None)
-        while region and region[0].cls in (chain.SPACE, chain.BREAK):
-            region = region[1:]
-        while region and region[-1].cls in (chain.SPACE, chain.BREAK):
-            region = region[:-1]
-        lit = chain.literal_slice(out, last + 1, stop, gold)  # the page's other reading of its math (v1.5n-R): add-only
-        lit = None if lit is None else _dots_blank(_uncompared(lit), t.start is not None or t.end is not None)
-        while lit and lit[0].cls in (chain.SPACE, chain.BREAK):
-            lit = lit[1:]
-        while lit and lit[-1].cls in (chain.SPACE, chain.BREAK):
-            lit = lit[:-1]
+    for k, c in enumerate(regions.pair(t.start, t.end, opens, ends, len(out))):
+        if c.stop is None:
+            reasons.append(regions.label(k, len(opens), c.why))
+            continue
+        region = regions.trim(_dots_blank(_uncompared(out[c.last + 1:c.stop]), anchored))
+        lit = chain.literal_slice(out, c.last + 1, c.stop, gold)  # the page's other reading of its math (v1.5n-R): add-only
+        lit = None if lit is None else regions.trim(_dots_blank(_uncompared(lit), anchored))
         if not chain.equal(gold, region, chain.TEXT, t.max_diffs, rules=free) and not (
             lit is not None and chain.equal(gold, lit, chain.TEXT, t.max_diffs, rules=free)
         ):
@@ -947,10 +917,22 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
             want = re.sub(r"\s+", " ", "".join(x.text for x in gold)).strip()
             shown, wanted = _difference(have, want)
             why = f"{_where(t)} holds {shown} where the gold has {wanted} (max_diffs {t.max_diffs})"
-            reasons.append(f"copy {k + 1} of {len(opens)}: {why}" if len(opens) > 1 else why)
-    if not reasons:
-        return True, ""
-    return False, reasons[0] + (f" (and {len(reasons) - 1} more)" if len(reasons) > 1 else "")
+            reasons.append(regions.label(k, len(opens), why))
+    return regions.summary(reasons)
+
+
+def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None) -> list:
+    """The copies of the anchor `text` in the output's tokens: windows at Words, token edges, budget 0, under the
+    LOCATED rules; not those spaced across a wrapped word, nor (with `longer`) those inside a copy of the longer text."""
+    from omni_parse_bench import chain
+    gold_tokens = chain.tokens_of_gold(text)
+    ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=located)
+    if switches.on("anchor_wrap_joined"):
+        ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
+    if longer is not None and len(longer) > len(text):
+        outer = chain.windows(chain.tokens_of_gold(longer), out, chain.WORDS, 0, rules=located)
+        ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
+    return quantifiers.select(ws)
 
 
 def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:

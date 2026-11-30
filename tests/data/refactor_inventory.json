@@ -381,6 +381,13 @@
     "select",
     "unique"
    ],
+   "omni_parse_bench.scorers.unit_tests.regions": [
+    "Copy",
+    "label",
+    "pair",
+    "summary",
+    "trim"
+   ],
    "omni_parse_bench.scorers.unit_tests.runners": [
     "ABSENT_MAX_DIFFS_SHARE",
     "ABSENT_MIN_CHARS",
