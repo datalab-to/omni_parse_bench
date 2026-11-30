@@ -999,8 +999,8 @@ class _LineScan:
                 j -= 1
             if j >= 0 and "quantity_spec" in rules:
                 sign_ok = _spec_sign_ok(u, j) and not (
-                    "space_charged" in rules and u[j].isspace() and _binary_after_number(u, i, j, dot)
-                )  # a sign after a Number and a blank, glued to a digit, is a binary operator: it exposes the next number
+                    "space_charged" in rules and u[j].isspace() and u[i] not in "\u00b1\u2213" and _binary_after_number(u, i, j, dot)
+                )  # a + or minus after a Number and a blank, glued to a digit, is a binary operator: it exposes the next number (not ±: Gate 1 C10/SS2 and test_reader hold `6% ±2%` as a Sign)
             elif j >= 0:
                 p = u[j]
                 sign_ok = (

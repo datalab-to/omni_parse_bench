@@ -59,3 +59,9 @@ def test_code_before_the_sign_is_no_number(point):
 @pytest.mark.parametrize("point", POINTS)
 def test_signed_left_number_is_still_a_number(point):
     assert _hit("5", "<p>-3 -5 y</p>", point)
+
+
+@pytest.mark.parametrize("point", POINTS)
+def test_plus_minus_glued_after_a_number_stays_a_sign(point):
+    # Known deviation from the 13:45(1) ask: Gate 1 C10/SS2 and test_reader hold `0.2 \u00b10.1` as a Sign
+    assert not _hit("0.1", "<p>a 0.2 \u00b10.1 b</p>", point)
