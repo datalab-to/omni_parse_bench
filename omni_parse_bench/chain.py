@@ -64,6 +64,7 @@ CHAIN_RULES = (
     "wrap_free",
     "break_free",
     "cell_windows",
+    "row_windows",
     "quantity_spec",
     "space_charged",
 )
@@ -95,7 +96,31 @@ class Cell(NamedTuple):
     words: bool = False  # read at Words: the letters of a word are folded
     touch: bool = False  # a glued letter directly beside a digit (a case edit of one is never ordinary)
     between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
+    seam: bool = False  # the blank between two adjacent cells of one table row (B): never a digit-group blank
     bundle: tuple[int, int] = (0, 0)  # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with it (W4)
+
+
+def _seams(before: tuple[int, int, int] | None, after: tuple[int, int, int] | None) -> int:
+    """B: the blanks between two table cells when a window may run across them: the columns between, in one row of one table; else 0."""
+    if before is None or after is None or before[:2] != after[:2] or after[2] <= before[2]:
+        return 0
+    return after[2] - before[2]
+
+
+def _seam_break(tokens: list[Token], i: int) -> int:
+    """B: the seams a Break stands for, when the content on both sides of it is in adjacent cells of one row (an empty cell adds one)."""
+    if 0 < i < len(tokens) - 1 and tokens[i - 1].cls in CONTENT and tokens[i + 1].cls in CONTENT:
+        return _seams(tokens[i - 1].cell, tokens[i + 1].cell)
+    return 0
+
+
+_GROUP_HEAD = regex.compile(r"(?:^|\D)\d{1,3}$")
+
+
+def _group_seam(tokens: list[Token], i: int) -> bool:
+    """Whether the Break at `i` between two cells sits where a digit group's blank would: 1-3 digits before, exactly three after."""
+    before, after = tokens[i - 1], tokens[i + 1]
+    return bool(_GROUP_HEAD.search(before.canon) and regex.fullmatch(r"\d{3}", after.canon))
 
 
 def _lower(c: str) -> str:
@@ -132,7 +157,8 @@ def cells(
         if t.cls in CONTENT:
             if "cell_windows" in rules:
                 if seen is not None and t.cell != seen[0]:
-                    group += 1
+                    if not ("row_windows" in rules and _seams(seen[0], t.cell)):
+                        group += 1
                 seen = (t.cell,)
         if (
             t.cls == MARK
@@ -235,10 +261,13 @@ def cells(
                         and i + 1 < len(tokens)
                         and tokens[i + 1].cls in CONTENT
                         and tokens[i + 1].cell != seen[0]
+                        and not ("row_windows" in rules and _seams(seen[0], tokens[i + 1].cell))
                     )
                     out.append(Cell(" ", "s", i, after, i + 1 < len(tokens) and tokens[i + 1].cls == MARK, free, group + 1 if moved else group))
                 else:
                     out.append(Cell(" ", "s", i, edge, edge, free, group))
+        elif t.cls == BREAK and "row_windows" in rules and (seams := _seam_break(tokens, i)):
+            out.extend(Cell(" ", "s", i, False, False, False, group, seam=True) for _ in range(seams))  # B: one blank per seam, never free
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             edge = not (not gold and "space_charged" in rules)  # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
@@ -519,6 +548,9 @@ def cells(
                     out[x] = c._replace(start=False)
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
+        for x, c in enumerate(out):  # B (08:10): no Number forms across a seam: the seam that would be a group's blank (`1`|`000`) is no blank of a gold group
+            if c.seam and c.kind == "n" and _group_seam(tokens, c.tok):
+                out[x] = c._replace(sym="\u2423")
         if "quantity_spec" in rules:
             for x in range(1, len(out) - 1):  # D: the blank of a digit group is one cell on both sides (the gold's was exact before a decimal: `12\xa0345,5` was not its own match)
                 if (
@@ -1420,7 +1452,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         return 0  # the gold's exact space is matched by the page's space or break
     if g.kind == "e" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules:
         return 0  # ... and by the page's blank beside a number: the same blank, read as the digit gap's (v1.5n-J reflexivity)
-    if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules:
+    if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules and not o.seam:
         return 0  # the gold's space between two numbers meets a page space that something was inserted after (`12.5 #0.05`)
     if g.kind in EXACT or o.kind in EXACT:
         if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o) or ({g.kind, o.kind} == {"n", "c"} and g.sym in ("-", "\u2212", ","))):

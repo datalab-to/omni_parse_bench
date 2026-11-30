@@ -51,6 +51,13 @@ _SWITCHES = (
         "cell_windows", "A window of text stops at a table cell: two cells never form one window.", 1, False
     ),
     Switch(
+        "row_windows",
+        "With `cell_windows`, a present or order window may still run across adjacent cells of ONE table row, "
+        "the seam read as one blank (an empty cell between adds one); never across rows, never skipping a cell.",
+        2,
+        True,
+    ),
+    Switch(
         "sup_exponent",
         "A `<sup>` (or Unicode superscript) right after a digit is an exponent, part of "
         "the quantity, never a footnote mark.",

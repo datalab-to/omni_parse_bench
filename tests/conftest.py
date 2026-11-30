@@ -32,7 +32,22 @@ _SD_OLD = frozenset(
 )
 
 
+_RW_OLD = frozenset(
+    line.strip() for line in (Path(__file__).parent / "data" / "rw_old_reading.txt").read_text().splitlines() if line.strip() and not line.startswith("#")
+)
+
+
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def _row_windows_old_reading(request):
+    """Cases written for W1' (no window spans table cells): they keep their expectation with `row_windows` off (08:00 B)."""
+    if request.node.nodeid in _RW_OLD:
+        with switches.pinned(row_windows=False):
+            yield
+    else:
+        yield
 
 
 @pytest.fixture(autouse=True)
