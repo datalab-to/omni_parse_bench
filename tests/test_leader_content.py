@@ -74,3 +74,16 @@ def test_an_en_dash_and_a_hyphen_in_a_range_are_equal_in_the_page_and_in_a_cell(
     g = chain.tokens_of_gold(a)
     for out in (f"<p>{b}</p>", f"<table><tr><td>{b}</td></tr></table>"):
         assert chain.match(g, chain.tokens_of_output(out), point, 0)
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("out", ["a — — — b c", "a ——— b c", "a - - - b c", "a ---- b c", "a — — — — b c"])
+def test_a_mid_line_dash_run_is_content_not_a_leader(out, point):
+    """1117 10:10 red team (a): dashes are dropped only at a line or cell end or before a number."""
+    assert least("a b c", out, point, top=0) is None
+
+
+@pytest.mark.parametrize("point, cost", [("Text", 1), ("Cased", 0), ("Words", 0)])
+def test_a_gold_plain_digit_against_a_raised_digit_costs_one_at_text_only(point, cost):
+    """1117 09:30 / 10:10 (b)."""
+    assert least("Smith1", "Smith<sup>1</sup>", point) == cost
