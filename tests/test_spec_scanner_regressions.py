@@ -1431,3 +1431,6 @@ def test_unit_case_a_a_glued_spelling_that_names_no_unit_is_not_the_unit(gold, o
     assert not _p(f"30{gold}", f"30{out}", 0)
 
 
+@pytest.mark.parametrize("gold, out", UNIT_CASE_THE_UNIT)
+def test_unit_case_b_a_glued_spelling_with_one_unit_identity_is_that_unit(gold, out):
+    assert _p(f"30{gold}", f"30{out}", 0)

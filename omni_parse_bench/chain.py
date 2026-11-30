@@ -747,8 +747,13 @@ def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
         t = tokens[out[x].tok]
         tail = regex.search(r"[^\W\d_]+$", t.text) if t.cls == WORD else None
         if tail is not None and len(tail.group()) == y - x:
-            for j in range(x, y):
-                out[j] = out[j]._replace(words=True)
+            ident = quantity.identity(tail.group(), fold=True)
+            if ident is not None and len(ident) == y - x:
+                for j in range(x, y):
+                    out[j] = out[j]._replace(sym=ident[j - x])
+            else:
+                for j in range(x, y):
+                    out[j] = out[j]._replace(words=True)
         x = y
 
 
