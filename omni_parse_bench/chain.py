@@ -182,6 +182,8 @@ def cells(
     out: list[Cell] = []
     group, seen = 0, None  # the cell group changes where content moves from one table cell to another
     pieces = list(_expanded(tokens))
+    if gold and "space_charged" in rules and "quantity_spec" in rules:
+        pieces = _gold_math_blanks(pieces)
     inside = _bracket_context(tokens) if "quantity_spec" in rules else None
     if inside is not None:
         pieces = list(_split_lists(tokens, pieces, inside))
@@ -213,7 +215,7 @@ def cells(
                 for x, d in enumerate(t.text):
                     out.append(Cell(d, "m", i, x == 0, x == len(t.text) - 1, True, group))
             continue
-        if t.cls == SPACE and "mathblank" in t.markup and not gold:
+        if t.cls == SPACE and "mathblank" in t.markup:
             out.append(Cell(" ", "s", i, False, False, True, group))  # 09:15 (3): free to insert, to delete and to match
             continue
         if t.cls == SPACE and "quantity_spec" in rules and _signed_after_unit(tokens, i):
@@ -1409,6 +1411,21 @@ def _expanded(tokens: list[Token]):
         else:
             yield i, t
             i += 1
+
+
+def _gold_math_blanks(pieces):
+    """10:30 (c): the gold's math reads like the page's: a blank between two tokens of one math span (and one the span writes) is free to insert, to
+    delete and to match (09:15 (3)), so `$\\alpha + \\beta$` and `α + β` are equal both ways."""
+    out, prev = [], None
+    for i, t in pieces:
+        if t.math and t.cls not in (SPACE, BREAK):
+            if prev is not None and prev.math and prev.cls not in (SPACE, BREAK) and not (set(prev.text[-1:] + t.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS)):
+                out.append((i, dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), math=True)))
+        elif t.cls == SPACE and t.math:
+            t = dataclasses.replace(t, markup=t.markup | {"mathblank"})
+        out.append((i, t))
+        prev = t
+    return out
 
 
 def _binary_pm(tokens: list[Token], j: int) -> bool:
