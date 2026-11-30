@@ -1434,3 +1434,40 @@ def test_unit_case_a_a_glued_spelling_that_names_no_unit_is_not_the_unit(gold, o
 @pytest.mark.parametrize("gold, out", UNIT_CASE_THE_UNIT)
 def test_unit_case_b_a_glued_spelling_with_one_unit_identity_is_that_unit(gold, out):
     assert _p(f"30{gold}", f"30{out}", 0)
+
+
+# W6 (1117 rulings 23:30): a separator (/ _ · -) inside a code is an edge (U8); the digit run after it is an exposed Number (Q37) and binds the
+# unit that follows (glued, or after the one free Space of R19) by the ordinary Quantity law, so both spellings are one reading, both ways.
+@pytest.mark.parametrize("sep", ["/", "_", "·", "-"])
+@pytest.mark.parametrize("gold, out", [("EV RNA{s}400 mL", "EV RNA{s}400mL"), ("EV RNA{s}400mL", "EV RNA{s}400 mL"),
+                                       ("EV RNA{s}400 mL of culture (ng)", "EV RNA{s}400mL of culture (ng)")])
+def test_w6_a_unit_after_the_number_beyond_a_separator_binds_by_the_ordinary_law(sep, gold, out):
+    assert _p(gold.format(s=sep), out.format(s=sep), 0)
+
+
+@pytest.mark.parametrize(
+    "gold, out",
+    [("/400 mL", "/500mL"), ("EV RNA/400 mL", "EV RNA/500 mL"), ("S450L", "S450 L"), ("S450 L", "S450L"), ("M-1s-1", "M-1 s-1"), ("M-1 s-1", "M-1s-1"),
+     ("250X110X0.06mm", "250X-110X0.06mm"), ("250X110X0.06mm", "250X110X-0.06mm"), ("EV RNA/400 mL", "EV RNA/400 mg")],
+)
+def test_w6_controls_that_stay_failing(gold, out):
+    assert not _p(gold, out, 0)
+    assert not _p(gold, out, 0) and (gold not in ("250X110X0.06mm",) or not _p(gold, out, 5))
+
+
+# W6 addendum (1117, Opus U8 rows): '_' is a separator too, for exposure and for glue; an identifier without a separator stays protected
+@pytest.mark.parametrize("gold, page", [("12", "A_12b"), ("2023", "FY_2023"), ("5", "x_5_y"), ("12", "A-12b"), ("run_400 mL", "run_400mL"), ("run_400mL", "run_400 mL"), ("run_400 mL", "run_400 mL")])
+def test_w6_a_digit_run_after_a_separator_is_exposed_underscore_included(gold, page):
+    assert _p(gold, page, 0)
+
+
+@pytest.mark.parametrize("gold, page", [("2023", "FY2023"), ("A_12", "A_13"), ("12", "A_13b"), ("400 mL", "run_500mL")])
+def test_w6_an_identifier_without_a_separator_stays_protected_and_digits_still_differ(gold, page):
+    assert not _p(gold, page, 0)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+def test_w6_a_superscript_exponent_is_never_a_number_that_binds_a_unit(k):  # Terra: x⁻¹ m² ~ x⁻¹ m<sup>2</sup>, the digit printed as a glyph is the exponent's
+    for gold in ("x⁻¹ m²", "x⁻² m³", "x⁻¹ kg m²"):
+        page = gold.replace("m²", "m<sup>2</sup>").replace("m³", "m<sup>3</sup>")
+        assert _p(gold, page, k)

@@ -331,6 +331,7 @@ _LEAD_DOTS = frozenset(".．·∙・･")  # spec section 2.2: DOT in decimal po
 _DECIMAL_POINTS = frozenset(".,'．·∙")  # between two digits; the last three are decimal-point variants
 _SUP_DIGITS = {c: str(i) for i, c in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
 _SUP_MINUS = "⁻"
+_SUP_GLYPH_CHARS = frozenset("⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 # spec N2: the squared and cubed unit symbols read as unit + Exponent (`㎡` is `m²`), not as NFKC's `m2`
 _SQUARED_UNITS = {ord(k): v for k, v in {"㎡": "m²", "㎥": "m³", "㎠": "cm²", "㎢": "km²", "㎟": "mm²", "㎦": "km³", "㎤": "cm³", "㎣": "mm³"}.items()}
 # A character that, directly before a sign, makes it a sign: a start of line, space, opening bracket, "=", an
@@ -670,7 +671,7 @@ def _fullwidth_list_comma(u: str) -> str:
 
 
 def _tokenize_line(
-    u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str], cut: bool = False
+    u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str], cut: bool = False, printed: frozenset[int] = frozenset()
 ) -> None:
     """Tokens of one line `u` (with `<sup>` runs wrapped in SUP_OPEN/SUP_CLOSE, source line breaks as
     SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
@@ -689,6 +690,15 @@ def _tokenize_line(
     dot = "leading_dot" in rules
     spaced_suffix = "qty_spaced_suffix" in rules  
     spaced_unit = "unit_after_number" in rules
+
+    def bind(a: int) -> int | None:
+        """Where the Quantity of the digit run at `a` ends, unit included (the ordinary law), or None."""
+        if a in printed:
+            return None  # a digit that was printed as a superscript glyph belongs to its exponent
+        e = _qty_end(u, a, False, sup_exp, False, dot, spaced_suffix, False, spaced_unit, spec)[0]
+        if e is not None and quantity.reserved(u[a:e].lstrip("0123456789.,'\u2019\u00a0 ").strip()):
+            return None  # a reserved word (P) is no unit inside a code (`A-12b`): the digits stay the code's exposed Number
+        return e
     wrap_flat = "wrap_flat" in rules
     across_sup = "qty_suffix_across_sup" in rules
     unit_dash = "unit_exponent_dash" in rules
@@ -879,7 +889,7 @@ def _tokenize_line(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
                 (across_sup and i == neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
             )
-            if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, put, em)):
+            if end is not None and spec and _is_digit(c) and end < n and u[end] == "_" and (e := _put_code(u, i, put, em, bind)):
                 last_end = i = e  # a number glued to `_` is the start of a Code (`5501_5506del`)
                 continue
             if end is not None and (end in boundary or end == n or u[end] in (SUP_OPEN, SUP_CLOSE)):
@@ -897,7 +907,7 @@ def _tokenize_line(
                 last_end = end
                 i = end
                 continue
-            if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put, em)):
+            if end is None and spec and _is_digit(c) and (e := _put_code(u, i, put, em, bind)):
                 last_end = i = e
                 continue
             if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and (
@@ -924,7 +934,7 @@ def _tokenize_line(
         # a Word or a Sym, by clusters
         if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)):
             chain_to = max(chain_to, quantity.bare_chain(u, i))  # a unit chain with an exponent: no Code inside (2.6)
-        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, put, em)):
+        if spec and (_is_letter(c) or c == "_") and i >= chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, put, em, bind)):
             last_end = i = e
             continue
         if _word_start(u, i):
@@ -1206,6 +1216,9 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
             out.extend(recs[i:j])
         else:
             again: list[tuple] = []
+            span = span or _fold_map(raw, folded, line_start=at_start)
+            # the digits that stood as superscript glyphs (`x⁻¹`) are an exponent's: no Number that binds a unit (W6, Terra's law)
+            printed = frozenset(x for x, (a0, b0) in enumerate(span) if any(ch in _SUP_GLYPH_CHARS for ch in raw[a0 : b0 + 1]))
             _tokenize_line(
                 folded,
                 [frozenset()] * len(folded),
@@ -1213,12 +1226,12 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
                 output=False,
                 rules=rules,
                 cut=i > 0,
+                printed=printed,
             )
             while again and again[0][0] == SPACE and not out:
                 again.pop(0)
             while again and again[-1][0] == SPACE and j == n:
                 again.pop()
-            span = span or _fold_map(raw, folded, line_start=at_start)
             for c, t, k, a, b, sc in again:
                 src = [span[x] for x in range(a, b)] or [span[min(a, len(folded) - 1)]]
                 lo_, hi_ = at[min(x[0] for x in src)], at[max(x[1] for x in src)] + 1
@@ -1492,7 +1505,7 @@ def _character(u: str, i: int) -> bool:
     return 0 <= i < len(u) and _is_letter(u[i]) and script_class(u[i]) == CHARACTER
 
 
-def _put_code(u: str, i: int, put, em: frozenset[int] = frozenset()) -> int | None:
+def _put_code(u: str, i: int, put, em: frozenset[int] = frozenset(), bind=None) -> int | None:
     """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the separators
     as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
     uc = u.replace("\u2212", "-")  # a minus sign separates the components of a Code like a hyphen (`ϵ−1/2`)
@@ -1507,10 +1520,20 @@ def _put_code(u: str, i: int, put, em: frozenset[int] = frozenset()) -> int | No
         return None  # the dash of a unit exponent, by the context before the unit (`mM kg-1`; see disagreements.md D16)
     at = i
     for a, b, exposed in quantity.code_exposed(u, i, comps):
+        if b <= at:
+            continue  # inside the Quantity the digit run before it bound (its unit)
         while at < a:
             put(SYM, at, at + 1)
             at += 1
         if exposed:
+            # spec W6: the digit run after a separator is an exposed Number and binds the unit that follows it (glued, or after
+            # the one blank of R19) by the ordinary Quantity law, so `RNA/400mL` and `RNA/400 mL` are one reading
+            bound = bind(a) if bind is not None and a > i else None
+            if bound is not None and bound > b:
+                put(QTY, a, bound, canon=qty_canon(u[a:bound]))
+                at = bound
+                end = max(end, bound)
+                continue
             put(QTY, a, b, canon=qty_canon(u[a:b]))
         else:
             put(WORD, a, b)

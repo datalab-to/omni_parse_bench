@@ -252,13 +252,13 @@ def unit_parts(unit: str) -> list[tuple[str, object]]:
 # Spec section 2.4 (U8): a Code is a maximal run of letters, digits and `_` with an explicit separator (`-`, `·`, `/`)
 # between alphanumerics, holding a digit and a letter. Its digits are protected: only a component that is all digits,
 # or the leading digits of a component after a separator, is exposed to a bare number claim; the rest is the Code's.
-CODE_SEPARATORS = "-·/"
+CODE_SEPARATORS = "-·/_"  # W6: an underscore inside a code is an edge like the others (U8)
 _CODE_DECIMALS = frozenset(".·．∙・･")
 
 
 def _code_char(u: str, j: int, cluster) -> bool:
     c = u[j]
-    if not (c.isalnum() or c == "_" or unicodedata.category(c).startswith("M") or c in "‌‍"):
+    if not (c.isalnum() or unicodedata.category(c).startswith("M") or c in "‌‍"):
         return False
     return not (c.isalpha() and cluster(c))
 
