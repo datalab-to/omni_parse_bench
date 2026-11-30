@@ -1545,3 +1545,25 @@ def test_w8_a_currency_between_two_numbers_prefixes_the_following_one(gold, out,
     for c in (sym, code):
         with switches.set_all(True):
             assert chain.match(chain.tokens_of_gold(gold.replace("C", c)), chain.tokens_of_output(f"<p>{out.replace('C', c)}</p>"), point, 0), (gold, out, c)
+
+
+# Terra on e57c6fe: digit script never changes a role (any Nd digit): the reserved-unit guard of a code reads Arabic-Indic and full-width digits as ASCII ones
+_DIGIT_SCRIPTS = {"ascii": "0123456789", "arabic-indic": "٠١٢٣٤٥٦٧٨٩", "fullwidth": "０１２３４５６７８９"}
+
+
+def _digits(s: str, script: str) -> str:
+    return s.translate(str.maketrans("0123456789", _DIGIT_SCRIPTS[script]))
+
+
+@pytest.mark.parametrize("script", list(_DIGIT_SCRIPTS))
+@pytest.mark.parametrize("unit", ["b", "m", "L"])
+def test_digit_script_a_reserved_unit_after_a_separator_leaves_the_digits_exposed(script, unit):
+    assert _p(_digits("12", script), _digits(f"A-12{unit}", script), 0)
+
+
+@pytest.mark.parametrize("script", list(_DIGIT_SCRIPTS))
+def test_digit_script_a_non_reserved_unit_after_a_separator_binds(script):
+    assert _p(_digits("400 mL", script), _digits("RNA/400mL", script), 0)
+    assert _p(_digits("RNA/400 mL", script), _digits("RNA/400mL", script), 0)
+    assert _p(_digits("RNA/400mL", script), _digits("RNA/400 mL", script), 0)
+    assert not _p(_digits("RNA/400 mL", script), _digits("RNA/500mL", script), 0)

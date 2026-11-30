@@ -380,7 +380,7 @@ def _unassigned(taken, count: int) -> list[str]:
 _FOOTNOTE_BRACKET = regex.compile(r"\[\^\s*\w{1,3}\s*\]|\[\s*\d{1,3}\s*\]")
 _FOOTNOTE_LIST = regex.compile(r"\[\s*\d{1,3}(?:\s*[,;\u2013-]\s*\d{1,3})+\s*\]")  # `[12, 13]`, `[3-5]`
 _FOOTNOTE_ANY = regex.compile(_FOOTNOTE_BRACKET.pattern + "|" + _FOOTNOTE_LIST.pattern)
-_SUP_MARK = regex.compile(rf"{SUP_OPEN}\s*(?:[0-9]{{1,3}}|[*†‡§¶#]{{1,3}})\s*{SUP_CLOSE}")
+_SUP_MARK = regex.compile(rf"{SUP_OPEN}\s*(?:\d{{1,3}}|[*†‡§¶#]{{1,3}})\s*{SUP_CLOSE}")
 _SUP_EXPONENT = regex.compile(rf"{SUP_OPEN}\s*([-−]?\d+)\s*{SUP_CLOSE}")
 
 
@@ -702,7 +702,12 @@ def _tokenize_line(
         if a in printed:
             return None  # a digit that was printed as a superscript glyph belongs to its exponent
         e = _qty_end(u, a, False, sup_exp, False, dot, spaced_suffix, False, spaced_unit, spec)[0]
-        if e is not None and quantity.reserved(u[a:e].lstrip("0123456789.,'\u2019\u00a0 ").strip()):
+        if e is None:
+            return None
+        number = a
+        while number < e and (unicodedata.category(u[number]) == "Nd" or u[number] in ".,'\u2019\u00a0 "):
+            number += 1  # a digit of any script
+        if e is not None and quantity.reserved(u[number:e].strip()):
             return None  # a reserved word (P) is no unit inside a code (`A-12b`): the digits stay the code's exposed Number
         return e
     wrap_flat = "wrap_flat" in rules
