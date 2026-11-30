@@ -8,7 +8,7 @@ import itertools
 
 from omni_parse_bench import reader
 
-SUP_OPEN, SUP_CLOSE = reader.SUP_OPEN, reader.SUP_CLOSE
+SUP_OPEN, SUP_CLOSE, SB = reader.SUP_OPEN, reader.SUP_CLOSE, reader.SOFT_BREAK
 CORPUS = [
     "12.5 kg", "-5", "- 5", "+ $5", "$ 45", "$-5", "$ - 5", "-$5", "-USD5", "USD 5", "100USD12", "10USD", "10 USD", "10USD 5",
     "€5,00", "5€", "5 %", "4.8 %", "4.8 kg", "3 m²", "3 m2", "kg-1 5", "9 m s-1", "2e5", "2E-5", "1e+3x", "3x4", "3 × 4", "3х4",
@@ -38,4 +38,30 @@ def test_qty_end_is_pinned():
     assert digest(reader._qty_end, FLAGS[:-1]) == PINNED["end"]
 
 
-PINNED = {"one": "d81d8bbb1f1667e1", "end": "885c7b72d9d61ef6"}
+PINNED = {"line": "b058bf4522d8bc0f", "one": "d81d8bbb1f1667e1", "end": "885c7b72d9d61ef6"}
+
+
+LINES = CORPUS + [
+    "see [1] and [a] 5[2] x²  ³ note", f"foo- bar baz-{SB}qux", f"develop- ers and con-{SB}sume", "USD 30 and 5 USD, EUR30price", "0x1F 4K 8K",
+    "A-12b J-800/50 5501_5506del M-1s-1", "3.2x-1.5 3x4 2 x 3", "kg-1 s⁻¹ m·s-2", f"  a \u00a0 b{SB}c  ", "日本 語 5万3千 12 ℃", "12，345 1。13，3。99 (1，2)",
+    "- 5 -5 - x 5 -- 6 +5 ± 3", "$30price $+2KG 5$ 5 €", "១២៣ ទី១", "word　word", "",
+]
+RULE_SETS = {"all": reader.RULES, "none": (), "spec": (*reader.RULES, "in_cell"), "fold": (*reader.RULES, "math_fold")}
+
+
+def lines_digest() -> str:
+    h = hashlib.sha256()
+    for s in LINES:
+        for name, rules in RULE_SETS.items():
+            for output, cut in itertools.product((False, True), repeat=2):
+                recs: list = []
+                reader._tokenize_line(
+                    s, [frozenset()] * len(s), lambda *r: recs.append(r), output=output, rules=frozenset(rules), cut=cut,
+                    printed=frozenset({1}), no_wrap=frozenset({3}),
+                )
+                h.update(repr((s, name, output, cut, recs)).encode())
+    return h.hexdigest()[:16]
+
+
+def test_tokenize_line_is_pinned():
+    assert lines_digest() == PINNED["line"]
