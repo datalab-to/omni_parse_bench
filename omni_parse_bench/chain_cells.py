@@ -1533,7 +1533,14 @@ def _expanded(tokens: list[Token]):
                 i += 2
                 continue
             prev = None
+            anchor = tokens[i - 1].end if sp and i > 0 and tokens[i - 1].end == t.start and tokens[i - 1].cls in (WORD, QTY) else None
             for u in read:
+                if anchor is not None:
+                    if u.cls == SYM and u.text and all(ch in _SUBSCRIPTS for ch in u.text):
+                        u = dataclasses.replace(u, start=anchor, end=anchor + len(u.text))  # 1117 12:40: `_{2}` glued after a letter is the subscript digit ₂, as `<sub>2</sub>` is (`H$_{2}$O` is `H₂O`)
+                        anchor = u.end
+                    else:
+                        anchor = None
                 if sp and prev is not None and prev.cls not in (SPACE, BREAK) and u.cls not in (SPACE, BREAK) and not (set(prev.text[-1:] + u.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS)):
                     yield i, dataclasses.replace(u, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), cell=t.cell)  # 09:15 (3): a blank in a math span's reading is no content: a free blank between its tokens
                 yield i, dataclasses.replace(u, cell=t.cell, markup=u.markup | {"mathblank"} if sp and u.cls == SPACE else u.markup)
