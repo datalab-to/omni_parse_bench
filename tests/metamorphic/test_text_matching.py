@@ -355,6 +355,11 @@ def test_other_text_tests_find_a_hyphenated_word_broken_at_its_hyphen(kind, left
     break is an artefact of its source, not what a page must write."""
     # Given a test for 'left-right'; When the page holds it whole, then broken after the hyphen
     # Then both pass; and a test for 'left- right' passes on 'left-right'
+    if switches.on("space_charged") and switches.on("wrap_flat"):
+        from omni_parse_bench.quantity import WRAP_CLOSED
+        # ruling: spec 1.5f line 68; spec_decisions_R2 decision 6; R3 stoplist v2 (signed wrap_closed_class.json): a right word in
+        # the closed class is not joined across the break, so the pin does not apply to it (1117 ruling 15:15 pins)
+        assume(right not in WRAP_CLOSED)
     for g, in_gold in (("", False), (glue, False), (glue, True)):
         params, page = broken_word_check(kind, left, right, g, in_gold)
         assert passes(params, page), (params, page)
