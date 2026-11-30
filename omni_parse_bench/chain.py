@@ -441,106 +441,7 @@ def cells(
             for j, ch in enumerate(t.text):
                 out.append(Cell(ch, "u", i, j == 0, j == last, False, group))
         else:
-            word = t.cls == WORD
-            body = t.canon if t.cls in (QTY, MATH) else t.text
-            parts = _CLUSTER.findall(body)
-            edges = "word_edges" in rules
-            glue = "glue_edges" in rules and word
-            wrap_edge = "wrap_edge" in rules and edges
-            kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
-            if inside is not None and t.cls == SYM and body == "," and inside[i]:
-                kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
-            for j, c in enumerate(parts):
-                first = j == 0 or not edges or (glue and _glued(parts[j - 1], parts[j]))
-                last = j == len(parts) - 1 or not edges or (glue and _glued(parts[j], parts[j + 1]))
-                if wrap_edge and word:  # a word wrapped at a hyphen is inside its word: no edge at the wrap
-                    first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
-                    nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
-                    last = last and not (j == len(parts) - 1 and nxt == WRAP)
-                if r >= RANK[WORDS] and word:
-                    c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
-                    if "final_sigma" in rules and c == "ς":
-                        c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
-                if cased and t.cls == SYM and c in "\u2212\u2010\u2011\u2012\u2013\u2014\u2015\ufe63\uff0d" and "quantity_spec" in rules:
-                    c = "-"  # spec v1.5g: the dash variants are one dash at Cased/Words outside a Sign role
-                if r >= RANK[WORDS] and t.cls == SYM and c == "X" and "quantity_spec" in rules:
-                    c = "x"  # S1: the dimension operator `X` is the `x` at Words
-                if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
-                    c = "x"  # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
-                digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
-                if (  # the decimal point inside a word between digits is one of the word's digits (`Summe1.240`)
-                    word
-                    and "quantity_spec" in rules
-                    and c in ".,"
-                    and 0 < j < len(parts) - 1
-                    and parts[j - 1][:1].isdigit()
-                    and parts[j + 1][:1].isdigit()
-                ):
-                    digit = True
-                if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
-                    t.cls == SYM
-                    and "quantity_spec" in rules
-                    and (tokens[i].cls == MATH or tokens[i].math or (i > 0 and tokens[i - 1].text[-1:] in ("^", "_") and tokens[i - 1].cls in (SYM, WORD) and tokens[i - 1].end == t.start))
-                    and c in _MATH_SIGNS
-                    and x + 1 < len(pieces)
-                    and (pieces[x + 1][1].canon[:1].isdigit() or pieces[x + 1][1].text[:1].isdigit())
-                    and (pieces[x + 1][0] == i or (tokens[i].cls != MATH and pieces[x + 1][1].start == t.end))
-                ):
-                    digit = True
-                    signed.append(len(out) + 1)
-                if (  # spec v1.5b Q1: the dash of a unit exponent (`kg-1`) is part of the exponent it signs: an exact cell
-                    t.cls == SYM
-                    and "quantity_spec" in rules
-                    and c in ("-", "\u2212", "\u207b")
-                    and i + 1 < len(tokens)
-                    and tokens[i + 1].cls == QTY
-                    and tokens[i + 1].canon[:1] == "-"
-                    and tokens[i + 1].text[:1] != "-"
-                    and tokens[i + 1].start == t.end
-                ):
-                    if i == 0 or tokens[i - 1].cls != WORD or tokens[i - 1].end != t.start or tokens[i - 1].text not in quantity.UNITS or _exp_context(tokens, i):
-                        kind = "n"
-                if (  # spec v1.5c Q43: a subscript digit after a letter is a digit of the word, `CO₂` is `CO2` from Cased on
-                    t.cls == SYM
-                    and "quantity_spec" in rules
-                    and c in _SUBSCRIPTS
-                    and x > 0
-                    and _index_base(pieces[x - 1][1], _SUBSCRIPTS, t)
-                ):
-                    kind = "z"  # a subscript digit: equal to the plain digit of a word, never a bare number's witness
-                    first = False
-                    if cased:
-                        c = str(ord(c) - 0x2080)
-                if (  # spec v1.5b Q6: a superscript digit glyph after a letter is the superscript, `m²` is not `m2`
-                    t.cls == SYM
-                    and "quantity_spec" in rules
-                    and c in _SUPERSCRIPTS
-                    and x > 0
-                    and _index_base(pieces[x - 1][1], _SUPERSCRIPTS, t)
-                ):
-                    kind, first = "g", False
-                    if "space_charged" in rules and not gold and pieces[x - 1][1].cls == WORD and pieces[x - 1][1].text not in quantity.UNITS:
-                        kind, first = "m", True  # 03:10 L6: only a listed unit's raised digit is its exponent; after any other word it is a Mark (`P⁹`)
-                if (  # spec exponent law: a raised or lowered glyph inside a word, on a digit or other non-letter base, is printed, never flattened
-                    word
-                    and "quantity_spec" in rules
-                    and c in _SUBSCRIPTS + _SUPERSCRIPTS
-                    and j > 0
-                    and _word_script_base(parts, j) is False
-                ):
-                    kind, digit, first = "g", False, False
-                bullet = (
-                    cased
-                    and t.cls == SYM
-                    and c in _BULLETS
-                    and "bullet_free" in rules
-                    and (i == 0 or tokens[i - 1].cls == BREAK or (not gold and tokens[i - 1].line != t.line))
-                )  # a bullet that starts a line (of the page or the gold) is free to leave out: a list marker
-                if kind == "m" and c.isspace() and "quantity_spec" in rules:
-                    c = " "  # spec v1.5g: a no-break space inside a citation Mark is a space
-                    bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
-                edge_mark = not gold and kind == "m" and "space_charged" in rules and "quantity_spec" in rules and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)  # 02:55 (a): an output-only Mark at a token edge is free at every point
-                out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m") or edge_mark, group))
+            _symbol_cells(out, x, i, t, pieces, tokens, inside, gold, rules, r, cased, keep_marks, free_marks, group, signed)
     _raised_exponent_pass(out, tokens, gold, rules, pieces)
     _signed_starts(out, signed)
     _mixed_seams(out, mixed)
@@ -782,6 +683,110 @@ def _raised_exponent_pass(out: list[Cell], tokens: list[Token], gold: bool, rule
             if (c.tok, c.sym) in raised and p > 0 and c.kind in ("m", "d"):
                 out[p] = Cell(c.sym, c.kind, c.tok, False, True, False, c.group)
                 out[p - 1] = out[p - 1]._replace(end=False)
+
+
+def _symbol_cells(out: list[Cell], x: int, i: int, t: Token, pieces: list, tokens: list[Token], inside: list[bool] | None, gold: bool, rules: frozenset[str], r: int, cased: bool, keep_marks: bool, free_marks: bool, group: int, signed: list[int]) -> None:
+    """The cells of an ordinary token (a word, symbol, mark or math span): one per grapheme cluster, with the case, dash, digit, script and bullet rules."""
+    word = t.cls == WORD
+    body = t.canon if t.cls in (QTY, MATH) else t.text
+    parts = _CLUSTER.findall(body)
+    edges = "word_edges" in rules
+    glue = "glue_edges" in rules and word
+    wrap_edge = "wrap_edge" in rules and edges
+    kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
+    if inside is not None and t.cls == SYM and body == "," and inside[i]:
+        kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
+    for j, c in enumerate(parts):
+        first = j == 0 or not edges or (glue and _glued(parts[j - 1], parts[j]))
+        last = j == len(parts) - 1 or not edges or (glue and _glued(parts[j], parts[j + 1]))
+        if wrap_edge and word:  # a word wrapped at a hyphen is inside its word: no edge at the wrap
+            first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
+            nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
+            last = last and not (j == len(parts) - 1 and nxt == WRAP)
+        if r >= RANK[WORDS] and word:
+            c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
+            if "final_sigma" in rules and c == "ς":
+                c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
+        if cased and t.cls == SYM and c in "\u2212\u2010\u2011\u2012\u2013\u2014\u2015\ufe63\uff0d" and "quantity_spec" in rules:
+            c = "-"  # spec v1.5g: the dash variants are one dash at Cased/Words outside a Sign role
+        if r >= RANK[WORDS] and t.cls == SYM and c == "X" and "quantity_spec" in rules:
+            c = "x"  # S1: the dimension operator `X` is the `x` at Words
+        if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
+            c = "x"  # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
+        digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
+        if (  # the decimal point inside a word between digits is one of the word's digits (`Summe1.240`)
+            word
+            and "quantity_spec" in rules
+            and c in ".,"
+            and 0 < j < len(parts) - 1
+            and parts[j - 1][:1].isdigit()
+            and parts[j + 1][:1].isdigit()
+        ):
+            digit = True
+        if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
+            t.cls == SYM
+            and "quantity_spec" in rules
+            and (tokens[i].cls == MATH or tokens[i].math or (i > 0 and tokens[i - 1].text[-1:] in ("^", "_") and tokens[i - 1].cls in (SYM, WORD) and tokens[i - 1].end == t.start))
+            and c in _MATH_SIGNS
+            and x + 1 < len(pieces)
+            and (pieces[x + 1][1].canon[:1].isdigit() or pieces[x + 1][1].text[:1].isdigit())
+            and (pieces[x + 1][0] == i or (tokens[i].cls != MATH and pieces[x + 1][1].start == t.end))
+        ):
+            digit = True
+            signed.append(len(out) + 1)
+        if (  # spec v1.5b Q1: the dash of a unit exponent (`kg-1`) is part of the exponent it signs: an exact cell
+            t.cls == SYM
+            and "quantity_spec" in rules
+            and c in ("-", "\u2212", "\u207b")
+            and i + 1 < len(tokens)
+            and tokens[i + 1].cls == QTY
+            and tokens[i + 1].canon[:1] == "-"
+            and tokens[i + 1].text[:1] != "-"
+            and tokens[i + 1].start == t.end
+        ):
+            if i == 0 or tokens[i - 1].cls != WORD or tokens[i - 1].end != t.start or tokens[i - 1].text not in quantity.UNITS or _exp_context(tokens, i):
+                kind = "n"
+        if (  # spec v1.5c Q43: a subscript digit after a letter is a digit of the word, `CO₂` is `CO2` from Cased on
+            t.cls == SYM
+            and "quantity_spec" in rules
+            and c in _SUBSCRIPTS
+            and x > 0
+            and _index_base(pieces[x - 1][1], _SUBSCRIPTS, t)
+        ):
+            kind = "z"  # a subscript digit: equal to the plain digit of a word, never a bare number's witness
+            first = False
+            if cased:
+                c = str(ord(c) - 0x2080)
+        if (  # spec v1.5b Q6: a superscript digit glyph after a letter is the superscript, `m²` is not `m2`
+            t.cls == SYM
+            and "quantity_spec" in rules
+            and c in _SUPERSCRIPTS
+            and x > 0
+            and _index_base(pieces[x - 1][1], _SUPERSCRIPTS, t)
+        ):
+            kind, first = "g", False
+            if "space_charged" in rules and not gold and pieces[x - 1][1].cls == WORD and pieces[x - 1][1].text not in quantity.UNITS:
+                kind, first = "m", True  # 03:10 L6: only a listed unit's raised digit is its exponent; after any other word it is a Mark (`P⁹`)
+        if (  # spec exponent law: a raised or lowered glyph inside a word, on a digit or other non-letter base, is printed, never flattened
+            word
+            and "quantity_spec" in rules
+            and c in _SUBSCRIPTS + _SUPERSCRIPTS
+            and j > 0
+            and _word_script_base(parts, j) is False
+        ):
+            kind, digit, first = "g", False, False
+        bullet = (
+            cased
+            and t.cls == SYM
+            and c in _BULLETS
+            and "bullet_free" in rules
+            and (i == 0 or tokens[i - 1].cls == BREAK or (not gold and tokens[i - 1].line != t.line))
+        )  # a bullet that starts a line (of the page or the gold) is free to leave out: a list marker
+        if kind == "m" and c.isspace() and "quantity_spec" in rules:
+            c = " "  # spec v1.5g: a no-break space inside a citation Mark is a space
+            bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
+        edge_mark = not gold and kind == "m" and "space_charged" in rules and "quantity_spec" in rules and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)  # 02:55 (a): an output-only Mark at a token edge is free at every point
+        out.append(Cell(c, "d" if digit else kind, i, first, last, bullet or (free_marks and kind == "m") or edge_mark, group))
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
