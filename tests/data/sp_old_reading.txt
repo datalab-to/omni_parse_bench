@@ -57,9 +57,6 @@ tests/metamorphic/test_gate1_B7.py::test_gate1_B7_present_order_and_repeat[CI (1
 tests/metamorphic/test_gate1_B7.py::test_gate1_B7_present_order_and_repeat[[-100, -60, 80, 10]-[-100,-60,80,10]]
 tests/metamorphic/test_gate1_B7.py::test_gate1_B7_present_order_and_repeat[range (10, 20)-range (10,20)]
 tests/metamorphic/test_gate1_B7.py::test_gate1_B7_present_order_and_repeat[x = (1, 2)-x = (1,2)]
-tests/metamorphic/test_gate1_B9.py::test_gate1_B9_R4_a_glued_and_wrapped_anchor_is_found_and_a_blank_region_passes
-tests/metamorphic/test_gate1_B9.py::test_gate1_B9_R4_gold_spaces_in_an_anchor_may_be_deleted_but_a_glued_value_still_fails[<p>Dateofbirth: </p><p>Place of birth:</p>-True]
-tests/metamorphic/test_gate1_B9.py::test_gate1_B9_R4_gold_spaces_in_an_anchor_may_be_deleted_but_a_glued_value_still_fails[<p>Dateofbirth:</p><p>Place of birth:</p>-True]
 tests/metamorphic/test_gate1_new_rows.py::test_gate1_B16_R11_a_gold_space_may_be_deleted_before_a_nul_separated_word[cased]
 tests/metamorphic/test_gate1_new_rows.py::test_gate1_B16_R11_a_gold_space_may_be_deleted_before_a_nul_separated_word[words]
 tests/metamorphic/test_gate1_space.py::test_gate1_space_a_gold_space_is_free_when_nothing_else_changes[cased-(1.13, 3.99)-(1.13,3.99)]
