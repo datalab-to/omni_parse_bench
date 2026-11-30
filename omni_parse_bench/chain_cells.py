@@ -496,6 +496,11 @@ def _quantity_protection(out: list[Cell], tokens: list[Token], gold: bool, rules
                     start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
                 )
+    if not gold and "space_charged" in rules and "quantity_spec" in rules:
+        for x, c in enumerate(out[:-1]):  # 1117 13:45 (2): a math span's unit with a raised exponent (`3250 $m^{2}$`), one blank after a number, is the unit `m²`: no window ends at the unit before its exponent
+            n = out[x + 1]
+            if c.kind == "p" and c.end and n.kind == "g" and n.tok == c.tok and tokens[c.tok].cls == MATH and c.tok >= 2 and tokens[c.tok - 1].cls == SPACE and tokens[c.tok - 2].cls == QTY:
+                out[x] = c._replace(end=False)
 
 
 def _raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
