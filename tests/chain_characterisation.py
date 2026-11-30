@@ -60,6 +60,13 @@ def _h(parts) -> str:
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, default=repr).encode()).hexdigest()[:12]
 
 
+def _cell(c) -> tuple:
+    """The cell as the pins hash it: the fields of the pre-`cont` tuple (`cont` only changes costs, which the windows pin)."""
+    t = tuple(c)
+    i = type(c)._fields.index("cont")
+    return t[:i] + t[i + 1:]
+
+
 def record(row: dict) -> str:
     """One digest for a row under the switches now in force: cells of both sides, the token spans, every window and budget."""
     parts = []
@@ -72,9 +79,9 @@ def record(row: dict) -> str:
                 for keep in keeps:
                     parts.append([text[:20], vname, point, keep,
                                   [repr(t) for t in g], [repr(t) for t in o],
-                                  [tuple(c) for c in chain.cells(g, point, gold=True, keep_marks=keep)],
-                                  [tuple(c) for c in chain.cells(o, point, gold=False, keep_marks=keep)],
-                                  [tuple(c) for c in chain.cells(o, point, gold=False, keep_marks=keep, free_marks=True)]])
+                                  [_cell(c) for c in chain.cells(g, point, gold=True, keep_marks=keep)],
+                                  [_cell(c) for c in chain.cells(o, point, gold=False, keep_marks=keep)],
+                                  [_cell(c) for c in chain.cells(o, point, gold=False, keep_marks=keep, free_marks=True)]])
                 for k in ((0,) if point == chain.CASED else (0, 1)):
                     parts.append([text[:20], vname, point, k,
                                   [tuple(w) for w in chain.windows(g, o, point, k)],
