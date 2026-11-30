@@ -427,7 +427,7 @@ def cells(
                     out[x] = c._replace(sym=tokens[c.tok].text)
     if gold and cased and "quantity_spec" in rules:
         for x, c in enumerate(out):  # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
-            if c.kind == "e" and tokens[c.tok].cls == SPACE:
+            if c.kind == "e" and tokens[c.tok].cls == SPACE and not _signed_after_unit(tokens, c.tok):  # Q1: the blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1` standing as a number)
                 before = after = 0
                 if x and tokens[out[x - 1].tok].cls == WORD:
                     before = sum(1 for y in range(x) if out[y].tok == out[x - 1].tok)
@@ -1874,6 +1874,16 @@ def tokens_of_output(html: str) -> list[Token]:
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
         tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
     return tokens
+
+
+def claim_cost(text: str) -> int | None:
+    """What deleting the whole of a gold claim costs in the chain's edit units (a free blank costs nothing); None when
+    a cell no edit touches (a quantity, a digit of a word, a glued or protected cell) keeps it from ever being deleted."""
+    cells_ = cells(tokens_of_gold(text), WORDS, gold=True)
+    spec = "quantity_spec" in rules_now()
+    if any(c.kind in EXACT or c.glue or (spec and c.kind == "m" and not c.sym.isspace()) for c in cells_):
+        return None
+    return sum(1 for c in cells_ if not c.free)
 
 
 def tokens_of_gold(text: str) -> list[Token]:

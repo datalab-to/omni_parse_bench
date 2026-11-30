@@ -1615,3 +1615,24 @@ def test_w9_a_dash_that_is_not_glued_to_the_digit_stays_a_separator(sym, code):
 @pytest.mark.parametrize("k", range(6))
 def test_j1_deleting_the_blank_after_a_rate_unit_merges_a_word_into_it(k):
     assert not _p("€2x2/s price", "€2x2/sprice", k)
+
+
+# W4 x Q1 (gate1 C10): the blank between a unit and a signed number goes with no word, so `kg -1` ~ `kg-1` fails at every budget
+@pytest.mark.parametrize("k", range(4))
+@pytest.mark.parametrize("gold, out", [("dm -3", "dm-3"), ("kg -1", "kg-1"), ("dm-3", "dm -3"), ("kg-1", "kg -1")])
+def test_q1_the_blank_between_a_unit_and_a_signed_number_is_never_deleted_with_the_unit(gold, out, k):
+    assert not _p(gold, out, k)
+
+
+# J1a: the merge needs a number before the unit letter; `x/s price` ~ `x/sprice` has none, so it passes at k0
+def test_j1a_a_slash_letter_after_no_number_is_no_unit():
+    assert _p("x/s price", "x/sprice", 0)
+    assert not any(_p("€2x2/s price", "€2x2/sprice", k) for k in range(6))
+
+
+# W2a: a source newline is a space (binds like one); a <br> is a break
+def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
+    assert _p("5 kg", "5\nkg", 0)
+    assert not _p("5 kg", "5<br>kg", 0)
+    assert _p("5 kg", "5\nkg", 0, cell=True)
+    assert not _p("5 kg", "5<br>kg", 0, cell=True)
