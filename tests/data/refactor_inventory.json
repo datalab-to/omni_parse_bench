@@ -506,6 +506,13 @@
     "links",
     "place"
    ],
+   "omni_parse_bench.tablereads": [
+    "Cell",
+    "Direction",
+    "above",
+    "beside",
+    "heading"
+   ],
    "omni_parse_bench.tables": [
     "Cell",
     "CellText",
