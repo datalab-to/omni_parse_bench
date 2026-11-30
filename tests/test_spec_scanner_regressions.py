@@ -1476,6 +1476,7 @@ def test_w6_a_superscript_exponent_is_never_a_number_that_binds_a_unit(k):  # Te
 # W3m (1117): an ISO code is a currency symbol in every position and spacing: for each template (C = the code or the symbol) the verdict with
 # the code equals the verdict with the symbol, Words k0..2. Terra's class (a code between two numbers, glued) and the signed forms are in it.
 ISO_MIRROR = [
+    ('100 C.5', '100C.5'), ('100 C .5', '100 C.5'),
     ('100 C .5', '100C .5'),
     ('100 C12', '100C12'),
     ('100 C 12', '100C12'),
@@ -1525,3 +1526,22 @@ def test_w3m_a_sign_after_a_code_before_digits_is_a_sign_not_a_separator(sym, co
     assert not _p(f"{code}-5", f"{code} 5", k) and not _p(f"{sym}-5", f"{sym} 5", k)
     assert _p(f"-{code}5", f"{code}-5", 0) and _p(f"{code}-5", f"-{code}5", 0)
     assert _p(f"100 {code}12", f"100{code}12", 0)
+
+
+# W8 / W8a (1117): Q6 is positional. A currency (symbol or ISO code) with a number on each side prefixes the FOLLOWING number whatever the
+# spacing on either side; the blank between the currency and its number costs nothing; deleting both blanks is no role change.
+W8_PASS = [
+    ("100 C 12", "100 C12"), ("100 C12", "100 C 12"), ("12 C 13", "12 C13"), ("12 C13", "12 C 13"), ("100 C .5", "100 C.5"), ("100 C.5", "100 C .5"),
+    ("100 C .5", "100C .5"), ("100 C.5", "100C.5"), ("12 C 13", "12C 13"), ("100 C 12", "100C12"), ("12 C 13", "12C13"), ("5C 7", "5C7"), ("5C7", "5C 7"),
+]
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize("sym, code", [("$", "USD"), ("€", "EUR"), ("£", "GBP")])
+@pytest.mark.parametrize("gold, out", W8_PASS)
+def test_w8_a_currency_between_two_numbers_prefixes_the_following_one(gold, out, sym, code, point):
+    from omni_parse_bench import chain, switches
+
+    for c in (sym, code):
+        with switches.set_all(True):
+            assert chain.match(chain.tokens_of_gold(gold.replace("C", c)), chain.tokens_of_output(f"<p>{out.replace('C', c)}</p>"), point, 0), (gold, out, c)

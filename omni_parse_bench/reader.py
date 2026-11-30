@@ -595,11 +595,9 @@ def _qty_one(
         u.startswith(x, j) and not (j + len(x) < n and _glues(u[j + len(x)])) for x in _SUFFIX_BY_LENGTH
     ):
         return j, core
-    if j < n and (u[j] in _PERCENT or (unicodedata.category(u[j]) == "Sc" and not (spec and j + 1 < n and _is_digit(u[j + 1])))):
+    if j < n and (u[j] in _PERCENT or (unicodedata.category(u[j]) == "Sc" and not (spec and _digit_after_code(u, j + 1, dot)))):
         j += 1  # (spec v1.5k Q6: not before a number, whose prefix it is) (spec v1.5 D17: a currency sign glued after a number binds too)
-    elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and _digit_after_code(u, j + 3, dot) and not (
-        u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT
-    ):
+    elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and _digit_after_code(u, j + 3, dot):
         return j, core  # spec v1.5 W3m: `100USD12` is `100$12`: the code is the prefix of the number that follows, not a suffix
     elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and not _glues_or_underscore(u[j + 3 : j + 4]) and not (
         u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT and (u[j + 4 : j + 5].isdigit() or u[j + 4 : j + 5] in _SIGNS)
