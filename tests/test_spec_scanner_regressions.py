@@ -1750,3 +1750,13 @@ def test_s3_a_fraction_glyph_before_a_spaced_chain_with_an_exponent_binds_like_t
 def test_s3_the_exponent_stays_exact():
     assert not _p("½ W·K-1", "½W·K-2", 1) and not _p("½ W·K-1", "½W·K", 1)
 
+
+
+# U2 (Opus 601): a superscript-exponent number before `·K-1` is a number before the symbol: K is a bound P unit with its exponent, no case fold
+@pytest.mark.parametrize("gold, out", [("10⁵·K-1", "10⁵·k-1"), ("10⁵·K⁻¹", "10⁵·k⁻¹")])
+def test_u2_a_bound_p_unit_after_a_number_with_a_superscript_exponent_is_case_exact(gold, out):
+    assert not _p(gold, out, 0) and not _p(gold, out, 1)
+
+
+def test_u2_the_same_unit_after_the_same_number_matches_itself_and_the_ascii_chain_is_unchanged():
+    assert _p("10⁵·K-1", "10⁵·K-1", 0) and not _p("5·K-1", "5·k-1", 1)

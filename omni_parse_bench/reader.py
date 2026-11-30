@@ -1139,7 +1139,7 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
             k -= 1
         if k < 0:
             return cut  # the start of a cut stretch: what stood before is unknown
-        if _is_digit(u[k]):
+        if _is_digit(u[k]) or u[k] in _SUP_DIGITS:  # U2: `10⁵·K-1`: a number with a superscript exponent stands before the symbol
             d = k
             while d >= 0 and (_is_digit(u[d]) or u[d] in _SUP_DIGITS):
                 d -= 1
