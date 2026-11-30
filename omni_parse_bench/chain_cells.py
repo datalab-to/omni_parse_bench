@@ -124,6 +124,8 @@ def cells(
             _space_cells(out, x, i, pieces, tokens, gold, rules, cased, keep_marks, group, seen)
         elif t.cls == BREAK and "row_windows" in rules and (seams := _seam_break(tokens, i)):
             out.extend(Cell(" ", "s", i, False, False, False, group, seam=True) for _ in range(seams))  # B: one blank per seam, never free
+        elif t.cls == BREAK and not gold and "space_charged" in rules and "wrap_edge" in rules and _hyphen_seam(tokens, i):
+            out.append(Cell(" ", "s", i, False, False, False, group, seam=True))  # 14:55: the seam of two blocks after a hyphen is a blank, no Wrap: it costs what a table-cell seam costs
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             edge = not (not gold and "space_charged" in rules)  # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
@@ -746,6 +748,18 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
         if in_math or _operator_at(pieces, after, False) or _operator_at(pieces, bef, True):
             found.update((i, ch) for ch in t.text)
     return found
+
+
+def _hyphen_seam(tokens: list[Token], i: int) -> bool:
+    """Whether the Break at `i` is the seam between two blocks (not a <br> or a source line) right after a word's hyphen."""
+    return (
+        2 <= i < len(tokens) - 1
+        and tokens[i].block != tokens[i - 1].block
+        and tokens[i - 1].cls == SYM
+        and tokens[i - 1].text in ("-", "\u2010", "\u2011")
+        and tokens[i - 2].cls == WORD
+        and tokens[i + 1].cls == WORD
+    )
 
 
 def _block_wrap(tokens: list[Token], k: int) -> bool:

@@ -37,7 +37,6 @@ def test_window_does_not_end_inside_a_word_wrapped_at_a_block_end(rules_on, poin
 def test_windows_around_the_wrapped_word_still_match(rules_on, point, page):
     assert _hit("mass transfer", page, point)
     assert _hit("the", page, point)
-    assert _hit("hydro-gen mass", page, "Cased")
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
