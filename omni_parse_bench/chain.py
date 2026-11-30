@@ -1424,6 +1424,9 @@ def _binary_pm(tokens: list[Token], j: int) -> bool:
     return a >= 0 and b < len(tokens) and tokens[a].cls == QTY and tokens[b].cls == QTY and tokens[b].text[:1].isdigit()
 
 
+_INNER_OPEN, _INNER_CLOSE = frozenset("([{"), frozenset(")]}")
+
+
 def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep_marks: bool) -> bool:
     """SP2 (space_charged): the contexts where a space edit stays free from Cased on, on either side: a space beside a
     Mark that is left out of the reading (v1.5n-S1); between Han/kana, Hangul or phrase-spaced clusters or beside a Latin
@@ -1438,6 +1441,8 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return True
     if "quantity_spec" in rules and (_binary_pm(tokens, i - 1) or _binary_pm(tokens, i + 1)):
         return True  # 02:25: the blanks of a binary ± or ∓ between two Numbers are typographic
+    if "space_charged" in rules and ((prev.cls == SYM and prev.text in _INNER_OPEN) or (nxt.cls == SYM and nxt.text in _INNER_CLOSE)):
+        return True  # 10:25 (C11 family): a blank on the INNER side of a bracket is typographic, free from Cased on (one edit at Text)
     if "quantity_spec" in rules and ("typo_dash" in prev.markup or "typo_dash" in nxt.markup):
         return True  # S2 (03:45): the spacing of an em or en dash is typographic, free both ways from Cased on
 
