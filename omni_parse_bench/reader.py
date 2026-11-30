@@ -592,6 +592,10 @@ def _qty_one(
         return j, core
     if j < n and (u[j] in _PERCENT or (unicodedata.category(u[j]) == "Sc" and not (spec and j + 1 < n and _is_digit(u[j + 1])))):
         j += 1  # (spec v1.5k Q6: not before a number, whose prefix it is) (spec v1.5 D17: a currency sign glued after a number binds too)
+    elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and not _glues_or_underscore(u[j + 3 : j + 4]) and not (
+        u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT and (u[j + 4 : j + 5].isdigit() or u[j + 4 : j + 5] in _SIGNS)
+    ):
+        j += 3  # spec v1.5 W3: a glued ISO 4217 code after a number binds as a glued symbol does (`10USD` as `10€`)
     elif spec and spaced_unit and (e := _spec_spaced_end(u, j)) is not None:
         j = e  # spec section 2.5: one space, then a percent sign, or a unit outside P, or a P member continued
     elif spaced_unit and not spec and (e := _spaced_unit_end(u, j)) is not None:
@@ -886,6 +890,9 @@ def _tokenize_line(
                 if spec and end > core and unicodedata.category(raw[-1]) == "Sc" and not unicodedata.category(raw[0]) == "Sc":
                     k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 D17: a currency sign after the number reads as the sign before it
                     raw = raw[:k] + raw[-1] + raw[k:-1].rstrip(" \u00a0")
+                if spec and end > core and raw[-3:] in quantity.ISO4217 and raw[-3:].isupper() and not unicodedata.category(raw[0]) == "Sc":
+                    k = 1 if raw[0] in _SIGNS else 0  # spec v1.5 W3: an ISO 4217 code after the number reads as the code before it, as a symbol does
+                    raw = raw[:k] + raw[-3:] + raw[k:-3].rstrip(" \u00a0")
                 put(QTY, i, end, canon=("-" if i == neg_at else "") + qty_canon(raw))
                 last_end = end
                 i = end

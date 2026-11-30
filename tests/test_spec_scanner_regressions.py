@@ -1175,7 +1175,7 @@ def test_w1_the_same_text_in_one_cell_passes_and_an_edit_inside_one_cell_costs_a
     assert not _row("pay 10 now", "pay 10", "nxx", k=2)   # the other cell supplies nothing, at any budget a window could cross with
 
 
-# W3 (1117 18:00, D17): an ISO 4217 code one blank after a number binds like a currency symbol, whole-word only
+# W3 (1117 18:00, D17): an ISO 4217 code after a number binds like a currency symbol, whole-word only
 def _w3(gold: str, out: str, k: int) -> bool:
     from omni_parse_bench import switches, views
     from omni_parse_bench.scorers.unit_tests import runners as R
@@ -1191,13 +1191,37 @@ def test_w3_a_code_after_a_number_is_not_free_text(gold, out, k):
     assert not _w3(gold, out, k)
 
 
-@pytest.mark.parametrize("k", [0, 1, 2])
-def test_w3_a_code_after_a_number_follows_the_symbol_rule(k):
-    assert not _w3("10 USD", "USD 10", k) and not _w3("USD 10", "10 USD", k)   # as `10 $` against `$10`
-    assert _w3("10 USD", "10 USD", k) and _w3("10 USD", "10 USD", k)
-
-
 def test_w3_a_code_stays_a_word_when_it_is_not_bound():
     assert _w3("10 USDx now", "10 USDx now", 0)
     assert _w3("pay 10 now", "pay 10 usd now", 3)   # a lowercase word is no code: three letters deleted
     assert not _w3("10 USD", "10 USDx", 0)
+
+
+# W3, 1117's symbol law both ways: a code gets a symbol's position freedom and glue rule; each symbol case is mirrored for USD/EUR
+_SYMBOL_CASES = [
+    ("$10", "10$"), ("10$", "$10"), ("€10", "10 €"), ("10 €", "€10"), ("$10", "10 $"), ("10 $", "$10"), ("$ 10", "10 $"), ("10€", "10 €"),
+    ("10 €", "10€"), ("10 €", "10 €"), ("€10", "€ 10"), ("€ 10", "€10"), ("€ 5", "€ 5"), ("10 €", "10<br>€"), ("10 €", "10\n€"),
+    ("10 €", "10 € 5"), ("10 €", "10 €.5"), ("10 €", "10 € .5"), ("10 €", "10 € -5"), ("10 €", "10 € +5"), ("10 €", "10 €."), ("10 € now", "10 € now"),
+    ("pay 10 now", "pay 10 € now"), ("pay 10 € now", "pay 10 now"), ("10 €", "<p>10</p><p>€</p>"), ("10 €", "$10$ €"), ("€10", "$10$ €"), ("10 €", "10 € x"),
+]
+
+
+def _code(s: str) -> str:
+    return s.replace("€", "EUR") if "$10$" in s else s.replace("$", "USD").replace("€", "EUR")
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+@pytest.mark.parametrize("gold, out", _SYMBOL_CASES)
+def test_w3_a_code_after_a_number_follows_the_symbol_law_both_ways(gold, out, k):
+    mirror = (_code(gold), _code(out))
+    assert _w3(*mirror, k) == _w3(gold, out, k), (gold, out, mirror, k)
+
+
+@pytest.mark.parametrize("k", [0, 3])
+@pytest.mark.parametrize("gold, out, ok", [("10 USD", "USD10", True), ("USD 10", "10 USD", True), ("10USD", "10 USD", True), ("10 USD", "10USD", True),
+                                           ("10 EUR", "10 EUR", True), ("10 EUR", "$10$ EUR", True), ("10 USD", "10 USDx", False),
+                                           ("10USD", "10USDx", False), ("pay 10 now", "pay 10USD now", False), ("10 EUR", "10 EUR 5", False),
+                                           ("pay 10 USD now", "pay USD 10 now", True), ("pay 10 USD now", "pay USD10 now", True), ("pay USD 10 now", "pay 10 USD now", True),
+                                           ("pay 10 $ now", "pay $10 now", True), ("pay 10 € now", "pay €10 now", True), ("pay 10 now", "pay USD 10 now", False)])
+def test_w3_anchors(gold, out, ok, k):
+    assert _w3(gold, out, k) == ok

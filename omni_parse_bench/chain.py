@@ -895,6 +895,8 @@ def _written_after(t: Token) -> bool:
     """A quantity whose currency sign is written after the number (the reader keeps its canon with the sign first)."""
     w = t.text.rstrip()
     w = w.lstrip("+-\u2212\u00b1")  # a leading sign does not change the side of the currency sign
+    if w[-3:] in quantity.ISO4217 and w[-3:].isupper() and not w[:1].isalpha():
+        return True  # spec v1.5 W3: an ISO 4217 code after the number is a suffix currency, as a symbol is
     return bool(w) and unicodedata.category(w[-1]) == "Sc" and unicodedata.category(w[0]) != "Sc"
 
 
@@ -1012,12 +1014,13 @@ def _math_quantity(tokens: list[Token], i: int, reading: str):
     j = i + 1
     blank = tokens[j].text if j < len(tokens) and tokens[j].cls == SPACE and len(tokens[j].text) == 1 and not tokens[j].soft else ""
     j += bool(blank)
-    if not (j < len(tokens) and tokens[j].cls == SYM and len(tokens[j].text) == 1 and unicodedata.category(tokens[j].text) == "Sc"):
+    code = j < len(tokens) and tokens[j].cls == WORD and tokens[j].text in quantity.ISO4217 and tokens[j].text.isupper()  # W3: a code binds as a sign does
+    if not (code or (j < len(tokens) and tokens[j].cls == SYM and len(tokens[j].text) == 1 and unicodedata.category(tokens[j].text) == "Sc")):
         return None
     follow = "".join(u.text for u in tokens[j + 1 : j + 3])[:2]
     line = reading + blank + tokens[j].text + follow
     read = list(reader.tokenize(line, rules=reader_rules()))
-    stop = len(reading) + len(blank) + 1
+    stop = len(reading) + len(blank) + len(tokens[j].text)
     for n, u in enumerate(read):
         if u.cls == QTY and u.start < len(reading) <= stop <= u.end:
             return read[: n + 1], j + 1 - i
