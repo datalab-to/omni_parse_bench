@@ -225,7 +225,20 @@ def cells(
                 out.append(Cell(" ", "e", i, True, True, False, group))
             else:
                 edge = not (not gold and "space_charged" in rules)  # SP (03:45): no window of the page opens or closes on a space, which would leave its gold neighbour's blank uncharged
-                out.append(Cell(" ", "s", i, edge, edge, free, group))
+                if not edge and not keep_marks:  # the law's windows are runs of tokens (1128): a window that opens on a Mark holds the space after it, one that closes on a Mark the space before it
+                    after = i > 0 and tokens[i - 1].cls == MARK
+                    # the blank after a Mark that opens a table cell is that cell's: the group of the content that follows
+                    moved = (
+                        after
+                        and "cell_windows" in rules
+                        and seen is not None
+                        and i + 1 < len(tokens)
+                        and tokens[i + 1].cls in CONTENT
+                        and tokens[i + 1].cell != seen[0]
+                    )
+                    out.append(Cell(" ", "s", i, after, i + 1 < len(tokens) and tokens[i + 1].cls == MARK, free, group + 1 if moved else group))
+                else:
+                    out.append(Cell(" ", "s", i, edge, edge, free, group))
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             edge = not (not gold and "space_charged" in rules)  # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
@@ -1851,10 +1864,10 @@ class _Fit:
                 self.spans[sid].append(_mark_text(t))
         self.anchors = set(self.opens) | set(self.closes)  # the gold cells no alignment may delete
         self.dg = [0 if c.free else 1 for c in self.g]
-        # 02:30 (2): a deleted gold word always pays one blank, even beside a Mark: a run of deleted gold cells holding a letter and no charged blank pays
-        # one more (bit 1: a letter of a word, 4: a charged blank). The free Mark-adjacent blanks cannot carry a word's deletion.
-        pair = "space_charged" in rules_now()
-        self.bits = [((1 if c.kind == "c" and c.sym.isalnum() else 0) | (4 if c.sym.isspace() and not c.free else 0)) if pair else 0 for c in self.g]
+        # the red team law (1128): a wholly deleted gold word pays exactly one blank; a free blank is free only when no gold word is deleted next to it.
+        # A per-word state machine over the gold cells (state = (pd, cur, credit, prevdel), see `_word_states`), tabulated as
+        # `dtab[i][state] = (cost, next state)` for a deleted gold cell and `atab[i][state]` for an aligned one.
+        self.nstates, self.dtab, self.atab = _word_tables(self.g, self.dg) if "space_charged" in rules_now() else (1, [{0: (d, 0)} for d in self.dg], [{0: 0} for _ in self.g])
         self.all_w = cells(out, point, gold=False)
         self.groups: dict[int | None, tuple] = {}
         self.sub: dict[tuple[int, int], int] = {}
@@ -1941,13 +1954,65 @@ def _marks_fit(gold: list[Token], out: list[Token], lo: int, hi: int, k: int, po
     return got
 
 
+def _enc(pd: int | None, cur: bool, credit: bool, prevdel: bool) -> int:
+    return (2 if pd is None else pd) + 3 * (cur + 2 * (credit + 2 * prevdel))
+
+
+def _dec(fl: int) -> tuple[int | None, bool, bool, bool]:
+    pd, rest = fl % 3, fl // 3
+    return (None if pd == 2 else pd), bool(rest & 1), bool(rest >> 1 & 1), bool(rest >> 2 & 1)
+
+
+_WORD_INIT = _enc(None, True, False, False)
+
+
+def _word_tables(g: list[Cell], dg: list[int]) -> tuple[int, list[dict[int, tuple[int, int]]], list[dict[int, int]]]:
+    """The red team law's deletion price (1128) as a state machine over the gold cells, in the order of the gold.
+    State: `pd`, the charge (0/1) of a deleted blank right before the current word (None: none); `cur`, the current word is all deleted so far;
+    `credit`, the previous word was wholly deleted with no blank yet (the next deleted blank is its paid blank, now free); `prevdel`, the previous
+    word was wholly deleted (a blank deleted next to it costs 1 even when it is free).
+    A wholly deleted word pays exactly one blank. -> (number of states, `dtab[i][state] = (cost, next state)` for deleting cell i, `atab[i][state]`
+    for aligning it)."""
+    n = len(g)
+    sp = [c.sym.isspace() for c in g]
+    states = range(24)
+    dtab: list[dict[int, tuple[int, int]]] = []
+    atab: list[dict[int, int]] = []
+    for i in range(n):
+        wstart = not sp[i] and (i == 0 or sp[i - 1])
+        wend = not sp[i] and (i == n - 1 or sp[i + 1])
+        d: dict[int, tuple[int, int]] = {}
+        a: dict[int, int] = {}
+        for fl in states:
+            pd, cur, credit, prevdel = _dec(fl)
+            if sp[i]:
+                c = 0 if credit else (1 if prevdel else dg[i])
+                d[fl] = (c, _enc(None if credit else c, True, False, False))
+                a[fl] = _WORD_INIT
+            else:
+                cu = True if wstart else cur
+                if wend:
+                    if cu:
+                        d[fl] = (dg[i] + ((1 - pd) if pd is not None else 1), _enc(None, True, pd is None, True))
+                    else:
+                        d[fl] = (dg[i], _WORD_INIT)
+                    a[fl] = _WORD_INIT
+                else:
+                    d[fl] = (dg[i], _enc(pd, cu, False, False))
+                    a[fl] = _enc(pd, False, False, False)
+        dtab.append(d)
+        atab.append(a)
+    return 24, dtab, atab
+
+
 def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int) -> bool:
     n, m = len(fit.g), len(wc)
     out, toks = fit.out, fit.group(gkey)[3]
-    dg = fit.dg
     sub = lambda i, j: fit.cost(i, j, wc, gkey)  # noqa: E731
 
     memo: dict[tuple[int, int, int, int, int], bool] = {}
+    sp_edges = "space_charged" in rules_now()  # the only spaces that carry an edge flag are the ones beside a Mark
+    skip = (MARK,) if sp_edges else (MARK, SPACE)  # 1128: a Mark belongs to a window of the law only when the window holds the space before it (after it)
 
     def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
         key = (p, s, e, c0, c1)
@@ -1959,8 +2024,8 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
                 # first (last) cell
                 inside = (
                     c0 < q < c1
-                    or (q <= c0 < m and all(out[y].cls in (MARK, SPACE) for y in range(x + 1, toks[c0])))
-                    or (1 <= c1 <= q and all(out[y].cls in (MARK, SPACE) for y in range(toks[c1 - 1] + 1, x)))
+                    or (q <= c0 < m and all(out[y].cls in skip for y in range(x + 1, toks[c0])))
+                    or (1 <= c1 <= q and all(out[y].cls in skip for y in range(toks[c1 - 1] + 1, x)))
                 )
                 if inside and s <= min(max(q, c0), c1) <= e and at < len(texts) and text == texts[at]:
                     at += 1
@@ -1977,7 +2042,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         while c0 > 0 and spent <= n + k:
             c0 -= 1
             spent += 1 if ins[c0] else 0
-            if wc[c0].start and not wc[c0].sym.isspace():  # a window starts at a letter that lets it (never inside a word)
+            if wc[c0].start and (sp_edges or not wc[c0].sym.isspace()):  # a window starts at a letter that lets it (never inside a word)
                 out_c.append(c0)
         return out_c
 
@@ -1986,91 +2051,88 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         while c1 < m and spent <= n + k:
             spent += 1 if ins[c1] else 0
             c1 += 1
-            if wc[c1 - 1].end and not wc[c1 - 1].sym.isspace():  # and ends after a letter that lets it
+            if wc[c1 - 1].end and (sp_edges or not wc[c1 - 1].sym.isspace()):  # and ends after a letter that lets it
                 out_c.append(c1)
         return out_c
 
     cand_ends = ends()
     top = max(cand_ends)
     ends_set = set(cand_ends)
-    bits = fit.bits
     for c0 in starts():
-        f = _forward(n, c0, top, k, dg, ins, sub, bits)  # the law's cost is the window's own: at most `k`, for every window
+        f = _forward(n, c0, top, k, ins, sub, fit)  # the law's cost is the window's own: at most `k`, for every window
         last: dict[int, int] = {}
         for (j, fl), v in f[n].items():
-            v += _run_price(fl)
             if v < last.get(j, INF):
                 last[j] = v
         for c1 in sorted(last):
-            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, last[c1], dg, ins, sub, run_ok, bits):
+            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, last[c1], ins, sub, run_ok):
                 return True
     return False
 
 
-def _run_price(fl: int) -> int:
-    """The extra price of a run of deleted gold cells with state `fl`: a deleted word that paid no blank (it rode on free Mark-adjacent blanks, or none) pays one."""
-    return 1 if (fl & 1 and not fl & 4) else 0
-
-
-def _forward(n: int, c0: int, top: int, bound: int, dg, ins, sub, bits) -> list[dict[tuple[int, int], int]]:
-    """Row `i` of the alignment table from (0, c0): (column, state of the run of deleted gold cells ending at cell i-1) -> cost, for the cells that cost at
-    most `bound`. The run's state is the `bits` of its cells; a run is priced when it ends (`_run_price`)."""
+def _forward(n: int, c0: int, top: int, bound: int, ins, sub, fit) -> list[dict[tuple[int, int], int]]:
+    """Row `i` of the alignment table from (0, c0): (column, state of the gold's deletions up to cell i-1, see `_word_tables`) -> cost, for the cells
+    that cost at most `bound`. A deleted gold word pays its blank when its last cell is deleted."""
+    dtab, atab, ns = fit.dtab, fit.atab, fit.nstates
 
     def close(row: dict[tuple[int, int], int]) -> None:
         for j in range(c0, top):
-            for fl in range(8):
+            for fl in range(ns):
                 v = row.get((j, fl))
                 if v is not None and v + ins[j] <= bound and v + ins[j] < row.get((j + 1, fl), bound + 1):
                     row[(j + 1, fl)] = v + ins[j]
 
-    row: dict[tuple[int, int], int] = {(c0, 0): 0}
+    row: dict[tuple[int, int], int] = {(c0, _WORD_INIT if ns > 1 else 0): 0}
     close(row)
     f = [row]
     for i in range(1, n + 1):
-        d = dg[i - 1]
         cand: dict[tuple[int, int], int] = {}
         for (j, fl), c in row.items():
+            d, nf = dtab[i - 1][fl]
             v = c + d
-            nf = fl | bits[i - 1]
             if v <= bound and v < cand.get((j, nf), bound + 1):
                 cand[(j, nf)] = v
             if j < top:
-                v = c + sub(i - 1, j) + _run_price(fl)
-                if v <= bound and v < cand.get((j + 1, 0), bound + 1):
-                    cand[(j + 1, 0)] = v
+                v = c + sub(i - 1, j)
+                nf = atab[i - 1][fl]
+                if v <= bound and v < cand.get((j + 1, nf), bound + 1):
+                    cand[(j + 1, nf)] = v
         row = cand
         close(row)
         f.append(row)
     return f
 
 
-def _fit_path(fit, n, c0, c1, f, best, dg, ins, sub, run_ok, bits) -> bool:
+def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok) -> bool:
     """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the Mark spans of `fit` (see `_marks_fit`)."""
     inf = best + 1
+    dtab, atab, ns = fit.dtab, fit.atab, fit.nstates
     b: list[dict[tuple[int, int], int]] = [{} for _ in range(n + 1)]
-    for fl in range(8):
-        b[n][(c1, fl)] = _run_price(fl)
+    for fl in range(ns):
+        b[n][(c1, fl)] = 0
         for j in range(c1 - 1, c0 - 1, -1):
             nxt = b[n].get((j + 1, fl))
             if nxt is not None:
                 b[n][(j, fl)] = nxt + ins[j]
     for i in range(n - 1, -1, -1):
         bi, bn = b[i], b[i + 1]
-        for fl in range(8):
+        for fl in range(ns):
+            d, nfd = dtab[i][fl]
+            nfa = atab[i][fl]
             for j in range(c1, c0 - 1, -1):
                 v = inf
-                if (j, fl | bits[i]) in bn:
-                    v = bn[(j, fl | bits[i])] + dg[i]
+                if (j, nfd) in bn:
+                    v = bn[(j, nfd)] + d
                 if j < c1:
                     if (j + 1, fl) in bi:
                         v = min(v, bi[(j + 1, fl)] + ins[j])
-                    if (j + 1, 0) in bn:
-                        v = min(v, bn[(j + 1, 0)] + sub(i, j) + _run_price(fl))
+                    if (j + 1, nfa) in bn:
+                        v = min(v, bn[(j + 1, nfa)] + sub(i, j))
                 if v < inf:
                     bi[(j, fl)] = v
     opens, closes, anchors = fit.opens, fit.closes, fit.anchors
     seen: set[tuple[int, int, int, int]] = set()
-    stack = [(0, c0, 0, c0 if fit.edge_left is not None else -1)]  # s: where the open span's run starts (-1: none open)
+    stack = [(0, c0, _WORD_INIT if ns > 1 else 0, c0 if fit.edge_left is not None else -1)]  # s: where the open span's run starts (-1: none open)
     while stack:
         i, j, fl, s = stack.pop()
         if (i, j, fl, s) in seen:
@@ -2085,13 +2147,13 @@ def _fit_path(fit, n, c0, c1, f, best, dg, ins, sub, run_ok, bits) -> bool:
             continue
         if j < c1 and (j + 1, fl) in b[i] and fij + ins[j] + b[i][(j + 1, fl)] == best:  # a page cell inserted: the run goes on
             stack.append((i, j + 1, fl, s))
-        if i < n and j < c1 and (j + 1, 0) in b[i + 1] and fij + sub(i, j) + _run_price(fl) + b[i + 1][(j + 1, 0)] == best:  # aligned
+        if i < n and j < c1 and (j + 1, atab[i][fl]) in b[i + 1] and fij + sub(i, j) + b[i + 1][(j + 1, atab[i][fl])] == best:  # aligned
             if i in closes and not run_ok(closes[i], s, j, c0, c1):  # the span ends at this cell: its run is s..j
                 pass
             else:
-                stack.append((i + 1, j + 1, 0, j + 1 if i in opens else (-1 if i in closes else s)))
-        if i < n and i not in anchors and (j, fl | bits[i]) in b[i + 1] and fij + dg[i] + b[i + 1][(j, fl | bits[i])] == best:  # a gold cell deleted
-            stack.append((i + 1, j, fl | bits[i], s))
+                stack.append((i + 1, j + 1, atab[i][fl], j + 1 if i in opens else (-1 if i in closes else s)))
+        if i < n and i not in anchors and (j, dtab[i][fl][1]) in b[i + 1] and fij + dtab[i][fl][0] + b[i + 1][(j, dtab[i][fl][1])] == best:  # a gold cell deleted
+            stack.append((i + 1, j, dtab[i][fl][1], s))
     return False
 
 
