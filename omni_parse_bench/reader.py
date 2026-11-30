@@ -2343,7 +2343,26 @@ def _math_source(el) -> str:
     for a in el.iter("annotation"):
         if "tex" in a.attrib.get("encoding", "").lower() and a.text:
             return a.text.strip()
+    if any(kid.tag in _MATHML_SCRIPTS for kid in el.iter()):
+        return _mathml_tex(el).strip()  # 08:37: a <math> with MathML children reads as that MathML: `<msup>` is `x^{2}`
     return "".join(el.itertext()).strip()
+
+
+_MATHML_SCRIPTS = ("msup", "msub", "msubsup")
+
+
+def _mathml_tex(el) -> str:
+    """The TeX of MathML script elements (`msup`, `msub`, `msubsup`) and what they hold; any other element is its text."""
+    kids = [_mathml_tex(k) for k in el]
+    own = (el.text or "") + "".join(k + (c.tail or "") for k, c in zip(kids, el, strict=True))
+    tag = el.tag
+    if tag == "msup" and len(kids) == 2:
+        return f"{kids[0]}^{{{kids[1]}}}"
+    if tag == "msub" and len(kids) == 2:
+        return f"{kids[0]}_{{{kids[1]}}}"
+    if tag == "msubsup" and len(kids) == 3:
+        return f"{kids[0]}_{{{kids[1]}}}^{{{kids[2]}}}"
+    return own
 
 
 # ---------------------------------------------------------------------------------------------- gold text

@@ -213,6 +213,9 @@ def cells(
                 for x, d in enumerate(t.text):
                     out.append(Cell(d, "m", i, x == 0, x == len(t.text) - 1, True, group))
             continue
+        if t.cls == SPACE and "mathblank" in t.markup and not gold:
+            out.append(Cell(" ", "s", i, False, False, True, group))  # 09:15 (3): free to insert, to delete and to match
+            continue
         if t.cls == SPACE and "quantity_spec" in rules and _signed_after_unit(tokens, i):
             # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
             out.append(Cell(" ", "e", i, True, True, False, group))
@@ -1395,8 +1398,13 @@ def _expanded(tokens: list[Token]):
             read, used = list(reader.tokenize(reading, rules=reader_rules())), 1
             if spec and (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound
+            sp = spec and "space_charged" in rules_now()
+            prev = None
             for u in read:
-                yield i, dataclasses.replace(u, cell=t.cell)
+                if sp and prev is not None and prev.cls not in (SPACE, BREAK) and u.cls not in (SPACE, BREAK) and not (set(prev.text[-1:] + u.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS)):
+                    yield i, dataclasses.replace(u, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), cell=t.cell)  # 09:15 (3): a blank in a math span's reading is no content: a free blank between its tokens
+                yield i, dataclasses.replace(u, cell=t.cell, markup=u.markup | {"mathblank"} if sp and u.cls == SPACE else u.markup)
+                prev = u
             i += used
         else:
             yield i, t
