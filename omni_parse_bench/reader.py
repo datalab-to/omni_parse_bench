@@ -1762,6 +1762,23 @@ _UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"} | _SQUARED_UNITS  # +
 _SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
 
 
+def _unescape_dollars(segments: list, rules: frozenset[str]) -> tuple[list, set[int]]:
+    """An escaped dollar reads as `$` and is never a math delimiter (Q31): the segments with each `\\$` made
+    `$`, and where each one is (offsets in the plain text), kept as an annotation."""
+    escaped: set[int] = set()
+    if "quantity_spec" in rules and any("\\$" in t for t, _ in segments):
+        plain, pos = [], 0
+        for text, markup in segments:
+            head, *rest = text.split("\\$")
+            for part in rest:
+                escaped.add(pos + len(head))
+                head += "$" + part
+            plain.append((head, markup))
+            pos += len(head)
+        segments = plain
+    return segments, escaped
+
+
 class _Builder:
     """Collects the text of the page as lines of (text, markup) segments, a block at a time."""
 
@@ -1881,18 +1898,7 @@ class _Builder:
         mk: list[frozenset[str]] = []
         in_sup = False
         maths: list[str] = []
-        escaped: set[int] = set()
-        if "quantity_spec" in self.rules and any("\\$" in t for t, _ in segments):
-            # an escaped dollar reads as `$` and is never a math delimiter (Q31): where each one is stays an annotation
-            plain, pos = [], 0
-            for text, markup in segments:
-                head, *rest = text.split("\\$")
-                for part in rest:
-                    escaped.add(pos + len(head))
-                    head += "$" + part
-                plain.append((head, markup))
-                pos += len(head)
-            segments = plain
+        segments, escaped = _unescape_dollars(segments, self.rules)
         if self.output and "quantity_spec" in self.rules and any("sub" in m or "sup" in m for _, m in segments):
             segments = _script_math(segments)
         if "math_spans" in self.rules and (self.output or "quantity_spec" not in self.rules):
@@ -2212,14 +2218,10 @@ def _walk(root, drop) -> Iterator[tuple[str, object]]:
                 yield "text", el.tail
 
 
-def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> Document:
-    """The document D of an output's HTML. Raises `MalformedOutput` when `h` is not a string. `rules`
-    names the reader's rules in force (default: the switches as they stand); a rule that is off reads as
-    the scorer did before it."""
-    if not isinstance(h, str):
-        raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
-    rules = _rules(rules)
-    before = work.snapshot()
+def _prepare_tree(h: str, rules: frozenset[str]):
+    """Structural prep of `read`: the HTML `h` as the reader sees it (an unclosed `<title>` hides nothing),
+    its parsed tree with each math element collapsed to its source, and the predicate of hidden elements.
+    Returns `(h, root, maths, hidden)`."""
     if "visibility" in rules and "<" in h:
         h = _OPEN_TITLE.sub(lambda m: "<div>" if not _CLOSE_TITLE.search(h, m.end()) else m[0], h)  # G (B12): an unclosed `<title>` hides nothing
     root = _parse(h, "stray_lt" in rules)
@@ -2234,7 +2236,12 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
         if "visibility" in rules
         else (lambda el: el.tag in ("script", "style", "head", "title"))
     )
-    b = _Builder(rules, output)
+    return h, root, maths, hidden
+
+
+def _traverse(root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int, str]) -> None:
+    """The visibility traversal of `read`: walks the visible events of `root` in document order and feeds
+    the builder `b` text, block/cell/list boundaries, breaks and math, tracking markup, tables and lists."""
     markup: list[frozenset[str]] = [frozenset()]
     cell_stack: list[list[int]] = []  # per open table: [table_id, row, col]
     tables = 0
@@ -2334,6 +2341,19 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
             if tag == "pre" and pre:
                 pre -= 1
             b.begin("text", cell_now[-1])
+
+
+def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> Document:
+    """The document D of an output's HTML. Raises `MalformedOutput` when `h` is not a string. `rules`
+    names the reader's rules in force (default: the switches as they stand); a rule that is off reads as
+    the scorer did before it."""
+    if not isinstance(h, str):
+        raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
+    rules = _rules(rules)
+    before = work.snapshot()
+    h, root, maths, hidden = _prepare_tree(h, rules)
+    b = _Builder(rules, output)
+    _traverse(root, hidden, b, rules, maths)
     doc = b.finish()
     work.check_read(len(h), before)
     return doc
