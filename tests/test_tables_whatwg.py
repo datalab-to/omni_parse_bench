@@ -156,3 +156,70 @@ def test_a_raw_newline_in_a_cell_does_not_break_a_row_group():
 def test_newline_rule_is_in_the_all_set():
     with switches.set_all(True):
         assert switches.on("table_newline_space")
+
+
+_CARRIED = ("<table><tr><th>Region</th><th>2012</th><th>2023</th></tr>"
+            "<tr><td rowspan=3>X</td><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr>"
+            "<tr><td colspan=3>Loss</td></tr><tr><td>Y</td><td>9</td><td>8</td></tr></table>")
+
+
+def _under(html, cell, **claim):
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners
+    return runners.table_cell(runners.TableCell(cell, {}, 0, **claim), views.html(html))[0]
+
+
+def test_a_section_row_is_read_from_its_own_cells_not_those_a_rowspan_carries_in():
+    with switches.using(table_grid_whatwg=True, table_section_own_cells=True):
+        assert _under(_CARRIED, "9", headings=("2012",), section="Loss")
+    with switches.using(table_section_own_cells=False):
+        assert not _under(_CARRIED, "9", headings=("2012",), section="Loss")
+
+
+def test_the_same_table_with_the_rowspan_one_row_shorter_already_passes():
+    html = _CARRIED.replace("rowspan=3", "rowspan=2")
+    for on in (False, True):
+        with switches.using(table_section_own_cells=on):
+            assert _under(html, "9", headings=("2012",), section="Loss")
+
+
+def test_a_first_own_cell_with_only_empty_cells_beside_it_is_a_section_row_past_a_carried_cell():
+    html = ("<table><tr><th>R</th><th>G</th><th>V</th></tr><tr><td rowspan=4>X</td><td>h</td><td>0</td></tr><tr><td>Edu</td><td></td></tr>"
+            "<tr><td>a</td><td>1</td></tr><tr><td>b</td><td>2</td></tr></table>")
+    with switches.using(table_grid_whatwg=True, table_section_own_cells=True):
+        t = tables.parse(html)[0]
+        assert tables.section(t, _at(t, "2")) == ["Edu"]
+
+
+def test_a_lone_one_column_own_cell_beside_carried_cells_is_not_a_section_row():
+    html = ("<table><tr><th>R</th><th>G</th><th>V</th></tr><tr><td rowspan=3>X</td><td>a</td><td>1</td></tr>"
+            "<tr><td>n (%)</td><td></td></tr><tr><td>b</td><td>2</td></tr></table>")
+    with switches.using(table_grid_whatwg=True, table_section_own_cells=True):
+        t = tables.parse(html.replace("<td>n (%)</td><td></td>", "<td>n (%)</td>"))[0]
+        assert tables.section(t, _at(t, "2")) == []
+
+
+def test_section_own_cells_rule_is_in_the_all_set():
+    with switches.set_all(True):
+        assert switches.on("table_section_own_cells")
+
+
+_T = ('<table><tr><td rowspan="3">X</td><td>A</td><td>B</td><td>C</td></tr><tr><td colspan="3">Loss</td></tr>'
+      '<tr><td>7</td><td>8</td><td>9</td></tr></table>')
+_N = "<table><tr><td rowspan=3>X</td><td>A</td></tr><tr><td>n (%)</td></tr><tr><td>9</td></tr></table>"
+
+
+def test_red_team_a_label_over_the_columns_beside_a_carried_cell_is_the_section():
+    with switches.set_all(True):
+        assert _under(_T, "9", section="Loss")
+
+
+def test_a_cell_that_runs_down_beside_a_section_row_still_reads_as_the_section_of_its_own_row():
+    # 1117 10:20 ruling: section "X" (the rowspan cell, a heading of its own row) passes on T beside "Loss"
+    with switches.set_all(True):
+        assert _under(_T, "9", section="X")
+
+
+def test_red_team_a_lone_one_column_cell_beside_a_carried_cell_is_not_a_section():
+    with switches.set_all(True):
+        assert not _under(_N, "9", section="n (%)")

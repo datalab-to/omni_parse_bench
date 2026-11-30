@@ -254,12 +254,28 @@ def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = N
                 label = x
             elif repeated is not None:
                 label = _repeated_label(table, r, repeated)
+            if label is None and switches.on("table_section_own_cells"):
+                label = _own_label(table, r)
         if label is None:
             # Note: a blank spacer row between two section rows doesn't end their run.
             if run and any(x is not None and table.text[x].strip() for x in table.grid[r]): break
             continue
         run.insert(0, table.text[label])
     return run
+
+
+def _own_label(table: Table, r: int) -> Cell | None:
+    """The label of row `r` read from the cells that start in it (cells a rowspan carries in do not count): one
+    own cell that spans two or more columns and reaches the last one, or an own first cell holding the only text
+    among two or more own cells. A lone one-column own cell beside carried cells is data, not a label."""
+    width = len(table.grid[0]) if table.grid else 0
+    own = sorted({x for x in table.grid[r] if x is not None and x[0] == r}, key=lambda x: x[1])
+    if not own: return None
+    if len(own) == 1:
+        cols = table.covers[own[0]][1]
+        return own[0] if len(cols) > 1 and max(cols) == width - 1 and table.text[own[0]].strip() else None
+    full = [x for x in own if table.text[x].strip()]
+    return own[0] if len(full) == 1 and full[0] == own[0] else None
 
 
 def _repeated_label(table: Table, r: int, wanted: Callable[[str], bool]) -> Cell | None:

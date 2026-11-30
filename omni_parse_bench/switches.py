@@ -391,6 +391,14 @@ _SWITCHES = (
         3,
         True,
     ),
+    Switch(
+        "table_section_own_cells",
+        "A section row is read from the cells that start in the row, not the cells a rowspan carries into it: "
+        "one own cell over two or more columns reaching the last, or an own first cell with the only text beside "
+        "empty own cells. Off: a carried cell hides the row's label.",
+        3,
+        True,
+    ),
 )
 SWITCHES: dict[str, Switch] = {s.name: s for s in _SWITCHES}
 MEASUREMENT: frozenset[str] = frozenset()  # measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` joined `all` in 1.10.0
