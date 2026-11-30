@@ -2130,32 +2130,9 @@ def _unit_like(t: Token) -> bool:
     return (t.cls == WORD and (t.text in reader.QTY_SUFFIX or t.text in reader._CJK_MAGNITUDES_SPACED)) or (t.cls == SYM and t.text in ("%", "‰"))
 
 
-def _windows(
-    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
-) -> list[Window]:
-    if point == CASED and k:
-        raise ValueError(
-            "a Cased claim keeps its budget at 0 (case-protected edits with a budget are defeated by "
-            "deleting then inserting)"
-        )
-    # a gold that is nothing but footnote marks keeps them, and so does the output it is read against
-    keep = not any(t.cls in CONTENT for t in gold) and any(t.cls == MARK for t in gold)
-    a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
-    b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
-    if whole:
-        # the whole supplied unit: one cell group (a unit across table cells is refused), and an empty gold
-        # equals an empty unit (free spaces and breaks aside)
-        if len({c.group for c in b if out[c.tok].cls in CONTENT}) > 1:
-            return []
-        found = [Window(-1, -1, c, 0, len(b)) for _, _, c in _search(a, b, k, whole=True, osa="osa" in rules, rules=rules)]
-        if found and "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
-            # the Mark law holds for the whole unit as for a window (a gold's `[1]` is not a printed `1`)
-            ends = [x for x, t in enumerate(out) if t.cls in CONTENT or t.cls == MARK]
-            if ends and not _marks_agree(gold, out, Window(ends[0], ends[-1], 0, 0, len(b)), k, point):
-                return []
-        return found
-    if not any(c.kind != "s" and c.kind != "b" for c in a):
-        return []
+def _collect_windows(a: list[Cell], b: list[Cell], out: list[Token], k: int, whole: bool, rules: frozenset[str]) -> dict[tuple, Window]:
+    """The cheapest window of each identity (the content tokens it covers; inside a word, also where its first and last letters sit), searched
+    in each cell group of `b` alone."""
     found: dict[tuple[int, int], Window] = {}
     osa = "osa" in rules
     bounds = [0]
@@ -2184,6 +2161,36 @@ def _windows(
             old = found.get(key)
             if old is None or w.cost < old.cost:
                 found[key] = w
+    return found
+
+
+def _windows(
+    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
+) -> list[Window]:
+    if point == CASED and k:
+        raise ValueError(
+            "a Cased claim keeps its budget at 0 (case-protected edits with a budget are defeated by "
+            "deleting then inserting)"
+        )
+    # a gold that is nothing but footnote marks keeps them, and so does the output it is read against
+    keep = not any(t.cls in CONTENT for t in gold) and any(t.cls == MARK for t in gold)
+    a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
+    b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
+    if whole:
+        # the whole supplied unit: one cell group (a unit across table cells is refused), and an empty gold
+        # equals an empty unit (free spaces and breaks aside)
+        if len({c.group for c in b if out[c.tok].cls in CONTENT}) > 1:
+            return []
+        found = [Window(-1, -1, c, 0, len(b)) for _, _, c in _search(a, b, k, whole=True, osa="osa" in rules, rules=rules)]
+        if found and "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
+            # the Mark law holds for the whole unit as for a window (a gold's `[1]` is not a printed `1`)
+            ends = [x for x, t in enumerate(out) if t.cls in CONTENT or t.cls == MARK]
+            if ends and not _marks_agree(gold, out, Window(ends[0], ends[-1], 0, 0, len(b)), k, point):
+                return []
+        return found
+    if not any(c.kind != "s" and c.kind != "b" for c in a):
+        return []
+    found = _collect_windows(a, b, out, k, whole, rules)
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
     if "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
         wins = [w for w in wins if _marks_agree(gold, out, w, k, point)]
