@@ -100,17 +100,23 @@ class Cell(NamedTuple):
     bundle: tuple[int, int] = (0, 0)  # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with it (W4)
 
 
-def _seams(before: tuple[int, int, int] | None, after: tuple[int, int, int] | None) -> int:
-    """B: the blanks between two table cells when a window may run across them: the columns between, in one row of one table; else 0."""
+def _colspan(markup) -> int:
+    """The width of the cell a token sits in, when it is wider than one column (the reader flags it: `colspan2`)."""
+    return next((int(m[7:]) for m in markup if m.startswith("colspan")), 1)
+
+
+def _seams(before: tuple[int, int, int] | None, after: tuple[int, int, int] | None, span: int = 1) -> int:
+    """B: the blanks between two table cells when a window may run across them: the empty cells between plus one, in one row of one table; else 0. A cell
+    that spans `span` columns is ONE cell: the seam after it is one blank, not one per column."""
     if before is None or after is None or before[:2] != after[:2] or after[2] <= before[2]:
         return 0
-    return after[2] - before[2]
+    return max(after[2] - before[2] - span + 1, 1)
 
 
 def _seam_break(tokens: list[Token], i: int) -> int:
     """B: the seams a Break stands for, when the content on both sides of it is in adjacent cells of one row (an empty cell adds one)."""
     if 0 < i < len(tokens) - 1 and tokens[i - 1].cls in CONTENT and tokens[i + 1].cls in CONTENT:
-        return _seams(tokens[i - 1].cell, tokens[i + 1].cell)
+        return _seams(tokens[i - 1].cell, tokens[i + 1].cell, _colspan(tokens[i - 1].markup))
     return 0
 
 
@@ -195,9 +201,9 @@ def cells(
         if t.cls in CONTENT:
             if "cell_windows" in rules:
                 if seen is not None and t.cell != seen[0]:
-                    if not ("row_windows" in rules and _seams(seen[0], t.cell)):
+                    if not ("row_windows" in rules and _seams(seen[0], t.cell, seen[1])):
                         group += 1
-                seen = (t.cell,)
+                seen = (t.cell, _colspan(t.markup))
         if (
             t.cls == MARK
             and cased
@@ -302,7 +308,7 @@ def cells(
                         and i + 1 < len(tokens)
                         and tokens[i + 1].cls in CONTENT
                         and tokens[i + 1].cell != seen[0]
-                        and not ("row_windows" in rules and _seams(seen[0], tokens[i + 1].cell))
+                        and not ("row_windows" in rules and _seams(seen[0], tokens[i + 1].cell, seen[1]))
                     )
                     out.append(Cell(" ", "s", i, after, i + 1 < len(tokens) and tokens[i + 1].cls == MARK, free, group + 1 if moved else group))
                 else:

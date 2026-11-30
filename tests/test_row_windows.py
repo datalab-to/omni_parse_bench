@@ -69,3 +69,12 @@ def test_b_is_monotone_a_claim_a_single_cell_had_is_never_lost(rows, k, pick):
     with switches.pinned(row_windows=False):
         before = chain.match(g, o, "Words", k)
     assert chain.match(g, o, "Words", k) >= before
+
+
+def test_a_colspan_cell_is_one_cell_so_the_seam_after_it_is_one_blank():
+    """1117 12:00 fix list (1): 'Part B Totals' across `<td colspan=2>Part B</td><td>Totals</td>` passes as it does without the colspan; an empty cell between still adds a blank."""
+    spanning = "<table><tr><td colspan=2>Part B</td><td>Totals</td></tr></table>"
+    assert least("Part B Totals", spanning) == 0
+    assert least("Part B Totals", spanning, "Cased", 0) == 0
+    assert least("Part B Totals", "<table><tr><td>Part B</td><td></td><td>Totals</td></tr></table>", "Cased", 0) is None
+    assert least("Part B Totals", "<table><tr><td colspan=3>Part B</td><td>Totals</td></tr></table>", "Cased", 0) == 0

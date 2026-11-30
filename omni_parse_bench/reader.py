@@ -62,6 +62,7 @@ CONTENT = frozenset(
 SPACED, HANGUL, CHARACTER, PHRASE = "spaced", "hangul", "character", "phrase"
 
 RULES = (
+    "row_windows",
     "visibility",
     "alt_text_out",
     "cell_windows",
@@ -2269,6 +2270,8 @@ def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> 
                     cell_now.append((st[0], st[1], st[2]))
                     b.begin("cell", cell_now[-1])
                     cs, rs = (_span(el, k) for k in ("colspan", "rowspan"))
+                    if cs > 1 and "row_windows" in rules:
+                        markup[-1] = markup[-1] | {f"colspan{cs}"}  # B: a spanning cell is ONE cell: the seam after it is one blank (chain._seams)
                     st[3].update((st[1] + dr, st[2] + dc) for dr in range(rs) for dc in range(cs))
                     st[2] += cs - 1
                 else:
