@@ -92,3 +92,4 @@ tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[P
 tests/test_chain.py::test_a_footnote_mark_is_free_from_cased_on
 tests/test_chain.py::test_with_marks_free_off_a_mark_is_a_character
 tests/test_region.py::test_a_footnote_mark_is_kept_at_text_and_never_equals_a_number
+tests/test_reader.py::test_a_space_between_two_han_characters_is_dropped_by_the_reader

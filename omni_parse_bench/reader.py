@@ -83,6 +83,7 @@ RULES = (
     "math_across_markup",
     "quantity_spec",
     "separator_dash",
+    "space_charged",
 )
 
 
@@ -777,8 +778,8 @@ def _tokenize_line(
             j = i
             while j < n and (u[j].isspace() or u[j] == SOFT_BREAK):
                 j += 1
-            if _character(u, i - 1) and _character(u, j):
-                i = j  # a space between two Han or kana characters is not content
+            if _character(u, i - 1) and _character(u, j) and "space_charged" not in rules:
+                i = j  # a space between two Han or kana characters is not content (under space_charged it is a blank the chain frees from Cased on, 09:00)
                 continue
             put(SPACE, i, j, raw=u[i:j].replace(SOFT_BREAK, " "))
             i = j
