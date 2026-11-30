@@ -1942,8 +1942,10 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
                         if sum(len(t.text) for t in alt) != len(part):
                             continue
                         here = [t for t in out if c1 <= t.start and t.end <= c2 and t.cls in (WORD, QTY, SYM)]
-                        if here and here[0].start == c1 and here[-1].end == c2 and [(t.cls, t.canon) for t in here] == [(t.cls, t.canon) for t in alt]:
-                            continue  # the page reads it so already
+                        if any(t.cls == QTY and (t.canon[:1] in "-\u2212+" or "^" in t.canon) for t in here):
+                            continue  # the page already reads a sign or an exponent here: a cut that drops its context (`W·K-1`) would lose it
+                        if here and here[0].start == c1 and here[-1].end == c2 and [t.canon for t in here if t.cls == QTY] == [t.canon for t in alt if t.cls == QTY]:
+                            continue  # the page reads its quantities so already (`K-1`: the exponent's sign is the page's)
                         parts.append((c1, alt))
             i = j + 1
     try:
