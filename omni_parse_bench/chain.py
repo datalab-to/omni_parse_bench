@@ -618,13 +618,7 @@ def cells(
                     t, nxt = tokens[c.tok], tokens[c.tok + 1]
                     if t.cls == SYM and nxt.start == t.end and nxt.cls == QTY and nxt.text[:1].isdigit() and (x + 1 == len(out) or out[x + 1].tok != c.tok):
                         out[x] = c._replace(end=False)
-    if not gold and "space_charged" in rules:
-        for x, c in enumerate(out):  # grid1 L2: a window never opens at a phrase-script cluster glued to another script's character (`Bព្`, `-ါင`): the page's extra character is an insertion
-            t = tokens[c.tok]
-            if c.start and c.tok > 0 and (x == 0 or out[x - 1].tok != c.tok) and not c.sym.isspace():
-                prev = tokens[c.tok - 1]
-                if prev.end == t.start and prev.cls not in (SPACE, BREAK) and prev.text and reader.script_class(c.sym[0]) == reader.PHRASE and reader.script_class(prev.text[-1]) != reader.PHRASE:
-                    out[x] = c._replace(start=False)
+    _phrase_script_starts(out, tokens, gold, rules)
     _digit_run_cells(out, tokens, rules)
     out = _rejoin_combining_marks(out, tokens, rules, cased)
     out = _fullwidth_blanks(out, tokens, rules, cased)
@@ -747,6 +741,17 @@ def _digit_run_cells(out: list[Cell], tokens: list[Token], rules: frozenset[str]
             for x, c in enumerate(out):  # D/S4 (02:20): the separators of a digit group (space, NBSP, NNBSP, thin) are one Space class at every point: a change is free
                 if c.kind == "n" and c.sym in ("\u2009", "\u202f", "\u00a0"):
                     out[x] = c._replace(sym=" ")
+
+
+def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
+    """grid1 L2: a window never opens at a phrase-script cluster glued to another script's character."""
+    if not gold and "space_charged" in rules:
+        for x, c in enumerate(out):  # grid1 L2: a window never opens at a phrase-script cluster glued to another script's character (`Bព្`, `-ါင`): the page's extra character is an insertion
+            t = tokens[c.tok]
+            if c.start and c.tok > 0 and (x == 0 or out[x - 1].tok != c.tok) and not c.sym.isspace():
+                prev = tokens[c.tok - 1]
+                if prev.end == t.start and prev.cls not in (SPACE, BREAK) and prev.text and reader.script_class(c.sym[0]) == reader.PHRASE and reader.script_class(prev.text[-1]) != reader.PHRASE:
+                    out[x] = c._replace(start=False)
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
