@@ -50,7 +50,7 @@ def _partial():
 
 
 CONFIGS = {
-    "default": contextlib.nullcontext,
+    "default": lambda: switches.set_all(False),  # the default state is every switch off: pinned, whatever OPB_SWITCHES says
     "all": lambda: switches.set_all(True),
     "partial": _partial,
 }
