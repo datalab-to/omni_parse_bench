@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import functools
 import os
 from collections.abc import Iterator, Mapping
 from types import MappingProxyType
@@ -365,8 +366,13 @@ _override: contextvars.ContextVar[Mapping[str, bool]] = contextvars.ContextVar(
 
 def _environment() -> dict[str, bool]:
     """The state `OPB_SWITCHES` asks for; names it does not mention are absent (they keep their default)."""
+    return _parsed(os.environ.get("OPB_SWITCHES", ""))
+
+
+@functools.lru_cache(maxsize=32)
+def _parsed(text: str) -> dict[str, bool]:  # keyed by the string: `on()` runs in the scorer's inner loop (never mutated)
     out: dict[str, bool] = {}
-    for part in os.environ.get("OPB_SWITCHES", "").replace(" ", "").split(","):
+    for part in text.replace(" ", "").split(","):
         if not part:
             continue
         if part in ("all", "none"):
