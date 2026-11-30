@@ -1480,6 +1480,8 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 
 
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
+    if g.kind == o.kind == "c" and {g.sym, o.sym} == {"\u3001", ","} and "quantity_spec" in rules:
+        return 0  # 09:05 (2): U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins digits)
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
         return INF  # a Sign after a blank and an exponent's sign are two roles
     if {g.kind, o.kind} == {"g", "m"} and g.sym == o.sym and g.sym in _SUPERSCRIPTS and "space_charged" in rules:
