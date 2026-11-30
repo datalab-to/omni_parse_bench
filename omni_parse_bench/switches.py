@@ -379,10 +379,28 @@ def _environment() -> dict[str, bool]:
     return out
 
 
+_pinned: contextvars.ContextVar[Mapping[str, bool]] = contextvars.ContextVar("opb_switches_pinned", default=MappingProxyType({}))
+
+
+@contextlib.contextmanager
+def pinned(**named: bool) -> Iterator[None]:
+    """Like `using`, but beaten by nothing inside the block (not by `set_all`): a test of an older reading of one rule."""
+    for name in named:
+        if name not in SWITCHES:
+            raise KeyError(f"unknown switch {name!r}; known: {sorted(SWITCHES)}")
+    token = _pinned.set({**_pinned.get(), **named})
+    try:
+        yield
+    finally:
+        _pinned.reset(token)
+
+
 def on(name: str) -> bool:
     """Whether the rule `name` is in force."""
     if name not in SWITCHES:
         raise KeyError(f"unknown switch {name!r}; known: {sorted(SWITCHES)}")
+    if name in _pinned.get():
+        return _pinned.get()[name]
     state = _override.get()
     if name in state:
         return state[name]

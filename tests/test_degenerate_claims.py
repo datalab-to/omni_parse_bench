@@ -15,7 +15,7 @@ def load(text: str, k: int) -> tuple[gold.Test, ...]:
                                        "args": {"content": {"text": text, "max_diffs": k}}, "settings": {}}]})
 
 
-@pytest.mark.parametrize("text, k", [("①", 1), ("A①", 2), ("⑴", 1), ("⒈", 1), ("x y", 2), ("a b c", 3), ("ab", 2)])
+@pytest.mark.parametrize("text, k", [("①", 1), ("A①", 2), ("⑴", 1), ("⒈", 1), ("x y", 3), ("a b c", 5), ("ab", 2)])  # SP (1117 03:45): deleting the whole claim also costs its gold spaces (W4+SP): x y = 2+1, a b c = 3+2
 def test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error(text, k):
     with switches.set_all(True), pytest.raises(ValueError, match="max_diffs"):
         load(text, k)

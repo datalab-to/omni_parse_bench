@@ -40,7 +40,7 @@ def test_moves_fail_at_every_budget(g, o):
         ("b a d [2] [3] a a a d", "b a d b [2] [3] d a a a d", 2),
         ("a [1] b", "a x [1] y b", 2),
         ("d c c b [2] [2] [2] b", "d c c b b b [2] [2] [2] b", 2),
-        ("a b [1] c d", "b [1] c d", 1),
+        ("a b [1] c d", "b [1] c d", 2),  # SP (1117 03:45): deleting the word a also costs its gold space (W4)
         ("alpha [1] beta", "alpha gamma [1] beta", 4),
         ("alpha [1] beta", "alpha [1] gamma beta", 4),
         ("cat [1] dog", "dog [1] cat", 6),

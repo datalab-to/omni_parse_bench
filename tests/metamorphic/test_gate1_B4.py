@@ -38,7 +38,8 @@ def test_gate1_B4_present_order_and_repeat_accept_the_glued_form(gold, out):
 
 
 def test_gate1_B4_a_case_change_beside_the_deleted_space_passes_at_words_only():
-    assert at("Total 40", para("TOTAL40"), "words") and not at("Total 40", para("TOTAL40"), "cased")
+    assert at("Total 40", para("TOTAL40"), "words", 1) and not at("Total 40", para("TOTAL40"), "words") and not at("Total 40", para("TOTAL40"), "cased")
+    # SP (1117 03:45): deleting the gold space costs 1 at every point; Words (case free) passes at k1 not k0, Cased claims have budget 0
 
 
 @pytest.mark.parametrize("gold, out", [("Total 40", "Total40"), ("Total 40 here", "Total40 here")])

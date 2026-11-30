@@ -87,3 +87,4 @@ def test_s2_a_space_beside_an_em_or_en_dash_is_free_from_cased_on_and_costs_one_
     gold, out = gold.format(d=dash), out.format(d=dash)
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
     assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 2), (gold, out)
+

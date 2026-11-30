@@ -82,6 +82,11 @@ def test_a_number_after_a_spaced_currency_sign_keeps_the_sign_out_of_the_first_n
 )
 def test_red_team_rows_found(gold, out, point, k):
     with switches.set_all(True):
+        # SP (1117 03:45): the gold space before `price` / `item` is in no quantity: cost 1 (Cased, budget 0, fails; Words passes at k1)
+        if (gold, out) in (("$30 price", "$30price"), ("US$5 item", "US$5item")):
+            assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
+            assert point == "Cased" or chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, 1)
+            return
         assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
 
 
@@ -397,7 +402,11 @@ def test_a_spelling_edit_beside_a_gold_mark_is_paid_by_the_budget(gold, out, k):
 @pytest.mark.parametrize("gold, out, point", [("12.5 m/s [1]", "12.5m/s [1]", "Cased"), ("a b [1]", "ab [1]", "Cased"), ("A-12b [17, 18]", "A−12b [17, 18]", "Cased"),
                                               ("[1] post-test", "[1]post−test", "Words"), ("a [1] b", "a[1] b", "Cased"), ("a [1] b", "a[1]b", "Words")])
 def test_a_free_edit_beside_a_gold_mark_does_not_move_it(gold, out, point):  # the Mark's neighbours are compared after free folds (O8)
-    assert found(gold, out, point, 0)
+    # SP (1117 03:45): `a b [1]` ~ `ab [1]` deletes a gold space that is beside no Mark (and in no quantity): cost 1, so Cased (budget 0) fails and Words passes at k1
+    if (gold, out, point) == ("a b [1]", "ab [1]", "Cased"):
+        assert not found(gold, out, point, 0) and found(gold, out, "Words", 1) and not found(gold, out, "Words", 0)
+    else:
+        assert found(gold, out, point, 0)
 
 
 @pytest.mark.parametrize("gold, out", [("see [1] here", "see here [1]"), ("see [1] here", "[1] see here")])
@@ -424,7 +433,7 @@ def test_a_gold_mark_not_in_its_gap_or_unpaired_fails_at_every_budget(gold, out,
 
 
 @pytest.mark.parametrize("gold, out, cost", [("cat [1] dog", "dog [1] cat", 6), ("alpha [1] beta", "alpha gamma [1] beta", 4), ("alpha [1] beta", "alpha [1] gamma beta", 4),
-                                             ("a b [1] c d", "b [1] c d", 1)])
+                                             ("a b [1] c d", "b [1] c d", 2)])  # SP (1117 03:45): the last cost is 2: the word a and its gold space (W4; the space beside the Mark is free)
 def test_a_gold_mark_in_its_gap_passes_at_the_cost_of_the_edits_around_it(gold, out, cost):
     assert found(gold, out, "Words", cost) and not found(gold, out, "Words", cost - 1)
 
@@ -572,7 +581,9 @@ def test_deleting_the_space_that_merges_a_word_into_a_currency_or_code_fails(gol
 
 @pytest.mark.parametrize("gold, out", [("the USD .5", "the USD .5"), ("A-12b price", "A-12b price"), ("the cat", "thecat"), ("a Total 40", "a Total40")])
 def test_a_space_beside_no_currency_or_code_is_still_free_to_delete(gold, out):
-    assert found(gold, out, "Words", 0)
+    # SP (1117 03:45): no space is free there any more: `the cat` ~ `thecat` and `a Total 40` ~ `a Total40` cost 1 (the others delete nothing)
+    k = 1 if gold in ("the cat", "a Total 40") else 0
+    assert found(gold, out, "Words", k) and (k == 0 or not found(gold, out, "Words", 0))
 
 
 # v1.5m M1/M5: gold is plain text (never math-paired); output pairing is add-only (the literal `$` stays beside it);
@@ -713,7 +724,9 @@ def test_q8_mismatched_brackets_are_no_list_context(gold, out):
 
 @pytest.mark.parametrize("gold, out", [("(1, 2)", "(1,2)"), ("([1, 2])", "([1,2])"), ("([1, 2])", "([1, 2])"), ("{1, 2}", "{1,2}")])
 def test_q8_a_matched_pair_is_a_list_context_gold_space_free(gold, out):
-    assert found(gold, out, "Words", 0)
+    # SP (1117 03:45): the space after the list comma costs 1 (a space in the Mark `[1, 2]` stays free)
+    k = 1 if gold in ("(1, 2)", "{1, 2}") else 0
+    assert found(gold, out, "Words", k) and (k == 0 or not found(gold, out, "Words", 0))
 
 
 @pytest.mark.parametrize("gold, out", [("(1,2)", "(1, 2)")])
@@ -771,11 +784,14 @@ gold, out, point):
 
 @pytest.mark.parametrize("gold, out", [("10 kg", "10kg"), ("100 $12", "100$12"), ("100 €12", "100€12"), ("2023 $1,000", "2023$1,000"), ("1/2 kg", "1/2kg")])
 def test_a_gold_space_deletion_that_re_reads_the_same_is_free(gold, out):
-    assert found(gold, out, "Words", 0)
+    # SP (1117 03:45): only a space inside a quantity (`10 kg`, `1/2 kg`) is free; the blank between `100` and `$12` is outside it: cost 1
+    k = 1 if gold in ("100 $12", "100 €12", "2023 $1,000") else 0
+    assert found(gold, out, "Words", k) and (k == 0 or not found(gold, out, "Words", 0))
 
 
 def test_a_word_then_a_number_is_still_free_to_glue():  # C12: 'Total40' re-reads as a Word and a Number
-    assert found("Total 40", "Total40", "Cased", 0)
+    # SP (1117 03:45): the deleted gold space costs 1: Cased (budget 0) fails, Words passes at k1
+    assert not found("Total 40", "Total40", "Cased", 0) and found("Total 40", "Total40", "Words", 1) and not found("Total 40", "Total40", "Words", 0)
 
 
 def test_a_sign_after_a_caret_keeps_its_role_in_a_reflexive_formula():
@@ -890,7 +906,8 @@ def test_full21_a_space_after_the_dollar_of_a_math_gold_span_is_no_span(gold, ou
 
 def test_d17_fz1064k1p_the_first_stray_dollar_before_x_is_outside_the_window():  # 1117: ACCEPT PASS (am.2 pairing; EXPECTED_FLIP vs 1f8dd45, no number precedes the stray '$')
     with switches.set_all(True):
-        assert chain.match(chain.tokens_of_gold("$x + y$ H₂O $n = 10$ [12] мир H₂O"), chain.tokens_of_output("<p>$x + y$ H₂O $n = $10$ [12] мир H₂O</p>"), "Words", 1)
+        assert chain.match(chain.tokens_of_gold("$x + y$ H₂O $n = 10$ [12] мир H₂O"), chain.tokens_of_output("<p>$x + y$ H₂O $n = $10$ [12] мир H₂O</p>"), "Words", 2)
+        # SP (1117 03:45): the output's `$ H₂O $` pair swallows the blanks around H₂O: two gold spaces are deleted (1 each), k2 not k1
 
 
 # M2 (Opus): reflexivity, a text is its own reading, also when a superscript-digit run stands as a Mark (start of a line or after a blank)
@@ -1254,7 +1271,7 @@ def _p(gold: str, page: str, k: int, cell: bool = False, raw: bool = False) -> b
 @pytest.mark.parametrize("cell", [False, True])
 @pytest.mark.parametrize(
     "gold, page, k_min",
-    [("pay 10 now", "pay 10", 3), ("now pay 10", "pay 10", 3), ("pay 10 now", "10", 6), ("pay $10 now", "pay $10", 3), ("pay 10 kg now", "pay 10 kg", 3),
+    [("pay 10 now", "pay 10", 4), ("now pay 10", "pay 10", 4), ("pay 10 now", "10", 8), ("pay $10 now", "pay $10", 4), ("pay 10 kg now", "pay 10 kg", 4),  # SP (1117 03:45): + the deleted word's gold space (W4)
      ("pay 10 now", "pay 10 nxx", 2)],
 )
 def test_w4_deleting_a_gold_word_next_to_a_number_costs_its_letters(gold, page, k_min, cell):
@@ -1538,7 +1555,7 @@ def test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol(gold, out, sym, 
 def test_w3m_a_sign_after_a_code_before_digits_is_a_sign_not_a_separator(sym, code, k):
     assert not _p(f"{code}-5", f"{code} 5", k) and not _p(f"{sym}-5", f"{sym} 5", k)
     assert _p(f"-{code}5", f"{code}-5", 0) and _p(f"{code}-5", f"-{code}5", 0)
-    assert _p(f"100 {code}12", f"100{code}12", 0)
+    assert _p(f"100 {code}12", f"100{code}12", 1) and not _p(f"100 {code}12", f"100{code}12", 0)  # SP (1117 03:45): the blank before the currency is in no quantity: cost 1
 
 
 # W8 / W8a (1117): Q6 is positional. A currency (symbol or ISO code) with a number on each side prefixes the FOLLOWING number whatever the
@@ -1555,9 +1572,17 @@ W8_PASS = [
 def test_w8_a_currency_between_two_numbers_prefixes_the_following_one(gold, out, sym, code, point):
     from omni_parse_bench import chain, switches
 
+    # SP (1117 03:45): a blank between the first number and the currency is in no quantity: deleting it costs 1 (the blank between the currency and its number stays free):
+    # Cased (budget 0) fails, Words passes at k1
+    paid = (gold, out) in [("100 C .5", "100C .5"), ("100 C.5", "100C.5"), ("12 C 13", "12C 13"), ("100 C 12", "100C12"), ("12 C 13", "12C13")]
     for c in (sym, code):
         with switches.set_all(True):
-            assert chain.match(chain.tokens_of_gold(gold.replace("C", c)), chain.tokens_of_output(f"<p>{out.replace('C', c)}</p>"), point, 0), (gold, out, c)
+            g, o = chain.tokens_of_gold(gold.replace("C", c)), chain.tokens_of_output(f"<p>{out.replace('C', c)}</p>")
+            if paid:
+                assert not chain.match(g, o, point, 0), (gold, out, c)
+                assert point == "Cased" or chain.match(g, o, point, 1), (gold, out, c)
+            else:
+                assert chain.match(g, o, point, 0), (gold, out, c)
 
 
 # Terra on e57c6fe: digit script never changes a role (any Nd digit): the reserved-unit guard of a code reads Arabic-Indic and full-width digits as ASCII ones
@@ -1599,7 +1624,9 @@ def test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol(gold, o
 @pytest.mark.parametrize("sym, code", ISO_PAIRS)
 def test_w3m_a_signed_second_number_after_a_currency_passes_both_ways_at_k0(sym, code):
     for c in (sym, code):
-        assert _p(f"1{c} -5", f"1{c}-5", 0) and _p(f"1 {c} -5", f"1 {c}-5", 0) and _p(f"1 {c} +5", f"1{c}+5", 0)
+        assert _p(f"1{c} -5", f"1{c}-5", 0) and _p(f"1 {c} -5", f"1 {c}-5", 0)
+        # SP (1117 03:45): `1 C +5`: C prefixes +5 (W8), so the blank between 1 and C is in no quantity: cost 1
+        assert _p(f"1 {c} +5", f"1{c}+5", 1) and not _p(f"1 {c} +5", f"1{c}+5", 0)
 
 
 # W9: a '-' glued to a digit right after a currency (symbol or ISO code, at most one blank between) is a SIGN whatever the blank
@@ -1639,7 +1666,7 @@ def test_q1_the_blank_between_a_unit_and_a_signed_number_is_never_deleted_with_t
 
 # J1a: the merge needs a number before the unit letter; `x/s price` ~ `x/sprice` has none, so it passes at k0
 def test_j1a_a_slash_letter_after_no_number_is_no_unit():
-    assert _p("x/s price", "x/sprice", 0)
+    assert _p("x/s price", "x/sprice", 1) and not _p("x/s price", "x/sprice", 0)  # SP (1117 03:45): the deleted gold space is in no quantity: cost 1
     assert not any(_p("€2x2/s price", "€2x2/sprice", k) for k in range(6))
 
 
@@ -1652,7 +1679,7 @@ def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
 
 
 # N3b (1117): 'see ① here' ~ 'see 1 here' fails k0-3 and passes k4: the window 'here' after deleting 'see' and '①' (W4 partial deletion)
-@pytest.mark.parametrize("gold, out, cost", [("see ① here", "see 1 here", 4), ("see ⑩ here", "see 10 here", 4), ("see ⑴ here", "see (1) here", 4), ("see A① here", "see A1 here", 5)])
+@pytest.mark.parametrize("gold, out, cost", [("see ① here", "see 1 here", 6), ("see ⑩ here", "see 10 here", 6), ("see ⑴ here", "see (1) here", 5), ("see A① here", "see A1 here", 7)])  # SP (1117 03:45): + the gold spaces (see|①|here: 3+1+1+1; A①: 3+1+2+1; ⑴ reads against the `)` of `(1)`: see, its space, the glyph = 5)
 def test_n3b_an_enclosed_number_is_never_matched_by_an_inserted_number_only_the_window_after_its_deletion_passes(gold, out, cost):
     assert not any(_p(gold, out, k) for k in range(cost))
     assert _p(gold, out, cost)
@@ -1712,7 +1739,10 @@ def test_s1_a_space_beside_a_mark_is_free_at_text_both_ways(gold, out):
     from omni_parse_bench import chain, switches
 
     with switches.set_all(True):
-        for point in ("Text", "Cased", "Words"):
+        # SP (1117 03:45): Text charges the Mark's blank (1); Cased and Words keep it free
+        assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), "Text", 0)
+        assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), "Text", 1)
+        for point in ("Cased", "Words"):
             assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, 0), point
 
 
@@ -2119,3 +2149,4 @@ def test_d2_the_decimal_mark_stays_protected_beside_a_group_separator(sep):
 def test_d3_a_nbsp_between_two_numbers_is_free_at_text():  # 02:20 (3)
     for gold, out in (("12 34", "12\u00a034"), ("12\u00a034", "12 34")):
         assert found(gold, out, "Text", 0), (gold, out)
+

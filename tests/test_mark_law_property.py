@@ -62,8 +62,13 @@ def _plain(tokens):
 
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_the_scorer_agrees_with_the_model_of_the_mark_law(seed):
+    # SP (1117 03:45): deleting a gold space costs 1 like inserting one (free only beside a Mark, which the model's cell flag already gives)
+    model.GOLD_SPACE_DEL_FREE[0] = False
     wrong = []
-    for g, o, k, want in _cases(seed, 300):
-        if _scorer(" ".join(g), " ".join(o), k) != want:
-            wrong.append((" ".join(g), " ".join(o), k, want))
+    try:
+        for g, o, k, want in _cases(seed, 300):
+            if _scorer(" ".join(g), " ".join(o), k) != want:
+                wrong.append((" ".join(g), " ".join(o), k, want))
+    finally:
+        model.GOLD_SPACE_DEL_FREE[0] = True
     assert not wrong, wrong[:5]

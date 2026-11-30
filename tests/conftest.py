@@ -16,6 +16,28 @@ settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 os.environ.setdefault("OPB_RAISE_SCORER_ERRORS", "1")
 
 
+from pathlib import Path
+
+from omni_parse_bench import switches
+
+_SP_OLD = frozenset(
+    line.strip() for line in (Path(__file__).parent / "data" / "sp_old_reading.txt").read_text().splitlines() if line.strip() and not line.startswith("#")
+)
+
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _space_charge_old_reading(request):
+    """Cases written for the pre-SP law (1.10.0 put `space_charged` in `all`): they keep their expectation with the switch off; the SP law is pinned in test_space_charged.py."""
+    if request.node.nodeid in _SP_OLD:
+        with switches.pinned(space_charged=False):
+            yield
+    else:
+        yield
+
+
 def pytest_configure(config):
     config.addinivalue_line("markers", "row(id): the formal-core row (B1, C10, ...) of a Gate 1 test")
 

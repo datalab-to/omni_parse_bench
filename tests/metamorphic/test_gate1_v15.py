@@ -192,7 +192,8 @@ def test_gate1_v15_Q43_a_subscript_digit_is_never_a_bare_number_witness(page):
 # spec v1.5d: a Code formed only by legal gold-space deletions is compared by its components, units protected
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_v15d_a_gold_with_spaces_matches_the_code_formed_by_deleting_them(point):
-    assert at("Total 40 kg", para("Total40kg"), point, 0)
+    # SP (1117 03:45): the gold space before 40 costs 1 (the one inside `40 kg` is a free unit_gap); Words passes at k1, Cased (budget 0) never
+    assert at("Total 40 kg", para("Total40kg"), point, 1) == (point == "words") and not at("Total 40 kg", para("Total40kg"), point, 0)
 
 
 def test_gate1_v15d_a_changed_unit_or_digit_in_that_code_fails():
