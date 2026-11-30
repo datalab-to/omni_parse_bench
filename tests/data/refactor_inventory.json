@@ -1,0 +1,2983 @@
+{
+ "base_commit": "e473441a26b75248303663a6ce91e16d2c4947d3",
+ "entry_points": {
+  "cli_subcommands": [
+   "check",
+   "compare",
+   "grade",
+   "init",
+   "intervals",
+   "predict",
+   "reliability",
+   "reparse",
+   "reread",
+   "resume",
+   "run",
+   "score",
+   "systems",
+   "tests"
+  ],
+  "environment_variables": {
+   "OPB_EXPLAIN": [
+    "omni_parse_bench/scorers/unit_tests/runners.py"
+   ],
+   "OPB_RAISE_SCORER_ERRORS": [
+    "omni_parse_bench/scorers/unit_tests/compare.py"
+   ],
+   "OPB_SWITCHES": [
+    "omni_parse_bench/scorers/unit_tests/runners.py",
+    "omni_parse_bench/switches.py"
+   ]
+  },
+  "environment_variables_in_tests": [
+   "OPB_DATASET",
+   "OPB_ENDPOINT_KEY",
+   "OPB_EXPLAIN",
+   "OPB_RAISE_SCORER_ERRORS",
+   "OPB_SWITCHES",
+   "OPB_TEST_KEY"
+  ],
+  "scripts": {
+   "omni-parse-bench": "omni_parse_bench.cli:main",
+   "opb": "omni_parse_bench.cli:main"
+  }
+ },
+ "hashes": {
+  "omni_parse_bench/katex/LICENSE": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
+  "omni_parse_bench/katex/katex.js": "8f1f4fb1080439c012bb8fddf424fa253e9144ab4cdd7dc0eae0e92cd04a5e33",
+  "omni_parse_bench/quantity_tables.json": "b793f529eb9db55aaaf8638aae30ac39ea3965d3e618f002168884860dc1e9c1",
+  "pyproject.toml": "844ef0ec00a858eb93a118b5ef4236d1345d5252ffec62c735cee4d2b2acd71d",
+  "tests/data/mark_rework_rows.jsonl": "a6d9399da7a33939d5906d25d87cb06cf4225f4d5b768c0713ee7d8f9019e64c",
+  "tests/data/reflexive_rows.jsonl": "a54527c2dd8551dba197eedf837489332fbf23222ccc3c790d346555fa27e7e8",
+  "tests/data/rw_old_reading.txt": "8612a174e9bdb79506c18686088cdb3f94e8d9412354ae3a8c87415baa6e15e8",
+  "tests/data/sd_old_reading.txt": "2f6385a9d3d8923b98d90274296bb01118d9224a33802894f7e4c7a9cd85a5c9",
+  "tests/data/sp_old_reading.txt": "277f61a17c4cf0e0d54dcccdc917fdb0f66c78ba79922a08af0dae9a90ceb1c5",
+  "tests/fixtures/invariants/gold/fx_blank-p1.json": "d94e41c1cc1a3f565b74f756f74ce1104da438b6573dbadb995e31a95428067e",
+  "tests/fixtures/invariants/gold/fx_format-p1.json": "80a35b2331ba8f048bff7a806b197aff96c10b1807f68aff16d68a541559982e",
+  "tests/fixtures/invariants/gold/fx_layout-p1.json": "7f4379b37dedc4407ece724dd02187b2f0163406340132e282fd5273430b6b83",
+  "tests/fixtures/invariants/gold/fx_leader-p1.json": "fa74c5227cad4c1bd1476cc8c31b30a7f3da32ac6ee6b9e5c8ad78b7c70378e2",
+  "tests/fixtures/invariants/gold/fx_repeat_number-p1.json": "32640847655a53c6c293b968ed5a489fc33aa571647fb9fea1e87c53be7febc9",
+  "tests/fixtures/invariants/gold/fx_table-p1.json": "c81ceb18f924aa4b283509de9b00a49fc9d9a1005fcef3b3163f257d8458f0a4",
+  "tests/fixtures/invariants/gold/fx_text-p1.json": "b840108a26e42db2a5ce54a8af9a8e80a42f3dd55f4ed9e1897b46623437d955",
+  "tests/fixtures/open_weights/chandra_ocr.json": "eb123b3690898a428935c6ecf4cf3f33dcc146591669afc56a253cb66cca9804",
+  "tests/fixtures/open_weights/deepseek_ocr.json": "b4166cb5a2cdac98ee1e56759333be3e136cb454253edb3c6938ad28785dc1c9",
+  "tests/fixtures/open_weights/docling.json": "9ac8516915a440ee8f4e783a5a603d326a2af277fd0f8468de599054fd4c74b4",
+  "tests/fixtures/open_weights/dots_mocr.json": "83cd62ae7875f32ec0980fb58067a05edfdb2ee2076a063101d8f03bfcb8d520",
+  "tests/fixtures/open_weights/glm_ocr.json": "55010667887177f541c55ffccd42657b7d8e9c04dba5957e9cc26731bcbc8fc9",
+  "tests/fixtures/open_weights/hunyuan_ocr.json": "b8a402bd78e2c05ae2f5f5757b69a9b51aa1b395d229c6e2669beededfa8c6e8",
+  "tests/fixtures/open_weights/indra_ocr.json": "82b6f3be9b83f1d5c7359c2f7dc750d6b0ee2c94962e726310aff9c037e1b2cc",
+  "tests/fixtures/open_weights/infinity_parser2_pro.json": "f01f0837ba38d6068cb3fd4548e2e02ac78f4bf7f0bd1468f0e90065ef024f08",
+  "tests/fixtures/open_weights/lightonocr_3_4b.json": "e63cfef5d4ca87bb478c958712518b7dc97b56769b326b21e284f83acb758422",
+  "tests/fixtures/open_weights/mineru.json": "270eaf05ba370bc11567c3ce900364b331b58da27d18bc4a3b9975228010b636",
+  "tests/fixtures/open_weights/monkeyocr.json": "9d14c02880b63c10feab45a8930b2aa7a92568cb86066e88c8356c74336554eb",
+  "tests/fixtures/open_weights/nanonets_ocr.json": "516729e393abc7471061af71db7fc6a66cbd24e9f7602ed566c304ef8e39e5af",
+  "tests/fixtures/open_weights/nemotron_parse.json": "07d30b8654d661f1564a9093853a77369333ebbb383be51c874080f3b218b03b",
+  "tests/fixtures/open_weights/olmocr.json": "81f4cf1140c90026e8c57427224933e288686fd83130ed793f7f14d3eead8fb3",
+  "tests/fixtures/open_weights/paddleocr_vl.json": "4b0d06c8d57d911c7bdad24588323ca7c1f320a7a3a257a9eeee6395c416d669",
+  "tests/fixtures/open_weights/pp_structurev3.json": "bacb0737629b6b0dd4142718f7b82f303e94e703260131def40209be99fb09e1",
+  "tests/fixtures/open_weights/surya_ocr.json": "3d11c9679fe5169152396e40143769e90ea2cd069d2e4486ef972ebaabe6b8db",
+  "tests/fixtures/open_weights/unlimited_ocr.json": "c011dd93aa28d83f045d24e5d5b5af3bcfe8c70828aa5f028749474f544d89e0",
+  "tests/metamorphic/CERTIFICATE.md": "1859ee00bf69effd1989bd84fd457a7fb1800cec4d31b9b410d4479cfd96315e",
+  "tests/metamorphic/known_deviations.json": "076695f409e51be9f38cf82c0b645162d5316d84f88c192e0f8fddb6f429a895",
+  "tests/metamorphic/verbatim_old_verdicts.json": "63eadc5a09088b1deb969a7464b5b89e31fd8e8f4d0ebc3248f0023d66a9c3d8",
+  "uv.lock": "a160c14ba893f758a97a8001bf482e551b0bfd41e456755f72ca901aba81abf4"
+ },
+ "locked_versions": {
+  "beautifulsoup4": "4.15.0",
+  "fuzzysearch": "0.8.1",
+  "html5lib": "1.1",
+  "httpx": "0.28.1",
+  "hypothesis": "6.170.15",
+  "img2pdf": "0.6.3",
+  "liteparse": "2.21.1",
+  "markdown-it-py": "4.2.0",
+  "markitdown": "0.1.9",
+  "mini-racer": "0.14.1",
+  "omni-bench-core": "0.14.0",
+  "openai": "3.20.0",
+  "opendataloader-pdf": "2.5.24",
+  "pdf-inspector": "1.27.1",
+  "pillow": "12.3.0",
+  "pylatexenc": "2.11",
+  "pymupdf4llm": "2.1",
+  "pypdfium2": "5.13.0",
+  "pytest": "9.1.1",
+  "rapidfuzz": "3.14.6",
+  "regex": "2026.11.25",
+  "ruff": "0.16.10"
+ },
+ "ownership": {
+  "chain.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
+  "equations.py": "KaTeX atom extraction, equation projection",
+  "fold.py": "Text typography mapping and released compatibility/text folds",
+  "marks.py": "markup/format target resolution",
+  "mathspans.py": "math delimiter pairing",
+  "normalize.py": "released fold chain; math text helpers",
+  "quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json)",
+  "reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
+  "scorers/unit_tests/compare.py": "verdict and reason assembly",
+  "scorers/unit_tests/hyphenation.py": "hyphenation repeat candidates",
+  "scorers/unit_tests/quantifiers.py": "quantifiers",
+  "scorers/unit_tests/runners.py": "typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths",
+  "scorers/unit_tests/schema.py": "gold schema validation",
+  "scorers/unit_tests/tests.py": "gold test parsing and argument validation",
+  "switches.py": "named reversible switches, OPB_SWITCHES, using/pinned/set_all",
+  "tables.py": "grid/rowspan structure",
+  "texsymbols.py": "symbol tables",
+  "views.py": "view construction and cache",
+  "work.py": "work and budget accounting"
+ },
+ "policy": {
+  "DEFAULT_ON": false,
+  "MEASUREMENT": [],
+  "default": "every switch off (DEFAULT_ON False); `OPB_SWITCHES=all` or `switches.set_all(True)` turns on every one not in MEASUREMENT",
+  "test_environment": {
+   "HYPOTHESIS_PROFILE": "ci",
+   "OPB_EXPLAIN": "1",
+   "OPB_RAISE_SCORER_ERRORS": "1"
+  }
+ },
+ "public": {
+  "modules": {
+   "omni_parse_bench": [],
+   "omni_parse_bench.benchmark": [
+    "default"
+   ],
+   "omni_parse_bench.chain": [
+    "CHAIN_RULES",
+    "Cell",
+    "EXACT",
+    "INF",
+    "POINTS",
+    "RANK",
+    "Window",
+    "before",
+    "blame",
+    "cells",
+    "claim_cost",
+    "equal",
+    "literal_slice",
+    "match",
+    "reader_rules",
+    "rules_now",
+    "tokens_of_gold",
+    "tokens_of_output",
+    "windows",
+    "with_literal"
+   ],
+   "omni_parse_bench.cli": [
+    "EXAMPLE_MODELS",
+    "OUTPUTS_IGNORED",
+    "RENAMED",
+    "bare",
+    "cmd_check",
+    "cmd_compare",
+    "cmd_grade",
+    "cmd_init",
+    "cmd_intervals",
+    "cmd_predict",
+    "cmd_reliability",
+    "cmd_reread",
+    "cmd_resume",
+    "cmd_run",
+    "cmd_score",
+    "cmd_systems",
+    "cmd_tests",
+    "deprecated",
+    "ignore_outputs",
+    "ignored",
+    "launched",
+    "main",
+    "proceed",
+    "read_json",
+    "read_object",
+    "read_scores",
+    "recorded",
+    "renamed"
+   ],
+   "omni_parse_bench.data": [
+    "COLUMNS",
+    "DEFAULT_DATASET",
+    "MANIFEST",
+    "NO_SUITE",
+    "OUTPUTS",
+    "Page",
+    "page",
+    "read_manifest"
+   ],
+   "omni_parse_bench.equations": [
+    "KATEX",
+    "MAX_NESTING",
+    "STACK_KB",
+    "appears",
+    "in_text",
+    "spans",
+    "symbols"
+   ],
+   "omni_parse_bench.errors": [],
+   "omni_parse_bench.fold": [
+    "FOLD",
+    "FoldOp",
+    "check",
+    "enumerator_digits",
+    "fold_gap"
+   ],
+   "omni_parse_bench.markdown": [
+    "alt",
+    "to_html",
+    "unwrapped"
+   ],
+   "omni_parse_bench.marks": [
+    "FROM_MATHS",
+    "INERT",
+    "KINDS",
+    "Marked",
+    "REOPEN",
+    "TAGS",
+    "VOID",
+    "check",
+    "fold",
+    "letters",
+    "maths",
+    "read",
+    "style_marks",
+    "with_scripts"
+   ],
+   "omni_parse_bench.mathspans": [
+    "LETTERS",
+    "SPACED_DIGITS",
+    "Span",
+    "balanced",
+    "dense",
+    "find",
+    "has_markup",
+    "pads_math",
+    "prose",
+    "too_long"
+   ],
+   "omni_parse_bench.normalize": [
+    "boxes",
+    "continuations",
+    "enclosed",
+    "fold",
+    "fold_cased",
+    "nfkc",
+    "read_math",
+    "squeeze",
+    "typography",
+    "unmarked",
+    "unmarked_cased"
+   ],
+   "omni_parse_bench.pooling": [
+    "effective_documents"
+   ],
+   "omni_parse_bench.quantity": [
+    "CODE_SEPARATORS",
+    "COMPOUNDS",
+    "ISO4217",
+    "LENGTH_UNITS",
+    "RESERVED",
+    "UNITS",
+    "UNIT_JOIN",
+    "WRAP_CLOSED",
+    "bare_chain",
+    "chain_end",
+    "code_at",
+    "code_exposed",
+    "exponent_at",
+    "identity",
+    "reserved",
+    "spaced_end",
+    "split_unit",
+    "unit_at",
+    "unit_parts"
+   ],
+   "omni_parse_bench.reader": [
+    "Block",
+    "CLASSES",
+    "CONTENT",
+    "Document",
+    "QTY_SUFFIX",
+    "RULES",
+    "SOFT_BREAK",
+    "Token",
+    "crosses_cell",
+    "qty_canon",
+    "read",
+    "script_class",
+    "tokenize",
+    "visible_html"
+   ],
+   "omni_parse_bench.scorers": [],
+   "omni_parse_bench.scorers.unit_tests": [],
+   "omni_parse_bench.scorers.unit_tests.compare": [
+    "Result",
+    "SCORER_ERROR",
+    "VIEWS",
+    "Verdict",
+    "log",
+    "score"
+   ],
+   "omni_parse_bench.scorers.unit_tests.hyphenation": [
+    "Copy",
+    "Cut",
+    "copies",
+    "matches",
+    "optional"
+   ],
+   "omni_parse_bench.scorers.unit_tests.quantifiers": [
+    "Span",
+    "W",
+    "count",
+    "every",
+    "exists",
+    "locator_and_not",
+    "not_exists",
+    "select",
+    "unique"
+   ],
+   "omni_parse_bench.scorers.unit_tests.runners": [
+    "ABSENT_MAX_DIFFS_SHARE",
+    "ABSENT_MIN_CHARS",
+    "AREA_EPS",
+    "AS_TEXT",
+    "Arg",
+    "Block",
+    "Box",
+    "COVER_EPS",
+    "Digits",
+    "EPS",
+    "Format",
+    "Latex",
+    "LayoutAbsent",
+    "LayoutKind",
+    "MIN_PLACE_COVER",
+    "Mark",
+    "NoExcessRepeats",
+    "Number",
+    "Order",
+    "PageNearEmpty",
+    "Present",
+    "REPEAT_RUN",
+    "Repeat",
+    "Runner",
+    "SILENT",
+    "TABLE_MIN_RATIO",
+    "TYPES",
+    "TableCell",
+    "Text",
+    "UNSEGMENTED",
+    "VALID",
+    "Verbatim",
+    "absent",
+    "absent_collisions",
+    "blank_after",
+    "contains",
+    "format_mark",
+    "found",
+    "holder",
+    "layout_absent",
+    "layout_kind",
+    "negative",
+    "no_excess_repeats",
+    "number",
+    "order",
+    "page_near_empty",
+    "plain",
+    "present",
+    "repeat",
+    "run",
+    "silent",
+    "table_cell",
+    "verbatim",
+    "verbatim_anchor_copies"
+   ],
+   "omni_parse_bench.scorers.unit_tests.schema": [
+    "BASE",
+    "GATES",
+    "LABEL_BELOW",
+    "QUANTIFIERS",
+    "ROWS",
+    "Row",
+    "SCHEMA",
+    "TYPES",
+    "below",
+    "label_le",
+    "render",
+    "required",
+    "roles",
+    "variant"
+   ],
+   "omni_parse_bench.scorers.unit_tests.tests": [
+    "ARG_ROLES",
+    "FIELDS",
+    "FLAGS",
+    "KINDS",
+    "LISTS",
+    "OPTIONAL",
+    "RELATIONS",
+    "REQUIRED",
+    "SIDES",
+    "Test",
+    "arg_kinds",
+    "by_page",
+    "order_lint",
+    "parse",
+    "read",
+    "test",
+    "wants"
+   ],
+   "omni_parse_bench.scorers.unit_tests.unit_tests": [
+    "Line",
+    "MASK",
+    "TWINS",
+    "UnitTests",
+    "check",
+    "gold",
+    "lines",
+    "summarize"
+   ],
+   "omni_parse_bench.switches": [
+    "DEFAULT_ON",
+    "MEASUREMENT",
+    "SWITCHES",
+    "Switch",
+    "on",
+    "pinned",
+    "set_all",
+    "state",
+    "using"
+   ],
+   "omni_parse_bench.tables": [
+    "Cell",
+    "CellText",
+    "Direction",
+    "FIGURES",
+    "MAX_SPAN",
+    "Table",
+    "above",
+    "beside",
+    "heading",
+    "label_rows",
+    "parse",
+    "section",
+    "spanning_rows"
+   ],
+   "omni_parse_bench.task": [
+    "Input",
+    "Parse"
+   ],
+   "omni_parse_bench.texsymbols": [
+    "SYMBOLS",
+    "TEXT"
+   ],
+   "omni_parse_bench.uncertainty": [
+    "AUX_SLICES",
+    "HEADLINE",
+    "MAX_ABSENT",
+    "MAX_SKIPPED",
+    "MIN_DOCUMENTS",
+    "MIN_RESAMPLES",
+    "MIN_SYSTEMS",
+    "SLICES",
+    "Table",
+    "intervals",
+    "paired",
+    "reliability"
+   ],
+   "omni_parse_bench.views": [
+    "BREAK",
+    "Block",
+    "Box",
+    "Html",
+    "LABELS",
+    "MalformedOutput",
+    "Seq",
+    "blocks",
+    "hold",
+    "html",
+    "mathml_only",
+    "reading",
+    "release",
+    "text",
+    "unmarked"
+   ],
+   "omni_parse_bench.vocab": [
+    "ANSWERS",
+    "AUXILIARY_FAMILIES",
+    "COMPUTED",
+    "DERIVATIONS",
+    "FAMILIES",
+    "FAMILY_ORDER",
+    "HEADLINE_FAMILIES",
+    "OUTPUT_TYPES",
+    "READS",
+    "ROLES",
+    "TAG_DEFINITIONS",
+    "YES_NO"
+   ],
+   "omni_parse_bench.work": [
+    "BOUNDS",
+    "COUNTS",
+    "add",
+    "check_read",
+    "check_search",
+    "log",
+    "reset",
+    "snapshot"
+   ]
+  },
+  "names_imported_by_tests_and_scripts": {
+   "omni_parse_bench": {
+    "benchmark": 1,
+    "chain": 17,
+    "cli": 4,
+    "data": 7,
+    "equations": 7,
+    "fold": 2,
+    "harness": 10,
+    "markdown": 13,
+    "marks": 3,
+    "mathspans": 1,
+    "normalize": 15,
+    "pooling": 1,
+    "quantity": 2,
+    "reader": 7,
+    "score": 18,
+    "summarize": 1,
+    "switches": 30,
+    "tables": 2,
+    "task": 1,
+    "texsymbols": 2,
+    "uncertainty": 3,
+    "views": 53,
+    "vocab": 3,
+    "work": 1
+   },
+   "omni_parse_bench.normalize": {
+    "boxes": 1,
+    "fold": 5,
+    "fold_cased": 1
+   },
+   "omni_parse_bench.scorers": {
+    "unit_tests": 12
+   },
+   "omni_parse_bench.scorers.unit_tests": {
+    "UnitTests": 1,
+    "check": 1,
+    "compare": 2,
+    "hyphenation": 1,
+    "lines": 1,
+    "quantifiers": 1,
+    "runners": 56,
+    "schema": 1,
+    "tests": 28,
+    "unit_tests": 3
+   },
+   "omni_parse_bench.scorers.unit_tests.runners": {
+    "_area": 2,
+    "_intersection": 2
+   },
+   "omni_parse_bench.switches": {
+    "_override": 1
+   },
+   "omni_parse_bench.tables": {
+    "_grid": 1
+   },
+   "omni_parse_bench.views": {
+    "Block": 1,
+    "MalformedOutput": 1
+   }
+  },
+  "package_all": [
+   "UnitTests",
+   "Verdict",
+   "check",
+   "data",
+   "gold",
+   "lines",
+   "score",
+   "scorers",
+   "summarize"
+  ]
+ },
+ "replay": [
+  "uv sync --extra dev",
+  "PYTHONPATH=. uv run pytest -q",
+  "OPB_SWITCHES=all PYTHONPATH=. uv run pytest -q",
+  "PYTHONPATH=. uv run python tests/metamorphic/mutation_check.py",
+  "PYTHONPATH=. uv run python tests/metamorphic/render_certificate.py --run",
+  "uv run python scripts/refactor_inventory.py --check"
+ ],
+ "switches": {
+  "alt_text_out": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ],
+    "omni_parse_bench/views.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 1,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "anchor_wrap_joined": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "break_free": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "bullet_free": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "cell_windows": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ],
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal"
+    ]
+   },
+   "step": 1,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "chain": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "cjk_latin_space": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "dash_signs": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "digit_exact": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "digit_runs": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "final_sigma": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "fullwidth_marks": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "glue_edges": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "gold_glued_units": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "gold_marks_kept": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "label_order": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_schema.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_schema.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "leading_dot": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "mark_space": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ],
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "marks_compared": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "marks_free": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "math_across_markup": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "math_spans": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "number_on_chain": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "osa": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "qty_atomic": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "qty_space_free": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "qty_spaced_suffix": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "qty_suffix_across_sup": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "quantity_spec": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/fold.py": [
+     "literal",
+     "on()"
+    ],
+    "omni_parse_bench/normalize.py": [
+     "literal",
+     "on()"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ],
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ],
+    "omni_parse_bench/scorers/unit_tests/tests.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "region": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_region.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "region_blank": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_region.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "region_bullet": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_region.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "region_underscore": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 3,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_region.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "row_windows": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/conftest.py",
+    "tests/test_reader.py",
+    "tests/test_row_windows.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "separator_dash": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 1,
+   "tests_force_off": [
+    "tests/conftest.py",
+    "tests/test_reader.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "space_charged": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ],
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/conftest.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "space_one_sided": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "stray_lt": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "sup_digits": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "sup_exponent": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 1,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "text_fold": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "tokens": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 1,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "unit_after_number": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ],
+    "omni_parse_bench/scorers/unit_tests/runners.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "unit_exponent_dash": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "visibility": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/marks.py": [
+     "literal",
+     "on()"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ],
+    "omni_parse_bench/views.py": [
+     "literal",
+     "on()"
+    ]
+   },
+   "step": 1,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "word_edges": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  },
+  "wrap_edge": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "wrap_flat": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
+    "omni_parse_bench/reader.py": [
+     "literal"
+    ]
+   },
+   "step": 4,
+   "tests_force_off": [
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": true
+  },
+  "wrap_free": {
+   "in_all": true,
+   "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ]
+   },
+   "step": 2,
+   "tests_force_off": [
+    "tests/test_chain.py",
+    "tests/test_reader.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py"
+   ],
+   "tests_force_on": [
+    "tests/metamorphic/gate1.py",
+    "tests/metamorphic/test_chain.py",
+    "tests/metamorphic/test_fold_steps_and_table_rules.py",
+    "tests/metamorphic/test_gate1_B9.py",
+    "tests/metamorphic/test_redteam_rules.py",
+    "tests/metamorphic/test_step4_rules.py",
+    "tests/test_chain.py",
+    "tests/test_cjk_blank_text.py",
+    "tests/test_degenerate_claims.py",
+    "tests/test_exponent_operand.py",
+    "tests/test_ideographic_comma.py",
+    "tests/test_mark_law_property.py",
+    "tests/test_mark_law_redteam_rows.py",
+    "tests/test_mark_rework_rows.py",
+    "tests/test_marks_reference_cases.py",
+    "tests/test_reader.py",
+    "tests/test_reflexive_rows.py",
+    "tests/test_region.py",
+    "tests/test_repeat_number_chain.py",
+    "tests/test_row_windows.py",
+    "tests/test_separator_dash.py",
+    "tests/test_space_charged.py",
+    "tests/test_spec_scanner_regressions.py",
+    "tests/test_switches_environment.py",
+    "tests/test_table_cell_chain.py",
+    "tests/test_work.py"
+   ],
+   "wired": false
+  }
+ },
+ "tests": {
+  "tests/conftest.py": {
+   "data_files": [
+    "rw_old_reading.txt",
+    "sd_old_reading.txt",
+    "sp_old_reading.txt"
+   ],
+   "uses_switches": true
+  },
+  "tests/metamorphic/gate1.py": {
+   "uses_switches": true
+  },
+  "tests/metamorphic/test_blank_fields.py": {
+   "compares_history": true
+  },
+  "tests/metamorphic/test_chain.py": {
+   "uses_switches": true
+  },
+  "tests/metamorphic/test_fold_steps_and_table_rules.py": {
+   "uses_switches": true
+  },
+  "tests/metamorphic/test_gate1_B9.py": {
+   "uses_switches": true
+  },
+  "tests/metamorphic/test_reader.py": {
+   "uses_switches": true
+  },
+  "tests/metamorphic/test_redteam_rules.py": {
+   "uses_switches": true
+  },
+  "tests/metamorphic/test_step4_rules.py": {
+   "uses_switches": true
+  },
+  "tests/metamorphic/test_tables_and_layout.py": {
+   "compares_history": true
+  },
+  "tests/metamorphic/test_verbatim.py": {
+   "compares_history": true
+  },
+  "tests/test_chain.py": {
+   "uses_switches": true
+  },
+  "tests/test_cjk_blank_text.py": {
+   "uses_switches": true
+  },
+  "tests/test_degenerate_claims.py": {
+   "uses_switches": true
+  },
+  "tests/test_exponent_operand.py": {
+   "uses_switches": true
+  },
+  "tests/test_ideographic_comma.py": {
+   "uses_switches": true
+  },
+  "tests/test_mark_law_property.py": {
+   "uses_switches": true
+  },
+  "tests/test_mark_law_redteam_rows.py": {
+   "uses_switches": true
+  },
+  "tests/test_mark_rework_rows.py": {
+   "data_files": [
+    "mark_rework_rows.jsonl"
+   ],
+   "uses_switches": true
+  },
+  "tests/test_marks_reference_cases.py": {
+   "uses_switches": true
+  },
+  "tests/test_number_guard.py": {
+   "uses_switches": true
+  },
+  "tests/test_reader.py": {
+   "uses_switches": true
+  },
+  "tests/test_reflexive_rows.py": {
+   "data_files": [
+    "reflexive_rows.jsonl"
+   ],
+   "uses_switches": true
+  },
+  "tests/test_region.py": {
+   "uses_switches": true
+  },
+  "tests/test_repeat_number_chain.py": {
+   "uses_switches": true
+  },
+  "tests/test_row_windows.py": {
+   "uses_switches": true
+  },
+  "tests/test_schema.py": {
+   "uses_switches": true
+  },
+  "tests/test_separator_dash.py": {
+   "uses_switches": true
+  },
+  "tests/test_space_charged.py": {
+   "uses_switches": true
+  },
+  "tests/test_spec_scanner_regressions.py": {
+   "uses_switches": true
+  },
+  "tests/test_switches_environment.py": {
+   "uses_switches": true
+  },
+  "tests/test_table_cell_chain.py": {
+   "uses_switches": true
+  },
+  "tests/test_work.py": {
+   "uses_switches": true
+  }
+ }
+}
