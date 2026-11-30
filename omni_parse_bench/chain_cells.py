@@ -87,9 +87,12 @@ def cells(
         ):
             # 1117 12:10 C / 11:50 (1): a raised non-digit glyph (`<sup>‡</sup>`) glued to the token before it is a Mark with a free blank before it: a gold `Name ‡` meets it at
             # Cased/Words k0 and for one edit at Text (the glyph's Mark and the gold's plain symbol)
-            out.append(Cell(" ", "s", i, False, False, True, group))
+            # 09:25(1)/09:15(2): at Text the run is the plain run of the same glyphs, glued as written (`2.61***` against `2.61$^{***}$`: no blank, equal cells); from Cased on the free
+            # blank and the free Mark cells stay (`Name ***`, `1.57<sup>***</sup> (0.83-2.98)`)
+            if cased:
+                out.append(Cell(" ", "s", i, False, False, True, group))
             for j, ch in enumerate(t.text):
-                out.append(Cell(ch, "m", i, j == 0, j == len(t.text) - 1, cased, group, touch=True))
+                out.append(Cell(ch, "m" if cased else "c", i, j == 0, j == len(t.text) - 1, cased, group, touch=True))
             continue
         if (
             t.cls == MARK
