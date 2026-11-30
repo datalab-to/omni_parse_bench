@@ -61,8 +61,9 @@ _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
 def _leader_run_sp(m: re.Match) -> str:
     run, s = m[0], m.string
     weight = sum(3 if ch == "…" else 1 for ch in run if not ch.isspace())
+    dashes = sum(1 for ch in run if ch == "-" or _DASH.match(ch))
     rest = s[m.end():]
-    if weight >= 4 and (not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)):
+    if (weight >= 4 or dashes >= 3) and (not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)):
         return " "
     return run
 

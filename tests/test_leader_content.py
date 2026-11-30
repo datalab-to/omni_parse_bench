@@ -54,3 +54,23 @@ def test_present_and_cell_agree_on_an_asterisk_run(point):
     g = chain.tokens_of_gold("1.86–2.61***")
     assert not chain.match(g, chain.tokens_of_output(cell), point, 0)
     assert least("1.86–2.61***", "1.86–2.61$^{**}$", point, top=0) is None
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize("c", ["—", "―", "-"])
+@pytest.mark.parametrize("gn, on", [(3, 0), (3, 5), (3, 4), (4, 3), (6, 3), (3, 3)])
+def test_three_dashes_of_the_d_set_are_a_leader_before_a_number(c, gn, on, point):
+    """1117 10:10: 4+ dots (`…` counts 3) or 3+ dashes, spaced or glued, at a line end or before a number."""
+    run = lambda n: " ".join([c] * n)
+    gold = f"Total {run(gn)} 12"
+    out = f"Total {run(on)} 12" if on else "Total 12"
+    assert least(gold, out, point, top=0) == 0
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize("a, b", [("(1.70–1.72)", "(1.70-1.72)"), ("1.71 (1.70–1.72)", "1.71 (1.70-1.72)"), ("(1.70-1.72)", "(1.70–1.72)")])
+def test_an_en_dash_and_a_hyphen_in_a_range_are_equal_in_the_page_and_in_a_cell(a, b, point):
+    """1117 10:10 (real3 row 20, v1.5g): the D-set fold in a range."""
+    g = chain.tokens_of_gold(a)
+    for out in (f"<p>{b}</p>", f"<table><tr><td>{b}</td></tr></table>"):
+        assert chain.match(g, chain.tokens_of_output(out), point, 0)
