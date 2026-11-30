@@ -87,3 +87,21 @@ def test_a_mid_line_dash_run_is_content_not_a_leader(out, point):
 def test_a_gold_plain_digit_against_a_raised_digit_costs_one_at_text_only(point, cost):
     """1117 09:30 / 10:10 (b)."""
     assert least("Smith1", "Smith<sup>1</sup>", point) == cost
+
+
+@pytest.mark.parametrize("gold, cell", [("Hettinger", "Hettinger..."), ("Hettinger...", "Hettinger"), ("Hettinger", "Hettinger…")])
+def test_a_whole_cell_left_heading_pays_for_three_dots(gold, cell):
+    """1117 10:15 (real6 rows 6-7): three dots are content, a leader needs 4+."""
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    page = views.html(f"<table><tr><th>Station</th><th>P</th></tr><tr><td>{cell}</td><td>3.12</td></tr><tr><td>Other</td><td>1</td></tr></table>")
+    assert not R.table_cell(R.TableCell("3.12", {"left_heading": gold}, 0), page)[0]
+
+
+def test_a_four_dot_leader_in_a_left_heading_is_free():
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    page = views.html("<table><tr><th>Station</th><th>P</th></tr><tr><td>Hettinger....</td><td>3.12</td></tr></table>")
+    assert R.table_cell(R.TableCell("3.12", {"left_heading": "Hettinger"}, 0), page)[0]
