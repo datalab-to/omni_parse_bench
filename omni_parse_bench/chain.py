@@ -588,19 +588,7 @@ def cells(
                     start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
                 )
-    if not gold and "space_charged" in rules and "quantity_spec" in rules:
-        for x, c in enumerate(out):  # grid1 L4: an output-only Mark may not touch a superscript digit (`⁵<sup>1</sup>`): no free insertion beside it
-            if c.kind == "m" and c.free and c.tok > 0:
-                t = tokens[c.tok]
-                prev = tokens[c.tok - 1]
-                nxt = tokens[c.tok + 1] if c.tok + 1 < len(tokens) else None
-                if (prev.cls == MARK and prev.end == t.start and prev.text in tuple(_SUPERSCRIPTS)) or (nxt is not None and nxt.cls == MARK and nxt.start == t.end and nxt.text in tuple(_SUPERSCRIPTS)):
-                    out[x] = c._replace(free=False, glue=True)
-            elif c.kind == "m" and c.sym in _SUPERSCRIPTS and (
-                (c.tok + 1 < len(tokens) and tokens[c.tok + 1].cls == MARK and tokens[c.tok + 1].start == tokens[c.tok].end)
-                or (c.tok > 0 and tokens[c.tok - 1].cls == MARK and tokens[c.tok - 1].end == tokens[c.tok].start)
-            ):
-                out[x] = c._replace(sym=c.sym + "+")  # a superscript digit with a Mark touching it is no gold's superscript digit: it never matches one
+    _raised_mark_touch(out, tokens, gold, rules)
     _dash_and_code_flags(out, tokens, gold, rules)
     _phrase_script_starts(out, tokens, gold, rules)
     _digit_run_cells(out, tokens, rules)
@@ -757,6 +745,23 @@ def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules
                     t, nxt = tokens[c.tok], tokens[c.tok + 1]
                     if t.cls == SYM and nxt.start == t.end and nxt.cls == QTY and nxt.text[:1].isdigit() and (x + 1 == len(out) or out[x + 1].tok != c.tok):
                         out[x] = c._replace(end=False)
+
+
+def _raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
+    """grid1 L4: an output-only Mark may not touch a superscript digit."""
+    if not gold and "space_charged" in rules and "quantity_spec" in rules:
+        for x, c in enumerate(out):  # grid1 L4: an output-only Mark may not touch a superscript digit (`⁵<sup>1</sup>`): no free insertion beside it
+            if c.kind == "m" and c.free and c.tok > 0:
+                t = tokens[c.tok]
+                prev = tokens[c.tok - 1]
+                nxt = tokens[c.tok + 1] if c.tok + 1 < len(tokens) else None
+                if (prev.cls == MARK and prev.end == t.start and prev.text in tuple(_SUPERSCRIPTS)) or (nxt is not None and nxt.cls == MARK and nxt.start == t.end and nxt.text in tuple(_SUPERSCRIPTS)):
+                    out[x] = c._replace(free=False, glue=True)
+            elif c.kind == "m" and c.sym in _SUPERSCRIPTS and (
+                (c.tok + 1 < len(tokens) and tokens[c.tok + 1].cls == MARK and tokens[c.tok + 1].start == tokens[c.tok].end)
+                or (c.tok > 0 and tokens[c.tok - 1].cls == MARK and tokens[c.tok - 1].end == tokens[c.tok].start)
+            ):
+                out[x] = c._replace(sym=c.sym + "+")  # a superscript digit with a Mark touching it is no gold's superscript digit: it never matches one
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
