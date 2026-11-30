@@ -121,3 +121,11 @@ tests/test_chain.py::test_the_fold_keeps_the_underscores_of_an_identifier_and_re
 tests/test_region.py::test_a_long_underscore_line_is_the_folds_and_an_identifier_is_kept
 tests/test_blank_after.py::test_a_blank_field_passes[a glued page]
 tests/metamorphic/test_format_and_style.py::test_paragraphs_as_markdown_or_html_get_the_same_text_verdicts
+# 1117 13:50 (a): Hunter all-on failures a ruling explains, pinned with space_charged off (their old reading):
+# 12:12 S with 09:25 (a leader of spaced marks: 'Name * * * * 12')
+tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Name * * * * 12]
+# 09:15 / 09:30 (a superscript after a word is a footnote Mark, so the gold's own digit/letters meet it by the new price)
+tests/test_runners.py::test_a_superscript_that_is_no_footnote_mark_still_counts[Smith and Jones-<p>Smith<sup>a</sup> and Jones</p>]
+tests/test_runners.py::test_a_superscript_that_is_no_footnote_mark_still_counts[H ion-<p>H<sup>+</sup> ion</p>]
+# R19(a)/R12 (a number repeated through a slash)
+tests/test_runners.py::test_repeat_counts_a_number_as_present_finds_it[1,240-2-<p>1,240/1,240</p>-True]
