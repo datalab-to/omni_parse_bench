@@ -89,8 +89,21 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "row(id): the formal-core row (B1, C10, ...) of a Gate 1 test")
 
 
+# A known deviation (tests/metamorphic/known_deviations.json) the scorer stops having once a rule is on: its strict xfail would XPASS (a failure), so with the rule on the
+# test runs as a plain test of the relation. The JSON keeps the deviation of the default configuration.
+_DEVIATION_ENDED_BY = {"M23b": "quantity_spec", "M22b": "chain"}
+
+
 def pytest_collection_modifyitems(config, items):
     """Gate 1: a Cased claim runs at budget 0 only (runners.Text), so a Cased row with k > 0 is no row."""
+    from omni_parse_bench import switches as _sw
+
+    for item in items:
+        for label, rule in _DEVIATION_ENDED_BY.items():
+            if _sw.on(rule):
+                item.own_markers[:] = [
+                    m for m in item.own_markers if not (m.name == "xfail" and f"known_deviations.json, {label}." in str(m.kwargs.get("reason", "")))
+                ]
     keep, drop = [], []
     for item in items:
         params = getattr(getattr(item, "callspec", None), "params", {})
