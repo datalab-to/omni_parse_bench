@@ -673,14 +673,15 @@ def _number_copies(text: str, v: views.Html) -> int:
     by a space and three digits). `present` is more lenient on both counts."""
     n = number(text)
     assert n is not None, text
-    written = _NUMBER.match(text.strip())["body"]
+    given = _NUMBER.match(text.strip())
+    written = given["body"]
     pattern, plain = _number_pattern(written), re.sub(r"\s", " ", written)
     # digits that a further group could continue, and ones that are themselves a group to continue
     grouped = bool(re.fullmatch(r"\d{1,3}(?: \d{3})*", plain))
     starts_group = grouped and bool(re.match(r"\d{3}(?: |$)", plain))
     copies = 0
     qualified = switches.on("unit_after_number") and switches.on("chain") and switches.on("number_on_chain")
-    gold_currency = bool(_CURRENCY_FIRST.match(written))
+    gold_currency = bool(given["cur"])  # a gold `$1` counts the qualified copies of itself
     # Note: a gold written with spaces ("12 500") has a place between its groups where a footnote marker could
     # be dropped and join two numbers that `present` reads as two ("12<sup>2</sup> 500"), so it is counted on
     # the lines with their markers kept; a marker after it ("12 500<sup>1</sup>") is still not a group

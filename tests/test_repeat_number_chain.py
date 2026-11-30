@@ -37,3 +37,22 @@ def repeats(number: str, page: str, expected: int) -> bool:
 )
 def test_a_repeat_number_counts_what_present_finds(number, page, expected, ok):
     assert repeats(number, page, expected) is ok
+
+
+@pytest.mark.parametrize(
+    "number, page, expected, ok",
+    [
+        ("$1", "$1 and $1", 2, True),
+        ("$1", "$1 and $1", 3, False),
+        ("$1.5", "$1.5 and $1.5", 2, True),
+        ("$1", "$01 and $1", 2, False),
+        ("$1.5", "$15 and $1.5", 2, False),
+        ("$1", "1 and $1", 1, True),
+        ("$100", "100 and 100", 1, False),
+        ("€5", "€5 and €5", 2, True),
+        ("100", "$100 and 100", 1, True),
+    ],
+)
+def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, page, expected, ok):
+    """1117 red team (186e59c): a gold `$1` counts the qualified copies of itself; a bare `100` still counts no `$100`."""
+    assert repeats(number, page, expected) is ok
