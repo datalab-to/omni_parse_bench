@@ -2150,3 +2150,9 @@ def test_d3_a_nbsp_between_two_numbers_is_free_at_text():  # 02:20 (3)
     for gold, out in (("12 34", "12\u00a034"), ("12\u00a034", "12 34")):
         assert found(gold, out, "Text", 0), (gold, out)
 
+
+
+# RC flip (red team, lead 02:01 (5)): a claim ending in digit + '.' is found in an output that continues after the period with a blank and digits: the period ends a sentence, it is no digit gap
+@pytest.mark.parametrize("gold, out", [("863.", "863. 18"), ("item 5.", "item 5. 6 more"), ("12.", "12. 3"), ("863.", "863. x")])
+def test_rc_a_gold_ending_in_a_period_is_found_before_a_blank_and_digits(gold, out):
+    assert all(found(gold, out, pt, 0) for pt in ("Text", "Words")), (gold, out)

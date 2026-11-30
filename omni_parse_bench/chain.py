@@ -919,6 +919,9 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
             y += 1
         if y < n and out[y].kind in ("d", "n") and y > x + 1:
             gap = range(x + 1, y)
+            if len(gap) == 2 and out[x + 1].kind == "c" and out[x + 1].sym == "." and out[x + 2].kind in ("s", "b") and "quantity_spec" in rules_now():
+                x = max(y, x + 1)  # RC: a period and its blank end a sentence (`863. 18`), they do not split one number's digits
+                continue
             if len(gap) >= 2 or out[x + 1].kind in ("s", "b") or (out[x].kind == out[y].kind == "n" and out[x].tok != out[y].tok and out[x + 1].sym in (",", "\u3001")):
                 for z in gap:
                     sym = " " if out[z].kind in ("s", "b") else out[z].sym
