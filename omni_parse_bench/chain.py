@@ -485,7 +485,7 @@ def cells(
         while x < len(out):  # 02:10 rule 5 / L2: a blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: the mark rejoins its base, the blank is an ordinary space after them
             c = out[x]
             if (
-                x + 2 < len(out)
+                x > 0 and out[x - 1].kind == "c" and x + 2 < len(out)
                 and c.kind == "c"
                 and not c.sym.isspace()
                 and out[x + 1].kind == "s"
@@ -1372,6 +1372,8 @@ def _sub(g: Cell, o: Cell) -> int:
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
             return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
         return INF
+    if (g.kind == "s") != (o.kind == "s") and "space_charged" in rules_now() and {g.kind, o.kind} <= {"s", "c"}:
+        return INF  # grid1 L1: a blank is never substituted by a character (or the reverse): two edits, delete and insert
     if {g.sym, o.sym} == {"x", "\u0445"} and g.kind == o.kind == "c":
         return 1  # spec v1.5 Q8: at Text the Cyrillic spelling of the operator is one edit
     if g.sym != o.sym and (g.glue or o.glue):
