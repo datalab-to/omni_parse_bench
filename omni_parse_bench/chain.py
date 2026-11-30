@@ -408,7 +408,7 @@ def cells(
         out[p + 1] = out[p + 1]._replace(start=False)
     if "quantity_spec" in rules:
         _glyph_exponents(tokens, out, r == RANK[TEXT])
-        _mark_glue(out, tokens)
+        _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
         _unit_character_words(tokens, out)
         for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
             if tokens[c.tok].math and not gold:
@@ -700,7 +700,7 @@ def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
     return ident, ("p" if quantity.reserved(ident) else "x")
 
 
-def _mark_glue(out: list[Cell], tokens: list[Token] | None = None) -> None:
+def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = False) -> None:
     """Spec §4 (Q37-Q38): a letter cell directly next to a digit cell of a number or word is glued to it, and an
     edit of it (insertion, deletion, substitution) costs infinity, so `40` is not `40a` nor `Total40`'s digits and
     `2023` is not `FY2023`. A cell of an unspaced script is exempt, and so is any cell not directly adjacent: a
@@ -727,6 +727,29 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None) -> None:
             continue  # spec C4: `4K` and `0x1F` are Codes, their letters no unit candidate (roles are classified before the fold)
         if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):
             out[x] = c._replace(kind="y", glue=True, touch=p.kind == "d" or p.kind == "n")  # Q38: a letter glued to a number's digits is never edited (F8)
+    if fold and tokens is not None:
+        _fold_unit_case(out, tokens)
+
+
+def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
+    """Spec section 2.5 at Words, a number glued to letters that are no exact unit (`30BQ`): the letters fold to the unit identity
+    when exactly one member of U has their case fold and no reserved form does (`quantity.identity`), so they are that unit's
+    letters (`30Bq`); otherwise they are a plain word's, which is never a unit's letters (`30AB` is not `30ab`, whose fold is
+    ambiguous). The cells of such a word keep `words` set: the flag of letters read as a word."""
+    x = 0
+    while x < len(out):
+        if out[x].kind != "y":
+            x += 1
+            continue
+        y = x
+        while y < len(out) and out[y].kind == "y" and out[y].tok == out[x].tok:
+            y += 1
+        t = tokens[out[x].tok]
+        tail = regex.search(r"[^\W\d_]+$", t.text) if t.cls == WORD else None
+        if tail is not None and len(tail.group()) == y - x:
+            for j in range(x, y):
+                out[j] = out[j]._replace(words=True)
+        x = y
 
 
 _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")  # one separator between digit runs: cells too, as a word's digits are
@@ -1129,7 +1152,7 @@ def _sub(g: Cell, o: Cell) -> int:
             return 1  # the printed form of an exponent sign (`kg⁻¹`, `kg-1`): one edit at Text
         if g.kind == o.kind == "n" and {g.sym, o.sym} == {"-", "\u2212"}:
             return 0  # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (v1.5g, reference)
-        if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym:  # (symmetric: spec v1.5b Q5)
+        if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym and not (g if g.kind == "y" else o).words:  # (symmetric: spec v1.5b Q5)
             return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
             return 0  # a word of the gold is found in the same letters the page also reads as a unit
