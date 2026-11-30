@@ -1159,7 +1159,7 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
         w = m
         while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
             w += 1
-        if not (u[m:w] in QTY_SUFFIX and w < len(u) and (u[w] in _MINUS or u[w] == SUP_OPEN)):
+        if u[m:w] in QTY_SUFFIX and not (w < len(u) and (u[w] in _MINUS or u[w] == SUP_OPEN)):
             return False  # rule D: a letter right after the exponent digits makes the token a code (`PL-8W`), unless a unit with its own exponent follows (`M-1s-1`)
     if len(word) == 1:
         # a one-letter unit symbol is also the letter of a code (`F-16`, `B-7`, `model m-3`): an explicit

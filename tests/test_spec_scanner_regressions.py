@@ -1960,3 +1960,10 @@ def test_the_two_unit_tables_agree_on_every_unit_of_the_reader_that_is_a_bare_sp
     from omni_parse_bench import quantity, reader
 
     assert {"sr", "rad", "mol", "Hz"} <= quantity.UNITS & reader.QTY_SUFFIX
+
+
+def test_ruleD_letters_after_the_exponent_digit_that_are_no_unit_do_not_make_a_code_of_it():
+    from omni_parse_bench import reader
+
+    with switches.set_all(True):
+        assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]   # '1st' stays one word (the unit-exponent reading of the dash)
