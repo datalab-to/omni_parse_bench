@@ -56,6 +56,8 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         return 0  # the gold's exact space is matched by the page's space or break
     if g.kind == "e" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules:
         return 0  # ... and by the page's blank beside a number: the same blank, read as the digit gap's (v1.5n-J reflexivity)
+    if g.kind == "s" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules and "space_charged" in rules:
+        return 0  # 13:10 (6) U2: a spaced dash is a dash: the window ends at it, and the blank before it is the page's number-gap blank read as an ordinary one
     if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules and not o.seam:
         return 0  # the gold's space between two numbers meets a page space that something was inserted after (`12.5 #0.05`)
     if {g.kind, o.kind} == {"g", "c"} and g.sym == o.sym and len(g.sym) == 1 and _script_glyph(g.sym) and "space_charged" in rules:
