@@ -998,7 +998,9 @@ class _LineScan:
             while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
                 j -= 1
             if j >= 0 and "quantity_spec" in rules:
-                sign_ok = _spec_sign_ok(u, j)
+                sign_ok = _spec_sign_ok(u, j) and not (
+                    "space_charged" in rules and u[j].isspace() and _binary_after_number(u, i, j, dot)
+                )  # a sign after a Number and a blank, glued to a digit, is a binary operator: it exposes the next number
             elif j >= 0:
                 p = u[j]
                 sign_ok = (
@@ -1190,6 +1192,23 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     if cat[0] == "L" and script_class(p) != SPACED:
         return True  # spec v1.5 D8: after a letter of an unspaced script (Han, kana, Hangul, Thai, ...) the dash is a sign
     return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
+
+
+def _binary_after_number(u: str, i: int, j: int, dot: bool) -> bool:
+    """The sign at `u[i]` is glued to a digit (or a leading dot and a digit) and the nearest non-blank before it,
+    `u[j]` being a blank, ends a Number (digits, `.`, `,`, an optional percent sign; not a code such as `Q3`)."""
+    n = len(u)
+    if not (i + 1 < n and (_is_digit(u[i + 1]) or (dot and u[i + 1] in _LEAD_DOTS and i + 2 < n and _is_digit(u[i + 2])))):
+        return False
+    while j >= 0 and u[j].isspace():
+        j -= 1
+    if j >= 0 and u[j] in "%\u2030":
+        j -= 1
+    if j < 0 or not _is_digit(u[j]):
+        return False
+    while j >= 0 and (_is_digit(u[j]) or u[j] in ".,"):
+        j -= 1
+    return j < 0 or not (u[j].isalnum() or u[j] == "_")
 
 
 def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bool = False) -> bool:
