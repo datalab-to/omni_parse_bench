@@ -1937,8 +1937,8 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
             if j > i and 0 < b - a <= _CUT_RUN and b <= len(text):
                 cuts = [p for p in range(a + 1, b) if text[p - 1].isalpha() != text[p].isalpha()]
                 for c1 in cuts:
-                    if text[c1].isalpha() or text[c1].isdecimal():
-                        continue
+                    if text[c1].isalpha() or text[c1].isdecimal() or text[c1] in ".,":
+                        continue  # a dot or comma after a letter opens no number (R3)
                     for c2 in [c for c in cuts if c > c1] + [b]:
                         part = text[c1:c2]
                         alt = reader.tokenize(part, rules=rules)
