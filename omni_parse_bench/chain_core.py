@@ -88,3 +88,15 @@ class Window(NamedTuple):
 
 def _mark_text(t: Token) -> str:
     return "".join(t.text.split())
+
+
+_SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
+
+
+_SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+
+
+_COMPOUND_SEPARATORS = (" ", "-")  # what separates the parts of a compound: a blank, an intra-word hyphen
+
+
+_MATH_SIGNS = frozenset("-−－﹣+＋±⁻⁺")

@@ -18,21 +18,15 @@ from __future__ import annotations
 import bisect
 import collections
 
+from .chain import BREAK, MARK, SPACE, Token, _sub
+from .chain_cells import cells
 from .chain_core import (
-    _mark_text,
     CASED,
-    Cell,
     INF,
-    rules_now,
+    Cell,
     Window,
-)
-from .chain import (
-    _sub,
-    BREAK,
-    cells,
-    MARK,
-    SPACE,
-    Token,
+    _mark_text,
+    rules_now,
 )
 
 

@@ -31,23 +31,22 @@ from collections.abc import Iterable
 import regex
 
 from . import mathread, quantity, reader, switches
-from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 from .chain_core import (  # noqa: F401
-    _mark_text,
     CASED,
-    Cell,
     CHAIN_RULES,
     EXACT,
     ID,
     INF,
     POINTS,
     RANK,
-    rules_now,
     TEXT,
-    Window,
     WORDS,
+    Cell,
+    Window,
+    _mark_text,
+    rules_now,
 )
-
+from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 _BULLETS = frozenset("•‣◦▪▶∙●")
 _CLUSTER = regex.compile(r"\X")
@@ -142,9 +141,6 @@ def cells(
     return chain_cells.cells(tokens, point, gold=gold, rules=rules, keep_marks=keep_marks, free_marks=free_marks)
 
 
-_SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
-_SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
-_COMPOUND_SEPARATORS = (" ", "-")  # what separates the parts of a compound: a blank, an intra-word hyphen
 _EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")  # the marker of a scientific exponent (spec section 2.2)
 _OPENERS, _CLOSERS = "([{", ")]}"
 _GROUPED = regex.compile(r"\d{3}(?!\d)")
@@ -570,7 +566,6 @@ def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: f
     return [Cell(num, "q", i, start, end, False, group)]
 
 
-_MATH_SIGNS = frozenset("-−－﹣+＋±⁻⁺")
 _SEPARATORS = frozenset("-,.\u2010\u2011\u3001")
 
 
@@ -1504,7 +1499,12 @@ def tokens_of_gold(text: str, in_cell: bool = False) -> list[Token]:
     return list(_read_gold(text, reader_rules() | ({"in_cell"} if in_cell else frozenset())))
 
 
-from . import chain_cells, chain_search, mark_lattice  # noqa: E402  (both read the chain's names; the chain asks them at call time)
+from . import (  # noqa: E402  (both read the chain's names; the chain asks them at call time)
+    chain_cells,
+    chain_search,
+    mark_lattice,
+)
+from .chain_core import _COMPOUND_SEPARATORS, _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS
 
 
 def before(x: Window, y: Window) -> bool:
