@@ -156,7 +156,11 @@ def cells(
             continue
         if t.cls == SPACE:
             if gold:
-                free = cased  # a space of the gold is free from Cased on (one-sided, or squeezed)
+                free = cased or (  # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
+                    "quantity_spec" in rules
+                    and "marks_free" in rules
+                    and ((i > 0 and tokens[i - 1].cls == MARK) or (i + 1 < len(tokens) and tokens[i + 1].cls == MARK))
+                )
             else:
                 joined = tokens[i].cls == SPACE and (
                     _script_free(tokens, i) or ("cjk_latin_space" in rules and _cjk_latin(tokens, i))
@@ -184,7 +188,11 @@ def cells(
                     and pieces[x + 1][1].cls == WORD
                     and _unit_word(pieces, x + 1, True) is not None
                 )
-                free = cased and (joined or after_mark or unit_gap or "space_one_sided" not in rules)
+                free = (cased and (joined or after_mark or unit_gap or "space_one_sided" not in rules)) or (
+                    "quantity_spec" in rules  # S1: an output space beside a Mark (read or left out) is free from Text on
+                    and "marks_free" in rules
+                    and ((i > 0 and tokens[i - 1].cls == MARK) or (i + 1 < len(tokens) and tokens[i + 1].cls == MARK))
+                )
             prev = tokens[i - 1] if i > 0 else None
             nxt = tokens[i + 1] if i + 1 < len(tokens) else None
             if (

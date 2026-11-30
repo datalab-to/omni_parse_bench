@@ -1702,3 +1702,21 @@ def test_s4_a_no_break_space_inside_a_digit_group_is_still_one_edit_at_text():
     with switches.set_all(True):
         assert not chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 0)
         assert chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 1)
+
+
+# S1 (v1.5n-S1, Opus 601): a space beside a Mark in its own string is free to insert or delete from Text on; elsewhere a space edit costs
+@pytest.mark.parametrize("gold, out", [("[1] [1]", "[1][1]"), ("[1][1]", "[1] [1]"), ("a [1] b", "a[1] b"), ("a [1] b", "a [1]b"), ("a [1]", "a[1]")])
+def test_s1_a_space_beside_a_mark_is_free_at_text_both_ways(gold, out):
+    from omni_parse_bench import chain, switches
+
+    with switches.set_all(True):
+        for point in ("Text", "Cased", "Words"):
+            assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, 0), point
+
+
+def test_s1_a_space_beside_no_mark_still_costs_at_text():
+    from omni_parse_bench import chain, switches
+
+    with switches.set_all(True):
+        assert not chain.match(chain.tokens_of_gold("a b"), chain.tokens_of_output("<p>ab</p>"), "Text", 0)
+        assert not chain.match(chain.tokens_of_gold("ab"), chain.tokens_of_output("<p>a b</p>"), "Text", 0)
