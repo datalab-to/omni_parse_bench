@@ -35,6 +35,6 @@ def test_the_control():
 
 
 def test_with_the_switch_off_the_spaced_sign_of_ss1_stays():
-    with switches.pinned(separator_dash=False):
+    with switches.pinned(separator_dash=False, window_edges=False):  # 12:20: the old reading is read without the 03:10 cut as well
         assert least("net -5", "net - 5") == 1
         assert least("D - 1/NRMC", "D-1/NRMC") is None
