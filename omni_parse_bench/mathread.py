@@ -60,12 +60,46 @@ def escaped_plain(s: str) -> str:
     return "".join(out) + s[pos:]
 
 
-def reading(src: str) -> str:
-    """Port of `reader._math_reading`: the gold fold of one span."""
+_GROUP_BLANK = "\uf8ff" # stands for a blank inside a math group while the span is read; it never reaches a token
+
+
+def _group_blanks(src: str) -> str:
+    """`src` with each blank run between two words inside a brace group written as `_GROUP_BLANK` (a blank after a command name is that command's end, never one)."""
+    out, depth, i, n = [], 0, 0, len(src)
+    while i < n:
+        c = src[i]
+        if c == "\\":
+            j = i + 2 if i + 1 < n and not src[i + 1].isalpha() else i + 1
+            while j < n and j > i + 1 and src[j].isalpha():
+                j += 1
+            out.append(src[i:j])
+            i = j
+            continue
+        depth += (c == "{") - (c == "}" and depth > 0)
+        if c.isspace() and depth and out and out[-1][-1:].strip() and not out[-1][-1:] in "{\\":
+            j = i
+            while j < n and src[j].isspace():
+                j += 1
+            if j < n and src[j] not in "{}\\^_" and not (out[-1][0] == "\\" and out[-1][-1:].isalpha() and len(out[-1]) > 1):
+                out.append(_GROUP_BLANK)
+                i = j
+                continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def reading(src: str, group_blanks: bool = False) -> str:
+    """Port of `reader._math_reading`: the gold fold of one span. `group_blanks` (1117 17:11): a blank inside a brace group is an ordinary
+    blank the reading keeps (`\\underline{Global Agricultural}`)."""
     from . import normalize
 
     try:
         read = normalize._math_to_text(src)
+        if group_blanks and read != src and (marked := _group_blanks(src)) != src:
+            with_blanks = normalize._math_to_text(marked)
+            if with_blanks.replace(_GROUP_BLANK, "") == read:
+                read = with_blanks.replace(_GROUP_BLANK, " ")
     except Exception:
         return src
     return read if read and read != src else src

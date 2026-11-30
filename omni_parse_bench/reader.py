@@ -1970,7 +1970,7 @@ class _Builder:
             both = frozenset.intersection(*ms) - _TAGS_NOT_MARKUP
             if maths and text == _MATH_FILL and any(_MATH_SEG in m for m in ms):
                 tex = maths.pop(0)
-                self._add(MATH, tex, mathread.reading(tex), block, line, both, cell, script)
+                self._add(MATH, tex, mathread.reading(tex, "space_charged" in self.rules), block, line, both, cell, script)
                 return
             if back:
                 text, canon = text.translate(back), canon.translate(back)
