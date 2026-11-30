@@ -1636,3 +1636,10 @@ def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
     assert not _p("5 kg", "5<br>kg", 0)
     assert _p("5 kg", "5\nkg", 0, cell=True)
     assert not _p("5 kg", "5<br>kg", 0, cell=True)
+
+
+# N3b (1117): 'see ① here' ~ 'see 1 here' fails k0-3 and passes k4: the window 'here' after deleting 'see' and '①' (W4 partial deletion)
+@pytest.mark.parametrize("gold, out, cost", [("see ① here", "see 1 here", 4), ("see ⑩ here", "see 10 here", 4), ("see ⑴ here", "see (1) here", 4), ("see A① here", "see A1 here", 5)])
+def test_n3b_an_enclosed_number_is_never_matched_by_an_inserted_number_only_the_window_after_its_deletion_passes(gold, out, cost):
+    assert not any(_p(gold, out, k) for k in range(cost))
+    assert _p(gold, out, cost)
