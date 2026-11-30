@@ -158,3 +158,19 @@ def test_a_number_content_with_a_trailing_paren_is_found_inside_a_bracket():
 
     assert R.present(R.Present(R.Number("0,0295)")), views.html("<p>(p = 0,0295) cor</p>"))[0]
     assert R.present(R.Present(R.Number("0,0295)")), views.html("<p><em>(p = 0</em>,<em>0295) cor</em></p>"))[0]
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_a_star_run_sharing_a_line_with_text_is_content(point):
+    """1117 11:23 (S): only a line of nothing but 3+ asterisks is a thematic break."""
+    for gold, out in (("a *** b", "a b"), ("*** X", "X"), ("a ***", "a")):
+        assert least(gold, out, point, top=2) is None  # the three stars cost three edits at least
+        assert least(gold, out, point, top=4) is not None
+    assert least("a *** b", "a *** b", point) == 0
+
+
+def test_a_line_of_only_asterisks_is_a_thematic_break():
+    g = chain.tokens_of_gold("*****")
+    assert [t for t in g if t.text.strip()] == []
+    assert [t for t in chain.tokens_of_output("<p>*****</p>") if t.text.strip()] == []
+    assert chain.match(chain.tokens_of_gold("Name"), chain.tokens_of_output("<p>Name</p><p>***</p>"), "Words", 0)

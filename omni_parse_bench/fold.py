@@ -126,11 +126,11 @@ def check() -> None:
 check()
 
 
-def fold_gap(s: str, *, line_start: bool = False) -> str:
+def fold_gap(s: str, *, line_start: bool = False, leader_start: bool | None = None) -> str:
     """The Text reading of a stretch of text: every operation of `FOLD` once, in order. A bullet glyph is
     folded only at the start of a line (`line_start`)."""
     for op in FOLD:
         if op.name == "bullets" and not line_start:
             continue
-        s = op.fn(s, at_start=line_start) if op.name == "leaders" else op.fn(s)
+        s = op.fn(s, at_start=line_start if leader_start is None else leader_start) if op.name == "leaders" else op.fn(s)
     return s

@@ -142,7 +142,7 @@ def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     if rules is None:
         return frozenset(r for r in RULES if switches.on(r))
     rules = frozenset(rules)
-    if unknown := rules - set(RULES) - {"math_fold", "in_cell"}:  # `math_fold` and `in_cell` are reading markers, not switches
+    if unknown := rules - set(RULES) - {"math_fold", "in_cell", "math_reading"}:  # `math_fold`, `in_cell` and `math_reading` are reading markers, not switches
         raise KeyError(f"unknown rule {sorted(unknown)}; known: {RULES}")
     return rules
 
@@ -1260,7 +1260,7 @@ def _held(raw: str, k: int, before: str = "") -> bool:
     return _enclosed(c) or c == "\u2212" or ((c in _SUP_DIGITS or c == _SUP_MINUS) and bool(prev) and _exponent_base(prev, c))  # Q6: `m²` is not `m2`; v1.5g: a minus sign is a dash variant that folds only at Cased/Words
 
 
-def _fold_around(raw: str, held: list[bool], line_start: bool) -> tuple[str, list[tuple[int, int]]]:
+def _fold_around(raw: str, held: list[bool], line_start: bool, leader_start: bool | None = None) -> tuple[str, list[tuple[int, int]]]:
     """`fold_gap(raw)` with the characters flagged in `held` left as they are, and for each character of the result
     the (first, last) raw positions it comes from. The fold runs on each stretch between held characters (a held
     character is an annotation by offset, not a character the fold could mistake) and a held character maps to
@@ -1281,7 +1281,7 @@ def _fold_around(raw: str, held: list[bool], line_start: bool) -> tuple[str, lis
             while j < n and not held[j]:
                 j += 1
             first = line_start and k == 0
-            piece = fold_gap(raw[k:j], line_start=first)
+            piece = fold_gap(raw[k:j], line_start=first, leader_start=None if leader_start is None else leader_start and k == 0)
             out.append(piece)
             span.extend((k + x, k + y) for x, y in _fold_map(raw[k:j], piece, first))
         k = j
@@ -1315,9 +1315,9 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
         span = None
         if any(flags):
             # spec v1.5 D5/Q6/Q43: enclosed alphanumerics, subscripts and the superscript digit of a letter keep their glyph
-            folded, span = _fold_around(raw, flags, at_start)
+            folded, span = _fold_around(raw, flags, at_start, i == 0 and "math_reading" not in rules)
         else:
-            folded = fold_gap(raw, line_start=at_start)
+            folded = fold_gap(raw, line_start=at_start, leader_start=i == 0 and "math_reading" not in rules)
         if folded == raw:
             out.extend(recs[i:j])
         else:

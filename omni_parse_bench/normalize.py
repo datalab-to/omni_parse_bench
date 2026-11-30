@@ -56,6 +56,7 @@ _LEADER_UNDERSCORE_EQ = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLO
 _LEADER_UNDERSCORES = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_EQUALS = re.compile(rf"(?:={_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_STARS = re.compile(rf"(?<!\S)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
+_STAR_LINE = re.compile(rf"^{_IN_BLOCK_SPACE}*(?:\*{_IN_BLOCK_SPACE}*){{3,}}$")
 _LEADER_STARS_MID = re.compile(rf"(?<=\s)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
 _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
 
@@ -86,7 +87,8 @@ def leaders_sp(s: str, *, at_start: bool = True) -> str:
     s = _LEADER_RUN.sub(_leader_run_sp, s)
     s = _LEADER_UNDERSCORES.sub(_underscore_run_sp, s)
     s = _LEADER_EQUALS.sub(_leader_in_word, s)
-    return (_LEADER_STARS if at_start else _LEADER_STARS_MID).sub(" ", s)
+    # 11:23 (S): a run of three or more asterisks sharing a line with text is content; only a line of nothing but such runs is a thematic break
+    return _STAR_LINE.sub(" ", s) if at_start else s
 
 
 _DASH = re.compile("[‐-―−]")

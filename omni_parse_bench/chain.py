@@ -1409,7 +1409,7 @@ def _expanded(tokens: list[Token]):
         t = tokens[i]
         if t.cls == MATH:
             reading = _math_exponents(t.text, t.canon) if spec else t.canon
-            read, used = list(reader.tokenize(reading, rules=reader_rules())), 1
+            read, used = list(reader.tokenize(reading, rules=reader_rules() | {"math_reading"})), 1
             if spec and (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound
             sp = spec and "space_charged" in rules_now()
