@@ -592,6 +592,29 @@ def _qty_digits(u: str, j: int, spec: bool) -> int | None:
     return j
 
 
+def _qty_exponent(u: str, j: int, sup_exponent: bool) -> int:
+    """Phase 4 of `_qty_one`: the end of the exponent of the number ending at `j` (`e5`, a superscript run or
+    glyphs), or `j` when it has none."""
+    n = len(u)
+    if j < n and u[j] in "eE":
+        k = j + 1
+        if k < n and u[k] in "+-−":
+            k += 1
+        e = _digit_run(u, k)
+        if e > k:
+            j = e
+    elif sup_exponent and j < n and u[j] == SUP_OPEN and (m := _SUP_EXPONENT.match(u, j)):
+        j = m.end()
+    elif sup_exponent and j < n and (u[j] in _SUP_DIGITS or u[j] == _SUP_MINUS):
+        k = j + 1 if u[j] == _SUP_MINUS else j
+        e = k
+        while e < n and u[e] in _SUP_DIGITS:
+            e += 1
+        if e > k:
+            j = e
+    return j
+
+
 def _qty_one(
     u: str,
     i: int,
@@ -618,23 +641,7 @@ def _qty_one(
     j = _qty_digits(u, j, spec)
     if j is None:
         return None, i
-    # exponent
-    if j < n and u[j] in "eE":
-        k = j + 1
-        if k < n and u[k] in "+-−":
-            k += 1
-        e = _digit_run(u, k)
-        if e > k:
-            j = e
-    elif sup_exponent and j < n and u[j] == SUP_OPEN and (m := _SUP_EXPONENT.match(u, j)):
-        j = m.end()
-    elif sup_exponent and j < n and (u[j] in _SUP_DIGITS or u[j] == _SUP_MINUS):
-        k = j + 1 if u[j] == _SUP_MINUS else j
-        e = k
-        while e < n and u[e] in _SUP_DIGITS:
-            e += 1
-        if e > k:
-            j = e
+    j = _qty_exponent(u, j, sup_exponent)
     core = j
     # suffix
     if exponent and j < n and u[j] == SUP_CLOSE:
