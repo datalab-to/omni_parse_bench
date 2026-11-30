@@ -479,6 +479,30 @@ def cells(
             for x, c in enumerate(out):  # D/S4 (02:20): the separators of a digit group (space, NBSP, NNBSP, thin) are one Space class at every point: a change is free
                 if c.kind == "n" and c.sym in ("\u2009", "\u202f", "\u00a0"):
                     out[x] = c._replace(sym=" ")
+    if "quantity_spec" in rules and "space_charged" in rules:
+        merged: list[Cell] = []
+        x = 0
+        while x < len(out):  # 02:10 rule 5 / L2: a blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: the mark rejoins its base, the blank is an ordinary space after them
+            c = out[x]
+            if (
+                x + 2 < len(out)
+                and c.kind == "c"
+                and not c.sym.isspace()
+                and out[x + 1].kind == "s"
+                and out[x + 1].sym == " "
+                and out[x + 2].kind == "c"
+                and unicodedata.category(out[x + 2].sym[:1]) in ("Mn", "Mc")
+                and tokens[out[x + 1].tok].cls == SPACE
+            ):
+                sp, mk = out[x + 1], out[x + 2]
+                sym = unicodedata.normalize("NFC", c.sym + mk.sym)
+                merged.append(sp._replace(start=False, end=False, free=cased or sp.free))  # the blank goes before the rejoined cluster, so every window that holds the cluster holds it
+                merged.append(c._replace(sym=sym, end=mk.end))
+                x += 3
+                continue
+            merged.append(c)
+            x += 1
+        out = merged
     if cased and "quantity_spec" in rules and "space_charged" in rules:
         grown: list[Cell] = []
         for c in out:  # D9 under SP: a fullwidth mark carries its typographic blank, a free optional one (`(1, 2)` is `(1，2)`)

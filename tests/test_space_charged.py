@@ -153,3 +153,11 @@ def test_pm_operator_against_sign_fails_at_every_k(sign):
     for other in (f"34.8{sign}2.6", f"34.8 {sign} 2.6", f"34.8{sign} 2.6"):
         for a, b in ((signed, other), (other, signed)):
             assert not any(ok(a, f"<p>{b}</p>", pt, k) for pt in ("Text", "Words") for k in range(4)), (a, b)
+
+
+# 1117 02:10 rule 5 / grid1 L2: a blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: free both ways from Cased on, 1 at Text; a blank after it is not
+@pytest.mark.parametrize("gold, out", [("नमस्ते", "नमस ्ते"), ("café", "cafe ́")])
+def test_a_blank_before_a_combining_mark_is_free_from_cased_on_both_ways(gold, out):
+    for a, b in ((gold, out), (out, gold)):
+        assert ok(a, f"<p>{b}</p>", "Cased") and ok(a, f"<p>{b}</p>", "Words"), (a, b)
+        assert not ok(a, f"<p>{b}</p>", "Text", 0) and ok(a, f"<p>{b}</p>", "Text", 1), (a, b)
