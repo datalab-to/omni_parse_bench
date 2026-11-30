@@ -32,6 +32,11 @@ _SD_OLD = frozenset(
 )
 
 
+_UA_OLD = frozenset(
+    line.strip() for line in (Path(__file__).parent / "data" / "ua_old_reading.txt").read_text().splitlines() if line.strip() and not line.startswith("#")
+)
+
+
 _RW_OLD = frozenset(
     line.strip() for line in (Path(__file__).parent / "data" / "rw_old_reading.txt").read_text().splitlines() if line.strip() and not line.startswith("#")
 )
@@ -65,6 +70,16 @@ def _space_charge_old_reading(request):
     """Cases written for the pre-SP law (1.10.0 put `space_charged` in `all`): they keep their expectation with the switch off; the SP law is pinned in test_space_charged.py."""
     if request.node.nodeid in _SP_OLD:
         with switches.pinned(space_charged=False):
+            yield
+    else:
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _unit_after_number_old_reading(request):
+    """Hunter's cases written before the R17/D13 reading (a bare Number is no copy of a qualified quantity): they keep their expectation with `unit_after_number` off."""
+    if request.node.nodeid in _UA_OLD:
+        with switches.pinned(unit_after_number=False):
             yield
     else:
         yield
