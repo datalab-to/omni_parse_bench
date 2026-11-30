@@ -59,3 +59,10 @@ def test_a_digit_run_extension_still_fails(k):
 
 def test_a_unit_letter_after_a_number_stays_exact():
     assert not found("7kg", "7kx", 1, chain.TEXT)
+
+
+@pytest.mark.parametrize("point", POINTS)
+@pytest.mark.parametrize("k", [1, 2, 3])
+@pytest.mark.parametrize("gold,out", [("1990kg", "1990kgx"), ("1990kg", "1990kgs"), ("12kg", "12kgx"), ("12kg", "12kgs"), ("7kg", "7kx")])
+def test_a_letter_glued_after_a_quantity_unit_fails_at_every_budget(gold, out, k, point):  # F8
+    assert not found(gold, out, k, point)
