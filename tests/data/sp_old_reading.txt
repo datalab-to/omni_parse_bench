@@ -81,3 +81,11 @@ tests/test_chain.py::test_a_symmetric_swap_holds_at_text_and_one_way_at_cased
 tests/test_chain.py::test_blame_names_the_rule_that_decided
 tests/test_chain.py::test_present_text_goes_through_the_chain_when_it_is_on
 tests/test_chain.py::test_the_space_is_symmetric_with_the_rule_off
+tests/metamorphic/test_text_matching.py::test_present_needs_one_edit_per_inserted_or_deleted_letter
+tests/test_blank_after.py::test_a_blank_field_passes[a glued page]
+tests/test_blank_after.py::test_a_pass_is_a_plain_present_pass
+tests/test_digits_exact.py::test_no_digit_keeps_todays_verdicts
+tests/test_digits_exact.py::test_with_no_budget_numbers_are_exact_too[Total: 41-Total:41-True]
+tests/test_number_guard.py::test_an_order_pair_is_found_with_exact_numbers_in_either_order_of_spacing
+tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Probiotic Bacteria-<p>Probioticbacteria</p>-False-True]
+tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Probiotic Bacteria-<p>ProbioticBacteria</p>-True-True]
