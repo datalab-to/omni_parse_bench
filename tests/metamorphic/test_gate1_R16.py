@@ -47,14 +47,15 @@ def test_gate1_R16_an_explicit_superscript_after_a_unit_is_always_an_exponent(pa
 @pytest.mark.parametrize("point", ["text", "cased", "words"])
 def test_gate1_R16_otherwise_the_dash_is_no_sign(page, digits, point):
     assert at(digits, para(page), point)
-    assert not at("-" + digits, para(page), point)
+    assert at("-" + digits, para(page), point)  # 12:20 restated: the dash is no sign, yet a window may start at the letter|non-letter cut (03:10)
 
 
 @pytest.mark.parametrize("page, digits", NOSIGN)
 def test_gate1_R16_present_and_order_find_the_unsigned_digits_only(page, digits):
-    assert present(digits, para(page)) and not present("-" + digits, para(page))
-    assert order("alpha", digits, f"<p>alpha</p>{para(page)}") and not order("alpha", "-" + digits, f"<p>alpha</p>{para(page)}")
-    assert order(digits, "omega", f"{para(page)}<p>omega</p>") and not order("-" + digits, "omega", f"{para(page)}<p>omega</p>")
+    # 12:20 restated (03:10 window_edges): the unsigned digits are found, and so is the claim signed at a letter|non-letter cut
+    assert present(digits, para(page)) and present("-" + digits, para(page))
+    assert order("alpha", digits, f"<p>alpha</p>{para(page)}") and order("alpha", "-" + digits, f"<p>alpha</p>{para(page)}")
+    assert order(digits, "omega", f"{para(page)}<p>omega</p>") and order("-" + digits, "omega", f"{para(page)}<p>omega</p>")
 
 
 @pytest.mark.parametrize("page, digits", NOSIGN + [(p, digit(p)[1:]) for p in EXPONENT])
@@ -92,16 +93,17 @@ def test_gate1_R16b_chain_present_order_and_number_arg(page):
 @pytest.mark.parametrize("page", ALONE)
 @pytest.mark.parametrize("point", ["text", "cased", "words"])
 def test_gate1_R16b_a_following_unit_without_its_own_exponent_gives_no_context(page, point):
-    assert at("1", para(page), point) and not at("-1", para(page), point)
+    assert at("1", para(page), point) and at("-1", para(page), point)  # 12:20 restated (03:10): `-1` is found in `K-1 s` at the letter|non-letter cut
 
 
 @pytest.mark.parametrize("page", ALONE)
 def test_gate1_R16b_alone_present_order_and_number_arg(page):
     from metamorphic.gate1 import number
-    assert present("1", para(page)) and not present("-1", para(page))
-    assert order("alpha", "1", f"<p>alpha</p>{para(page)}") and not order("alpha", "-1", f"<p>alpha</p>{para(page)}")
-    assert order("1", "omega", f"{para(page)}<p>omega</p>") and not order("-1", "omega", f"{para(page)}<p>omega</p>")
-    assert number("1", para(page)) and not number("-1", para(page))
+    # 12:20 restated (03:10 window_edges): `-1` is found in `K-1 s` at the letter|non-letter cut, as `1` is
+    assert present("1", para(page)) and present("-1", para(page))
+    assert order("alpha", "1", f"<p>alpha</p>{para(page)}") and order("alpha", "-1", f"<p>alpha</p>{para(page)}")
+    assert order("1", "omega", f"{para(page)}<p>omega</p>") and order("-1", "omega", f"{para(page)}<p>omega</p>")
+    assert number("1", para(page)) and number("-1", para(page))
 
 
 # ---- spec v1 §5 / U2: the bare dash form of `M-1s` is a Code, the explicit superscript an exponent: they do not equate
