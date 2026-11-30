@@ -71,3 +71,20 @@ def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, p
 def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page, expected, ok):
     """1117 fix list (2): 'et' is no unit ET; case folding is add-only (v1.2 A1)."""
     assert repeats(number, page, expected) is ok
+
+
+@pytest.mark.parametrize(
+    "number, page, expected, ok",
+    [
+        ("220803", "SNUVR220803 and 220803", 1, True),
+        ("220803", "SNUVR220803 and 220803", 2, False),
+        ("220803", "SNUVR220803", 1, False),
+        ("75", "75亿", 1, False),
+        ("75", "75亿 and 75 亿", 1, True),
+        ("75", "No. 75 and 75", 2, True),
+        ("12345", "No.12345", 1, True),
+    ],
+)
+def test_digits_glued_to_letters_are_no_copy(number, page, expected, ok):
+    """1117 fix list (4): a code (`SNUVR220803`) and a glued quantity (`75亿`) hold no copy of their digits; a spaced `75 亿` and `No.12345` do."""
+    assert repeats(number, page, expected) is ok

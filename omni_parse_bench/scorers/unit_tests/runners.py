@@ -692,11 +692,22 @@ def _number_copies(text: str, v: views.Html) -> int:
                 continue
             if qualified and (bool(m["pct"]) != n.percent or (_UNIT_AFTER_CASED if switches.on("space_charged") else _UNIT_AFTER).match(line, m.end()) or (bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())) != gold_currency):
                 continue  # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100 kg`), as `present` finds it
+            if switches.on("space_charged") and _glued_to_letters(line, m):
+                continue  # fix list (4): digits inside a glued code (`SNUVR220803`) or a glued quantity (`75亿`) are no copy, as the reader's tokens have it
             if (starts_group and re.search(r"(?<![\w.,])\d{1,3}(?: \d{3})* $", line[:m.start()])
                     or grouped and re.match(r" \d{3}(?!\w)", line[m.end():])):
                 continue
             copies += 1
     return copies
+
+
+def _glued_to_letters(line: str, m: re.Match) -> bool:
+    """Whether the number of the match has a letter glued right before its digits (a code: `SNUVR220803`) or right after them (`75亿`)."""
+    body_start = m.start() + len(m.group("pre") or "")
+    before = line[body_start - 1] if body_start > 0 else ""
+    after = line[m.end()] if m.end() < len(line) else ""
+    cur = m[0][:1] in "$€£¥" if m[0] else False
+    return (bool(before) and before.isalpha() and not cur) or bool(after) and after.isalpha()
 
 
 _WORD_CHAR = re.compile(r"[^\W_]")
