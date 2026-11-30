@@ -207,6 +207,24 @@ def cells(
                         group += 1
                 seen = (t.cell, _colspan(t.markup))
         if (
+            not gold
+            and t.cls == MARK
+            and "space_charged" in rules
+            and "quantity_spec" in rules
+            and not keep_marks
+            and t.text
+            and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in t.text)
+            and i > 0
+            and tokens[i - 1].end == tokens[i].start
+            and tokens[i - 1].cls not in (SPACE, BREAK)
+        ):
+            # 1117 12:10 C / 11:50 (1): a raised non-digit glyph (`<sup>‡</sup>`) glued to the token before it is a Mark with a free blank before it: a gold `Name ‡` meets it at
+            # Cased/Words k0 and for one edit at Text (the glyph's Mark and the gold's plain symbol)
+            out.append(Cell(" ", "s", i, False, False, True, group))
+            for j, ch in enumerate(t.text):
+                out.append(Cell(ch, "m", i, j == 0, j == len(t.text) - 1, cased, group, touch=True))
+            continue
+        if (
             t.cls == MARK
             and cased
             and "marks_free" in rules
@@ -1452,6 +1470,9 @@ def _glyph_marks(pieces, tokens):
                 and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
             digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
             t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
+        elif (t.cls == SYM and tokens[i].cls == MATH and tokens[i].text.startswith("$^") and x > 0 and pieces[x - 1][0] != i and pieces[x - 1][1].cls == WORD
+                and t.text and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in t.text) and (x + 1 == len(pieces) or pieces[x + 1][0] != i)):
+            t = dataclasses.replace(t, cls=MARK)  # 12:10 C: a math span that is only a raised glyph (`$^{\\ddagger}$`) is the glyph's Mark like `<sup>‡</sup>`
         out.append((i, t))
     return out
 
@@ -1593,6 +1614,8 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         return 0  # 03:10 L6: a raised digit after a word that is no listed unit is a Mark on the page, a glyph in the gold: the same cell
     if {g.kind, o.kind} in ({"s", "y"}, {"e", "y"}) and (g if g.kind == "y" else o).between and (g if g.kind == "y" else o).touch and "space_charged" in rules:
         return 2  # 03:10 L6: a blank for the letter a number gets glued that is no listed unit's: an ordinary blank-for-character substitution, two edits
+    if g.kind == "c" and o.kind == "m" and o.touch and g.sym == o.sym and "space_charged" in rules:
+        return 0 if o.free else 1  # 1117 12:10 C: the gold's plain glyph is the page's raised glyph Mark: free from Cased on, one edit at Text
     if g.kind == "m" or o.kind == "m":
         return 0 if g.kind == o.kind and g.sym == o.sym else INF
     if g.kind == "e" and o.kind in ("s", "b"):
@@ -1966,6 +1989,11 @@ def _windows(
     return wins
 
 
+def _line_seam(out: list[Token], y: int) -> bool:
+    """A `<br>` between two tokens of one block (a block break is no line seam)."""
+    return out[y].cls == BREAK and 0 < y < len(out) - 1 and out[y - 1].block == out[y + 1].block
+
+
 def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, point: str = CASED) -> bool:
     """A bracket mark (`[12]`) that both the gold and the window carry is compared: when the gold has any, the
     window holds none the gold lacks. A mark only the window carries is free when the gold has none, and a
@@ -1974,10 +2002,10 @@ def _marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poi
     if not have:
         return True
     lo, hi = w.first, w.last
-    between = (MARK, SPACE, BREAK) if "space_charged" in rules_now() else (MARK, SPACE)  # 1117 11:23: a <br> before a mark is a line's seam, the mark is still just after the content
-    while lo > 0 and out[lo - 1].cls in between:  # a mark just before or after the window's content
+    sp = "space_charged" in rules_now()  # 1117 11:23: a <br> inside one block, before a mark, is a line's seam: the mark is still just after the content (a block break is not)
+    while lo > 0 and (out[lo - 1].cls in (MARK, SPACE) or (sp and _line_seam(out, lo - 1))):  # a mark just before or after the window's content
         lo -= 1
-    while hi + 1 < len(out) and out[hi + 1].cls in between:
+    while hi + 1 < len(out) and (out[hi + 1].cls in (MARK, SPACE) or (sp and _line_seam(out, hi + 1))):
         hi += 1
     brackets = [out[x] for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
     marks = [_mark_text(t) for t in brackets]
@@ -2198,10 +2226,8 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     open_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.start}
     close_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.end}
 
-    blanks = (SPACE, BREAK) if sp_edges else (SPACE,)  # 1117 11:23: a <br> between a window and its Mark is a blank, as a space is
-
     def bare(lo_: int, hi_: int, edge_sp: set[int]) -> bool:
-        return all(out[y].cls == MARK or (out[y].cls in blanks and y not in edge_sp) for y in range(lo_, hi_))
+        return all(out[y].cls == MARK or (out[y].cls == SPACE and y not in edge_sp) or (sp_edges and _line_seam(out, y)) for y in range(lo_, hi_))
 
     def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
         key = (p, s, e, c0, c1)
