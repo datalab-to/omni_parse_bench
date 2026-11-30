@@ -494,6 +494,11 @@
     "state",
     "using"
    ],
+   "omni_parse_bench.tablegrid": [
+    "Cell",
+    "links",
+    "place"
+   ],
    "omni_parse_bench.tables": [
     "Cell",
     "CellText",
