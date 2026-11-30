@@ -601,23 +601,7 @@ def cells(
                 or (c.tok > 0 and tokens[c.tok - 1].cls == MARK and tokens[c.tok - 1].end == tokens[c.tok].start)
             ):
                 out[x] = c._replace(sym=c.sym + "+")  # a superscript digit with a Mark touching it is no gold's superscript digit: it never matches one
-    if "space_charged" in rules and "quantity_spec" in rules:
-        for x, c in enumerate(out):  # 03:05 (i): an en or em dash is no separator (S2): its cell, read as `-`, is flagged so the separator law leaves it out
-            if c.kind == "c" and c.sym == "-" and "typo_dash" in tokens[c.tok].markup:
-                out[x] = c._replace(touch=True)
-        for x, c in enumerate(out):  # 03:05 (ii): `kg-1` standing alone is a code (rule D): the exponent-like Number's digit is the code's digit, the hyphen a separator; flagged here so the digit and `kg 1`'s agree
-            t = tokens[c.tok]
-            if c.kind == "q" and c.sym[:1] in ("-", "\u2212") and t.cls == QTY and t.text[:1] not in ("-", "\u2212") and x > 0 and out[x - 1].kind == "c" and out[x - 1].sym in ("-", "\u2212") and out[x - 1].tok == c.tok - 1 and _standalone_word(tokens, c.tok - 2):
-                out[x] = c._replace(touch=True)
-        for x, c in enumerate(out):  # 03:05 (ii): the one digit after a standalone word and a blank (`kg 1`): the digit the code `kg-1` can be read as
-            if c.kind == "n" and c.start and c.end and len(c.sym) == 1 and c.sym.isdigit() and x > 0 and out[x - 1].sym == " " and out[x - 1].kind in ("e", "s") and c.tok >= 2 and tokens[c.tok - 1].cls == SPACE and tokens[c.tok].cls == QTY and _standalone_word(tokens, c.tok - 2):
-                out[x] = c._replace(touch=True)
-        if not gold:
-            for x, c in enumerate(out):  # grid1 L3: a digit glued after a dash continues the token (`B−5`, `m-5`): no window ends at the dash
-                if c.kind == "c" and c.sym in ("-", "\u2212") and c.end and c.tok + 1 < len(tokens):
-                    t, nxt = tokens[c.tok], tokens[c.tok + 1]
-                    if t.cls == SYM and nxt.start == t.end and nxt.cls == QTY and nxt.text[:1].isdigit() and (x + 1 == len(out) or out[x + 1].tok != c.tok):
-                        out[x] = c._replace(end=False)
+    _dash_and_code_flags(out, tokens, gold, rules)
     _phrase_script_starts(out, tokens, gold, rules)
     _digit_run_cells(out, tokens, rules)
     out = _rejoin_combining_marks(out, tokens, rules, cased)
@@ -752,6 +736,27 @@ def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rule
                 prev = tokens[c.tok - 1]
                 if prev.end == t.start and prev.cls not in (SPACE, BREAK) and prev.text and reader.script_class(c.sym[0]) == reader.PHRASE and reader.script_class(prev.text[-1]) != reader.PHRASE:
                     out[x] = c._replace(start=False)
+
+
+def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
+    """03:05 and grid1 L3: dash and standalone-code cell flags."""
+    if "space_charged" in rules and "quantity_spec" in rules:
+        for x, c in enumerate(out):  # 03:05 (i): an en or em dash is no separator (S2): its cell, read as `-`, is flagged so the separator law leaves it out
+            if c.kind == "c" and c.sym == "-" and "typo_dash" in tokens[c.tok].markup:
+                out[x] = c._replace(touch=True)
+        for x, c in enumerate(out):  # 03:05 (ii): `kg-1` standing alone is a code (rule D): the exponent-like Number's digit is the code's digit, the hyphen a separator; flagged here so the digit and `kg 1`'s agree
+            t = tokens[c.tok]
+            if c.kind == "q" and c.sym[:1] in ("-", "\u2212") and t.cls == QTY and t.text[:1] not in ("-", "\u2212") and x > 0 and out[x - 1].kind == "c" and out[x - 1].sym in ("-", "\u2212") and out[x - 1].tok == c.tok - 1 and _standalone_word(tokens, c.tok - 2):
+                out[x] = c._replace(touch=True)
+        for x, c in enumerate(out):  # 03:05 (ii): the one digit after a standalone word and a blank (`kg 1`): the digit the code `kg-1` can be read as
+            if c.kind == "n" and c.start and c.end and len(c.sym) == 1 and c.sym.isdigit() and x > 0 and out[x - 1].sym == " " and out[x - 1].kind in ("e", "s") and c.tok >= 2 and tokens[c.tok - 1].cls == SPACE and tokens[c.tok].cls == QTY and _standalone_word(tokens, c.tok - 2):
+                out[x] = c._replace(touch=True)
+        if not gold:
+            for x, c in enumerate(out):  # grid1 L3: a digit glued after a dash continues the token (`B−5`, `m-5`): no window ends at the dash
+                if c.kind == "c" and c.sym in ("-", "\u2212") and c.end and c.tok + 1 < len(tokens):
+                    t, nxt = tokens[c.tok], tokens[c.tok + 1]
+                    if t.cls == SYM and nxt.start == t.end and nxt.cls == QTY and nxt.text[:1].isdigit() and (x + 1 == len(out) or out[x + 1].tok != c.tok):
+                        out[x] = c._replace(end=False)
 
 
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
