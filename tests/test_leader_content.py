@@ -1,0 +1,56 @@
+"""09:25 (1117, under space_charged): '...' is content; a leader (4+ dots, '…' counts 3) is layout only at the end of a line or cell, or between text and a following number on that line;
+mid-text '....' is content; a run of asterisks glued to a word is content ('***' vs '**' costs); a spaced fill line stays a leader."""
+
+import pytest
+
+from omni_parse_bench import chain, switches
+
+
+@pytest.fixture(autouse=True)
+def rules_on():
+    with switches.set_all(True):
+        yield
+
+
+def least(gold: str, out: str, point: str, top: int = 5):
+    g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>")
+    if point == "Cased":
+        return 0 if chain.match(g, o, point, 0) else None
+    return next((k for k in range(top + 1) if chain.match(g, o, point, k)), None)
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("Hettinger", "Hettinger......."), ("Hettinger.......", "Hettinger"), ("Hettinger 5", "Hettinger ....... 5"), ("Hettinger ....... 5", "Hettinger 5"),
+        ("Hettinger", "Hettinger…."), ("1.86–2.61***", "1.86–2.61$^{***}$"), ("RefluxStop™", "RefluxStop<sup>™</sup>"), ("1st", "1<sup>st</sup>"),
+    ],
+)
+def test_a_leader_at_a_line_end_or_before_a_number_is_layout(gold, out, point):
+    assert least(gold, out, point) == 0
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_three_dots_stay_content(point):
+    assert least("Hettinger Smith", "Hettinger... Smith", point) == 3
+    assert least("Hettinger...", "Hettinger", point) == 3
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+def test_a_mid_text_run_of_dots_is_content(point):
+    assert least("a b c", "a .... b c", point, top=0) is None
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+def test_an_asterisk_run_glued_to_a_number_is_content(point):
+    assert least("1.86–2.61***", "1.86–2.61$^{**}$", point, top=0) is None
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+def test_present_and_cell_agree_on_an_asterisk_run(point):
+    """1117 09:25: `***` vs `$^{**}$` costs in a cell as in the page."""
+    cell = "<table><tr><td>1.86–2.61$^{**}$</td></tr></table>"
+    g = chain.tokens_of_gold("1.86–2.61***")
+    assert not chain.match(g, chain.tokens_of_output(cell), point, 0)
+    assert least("1.86–2.61***", "1.86–2.61$^{**}$", point, top=0) is None

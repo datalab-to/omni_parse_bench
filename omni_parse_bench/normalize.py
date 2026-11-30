@@ -49,6 +49,32 @@ _IN_BLOCK_SPACE = r"[^\S\u2029]"
 _LEADERS = re.compile(
     rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DASH}(?!\d)){_IN_BLOCK_SPACE}*){{3,}}"
     rf"|(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}|(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
+# 09:25 (space_charged): `...` is content. Dots and dashes are a leader only from 4 units on (`…` counts 3) and only at the end of the line or cell, or between text and a following
+# number on that line; mid-text they are content. A run of asterisks is a fill line only after a blank or at the start (glued to a word it is content: `2.61***`).
+_LEADER_RUN = re.compile(rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DASH}(?!\d)){_IN_BLOCK_SPACE}*)+")
+_LEADER_UNDERSCORE_EQ = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}")
+_LEADER_STARS = re.compile(rf"(?<!\S)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
+_LEADER_STARS_MID = re.compile(rf"(?<=\s)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
+_NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
+
+
+def _leader_run_sp(m: re.Match) -> str:
+    run, s = m[0], m.string
+    weight = sum(3 if ch == "…" else 1 for ch in run if not ch.isspace())
+    rest = s[m.end():]
+    if weight >= 4 and (not rest or rest[0] in "\u2029\n" or _NUMBER_AHEAD.match(rest)):
+        return " "
+    return run
+
+
+def leaders_sp(s: str, *, at_start: bool = True) -> str:
+    """`_LEADERS` read as the 09:25 ruling has it (see above). A stretch that does not begin a line (`at_start`
+    False: what follows a number the scan took) has no fill run of asterisks at its edge: `2.61***` keeps them."""
+    s = _LEADER_RUN.sub(_leader_run_sp, s)
+    s = _LEADER_UNDERSCORE_EQ.sub(_leader_in_word, s)
+    return (_LEADER_STARS if at_start else _LEADER_STARS_MID).sub(" ", s)
+
+
 _DASH = re.compile("[‐-―−]")
 # Note: ꞌ (saltillo, a glottal stop in Amarasi) and ˈ (IPA primary stress) are typed as an ASCII apostrophe.
 _SQUOTE = re.compile("[‘’‚‛ʼ`´′ꞌꞋˈ]")
