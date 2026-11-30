@@ -1073,6 +1073,18 @@ class _LineScan:
             return i + 1
         return None
 
+    def _scan_code(self, i: int) -> int | None:
+        """A Code starting at a letter: the end of what it reads at `i`, or None when it is not here."""
+        u, em, spec = self.u, self.em, self.spec
+        c = u[i]
+        # a Word or a Sym, by clusters
+        if spec and (_is_letter(c) or c == "_") and i >= self.chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)):
+            self.chain_to = max(self.chain_to, quantity.bare_chain(u, i))  # a unit chain with an exponent: no Code inside (2.6)
+        if spec and (_is_letter(c) or c == "_") and i >= self.chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, self.put, em, self.bind)):
+            self.last_end = e
+            return e
+        return None
+
     def run(self) -> None:
         u, u0, n, rules, output, cut, no_wrap = self.u, self.u0, self.n, self.rules, self.output, self.cut, self.no_wrap
         em, sup_exp, dot, spaced_suffix, spaced_unit = self.em, self.sup_exp, self.dot, self.spaced_suffix, self.spaced_unit
@@ -1110,11 +1122,8 @@ class _LineScan:
             if (e := self._scan_operator(i)) is not None:
                 i = e
                 continue
-            # a Word or a Sym, by clusters
-            if spec and (_is_letter(c) or c == "_") and i >= self.chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)):
-                self.chain_to = max(self.chain_to, quantity.bare_chain(u, i))  # a unit chain with an exponent: no Code inside (2.6)
-            if spec and (_is_letter(c) or c == "_") and i >= self.chain_to and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i)) and (e := _put_code(u, i, self.put, em, self.bind)):
-                self.last_end = i = e
+            if (e := self._scan_code(i)) is not None:
+                i = e
                 continue
             if _word_start(u, i):
                 j, script = _word_run(u, i, boundary)
