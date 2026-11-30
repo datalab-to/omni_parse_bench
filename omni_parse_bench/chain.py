@@ -93,6 +93,7 @@ class Cell(NamedTuple):
     words: bool = False  # read at Words: the letters of a word are folded
     touch: bool = False  # a glued letter directly beside a digit (a case edit of one is never ordinary)
     between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
+    bundle: tuple[int, int] = (0, 0)  # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with it (W4)
 
 
 def _lower(c: str) -> str:
@@ -424,6 +425,16 @@ def cells(
             for x, c in enumerate(out):  # spec v1.5k Q3: a digit group's no-break space is not an ASCII space at Text
                 if c.kind == "n" and c.sym == " " and tokens[c.tok].cls == SPACE and tokens[c.tok].text not in ("", " "):
                     out[x] = c._replace(sym=tokens[c.tok].text)
+    if gold and cased and "quantity_spec" in rules:
+        for x, c in enumerate(out):  # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
+            if c.kind == "e" and tokens[c.tok].cls == SPACE:
+                before = after = 0
+                if x and tokens[out[x - 1].tok].cls == WORD:
+                    before = sum(1 for y in range(x) if out[y].tok == out[x - 1].tok)
+                if x + 1 < len(out) and tokens[out[x + 1].tok].cls == WORD:
+                    after = sum(1 for y in range(x + 1, len(out)) if out[y].tok == out[x + 1].tok)
+                if before or after:
+                    out[x] = c._replace(bundle=(before, after))
     return out
 
 
@@ -1185,10 +1196,31 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
                 row[j] = {j: 0}
     close(row)
     prev2: Row = {}
+
+    def gone(g: Cell) -> int:
+        return INF if g.kind in EXACT or g.glue or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)  # v1.5b: a gold Mark is protected
+
+    hist: list[Row] = [row]
+    pending: dict[int, Row] = {}
     for i in range(1, m + 1):
         g = a[i - 1]
-        dg = INF if g.kind in EXACT or g.glue or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)  # v1.5b: a gold Mark is protected
+        dg = gone(g)
         new: Row = {}
+        for j, d in pending.pop(i, {}).items():
+            for st, c in d.items():
+                relax(new, j, c, st)
+        if g.bundle != (0, 0):
+            before, after = g.bundle
+            if before and (cost := sum(gone(a[x]) for x in range(i - 1 - before, i - 1))) < INF:
+                for j, d in hist[i - 1 - before].items():  # the word before the blank goes with it
+                    for st, c in d.items():
+                        if c + cost <= k:
+                            relax(new, j, c + cost, st)
+            if after and (cost := sum(gone(a[x]) for x in range(i, i + after))) < INF:
+                for j, d in row.items():  # the word after the blank goes with it
+                    for st, c in d.items():
+                        if c + cost <= k:
+                            relax(pending.setdefault(i + after, {}), j, c + cost, st)
         for j, d in row.items():
             for st, c in d.items():
                 if c + dg <= k:
@@ -1209,7 +1241,8 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool) -> 
                             relax(new, j + 2, c + 1, st)
         close(new)
         prev2, row = row, new
-        if not row:
+        hist.append(row)
+        if not row and not pending:
             work.add("search_states", states)
             return []
     work.add("search_states", states)

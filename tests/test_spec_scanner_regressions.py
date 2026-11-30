@@ -1225,3 +1225,29 @@ def test_w3_a_code_after_a_number_follows_the_symbol_law_both_ways(gold, out, k)
                                            ("pay 10 $ now", "pay $10 now", True), ("pay 10 € now", "pay €10 now", True), ("pay 10 now", "pay USD 10 now", False)])
 def test_w3_anchors(gold, out, ok, k):
     assert _w3(gold, out, k) == ok
+
+
+# W4 (1117): deleting a gold word costs its letters and its gold space is free at Cased/Words, also the exact blank after a number
+def _p(gold: str, page: str, k: int, cell: bool = False) -> bool:
+    from omni_parse_bench import switches, views
+    from omni_parse_bench.scorers.unit_tests import runners as R
+
+    with switches.set_all(True):
+        if cell:
+            return R.table_cell(R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{page}</td></tr></table>"))[0]
+        return R.found(R.Text(gold, k), views.html(f"<p>{page}</p>"))[0]
+
+
+@pytest.mark.parametrize("cell", [False, True])
+@pytest.mark.parametrize(
+    "gold, page, k_min",
+    [("pay 10 now", "pay 10", 3), ("now pay 10", "pay 10", 3), ("pay 10 now", "10", 6), ("pay $10 now", "pay $10", 3), ("pay 10 kg now", "pay 10 kg", 3),
+     ("pay 10 now", "pay 10 nxx", 2)],
+)
+def test_w4_deleting_a_gold_word_next_to_a_number_costs_its_letters(gold, page, k_min, cell):
+    assert not _p(gold, page, k_min - 1, cell) and _p(gold, page, k_min, cell)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3, 4])
+def test_w4_the_blank_after_a_number_stays_exact_when_the_word_stays(k):  # `10 now` is not `10now`, the budget notwithstanding
+    assert not _p("pay 10 now", "pay 10now", k)
