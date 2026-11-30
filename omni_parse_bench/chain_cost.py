@@ -1,0 +1,133 @@
+"""The chain's one substitution cost: what aligning a gold cell with an output cell costs, under the rule state.
+
+`_sub(g, o, rules)` is 0 for equal cells, 1 for an ordinary edit and INF where no edit may touch (a quantity, a digit of a word, a glued or protected cell). The
+search (`chain_search`) and the Mark lattice (`mark_lattice`) both price their alignments with it.
+"""
+
+from __future__ import annotations
+
+import unicodedata
+
+from .chain_core import _COMPOUND_SEPARATORS, _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, INF, Cell
+
+
+def _script_glyph(ch: str) -> bool:
+    """A superscript or subscript glyph (`²`, `⁻`, `₁`): a math span's exponent or index glued to its operand."""
+    return unicodedata.name(ch, "").startswith(("SUPERSCRIPT", "SUBSCRIPT"))
+
+
+def _digits_agree(g: Cell, o: Cell) -> bool:
+    """A digit of a number and a digit of a word are the same cell when they spell the same digit, but a
+    number's digit is never a free superscript digit that may be a footnote mark (`Smith 1`, `Smith¹`)."""
+    pair = {g.kind, o.kind}
+    if len(pair) == 2 and pair <= {"u", "p", "x"}:
+        return True  # a word's unit candidate is the unit of the same letters
+    if pair == {"z", "d"} and g.sym == o.sym:
+        return True
+    if pair == {"g", "c"} and g.sym == o.sym == "-" and (g if g.kind == "g" else o).between:
+        return True  # the sign of a letter's raised exponent is the hyphen the page writes at Cased and Words (v1.5j)
+    if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
+        return True  # the sign of a formula's number is the sign the text writes (`x+1`)
+    return pair == {"n", "d"} and not (g.free or o.free)
+
+
+def _same_raised(g: Cell, o: Cell) -> bool:
+    """A superscript glyph of the gold and the output's raised digit (`<sup>2</sup>`, a Mark) are one superscript, at every point (09:15 a)."""
+    gl, mk = (g, o) if g.kind == "g" else (o, g)
+    return len(gl.sym) == 1 and gl.sym in _SUPERSCRIPTS and (mk.sym == gl.sym or mk.sym == str(_SUPERSCRIPTS.index(gl.sym)))
+
+
+def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
+    if g.kind == "d" and o.kind == "m" and "space_charged" in rules and g.sym.isdigit() and (g.sym == o.sym or (len(o.sym) == 1 and o.sym in _SUPERSCRIPTS and _SUPERSCRIPTS.index(o.sym) == int(g.sym))):
+        return 1  # 09:30: a gold plain digit glued after letters may be an output raised digit (one edit at Text; the Cased/Words reading is the same digit)
+    if g.kind == o.kind == "c" and {g.sym, o.sym} == {"\u3001", ","} and "quantity_spec" in rules:
+        return 0  # 09:05 (2): U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins digits)
+    if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
+        return INF  # a Sign after a blank and an exponent's sign are two roles
+    if {g.kind, o.kind} == {"g", "m"} and "space_charged" in rules and _same_raised(g, o):
+        return 0  # 03:10 L6: a raised digit after a word that is no listed unit is a Mark on the page, a glyph in the gold: the same cell
+    if {g.kind, o.kind} in ({"s", "y"}, {"e", "y"}) and (g if g.kind == "y" else o).between and (g if g.kind == "y" else o).touch and "space_charged" in rules:
+        return 2  # 03:10 L6: a blank for the letter a number gets glued that is no listed unit's: an ordinary blank-for-character substitution, two edits
+    if g.kind == "c" and o.kind == "m" and o.touch and g.sym == o.sym and "space_charged" in rules:
+        return 0 if o.free else 1  # 1117 12:10 C: the gold's plain glyph is the page's raised glyph Mark: free from Cased on, one edit at Text
+    if g.kind == "m" or o.kind == "m":
+        return 0 if g.kind == o.kind and g.sym == o.sym else INF
+    if g.kind == "e" and o.kind in ("s", "b"):
+        return 0  # the gold's exact space is matched by the page's space or break
+    if g.kind == "e" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules:
+        return 0  # ... and by the page's blank beside a number: the same blank, read as the digit gap's (v1.5n-J reflexivity)
+    if g.kind == "n" and g.sym == " " and o.kind == "s" and o.sym == " " and "quantity_spec" in rules and not o.seam:
+        return 0  # the gold's space between two numbers meets a page space that something was inserted after (`12.5 #0.05`)
+    if {g.kind, o.kind} == {"g", "c"} and g.sym == o.sym and len(g.sym) == 1 and _script_glyph(g.sym) and "space_charged" in rules:
+        return 0  # 1117 11:41 (math identity): the same raised or lowered glyph, read as an exponent cell on one side (gold tokens) and as a plain symbol on the other (a page's math span)
+    if g.kind in EXACT or o.kind in EXACT:
+        if g.sym == o.sym and (g.kind == o.kind or _digits_agree(g, o) or ({g.kind, o.kind} == {"n", "c"} and g.sym in ("-", "\u2212", ","))):
+            return 0  # (a protected exponent hyphen or the comma of a list of numbers, kind `n`, is the same character as the plain one, kind `c`: it only cannot be inserted or deleted, rule D, C)
+        if "g" in (g.kind, o.kind) and "n" in (g.kind, o.kind) and (g if g.kind == "g" else o).between:
+            gl, nn = (g, o) if g.kind == "g" else (o, g)
+            if len(gl.sym) == 1 and gl.sym in _SUPERSCRIPTS and nn.sym == str(_SUPERSCRIPTS.index(gl.sym)):
+                return 1  # the glyph digit of an exponent and its plain digit: one edit at Text (`x⁻¹`, `x-1`)
+        if {g.kind, o.kind} == {"g", "c"} and {g.sym, o.sym} == {"\u207b", "-"} and (g if g.kind == "g" else o).between:
+            return 1  # the printed sign of a letter's exponent and the page's hyphen: one edit at Text (`x⁻¹`, `x-1`)
+        if g.kind == "g" and o.kind == "d" and (o.free or o.touch) and len(g.sym) == 1 and g.sym in _SUPERSCRIPTS and o.sym == str(_SUPERSCRIPTS.index(g.sym)):
+            return 0  # the glyph and the `<sup>` digit are one superscript
+        if {g.kind, o.kind} <= {"d", "z"} and len(g.sym) == len(o.sym) == 1 and (g.sym in _SUBSCRIPTS) != (o.sym in _SUBSCRIPTS):
+            sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
+            if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
+                return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
+        if {g.kind, o.kind} == {"q", "n"} and "space_charged" in rules:
+            q, d = (g, o) if g.kind == "q" else (o, g)
+            if q.touch and d.touch and len(q.sym) == 2 and q.sym[1:] == d.sym and d.sym.isdigit() and q.start and q.end:
+                return 0  # 03:05 (ii): the digit of a standalone code `kg-1` and the number of `kg 1`: the hyphen is the one edit
+        if {g.kind, o.kind} == {"q", "d"}:
+            q, d = (g, o) if g.kind == "q" else (o, g)
+            if len(q.sym) == 2 and q.sym[0] in "-\u2212" and q.sym[1:] == d.sym and d.sym.isdigit() and q.start and q.end and not d.free:
+                return 0  # 02:20 (Q9): outside unit context the exponent's digit is a digit of a code (`kg-1`, `kg1`): its hyphen is the one edit
+        if g.kind == o.kind == "n" and g.sym != o.sym and g.sym.isspace() and o.sym.isspace():
+            return 1  # the separator of a digit group in another space (NBSP for ASCII): one edit at Text
+        if g.kind == o.kind == "u" and g.sym != o.sym and g.sym[:1] == o.sym[:1] == "^":
+            plain = {ord(ch): str(i) for i, ch in enumerate("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")}
+            if g.sym[1:].translate(plain) == o.sym[1:].translate(plain):
+                return 1  # a unit's exponent written as a glyph or as digits: one edit at Text (v1.5k Q2)
+        if g.kind == o.kind == "n" and "\u207b" in (g.sym, o.sym) and {g.sym, o.sym} - {"\u207b"} <= {"-", "\u2212"}:
+            return 1  # the printed form of an exponent sign (`kg⁻¹`, `kg-1`): one edit at Text
+        if g.kind == o.kind == "n" and {g.sym, o.sym} == {"-", "\u2212"}:
+            return 0  # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (v1.5g, reference)
+        if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym and not (g if g.kind == "y" else o).words:  # (symmetric: spec v1.5b Q5)
+            return 0  # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to its digits
+        if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
+            return 0  # a word of the gold is found in the same letters the page also reads as a unit
+        if "p" in (g.kind, o.kind) and {g.kind, o.kind} == {"p", "c"}:
+            p, c = (g, o) if g.kind == "p" else (o, g)  # the Word reading of a reserved word (spec section 2.5)
+            if p.sym == c.sym or (p.words and p.sym.lower() == c.sym):
+                return 0
+            return 1  # only one side reads a unit candidate here: its letters are an ordinary edit (F9, C1 needs both sides)
+        if g.kind == o.kind == "q" and len(g.sym) == 2 and g.sym[::-1] == o.sym and "quantity_spec" in rules:
+            return 1  # `$-5` and `-$5` at Text: the order of the two signs is spelling, one edit
+        if g.kind == o.kind == "q" and len(g.sym) == 4 and o.sym in (g.sym[1:] + g.sym[0], g.sym[-1] + g.sym[:-1]) and "quantity_spec" in rules:
+            return 1  # `USD-5` and `-USD5` at Text: the same, the sign and the code of an ISO currency
+        if {g.kind, o.kind} == {"e", "c"} and {g.sym, o.sym} == {" ", "-"} and not (g.touch or o.touch) and "space_charged" in rules:
+            return 1  # 03:05 (ii): the separator law reaches the exact blank before a number: standalone `kg 1` and `kg-1` (a code, rule D) are one edit apart; a protected exponent hyphen is not this cell
+        if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):
+            return 1  # a hyphen between digits and a space stand for each other (`1-2`, `1 2`)
+        return INF
+    if (g.kind == "s") != (o.kind == "s") and "space_charged" in rules and {g.kind, o.kind} <= {"s", "c"} and not (g.sym in _COMPOUND_SEPARATORS and o.sym in _COMPOUND_SEPARATORS and not (g.touch or o.touch)):
+        return INF  # grid1 L1 (law): a blank and an intra-word hyphen are both separators: separator for separator costs 1; a blank for any other character, or the reverse, costs 2 (delete + insert)
+    if {g.sym, o.sym} == {"x", "\u0445"} and g.kind == o.kind == "c":
+        return 1  # spec v1.5 Q8: at Text the Cyrillic spelling of the operator is one edit
+    if g.sym != o.sym and (g.glue or o.glue):
+        if g.sym.lower() == o.sym.lower() and "quantity_spec" in rules and (
+            not (g.touch or o.touch) or (g.between or o.between) and g.sym.lower() == "x"
+        ):
+            return 1  # a case edit of a glued letter that no digit touches (`1Fs`/`1FS`), or of the operator in `0x1`
+        return INF
+    if g.sym != o.sym and (_enclosed_numeral(g.sym) or _enclosed_numeral(o.sym)):
+        return INF  # N3 (spec-ref 550f8e1): an enclosed numeral glyph is never substituted by another character
+    return 0 if g.sym == o.sym else 1
+
+
+def _enclosed_numeral(sym: str) -> bool:
+    if len(sym) != 1 or sym.isascii() or unicodedata.category(sym) != "No":
+        return False
+    name = unicodedata.name(sym, "")
+    return name.startswith(("CIRCLED DIGIT", "CIRCLED NUMBER", "PARENTHESIZED", "DINGBAT", "DOUBLE CIRCLED")) or ("FULL STOP" in name and name.startswith(("DIGIT", "NUMBER")))

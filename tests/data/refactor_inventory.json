@@ -176,6 +176,7 @@
     "Window",
     "rules_now"
    ],
+   "omni_parse_bench.chain_cost": [],
    "omni_parse_bench.chain_search": [
     "Row"
    ],
@@ -2921,6 +2922,9 @@
     "omni_parse_bench/chain_core.py": [
      "literal"
     ],
+    "omni_parse_bench/chain_cost.py": [
+     "literal"
+    ],
     "omni_parse_bench/chain_search.py": [
      "literal"
     ],
@@ -3490,6 +3494,9 @@
      "literal"
     ],
     "omni_parse_bench/chain_core.py": [
+     "literal"
+    ],
+    "omni_parse_bench/chain_cost.py": [
      "literal"
     ],
     "omni_parse_bench/chain_search.py": [
