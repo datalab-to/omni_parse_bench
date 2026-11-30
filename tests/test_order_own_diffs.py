@@ -29,7 +29,9 @@ def test_with_the_switch_on_each_arg_of_an_order_test_keeps_its_own_max_diffs():
         assert load(0, 0).params == R.Order("abc", "abc", 0)
 
 
-def test_the_switch_is_off_by_default_and_in_all():
+def test_the_switch_is_off_by_default_and_in_all(monkeypatch):
+    # restated for the final switch set: the claim is about the DEFAULT configuration, so the environment's own `OPB_SWITCHES` (the all-on CI run sets `all`) must not decide it
+    monkeypatch.delenv("OPB_SWITCHES", raising=False)
     assert not switches.DEFAULT_ON and not switches.on("order_own_diffs")
     with switches.set_all(True):
         assert switches.on("order_own_diffs")
