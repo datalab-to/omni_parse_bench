@@ -25,7 +25,7 @@ from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
 from rapidfuzz.distance import OSA
 
-from omni_parse_bench import markdown, marks, mathspans, normalize, quantity, reader, switches, tables, views
+from omni_parse_bench import markdown, marks, mathspans, normalize, policy, quantity, reader, switches, tables, views
 from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, schema
 
 # Note: a ratio test (table_cell, or present's first pass) allowing k edits in an n-character string
@@ -273,8 +273,8 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     from omni_parse_bench import chain
 
     out = chain.tokens_of_output(_NOTHING.sub("", html))
-    free = chain.rules_now() - {"cell_windows", "glue_edges"}  # a locator ends at a token edge: no seam rule
-    anchored = chain.rules_now() - {"glue_edges", "space_charged"}  # 02:58: anchors and locators are LOCATED, not scored: a gold space deleted in one stays free (R4)
+    free = policy.locator_rules(policy.SCOPED)  # a locator ends at a token edge: no seam rule
+    anchored = policy.locator_rules(policy.ANCHORED)  # 02:58: anchors and locators are LOCATED, not scored: a gold space deleted in one stays free (R4)
 
     def copies(text: str) -> list:
         ws = chain.windows(chain.tokens_of_gold(text), out, chain.WORDS, 0, rules=anchored)  # one cell
@@ -873,8 +873,8 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     `max_diffs` (a region runs across table cells). For all anchors: every one must be closed and right."""
     from omni_parse_bench import chain
     out = chain.tokens_of_output(_NOTHING.sub("", v.html).replace(_WRAP, "\ufffd"))  # K: a page's own NUL is read as U+FFFD, as the text path reads it
-    free = chain.rules_now() - {"cell_windows", "glue_edges"}  # an anchor ends at a token edge: no seam rule
-    located = free - {"space_charged"}  # 02:58: anchors are LOCATED, not scored: a gold space deleted in one stays free (R4); the content between them is scored
+    free = policy.locator_rules(policy.SCOPED)  # an anchor ends at a token edge: no seam rule
+    located = policy.locator_rules(policy.LOCATED)  # 02:58: anchors are LOCATED, not scored: a gold space deleted in one stays free (R4); the content between them is scored
     if switches.on("quantity_spec"):
         literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)
         out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])  # spec R20

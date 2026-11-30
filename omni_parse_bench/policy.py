@@ -92,3 +92,25 @@ def current() -> Policy:
     from . import chain  # chain imports switches; the policy stays importable without it
 
     return Policy(chain.rules_now())
+
+
+# Scoped locator options. A locator (a `verbatim` anchor, the label of a blank field) ends at a token edge and
+# is LOCATED, not scored, so it reads the chain's rules minus a few; the rules left out are an explicit option of
+# the adapter, not a set expression at each call site. They stay when the switches go: they are a narrower
+# policy, not a legacy branch.
+SCOPED = "scoped"  # no seam rule: a locator never runs across a table cell or starts inside a glued word
+LOCATED = "located"  # SCOPED, and a space of the gold deleted in the locator stays free (R4)
+ANCHORED = "anchored"  # the blank-field label: keeps `cell_windows`, no glue edge, a gold space deleted stays free (R4)
+LOCATOR_OPTIONS: Mapping[str, frozenset[str]] = {
+    SCOPED: frozenset({"cell_windows", "glue_edges"}),
+    LOCATED: frozenset({"cell_windows", "glue_edges", "space_charged"}),
+    ANCHORED: frozenset({"glue_edges", "space_charged"}),
+}
+
+
+def locator_rules(option: str, policy: Policy | None = None) -> frozenset[str]:
+    """The chain rules a locator reads under the named option: the rules in force (or `policy`'s) minus the
+    rules the option leaves out. Identical to the set expression it replaces."""
+    if option not in LOCATOR_OPTIONS:
+        raise KeyError(f"unknown locator option {option!r}; known: {sorted(LOCATOR_OPTIONS)}")
+    return (current() if policy is None else policy).rules - LOCATOR_OPTIONS[option]
