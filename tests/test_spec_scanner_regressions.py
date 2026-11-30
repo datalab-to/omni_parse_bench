@@ -1720,3 +1720,22 @@ def test_s1_a_space_beside_no_mark_still_costs_at_text():
     with switches.set_all(True):
         assert not chain.match(chain.tokens_of_gold("a b"), chain.tokens_of_output("<p>ab</p>"), "Text", 0)
         assert not chain.match(chain.tokens_of_gold("ab"), chain.tokens_of_output("<p>a b</p>"), "Text", 0)
+
+
+# S2 (Opus 601): an em or en dash is never a line-break hyphen, so 'a —' ~ 'a— b' passes by deleting the gold's free blank
+@pytest.mark.parametrize("dash", ["—", "–", "‒", "−"])
+def test_s2_a_dash_followed_by_a_space_and_a_letter_is_no_wrap(dash):
+    from omni_parse_bench import chain, switches
+
+    with switches.set_all(True):
+        tokens = chain.tokens_of_output(f"<p>a{dash} b</p>")
+        assert [t.cls for t in tokens] == ["Word", "Sym", "Space", "Word"]
+        assert chain.match(chain.tokens_of_gold("a —"), chain.tokens_of_output("<p>a— b</p>"), "Cased", 0)
+
+
+@pytest.mark.parametrize("hyphen", ["-", "‐", "‑"])
+def test_s2_a_hyphen_followed_by_a_space_and_a_letter_is_still_a_wrap(hyphen):
+    from omni_parse_bench import chain, switches
+
+    with switches.set_all(True):
+        assert [t.cls for t in chain.tokens_of_output(f"<p>devel{hyphen} oping</p>")] == ["Word", "Wrap", "Word"]

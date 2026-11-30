@@ -681,13 +681,14 @@ def _fullwidth_list_comma(u: str) -> str:
 
 
 def _tokenize_line(
-    u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str], cut: bool = False, printed: frozenset[int] = frozenset()
+    u: str, mk: list[frozenset[str]], emit, *, output: bool, rules: frozenset[str], cut: bool = False, printed: frozenset[int] = frozenset(), no_wrap: frozenset[int] = frozenset()
 ) -> None:
     """Tokens of one line `u` (with `<sup>` runs wrapped in SUP_OPEN/SUP_CLOSE, source line breaks as
     SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
     called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included). `cut` says `u` is a
     stretch of a line cut out for a second reading: what stood before it is unknown."""
     em: frozenset[int] = frozenset()  # (spec v1.5g, reference 12be689: the dash variants, em dash too, are Code separators again)
+    u0 = u  # as written: the dash fold below makes an em dash a `-`, but it never was a line-break hyphen (S2)
     if "dash_signs" in rules:
         u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
     if "fullwidth_marks" in rules:
@@ -793,6 +794,8 @@ def _tokenize_line(
         if (
             output
             and c in _WRAP_HYPHEN
+            and u0[i] in _WRAP_HYPHEN
+            and i not in no_wrap
             and i > 0
             and _is_letter(u[i - 1])
             and i + 1 < n
@@ -811,6 +814,8 @@ def _tokenize_line(
         if (
             wrap_flat
             and c in _WRAP_HYPHEN
+            and u0[i] in _WRAP_HYPHEN
+            and i not in no_wrap
             and i > 0
             and (_is_letter(u[i - 1]) or unicodedata.category(u[i - 1]).startswith("M"))
             and i + 1 < n
@@ -1249,6 +1254,8 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
             span = span or _fold_map(raw, folded, line_start=at_start)
             # the digits that stood as superscript glyphs (`x⁻¹`) are an exponent's: no Number that binds a unit (W6, Terra's law)
             printed = frozenset(x for x, (a0, b0) in enumerate(span) if any(ch in _SUP_GLYPH_CHARS for ch in raw[a0 : b0 + 1]))
+            # a dash the fold turned into `-` (an em dash) is no line-break hyphen: it never was one (S2)
+            no_wrap = frozenset(x for x, ch in enumerate(folded) if ch in _WRAP_HYPHEN and x < len(span) and raw[span[x][0]] not in _WRAP_HYPHEN)
             _tokenize_line(
                 folded,
                 [frozenset()] * len(folded),
@@ -1257,6 +1264,7 @@ def _fold_records(u: str, recs: list[tuple], rules: frozenset[str], math_slots: 
                 rules=rules,
                 cut=i > 0,
                 printed=printed,
+                no_wrap=no_wrap,
             )
             while again and again[0][0] == SPACE and not out:
                 again.pop(0)
