@@ -66,9 +66,9 @@ def run(i: int, rules, output: bool) -> str:
     return digest(reader.read(CORPUS[i], rules=rules, output=output))
 
 
-@pytest.mark.parametrize("config", ["all_out", "all_in", "none_out", "none_in"])
+@pytest.mark.parametrize("config", ["all_out", "all_in", "none_out", "none_in", "fold_out", "fold_in"])
 def test_read_corpus(config):
-    rules = reader.RULES if config.startswith("all") else ()
+    rules = {"all": reader.RULES, "none": (), "fold": (*reader.RULES, "math_fold")}[config.split("_")[0]]
     output = config.endswith("out")
     got = [run(i, rules, output) for i in range(len(CORPUS))]
     assert got == PINNED[config]
@@ -198,6 +198,64 @@ PINNED: dict[str, list[str]] = {
         'e12f76f8e892e266',
         '9c2c7fa952465eec',
         'f0d3699d8c52e1d1',
+        '5ce0311398c53950',
+    ],
+    'fold_out': [
+        'e8339f77803cd73f',
+        '84a6d23712a594d3',
+        'ffc11ba8a37a10ec',
+        '892b26e93eb7c79a',
+        '98b3f342c61a61a1',
+        '00b70b09c53fc196',
+        '85171b7173b63e4f',
+        'b56b2b711a498a87',
+        'eb26e29c454c450c',
+        'aba024b21e6f51b1',
+        'b4145739f8cadcf3',
+        'a3f56424e651424a',
+        'c95039ea299eede1',
+        '907f66887c2b5ed0',
+        '5c43b8a61abdc3f5',
+        '0f0500dbfcbfce5b',
+        '6b0c578aff0266a6',
+        '44084d73953edffb',
+        '924241e8185f2258',
+        'bdca57cbd6bc16df',
+        '24cc2d7f673d710e',
+        '4c05c3503e0b967a',
+        '58b3978cd7026297',
+        '16ade522bc8091d8',
+        '40f2fe7dfde71a0e',
+        '765350b25d8d7731',
+        '5ce0311398c53950',
+    ],
+    'fold_in': [
+        'e8339f77803cd73f',
+        '84a6d23712a594d3',
+        'ffc11ba8a37a10ec',
+        '892b26e93eb7c79a',
+        '98b3f342c61a61a1',
+        '00b70b09c53fc196',
+        '85171b7173b63e4f',
+        'b56b2b711a498a87',
+        'eb26e29c454c450c',
+        'aba024b21e6f51b1',
+        'b4145739f8cadcf3',
+        'a3f56424e651424a',
+        '61f4ddfabb10165d',
+        '907f66887c2b5ed0',
+        '5c43b8a61abdc3f5',
+        '0f0500dbfcbfce5b',
+        '6b0c578aff0266a6',
+        '44084d73953edffb',
+        '924241e8185f2258',
+        'bdca57cbd6bc16df',
+        '24cc2d7f673d710e',
+        '4c05c3503e0b967a',
+        '1ef8f3a6d1abf181',
+        '16ade522bc8091d8',
+        '3cd00748701d03db',
+        '765350b25d8d7731',
         '5ce0311398c53950',
     ],
     'tok_False': [
