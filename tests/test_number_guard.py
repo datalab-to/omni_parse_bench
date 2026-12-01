@@ -174,11 +174,6 @@ def test_a_number_in_scientific_notation_is_one_number(gold, split):
     assert not any(all_types(gold, split, 2)), gold
 
 
-@pytest.mark.parametrize("s, numbers", [("rate 1e-3 per", ["1e-3"]), ("2.5E+4 x", ["2.5e+4"]),
-                                        ("id a1e3 ok", ["1e3"]), ("id 1e3m ok", ["1e3"]),
-                                        ("x 10e y", ["10"]), ("1e-3-2", ["1e-3", "2"])])
-def test_an_exponent_joins_its_number_whatever_letter_is_glued_to_it(s, numbers):
-    assert R._numbers_of(s.lower()) == numbers
 
 
 @pytest.mark.parametrize("gold, page", [("mda 2.45E-002 here", "mda 2.45E-002x here"),

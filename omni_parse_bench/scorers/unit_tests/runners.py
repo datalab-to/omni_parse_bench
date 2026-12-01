@@ -12,16 +12,12 @@ import collections
 import dataclasses
 import functools
 import html as html_lib
-import itertools
 import os
 import re
 import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Literal, NamedTuple
 
-import fuzzysearch
-from fuzzysearch.common import group_matches
-from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
 
 from omni_parse_bench import tables
@@ -1419,39 +1415,6 @@ def _mark(passed: bool, why: str) -> Mark:
     return passed, "" if passed else why
 
 
-def _edits_scan(needle: str, hay: str) -> int:
-    """`_edits` by one pass over the whole of `hay`: Hyyrö's bit-parallel form of Myers' algorithm, with the
-    transposition term, in its search form (a match may start anywhere in `hay`). One bit per character of
-    `needle`."""
-    m = len(needle)
-    full, top = (1 << m) - 1, 1 << (m - 1)
-    peq: dict[str, int] = {}
-    for i, c in enumerate(needle):
-        peq[c] = peq.get(c, 0) | 1 << i
-    vp, vn, d0, prev = full, 0, 0, 0
-    score = best = m
-    for c in hay:
-        eq = peq.get(c, 0)
-        tr = (((~d0) & eq) << 1) & prev
-        d0 = ((((eq & vp) + vp) ^ vp) | eq | vn | tr) & full
-        hp = (vn | ~(d0 | vp)) & full
-        hn = d0 & vp
-        if hp & top:
-            score += 1
-        elif hn & top:
-            score -= 1
-        x = (hp << 1) & full
-        vn = x & d0
-        vp = ((hn << 1) | ~(x | d0)) & full
-        prev = eq
-        if score < best:
-            best = score
-    return best
-
-
-def _folded_span(i: int, j: int, kept: list[int] | None) -> tuple[int, int]:
-    """Span [i, j) of the squeezed text as a span of the folded text; `kept`: its non-space indices."""
-    return (i, j) if kept is None else (kept[i], kept[j - 1] + 1)
 
 
 def _glued(hay: str, i: int, j: int) -> bool:
@@ -1477,285 +1440,25 @@ def _cut_after(hay: str, j: int) -> bool:
         after.isdigit() or (after in ".," and hay[j + 1:j + 2].isdigit()))
 
 
-def _near(want: str, hay: str, max_diffs: int) -> list:
-    """`want`'s matches in `hay` within `max_diffs` edits: every exact copy, and the best matches of each
-    run of overlapping ones at each budget from 1 to `max_diffs`, so a larger budget keeps every match a
-    smaller one found.
-
-    Note: with an edit to spend, fuzzysearch keeps one match per run of overlapping ones, and a larger budget
-    makes longer runs: an exact copy overlapping another match ("a a" in "a a a a"), or a match one budget
-    found, would lose its start to a match that spends more edits.
-    Note: fuzzysearch picks that one match as the min of a set by (edits, -length); on a tie the pick
-    followed set order, i.e. the string hash, so a verdict changed with PYTHONHASHSEED. Every match tied
-    for best in its run is kept instead, which no hash order can change."""
-    if not max_diffs or not want: return fuzzysearch.find_near_matches(want, hay, max_l_dist=max_diffs)
-    found: dict[tuple[int, int], fuzzysearch.Match] = {}
-    for k in range(1, max_diffs + 1):
-        for run in group_matches(find_near_matches_levenshtein(want, hay, k)):
-            best = min((m.dist, m.start - m.end) for m in run)
-            for m in run:
-                if (m.dist, m.start - m.end) == best: found.setdefault((m.start, m.end), m)
-    for i in (m.start() for m in re.finditer(f"(?={re.escape(want)})", hay)):
-        found[i, i + len(want)] = fuzzysearch.Match(i, i + len(want), 0, want)
-    return sorted(found.values())
+def _folded_span(i: int, j: int, kept: list[int] | None) -> tuple[int, int]:
+    """Span [i, j) of the squeezed text as a span of the folded text; `kept`: its non-space indices."""
+    return (i, j) if kept is None else (kept[i], kept[j - 1] + 1)
 
 
-def _unglue(want: str, hay: str, folded: str = "", kept: list[int] | None = None) -> str:
-    """`hay` with each exact copy of `want` cut out of a longer number (`_glued`) blanked out, so no window of
-    a rejected copy matches while a fuzzy match elsewhere still can (`kept`: see `_edges_ok`)."""
-    out = list(hay)
-    for m in re.finditer(f"(?={re.escape(want)})", hay):
-        i = m.start()
-        if _glued(folded or hay, *_folded_span(i, i + len(want), kept)):
-            out[i:i + len(want)] = "\0" * len(want)
-    return "".join(out)
 
 
-# Note: `_tokens` writes a number as one character from plane 15's private use area. Fold keeps those (it
-# drops only the BMP's), so it first replaces any the text holds; `_within` reads a character from
-# `_NUMBER_CHAR` up as a number.
-_NUMBER_CHAR = "\U000F0000"
-_PLANE_15_16 = re.compile("[\U000F0000-\U0010FFFF]")
 
 
-def _joins_hyphen(c: str) -> bool:
-    """Whether a `-` after `c` is a hyphen: `c` is a letter or a digit, other than a character of a script
-    written without spaces (Chinese, Japanese, Korean: such a text puts no space before its minus)."""
-    cjk = "\u2e80" <= c <= "\u9fff" or "\uac00" <= c <= "\ud7af" or "\uf900" <= c <= "\ufaff"
-    return c.isalnum() and not cjk
 
 
-def _exponent(s: str, i: int) -> bool:
-    """Whether the `-` at `s[i]` is the sign of an exponent: `1e-3`, `2.5E-4`."""
-    return s[i - 1:i] in ("e", "E") and s[i - 2:i - 1].isdigit()
 
 
-def _operator(s: str, i: int) -> bool:
-    """Whether the `+` or `±` at `s[i]` stands between two values (`6% ± 2%`, `1 +2`), not before a number."""
-    return s[i] != "-" and _after_value(s, i)
-
-
-def _after_value(s: str, i: int) -> bool:
-    """Whether a value (a digit, `%` or `)`) comes before `s[i]`, white space apart."""
-    before = s[:i].rstrip()[-1:]
-    return before.isdigit() or before in ("%", ")")
-
-
-def _unit_signed(s: str) -> set[str]:
-    """The signed numbers of the folded `s` written after a letter and a space (`dm -3`, `kg -1`): a text that
-    does not space the minus (`dm-3`) holds the same number."""
-    return {"".join(s[a:b].split()) for a, b, number in _number_pieces(s, spaced=True)
-            if number and s[a] == "-" and s[a - 1:a] == " " and s[a - 2:a - 1].isalpha()}
-
-
-def _hyphened(s: str) -> set[str]:
-    """The numbers of the folded `s` that have a hyphen directly before them (`A-12`, `kg-1`): spaced, as in
-    `kg -1`, that hyphen reads as a sign, and a text that spaces it is not holding a different number."""
-    after = [("".join(s[a:b].split()), s[a - 1:a] == "-") for a, b, number in _number_pieces(s)
-             if number and s[a] != "-"]
-    bare = {n for n, hyphen in after if not hyphen}
-    return {n for n, hyphen in after if hyphen and n not in bare}
-
-
-# What may stand before the leading point of `.5`: white space, a bracket, an operator or a sign.
-_BEFORE_POINT = frozenset(" \t\n\xa0([{<>=:;|/±+-")
-
-
-def _exponent_of(s: str, nums: list[list[int]], pos: int, end: int) -> bool:
-    """Whether the digits `s[pos:end]` are the exponent of the number `nums[-1]`: an `e` or `E`, then an
-    optional sign, joins them to it (`1e-3`, `2.5E+4`, `6.02e23`). A letter glued before or after (`x1e3`,
-    `1e3m`) does not split it, as a letter beside a number never does."""
-    if not nums:
-        return False
-    mark = pos - 1 - (s[pos - 1:pos] in ("-", "+"))
-    return nums[-1][1] == mark and s[mark:mark + 1] in ("e", "E")
-
-
-def _number_pieces(s: str, spaced: bool = False) -> list[tuple[int, int, bool]]:
-    """`s` as spans (start, end, is_number) that tile it. A number is digit runs (`str.isdigit`) joined by a
-    single `.` between digits, or by a single `,` before exactly three digits (`1.2`, `1,240`, `12.05.2021`;
-    a comma before one, two or four digits is a list comma: `0.39, 1.56`, `1,2`, `7,2016`): its separators
-    are part of it, so a `,` for a `.` is another number, as is `1000` for `1,000`. A leading `.` (`.5`)
-    after white space, a bracket or an operator is part of it, and so is its sign: a `-`, `+` or `±`
-    directly before it (`-5`, `+1.55`, `x = -5`, `(-5)`, `3 -5`) unless a letter or a digit comes before the
-    sign, so `A-12`, `2026-11-26` and `1-2` hold a hyphen (as `_number_pattern` reads one), and `1e-3` has
-    the exponent's sign. A `-` before a number after white space, as in `3 -5`, is a sign; `3 - 5` has none.
-    A `- `, `+ ` or `± ` with a space is a sign too when `spaced` and no value comes before it (a table cell
-    `\u2212 0.756`, `to \u2212 23.4`; a page that starts a list item `- 12` is not a negative number). A
-    number in scientific notation is one number, its exponent included (`_exponent_of`)."""
-    nums: list[list[int]] = []
-    pos = 0
-    for digits, run in itertools.groupby(s, str.isdigit):
-        end = pos + len(list(run))
-        if digits:
-            sep = s[pos - 1] if nums and nums[-1][1] == pos - 1 else ""
-            if sep == "." or sep == "," and end - pos == 3 or _exponent_of(s, nums, pos, end):
-                nums[-1][1] = end
-            else:
-                nums.append([pos, end])
-        pos = end
-    spans: list[tuple[int, int, bool]] = []
-    last = 0
-    for a, b in nums:
-        if s[a - 1:a] == "." and a > last and (a == 1 or s[a - 2] in _BEFORE_POINT):
-            a -= 1
-        # the sign stands before a currency symbol too (`-$1,234`), which then belongs to the number
-        p = a - 1 if a - 1 > last and unicodedata.category(s[a - 1]) == "Sc" else a
-        if s[p - 1:p] in ("-", "+", "±") and p - 1 >= last and not _operator(s, p - 1) and (
-                not _joins_hyphen(s[p - 2:p - 1]) or _exponent(s, p - 1)):
-            a = p - 1
-        elif (spaced and s[a - 1:a] == " " and s[a - 2:a - 1] in ("-", "+", "±") and a - 2 >= last
-              and not _after_value(s, a - 2)):
-            a -= 2
-        if a > last:
-            spans.append((last, a, False))
-        spans.append((a, b, True))
-        last = b
-    if last < len(s):
-        spans.append((last, len(s), False))
-    return spans
-
-
-def _encode(want: str, hay: str, copies: int = 1) -> tuple[str, str, list[int]] | None:
-    """`want` and `hay` with each number (`_number_pieces`) made `copies` characters, all alike: a private-use
-    code point of its own for each distinct number of `want`, and one shared by every number of `hay` that
-    `want` lacks (no edit may touch a number, so those never need telling apart). With them, the index in
-    `hay` of what each character of the encoded `hay` stands for. None when a number of `want` is missing
-    from `hay`, which no stretch can then match."""
-    codes: dict[str, str] = {}
-    hyphened = _hyphened(want)
-    unit_signed = _unit_signed(want)
-
-    def encode(s: str, gold: bool) -> tuple[str, list[int]]:
-        s = _PLANE_15_16.sub("\ufffd", s)
-        out, index = [], []
-        for a, b, number in _number_pieces(s):
-            if number:
-                key = "".join(s[a:b].split())
-                if not gold and s[a] == "-" and s[a + 1:b] in hyphened and key not in codes:
-                    out.append("-")           # a spaced hyphen in front of a number the gold hyphenates
-                    index.append(a)
-                    a += 1
-                    key = "".join(s[a:b].split())
-                elif (not gold and s[a - 1:a] == "-" and s[a - 2:a - 1].isalpha() and "-" + key in unit_signed
-                      and out and out[-1][-1:] == "-" and index[-1] == a - 1):
-                    out[-1] = out[-1][:-1]    # a hyphen in front of a number the gold writes with a minus
-                    index.pop()
-                    key = "-" + key
-                elif (not gold and s[a - 1:a] == " " and s[a - 2:a - 1] in ("-", "+", "±")
-                      and s[a - 2] + key in codes and out and out[-1][-2:] == s[a - 2:a]
-                      and index[-1] == a - 1):
-                    key = s[a - 2] + key      # a spaced sign in front of a number the gold writes with one
-                    out[-1] = out[-1][:-2]
-                    del index[-2:]
-                key = "".join(key.split())
-                if gold:
-                    codes.setdefault(key, chr(ord(_NUMBER_CHAR) + 1 + len(codes)))
-                out.append(codes.get(key, _NUMBER_CHAR) * copies)
-                index += [a] * copies
-            else:
-                out.append(s[a:b])
-                index += range(a, b)
-        return "".join(out), index
-
-    want, _ = encode(want, True)
-    hay, index = encode(hay, False)
-    return None if any(c not in hay for c in codes.values()) else (want, hay, index)
-
-
-def _tokens(want: str, hay: str) -> tuple[str, str] | None:
-    """`want` and `hay` with each number one character (`_encode`), or None."""
-    encoded = _encode(want, hay)
-    return None if encoded is None else encoded[:2]
-
-
-def _numbers_kept(needle: str, text: str, max_diffs: int, fold_page: Callable[[str], str] = normalize.fold,
-                  fold_needle: Callable[[str], str] = normalize.fold) -> bool:
-    """Whether some stretch of the folded `text` is within `max_diffs` edits of the folded `needle` with every
-    number (a maximal run of digits) kept whole and exact: as `_contains` counts edits, but an edit that
-    changes, adds or drops a number costs more than the budget (`_within`). Tried on the folded strings,
-    then on the squeezed ones, squeezed after the numbers are made one character each, so a squeeze never
-    joins two numbers. An exact copy cut out of a longer number, in either, is blanked out first (`_unglue`),
-    as `_contains` does, so the rule and `_contains` never pass on two different stretches of one glued
-    copy and one other."""
-    want, hay = fold_needle(needle), fold_page(text)
-    if not want.replace(" ", ""):
-        return False
-    encoded = _tokens(want, _unglued_both(want, hay))
-    if encoded is None:
-        return False
-    want, hay = encoded
-    return (_within(want, hay, max_diffs)
-            or _within(want.replace(" ", ""), hay.replace(" ", ""), max_diffs))
-
-
-def _unglued_both(want: str, hay: str) -> str:
-    """`hay` with each exact copy of `want` cut out of a longer number blanked out, in it and in its squeezed
-    form (`_unglue`), the squeezed copies blanked at their places in `hay`."""
-    kept = [i for i, c in enumerate(hay) if c != " "]
-    blanked = list(_unglue(want, hay))
-    for i, c in enumerate(_unglue(want.replace(" ", ""), hay.replace(" ", ""), hay, kept)):
-        if c == "\0":
-            blanked[kept[i]] = "\0"
-    return "".join(blanked)
-
-
-def _within(want: str, hay: str, k: int) -> bool:
-    """Whether at most k edits turn `want` into some stretch of `hay`, both encoded by `_tokens`. An edit is
-    a character substituted, inserted or deleted, or two adjacent ones swapped (as `_edits` counts), and
-    costs 1, except one that touches a number character, which costs k + 1; a number matched to the same
-    number costs 0. A stretch starts and ends anywhere in `hay`, so never inside a number (one character).
-
-    Note: a dynamic program over `hay` one column at a time, each column a list of the costs of matching each
-    prefix of `want` ending there, cut after its last row within k (Ukkonen's cutoff): a row beyond holds
-    more than k, and a cost above k is stored as k + 1. Time O(len(hay) * rows within k); memory
-    O(len(want))."""
-    over = k + 1
-
-    def number(c: str) -> bool:
-        return c >= _NUMBER_CHAR
-
-    drop = [over if number(c) else 1 for c in want]
-    col = [0]
-    for d in drop:      # the empty stretch: every character of `want` deleted
-        if col[-1] + d > k:
-            break
-        col.append(col[-1] + d)
-    if len(col) > len(want):
-        return True
-    before: list[int] = []
-    for j, h in enumerate(hay):
-        add = over if number(h) else 1
-        last = max(len(col), len(before) + 1)     # no row from here on can come within k from a column before
-        cur = [0]
-        for i in range(1, len(want) + 1):
-            g = want[i - 1]
-            best = cur[i - 1] + drop[i - 1]
-            if i - 1 < len(col):
-                best = min(best, col[i - 1] + (0 if g == h else over if number(g) or number(h) else 1))
-            if i < len(col):
-                best = min(best, col[i] + add)
-            if (i >= 2 and i - 2 < len(before) and g == hay[j - 1] and want[i - 2] == h and g != h
-                    and not number(g) and not number(h)):
-                best = min(best, before[i - 2] + 1)
-            if best > k and i >= last:
-                break
-            cur.append(min(best, over))
-        while cur[-1] > k:
-            cur.pop()
-        if len(cur) > len(want):
-            return True
-        before, col = col, cur
-    return False
 
 
 def _fold_cell(s: str) -> str:
     return normalize.fold(s)
 
 
-def _numbers_of(s: str) -> list[str]:
-    """The numbers of a folded string, signs included (`_number_pieces`), in order."""
-    return ["".join(s[a:b].split()) for a, b, number in _number_pieces(s, spaced=True) if number]
 
 
 class _Threshold(float):

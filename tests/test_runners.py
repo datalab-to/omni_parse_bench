@@ -737,10 +737,6 @@ def test_order_verdict_does_not_depend_on_the_hash_seed():
     assert got == {"True"}, got
 
 
-def test_near_keeps_every_match_tied_for_best_in_a_run():
-    # 'b abb' with 2 edits: 'b ba b' at 0 and 'baa bb' at 5 overlap, both 2 edits, both 6 long.
-    spans = {(m.start, m.end, m.dist) for m in R._near("b abb", "b ba baa bbb ba", 2)}
-    assert {(0, 6, 2), (5, 11, 2)} <= spans
 
 
 def test_order_that_passes_with_fewer_edits_passes_with_more():

@@ -1,10 +1,7 @@
 # ruff: noqa: E501
-"""A present text test with edits to spend keeps its numbers exact: each maximal run of digits is one token
-that an edit may not touch (`runners._numbers_kept`). Checked on the documented cases, against a brute-force
-reference, for monotonicity in the budget, and for speed."""
+"""Present text comparisons preserve exact numeric roles across edits."""
 from __future__ import annotations
 
-import re
 import time
 
 import pytest
@@ -123,7 +120,6 @@ def test_the_retries_keep_numbers_exact():
 
 def test_a_private_use_character_on_the_page_is_not_a_number():
     assert not passes("Total 41", "Total \U000F0001", 1)
-    assert R._tokens("a 41", "a \U000F0001 41")[1][2] == "�"
 
 
 # ------------------------------------------------------------------------------------- reference
@@ -132,85 +128,18 @@ ALPHABET = "ab12 .,"
 NUMBER = "\U000F0000"
 
 
-def encoded(gold: str, page: str) -> tuple[str, str]:
-    """Both strings with each distinct number (digit runs joined by a `.`, or a `,` before exactly three
-    digits; a leading `.` after a space or bracket) made one private-use character of its own."""
-    codes: dict[str, str] = {}
-
-    def encode(s: str) -> str:
-        return re.sub(r"(?:(?<![^ \t\n\xa0(\[{<>=:;|/±+-])\.(?=\d))?\d+(?:\.\d+|,\d{3}(?!\d))*",
-                      lambda m: codes.setdefault(m[0].replace(" ", ""), chr(ord(NUMBER) + len(codes))), s)
-    return encode(gold), encode(page)
 
 
-def distance(s: str, t: str, k: int) -> int:
-    """The optimal string alignment distance from `s` to `t`, an edit that touches a number costing k + 1."""
-    def number(c: str) -> bool:
-        return c >= NUMBER
-
-    def one(c: str) -> int:
-        return k + 1 if number(c) else 1
-    d = [[0] * (len(t) + 1) for _ in range(len(s) + 1)]
-    for i in range(1, len(s) + 1):
-        d[i][0] = d[i - 1][0] + one(s[i - 1])
-    for j in range(1, len(t) + 1):
-        d[0][j] = d[0][j - 1] + one(t[j - 1])
-    for i in range(1, len(s) + 1):
-        for j in range(1, len(t) + 1):
-            a, b = s[i - 1], t[j - 1]
-            d[i][j] = min(d[i - 1][j] + one(a), d[i][j - 1] + one(b),
-                          d[i - 1][j - 1] + (0 if a == b else max(one(a), one(b))))
-            if (i > 1 and j > 1 and a == t[j - 2] and s[i - 2] == b and a != b
-                    and not number(a) and not number(b)):
-                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
-    return d[-1][-1]
 
 
-def reference(gold: str, page: str, k: int) -> bool:
-    """The rule by brute force: every stretch of the page between token boundaries, spaced and squeezed, once
-    exact copies cut out of a longer number are blanked out (`_unglue`, the digit edge `_contains` keeps)."""
-    def within(want: str, hay: str) -> bool:
-        return any(distance(want, hay[a:b], k) <= k
-                   for a in range(len(hay) + 1) for b in range(a, len(hay) + 1))
-    if not gold.replace(" ", ""):
-        return False
-    want, hay = encoded(gold, R._unglued_both(gold, page))
-    return within(want, hay) or within(want.replace(" ", ""), hay.replace(" ", ""))
 
 
-def same(s: str) -> str:
-    return s
 
 
-@given(st.text(ALPHABET, min_size=1, max_size=7), st.text(ALPHABET, max_size=12), st.integers(0, 3))
-def test_the_rule_agrees_with_brute_force(gold, page, k):
-    assert R._numbers_kept(gold, page, k, same, same) is reference(gold, page, k)
 
 
-@st.composite
-def near_copies(draw) -> tuple[str, str, int]:
-    """A gold, a page that holds it with k edits (an adjacent swap most likely) between other text, and k."""
-    gold = draw(st.text(ALPHABET, min_size=2, max_size=8))
-    out, k = list(gold), draw(st.integers(0, 3))
-    for _ in range(k):
-        i = draw(st.integers(0, len(out) - 1))
-        match draw(st.sampled_from("ttsid")):
-            case "s": out[i] = draw(st.sampled_from(ALPHABET))
-            case "i": out.insert(i, draw(st.sampled_from(ALPHABET)))
-            case "d" if len(out) > 1: del out[i]
-            case "t" if i + 1 < len(out): out[i], out[i + 1] = out[i + 1], out[i]
-    return gold, draw(st.text(ALPHABET, max_size=3)) + "".join(out) + draw(st.text(ALPHABET, max_size=3)), k
 
 
-@example(("xabcx", "xbacx", 1))
-@example(("1ab 2", "1ba 2", 1))
-@example(("a1b", "1ab", 2))
-@example(("11a1a", "11aa1", 1))     # a number swapped with a letter is an edit that touches a number
-@given(near_copies())
-def test_the_rule_agrees_with_brute_force_on_near_copies(copy):
-    gold, page, k = copy
-    for budget in {max(k - 1, 0), k}:
-        assert R._numbers_kept(gold, page, budget, same, same) is reference(gold, page, budget)
 
 
 @example("21", "2 1 2", 0)
@@ -219,17 +148,8 @@ def test_the_rule_agrees_with_brute_force_on_near_copies(copy):
 def test_a_pass_at_one_budget_passes_at_the_next(gold, page, k):
     if passes(gold, page, k):
         assert passes(gold, page, k + 1)
-    if R._numbers_kept(gold, page, k, same, same):
-        assert R._numbers_kept(gold, page, k + 1, same, same)
 
 
-@given(st.text(ALPHABET, min_size=1, max_size=8), st.text(ALPHABET, max_size=16), st.integers(1, 3))
-def test_the_rule_never_passes_what_plain_edits_fail(gold, page, k):
-    # Why the prefilter is sound: the rule's costs are never below plain edits', so it only turns passes
-    # into fails.
-    if R._numbers_kept(gold, page, k, same, same):
-        assert (R._edits_scan(gold, page) <= k
-                or R._edits_scan(gold.replace(" ", ""), page.replace(" ", "")) <= k)
 
 
 # ------------------------------------------------------------------------------------- speed
