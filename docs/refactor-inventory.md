@@ -57,9 +57,9 @@ under `policy.LOCATOR_OPTIONS` (`policy.locator_rules`): a scoped projection, no
 | `equations.py` | KaTeX atom extraction, equation projection |
 | `texsymbols.py` | symbol tables |
 | `views.py` | view construction and cache |
-| `tables.py` | grid/rowspan structure |
-| `tablegrid.py` | cell places and neighbour links |
-| `tablereads.py` | headings and labels read off a grid |
+| `tables/__init__.py` | grid/rowspan structure |
+| `tables/grid.py` | cell places and neighbour links |
+| `tables/reads.py` | headings and labels read off a grid |
 | `marks.py` | markup/format target resolution |
 | `scorers/unit_tests/runners.py` | typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths |
 | `scorers/unit_tests/schema.py` | gold schema validation |

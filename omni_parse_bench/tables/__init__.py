@@ -13,7 +13,9 @@ from typing import Literal, NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, ProcessingInstruction
 
-from omni_parse_bench import reader, tablegrid, tablereads, views
+from omni_parse_bench import reader, views
+from omni_parse_bench.tables import grid as tablegrid
+from omni_parse_bench.tables import reads as tablereads
 
 Cell = tuple[int, int]
 Direction = Literal["up", "down", "left", "right"]

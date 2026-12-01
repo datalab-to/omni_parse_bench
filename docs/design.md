@@ -431,11 +431,11 @@ omni_parse_bench/
   marks.py        the marks an output's text carries (bold, italic, ...), for `format`
   mathread.py, mathspans.py, texsymbols.py   math spans: where they are and how they read
   normalize.py    fold and squeeze on plain strings: the loader's length checks, `repeat` and a few table reads
-  tablegrid.py, tablereads.py   where each cell of a table sits, and its headings and labels
   pooling.py, uncertainty.py    document weights, and intervals and comparisons of scores
   work.py         deterministic work counters for the reader and the chain search
   errors.py       the exceptions raised on purpose
-  tables.py       HTML tables as grids of cells, with neighbors and headings (from olmOCR's parser)
+  tables/         HTML tables as grids of cells, with neighbors and headings (from olmOCR's parser):
+                  __init__.py the parser, grid.py where each cell sits, reads.py its headings and labels
   equations.py    equations compared by what KaTeX renders them to
   katex/          KaTeX (MIT), run in an embedded V8 (mini-racer)
   markdown.py     markdown → HTML, the one converter the harness runs on every provider's markdown
