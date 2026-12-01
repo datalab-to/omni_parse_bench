@@ -33,7 +33,8 @@ from collections.abc import Iterable
 from omni_parse_bench.chain import search as chain_search
 from omni_parse_bench.math import mark_lattice, quantity
 from omni_parse_bench.reading import reader
-from omni_parse_bench.chain.cell_build import _merge_role, _role_change, wholly_raised_as_baseline
+from omni_parse_bench.chain.cell_build import _merge_role, _role_change
+from omni_parse_bench.chain.cell_build.raised import wholly_raised_as_baseline
 from omni_parse_bench.chain.cell_build import cells as _cells
 from omni_parse_bench.chain.cell_build import (  # noqa: F401  (test-facing names: caches cleared and seams priced by name)
     _is_code_text,
