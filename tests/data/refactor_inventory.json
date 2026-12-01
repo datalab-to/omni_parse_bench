@@ -39,9 +39,6 @@
   }
  },
  "hashes": {
-  "omni_parse_bench/math/katex/LICENSE": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
-  "omni_parse_bench/math/katex/katex.js": "8f1f4fb1080439c012bb8fddf424fa253e9144ab4cdd7dc0eae0e92cd04a5e33",
-  "omni_parse_bench/math/quantity_tables.json": "b793f529eb9db55aaaf8638aae30ac39ea3965d3e618f002168884860dc1e9c1",
   "pyproject.toml": "3eb5ee27991b322aa3cd9f1039aa18d543842009d39d2ce1b112cb96a84ffa9c",
   "tests/data/mark_rework_rows.jsonl": "a6d9399da7a33939d5906d25d87cb06cf4225f4d5b768c0713ee7d8f9019e64c",
   "tests/data/mathread_corpus.json": "6a9f2b9bae6b7d3e933d0f1d1412ca86707d179351bd70a78d7e5868aeb017c0",
@@ -74,8 +71,8 @@
   "tests/fixtures/open_weights/pp_structurev3.json": "bacb0737629b6b0dd4142718f7b82f303e94e703260131def40209be99fb09e1",
   "tests/fixtures/open_weights/surya_ocr.json": "3d11c9679fe5169152396e40143769e90ea2cd069d2e4486ef972ebaabe6b8db",
   "tests/fixtures/open_weights/unlimited_ocr.json": "c011dd93aa28d83f045d24e5d5b5af3bcfe8c70828aa5f028749474f544d89e0",
-  "tests/metamorphic/CERTIFICATE.md": "3bba0cfb541fdef4bd93c3b685f57b9817206bf693ba1c4bfc37c6c0fcfaf2f1",
-  "tests/metamorphic/known_deviations.json": "ab297dfa78991b9dee14ff35de0a53dadf43d7e3c778f6ac07203730ab3416f5",
+  "tests/metamorphic/CERTIFICATE.md": "a0b42a76480e91f8593822f317a9f264b5eabeb743d1277e159190faf2d1b6b8",
+  "tests/metamorphic/known_deviations.json": "6c54cb3827af5704457344583f000a637bb44683112fce0b3d11bafc7cf90b92",
   "tests/metamorphic/verbatim_old_verdicts.json": "63eadc5a09088b1deb969a7464b5b89e31fd8e8f4d0ebc3248f0023d66a9c3d8",
   "uv.lock": "be765af1a2e7cae86d2b822bf2222cb9bc087fd192a371edd541a9513ef0eda0"
  },
@@ -104,22 +101,31 @@
   "ruff": "0.16.10"
  },
  "ownership": {
-  "chain/__init__.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
-  "math/equations.py": "KaTeX atom extraction, equation projection",
-  "math/marks.py": "markup/format target resolution",
-  "math/mathspans.py": "math delimiter pairing",
-  "math/quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: math/quantity_tables.json)",
-  "math/texsymbols.py": "symbol tables",
-  "reading/fold.py": "Text typography mapping and released compatibility/text folds",
-  "reading/normalize.py": "released fold chain; math text helpers",
-  "reading/reader/": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
-  "reading/views.py": "view construction and cache",
+  "chain.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
+  "equations.py": "KaTeX atom extraction, equation projection",
+  "fold.py": "Text typography mapping and released compatibility/text folds",
+  "marks.py": "markup/format target resolution",
+  "mathspans.py": "math delimiter pairing",
+  "normalize.py": "released fold chain; math text helpers",
+  "quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json)",
+  "reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
+  "scorers/unit_tests/blank_fields.py": "blank form fields",
   "scorers/unit_tests/compare.py": "verdict and reason assembly",
+  "scorers/unit_tests/empty_page.py": "near-empty page",
+  "scorers/unit_tests/layout_format.py": "layout and format",
+  "scorers/unit_tests/no_excess.py": "no-excess-repeats",
+  "scorers/unit_tests/numbers.py": "number claim validation",
   "scorers/unit_tests/quantifiers.py": "quantifiers",
-  "scorers/unit_tests/runners.py": "typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths",
+  "scorers/unit_tests/repeat.py": "repeat counts, text and number",
+  "scorers/unit_tests/runners.py": "dispatch: TYPES, VALID, run",
   "scorers/unit_tests/schema.py": "gold schema validation",
+  "scorers/unit_tests/table_cells.py": "table-cell topology and relations",
   "scorers/unit_tests/tests.py": "gold test parsing and argument validation",
-  "tables/__init__.py": "grid/rowspan structure",
+  "scorers/unit_tests/text_claims.py": "present, absent and order",
+  "scorers/unit_tests/verbatim.py": "verbatim regions",
+  "tables.py": "grid/rowspan structure",
+  "texsymbols.py": "symbol tables",
+  "views.py": "view construction and cache",
   "work.py": "work and budget accounting"
  },
  "policy": {
@@ -431,6 +437,11 @@
     "no_excess_repeats",
     "words"
    ],
+   "omni_parse_bench.scorers.unit_tests.numbers": [
+    "Digits",
+    "NUMBER",
+    "number"
+   ],
    "omni_parse_bench.scorers.unit_tests.quantifiers": [
     "Span",
     "W",
@@ -449,29 +460,21 @@
     "summary",
     "trim"
    ],
-   "omni_parse_bench.scorers.unit_tests.runners": [
-    "Block",
-    "Box",
-    "Digits",
-    "EPS",
+   "omni_parse_bench.scorers.unit_tests.repeat": [
     "Mark",
     "Repeat",
+    "repeat"
+   ],
+   "omni_parse_bench.scorers.unit_tests.runners": [
+    "Mark",
     "Runner",
     "SILENT",
-    "TABLE_MIN_RATIO",
     "TYPES",
-    "TableCell",
     "VALID",
-    "Verbatim",
     "negative",
-    "number",
     "present",
-    "repeat",
     "run",
-    "silent",
-    "table_cell",
-    "verbatim",
-    "verbatim_anchor_copies"
+    "silent"
    ],
    "omni_parse_bench.scorers.unit_tests.schema": [
     "BASE",
@@ -488,6 +491,13 @@
     "required",
     "roles",
     "variant"
+   ],
+   "omni_parse_bench.scorers.unit_tests.table_cells": [
+    "EPS",
+    "Mark",
+    "TABLE_MIN_RATIO",
+    "TableCell",
+    "table_cell"
    ],
    "omni_parse_bench.scorers.unit_tests.tests": [
     "ARG_ROLES",
@@ -534,6 +544,16 @@
     "gold",
     "lines",
     "summarize"
+   ],
+   "omni_parse_bench.scorers.unit_tests.verbatim": [
+    "Mark",
+    "Verbatim",
+    "WRAP",
+    "WRAPS",
+    "folded_anchors",
+    "region_fold",
+    "verbatim",
+    "verbatim_anchor_copies"
    ],
    "omni_parse_bench.tables": [
     "Cell",
@@ -611,14 +631,14 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 79,
+    "chain": 78,
     "cli": 4,
     "data": 7,
     "harness": 10,
     "pooling": 1,
     "score": 21,
     "summarize": 1,
-    "tables": 4,
+    "tables": 5,
     "task": 1,
     "uncertainty": 3,
     "vocab": 5,
@@ -626,9 +646,6 @@
    },
    "omni_parse_bench.chain": {
     "policy": 2
-   },
-   "omni_parse_bench.chain.core": {
-    "WORDS": 1
    },
    "omni_parse_bench.math": {
     "equations": 7,
@@ -646,7 +663,7 @@
     "markdown": 13,
     "normalize": 15,
     "reader": 12,
-    "views": 79
+    "views": 80
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
@@ -674,13 +691,17 @@
     "layout_format": 16,
     "lines": 1,
     "no_excess": 5,
+    "numbers": 5,
     "quantifiers": 1,
-    "runners": 66,
+    "repeat": 24,
+    "runners": 31,
     "schema": 2,
     "score": 3,
+    "table_cells": 26,
     "tests": 37,
-    "text_claims": 65,
-    "unit_tests": 3
+    "text_claims": 67,
+    "unit_tests": 3,
+    "verbatim": 9
    },
    "omni_parse_bench.scorers.unit_tests.layout_format": {
     "_area": 2,
