@@ -1,12 +1,10 @@
-"""Math spans read three ways, behind one pairing primitive: the ports of the reader's and the chain's math
-helpers.
+"""Math spans read several ways, behind one pairing primitive: where a line's spans are, and each reading of
+them the reader and the chain's cells ask for.
 
 Each projection is explicit and none converts into another:
 
 * `spans` -- delimiter pairing (`$..$`, `$$..$$`, `\\(..\\)`, `\\[..\\]`) over a flat line: [(start, end)] in
-  source coordinates. One definition of what the reader's `_math_segments`, `_script_math` and
-  `_escaped_math_plain` each rebuilt (the bracket pairs that hold no dollar, then `mathspans.find` apart from
-  them).
+  source coordinates (the bracket pairs that hold no dollar, then `mathspans.find` apart from them).
 * `segments` / `across` -- the source-mapped projection: a line's (text, markup) segments with each span one
   placeholder segment (tagged `_MATH_SEG`) and the span sources in order.
 * `scripts` -- the output direction: `<sub>`/`<sup>` inside a span become `_x` / `^x` (spec v1.5n-R, C9).
@@ -15,7 +13,11 @@ Each projection is explicit and none converts into another:
 * `escaped_plain` -- spec v1.5h: an escaped currency or percent sign inside a span reads as the plain
   character.
 
-The tags and the scan-alphabet helper still live in `reader`; they are imported where used (a function-level
+And the line-level entry points the reader calls before its scan: `unescape_dollars` and `unescape` (an
+escaped `$` is text, not a delimiter), `project_math` (the span projection the rules and direction pick) and
+`project` (`unescape` then `project_math`).
+
+The tags and the scan-alphabet helper live in `reader`; they are imported where used (a function-level
 import, as the reader imports `mathspans`), so `reader` and `chain` may import this module at the top.
 """
 from __future__ import annotations

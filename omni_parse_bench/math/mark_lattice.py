@@ -14,8 +14,8 @@ sits in. Only minimum-cost alignments count, so no budget pays for moving a mark
 `k` (and the window's own) are looked at; there is no cap on candidates. The lattice of one (gold, output,
 point, rule state) is built once (`_Fit`) and shared by every window of the claim; the cache is keyed on the
 tokens' identity and on the rules in force (`chain.rules_now()`), so a rule change never reads a
-stale lattice (tests/test_long_page_work.py). This module owns the policy: adapters and the chain call
-`marks_agree`, nothing else.
+stale lattice (tests/test_long_page_work.py). This module owns the policy: the chain (`chain.py`, where it
+checks a window's Marks) calls `marks_agree`, nothing else.
 """
 from __future__ import annotations
 

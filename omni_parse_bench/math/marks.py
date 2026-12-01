@@ -33,9 +33,12 @@ superscript written inside inline or display maths (`$V_1$`, `\\(x^{2}\\)`, `$\\
 digits, signs, `\\mathrm{}`/`\\text{}` groups, argument-less commands such as `\\mu` and `\\times`, scripts of
 those); a span with a command that takes an argument (`\\frac`, `\\sqrt`), a nested script or no script is
 left as written, and maths in code is not read. Text inside `<math>` carries
-no mark, and what `views.html` hides is not read: a comment, a doctype, and a `<script>`, `<style>`, `<head>`
-or `<title>` that an end tag closes, with everything in it. One that is never closed hides nothing, as in
-`views.html`, so its text is read like any other.
+no mark. `read` hides what the text view hides, in two steps. `reader.visible_html` (hidden text on, alt text
+kept) first takes out a CDATA section in an HTML body, an element with a `hidden` attribute or a
+`display:none` or `visibility:hidden` style, and `<template>` and `<noscript>`. Then `views`' own patterns
+take out a comment, a doctype, and a `<script>`, `<style>`, `<head>` or `<title>` that an end tag closes,
+with everything in it. One that is never closed hides nothing, as in `views.html`, so its text is read like
+any other.
 
 The text is compared as the fold of the character forms (`normalize.typography`: dashes, quotes, spaces,
 compatibility forms), case-folded, NFC, with no whitespace: the fold `format` uses is that and no more (no

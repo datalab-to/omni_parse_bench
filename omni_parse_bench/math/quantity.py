@@ -1,9 +1,10 @@
 """The quantity vocabulary and the unit predicates of the formal reading (spec sections 2.5 and 2.6).
 
-`UNITS` is the signed exact unit table U (774 spellings, Unicode 16.0.0) and `RESERVED` the signed reserved
-set P v2 (92 exact forms): words that are also units, which bind to a number only glued to it (spec section
-2.5). Both are data (`quantity_tables.json`), not extracted from a claim or a page. Distinct exact spellings
-are distinct unit identities (`B` is not `b`, `mV` is not `MV`); dimensions never equate spellings.
+`UNITS` is the signed exact unit table U (the `units` list of `quantity_tables.json`, Unicode 16.0.0) and
+`RESERVED` the signed reserved set P v2 (92 exact forms): words that are also units, which bind to a number
+only glued to it (spec section 2.5). Both are data (`quantity_tables.json`), not extracted from a claim or a
+page. Distinct exact spellings are distinct unit identities (`B` is not `b`, `mV` is not `MV`); dimensions
+never equate spellings.
 """
 from __future__ import annotations
 
