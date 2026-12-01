@@ -16,7 +16,7 @@ from hypothesis import HealthCheck, assume, example, find, given, settings
 from hypothesis import strategies as st
 from test_invariants import answer
 
-from metamorphic.common import (CELL, HOLDS, INTENDED, LAYOUT, deviation, escaped, every_real_test,
+from metamorphic.common import (CELL, HOLDS, LAYOUT, escaped, every_real_test,
                                 more_evidence, passes, relation)
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import table_cells
@@ -160,19 +160,21 @@ def test_a_block_covering_exactly_half_a_place_holds_it_at_every_scale(place, ki
     assert not layout_passes([place], kind, [(kind, under)], scale)
 
 
-@relation(INTENDED)
-@deviation("M16")
+@relation(HOLDS)
 @example(place=(0.25, 0.25, 0.5, 0.5), first="text", second="heading")
 @given(WIDE_BOX, LABELS, LABELS)
-def test_the_order_of_two_blocks_with_one_box_does_not_change_a_layout_verdict(place, first, second):
-    """Two blocks with the same box over a place give the same verdict in either order. [M16]
-    Why it matters for a score: the docs choose the first listed of two blocks of equal area, so for such an
-    output the verdict follows the order the system lists its blocks in."""
+def test_of_two_blocks_with_one_box_the_first_listed_decides_a_layout_verdict(place, first, second):
+    """Of two blocks with the same box over a place, the first listed holds it: a test of its label passes
+    and a test of the other label fails, whichever order they come in. [M16]
+    Why it matters for a score: the docs choose the first listed of two blocks of equal area (case lay-tie),
+    so for such an output the verdict follows the order the system lists its blocks in."""
     # Given two blocks of different labels with the place's own box; When listed in either order
-    # Then a text test gets the same verdict
+    # Then the test of the first one's label passes and the other's fails
     assume(first != second)
-    assert layout_passes([place], "text", [(first, place), (second, place)]) == \
-        layout_passes([place], "text", [(second, place), (first, place)])
+    assert layout_passes([place], first, [(first, place), (second, place)])
+    assert layout_passes([place], second, [(second, place), (first, place)])
+    # the other label does not hold it (here two labels no test treats alike)
+    assert not layout_passes([place], "text", [("heading", place), ("text", place)])
 
 
 @relation(HOLDS, domain="boxes on a 1/10 grid")
