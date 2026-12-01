@@ -37,6 +37,10 @@ from .chain_core import (
 from .chain_cost import _script_glyph
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 
+# `_mark_glue` only needs to try prefixes up to the longest known unit. Longer
+# prefixes cannot equal any member of `quantity.UNITS`.
+_MAX_UNIT_LENGTH = max(map(len, quantity.UNITS), default=0)
+
 
 _SUB_DIGITS = {ch: str(d) for d, ch in enumerate(_SUBSCRIPTS)} | {"\u208b": "-"}
 
@@ -1859,7 +1863,9 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
             # later letter of a word that is no unit is an ordinary edit
             later = (
                 p.kind == "y" and (tail := _letter_tail(tokens, c)) not in quantity.UNITS
-                and not any(tail[:n] in quantity.UNITS for n in range(2, len(run) + 1))
+                and not any(
+                    tail[:n] in quantity.UNITS for n in range(2, min(len(run), _MAX_UNIT_LENGTH) + 1)
+                )
             )
             # Q38: a letter glued to a number's digits is never edited (F8); 02:55 (b): a later letter glued
             # to letters that are no listed unit is the word's, `between` marks it insertable
