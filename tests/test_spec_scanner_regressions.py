@@ -2438,10 +2438,10 @@ def test_ruleD_a_hyphen_in_a_code_is_one_edit(gold, out):
 # K (1117, Hunter's #136 test_a_nul_is_refused...): in a verbatim region a NUL on the page is U+FFFD, as an
 # HTML parser reads it; elsewhere (present, order: R11) it is no separator
 def test_k_a_nul_on_the_page_is_a_replacement_character_in_a_verbatim_region():
-    from omni_parse_bench.scorers.unit_tests import runners as R
+    from omni_parse_bench.scorers.unit_tests import verbatim
     from omni_parse_bench import views
 
-    ok, _ = R.verbatim(R.Verbatim(None, None, "resign", 0), views.html("<p>re\x00sign</p>"))
+    ok, _ = verbatim.verbatim(verbatim.Verbatim(None, None, "resign", 0), views.html("<p>re\x00sign</p>"))
     assert not ok
 
 

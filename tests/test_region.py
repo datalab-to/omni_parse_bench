@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import views
 
+from omni_parse_bench.scorers.unit_tests import verbatim
 from omni_parse_bench.scorers.unit_tests import blank_fields
 from omni_parse_bench.scorers.unit_tests import text_claims
 S, E = "Date of birth:", "Place of birth:"
@@ -19,7 +19,7 @@ def on():
 
 
 def v(html: str, start=S, end=E, content=None, k: int = 0):
-    return R.verbatim(R.Verbatim(start, end, content, k), views.html(html))
+    return verbatim.verbatim(verbatim.Verbatim(start, end, content, k), views.html(html))
 
 
 def form(value: str) -> str:

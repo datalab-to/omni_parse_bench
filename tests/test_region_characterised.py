@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import views
 
+from omni_parse_bench.scorers.unit_tests import verbatim
 GOLDEN = json.loads((Path(__file__).parent / "characterisation" / "region_golden.json").read_text())
 S, E = "Date of birth:", "Place of birth:"
 
@@ -71,7 +71,7 @@ CASES = {
 }
 
 def run(html, start, end, content, k):
-    out = R._chain_verbatim(R.Verbatim(start, end, content, k), views.html(html))
+    out = verbatim._chain_verbatim(verbatim.Verbatim(start, end, content, k), views.html(html))
     return [bool(out[0]), out[1]]
 
 

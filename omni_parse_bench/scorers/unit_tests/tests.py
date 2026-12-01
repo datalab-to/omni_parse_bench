@@ -20,7 +20,7 @@ from omni_parse_bench import chain, vocab
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 
-from . import empty_page, runners, schema, text_claims
+from . import empty_page, runners, schema, text_claims, verbatim
 
 FIELDS = ("id", "test_type", "output_type", "derivation", "tags", "args", "settings")
 KINDS = {"text": ("text", "max_diffs"), "number": ("number",), "latex": ("latex",)}
@@ -350,10 +350,10 @@ def _blank_after(where: str, args: Mapping[str, Any], settings: Mapping[str, Any
     return True
 
 
-def _verbatim(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Verbatim:
+def _verbatim(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> verbatim.Verbatim:
     """A verbatim test's parameters, checked: text args only, with no place and no exact_case; `start` and
     `end` matched exactly (max_diffs 0, as an anchor needs an exact boundary), with no hyphen after a letter
-    (which a line break would join, `runners._WRAPS`), distinct, and neither found in the content, which would
+    (which a line break would join, `verbatim.WRAPS`), distinct, and neither found in the content, which would
     cut the region short or open another; no settings."""
     _no(where, settings)
     for r, a in args.items():
@@ -363,24 +363,24 @@ def _verbatim(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) 
         if r != "content" and a["max_diffs"] != 0:
             raise ValueError(f"{where}: verbatim test's {r} is matched exactly: max_diffs must be 0, since a "
                              "fuzzy match has no exact boundary")
-        if isinstance(a["text"], str) and runners._WRAP in a["text"]:
+        if isinstance(a["text"], str) and verbatim.WRAP in a["text"]:
             raise ValueError(f"{where}: verbatim test's {r} holds a NUL character, which a page never shows")
-        if r != "content" and isinstance(a["text"], str) and runners._WRAPS.search(
-                runners._verbatim_fold(a["text"])):
+        if r != "content" and isinstance(a["text"], str) and verbatim.WRAPS.search(
+                verbatim.region_fold(a["text"])):
             raise ValueError(f"{where}: verbatim test's {r} {a['text']!r:.80} holds a hyphen after a letter, "
                              "which a line break there joins ('Self-' then 'aware' reads 'selfaware'); "
                              "choose an anchor without one")
     start, end = (args[r]["text"] if r in args else None for r in ("start", "end"))
-    flat = lambda x: runners._verbatim_fold(x).replace(runners._WRAP, "")  # noqa: E731
+    flat = lambda x: verbatim.region_fold(x).replace(verbatim.WRAP, "")  # noqa: E731
     if start is not None and end is not None and flat(start) == flat(end):
         raise ValueError(f"{where}: verbatim test's start and end must differ, not both {start!r:.80}")
     content = args.get("content")
     for r, x in (("start", start), ("end", end)):
-        fold = runners._verbatim_fold
-        if x is not None and content is not None and runners._anchors(x, fold(content["text"])):
+        fold = verbatim.region_fold
+        if x is not None and content is not None and verbatim.folded_anchors(x, fold(content["text"])):
             raise ValueError(f"{where}: verbatim test's content holds its {r} {x!r:.80}, which would cut the "
                              "region there; choose another anchor")
-    return runners.Verbatim(start, end, content["text"] if content else None,
+    return verbatim.Verbatim(start, end, content["text"] if content else None,
                           content["max_diffs"] if content else 0)
 
 

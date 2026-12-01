@@ -11,11 +11,10 @@ import unicodedata
 
 from metamorphic.common import HOLDS, passes, relation
 from metamorphic.test_chain import STRINGS, ordered, page
-from omni_parse_bench import chain
-from omni_parse_bench.reading import reader
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import chain, reader
 
 
+from omni_parse_bench.scorers.unit_tests import verbatim
 from omni_parse_bench.scorers.unit_tests import text_claims
 def found(gold: str, html: str, k: int = 0, point: str = chain.WORDS) -> bool:
     """The gold is found in the html fragment (one paragraph)."""
@@ -144,7 +143,7 @@ def test_a_region_anchor_never_ends_inside_a_glued_word_in_any_script():
                                        ("Початок", "Кінець", "слова тут", "Зайве"), ("Αρχή", "Τέλος", "λέξεις εδώ", "Επιπλέον")]:
         glued, spaced = f"<p>{start}{extra} {content} {end}</p>", f"<p>{start} {extra} {content} {end}</p>"
         glued_end = f"<p>{start} {content} {extra}{end}</p>"
-        v = runners.Verbatim(start, end, content, 0)
+        v = verbatim.Verbatim(start, end, content, 0)
         assert not passes(v, glued), (start, glued)
         assert not passes(v, glued_end), (start, glued_end)
         assert not passes(v, spaced), (start, spaced)

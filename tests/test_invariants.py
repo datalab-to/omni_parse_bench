@@ -28,6 +28,7 @@ from omni_parse_bench.math import equations
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import verbatim
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
@@ -61,7 +62,7 @@ def answer(t: gold.Test) -> dict[str, Any]:
         case runners.Repeat(content=text_claims.Text(text=x) | text_claims.Number(number=x)):
             html = "".join(f"<p>{e(x)}</p>" for _ in range(p.expected_count))
         case empty_page.PageNearEmpty(): html = f"<p>{'x' * p.max_chars}</p>"     # as much as it allows
-        case runners.Verbatim():
+        case verbatim.Verbatim():
             html = "".join(f"<p>{e(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
         case no_excess.NoExcessRepeats(): html = f"<p>{e(p.content)}</p>"
         case runners.TableCell(): html = table(p)
@@ -130,7 +131,7 @@ def test_an_empty_output_passes_no_test(tests):
     exempt = empty_page.PageNearEmpty | layout_format.LayoutAbsent
     asked = [t for t in tests if not isinstance(t.params, exempt)
              and getattr(t.params, "absent", False) is not True
-             and t.params != runners.Verbatim(None, None, None, 0)]
+             and t.params != verbatim.Verbatim(None, None, None, 0)]
     bad = failures(asked, lambda t: EMPTY, "fail")
     assert not bad, f"{len(bad)} tests pass on an empty output, e.g. {bad[:5]}"
 

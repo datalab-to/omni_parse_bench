@@ -172,7 +172,7 @@ What it penalizes:
   review of the region. A guessed region fails faithful outputs.
 - **Each anchor must have exactly one copy in the page's text**: at a word edge, inside longer labels too
   (`Date of birth:` has a copy in `Mother's Date of birth:`, case vb-longer-label), and in page furniture (a
-  running header, a footer). `runners.verbatim_anchor_copies(page_text, anchor)` counts them on the page's full
+  running header, a footer). `verbatim.verbatim_anchor_copies(page_text, anchor)` counts them on the page's full
   text, folded; it does not read a space of the anchor as free, as the scorer does, so it can count fewer
   copies than the scorer finds. Author a region only where it returns 1 for each anchor. An anchor holds no hyphen
   after a letter (the loader refuses one, see Anchors): pick `Self` … or the line before. Pick anchors inside one column

@@ -16,16 +16,16 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, more_evidence, passes, relation, text_strings
 from metamorphic.test_blank_fields import MARKDOWN, OTHERS, fields_of, in_cell, one_line, paragraphs, read_across, two_columns, two_columns_th
-from omni_parse_bench.reading import normalize, views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import normalize, views
 
+from omni_parse_bench.scorers.unit_tests import verbatim
 TARGET, NEXT = "Date of birth:", "Place of birth:"
 OTHER_LABELS = [x for x in OTHERS if x != NEXT]        # the fields the target's region may follow
 
 
-def field_test(content: str | None = None, md: int = 0) -> runners.Verbatim:
+def field_test(content: str | None = None, md: int = 0) -> verbatim.Verbatim:
     """The target field's region: from its label to the next field's label."""
-    return runners.Verbatim(TARGET, NEXT, content, md)
+    return verbatim.Verbatim(TARGET, NEXT, content, md)
 
 
 def form(order, k, value, shown=None):
@@ -225,7 +225,7 @@ def test_text_taken_from_a_region_or_a_number_changed_fails():
     for content in CONTENTS:
         words = content.split(" ")
         for md in (0, 1):
-            test = runners.Verbatim("Abstract", "Introduction", content, md)
+            test = verbatim.Verbatim("Abstract", "Introduction", content, md)
             if not passes(test, page.format(escaped(content))):
                 bad.append((content, md, "as printed"))
             changed = {"drop word": " ".join(words[1:]),
@@ -272,8 +272,8 @@ def test_splitting_a_table_in_two_keeps_the_verdict(at, which, added):
     Why it matters for a score: how a system cuts a table into elements does not decide a verbatim test's verdict."""
     rows = [*ROWS, ("Total", "429")] if added else ROWS
     cells = " ".join(f"{a} {b}" for a, b in ROWS)
-    test = (runners.Verbatim("Table 2. Costs", "The costs fell", cells, 0) if which == "across"
-            else runners.Verbatim("Food 250", "The costs fell", None, 0))
+    test = (verbatim.Verbatim("Table 2. Costs", "The costs fell", cells, 0) if which == "across"
+            else verbatim.Verbatim("Food 250", "The costs fell", None, 0))
     tr = lambda rs: "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in rs)  # noqa: E731
     whole = f"<p>Table 2. Costs</p><table>{tr(rows)}</table><p>The costs fell.</p>"
     split = f"<p>Table 2. Costs</p><table>{tr(rows[:at])}</table><table>{tr(rows[at:])}</table><p>The costs fell.</p>"
@@ -325,7 +325,7 @@ def test_every_loaded_text_string_as_a_region_passes_as_written_and_fails_with_a
             if not normalize.fold(x):
                 continue
             n += 1
-            test = runners.Verbatim(start, end, x, 0)
+            test = verbatim.Verbatim(start, end, x, 0)
             for name, layout in STRING_LAYOUTS.items():
                 fill = lambda y, layout=layout: layout.format(s=start, x=y, e=end)  # noqa: E731
                 if not passes(test, fill(escaped(x))):

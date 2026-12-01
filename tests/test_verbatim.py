@@ -9,6 +9,7 @@ import pytest
 from omni_parse_bench import score
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench.scorers.unit_tests import verbatim
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -48,7 +49,7 @@ def form(value: str) -> str:
 def test_the_loader_takes_any_mix_of_the_three_roles(args):
     [t] = gold_of(args)
     p = t.params
-    assert isinstance(p, R.Verbatim)
+    assert isinstance(p, verbatim.Verbatim)
     assert (p.start, p.end) == tuple(args[r]["text"] if r in args else None for r in ("start", "end"))
     assert (p.content, p.max_diffs) == ((args["content"]["text"], args["content"]["max_diffs"])
                                         if "content" in args else (None, 0))
@@ -260,10 +261,10 @@ def test_a_long_page_is_graded_quickly():
 def test_an_anchor_is_counted_as_the_scorer_finds_it():
     page = "Date of birth: 1985\nMother's Date of birth: 1960\nBirthdate of birth: x\nDate of birth:s"
     # Note: inside "Birthdate" is not at a word edge; after "birth:" a word edge is the colon itself
-    assert R.verbatim_anchor_copies(page, DOB) == 3
-    assert R.verbatim_anchor_copies("Report 2024 | p. 3\nThe report", "Report") == 2
-    assert R.verbatim_anchor_copies("Place of birth: Paris", POB) == 1
-    assert R.verbatim_anchor_copies("PlaceOfBirth: Paris", POB) == 0
+    assert verbatim.verbatim_anchor_copies(page, DOB) == 3
+    assert verbatim.verbatim_anchor_copies("Report 2024 | p. 3\nThe report", "Report") == 2
+    assert verbatim.verbatim_anchor_copies("Place of birth: Paris", POB) == 1
+    assert verbatim.verbatim_anchor_copies("PlaceOfBirth: Paris", POB) == 0
 
 
 def test_white_space_inside_an_anchor_or_the_region_is_one_space():
@@ -309,8 +310,8 @@ def test_an_anchor_is_found_under_fold_and_only_there():
     page = "<p>Date of self-<br>aware birth: </p><p>Place of birth:</p>"
     assert verdict(page, "Date of selfaware birth:", POB)[0]
     assert not verdict(page, "Date of self aware birth:", POB)[0]
-    assert R.verbatim_anchor_copies("A self-\naware x", "selfaware") == 1
-    assert R.verbatim_anchor_copies("A self-\naware x", "self-aware") == 0
+    assert verbatim.verbatim_anchor_copies("A self-\naware x", "selfaware") == 1
+    assert verbatim.verbatim_anchor_copies("A self-\naware x", "self-aware") == 0
 
 
 @pytest.mark.parametrize("anchor", ["Self-aware systems", "Date of self-aware birth:", "Self-", "SELF‐AWARE"])
@@ -322,9 +323,9 @@ def test_an_anchor_with_a_hyphen_after_a_letter_is_refused(anchor, role):
 
 def test_why_a_hyphen_after_a_letter_cannot_be_an_anchor():
     # Note: the loader refuses it, since a faithful page that breaks the line at the hyphen does not hold it
-    t = R.Verbatim("Self-aware systems", None, "Learn.", 0)
-    assert R.verbatim(t, views.html("<h1>Self-aware systems</h1><p>Learn.</p>"))[0]
-    assert not R.verbatim(t, views.html("<h1>Self-<br>aware systems</h1><p>Learn.</p>"))[0]
+    t = verbatim.Verbatim("Self-aware systems", None, "Learn.", 0)
+    assert verbatim.verbatim(t, views.html("<h1>Self-aware systems</h1><p>Learn.</p>"))[0]
+    assert not verbatim.verbatim(t, views.html("<h1>Self-<br>aware systems</h1><p>Learn.</p>"))[0]
 
 
 @pytest.mark.parametrize("anchor", ["3-D model", "pages 10-12", "COVID 19", "Name -"])

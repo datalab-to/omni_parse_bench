@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from omni_parse_bench import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import verbatim as verbatim_runner
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 Run = Callable[[], tuple[str, str]]     # -> (result, detail): ("pass" | "fail", why), or (a reading, "")
@@ -166,7 +167,8 @@ def verbatim(label, mark, rule, start, end, content, out, md=0, from_markdown=Fa
              code(content) if content else "nothing"] + ([f"md {md}"] if md else [])
     page = markdown.to_html(out) if from_markdown else html(out)
     return verdict(label, mark, rule, ": ".join(shown[:2]) + (f" ({shown[2]})" if md else ""), out,
-                   lambda: _v(R.verbatim(R.Verbatim(start, end, content, md), views.html(page))), **kw)
+                   lambda: _v(verbatim_runner.verbatim(verbatim_runner.Verbatim(start, end, content, md),
+                                                       views.html(page))), **kw)
 
 
 # What a page with a `page_near_empty` test adds to a negative test's gold column.
