@@ -252,7 +252,9 @@ def test_a_region_runs_across_a_table_and_past_its_end():
     assert verdict(f"<p>Table 2</p>{split}<p>The costs fell.</p>", "Table 2", "The costs fell", "Rent 100 Fuel 70")[0]
 
 
-def test_a_long_page_is_graded_quickly():
+def test_a_long_page_is_graded_quickly(monkeypatch):
+    # grading speed is the bound: OPB_EXPLAIN re-runs the search once per rule and is only for review
+    monkeypatch.delenv("OPB_EXPLAIN", raising=False)
     import time
     body = " ".join(f"word{i}" for i in range(3000))
     t0 = time.perf_counter()
