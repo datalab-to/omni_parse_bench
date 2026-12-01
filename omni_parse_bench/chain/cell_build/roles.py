@@ -11,6 +11,7 @@ import regex
 
 from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import charscripts
 from omni_parse_bench.chain.core import _read_gold, reader_rules
 from omni_parse_bench.reading.reader import BREAK, QTY, SPACE, SYM, WORD, Token
 from omni_parse_bench.chain.cell_build.units import _split_currency
@@ -45,7 +46,7 @@ def _is_code_at(tokens: list[Token], i: int, step: int) -> bool:
 @functools.lru_cache(maxsize=65536)
 # the glued text under the rule state, asked again by every cell pass (`rules` keys the cache)
 def _is_code_text(text: str, rules: frozenset[str]) -> bool:
-    found = quantity.code_at(text, 0, reader._code_cluster)
+    found = quantity.code_at(text, 0, charscripts._code_cluster)
     return (
         found is not None
         and found[0] == len(text)
