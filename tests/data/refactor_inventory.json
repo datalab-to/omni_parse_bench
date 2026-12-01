@@ -47,7 +47,7 @@
   "omni_parse_bench/katex/LICENSE": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
   "omni_parse_bench/katex/katex.js": "8f1f4fb1080439c012bb8fddf424fa253e9144ab4cdd7dc0eae0e92cd04a5e33",
   "omni_parse_bench/quantity_tables.json": "b793f529eb9db55aaaf8638aae30ac39ea3965d3e618f002168884860dc1e9c1",
-  "pyproject.toml": "844ef0ec00a858eb93a118b5ef4236d1345d5252ffec62c735cee4d2b2acd71d",
+  "pyproject.toml": "472c7132e060e2027066ff6767575eb65822fd42411c1898be813102a6e0b1da",
   "tests/data/chain_old_reading.txt": "56d53f3cad6fbe7017162cd7a53704512af958e8017e0f885842b4d26aa3915a",
   "tests/data/mark_rework_rows.jsonl": "a6d9399da7a33939d5906d25d87cb06cf4225f4d5b768c0713ee7d8f9019e64c",
   "tests/data/mathread_corpus.json": "6a9f2b9bae6b7d3e933d0f1d1412ca86707d179351bd70a78d7e5868aeb017c0",
@@ -87,7 +87,7 @@
   "tests/metamorphic/CERTIFICATE.md": "f1b15b572fa30a341b5ee37f9295a841d42046ea20a622e4d021b2f88c25fa06",
   "tests/metamorphic/known_deviations.json": "076695f409e51be9f38cf82c0b645162d5316d84f88c192e0f8fddb6f429a895",
   "tests/metamorphic/verbatim_old_verdicts.json": "63eadc5a09088b1deb969a7464b5b89e31fd8e8f4d0ebc3248f0023d66a9c3d8",
-  "uv.lock": "a160c14ba893f758a97a8001bf482e551b0bfd41e456755f72ca901aba81abf4"
+  "uv.lock": "be765af1a2e7cae86d2b822bf2222cb9bc087fd192a371edd541a9513ef0eda0"
  },
  "locked_versions": {
   "beautifulsoup4": "4.15.0",
