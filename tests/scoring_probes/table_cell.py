@@ -29,7 +29,6 @@ TABLES = [
         "cell-ignored",
         cell("cell-match", "I", "the cell as printed", "1,240", A, show=show("A")),
         cell("cell-case", "I", "letter case", "TOTAL", A, show=show("A")),
-        cell("cell-spacing", "I", "spacing", "1: 1", "<table><tr><td>1:1</td></tr></table>"),
         cell("cell-bold", "I", "bold tags", "1,240", a("1,240", "<b>1,240</b>"), show=show("A", "1,240", "<b>1,240</b>")),
         cell("cell-alt-beside", "I", "an image description beside the text", "1,240", a("1,240", "1,240<img alt='icon'>"), show=show("A", "1,240", "1,240<img alt='icon'>")),
         cell("cell-line", "I", "one line of a cell (`<br>`)", "2024-01", "<table><tr><td>2024-01<br>2024-02</td></tr></table>"),
@@ -100,6 +99,7 @@ TABLES = [
         cell("cell-alt-only", "P", "an image alone is an empty cell: alt text is not page text (law: alt_text_out)", "chart", a("1,240", "<img alt='chart'>"), show=show("A", "1,240", "<img alt='chart'>")),
         cell("cell-insertions", "P", "each extra character costs a whole edit (law: N1)", "abcdefghij", "<table><tr><td>abcdefghijkl</td></tr></table>", md=1),
         cell("cell-short", "P", "a short gold: two extra characters are two edits (law: N1)", "ab", "<table><tr><td>abcd</td></tr></table>", md=1),
+        cell("cell-spacing", "P", "a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs, 16:28)", "1: 1", "<table><tr><td>1:1</td></tr></table>"),
     ),
 ]
 

@@ -79,7 +79,6 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | the cell as printed | `1,240` | A | pass | `cell-match` |
 | I | letter case | `TOTAL` | A | pass | `cell-case` |
-| I | spacing | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | pass | `cell-spacing` |
 | I | bold tags | `1,240` | A[`1,240` → `<b>1,240</b>`] | pass | `cell-bold` |
 | I | an image description beside the text | `1,240` | A[`1,240` → `1,240<img alt='icon'>`] | pass | `cell-alt-beside` |
 | I | one line of a cell (`<br>`) | `2024-01` | `<table><tr><td>2024-01<br>2024-02</td></tr></table>` | pass | `cell-line` |
@@ -158,6 +157,7 @@ What it penalizes:
 | P | an image alone is an empty cell: alt text is not page text (law: alt_text_out) | `chart` | A[`1,240` → `<img alt='chart'>`] | fail | `cell-alt-only` |
 | P | each extra character costs a whole edit (law: N1) | `abcdefghij` (md 1) | `<table><tr><td>abcdefghijkl</td></tr></table>` | fail | `cell-insertions` |
 | P | a short gold: two extra characters are two edits (law: N1) | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | fail | `cell-short` |
+| P | a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs, 16:28) | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | fail | `cell-spacing` |
 <!-- /cases -->
 
 ## Empty cells and the end of a table

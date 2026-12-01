@@ -647,7 +647,6 @@ fm-neg-all-copies	fail	the span carries ['bold']
 ## cell-ignored
 cell-match	pass
 cell-case	pass
-cell-spacing	pass
 cell-bold	pass
 cell-alt-beside	pass
 cell-line	pass
@@ -714,6 +713,7 @@ cell-compound	pass
 cell-alt-only	fail	no cell matching 'chart' in any table
 cell-insertions	fail	no cell matching 'abcdefghij' in any table
 cell-short	fail	no cell matching 'ab' in any table
+cell-spacing	fail	no cell matching '1: 1' in any table
 ## cell-empty-end
 cell-empty-blank	pass
 cell-empty-space	pass
