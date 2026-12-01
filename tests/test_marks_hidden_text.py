@@ -27,4 +27,4 @@ def test_hidden_text_is_not_read(hidden):
 @pytest.mark.parametrize("hidden", HIDDEN)
 def test_the_marks_reader_and_the_text_view_see_the_same_words(hidden):
     page = f"<p><b>bold</b> {hidden} <i>it</i></p>"
-    assert marks.read(page).text == " ".join(views.html(page).text.split())
+    assert marks.read(page).text == "".join(views.html(page).text.split())

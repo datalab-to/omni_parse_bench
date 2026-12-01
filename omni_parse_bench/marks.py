@@ -455,8 +455,8 @@ def read(html: str) -> Marked:
 def _read(html: str, cdata: bool) -> Marked:
     # Note: a CDATA section is read as the text view reads it: hidden in an HTML body,
     # text in svg or math
-    # Note: and a page's hidden text (<template>, <noscript>, `hidden`, display:none, visibility:hidden) is taken
-    # out by the reader's one parser, as the text view does, so a hidden mark is no text the page printed
+    # Note: and the text a page hides (<template>, <noscript>, `hidden`, display:none) is taken out by the
+    # reader's one parser, as the text view does, so a hidden mark is no text the page printed
     html = reader.visible_html(html, hidden=True, alt=False)
     # Note: what `views.html` hides is hidden here, by its own patterns, so the two readers see the same text
     html = views._COMMENT.sub("", html)
