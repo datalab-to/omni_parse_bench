@@ -113,23 +113,29 @@ def test_a_failing_text_test_names_the_closest_text_and_a_passing_one_does_not()
                      {"id": "g", "test_type": "present", "tags": [], "args": text("Total")})
     f, g = score({"html": "<p>Intro. Total dew 41 now</p>"}, ts)
     assert (f.result, g.result) == ("fail", "pass")
-    assert f.why.startswith("'Total due 40' not found (best 0.") and "; closest 'total dew 41'" in f.why
+    # law (present-text.md, "Failure reasons"): the why reads
+    # `[chain] 'gold' not found within k edits at Words`
+    assert f.why == "[chain] 'Total due 40' not found within 0 edits at Words"
     assert g.why == ""
 
 
 def test_the_closest_text_is_cut_to_120_characters():
     long = on_one_page({"id": "l", "test_type": "present", "tags": [], "args": text("word " * 60)})
     (v,) = score({"html": "<p>" + "other " * 60 + "</p>"}, long)
-    assert v.why.endswith("…'") and len(v.why.split("; closest ", 1)[1]) == 120 + 2     # the text, quoted
+    # law (present-text.md, "Failure reasons"): the why names the gold, whole, and the budget; it carries no
+    # closest text to cut
+    assert v.why == f"[chain] '{'word ' * 60}' not found within 0 edits at Words"
 
 
 def test_the_closest_text_of_glued_words_comes_from_the_squeezed_text():
     ts = on_one_page({"id": "s", "test_type": "present", "tags": [], "args": text("net total due")})
     (v,) = score({"html": "<p>nettotaldue</p>"}, ts)
-    assert v.result == "pass"
+    # law SP-W (present-text.md, case text-spacing): a space dropped between two letters costs an edit, so
+    # glued words need a budget; the why carries no closest text
+    assert v.result == "fail" and v.why == "[chain] 'net total due' not found within 0 edits at Words"
     ts = on_one_page({"id": "s", "test_type": "present", "tags": [], "args": text("net total due 40")})
     (v,) = score({"html": "<p>nettotaldue 41</p>"}, ts)
-    assert v.result == "fail" and "; closest 'nettotaldue4'" in v.why
+    assert v.result == "fail" and v.why == "[chain] 'net total due 40' not found within 0 edits at Words"
 
 
 def test_documents_count_each_document_once_across_its_pages():

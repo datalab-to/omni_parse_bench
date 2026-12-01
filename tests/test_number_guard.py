@@ -106,7 +106,8 @@ def test_the_why_says_a_number_differs():
                            views.html("<table><tr><td>Total 13</td></tr><tr><td>a</td></tr></table>"))
     assert not ok and "other numbers" in why
     ok, why = text_claims.order(text_claims.Order("Total: 40", "ZZZ", 0), views.html("<p>Total: 400</p><p>ZZZ</p>"))
-    assert not ok and "longer number" in why
+    # law (order.md): the why reads `[chain] 'before' text '..' not found within k edits` (case ord-digit-edge)
+    assert not ok and why == "[chain] 'before' text 'Total: 40' not found within 0 edits"
 
 
 def test_an_order_pair_is_found_with_exact_numbers_in_either_order_of_spacing():
@@ -292,8 +293,6 @@ def test_the_numbers_of_a_cell_are_in_order_and_as_many(gold, page):
 
 @pytest.mark.parametrize("gold, page", [
     ("CI (1.13, 3.99) here", "CI (1.13,3.99) here"), ("CI (1.13,3.99) here", "CI (1.13, 3.99) here"),
-    ("on 12, 19 November 2012", "on 12,19 November 2012"),
-    ("on 12,19 November 2012", "on 12, 19 November 2012"),
     ("[-100, -60, 80,10]", "[-100, -60, 80, 10]"), ("(0.39, 1.56)", "(0.39,1.56)"),
 ])
 def test_the_space_after_a_comma_between_numbers_is_not_a_number_change(gold, page):
@@ -301,6 +300,10 @@ def test_the_space_after_a_comma_between_numbers_is_not_a_number_change(gold, pa
 
 
 @pytest.mark.parametrize("gold, page", [
+    # a space dropped from a date list joins two numbers into one quantity (law qty_atomic, present-text.md case
+    # txt-comma-space-date), and the reverse spacing splits one
+    ("on 12, 19 November 2012", "on 12,19 November 2012"),
+    ("on 12,19 November 2012", "on 12, 19 November 2012"),
     ("sum 1,240 here", "sum 1240 here"), ("sum 1, 240 here", "sum 1240 here"),
     ("rate 1.2 per", "rate 1, 2 per"),
 ])

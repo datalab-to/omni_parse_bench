@@ -174,8 +174,7 @@ def test_a_lost_or_added_plus_or_plus_minus_sign_fails_at_any_budget():
             assert not any(verdicts(lost, gold, md)), (lost, gold, md)
 
 
-COMMA = [("CI (1.13, 3.99) here", "CI (1.13,3.99) here"), ("on 12, 19 November 2012", "on 12,19 November 2012"),
-         ("[-100, -60, 80,10]", "[-100, -60, 80, 10]")]
+COMMA = [("CI (1.13, 3.99) here", "CI (1.13,3.99) here"), ("[-100, -60, 80,10]", "[-100, -60, 80, 10]")]
 
 
 @relation(HOLDS, domain="3 golds with a comma between numbers (a CI, a date list, a list) x 2 directions x budgets 1 to 3 "
@@ -190,7 +189,10 @@ def test_a_space_after_a_comma_between_numbers_is_free_but_a_dropped_comma_is_no
         for md in (1, 2, 3):
             assert all(verdicts(gold, page, md)), (gold, page, md)
             assert all(verdicts(page, gold, md)), (page, gold, md)
-    for gold, page in [("sum 1,240 here", "sum 1240 here"), ("sum 1,240 here", "sum 1, 240 here"),
+    # law qty_atomic (present-text.md, case txt-comma-space-date): the dropped space joins two numbers into one
+    for gold, page in [("on 12, 19 November 2012", "on 12,19 November 2012"),
+                       ("on 12,19 November 2012", "on 12, 19 November 2012"),
+                       ("sum 1,240 here", "sum 1240 here"), ("sum 1,240 here", "sum 1, 240 here"),
                       ("rate 1.2 per", "rate 1, 2 per"), ("rate 1.2 per", "rate 1,2 per"), ("rate 1,2 per", "rate 1.2 per")]:
         for md in (1, 2, 3):
             assert not any(verdicts(gold, page, md)), (gold, page, md)

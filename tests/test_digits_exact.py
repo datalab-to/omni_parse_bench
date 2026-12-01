@@ -49,10 +49,15 @@ def test_the_documented_consequences(gold, page, k, want):
 @pytest.mark.parametrize("gold, page", [
     ("Totl: 41", "Total: 41"),                    # a deleted letter
     ("Total: 41", "Totl: 41"),                    # an inserted letter
-    ("Total 41 kg", "Total 41 kgs"),
 ])
 def test_letter_edits_pass_in_both_directions(gold, page):
     assert passes(gold, page, 1) and passes(page, gold, 1)
+
+
+def test_a_unit_changed_within_the_budget_is_not_found_in_either_direction():
+    # law qty_atomic (present-text.md, case text-budget-unit): a unit is part of its quantity, so a budget never
+    # pays for `kg` against `kgs`
+    assert not passes("Total 41 kg", "Total 41 kgs", 1) and not passes("Total 41 kgs", "Total 41 kg", 1)
 
 
 @pytest.mark.parametrize("gold, page", [
@@ -101,8 +106,9 @@ def test_a_vulgar_fraction_after_a_digit_is_a_number_of_its_own(gold, page, want
 
 def test_the_failure_says_a_number_differs():
     ok, why = text_claims.found(text_claims.Text("Total: 41", 1), views.html("<p>Total: 40</p>"))
-    assert not ok and why == ("'Total: 41' not found with its numbers exact (a number differs, or one was "
-                              "added, split or joined)")
+    # law (present-text.md, "Failure reasons"): the why reads `[rule] 'gold' not found within k edits at Words`,
+    # the rule being the one whose removal alone would pass (case edge-fuzzy)
+    assert not ok and why == "[qty_atomic] 'Total: 41' not found within 1 edits at Words"
 
 
 def test_the_retries_keep_numbers_exact():

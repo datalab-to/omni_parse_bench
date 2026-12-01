@@ -97,9 +97,10 @@ def test_a_decimal_followed_by_a_point_and_a_digit_is_not_found(n, sep, d, befor
     for tail in (".", ",", " 7", ", 7", ". 7"):
         assert passes(p, f"<p>{before}{n}{tail}</p>"), tail
     assert passes(p, f"<p>({n})</p>")
-    # When a point or comma and one or two digits follow it at once; Then it fails
-    assert not passes(p, f"<p>{before}{n}{sep}{d}</p>")
-    assert not passes(p, f"<p>{before}{n}{sep}{d}{d}</p>")
+    # When a point and one or two digits follow it at once; Then it fails; a comma and one or two digits is a
+    # list comma (law D14, present-text.md "Numbers are exact"), so the number is found before it
+    assert passes(p, f"<p>{before}{n}{sep}{d}</p>") is (sep == ",")
+    assert passes(p, f"<p>{before}{n}{sep}{d}{d}</p>") is (sep == ",")
 
 
 @relation(HOLDS)
