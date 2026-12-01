@@ -325,6 +325,7 @@
     "ISO4217",
     "LENGTH_UNITS",
     "RESERVED",
+    "SUP_DIGITS",
     "UNITS",
     "UNIT_JOIN",
     "WRAP_CLOSED",
