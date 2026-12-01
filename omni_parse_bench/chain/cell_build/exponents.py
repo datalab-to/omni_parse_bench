@@ -42,7 +42,7 @@ def _operator_at(pieces, j: int, before: bool) -> bool:
     if text in _OPERATORS:
         return True
     if text == "-":
-        if "typo_dash" in pieces[j][1].markup:  # a spaced en/em dash is punctuation, not an operator (SD:435)
+        if pieces[j][1].markup & {"typo_dash", "folded_dash"}:  # only the ASCII `-` is an operator (SD:435)
             return False
         left, right = (j - 1, j + 1)
         return all(0 <= q < len(pieces) and pieces[q][1].cls == SPACE for q in (left, right))
