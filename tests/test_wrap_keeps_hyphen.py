@@ -1,7 +1,7 @@
 """A line-end hyphen followed by whitespace always allows the reading that keeps the hyphen and drops the
-space: `Anglo- Saxon` is `Anglo-Saxon`, `Self- Aware` is `Self-Aware`. The same-case guard (a hyphen between words
-of one case may be a wrap, so the joined reading `distance` is allowed; between mixed cases it is a compound
-hyphen) decides only the JOINED reading: `Self- Aware` still is not `selfaware`."""
+space: `Anglo- Saxon` is `Anglo-Saxon`, `Self- Aware` is `Self-Aware`. The same-case guard (a hyphen between
+words of one case may be a wrap, so the joined reading `distance` is allowed; between mixed cases it is a
+compound hyphen) decides only the JOINED reading: `Self- Aware` still is not `selfaware`."""
 
 from __future__ import annotations
 
@@ -29,7 +29,8 @@ def test_the_hyphen_kept_reading_is_allowed_at_k0_in_both_directions(gold, out, 
 @pytest.mark.parametrize("point", POINTS)
 @pytest.mark.parametrize("gold, out", PAIRS)
 def test_the_hyphen_kept_reading_holds_inside_a_sentence(gold, out, point):
-    assert found(f"the {gold} law", f"the {out} law", point) and found(f"the {out} law", f"the {gold} law", point)
+    a, b = f"the {gold} law", f"the {out} law"
+    assert found(a, b, point) and found(b, a, point)
 
 
 @pytest.mark.parametrize("point", POINTS)
