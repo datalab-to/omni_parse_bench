@@ -11,7 +11,7 @@ from __future__ import annotations
 import functools
 from typing import NamedTuple
 
-from . import reader, switches
+from . import quantity, reader, switches
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
@@ -107,7 +107,7 @@ def _mark_text(t: Token) -> str:
 _SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
 
 
-_SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+_SUPERSCRIPTS = quantity.SUP_DIGITS
 
 
 _COMPOUND_SEPARATORS = (" ", "-")  # what separates the parts of a compound: a blank, an intra-word hyphen

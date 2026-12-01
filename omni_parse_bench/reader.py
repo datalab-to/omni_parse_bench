@@ -350,9 +350,9 @@ _THIN = frozenset("  ")
 _RAISED_DOTS = frozenset("·∙・･")
 _LEAD_DOTS = frozenset(".．·∙・･")  # spec section 2.2: DOT in decimal position, a leading one too
 _DECIMAL_POINTS = frozenset(".,'．·∙")  # between two digits; the last three are decimal-point variants
-_SUP_DIGITS = {c: str(i) for i, c in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
+_SUP_DIGITS = quantity._SUP_GLYPHS
 _SUP_MINUS = "⁻"
-_SUP_GLYPH_CHARS = frozenset("⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+_SUP_GLYPH_CHARS = frozenset("⁻" + quantity.SUP_DIGITS)
 # spec N2: the squared and cubed unit symbols read as unit + Exponent (`㎡` is `m²`), not as NFKC's `m2`
 _SQUARED_UNITS = {
     ord(k): v for k,

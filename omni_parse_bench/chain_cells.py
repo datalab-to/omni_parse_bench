@@ -192,7 +192,7 @@ def cells(
             # B20: a mark between digits is no space
             and not (not gold and "quantity_spec" in rules and _between_digits(tokens, i))
             and not (
-                gold and "quantity_spec" in rules and t.text and all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in t.text)
+                gold and "quantity_spec" in rules and t.text and all(ch in _SUPERSCRIPTS for ch in t.text)
             )
         ):
             if not gold and "sup_digits" in rules and _sup_digits(tokens, i):
@@ -206,7 +206,7 @@ def cells(
                         if in_word else Cell(d, "d", i, False, x == len(t.text) - 1, True, group)
                     )
             elif (
-                not gold and "quantity_spec" in rules and t.text and all(ch in "⁰¹²³⁴⁵⁶⁷⁸⁹" for ch in t.text)
+                not gold and "quantity_spec" in rules and t.text and all(ch in _SUPERSCRIPTS for ch in t.text)
             ):
                 # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own
                 # reading): the page's, free to leave out

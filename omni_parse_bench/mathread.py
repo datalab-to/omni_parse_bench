@@ -24,7 +24,7 @@ import re
 
 import regex
 
-from . import switches
+from . import quantity, switches
 
 BRACKET = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
 ESCAPE = re.compile(r"\\([$%#&_])")
@@ -210,7 +210,7 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
 
 
 _TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,2})\}|(\d))")
-_SUP_TABLE = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+_SUP_TABLE = str.maketrans("-0123456789", "⁻" + quantity.SUP_DIGITS)
 _SUB_TABLE = str.maketrans("-0123456789", "₋₀₁₂₃₄₅₆₇₈₉")
 
 

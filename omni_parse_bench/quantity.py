@@ -65,7 +65,8 @@ ISO4217: frozenset[str] = frozenset(_DATA["iso4217"])
 SUP_OPEN, SUP_CLOSE = "﷐", "﷑"  # the reader's own sentinels (checked equal there)
 UNIT_JOIN = "·⋅×/"  # O6: `·`, `⋅`, `×` and `/`
 LENGTH_UNITS = frozenset({"m", "cm", "mm", "km", "dm", "μm", "nm", "ft", "in", "yd", "mi"})
-_SUP_GLYPHS = {c: str(i) for i, c in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
+SUP_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹"  # the one superscript digit table
+_SUP_GLYPHS = {c: str(i) for i, c in enumerate(SUP_DIGITS)}
 _MINUS = "-−－﹣"
 
 
