@@ -260,6 +260,7 @@ def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rule
                 prev = tokens[c.tok - 1]
                 if (
                     prev.end == t.start and prev.cls not in (SPACE, BREAK, MARK) and prev.text
+                    and not (prev.markup & {"sup", "sub"})  # a raised run keeps its Mark role (SD:466)
                     and reader.script_class(c.sym[0]) == reader.PHRASE
                     and reader.script_class(prev.text[-1]) == reader.SPACED
                 ):
