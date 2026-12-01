@@ -9,14 +9,6 @@ tests/test_present_absent.py::test_an_image_description_is_not_read_though_prese
 tests/test_present_absent.py::test_an_image_description_is_not_read_though_present_reads_it[<p>x</p><img src='a.png' alt="Patient: Johnathan Quincy Smithers" />]  # alt_text_out: present no longer reads an image description (design 2, decision 4)
 tests/test_present_absent.py::test_an_image_description_is_not_read_though_present_reads_it[![Johnathan Quincy Smithers](a.png)]  # alt_text_out: present no longer reads an image description (design 2, decision 4)
 tests/test_present_absent.py::test_an_image_description_is_not_read_though_present_reads_it[<figure><img alt='Johnathan Quincy Smithers'><figcaption>Fig. 1</figcaption></figure>]  # alt_text_out: present no longer reads an image description (design 2, decision 4)
-tests/test_scoring_reference.py::case:text-alt  # alt_text_out: present: the string only in an image description (design 2, decision 4)
-tests/test_scoring_reference.py::case:text-exact-case-alt  # alt_text_out: present exact_case, alt only (design 2, decision 4)
-tests/test_scoring_reference.py::case:ord-alt  # alt_text_out: order: an image description has no place (design 2, decision 4)
-tests/test_scoring_reference.py::case:vb-alt-present  # alt_text_out: verbatim: present reads no image description (design 2, decision 4)
-tests/test_scoring_reference.py::case:cell-alt-only  # alt_text_out: table_cell: an image alone has no text (design 2, decision 4)
-tests/test_scoring_reference.py::case:md-image  # alt_text_out: markdown image has no description text (design 2, decision 4)
-tests/test_scoring_reference.py::case:view-alt  # alt_text_out: text view: an image reads as nothing (design 2, decision 4)
-# The test_scoring_reference cases above are listed one by one, not the tests: fm-cdata is a regression, not a flip.
 # --- the 121 classified all-on failures of the 1.10.0 RC (EXPECTED_FLIPS_allon_9c6e7747.md), added by rc-merge; each is removed with the change that fixes it. TIMING entries are non-strict (a timing test is flaky).
 tests/metamorphic/test_verbatim.py::test_every_frozen_case_of_another_type_keeps_its_verdict  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: none]
 tests/test_blank_after.py::test_the_label_inside_a_longer_word_fails  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
@@ -50,8 +42,6 @@ tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any
 tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[x -5-x +5]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
 tests/test_verbatim.py::test_every_copy_of_the_start_is_judged_and_each_is_named  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
 tests/test_verbatim.py::test_from_the_page_start_and_to_the_page_end  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
-tests/test_scoring_reference.py::test_every_case_still_gives_what_it_claims  # Docs record / counted examples to regenerate [bucket B; sw: none]
-tests/test_scoring_reference.py::test_the_record_is_up_to_date  # Docs record / counted examples to regenerate [bucket B; sw: none]
 tests/metamorphic/test_external_relations.py::test_spaces_inside_a_group_of_digits_still_fail_a_number_or_digit_edged_test  # Output-inserted space costs 1 / squeeze retired (order, spaces inside digit grou [bucket C; sw: chain]
 tests/test_runners.py::test_order_items_are_not_cut_out_of_a_longer_number[1. Intro duction ... 2. Methods-True]  # Output-inserted space costs 1 / squeeze retired (order, spaces inside digit grou [bucket C; sw: chain]
 tests/test_runners.py::test_order_that_passes_with_fewer_edits_passes_with_more  # Output-inserted space costs 1 / squeeze retired (order, spaces inside digit grou [bucket C; sw: chain]
