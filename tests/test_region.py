@@ -1,4 +1,4 @@
-"""The closed region on the chain (`region` switch, runners._chain_verbatim): anchors at token edges, pairing,
+"""The closed region on the chain (runners._chain_verbatim): anchors at token edges, pairing,
 the region compared as a whole at Text. What it keeps of the old reading and what it changes."""
 
 from __future__ import annotations
@@ -78,8 +78,7 @@ def test_what_a_region_does_not_compare():
     assert v(form("<math></math><ol><li></li></ol><input type=hidden value=1985>"))[0]
 
 
-def test_each_exemption_is_a_switch():
-    pass
+def test_a_bullet_glyph_is_no_content_of_the_region():
     assert v("<p>Items: • Rent</p>", start=None, end=None, content="Items: Rent")[0]
 
 

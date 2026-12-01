@@ -1,5 +1,5 @@
 """c3.4 item 3 (1117 ruling): a list bullet is free, as `verbatim.md` says of the region ("a bullet before a
-space is not compared") and `reader.md` of switch `bullet_free` (a bullet glyph that starts a line of the
+space is not compared") and `reader.md` of the rule `bullet_free` (a bullet glyph that starts a line of the
 page, or of the gold, is free to leave out; one inside a line is text). A bullet that starts a line after a
 SOURCE newline inside one paragraph (`• one\\n• two`, no blank line between the items) starts a line like
 any other: the gold `one two` passes. Semantics kept exactly: the bullet is free to leave out, never

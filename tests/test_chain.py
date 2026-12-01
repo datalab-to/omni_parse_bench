@@ -1,5 +1,5 @@
 """The normalizer chain and its distance (omni_parse_bench/chain.py, fold.py): the counterexamples of
-the design (Appendix B), each rule's switch both ways, and the laws on small inputs. The relations over
+the design (Appendix B), each rule, and the laws on small inputs. The relations over
 loaded tests are in metamorphic/test_chain.py."""
 
 from __future__ import annotations

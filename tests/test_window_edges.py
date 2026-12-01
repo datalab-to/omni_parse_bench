@@ -53,8 +53,7 @@ def test_no_edge_falls_inside_a_digit_run_and_a_glued_digit_stays_glued(gold, ou
     assert not found(gold, out, point)
 
 
-def test_the_rule_has_its_own_switch():
-    pass
+def test_a_fraction_glyph_glued_to_a_letter_is_found():
     assert found("¾", "a¾")
 
 

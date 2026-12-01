@@ -80,7 +80,7 @@ def test_the_label_order_is_list_and_form_below_text_only():
     assert runners.AS_TEXT == schema.below("text")
 
 
-def test_layout_absent_reads_the_label_order_when_the_switch_is_on():
+def test_layout_absent_reads_the_label_order():
     from omni_parse_bench.views import Block
 
     blocks = [Block("list", (0.0, 0.0, 1.0, 1.0), "a list")]

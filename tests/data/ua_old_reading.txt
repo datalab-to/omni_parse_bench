@@ -1,6 +1,0 @@
-# pytest node ids (Hunter's) whose expectation was written before spec v1.5i R17 / D13 (a bare Number is no copy of a currency- or unit-qualified quantity; `1,234,567.89 USD` is a currency quantity): they keep it with `unit_after_number` off; the new reading is pinned in tests/test_repeat_number_chain.py
-tests/test_properties.py::test_an_answer_passes_with_text_around_it_in_its_paragraph
-tests/test_runners.py::test_a_number_is_strict_on_digits_and_separators
-tests/test_runners.py::test_repeat_counts_a_number_as_present_finds_it[12.5-1-<p>(12.5) and $12.5 and 12.5%</p>-False]
-tests/test_runners.py::test_repeat_counts_a_number_as_present_finds_it[12.5-3-<p>(12.5) and $12.5 and 12.5%</p>-True]
-tests/metamorphic/test_repeat_number.py::test_what_present_ignores_around_a_number_leaves_the_count_alone

@@ -2,7 +2,7 @@
 `<sup>b</sup>`, `<sub>x</sub>`, `<sub>merge</sub>`, math `$_{x}$`, `$^{x}$`) is free at Cased and Words
 (either side, gold or output) and costs one edit at Text; a blank beside a raised or lowered DIGIT run keeps
 the ordinary rule (costs at Words). Math `_{2}` glued after a letter reads as the subscript digit, as
-`<sub>2</sub>` does. space_charged (the raised-Mark switch).
+`<sub>2</sub>` does. space_charged (the raised-Mark rule).
 
 Tags: H = the rows Hunter ruled by number; A = the oracle grid (~/git/.hv/1128-sonnet-spec-ref/reference,
 `claims.present`), frozen: minimal budget at (Text, Words, Cased k0 pass)."""

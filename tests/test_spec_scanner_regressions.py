@@ -1,6 +1,5 @@
-"""Spec v1.5f regressions from the Terra review of 9462fea (signed/quantity_spec_v1.5f.md), read with every
-switch on: ISO currency codes before a leading-dot decimal, the source order of a currency sign at Text, and
-the enclosed alphanumerics the text fold leaves alone (no placeholder character can be swapped with a real
+"""Spec v1.5f regressions from the Terra review of 9462fea (signed/quantity_spec_v1.5f.md): ISO currency codes before a leading-dot decimal, the source order of a
+currency sign at Text, and the enclosed alphanumerics the text fold leaves alone (no placeholder character can be swapped with a real
 one)."""
 
 import pytest

@@ -1,4 +1,4 @@
-"""Reflexivity (mutation controls, 726-row set): a gold scored as its own output passes under every switch.
+"""Reflexivity (mutation controls, 726-row set): a gold scored as its own output passes.
 These rows passed at 35d668c; the first v1.5n-J (9008081) failed 486 of the 726, so a law on gold spaces is
 only right if every row here still passes."""
 from __future__ import annotations

@@ -1,5 +1,0 @@
-# Hunter's tests written for the spaced Sign of SS1 ('net -5' ~ 'net - 5' costs one): pinned to the old reading with separator_dash off (08:15, 1117: A is kept, no expectation edited)
-tests/metamorphic/test_gate1_C10.py::test_gate1_C10_SS1_the_blank_of_a_sign_with_no_left_operand_costs_one[net -5-net - 5]
-tests/metamorphic/test_gate1_C10.py::test_gate1_C10_SS1_the_blank_of_a_sign_with_no_left_operand_costs_one[net - 5-net -5]
-tests/metamorphic/test_gate1_C10.py::test_gate1_C10_D25_an_inserted_sign_changes_the_number_so_it_fails_at_every_budget[2-words-net 5 total-net - 5 total]
-tests/metamorphic/test_gate1_C10.py::test_gate1_C10_D25_an_inserted_sign_changes_the_number_so_it_fails_at_every_budget[3-words-net 5 total-net - 5 total]

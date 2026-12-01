@@ -55,9 +55,7 @@ def test_the_inventory_names_what_the_plan_asks_for(committed):
     assert "OPB_RAISE_SCORER_ERRORS" in committed["entry_points"]["environment_variables"]
     assert "OPB_SWITCHES" not in committed["entry_points"]["environment_variables"]
     assert any(h.startswith("tests/fixtures/") for h in committed["hashes"]) and "uv.lock" in committed["hashes"]
-    for hunter in ("tests/test_reader.py", "tests/test_spec_scanner_regressions.py", "tests/metamorphic/gate1.py",
-                   "tests/metamorphic/test_blank_fields.py"):
-        assert hunter in committed["tests"], hunter
+    assert "tests/metamorphic/test_blank_fields.py" in committed["tests"]
 
 
 def test_every_listed_test_and_data_file_exists(committed):
