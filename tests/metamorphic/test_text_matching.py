@@ -13,8 +13,8 @@ import pytest
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
-from metamorphic.common import (CELL, HOLDS, INTENDED, ORDER, REPEAT, TEXT, answer_page,
-                                deviation, escaped, every_real_test, more_evidence, passes, relation,
+from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
+                                escaped, every_real_test, more_evidence, passes, relation,
                                 text_strings)
 from omni_parse_bench.normalize import fold
 from omni_parse_bench.scorers.unit_tests import runners
@@ -166,8 +166,7 @@ def test_present_charges_the_edits_it_once_forgave():
     assert needs_exactly(verdicts("abcdefgh", "zz abdcefgh zz"), 1)
 
 
-@relation(INTENDED, domain=EDITS_DOMAIN)
-@deviation("M23b")
+@relation(HOLDS, domain=EDITS_DOMAIN)
 @example(mode="insert", positions={7, 15, 24})
 @given(st.sampled_from(["insert", "delete"]), st.sets(st.sampled_from(INNER), min_size=1, max_size=4))
 def test_table_cell_needs_one_edit_per_inserted_or_deleted_letter(mode, positions):

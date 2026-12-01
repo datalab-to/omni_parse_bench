@@ -27,7 +27,7 @@ def pytest_configure(config):
 
 # A known deviation (tests/metamorphic/known_deviations.json) the scorer no longer has: its strict xfail would
 # XPASS (a failure), so the test runs as a plain test of the relation.
-_DEVIATION_ENDED = ("M23b", "M22b")
+_DEVIATION_ENDED = ("M22b",)
 
 
 def pytest_collection_modifyitems(config, items):
