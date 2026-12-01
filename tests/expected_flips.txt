@@ -15,4 +15,3 @@ tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[x
 
 
 
-tests/test_number_guard.py::test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign[3 - 2 = 1-3 2 = 1]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: none]
