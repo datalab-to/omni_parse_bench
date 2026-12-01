@@ -259,7 +259,7 @@ def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rule
             if c.start and c.tok > 0 and (x == 0 or out[x - 1].tok != c.tok) and not c.sym.isspace():
                 prev = tokens[c.tok - 1]
                 if (
-                    prev.end == t.start and prev.cls not in (SPACE, BREAK) and prev.text
+                    prev.end == t.start and prev.cls not in (SPACE, BREAK, MARK) and prev.text
                     and reader.script_class(c.sym[0]) == reader.PHRASE
                     and reader.script_class(prev.text[-1]) == reader.SPACED
                 ):
