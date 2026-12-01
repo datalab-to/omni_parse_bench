@@ -37,7 +37,6 @@ CHAIN_RULES = (
     "gold_glued_units",
     "marks_free",
     "mark_space",
-    "gold_marks_kept",
     "bullet_free",
     "marks_compared",
     "sup_digits",
