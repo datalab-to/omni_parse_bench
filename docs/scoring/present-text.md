@@ -221,8 +221,12 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
 - a bracketed `[n]` or `[^n]` (one to three digits, or one to three letters or digits after `^`), unless it
   stands between two digits (`12[3]4` keeps it, so the two numbers never join);
 - a `<sup>` holding only one to three ASCII digits, or one to three of `*`, `†`, `‡`, `§`, `¶`, `#` (white
-  space and inline tags such as a link aside), unless a digit comes right before it: there it is an exponent
-  (`10<sup>5</sup>`, case text-sup-exponent).
+  space and inline tags such as a link aside), unless it is an exponent: after a digit (`10<sup>5</sup>`, case
+  text-sup-exponent), after a listed unit (`m<sup>2</sup>`, `PL<sup>1</sup>`, case text-sup-unit), or on a word that is
+  an operand of `+`, `−`, `=`, `×`, `÷`, `<`, `>`, `≤`, `≥` (glued or one blank away) or of an ASCII `-` with a blank on
+  both sides (`x<sup>2</sup> + y` is not `x + y`); an en or em dash is no operator (`x<sup>2</sup> – y` passes `x – y`);
+- a raised run with no digit, letters included (`Smith<sup>a</sup>`, `1<sup>st</sup>`), before or after a word: it
+  is never a word, so it does not block a match that starts at the Thai, Lao or Khmer text after it.
 
 A superscript holding letters (`1<sup>st</sup>`, `H<sup>+</sup>`) is never a marker, nor is an exponent in math
 (`$x^2$`, `<math>`) or a superscript character (`x²`). A superscript digit after a letter is a marker, so a gold
