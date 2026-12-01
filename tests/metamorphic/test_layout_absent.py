@@ -11,7 +11,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, LAYOUT, relation
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 KINDS = [k for k in views.LABELS if k != "text"]     # what a test may forbid
 BLANK = ("heading", "table", "caption", "equation", "footnote", "list", "code")

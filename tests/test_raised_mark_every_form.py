@@ -7,7 +7,8 @@ E: a raised non-digit run (`***`) glued after a number is an inserted Mark in th
 
 import pytest
 
-from omni_parse_bench import chain, views
+from omni_parse_bench import chain
+from omni_parse_bench.reading import views
 
 
 from omni_parse_bench.scorers.unit_tests import repeat

@@ -8,7 +8,8 @@ import re
 import unicodedata
 from typing import NamedTuple
 
-from omni_parse_bench import normalize, quantity, reader, views
+from omni_parse_bench.reading import normalize, reader, views
+from omni_parse_bench.math import quantity
 from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests.text_claims import Number, Text
 

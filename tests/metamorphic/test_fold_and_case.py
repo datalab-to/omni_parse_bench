@@ -15,8 +15,8 @@ from metamorphic.common import (CELL, HOLDS, INTENDED, LIMITATION, ORDER, REPEAT
                                 deviation, escaped, every_real_test, exact_case_tests, known_ids,
                                 more_evidence, passes,
                                 relation, text_strings)
-from omni_parse_bench import views
-from omni_parse_bench.normalize import fold, fold_cased
+from omni_parse_bench.reading import views
+from omni_parse_bench.reading.normalize import fold, fold_cased
 
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims

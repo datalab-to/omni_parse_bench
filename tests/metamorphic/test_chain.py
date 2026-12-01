@@ -11,7 +11,8 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
-from omni_parse_bench import chain, reader
+from omni_parse_bench import chain
+from omni_parse_bench.reading import reader
 
 RESERVED = re.compile("[\\ufdd0-\\ufdd2\\u2029\\n\\r<>&]")
 STRINGS = sorted({x for t in TESTS for x in text_strings(t.params) if x.strip() and not RESERVED.search(x)})
@@ -190,7 +191,7 @@ def test_a_glued_unit_keeps_its_case(x):
     assume(x[q.start:q.end] == q.text)
     suffix = re.search(r"[A-Za-z]+$", q.text)[0]
     changed = x[: q.end - len(suffix)] + suffix.swapcase() + x[q.end:]
-    from omni_parse_bench import quantity
+    from omni_parse_bench.math import quantity
 
     for p in (chain.TEXT, chain.WORDS):
         if p == chain.WORDS and quantity.identity(suffix.swapcase(), fold=True) == quantity.identity(suffix, fold=False):
@@ -258,7 +259,7 @@ def test_two_claims_written_the_other_way_are_not_ordered(x, y):
 
 
 def region(content: str, written: str, k: int = 0) -> bool:
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import verbatim
     html = f"<p>Zqstart:</p>{page(written)}<p>Zqend:</p>"

@@ -17,7 +17,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from omni_parse_bench import normalize, views
+from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 from omni_parse_bench.scorers.unit_tests import repeat as repeat_runner
@@ -100,7 +100,7 @@ def blank(label, mark, rule, gold, out, printed=None, stops=(), from_markdown=Fa
     """`present` with `{"blank_after": true}`: nothing follows `gold`, the label. `printed` is the field's
     placeholder, `stops` the other fields' labels. `from_markdown`: `out` is markdown, turned to html as the
     harness does."""
-    from omni_parse_bench import markdown
+    from omni_parse_bench.reading import markdown
     p = text_claims.Present(text_claims.Text(gold, 0), True,
                             text_claims.Text(printed, 0) if printed else None,
                             tuple(text_claims.Text(x, 0) for x in stops))
@@ -146,7 +146,7 @@ def fmt(label, mark, rule, before, span, after, kinds, out, *, absent=False, md=
         from_markdown=False, **kw) -> Case:
     """`format`: the span carries `kinds` (or, with `absent`, none of them). `from_markdown`: `out` is
     markdown, turned to html as the harness does."""
-    from omni_parse_bench import markdown
+    from omni_parse_bench.reading import markdown
     marks_, absent_ = ((), tuple(kinds)) if absent else (tuple(kinds), ())
     p = layout_format.Format(before or None, span, after or None, md, marks_, absent_)
     gold = (f"{'not ' if absent else ''}{' + '.join(kinds)} on {code(span)}, "
@@ -165,7 +165,7 @@ def near_empty(label, mark, rule, max_chars, out, **kw) -> Case:
 def verbatim(label, mark, rule, start, end, content, out, md=0, from_markdown=False, **kw) -> Case:
     """`verbatim`: `start` and `end` (None for the page start or end) and `content` (None for nothing).
     `from_markdown`: `out` is markdown, turned to html as the harness does."""
-    from omni_parse_bench import markdown
+    from omni_parse_bench.reading import markdown
     shown = [f"{code(start) if start else 'page start'} … {code(end) if end else 'page end'}",
              code(content) if content else "nothing"] + ([f"md {md}"] if md else [])
     page = markdown.to_html(out) if from_markdown else html(out)
@@ -190,7 +190,7 @@ def absent(label, mark, rule, gold, out, md=0, from_markdown=False, blank=False,
     """`present` with `{"absent": true}`: `gold` must not be found. `from_markdown`: `out` is markdown,
     turned to html as the harness
     does."""
-    from omni_parse_bench import markdown
+    from omni_parse_bench.reading import markdown
     page = markdown.to_html(out) if from_markdown else html(out)
     return verdict(label, mark, rule, "not " + _md(gold, md) + (BLANK_NOTE if blank else ""), out,
                    lambda: _v(R.run("present", text_claims.Present(text_claims.Text(gold, md), absent=True),

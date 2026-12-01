@@ -6,7 +6,7 @@ import re
 import unicodedata
 from typing import NamedTuple
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 Mark = tuple[bool, str]
 

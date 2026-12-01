@@ -15,7 +15,8 @@ from test_properties import MARK, TESTS, WORD
 
 from metamorphic.common import (HOLDS, LIMITATION, deviation, escaped, every_real_test, is_exact, passes, relation,
                                 text_strings)
-from omni_parse_bench import markdown, marks, views
+from omni_parse_bench.reading import markdown, views
+from omni_parse_bench.math import marks
 
 from omni_parse_bench.scorers.unit_tests import text_claims
 KINDS = marks.KINDS

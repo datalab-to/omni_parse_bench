@@ -6,7 +6,9 @@ from __future__ import annotations
 import html as html_lib
 import re
 
-from omni_parse_bench import markdown, normalize, policy, tables, views
+from omni_parse_bench.reading import markdown, normalize, views
+from omni_parse_bench.chain import policy
+from omni_parse_bench import tables
 from omni_parse_bench.scorers.unit_tests import empty_page, quantifiers
 from omni_parse_bench.scorers.unit_tests.text_claims import Present, found
 

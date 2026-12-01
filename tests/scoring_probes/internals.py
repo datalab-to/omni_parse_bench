@@ -5,7 +5,8 @@ import random
 
 from cases import cell, code, folds, order, reading, repeat, table, text
 
-from omni_parse_bench import markdown, normalize, tables, views, vocab
+from omni_parse_bench.reading import markdown, normalize, views
+from omni_parse_bench import tables, vocab
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as T
 

@@ -7,7 +7,7 @@ import re
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from omni_parse_bench import normalize, views
+from omni_parse_bench.reading import normalize, views
 
 Box = views.Box
 Mark = tuple[bool, str]                            # passed, and why not
@@ -168,7 +168,7 @@ def _latex_found(latex: str, v: views.Html) -> Mark:
     """The equation is in the output's math, compared by what KaTeX renders (`equations`); or, for an
     equation plain text writes without loss (`plain`), its text reading is in the output's text, as a
     text test would find it."""
-    from omni_parse_bench import equations
+    from omni_parse_bench.math import equations
 
     ok, why = equations.appears(latex, v.html)
     # Note: "3σ" and "α = 0.05" are faithful transcriptions of $3\sigma$ and $\alpha = 0.05$, as a text

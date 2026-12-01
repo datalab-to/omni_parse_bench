@@ -4,7 +4,7 @@ through the same math/symbol reading as without the `<br/>`: 'A mean ± SD' is f
 
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 
 from omni_parse_bench.scorers.unit_tests import table_cells

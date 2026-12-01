@@ -88,7 +88,8 @@ def _rel(p: Path) -> str:
 def rules() -> dict[str, list[str]]:
     """The named rules of the scorer: the chain's and the reader's."""
     sys.path.insert(0, str(ROOT))
-    from omni_parse_bench import chain, reader  # noqa: PLC0415
+    from omni_parse_bench import chain
+    from omni_parse_bench.reading import reader
     return {"chain": sorted(chain.CHAIN_RULES), "reader": sorted(reader.RULES)}
 
 

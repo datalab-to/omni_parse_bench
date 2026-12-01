@@ -102,7 +102,7 @@ def test_a_gold_plain_digit_against_a_raised_digit_costs_one_at_text_only(point,
 )
 def test_a_whole_cell_left_heading_pays_for_three_dots(gold, cell):
     """1117 10:15 (real6 rows 6-7): three dots are content, a leader needs 4+."""
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import table_cells
     page = views.html(
@@ -112,7 +112,7 @@ def test_a_whole_cell_left_heading_pays_for_three_dots(gold, cell):
 
 
 def test_a_four_dot_leader_in_a_left_heading_is_free():
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import table_cells
     page = views.html(
@@ -187,7 +187,7 @@ def test_a_decimal_comma_number_inside_an_open_bracket_is_one_number(gold, point
 
 
 def test_a_number_content_with_a_trailing_paren_is_found_inside_a_bracket():
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
     from omni_parse_bench.scorers.unit_tests import text_claims

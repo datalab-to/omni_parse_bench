@@ -7,7 +7,8 @@ from omni_parse_bench.scorers.unit_tests import layout_format
 
 import pytest
 
-from omni_parse_bench import score, views
+from omni_parse_bench import score
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 BLANK = ["heading", "table", "caption", "equation", "footnote", "list", "code"]

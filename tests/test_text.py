@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from omni_parse_bench import markdown, normalize, views
+from omni_parse_bench.reading import markdown, normalize, views
 
 
 from omni_parse_bench.scorers.unit_tests import table_cells
@@ -90,7 +90,7 @@ def test_controls_read_as_ballot_boxes():
 
 
 def test_every_checked_glyph_folds_to_the_checked_box_and_every_unchecked_one_to_the_unchecked():
-    from omni_parse_bench.normalize import boxes
+    from omni_parse_bench.reading.normalize import boxes
     for g in "☑☒■◼▣✓✔✗✘":
         assert boxes(f"{g} Yes") == "☒ Yes", g
     for g in "☐□◻❏▢⬜":

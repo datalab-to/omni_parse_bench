@@ -11,7 +11,8 @@ from typing import Literal, NamedTuple
 
 from rapidfuzz import fuzz
 
-from omni_parse_bench import normalize, tables, views
+from omni_parse_bench.reading import normalize, views
+from omni_parse_bench import tables
 
 Mark = tuple[bool, str]
 
@@ -162,7 +163,7 @@ def _unit_spaces_gone(cell: str) -> str:
     space before any other word stays (`5 cats` is not `5cats`)."""
     global _UNITS_FOLDED
     if _UNITS_FOLDED is None:
-        from omni_parse_bench import quantity
+        from omni_parse_bench.math import quantity
 
         _UNITS_FOLDED = frozenset(u.lower() for u in quantity.UNITS)
     cell = _UNIT_SPACE.sub("", cell)

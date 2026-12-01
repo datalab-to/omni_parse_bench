@@ -2,7 +2,7 @@
 names it; another repeated row is data, and a reading that passed without it still passes."""
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 
 from omni_parse_bench.scorers.unit_tests import table_cells

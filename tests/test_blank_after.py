@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import markdown, score, tables
+from omni_parse_bench.reading import markdown
+from omni_parse_bench import score, tables
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 

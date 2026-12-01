@@ -4,7 +4,7 @@ every form (sup, glyph, math): a repeat Text 'Cardiac' still counts it once. A l
 
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 
 from omni_parse_bench.scorers.unit_tests import repeat

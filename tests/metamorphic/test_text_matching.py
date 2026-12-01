@@ -16,8 +16,8 @@ from hypothesis import strategies as st
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, more_evidence, passes, relation,
                                 text_strings)
-from omni_parse_bench import views
-from omni_parse_bench.normalize import fold
+from omni_parse_bench.reading import views
+from omni_parse_bench.reading.normalize import fold
 
 
 from omni_parse_bench.scorers.unit_tests import repeat
@@ -383,7 +383,7 @@ def test_other_text_tests_find_a_hyphenated_word_broken_at_its_hyphen(kind, left
     break is an artefact of its source, not what a page must write."""
     # Given a test for 'left-right'; When the page holds it whole, then broken after the hyphen
     # Then both pass; and a test for 'left- right' passes on 'left-right'
-    from omni_parse_bench.quantity import WRAP_CLOSED
+    from omni_parse_bench.math.quantity import WRAP_CLOSED
     # ruling: spec 1.5f line 68; spec_decisions_R2 decision 6; R3 stoplist v2 (signed
     # wrap_closed_class.json): a right word in the closed class is not joined across the break, so the pin
     # does not apply to it (1117 ruling 15:15 pins)

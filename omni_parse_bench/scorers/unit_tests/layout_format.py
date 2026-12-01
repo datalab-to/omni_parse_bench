@@ -4,7 +4,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from omni_parse_bench import marks, views
+from omni_parse_bench.math import marks
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import schema
 from omni_parse_bench.scorers.unit_tests.text_claims import Text
 

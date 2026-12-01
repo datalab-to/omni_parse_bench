@@ -50,7 +50,7 @@ def test_a_cell_overlapped_by_a_colspan_runs_its_whole_rowspan_in_the_page():
 def _real(name, cell, **claim):
     from pathlib import Path
 
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import table_cells
     v = views.html((Path(__file__).parent / "data" / name).read_text())
     return table_cells.table_cell(table_cells.TableCell(cell, {}, 0, **claim), v)[0]
@@ -109,7 +109,7 @@ def test_a_raw_newline_in_a_cell_is_whitespace_and_only_a_br_is_a_line():
 
 
 def test_a_raw_newline_in_a_cell_does_not_break_a_row_group():
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import table_cells
     t = table_cells.TableCell("-Greater QOL with GPi in the STN group",
         {},
@@ -126,7 +126,7 @@ _CARRIED = ("<table><tr><th>Region</th><th>2012</th><th>2023</th></tr>"
 
 
 def _under(html, cell, **claim):
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import table_cells
     return table_cells.table_cell(table_cells.TableCell(cell, {}, 0, **claim), views.html(html))[0]
 

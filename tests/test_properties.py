@@ -25,7 +25,9 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from test_invariants import DATASET, answer, fixture_tests
 
-from omni_parse_bench import data, equations, normalize, views
+from omni_parse_bench import data
+from omni_parse_bench.math import equations
+from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 

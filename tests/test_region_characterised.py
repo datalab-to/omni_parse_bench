@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import verbatim
 GOLDEN = json.loads((Path(__file__).parent / "characterisation" / "region_golden.json").read_text())

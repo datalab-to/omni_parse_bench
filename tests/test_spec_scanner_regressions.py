@@ -204,7 +204,7 @@ def test_a_start_anchor_may_cut_between_a_number_and_its_unit():  # R20, start s
 
 
 def test_repeat_ignores_a_citation_mark_that_lists_numbers():  # B3
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import repeat
     from omni_parse_bench.scorers.unit_tests import text_claims
@@ -274,7 +274,7 @@ def test_a_flat_wrap_needs_the_same_case_and_script_either_side_of_the_hyphen(ou
 
 
 def _cell(gold, text, k=0):
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import table_cells
     return table_cells.table_cell(
@@ -1409,7 +1409,7 @@ def test_n3_an_enclosed_alphanumeric_is_not_nfkc_folded(gold, out, point, k):
 
 
 def test_n3_the_shared_fold_keeps_the_enclosed_glyph_with_quantity_spec_on_and_folds_it_off():
-    from omni_parse_bench import normalize
+    from omni_parse_bench.reading import normalize
 
     assert normalize.fold("⑴ ①") == "⑴ ①"
 
@@ -1464,14 +1464,14 @@ def test_n2_a_squared_unit_symbol_flattens_like_12m2_at_words_only():
 def test_n3_the_enclosed_exclusion_is_exactly_its_ranges(ch, kept):
     import unicodedata
 
-    from omni_parse_bench import normalize
+    from omni_parse_bench.reading import normalize
 
     assert normalize.enclosed(ch) is kept
     assert (normalize.nfkc(ch) == ch) == (kept or unicodedata.normalize("NFKC", ch) == ch)
 
 
 def test_n3_the_neighbours_of_the_boundary_still_fold():
-    from omni_parse_bench import normalize
+    from omni_parse_bench.reading import normalize
 
     assert (
         normalize.nfkc("㋀") == "1月" and normalize.nfkc("㈀") == "(ᄀ)" and normalize.nfkc("㉑") == "㉑"
@@ -1505,7 +1505,7 @@ def test_a_signed_or_group_based_exponent_never_crashes_the_cell_cost(gold, out)
 
 # W1 (1117 18:00): a window never spans table cells; edits inside one cell cost as usual (R9)
 def _row(gold: str, *cells: str, k: int = 0) -> bool:
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import text_claims
     return text_claims.found(
@@ -1516,7 +1516,7 @@ def _row(gold: str, *cells: str, k: int = 0) -> bool:
 
 # W3 (1117 18:00, D17): an ISO 4217 code after a number binds like a currency symbol, whole-word only
 def _w3(gold: str, out: str, k: int) -> bool:
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import text_claims
     return text_claims.found(text_claims.Text(gold, k), views.html(f"<p>{out}</p>"))[0]
@@ -1606,7 +1606,7 @@ def test_w3_anchors(gold, out, ok, k):
 # W4 (1117): deleting a gold word costs its letters and its gold space is free at Cased/Words, also the exact
 # blank after a number
 def _p(gold: str, page: str, k: int, cell: bool = False, raw: bool = False) -> bool:
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import table_cells
     from omni_parse_bench.scorers.unit_tests import text_claims
@@ -1642,7 +1642,7 @@ def test_w4_the_blank_after_a_number_stays_exact_when_the_word_stays(k):
 
 # W1 (1117 ruling, present): no window crosses a cell or a row; the other cell supplies nothing at any budget
 def _grid(gold: str, rows: list[list[str]], k: int) -> bool:
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import text_claims
     page = (
@@ -2363,7 +2363,7 @@ def test_a_change_of_role_is_no_edit_at_any_budget_both_ways(gold, out):
 # punctuation, the end, a unit separator, or a unit with an exponent of its own: `M-1s-1`); a letter after
 # them makes the hyphen an ordinary edit of a code.
 def _first_qty(s: str):
-    from omni_parse_bench import reader
+    from omni_parse_bench.reading import reader
 
     return next(t for t in reader.tokenize(s) if t.cls == "Qty")
 
@@ -2379,7 +2379,7 @@ def test_ruleD_a_dash_before_exponent_digits_that_end_the_token_is_an_exponent(s
 
 
 def _all_qty(s: str):
-    from omni_parse_bench import reader
+    from omni_parse_bench.reading import reader
 
     return [t for t in reader.tokenize(s) if t.cls == "Qty"]
 
@@ -2440,7 +2440,7 @@ def test_ruleD_a_hyphen_in_a_code_is_one_edit(gold, out):
 # HTML parser reads it; elsewhere (present, order: R11) it is no separator
 def test_k_a_nul_on_the_page_is_a_replacement_character_in_a_verbatim_region():
     from omni_parse_bench.scorers.unit_tests import verbatim
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     ok, _ = verbatim.verbatim(verbatim.Verbatim(None, None, "resign", 0), views.html("<p>re\x00sign</p>"))
     assert not ok
@@ -2455,19 +2455,21 @@ def test_k_a_nul_on_the_page_is_no_separator_for_present_r11():
 # agrees)
 @pytest.mark.parametrize("unit", ["sr", "rad"])
 def test_sr_and_rad_are_listed_units(unit):
-    from omni_parse_bench import quantity, reader
+    from omni_parse_bench.math import quantity
+    from omni_parse_bench.reading import reader
 
     assert unit in quantity.UNITS and unit in reader.QTY_SUFFIX
 
 
 def test_the_two_unit_tables_agree_on_every_unit_of_the_reader_that_is_a_bare_spelling():
-    from omni_parse_bench import quantity, reader
+    from omni_parse_bench.math import quantity
+    from omni_parse_bench.reading import reader
 
     assert {"sr", "rad", "mol", "Hz"} <= quantity.UNITS & reader.QTY_SUFFIX
 
 
 def test_ruleD_kg_1st_is_a_word_with_no_exponent():
-    from omni_parse_bench import reader
+    from omni_parse_bench.reading import reader
 
     # '1st' is one Word: no unit letters follow the digit, so the dash is no exponent's
     assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]
@@ -2489,7 +2491,8 @@ def test_g_a_closed_title_still_hides_its_text():
 
 @pytest.mark.parametrize("html", ["<![CDATA[aaa]]>", "<p>x</p><![CDATA[aaa]]><p>y</p>"])
 def test_g_cdata_reads_the_same_in_the_format_reader_and_the_text_view(html):
-    from omni_parse_bench import marks, views
+    from omni_parse_bench.math import marks
+    from omni_parse_bench.reading import views
 
     assert marks.read(html).text == marks.fold(views.html(html).text), html
 
@@ -2529,7 +2532,7 @@ def test_d_a_changed_digit_or_a_dropped_group_space_still_fails(sep):
     ],
 )
 def test_f_a_footnote_mark_before_a_number_leaves_the_number_whole(h):
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
     from omni_parse_bench.scorers.unit_tests import text_claims
@@ -2539,7 +2542,7 @@ def test_f_a_footnote_mark_before_a_number_leaves_the_number_whole(h):
 
 @pytest.mark.parametrize("h", ["<p><sup>1</sup>-4.8%</p>", "<p>¹-4.8%</p>", "<p>see <sup>1</sup>-4.8%</p>"])
 def test_f_a_sign_glued_after_a_footnote_mark_is_a_sign(h):
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
     from omni_parse_bench.scorers.unit_tests import text_claims
@@ -2673,7 +2676,7 @@ def test_rc_a_gold_ending_in_a_period_is_found_before_a_blank_and_digits(gold, o
 # '-' or '/', or the end of text; '-' followed by a digit continues a code
 @pytest.mark.parametrize("page", ["Box 111 C-7-30", "Box 111 B-7-30", "Box 111 m-7-30"])
 def test_ruleD_a_hyphen_and_a_digit_after_the_exponent_digit_continue_a_code(page):
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
     from omni_parse_bench.scorers.unit_tests import text_claims

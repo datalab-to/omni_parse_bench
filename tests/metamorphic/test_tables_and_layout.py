@@ -18,7 +18,7 @@ from test_invariants import answer
 
 from metamorphic.common import (CELL, HOLDS, INTENDED, LAYOUT, deviation, escaped, every_real_test,
                                 more_evidence, passes, relation)
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
@@ -373,7 +373,7 @@ def test_every_spelling_of_a_blank_cell_is_empty(cells, hole, blank):
 
 
 def markdown_html(md: str) -> str:
-    from omni_parse_bench import markdown
+    from omni_parse_bench.reading import markdown
     return markdown.to_html(md)
 
 

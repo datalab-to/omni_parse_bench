@@ -8,7 +8,7 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from omni_parse_bench import normalize, views
+from omni_parse_bench.reading import normalize, views
 
 
 from omni_parse_bench.scorers.unit_tests import text_claims

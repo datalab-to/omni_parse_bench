@@ -19,7 +19,7 @@ from hypothesis import strategies as st
 from test_properties import TESTS
 
 from metamorphic.common import HOLDS, escaped, every_real_test, passes, relation
-from omni_parse_bench.normalize import fold
+from omni_parse_bench.reading.normalize import fold
 
 from omni_parse_bench.scorers.unit_tests import text_claims
 # ----------------------------------------------------------------------------------------- equations

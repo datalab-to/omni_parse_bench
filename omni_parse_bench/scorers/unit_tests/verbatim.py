@@ -7,7 +7,9 @@ import dataclasses
 import re
 from typing import Any, NamedTuple
 
-from omni_parse_bench import normalize, policy, quantity, reader, views
+from omni_parse_bench.reading import normalize, reader, views
+from omni_parse_bench.chain import policy
+from omni_parse_bench.math import quantity
 from omni_parse_bench.scorers.unit_tests import blank_fields, empty_page, quantifiers, regions
 
 Mark = tuple[bool, str]

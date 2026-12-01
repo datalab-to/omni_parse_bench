@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 
 from omni_parse_bench.scorers.unit_tests import repeat

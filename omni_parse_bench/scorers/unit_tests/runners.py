@@ -10,7 +10,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from omni_parse_bench import marks, views
+from omni_parse_bench.math import marks
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import (
     blank_fields, empty_page, layout_format, no_excess, numbers, repeat, schema, table_cells, text_claims,
     verbatim,
