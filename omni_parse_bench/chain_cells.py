@@ -554,12 +554,25 @@ def _quantity_protection(out: list[Cell], tokens: list[Token], gold: bool, rules
         _glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
         _unit_character_words(tokens, out)
+        tex_span = set()  # the tokens of a literal span that holds a TeX command (`\\alpha`): it is atomic, windows only at its `$` edges (ruling 18:25; v1.5m M1 allows inside only for a span without one)
+        if not gold and "space_charged" in rules:
+            i = 0
+            while i < len(tokens):
+                if not tokens[i].math:
+                    i += 1
+                    continue
+                j = i
+                while j < len(tokens) and tokens[j].math:
+                    j += 1
+                if any(tokens[y].text[-1:] == "\\" and y + 1 < j and tokens[y].end == tokens[y + 1].start for y in range(i, j)):
+                    tex_span.update(range(i, j))
+                i = j
         for x, c in enumerate(out):  # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they cost elsewhere)
             if tokens[c.tok].math and not gold:
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
                 edge_l = c.tok == 0 or not tokens[c.tok - 1].math
                 edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
-                if "space_charged" in rules:  # v1.5m M1 (18:40a): the literal reading is add-only, its characters are text: a window may open or close inside the span, never at the name of a TeX command (`alpha` after `\`)
+                if "space_charged" in rules and c.tok not in tex_span:  # v1.5m M1 (18:40a): the literal reading is add-only, its characters are text: a window may open or close inside the span, never at the name of a TeX command (`alpha` after `\`)
                     raised = tokens[c.tok].text[:1] and _script_glyph(tokens[c.tok].text[0])  # an exponent or index read as glyphs (`m¹⁰`) stays glued to its operand: no window opens at it or ends before it
                     t = tokens[c.tok]
                     edge_l = edge_l or not (raised or t.text in ("^", "_", "{", "}") or (tokens[c.tok - 1].text[-1:] == "\\" and tokens[c.tok - 1].end == t.start))
