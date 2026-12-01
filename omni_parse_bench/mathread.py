@@ -84,7 +84,7 @@ def _group_blanks(src: str) -> str:
             i = j
             continue
         depth += (c == "{") - (c == "}" and depth > 0)
-        if c.isspace() and depth and out and out[-1][-1:].strip() and not out[-1][-1:] in "{\\":
+        if c.isspace() and depth and out and out[-1][-1:].strip() and out[-1][-1:] not in "{\\":
             j = i
             while j < n and src[j].isspace():
                 j += 1

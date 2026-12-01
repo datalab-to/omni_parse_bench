@@ -2346,7 +2346,7 @@ def _gold_math_blanks(pieces):
     # a run of math tokens that holds a raised or lowered glyph keeps the page's reading (printed exponent
     # cells): no gold blank in it
     raised, run = set(), []
-    for x, (i, t) in enumerate(list(pieces) + [(None, None)]):
+    for x, (_i, t) in enumerate(list(pieces) + [(None, None)]):
         if t is not None and t.math:
             run.append(x)
         else:

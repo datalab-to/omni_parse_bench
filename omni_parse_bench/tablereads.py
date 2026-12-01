@@ -16,7 +16,7 @@ Cell = tuple[int, int]
 Direction = Literal["up", "down", "left", "right"]
 
 
-def heading(table: "Table", cell: Cell, direction: Direction) -> frozenset[Cell]:
+def heading(table: Table, cell: Cell, direction: Direction) -> frozenset[Cell]:
     """The heading cells reached walking from `cell` in `direction`, else the cells at the edge. The walk
     stays in the rows `cell` covers (for `left` and `right`) or the columns it covers (for `up`), so a
     cell that spans rows never leads it into another row. `cell` is not its own heading, and a heading cell
@@ -35,7 +35,7 @@ def heading(table: "Table", cell: Cell, direction: Direction) -> frozenset[Cell]
     return frozenset((headings or ends) - {cell})
 
 
-def above(table: "Table", cell: Cell) -> list[Cell]:
+def above(table: Table, cell: Cell) -> list[Cell]:
     """The cells over `cell`'s columns, top to bottom. An empty slot in a section row (`label_rows`)
     reads as the row's label: a section header written as its label and empty cells. Any other empty
     slot reads as the nearest non-empty cell to its left in its row: a heading over several columns
@@ -52,7 +52,7 @@ def above(table: "Table", cell: Cell) -> list[Cell]:
     return out
 
 
-def beside(table: "Table", cell: Cell) -> list[Cell]:
+def beside(table: Table, cell: Cell) -> list[Cell]:
     """The cells to the left of `cell` in its rows, left to right. An empty slot reads as the nearest
     non-empty cell above it in its column, up to the header: a row label over several rows written
     once, above empty cells, as a printed table shows a merged label."""
@@ -67,11 +67,11 @@ def beside(table: "Table", cell: Cell) -> list[Cell]:
     return out
 
 
-def _empty(table: "Table", x: Cell | None) -> bool:
+def _empty(table: Table, x: Cell | None) -> bool:
     return x is None or not table.text[x].strip()
 
 
-def _filled(table: "Table", slots, stop: frozenset[Cell] = frozenset()) -> Cell | None:
+def _filled(table: Table, slots, stop: frozenset[Cell] = frozenset()) -> Cell | None:
     """The first non-empty cell along `slots`; None at a cell in `stop` or when there is none."""
     for r, c in slots:
         x = table.grid[r][c] if c < len(table.grid[r]) else None
@@ -80,7 +80,7 @@ def _filled(table: "Table", slots, stop: frozenset[Cell] = frozenset()) -> Cell 
     return None
 
 
-def section(table: "Table", cell: Cell, repeated: Callable[[str], bool] | None = None,
+def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None,
             own_cells: bool = False) -> list[str]:
     """The labels of the section rows nearest above `cell`, top to bottom: the consecutive run of
     them closest to it ("1982" then "Age"), or [] when no section row is above it. With `own_cells` (the
@@ -108,7 +108,7 @@ def section(table: "Table", cell: Cell, repeated: Callable[[str], bool] | None =
     return run
 
 
-def own_label(table: "Table", r: int) -> Cell | None:
+def own_label(table: Table, r: int) -> Cell | None:
     """The label of row `r` read from the cells that start in it (cells a rowspan carries in do not count):
     one own cell that spans two or more columns and reaches the last one (the carried cells holding the rest),
     or a lone own cell in the first column (the reference's (ii)), or an own first cell holding the only text
@@ -129,7 +129,7 @@ def own_label(table: "Table", r: int) -> Cell | None:
     return own[0] if len(full) == 1 and full[0] == own[0] else None
 
 
-def repeated_label(table: "Table", r: int, wanted: Callable[[str], bool]) -> Cell | None:
+def repeated_label(table: Table, r: int, wanted: Callable[[str], bool]) -> Cell | None:
     """The first cell of row `r` when the row writes one label in each cell instead of merging it, and
     `wanted` accepts that label: every slot is a cell that starts in the row and covers no other, and all
     fold to one string. Any other repeated row (`Yes Yes`, `0 0`) is data: only a test that names the label

@@ -1616,8 +1616,6 @@ _UNIT_SEPARATORS = frozenset(" \u00a0·⋅×/")
 _INNER = frozenset("-‐‑'’ʼ")     # hyphens and apostrophes
 
 
-from .fold import _ENUMERATORS  # noqa: E402
-
 def _enclosed(c: str) -> bool:
     """Spec v1.5e: enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
     # (+ v1.5 Q7: the ideographic comma stays a list separator; v1.5b Q6 / v1.5c Q43: superscript and

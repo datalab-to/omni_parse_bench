@@ -343,7 +343,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         # the law's cost is the window's own: at most `k`, for every window
         f = _forward(n, c0, top, k, ins, sub, fit)
         last: dict[int, int] = {}
-        for (j, fl), v in f[n].items():
+        for (j, _fl), v in f[n].items():
             if v < last.get(j, INF):
                 last[j] = v
         for c1 in sorted(last):
