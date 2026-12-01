@@ -449,7 +449,7 @@ def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: f
     return [Cell(num, "q", i, start, end, False, group)]
 
 
-_SEPARATORS = frozenset("-,.\u2010\u2011\u3001")
+_SEPARATORS = frozenset("-,.:;\u2010\u2011\u3001")
 
 
 def _fix_digit_gaps(out: list[Cell]) -> None:
@@ -485,7 +485,7 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
                 len(gap) >= 2 or out[x + 1].kind in ("s", "b")
                 or (
                     out[x].kind == out[y].kind == "n" and out[x].tok != out[y].tok
-                    and out[x + 1].sym in (",", "\u3001")
+                    and out[x + 1].sym in (",", ":", ";", "\u3001")
                 )
             ):
                 for z in gap:
