@@ -839,7 +839,8 @@ class _LineScan:
                 u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)
         self.u, self.emit, self.output, self.rules = u, emit, output, rules
         self.cut, self.printed, self.no_wrap = cut, printed, no_wrap
-        self.code_no_digit_until = [0]  # no-Code suffix bound from quantity.code_at; this scan moves left to right
+        # no-Code suffix bound from quantity.code_at; this scan moves left to right
+        self.code_no_digit_until = [0]
         n = self.n = len(u)
         self.sup_exp = "sup_exponent" in rules
         self.dot = "leading_dot" in rules
@@ -1947,8 +1948,8 @@ def _put_code(
     bind=None,
     no_digit_until: list[int] | None = None,
 ) -> int | None:
-    """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the separators
-    as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
+    """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the
+    separators as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
     uc = u.replace("\u2212", "-")  # a minus sign separates the components of a Code like a hyphen (`ϵ−1/2`)
     if em:
         uc = "".join("\u2014" if k in em else ch for k, ch in enumerate(u))

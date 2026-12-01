@@ -308,12 +308,13 @@ def code_at(
     *,
     no_digit_until: list[int] | None = None,
 ) -> tuple[int, list[tuple[int, int]]] | None:
-    """The Code that starts at `i` of the reader's line `u`, as its end and its components (start, end), or None.
-    `cluster(ch)` says a letter is of a script written without spaces (such a letter ends a Code).
+    """The Code that starts at `i` of the reader's line `u`, as its end and its components (start, end),
+    or None. `cluster(ch)` says a letter is of a script written without spaces (such a letter ends a Code).
 
-    A line scanner may pass a mutable one-item `no_digit_until` cache while visiting starts from left to right. If
-    this scan finds no decimal digit before its normal stop, later starts before that stop cannot form a Code either:
-    they see a suffix of the same digit-free run, and start-sensitive decimal handling can only stop sooner.
+    A line scanner may pass a mutable one-item `no_digit_until` cache while visiting starts from left to
+    right. If this scan finds no decimal digit before its normal stop, later starts before that stop cannot
+    form a Code either: they see a suffix of the same digit-free run, and start-sensitive decimal handling
+    can only stop sooner.
     """
     if no_digit_until is not None and i < no_digit_until[0]:
         return None
