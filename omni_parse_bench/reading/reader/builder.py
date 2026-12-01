@@ -314,7 +314,7 @@ class _Builder:
                 both = both | {"typo_dash"}
             folded = hi == lo + 1 and u[lo] != "-" and "typo_dash" not in both
             if cls == SYM and text == "-" and folded:
-                # SD:435: only the ASCII `-` is an operator; this dash was folded (U+2013/2014 carry typo_dash)
+                # SD:435: only the ASCII `-` is an operator; this one was folded (U+2013/14: typo_dash)
                 both = both | {"folded_dash"}
             self._add(
                 cls,
