@@ -104,7 +104,8 @@ def test_a_budget_only_widens(x, k, data):
     out = page(x)
     if found(x, out, chain.WORDS, k):
         assert found(x, out, chain.WORDS, k + 1)
-    letters = [i for i in range(len(x) - 1) if x[i].isalpha() and x[i + 1].isalpha() and x[i] != x[i + 1] and x[i].islower() == x[i + 1].islower() and x[i].isascii() and x[i + 1].isascii()]
+    letters = [i for i in range(len(x) - 1) if x[i].isalpha() and x[i + 1].isalpha() and x[i] != x[i + 1] and x[i].islower() == x[i + 1].islower() and x[i].isascii() and x[i + 1].isascii()
+               and not (i > 0 and x[i - 1].isdigit()) and not x[i + 2:i + 3].isdigit()]   # Q:92: glue_edges
     assume(letters)
     i = data.draw(st.sampled_from(letters))
     swapped = x[:i] + x[i + 1] + x[i] + x[i + 2:]
