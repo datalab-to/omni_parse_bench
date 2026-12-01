@@ -115,7 +115,6 @@ tests/metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced
 tests/metamorphic/test_verbatim.py::test_respelling_a_region_keeps_its_pass  # Verbatim anchors and region content [bucket N; sw: region]
 tests/test_verbatim.py::test_a_footnote_marker_is_content  # Footnote mark after a verbatim region is content (digit Mark protected) [bucket O; sw: region]
 tests/metamorphic/test_external_relations.py::test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_hyphens  # ruling 14:55/15:00 block seam (a block seam after a hyphen is a charged blank, not a Wrap)
-tests/metamorphic/test_external_relations.py::test_list_markers_are_page_text_across_items  # OPEN c3.4 (bullet free)
 tests/test_digits_exact.py::test_a_long_digit_dense_gold_on_a_long_page_stays_fast[False]  # TIMING all-on speed (Luna); non-strict
 tests/test_digits_exact.py::test_a_long_digit_dense_gold_on_a_long_page_stays_fast[True]  # TIMING all-on speed (Luna); non-strict
 tests/test_digits_exact.py::test_many_near_copies_of_a_short_gold_stay_fast[Total due 41.5 0 50-False]  # TIMING all-on speed (Luna); non-strict

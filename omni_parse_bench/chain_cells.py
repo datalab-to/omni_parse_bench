@@ -295,7 +295,18 @@ def _space_cells(
         run_gap = (
             not gold and any(0 <= y < len(pieces) and "urun" in pieces[y][1].markup for y in (x - 1, x + 1))
         )
-        free = cased and (unit_gap or run_gap or _space_free_context(tokens, i, rules, keep_marks))
+        # a source newline that ends a line and the bullet that starts the next one: the newline is the line
+        # start, as a <br> or a block end is (bullet_free)
+        newline_bullet = (
+            "bullet_free" in rules
+            and tokens[i].soft
+            and i + 1 < len(tokens)
+            and tokens[i + 1].cls == SYM
+            and tokens[i + 1].text in _BULLETS
+        )
+        free = cased and (
+            unit_gap or run_gap or newline_bullet or _space_free_context(tokens, i, rules, keep_marks)
+        )
     elif gold:
         # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
         free = cased or (
@@ -622,8 +633,13 @@ def _symbol_cells(
             and t.cls == SYM
             and c in _BULLETS
             and "bullet_free" in rules
-            and (i == 0 or tokens[i - 1].cls == BREAK or (not gold and tokens[i - 1].line != t.line))
-        )  # a bullet that starts a line (of the page or the gold) is free to leave out: a list marker
+            and (
+                i == 0
+                or tokens[i - 1].cls == BREAK
+                or (tokens[i - 1].cls == SPACE and tokens[i - 1].soft)
+                or (not gold and tokens[i - 1].line != t.line)
+            )
+        )  # a bullet that starts a line (of the page or the gold; after a source newline too) is free
         if kind == "m" and c.isspace() and "quantity_spec" in rules:
             c = " "  # spec v1.5g: a no-break space inside a citation Mark is a space
             bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
