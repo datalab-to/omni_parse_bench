@@ -14,7 +14,7 @@ def present(gold: str, page: str, k: int = 0) -> bool:
     return R.present(TC.Present(TC.Text(gold, k)), views.html(f"<p>{page}</p>"))[0]
 
 
-@pytest.mark.parametrize("dash", ["–", "—"])
+@pytest.mark.parametrize("dash", ["–", "—", "‒", "―", "‐", "‑"])
 @pytest.mark.parametrize("gold", ["Health {d} Dental", "CHAPTER 4 {d} PERMITTED", "charge {d} No"])
 @pytest.mark.parametrize("k", [0, 1])
 def test_a_raised_digit_after_a_word_beside_a_spaced_dash_is_a_free_mark(dash, gold, k):
