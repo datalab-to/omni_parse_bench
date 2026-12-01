@@ -1,4 +1,4 @@
-"""The normalizer chain and its distance (omni_parse_bench/chain.py, reading/fold.py): the counterexamples of
+"""The normalizer chain and its distance (omni_parse_bench/chain/, reading/fold.py): the counterexamples of
 the design (Appendix B), each rule, and the laws on small inputs. The relations over
 loaded tests are in metamorphic/test_chain.py."""
 

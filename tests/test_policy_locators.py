@@ -4,7 +4,8 @@ locators they name: no verdict moves."""
 
 import pytest
 
-from omni_parse_bench import chain, policy
+from omni_parse_bench import chain
+from omni_parse_bench.chain import policy
 
 
 def test_scoped_locator_options_equal_the_set_expressions_they_replace():

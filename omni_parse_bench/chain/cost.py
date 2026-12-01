@@ -11,7 +11,15 @@ from __future__ import annotations
 import functools
 import unicodedata
 
-from .chain_core import _COMPOUND_SEPARATORS, _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, INF, Cell
+from omni_parse_bench.chain.core import (
+    _COMPOUND_SEPARATORS,
+    _MATH_SIGNS,
+    _SUBSCRIPTS,
+    _SUPERSCRIPTS,
+    EXACT,
+    INF,
+    Cell,
+)
 
 
 def _script_glyph(ch: str) -> bool:

@@ -14,16 +14,16 @@ sits in. Only minimum-cost alignments count, so no budget pays for moving a mark
 `k` (and the window's own) are looked at; there is no cap on candidates. The lattice of one (gold, output,
 point, rule state) is built once (`_Fit`) and shared by every window of the claim; the cache is keyed on the
 tokens' identity and on the rules in force (`chain.rules_now()`), so a rule change never reads a
-stale lattice (tests/test_long_page_work.py). This module owns the policy: the chain (`chain.py`, where it
-checks a window's Marks) calls `marks_agree`, nothing else.
+stale lattice (tests/test_long_page_work.py). This module owns the policy: the chain (`chain/__init__.py`,
+where it checks a window's Marks) calls `marks_agree`, nothing else.
 """
 from __future__ import annotations
 
 import bisect
 
-from omni_parse_bench.chain_cells import cells
-from omni_parse_bench.chain_core import CASED, INF, Cell, Window, _mark_text, rules_now
-from omni_parse_bench.chain_cost import _sub
+from omni_parse_bench.chain.cell_build import cells
+from omni_parse_bench.chain.core import CASED, INF, Cell, Window, _mark_text, rules_now
+from omni_parse_bench.chain.cost import _sub
 from omni_parse_bench.reading.reader import BREAK, MARK, SPACE, Token
 
 

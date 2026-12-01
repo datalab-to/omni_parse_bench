@@ -1,10 +1,11 @@
-"""The named policy value (`omni_parse_bench/policy.py`): it is the rules in force, immutable and hashable."""
+"""The named policy value (`omni_parse_bench/chain/policy.py`): the rules in force, immutable and hashable."""
 
 import dataclasses
 
 import pytest
 
-from omni_parse_bench import chain, policy
+from omni_parse_bench import chain
+from omni_parse_bench.chain import policy
 
 
 def test_policy_is_immutable_hashable_and_equals_the_rules_in_force():

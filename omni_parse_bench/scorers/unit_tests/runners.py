@@ -24,7 +24,8 @@ from fuzzysearch.common import group_matches
 from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
 
-from omni_parse_bench import policy, tables
+from omni_parse_bench import tables
+from omni_parse_bench.chain import policy
 from omni_parse_bench.math import marks, mathspans, quantity
 from omni_parse_bench.reading import markdown, normalize, reader, views
 from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, regions, schema

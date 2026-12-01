@@ -1,8 +1,8 @@
 # The chain and the distance
 
-A text claim is read at one point of a chain, and matched by one distance. The code is `omni_parse_bench/chain.py`
-(the points and the entry points), with `chain_core.py` (the shared vocabulary), `chain_cells.py` (the cells),
-`chain_cost.py` (the substitution cost), `chain_search.py` (the window search) and `math/mark_lattice.py` (footnote
+A text claim is read at one point of a chain, and matched by one distance. The code is `omni_parse_bench/chain/__init__.py`
+(the points and the entry points), with `chain/core.py` (the shared vocabulary), `chain/cell_build.py` (the cells),
+`chain/cost.py` (the substitution cost), `chain/search.py` (the window search) and `math/mark_lattice.py` (footnote
 marks in a window); the tokens come from `reading/reader.py`, and `reading/fold.py` is the Id to Text fold, as a table of
 operations. Every rule below is named, and every rule is always applied. `present`, `order`, `table_cell` and
 `verbatim` text claims are matched this way.

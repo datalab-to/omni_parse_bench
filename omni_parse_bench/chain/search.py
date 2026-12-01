@@ -8,14 +8,9 @@ each identity. `chain._windows` decides what to search and filters the result.
 """
 from __future__ import annotations
 
-from . import work
-from .chain_core import (
-    EXACT,
-    INF,
-    Cell,
-    Window,
-)
-from .chain_cost import _sub
+from omni_parse_bench import work
+from omni_parse_bench.chain.core import EXACT, INF, Cell, Window
+from omni_parse_bench.chain.cost import _sub
 from omni_parse_bench.reading.reader import CONTENT, MARK, Token
 
 Row = dict[int, dict[int, int]]

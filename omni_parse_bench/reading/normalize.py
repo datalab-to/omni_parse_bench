@@ -2,7 +2,7 @@
 made plain, leaders and footnote brackets removed), `fold_cased` and `squeeze` (`fold` with every space
 removed) are what the gold loader measures lengths and stop strings with, and what `repeat` and a few table
 reads compare with. Whether a test's text is found on a page is not decided here: that is the chain's
-(`chain.py`), which reads both sides as tokens and uses these steps (`nfkc`, `typography`, `boxes`,
+(`chain/__init__.py`), which reads both sides as tokens and uses these steps (`nfkc`, `typography`, `boxes`,
 `leaders_sp`) one by one through `fold.FOLD`. Also here: `continuations` (the line-end hyphen readings)
 and `read_math` (a text view's math spans, projected).
 """

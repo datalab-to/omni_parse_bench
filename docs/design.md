@@ -423,11 +423,12 @@ omni_parse_bench/
   reading/views.py        what a runner reads: views.Html (the HTML and its text view), views.Block
   reading/reader.py       the reader: an output's HTML as blocks, lines and tokens, and a gold string as tokens
   reading/fold.py         the Id to Text fold, as a table of operations
-  chain.py        the normalizer chain Id < Text < Cased < Words and its one distance; with chain_core.py (shared
-                  vocabulary), chain_cells.py (the cells), chain_cost.py (the substitution cost), chain_search.py
-                  (the window search) and math/mark_lattice.py (whether a gold's footnote marks survive in a window)
+  chain/          the normalizer chain Id < Text < Cased < Words and its one distance: __init__.py (the points and
+                  entry points), core.py (shared vocabulary), cell_build.py (the cells), cost.py (the substitution
+                  cost) and search.py (the window search); with math/mark_lattice.py (whether a gold's footnote
+                  marks survive in a window)
   math/quantity.py     the quantity vocabulary and unit predicates (math/quantity_tables.json: the signed unit and currency tables)
-  policy.py       the scorer's policy as one named value, and the locator options
+  chain/policy.py the scorer's policy as one named value, and the locator options
   math/marks.py        the marks an output's text carries (bold, italic, ...), for `format`
   math/mathread.py, mathspans.py, texsymbols.py   math spans: where they are and how they read
   reading/normalize.py    fold and squeeze on plain strings: the loader's length checks, `repeat` and a few table reads

@@ -20,7 +20,7 @@ import regex
 
 from omni_parse_bench.math import mathread, quantity
 from omni_parse_bench.reading import reader
-from .chain_core import (
+from omni_parse_bench.chain.core import (
     _MATH_SIGNS,
     _SUBSCRIPTS,
     _SUPERSCRIPTS,
@@ -35,7 +35,7 @@ from .chain_core import (
     reader_rules,
     rules_now,
 )
-from .chain_cost import _script_glyph
+from omni_parse_bench.chain.cost import _script_glyph
 from omni_parse_bench.reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 
 # `_mark_glue` only needs to try prefixes up to the longest known unit. Longer

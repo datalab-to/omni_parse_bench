@@ -44,7 +44,7 @@ HASHED = ("tests/fixtures", "tests/data", "tests/metamorphic/known_deviations.js
 OWNERSHIP = {
     "reading/reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
     "math/quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: math/quantity_tables.json)",
-    "chain.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
+    "chain/__init__.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
     "reading/fold.py": "Text typography mapping and released compatibility/text folds",
     "reading/normalize.py": "released fold chain; math text helpers",
     "math/mathspans.py": "math delimiter pairing",

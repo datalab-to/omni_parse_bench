@@ -20,7 +20,7 @@ class Policy:
 
 def current() -> Policy:
     """The policy in force: `chain.rules_now()` named."""
-    from . import chain  # the policy stays importable without the chain
+    from omni_parse_bench import chain  # the policy stays importable without the chain
 
     return Policy(chain.rules_now())
 

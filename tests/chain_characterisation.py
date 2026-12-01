@@ -1,5 +1,5 @@
 """Records what `chain.cells` and `chain.windows` produce on the repository's data rows, for the refactor of
-`chain.py`.
+`chain/__init__.py`.
 
 Not a test of any rule: it pins the current output (the cell tuples, the token-to-span map they index, the
 actual windows and their budgets) so that moving code out of `chain.cells` / `chain._search` / the Mark
