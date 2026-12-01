@@ -515,25 +515,19 @@ class Repeat(NamedTuple):
 
 
 def repeat(t: Repeat, v: views.Html) -> Mark:
-    """The content appears exactly N times. A `Text` is counted as a whole run of words: a longer word doesn't
-    count. When the count is not N, it is counted again with each hyphen a line broke after, on the page or in
-    the line, read kept or dropped (`_hyphenated_count`), and N copies there pass too. A `Number` is counted
-    as `present` finds one, digit for digit, line by line (`_number_copies`); the hyphen reading does not
-    apply to it. Neither counts image descriptions."""
-    if isinstance(t.content, Number):
-        n = _number_copies(t.content.number, v)
-        return _mark(n == t.expected_count, f"{t.content.number!r} appears {n}x, not {t.expected_count}x")
-    text = t.content.text
-    n = _text_copies(text, v.seen)
-    if n == t.expected_count:
-        return True, ""
-    if _text_copies(text, v.seen, drop_marks=True) == t.expected_count:
-        return True, ""  # the page's footnote marks and the spaces they leave are no part of the text
-    h = _hyphenated_count(text, v.seen)
-    if h == t.expected_count:
-        return True, ""
-    how = "" if h is None else " (reading line-end hyphens kept or dropped)"
-    return False, f"{text[:50]!r} appears {n if h is None else h}x{how}, not {t.expected_count}x"
+    """Count non-overlapping places where present finds the same claim."""
+    from omni_parse_bench import chain
+
+    text = t.content.number if isinstance(t.content, Number) else t.content.text
+    point = chain.CASED if isinstance(t.content, Text) and t.content.exact_case else chain.WORDS
+    gold, out = chain.tokens_of_gold(text), chain.tokens_of_output(v.html)
+    windows = sorted(chain.windows(gold, out, point, 0), key=lambda w: (w.first, w.last))
+    count, end = 0, -1
+    for window in windows:
+        if window.first > end:
+            count += 1
+            end = window.last
+    return _mark(count == t.expected_count, f"{text[:50]!r} appears {count}x, not {t.expected_count}x")
 
 
 # Note: scripts written without spaces between words: Han, kana, Hangul, Thai, Lao, Khmer, Myanmar, Tibetan. A
