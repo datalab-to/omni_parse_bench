@@ -91,6 +91,9 @@ class Cell(NamedTuple):
     # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with
     # it (W4)
     bundle: tuple[int, int] = (0, 0)
+    # a break cell that is the seam of two blocks, not a <br> or a line of one block (a number's gap of digits
+    # ends at it, B2)
+    block: bool = False
 
 
 

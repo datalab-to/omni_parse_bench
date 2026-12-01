@@ -259,7 +259,8 @@ def cells(
             free = cased and "break_free" in rules
             # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
             edge = not (not gold and "space_charged" in rules)
-            out.append(Cell(" ", "b", i, edge, edge, free, group))
+            seam = 0 < i and tokens[i].block != tokens[i - 1].block
+            out.append(Cell(" ", "b", i, edge, edge, free, group, block=seam))
         elif t.cls == WRAP and t.canon.endswith(" "):
             # a word broken at a hyphen and a space on one line: free from Cased on, an edit at Text
             if cased and "wrap_free" in rules:
@@ -2043,9 +2044,10 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
             y += 1
         if y < n and out[y].kind in ("d", "n") and y > x + 1:
             gap = range(x + 1, y)
-            if any(out[z].kind == "b" for z in gap):
-                # a block break ends a number's context: the symbols before it are not the gap of digits that
-                # open the next block (`$5.00 ...` then a paragraph `1,000`)
+            if any(out[z].kind == "b" and out[z].block for z in gap):
+                # a block break (not a <br> or a line of one block) ends a number's context:
+                # the symbols before it are not the gap of digits that open the next block
+                # (`$5.00 ...` then a paragraph `1,000`)
                 x = max(y, x + 1)
                 continue
             if (
