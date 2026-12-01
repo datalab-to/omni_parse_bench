@@ -1,4 +1,4 @@
-"""The reader (reading/reader.py): visibility, cells, alt text, tokens, scripts and quantities.
+"""The reader (reading/reader/): visibility, cells, alt text, tokens, scripts and quantities.
 Fixtures here; the relations over loaded tests are in metamorphic/test_reader.py."""
 
 from __future__ import annotations

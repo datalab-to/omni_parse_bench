@@ -42,7 +42,7 @@ HASHED = ("tests/fixtures", "tests/data", "tests/metamorphic/known_deviations.js
           "omni_parse_bench/math/quantity_tables.json", "omni_parse_bench/math/katex", "uv.lock", "pyproject.toml")
 # who owns what (the plan's module map, as of the base commit)
 OWNERSHIP = {
-    "reading/reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
+    "reading/reader/": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
     "math/quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: math/quantity_tables.json)",
     "chain/__init__.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
     "reading/fold.py": "Text typography mapping and released compatibility/text folds",

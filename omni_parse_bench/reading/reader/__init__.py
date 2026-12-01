@@ -22,6 +22,20 @@ spaced scripts make a `Word` of a run; Han, kana, Hangul and the phrase-spaced s
 cluster. A quantity (`Qty`) is read once, on the raw characters, before any fold.
 
 The reader's rules are named (`RULES`); it reads all of them, unless it is given `rules`.
+
+This package is the entry point (`read`, `tokenize`, and the public names below); the work is in its modules,
+each a concern:
+
+    records      the token classes, `Token`, `Block`, `Document`, `RULES`
+    charscripts  script classes of a cluster (`script_class`) and letter, mark and digit tests
+    qtyscan      the quantity scanner: unit and magnitude tables, signs, units, exponents
+    wraps        line-end hyphen joins, renumbering after a join, the source of a math element
+    linescan     the line scanner: a line of text into tokens
+    foldmap      the Id to Text fold of a line and its offset map
+    builder      emits blocks, lines and tokens, with offsets in the text and in the markup
+    htmltree     the html5lib parse, hidden-node filter, traversal and `visible_html`
+
+Code outside the package reads the names below as `reader.X`; every other name is read from its module.
 """
 
 from __future__ import annotations
@@ -49,80 +63,10 @@ from .records import (  # noqa: F401
     WRAP,
     _rules,
 )
-from .charscripts import (  # noqa: F401
-    CHARACTER,
-    HANGUL,
-    PHRASE,
-    SPACED,
-    _CLUSTER,
-    _WRAP_HYPHEN,
-    _character,
-    _code_cluster,
-    _digit_zero,
-    _glues,
-    _glues_or_underscore,
-    _is_digit,
-    _is_letter,
-    _is_mark,
-    _last_base,
-    _letter_script,
-    _spaced_letter,
-    script_class,
-)
-from .qtyscan import (  # noqa: F401
-    QTY_SUFFIX,
-    SOFT_BREAK,
-    SUP_CLOSE,
-    SUP_OPEN,
-    _CJK_MAGNITUDES_SPACED,
-    _DATE,
-    _DECIMAL_POINTS,
-    _FOOTNOTE_ANY,
-    _FOOTNOTE_BRACKET,
-    _LEAD_DOTS,
-    _MINUS,
-    _RAISED_DOTS,
-    _SIGNS,
-    _SIGN_BEFORE,
-    _SPACE_BEFORE_UNIT,
-    _SUP_DIGITS,
-    _SUP_GLYPH_CHARS,
-    _SUP_MARK,
-    _SUP_MINUS,
-    _UNIT_CHARACTERS,
-    _blank,
-    _date_fields,
-    _digit_after_code,
-    _ends_leader_run,
-    _number_before_operator,
-    _operand_start,
-    _qty_end,
-    _spaced_sign,
-    _spec_sign_ok,
-    _spec_spaced_end,
-    _unit_exponent_dash,
-    qty_canon,
-)
-from .wraps import _join_wraps, _math_source, _wrap_case_ok  # noqa: F401
-from .linescan import _tokenize_line  # noqa: F401
-from .foldmap import _fold_records  # noqa: F401
+from .charscripts import CHARACTER, HANGUL, PHRASE, SPACED, script_class  # noqa: F401
+from .qtyscan import QTY_SUFFIX, SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _spec_spaced_end  # noqa: F401
 from .builder import _Builder  # noqa: F401
 from .htmltree import _prepare_tree, _traverse, has_cdata, visible_html  # noqa: F401
-
-# ------------------------------------------------------------------------------------------ token classes
-
-
-# ------------------------------------------------------------------------------------------------- scripts
-
-
-# ---------------------------------------------------------------------------------------------- quantities
-
-
-# ----------------------------------------------------------------------------------------------- tokenizer
-
-
-# ------------------------------------------------------------------------------------- building a document
-
 
 # ------------------------------------------------------------------------------------------- the HTML walk
 
@@ -174,8 +118,3 @@ def tokenize(s: str, *, output: bool = False, rules: Iterable[str] | None = None
         )
         for t in toks
     ]
-
-
-# --------------------------------------------------------------------------------- hiding, for the scorer
-
-

@@ -41,7 +41,7 @@
   "omni_parse_bench/math/katex/LICENSE": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
   "omni_parse_bench/math/katex/katex.js": "8f1f4fb1080439c012bb8fddf424fa253e9144ab4cdd7dc0eae0e92cd04a5e33",
   "omni_parse_bench/math/quantity_tables.json": "b793f529eb9db55aaaf8638aae30ac39ea3965d3e618f002168884860dc1e9c1",
-  "pyproject.toml": "14c7c0098255b90c6ca00bda138f2ce1c3796c9e543a04e347a8b890308e6a79",
+  "pyproject.toml": "3eb5ee27991b322aa3cd9f1039aa18d543842009d39d2ce1b112cb96a84ffa9c",
   "tests/data/mark_rework_rows.jsonl": "a6d9399da7a33939d5906d25d87cb06cf4225f4d5b768c0713ee7d8f9019e64c",
   "tests/data/mathread_corpus.json": "6a9f2b9bae6b7d3e933d0f1d1412ca86707d179351bd70a78d7e5868aeb017c0",
   "tests/data/mathread_golden.json": "f562856257d81fbd5196ca0bfbb74c44903e075daec020150eebcd5a5b8074df",
@@ -111,7 +111,7 @@
   "math/texsymbols.py": "symbol tables",
   "reading/fold.py": "Text typography mapping and released compatibility/text folds",
   "reading/normalize.py": "released fold chain; math text helpers",
-  "reading/reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
+  "reading/reader/": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
   "reading/views.py": "view construction and cache",
   "scorers/unit_tests/compare.py": "verdict and reason assembly",
   "scorers/unit_tests/hyphenation.py": "hyphenation repeat candidates",
@@ -150,9 +150,17 @@
     "with_literal"
    ],
    "omni_parse_bench.chain.cell_build": [
-    "cells",
+    "cells"
+   ],
+   "omni_parse_bench.chain.cell_build.exponents": [],
+   "omni_parse_bench.chain.cell_build.lists": [],
+   "omni_parse_bench.chain.cell_build.raised": [
     "wholly_raised_as_baseline"
    ],
+   "omni_parse_bench.chain.cell_build.roles": [],
+   "omni_parse_bench.chain.cell_build.spacing": [],
+   "omni_parse_bench.chain.cell_build.units": [],
+   "omni_parse_bench.chain.cell_build.words": [],
    "omni_parse_bench.chain.core": [
     "CHAIN_RULES",
     "Cell",
@@ -331,23 +339,35 @@
     "unmarked_cased"
    ],
    "omni_parse_bench.reading.reader": [
+    "read",
+    "tokenize"
+   ],
+   "omni_parse_bench.reading.reader.builder": [],
+   "omni_parse_bench.reading.reader.charscripts": [
+    "script_class"
+   ],
+   "omni_parse_bench.reading.reader.foldmap": [],
+   "omni_parse_bench.reading.reader.htmltree": [
+    "has_cdata",
+    "hide_cdata",
+    "visible_html"
+   ],
+   "omni_parse_bench.reading.reader.linescan": [],
+   "omni_parse_bench.reading.reader.qtyscan": [
+    "QTY_SUFFIX",
+    "SOFT_BREAK",
+    "qty_canon"
+   ],
+   "omni_parse_bench.reading.reader.records": [
     "Block",
     "CLASSES",
     "CONTENT",
     "Document",
-    "QTY_SUFFIX",
     "RULES",
-    "SOFT_BREAK",
     "Token",
-    "crosses_cell",
-    "has_cdata",
-    "hide_cdata",
-    "qty_canon",
-    "read",
-    "script_class",
-    "tokenize",
-    "visible_html"
+    "crosses_cell"
    ],
+   "omni_parse_bench.reading.reader.wraps": [],
    "omni_parse_bench.reading.views": [
     "BREAK",
     "Block",
@@ -614,6 +634,11 @@
     "boxes": 1,
     "fold": 5,
     "fold_cased": 1
+   },
+   "omni_parse_bench.reading.reader": {
+    "builder": 1,
+    "linescan": 1,
+    "qtyscan": 1
    },
    "omni_parse_bench.reading.views": {
     "Block": 1,

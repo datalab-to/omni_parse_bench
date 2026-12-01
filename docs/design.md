@@ -278,7 +278,7 @@ summarize(lines) -> summary                      # over test lines: the headline
 check(pages) -> tests                            # every test of a dataset, and the dataset as a whole
 ```
 
-A test's text and a provider's HTML are compared on the normalizer chain: one reader (`reading/reader.py`) turns both
+A test's text and a provider's HTML are compared on the normalizer chain: one reader (`reading/reader/`) turns both
 into tokens, the Id to Text fold (`reading/fold.py`) runs on both, and the claim is matched at one point of the chain
 (Text, Cased or Words) by one edit distance ([scoring/chain.md](scoring/chain.md), [scoring/reader.md](scoring/reader.md)).
 Among the rules: a LaTeX span reads as the text it renders, without the spaces math mode doesn't render
@@ -421,10 +421,10 @@ omni_parse_bench/
       hyphenation.py  the exact continuation reading `repeat` tries where its count fails
   vocab.py        the closed vocabularies: output types, derivations, families, what each test type reads, tags
   reading/views.py        what a runner reads: views.Html (the HTML and its text view), views.Block
-  reading/reader.py       the reader: an output's HTML as blocks, lines and tokens, and a gold string as tokens
+  reading/reader/         the reader: an output's HTML as blocks, lines and tokens, and a gold string as tokens
   reading/fold.py         the Id to Text fold, as a table of operations
   chain/          the normalizer chain Id < Text < Cased < Words and its one distance: __init__.py (the points and
-                  entry points), core.py (shared vocabulary), cell_build.py (the cells), cost.py (the substitution
+                  entry points), core.py (shared vocabulary), cell_build/ (the cells, one module per concern), cost.py (the substitution
                   cost) and search.py (the window search); with math/mark_lattice.py (whether a gold's footnote
                   marks survive in a window)
   math/quantity.py     the quantity vocabulary and unit predicates (math/quantity_tables.json: the signed unit and currency tables)

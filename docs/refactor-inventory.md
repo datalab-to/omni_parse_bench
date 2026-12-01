@@ -41,11 +41,11 @@ under `policy.LOCATOR_OPTIONS` (`policy.locator_rules`): a scoped projection, no
 
 | module (under `omni_parse_bench/`) | owns |
 |---|---|
-| `reading/reader.py` | visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens |
+| `reading/reader/` | visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens |
 | `math/quantity.py` | unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: math/quantity_tables.json) |
 | `chain/__init__.py` | the chain's points and entry points: window matching, glue rereads, math alternative readings |
 | `chain/core.py` | shared vocabulary: points, rule list and rule state, cell and record types |
-| `chain/cell_build.py` | cell construction and protected roles |
+| `chain/cell_build/` | cell construction and protected roles, by concern: raised, exponents, units, roles, spacing, words, lists |
 | `chain/cost.py` | the substitution cost (cost/equality) |
 | `chain/search.py` | the window search |
 | `math/mark_lattice.py` | Mark optimal alignment and its fit cache |
