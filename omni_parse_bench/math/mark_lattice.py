@@ -135,6 +135,17 @@ class _Fit:
             got = self.groups[key] = (wc, ins, o_marks, toks)
         return got
 
+    def swap(self, i: int, j: int, wc: list[Cell]) -> bool:
+        """Whether the gold cells `i`, `i + 1` are an adjacent swap of the page cells `j`, `j + 1` (OSA: one
+        edit, Q:89/Q:91), no Mark span opening between them."""
+        g = self.g
+        return (
+            "osa" in self.rules and i + 1 < len(g) and j + 1 < len(wc)
+            and g[i].kind == g[i + 1].kind == wc[j].kind == wc[j + 1].kind == "c"
+            and g[i].sym != g[i + 1].sym and wc[j].sym == g[i + 1].sym and wc[j + 1].sym == g[i].sym
+            and i not in self.opens
+        )
+
     def cost(self, i: int, j: int, wc: list[Cell], key: int | None) -> int:
         k = (i, j) if key is None else (i, j, key)
         v = self.sub.get(k)  # type: ignore[call-overload]
@@ -258,6 +269,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     n, m = len(fit.g), len(wc)
     out, toks = fit.out, fit.group(gkey)[3]
     sub = lambda i, j: fit.cost(i, j, wc, gkey)  # noqa: E731
+    swap = lambda i, j: fit.swap(i, j, wc)  # noqa: E731
 
     memo: dict[tuple[int, int, int, int, int], bool] = {}
     # the only spaces that carry an edge flag are the ones beside a Mark
@@ -322,18 +334,18 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     ends_set = set(cand_ends)
     for c0 in starts():
         # the law's cost is the window's own: at most `k`, for every window
-        f = _forward(n, c0, top, k, ins, sub, fit)
+        f = _forward(n, c0, top, k, ins, sub, fit, swap)
         last: dict[int, int] = {}
         for (j, _fl), v in f[n].items():
             if v < last.get(j, INF):
                 last[j] = v
         for c1 in sorted(last):
-            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, last[c1], ins, sub, run_ok):
+            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, last[c1], ins, sub, run_ok, swap):
                 return True
     return False
 
 
-def _forward(n: int, c0: int, top: int, bound: int, ins, sub, fit) -> list[dict[tuple[int, int], int]]:
+def _forward(n: int, c0: int, top: int, bound: int, ins, sub, fit, swap) -> list[dict[tuple[int, int], int]]:
     """Row `i` of the alignment table from (0, c0): (column, state of the gold's deletions up to cell i-1, see
     `_word_tables`) -> cost, for the cells that cost at most `bound`. A deleted gold word pays its blank when
     its last cell is deleted."""
@@ -361,13 +373,20 @@ def _forward(n: int, c0: int, top: int, bound: int, ins, sub, fit) -> list[dict[
                 nf = atab[i - 1][fl]
                 if v <= bound and v < cand.get((j + 1, nf), bound + 1):
                     cand[(j + 1, nf)] = v
+        if i >= 2:
+            # an adjacent swap of two gold cells is one edit (OSA), from the row two cells back
+            for (j, fl), c in f[i - 2].items():
+                if j + 2 <= top and c + 1 <= bound and swap(i - 2, j):
+                    nf = atab[i - 1][atab[i - 2][fl]]
+                    if c + 1 < cand.get((j + 2, nf), bound + 1):
+                        cand[(j + 2, nf)] = c + 1
         row = cand
         close(row)
         f.append(row)
     return f
 
 
-def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok) -> bool:
+def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap) -> bool:
     """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the Mark spans of `fit` (see
     `_marks_fit`)."""
     inf = best + 1
@@ -393,6 +412,10 @@ def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok) -> bool:
                         v = min(v, bi[(j + 1, fl)] + ins[j])
                     if (j + 1, nfa) in bn:
                         v = min(v, bn[(j + 1, nfa)] + sub(i, j))
+                if i + 2 <= n and j + 2 <= c1 and swap(i, j):
+                    nf2 = atab[i + 1][nfa]
+                    if (j + 2, nf2) in b[i + 2]:
+                        v = min(v, b[i + 2][(j + 2, nf2)] + 1)
                 if v < inf:
                     bi[(j, fl)] = v
     opens, closes, anchors = fit.opens, fit.closes, fit.anchors
@@ -424,6 +447,16 @@ def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok) -> bool:
                 pass
             else:
                 stack.append((i + 1, j + 1, atab[i][fl], j + 1 if i in opens else (-1 if i in closes else s)))
+        # an adjacent swap: one edit; a span closing at its first cell ends before the pair, one at its second
+        # cell or opening there as with an aligned cell
+        if i + 2 <= n and j + 2 <= c1 and swap(i, j):
+            nf2 = atab[i + 1][atab[i][fl]]
+            if (j + 2, nf2) in b[i + 2] and fij + 1 + b[i + 2][(j + 2, nf2)] == best and not (
+                (i in closes and not run_ok(closes[i], s, j, c0, c1))
+                or ((i + 1) in closes and not run_ok(closes[i + 1], -1 if i in closes else s, j + 1, c0, c1))
+            ):
+                after = j + 2 if (i + 1) in opens else (-1 if (i in closes or (i + 1) in closes) else s)
+                stack.append((i + 2, j + 2, nf2, after))
         # a gold cell deleted
         if (
             i < n and i not in anchors and (j, dtab[i][fl][1]) in b[i + 1]
