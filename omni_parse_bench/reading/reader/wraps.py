@@ -15,13 +15,18 @@ def _wrap_case_ok(after: str, before: str) -> bool:
     (lower-lower or UPPER-UPPER) in the same script."""
     if not after or not before or not after.isalpha() or not before.isalpha():
         return False
-    # a titlecase letter (`ǅ`) is a capital: after a lowercase letter only a letter that is neither uppercase
-    # nor titlecase follows (docs/design.md, hyphens at a line end; normalize.py reads it the same way)
-    return _capital(after) == _capital(before) and _letter_script(after) == _letter_script(before)
+    # v1.5j/l (SD:60, SD:73; QS:45, QS:53): lower/lower or upper/upper; a titlecase letter (`ǅ`) is neither, so
+    # it matches nothing (docs/design.md, hyphens at a line end); a caseless letter matches a caseless one
+    return _case(after) == _case(before) != "title" and _letter_script(after) == _letter_script(before)
 
 
-def _capital(ch: str) -> bool:
-    return ch.isupper() or ch.istitle()
+def _case(ch: str) -> str:
+    """`upper`, `title` (a titlecase letter that is not uppercase), `lower` or `none` (caseless)."""
+    if ch.isupper():
+        return "upper"
+    if ch.istitle():
+        return "title"
+    return "lower" if ch.islower() else "none"
 
 
 def _word_base(text: str) -> str:

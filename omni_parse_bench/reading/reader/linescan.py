@@ -56,7 +56,7 @@ from .qtyscan import (
     _unit_exponent_dash,
     qty_canon,
 )
-from .wraps import _capital, _wrap_case_ok  # noqa: F401
+from .wraps import _case, _wrap_case_ok  # noqa: F401
 
 
 _DASH_FOLD = str.maketrans(dict.fromkeys("‐‑‒–—―﹣－", "-"))  # the fold writes these "-": signs too
@@ -278,7 +278,7 @@ class _LineScan:
                 e += 1
             closed = spec and unicodedata.normalize("NFC", u[j:e]).lower() in quantity.WRAP_CLOSED
             same = not spec or j >= n or (
-                _capital(u[j : j + 1]) == _capital(_last_base(u, i))
+                _case(u[j : j + 1]) == _case(_last_base(u, i)) != "title"
                 and _letter_script(u[j]) == _letter_script(_last_base(u, i))
             )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
             # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
