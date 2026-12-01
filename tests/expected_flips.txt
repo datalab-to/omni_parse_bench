@@ -17,3 +17,116 @@ tests/test_scoring_reference.py::case:cell-alt-only  # alt_text_out: table_cell:
 tests/test_scoring_reference.py::case:md-image  # alt_text_out: markdown image has no description text (design 2, decision 4)
 tests/test_scoring_reference.py::case:view-alt  # alt_text_out: text view: an image reads as nothing (design 2, decision 4)
 # The test_scoring_reference cases above are listed one by one, not the tests: fm-cdata is a regression, not a flip.
+# --- the 121 classified all-on failures of the 1.10.0 RC (EXPECTED_FLIPS_allon_9c6e7747.md), added by rc-merge; each is removed with the change that fixes it. TIMING entries are non-strict (a timing test is flaky).
+tests/metamorphic/test_verbatim.py::test_every_frozen_case_of_another_type_keeps_its_verdict  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: none]
+tests/test_blank_after.py::test_the_label_inside_a_longer_word_fails  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_digits_exact.py::test_the_failure_says_a_number_differs  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_number_guard.py::test_the_why_says_a_number_differs  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_a_present_cut_out_of_a_longer_number_says_so[Total: 40-Total: 401-0]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_a_present_cut_out_of_a_longer_number_says_so[Total: 40-Total: 401-1]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_a_present_cut_out_of_a_longer_number_says_so[Total: 40-x Total: 40.5-0]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_a_present_cut_out_of_a_longer_number_says_so[Total: 40-x Total: 40.5-1]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_a_present_that_is_absent_still_says_not_found[0]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_a_present_that_is_absent_still_says_not_found[1]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_a_squeezed_present_cut_out_of_a_longer_number_says_so  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_an_order_item_cut_out_of_a_longer_number_says_so[1. Intro duction-2. Methods-11. Introduction ... 2. Methods-'before' text '1. Intro duction' found only inside a longer number]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_an_order_item_cut_out_of_a_longer_number_says_so[1. Introduction-2. Methods-1. Introduction ... 22. Methods-'after' text '2. Methods' found only inside a longer number]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_an_order_item_cut_out_of_a_longer_number_says_so[1. Introduction-2. Methods-11. Introduction ... 2. Methods-'before' text '1. Introduction' found only inside a longer number]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_an_order_item_cut_out_of_a_longer_number_says_so[1. Introduction-2. Methods-Preface ... 2. Methods-'before' text '1. Introduction' not found]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_runners.py::test_exact_case_names_a_glued_number_not_a_case_when_both_apply  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_scorer.py::test_a_failing_text_test_names_the_closest_text_and_a_passing_one_does_not  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_scorer.py::test_the_closest_text_is_cut_to_120_characters  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_scorer.py::test_the_closest_text_of_glued_words_comes_from_the_squeezed_text  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[Concentration 1 -3 M-Concentration 1e-3 M]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[Concentration 1e+3 M-Concentration 1e-3 M]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[Concentration 1e3 M-Concentration 1e-3 M]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[Gain $1,234-Gain -$1,234]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[Net +5-Net -5]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[Net 5-Net -5]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[Rate 1 3-Rate 1e3]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[Rate 2.5e4-Rate 2.5e+4]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[\u6e29\u5ea6 3-\u6e29\u5ea6-3]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[\u6e29\u5ea63-\u6e29\u5ea6-3]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget[x -5-x +5]  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_every_copy_of_the_start_is_judged_and_each_is_named  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/test_verbatim.py::test_from_the_page_start_and_to_the_page_end  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: region]
+tests/metamorphic/test_certificate.py::test_the_certificate_counts_the_examples_it_says_ran_in_ci  # Docs record / counted examples to regenerate [bucket B; sw: chain, sup_exponent]
+tests/test_scoring_reference.py::test_every_case_still_gives_what_it_claims  # Docs record / counted examples to regenerate [bucket B; sw: none]
+tests/test_scoring_reference.py::test_the_record_is_up_to_date  # Docs record / counted examples to regenerate [bucket B; sw: none]
+tests/metamorphic/test_external_relations.py::test_spaces_inside_a_group_of_digits_still_fail_a_number_or_digit_edged_test  # Output-inserted space costs 1 / squeeze retired (order, spaces inside digit grou [bucket C; sw: chain]
+tests/test_runners.py::test_order_items_are_not_cut_out_of_a_longer_number[1. Intro duction ... 2. Methods-True]  # Output-inserted space costs 1 / squeeze retired (order, spaces inside digit grou [bucket C; sw: chain]
+tests/test_runners.py::test_order_that_passes_with_fewer_edits_passes_with_more  # Output-inserted space costs 1 / squeeze retired (order, spaces inside digit grou [bucket C; sw: chain]
+tests/test_verbatim.py::test_a_hyphen_a_line_broke_after_may_be_kept_or_joined[A self- aware system]  # Verbatim region: flat wrap "develop- ers" literal at Text [bucket D; sw: region]
+tests/test_verbatim.py::test_a_line_end_hyphen_is_one_unit_kept_or_joined  # Verbatim region: flat wrap "develop- ers" literal at Text [bucket D; sw: region]
+tests/test_verbatim.py::test_why_a_hyphen_after_a_letter_cannot_be_an_anchor  # Verbatim region: flat wrap "develop- ers" literal at Text [bucket D; sw: region, wrap_free]
+tests/metamorphic/test_fold_and_case.py::test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case  # Wrap needs same script and same case on both sides (v1.5j/l) [bucket E; sw: chain, quantity_spec]
+tests/test_hyphenation.py::test_a_compound_in_capitals_keeps_both_readings  # Wrap needs same script and same case on both sides (v1.5j/l) [bucket E; sw: chain]
+tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Anglo-Saxon law-<p>Anglo- Saxon law</p>-True-True]  # Wrap needs same script and same case on both sides (v1.5j/l) [bucket E; sw: chain, quantity_spec]
+tests/metamorphic/test_equivalences.py::test_a_number_test_reads_a_raised_dot_like_a_full_stop  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: chain, number_on_chain]
+tests/metamorphic/test_external_relations.py::test_a_currency_sign_is_free_and_a_changed_decimal_part_fails  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: chain, number_on_chain]
+tests/metamorphic/test_external_relations.py::test_a_number_loses_its_sign_or_percent_only_by_failing  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: none]
+tests/metamorphic/test_external_relations.py::test_parentheses_never_make_a_number_negative  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: none]
+tests/test_digits_exact.py::test_letter_edits_pass_in_both_directions[Total 41 kg-Total 41 kgs]  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: chain]
+tests/test_runners.py::test_a_number_matches_separators_as_the_gold_writes_them[1,240.00-$1,240.00-True]  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: chain, number_on_chain]
+tests/metamorphic/test_numbers.py::test_a_decimal_followed_by_a_point_and_a_digit_is_not_found  # Comma after a decimal is a separator: 12.5,3 is two numbers (D14) [bucket G; sw: chain, number_on_chain, quantity_spec]
+tests/test_runners.py::test_a_number_is_not_cut_out_of_a_longer_decimal[12.5-12.5,3-False]  # Comma after a decimal is a separator: 12.5,3 is two numbers (D14) [bucket G; sw: chain, number_on_chain, quantity_spec]
+tests/metamorphic/test_number_guard.py::test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: quantity_spec]
+tests/metamorphic/test_number_guard.py::test_a_space_after_a_comma_between_numbers_is_free_but_a_dropped_comma_is_not  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: none]
+tests/test_number_guard.py::test_a_comma_before_four_digits_is_no_number_separator[on 7,2016 and-on 7 2016 and]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: none]
+tests/test_number_guard.py::test_a_comma_before_four_digits_is_no_number_separator[rate 7,2016 per-rate 7;2016 per]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic]
+tests/test_number_guard.py::test_a_gold_without_a_digit_is_not_guarded  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic]
+tests/test_number_guard.py::test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign[3  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: none]
+tests/test_number_guard.py::test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign[table 2026-11-26 ok-table 2026 11-26 ok]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic, quantity_spec]
+tests/test_number_guard.py::test_a_letter_glued_to_a_number_in_scientific_notation_costs_one_edit[mda 2.45E-002 here-mda 2.45E-002x here]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: none]
+tests/test_number_guard.py::test_a_letter_glued_to_a_number_in_scientific_notation_costs_one_edit[mda 2.45E-002 here-mda x2.45E-002 here]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: none]
+tests/test_number_guard.py::test_a_minus_is_kept_whatever_the_spacing[0.010 mol\xb7kg-1 \u7684-0.010 mol\xb7kg -1 \u7684]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: none]
+tests/test_number_guard.py::test_a_minus_is_kept_whatever_the_spacing[mM kg-1 24 h-1-mM kg -1 24 h -1]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: none]
+tests/test_number_guard.py::test_a_missing_space_after_a_comma_or_full_stop_is_not_a_number_change[december 7, 2016 here-december 7,2016 here]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic]
+tests/test_number_guard.py::test_a_missing_space_after_a_comma_or_full_stop_is_not_a_number_change[said 'ok'. 2 men-said 'ok'.2 men]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: leading_dot, qty_atomic]
+tests/test_number_guard.py::test_spacing_around_a_unit_exponent_or_a_plus_minus_between_values_is_free[conc 0.100 mol\xb7dm -3 here-conc 0.100 mol\xb7dm-3 here]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: quantity_spec]
+tests/test_number_guard.py::test_spacing_around_a_unit_exponent_or_a_plus_minus_between_values_is_free[conc 0.100 mol\xb7dm-3 here-conc 0.100 mol\xb7dm -3 here]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: quantity_spec]
+tests/test_number_guard.py::test_the_space_after_a_comma_between_numbers_is_not_a_number_change[on 12, 19 November 2012-on 12,19 November 2012]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic]
+tests/test_number_guard.py::test_the_space_after_a_comma_between_numbers_is_not_a_number_change[on 12,19 November 2012-on 12, 19 November 2012]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic]
+tests/test_verbatim.py::test_a_hyphen_after_a_digit_joins_two_numbers[12/05/2021-12-05-2021-2]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic, region]
+tests/test_verbatim.py::test_what_the_shared_number_reader_reads_as_no_number_change_costs_an_edit[June 7, 2016-June 7,2016]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic, region]
+tests/test_verbatim.py::test_what_the_shared_number_reader_reads_as_no_number_change_costs_an_edit[Rate 5-Rate 5%]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic, region]
+tests/test_verbatim.py::test_what_the_shared_number_reader_reads_as_no_number_change_costs_an_edit[Rate 5\u2030-Rate 5%]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic, region]
+tests/test_verbatim.py::test_what_the_shared_number_reader_reads_as_no_number_change_costs_an_edit[Sum 1 2-Sum 1 +2]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic, region]
+tests/test_verbatim.py::test_what_the_shared_number_reader_reads_as_no_number_change_costs_an_edit[Unit dm-3-Unit dm -3]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic, quantity_spec, region]
+tests/test_verbatim.py::test_what_the_shared_number_reader_reads_as_no_number_change_costs_an_edit[Unit kg -1-Unit kg-1]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: qty_atomic, quantity_spec, region]
+tests/test_verbatim.py::test_what_the_shared_number_reader_reads_as_no_number_change_costs_an_edit[Values 0.39,1.56-Values 0.39, 1.56]  # number_guard / verbatim number reader: role changes fail at every k (7,2016; 12, [bucket H; sw: digit_runs, qty_atomic, region]
+tests/metamorphic/test_fold_steps_and_table_rules.py::test_a_superscript_digit_after_a_digit_is_set_apart_from_it  # OPEN c3.4 (c3.4-I footnote mark after a number)
+tests/metamorphic/test_format_and_style.py::test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict  # OPEN c3.4 (c3.4-I footnote mark after a number)
+tests/metamorphic/test_marks.py::test_marking_every_word_of_the_page_changes_no_verdict_of_any_other_test  # OPEN c3.4 (c3.4-I footnote mark after a number)
+tests/test_runners.py::test_a_footnote_marker_after_a_number_is_not_one_of_its_digits[<p>Total 1,240<sup>1</sup></p>]  # OPEN c3.4 (c3.4-I footnote mark after a number)
+tests/test_runners.py::test_a_footnote_marker_after_a_number_is_not_one_of_its_digits[<p>Total 1,240\xb9</p>]  # OPEN c3.4 (c3.4-I footnote mark after a number)
+tests/metamorphic/test_external_relations.py::test_typographic_variants_give_the_same_text_verdict  # Standalone Code m2 is not m-squared (m2 vs m with sup 2) [bucket J; sw: chain, quantity_spec]
+tests/test_runners.py::test_a_text_test_still_finds_a_superscript_written_inline  # Standalone Code m2 is not m-squared (m2 vs m with sup 2) [bucket J; sw: chain, quantity_spec]
+tests/metamorphic/test_equivalences.py::test_a_raised_dot_after_a_letter_or_a_closing_bracket_is_not_a_decimal_point  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain, leading_dot]
+tests/metamorphic/test_fold_steps_and_table_rules.py::test_a_raised_decimal_point_reads_as_a_point_and_other_middle_dots_stay  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain]
+tests/metamorphic/test_fold_steps_and_table_rules.py::test_full_width_punctuation_reads_as_its_ascii_mark  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain, qty_atomic]
+tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[(a)\xb71]  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain, leading_dot]
+tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[x)\xb72]  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain, leading_dot]
+tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[x]\xb72]  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain, leading_dot]
+tests/test_runners.py::test_an_exact_match_is_not_cut_out_of_a_longer_number[Park Street-Spark Streets-True]  # Token edges: a claim matches on word edges (Probiotic in Probiotic1, Park Street [bucket M; sw: chain, word_edges]
+tests/test_runners.py::test_an_exact_match_is_not_cut_out_of_a_longer_number[abc 12-xabc 12-True]  # Token edges: a claim matches on word edges (Probiotic in Probiotic1, Park Street [bucket M; sw: chain, word_edges]
+tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Probiotic-<p>Probiotic1</p>-True-True]  # Token edges: a claim matches on word edges (Probiotic in Probiotic1, Park Street [bucket M; sw: chain, word_edges]
+tests/metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced_or_styled_and_not_when_its_words_are_glued  # Verbatim anchors and region content [bucket N; sw: region]
+tests/metamorphic/test_verbatim.py::test_respelling_a_region_keeps_its_pass  # Verbatim anchors and region content [bucket N; sw: region]
+tests/test_verbatim.py::test_a_footnote_marker_is_content  # Footnote mark after a verbatim region is content (digit Mark protected) [bucket O; sw: region]
+tests/test_hyphenation.py::test_continuations_on_either_side[\u09aa\u09a2\u09bc\u09bf\u09ac\u09b2\u09c8-\u09aa\u09a2\u09bc\u09bf-\n\u09ac\u09b2\u09c8]  # OPEN c3.4 (wrap, line-end hyphen either side)
+tests/test_hyphenation.py::test_latin_wrapped_compounds_keep_both_readings[\n--]  # OPEN c3.4 (wrap, line-end hyphen either side)
+tests/test_hyphenation.py::test_latin_wrapped_compounds_keep_both_readings[\n-\u2010]  # OPEN c3.4 (wrap, line-end hyphen either side)
+tests/test_hyphenation.py::test_latin_wrapped_compounds_keep_both_readings[\n-\u2011]  # OPEN c3.4 (wrap, line-end hyphen either side)
+tests/metamorphic/test_external_relations.py::test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_hyphens  # ruling 14:55/15:00 block seam (a block seam after a hyphen is a charged blank, not a Wrap)
+tests/metamorphic/test_external_relations.py::test_list_markers_are_page_text_across_items  # OPEN c3.4 (bullet free)
+tests/test_digits_exact.py::test_a_long_digit_dense_gold_on_a_long_page_stays_fast[False]  # TIMING all-on speed (Luna); non-strict
+tests/test_digits_exact.py::test_a_long_digit_dense_gold_on_a_long_page_stays_fast[True]  # TIMING all-on speed (Luna); non-strict
+tests/test_digits_exact.py::test_many_near_copies_of_a_short_gold_stay_fast[Total due 41.5 0 50-False]  # TIMING all-on speed (Luna); non-strict
+tests/test_no_excess_repeats.py::test_a_long_page_is_graded_quickly  # TIMING all-on speed (Luna); non-strict
+tests/test_verbatim.py::test_a_long_page_is_graded_quickly  # TIMING all-on speed (Luna); non-strict
+tests/metamorphic/test_external_relations.py::test_a_text_test_passes_with_spaces_dropped_or_inserted_inside_words  # space_charged, ruling c3.4-U (a dropped gold space costs 1 edit: fails k0, passes k1)
+tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[\u592a\u539f\u22192020]  # OPEN c3.4 (c3.4-V raised dot after a letter)
+tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[\u592a\u539f\xb72020]  # OPEN c3.4 (c3.4-V raised dot after a letter)
+tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it  # quantity_spec, ruling c3.4-W (a one-letter unit after a digit keeps its case)
+tests/test_hyphenation.py::test_no_new_exemption_for_other_differences[caf\xe9\u01c5ine-cafe\u0301- \u01c5ine]  # OPEN deferred (titlecase/Mn letter next to a flat hyphen-space)

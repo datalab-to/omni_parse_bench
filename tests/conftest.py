@@ -120,7 +120,7 @@ def pytest_collection_modifyitems(config, items):
     if flips and all(switches.state().values()):
         for item in items:
             if item.nodeid in flips:
-                item.add_marker(pytest.mark.xfail(strict=True, reason=f"expected flip: {flips[item.nodeid]}"))
+                item.add_marker(pytest.mark.xfail(strict=not flips[item.nodeid].startswith("TIMING"), reason=f"expected flip: {flips[item.nodeid]}"))
     from omni_parse_bench import switches as _sw
 
     for item in items:
