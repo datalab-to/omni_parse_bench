@@ -65,7 +65,7 @@ def test_paragraphs_as_markdown_or_html_get_the_same_text_verdicts(paragraphs):
     for x in paragraphs:
         p = text_claims.Present(text_claims.Text(x, 0))
         if re.fullmatch(r"(?:_ *){3,}", x):
-            # A Markdown line of only 3+ `_` (blanks may sit between: `____ ____`) is a thematic break (<hr/>),
+            # A Markdown line of only 3+ `_` (blanks may sit between) is a thematic break (<hr/>),
             # which carries no run, and a
             # gold 3+ '_' run stays content (12:55 withdrew 12:50(2); spec_decisions_v15.md:533): gold
             # '____' passes on '<p>____</p>', and on the <hr/> only when a paragraph of the page has a
