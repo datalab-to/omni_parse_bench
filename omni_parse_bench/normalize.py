@@ -58,12 +58,9 @@ _LEADERS = re.compile(
 # content
 _IN_LINE_SPACE = r"[^\S\u2029\n]"
 _LEADER_RUN = re.compile(rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DASH}(?!\d)){_IN_LINE_SPACE}*)+")
-_LEADER_UNDERSCORE_EQ = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_UNDERSCORES = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_EQUALS = re.compile(rf"(?:={_IN_BLOCK_SPACE}*){{3,}}")
-_LEADER_STARS = re.compile(rf"(?<!\S)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
 _STAR_LINE = re.compile(rf"^{_IN_BLOCK_SPACE}*(?:\*{_IN_BLOCK_SPACE}*){{3,}}$")
-_LEADER_STARS_MID = re.compile(rf"(?<=\s)(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
 _NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
 
 

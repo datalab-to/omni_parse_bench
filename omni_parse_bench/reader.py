@@ -363,7 +363,6 @@ _SQUARED_UNITS = {
 # A character that, directly before a sign, makes it a sign: a start of line, space, opening bracket, "=", an
 # operator or a CJK character. After a letter or a digit with no space a sign is a `Sym`.
 _SIGN_BEFORE = frozenset("([{<=:;,/*×÷^|&~\"'“‘«¿¡")
-_FOOT_SYMBOLS = frozenset("*†‡§¶#")
 
 # The scan alphabet: characters of `u`, the line the scanner reads, that no text can be (a literal one in a
 # line is replaced by an unassigned stand-in the line does not hold, and takes its own character back in each
@@ -819,21 +818,6 @@ _FULLWIDTH_COMMA = re.compile(r"(?<=\d)，(?=\d)")
 # a full stop between digits is a decimal point; a comma between digits is a thousands separator only before
 # exactly three digits (`1，234`), else it is a list comma that the fold spaces (`1。13，3。99`)
 _FULLWIDTH_BETWEEN_DIGITS = re.compile(r"(?<=\d)(?:[。｡](?=\d)|[，､、](?=\d{3}(?!\d)))")
-# a list comma inside a bracket, any number of digits
-_FULLWIDTH_LIST_COMMA = re.compile(r"(?<=\d)[，､、](?=\d)")
-
-
-def _fullwidth_list_comma(u: str) -> str:
-    """Spec section 2.2 with row B13: a full-width comma between digits inside an open bracket of the line is
-    the ASCII list comma (one character for one)."""
-
-    def sub(m):
-        text = u[: m.start()]
-        depth = sum(text.count(c) for c in "([{（［｛") - sum(text.count(c) for c in ")]}）］｝")
-        return _FULLWIDTH_MARKS[m[0]] if depth > 0 else m[0]
-
-    return _FULLWIDTH_LIST_COMMA.sub(sub, u)
-
 
 
 class _LineScan:
