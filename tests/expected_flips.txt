@@ -189,7 +189,6 @@ tests/test_blank_after.py::test_a_blank_field_passes[a glued page]  # a Hunter t
 tests/test_blank_after.py::test_a_pass_is_a_plain_present_pass  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_blank_after.py::test_a_table_the_cell_reader_cannot_parse_is_read_as_text  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_digits_exact.py::test_no_digit_keeps_todays_verdicts  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
-tests/test_flow.py::test_opb_version_is_the_packages  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Hevesy Istvan . . . . . Julius Knaack]  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Name . . . . 12]  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_leader_rule.py::test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion[Name .  .   .   . 12]  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
