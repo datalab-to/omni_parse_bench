@@ -9,12 +9,13 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def tokens(s: str) -> list[tuple[str, str]]:
     return [(t.text, t.cls) for t in chain.tokens_of_output(f"<p>{s}</p>")]
 
 
 def present(gold: str, page: str, k: int = 0) -> bool:
-    return R.present(R.Present(R.Text(gold, k)), views.html(f"<p>{page}</p>"))[0]
+    return R.present(text_claims.Present(text_claims.Text(gold, k)), views.html(f"<p>{page}</p>"))[0]
 
 
 @pytest.mark.parametrize("page, unit", [("428 ml min1", "428 ml"), ("428 kg min1", "428 kg"), ("5 ml kg1", "5 ml"),

@@ -81,7 +81,7 @@ there when the test loads. The text must also have a cased letter (`123` has no 
 
 A `repeat` test counts a text or a number: its content is the same kind of arg, and `expected_count` says how
 many copies the page holds. A text is counted as whole words after folding; a number is counted as `present`
-finds it (digit for digit, `runners._number_copies`), line by line and without the digits a footnote mark or a
+finds it (digit for digit, `repeat._number_copies`), line by line and without the digits a footnote mark or a
 list adds; the count, not the kind, is what a `repeat` test adds.
 
 A hyphen at a line end is read by the chain's wrap law (`wrap_free`, [scoring/chain.md](scoring/chain.md)):

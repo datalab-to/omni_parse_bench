@@ -12,6 +12,7 @@ from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import empty_page
@@ -216,7 +217,7 @@ def test_order_reads_folded_text():
 
 def test_repeat_does_not_count_a_longer_word():
     v = html("<p>Passive Income and Loss</p><p>Nonpassive Income and Loss</p><p>Passive Income and Loss</p>")
-    assert R.repeat(R.Repeat(text_claims.Text("Passive Income and Loss", 0), 2), v)[0]
+    assert repeat.repeat(repeat.Repeat(text_claims.Text("Passive Income and Loss", 0), 2), v)[0]
 
 
 # Cases: other separators, a longer number, a sign, parentheses, a currency or percent sign, an image
@@ -271,14 +272,14 @@ def test_repeat_does_not_count_a_longer_word():
     ("2", 2, "<ol><li>a</li><li>b 2</li></ol>", False),
 ])
 def test_repeat_counts_a_number_as_present_finds_it(gold, count, text, passes):
-    t = R.Repeat(text_claims.Number(gold), count)
+    t = repeat.Repeat(text_claims.Number(gold), count)
     assert R.VALID["repeat"][0](t)
-    ok, why = R.repeat(t, html(text))
+    ok, why = repeat.repeat(t, html(text))
     assert ok is passes, why
 
 
 def test_repeat_of_a_number_says_how_many_copies_it_found():
-    ok, why = R.repeat(R.Repeat(text_claims.Number("1,240"), 3), html("<p>1,240</p><p>1,240</p>"))
+    ok, why = repeat.repeat(repeat.Repeat(text_claims.Number("1,240"), 3), html("<p>1,240</p><p>1,240</p>"))
     assert not ok and why == "'1,240' appears 2x, not 3x"
 
 
@@ -334,23 +335,23 @@ def test_a_block_covering_half_a_place_holds_it_at_any_scale():
     half = (0.623881554931733, 0.0, 0.7905482215983997, 0.5)
     for scale in (1.0, 0.375):
         t = layout_format.LayoutKind(text_claims.Text("x", 0, (tuple(x * scale for x in place),)), "text")
-        assert layout_format.layout_kind(t, (R.Block("text", tuple(x * scale for x in half), ""),))[0], scale
+        assert layout_format.layout_kind(t, (views.Block("text", tuple(x * scale for x in half), ""),))[0], scale
 
 
 def test_layout_kind_reads_the_smallest_block_holding_the_place():
     place = ((0.1, 0.1, 0.4, 0.15),)
-    page = R.Block("table", (0.0, 0.0, 1.0, 1.0), "")
-    line = R.Block("heading", (0.09, 0.09, 0.5, 0.16), "Results")
+    page = views.Block("table", (0.0, 0.0, 1.0, 1.0), "")
+    line = views.Block("heading", (0.09, 0.09, 0.5, 0.16), "Results")
     t = layout_format.LayoutKind(text_claims.Text("Results", 0, place), "heading")
     assert layout_format.layout_kind(t, (page, line))[0]
     assert not layout_format.layout_kind(t, (page,))[0]
-    assert not layout_format.layout_kind(t, (R.Block("heading", (0.5, 0.5, 0.9, 0.9), ""),))[0]
+    assert not layout_format.layout_kind(t, (views.Block("heading", (0.5, 0.5, 0.9, 0.9), ""),))[0]
 
 
 def test_of_two_blocks_of_equal_area_the_first_listed_holds_the_place():
     # Both areas are 0.02 in exact arithmetic; in floats the second is a hair smaller.
     place = ((0.2, 0.8, 0.3, 0.9),)
-    heading, text = R.Block("heading", (0.2, 0.8, 0.4, 0.9), ""), R.Block("text", (0.2, 0.8, 0.3, 1.0), "")
+    heading, text = views.Block("heading", (0.2, 0.8, 0.4, 0.9), ""), views.Block("text", (0.2, 0.8, 0.3, 1.0), "")
     assert layout_format.holder(place, (heading, text)) is heading
     assert layout_format.holder(place, (text, heading)) is text
 
@@ -359,8 +360,8 @@ def test_the_area_tie_does_not_depend_on_the_scale_of_the_boxes():
     # The heading is 1e-6 larger in area than the text block: the text block holds the place at any scale.
     for k in (1, 0.05, 0.001):
         place = ((0, 0, 0.1 * k, 0.1 * k),)
-        heading = R.Block("heading", (0, 0, 0.1000001 * k, 0.1 * k), "")
-        text = R.Block("text", (0, 0, 0.1 * k, 0.1 * k), "")
+        heading = views.Block("heading", (0, 0, 0.1000001 * k, 0.1 * k), "")
+        text = views.Block("text", (0, 0, 0.1 * k, 0.1 * k), "")
         assert layout_format.holder(place, (heading, text)) is text, k
 
 
@@ -368,7 +369,7 @@ def test_a_list_item_or_form_field_block_is_text_and_nothing_else_is():
     place = ((0.1, 0.1, 0.4, 0.15),)
     text, heading = (layout_format.LayoutKind(text_claims.Text("1. Mix well", 0, place), k) for k in ("text", "heading"))
     for label in ("text", "list", "form", "table", "heading"):
-        block = (R.Block(label, (0.09, 0.09, 0.5, 0.16), ""),)
+        block = (views.Block(label, (0.09, 0.09, 0.5, 0.16), ""),)
         assert layout_format.layout_kind(text, block)[0] == (label in ("text", "list", "form")), label
         assert layout_format.layout_kind(heading, block)[0] == (label == "heading"), label
 

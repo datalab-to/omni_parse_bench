@@ -8,9 +8,9 @@ from test_invariants import answer
 from metamorphic.common import CELL, HOLDS, NUMBER, ORDER, REPEAT, REPEAT_NUMBER, TEXT, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
-from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
 @relation(HOLDS, pool="batch")
 @given(st.lists(st.sampled_from([*TEXT, *NUMBER, *ORDER, *REPEAT, *REPEAT_NUMBER, *CELL]), min_size=1,
@@ -25,13 +25,13 @@ def test_a_tests_verdict_does_not_depend_on_the_tests_scored_with_it(chosen, rnd
     # Given one output holding the answers of a few tests side by side (a number is asked by one test at most:
     # a repeat of it and another test of it would count each other's copies)
     numbers = [t.params.content.number for t in chosen
-               if isinstance(t.params, (text_claims.Present, runners.Repeat))
+               if isinstance(t.params, (text_claims.Present, repeat.Repeat))
                and isinstance(t.params.content, text_claims.Number)]
     assume(len(numbers) == len(set(numbers)))
     # (and no repeat test's number is counted more often on the whole page than that test expects)
     page = views.html("".join(answer(t)["html"] for t in chosen))
-    assume(all(runners._number_copies(t.params.content.number, page) == t.params.expected_count
-               for t in chosen if isinstance(t.params, runners.Repeat)
+    assume(all(repeat._number_copies(t.params.content.number, page) == t.params.expected_count
+               for t in chosen if isinstance(t.params, repeat.Repeat)
                and isinstance(t.params.content, text_claims.Number)))
     output = {"html": "".join(answer(t)["html"] for t in chosen)}
     shuffled = list(chosen)

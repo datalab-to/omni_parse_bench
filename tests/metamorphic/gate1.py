@@ -15,6 +15,7 @@ from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import repeat as repeat_runner
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 BUDGETS = (0, 1, 2, 3)
@@ -47,7 +48,7 @@ def order(before: str, after: str, page: str, k: int = 0) -> bool:
 
 
 def repeat(gold: str, n: int, page: str) -> bool:
-    return R.repeat(R.Repeat(text_claims.Text(gold, 0), n), views.html(page))[0]
+    return repeat_runner.repeat(repeat_runner.Repeat(text_claims.Text(gold, 0), n), views.html(page))[0]
 
 
 def number(gold: str, page: str) -> bool:

@@ -2,12 +2,12 @@
 '$' of the span is no currency sign. space_charged."""
 
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import views
 
 
+from omni_parse_bench.scorers.unit_tests import repeat
 def copies(page):
-    return R._number_copies("0.03", views.html(page))
+    return repeat._number_copies("0.03", views.html(page))
 
 
 def test_a_number_inside_a_math_span_counts():

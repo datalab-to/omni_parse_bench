@@ -20,7 +20,7 @@ from omni_parse_bench import chain, vocab
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 
-from . import empty_page, numbers, runners, schema, table_cells, text_claims, verbatim
+from . import empty_page, numbers, repeat, runners, schema, table_cells, text_claims, verbatim
 
 FIELDS = ("id", "test_type", "output_type", "derivation", "tags", "args", "settings")
 KINDS = {"text": ("text", "max_diffs"), "number": ("number",), "latex": ("latex",)}
@@ -236,7 +236,7 @@ def _order(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> 
                          None if a == b else a)
 
 
-def _repeat(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Repeat:
+def _repeat(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> repeat.Repeat:
     content = args["content"]
     if _kind(where, "content", content) == "latex":
         raise ValueError(f"{where}: repeat's content compares text or a number, not latex")
@@ -249,7 +249,7 @@ def _repeat(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
     if set(settings) != {"expected_count"}:
         raise ValueError(f"{where}: repeat's settings are exactly {{expected_count}}, how many "
                          f"times its content appears, not {sorted(settings)}")
-    return runners.Repeat(_arg(where, "content", content), settings["expected_count"])
+    return repeat.Repeat(_arg(where, "content", content), settings["expected_count"])
 
 
 def _page_near_empty(

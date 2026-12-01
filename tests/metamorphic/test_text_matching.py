@@ -16,10 +16,10 @@ from hypothesis import strategies as st
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, more_evidence, passes, relation,
                                 text_strings)
-from omni_parse_bench.reading.normalize import fold
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.normalize import fold
 
 
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 def phrase(words):
@@ -285,7 +285,7 @@ def test_repeat_needs_exactly_its_count(text, n, rnd):
     """A repeat test of n passes on a page with its text on n lines, and fails with n + 1 or n - 1. [M5]
     Why it matters for a score: repeat is the one test that catches a duplicated or a dropped line."""
     # Given a repeat test of n; When the page holds its text on n lines, among filler lines; Then it passes
-    r = runners.Repeat(text_claims.Text(text, 0), n)
+    r = repeat.Repeat(text_claims.Text(text, 0), n)
     assert passes(r, page_with_lines(text, n, rnd))
     # When on n + 1 or n - 1 lines; Then it fails
     assert not passes(r, page_with_lines(text, n + 1, rnd))
@@ -304,7 +304,7 @@ def test_repeat_counts_a_copy_beside_a_script_written_without_spaces(text, unspa
     its word, so requiring one scored every system 0 on such a test."""
     # Given n lines each holding the text with a neighbor glued before or after it
     glue = lambda c: f"{c}{text}" if before else f"{text}{c}"  # noqa: E731
-    r = runners.Repeat(text_claims.Text(text, 0), n)
+    r = repeat.Repeat(text_claims.Text(text, 0), n)
     # When the neighbor is of an unspaced script; Then every copy counts
     assert passes(r, "".join(f"<p>{glue(unspaced)}</p>" for _ in range(n)))
     # When it is of a spaced script; Then none counts, so a test of n fails
@@ -337,7 +337,7 @@ def broken_word_check(kind: str, left: str, right: str, glue: str, in_gold: bool
         word, broken = f"{left}- {right}" if glue else word, word
     return {"present": (text_claims.Present(text_claims.Text(word, 0)), f"<p>{broken}</p>"),
             "order": (text_claims.Order(word, "tail", 0), f"<p>{broken}</p><p>tail</p>"),
-            "repeat": (runners.Repeat(text_claims.Text(word, 0), 1), f"<p>{broken}</p>"),
+            "repeat": (repeat.Repeat(text_claims.Text(word, 0), 1), f"<p>{broken}</p>"),
             "table_cell": (table_cells.TableCell(word, {}, 0), f"<table><tr><td>{broken}</td></tr></table>"),
             }[kind]
 
@@ -369,7 +369,7 @@ def test_other_text_tests_find_a_hyphenated_word_broken_at_its_hyphen(kind, left
     break is an artefact of its source, not what a page must write."""
     # Given a test for 'left-right'; When the page holds it whole, then broken after the hyphen
     # Then both pass; and a test for 'left- right' passes on 'left-right'
-    from omni_parse_bench.math.quantity import WRAP_CLOSED
+    from omni_parse_bench.quantity import WRAP_CLOSED
     # ruling: spec 1.5f line 68; spec_decisions_R2 decision 6; R3 stoplist v2 (signed
     # wrap_closed_class.json): a right word in the closed class is not joined across the break, so the pin
     # does not apply to it (1117 ruling 15:15 pins)
@@ -433,7 +433,7 @@ def test_a_digit_glued_to_a_line_that_ends_in_a_digit_fails_repeat(n, count, fro
     # Given a repeat test of '{n} alpha' or 'alpha {n}': it passes on its lines
     text = f"{n} alpha" if front else f"alpha {n}"
     glued = d + text if front else text + d
-    r = runners.Repeat(text_claims.Text(text, 0), count)
+    r = repeat.Repeat(text_claims.Text(text, 0), count)
     assert passes(r, "".join(f"<p>{text}</p>" for _ in range(count)))
     # When a digit is glued to each line's number; Then it fails
     assert not passes(r, "".join(f"<p>{glued}</p>" for _ in range(count)))

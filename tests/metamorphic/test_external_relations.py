@@ -12,8 +12,8 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
-from omni_parse_bench.reading import markdown, views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import markdown, views
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
@@ -439,7 +439,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     cat = text_claims.Text("the cat", 0)
 
     def copies(n: int, page: str) -> bool:
-        return runners.repeat(runners.Repeat(cat, n), views.html(page))[0]
+        return repeat.repeat(repeat.Repeat(cat, n), views.html(page))[0]
 
     # Given two copies of a line; Then a break or a space between them keeps the count of 2
     assert copies(2, "<p>the cat</p><p>the cat</p>") and copies(2, "<p>the cat the cat</p>")
@@ -451,7 +451,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     # A number repeat reads line by line: a block break splits a space-grouped number
     number = text_claims.Number("12 500")
     def number_copies(page: str) -> bool:
-        return runners.repeat(runners.Repeat(number, 1), views.html(page))[0]
+        return repeat.repeat(repeat.Repeat(number, 1), views.html(page))[0]
     assert number_copies("<p>12 500</p>") and not number_copies("<p>12</p><p>500</p>")
     # A leader run stops at a break and not at a space; a hyphen joins across it
     assert not passes(text_test("a b"), "<p>a _</p><p>__</p><p>b</p>")

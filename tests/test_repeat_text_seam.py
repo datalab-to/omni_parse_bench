@@ -4,13 +4,13 @@ letter-initial Code ('p300', 'p300/CBP') holds no copy of the Number 300. space_
 
 import pytest
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import views
 
 
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
 def rep(content, page, n):
-    return R.repeat(R.Repeat(content, n), views.html(page))[0]
+    return repeat.repeat(repeat.Repeat(content, n), views.html(page))[0]
 
 
 def test_a_cell_seam_is_a_blank_not_a_glue():

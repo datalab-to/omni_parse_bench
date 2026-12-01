@@ -4,13 +4,13 @@ every form (sup, glyph, math): a repeat Text 'Cardiac' still counts it once. A l
 
 import pytest
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import views
 
 
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
 def count_ok(text, page, n):
-    return R.repeat(R.Repeat(text_claims.Text(text, 0), n), views.html(page))[0]
+    return repeat.repeat(repeat.Repeat(text_claims.Text(text, 0), n), views.html(page))[0]
 
 
 @pytest.mark.parametrize(

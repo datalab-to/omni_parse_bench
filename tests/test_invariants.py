@@ -27,7 +27,7 @@ from omni_parse_bench import data, tables
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import verbatim
 from omni_parse_bench.scorers.unit_tests import empty_page
@@ -60,7 +60,7 @@ def answer(t: gold.Test) -> dict[str, Any]:
         case text_claims.Present(content=text_claims.Number(number=x)): html = f"<p>{e(x)}</p>"
         case text_claims.Present(content=text_claims.Latex(latex=x)): html = f"<p>$${e(x)}$$</p>"
         case text_claims.Order(): html = f"<p>{e(p.before)}</p><p>{e(p.after)}</p>"
-        case runners.Repeat(content=text_claims.Text(text=x) | text_claims.Number(number=x)):
+        case repeat.Repeat(content=text_claims.Text(text=x) | text_claims.Number(number=x)):
             html = "".join(f"<p>{e(x)}</p>" for _ in range(p.expected_count))
         case empty_page.PageNearEmpty(): html = f"<p>{'x' * p.max_chars}</p>"     # as much as it allows
         case verbatim.Verbatim():

@@ -20,6 +20,7 @@ from omni_parse_bench import data
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 if os.environ.get("OPB_DATASET") and not LIVE:
@@ -109,8 +110,8 @@ def exact_case_tests():
 TEXT = [t for t in of(text_claims.Present) if isinstance(t.params.content, text_claims.Text)]
 NUMBER = [t for t in of(text_claims.Present) if isinstance(t.params.content, text_claims.Number)]
 ORDER = of(text_claims.Order)
-REPEAT = [t for t in of(runners.Repeat) if isinstance(t.params.content, text_claims.Text)]
-REPEAT_NUMBER = [t for t in of(runners.Repeat) if isinstance(t.params.content, text_claims.Number)]
+REPEAT = [t for t in of(repeat.Repeat) if isinstance(t.params.content, text_claims.Text)]
+REPEAT_NUMBER = [t for t in of(repeat.Repeat) if isinstance(t.params.content, text_claims.Number)]
 CELL, LAYOUT = of(table_cells.TableCell), of(layout_format.LayoutKind)
 
 for _name, _tests in [("text", TEXT), ("number", NUMBER), ("order", ORDER), ("repeat", REPEAT),
@@ -126,7 +127,7 @@ def text_strings(p) -> list[str]:
         return [p.content.text] if isinstance(p.content, text_claims.Text) else []
     if isinstance(p, text_claims.Order):
         return [p.before, p.after]
-    if isinstance(p, runners.Repeat):
+    if isinstance(p, repeat.Repeat):
         return [p.content.text] if isinstance(p.content, text_claims.Text) else []
     if isinstance(p, table_cells.TableCell):
         section = [p.section] if p.section else []

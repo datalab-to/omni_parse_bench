@@ -205,11 +205,12 @@ def test_a_start_anchor_may_cut_between_a_number_and_its_unit():  # R20, start s
 
 def test_repeat_ignores_a_citation_mark_that_lists_numbers():  # B3
     from omni_parse_bench import views
-    from omni_parse_bench.scorers.unit_tests import runners as R
 
+    from omni_parse_bench.scorers.unit_tests import repeat
     from omni_parse_bench.scorers.unit_tests import text_claims
     for out in ("Smith [12, 13] and Jones", "Smith [3-5] and Jones", "Smith [12] and Jones"):
-        assert R.repeat(R.Repeat(text_claims.Text("Smith and Jones", 0), 1), views.html(f"<p>{out}</p>"))[0]
+        claim = repeat.Repeat(text_claims.Text("Smith and Jones", 0), 1)
+        assert repeat.repeat(claim, views.html(f"<p>{out}</p>"))[0]
 
 
 @pytest.mark.parametrize(

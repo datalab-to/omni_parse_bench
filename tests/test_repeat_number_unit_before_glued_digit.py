@@ -6,13 +6,13 @@ min1 )` ... `at a constant gassing rate of 428 ml min1 with`."""
 
 import pytest
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import views
 
 
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
 def repeats(number: str, page: str, expected: int) -> bool:
-    return R.repeat(R.Repeat(text_claims.Number(number), expected), views.html(f"<p>{page}</p>"))[0]
+    return repeat.repeat(repeat.Repeat(text_claims.Number(number), expected), views.html(f"<p>{page}</p>"))[0]
 
 
 REAL = ("To test this, the organism was grown at a higher gassing rate (428 ml min1\n).\n\n"

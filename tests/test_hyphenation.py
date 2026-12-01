@@ -4,9 +4,9 @@ import itertools
 import pytest
 
 from omni_parse_bench import normalize, views
-from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 def present(gold, prediction):
@@ -98,11 +98,11 @@ def test_order_and_repeat_keep_their_existing_rules():
     t = text_claims.Order("ab", "cd", 0)
     assert not text_claims.order(t, views.html("cd ab c d"))[0]
     assert not text_claims.order(t, views.html("cd ab c d X- য"))[0]
-    assert R.repeat(R.Repeat(text_claims.Text("মানুহৰ", 0), 0), views.html("অঁমানু- হৰ"))[0]
+    assert repeat.repeat(repeat.Repeat(text_claims.Text("মানুহৰ", 0), 0), views.html("অঁমানু- হৰ"))[0]
 
 
 def runs(t, page):
-    run = {text_claims.Order: text_claims.order, R.Repeat: R.repeat,
+    run = {text_claims.Order: text_claims.order, repeat.Repeat: repeat.repeat,
            table_cells.TableCell: table_cells.table_cell}[type(t)]
     return run(t, views.html(page))[0]
 
@@ -112,8 +112,8 @@ def runs(t, page):
     (text_claims.Order("self- aware", "tail", 0), "<p>self-aware</p><p>tail</p>"),
     (text_claims.Order("head", "self-aware", 0), "<p>head</p><p>self-<br>aware</p>"),
     (text_claims.Order("মানুহৰ", "শেষ", 0), "মানু- হৰ শেষ"),
-    (R.Repeat(text_claims.Text("self-aware", 0), 1), "<p>self- aware</p>"),
-    (R.Repeat(text_claims.Text("self- aware", 0), 1), "<p>self-aware</p>"),
+    (repeat.Repeat(text_claims.Text("self-aware", 0), 1), "<p>self- aware</p>"),
+    (repeat.Repeat(text_claims.Text("self- aware", 0), 1), "<p>self-aware</p>"),
     (table_cells.TableCell("self-aware", {}, 0), "<table><tr><td>self- aware</td></tr></table>"),
     (table_cells.TableCell("self- aware", {}, 0), "<table><tr><td>self-aware</td></tr></table>"),
     (table_cells.TableCell("x", {"right": "self-aware"}, 0),
@@ -129,9 +129,10 @@ def test_order_repeat_and_table_cell_read_a_broken_compound_either_way(t, page):
 
 
 def test_a_repeat_that_fails_reports_the_count_the_fallback_read():
-    ok, why = R.repeat(R.Repeat(text_claims.Text("self-aware", 0), 2), views.html("<p>self- aware</p>"))
+    claim = repeat.Repeat(text_claims.Text("self-aware", 0), 2)
+    ok, why = repeat.repeat(claim, views.html("<p>self- aware</p>"))
     assert not ok and "appears 1x, not 2x" in why
-    ok, why = R.repeat(R.Repeat(text_claims.Text("total", 0), 2), views.html("<p>total</p>"))
+    ok, why = repeat.repeat(repeat.Repeat(text_claims.Text("total", 0), 2), views.html("<p>total</p>"))
     assert not ok and why.endswith("appears 1x, not 2x")
 
 
@@ -147,7 +148,7 @@ def test_the_hyphen_fallback_never_fails_headings_the_plain_reading_matches():
 @pytest.mark.parametrize("t, page", [
     (text_claims.Order("tail", "self-aware", 0), "<p>self- aware</p><p>tail</p>"),       # still in order only
     (text_claims.Order("self-aware", "tail", 0), "<p>self-awre</p><p>tail</p>"),         # no edits to spend
-    (R.Repeat(text_claims.Text("self-aware", 0), 1), "<p>xself- aware</p>"),              # still whole words
+    (repeat.Repeat(text_claims.Text("self-aware", 0), 1), "<p>xself- aware</p>"),          # still whole words
     (table_cells.TableCell("self-aware", {}, 0),
      "<table><tr><td>self- aware x</td></tr></table>"),                                       # the whole cell
     (table_cells.TableCell("self-aware", {}, 0),
@@ -161,9 +162,9 @@ def test_the_hyphen_fallback_adds_no_other_way_to_pass(t, page):
 def test_repeat_counts_a_word_written_whole_and_broken_as_two_copies(count, passes):
     # Repeat counts each place present finds, including the wrapped copy, exactly once.
     page = "<p>self-aware</p><p>self- aware</p>"
-    assert runs(R.Repeat(text_claims.Text("self-aware", 0), count), page) is passes
-    assert runs(R.Repeat(text_claims.Text("self-aware", 0), 2), "<p>self- aware</p><p>self- aware</p>")
-    assert not runs(R.Repeat(text_claims.Text("self-aware", 0), 2), "<p>self- aware</p>")
+    assert runs(repeat.Repeat(text_claims.Text("self-aware", 0), count), page) is passes
+    assert runs(repeat.Repeat(text_claims.Text("self-aware", 0), 2), "<p>self- aware</p><p>self- aware</p>")
+    assert not runs(repeat.Repeat(text_claims.Text("self-aware", 0), 2), "<p>self- aware</p>")
 
 
 

@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from omni_parse_bench import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import repeat as repeat_runner
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import verbatim as verbatim_runner
@@ -130,14 +131,14 @@ def order(label, mark, rule, before, after, out, md=0, **kw) -> Case:
 
 def repeat(label, mark, rule, gold, count, out, **kw) -> Case:
     return verdict(label, mark, rule, f"{code(gold)} ×{count}", out,
-                   lambda: _v(R.repeat(R.Repeat(text_claims.Text(gold, 0), count),
+                   lambda: _v(repeat_runner.repeat(repeat_runner.Repeat(text_claims.Text(gold, 0), count),
                                        views.html(html(out)))), **kw)
 
 
 def repeat_number(label, mark, rule, gold, count, out, **kw) -> Case:
     """`repeat` with a number arg."""
     return verdict(label, mark, rule, f"{code(gold)} ×{count}", out,
-                   lambda: _v(R.repeat(R.Repeat(text_claims.Number(gold), count),
+                   lambda: _v(repeat_runner.repeat(repeat_runner.Repeat(text_claims.Number(gold), count),
                                        views.html(html(out)))), **kw)
 
 

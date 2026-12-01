@@ -14,7 +14,7 @@ import pytest
 
 from omni_parse_bench import vocab
 from omni_parse_bench.scorers.unit_tests import quantifiers as q
-from omni_parse_bench.scorers.unit_tests import runners, schema, table_cells, tests, text_claims
+from omni_parse_bench.scorers.unit_tests import repeat, runners, schema, table_cells, tests, text_claims
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "scoring" / "schema.md"
 
@@ -40,7 +40,7 @@ def test_the_gate_of_an_empty_output_is_the_tables():
     assert schema.SCHEMA["present.absent"].gate == schema.BLANK and schema.SCHEMA["present"].gate == schema.FAIL
     assert schema.SCHEMA["repeat"].gate == schema.COUNTED == schema.SCHEMA["page_near_empty"].gate
     assert runners.negative(no_excess.NoExcessRepeats(text_claims.Text("x", 0)))
-    assert not runners.negative(runners.Repeat(text_claims.Text("x", 0), 1))
+    assert not runners.negative(repeat.Repeat(text_claims.Text("x", 0), 1))
 
 
 def test_the_page_shows_the_table():
