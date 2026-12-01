@@ -9,7 +9,7 @@ import string
 import unicodedata
 
 import pytest
-from hypothesis import assume, example, given
+from hypothesis import assume, example, given, seed
 from hypothesis import strategies as st
 
 from metamorphic.common import (CELL, HOLDS, INTENDED, ORDER, REPEAT, TEXT, answer_page,
@@ -651,6 +651,9 @@ FRACTION_PART = st.one_of(PART, st.sampled_from("½¼¾⅓⅔⅛⅞↉"),
 
 
 @relation(HOLDS)
+# hypothesis derives the (derandomized) examples from the test's source, so wrapping its lines changed them;
+# the seed it had before the wrap keeps CI on the same examples
+@seed(2587814050279051651951988933530088861451988903531621653848916096235067516250770249616667544764647572805838290975243)
 @example(gold=["1½", "Total"], other=["11", "/2", "Total"], sep=" ", k=0)
 @given(st.lists(FRACTION_PART, min_size=1, max_size=4), st.lists(FRACTION_PART, min_size=1, max_size=4),
        st.sampled_from([" ", ""]), st.integers(0, 2))

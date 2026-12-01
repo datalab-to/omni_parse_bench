@@ -459,7 +459,7 @@ def test_a_line_that_holds_every_stand_in_candidate_still_reads_its_literals(x):
 
 
 # Property tests for the scan alphabet (U+FDD0-FDD2 stand in for a literal one, restored per token).
-from hypothesis import HealthCheck, given, settings, strategies as st  # noqa: E402
+from hypothesis import HealthCheck, given, seed, settings, strategies as st  # noqa: E402
 
 _ODD = _FORMER_PLACEHOLDERS + ["͸", "͹", "΀", "\U000e0080"]
 _PIECE = st.sampled_from(_ODD + ["a", "b", "k", "5", "12", "3.5", "<sup>2</sup>", "<br>", "\n", "$", "\\$"])
@@ -472,6 +472,9 @@ def _join(parts, sep=" "):
 
 
 @pytest.mark.parametrize("stand_in, dollars", [("pqrstuvwxyzdefgh", False), ("¦¨¯´¸»¿¡«∞∂∆", True)])
+# hypothesis derives the (derandomized) examples from the test's source, so wrapping its lines changed them;
+# the seed it had before the wrap keeps CI on the same examples
+@seed(37458748122532971345322197249901254679712317670136682853230786850627938537859174466932735895922869879897410557307539)
 @given(_LINES, st.data())
 @_OPT
 def test_scoring_is_the_same_with_the_odd_characters_read_as_ordinary_text(stand_in, dollars, parts, data):
@@ -497,6 +500,9 @@ def test_scoring_is_the_same_with_the_odd_characters_read_as_ordinary_text(stand
         ), (gold_plain, page, point)
 
 
+# hypothesis derives the (derandomized) examples from the test's source, so wrapping its lines changed them;
+# the seed it had before the wrap keeps CI on the same examples
+@seed(17496903981093458752113068732370318878723791887670199823745980671546918599158804016755959139651232276909678376084845)
 @given(st.lists(st.sampled_from(_ODD + ["a", "b", "5", "12", "k"]), min_size=1, max_size=12), st.booleans())
 @_OPT
 def test_every_token_gets_its_original_characters_back(parts, with_sup):
