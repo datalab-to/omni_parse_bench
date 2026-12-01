@@ -1116,6 +1116,8 @@ class _LineScan:
             self.spec
         )
         c = u[i]
+        if spec and _ends_leader_run(u, i):
+            return None  # the last character of a leader run (`-----5`, `.....5`) is no sign or decimal point
         # a quantity
         sign_ok = True
         if c in _SIGNS:
@@ -1349,6 +1351,28 @@ def _operand_start(u: str, k: int, dot: bool) -> bool:
     if k < n and u[k] in _LEAD_DOTS and dot:
         k += 1
     return k < n and _is_digit(u[k])
+
+
+_LEADER_DASHES = frozenset("-\u2010\u2011\u2012\u2013\u2014\u2015\u2212")
+_LEADER_DOTS = frozenset(".\u2026\u00b7\u3002")
+
+
+def _ends_leader_run(u: str, i: int) -> bool:
+    """Whether the dash or dot at `u[i]` is the last character of a glued run that folds as a leader: three
+    dashes, or dots that weigh four (an ellipsis weighs three). Such a run is layout; no sign or decimal point
+    is taken from it (`normalize._leader_run_sp`)."""
+    c = u[i]
+    if c in _LEADER_DASHES:
+        run, family = 0, _LEADER_DASHES
+    elif c in _LEADER_DOTS or c in _LEAD_DOTS:
+        run, family = 0, _LEADER_DOTS
+    else:
+        return False
+    k = i
+    while k >= 0 and (u[k] in family or (family is _LEADER_DOTS and u[k] in _LEAD_DOTS)):
+        run += 3 if u[k] == "\u2026" else 1
+        k -= 1
+    return run >= (3 if family is _LEADER_DASHES else 4) and i + 1 < len(u) and _is_digit(u[i + 1])
 
 
 def _spec_sign_ok(u: str, j: int) -> bool:
