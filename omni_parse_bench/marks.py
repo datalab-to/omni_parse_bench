@@ -453,7 +453,7 @@ def read(html: str) -> Marked:
 
 @functools.lru_cache(maxsize=256)
 def _read(html: str, cdata: bool) -> Marked:
-    # Note: with `visibility`, a CDATA section is read as the text view reads it: hidden in an HTML body,
+    # Note: a CDATA section is read as the text view reads it: hidden in an HTML body,
     # text in svg or math
     if cdata:
         html = reader.hide_cdata(html)

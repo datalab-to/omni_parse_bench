@@ -194,7 +194,7 @@ def blank_after(t: Present, v: views.Html) -> Mark:
     reasons: list[str] = []
     copies = 0
     chained = all(parsed for _, _, parsed in spans)
-    if chained:    # a page with a table the cell reader cannot parse keeps the old reading
+    if chained:    # a page with a table the cell reader cannot parse keeps the plain reading
         # the text outside a table, on the chain's region relation
         copies, reasons = _chain_blank_flat(t, html)
     else:
@@ -651,7 +651,7 @@ def _number_copies(text: str, v: views.Html) -> int:
 
 def _unit_follows(line: str, at: int) -> bool:
     """Whether a unit or percent sign follows the number that ends at `at` (R17: the number is then no bare
-    Number). With `space_charged`, a unit after a blank that the reader leaves a word (`spaced_end`, spec 2.5:
+    Number). A unit after a blank that the reader leaves a word (`spaced_end`, spec 2.5:
     `as`, `am`, `pm`; a chain glued to more letters or digits, `428 ml min1`) is no unit (`P < 0.05 as
     compared`)."""
     if not _UNIT_AFTER_CASED.match(line, at):
@@ -1765,7 +1765,7 @@ def _numbers_of(s: str) -> list[str]:
 
 class _Threshold(float):
     """A cell's ratio threshold that also carries its edit budget `k` (the test's max_diffs), which the chain
-    reads when `quantity_spec` is on: the ratio and its floor are the legacy reading only."""
+    reads: the ratio and its floor are the folded-string reading only."""
 
     k: int = 0
 
@@ -1783,7 +1783,7 @@ _BR = re.compile(r"<br\s*/?>", re.I)
 def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
     """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read
     through the chain and its shared laws (quantity roles, units, exponents, signs, enclosed glyphs), not by
-    the legacy ratio on the fold. The verdict is a pure function of the three strings, so
+    the ratio on the fold. The verdict is a pure function of the three strings, so
     one table's many comparisons (each cell against the anchor, each neighbour, each section run) are computed
     once per distinct pair."""
     return _chain_cell_cached(want, got, k, markup)
@@ -1994,7 +1994,7 @@ def _goes_on(a: tables.Table, b: tables.Table, kind: str) -> bool:
 def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) -> bool:
     """Whether cell text `got`, or one of its lines (unless `lines` is False), matches the folded `want`; or,
     given `raw` (the gold as written), is it with a hyphen a line broke after read kept or dropped
-    (`_hyphenated_cell`, the legacy reading; with `quantity_spec` on the chain's wrap law alone decides)."""
+    (`_hyphenated_cell`, the folded-string reading; the chain's wrap law alone decides)."""
     parts = [x for x in {got, *(got.split("\n") if lines else ())} if x.strip()]
     # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it:
     # no fallback of its own

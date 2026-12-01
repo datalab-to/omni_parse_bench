@@ -144,7 +144,7 @@ _RAISED_AFTER_NUMBER = re.compile(r"([+\-\u2212]?\d[\d,.]*)\^(\d+)")
 
 def _set_apart(tokens: list[Token]) -> list[Token] | None:
     """The tokens with every raised digit run read right after a number set apart from it: the number, a
-    blank, the digits (`1,240\u00b9` is `1,240 1`, the 1.9.0 reading); None when there is none."""
+    blank, the digits (`1,240\u00b9` is `1,240 1`, as the text view reads it); None when there is none."""
     out: list[Token] = []
     changed = False
     for t in tokens:
@@ -186,7 +186,7 @@ def _with_set_apart(
     whole: bool,
     rules: Iterable[str] | None,
 ) -> list[Window]:
-    """c3.4-I revised (1117, Hunter's M126): with `sup_exponent` on, a raised digit right after a number is
+    """c3.4-I revised (1117, Hunter's M126): with `sup_exponent`, a raised digit right after a number is
     also read set apart from it, on the gold and on the page (add-only, as the cut and literal readings are):
     the windows of that reading, placed on the page's tokens by their offsets, unless the gold writes an
     exponent itself."""
