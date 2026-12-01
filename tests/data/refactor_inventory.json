@@ -138,10 +138,12 @@
    "omni_parse_bench.chain": [
     "before",
     "blame",
+    "cells",
     "claim_cost",
     "equal",
     "literal_slice",
     "match",
+    "page_run",
     "tokens_of_gold",
     "tokens_of_output",
     "windows",
