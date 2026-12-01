@@ -459,11 +459,17 @@ def _space_cells(
         if letters_only and not _word_seam(tokens, i) and not _wrap_blank(tokens, i):
             # a blank beside punctuation, a bracket or a symbol is typography: free both ways at every point
             free = True
-        elif letters_only and _wrap_blank(tokens, i) and not _wrap_closed(tokens, i):
-            # a line-end hyphen followed by white space always allows the hyphen-kept reading (`Anglo- Saxon`
-            # is `Anglo-Saxon`): the blank is free, the hyphen stays exact; the same-case joined reading is
-            # the Wrap's
-            free = cased
+        elif letters_only and _wrap_blank(tokens, i):
+            if _wrap_closed(tokens, i):
+                # a closed-class word is not joined across the break (R2-8), but the blank it leaves beside
+                # the hyphen is a blank next to punctuation: free both ways at every point (SP-W addendum,
+                # spec_decisions_v15.md:664-665: SP-W frees the whitespace left after the wrap reading)
+                free = True
+            else:
+                # a line-end hyphen followed by white space always allows the hyphen-kept reading
+                # (`Anglo- Saxon` is `Anglo-Saxon`): the blank is free, the hyphen stays exact; the
+                # same-case joined reading is the Wrap's
+                free = cased
     elif gold:
         # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
         free = cased or (

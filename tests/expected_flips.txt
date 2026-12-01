@@ -116,5 +116,4 @@ tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fa
 tests/test_hyphenation.py::test_no_new_exemption_for_other_differences[caf\xe9\u01c5ine-cafe\u0301- \u01c5ine]  # OPEN deferred (titlecase/Mn letter next to a flat hyphen-space)
 # --- Hunter tests that fail on the scorer (they held under the old pins; left as is, not edited)
 tests/metamorphic/test_certificate.py::test_every_mutation_names_a_relation_and_a_scorer_text_that_exists  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
-tests/metamorphic/test_text_matching.py::test_present_finds_a_hyphenated_word_broken_at_its_hyphen  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 
