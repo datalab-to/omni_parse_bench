@@ -11,6 +11,7 @@ import regex
 
 from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import qtyscan
 from omni_parse_bench.reading.reader import charscripts
 from omni_parse_bench.chain.core import _read_gold, reader_rules
 from omni_parse_bench.reading.reader import BREAK, QTY, SPACE, SYM, WORD, Token
@@ -72,7 +73,7 @@ def _unit_word_text(text: str) -> bool:
         quantity.identity(text, fold=True) is not None
         or quantity.reserved(text)
         or text in reader.QTY_SUFFIX
-        or text in reader._CJK_MAGNITUDES_SPACED
+        or text in qtyscan._CJK_MAGNITUDES_SPACED
     )
 
 

@@ -33,6 +33,7 @@ from collections.abc import Iterable
 from omni_parse_bench.chain import search as chain_search
 from omni_parse_bench.math import mark_lattice, quantity
 from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import qtyscan
 from omni_parse_bench.chain.cell_build.roles import _merge_role, _role_change
 from omni_parse_bench.chain.cell_build.raised import wholly_raised_as_baseline
 from omni_parse_bench.chain.cell_build import cells as _cells
@@ -448,7 +449,7 @@ def _currency(t: Token) -> bool:
 
 def _unit_like(t: Token) -> bool:
     return (
-        (t.cls == WORD and (t.text in reader.QTY_SUFFIX or t.text in reader._CJK_MAGNITUDES_SPACED))
+        (t.cls == WORD and (t.text in reader.QTY_SUFFIX or t.text in qtyscan._CJK_MAGNITUDES_SPACED))
         or (t.cls == SYM and t.text in ("%", "‰"))
     )
 

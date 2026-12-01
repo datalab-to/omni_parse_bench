@@ -1,5 +1,5 @@
-"""Characterisation of the quantity recogniser `reader._qty_one` / `_qty_end` before its refactor: every start
-of a fixed corpus under every flag combination, pinned by hash of the (end, core) pairs."""
+"""Characterisation of the quantity recogniser `qtyscan._qty_one` / `_qty_end` before its refactor: every
+start of a fixed corpus under every flag combination, pinned by hash of the (end, core) pairs."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import hashlib
 import itertools
 
 from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import qtyscan
 
 SUP_OPEN, SUP_CLOSE, SB = reader.SUP_OPEN, reader.SUP_CLOSE, reader.SOFT_BREAK
 CORPUS = [
@@ -122,11 +123,11 @@ def digest(fn, flags) -> str:
 
 
 def test_qty_one_is_pinned():
-    assert digest(reader._qty_one, FLAGS) == PINNED["one"]
+    assert digest(qtyscan._qty_one, FLAGS) == PINNED["one"]
 
 
 def test_qty_end_is_pinned():
-    assert digest(reader._qty_end, FLAGS[:-1]) == PINNED["end"]
+    assert digest(qtyscan._qty_end, FLAGS[:-1]) == PINNED["end"]
 
 
 PINNED = {"line": "b058bf4522d8bc0f", "one": "d81d8bbb1f1667e1", "end": "885c7b72d9d61ef6"}
