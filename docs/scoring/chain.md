@@ -54,7 +54,7 @@ twice is the fold applied once; a swap of gold and output gives the same whole-s
 
 ## Scope of this step, and one choice
 
-- The chain change itself moved only a `present` text test onto the chain (the chain): its content, `absent` included. The claim contract change (`schema.md`) adds `order` (also the chain) and the `verbatim` region (the region rule). `repeat`, number, blank fields, `table_cell` and `format` keep their own readings until later changes move them onto it.
+- The chain is the reading of the rows of `schema.md` whose point is Id, Text, Cased or Words: `present` (text and number content, `absent` included), `order`, the `verbatim` region and the other text rows. `present.latex`, `layout_kind` and `layout_absent` are off the chain.
 - A gold that is nothing but footnote marks (`[25]`) keeps them at Cased, and so does the output it is read against: with the marks free the gold would be empty and unmatchable. A gold with any other content treats marks as free from Cased on.
 
 ## Underscores

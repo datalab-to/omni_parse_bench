@@ -35,18 +35,18 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | format | html | marks | Words | context match; the span carries the marks; no spill | exists | 0 | fail |
 | format.absent | html | marks | Words | context match (locator); the span carries a forbidden mark (claim) | locator_and_not_exists | 0 | fail |
 
-## The rules this step adds
+## The rules
 
 Each is a named rule of the scorer.
 
 - `chain` (the rule behind `order`): an `order` test is two claims on the chain at Words, each at the test's budget, and passes when some copy of `before` ends before some copy of `after` begins. A pass that needs a copy other than the first of either is reported as `[copy] ordered by a copy other than the first`. A failure names the claim that is missing, `[order]` when both are found but not in order, or the chain rules whose removal alone would pass it.
 - `label_order`: `layout_absent` reads the label order: a block whose label is at most a forbidden kind counts. Only `list` and `form` are at most `text`; `caption`, `footnote` and every other label are kinds of their own. `layout_kind` already reads it as `AS_TEXT`.
-- `region`: `verbatim` reads its region on the chain (`verbatim.md`, "On the chain"); `region_underscore` and `region_bullet` are the two rules for what the region leaves out of both sides (a printed underscore line, a bullet glyph before a space).
+- `region`: `verbatim` reads its region on the chain (`verbatim.md`); `region_underscore` and `region_bullet` are the two rules for what the region leaves out of both sides (a printed underscore line, a bullet glyph before a space).
 - A footnote mark is a kept `Mark` that equals only a `Mark`, in every type and point: gold `Smith 1` fails on `Smith<sup>1</sup>`, gold `Smith` passes it at Cased and Words where marks are free.
 - The loader lints `order` tests (`tests.order_lint`): `before` and `after` the same text or one inside the other, which it warns of (it does not refuse). The check that either text is found more than once in the page's reference text (the transcription the test was written from) is implemented (`check(pages, references=...)`) but not run unless asked: a dataset ships no transcription today.
-- Per-claim budgets: with `order_own_diffs` on, an `order` test keeps the budget of `before` and of `after` separately (`runners.Order.budgets`), on the chain and on the old reading alike; off, the two args share one `max_diffs` and a test whose args differ is refused.
+- Per-claim budgets: an `order` test keeps the budget of `before` and of `after` separately (`runners.Order.budgets`); when the two args have the same `max_diffs`, they share it.
 
-## Blank fields and the format locator (step 4)
+## Blank fields and the format locator
 
-- `region_blank`: a blank field's label outside a table cell is read on the region relation: each copy of the label (at Words, in one cell or paragraph, not inside a longer stop) opens a region to the next stop or the next copy of the label, blank when it holds only white space and placeholder symbols (`_ . · …`), once the printed mask (if the test has one) is taken out once; what comes before the label in its block must be blank or another label or stop. A label in a table cell keeps the grid reading (`present-text.md`, "Blank fields"), and a page with a table the cell reader cannot parse keeps the old reading throughout.
+- A blank field's label outside a table cell is read on the region relation: each copy of the label (at Words, in one cell or paragraph, not inside a longer stop) opens a region to the next stop or the next copy of the label, blank when it holds only white space and placeholder symbols (`_ . · …`), once the printed mask (if the test has one) is taken out once; what comes before the label in its block must be blank or another label or stop. A label in a table cell is read on the grid (`present-text.md`, "Blank fields"); on a page with a table the cell reader cannot parse, the plain reading of the text applies throughout.
 - A negative `format` test is a locator and a claim (`locator_and_not_exists`): the context must be found, and no occurrence carries a forbidden mark. It is still read only on an output that writes a mark of that kind somewhere (cases `fm-neg-no-marks`, `fm-neg-empty-element`): a system that never writes marks gets no credit for not marking.

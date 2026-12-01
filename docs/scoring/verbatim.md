@@ -21,63 +21,57 @@ paragraph), a caption, a header band and a short page. The published dataset hol
   settings. The loader refuses a `start` equal to the `end`, and a `content` that holds either anchor (the region
   would be cut there).
 
-**How the page is read.** The page is the text view without image descriptions and without the marks the text
-view writes for an element that holds nothing (as `page_near_empty`), folded, in the html's order. Two things
-fold would lose are kept: where fold joins a hyphen a line broke after (`self-` then `aware` on the next line), a
-region marks the join, so that it can be read either way (below); and a run of underscores that touches a
-letter or a digit on either side (`foo___bar`, `token____`, `____init`) stays, where fold would read it as a
-leader. A table is read cell by cell, row by row,
-and a region runs on across it, so a value written in a second `<table>` or a row written as a paragraph after
-`</table>` is inside the region (cases vb-split-table, vb-row-after).
+**How the page is read.** The page is the output read on the normalizer chain ([chain.md](chain.md)), in the
+html's order, without image descriptions and without the marks the text view writes for an element that holds
+nothing (as `page_near_empty`). A table is read cell by cell, row by row, and a region runs on across it, so a
+value written in a second `<table>` or a row written as a paragraph after `</table>` is inside the region
+(cases vb-split-table, vb-row-after). A page's own NUL character is read as U+FFFD, as an HTML parser reads it;
+the loader refuses one in a verbatim test's text.
 
-**Anchors.** An anchor is a whole copy of its text at a word edge (not inside a longer word, not cut out of a
-longer number), under fold: a hyphen a line broke after is joined as fold joins it, on both sides. That is one
-equivalence, with no second search: a page that glues the anchor's words does not hold the anchor. A copy
-inside a longer label is a copy (`Date of birth:` in `Mother's Date of birth:`, case vb-longer-label). A copy
-of `start` inside a copy of a longer `end` (`Table 3` in `Table 3 (continued)`) belongs to the end. An anchor
-may not hold a hyphen after a letter: where a page breaks the line there, fold joins the word
-(`<h1>Self-<br>aware systems</h1>` reads `selfaware systems`), so the anchor `Self-aware systems` would not be
-found on a faithful page. The loader refuses one; a hyphen after a digit or a space (`3-D`, `Name -`) is
-kept.
+**Anchors.** An anchor is a copy of its text at Words, at token edges, with no edits: not inside a longer word,
+not cut out of a longer number. Case is not compared, and a space of the anchor is free (`Date of birth:` is
+found in `Dateofbirth:`). A hyphen a line broke after is free to keep or drop, but the halves of the word are
+one word: `Date of selfaware birth:` is found in `Date of self-<br>aware birth:`, and `Date of self aware
+birth:` is not. A copy inside a longer label is a copy (`Date of birth:` in `Mother's Date of birth:`, case
+vb-longer-label). A copy of `start` inside a copy of a longer `end` (`Table 3` in `Table 3 (continued)`) belongs
+to the end. The loader refuses an anchor that holds a hyphen after a letter (`Self-aware systems`): a page that
+breaks the line there reads the word joined. A hyphen after a digit or a space (`3-D`, `Name -`) is kept.
 
 **Every copy.** Each copy of `start` opens a region that runs to the first copy of `end` after it, or to the page
 end when the test has no `end`. The test passes only when **every** region is right, so writing the field twice,
 once blank and once filled, fails (case vb-second-copy). A copy of `start` with no `end` after it fails (case
-vb-end-first). Without a `start`, one region opens at the page start and ends at the first copy of `end`.
+vb-end-first), and so does a copy of `start` that opens again before its `end`: there is no nesting. Without a
+`start`, one region opens at the page start and ends at the first copy of `end`.
 
-**The comparison.** The region and the content are compared as whole strings, never by searching one in the
-other: the region must be the content verbatim within the test's edit budget. With no edits to spend, nothing
-that changes the text passes:
+**The comparison.** The region and the content are compared as whole strings at Text, never by searching one in
+the other: the region must be the content within the test's edit budget. Case is kept (`WE STUDY PARSING.` is
+not `We study parsing.`). With no edits to spend, nothing that changes the text passes:
 
 - a run of white space is one space, and a space is text: `in to` is not `into`, `Total Due` is not `TotalDue`
   (cases vb-glued, vb-split-word);
 - a hyphen or an underscore that touches a letter or a digit is text: `re-sign` is not `resign`, `max_rows` is
   not `maxrows`, `_token` and `token____` are not `token` (cases vb-hyphen-dropped, vb-underscore,
   vb-underscore-run);
-- not compared: a run of underscores that touches no letter or digit (a line printed to write on, which fold
-  keeps when shorter than 3 and markdown may read as emphasis: `__/__/____` is written `//`; cases
-  vb-blank-line, vb-mask-markdown, vb-mask-lost), and a bullet glyph before a space (a list's mark);
-- a hyphen a line broke after, where fold joins it, is one unit, free to read as a hyphen or as nothing, on
-  either side: `self-` `aware` matches `self-aware` and `selfaware`, never `self aware` (cases vb-hyphen,
-  vb-hyphen-joined, vb-hyphen-space); a hyphen fold keeps (`Anglo- Saxon`) is text;
+- not compared: a run of underscores that touches no letter or digit (a line printed to write on:
+  `__/__/____` is written `//`; cases vb-blank-line, vb-mask-markdown, vb-mask-lost), and a bullet glyph before
+  a space (a list's mark);
+- a hyphen a line broke after is one unit, free to read as a hyphen or as nothing, on either side: `self-`
+  `aware` matches `self-aware` and `selfaware`, never `self aware` (cases vb-hyphen, vb-hyphen-joined,
+  vb-hyphen-space);
 - the two may differ by at most `max_diffs` edits (a character substituted, inserted or deleted, or two adjacent
   characters swapped), counted over the whole region;
-- their numbers must be the same, in order, at any budget, read as every test reads them
-  ([present-text.md](present-text.md#numbers-are-exact)): a number is its digits, the `.` between them, a `,`
-  before exactly three digits, a leading `.` and its sign, so `-12.5` is not `+12.5`, `1.25` is not `1,25`,
-  `.5` is not `5` and `12 500` is not `12500` (cases vb-number-in-budget, vb-sign, vb-decimal,
-  vb-number-split). A number in scientific notation is one number with its exponent: `1e-3` is not `1e+3`,
-  `1e3` or `1 -3` (cases vb-exponent, vb-exponent-split). A sign is a `-`, `+` or `±` directly before a
-  number or its currency symbol (`-$1,234` is not `$1,234`, case vb-sign-currency), also after a Chinese,
-  Japanese or Korean character (`温度-3` is not `温度 3`, case vb-cjk-sign); after a Latin letter or a digit
-  a `-` is a hyphen (`COVID-19` written `COVID 19` costs one edit, case vb-code-hyphen) or joins a range or
-  a date (`12-05-2021`, case vb-range), and a `+` or `±` after a value is an operator (`6% ± 2%`). A unit
-  exponent or a sign written with a space (`kg -1` for `kg-1`, `- 5` for `-5`) costs one edit (cases
-  vb-unit-exponent, vb-spaced-sign).
+- a number is exact at any budget, read as every test reads one ([reader.md](reader.md),
+  [present-text.md](present-text.md#numbers-are-exact)): its digits, its separators, its sign, its exponent, a
+  percent or per mille sign or a unit glued to it, and a list comma or an operator between values. So `-12.5` is
+  not `+12.5`, `1.25` is not `1,25`, `.5` is not `5`, `12 500` is not `12500`, `1e-3` is not `1e+3` or `1 3`,
+  `5%` is not `5` or `5‰`, `7,2016` is not `7, 2016`, `1 +2` is not `1 2` and `kg-1` is not `kg -1` (cases
+  vb-sign, vb-decimal, vb-number-split, vb-number-in-budget, vb-exponent, vb-exponent-split, vb-sign-currency,
+  vb-cjk-sign). A hyphen after a letter is no sign: `COVID-19` written `COVID 19` costs one edit (case
+  vb-code-hyphen). A sign written with a space (`- 5` for `-5`) costs one edit (case vb-spaced-sign).
 
-The text view writes a superscript as a word of its own (`parsing.<sup>1</sup>` reads `parsing. 1`); content
-that holds a superscript writes it so. A NUL character on the page is read as U+FFFD, as an HTML parser reads it;
-the loader refuses one in a verbatim test's text.
+A footnote mark the content does not write is not compared when it is a `<sup>` of digits (`parsing.<sup>1</sup>`
+reads `parsing.` for a content `We study parsing.`); a content that writes one needs the same mark on the page,
+and a bracketed or starred mark (`[1]`, `*`) the content does not write is text that fails the region.
 
 ## Rules
 
@@ -123,7 +117,7 @@ What it does not look at, so a wrong output passes:
 | B | letters added within the budget | `Table 3` … `Mean`: `Results of the trial` (md 2) | `<p>Table 3 Results of the trial a</p><p>Mean</p>` | pass | `vb-budget-letters` |
 <!-- /cases -->
 
-An image description, read by `present`, not by `verbatim`:
+An image description is not page text, for `verbatim` or for `present`:
 
 <!-- cases:verbatim-alt -->
 | | difference | gold | output | verdict | case |
@@ -175,20 +169,21 @@ What it penalizes:
 - **The gold must be exact by construction.** The content is everything a reader sees between the anchors: a
   born-digital text layer, a JATS table and the paragraph after it, an authored or rendered page, or a human
   review of the region. A guessed region fails faithful outputs.
-- **Each anchor must have exactly one copy in the page's text**, found as the scorer finds it: at a word edge,
-  inside longer labels too (`Date of birth:` has a copy in `Mother's Date of birth:`, case vb-longer-label), and
-  in page furniture (a running header, a footer). `runners.verbatim_anchor_copies(page_text, anchor)` counts them on
-  the page's full text; author a region only where it returns 1 for each anchor. An anchor holds no hyphen
+- **Each anchor must have exactly one copy in the page's text**: at a word edge, inside longer labels too
+  (`Date of birth:` has a copy in `Mother's Date of birth:`, case vb-longer-label), and in page furniture (a
+  running header, a footer). `runners.verbatim_anchor_copies(page_text, anchor)` counts them on the page's full
+  text, folded; it does not read a space of the anchor as free, as the scorer does, so it can count fewer
+  copies than the scorer finds. Author a region only where it returns 1 for each anchor. An anchor holds no hyphen
   after a letter (the loader refuses one, see Anchors): pick `Self` … or the line before. Pick anchors inside one column
   or block, so that reading order cannot put other text between them.
-- **Author regions only where no figure is.** An image's description is not read (as in `page_near_empty`), so
-  text a system writes as an `alt` is lost to the region, though `present` credits it (cases vb-alt-present,
-  vb-alt-region). A region whose page prints a figure, a chart or a stamp between its anchors is not authored.
+- **Author regions only where no figure is.** An image's description is not page text (as in `page_near_empty`),
+  so text a system writes as an `alt` is lost to the region (case vb-alt-region). A region whose page prints a
+  figure, a chart or a stamp between its anchors is not authored.
 - **Keep page furniture out of the region**, or include its text in the content: a running header or a page
   number between the anchors is content.
-- **A footnote marker in the region is content.** A system that writes it as `<sup>1</sup>` writes a `1`; one
-  that drops it loses a number (case vb-footnote). Choose a region without markers, or put the markers in the
-  content.
+- **A footnote marker in the region.** A `<sup>` of digits the content does not write is not compared (case
+  vb-footnote); a bracketed mark (`[1]`) or a star is text, so put it in the content or choose a region without
+  one.
 - **A header-row table** (labels in one row, values in the next) reads every label before any value, so a field
   there is not a region; use `table_cell` with `{"empty": true}` (case vb-header-row).
 - **A value written before its label** is outside the label's region (case vb-before-start). To guard it, open
@@ -200,45 +195,13 @@ What it penalizes:
   the region passes (case vb-alt).
 - **Text outside the region is not read**, before its start or after its end (cases vb-before-start,
   vb-header-row).
-- **A budget is spent on anything.** With `max_diffs` 2, two invented letters pass, though never a changed or
-  added number (cases vb-budget-letters, vb-number-in-budget). With `max_diffs` 0, nothing passes that changes
-  the text. A sign is never spent, but at a budget of 1 a hyphen after a letter or a digit may turn into
-  another mark (`Δ-12` read `Δ+12`, `1-2` read `1/2`): such a hyphen is no sign (Numbers, above).
-- **A percent sign, a range's mark, an operator and a list comma's space are text**, as every test reads
-  numbers: at a budget of 1, `5%` read `5‰` or `5`, `10-12` read `10+12`, `1 +2` read `1 2` and `7,2016`
-  read `7, 2016` pass (cases vb-percent, vb-percent-dropped, vb-range-plus, vb-operator-dropped,
-  vb-list-comma).
-- **A percent sign, a range's mark, an operator and a list comma's space are text**, as every test reads
-  numbers: at a budget of 1, `5%` read `5‰` or `5`, `10-12` read `10+12`, `1 +2` read `1 2` and `7,2016`
-  read `7, 2016` pass (cases vb-percent, vb-percent-dropped, vb-range-plus, vb-operator-dropped,
-  vb-list-comma).
-- **A percent sign, a range's mark, an operator and a list comma's space are text**, as every test reads
-  numbers: at a budget of 1, `5%` read `5‰` or `5`, `10-12` read `10+12`, `1 +2` read `1 2` and `7,2016`
-  read `7, 2016` pass (cases vb-percent, vb-percent-dropped, vb-range-plus, vb-operator-dropped,
-  vb-list-comma).
-- **A percent sign, a range's mark, an operator and a list comma's space are text**, as every test reads
-  numbers: at a budget of 1, `5%` read `5‰` or `5`, `10-12` read `10+12`, `1 +2` read `1 2` and `7,2016`
-  read `7, 2016` pass (cases vb-percent, vb-percent-dropped, vb-range-plus, vb-operator-dropped,
-  vb-list-comma).
-- **A percent sign, a range's mark, an operator and a list comma's space are text**, as every test reads
-  numbers: at a budget of 1, `5%` read `5‰` or `5`, `10-12` read `10+12`, `1 +2` read `1 2` and `7,2016`
-  read `7, 2016` pass (cases vb-percent, vb-percent-dropped, vb-range-plus, vb-operator-dropped,
-  vb-list-comma).
+- **A budget is spent on letters and spaces, not on numbers.** With `max_diffs` 2, two invented letters pass
+  (case vb-budget-letters), though never a changed or added number, sign, percent sign, list comma or operator
+  (case vb-number-in-budget, Numbers, above). With `max_diffs` 0, nothing passes that changes the text.
+- **A `<sup>` footnote mark of digits is not read** when the content writes none (case vb-footnote): a system
+  that invents one there passes.
 
-The why reads `<where> holds <output> where the gold has <content> (<n> edit(s), max_diffs <k>)`, or
-`(a number differs)`; `<where>` is `between <start> and <end>`, `after <start> to the page end`, `from the page
+The why reads `<where> holds <output> where the gold has <content> (max_diffs <k>)`; `<where>` is `between <start> and <end>`, `after <start> to the page end`, `from the page
 start to <end>` or `the page`, and `copy <i> of <n>: ` comes first when `start` has several copies. A missing
-anchor reads `start <text> not found whole, at a word edge`, `end <text> not found whole, at a word edge` or
-`no end <end> after start <start>`.
-
-## On the chain
-
-The region is read on the normalizer chain (`chain.md`):
-
-- an anchor is a copy of its text at Words, at token edges, budget 0 (a space of the gold is free, so `Date of birth:` also finds `Dateofbirth:`; a wrapped hyphen of the page is free, but a wrapped word reads joined: `Date of selfaware birth:` is found in `Date of self-<br>aware birth:`, `Date of self aware birth:` is not, rule `anchor_wrap_joined`);
-- each copy of `start` pairs with the first copy of `end` after it; if `start` opens again before that end, the first copy is not closed and fails (there is no nesting). A missing `end` fails; with no `end` in the test the region runs to the page end;
-- the region equals `content` as a whole at Text, within `max_diffs`: case is kept, a number is one atomic symbol (`10kg` is never `10mg`, `1,5` is never `1.5`), and a region may run across table cells;
-- still not compared (a parameter of the region relation, applied to both sides, each its own rule, `region_underscore` and `region_bullet`): a run of one or two underscores that touches no word or number (three or more is a leader, which the Text fold removes before the region is read, so `text_fold` decides it), and a bullet glyph before a space;
-- a footnote mark is a kept `Mark` at Text and equals only a `Mark`, never a number or a letter: a gold cannot write the digit of a `<sup>` footnote, so a region holding one fails (`parsing.1` and `parsing. 1` both fail on `parsing.<sup>1</sup>`). A gold written with brackets (`[1]`) is a mark and matches a bracketed one.
-
-Differences from the folded-string reading described above: case is kept; a long underscore run touching a letter folds to a space with the rest of the Text fold; a leading-dot number (`.5`) is a symbol and a number, so a budget can drop its dot; `selfaware` and `self aware` are both found by a gold anchor through the free space; `NUL` is dropped by the Text fold. Failures start with the same `between ... and ... holds ... where the gold has ...` text, without the edit count.
+anchor reads `start <text> not found whole, at a word edge`, `end <text> not found whole, at a word edge`,
+`no end <end> after start <start>` or `start <text> opened again before an end <end>`.

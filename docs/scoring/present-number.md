@@ -1,11 +1,12 @@
 # `present` with a number arg
 
-**Asks:** this number appears somewhere on the page, digit for digit and separator for separator, with its sign
-and, if the gold has one, its percent sign. 323 tests; family text; reads `html`.
+**Asks:** this number appears somewhere on the page, digit for digit and separator for separator, as the gold
+writes it, with its sign and its percent sign or unit. 323 tests; family text; reads `html`.
 
-The test looks for the gold's digits and separators, as the gold writes them, in the folded page text (math read
-as text). A space of any width counts as a space. A match is never preceded by a digit, nor followed by a digit
-or by a dot or comma and a digit. A number found anywhere counts: its row, label and place are not checked.
+The number is read as a `text` arg of no budget is: on the chain at Words ([chain.md](chain.md),
+[reader.md](reader.md)), so a quantity, its
+sign, its unit or percent sign and its edges are read one way in both. A space of any width counts as a space.
+A number found anywhere counts: its row, label and place are not checked.
 
 ## How the gold is read
 
@@ -61,9 +62,10 @@ What it does not look at, so a wrong output passes:
 | B | a percent sign the gold lacks | `4.8` | `4.8%` | pass | `num-percent-extra` |
 <!-- /cases -->
 
-A space groups digits, and the test does not tie a number to its line: `500` is found in `12 500`, and `12 500`
-is found where `12` ends one table cell and `500` starts the next. A `repeat` test with a number counts line by
-line and refuses both ([repeat.md](repeat.md)); `present` is unchanged.
+A space groups digits, and the test does not tie a number to its line: `500` is found in `12 500`. A number
+written with a space is not found across two table cells: `12 500` is not found where `12` ends one cell and
+`500` starts the next. A `repeat` test with a number counts line by line and refuses `500` in `12 500`
+([repeat.md](repeat.md)).
 
 What it penalizes:
 
@@ -96,18 +98,16 @@ What it penalizes:
 ## Blind spots
 
 - **Context-free.** The number may be in the wrong row, a footer or another table (case num-context).
-- **Letters are not an edge.** `123` is found in `x123y` (case num-letters). A `-` after a letter or digit is a
-  hyphen, not a sign: `3` is found in `COVID-3` and `-19` is not found in `COVID-19` (cases num-word-hyphen,
-  num-word-sign).
+- **A hyphen after a word is not a sign.** A `-` after a letter or digit is a hyphen: `3` is found in `COVID-3`
+  and `-19` is not found in `COVID-19` (cases num-word-hyphen, num-word-sign).
 - **Separators are strict, not read.** The same number written in another style fails: gold `1,240` fails on
   `1240`, `1 240` or `1.240`, and gold `1240` fails on `1,240` (cases num-thousands-none, num-thousands-added).
-- **One reading (R12, R17, R19).** The number argument is read by the same reader and chain as a
-  text argument. A bare number fails on a page that writes it with a percent sign, a unit or a currency sign
-  (`4.8` on `4.8%`, `4.8 kg`, `$4.8`, `(4.8%)`), and one space or no-break space inside a quantity is no edit
-  either way (`-4.8%` on `-4.8 %`, `$45` on `$ 45`, `4.8 kg` on `4.8kg`). Where a row above says otherwise,
-  this one decides.
-- **Percent and parentheses are one-way.** An added percent sign is free; a lost one fails. Parentheses never make
-  a number negative (cases num-percent-extra, num-percent-lost, num-parens-negative).
+- **A quantity is read whole.** Letters glued to the digits, a unit, a percent sign or a currency sign make a
+  different quantity, so a bare number fails on a page that writes it with one (`4.8` on `4.8%`, `4.8 kg`,
+  `$4.8`, `(4.8%)`; `123` on `x123y`; `1,240.00` on `$1,240.00`). One space or no-break space inside a quantity is
+  no edit either way (`-4.8%` on `-4.8 %`, `$45` on `$ 45`, `4.8 kg` on `4.8kg`).
+- **Percent and parentheses.** A lost or an added percent sign fails. Parentheses around a bare number are free,
+  and never make it negative (cases num-parens, num-percent-lost, num-parens-negative).
 
 A text arg that holds a number is a different test: it has a digit edge, and its numbers are exact at any
 budget, signs included, but a budget still pays for a unit such as `%` for `‰`
