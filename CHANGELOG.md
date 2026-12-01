@@ -9,10 +9,11 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
-## [Unreleased]
+## [1.10.0] - Unreleased
 
 ### Score impact
 
+- Quantity and number reading (stub, to be completed at release): one spec-driven reading of quantities, numbers, signs, exponents and math spans behind switches (`quantity_spec`, `digit_exact`, `space_charged`, `math_spans`, `sup_exponent` and the rules they carry), off by default, so no verdict moves in this change with the switches unset. Regrade with each switch alone before turning any on.
 - Glued words, spaced suffixes and unit exponents (below): off by default (switches `glue_edges`, `qty_spaced_suffix`, `unit_exponent_dash`, `qty_suffix_across_sup`, `cjk_latin_space`), so no verdict moves in this change. With them on: a match may begin or end at the seam of two glued non-Latin words in the output (never inside Latin camel case or a letter-and-digit identifier); `2100 万` and `2100万` are one quantity; the dash of `kg{-1}` is a symbol as in `kg-1` and the exponent keeps its sign (`kg{-1}` is never `kg{1}`), and a unit after an exponent is its own word (`M<sup>-1</sup>s`); a space between a CJK character and a Latin letter or digit is free from Cased on. Regrade with each switch alone before turning any on.
 - Declared gaps (below): off by default (switches `leading_dot`, `math_spans`, `region_blank`), so no verdict moves in this change. With them on: a leading-dot decimal is one quantity (a budget cannot drop its point); a `$..$` span is one math token; a blank field's label outside a table is judged by its region on the chain. Regrade with each switch alone before turning any on.
 - The claim contract (below): off by default (switches `chain` for `order`, `label_order`, `region`), so no verdict moves in this change. With them on: an `order` test is matched on the chain (verdicts move both ways; a swap of two letters costs one edit, a changed number fails at any budget, `[copy]` marks a pass by a later copy); `verbatim` reads its closed region on the chain (case kept, numbers atomic, a missing end fails); `layout_absent` reads the label order (no published test forbids `text`). Regrade with each switch alone before turning any on.
