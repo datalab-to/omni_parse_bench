@@ -144,12 +144,18 @@ def test_n1_a_cell_with_sup_or_sub_markup_is_read_as_present_reads_it(gold, inne
         ("10⁵", "10<sup>6</sup>"),
         ("CO₂", "CO<sub>3</sub>"),
         ("10⁵", "10<sub>5</sub>"),
-        ("10⁵", "10 5"),
     ],
 )
 def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent(gold, inner):
     cell_ok, para_ok = _markup(gold, inner, 0)
     assert cell_ok == para_ok == False  # noqa: E712
+
+
+def test_n1_c34i_revised_a_digit_set_apart_from_the_number_is_the_raised_digit():
+    """c3.4-I revised (Hunter's M126, was `10⁵` vs `10 5` False): a raised digit after a number is read set
+    apart from it."""
+    cell_ok, para_ok = _markup("10⁵", "10 5", 0)
+    assert cell_ok == para_ok == True  # noqa: E712
 
 
 @pytest.mark.parametrize("gold, inner", [("10⁵", "10<sup>5</sup>"), ("2⁻³", "2<sup>-3</sup>")])

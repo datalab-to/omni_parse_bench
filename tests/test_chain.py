@@ -63,8 +63,9 @@ def test_case_with_a_budget_is_refused_at_cased():
         ("10-12", "<p>10-12</p>", True),
         ("-5", "<p>x-5</p>", False),
         ("5", "<p>x-5</p>", True),
-        ("10", "<p>10<sup>2</sup></p>", False),
-        ("4.2", "<p>4.2<sup>1</sup></p>", False),
+        # c3.4-I revised (was False): a raised digit after a number is set apart, the bare number is found
+        ("10", "<p>10<sup>2</sup></p>", True),
+        ("4.2", "<p>4.2<sup>1</sup></p>", True),  # c3.4-I revised (was False)
         ("10²", "<p>10<sup>2</sup></p>", True),
         ("1M", "<p>1m</p>", False),
         ("123", "<p>x123y</p>", False),
