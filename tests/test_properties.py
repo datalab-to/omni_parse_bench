@@ -256,7 +256,13 @@ def test_text_within_its_edits_is_found(text, data):
     # reads a role change as an edit
     # beyond any budget: the old reading of this law holds with `chain` off (spec_decisions_v15.md 12:30(3);
     # nearest earlier: v1.5k Q4 l.66, v1.5n-J l.124-134)
-    assert text_claims.found(text_claims.Text(text, k), views.html(f"<p>{''.join(out)}</p>"))[0] is kept
+    # And a word whose letters are all deleted also loses its blank, which is charged (SP, spec_decisions_v15.md:384:
+    # `lorem sed ut` needs 3 edits, not 2, to reach `lorem sed`): the budget of the draw is its edits plus one per
+    # wholly deleted word
+    deleted = {i for i, kind in edits if kind == "d"}
+    wholly = sum(1 for m in re.finditer(r"\S+", text) if set(range(*m.span())) <= deleted)
+    page = views.html(f"<p>{''.join(out)}</p>")
+    assert text_claims.found(text_claims.Text(text, k + wholly), page)[0] is kept
 
 
 TAG = st.sampled_from([

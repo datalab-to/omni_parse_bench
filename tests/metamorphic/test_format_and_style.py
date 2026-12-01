@@ -64,13 +64,16 @@ def test_paragraphs_as_markdown_or_html_get_the_same_text_verdicts(paragraphs):
     md, html = as_markdown_and_html(paragraphs)
     for x in paragraphs:
         p = text_claims.Present(text_claims.Text(x, 0))
-        if re.fullmatch(r"_{3,}", x):
-            # A Markdown line of only 3+ '_' is a thematic break (<hr/>), which carries no run, and a
+        if re.fullmatch(r"(?:_ *){3,}", x):
+            # A Markdown line of only 3+ `_` (blanks may sit between: `____ ____`) is a thematic break (<hr/>),
+            # which carries no run, and a
             # gold 3+ '_' run stays content (12:55 withdrew 12:50(2); spec_decisions_v15.md:533): gold
             # '____' passes on '<p>____</p>', and on the <hr/> only when a paragraph of the page has a
             # 3+ '_' run among other text
             assert passes(p, html), (md, html, x)
-            among_text = any(re.search(r"_{3,}", y) and not re.fullmatch(r"_{3,}", y) for y in paragraphs)
+            among_text = any(
+                re.search(r"_{3,}", y) and not re.fullmatch(r"(?:_ *){3,}", y) for y in paragraphs
+            )
             assert passes(p, md) == among_text, (md, html, x)
             continue
         if re.fullmatch(r"[A-Za-z0-9 ]+", x):    # only words: the answer itself passes on both
