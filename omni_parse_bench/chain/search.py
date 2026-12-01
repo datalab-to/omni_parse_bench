@@ -69,6 +69,13 @@ class _Rows:
                     d[st] = c
 
 
+def _swappable(c: Cell) -> bool:
+    """A gold letter an adjacent swap may move: a plain letter, or a later letter of a word glued after digits
+    (kind `y` not glued, SD 15:20: only the digit run and the letter touching it are protected). The page's
+    letters carry no protection of their own: the swap moves them with the gold's."""
+    return c.kind == "c" or (c.kind == "y" and not c.glue)
+
+
 def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rules: frozenset[str]) -> list[
     tuple[int, int, int]
 ]:
@@ -131,12 +138,12 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
                         sub = _sub(g, b[j], rules)
                     if (cs := c + sub) <= k:
                         relax(new, j + 1, cs, st)
-        if osa and i >= 2 and g.kind == "c" and a[i - 2].kind == "c" and g.sym != a[i - 2].sym:
+        if osa and i >= 2 and _swappable(g) and _swappable(a[i - 2]) and g.sym != a[i - 2].sym:
             for j, d in prev2.items():
                 if (
                     j + 1 < n
-                    and b[j].kind == "c"
-                    and b[j + 1].kind == "c"
+                    and b[j].kind in ("c", "y")
+                    and b[j + 1].kind in ("c", "y")
                     and b[j].sym == g.sym
                     and b[j + 1].sym == a[i - 2].sym
                 ):
