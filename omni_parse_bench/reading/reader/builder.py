@@ -312,8 +312,9 @@ class _Builder:
                 # S2 (03:45) and the fullwidth marks: the fold makes an em dash a `-`; the spacing stays
                 # typographic (chain: free from Cased on)
                 both = both | {"typo_dash"}
-            if cls == SYM and text == "-" and hi == lo + 1 and u[lo] != "-":
-                # SD:435: the operator is the ASCII `-`; a dash folded to it from another character is not
+            folded = hi == lo + 1 and u[lo] != "-" and "typo_dash" not in both
+            if cls == SYM and text == "-" and folded:
+                # SD:435: only the ASCII `-` is an operator; this dash was folded (U+2013/2014 carry typo_dash)
                 both = both | {"folded_dash"}
             self._add(
                 cls,
