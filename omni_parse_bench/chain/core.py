@@ -1,9 +1,12 @@
 """The chain's shared vocabulary: the points of the chain, the rule list and the rule state, the cell and
 window records.
 
-Everything the chain's modules (`chain`, `chain_cells`, `chain_cost`, `chain_search`, `mark_lattice`) agree on
-and nothing more: no search, no cell construction, no cost; and the reader's rule state and the cached reading
-of a gold text. Each of them imports this module at the top, so none has to import another to break a cycle.
+Everything the chain's modules (`chain`, `chain.cell_build`, `chain.cost`, `chain.search`,
+`math.mark_lattice`) agree on and nothing more: no search, no cell construction, no cost; and the reader's
+rule state and the cached reading of a gold text. It imports only `quantity` and the reader's tokens. The
+modules do import one another (`cell_build` and `search` use `cost`, `mark_lattice` uses `cell_build` and
+`cost`, `chain` uses all of them); what they share is here so that none has to import a sibling just for a
+record, and the imports form no cycle.
 """
 
 from __future__ import annotations

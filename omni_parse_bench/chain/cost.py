@@ -2,8 +2,10 @@
 state.
 
 `_sub(g, o, rules)` is 0 for equal cells, 1 for an ordinary edit and INF where no edit may touch (a quantity,
-a digit of a word, a glued or protected cell). The search (`chain_search`) and the Mark lattice
-(`mark_lattice`) both price their alignments with it.
+a digit of a word, a glued or protected cell). Some substitutions cost what their cells say: the output
+blank a raised or lowered run leaves out costs its `role` (1, or 3 for a role change), and a blank for the
+character a number gets glued to costs 2, two edits. The search (`chain.search`) and the Mark lattice
+(`math.mark_lattice`) both price their alignments with it.
 """
 
 from __future__ import annotations
