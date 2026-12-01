@@ -192,7 +192,9 @@ def test_marks_stay_in_their_word():
     assert no_excess.words(te) == [te]
 
 
-def test_a_long_page_is_graded_quickly():
+def test_a_long_page_is_graded_quickly(monkeypatch):
+    # grading speed is the bound: OPB_EXPLAIN re-runs the search once per rule and is only for review
+    monkeypatch.delenv("OPB_EXPLAIN", raising=False)
     import time
     page = " ".join(f"word{i}" for i in range(5000))
     t0 = time.perf_counter()

@@ -171,14 +171,18 @@ def seconds(gold: str, page: str, k: int) -> tuple[float, bool]:
 
 
 @pytest.mark.parametrize("last, want", [("Total due 41.5 0 50", False), ("Totl due 41.50", True)])
-def test_many_near_copies_of_a_short_gold_stay_fast(last, want):
+def test_many_near_copies_of_a_short_gold_stay_fast(last, want, monkeypatch):
+    # grading speed is the bound: OPB_EXPLAIN re-runs the search once per rule and is only for review
+    monkeypatch.delenv("OPB_EXPLAIN", raising=False)
     page = " ".join(["Total due 41.5 0 50"] * 2999 + [last])     # each copy splits a number
     took, ok = seconds("Total due 41.50", page, 2)
     assert ok is want and took < 10, took
 
 
 @pytest.mark.parametrize("good", [False, True])
-def test_a_long_digit_dense_gold_on_a_long_page_stays_fast(good):
+def test_a_long_digit_dense_gold_on_a_long_page_stays_fast(good, monkeypatch):
+    # grading speed is the bound: OPB_EXPLAIN re-runs the search once per rule and is only for review
+    monkeypatch.delenv("OPB_EXPLAIN", raising=False)
     numbers = [f"{i * 37 % 1000:03d}" for i in range(100)]
     gold = " ".join(numbers)                                        # 399 characters, 100 numbers
     split = " ".join(numbers[:-1] + [numbers[-1][:2] + " " + numbers[-1][2:]])
