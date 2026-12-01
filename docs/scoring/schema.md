@@ -37,11 +37,11 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 
 ## The rules
 
-Each is a named rule of the scorer.
+What the contract (`schema.py`) adds to the chain's and the reader's rules ([chain.md](chain.md), [reader.md](reader.md)):
 
-- `chain` (the rule behind `order`): an `order` test is two claims on the chain at Words, each at the test's budget, and passes when some copy of `before` ends before some copy of `after` begins. A pass that needs a copy other than the first of either is reported as `[copy] ordered by a copy other than the first`. A failure names the claim that is missing, `[order]` when both are found but not in order, or the chain rules whose removal alone would pass it.
-- `label_order`: `layout_absent` reads the label order: a block whose label is at most a forbidden kind counts. Only `list` and `form` are at most `text`; `caption`, `footnote` and every other label are kinds of their own. `layout_kind` already reads it as `AS_TEXT`.
-- `region`: `verbatim` reads its region on the chain (`verbatim.md`); `region_underscore` and `region_bullet` are the two rules for what the region leaves out of both sides (a printed underscore line, a bullet glyph before a space).
+- `order`: an `order` test is two claims on the chain at Words, each at the test's budget, and passes when some copy of `before` ends before some copy of `after` begins. A pass that needs a copy other than the first of either is reported as `[copy] ordered by a copy other than the first`. A failure names the claim that is missing (`[chain]`, or with `OPB_EXPLAIN=1` the chain rules whose removal alone would pass it), or `[order]` when both are found but not in order.
+- The label order: `layout_absent` reads it: a block whose label is at most a forbidden kind counts. Only `list` and `form` are at most `text`; `caption`, `footnote` and every other label are kinds of their own. `layout_kind` already reads it as `AS_TEXT`.
+- The region: `verbatim` reads its region on the chain (`verbatim.md`), and leaves two things out of both sides: a printed underscore line and a bullet glyph before a space.
 - A footnote mark is a kept `Mark` that equals only a `Mark`, in every type and point: gold `Smith 1` fails on `Smith<sup>1</sup>`, gold `Smith` passes it at Cased and Words where marks are free.
 - The loader lints `order` tests (`tests.order_lint`): `before` and `after` the same text or one inside the other, which it warns of (it does not refuse). The check that either text is found more than once in the page's reference text (the transcription the test was written from) is implemented (`check(pages, references=...)`) but not run unless asked: a dataset ships no transcription today.
 - Per-claim budgets: an `order` test keeps the budget of `before` and of `after` separately (`runners.Order.budgets`); when the two args have the same `max_diffs`, they share it.

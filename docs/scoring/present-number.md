@@ -39,7 +39,6 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | a no-break or narrow space for the gold's space | `1 240` | `1&nbsp;240` | pass | `num-space-width` |
-| I | a currency sign | `1,240.00` | `$1,240.00` | pass | `num-currency` |
 | I | a space before `%` | `-4.8%` | `-4.8 %` | pass | `num-percent-space` |
 | I | a minus sign or an en dash for `-` | `-4.8%` | `–4.8%` | pass | `num-minus` |
 | I | parentheses around it | `4.8` | `(4.8)` | pass | `num-parens` |
@@ -56,10 +55,8 @@ What it does not look at, so a wrong output passes:
 <!-- cases:number-blind -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| B | letters glued to it | `123` | `x123y` | pass | `num-letters` |
 | B | a hyphen after a word is not a sign | `3` | `COVID-3` | pass | `num-word-hyphen` |
 | B | any place on the page | `42` | `Page 42 of 100` | pass | `num-context` |
-| B | a percent sign the gold lacks | `4.8` | `4.8%` | pass | `num-percent-extra` |
 <!-- /cases -->
 
 A space groups digits, and the test does not tie a number to its line: `500` is found in `12 500`. A number
@@ -72,8 +69,8 @@ What it penalizes:
 <!-- cases:number-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | a changed digit | `-4.8%` | `-4.9%` | fail: `'-4.8%' not found digit-for-digit` | `num-digit` |
-| P | a thousands separator dropped | `1,240` | `1240` | fail: `'1,240' not found digit-for-digit` | `num-thousands-none` |
+| P | a changed digit | `-4.8%` | `-4.9%` | fail: `[chain] '-4.8%' not found within 0 edits at Words` | `num-digit` |
+| P | a thousands separator dropped | `1,240` | `1240` | fail: `[chain] '1,240' not found within 0 edits at Words` | `num-thousands-none` |
 | P | a thousands separator added | `1240` | `1,240` | fail | `num-thousands-added` |
 | P | a space for the gold's `,` | `1,240` | `1 240` | fail | `num-thousands-space` |
 | P | a `.` for the gold's `,` | `1,240` | `1.240` | fail | `num-thousands-dot` |
@@ -85,14 +82,17 @@ What it penalizes:
 | P | a fraction after a whole gold | `12` | `12.5` | fail | `num-fraction-after` |
 | P | a separator and a digit after the decimals | `12.5` | `12.5.7` | fail | `num-tail` |
 | P | a dropped leading zero | `0.5` | `.5` | fail | `num-leading-zero` |
-| P | a lost sign | `-4.8%` | `4.8%` | fail: `'-4.8%' present but sign lost` | `num-sign-lost` |
-| P | an added sign | `4.8` | `-4.8` | fail: `'4.8' present but sign added` | `num-sign-added` |
-| P | a lost percent sign | `4.8%` | `4.8` | fail: `'4.8%' present but percent lost` | `num-percent-lost` |
+| P | a lost sign | `-4.8%` | `4.8%` | fail: `[chain] '-4.8%' not found within 0 edits at Words` | `num-sign-lost` |
+| P | an added sign | `4.8` | `-4.8` | fail: `[chain] '4.8' not found within 0 edits at Words` | `num-sign-added` |
+| P | a lost percent sign | `4.8%` | `4.8` | fail: `[chain] '4.8%' not found within 0 edits at Words` | `num-percent-lost` |
 | P | parentheses are not a minus | `-4.8` | `(4.8)` | fail | `num-parens-negative` |
 | P | a minus written as a hyphen after a word | `-19` | `COVID-19` | fail | `num-word-sign` |
 | P | digits split by a space inside a group | `1,240` | `1 2 40` | fail | `num-split` |
 | P | digits split by a superscript | `42` | `<p>4<sup>2</sup></p>` | fail | `num-exponent` |
 | P | digits of another script | `42` | `٤٢` | fail | `num-script` |
+| P | a currency sign: a quantity is matched whole (law: qty_atomic) | `1,240.00` | `$1,240.00` | fail | `num-currency` |
+| P | letters glued to it make one word (law: word_edges) | `123` | `x123y` | fail | `num-letters` |
+| P | a percent sign the gold lacks: a quantity is matched whole (law: qty_atomic) | `4.8` | `4.8%` | fail | `num-percent-extra` |
 <!-- /cases -->
 
 ## Blind spots

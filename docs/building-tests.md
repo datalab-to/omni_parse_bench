@@ -1,7 +1,7 @@
 # How tests are built
 
 What a test is made of, who decides each part and from what evidence, and how to add tests.
-[`design.md`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md) is the full specification of each test type, and
+[`design.md`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md) summarizes the test types and the scoring reference, [`docs/scoring/`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/scoring/README.md), specifies what each one reads, ignores and penalizes, and
 [`tagging.md`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/tagging.md) describes how tags are assigned.
 
 1. [The mental model](#the-mental-model): what a test checks, and what its tags say;
@@ -190,7 +190,7 @@ checked by tagging (below) and by review.
   matches `1240` (a gold with one `.` and exactly three decimals, `8.455`, reads as a decimal; a gold the scorer
   cannot read as one number, `12,5`, is refused when the test loads; see
   [present-number.md](scoring/present-number.md)); and
-- `text` for everything else. Matched after `normalize.fold`, within the arg's `max_diffs` edits.
+- `text` for everything else. Matched on the normalizer chain ([chain.md](scoring/chain.md)), within the arg's `max_diffs` edits.
 
 The kind is never guessed from the characters: "2024" or "x = 1" could be any of the three, and a
 guess would make a heuristic part of grading. Every `table_cell` arg is `text`, even a number.

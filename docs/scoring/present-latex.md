@@ -3,7 +3,7 @@
 **Asks:** an equation that renders like this one appears in the page's math, as a whole expression. 3,268 tests;
 family text; reads `html`.
 
-This is the one text test that does not fold. Both the gold and each math span of the output are rendered with
+This is the one text test that does not read the normalizer chain. Both the gold and each math span of the output are rendered with
 KaTeX and compared as sequences of symbols, so spacing, fonts that KaTeX treats alike, and synonyms vanish, while
 case and symbols that render differently count.
 Within a superscript, `\top`, `\intercal` and plain `T` compare alike, including in `A^{-T}`. A T in

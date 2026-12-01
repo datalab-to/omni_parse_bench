@@ -1,8 +1,11 @@
 # The chain and the distance
 
 A text claim is read at one point of a chain, and matched by one distance. The code is `omni_parse_bench/chain.py`
-(the search) and `omni_parse_bench/fold.py` (the Id to Text fold, as a table of operations). Every rule below is
-named. `present` text tests are matched this way; the rules are the chain's own.
+(the points and the entry points), with `chain_core.py` (the shared vocabulary), `chain_cells.py` (the cells),
+`chain_cost.py` (the substitution cost), `chain_search.py` (the window search) and `mark_lattice.py` (footnote
+marks in a window); the tokens come from `reader.py`, and `fold.py` is the Id to Text fold, as a table of
+operations. Every rule below is named, and every rule is always applied. `present`, `order`, `table_cell` and
+`verbatim` text claims are matched this way.
 
 ## The points
 
@@ -27,17 +30,18 @@ OSA (Damerau-Levenshtein without repeated edits of one stretch) over grapheme cl
 | `word_edges` | a match starts and ends at token edges: `Total` is not found in `Totally`, nor `cat` in `concatenate` |
 | `cjk_latin_space` | from Cased on a space of the output between a Han, kana or Hangul character and a Latin letter or a digit (by the Unicode script of the character on each side of the space, so Arabic, Hebrew, Cyrillic, Greek, Indic or Thai text next to CJK keeps its space as a difference) is free, as the gold's spaces are (`5个 Inception 块` is `5个Inception块`); Text keeps it, so a verbatim claim can still hold the printed spacing; two Latin words keep the one-sided space |
 | `glue_edges` | with `word_edges`: a match may also start or end inside an output word at the seam of two glued words, a lower-case letter then an upper-case one of a cased script that is not Latin (`ПостачальникТовариство`, `ΕλλάδαΓρεκία`); Latin camel case and a letter next to a digit are identifiers and are never cut (`Total` is not found in `TotalDue` or `Total2`, `cat` not in `catDog` or `concatenate`); the two halves of one word are ordered by where they sit in it |
-| `space_one_sided` | from Cased on a space of the gold is free, a space of the output is not: `Total Due` matches `TotalDue`, `therapist` does not match `the rapist`. Off: spaces are free on both sides |
-| `space_charged_words` | with `space_charged`: the space charge reads only at a seam whose two sides are letters or digits of any script (`Total Due`, `30 price` cost one at k0, either direction); a space beside punctuation, a bracket or a symbol (`M (SD)` and `M(SD)`, `8.8 ± 9.7`, `( n = 2878)`) is free both ways at every point. Part of `all` in 1.10.0; alone it turns this narrower law on; with `space_charged` it wins |
-| `osa` | a swap of two neighbouring characters is one edit; off, two |
+| `space_one_sided` | a space of the output between two letters or digits is not free: `therapist` does not match `the rapist` |
+| `space_charged`, `space_charged_words` | a space of the gold is charged as one of the output is, but only at a seam whose two sides are letters or digits of any script: `Total Due` against `TotalDue`, and `30 price` against `30price`, cost one at k0, either direction; a space beside punctuation, a bracket or a symbol (`M (SD)` and `M(SD)`, `8.8 ± 9.7`, `( n = 2878)`) is free both ways at every point |
+| `osa` | a swap of two neighbouring characters is one edit |
 | `qty_atomic` | a quantity matches its own spelling for nothing and any other edit touching one costs more than any budget: `10kg` never matches `10mg`, `45` does not match `45%` |
 | `marks_free` | from Cased on a footnote mark is deleted from the gold and the output (a gold that is only marks keeps them) |
 | `wrap_free` | a hyphen wrapped over a line end is free in the output, or equal to a gold `-` |
 | `break_free` | from Cased on a line or block break may be deleted; a break always matches a gold space |
-| `cell_windows` | a window stays inside one table cell |
+| `cell_windows`, `row_windows` | a window never joins two table rows, nor a cell and text outside every table; a `present` or `order` window may run across adjacent cells of one row, the seam reading as one blank (`Total 40` is found in `<td>Total</td><td>40</td>`); a `table_cell` claim reads one cell |
 
-A failed claim names the rules whose removal alone would have passed it: `[space_one_sided] 'therapist'
-not found ...`. Without such a rule the code is `[chain]`.
+A failed claim reads `[chain] '<text>' not found within <k> edits at <point>`. With `OPB_EXPLAIN=1` (the review
+tools and the test suite) it names instead the rules whose removal alone would have passed it:
+`[space_one_sided] 'therapist' not found ...`, or `[chain]` when there is none.
 
 ## Laws
 
@@ -47,10 +51,9 @@ twice is the fold applied once; a swap of gold and output gives the same whole-s
 
 ## Circled digits, whole units and fold spans
 
-- A circled or parenthesized digit (`①`, `⑩`, `⑴`) is the digit (condition A1: a careful reader takes `①` and `1` as the same enumerator). `fold.enumerator_digits` maps it before the reader scans for quantities and `FOLD` lists it as `enumerators`, so `①` is a quantity like any digit: it matches `1`, and `①` against `②` fails at any budget (relations M215, M216).
+- A circled or parenthesized digit (`①`, `⑩`, `⑴`) is a symbol of its own: NFKC is skipped for enclosed alphanumerics (`normalize.enclosed`), so `①` does not match `1`, `⑴` does not match `(1)`, and `①` against `②` is one substitution.
 - Whole mode (`equal`) compares the entire supplied unit. An empty gold equals an empty unit (free spaces and breaks aside); a unit whose content spans more than one table cell is refused, not narrowed to one cell.
 - A token the fold rewrites keeps the markup and source span of the characters it came from, not of the run it sat in: `<p>ﬁ <b>X</b></p>` still reads `X` as bold.
-- A parenthesized digit keeps its parentheses: `⑴` reads `(1)`, so it matches `1` as a claim found inside it and equals `(1)` as a whole, but a whole unit `⑴` is not equal to a whole `1` (the punctuation is a symbol of its own). The circled digit has no punctuation and equals the digit either way.
 
 ## Scope of this step, and one choice
 
@@ -97,7 +100,7 @@ a unit (an exact member of U; at Words a unique case-fold of one, for a spelling
 that unit (`quantity.identity`). A reserved form (`quantity.RESERVED`, set P: `V`, `in`, `at`, `m`...) stays a word
 too: its cells equal the letters of the same word and the unit's. So `12 V` is not `12 W` at any budget, `mV` is
 not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare number `775` also passes), and
-`4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `quantity_tables.json`: the signed U (774
+`4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `quantity_tables.json`: the signed U (778
 spellings) and P v2 (92 forms).
 
 ## A decade adds an edge (rule `quantity_spec`, spec section 2.2, v1.2)

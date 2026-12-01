@@ -3,7 +3,7 @@
 **Asks:** the output keeps the marks a page prints: the span of text is bold, italic, underlined, struck through,
 superscript or subscript (or, in a negative test, none of the marks the test lists), and the words next to it
 are not. Family `format`, reported beside the headline and excluded from it when any headline family is present; reads `html`. It is the only test type that
-reads the output's markup: every other test reads the text view, which drops it (the styling row of the
+reads the output's markup: every other test reads the page's text through the normalizer chain, which drops it (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
 
 A test gives the text before the span, the span and the text after it (`before` and `after` are optional, but a
@@ -48,8 +48,9 @@ that names neither) takes bold or italic off (cases fm-style-cancelled, fm-font-
 `text-decoration: none` takes off its underline or strikethrough and `vertical-align: baseline` its script
 (case fm-own-none), but neither takes off a mark an ancestor makes, as in a browser (cases fm-underline-none,
 fm-baseline). An
-end tag that crosses another mark leaves it on after it (cases fm-crossed, fm-crossed-goes-on), and what `views.html` hides is hidden here too: a comment, a doctype, and a script, style, head or title that an end tag closes, with everything
-in it; one that is never closed hides nothing, so its text is read like any other (cases fm-closed-head, fm-unclosed-head,
+end tag that crosses another mark leaves it on after it (cases fm-crossed, fm-crossed-goes-on), and a comment, a doctype, and a script, style, head or title that an end tag closes are hidden, with everything
+in it (a `<template>`, a `<noscript>`, and an element marked `hidden` or styled `display:none` are read here, though the
+text tests drop them); one that is never closed hides nothing, so its text is read like any other (cases fm-closed-head, fm-unclosed-head,
 fm-head-bare-text). Markdown is a vendor's output, and the harness turns it into html before any test
 reads it, so `**x**` and `<strong>x</strong>` are the same marks (case fm-markdown); markdown markers written into an html
 output are text, not marks (case fm-raw-markdown), and an html tag inside the markdown is read as html (case

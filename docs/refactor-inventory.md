@@ -34,8 +34,8 @@ The suite sets `HYPOTHESIS_PROFILE=ci` (derandomized), `OPB_RAISE_SCORER_ERRORS=
 
 ## Policy at the base commit
 
-The scorer is one scorer: there are no settings to choose between readings. `chain.rules_now() - {cell_windows,
-glue_edges}` in the verbatim locators is a scoped projection, not a dead branch.
+The scorer is one scorer: there are no settings to choose between readings. The verbatim locators read the chain
+under `policy.LOCATOR_OPTIONS` (`policy.locator_rules`): a scoped projection, not a dead branch.
 
 ## Ownership
 
@@ -43,7 +43,14 @@ glue_edges}` in the verbatim locators is a scoped projection, not a dead branch.
 |---|---|
 | `reader.py` | visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens |
 | `quantity.py` | unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json) |
-| `chain.py` | cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache |
+| `chain.py` | the chain's points and entry points: window matching, glue rereads, math alternative readings |
+| `chain_core.py` | shared vocabulary: points, rule list and rule state, cell and record types |
+| `chain_cells.py` | cell construction and protected roles |
+| `chain_cost.py` | the substitution cost (cost/equality) |
+| `chain_search.py` | the window search |
+| `mark_lattice.py` | Mark optimal alignment and its fit cache |
+| `policy.py` | the scorer's policy value and the locator options |
+| `mathread.py` | the three readings of a math span behind one pairing primitive |
 | `fold.py` | Text typography mapping and released compatibility/text folds |
 | `normalize.py` | released fold chain; math text helpers |
 | `mathspans.py` | math delimiter pairing |
@@ -51,12 +58,15 @@ glue_edges}` in the verbatim locators is a scoped projection, not a dead branch.
 | `texsymbols.py` | symbol tables |
 | `views.py` | view construction and cache |
 | `tables.py` | grid/rowspan structure |
+| `tablegrid.py` | cell places and neighbour links |
+| `tablereads.py` | headings and labels read off a grid |
 | `marks.py` | markup/format target resolution |
 | `scorers/unit_tests/runners.py` | typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths |
 | `scorers/unit_tests/schema.py` | gold schema validation |
 | `scorers/unit_tests/tests.py` | gold test parsing and argument validation |
 | `scorers/unit_tests/compare.py` | verdict and reason assembly |
 | `scorers/unit_tests/quantifiers.py` | quantifiers |
+| `scorers/unit_tests/regions.py` | verbatim region pairing |
 | `scorers/unit_tests/hyphenation.py` | hyphenation repeat candidates |
 | `work.py` | work and budget accounting |
 

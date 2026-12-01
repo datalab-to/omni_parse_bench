@@ -5,11 +5,12 @@ neighbours (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_
 (`headings`), section and row groups. 5,386 tests; family tables; reads `html`.
 
 The test reads tables from the markup (`<table>`, `rowspan`, `colspan`, `<th>`), not from how the page looks:
-aligned text or pipes in a paragraph are not a table. It compares whole cells after fold, with a ratio that
-allows `max_diffs` edits, and also with spaces removed. A cell may match by one of its lines (lines are made by
-`<br>`), and so may a neighbour; a heading is read whole. A cell that does not match is tried once more, exactly, as the whole cell or one of its lines, with each hyphen a line broke after (in
-the gold or the cell) read kept or dropped, so a hyphenated compound broken at a line end matches, as in `present`
-(case cell-compound). The test passes when one matching cell satisfies every stated role.
+aligned text or pipes in a paragraph are not a table. It compares whole cells on the normalizer chain at Words,
+within `max_diffs` edits ([chain.md](chain.md)), with the chain's shared laws: quantities, units, exponents and signs,
+the space charge, and a hyphen a line broke after read by the wrap law, as in `present` (case cell-compound). A cell
+may match by one of its lines (lines are made by `<br>`), and so may a neighbour; a heading is read whole. A
+footnote letter or symbol written as the cell's last superscript (`1,240<sup>a</sup>`), or a bracketed marker
+(`1,240 [1]`), is not content, as in `present` (cases cell-sup, cell-bracket). The test passes when one matching cell satisfies every stated role.
 
 - `up`, `down`, `left`, `right`: the neighbouring cell, or one of its lines (`5<br>50` is `5` and `50`, not
   `5 50`; case cell-neighbour-line). Beside the cell (`left`, `right`): any line of the neighbour when the cell
@@ -40,9 +41,9 @@ the gold or the cell) read kept or dropped, so a hyphenated compound broken at a
   cell of the row.
 - `row_groups`: these texts, in order, among the cells to the left in the cell's rows.
 
-Every arg of a test shares one `max_diffs`. With `quantity_spec` on, a cell matches by the edit budget alone, as
-`present` does (Hunter, 1127 dropped the 0.5 ratio floor): `Rent` matches `Rents!` with two edits and not with one,
-and a budget over half the cell's length widens the match.
+Every arg of a test shares one `max_diffs`. A cell matches by the edit budget alone, as `present` does:
+`Rent` matches `Rents!` with two edits and not with one. An inserted character costs a whole edit, so `ab` with
+one edit does not match `abcd` (cases cell-insertions, cell-short).
 
 ## Rules
 
@@ -81,7 +82,6 @@ What the test ignores:
 | I | spacing | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | pass | `cell-spacing` |
 | I | bold tags | `1,240` | A[`1,240` → `<b>1,240</b>`] | pass | `cell-bold` |
 | I | an image description beside the text | `1,240` | A[`1,240` → `1,240<img alt='icon'>`] | pass | `cell-alt-beside` |
-| I | an image alone reads as its description | `chart` | A[`1,240` → `<img alt='chart'>`] | pass | `cell-alt-only` |
 | I | one line of a cell (`<br>`) | `2024-01` | `<table><tr><td>2024-01<br>2024-02</td></tr></table>` | pass | `cell-line` |
 | I | a later table holds it | `1,240` | a one-cell table, then A | pass | `cell-second-table` |
 | I | a word broken at a line end | `developers` | `<table><tr><td>develop- ers</td></tr></table>` | pass | `cell-line-hyphen` |
@@ -99,6 +99,8 @@ What the test ignores:
 | I | a letter edit beside a number | `Total 1,240` (md 1) | `<table><tr><td>Totel 1,240</td></tr></table>` | pass | `cell-letter-with-number` |
 | I | a section label written in each cell of its row, not merged | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td>Cohort 1</td><td>Cohort 1</td>`] | pass | `cell-section-repeated` |
 | I | a row-spanning cell to the left | `6`, row groups `Male` | C | pass | `cell-row-group` |
+| I | a footnote marker in the cell is free (law: marks_free) | `1,240` | A[`1,240` → `1,240<sup>a</sup>`] | pass | `cell-sup` |
+| I | a bracketed footnote marker is free (law: marks_free) | `1,240` | A[`1,240` → `1,240 [1]`] | pass | `cell-bracket` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -106,8 +108,6 @@ What it does not look at, so a wrong output passes:
 <!-- cases:cell-blind -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| B | extra characters cost half | `abcdefghij` (md 1) | `<table><tr><td>abcdefghijkl</td></tr></table>` | pass | `cell-insertions` |
-| B | a short gold with an edit to spend | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | pass | `cell-short` |
 | B | `dir=rtl` changes nothing: roles follow the html's order | `5`, left_heading `A` | `<table dir='rtl'><tr><th>A</th><td>5</td></tr></table>` | pass | `cell-dir-rtl` |
 | B | a gold with no relations: any cell of any table | `2024` | A | pass | `cell-any-table` |
 | B | a test naming the repeated value reads its row as the section: `Yes` passes | `6`, section `Yes` | C[`<td colspan=2>Cohort 1</td>` → `<td>Yes</td><td>Yes</td>`] | pass | `cell-section-repeated-value` |
@@ -123,8 +123,6 @@ What it penalizes:
 | P | a dropped thousands separator | `1,240` | A[`1,240` → `1240`] | fail | `cell-format` |
 | P | extra text in the cell | `1,240` | `<table><tr><td>1,240 (3.2)</td></tr></table>` | fail | `cell-extra-text` |
 | P | an extra decimal | `5` | `<table><tr><td>5.0</td></tr></table>` | fail | `cell-extra-decimal` |
-| P | a footnote marker in the cell | `1,240` | A[`1,240` → `1,240<sup>a</sup>`] | fail | `cell-sup` |
-| P | a bracketed footnote marker | `1,240` | A[`1,240` → `1,240 [1]`] | fail | `cell-bracket` |
 | P | markdown stars printed in html | `1,240` | A[`1,240` → `**1,240**`] | fail | `cell-stars` |
 | P | lines as `<p>`, not `<br>` | `2024-01` | `<table><tr><td><p>2024-01</p><p>2024-02</p></td></tr></table>` | fail | `cell-paragraphs` |
 | P | a wrong right heading | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Sum</th></tr></table>` | fail: `cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (0.00)` | `cell-right-heading-wrong` |
@@ -134,7 +132,7 @@ What it penalizes:
 | I | a walk stays in the rows of its cell, past a cell that spans rows | `5`, right_heading `z` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | pass | `cell-heading-own-row` |
 | P | a heading in another row is not the cell's heading | `5`, right_heading `H` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | fail: `cells matching '5' found, but: right_heading 'z' doesn't match 'h' (0.00)` | `cell-heading-other-row` |
 | I | a neighbour matches by one of its lines (`<br>`) | `1.8`, up `50` | `<table><tr><td>5<br>50</td></tr><tr><td>1.8</td></tr></table>` | pass | `cell-neighbour-line` |
-| P | a neighbour whose line break is lost | `1.8`, up `50` | `<table><tr><td>5 50</td></tr><tr><td>1.8</td></tr></table>` | fail: `cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.80)` | `cell-neighbour-line-lost` |
+| P | a neighbour whose line break is lost | `1.8`, up `50` | `<table><tr><td>5 50</td></tr><tr><td>1.8</td></tr></table>` | fail: `cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.67)` | `cell-neighbour-line-lost` |
 | I | a multi-line cell reads the neighbour's line beside it | `A`, right `5` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-aligned` |
 | P | a multi-line cell's line beside another line of its neighbour | `A`, right `50` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | fail | `cell-neighbour-line-misaligned` |
 | I | a multi-line cell's last line reads the first line below it | `B`, down `5` | `<table><tr><td>A<br>B</td></tr><tr><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-touching` |
@@ -157,6 +155,9 @@ What it penalizes:
 | P | a wrong row group | `6`, row groups `Female` | C | fail: `cells matching '6' found, but: not in the row groups 'Female'` | `cell-row-group-wrong` |
 | P | pipes in a paragraph are not a table | `1,240` | `<p>\| 2024 \| 1,240 \|</p>` | fail: `no tables found` | `cell-no-table` |
 | I | hyphenated compound broken at a line end | `self-aware` | `<table><tr><td>self- aware</td></tr></table>` | pass | `cell-compound` |
+| P | an image alone is an empty cell: alt text is not page text (law: alt_text_out) | `chart` | A[`1,240` → `<img alt='chart'>`] | fail | `cell-alt-only` |
+| P | each extra character costs a whole edit (law: N1) | `abcdefghij` (md 1) | `<table><tr><td>abcdefghijkl</td></tr></table>` | fail | `cell-insertions` |
+| P | a short gold: two extra characters are two edits (law: N1) | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | fail | `cell-short` |
 <!-- /cases -->
 
 ## Empty cells and the end of a table
@@ -248,19 +249,13 @@ Fixture T, used by the cases below:
   of the section passes too (`Cohort A | Cohort A` for `Cohort B` with one edit, as a merged `Cohort A` does). The
   cells must fold to one string: `Cohort A | Cohort C` is data. A repeated row that does not match the named
   section is data (case cell-section-data-row).
-- **Numbers are exact (the ratio is not).** The cell, and each neighbor and heading, matches by the ratio below
-  and also needs the same numbers, each whole and signed as in
-  [present-text.md](present-text.md#numbers-are-exact): a changed digit, a digit added or dropped, a number
-  split or joined, or a minus sign lost or added fails at any `max_diffs` (cases cell-digit, cell-digit-moved,
+- **Numbers are exact.** The cell, and each neighbor and heading, needs the same numbers, each whole and signed as
+  in [present-text.md](present-text.md#numbers-are-exact): a changed digit, a digit added or dropped, a number split
+  or joined, or a minus sign lost or added fails at any `max_diffs` (cases cell-digit, cell-digit-moved,
   cell-digit-neighbor, cell-sign-lost, cell-sign-added), and a letter edit beside a number still passes (case
-  cell-letter-with-number). A gold without a digit is not guarded. The section and row groups are compared as
-  strings by the same rule.
-- **Whole cells, but a loose ratio.** With an edit to spend, insertions cost half an edit each:
-  `abcdefghij` with one edit matches `abcdefghijkl` (case cell-insertions), and `ab` matches `abcd` (case
-  cell-short).
+  cell-letter-with-number). The section and row groups are compared by the same rule.
 - **A test with no relations is a cell-shaped `present`.** Any cell of any table will do (case cell-any-table).
 - **`headings` read any cell above**, not only heading cells (case cell-headings-td).
-- **Footnote markers cost here** and not in `present` (cases cell-sup, text-sup-marker).
 - **`empty` and `end` read the markup.** A note printed under a table but moved into its last row fails `down: end`
   without any invention, so the gold must not use `end` on a table with something printed below. A table the output
   splits in two, a second table right after the first, goes on from it only as described above. Not read: a row

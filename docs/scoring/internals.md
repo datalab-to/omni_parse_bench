@@ -14,7 +14,7 @@ not converted: a literal `**x**` in html stays visible text.
 |---|---|---|---|
 | emphasis and code lose their markup | `` **Bold** *it* ~~del~~ `code` `` | `bold it del code` | `md-emphasis` |
 | a list marker stays as text | `29. Item\n\n- bullet` | `29. item - bullet` | `md-list` |
-| an image becomes its description | `![chart of sales](x.png)` | `chart of sales` | `md-image` |
+| an image is not text: its description is dropped (law: alt_text_out) | `![chart of sales](x.png)` | `""` | `md-image` |
 | a pipe table with a separator row is a table | `\| A \| B \|\n\|---\|---\|\n\| 1 \| 2 \|` | `A \| B \| 1 \| 2` | `md-table` |
 | without the separator row it is not | `\| A \| B \|\n\| 1 \| 2 \|` | `no table` | `md-no-separator` |
 | amounts beside math stay in their cells | `\| a \| b \| c \|\n\|---\|---\|---\|\n\| $5 \| x_1 \| US$6 \|` | `a \| b \| c \| $5 \| x_1 \| US$6` | `md-amounts` |
@@ -23,20 +23,22 @@ not converted: a literal `**x**` in html stays visible text.
 
 ## The text view
 
-The text tests read the html's *text view* (`views.html(output).text`). `table_cell` parses the html into a grid
-and reads each cell's text the same way; the equation test takes its dollar and bracket spans from the text view
-and MathML and environments from the html. The text view is the html with these rewrites, in order.
+`present`, `order`, `table_cell` and `verbatim` read the html's tokens on the chain ([reader.md](reader.md),
+[chain.md](chain.md)); `repeat` and `page_near_empty` read its *text view* (`views.html(output).text`), which the
+cases below show. The equation test takes its dollar and bracket spans from the text view and MathML and
+environments from the html. The text view is the html with these rewrites, in order.
 
 1. `<math>` becomes `$..$` (from its TeX annotation; MathML without one reads as its text).
 2. An item of an ordered list gets no number: the number a browser draws is not text the page printed, so
    a gold `3. X` fails on a page that prints no `3.`.
 3. Checkboxes become `☒` or `☐`; an `<input>` shows its value.
-4. An image becomes its `alt` text. `repeat` reads a second view, *seen*, without it.
+4. An image is not text: its `alt` text is dropped (the reader's `alt_text_out`), and so is a markdown image's
+   description.
 5. Comments, `<script>`, `<style>`, `<head>` and `<title>` are removed.
 6. `<sup>` becomes a space, so a footnote marker never joins the number before it; `</sup>` becomes a space
    before a number (a digit, or a sign or point and a digit), so a marker never joins the number after it.
-7. Block tags (paragraphs, cells, rows, lists, headings) end a line with a block break, which fold reads as a
-   space but which stops a leader run; `<br>` and other tags become a space or nothing, so `<sub>` text joins
+7. Block tags (paragraphs, cells, rows, lists, headings) end a line with a block break, which reads as a space
+   but which stops a leader run; `<br>` and other tags become a space or nothing, so `<sub>` text joins
    its word.
 8. Entities are unescaped.
 
@@ -47,21 +49,22 @@ and MathML and environments from the html. The text view is the html with these 
 | `<sub>` text joins its word | `<p>H<sub>2</sub>O</p>` | `h2o` | `view-sub` |
 | `<sup>` is set apart by a space | `<p>1,240<sup>1</sup></p>` | `1,240 1` | `view-sup` |
 | so is `</sup>` before a number | `<p><sup>1</sup>-4.8 and x<sup>2</sup>y</p>` | `1 -4.8 and x 2y` | `view-sup-before` |
-| an ordered list item gets its number | `<ol start='3'><li>Item</li></ol>` | `3. item` | `view-ol` |
+| an ordered list item gets no number (law: 11:25(4)) | `<ol start='3'><li>Item</li></ol>` | `item` | `view-ol` |
 | an input shows its value | `<p>Name: <input value='Bob'></p>` | `name: bob` | `view-input` |
 | a checkbox is a box glyph | `<p><input type=checkbox checked> Yes</p>` | `☒ yes` | `view-checkbox` |
 | scripts, styles, comments and `<head>` are not text | `<head><title>T</title></head><script>x</script><!-- c --><p>Body</p>` | `body` | `view-hidden` |
 | a table reads cell by cell, row by row | `<table><tr><td>A</td><td>B</td></tr><tr><td>C</td></tr></table>` | `a b c` | `view-cells` |
-| an image reads as its description | `<p>See</p><img alt='Chart'>` | `see chart` | `view-alt` |
+| an image is not text: its description is dropped (law: alt_text_out) | `<p>See</p><img alt='Chart'>` | `see` | `view-alt` |
 | `repeat` reads the text without descriptions | `<p>See</p><img alt='Chart'>` | `see` | `view-seen` |
 <!-- /cases -->
 
-A table cell is read the same way, on the cell alone, and uses its `alt` text only when it has no other text.
+A table cell is read the same way, on the cell alone; an image in it adds no text.
 
 ## Fold
 
-`normalize.fold` puts both the gold and the page text in one form before any text comparison. The steps run in
-this order: math spans read as text; a line-end hyphen joined before a lowercase letter or between two words in
+The Id to Text fold (`fold.FOLD`) runs on the gold and on the page's tokens before the chain compares them;
+`normalize.fold` is the same fold on a plain string (the loader's length check, `repeat`, and the cases below),
+with the case of words folded too. The steps run in this order: math spans read as text; a line-end hyphen joined before a lowercase letter or between two words in
 capitals; a superscript digit after
 a digit set apart; compatibility forms unified (NFKC) and invisible characters removed; checkboxes unified;
 footnote brackets and line-start bullets removed; leaders removed (runs of 3 or more dots, ideographic full stops
@@ -85,6 +88,10 @@ paragraph, cell or other block tag) is not: a leader run stops at it. For a line
 line break like any other, so the hyphen joins across it: outputs that write one paragraph per printed line
 (`<p>Head-</p><p>quarters</p>`) rely on it. A text that ends in a hyphen before a paragraph that starts with
 a lowercase letter is then read joined (`well-` before `known` reads `wellknown`).
+
+The chain applies a narrower leader law than this plain-string fold: on the chain a leader is a run of 4 or more dots
+(`…` counts 3) or of 3 or more dashes, at a line or cell end or before a number; a shorter run, or one between two
+words, is content ([present-text.md](present-text.md)).
 
 <!-- cases:internals-fold -->
 | rule | input | reads as | case |
@@ -119,9 +126,8 @@ a lowercase letter is then read joined (`well-` before `known` reads `wellknown`
 
 A `√` (U+221A) is a checked box (`☒`) when no operand follows it: nothing, a word after a space, or punctuation (`√ Done`, `（ √ ）`, a legend that prints a radical-shaped tick). It stays a root when an operand starts right after it (a letter, digit, `(`, `{`, `[`, `\`, `-`, `+`, `.` or another `√`: `√2`, `√x`, `√(a+b)`), or after spaces when a digit or a bracket does (`√ 2`, `√ 12 mg`, `√ (Yes)`, so a tick there stays a root). A `√` before a variable after a space (`√ x`) reads as a tick; write the root without the space. `√∞` and `√%` read as ticks.
 
-**Squeeze** is fold with every space removed. `present` and `order` try it once when the folded comparison fails,
-and `table_cell` compares cells both ways. It runs after fold, so the hyphen rule and the math reading still see
-the spaces.
+A space is not removed by any retry: the chain charges a space between two letters or digits one edit, whichever
+side lacks it, and frees a space beside punctuation or a symbol ([chain.md](chain.md)).
 
 ## The dollar reader
 
@@ -161,18 +167,15 @@ for both the text tests and the equation test. Its rules:
 
 ## The edit budget
 
-`max_diffs` counts character edits on the folded gold, and must be below its length. The three text matchers
-count edits differently:
+`max_diffs` counts edits on the gold, and must be below its folded length. Every text matcher counts them the same
+way, on the chain: a grapheme cluster substituted, inserted or deleted is one edit, and so are two adjacent ones
+swapped (optimal string alignment: no stretch is edited twice). A match starts and ends at word edges, and an edit
+that touches a quantity costs more than any budget. `present` and `order` look for a window of the page within
+`max_diffs` edits; `table_cell` compares the whole cell. Three letters inserted into `lorem ipsum dolor sit amet`
+need `max_diffs` 3, and a letter moved three places needs 2.
 
-- `present` passes when some part of the page text is at most `max_diffs` edits from the gold, wherever the
-  gold sits in the page text. A character substituted, inserted or deleted is one edit, and so are two
-  adjacent characters swapped (optimal string alignment: no character is edited twice). Three letters
-  inserted into `lorem ipsum dolor sit amet` need `max_diffs` 3, and a letter moved three places needs 2.
-  With `max_diffs` 0 it is a substring test.
-- `order` uses plain edit distance (fuzzysearch), so two swapped letters count as two.
-- `table_cell` compares whole cells with a ratio over both lengths, so an inserted character costs half an edit.
-
-Measured on random strings (present's verdicts are judged against a plain dynamic program of the edit distance that counts an adjacent swap as one edit):
+Measured on random strings (present's verdicts are judged against a plain dynamic program of the edit distance to
+the whole word the edits made, an adjacent swap one edit):
 
 <!-- cases:internals-edits -->
 | rule | input | reads as | case |
@@ -185,20 +188,19 @@ Measured on random strings (present's verdicts are judged against a plain dynami
 
 ## The hyphen rule
 
-A word broken at a line end (`develop- ers`) is joined by fold when a lowercase letter follows, in every test.
+A word broken at a line end (`develop- ers`) is read joined (the chain's wrap law) when a lowercase letter follows, in every test.
 It is joined too when the letters before the hyphen and the letters after the break are all capitals (a heading
 in capitals, `DEVELOP- ERS`), so the same words fold the same in upper case and in lower case. A capital after a
 word in lower or mixed case keeps the hyphen (`Anglo- Saxon`), and so does a digit after it. The compound fallback below is exact: a compound broken this way that also needs an
 edit elsewhere fails, in capitals as in lower case. As in lower case, a text that ends at the hyphen of a word
 the page goes on to break (`ANGLO-` before `ANGLO- SAXON`) no longer matches once the page continues it.
 
-A hyphenated compound broken the same way (`self- aware` for `self-aware`) is accepted too, by a fallback each
-text test type tries only where its own comparison fails: the match is tried with each hyphen a line broke after,
-on the page or in the gold, kept or dropped, exactly, without spending edits. `present` tries it for its text,
-`order` for its pair (a copy of each, in order, one of them read through such a hyphen), `table_cell` for each
-cell it compares (the whole cell, or one of its lines), and `repeat` for its count: there each copy is counted once, whether read
-with or without its hyphen, so a page that writes the word once whole and once broken holds two copies. The
-fallback only adds a way to pass: a test that passes without it passes with it.
+A hyphenated compound broken the same way (`self- aware` for `self-aware`) is accepted too: a hyphen a line broke
+after, on the page or in the gold, may be read kept or dropped, exactly, without spending edits. `present`,
+`order` and `table_cell` read it on the chain (`table_cell` on the whole cell). `repeat` tries it only where its own
+count fails (`hyphenation.py`): each copy is counted once, whether read with or without its hyphen, so a page that
+writes the word once whole and once broken holds two copies. The reading only adds a way to pass: a test that
+passes without it passes with it.
 
 <!-- cases:internals-hyphen -->
 | | difference | gold | output | verdict | case |
@@ -224,8 +226,7 @@ The dataset is checked when it is read; a test that breaks these rules is refuse
 | `max_diffs` must be below the folded length | present: content `ab` (md 2) | `refused` | `load-md-max` |
 | one edit on two characters | present: content `ab` (md 1) | `loads` | `load-md-ok` |
 | `repeat` takes no edits | repeat: content `ab` (md 1) | `refused` | `load-repeat-md` |
-| the args of one test share `max_diffs` | order: before `abc` (md 1), after `abc` (md 0) | `refused` | `load-shared-md` |
-| with `order_own_diffs` on, an `order` test's args keep their own `max_diffs` | order: before `abc` (md 1), after `abc` (md 0) | `loads` | `load-order-md` |
+| an `order` test's args keep their own `max_diffs` (law: schema per-claim budgets) | order: before `abc` (md 1), after `abc` (md 0) | `loads` | `load-shared-md` |
 | a gold that folds to nothing | present: content U+200B (md 0) | `refused` | `load-empty` |
 | a latex gold that renders nothing | present: content `\quad` | `refused` | `load-latex-empty` |
 <!-- /cases -->

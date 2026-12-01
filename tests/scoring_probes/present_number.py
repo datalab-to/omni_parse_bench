@@ -20,7 +20,6 @@ TABLES = [
     table(
         "number-ignored",
         number("num-space-width", "I", "a no-break or narrow space for the gold's space", "1 240", "1&nbsp;240"),
-        number("num-currency", "I", "a currency sign", "1,240.00", "$1,240.00"),
         number("num-percent-space", "I", "a space before `%`", "-4.8%", "-4.8 %"),
         number("num-minus", "I", "a minus sign or an en dash for `-`", "-4.8%", "–4.8%"),
         number("num-parens", "I", "parentheses around it", "4.8", "(4.8)"),
@@ -33,10 +32,8 @@ TABLES = [
     ),
     table(
         "number-blind",
-        number("num-letters", "B", "letters glued to it", "123", "x123y"),
         number("num-word-hyphen", "B", "a hyphen after a word is not a sign", "3", "COVID-3"),
         number("num-context", "B", "any place on the page", "42", "Page 42 of 100"),
-        number("num-percent-extra", "B", "a percent sign the gold lacks", "4.8", "4.8%"),
     ),
     table(
         "number-penalized",
@@ -61,5 +58,8 @@ TABLES = [
         number("num-split", "P", "digits split by a space inside a group", "1,240", "1 2 40"),
         number("num-exponent", "P", "digits split by a superscript", "42", "<p>4<sup>2</sup></p>"),
         number("num-script", "P", "digits of another script", "42", "٤٢"),
+        number("num-currency", "P", "a currency sign: a quantity is matched whole (law: qty_atomic)", "1,240.00", "$1,240.00"),
+        number("num-letters", "P", "letters glued to it make one word (law: word_edges)", "123", "x123y"),
+        number("num-percent-extra", "P", "a percent sign the gold lacks: a quantity is matched whole (law: qty_atomic)", "4.8", "4.8%"),
     ),
 ]
