@@ -11,7 +11,7 @@ from __future__ import annotations
 import functools
 from typing import NamedTuple
 
-from . import quantity, reader, switches
+from . import quantity, reader
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
@@ -19,7 +19,7 @@ POINTS = (ID, TEXT, CASED, WORDS)
 RANK = {p: i for i, p in enumerate(POINTS)}
 
 
-# The chain's own rules: each a switch of the same name.
+# The chain's own rules, by name.
 CHAIN_RULES = (
     "word_edges",
     "glue_edges",
@@ -53,11 +53,13 @@ CHAIN_RULES = (
 
 
 INF = 1 << 30
+_CHAIN_RULES = frozenset(CHAIN_RULES)
+_READER_RULES = frozenset(reader.RULES)
 
 
 def rules_now() -> frozenset[str]:
-    """The chain rules in force, as the switches stand."""
-    return switches.enabled(CHAIN_RULES)
+    """The chain rules in force: all of them (a locator reads a subset, see `policy.locator_rules`)."""
+    return _CHAIN_RULES
 
 
 # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
@@ -124,4 +126,4 @@ def _read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
 
 
 def reader_rules() -> frozenset[str]:
-    return switches.enabled(reader.RULES)
+    return _READER_RULES

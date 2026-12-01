@@ -13,14 +13,13 @@ stripped gold against the stripped window must put each gold mark's gap among th
 sits in. Only minimum-cost alignments count, so no budget pays for moving a mark. Alignments of cost at most
 `k` (and the window's own) are looked at; there is no cap on candidates. The lattice of one (gold, output,
 point, rule state) is built once (`_Fit`) and shared by every window of the claim; the cache is keyed on the
-tokens' identity and on the switches in force (`chain.rules_now()`), so a rule or switch change never reads a
+tokens' identity and on the rules in force (`chain.rules_now()`), so a rule change never reads a
 stale lattice (tests/test_long_page_work.py). This module owns the policy: adapters and the chain call
 `marks_agree`, nothing else.
 """
 from __future__ import annotations
 
 import bisect
-import collections
 
 from .chain_cells import cells
 from .chain_core import (
@@ -50,27 +49,18 @@ def marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poin
     lo, hi = w.first, w.last
     # 1117 11:23: a <br> inside one block, before a mark, is a line's seam: the mark is still just after the
     # content (a block break is not)
-    sp = "space_charged" in rules_now()
     # a mark just before or after the window's content
-    while lo > 0 and (out[lo - 1].cls in (MARK, SPACE) or (sp and _line_seam(out, lo - 1))):
+    while lo > 0 and (out[lo - 1].cls in (MARK, SPACE) or _line_seam(out, lo - 1)):
         lo -= 1
-    while hi + 1 < len(out) and (out[hi + 1].cls in (MARK, SPACE) or (sp and _line_seam(out, hi + 1))):
+    while hi + 1 < len(out) and (out[hi + 1].cls in (MARK, SPACE) or _line_seam(out, hi + 1)):
         hi += 1
-    brackets = [out[x] for x in range(lo, hi + 1) if out[x].cls == MARK and out[x].text.startswith("[")]
-    marks = [_mark_text(t) for t in brackets]
-    if "gold_marks_kept" in rules_now():
-        # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
-        need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
-        if "quantity_spec" in rules_now():
-            # spec v1.5m-B/C (the Mark law): strip the marks from gold and window; the gold's marks pair, in
-            # order, with window marks of the same text (the others are free), and ONE minimum-cost alignment
-            # of the stripped gold against the stripped window must put each gold mark's gap among the window
-            # gaps its paired mark sits in. Only minimum-cost alignments count, so no budget pays for moving a
-            # mark.
-            return _marks_fit(gold, out, lo, hi, k, point, need)
-        elif collections.Counter(need) - collections.Counter(marks):
-            return False
-    return all(m in have for m in marks)
+    # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
+    need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
+    # spec v1.5m-B/C (the Mark law): strip the marks from gold and window; the gold's marks pair, in order,
+    # with window marks of the same text (the others are free), and ONE minimum-cost alignment of the stripped
+    # gold against the stripped window must put each gold mark's gap among the window gaps its paired mark
+    # sits in. Only minimum-cost alignments count, so no budget pays for moving a mark.
+    return _marks_fit(gold, out, lo, hi, k, point, need)
 
 
 class _Fit:
@@ -121,8 +111,7 @@ class _Fit:
         # `_word_states`), tabulated as `dtab[i][state] = (cost, next state)` for a deleted gold cell and
         # `atab[i][state]` for an aligned one.
         self.nstates, self.dtab, self.atab = (
-            _word_tables(self.g, self.dg) if "space_charged" in rules_now()
-            else (1, [{0: (d, 0)} for d in self.dg], [{0: 0} for _ in self.g])
+            _word_tables(self.g, self.dg)
         )
         self.all_w = cells(out, point, gold=False)
         self.groups: dict[int | None, tuple] = {}
@@ -279,16 +268,15 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
 
     memo: dict[tuple[int, int, int, int, int], bool] = {}
     # the only spaces that carry an edge flag are the ones beside a Mark
-    sp_edges = "space_charged" in rules_now()
     # 1128: a Mark belongs to a window of the law only when the window holds the space before it (after it),
     # where a window can hold it
-    open_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.start}
-    close_sp = {c.tok for c in wc if sp_edges and c.kind == "s" and c.end}
+    open_sp = {c.tok for c in wc if c.kind == "s" and c.start}
+    close_sp = {c.tok for c in wc if c.kind == "s" and c.end}
 
     def bare(lo_: int, hi_: int, edge_sp: set[int]) -> bool:
         return all(
             out[y].cls == MARK or (out[y].cls == SPACE and y not in edge_sp)
-            or (sp_edges and _line_seam(out, y)) for y in range(lo_, hi_)
+            or _line_seam(out, y) for y in range(lo_, hi_)
         )
 
     def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
@@ -322,7 +310,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
             c0 -= 1
             spent += 1 if ins[c0] else 0
             # a window starts at a letter that lets it (never inside a word)
-            if wc[c0].start and (not wc[c0].sym.isspace() or (sp_edges and wc[c0].kind == "s")):
+            if wc[c0].start and (not wc[c0].sym.isspace() or wc[c0].kind == "s"):
                 out_c.append(c0)
         return out_c
 
@@ -332,7 +320,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
             spent += 1 if ins[c1] else 0
             c1 += 1
             # and ends after a letter that lets it
-            if wc[c1 - 1].end and (not wc[c1 - 1].sym.isspace() or (sp_edges and wc[c1 - 1].kind == "s")):
+            if wc[c1 - 1].end and (not wc[c1 - 1].sym.isspace() or wc[c1 - 1].kind == "s"):
                 out_c.append(c1)
         return out_c
 

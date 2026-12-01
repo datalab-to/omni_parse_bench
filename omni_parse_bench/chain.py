@@ -12,9 +12,8 @@ both) and which edits are free:
 
 `windows` is the one search: the output's windows, at token edges, within `k` edits of the gold under the OSA
 distance over grapheme clusters. A quantity is one atomic symbol: it matches its own spelling for nothing and
-any other edit touching one costs more than any budget. Every rule here is a named switch (`switches.py`) so a
-regrade can say which rule moved a verdict; with `chain` on and the rules off, the search is a plain
-Levenshtein substring search over characters.
+any other edit touching one costs more than any budget. Every rule here is named, so a verdict can say
+which rule decided it (`blame`).
 
 Tokens are fixed per output (the reader), so a window at one point is a window at every coarser one: the
 raw candidates only grow along the chain (law L1). A candidate is identified by the content tokens it covers.
@@ -29,7 +28,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
-from . import chain_search, mark_lattice, quantity, reader, switches
+from . import chain_search, mark_lattice, quantity, reader
 from .chain_cells import _merge_role, _role_change, cells, wholly_raised_as_baseline
 from .chain_cells import _is_code_text, _norm_read, _roles_differ, _seams  # noqa: F401  (test-facing names: caches cleared and seams priced by name)
 from .chain_core import (  # noqa: F401
@@ -191,7 +190,7 @@ def _with_set_apart(
     also read set apart from it, on the gold and on the page (add-only, as the cut and literal readings are):
     the windows of that reading, placed on the page's tokens by their offsets, unless the gold writes an
     exponent itself."""
-    if "sup_exponent" not in reader_rules() or _explicit_exponent(gold):
+    if _explicit_exponent(gold):
         return found
     apart_gold, apart_out = _set_apart(gold), _set_apart(out)
     if apart_gold is None and apart_out is None:
@@ -365,7 +364,7 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
                 (
                     a.cls == QTY and _unit_like(b)
                     and not (
-                        'quantity_spec' in rules_now() and (_merge_role(gold, i) or _role_change(gold, i))
+                        _merge_role(gold, i) or _role_change(gold, i)
                     )
                 ) or (_currency(a) and b.cls == QTY)
             ):
@@ -547,19 +546,17 @@ def claim_cost(text: str) -> int | None:
     None when a cell no edit touches (a quantity, a digit of a word, a glued or protected cell) keeps it from
     ever being deleted."""
     # the loader asks it of every gold, more than once
-    return _claim_cost(text, switches.enabled(tuple(switches.SWITCHES)))
+    return _claim_cost(text)
 
 
 @functools.lru_cache(maxsize=512)
-# `state`, every switch in force, keys the cache
-def _claim_cost(text: str, state: frozenset[str]) -> int | None:
+def _claim_cost(text: str) -> int | None:
     tokens = tokens_of_gold(text)
     cells_ = cells(tokens, WORDS, gold=True)
-    spec = "quantity_spec" in rules_now()
-    if spec and any(t.cls == MARK and any(ch.isdigit() for ch in t.text) for t in tokens):
+    if any(t.cls == MARK and any(ch.isdigit() for ch in t.text) for t in tokens):
         # a numeric citation Mark (`[25]`) is protected like digits: no edit deletes it (spec v1.5e/g)
         return None
-    if any(c.kind in EXACT or c.glue or (spec and c.kind == "m" and not c.sym.isspace()) for c in cells_):
+    if any(c.kind in EXACT or c.glue or (c.kind == "m" and not c.sym.isspace()) for c in cells_):
         return None
     return sum(1 for c in cells_ if not c.free)
 

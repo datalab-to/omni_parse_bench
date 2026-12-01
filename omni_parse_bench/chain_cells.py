@@ -1483,7 +1483,7 @@ def _list_parts(canon: str) -> list[str]:
     comma before exactly three digits that follow a group of one to three is a grouping comma, not a
     separator."""
     parts = canon.split(",")
-    if any(regex.match(r"0\d", p) for p in parts[1:]) and "space_charged" in rules_now():
+    if any(regex.match(r"0\d", p) for p in parts[1:]):
         # a part that starts with a zero and has more digits (`0,0295`) is no list element: a decimal comma,
         # one number
         return [canon]
@@ -1972,7 +1972,6 @@ def _math_pm(tokens: list[Token], i: int) -> bool:
         and tokens[i + 1].cls == QTY
         and tokens[i + 1].start == t.end
         and tokens[i + 1].canon[:1].isdigit()
-        and "space_charged" in rules_now()
     )
 
 
@@ -2013,7 +2012,7 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
             gap = range(x + 1, y)
             if (
                 len(gap) == 2 and out[x + 1].kind == "c" and out[x + 1].sym == "."
-                and out[x + 2].kind in ("s", "b") and "quantity_spec" in rules_now()
+                and out[x + 2].kind in ("s", "b")
             ):
                 # RC: a period and its blank end a sentence (`863. 18`), they do not split one number's digits
                 x = max(y, x + 1)
@@ -2252,7 +2251,7 @@ def _sup_digits(tokens: list[Token], i: int) -> bool:
     prev = tokens[i - 1] if i else None
     text = t.text
     if (
-        t.cls == MATH and "space_charged" in rules_now()
+        t.cls == MATH
         and (m := regex.fullmatch(r"\$\^\{?(\d{1,3})\}?\$", text))
     ):
         # 1117 (e): a math span that is only a raised digit (`Cases$^1$`) is the digit's Mark like
@@ -2284,7 +2283,7 @@ def _cjk_latin(tokens: list[Token], i: int) -> bool:
         if not t.text or t.cls not in (WORD, QTY):
             return False
         text = t.text
-        if end == 0 and t.cls == QTY and "quantity_spec" in rules_now():
+        if end == 0 and t.cls == QTY:
             # spec D8: the sign after a Han letter is glued to its number
             text = text.lstrip("+-\u2212") or text
         name = unicodedata.name(text[end], "")
@@ -2341,16 +2340,15 @@ def _math_quantity(tokens: list[Token], i: int, reading: str):
 def _expanded(tokens: list[Token]):
     """(index, token) pairs, a `Math` token replaced by the tokens of its text reading, each with the math
     token's index: math reads as words, quantities and symbols as the text around it does."""
-    i, spec = 0, "quantity_spec" in rules_now()
+    i = 0
     while i < len(tokens):
         t = tokens[i]
         if t.cls == MATH:
-            reading = mathread.exponents(t.text, t.canon) if spec else t.canon
+            reading = mathread.exponents(t.text, t.canon)
             read, used = list(reader.tokenize(reading, rules=reader_rules() | {"math_reading"})), 1
-            if spec and (bound := _math_quantity(tokens, i, reading)) is not None:
+            if (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound
-            sp = spec and "space_charged" in rules_now()
-            if (sp and used == 1 and len(read) == 1 and read[0].cls == SYM and read[0].canon in ("-", "+")
+            if (used == 1 and len(read) == 1 and read[0].cls == SYM and read[0].canon in ("-", "+")
                     and i + 1 < len(tokens)
                     and tokens[i + 1].cls == QTY and tokens[i + 1].start == t.end
                     and tokens[i + 1].canon[:1].isdigit()):
@@ -2364,7 +2362,7 @@ def _expanded(tokens: list[Token]):
                 continue
             prev = None
             anchor = (
-                tokens[i - 1].end if sp and i > 0 and tokens[i - 1].end == t.start
+                tokens[i - 1].end if i > 0 and tokens[i - 1].end == t.start
                 and tokens[i - 1].cls in (WORD, QTY) else None
             )
             for u in read:
@@ -2377,7 +2375,7 @@ def _expanded(tokens: list[Token]):
                     else:
                         anchor = None
                 if (
-                    sp and prev is not None and prev.cls not in (SPACE, BREAK)
+                    prev is not None and prev.cls not in (SPACE, BREAK)
                     and u.cls not in (SPACE, BREAK)
                     and not (set(prev.text[-1:] + u.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS))
                 ):
@@ -2387,7 +2385,7 @@ def _expanded(tokens: list[Token]):
                         u, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), cell=t.cell,
                     )
                 yield i, dataclasses.replace(
-                    u, cell=t.cell, markup=u.markup | {"mathblank"} if sp and u.cls == SPACE else u.markup,
+                    u, cell=t.cell, markup=u.markup | {"mathblank"} if u.cls == SPACE else u.markup,
                 )
                 prev = u
             i += used
