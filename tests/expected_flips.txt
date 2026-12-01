@@ -4,9 +4,6 @@
 # test is xfail(strict=True), so a listed test that starts to pass fails the run, and an unlisted failure
 # fails it too. Add a test only with the change that flips it, and say which.
 # --- the 121 classified all-on failures of the 1.10.0 RC (EXPECTED_FLIPS_allon_9c6e7747.md), added by rc-merge; each is removed with the change that fixes it. TIMING entries are non-strict (a timing test is flaky).
-tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[(a)\xb71]  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain, leading_dot]
-tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[x)\xb72]  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain, leading_dot]
-tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[x]\xb72]  # Raised dot / full-width stop folds (R8, D4, R2 #3) [bucket K; sw: chain, leading_dot]
 
 
 
