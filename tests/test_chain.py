@@ -386,8 +386,10 @@ def test_order_claims_keep_their_own_budgets():
 
 
 def test_a_quantity_matches_only_a_quantity_and_a_mark_never_stands_for_one():
+    # c3.4-Y: a line wholly inside `<sup>` reads as baseline text, so a lone raised `1` is the digit (this row
+    # read: a raised `1` is never equal to the quantity `1`)
     sup = chain.tokens_of_output("<sup>1</sup>")
-    assert not chain.equal(tok_("1"), sup, "Text") and not chain.equal(tok_("1"), sup, "Words")
+    assert chain.equal(tok_("1"), sup, "Text") and chain.equal(tok_("1"), sup, "Words")
     # both ways: a gold that names the mark as a number fails; a gold without it passes where marks are free
     page = "<p>Smith<sup>1</sup></p>"
     assert not ok("Smith 1", page) and not ok("Smith 1", page, "Text")
@@ -491,7 +493,7 @@ def test_the_cjk_latin_space_does_not_free_a_space_between_two_latin_words():
 def test_the_failure_code_is_computed_only_when_asked(monkeypatch):
     """Speed: `chain.blame` re-runs the match once per rule, so a grade run (no `OPB_EXPLAIN`) reports
     `[chain]`; the verdict is the same."""
-    with switches.using(chain=True), switches.pinned(space_charged=False):
+    with switches.using(chain=True), switches.pinned(space_charged=False, space_charged_words=False):
         monkeypatch.setenv("OPB_EXPLAIN", "1")
         asked = verdict("therapist", "<p>the rapist</p>")
         monkeypatch.delenv("OPB_EXPLAIN")
