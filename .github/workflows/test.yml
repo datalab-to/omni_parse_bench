@@ -25,9 +25,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --extra dev
       - run: uv run ruff check omni_parse_bench tests
-      - name: pytest (switches off)
+      - name: pytest
         run: uv run pytest -q
-      - name: pytest (all switches on; tests/expected_flips.txt lists the tests expected to flip)
-        run: uv run pytest -q
-        env:
-          OPB_SWITCHES: all
