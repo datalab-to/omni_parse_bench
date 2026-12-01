@@ -302,7 +302,9 @@ def test_a_zero_edit_region_changes_no_text(got, want):
 
 
 def test_a_line_end_hyphen_is_one_unit_kept_or_joined():
-    for want, ok in (("re-sign", True), ("resign", True), ("re sign", False), ("re- sign", True)):
+    # bucket D (flat wrap "develop- ers" literal at Text): a gold's flat "re- sign" is the literal hyphen-space, not
+    # the line-end hyphen the page's `<br>` is; the gold's own line break below is the line end (verbatim.md, Comparison)
+    for want, ok in (("re-sign", True), ("resign", True), ("re sign", False), ("re- sign", False)):
         assert verdict("<p>re-<br>sign</p>", None, None, want)[0] is ok, want
     # Note: the gold may hold the line break too, from a text layer; either side may drop it or read it as a hyphen
     for got, ok in (("re-sign", True), ("resign", True), ("re sign", False), ("re-<br>sign", True)):

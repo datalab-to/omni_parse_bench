@@ -10,8 +10,6 @@ tests/test_scorer.py::test_a_failing_text_test_names_the_closest_text_and_a_pass
 tests/test_scorer.py::test_the_closest_text_is_cut_to_120_characters  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
 tests/test_scorer.py::test_the_closest_text_of_glued_words_comes_from_the_squeezed_text  # Reason text / closest-text / "(max_diffs n)" wording only (verdict unchanged) [bucket A; sw: chain]
 tests/metamorphic/test_external_relations.py::test_spaces_inside_a_group_of_digits_still_fail_a_number_or_digit_edged_test  # Output-inserted space costs 1 / squeeze retired (order, spaces inside digit grou [bucket C; sw: chain]
-tests/test_verbatim.py::test_a_line_end_hyphen_is_one_unit_kept_or_joined  # Verbatim region: flat wrap "develop- ers" literal at Text [bucket D; sw: region]
-tests/test_verbatim.py::test_why_a_hyphen_after_a_letter_cannot_be_an_anchor  # Verbatim region: flat wrap "develop- ers" literal at Text [bucket D; sw: region, wrap_free]
 tests/metamorphic/test_fold_and_case.py::test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case  # Wrap needs same script and same case on both sides (v1.5j/l) [bucket E; sw: chain, quantity_spec]
 tests/metamorphic/test_equivalences.py::test_a_number_test_reads_a_raised_dot_like_a_full_stop  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: chain, number_on_chain]
 tests/metamorphic/test_external_relations.py::test_a_currency_sign_is_free_and_a_changed_decimal_part_fails  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: chain, number_on_chain]

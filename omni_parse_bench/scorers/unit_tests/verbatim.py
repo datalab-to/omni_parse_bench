@@ -77,7 +77,8 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         ends = _anchor_copies(out, located, t.end)
         if not ends:
             return False, f"end {t.end[:60]!r} not found whole, at a word edge"
-    gold = _uncompared(chain.tokens_of_gold(t.content or ""))
+    golds = [_uncompared(g) for g in _content_readings(t.content or "")]
+    gold = golds[0]
     anchored = t.start is not None or t.end is not None
     reasons = []
     for k, c in enumerate(regions.pair(t.start, t.end, opens, ends, len(out))):
@@ -88,8 +89,8 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         # the page's other reading of its math (v1.5n-R): add-only
         lit = chain.literal_slice(out, c.last + 1, c.stop, gold)
         lit = None if lit is None else regions.trim(_dots_blank(_uncompared(lit), anchored))
-        if not chain.equal(gold, region, chain.TEXT, t.max_diffs, rules=free) and not (
-            lit is not None and chain.equal(gold, lit, chain.TEXT, t.max_diffs, rules=free)
+        if not any(chain.equal(g, region, chain.TEXT, t.max_diffs, rules=free) for g in golds) and not (
+            lit is not None and any(chain.equal(g, lit, chain.TEXT, t.max_diffs, rules=free) for g in golds)
         ):
             have = re.sub(r"\s+", " ", "".join(x.text for x in region)).strip()
             want = re.sub(r"\s+", " ", "".join(x.text for x in gold)).strip()
@@ -106,11 +107,26 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
     from omni_parse_bench import chain
     gold_tokens = chain.tokens_of_gold(text)
     ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=located)
-    ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
+    ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])
+          and not _hyphen_at_wrap(gold_tokens, out[w.first : w.last + 1])]
     if longer is not None and len(longer) > len(text):
         outer = chain.windows(chain.tokens_of_gold(longer), out, chain.WORDS, 0, rules=located)
         ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
     return quantifiers.select(ws)
+
+
+_LINE_END_HYPHEN = re.compile(r"([^\W\d_])([-\u2010\u2011])[ \t]*\n[ \t]*")
+
+
+def _content_readings(content: str) -> list[list]:
+    """The tokens of the test's content, in each reading it admits. A line break the content holds after a
+    hyphen that follows a letter (a text layer's line end) is a wrapped word, as on a page: the hyphen is free
+    to be kept or dropped (docs/scoring/verbatim.md, Comparison), so the content reads with the hyphen and
+    without it."""
+    from omni_parse_bench import chain
+    if not _LINE_END_HYPHEN.search(content):
+        return [chain.tokens_of_gold(content)]
+    return [chain.tokens_of_gold(_LINE_END_HYPHEN.sub(repl, content)) for repl in (r"\1\2", r"\1")]
 
 
 def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:
@@ -217,6 +233,32 @@ def _spaced_across_wrap(gold: list, window: list) -> bool:
         if t.cls == reader.SPACE and seen in places:
             return True
         seen += letters([t])
+    return False
+
+
+def _hyphen_at_wrap(gold: list, window: list) -> bool:
+    """Whether an anchor writes a hyphen after a letter where the page breaks a word at a line end: the halves
+    of a wrapped word are one word (`selfaware`), so `Self-aware` is no copy of `Self-<br>aware`; the loader
+    refuses such an anchor. The place is the count of letters before it, as in `_spaced_across_wrap`."""
+
+    def letters(text: str) -> int:
+        return sum(c.isalnum() for c in text)
+
+    places = set()
+    seen = 0
+    for t in window:
+        if t.cls == reader.WRAP:
+            places.add(seen)
+        elif t.cls in (reader.WORD, reader.QTY):
+            seen += letters(t.canon)
+    seen = 0
+    for t in gold:
+        if t.cls in (reader.WORD, reader.QTY):
+            for k, c in enumerate(t.canon):
+                if (c in "-\u2010\u2011" and k and t.canon[k - 1].isalpha()
+                        and seen + letters(t.canon[:k]) in places):
+                    return True
+            seen += letters(t.canon)
     return False
 
 
