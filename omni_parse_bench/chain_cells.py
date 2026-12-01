@@ -345,6 +345,31 @@ def cells(
     return out
 
 
+def _word_seam(tokens: list[Token], i: int) -> bool:
+    """`space_charged_words`: the characters on both sides of the space at `i` are letters or digits of any
+    script (a combining mark counts as its base letter). No token beside it (a space at an edge), a Mark or a
+    Math is no seam."""
+    if i == 0 or i + 1 >= len(tokens):
+        return False
+    prev, nxt = tokens[i - 1], tokens[i + 1]
+    if (
+        prev.cls in (MARK, MATH, SPACE, BREAK)
+        or nxt.cls in (MARK, MATH, SPACE, BREAK)
+        or not prev.text
+        or not nxt.text
+    ):
+        return False
+    # the base of a trailing mark
+    last = next(
+        (ch for ch in reversed(prev.text) if unicodedata.category(ch) not in ("Mn", "Mc", "Me")),
+        prev.text[-1],
+    )
+    first = nxt.text[0]
+    return (last.isalnum() or unicodedata.category(last) in ("Mn", "Mc", "Me")) and (
+        first.isalnum() or unicodedata.category(first) in ("Mn", "Mc", "Me")
+    )
+
+
 def _space_cells(
     out: list[Cell],
     x: int,
@@ -360,6 +385,11 @@ def _space_cells(
 ) -> None:
     """The cell of a space token under the rule state: free or charged, exact in a role change, with its
     window edges."""
+    # measurement: the space charge reads only at a seam of letters or digits; narrower than `space_charged`,
+    # it wins
+    letters_only = "space_charged_words" in rules
+    if letters_only:
+        rules = rules | {"space_charged"}
     if "space_charged" in rules:
         # SP1: every space edit costs one at every level, gold side or output side; SP2: the unambiguous
         # contexts stay free
@@ -385,6 +415,9 @@ def _space_cells(
         free = cased and (
             unit_gap or run_gap or newline_bullet or _space_free_context(tokens, i, rules, keep_marks)
         )
+        if letters_only and not _word_seam(tokens, i):
+            # a blank beside punctuation, a bracket or a symbol is typography: free both ways at every point
+            free = True
     elif gold:
         # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
         free = cased or (

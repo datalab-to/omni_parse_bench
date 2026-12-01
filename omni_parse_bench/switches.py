@@ -347,6 +347,15 @@ _SWITCHES = (
         True,
     ),
     Switch(
+        "space_charged_words",
+        "The space charge reads only at a seam whose two sides are letters or digits of any script "
+        "(`Total Due`, `30 price` cost one at k0); a space beside punctuation, a bracket or a "
+        "symbol (`M (SD)`, `8.8 \u00b1 9.7`, `( n = 2878)`) is free both ways at every "
+        "point. Alone it turns this narrower law on; with `space_charged` it wins.",
+        2,
+        True,
+    ),
+    Switch(
         "window_edges",
         "Inside a Code a window may start or end at a letter|non-letter boundary, never inside a digit run: "
         "the part "
@@ -431,8 +440,8 @@ _SWITCHES = (
     ),
 )
 SWITCHES: dict[str, Switch] = {s.name: s for s in _SWITCHES}
-# measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` joined `all`
-# in 1.10.0
+# measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` and
+# `space_charged_words` joined `all` in 1.10.0
 MEASUREMENT: frozenset[str] = frozenset()
 
 _override: contextvars.ContextVar[Mapping[str, bool]] = contextvars.ContextVar(

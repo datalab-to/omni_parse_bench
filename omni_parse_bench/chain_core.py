@@ -47,6 +47,7 @@ CHAIN_RULES = (
     "row_windows",
     "quantity_spec",
     "space_charged",
+    "space_charged_words",
     "window_edges",
 )
 

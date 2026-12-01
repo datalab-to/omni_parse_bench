@@ -42,10 +42,10 @@ SWITCH_NAMES: tuple[str, ...] = (
     "marks_compared", "marks_free", "math_across_markup", "math_spans", "number_on_chain", "order_own_diffs",
     "osa", "qty_atomic", "qty_space_free", "qty_spaced_suffix", "qty_suffix_across_sup", "quantity_spec",
     "region", "region_blank", "region_bullet", "region_underscore", "row_windows", "separator_dash",
-    "space_charged", "space_one_sided", "stray_lt", "sup_digits", "sup_exponent", "table_grid_whatwg",
-    "table_html5_parse", "table_newline_space", "table_section_own_cells", "text_fold", "tokens",
-    "unit_after_number", "unit_exponent_dash", "visibility", "window_edges", "word_edges", "wrap_edge",
-    "wrap_flat", "wrap_free",
+    "space_charged", "space_charged_words", "space_one_sided", "stray_lt", "sup_digits", "sup_exponent",
+    "table_grid_whatwg", "table_html5_parse", "table_newline_space", "table_section_own_cells", "text_fold",
+    "tokens", "unit_after_number", "unit_exponent_dash", "visibility", "window_edges", "word_edges",
+    "wrap_edge", "wrap_flat", "wrap_free",
 )  # fmt: skip
 
 
@@ -105,8 +105,8 @@ LOCATED = "located"  # SCOPED, and a space of the gold deleted in the locator st
 ANCHORED = "anchored"
 LOCATOR_OPTIONS: Mapping[str, frozenset[str]] = {
     SCOPED: frozenset({"cell_windows", "glue_edges"}),
-    LOCATED: frozenset({"cell_windows", "glue_edges", "space_charged"}),
-    ANCHORED: frozenset({"glue_edges", "space_charged"}),
+    LOCATED: frozenset({"cell_windows", "glue_edges", "space_charged", "space_charged_words"}),
+    ANCHORED: frozenset({"glue_edges", "space_charged", "space_charged_words"}),
 }
 
 
