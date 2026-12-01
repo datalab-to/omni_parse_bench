@@ -30,3 +30,10 @@ def test_the_same_region_without_the_mark_passes():
 
 def test_a_bracketed_mark_the_content_does_not_write_still_fails():
     assert not verdict(page("We study parsing.[1]"), "We study parsing.")
+
+
+def test_a_footnote_mark_reads_as_the_text_view_writes_it():
+    # where marks are content, the mark is a blank and its digit, as the text view writes a superscript
+    assert verdict(page("We study parsing.<sup>1</sup>"), "We study parsing. 1")
+    assert verdict(page("We study<sup>2</sup> parsing."), "We study 2 parsing.")
+    assert not verdict(page("We study<sup>2</sup> parsing."), "We study parsing.")
