@@ -11,7 +11,7 @@ import os
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, NamedTuple
 
-from omni_parse_bench import views
+from omni_parse_bench import chain, views
 
 from . import runners
 from . import tests as _tests
@@ -36,6 +36,11 @@ class Verdict(NamedTuple):
 def score(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Verdict]:
     """One verdict per test of `gold`, the page's tests. `pred` maps an output type to its value, or to None
     when it errored. A test whose output is missing fails."""
+    with chain.page_run():
+        return _score_page(pred, gold)
+
+
+def _score_page(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Verdict]:
     blank = None    # whether the page's gold says it is blank (a page_near_empty test), read when needed
     built: dict[str, Any] = {}   # output type -> its view, or the Verdict its tests all get
     out = []

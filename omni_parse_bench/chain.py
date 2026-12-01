@@ -22,6 +22,8 @@ raw candidates only grow along the chain (law L1). A candidate is identified by 
 from __future__ import annotations
 
 import bisect
+import contextlib
+import contextvars
 import dataclasses
 import functools
 import re
@@ -29,7 +31,8 @@ import unicodedata
 from collections.abc import Iterable
 
 from . import chain_search, mark_lattice, quantity, reader
-from .chain_cells import _merge_role, _role_change, cells, wholly_raised_as_baseline
+from .chain_cells import _merge_role, _role_change, wholly_raised_as_baseline
+from .chain_cells import cells as _cells
 from .chain_cells import _is_code_text, _norm_read, _roles_differ, _seams  # noqa: F401  (test-facing names: caches cleared and seams priced by name)
 from .chain_core import (  # noqa: F401
     CASED,
@@ -49,6 +52,35 @@ from .chain_core import (  # noqa: F401
     rules_now,
 )
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
+
+
+_PAGE_RUN: contextvars.ContextVar[dict | None] = contextvars.ContextVar("chain_page_run", default=None)
+
+
+@contextlib.contextmanager
+def page_run():
+    """Scope reusable readings and cells to a single page."""
+    token = _PAGE_RUN.set({})
+    try:
+        yield
+    finally:
+        _PAGE_RUN.reset(token)
+
+
+def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False):
+    page = _PAGE_RUN.get()
+    if page is None:
+        return _cells(tokens, point, gold=gold, rules=rules, keep_marks=keep_marks, free_marks=free_marks)
+    effective_rules = rules_now() if rules is None else frozenset(rules)
+    key = ("cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks)
+    cached = page.get(key)
+    if cached is not None and cached[0] is tokens:
+        return list(cached[1])
+    result = _cells(
+        tokens, point, gold=gold, rules=effective_rules, keep_marks=keep_marks, free_marks=free_marks,
+    )
+    page[key] = (tokens, tuple(result))
+    return result
 
 
 def _windows_read(
@@ -558,12 +590,18 @@ def _literal(tokens: list[Token], read) -> list[Token]:
 
 def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     rules = reader_rules() | ({"in_cell"} if in_cell else frozenset())
+    page = _PAGE_RUN.get()
+    key = ("output", html, rules)
+    if page is not None and key in page:
+        return page[key]
     read = _read_output(html, rules)
     tokens = _Reading(read)
     tokens.text = read.text
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
         tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
+    if page is not None:
+        page[key] = tokens
     return tokens
 
 
