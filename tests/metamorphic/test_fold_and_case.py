@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Relations of fold (M1, M2), of deleting a character (M14) and of the case of a page (M15)."""
 from __future__ import annotations
 
@@ -217,44 +218,61 @@ def test_the_page_text_ignores_entities(s):
 EXACT = [t for t in TEXT if t.params.content.max_diffs == 0 and fold(t.params.content.text)]
 # Characters a page may drop without changing what a text test compares, by the documented rules of fold
 # (docs/scoring/internals.md, Fold), restated here without calling the scorer.
-# A leader run (normalize._LEADERS) is 3 or more items with white space (not a block break, U+2029) allowed
-# between them. An item is a dot (., ·, 。, ｡; … is three) or a dash of the family (-, ‐ to ―, −) that is
-# not a sign: one glued to what precedes it, or not before a digit ("....-4.8" and "... - 4.8" are leaders,
-# but ". . . -4.8" keeps its sign). Dots and dashes make one mixed run; _, = and * each make their own.
+# A leader (spec_decisions_v15.md:467 (09:25), :473 (10:10), :489-490 (11:35), :512 (12:12)) is a run of 4 or more dots
+# (. · 。 ｡; … counts three) or of 3 or more dashes of the family (-, ‐ to ―, −), blanks allowed between the items, and only
+# where it sits at the end of a line or cell or between text and a following number on the same line. A run of fewer
+# items, a run mid-line before a word ("Hevesy Istvan . . . . . Julius" is content), and a run of * is
+# content, never a leader (an _ or = run is the exception, below). A dash is an item only when it is not a sign: not
+# right before a digit ("....-4.8" keeps the sign of -4.8). Dots and dashes make one mixed run of 4 or more items.
 _DASH_CLASS = "[-\u2010-\u2015\u2212]"
 _SPACE = r"[^\S\u2029]"
-_ITEM = rf"(?:[.\u00b7\u3002\uff61\u2026]|(?<=\S){_DASH_CLASS}|{_DASH_CLASS}(?!\d))"
-LEADER = re.compile(rf"{_ITEM}(?:{_SPACE}*{_ITEM})*|(?:_{_SPACE}*)+|(?:={_SPACE}*)+|(?:\*{_SPACE}*)+")
+_ITEM = rf"(?:[.\u00b7\u3002\uff61\u2026]|{_DASH_CLASS}(?!\d))"   # a dash right before a digit is that number's sign
+LEADER = re.compile(rf"{_ITEM}(?:{_SPACE}*{_ITEM})*")
+# Runs of 3 or more _ or = fold to a space too (normalize._LEADER_UNDERSCORES, _LEADER_EQUALS; docs/scoring/chain.md:62), wherever
+# they sit; an asterisk run is content (12:12 S, spec_decisions_v15.md:512).
+BLANKISH = re.compile(rf"(?:_{_SPACE}*)+|(?:={_SPACE}*)+")
 FOOTNOTE = re.compile(r"\[\^?\d+\]")                        # [12] or [^12]
 
 
 def leader_items(run: str) -> int:
-    """The items of a leader run: its dots and dashes (… is three), or its _, = or *."""
-    kept = re.sub(r"[^.\u00b7\u3002\uff61\-\u2010-\u2015\u2212_=*]", "", run)
+    """The items of a leader run: its dots and dashes (… is three)."""
+    kept = re.sub(r"[^.\u00b7\u3002\uff61\-\u2010-\u2015\u2212]", "", run)
     return len(kept) + 3 * run.count("\u2026")
 
 
+def _is_leader(text: str, run: re.Match) -> bool:
+    """Whether the run is a leader in `text`: long enough, and at a line end or before a number."""
+    if run[0].strip()[:1] in ("_", "="):
+        return run[0].count(run[0].strip()[0]) >= 3
+    items = re.sub(r"[^.\u00b7\u3002\uff61\u2026]", "", run[0])
+    dots = len(items) + 2 * run[0].count("\u2026")          # … is three dots
+    dashes = leader_items(run[0]) - dots
+    if not (dots + dashes >= 4 or (dashes >= 3 and dots == 0)):   # dots and dashes make one mixed run
+        return False
+    rest = text[run.end():].lstrip(" \t\u00a0")
+    return rest == "" or rest[0] == "\n" or re.match(r"[-\u2212+]?\d", rest) is not None
+
+
+def _runs(text: str):
+    return sorted([*LEADER.finditer(text), *BLANKISH.finditer(text)], key=lambda m: m.start())
+
+
 def leader_survives(text: str, i: int, run: re.Match) -> bool:
-    """Whether the run holding text[i] is still a leader once text[i] is deleted, so that fold reads both
-    texts alike: a run of 4 or more items loses one and keeps 3, but a run of exactly 3 stops being one (a
-    deletion that changes the folded text, which a page must not make). A run that is one character (an
-    ellipsis) can be deleted whole between spaces: fold turns the run into a space, and the space is what is
-    left. A leader at the start or the end of the text, whatever its length, may lose any item: fold drops it
-    from the gold ("Total ..." folds to "total"), and a page with fewer dots still holds "total"."""
-    if not text[:run.start()].strip() or not text[run.end():].strip():
-        return True     # a leader at an end: the folded gold has none, and the page holds the rest
+    """Whether deleting text[i] from the leader `run` leaves both texts folding alike: a run that loses an item and
+    still has enough keeps being a leader, but one that falls below its length becomes content, which a page must not
+    do. A leader at the end of the text may lose any item: fold drops it from the gold ("Total ...." folds to
+    "total"), and a page with fewer dots still holds "total"."""
+    if not text[run.end():].strip():
+        return True     # a leader at the end: the folded gold has none, and the page holds the rest
     gone = text[:i] + text[i + 1:]
-    if run[0].strip() == text[i]:     # the run is this one character (an ellipsis)
-        return (run.start() == 0 or text[run.start() - 1].isspace()) and (
-            run.end() == len(text) or text[run.end()].isspace())
-    return any(m.start() < run.end() - 1 and m.end() > run.start()
-               for m in LEADER.finditer(gone) if leader_items(m[0]) >= 3)
+    return any(m.start() < run.end() - 1 and m.end() > run.start() and _is_leader(gone, m)
+               for m in _runs(gone))
 
 
 def why_a_deletion_cannot_count(text: str, i: int) -> str | None:
     """Why deleting text[i] cannot fail a text test, or None: the reasons are fold's documented rules."""
     c = text[i]
-    leaders = [m for m in LEADER.finditer(text) if leader_items(m[0]) >= 3 and leader_survives(text, i, m)]
+    leaders = [m for m in _runs(text) if _is_leader(text, m) and leader_survives(text, i, m)]
     if c.isspace(): return "white space"
     if unicodedata.category(c) in ("Cf", "Co"): return "an invisible or private-use character"
     if any(m.start() <= i < m.end() for m in leaders): return "part of a leader run"
@@ -522,7 +540,7 @@ def test_exact_case_still_folds_quotes_dashes_glyphs_and_wrapped_lines():
              ("iPhone Pro", "<p>\uff49\uff30hone Pro</p>"),
              ("Smith and Jones", "<p>Smith<sup>1</sup> and Jones</p>"),
              ("Smith and Jones", "<p>Smith[1] and Jones</p>"), ("Headquarters", "<p>Head-\nquarters</p>"),
-             ("Headquarters", "<p>Head- quarters</p>"), ("Total due", "<p>Total ........ due</p>")]
+             ("Headquarters", "<p>Head- quarters</p>")]
     for text, page in cases:
         # Then the test passes
         assert passes(exact(text), page, exact=True), (text, page)
@@ -531,7 +549,10 @@ def test_exact_case_still_folds_quotes_dashes_glyphs_and_wrapped_lines():
                        ("Smith and Jones", "<p>smith<sup>1</sup> and Jones</p>"),
                        ("Headquarters", "<p>head-\nquarters</p>"),
                        ("Head quarters", "<p>head-\nquarters</p>"),
-                       ("Pre-post Test", "<p>Pre\u2013post test</p>")]:
+                       ("Pre-post Test", "<p>Pre\u2013post test</p>"),
+                       # a leader before a word is content, not layout (11:35, spec_decisions_v15.md:489-490: "Mid-line before a
+                       # word ('Hevesy Istvan . . . . . Julius') is content"), so its dots are text the gold does not have
+                       ("Total due", "<p>Total ........ due</p>")]:
         assert not passes(exact(text), page, exact=True), (text, page)
 
 

@@ -184,24 +184,26 @@ LEADER_ITEMS = [".", "-", "=", "*"]
 
 @relation(HOLDS, domain="4 characters (`.`, `-`, `=`, `*`) x runs of 1 to 5, written solid or with spaces "
                         "between, between two words")
-def test_a_run_of_three_dots_dashes_equals_or_stars_is_a_leader_and_a_shorter_one_is_text():
-    """Between two words, a run of three or more dots, dashes, `=` or `*` (solid, or with spaces between its
-    items) reads as one space, so a text test for the two words with one space passes; a run of one or two
-    is text, so that test fails and the test that writes the run passes. [M132]
-    Why it matters for a score: a table of contents or a form is ruled with leaders, and two dots or a
-    double dash are punctuation. The minimum of 3 is where the two meet (the one for `_` is M22a's)."""
+def test_between_two_words_only_a_run_of_three_or_more_equals_reads_as_a_space():
+    """Between two words, a run of dots, dashes or `*` of any length is text (a leader is layout only at a line or
+    cell end or before a number, so one before a word is content: spec_decisions_v15.md:467 (09:25), :473 (10:10),
+    :489-490 (11:35, "Mid-line before a word ... is content"), :512 (12:12, an asterisk run is content)), so a text
+    test for the two words alone fails and the test that writes the run passes. A run of three or more `=` still
+    reads as one space (docs/scoring/chain.md:62: `_`, `=` runs fold away), a run of one or two is text. [M132]
+    Why it matters for a score: a table of contents or a form is ruled with leaders that end a line or precede a
+    number, and the same glyphs between two words are punctuation."""
     for item in LEADER_ITEMS:
         for n in range(1, 6):
             for joiner in ["", " "]:
                 run = joiner.join(item * n) if joiner else item * n
                 page = f"a {run} b"
                 # Given two words with a run of n items between them
-                if n >= 3:
-                    # Then three or more read as one space
+                if item == "=" and n >= 3:
+                    # Then three or more `=` read as one space
                     assert reads("a b", page), (item, n, joiner)
-                    assert reads(page, "a b"), (item, n, joiner)    # and a gold with the leader, on a space
+                    assert reads(page, "a b"), (item, n, joiner)    # and a gold with the run, on a space
                 else:
-                    # But fewer stay text: the two words alone fail, the run as written passes
+                    # But any other run stays text: the two words alone fail, the run as written passes
                     assert not reads("a b", page), (item, n, joiner)
                     assert not reads(page, "a b"), (item, n, joiner)    # and a gold with the run, on a space
                     assert reads(page, page), (item, n, joiner)
@@ -401,25 +403,25 @@ FLOOR_GOLD = ["abcd", "abcdef", "abcdefgh", "abcdefghij"]
 
 @relation(HOLDS, domain="4 golds of 4 to 10 distinct letters x every number of substitutions up to the whole "
                         "cell x 4 edit budgets (0, half, the whole length, three times it)")
-def test_a_cell_never_matches_below_a_ratio_of_one_half_whatever_the_edit_budget():
+def test_a_cell_match_is_decided_by_the_edit_budget_alone_and_never_shrinks_with_it():
     """A `table_cell` test with a gold cell of n characters and any edit budget matches a cell with j characters
-    substituted when j is within the budget and at most n/2, and never when j is more than n/2, however large
-    the budget; raising the budget past n/2 changes no verdict. [M136]
-    Why it matters for a score: a test that allows many edits must not match an unrelated cell (docs/scoring/
-    table_cell.md: 'A cell never matches below a ratio of 0.5')."""
-    # Hunter's decision (1117, NFKC probe N1, spec_decisions_v15.md l.247): `table_cell` reads the chain and the 0.5 ratio floor is gone; this
-    # law is the old reading, held with `quantity_spec` off (test_a_cell_matches_by_the_edit_budget_alone_with_no_ratio_floor is the new one)
+    substituted exactly when j is within the budget, however large the budget, and raising the budget never loses
+    a match: there is no 0.5 ratio floor. [M136]
+    Why it matters for a score: a cell reads the chain like a paragraph, so one edit budget means the same in both
+    (docs/scoring/table_cell.md)."""
+    # N1 (Hunter's decision via 1117; spec_decisions_v15.md:247): `table_cell` reads the chain and the 0.5 ratio
+    # floor is gone, so a budget past n/2 widens the match (this test held the old floor; M136b states the same law with its example)
     for gold in FLOOR_GOLD:
         n = len(gold)
         for j in range(n + 1):
-            page = rows_html([[td("9" * j + gold[j:])]])
+            page = rows_html([[td("Z" * j + gold[j:])]])   # a letter for a letter: a digit would be a role change (spec_decisions_v15.md:522)
             verdicts = {}
             for budget in [0, n // 2, n, 3 * n]:
                 verdicts[budget] = cell_passes(cell_test(gold, max_diffs=budget), page)
-                # Then it matches when j is within the budget and at most n/2
-                assert verdicts[budget] == (j <= budget and 2 * j <= n), (gold, j, budget)
-            # And the verdict stops changing once the budget reaches n/2
-            assert verdicts[n // 2] <= verdicts[n] == verdicts[3 * n], (gold, j)
+                # Then it matches exactly when j is within the budget
+                assert verdicts[budget] == (j <= budget), (gold, j, budget)
+            # And raising the budget never loses a match
+            assert verdicts[0] <= verdicts[n // 2] <= verdicts[n] <= verdicts[3 * n], (gold, j)
 
 
 @relation(HOLDS, domain="4 golds of 4 to 10 distinct letters x every number of substitutions up to the whole "
