@@ -43,3 +43,18 @@ def test_a_letter_is_found_across_a_seam_between_unspaced_scripts(gold, page, po
 )
 def test_a_phrase_script_after_a_spaced_script_character_is_still_no_window_start(gold, page, point):
     assert not _found(gold, page, point)
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+@pytest.mark.parametrize("mark", ["<sup>1</sup>", "[1]", "<sup>*</sup>"])
+@pytest.mark.parametrize("gold", ["ยกเว้น", "ຫຼື", "ទាំង", "税金"])
+def test_a_leading_mark_glued_to_an_unspaced_script_does_not_block_the_window(gold, mark, point):
+    # Q:182: an output-only Mark is free at Cased and Words, and a Mark is no spaced-script letter for the
+    # seam rule (SD:105/449)
+    assert _found(gold, f"{mark}{gold}", point)
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_a_spaced_script_letter_glued_before_a_phrase_script_still_blocks_it(point):
+    # a superscript letter is a Word, not a Mark: grid1 L2 holds
+    assert not _found("ยกเว้น", "<sup>a</sup>ยกเว้น", point)
