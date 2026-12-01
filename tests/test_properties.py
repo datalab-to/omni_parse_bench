@@ -29,6 +29,7 @@ from omni_parse_bench import data, equations, normalize, views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 LIVE = bool(os.environ.get("OPB_DATASET")) and (DATASET / data.MANIFEST).exists()
@@ -207,7 +208,7 @@ def test_a_number_is_found_as_written_and_never_with_a_digit_changed(digits, sep
     def page(x):
         return views.html(f"<p>{_html.escape(before, quote=False)}</p><p>{x}</p>")
 
-    assume(runners.number(s) is not None and not text_claims.found(text_claims.Number(s), page(""))[0])
+    assume(numbers.number(s) is not None and not text_claims.found(text_claims.Number(s), page(""))[0])
     assert text_claims.found(text_claims.Number(s), page(s))[0]
     assert not text_claims.found(text_claims.Number(s), page(other))[0]
 

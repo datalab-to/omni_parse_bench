@@ -17,6 +17,7 @@ from metamorphic.common import HOLDS, REPEAT_NUMBER, escaped, more_evidence, pas
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import numbers as number_claims
 from omni_parse_bench.scorers.unit_tests import text_claims
 FILLER = ["foo", "bar", "baz"]
 
@@ -33,7 +34,7 @@ def numbers(draw):
     cur = draw(st.sampled_from(["", "", "$", "\u20ac"]))
     body = f"{sign}{cur}{sep.join(groups)}{frac}{draw(st.sampled_from(['', '%']))}"
     gold = f"({body})" if draw(st.booleans()) and not sign else body
-    assume(runners.number(gold) is not None and frac[:1] != sep)
+    assume(number_claims.number(gold) is not None and frac[:1] != sep)
     return gold
 
 
@@ -99,7 +100,7 @@ def test_a_decimal_with_a_trailing_zero_added_or_dropped_is_not_a_copy(whole, fr
     # Given a decimal with k copies; When others have a zero added to, or dropped from, its decimals
     digits = str(frac).rstrip("0") or "1"
     gold = f"{whole}.{digits}0" if rnd.random() < .5 else f"{whole}.{digits}"
-    assume(runners.number(gold) is not None)
+    assume(number_claims.number(gold) is not None)
     others = [f"{gold}0", f"{gold[:-1]}" if gold.endswith("0") else f"{gold}00"]
     assume(all(o.rstrip(".") != gold and not o.endswith(".") for o in others))
     pg = page([gold] * k + others, rnd)

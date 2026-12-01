@@ -12,6 +12,7 @@ from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 def html(s: str) -> views.Html:
@@ -203,7 +204,7 @@ def test_a_number_sees_through_latex():
     ("1,240.00", "1240.00"), ("(39%)", "39"), ("12,345", "12345"), ("4.500", "4.500"), ("8.455", "8.455"),
     ("0,250", "0.250"), ("16,17", None), ("12,5", None)])
 def test_number_reads_separators(token, core):
-    n = R.number(token)
+    n = numbers.number(token)
     assert (n.core if n else None) == core
 
 

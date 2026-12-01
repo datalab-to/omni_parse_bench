@@ -21,7 +21,7 @@ from omni_parse_bench import (
     marks, normalize, quantity, reader, tables, views,
 )
 from omni_parse_bench.scorers.unit_tests import (
-    blank_fields, empty_page, layout_format, no_excess, schema, verbatim,
+    blank_fields, empty_page, layout_format, no_excess, numbers, schema, verbatim,
 )
 from omni_parse_bench.scorers.unit_tests.text_claims import (
     Number, Order, Present, Text, absent, found, order,
@@ -153,10 +153,10 @@ def _number_copies(text: str, v: views.Html) -> int:
     copy where a group of digits continues across a space: 500 is not a copy in "12 500" and neither is 12 (a
     gold of three digits is not preceded by a number of up to three digits and a space, a gold is not followed
     by a space and three digits). `present` is more lenient on both counts."""
-    n = number(text)
+    n = numbers.number(text)
     if n is None:
         raise ValueError(f"invalid repeat number: {text!r}")
-    given = _NUMBER.match(text.strip())
+    given = numbers.NUMBER.match(text.strip())
     written = given["body"]
     pattern, plain = _number_pattern(written), re.sub(r"\s", " ", written)
     # digits that a further group could continue, and ones that are themselves a group to continue
@@ -427,7 +427,7 @@ TYPES: dict[str, tuple[type, Runner]] = {
 
 # What a test type's parameters must satisfy beyond their types, checked when a test is loaded.
 VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
-    "present": (lambda t: not isinstance(t.content, Number) or number(t.content.number) is not None,
+    "present": (lambda t: not isinstance(t.content, Number) or numbers.number(t.content.number) is not None,
                 "a number must read as one number, e.g. 1,240.00 or -4.8%"),
     "repeat": (lambda t: t.expected_count > 0, "expected_count must be a positive whole number"),
     "page_near_empty": (lambda t: t.max_chars >= 0, "max_chars must be a whole number, 0 or more"),
@@ -448,16 +448,8 @@ VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
 # --------------------------------------------------------------------------- numbers
 
 
-class Digits(NamedTuple):
-    core: str        # digits, and "." as the decimal point
-    negative: bool
-    percent: bool
 
 
-_NUMBER = re.compile(
-    r"^(?P<open>\()?(?P<sign>[-−–])?(?P<cur>[$€£¥])?"
-    r"(?P<body>\d{1,3}(?:[,.\u202f ]\d{3})*(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
-    r"(?P<pct>%)?(?P<close>\))?[.,;:]?$")
 def _unit_pattern(flags: int = re.I) -> re.Pattern[str]:
     """What may follow a number as its unit: `%` or `‰`, a unit of two letters or more after one space or
     none, any unit of the glued table right after it."""
@@ -495,33 +487,6 @@ def _currency_around(line: str, start: int, end: int) -> bool:
 _NUM_CLEAN = str.maketrans({"\u00a0": " ", "\u202f": " ", "−": "-", "–": "-", "—": "-"})
 
 
-def number(text: str) -> Digits | None:
-    """The number a token writes, or None when it isn't one or its separators are ambiguous.
-
-    The decimal point is the last "." or "," followed by 1-2 digits (or any count after a "."), and
-    every other separator is a thousands mark. One separator followed by exactly three digits is a
-    thousands mark after a ",", and a decimal point after a "." ("8.455"). One "," followed by one or
-    two digits is ambiguous: "16,17" may be two numbers. Parentheses aren't a sign.
-    """
-    m = _NUMBER.match(text.strip())
-    if not m: return None
-    core = m["body"].replace(" ", "").replace("\u202f", "")
-    seps = [i for i, ch in enumerate(core) if ch in ".,"]
-    if len(seps) == 1:
-        i = seps[0]
-        whole, frac = core[:i], core[i + 1:]
-        if core[i] == "," and len(frac) == 3 and whole != "0":
-            core = whole + frac
-        elif core[i] == "," and len(frac) <= 2:
-            return None
-        else:
-            core = whole + "." + frac
-    elif seps:
-        last = seps[-1]
-        frac, others = core[last + 1:], {core[i] for i in seps[:-1]}
-        decimal = core[last] not in others or len(frac) in (1, 2)
-        core = re.sub(r"[.,]", "", core[:last]) + "." + frac if decimal else re.sub(r"[.,]", "", core)
-    return Digits(core, bool(m["sign"]), bool(m["pct"]))
 
 
 def _number_pattern(written: str) -> re.Pattern[str]:

@@ -20,7 +20,7 @@ from omni_parse_bench import chain, vocab
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 
-from . import empty_page, runners, schema, text_claims, verbatim
+from . import empty_page, numbers, runners, schema, text_claims, verbatim
 
 FIELDS = ("id", "test_type", "output_type", "derivation", "tags", "args", "settings")
 KINDS = {"text": ("text", "max_diffs"), "number": ("number",), "latex": ("latex",)}
@@ -241,7 +241,7 @@ def _repeat(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
     if _kind(where, "content", content) == "latex":
         raise ValueError(f"{where}: repeat's content compares text or a number, not latex")
     if "number" in content and not (isinstance(content["number"], str)
-                                     and runners.number(content["number"]) is not None):
+                                     and numbers.number(content["number"]) is not None):
         raise ValueError(f"{where}: repeat's number must read as one number, "
                          "e.g. 1,240.00 or -4.8%")
     if "text" in content and content["max_diffs"] != 0:

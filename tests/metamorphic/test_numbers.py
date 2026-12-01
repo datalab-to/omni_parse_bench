@@ -8,9 +8,9 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from metamorphic.common import NUMBER, HOLDS, escaped, every_real_test, passes, relation
-from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import text_claims
 def one_digit_changed(s: str) -> list[str]:
     """`s` with one decimal digit (of any script) replaced by another digit of the same script, every way."""
@@ -29,7 +29,7 @@ def one_separator_changed(s: str) -> list[str]:
     """`s` with one separator of its number (`,`, `.` or a space) dropped or swapped for another, or one added
     between two of its digits, every way."""
     s = s.strip()
-    body = runners._NUMBER.match(s)
+    body = numbers.NUMBER.match(s)
     a, z = body.start("body"), body.end("body")
     out = []
     for i in range(a, z):
@@ -43,7 +43,7 @@ def one_separator_changed(s: str) -> list[str]:
 def one_digit_glued(s: str) -> list[str]:
     """`s` with a digit glued before and after the digits of its number (inside its sign and percent)."""
     s = s.strip()
-    body = runners._NUMBER.match(s)
+    body = numbers.NUMBER.match(s)
     a, z = body.start("body"), body.end("body")
     zero = ord(s[a]) - unicodedata.digit(s[a])
     return [x for d in range(10) for x in (s[:a] + chr(zero + d) + s[a:], s[:z] + chr(zero + d) + s[z:])]
@@ -114,7 +114,7 @@ def test_a_number_fails_with_one_separator_dropped_added_or_swapped(whole, sep, 
     # Given a number gold that loads; it passes on its number as written
     groups = [str(whole)[max(0, i - 3):i] for i in range(len(str(whole)), 0, -3)][::-1]
     gold = f"{sign}{sep.join(groups)}{frac}{pct}"
-    assume(runners.number(gold) is not None and frac[:1] != sep)
+    assume(numbers.number(gold) is not None and frac[:1] != sep)
     p = text_claims.Present(text_claims.Number(gold))
     assert passes(p, f"<p>{escaped(gold)}</p>")
     # When one separator is dropped, swapped or added; Then it fails

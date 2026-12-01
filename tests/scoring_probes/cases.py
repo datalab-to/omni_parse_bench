@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from omni_parse_bench import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import verbatim as verbatim_runner
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
@@ -257,7 +258,7 @@ def folds(label: str, rule: str, out: str, expect: str, show: str | None = None)
 def gold_number(label: str, rule: str, gold: str, expect: str) -> Case:
     """How a gold number is read: its digits ("." the decimal point), or "refused" when it does not load."""
     def run() -> str:
-        n = R.number(gold)
+        n = numbers.number(gold)
         return "refused" if n is None else ("-" if n.negative else "") + n.core + ("%" if n.percent else "")
     return reading(label, rule, code(gold), expect, run)
 
