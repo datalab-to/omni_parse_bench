@@ -231,10 +231,23 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
     cached = getattr(out, "cuts", None)
     if cached is not None:
         return cached
-    parts: list[tuple[int, list[Token]]] = []
     text = getattr(out, "text", "")
+    parts = _cut_parts_cached(tuple(out), text, reader_rules()) if text else []
+    try:
+        out.cuts = parts
+    except AttributeError:
+        pass
+    return parts
+
+
+@functools.lru_cache(maxsize=8)
+def _cut_parts_cached(
+    out: tuple[Token, ...], text: str, rules: frozenset[str],
+) -> list[tuple[int, list[Token]]]:
+    parts: list[tuple[int, list[Token]]] = []
     if text:
-        rules = reader_rules()
+        starts = [t.start for t in out]
+        ordered = all(a <= b for a, b in zip(starts, starts[1:], strict=False))
         n, i = len(out), 0
         while i < n:
             if out[i].cls not in (WORD, QTY, SYM):
@@ -273,7 +286,12 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
                                 and t.canon.lstrip("-\u2212+") == ctx.get(t.end, "") for t in alt
                             ):
                                 continue
-                        here = [t for t in out if c1 <= t.start and t.end <= c2 and t.cls in (WORD, QTY, SYM)]
+                        lo = bisect.bisect_left(starts, c1) if ordered else 0
+                        hi = bisect.bisect_right(starts, c2) if ordered else len(out)
+                        here = [
+                            t for t in out[lo:hi]
+                            if c1 <= t.start and t.end <= c2 and t.cls in (WORD, QTY, SYM)
+                        ]
                         if any(t.cls == QTY and (t.canon[:1] in "-\u2212+" or "^" in t.canon) for t in here):
                             # the page already reads a sign or an exponent here: a cut that drops its context
                             # (`W·K-1`) would lose it
@@ -289,10 +307,6 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
                             continue
                         parts.append((c1, alt))
             i = j + 1
-    try:
-        out.cuts = parts
-    except AttributeError:
-        pass
     return parts
 
 
@@ -314,8 +328,12 @@ def _with_cuts(
     starts = [t.start for t in out]
     have = {(w.first, w.last) for w in found}
     more: list[Window] = []
+    matches: dict[tuple[Token, ...], list[Window]] = {}
     for c1, alt in _cut_parts(out):
-        for w in _windows_read(gold, alt, point, k, rules=rules_):
+        key = tuple(alt)
+        if key not in matches:
+            matches[key] = _windows_read(gold, alt, point, k, rules=rules_)
+        for w in matches[key]:
             first = max(bisect.bisect_right(starts, c1 + alt[w.first].start) - 1, 0)
             last = max(bisect.bisect_right(starts, c1 + alt[w.last].end - 1) - 1, 0)
             if (first, last) not in have:
