@@ -1,11 +1,9 @@
 # The reader
 
 The reader turns an output's html into one document, and a gold string into tokens by the same rules. It lives
-in `omni_parse_bench/reader.py`. The rules below change what a test can see, so each is a named switch
-(`omni_parse_bench/switches.py`, `OPB_SWITCHES`): a regrade can turn one on or off and count the verdicts it
-moves. Every switch is off until the rules ship together; with the switches off the scorer reads as it did.
+in `omni_parse_bench/reader.py`. The rules below change what a test can see; each is a named rule, and all of them are always applied.
 
-| switch | rule |
+| rule | what it does |
 |---|---|
 | `visibility` | Text the page hides is not read: `hidden`, an inline style `display:none` or `visibility:hidden`, `<template>`, `<noscript>`, `<input type=hidden>`, and everything inside them. `aria-hidden` text is printed, so it is read. Stylesheets are not evaluated: a class that hides text is read as visible. |
 | `alt_text_out` | Image alt text (an `alt` attribute, a markdown `![..](..)`) is not page text. A figure contributes its caption. |
@@ -63,14 +61,14 @@ A quantity is read once, on the raw characters, before any fold:
 A unit with a space (`10 kg`) is a quantity and a word; a unit is protected only when glued to its number.
 CJK numerals (`三万`) are words.
 
-## Spaced suffixes and unit exponents (switches `qty_spaced_suffix`, `unit_exponent_dash`, `qty_suffix_across_sup`)
+## Spaced suffixes and unit exponents (rules `qty_spaced_suffix`, `unit_exponent_dash`, `qty_suffix_across_sup`)
 
 - `qty_suffix_across_sup`: after the exponent of a unit (the number whose dash `unit_exponent_dash` read) a unit word is the next unit, not a suffix of the exponent: `M−1s−1` and `M<sup>−1</sup>s<sup>−1</sup>` both read `M`, `−1`, `s`, `−1`, so a `1s` (one second) in the gold is never found in `M<sup>-1</sup>s`.
 
 - `qty_spaced_suffix`: one space between a number and a CJK magnitude (`十百千万億兆`, and with the rule on `萬` and `亿`) is part of the quantity, and its spelling drops it: `2100 万` and `2100万` are one spelling, at Text, Cased and Words. The space may be a no-break space or the line break of the source text (HTML reads it as a space); a `<br>` is not one, so a gold `2100 万` is not found in `2100<br>万`. A bare `3` is not found in `3 万` (it is 30000), and `億` and `亿` are two spellings of two magnitudes. A spaced Latin unit (`20 kg`, `6.5 ft`, `200 µL`) stays a number and a word, so a typo in it stays one edit (a claim that spaces it is also read glued, `gold_glued_units`).
 - `unit_exponent_dash`: a minus after a unit word of the suffix list, with no digit before the word, perhaps with a `{` (`^{`) between (`kg{-1}`, `kg^{-1}`), is a `Sym` as in `kg-1`, and the number after it keeps the minus in its spelling: `kg{-1}` is the quantity `-1`, never `kg{1}` or `kg{-2}`, and a gold `1` is not found in it. A space before the dash keeps it a sign (`dm -3` beside `dm$^{-3}$`). `in` is left out (`in -5` is a word and a number). A one-letter capital that is also the letter of a code (`F-16`, `B-7`, `A-12`) is an exponent only when a number or another unit stands before it (`W m-1 K-1`, `5 K-1`) or the next unit follows the exponent (`M-1s-1`); otherwise the hyphen is no sign and the digits are unsigned (Gate 1, row B14).
 
-## Leading-dot decimals and math spans (switches `leading_dot`, `math_spans`)
+## Leading-dot decimals and math spans (rules `leading_dot`, `math_spans`)
 
 - `leading_dot`: a decimal written without its integer part (`.5`, `-.5`, `$.50`, `.5kg`) is one `Qty`, scanned at the same places as any quantity (after a space, a bracket, the start of a line; not after a letter or digit, so `x.5` is `x`, `.`, `5`). Equality is by spelling: `.5` is not `0.5`, and a budget can no longer drop its point.
 - `math_spans`: a math span written in the text of an output (`$..$` and `$$..$$` as `mathspans` pairs them, so a price stays text, and `\(..\)` and `\[..\]`) is one `Math` token carrying its source, as a `<math>` element is, and compared as the text it renders (`$\alpha$` reads `α`, `$x^2$` reads `x2`, as the text view writes them; its delimiters and TeX commands are not text, and math too long or too spaced to read is compared as written). A span that crosses a change of markup or a line is left as text. The leading-dot rule also takes a spaced sign (`− .5`) and a fraction (`1/.5`) as one quantity.
@@ -79,7 +77,7 @@ CJK numerals (`三万`) are words.
 
 A sign glued before a number stays a sign after the start of a line, a space, an opening bracket, a CJK character or a CJK punctuation mark (`。-2023`); a letter or digit before it makes the dash a hyphen. When letters are glued to the digits (`-3.2x1.5x0.8`), the whole run is one `Word` that starts with its sign, and the sign is exact like the digits (`digit_exact`): adding or dropping it fails at any budget.
 
-## A unit after a number (switch `unit_after_number`, Gate 1 row R12)
+## A unit after a number (rule `unit_after_number`, Gate 1 row R12)
 
 A percent sign, a per mille sign or a unit of the glued table written after a number with one space or no-break space (`4.8 %`, `4.8 kg`, `4.8 °C`) is part of the quantity, as when glued; `in` binds only glued. The chain reads the quantity as two exact cells, the number and the unit, with an optional space cell between them: a gold `4.8` is not found in `4.8 kg` or `4.8%`; a gold `4.8 kg` is found in `4.8kg` (a gold space is free from Cased on); a gold `4.8kg` is found in `4.8 kg` only at a budget of one (the output's space is an edit). The `number` argument refuses a hit that has a unit or a percent sign the gold does not.
 
@@ -87,7 +85,7 @@ A sign after an `x` or `×` that stands right after a digit (`3.2x-1.5`, `3.2×�
 
 A `√` with an operand (`√2`, `√x`, `√(a+b)`, `√ 2`) is a root, not a tick, even when the operand is a quantity or a bracket that the text fold of the stretch before it cannot see: the fold is told what follows the stretch (Gate 1, row B10). A root against a checked box is one symbol substitution (row R14).
 
-## A word broken on one line (switch `wrap_flat`, Gate 1 rows B1 and B2)
+## A word broken on one line (rule `wrap_flat`, Gate 1 rows B1 and B2)
 
 A hyphen directly after a letter (or a mark) and followed by one or more spaces and a letter (`develop- ers`, `self- aware`, `HAR- BOR`) is read as a word wrapped at a line end, in the gold and in the output. From Cased on, the hyphen and the space are free to keep or drop (`developers`, `develop-ers`, `develop- ers` all agree; `self- aware` equals `self-aware` and `selfaware`), and the halves of the word are no word edges (`wrap_edge`); at Text the hyphen and the space are ordinary cells. A hyphen after a digit, or before a digit or a symbol, is no wrap. The absent test reads the same way, so a forbidden reading printed `har- bor` is caught.
 
@@ -95,35 +93,35 @@ A hyphen directly after a letter (or a mark) and followed by one or more spaces 
 
 A dash after a one-letter unit symbol, of either case, is the dash of a unit exponent only when a number or another unit stands before the symbol (a space, `·`, `⋅`, `×` or `/` between) and the exponent is one digit (`W·K-1`, `5 m-3`, `M-1s-1`); an explicit superscript after a unit is always an exponent (`K<sup>-1</sup>`). Otherwise the hyphen follows a letter and is no sign: `F-16`, `model m-3`, `W·K-12`. The second reading of a stretch of a line (after a fold changed it) does not know what stood before the stretch, and takes the dash as an exponent when the symbol starts it.
 
-## One reading of a number claim (switch `number_on_chain`, Gate 1 row R17)
+## One reading of a number claim (rule `number_on_chain`, Gate 1 row R17)
 
 A `number` argument is found as a `text` argument of no budget is: on the chain, with the same reader, so a quantity, its sign, its unit or percent sign and its edges are read one way in both. The number path and the text path give one verdict on one claim.
 
 
-## A stray `<` (switch `stray_lt`, Gate 1 row B12)
+## A stray `<` (rule `stray_lt`, Gate 1 row B12)
 
 A `<` directly before a letter that no `>` closes before the next `<` (or the end of the page) is text, not the start of a tag, so the text after it stays visible: `if x <y then`, `p <q and Total due`, `<title>x <q</title>`. A tag that is closed (`<b>`, `<a href="x>y">`) is read as before.
 
-## Full-width marks between digits (switch `fullwidth_marks`, Gate 1 row B13)
+## Full-width marks between digits (rule `fullwidth_marks`, Gate 1 row B13)
 
 An ideographic or half-width full stop between two digits (`12。34`) is a decimal point, and an ideographic, full-width or half-width comma or enumeration comma before exactly three digits (`1，234`, `1､234`) is a thousands separator: the number reads as `12.34`, `1,234`, in the gold and in the output. A full-width comma that does not stand before three digits is a list comma (`1。13，3。99`) and is not part of the number. Left open: a list comma against `, ` (a space the output adds costs one edit).
 
-## The space a footnote mark leaves (switch `mark_space`, Gate 1 row B3)
+## The space a footnote mark leaves (rule `mark_space`, Gate 1 row B3)
 
 A bracketed list of numbers (`[12, 13]`, `[3-5]`) is a footnote mark like `[12]`. The space that follows a mark left out of the reading (Cased and Words) is free in the output, so `Smith [12] and Jones` is `Smith and Jones` in present, order and repeat; the digits around a mark stay exact, and a gold that holds a mark compares it. Left open: `repeat` reads a list mark and a gold that holds its own mark through the old text view.
 
-## A footnote mark in the gold (switch `gold_marks_kept`, Gate 1 row B19)
+## A footnote mark in the gold (rule `gold_marks_kept`, Gate 1 row B19)
 
 A bracket mark in the gold (`x[2] and y`, `Smith [12] and Jones`) is part of the gold's text and is compared at every point: a page without it, or with another mark in its place, does not hold the gold. A mark that only the page carries is still free.
 
-## A bullet that starts a line (switch `bullet_free`, Gate 1 row B17)
+## A bullet that starts a line (rule `bullet_free`, Gate 1 row B17)
 
 A bullet glyph (`•`, `‣`, `◦`, `▪`, `▶`, `∙`, `●`) that starts a line of the page is kept as a symbol, not folded away. A gold that writes the bullet finds it, and a gold that leaves it out still finds the line: the page's line-start bullet is free to leave out, as a list marker is. A bullet inside a line is text, and a gold that holds one does not find a page without it.
 
-## A math span across inline markup (switch `math_across_markup`, Gate 1 row C9)
+## A math span across inline markup (rule `math_across_markup`, Gate 1 row C9)
 
 A `$...$` span is read across inline markup: `$<b>U</b>$`, `<b>$</b>U$` and `$U<i>$</i>` are the span `$U$`, and
-its markup is what its parts have in common. Switch `quantity_spec` (chain) keeps the formula's reading exact where
+its markup is what its parts have in common. Rule `quantity_spec` (chain) keeps the formula's reading exact where
 this reads more of it: the sign before a digit inside a formula is exact like the digit, and a window does not
 start at the digit after it, so `$x^2$` is not found in `$x^<b>-2</b>$` at any budget.
 
@@ -143,19 +141,19 @@ A bullet that starts the gold's first line or any line of it is free to leave ou
 A currency sign binds a number written with a leading decimal point across one space too (`$ .5`, `$.5`): the
 quantity is `$ .5`, so a bare `.5` is not found in it (spec section 2.5, U6/R19).
 
-## A date is one span (switch `quantity_spec`, spec section 2.3, Gate 1 row C11/C12 and U5)
+## A date is one span (rule `quantity_spec`, spec section 2.3, Gate 1 row C11/C12 and U5)
 
 `dd/mm/yyyy`, `dd-mm-yyyy`, `dd.mm.yyyy` (day and month in either order, month 1-12, day 1-31, no calendar check,
 year of two to four digits) and the year-first form with exactly four digits, both separators alike, are one
 protected quantity written as they stand: the year is no witness of its own (`2024` is not found in `12/03/2024`)
 and a different separator is a different date (`12-05-2021` is not `12/05/2021`).
 
-## A run of magnitude characters is one span (switch `quantity_spec`, spec section 2.3)
+## A run of magnitude characters is one span (rule `quantity_spec`, spec section 2.3)
 
 A glued run of CJK magnitude characters, or of (digits magnitude) pairs (`3千万`, `3千5百万`), is one quantity: the
 maximal run is protected and no witness stands inside it, so `3千` is not found in `3千万`.
 
-## Unit chains (switch `quantity_spec`, spec sections 2.5-2.6, v1.1)
+## Unit chains (rule `quantity_spec`, spec sections 2.5-2.6, v1.1)
 
 `quantity.unit_at`, `exponent_at`, `chain_end` and `spaced_end` read the unit after a number: an exact unit of the table U,
 an exponent (`-1`, `<sup>2</sup>`, `²`, `^-2`, a glued 2 or 3 after a length unit), and further units joined by `·`, `⋅`,

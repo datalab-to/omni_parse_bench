@@ -101,11 +101,11 @@ What it penalizes:
   num-word-sign).
 - **Separators are strict, not read.** The same number written in another style fails: gold `1,240` fails on
   `1240`, `1 240` or `1.240`, and gold `1240` fails on `1,240` (cases num-thousands-none, num-thousands-added).
-- **With the rewrite's switches on (R12, R17, R19)** the number argument is read by the same reader and chain as a
+- **One reading (R12, R17, R19).** The number argument is read by the same reader and chain as a
   text argument. A bare number fails on a page that writes it with a percent sign, a unit or a currency sign
   (`4.8` on `4.8%`, `4.8 kg`, `$4.8`, `(4.8%)`), and one space or no-break space inside a quantity is no edit
-  either way (`-4.8%` on `-4.8 %`, `$45` on `$ 45`, `4.8 kg` on `4.8kg`). The rows above that say otherwise
-  describe the scorer with the switches off.
+  either way (`-4.8%` on `-4.8 %`, `$45` on `$ 45`, `4.8 kg` on `4.8kg`). Where a row above says otherwise,
+  this one decides.
 - **Percent and parentheses are one-way.** An added percent sign is free; a lost one fails. Parentheses never make
   a number negative (cases num-percent-extra, num-percent-lost, num-parens-negative).
 

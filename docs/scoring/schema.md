@@ -37,13 +37,13 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 
 ## The rules this step adds
 
-Each is a named switch, off by default (`switches.py`); the table above is read with them off or on.
+Each is a named rule of the scorer.
 
-- `chain` (also `order`): an `order` test is two claims on the chain at Words, each at the test's budget, and passes when some copy of `before` ends before some copy of `after` begins. A pass that needs a copy other than the first of either is reported as `[copy] ordered by a copy other than the first`. A failure names the claim that is missing, `[order]` when both are found but not in order, or the chain rules whose switching off alone would pass it.
+- `chain` (the rule behind `order`): an `order` test is two claims on the chain at Words, each at the test's budget, and passes when some copy of `before` ends before some copy of `after` begins. A pass that needs a copy other than the first of either is reported as `[copy] ordered by a copy other than the first`. A failure names the claim that is missing, `[order]` when both are found but not in order, or the chain rules whose removal alone would pass it.
 - `label_order`: `layout_absent` reads the label order: a block whose label is at most a forbidden kind counts. Only `list` and `form` are at most `text`; `caption`, `footnote` and every other label are kinds of their own. `layout_kind` already reads it as `AS_TEXT`.
-- `region`: `verbatim` reads its region on the chain (`verbatim.md`, "On the chain"); `region_underscore` and `region_bullet` switch the two things the region leaves out of both sides (a printed underscore line, a bullet glyph before a space), provisionally, so the flip table measures each.
+- `region`: `verbatim` reads its region on the chain (`verbatim.md`, "On the chain"); `region_underscore` and `region_bullet` are the two rules for what the region leaves out of both sides (a printed underscore line, a bullet glyph before a space).
 - A footnote mark is a kept `Mark` that equals only a `Mark`, in every type and point: gold `Smith 1` fails on `Smith<sup>1</sup>`, gold `Smith` passes it at Cased and Words where marks are free.
-- The loader lints `order` tests (`tests.order_lint`): `before` and `after` the same text or one inside the other, which it warns of (it does not refuse). The check that either text is found more than once in the page's reference text (the transcription the test was written from) is implemented (`check(pages, references=...)`) but not run by default: a dataset ships no transcription today.
+- The loader lints `order` tests (`tests.order_lint`): `before` and `after` the same text or one inside the other, which it warns of (it does not refuse). The check that either text is found more than once in the page's reference text (the transcription the test was written from) is implemented (`check(pages, references=...)`) but not run unless asked: a dataset ships no transcription today.
 - Per-claim budgets: with `order_own_diffs` on, an `order` test keeps the budget of `before` and of `after` separately (`runners.Order.budgets`), on the chain and on the old reading alike; off, the two args share one `max_diffs` and a test whose args differ is refused.
 
 ## Blank fields and the format locator (step 4)
