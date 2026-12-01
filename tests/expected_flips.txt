@@ -9,3 +9,7 @@
 
 
 
+tests/test_glued_word_transposition.py::test_a_swap_of_two_later_letters_of_a_glued_word_costs_one[2015Positive/-2015Psoitive/] # fix-glued-osa: SD 15:20, an adjacent swap of two unprotected letters after digits costs 1
+tests/test_glued_word_transposition.py::test_a_swap_of_two_later_letters_of_a_glued_word_costs_one[2015Positive-2015Psoitive] # fix-glued-osa: SD 15:20, an adjacent swap of two unprotected letters after digits costs 1
+tests/test_glued_word_transposition.py::test_a_swap_of_two_later_letters_of_a_glued_word_costs_one[2015Positive-2015Positvie] # fix-glued-osa: SD 15:20, an adjacent swap of two unprotected letters after digits costs 1
+tests/test_glued_word_transposition.py::test_a_swap_of_two_later_letters_of_a_glued_word_costs_one[Table3Results-Table3Reuslts] # fix-glued-osa: SD 15:20, an adjacent swap of two unprotected letters after digits costs 1
