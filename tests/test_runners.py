@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Each runner on a hand-written output: the cases each runner's docstring describes."""
 from __future__ import annotations
 
