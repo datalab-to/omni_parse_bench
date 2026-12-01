@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """A fraction written with U+2044 FRACTION SLASH (the slash NFKC writes a vulgar fraction with) is the same Fraction
 as the ASCII one (quantity_spec_v1.5m.md:79: a vulgar fraction is NFKC-equivalent to its ASCII fraction even at Text,
 exact numerator and denominator), so its parts are no copy of a bare number (QS:75, Date > Fraction > Number)."""
