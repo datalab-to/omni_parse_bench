@@ -74,14 +74,30 @@ def _unit_char(c: str) -> bool:
     return c.isalpha() or c == "°" or unicodedata.category(c).startswith("M")
 
 
+@functools.lru_cache(maxsize=16)
+def _unit_run_ends(u: str) -> list[int]:
+    """For each position of `u`, the end of the unit-character run that starts there (the position itself when
+    none does): one right-to-left pass, so scans from every start of a long run stay linear."""
+    ends = [0] * len(u)
+    e = len(u)
+    for x in range(len(u) - 1, -1, -1):
+        if not _unit_char(u[x]):
+            e = x
+        ends[x] = e
+    return ends
+
+
 def unit_at(u: str, p: int) -> tuple[int, str] | None:
     """The unit spelled by the whole letter run at `p` (an exact member of U, after the NFKC compatibility map
     of
     section 2: `℃` is `°C`, the micro sign is Greek mu), as (end, spelling); None when the run is no unit (a
     suffix may not consume the prefix of a longer word)."""
-    n, e = len(u), p
-    while e < n and _unit_char(u[e]):
-        e += 1
+    if 0 <= p < len(u):
+        e = _unit_run_ends(u)[p]
+    else:
+        n, e = len(u), p
+        while e < n and _unit_char(u[e]):
+            e += 1
     if e == p:
         return None
     word = u[p:e]
@@ -312,8 +328,8 @@ def code_at(
     or None. `cluster(ch)` says a letter is of a script written without spaces (such a letter ends a Code).
 
     A line scanner may pass a mutable one-item `no_digit_until` cache while visiting starts from left to
-    right. If this scan finds no decimal digit before its normal stop, later starts before that stop cannot
-    form a Code either: they see a suffix of the same digit-free run, and start-sensitive decimal handling
+    right. If this scan finds no decimal digit, or no letter, before its normal stop, later starts before that
+    stop cannot form a Code either: they see a suffix of the same run, and start-sensitive decimal handling
     can only stop sooner.
     """
     if no_digit_until is not None and i < no_digit_until[0]:
@@ -355,7 +371,9 @@ def code_at(
         break
     comps.append((cs, j))
     if not (has_digit and has_letter) or j == i:
-        if no_digit_until is not None and not has_digit:
+        if no_digit_until is not None:
+            # a later start before j scans part of the same run (it stops there or sooner): it has no digit or
+            # no letter either
             no_digit_until[0] = max(no_digit_until[0], j)
         return None
     return j, comps
