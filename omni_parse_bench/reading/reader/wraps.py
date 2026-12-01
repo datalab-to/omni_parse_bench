@@ -15,7 +15,13 @@ def _wrap_case_ok(after: str, before: str) -> bool:
     (lower-lower or UPPER-UPPER) in the same script."""
     if not after or not before or not after.isalpha() or not before.isalpha():
         return False
-    return after.isupper() == before.isupper() and _letter_script(after) == _letter_script(before)
+    # a titlecase letter (`ǅ`) is a capital: after a lowercase letter only a letter that is neither uppercase
+    # nor titlecase follows (docs/design.md, hyphens at a line end; normalize.py reads it the same way)
+    return _capital(after) == _capital(before) and _letter_script(after) == _letter_script(before)
+
+
+def _capital(ch: str) -> bool:
+    return ch.isupper() or ch.istitle()
 
 
 def _word_base(text: str) -> str:
