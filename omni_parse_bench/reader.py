@@ -341,6 +341,7 @@ _TYPOGRAPHIC_SPACING = frozenset(
 _DASH_FOLD = str.maketrans(dict.fromkeys("‐‑‒–—―﹣－", "-"))  # the fold writes these "-": signs too
 _PERCENT = frozenset("%‰")
 _THIN = frozenset("  ")
+_RAISED_DOTS = frozenset("·∙・･")
 _LEAD_DOTS = frozenset(".．·∙・･")  # spec section 2.2: DOT in decimal position, a leading one too
 _DECIMAL_POINTS = frozenset(".,'．·∙")  # between two digits; the last three are decimal-point variants
 _SUP_DIGITS = {c: str(i) for i, c in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹")}
@@ -1158,7 +1159,14 @@ class _LineScan:
             _is_digit(c)
             or unicodedata.category(c) == "Sc"
             or c in _SIGNS
-            or (dot and c in _LEAD_DOTS and i + 1 < n and _is_digit(u[i + 1]))
+            # c3.4-V: a raised dot after a letter (`太原·2020`) is a separator, no decimal point
+            or (
+                dot
+                and c in _LEAD_DOTS
+                and i + 1 < n
+                and _is_digit(u[i + 1])
+                and not (c in _RAISED_DOTS and i >= 1 and _is_letter(u[i - 1]))
+            )
         )
         # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
         # unit-like letters glued to it are the next word (`M-1s-1` is read where the dash is an exponent)

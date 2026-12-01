@@ -122,7 +122,5 @@ tests/test_digits_exact.py::test_many_near_copies_of_a_short_gold_stay_fast[Tota
 tests/test_no_excess_repeats.py::test_a_long_page_is_graded_quickly  # TIMING all-on speed (Luna); non-strict
 tests/test_verbatim.py::test_a_long_page_is_graded_quickly  # TIMING all-on speed (Luna); non-strict
 tests/metamorphic/test_external_relations.py::test_a_text_test_passes_with_spaces_dropped_or_inserted_inside_words  # space_charged, ruling c3.4-U (a dropped gold space costs 1 edit: fails k0, passes k1)
-tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[\u592a\u539f\u22192020]  # OPEN c3.4 (c3.4-V raised dot after a letter)
-tests/test_runners.py::test_a_middle_dot_after_a_letter_is_not_a_decimal_point[\u592a\u539f\xb72020]  # OPEN c3.4 (c3.4-V raised dot after a letter)
 tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it  # quantity_spec, ruling c3.4-W (a one-letter unit after a digit keeps its case)
 tests/test_hyphenation.py::test_no_new_exemption_for_other_differences[caf\xe9\u01c5ine-cafe\u0301- \u01c5ine]  # OPEN deferred (titlecase/Mn letter next to a flat hyphen-space)
