@@ -15,18 +15,12 @@ import unicodedata
 
 import regex
 
-from omni_parse_bench.math import quantity
-from omni_parse_bench.chain.core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
-from omni_parse_bench.reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
-from omni_parse_bench.chain.cell_build.raised import (
-    _free_raised_blanks,
-    _no_alnum_or_raised,
-    _raised_mark_touch,
-    _raised_run,
-    _sup_digits,
-)
-from omni_parse_bench.chain.cell_build.exponents import _EXPONENT, _glyph_marks, _raised_exponent_pass
-from omni_parse_bench.chain.cell_build.units import (
+from ...math import quantity
+from ..core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
+from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
+from .raised import _free_raised_blanks, _no_alnum_or_raised, _raised_mark_touch, _raised_run, _sup_digits
+from .exponents import _EXPONENT, _glyph_marks, _raised_exponent_pass
+from .units import (
     _after_glued_pm,
     _between_digits,
     _decade,
@@ -44,8 +38,8 @@ from omni_parse_bench.chain.cell_build.units import (
     _unit_word,
     _written_after,
 )
-from omni_parse_bench.chain.cell_build.roles import _inside_word
-from omni_parse_bench.chain.cell_build.spacing import (
+from .roles import _inside_word
+from .spacing import (
     _affiliation_marks_free,
     _colspan,
     _combining_blanks,
@@ -61,14 +55,8 @@ from omni_parse_bench.chain.cell_build.spacing import (
     _space_cells,
     _underscore_runs,
 )
-from omni_parse_bench.chain.cell_build.words import (
-    _dash_and_code_flags,
-    _gold_word_bundles,
-    _lower,
-    _phrase_script_starts,
-    _symbol_cells,
-)
-from omni_parse_bench.chain.cell_build.lists import _bracket_context, _split_lists
+from .words import _dash_and_code_flags, _gold_word_bundles, _lower, _phrase_script_starts, _symbol_cells
+from .lists import _bracket_context, _split_lists
 
 
 def cells(

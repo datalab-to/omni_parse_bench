@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import unicodedata
 
-from omni_parse_bench.reading.reader.records import BREAK, Block, Document, SYM, Token, WORD, WRAP
-from omni_parse_bench.reading.reader.charscripts import _WRAP_HYPHEN, _letter_script
+from .records import BREAK, Block, Document, SYM, Token, WORD, WRAP
+from .charscripts import _WRAP_HYPHEN, _letter_script
 
 
 def _wrap_case_ok(after: str, before: str) -> bool:

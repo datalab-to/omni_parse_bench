@@ -30,17 +30,17 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
-from omni_parse_bench.chain import search as chain_search
-from omni_parse_bench.math import mark_lattice, quantity
-from omni_parse_bench.reading import reader
-from omni_parse_bench.reading.reader import qtyscan
-from omni_parse_bench.chain.cell_build.roles import _merge_role, _role_change
-from omni_parse_bench.chain.cell_build.raised import wholly_raised_as_baseline
-from omni_parse_bench.chain.cell_build import cells as _cells
+from . import search as chain_search
+from ..math import mark_lattice, quantity
+from ..reading import reader
+from ..reading.reader import qtyscan
+from .cell_build.roles import _merge_role, _role_change
+from .cell_build.raised import wholly_raised_as_baseline
+from .cell_build import cells as _cells
 # test-facing names: caches cleared and seams priced by name
-from omni_parse_bench.chain.cell_build.spacing import _seams  # noqa: F401
-from omni_parse_bench.chain.cell_build.roles import _is_code_text, _norm_read, _roles_differ  # noqa: F401
-from omni_parse_bench.chain.core import (  # noqa: F401
+from .cell_build.spacing import _seams  # noqa: F401
+from .cell_build.roles import _is_code_text, _norm_read, _roles_differ  # noqa: F401
+from .core import (  # noqa: F401
     CASED,
     CHAIN_RULES,
     EXACT,
@@ -57,18 +57,7 @@ from omni_parse_bench.chain.core import (  # noqa: F401
     reader_rules,
     rules_now,
 )
-from omni_parse_bench.reading.reader import (  # noqa: F401
-    BREAK,
-    CONTENT,
-    MARK,
-    MATH,
-    QTY,
-    SPACE,
-    SYM,
-    WORD,
-    WRAP,
-    Token,
-)
+from ..reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 
 _PAGE_RUN: contextvars.ContextVar[dict | None] = contextvars.ContextVar("chain_page_run", default=None)

@@ -8,10 +8,10 @@ import dataclasses
 
 import regex
 
-from omni_parse_bench.math import quantity
-from omni_parse_bench.chain.core import _SUPERSCRIPTS, Cell
-from omni_parse_bench.reading.reader import MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from omni_parse_bench.chain.cell_build.raised import _raised_glyph_run, _raised_run
+from ...math import quantity
+from ..core import _SUPERSCRIPTS, Cell
+from ...reading.reader import MARK, MATH, QTY, SPACE, SYM, WORD, Token
+from .raised import _raised_glyph_run, _raised_run
 
 
 def _raised_exponent_pass(

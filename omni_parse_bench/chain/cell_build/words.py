@@ -9,14 +9,14 @@ import unicodedata
 
 import regex
 
-from omni_parse_bench.math import quantity
-from omni_parse_bench.reading import reader
-from omni_parse_bench.chain.core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell
-from omni_parse_bench.reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
-from omni_parse_bench.chain.cell_build.exponents import _exp_context
-from omni_parse_bench.chain.cell_build.units import _signed_after_unit
-from omni_parse_bench.chain.cell_build.roles import _glued, _inside_word, _sign_of_word
-from omni_parse_bench.chain.cell_build.spacing import _BULLETS, _block_wrap
+from ...math import quantity
+from ...reading import reader
+from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell
+from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from .exponents import _exp_context
+from .units import _signed_after_unit
+from .roles import _glued, _inside_word, _sign_of_word
+from .spacing import _BULLETS, _block_wrap
 
 
 def _symbol_cells(

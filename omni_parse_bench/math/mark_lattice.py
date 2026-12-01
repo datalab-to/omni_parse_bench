@@ -21,10 +21,10 @@ from __future__ import annotations
 
 import bisect
 
-from omni_parse_bench.chain.cell_build import cells
-from omni_parse_bench.chain.core import CASED, INF, Cell, Window, _mark_text, rules_now
-from omni_parse_bench.chain.cost import _sub
-from omni_parse_bench.reading.reader import BREAK, MARK, SPACE, Token
+from ..chain.cell_build import cells
+from ..chain.core import CASED, INF, Cell, Window, _mark_text, rules_now
+from ..chain.cost import _sub
+from ..reading.reader import BREAK, MARK, SPACE, Token
 
 
 def _line_seam(out: list[Token], y: int) -> bool:

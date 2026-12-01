@@ -20,7 +20,7 @@ from typing import Any, ClassVar
 
 from omni_bench_core import adapter
 
-from omni_parse_bench.reading import markdown
+from ...reading import markdown
 from .. import budget, contract, errors, layout
 from ..adapter import Parser
 

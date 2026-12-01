@@ -36,10 +36,10 @@ from collections.abc import Iterable, Iterator
 import html5lib
 import regex
 
-from omni_parse_bench import work
-from omni_parse_bench.math import mathread, quantity
-from omni_parse_bench.reading.views import MalformedOutput
-from omni_parse_bench.reading.reader.records import (  # noqa: F401
+from ... import work
+from ...math import mathread, quantity
+from ..views import MalformedOutput
+from .records import (  # noqa: F401
     BREAK,
     Block,
     CLASSES,
@@ -56,7 +56,7 @@ from omni_parse_bench.reading.reader.records import (  # noqa: F401
     WRAP,
     _rules,
 )
-from omni_parse_bench.reading.reader.charscripts import (  # noqa: F401
+from .charscripts import (  # noqa: F401
     CHARACTER,
     HANGUL,
     PHRASE,
@@ -76,7 +76,7 @@ from omni_parse_bench.reading.reader.charscripts import (  # noqa: F401
     _spaced_letter,
     script_class,
 )
-from omni_parse_bench.reading.reader.qtyscan import (  # noqa: F401
+from .qtyscan import (  # noqa: F401
     QTY_SUFFIX,
     SOFT_BREAK,
     SUP_CLOSE,
@@ -110,7 +110,7 @@ from omni_parse_bench.reading.reader.qtyscan import (  # noqa: F401
     _unit_exponent_dash,
     qty_canon,
 )
-from omni_parse_bench.reading.reader.wraps import _join_wraps, _math_source, _wrap_case_ok  # noqa: F401
+from .wraps import _join_wraps, _math_source, _wrap_case_ok  # noqa: F401
 
 # ------------------------------------------------------------------------------------------ token classes
 
@@ -707,7 +707,7 @@ def _enclosed(c: str) -> bool:
     """Spec v1.5e: enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
     # (+ v1.5 Q7: the ideographic comma stays a list separator; v1.5b Q6 / v1.5c Q43: superscript and
     # subscript digits)
-    from omni_parse_bench.reading.normalize import enclosed
+    from ..normalize import enclosed
 
     return enclosed(c) or 0x2080 <= ord(c) <= 0x2089 or c == "\u3001"
 
@@ -751,7 +751,7 @@ def _fold_around(raw: str, held: list[bool], line_start: bool, leader_start: boo
     result the (first, last) raw positions it comes from. The fold runs on each stretch between held
     characters (a held character is an annotation by offset, not a character the fold could mistake) and a
     held character maps to itself."""
-    from omni_parse_bench.reading.fold import fold_gap
+    from ..fold import fold_gap
 
     out: list[str] = []
     span: list[tuple[int, int]] = []
@@ -784,7 +784,7 @@ def _fold_records(
     """The Id -> Text fold between the quantity scan and word tokenization: each run of Word, Sym and Space
     records is folded as text and, when the fold changed it, read into tokens again. A quantity, a mark and a
     wrap keep what the scan made of them. A re-read token stands for the whole run in the source (`lo:hi`)."""
-    from omni_parse_bench.reading.fold import fold_gap
+    from ..fold import fold_gap
 
     out: list[tuple] = []
     spec = "quantity_spec" in rules
@@ -981,7 +981,7 @@ def _align(rm: str, fm: str, line_start: bool) -> list[tuple[int, int]]:
     """The (first, last) positions of `rm` each character of `fm` comes from."""
     import difflib
 
-    from omni_parse_bench.reading.fold import fold_gap
+    from ..fold import fold_gap
 
     if len(rm) > _CHUNKS[0] and len(fm) > _CHUNKS[0]:
         for size in _CHUNKS:

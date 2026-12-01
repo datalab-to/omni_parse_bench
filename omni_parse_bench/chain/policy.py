@@ -20,7 +20,7 @@ class Policy:
 
 def current() -> Policy:
     """The policy in force: `chain.rules_now()` named."""
-    from omni_parse_bench import chain  # imported where used: `chain.policy` already loads the chain package
+    from .. import chain  # imported where used: `chain.policy` already loads the chain package
 
     return Policy(chain.rules_now())
 

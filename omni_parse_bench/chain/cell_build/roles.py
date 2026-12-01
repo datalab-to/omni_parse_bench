@@ -9,13 +9,13 @@ import unicodedata
 
 import regex
 
-from omni_parse_bench.math import quantity
-from omni_parse_bench.reading import reader
-from omni_parse_bench.reading.reader import qtyscan
-from omni_parse_bench.reading.reader import charscripts
-from omni_parse_bench.chain.core import _read_gold, reader_rules
-from omni_parse_bench.reading.reader import BREAK, QTY, SPACE, SYM, WORD, Token
-from omni_parse_bench.chain.cell_build.units import _split_currency
+from ...math import quantity
+from ...reading import reader
+from ...reading.reader import qtyscan
+from ...reading.reader import charscripts
+from ..core import _read_gold, reader_rules
+from ...reading.reader import BREAK, QTY, SPACE, SYM, WORD, Token
+from .units import _split_currency
 
 
 def _glued_text(tokens: list[Token], i: int, step: int) -> str:

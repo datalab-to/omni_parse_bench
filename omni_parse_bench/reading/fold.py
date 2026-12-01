@@ -18,7 +18,7 @@ import unicodedata
 from collections.abc import Callable
 from typing import NamedTuple
 
-from omni_parse_bench.reading import normalize
+from . import normalize
 
 ID_TEXT, TEXT_CASED, CASED_WORDS = "Id->Text", "Text->Cased", "Cased->Words"
 

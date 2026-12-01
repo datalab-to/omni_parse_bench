@@ -7,15 +7,15 @@ from __future__ import annotations
 import dataclasses
 import unicodedata
 
-from omni_parse_bench.math import quantity
-from omni_parse_bench.reading import reader
-from omni_parse_bench.reading.reader import wraps
-from omni_parse_bench.chain.core import EXACT, Cell
-from omni_parse_bench.chain.cost import _script_glyph
-from omni_parse_bench.reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from omni_parse_bench.chain.cell_build.raised import _raised_run_token, _rejoined_mark
-from omni_parse_bench.chain.cell_build.units import _binary_pm, _unit_word
-from omni_parse_bench.chain.cell_build.roles import _is_currency, _merge_role, _role_change
+from ...math import quantity
+from ...reading import reader
+from ...reading.reader import wraps
+from ..core import EXACT, Cell
+from ..cost import _script_glyph
+from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token
+from .raised import _raised_run_token, _rejoined_mark
+from .units import _binary_pm, _unit_word
+from .roles import _is_currency, _merge_role, _role_change
 
 
 def _word_seam(tokens: list[Token], i: int) -> bool:

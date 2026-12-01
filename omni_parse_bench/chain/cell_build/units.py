@@ -9,13 +9,13 @@ import unicodedata
 
 import regex
 
-from omni_parse_bench.math import mathread, quantity
-from omni_parse_bench.reading import reader
-from omni_parse_bench.chain.core import _SUBSCRIPTS, _SUPERSCRIPTS, RANK, TEXT, WORDS, Cell, reader_rules
-from omni_parse_bench.chain.cost import _script_glyph
-from omni_parse_bench.reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from omni_parse_bench.chain.cell_build.raised import _raised_pair
-from omni_parse_bench.chain.cell_build.exponents import _glyph_exponents, _protect_exponent_sign
+from ...math import mathread, quantity
+from ...reading import reader
+from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, RANK, TEXT, WORDS, Cell, reader_rules
+from ..cost import _script_glyph
+from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, Token
+from .raised import _raised_pair
+from .exponents import _glyph_exponents, _protect_exponent_sign
 
 
 # `_mark_glue` only needs to try prefixes up to the longest known unit. Longer

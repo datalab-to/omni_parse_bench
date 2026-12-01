@@ -7,7 +7,7 @@ from typing import Any, ClassVar
 
 from omni_bench_core import adapter
 
-from omni_parse_bench.reading import markdown
+from ...reading import markdown
 from .. import contract, errors, http, layout
 from ..adapter import Served
 

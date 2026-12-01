@@ -9,8 +9,8 @@ import unicodedata
 
 import regex
 
-from omni_parse_bench.math import quantity
-from omni_parse_bench.reading.reader.charscripts import (
+from ...math import quantity
+from .charscripts import (
     SPACED,
     _digit_zero,
     _glues,

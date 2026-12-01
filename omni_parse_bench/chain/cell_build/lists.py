@@ -8,8 +8,8 @@ import dataclasses
 
 import regex
 
-from omni_parse_bench.reading.reader import BREAK, QTY, SYM, Token
-from omni_parse_bench.chain.cell_build.spacing import _CLOSERS, _OPENERS
+from ...reading.reader import BREAK, QTY, SYM, Token
+from .spacing import _CLOSERS, _OPENERS
 
 
 _GROUPED = regex.compile(r"\d{3}(?!\d)")

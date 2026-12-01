@@ -9,9 +9,9 @@ import unicodedata
 
 import regex
 
-from omni_parse_bench.reading import reader
-from omni_parse_bench.chain.core import _SUBSCRIPTS, _SUPERSCRIPTS, Cell, reader_rules
-from omni_parse_bench.reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, Token
+from ...reading import reader
+from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, Cell, reader_rules
+from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, Token
 
 
 _SUB_DIGITS = {ch: str(d) for d, ch in enumerate(_SUBSCRIPTS)} | {"\u208b": "-"}
