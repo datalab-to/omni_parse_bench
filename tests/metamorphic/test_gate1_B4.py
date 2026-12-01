@@ -49,7 +49,9 @@ def test_gate1_B4_present_order_and_repeat_accept_the_glued_form(gold, out):
     assert present(gold, page, k)
     assert order("alpha", gold, f"<p>alpha</p>{page}", k)
     assert order(gold, "omega", f"{page}<p>omega</p>", k)
-    assert repeat(gold, 1, page)
+    # repeat has no budget: it counts the places `present` finds at k = 0 (chain windows), so the glued form is
+    # one copy only where the deleted gold space is free (the CJK row), and none where it costs 1 (SP)
+    assert repeat(gold, 1, page) == (k == 0)
     if k:
         assert not present(gold, page)  # and it is the one edit that fails budget 0
 

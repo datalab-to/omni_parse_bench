@@ -361,7 +361,7 @@ rep-alt-ignored	pass
 rep-line-hyphen	pass
 rep-blocks-glue	pass
 rep-underscore	pass
-rep-sign	pass
+rep-sign	fail	'4.8' appears 0x, not 1x
 rep-missing	fail	'Total' appears 1x, not 2x
 rep-extra	fail	'Total' appears 3x, not 2x
 rep-longer-word	fail	'Total' appears 0x, not 1x
@@ -391,8 +391,8 @@ repn-footnote-mark	pass
 repn-footnote-between-groups	fail	'12 500' appears 0x, not 1x
 repn-list-numbers	pass
 repn-cells-glue	fail	'12 500' appears 0x, not 1x
-repn-group-continued	fail	'500' appears 0x, not 1x
-repn-group-before	fail	'12' appears 0x, not 1x
+repn-group-continued	pass
+repn-group-before	pass
 repn-missing	fail	'1,240' appears 1x, not 2x
 repn-extra	fail	'1,240' appears 3x, not 2x
 repn-separator	fail	'1,240' appears 0x, not 1x
@@ -832,7 +832,7 @@ hyph-repeat	pass
 hyph-cell	pass
 hyph-gold	pass
 hyph-repeat-both	pass
-hyph-repeat-once	fail	'self-aware' appears 1x (reading line-end hyphens kept or dropped), not 2x
+hyph-repeat-once	fail	'self-aware' appears 1x, not 2x
 hyph-cell-whole	fail	no cell matching 'self-aware' in any table
 hyph-unspaced	fail	[chain] 'develop-ers' not found within 0 edits at Words
 ## internals-edits
