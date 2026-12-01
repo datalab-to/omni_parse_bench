@@ -147,7 +147,13 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True
         prev = out[x - 1] if x else None
         if _raised_run_token(t) and c.kind != "s" and (prev is None or prev.tok != c.tok):
             j = c.tok - 1
-            run_before = j >= 0 and _raised_run_token(tokens[j]) and tokens[j].end == t.start
+            # a run of the same form just before reads as one word; one of the other form (raised to lowered)
+            # is a form boundary, a token boundary like plain to raised (lead ruling 18:35, 17:55(a))
+            form = t.markup & {"sup", "sub"}
+            run_before = (
+                j >= 0 and _raised_run_token(tokens[j]) and tokens[j].end == t.start
+                and tokens[j].markup & {"sup", "sub"} == form
+            )
             glued = (
                 j >= 0 and tokens[j].end == t.start and tokens[j].cls not in (SPACE, BREAK) and not run_before
             )
