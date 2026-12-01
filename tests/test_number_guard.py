@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The number guard: an edit budget never pays for a digit or a minus sign, in `present`, `order` and
 `table_cell`; every other edit is still paid by it (docs/scoring/*.md, "Numbers are exact")."""
 import pytest
@@ -110,7 +111,8 @@ def test_an_order_pair_is_found_with_exact_numbers_in_either_order_of_spacing():
     assert order("Alpha 1", "Beta 2", "<p>Alpha 1</p><p>Beta 2</p>", 1)
     assert not order("Alpha 1", "Beta 2", "<p>Beta 2</p><p>Alpha 1</p>", 1)           # reversed
     assert not order("Alpha 1", "Beta 2", "<p>Alpha 1</p><p>Beta 3</p>", 1)           # a digit
-    assert order("To tal 12", "ZZZ", "<p>Total12</p><p>ZZZ</p>", 1)                   # squeezed
+    # squeezed: two gold blanks are deleted and each costs 1 (SP, spec_decisions_v15.md:384), so it takes budget 2
+    assert order("To tal 12", "ZZZ", "<p>Total12</p><p>ZZZ</p>", 2) and not order("To tal 12", "ZZZ", "<p>Total12</p><p>ZZZ</p>", 1)
     assert not order("12 500", "ZZZ", "<p>1 2500</p><p>ZZZ</p>", 1)                   # squeezed, joined
     assert order("Alpha 12", "Beta", "<p>x 13 y</p><p>Alpha 12</p><p>Beta</p>", 1)    # another 13 elsewhere
 
