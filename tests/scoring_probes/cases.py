@@ -9,6 +9,8 @@ An output with no tag is run as `<p>output</p>`; the page shows it bare.
 """
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -133,11 +135,12 @@ def fmt(label, mark, rule, before, span, after, kinds, out, *, absent=False, md=
     markdown, turned to html as the harness does."""
     from omni_parse_bench.reading import markdown
     marks_, absent_ = ((), tuple(kinds)) if absent else (tuple(kinds), ())
-    p = R.Format(before or None, span, after or None, md, marks_, absent_)
+    p = layout_format.Format(before or None, span, after or None, md, marks_, absent_)
     gold = (f"{'not ' if absent else ''}{' + '.join(kinds)} on {code(span)}, "
             f"context {code(before + span + after)}" + (f" (md {md})" if md else ""))
     page = markdown.to_html(out) if from_markdown else html(out)
-    return verdict(label, mark, rule, gold, out, lambda: _v(R.format_mark(p, views.html(page))), **kw)
+    return verdict(label, mark, rule, gold, out,
+                   lambda: _v(layout_format.format_mark(p, views.html(page))), **kw)
 
 
 def near_empty(label, mark, rule, max_chars, out, **kw) -> Case:
@@ -192,7 +195,7 @@ def layout_absent(label, mark, rule, blocks: Sequence[tuple[str, tuple[float, ..
     named = ", ".join(code(k) for k in kinds)
     gold = "none of the blank-page set" if tuple(kinds) == BLANK else f"no {named}"
     gold += BLANK_NOTE if blank else ""
-    t = R.LayoutAbsent(tuple(kinds))
+    t = layout_format.LayoutAbsent(tuple(kinds))
     return verdict(label, mark, rule, gold, "",
                    lambda: _v(R.run("layout_absent", t, views.blocks(raw), blank)),
                    show=code(shown) if blocks else shown, **kw)
@@ -220,8 +223,9 @@ def layout(label, mark, rule, kind, blocks: Sequence[tuple[str, tuple[float, ...
     """`layout_kind` for a line whose place is `PLACE`; `blocks` are (label, bbox)."""
     raw = [{"label": b, "bbox": list(box), "text": text} for b, box in blocks]
     shown = "; ".join(f"{b} {list(box)}" for b, box in blocks) or "no blocks"
-    t = R.LayoutKind(R.Text("x", 0, PLACE), kind)
-    return verdict(label, mark, rule, code(kind), "", lambda: _v(R.layout_kind(t, views.blocks(raw))),
+    t = layout_format.LayoutKind(R.Text("x", 0, PLACE), kind)
+    return verdict(label, mark, rule, code(kind), "",
+                   lambda: _v(layout_format.layout_kind(t, views.blocks(raw))),
                    show=code(shown) if blocks else shown, **kw)
 
 

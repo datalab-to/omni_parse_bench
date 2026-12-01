@@ -4,6 +4,8 @@
 something gets the verdict the test's own runner gives it."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
@@ -52,7 +54,7 @@ def own(kind: str, x: str, pred: dict) -> bool:
     """What the test's own runner says, without the gate."""
     [t] = gold.parse("p", {"tests": [raw(kind, x)]})
     if t.output_type == "blocks":
-        return runners.layout_absent(t.params, views.blocks(pred["blocks"]))[0]
+        return layout_format.layout_absent(t.params, views.blocks(pred["blocks"]))[0]
     return runners.TYPES[t.test_type][1](t.params, views.html(pred["html"]))[0]
 
 

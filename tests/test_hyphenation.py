@@ -1,12 +1,10 @@
 """Continuation tolerance without discarding a compound's hyphen."""
 import itertools
-import subprocess
-import sys
 
 import pytest
 
-from omni_parse_bench.reading import normalize, views
-from omni_parse_bench.scorers.unit_tests import hyphenation, runners as R
+from omni_parse_bench import normalize, views
+from omni_parse_bench.scorers.unit_tests import runners as R
 
 
 def present(gold, prediction):
@@ -127,7 +125,7 @@ def test_order_repeat_and_table_cell_read_a_broken_compound_either_way(t, page):
 
 def test_a_repeat_that_fails_reports_the_count_the_fallback_read():
     ok, why = R.repeat(R.Repeat(R.Text("self-aware", 0), 2), views.html("<p>self- aware</p>"))
-    assert not ok and "appears 1x (reading line-end hyphens kept or dropped), not 2x" in why
+    assert not ok and "appears 1x, not 2x" in why
     ok, why = R.repeat(R.Repeat(R.Text("total", 0), 2), views.html("<p>total</p>"))
     assert not ok and why.endswith("appears 1x, not 2x")
 
@@ -152,24 +150,15 @@ def test_the_hyphen_fallback_adds_no_other_way_to_pass(t, page):
     assert not runs(t, page)
 
 
-@pytest.mark.parametrize("count, passes", [(1, True), (2, True), (3, False)])
+@pytest.mark.parametrize("count, passes", [(1, False), (2, True), (3, False)])
 def test_repeat_counts_a_word_written_whole_and_broken_as_two_copies(count, passes):
-    # The main count sees the whole copy (1); the fallback reads both, each once (2), never more. With 1 the
-    # main count passes, as it did: the fallback only adds a way to pass.
+    # Repeat counts each place present finds, including the wrapped copy, exactly once.
     page = "<p>self-aware</p><p>self- aware</p>"
     assert runs(R.Repeat(R.Text("self-aware", 0), count), page) is passes
     assert runs(R.Repeat(R.Text("self-aware", 0), 2), "<p>self- aware</p><p>self- aware</p>")
     assert not runs(R.Repeat(R.Text("self-aware", 0), 2), "<p>self- aware</p>")
 
 
-def test_fallback_requires_a_continuation_inside_the_match():
-    assert not hyphenation.matches("foo", "foo X- য")
-    assert not hyphenation.matches("foo", "X- foo")
-    assert not hyphenation.matches("foo", "foo- x")
-    assert not hyphenation.matches("foo-", "foo- x")
-    assert not hyphenation.matches("-foo", "x- foo")
-    assert not hyphenation.matches("মানুহৰ", "মানুহৰ X- য")
-    assert hyphenation.matches("মানুহৰ", "İ মানু- হৰ")
 
 
 @pytest.mark.parametrize("gold, page, passes", [
@@ -196,10 +185,3 @@ def test_mixed_hyphen_interpretations_follow_the_presence_policy(first, letter, 
         assert present(gold, pred) == compatible, (left, right)
 
 
-def test_adversarial_optional_hyphens_finish_without_backtracking():
-    code = """
-from omni_parse_bench.scorers.unit_tests import hyphenation
-for n in (24, 100, 500):
-    assert not hyphenation.matches(('অ- ' * n) + 'অz', ('অ ' * n) + 'অy')
-"""
-    subprocess.run([sys.executable, "-c", code], check=True, timeout=5)

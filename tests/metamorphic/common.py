@@ -1,6 +1,8 @@
 """The registry behind CERTIFICATE.md, the tests the relations run on, and the helpers several files use."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import hashlib
 import html
 import inspect
@@ -106,7 +108,7 @@ NUMBER = [t for t in of(runners.Present) if isinstance(t.params.content, runners
 ORDER = of(runners.Order)
 REPEAT = [t for t in of(runners.Repeat) if isinstance(t.params.content, runners.Text)]
 REPEAT_NUMBER = [t for t in of(runners.Repeat) if isinstance(t.params.content, runners.Number)]
-CELL, LAYOUT = of(runners.TableCell), of(runners.LayoutKind)
+CELL, LAYOUT = of(runners.TableCell), of(layout_format.LayoutKind)
 
 for _name, _tests in [("text", TEXT), ("number", NUMBER), ("order", ORDER), ("repeat", REPEAT),
                       ("table_cell", CELL), ("layout_kind", LAYOUT)]:

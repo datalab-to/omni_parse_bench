@@ -5,12 +5,13 @@ boxes and text never change it; and on the loaded layout tests' own blocks the v
 block's label is forbidden."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, LAYOUT, relation
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import views
 
 KINDS = [k for k in views.LABELS if k != "text"]     # what a test may forbid
 BLANK = ("heading", "table", "caption", "equation", "footnote", "list", "code")
@@ -30,7 +31,7 @@ def a_test(draw):
     """A kinds set (the blank-page set, or any non-empty set of labels other than text) and the labels it
     allows."""
     kinds = draw(st.one_of(st.just(BLANK), st.lists(st.sampled_from(KINDS), min_size=1, unique=True).map(tuple)))
-    return runners.LayoutAbsent(kinds), [k for k in views.LABELS if k not in kinds]
+    return layout_format.LayoutAbsent(kinds), [k for k in views.LABELS if k not in kinds]
 
 
 def blocks_of(labels, boxes, texts=None) -> tuple[views.Block, ...]:
@@ -40,7 +41,7 @@ def blocks_of(labels, boxes, texts=None) -> tuple[views.Block, ...]:
 
 
 def passes(t, blocks) -> bool:
-    return runners.layout_absent(t, blocks)[0]
+    return layout_format.layout_absent(t, blocks)[0]
 
 
 @relation(HOLDS, domain="random kinds sets (the blank-page set, or any set of labels but text) x 0 to 6 blocks "
@@ -123,7 +124,7 @@ def test_on_each_loaded_layout_block_the_verdict_is_whether_its_label_is_forbidd
         others = tuple(k for k in KINDS if k != lt.params.kind)
         for kinds in {BLANK, (lt.params.kind,) if lt.params.kind != "text" else BLANK, others}:
             n += 1
-            if passes(runners.LayoutAbsent(kinds), blocks) is (lt.params.kind in kinds):
+            if passes(layout_format.LayoutAbsent(kinds), blocks) is (lt.params.kind in kinds):
                 bad.append((lt.id, lt.params.kind, kinds))
     assert n, "no loaded layout_kind test"
     assert not bad, f"{len(bad)} of {n} cases break, e.g. {bad[:5]}"

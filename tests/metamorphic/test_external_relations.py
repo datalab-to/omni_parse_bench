@@ -6,6 +6,8 @@ what its documented rules say. Where OPB's rules differ from ParseBench-2's seve
 OPB rule."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
@@ -468,8 +470,8 @@ def cover(place, box) -> float:
 
 
 def layout_verdict(kind, blocks) -> bool:
-    test = runners.LayoutKind(runners.Text("x", 0, tuple(PLACE)), kind)
-    return runners.layout_kind(test, [views.Block(label, box, "") for label, box in blocks])[0]
+    test = layout_format.LayoutKind(runners.Text("x", 0, tuple(PLACE)), kind)
+    return layout_format.layout_kind(test, [views.Block(label, box, "") for label, box in blocks])[0]
 
 
 @relation(HOLDS, domain="a place, 0 to 4 blocks on a 1/64 grid, one added block covering under half of the place, "
@@ -502,5 +504,5 @@ def test_a_smaller_block_covering_half_of_a_place_becomes_its_holder(blocks, lab
     assume(cover(PLACE, box) >= 0.5)
     assume(all(area(b) > area(box) * (1 + 1e-6) for _, b in blocks if cover(PLACE, b) >= 0.5))
     # When it is added; Then the verdict is its label's
-    want = label in runners.AS_TEXT if kind == "text" else label == kind
+    want = label in layout_format.AS_TEXT if kind == "text" else label == kind
     assert layout_verdict(kind, [*blocks, (label, box)]) is want

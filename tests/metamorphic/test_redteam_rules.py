@@ -4,6 +4,8 @@ word is exact, a bracket number both sides carry is compared, ...) and what it m
 strings; some also run over the loaded text strings."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import re
 import unicodedata
 
@@ -156,8 +158,8 @@ def test_a_negative_format_test_is_not_passed_by_a_page_that_writes_no_mark_at_a
     positive test on the same span fails on the plain page. [M230]
     Why it matters for a score: a system that never writes marks gets no credit for not marking: stripping every mark
     from a page never turns a failing negative test into a passing one."""
-    absent = runners.Format("the ", "total", " due", 0, (), ("bold",))
-    wanted = runners.Format("the ", "total", " due", 0, ("bold",), ())
+    absent = layout_format.Format("the ", "total", " due", 0, (), ("bold",))
+    wanted = layout_format.Format("the ", "total", " due", 0, ("bold",), ())
     for page_html_ in ["<p>the total due</p>", "<p>the total due</p><b></b><i class=fa></i>"]:
         assert not passes(absent, page_html_) and not passes(wanted, page_html_), page_html_
     assert passes(absent, "<p>the total due</p><p><i>other</i></p>")

@@ -2,6 +2,8 @@
 built on it."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import collections
 import functools
 import json
@@ -273,13 +275,15 @@ def _no_excess_repeats(
     return runners.NoExcessRepeats(c["text"])
 
 
-def _layout_kind(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.LayoutKind:
+def _layout_kind(
+    where: str, args: Mapping[str, Any], settings: Mapping[str, Any]
+) -> layout_format.LayoutKind:
     if set(settings) != {"kind"}:
         raise ValueError(f"{where}: layout_kind's settings are exactly {{kind}}")
-    return runners.LayoutKind(_arg(where, "content", args["content"]), settings["kind"])
+    return layout_format.LayoutKind(_arg(where, "content", args["content"]), settings["kind"])
 
 
-def _format(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Format:
+def _format(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> layout_format.Format:
     if set(settings) not in ({"marks"}, {"absent"}):
         raise ValueError(
             f"{where}: format's settings are exactly {{marks}} (what the span carries) or "
@@ -292,7 +296,7 @@ def _format(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
     if bad := [r for r, a in args.items() if set(a) != {"text", "max_diffs"}]:
         raise ValueError(f"{where}: format's args are text and max_diffs only (no place, no "
                          f"exact_case): {bad}")
-    return runners.Format(*(_text(where, "format", args, r) if r in args else None
+    return layout_format.Format(*(_text(where, "format", args, r) if r in args else None
                             for r in ("before", "span", "after")),
                           _shared_diffs(where, args, [r for r in ARG_ROLES["format"] if r in args]),
                           tuple(kinds) if key == "marks" else (),
@@ -403,7 +407,7 @@ def _absent(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
 
 
 def _layout_absent(where: str, args: Mapping[str, Any],
-                   settings: Mapping[str, Any]) -> runners.LayoutAbsent:
+                   settings: Mapping[str, Any]) -> layout_format.LayoutAbsent:
     """A layout_absent test's parameters, checked (its args are none, as `ARG_ROLES` says): settings exactly
     `{"kinds": [...]}`, a list of distinct block labels other than `text`."""
     if set(settings) != {"kinds"}:
@@ -419,7 +423,7 @@ def _layout_absent(where: str, args: Mapping[str, Any],
     if "text" in kinds:
         raise ValueError(f"{where}: layout_absent cannot forbid text (page_near_empty reads text, and a list "
                          "or form block is text to layout_kind)")
-    return runners.LayoutAbsent(tuple(kinds))
+    return layout_format.LayoutAbsent(tuple(kinds))
 
 
 _BUILDERS = {"present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,

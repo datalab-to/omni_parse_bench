@@ -4,6 +4,8 @@ reads the output's markup (`marks.read`), where every other test reads the text 
 styling (M7a). The relations say when the two readers must agree on a page (M64), and what a mark is and is not."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import string
 
 from hypothesis import assume, example, given
@@ -40,7 +42,7 @@ PHRASE = st.lists(LETTERS, min_size=3, max_size=9, unique=True).flatmap(
 
 def fmt(before: str, span: str, after: str, kind: str | None = None, absent: str | None = None):
     """A format test: `kind` on the span (positive), or `absent` on it (negative)."""
-    return runners.Format(before, span, after, 0, (kind,) if kind else (), (absent,) if absent else ())
+    return layout_format.Format(before, span, after, 0, (kind,) if kind else (), (absent,) if absent else ())
 
 
 def elsewhere(kind: str) -> str:
@@ -268,7 +270,7 @@ def test_a_style_takes_bold_or_italic_off_the_text_but_not_an_underline_or_a_scr
         assert not passes(fmt(*phrase, kind=kind), html) and passes(fmt(*phrase, absent=kind), html)
     else:
         only = f"<p><{tag}><span style=\"{style}\">{escaped(span)}</span></{tag}></p>"
-        assert passes(runners.Format(None, span, None, 0, (kind,), ()), only)
+        assert passes(layout_format.Format(None, span, None, 0, (kind,), ()), only)
 
 
 @relation(HOLDS, domain="phrases x 6 marks: the context twice, one place marked")
@@ -292,7 +294,7 @@ def test_a_format_tests_own_answer_passes_and_its_plain_page_gets_the_opposite_v
     when the page has a mark elsewhere; an empty page passes none. [M62]
     Why it matters for a score: the two sides of every format test are checked, not only its own answer."""
     # Note: the fixtures, always: the published dataset holds no format test
-    formats = [t for t in fixture_tests() if isinstance(t.params, runners.Format)]
+    formats = [t for t in fixture_tests() if isinstance(t.params, layout_format.Format)]
     assert formats, "no format tests: check tests/fixtures/invariants/"
     for t in formats:
         p = t.params
@@ -314,7 +316,7 @@ def test_no_output_makes_the_format_reader_raise_or_a_format_test_error(soup, ph
 
 
 @relation(HOLDS, domain="phrases x 6 marks x answers of every other test type, wholly marked")
-@given(st.sampled_from([t for t in TESTS if "html" in answer(t) and not isinstance(t.params, runners.Format)]),
+@given(st.sampled_from([t for t in TESTS if "html" in answer(t) and not isinstance(t.params, layout_format.Format)]),
        st.lists(st.sampled_from(["b", "i", "u", "s", "sup", "sub", "strong", "em"]), min_size=1, max_size=4))
 def test_marking_every_word_of_the_page_changes_no_verdict_of_any_other_test(t, tags):
     """The answer of a text, number, order, repeat or table_cell test with its whole page inside any stack of the
@@ -340,7 +342,7 @@ def test_every_real_text_string_as_a_bold_span_passes_when_bold_and_fails_when_p
             if not marks.fold(x):
                 continue
             n += 1
-            p = runners.Format(None, x, None, 0, ("bold",), ())
+            p = layout_format.Format(None, x, None, 0, ("bold",), ())
             if not (passes(p, f"<p><b>{escaped(x)}</b></p>") and not passes(p, f"<p>{escaped(x)}</p>")
                     and passes(p._replace(marks=(), absent=("bold",)), f"<p>{escaped(x)}</p>" + elsewhere("bold"))):
                 bad.append(x[:40])
@@ -502,9 +504,9 @@ def test_a_mark_that_an_end_tag_crosses_goes_on_after_it(phrase, crossed):
     html = f"<p>{escaped(before)}{open_}x{first_end} {escaped(span)}{second_end}{escaped(after)}</p>"
     # When the second word is tested for the mark that goes on, and for the one that ended
     # Then it has the first and not the second
-    assert passes(runners.Format(None, span, None, 0, (kept,), ()), html), html
+    assert passes(layout_format.Format(None, span, None, 0, (kept,), ()), html), html
     assert passes(fmt(before + "x ", span, after, absent=dropped), html), html
-    assert not passes(runners.Format(None, span, None, 0, (dropped,), ()), html), html
+    assert not passes(layout_format.Format(None, span, None, 0, (dropped,), ()), html), html
 
 
 @relation(HOLDS, domain="phrases x 6 marks x a mark that takes in the punctuation next to the span or stops before it")

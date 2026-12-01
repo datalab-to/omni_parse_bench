@@ -3,11 +3,11 @@
 of a forbidden kind (docs/scoring/layout_absent.md)."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import pytest
 
-from omni_parse_bench import score
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import score, views
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 BLANK = ["heading", "table", "caption", "equation", "footnote", "list", "code"]
@@ -34,7 +34,7 @@ def verdict(blocks, kinds=BLANK) -> tuple[bool, str]:
 
 def test_the_loader_takes_the_kinds():
     [t] = gold_of({"kinds": BLANK})
-    assert t.params == R.LayoutAbsent(tuple(BLANK))
+    assert t.params == layout_format.LayoutAbsent(tuple(BLANK))
     assert set(ALLOWED) == {"text", "page_furniture", "figure", "form"}
 
 

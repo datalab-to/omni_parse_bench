@@ -1,6 +1,8 @@
 """Relations of layout_kind tests (M8, M16, M18) and of table_cell tests (M9)."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import json
 import random
 import re
@@ -34,8 +36,8 @@ BLOCKS = st.lists(st.tuples(LABELS, GRID_BOX), max_size=5)
 def layout_passes(place, kind, blocks, scale=1.0, dx=0.0, dy=0.0) -> bool:
     """Whether a layout_kind test of `kind` at `place` passes on `blocks`, every box scaled then shifted."""
     move = lambda b: (b[0] * scale + dx, b[1] * scale + dy, b[2] * scale + dx, b[3] * scale + dy)  # noqa: E731
-    test = runners.LayoutKind(runners.Text("x", 0, tuple(map(move, place))), kind)
-    return runners.layout_kind(test, [views.Block(label, move(b), "") for label, b in blocks])[0]
+    test = layout_format.LayoutKind(runners.Text("x", 0, tuple(map(move, place))), kind)
+    return layout_format.layout_kind(test, [views.Block(label, move(b), "") for label, b in blocks])[0]
 
 
 @relation(HOLDS)

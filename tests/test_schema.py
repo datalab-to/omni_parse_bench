@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 from pathlib import Path
 from typing import NamedTuple
 
@@ -77,16 +79,16 @@ def test_the_label_order_is_list_and_form_below_text_only():
     assert le("list", "text") and le("form", "text") and le("text", "text") and le("list", "list")
     assert not le("text", "list") and not le("caption", "text") and not le("footnote", "text")
     assert not le("list", "form") and not le("heading", "text")
-    assert runners.AS_TEXT == schema.below("text")
+    assert layout_format.AS_TEXT == schema.below("text")
 
 
 def test_layout_absent_reads_the_label_order():
     from omni_parse_bench.reading.views import Block
 
     blocks = [Block("list", (0.0, 0.0, 1.0, 1.0), "a list")]
-    t = runners.LayoutAbsent(("text",))
-    assert not runners.layout_absent(t, blocks)[0]
-    assert runners.layout_absent(runners.LayoutAbsent(("form",)), blocks)[0]
+    t = layout_format.LayoutAbsent(("text",))
+    assert not layout_format.layout_absent(t, blocks)[0]
+    assert layout_format.layout_absent(layout_format.LayoutAbsent(("form",)), blocks)[0]
 
 
 def _order(i: str, before: str, after: str):
@@ -114,12 +116,12 @@ def test_a_table_cell_with_a_shape_is_a_for_all_row():
 def test_a_negative_format_test_is_a_locator_and_a_claim():
     from omni_parse_bench.reading import views
 
-    t = runners.Format(None, "Total", None, 0, (), ("bold",))
+    t = layout_format.Format(None, "Total", None, 0, (), ("bold",))
     plain, bold = views.html("<p>Total due</p>"), views.html("<p><b>Total</b> due</p>")
     absent_target = views.html("<p>Nothing here</p>")
     other_mark = views.html("<p>Total due</p><p><i>other</i></p>")
-    assert not runners.format_mark(t, plain)[0]          # no marks anywhere: nothing shows one could be
-    assert runners.format_mark(t, other_mark)[0]         # the target is there, carries no bold, a mark is written
-    assert not runners.format_mark(t, bold)[0]           # the claim has a witness
-    assert not runners.format_mark(t, absent_target)[0]  # the locator has none
-    assert not runners.format_mark(t, views.html(""))[0]
+    assert not layout_format.format_mark(t, plain)[0]          # no marks anywhere: nothing shows one could be
+    assert layout_format.format_mark(t, other_mark)[0]         # the target is there, carries no bold, a mark is written
+    assert not layout_format.format_mark(t, bold)[0]           # the claim has a witness
+    assert not layout_format.format_mark(t, absent_target)[0]  # the locator has none
+    assert not layout_format.format_mark(t, views.html(""))[0]

@@ -58,7 +58,6 @@ OWNERSHIP = {
     "scorers/unit_tests/tests.py": "gold test parsing and argument validation",
     "scorers/unit_tests/compare.py": "verdict and reason assembly",
     "scorers/unit_tests/quantifiers.py": "quantifiers",
-    "scorers/unit_tests/hyphenation.py": "hyphenation repeat candidates",
     "work.py": "work and budget accounting",
 }
 

@@ -3,6 +3,8 @@
 floor ratio, and of layout_kind's list-or-form-as-text rule (M126 to M137)."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import string
 
 from hypothesis import given
@@ -459,10 +461,10 @@ def test_a_list_or_form_block_is_text_for_a_text_test_and_nothing_else_is():
     for label in views.LABELS:
         for kind in views.LABELS:
             # Given a block of this label over the place; When a test of this kind reads it
-            test = runners.LayoutKind(runners.Text("x", 0, (place,)), kind)
-            ok, _ = runners.layout_kind(test, [views.Block(label, place, "")])
+            test = layout_format.LayoutKind(runners.Text("x", 0, (place,)), kind)
+            ok, _ = layout_format.layout_kind(test, [views.Block(label, place, "")])
             # Then it passes on its own label, and for `text` also on a list or form
             assert ok == (label == kind or (kind == "text" and label in ("list", "form"))), (label, kind)
             # And it holds when a larger block of another label surrounds it
             big = views.Block("figure" if label != "figure" else "table", (0, 0, 1, 1), "")
-            assert runners.layout_kind(test, [big, views.Block(label, place, "")])[0] == ok, (label, kind)
+            assert layout_format.layout_kind(test, [big, views.Block(label, place, "")])[0] == ok, (label, kind)

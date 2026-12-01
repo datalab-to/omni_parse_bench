@@ -8,6 +8,8 @@ distinction fails in both orders."""
 
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import re
 import string
 
@@ -657,7 +659,7 @@ OTHER = {"sub": "sup", "sup": "sub"}
 
 
 def format_test(before: str, span: str, after: str, marks=(), absent=()):
-    return runners.Format(before, span, after, 0, tuple(marks), tuple(absent))
+    return layout_format.Format(before, span, after, 0, tuple(marks), tuple(absent))
 
 
 @relation(

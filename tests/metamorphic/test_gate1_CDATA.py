@@ -3,6 +3,8 @@
 parser) and is HIDDEN: every text path (present, absent, order, repeat) and the format reader drop it, in both states of
 `alt_text_out`, and the text and the marks next to it stay intact. In SVG and MathML foreign content CDATA is a real section:
 its text is visible there, to every reader. The fix is the format reader (`marks.read`), not `views`."""
+
+from omni_parse_bench.scorers.unit_tests import layout_format
 import pytest
 
 from omni_parse_bench.math import marks
@@ -71,7 +73,7 @@ def test_gate1_CDATA_order_and_repeat_do_not_see_it(alt):
 
 
 def fmt(before, span, after, kind=None, absent=None):
-    return R.Format(before, span, after, 0, (kind,) if kind else (), (absent,) if absent else ())
+    return layout_format.Format(before, span, after, 0, (kind,) if kind else (), (absent,) if absent else ())
 
 
 @BOTH

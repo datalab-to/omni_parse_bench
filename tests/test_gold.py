@@ -1,6 +1,8 @@
 """gold.test: what a test must be to load."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import pytest
 
 from omni_parse_bench.scorers.unit_tests import tests as gold
@@ -201,9 +203,9 @@ def fmt_args(**roles) -> dict:
 
 def test_a_format_test_loads_with_its_marks_or_its_absent_marks():
     t = gold.test("p", with_args(fmt_args(), "format", {"marks": ["bold", "italic"]}))
-    assert t.params == gold.runners.Format("the ", "total", " due", 0, ("bold", "italic"), ())
+    assert t.params == layout_format.Format("the ", "total", " due", 0, ("bold", "italic"), ())
     t = gold.test("p", with_args(fmt_args(before=None), "format", {"absent": ["sup"]}))
-    assert t.params == gold.runners.Format(None, "total", " due", 0, (), ("sup",))
+    assert t.params == layout_format.Format(None, "total", " due", 0, (), ("sup",))
 
 
 def one(text: str) -> dict:

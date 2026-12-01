@@ -11,6 +11,8 @@ published dataset when OPB_DATASET is set to its root.
 """
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import html as _html
 import os
 from collections.abc import Sequence
@@ -59,16 +61,16 @@ def answer(t: gold.Test) -> dict[str, Any]:
             html = "".join(f"<p>{e(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
         case runners.NoExcessRepeats(): html = f"<p>{e(p.content)}</p>"
         case runners.TableCell(): html = table(p)
-        case runners.Format():
+        case layout_format.Format():
             span = e(p.span)
             for kind in p.marks:
                 span = f"<{TAG[kind]}>{span}</{TAG[kind]}>"
             html = f"<p>{e(p.before or '')}{span}{e(p.after or '')}</p>"
             # Note: a negative test is only scored on an output that has a mark somewhere
             html += "" if p.marks else "<p><b>note</b></p>"
-        case runners.LayoutAbsent():     # a blank page: one text block
+        case layout_format.LayoutAbsent():     # a blank page: one text block
             return {"blocks": [{"label": "text", "bbox": [0.1, 0.1, 0.9, 0.2], "text": "x"}]}
-        case runners.LayoutKind():
+        case layout_format.LayoutKind():
             xs = p.content.place
             box = [min(b[0] for b in xs), min(b[1] for b in xs), max(b[2] for b in xs), max(b[3] for b in xs)]
             return {"blocks": [{"label": p.kind, "bbox": box, "text": p.content.text}]}
@@ -121,7 +123,7 @@ def test_an_empty_output_passes_no_test(tests):
     # A verbatim test with no anchors and no content asks for an empty page too, and a present test with
     # {absent: true} asks for a reading not to be written, so an empty output passes both.
     # A layout_absent test passes an empty block list by definition too.
-    asked = [t for t in tests if not isinstance(t.params, runners.PageNearEmpty | runners.LayoutAbsent)
+    asked = [t for t in tests if not isinstance(t.params, runners.PageNearEmpty | layout_format.LayoutAbsent)
              and getattr(t.params, "absent", False) is not True
              and t.params != runners.Verbatim(None, None, None, 0)]
     bad = failures(asked, lambda t: EMPTY, "fail")

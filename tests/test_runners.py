@@ -2,6 +2,8 @@
 """Each runner on a hand-written output: the cases each runner's docstring describes."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import re
 
 import pytest
@@ -327,26 +329,26 @@ def test_a_block_covering_half_a_place_holds_it_at_any_scale():
     place = (0.623881554931733, 0.0, 0.9572148882650664, 0.5)
     half = (0.623881554931733, 0.0, 0.7905482215983997, 0.5)
     for scale in (1.0, 0.375):
-        t = R.LayoutKind(R.Text("x", 0, (tuple(x * scale for x in place),)), "text")
-        assert R.layout_kind(t, (R.Block("text", tuple(x * scale for x in half), ""),))[0], scale
+        t = layout_format.LayoutKind(R.Text("x", 0, (tuple(x * scale for x in place),)), "text")
+        assert layout_format.layout_kind(t, (R.Block("text", tuple(x * scale for x in half), ""),))[0], scale
 
 
 def test_layout_kind_reads_the_smallest_block_holding_the_place():
     place = ((0.1, 0.1, 0.4, 0.15),)
     page = R.Block("table", (0.0, 0.0, 1.0, 1.0), "")
     line = R.Block("heading", (0.09, 0.09, 0.5, 0.16), "Results")
-    t = R.LayoutKind(R.Text("Results", 0, place), "heading")
-    assert R.layout_kind(t, (page, line))[0]
-    assert not R.layout_kind(t, (page,))[0]
-    assert not R.layout_kind(t, (R.Block("heading", (0.5, 0.5, 0.9, 0.9), ""),))[0]
+    t = layout_format.LayoutKind(R.Text("Results", 0, place), "heading")
+    assert layout_format.layout_kind(t, (page, line))[0]
+    assert not layout_format.layout_kind(t, (page,))[0]
+    assert not layout_format.layout_kind(t, (R.Block("heading", (0.5, 0.5, 0.9, 0.9), ""),))[0]
 
 
 def test_of_two_blocks_of_equal_area_the_first_listed_holds_the_place():
     # Both areas are 0.02 in exact arithmetic; in floats the second is a hair smaller.
     place = ((0.2, 0.8, 0.3, 0.9),)
     heading, text = R.Block("heading", (0.2, 0.8, 0.4, 0.9), ""), R.Block("text", (0.2, 0.8, 0.3, 1.0), "")
-    assert R.holder(place, (heading, text)) is heading
-    assert R.holder(place, (text, heading)) is text
+    assert layout_format.holder(place, (heading, text)) is heading
+    assert layout_format.holder(place, (text, heading)) is text
 
 
 def test_the_area_tie_does_not_depend_on_the_scale_of_the_boxes():
@@ -355,16 +357,16 @@ def test_the_area_tie_does_not_depend_on_the_scale_of_the_boxes():
         place = ((0, 0, 0.1 * k, 0.1 * k),)
         heading = R.Block("heading", (0, 0, 0.1000001 * k, 0.1 * k), "")
         text = R.Block("text", (0, 0, 0.1 * k, 0.1 * k), "")
-        assert R.holder(place, (heading, text)) is text, k
+        assert layout_format.holder(place, (heading, text)) is text, k
 
 
 def test_a_list_item_or_form_field_block_is_text_and_nothing_else_is():
     place = ((0.1, 0.1, 0.4, 0.15),)
-    text, heading = (R.LayoutKind(R.Text("1. Mix well", 0, place), k) for k in ("text", "heading"))
+    text, heading = (layout_format.LayoutKind(R.Text("1. Mix well", 0, place), k) for k in ("text", "heading"))
     for label in ("text", "list", "form", "table", "heading"):
         block = (R.Block(label, (0.09, 0.09, 0.5, 0.16), ""),)
-        assert R.layout_kind(text, block)[0] == (label in ("text", "list", "form")), label
-        assert R.layout_kind(heading, block)[0] == (label == "heading"), label
+        assert layout_format.layout_kind(text, block)[0] == (label in ("text", "list", "form")), label
+        assert layout_format.layout_kind(heading, block)[0] == (label == "heading"), label
 
 
 def test_every_registered_type_has_parameters_and_a_runner():
@@ -809,20 +811,20 @@ def test_exact_case_names_a_glued_number_not_a_case_when_both_apply():
 
 
 def test_format_reads_the_marks_of_the_span_and_the_words_around_it():
-    p = R.Format("the ", "total", " due", 0, ("bold",), ())
-    assert R.format_mark(p, html("<p>the <b>total</b> due</p>")) == (True, "")
-    assert R.format_mark(p, html("<p>the total due</p>")) == (False, "the span lacks ['bold']")
-    assert R.format_mark(p, html("<p><b>the total due</b></p>")) == (
+    p = layout_format.Format("the ", "total", " due", 0, ("bold",), ())
+    assert layout_format.format_mark(p, html("<p>the <b>total</b> due</p>")) == (True, "")
+    assert layout_format.format_mark(p, html("<p>the total due</p>")) == (False, "the span lacks ['bold']")
+    assert layout_format.format_mark(p, html("<p><b>the total due</b></p>")) == (
         False, "['bold'] runs onto the text around the span")
-    assert R.format_mark(p, html("<p>nothing</p>")) == (False, "the context is not in the output")
+    assert layout_format.format_mark(p, html("<p>nothing</p>")) == (False, "the context is not in the output")
     no = p._replace(marks=(), absent=("bold",))
-    assert R.format_mark(no, html("<p>the total due</p><p><b>x</b></p>")) == (True, "")
-    assert R.format_mark(no, html("<p>the total due</p>"))[0] is False     # no mark anywhere: nothing shown
-    assert R.format_mark(no, html("<p>the <b>total</b> due</p>")) == (False, "the span carries ['bold']")
+    assert layout_format.format_mark(no, html("<p>the total due</p><p><b>x</b></p>")) == (True, "")
+    assert layout_format.format_mark(no, html("<p>the total due</p>"))[0] is False     # no mark anywhere: nothing shown
+    assert layout_format.format_mark(no, html("<p>the <b>total</b> due</p>")) == (False, "the span carries ['bold']")
 
 
 def test_format_does_not_change_what_a_text_test_reads():
     page = html("<p>Total <b>due</b> <sup>1</sup></p>")
     assert R.found(R.Text("Total due", 0), page) == (True, "")
-    assert R.format_mark(R.Format("Total ", "due", None, 0, ("bold",), ()), page)[0]
-    assert not R.format_mark(R.Format("Total ", "due", None, 0, ("italic",), ()), page)[0]
+    assert layout_format.format_mark(layout_format.Format("Total ", "due", None, 0, ("bold",), ()), page)[0]
+    assert not layout_format.format_mark(layout_format.Format("Total ", "due", None, 0, ("italic",), ()), page)[0]

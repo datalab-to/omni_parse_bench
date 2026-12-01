@@ -20,29 +20,16 @@ from typing import Any, Literal, NamedTuple
 
 from rapidfuzz import fuzz
 
-from omni_parse_bench import tables
-from omni_parse_bench.chain import policy
-from omni_parse_bench.math import marks, mathspans, quantity
-from omni_parse_bench.reading import markdown, normalize, reader, views
-from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, regions, schema
+from omni_parse_bench import (
+    markdown, marks, mathspans, normalize, policy, quantity, reader, tables, views,
+)
+from omni_parse_bench.scorers.unit_tests import layout_format, quantifiers, regions, schema
 
 # Note: a ratio test (table_cell, or present's first pass) allowing k edits in an n-character string
 # passes at ratio 1 - k/n, and rapidfuzz returns exactly that ratio for k substitutions, which in binary lands
 # a hair under it.
 EPS = 1e-9
 TABLE_MIN_RATIO = 0.5
-MIN_PLACE_COVER = 0.5
-# Note: a block covering exactly half a place has a coverage of 0.5 in exact arithmetic and a hair under or
-# over it in floats (areas of boxes that were scaled or summed), so the threshold gets the slack `EPS` gives.
-COVER_EPS = 1e-9
-# Note: two blocks of equal area in exact arithmetic can differ by a hair in floats ([0.2, 0.15, 0.4, 0.25]
-# and [0.2, 0.2, 0.6, 0.25] are both 0.02), so a block must be smaller by more than this to hold the place
-# instead of one listed before it. It is relative to the area, so scaled boxes give the same verdict.
-AREA_EPS = 1e-9
-# Note: a list item or a key-value field is running text for a `text` test; vendors differ in whether they
-# give each such line a block of its own, and the test asks only that it isn't a heading or a table.
-AS_TEXT = frozenset({"text", "list", "form"})
-
 Box = views.Box
 Block = views.Block
 Mark = tuple[bool, str]                            # passed, and why not
@@ -69,9 +56,7 @@ class Latex(NamedTuple):
 # A piece of content a test compares; its kind says how (`found`).
 Arg = Text | Number | Latex
 
-from omni_parse_bench.scorers.unit_tests.layout_format import (  # noqa: E402
-    Format, LayoutAbsent, LayoutKind, format_mark, holder as holder, layout_absent, layout_kind,
-)
+
 
 
 def found(a: Arg, v: views.Html) -> Mark:
@@ -534,49 +519,6 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
     return _mark(count == t.expected_count, f"{text[:50]!r} appears {count}x, not {t.expected_count}x")
 
 
-# Note: scripts written without spaces between words: Han, kana, Hangul, Thai, Lao, Khmer, Myanmar, Tibetan. A
-# letter of one beside a match does not glue it, as no space is there to end a word (Hangul is spaced in
-# modern Korean, but a copy followed by a particle is still a copy, so it is listed).
-_UNSPACED = ("\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1100-\u11ff\u1780-\u17ff\u19e0-\u19ff"
-             "\u2e80-\u2fdf\u3005\u3007\u3021-\u3029\u3038-\u303b\u3041-\u30ff\u3130-\u318f\u31f0-\u31ff"
-             "\u3400-\u4dbf\u4e00-\u9fff\ua960-\ua97f\ua9e0-\ua9ff\uaa60-\uaa7f\uac00-\ud7ff\uf900-\ufaff"
-             "\uff66-\uff9f\uffa0-\uffdc\U0001b000-\U0001b16f\U00020000-\U0003134f")
-_GLUED = rf"(?!(?:[{_UNSPACED}]))[^\W_]"    # a letter or digit that is not of an unspaced script
-
-
-_RAISED_MARK = re.compile(
-    r"(?<=[^\W\d_])(?:[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+|\\?\(\s*\^\{?\d+\}?\s*\\?\)|\$\s*\^\{?\d+\}?\s*\$)|(?<=[^\W\d_]\})\^\{?\d+\}?|(?<=[^\W\d_]{2})\^\{?\d+\}?(?=\s*(?:\$|\\?\)))"
-)
-
-
-def _unit_before(page: str, at: int) -> bool:
-    """Whether the word that ends at `at` is a listed unit (its raised digit is its exponent, not a Mark)."""
-    word = re.search(r"[^\W\d_]+$", page[:at].rstrip("}"))
-    return bool(word) and word[0] in quantity.UNITS
-
-
-def _text_copies(text: str, page: str, drop_marks: bool = False) -> int:
-    """How many whole-word copies of `text` the page holds, after `normalize.fold` on both: no letter or digit
-    glued to either end, unless it is of a script written without spaces (`_UNSPACED`)."""
-    folded = normalize.fold(text)
-    chars = [c for c in folded if not c.isspace()]
-    # 1117 11:47 (a): a cell seam, a paragraph or a line break is a BLANK: two glued letters or digits of
-    # the gold meet no blank on the page (`Card</td><td>iac` is no `Cardiac`)
-    spaced = [x for x, c in enumerate(folded) if c.isspace()]
-    glue_at = {len(re.sub(r"\s", "", folded[:x])) for x in spaced}  # a gold blank sits before this char
-    parts = []
-    for k, c in enumerate(chars):
-        if k:
-            strict = k not in glue_at and re.fullmatch(_GLUED, c) and re.fullmatch(_GLUED, chars[k - 1])
-            parts.append("" if strict else r"\s*")
-        parts.append(re.escape(c))
-    pattern = rf"(?<!{_GLUED})" + "".join(parts) + rf"(?!{_GLUED})"
-    # 1117 (3): a raised digit run glued after a word (glyph or math form) is a Mark, as `<sup>02</sup>`
-    # already is
-    page = _RAISED_MARK.sub(lambda m: m[0] if _unit_before(page, m.start()) else "", page)
-    return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
-
-
 @functools.lru_cache(maxsize=64)
 def _number_lines(html: str, marks: bool = False) -> tuple[str, ...]:
     """The lines a page shows without alt text, for counting numbers: its text view with each block and each
@@ -674,28 +616,6 @@ def _glued_to_letters(line: str, m: re.Match) -> bool:
 _WORD_CHAR = re.compile(r"[^\W_]")
 
 
-def _hyphenated_count(text: str, page: str) -> int | None:
-    """How many copies of `text` the page holds as whole words when each hyphen a line broke after, on the
-    page or in `text`, may be read kept or dropped; None when no copy reads such a hyphen (the count is then
-    the main one's to give).
-
-    Each copy is counted once, read with or without its hyphen, and copies that overlap are counted as a scan
-    from the start takes them, as the main count does: a page that writes the word once whole and once broken
-    holds two copies, never three."""
-    if not hyphenation.optional(text, page):
-        return None
-    copies = hyphenation.copies(text, page, lambda s, i: i > 0 and bool(_WORD_CHAR.match(s, i - 1)),
-                                lambda s, j: bool(_WORD_CHAR.match(s, j)))
-    if not any(c.continued for c in copies):
-        return None
-    ends: dict[int, int] = {}
-    for c in copies:
-        ends[c.end] = min(c.first, ends.get(c.end, c.first))
-    n, taken = 0, 0
-    for first, end in sorted((first, end) for end, first in ends.items()):
-        if first >= taken:
-            n, taken = n + 1, end
-    return n
 
 
 class PageNearEmpty(NamedTuple):
@@ -731,7 +651,8 @@ def negative(params: Any) -> bool:
     nothing: the rows of `schema` whose gate is `blank` (`present` with `{"absent": true}`,
     `no_excess_repeats`, `layout_absent`). Every other type needs a positive reading (its text, cell, anchor
     or kind) and fails an empty output already."""
-    kinds = {Present: "present", NoExcessRepeats: "no_excess_repeats", LayoutAbsent: "layout_absent"}
+    kinds = {Present: "present", NoExcessRepeats: "no_excess_repeats",
+             layout_format.LayoutAbsent: "layout_absent"}
     name = kinds.get(type(params))
     return name is not None and schema.variant(name, params).gate == schema.BLANK
 
@@ -857,8 +778,7 @@ def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:
     """Spec R20 (v1.5f): an anchor may cut between a number and its unit (`nm)` after `795 nm`). A quantity
     with a unit is cut into its number, the blank and the unit word where an anchor starts with the unit's
     letters or ends with the number's digits; the content between then reads the number alone."""
-    from omni_parse_bench import chain
-    from omni_parse_bench.math import quantity
+    from omni_parse_bench import chain, quantity
     if not any(x.cls == chain.QTY for x in out):
         return out
     folded = [chain.tokens_of_gold(a) for a in anchors]
@@ -1165,7 +1085,7 @@ def _latex_found(latex: str, v: views.Html) -> Mark:
     """The equation is in the output's math, compared by what KaTeX renders (`equations`); or, for an
     equation plain text writes without loss (`plain`), its text reading is in the output's text, as a
     text test would find it."""
-    from omni_parse_bench.math import equations
+    from omni_parse_bench import equations
 
     ok, why = equations.appears(latex, v.html)
     # Note: "3σ" and "α = 0.05" are faithful transcriptions of $3\sigma$ and $\alpha = 0.05$, as a text
@@ -1233,9 +1153,9 @@ TYPES: dict[str, tuple[type, Runner]] = {
     "verbatim": (Verbatim, verbatim),
     "no_excess_repeats": (NoExcessRepeats, no_excess_repeats),
     "table_cell": (TableCell, table_cell),
-    "layout_kind": (LayoutKind, layout_kind),
-    "layout_absent": (LayoutAbsent, layout_absent),
-    "format": (Format, format_mark),
+    "layout_kind": (layout_format.LayoutKind, layout_format.layout_kind),
+    "layout_absent": (layout_format.LayoutAbsent, layout_format.layout_absent),
+    "format": (layout_format.Format, layout_format.format_mark),
 }
 
 
@@ -1460,7 +1380,7 @@ def _unit_spaces_gone(cell: str) -> str:
     space before any other word stays (`5 cats` is not `5cats`)."""
     global _UNITS_FOLDED
     if _UNITS_FOLDED is None:
-        from omni_parse_bench.math import quantity
+        from omni_parse_bench import quantity
 
         _UNITS_FOLDED = frozenset(u.lower() for u in quantity.UNITS)
     cell = _UNIT_SPACE.sub("", cell)
