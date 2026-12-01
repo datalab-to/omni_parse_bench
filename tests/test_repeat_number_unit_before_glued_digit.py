@@ -1,6 +1,8 @@
-"""Spec 2.5 item 5: an exact U spelling outside P binds to the number across one blank (`428 ml`). A chain that would run into a glued digit
-(`428 ml min1`) is cut back to the unit before it; the number stays bound, so it is no copy of a bare Number. Oracle e93d00a agrees on every row.
-Real case: olmo_multi_column page_6 / pdftext, repeat-number-0 (428, expected 2) on `a gassing rate (428 ml min1 )` ... `at a constant gassing rate of 428 ml min1 with`."""
+"""Spec 2.5 item 5: an exact U spelling outside P binds to the number across one blank (`428 ml`). A chain
+that would run into a glued digit (`428 ml min1`) is cut back to the unit before it; the number stays bound,
+so it is no copy of a bare Number. Oracle e93d00a agrees on every row.
+Real case: olmo_multi_column page_6 / pdftext, repeat-number-0 (428, expected 2) on `a gassing rate (428 ml
+min1 )` ... `at a constant gassing rate of 428 ml min1 with`."""
 
 import pytest
 
@@ -19,7 +21,8 @@ def repeats(number: str, page: str, expected: int) -> bool:
 
 
 REAL = ("To test this, the organism was grown at a higher gassing rate (428 ml min1\n).\n\n"
-        "The organism was cultured in 2.5 liters of mineral medium at a constant gassing rate of 428 ml min1 with 80% H2")
+        "The organism was cultured in 2.5 liters of mineral medium at a constant gassing rate of 428 ml min1 "
+        "with 80% H2")
 
 
 def test_the_real_page_holds_no_bare_428():

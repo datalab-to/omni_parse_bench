@@ -1,5 +1,6 @@
-"""A raised digit set after a blank never matches a PLAIN gold digit (Name 1 ~ Name <sup>1</sup>), but a page matches itself: the gold's own glyph superscript digit after a blank ('x ² y', 'x ¹⁰ab') is the same
-raised form on both sides (09:15 (2)). space_charged."""
+"""A raised digit set after a blank never matches a PLAIN gold digit (Name 1 ~ Name <sup>1</sup>), but a page
+matches itself: the gold's own glyph superscript digit after a blank ('x ² y', 'x ¹⁰ab') is the same raised
+form on both sides (09:15 (2)). space_charged."""
 
 import pytest
 

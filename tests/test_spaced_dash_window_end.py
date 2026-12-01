@@ -1,4 +1,5 @@
-"""1117 13:10(6) U2 (check 4): a gold that ends in a spaced dash ('Fax: +91-22 -') is found where the page continues '- 6902 4019': the window ends at the dash. space_charged."""
+"""1117 13:10(6) U2 (check 4): a gold that ends in a spaced dash ('Fax: +91-22 -') is found where the page
+continues '- 6902 4019': the window ends at the dash. space_charged."""
 
 import pytest
 
@@ -18,4 +19,9 @@ def test_a_gold_ending_in_a_spaced_dash_is_found_before_the_next_number(point):
 
 
 def test_a_dash_glued_to_the_next_number_is_its_sign():
-    assert not chain.match(chain.tokens_of_gold("Fax: +91-22 -"), chain.tokens_of_output("<p>Fax: +91-22 -6902 4019</p>"), "Words", 0)
+    assert not chain.match(
+        chain.tokens_of_gold("Fax: +91-22 -"),
+        chain.tokens_of_output("<p>Fax: +91-22 -6902 4019</p>"),
+        "Words",
+        0,
+    )

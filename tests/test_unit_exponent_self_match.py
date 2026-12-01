@@ -1,4 +1,5 @@
-"""A gold matches itself (tests/metamorphic self-match). A unit letter with a MULTI-digit exponent, written in math or markup, must match the same gold on the page at every point (6411956 regressed `$m^{10}$`)."""
+"""A gold matches itself (tests/metamorphic self-match). A unit letter with a MULTI-digit exponent, written in
+math or markup, must match the same gold on the page at every point (6411956 regressed `$m^{10}$`)."""
 
 import html
 
@@ -14,7 +15,17 @@ def rules_on():
         yield
 
 
-GOLDS = ["$m^{10}$", "$\\mathrm{m}^{10}$", "$m ^{10}$", "$m^{100}$", "$cm^{10}$", "m<sup>10</sup>", "$m^{2}$", "$m^2$", "$x^{10}$"]
+GOLDS = [
+    "$m^{10}$",
+    "$\\mathrm{m}^{10}$",
+    "$m ^{10}$",
+    "$m^{100}$",
+    "$cm^{10}$",
+    "m<sup>10</sup>",
+    "$m^{2}$",
+    "$m^2$",
+    "$x^{10}$",
+]
 
 
 @pytest.mark.parametrize("gold", GOLDS)
@@ -25,7 +36,15 @@ def test_a_gold_with_a_unit_and_an_exponent_matches_itself(gold, point):
     assert R.present(R.Present(R.Text(gold, 0)), views.html(page))[0]
 
 
-@pytest.mark.parametrize("gold, out", [("1.86–2.61***", "1.86–2.61$^{***}$"), ("Name ***", "Name$^{***}$"), ("Name***", "Name$^{***}$")])
+@pytest.mark.parametrize(
+    "gold, out",
+    [("1.86–2.61***", "1.86–2.61$^{***}$"), ("Name ***", "Name$^{***}$"), ("Name***", "Name$^{***}$")],
+)
 @pytest.mark.parametrize("point", [chain.TEXT, chain.CASED, chain.WORDS])
 def test_a_raised_star_run_after_a_number_or_name_is_a_mark(gold, out, point):
-    assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, 0 if point != chain.TEXT else 3)
+    assert chain.match(
+        chain.tokens_of_gold(gold),
+        chain.tokens_of_output(f"<p>{out}</p>"),
+        point,
+        0 if point != chain.TEXT else 3,
+    )

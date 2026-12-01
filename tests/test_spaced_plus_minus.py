@@ -1,5 +1,5 @@
-"""A spaced plus-minus (a blank on both sides) is a separate Sym like a spaced dash: it never binds to the next number
-(space_charged; 1117 14:50). A glued one stays a Sign."""
+"""A spaced plus-minus (a blank on both sides) is a separate Sym like a spaced dash: it never binds to the
+next number (space_charged; 1117 14:50). A glued one stays a Sign."""
 
 import pytest
 
@@ -34,5 +34,6 @@ def test_glued_plus_minus_stays_a_sign(point, page):
 @pytest.mark.parametrize("point", POINTS)
 @pytest.mark.parametrize("page", ["\u00b1 5.88", "x \u2213 5.88 y", "; \u00b1 5.88", "( \u00b1 5.88)"])
 def test_spaced_plus_minus_with_no_left_operand_is_a_sign(point, page):
-    # SS1 (oracle): a spaced sign after the start, a bracket, a separator, or (for the minus-plus) a Word is a Sign
+    # SS1 (oracle): a spaced sign after the start, a bracket, a separator, or (for the minus-plus) a Word is a
+    # Sign
     assert not _hit("5.88", f"<p>{page}</p>", point)

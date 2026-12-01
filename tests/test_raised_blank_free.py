@@ -1,8 +1,11 @@
-"""1117 rulings 11:50 and 12:40 (c3.3): a blank beside a raised or lowered NON-digit run (`<sup>‡</sup>`, `<sup>b</sup>`, `<sub>x</sub>`, `<sub>merge</sub>`, math `$_{x}$`, `$^{x}$`) is free at
-Cased and Words (either side, gold or output) and costs one edit at Text; a blank beside a raised or lowered DIGIT run keeps the ordinary rule (costs at Words). Math `_{2}` glued after a letter
-reads as the subscript digit, as `<sub>2</sub>` does. space_charged (the raised-Mark switch).
+"""1117 rulings 11:50 and 12:40 (c3.3): a blank beside a raised or lowered NON-digit run (`<sup>‡</sup>`,
+`<sup>b</sup>`, `<sub>x</sub>`, `<sub>merge</sub>`, math `$_{x}$`, `$^{x}$`) is free at Cased and Words
+(either side, gold or output) and costs one edit at Text; a blank beside a raised or lowered DIGIT run keeps
+the ordinary rule (costs at Words). Math `_{2}` glued after a letter reads as the subscript digit, as
+`<sub>2</sub>` does. space_charged (the raised-Mark switch).
 
-Tags: H = the rows Hunter ruled by number; A = the oracle grid (~/git/.hv/1128-sonnet-spec-ref/reference, `claims.present`), frozen: minimal budget at (Text, Words, Cased k0 pass)."""
+Tags: H = the rows Hunter ruled by number; A = the oracle grid (~/git/.hv/1128-sonnet-spec-ref/reference,
+`claims.present`), frozen: minimal budget at (Text, Words, Cased k0 pass)."""
 
 import pytest
 
@@ -42,7 +45,16 @@ def test_h_rows(gold, out, text_k, words_k):
     assert min_k(gold, out, "Words") == words_k
 
 
-@pytest.mark.parametrize("gold, out", [("Name b", "Name<sup>b</sup>"), ("p x", "p<sub>x</sub>"), ("p x", "p$_{x}$"), ("p x", "p$^{x}$"), ("Name‡", "Name <sup>‡</sup>")])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("Name b", "Name<sup>b</sup>"),
+        ("p x", "p<sub>x</sub>"),
+        ("p x", "p$_{x}$"),
+        ("p x", "p$^{x}$"),
+        ("Name‡", "Name <sup>‡</sup>"),
+    ],
+)
 def test_h_the_blank_is_free_at_cased_and_words(gold, out):
     assert at(gold, out, "Cased") and at(gold, out, "Words") and not at(gold, out, "Text", 0)
 
@@ -78,7 +90,9 @@ A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: 
 ]
 
 
-@pytest.mark.parametrize("gold, out, text_k, words_k, cased_k", A_ROWS, ids=[f"A-{g}~{o}" for g, o, *_ in A_ROWS])
+@pytest.mark.parametrize(
+    "gold, out, text_k, words_k, cased_k", A_ROWS, ids=[f"A-{g}~{o}" for g, o, *_ in A_ROWS],
+)
 def test_a_oracle_grid(gold, out, text_k, words_k, cased_k):
     assert min_k(gold, out, "Text") == text_k
     assert min_k(gold, out, "Words") == words_k

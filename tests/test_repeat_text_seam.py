@@ -1,5 +1,6 @@
-"""1117 11:47 (a) (realDG row 9): a cell seam (or any block break) is a blank, so 'Card</td><td>iac' is no 'Cardiac' for a repeat Text; a gold's own blank still meets any page
-blank (the old laxity). (b) a letter-initial Code ('p300', 'p300/CBP') holds no copy of the Number 300. space_charged."""
+"""1117 11:47 (a) (realDG row 9): a cell seam (or any block break) is a blank, so 'Card</td><td>iac' is no
+'Cardiac' for a repeat Text; a gold's own blank still meets any page blank (the old laxity). (b) a
+letter-initial Code ('p300', 'p300/CBP') holds no copy of the Number 300. space_charged."""
 
 import pytest
 

@@ -5,7 +5,8 @@ from omni_parse_bench import switches
 
 
 def test_the_environment_is_read_per_string_and_follows_a_change(monkeypatch):
-    """Speed: `OPB_SWITCHES` is parsed once per distinct string; a changed string, `set_all` and `pinned` still win in their order."""
+    """Speed: `OPB_SWITCHES` is parsed once per distinct string; a changed string, `set_all` and `pinned`
+    still win in their order."""
     monkeypatch.setenv("OPB_SWITCHES", "none")
     assert not switches.on("osa")
     monkeypatch.setenv("OPB_SWITCHES", "all,-osa")

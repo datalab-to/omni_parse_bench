@@ -1,5 +1,7 @@
-"""1117 17:35 (spec_decisions_v15; v1.5 line 448, 09:30): the form change of a plain digit run glued after letters against the output's raised run costs ONE edit at Text for the run
-(free at Cased/Words); a blank before a raised digit run is ordinary (one edit at Words); a spaced plain digit against a spaced raised digit never matches. space_charged.
+"""1117 17:35 (spec_decisions_v15; v1.5 line 448, 09:30): the form change of a plain digit run glued after
+letters against the output's raised run costs ONE edit at Text for the run (free at Cased/Words); a blank
+before a raised digit run is ordinary (one edit at Words); a spaced plain digit against a spaced raised digit
+never matches. space_charged.
 Tags: H = ruled rows, K = kept rows."""
 
 import pytest
@@ -38,7 +40,9 @@ ROWS = [  # (tag, gold, output, min k at Text, min k at Words)
 ]
 
 
-@pytest.mark.parametrize("tag, gold, out, text_k, words_k", ROWS, ids=[f"{t}-{g}~{o}" for t, g, o, _, _ in ROWS])
+@pytest.mark.parametrize(
+    "tag, gold, out, text_k, words_k", ROWS, ids=[f"{t}-{g}~{o}" for t, g, o, _, _ in ROWS],
+)
 def test_rows(tag, gold, out, text_k, words_k):
     assert min_k(gold, out, "Text") == text_k
     assert min_k(gold, out, "Words") == words_k

@@ -1,6 +1,6 @@
-"""N1-N3 (1117, spec §9.3): `table_cell` reads a cell through the chain and the shared laws when `quantity_spec` is on (k = max_diffs,
-point Words, Cased with exact_case), not through the legacy fuzzy ratio on `normalize.fold`; and the enclosed alphanumerics U+2460-24FF stay out
-of NFKC, one reading everywhere."""
+"""N1-N3 (1117, spec §9.3): `table_cell` reads a cell through the chain and the shared laws when
+`quantity_spec` is on (k = max_diffs, point Words, Cased with exact_case), not through the legacy fuzzy ratio
+on `normalize.fold`; and the enclosed alphanumerics U+2460-24FF stay out of NFKC, one reading everywhere."""
 
 import html
 
@@ -19,13 +19,28 @@ def cell(gold: str, page_text: str, k: int = 0) -> bool:
 @pytest.mark.parametrize("k", [0, 1])
 @pytest.mark.parametrize(
     "gold, out",
-    [("①", "1"), ("x²", "x2"), ("4.8%", "4.8"), ("$12", "12"), ("5 kg", "5 mg"), ("①②", "12"), ("A1", "A①"), ("⑴", "(1)"), ("⒈", "1."), ("1", "①"), ("(1)", "⑴")],
+    [
+        ("①", "1"),
+        ("x²", "x2"),
+        ("4.8%", "4.8"),
+        ("$12", "12"),
+        ("5 kg", "5 mg"),
+        ("①②", "12"),
+        ("A1", "A①"),
+        ("⑴", "(1)"),
+        ("⒈", "1."),
+        ("1", "①"),
+        ("(1)", "⑴"),
+    ],
 )
 def test_n1_a_table_cell_is_not_the_cell_the_fuzzy_ratio_would_accept(gold, out, k):
     assert not cell(gold, out, k)
 
 
-@pytest.mark.parametrize("gold, out", [("5 kg", "5 kg"), ("4.8%", "4.8 %"), ("x²", "x²"), ("①", "①"), ("$12", "$ 12"), ("Revenue", "revenue")])
+@pytest.mark.parametrize(
+    "gold, out",
+    [("5 kg", "5 kg"), ("4.8%", "4.8 %"), ("x²", "x²"), ("①", "①"), ("$12", "$ 12"), ("Revenue", "revenue")],
+)
 def test_n1_a_table_cell_still_equals_its_own_reading(gold, out):
     assert cell(gold, out, 0)
 
@@ -40,25 +55,49 @@ def _present(gold: str, page_text: str, k: int = 0) -> bool:
         return R.found(R.Text(gold, k), views.html(f"<p>{html.escape(page_text, quote=False)}</p>"))[0]
 
 
-# Terra on a8006ed: table_cell takes wrap readings only from the chain's wrap law, so it agrees with present on the same text
+# Terra on a8006ed: table_cell takes wrap readings only from the chain's wrap law, so it agrees with present
+# on the same text
 @pytest.mark.parametrize(
     "gold, text",
-    [("fooβ", "foo- β"), ("FOObar", "FOO- bar"), ("shortand", "short- and"), ("5kg", "5 k- g"), ("foobar", "foo- bar"), ("foobar", "foo-bar"),
-     ("well-known", "well- known"), ("Anglo-Saxon", "Anglo- Saxon"), ("data base", "data- base"), ("co-op", "co- op"), ("5 kg", "5 kg"),
-     ("4.8%", "4.8 %"), ("$12", "$ 12"), ("5 kg", "5 mg"), ("x²", "x2"), ("①", "1"), ("10 ㎡", "10 m²"), ("12m²", "12m2"), ("−5", "-5"), ("1,000", "1 000")],
+    [("fooβ", "foo- β"),
+        ("FOObar", "FOO- bar"),
+        ("shortand", "short- and"),
+        ("5kg", "5 k- g"),
+        ("foobar", "foo- bar"),
+        ("foobar", "foo-bar"),
+     ("well-known", "well- known"),
+     ("Anglo-Saxon", "Anglo- Saxon"),
+     ("data base", "data- base"),
+     ("co-op", "co- op"),
+     ("5 kg", "5 kg"),
+     ("4.8%", "4.8 %"),
+     ("$12", "$ 12"),
+     ("5 kg", "5 mg"),
+     ("x²", "x2"),
+     ("①", "1"),
+     ("10 ㎡", "10 m²"),
+     ("12m²", "12m2"),
+     ("−5", "-5"),
+     ("1,000", "1 000")],
 )
-def test_n1_table_cell_agrees_with_present_on_the_same_text(gold, text):  # k0: the gold covers the whole text, so window and whole agree
+# k0: the gold covers the whole text, so window and whole agree
+def test_n1_table_cell_agrees_with_present_on_the_same_text(gold, text):
     assert cell(gold, text, 0) == _present(gold, text, 0), (gold, text)
 
 
-@pytest.mark.parametrize("gold, text", [("fooβ", "foo- β"), ("FOObar", "FOO- bar"), ("shortand", "short- and"), ("5kg", "5 k- g")])
+@pytest.mark.parametrize(
+    "gold, text", [("fooβ", "foo- β"), ("FOObar", "FOO- bar"), ("shortand", "short- and"), ("5kg", "5 k- g")],
+)
 def test_n1_a_line_broken_hyphen_is_not_read_by_a_table_fallback(gold, text):
     assert not cell(gold, text, 0)
 
 
-def test_n1_the_cell_verdict_cache_is_keyed_on_the_switch_state():  # a stale hit would give the first verdict to every state
+# a stale hit would give the first verdict to every state
+def test_n1_the_cell_verdict_cache_is_keyed_on_the_switch_state():
     def verdict() -> bool:
-        return R.table_cell(R.TableCell("4.8%", {}, 0), views.html("<table><tr><td>4.8 %</td></tr></table>"))[0]
+        return R.table_cell(
+            R.TableCell("4.8%", {}, 0), views.html("<table><tr><td>4.8 %</td></tr></table>"),
+        )[0]
 
     with switches.set_all(True):
         first = verdict()
@@ -68,10 +107,13 @@ def test_n1_the_cell_verdict_cache_is_keyed_on_the_switch_state():  # a stale hi
     assert (first, other, again) == (True, False, True)
 
 
-# 1117 on 8448052: a cell is read with its markup (`<sup>`, `<sub>`), as `present` reads a `<p>`, not as flattened text
+# 1117 on 8448052: a cell is read with its markup (`<sup>`, `<sub>`), as `present` reads a `<p>`, not as
+# flattened text
 def _markup(gold: str, inner: str, k: int = 0) -> tuple[bool, bool]:
     with switches.set_all(True):
-        cell_ok = R.table_cell(R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{inner}</td></tr></table>"))[0]
+        cell_ok = R.table_cell(
+            R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{inner}</td></tr></table>"),
+        )[0]
         para_ok = R.found(R.Text(gold, k), views.html(f"<p>{inner}</p>"))[0]
     return cell_ok, para_ok
 
@@ -79,8 +121,15 @@ def _markup(gold: str, inner: str, k: int = 0) -> tuple[bool, bool]:
 @pytest.mark.parametrize("k", [0, 1, 2])
 @pytest.mark.parametrize(
     "gold, inner",
-    [("10⁵", "10<sup>5</sup>"), ("CO₂", "CO<sub>2</sub>"), ("x²", "x<sup>2</sup>"), ("m²", "m<sup>2</sup>"), ("12m²", "12m<sup>2</sup>"),
-     ("x⁻¹ m²", "x⁻¹ m<sup>2</sup>"), ("H₂O", "H<sub>2</sub>O"), ("2⁻³", "2<sup>-3</sup>"), ("a₁", "a<sub>1</sub>")],
+    [("10⁵", "10<sup>5</sup>"),
+        ("CO₂", "CO<sub>2</sub>"),
+        ("x²", "x<sup>2</sup>"),
+        ("m²", "m<sup>2</sup>"),
+        ("12m²", "12m<sup>2</sup>"),
+     ("x⁻¹ m²", "x⁻¹ m<sup>2</sup>"),
+     ("H₂O", "H<sub>2</sub>O"),
+     ("2⁻³", "2<sup>-3</sup>"),
+     ("a₁", "a<sub>1</sub>")],
 )
 def test_n1_a_cell_with_sup_or_sub_markup_is_read_as_present_reads_it(gold, inner, k):
     cell_ok, para_ok = _markup(gold, inner, k)
@@ -88,19 +137,30 @@ def test_n1_a_cell_with_sup_or_sub_markup_is_read_as_present_reads_it(gold, inne
     assert cell_ok
 
 
-@pytest.mark.parametrize("gold, inner", [("10⁵", "105"), ("10⁵", "10<sup>6</sup>"), ("CO₂", "CO<sub>3</sub>"), ("10⁵", "10<sub>5</sub>"), ("10⁵", "10 5")])
+@pytest.mark.parametrize(
+    "gold, inner",
+    [
+        ("10⁵", "105"),
+        ("10⁵", "10<sup>6</sup>"),
+        ("CO₂", "CO<sub>3</sub>"),
+        ("10⁵", "10<sub>5</sub>"),
+        ("10⁵", "10 5"),
+    ],
+)
 def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent(gold, inner):
     cell_ok, para_ok = _markup(gold, inner, 0)
     assert cell_ok == para_ok == False  # noqa: E712
 
 
 @pytest.mark.parametrize("gold, inner", [("10⁵", "10<sup>5</sup>"), ("2⁻³", "2<sup>-3</sup>")])
-def test_n1_a_markup_cell_is_not_cached_as_its_flattened_text(gold, inner):  # the same text, with and without markup, gives its own verdicts
+# the same text, with and without markup, gives its own verdicts
+def test_n1_a_markup_cell_is_not_cached_as_its_flattened_text(gold, inner):
     flat = inner.replace("<sup>", "").replace("</sup>", "").replace("<sub>", "").replace("</sub>", "")
     assert _markup(gold, inner)[0] and not cell(gold, flat) and _markup(gold, inner)[0]
 
 
-# Opus gate on 5416424 (cellvspresent.py): table_cell on `<td>inner</td>` is present on `<p>inner</p>`, at every k (46 real-markup pairs)
+# Opus gate on 5416424 (cellvspresent.py): table_cell on `<td>inner</td>` is present on `<p>inner</p>`, at
+# every k (46 real-markup pairs)
 CELL_VS_PRESENT = [
     ('10⁵', '10<sup>5</sup>'),
     ('10⁵', '105'),
@@ -165,20 +225,30 @@ def test_n1_a_line_break_or_a_bracketless_note_does_not_make_the_claim(gold, inn
 
 
 @pytest.mark.parametrize("k", [0, 1, 2])
-def test_n1_a_footnote_letter_after_a_number_is_not_cell_content(k):  # present reads 2023 inside 2023<sup>a</sup>
+# present reads 2023 inside 2023<sup>a</sup>
+def test_n1_a_footnote_letter_after_a_number_is_not_cell_content(k):
     assert _markup("2023", "2023<sup>a</sup>", k) == (True, True)
 
 
-# Mutation subset on 5416424 (189 newly wrong rows): a bracketed mark in a table cell, a row group or a cell, is compared like present's window
-# compares it. Whole mode lacked the Mark law (fixed in ab806f8); these are the real rows' shapes.
+# Mutation subset on 5416424 (189 newly wrong rows): a bracketed mark in a table cell, a row group or a cell,
+# is compared like present's window compares it. Whole mode lacked the Mark law (fixed in ab806f8); these are
+# the real rows' shapes.
 def _cell_rows(args: dict, page: str, k: int = 0) -> bool:
     with switches.set_all(True):
-        return R.table_cell(R.TableCell(args["cell"], args.get("relations", {}), k, row_groups=tuple(args.get("row_groups", ()))), views.html(page))[0]
+        return R.table_cell(
+            R.TableCell(
+                args["cell"], args.get("relations", {}), k, row_groups=tuple(args.get("row_groups", ())),
+            ),
+            views.html(page),
+        )[0]
 
 
 @pytest.mark.parametrize(
     "gold, got, ok",
-    [("92 [41]", "92 [41]", True), ("92 [41]", "92 [42]", False), ("92 [41]", "92 [4]", False), ("92 [41]", "92", False),
+    [("92 [41]", "92 [41]", True),
+        ("92 [41]", "92 [42]", False),
+        ("92 [41]", "92 [4]", False),
+        ("92 [41]", "92", False),
      ("RNA hybrid [ 69 ]", "RNA hybrid [ 60 ]", False), ("RNA hybrid [ 69 ]", "RNA hybrid [ 69 ]", True)],
 )
 def test_a_bracketed_mark_in_a_cell_is_compared_as_present_compares_it(gold, got, ok):
@@ -187,7 +257,12 @@ def test_a_bracketed_mark_in_a_cell_is_compared_as_present_compares_it(gold, got
 
 
 @pytest.mark.parametrize(
-    "got, ok", [("Yerrabothala, 2018 [ 45 ]; Boluda, 2021 [ 46 ]", True), ("Yerrabothala, 2018 [ 46 ]; Boluda, 2021 [ 45 ]", False), ("Yerrabothala, 2018 [ 45 ]; Boluda, 2021", False)]
+    "got, ok",
+    [
+        ("Yerrabothala, 2018 [ 45 ]; Boluda, 2021 [ 46 ]", True),
+        ("Yerrabothala, 2018 [ 46 ]; Boluda, 2021 [ 45 ]", False),
+        ("Yerrabothala, 2018 [ 45 ]; Boluda, 2021", False),
+    ]
 )
 def test_a_bracketed_mark_in_a_row_group_is_compared(got, ok):
     gold = "Yerrabothala, 2018 [ 45 ]; Boluda, 2021 [ 46 ]"

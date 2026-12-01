@@ -1,5 +1,6 @@
-"""1117 real1 ruling (spec v1.5i R12/R19(a), R17; no new law): a repeat NUMBER counts the same windows `present` finds for that Number (the chain's, non-overlapping),
-so a bare-number claim never counts a qualified quantity ('$1,500', '100%', '100 kg')."""
+"""1117 real1 ruling (spec v1.5i R12/R19(a), R17; no new law): a repeat NUMBER counts the same windows
+`present` finds for that Number (the chain's, non-overlapping), so a bare-number claim never counts a
+qualified quantity ('$1,500', '100%', '100 kg')."""
 
 import pytest
 
@@ -54,7 +55,8 @@ def test_a_repeat_number_counts_what_present_finds(number, page, expected, ok):
     ],
 )
 def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, page, expected, ok):
-    """1117 red team (186e59c): a gold `$1` counts the qualified copies of itself; a bare `100` still counts no `$100`."""
+    """1117 red team (186e59c): a gold `$1` counts the qualified copies of itself; a bare `100` still counts
+    no `$100`."""
     assert repeats(number, page, expected) is ok
 
 
@@ -86,12 +88,21 @@ def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page
     ],
 )
 def test_digits_glued_to_letters_are_no_copy(number, page, expected, ok):
-    """1117 fix list (4): a code (`SNUVR220803`) and a glued quantity (`75亿`) hold no copy of their digits; a spaced `75 亿` and `No.12345` do."""
+    """1117 fix list (4): a code (`SNUVR220803`) and a glued quantity (`75亿`) hold no copy of their digits; a
+    spaced `75 亿` and `No.12345` do."""
     assert repeats(number, page, expected) is ok
 
 
-@pytest.mark.parametrize("page, expected, ok", [("102 and (102/635) and 102", 2, True), ("102 and (102/635) and 102", 3, False), ("(1/102) and 102", 2, True)])
+@pytest.mark.parametrize(
+    "page, expected, ok",
+    [
+        ("102 and (102/635) and 102", 2, True),
+        ("102 and (102/635) and 102", 3, False),
+        ("(1/102) and 102", 2, True),
+    ],
+)
 def test_the_numerator_of_a_fraction_is_no_copy_of_a_repeat_number(page, expected, ok):
-    """1117 (A): `(102/635)` holds no copy of '102' (its denominator of another fraction stays a number as it was)."""
+    """1117 (A): `(102/635)` holds no copy of '102' (its denominator of another fraction stays a number as it
+    was)."""
     number = "102" if "102" in page else "2"
     assert repeats(number, page, expected) is ok

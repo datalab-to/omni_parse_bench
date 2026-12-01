@@ -1,6 +1,8 @@
-"""1117 17:23 (nested lowered runs): `$p_{H_2}$`, `p<sub>H<sub>2</sub></sub>` and `p<sub>H₂</sub>` are one reading at every point: the lowered digit joins its run, the blank before the lowered NON-digit run `H`
-is free at Cased/Words and one edit at Text (the blank of `p H₂`). Gold side and output side alike. space_charged.
-Oracle (~/git/.hv/1128-sonnet-spec-ref/reference) agrees at Cased/Words; its Text for these rows (3) is not frozen: the ruling's Text 1 is."""
+"""1117 17:23 (nested lowered runs): `$p_{H_2}$`, `p<sub>H<sub>2</sub></sub>` and `p<sub>H₂</sub>` are one
+reading at every point: the lowered digit joins its run, the blank before the lowered NON-digit run `H` is
+free at Cased/Words and one edit at Text (the blank of `p H₂`). Gold side and output side alike.
+space_charged. Oracle (~/git/.hv/1128-sonnet-spec-ref/reference) agrees at Cased/Words; its Text for these
+rows (3) is not frozen: the ruling's Text 1 is."""
 
 import pytest
 
@@ -18,20 +20,27 @@ def at(gold, out, point, k=0):
 
 
 def verdicts(gold, out):
-    return tuple(next((k for k in (range(1) if p == "Cased" else range(4)) if at(gold, out, p, k)), None) for p in ("Text", "Cased", "Words"))
+    return tuple(
+        next((k for k in (range(1) if p == "Cased" else range(4)) if at(gold, out, p, k)), None)
+        for p in ("Text", "Cased", "Words")
+    )
 
 
 FORMS = ["steady p<sub>H<sub>2</sub></sub> values", "steady $p_{H_2}$ values", "steady p<sub>H₂</sub> values"]
 
 
 @pytest.mark.parametrize("out", FORMS)
-@pytest.mark.parametrize("gold, want", [("steady p H₂ values", (1, 0, 0)), ("steady pH₂ values", (0, 0, 0)), ("steady pH₂ values", (0, 0, 0))])
+@pytest.mark.parametrize(
+    "gold, want",
+    [("steady p H₂ values", (1, 0, 0)), ("steady pH₂ values", (0, 0, 0)), ("steady pH₂ values", (0, 0, 0))],
+)
 def test_h_the_blank_before_the_run_is_free_at_cased_and_words(gold, out, want):
     assert verdicts(gold, out) == want
 
 
 @pytest.mark.parametrize("gold, out, want", [
-    ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),  # 17:55 (Q4) supersedes the earlier (1, None, 1): the plain word+Code merge is a role change
+    # 17:55 (Q4) supersedes the earlier (1, None, 1): the plain word+Code merge is a role change
+    ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),
     ("steady pH₂ values", "steady p H₂ values", (1, None, 1)),
     ("steady pH₂ values", "steady p $_{H_2}$ values", (1, 0, 0)),
     ("steady p H₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
@@ -40,7 +49,16 @@ def test_a_frozen_oracle_rows(gold, out, want):
     assert verdicts(gold, out) == want
 
 
-@pytest.mark.parametrize("gold", ["steady p H₂ values", "steady pH₂ values", "steady p H2 values", "steady pH2 values", "steady p H 2 values"])
+@pytest.mark.parametrize(
+    "gold",
+    [
+        "steady p H₂ values",
+        "steady pH₂ values",
+        "steady p H2 values",
+        "steady pH2 values",
+        "steady p H 2 values",
+    ],
+)
 def test_h_the_three_forms_are_one_reading_gold_side(gold):
     assert len({verdicts(gold, f) for f in FORMS}) == 1
 

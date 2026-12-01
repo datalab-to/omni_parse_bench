@@ -14,16 +14,20 @@ CORPUS = [
     "",
     "plain text 12.5 kg and 3 m/s",
     "<p>a<b>b</b><i>c<u>d</u></i> e</p><p>f</p>",
-    "<table><tr><td>1</td><td colspan=2>2 kg</td></tr><tr><td rowspan=2>3</td><td>4</td><td>5</td></tr><tr><td>6</td><td>7</td></tr></table>",
+    "<table><tr><td>1</td><td colspan=2>2 kg</td></tr><tr><td "
+    "rowspan=2>3</td><td>4</td><td>5</td></tr><tr><td>6</td><td>7</td></tr></table>",
     "<td>stray cell</td><tr><td>x",
     "<ol start=3><li>one<li>two<ul><li>nested</ul></ol>",
     "<pre>a  b\n c</pre><p>a  b\n c</p>",
-    "<div hidden>no</div><span style='display:none'>no</span><p style='visibility:hidden'>x</p>yes<script>1</script><style>p{}</style>",
+    "<div hidden>no</div><span style='display:none'>no</span><p "
+    "style='visibility:hidden'>x</p>yes<script>1</script><style>p{}</style>",
     "<title>unclosed <p>shown</p>",
     "<head><title>t</title></head><body>body</body>",
     "<p>x <y then and <z</p>",
-    "<img alt='an alt' src=a> ![md alt](u.png) <input type=checkbox checked> <input type=radio> <input value=v> <input type=hidden value=h>",
-    "<p>inline $x^2$ and <math><msup><mi>x</mi><mn>2</mn></msup></math> and <math display='block'><annotation encoding='application/x-tex'>E=mc^2</annotation></math></p>",
+    "<img alt='an alt' src=a> ![md alt](u.png) <input type=checkbox checked> <input type=radio> <input "
+    "value=v> <input type=hidden value=h>",
+    "<p>inline $x^2$ and <math><msup><mi>x</mi><mn>2</mn></msup></math> and <math "
+    "display='block'><annotation encoding='application/x-tex'>E=mc^2</annotation></math></p>",
     "<math><msub><mi>a</mi><mi>b</mi></msub></math><math><mi>q</mi><mo>+</mo></math>",
     "line<br>break<br/>wbr<wbr>here<br>",
     "<figcaption>cap</figcaption><h1>h</h1><blockquote>q</blockquote><code>c</code>",

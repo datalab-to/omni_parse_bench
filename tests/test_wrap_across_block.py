@@ -1,6 +1,6 @@
-"""Ruling 13:00 (a), the 'gen mass' rows of realDR: no window edge inside a hyphen-wrapped word, also when the wrap
-falls on a block boundary (`hydro-</p><p>gen mass`). A hyphen-wrapped word still matches whole, a real compound
-keeps its verdict. space_charged."""
+"""Ruling 13:00 (a), the 'gen mass' rows of realDR: no window edge inside a hyphen-wrapped word, also when the
+wrap falls on a block boundary (`hydro-</p><p>gen mass`). A hyphen-wrapped word still matches whole, a real
+compound keeps its verdict. space_charged."""
 
 import pytest
 

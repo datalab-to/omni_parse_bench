@@ -1,5 +1,6 @@
-"""R12 (signed spec 2.5/2.6, Fraction): only a glued `a/b` is a Fraction; the reader gives `6351 / 409` as Number, Sym, Number. A repeat Number is therefore a copy
-in `6351 / 409 - 0` (a phone number written with spaced slashes), while the numerator of a glued fraction still is none (390008b)."""
+"""R12 (signed spec 2.5/2.6, Fraction): only a glued `a/b` is a Fraction; the reader gives `6351 / 409` as
+Number, Sym, Number. A repeat Number is therefore a copy in `6351 / 409 - 0` (a phone number written with
+spaced slashes), while the numerator of a glued fraction still is none (390008b)."""
 
 import pytest
 

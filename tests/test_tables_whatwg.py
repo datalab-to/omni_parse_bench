@@ -88,7 +88,9 @@ def test_the_old_parse_reads_the_stray_less_than_as_a_tag():
 
 
 def test_html5_and_old_parse_agree_on_a_plain_table():
-    html = "<table><thead><tr><th>A</th><th>B</th></tr></thead><tr><td>1<br>2</td><td><b>x</b></td></tr></table>"
+    html = (
+        "<table><thead><tr><th>A</th><th>B</th></tr></thead><tr><td>1<br>2</td><td><b>x</b></td></tr></table>"
+    )
     with switches.using(table_html5_parse=True):
         new = tables.parse(html)
     with switches.using(table_html5_parse=False):
@@ -109,7 +111,9 @@ def test_real_education_section_holds_when_a_stray_less_than_cuts_no_cell():
 
 
 
-_SECTION = "<table><tr><th>X</th><th>A</th><th>B</th></tr>{row}<tr><td>r</td><td>1</td><td>2.5</td></tr></table>"
+_SECTION = (
+    "<table><tr><th>X</th><th>A</th><th>B</th></tr>{row}<tr><td>r</td><td>1</td><td>2.5</td></tr></table>"
+)
 
 
 import pytest
@@ -131,7 +135,8 @@ def test_a_row_of_one_label_and_empty_cells_is_a_section_row(row):
 
 
 NEWLINES = ("<table><tr><th>Author, year</th><th>Side</th><th>Differences in results</th></tr>"
-            "<tr><td>Okun et al.,\n2009 [116]</td><td>Unilateral</td><td>-Worse verbal fluency<br>-Greater QOL with GPi\nin the STN group</td></tr></table>")
+            "<tr><td>Okun et al.,\n2009 [116]</td><td>Unilateral</td><td>-Worse verbal fluency<br>-Greater "
+            "QOL with GPi\nin the STN group</td></tr></table>")
 
 
 def test_a_raw_newline_in_a_cell_is_whitespace_and_only_a_br_is_a_line():
@@ -146,7 +151,10 @@ def test_a_raw_newline_in_a_cell_is_whitespace_and_only_a_br_is_a_line():
 def test_a_raw_newline_in_a_cell_does_not_break_a_row_group():
     from omni_parse_bench import views
     from omni_parse_bench.scorers.unit_tests import runners
-    t = runners.TableCell("-Greater QOL with GPi in the STN group", {}, 0, headings=("Differences in results",),
+    t = runners.TableCell("-Greater QOL with GPi in the STN group",
+        {},
+        0,
+        headings=("Differences in results",),
                           row_groups=("Okun et al., 2009 [116]", "Unilateral"))
     v = views.html(NEWLINES.replace("-Worse verbal fluency<br>", ""))
     with switches.using(table_newline_space=True):
@@ -184,7 +192,8 @@ def test_the_same_table_with_the_rowspan_one_row_shorter_already_passes():
 
 
 def test_a_first_own_cell_with_only_empty_cells_beside_it_is_a_section_row_past_a_carried_cell():
-    html = ("<table><tr><th>R</th><th>G</th><th>V</th></tr><tr><td rowspan=4>X</td><td>h</td><td>0</td></tr><tr><td>Edu</td><td></td></tr>"
+    html = ("<table><tr><th>R</th><th>G</th><th>V</th></tr><tr><td "
+            "rowspan=4>X</td><td>h</td><td>0</td></tr><tr><td>Edu</td><td></td></tr>"
             "<tr><td>a</td><td>1</td></tr><tr><td>b</td><td>2</td></tr></table>")
     with switches.using(table_grid_whatwg=True, table_section_own_cells=True):
         t = tables.parse(html)[0]
@@ -225,7 +234,8 @@ def test_red_team_a_lone_one_column_cell_beside_a_carried_cell_is_not_a_section(
         assert not _under(_N, "9", section="n (%)")
 
 
-_OVERLAP = ('<table><tr><td>Head</td><td>c1</td><td>c2</td></tr><tr><td>a</td><td>1</td><td rowspan="3">p</td></tr>'
+_OVERLAP = ('<table><tr><td>Head</td><td>c1</td><td>c2</td></tr><tr><td>a</td><td>1</td><td '
+            'rowspan="3">p</td></tr>'
             '<tr><td colspan="3">SEC</td></tr><tr><td>b</td><td>2</td></tr></table>')
 
 
@@ -238,8 +248,10 @@ def test_a_section_cell_whose_colspan_overlaps_a_carried_rowspan_is_still_the_se
 
 
 _OVERSHOOT = ("<table><tr><th>V</th><th>R</th><th>NR</th><th>p</th></tr><tr><td colspan=4>Etiology</td></tr>"
-              "<tr><td>x</td><td>1</td><td>2</td><td rowspan=3>0.7</td></tr><tr><td>y</td><td>3</td><td>4</td></tr>"
-              "<tr><td colspan=4>MRI, n (%)</td></tr><tr><td>Multi</td><td>19</td><td>17 (51.5%)</td><td>0.8</td></tr></table>")
+              "<tr><td>x</td><td>1</td><td>2</td><td "
+              "rowspan=3>0.7</td></tr><tr><td>y</td><td>3</td><td>4</td></tr>"
+              "<tr><td colspan=4>MRI, n (%)</td></tr><tr><td>Multi</td><td>19</td><td>17 "
+              "(51.5%)</td><td>0.8</td></tr></table>")
 
 
 def test_real9_a_rowspan_that_overshoots_its_group_does_not_unmake_the_next_section_row():
@@ -250,7 +262,8 @@ def test_real9_a_rowspan_that_overshoots_its_group_does_not_unmake_the_next_sect
 
 def test_a_lone_own_cell_in_the_first_column_is_a_section_row_though_cells_are_carried_beside_it():
     # the reference's (ii): the first own cell is the only label and no other own cell has text
-    html = ("<table><tr><th>V</th><th>R</th><th>NR</th></tr><tr><td>x</td><td rowspan=3>9</td><td rowspan=3>8</td></tr>"
+    html = ("<table><tr><th>V</th><th>R</th><th>NR</th></tr><tr><td>x</td><td rowspan=3>9</td><td "
+            "rowspan=3>8</td></tr>"
             "<tr><td>Loss</td></tr><tr><td>b</td></tr></table>")
     with switches.set_all(True):
         t = tables.parse(html)[0]

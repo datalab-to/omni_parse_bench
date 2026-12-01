@@ -1,5 +1,6 @@
-"""1117 (3) on combined 1bc3384 (12:10 C, 11:50(1)): the raised '02' glued after an unlisted word is a Mark in every form (sup, glyph, math): a repeat Text 'Cardiac' still counts it once.
-A listed unit keeps its exponent ('m²' is not 'm'). space_charged."""
+"""1117 (3) on combined 1bc3384 (12:10 C, 11:50(1)): the raised '02' glued after an unlisted word is a Mark in
+every form (sup, glyph, math): a repeat Text 'Cardiac' still counts it once. A listed unit keeps its exponent
+('m²' is not 'm'). space_charged."""
 
 import pytest
 
@@ -17,7 +18,16 @@ def count_ok(text, page, n):
     return R.repeat(R.Repeat(R.Text(text, 0), n), views.html(page))[0]
 
 
-@pytest.mark.parametrize("page", ["<p>Cardiac<sup>02</sup> x</p>", "<p>Cardiac⁰² x</p>", "<p>Cardiac$^{02}$ x</p>", "<p>Cardiac\\( ^{02} \\) x</p>", "<p>Cardiac\\(^{02}\\) x</p>"])
+@pytest.mark.parametrize(
+    "page",
+    [
+        "<p>Cardiac<sup>02</sup> x</p>",
+        "<p>Cardiac⁰² x</p>",
+        "<p>Cardiac$^{02}$ x</p>",
+        "<p>Cardiac\\( ^{02} \\) x</p>",
+        "<p>Cardiac\\(^{02}\\) x</p>",
+    ],
+)
 def test_a_raised_mark_after_the_word_is_no_glue(page):
     assert count_ok("Cardiac", page, 1) and not count_ok("Cardiac", page, 2)
 

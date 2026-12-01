@@ -1,5 +1,6 @@
-"""Characterisation of the table grid and reading seams (refactor step 8): each input maps to the exact `Table`
-the code produced before the grid and the readers were moved into their own modules. Nothing here is a new rule."""
+"""Characterisation of the table grid and reading seams (refactor step 8): each input maps to the exact
+`Table` the code produced before the grid and the readers were moved into their own modules. Nothing here is a
+new rule."""
 from __future__ import annotations
 
 import json
@@ -26,7 +27,8 @@ SPECS = {
 HTML = {
     "surya": (DATA / "tbl_whatwg_surya_pm10.html").read_text(),
     "education": (DATA / "tbl_whatwg_education.html").read_text(),
-    "mixed": "<table><thead><tr><th>A</th><th>B</th></tr></thead><tr><td rowspan=0>x<br>y</td><td>1<sup>2</sup></td></tr>"
+    "mixed": "<table><thead><tr><th>A</th><th>B</th></tr></thead><tr><td "
+             "rowspan=0>x<br>y</td><td>1<sup>2</sup></td></tr>"
              "<tr><td><img src=a></td></tr></table><p>t</p><table><tr><td>z</td></tr></table>",
 }
 
@@ -58,7 +60,8 @@ def _readings() -> dict:
                         out[f"{name}/{cfg}/{i}/{c}"] = repr(
                             [sorted(tables.heading(t, c, d)) for d in ("up", "down", "left", "right")])
                         out[f"{name}/{cfg}/{i}/{c}/ab"] = repr((tables.above(t, c), tables.beside(t, c),
-                                                               tables.section(t, c), tables.section(t, c, lambda s: True),
+                                                               tables.section(t, c),
+                                                               tables.section(t, c, lambda s: True),
                                                                tables.spanning_rows(t, c)))
     return out
 

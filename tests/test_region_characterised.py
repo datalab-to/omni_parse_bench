@@ -1,6 +1,6 @@
 """Characterisation of the closed region on the chain (`runners._chain_verbatim`, refactor step 8): each
-(page, anchors, content, budget) maps to the exact verdict and reason it gave before its anchor search, pairing,
-scoped reading and comparison were split into helpers. Nothing here is a new rule."""
+(page, anchors, content, budget) maps to the exact verdict and reason it gave before its anchor search,
+pairing, scoped reading and comparison were split into helpers. Nothing here is a new rule."""
 from __future__ import annotations
 
 import json
@@ -22,7 +22,13 @@ CASES = {
     "content_case": (f"<p>{S} 1 may</p><p>{E} Paris</p>", S, E, "1 May", 0),
     "content_edit": (f"<p>{S} 1 Mya</p><p>{E} Paris</p>", S, E, "1 May", 1),
     "content_long": (f"<p>{S} 1 May 1985 in Rome</p><p>{E} Paris</p>", S, E, "1 May", 2),
-    "table": (f"<table><tr><td>{S}</td><td>1 May</td></tr><tr><td>{E}</td><td>x</td></tr></table>", S, E, "1 May", 0),
+    "table": (
+        f"<table><tr><td>{S}</td><td>1 May</td></tr><tr><td>{E}</td><td>x</td></tr></table>",
+        S,
+        E,
+        "1 May",
+        0,
+    ),
     "two_copies": (f"<p>{S} 1 May</p><p>{E} x</p><p>{S}</p><p>{E} y</p>", S, E, "1 May", 0),
     "three_copies": (f"<p>{S} 1</p><p>{E}</p><p>{S} 2</p><p>{E}</p><p>{S} 3</p><p>{E}</p>", S, E, "1", 0),
     "reopened": (f"<p>{S} {S} 1 May</p><p>{E} x</p>", S, E, "1 May", 0),
@@ -34,7 +40,13 @@ CASES = {
     "end_none": (f"<p>{S} a b c</p>", S, None, "a b c", 0),
     "both_none": ("<p>whole page</p>", None, None, "whole page", 0),
     "both_none_empty": ("", None, None, None, 0),
-    "longer_end": ("<p>Table 3 rows</p><p>Table 3 (continued)</p><p>more</p>", "Table 3", "Table 3 (continued)", "rows", 0),
+    "longer_end": (
+        "<p>Table 3 rows</p><p>Table 3 (continued)</p><p>more</p>",
+        "Table 3",
+        "Table 3 (continued)",
+        "rows",
+        0,
+    ),
     "longer_start": ("<p>Table 3 (continued) x</p><p>End</p>", "Table 3", "End", "(continued) x", 0),
     "wrap": ("<p>Name: self-<br>aware</p><p>Next: x</p>", "Name:", "Next:", "selfaware", 0),
     "wrap_kept": ("<p>Name: self-<br>aware</p><p>Next: x</p>", "Name:", "Next:", "self-aware", 0),
@@ -51,7 +63,9 @@ CASES = {
     "math_alt": ("<p>Eq: x<sup>2</sup></p><p>End: x</p>", "Eq:", "End:", "x2", 0),
     "nul": ("<p>Na\x00me: v</p><p>End: x</p>", "End:", None, None, 0),
     "unicode": ("<p>Nom: Éric</p><p>Fin: x</p>", "Nom:", "Fin:", "Éric", 0),
-    "nested": (f"<div><p>{S}</p><table><tr><td>a</td><td>b</td></tr></table><p>{E}</p></div>", S, E, "a b", 0),
+    "nested": (
+        f"<div><p>{S}</p><table><tr><td>a</td><td>b</td></tr></table><p>{E}</p></div>", S, E, "a b", 0,
+    ),
     "end_before_start": (f"<p>{E} 1</p><p>{S} 2</p>", S, E, "2", 0),
     "word_edge": ("<p>xName: v</p><p>End: x</p>", "Name:", "End:", "v", 0),
 }
@@ -59,7 +73,8 @@ CONFIGS = ("all", "region")
 
 
 def run(html, start, end, content, k, cfg):
-    with switches.set_all(cfg == "all"), switches.using(region=True):  # each config pinned, whatever OPB_SWITCHES says
+    # each config pinned, whatever OPB_SWITCHES says
+    with switches.set_all(cfg == "all"), switches.using(region=True):
         out = R._chain_verbatim(R.Verbatim(start, end, content, k), views.html(html))
     return [bool(out[0]), out[1]]
 

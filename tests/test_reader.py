@@ -286,9 +286,20 @@ def test_a_math_element_is_a_math_token_with_its_source():
 
 def test_checkboxes_and_numbered_lists_are_read():
     html = "<input type=checkbox checked><input type=radio><ol start=3><li>a<li>b</ol>"
-    with switches.pinned(space_charged=False):  # the 1.9.0 reading: the number a browser draws is read as text
-        assert toks(html) == [("Sym", "☒"), ("Sym", "☐"), ("Qty", "3"), ("Sym", "."), ("Word", "a"), ("Qty", "4"), ("Sym", "."), ("Word", "b")]
-    with switches.pinned(space_charged=True):  # restated, 1117 (1) at combined 1bc3384 / spec 11:25(4): an <ol> number is not printed text
+    # the 1.9.0 reading: the number a browser draws is read as text
+    with switches.pinned(space_charged=False):
+        assert toks(html) == [
+            ("Sym", "☒"),
+            ("Sym", "☐"),
+            ("Qty", "3"),
+            ("Sym", "."),
+            ("Word", "a"),
+            ("Qty", "4"),
+            ("Sym", "."),
+            ("Word", "b"),
+        ]
+    # restated, 1117 (1) at combined 1bc3384 / spec 11:25(4): an <ol> number is not printed text
+    with switches.pinned(space_charged=True):
         assert toks(html) == [("Sym", "☒"), ("Sym", "☐"), ("Word", "a"), ("Word", "b")]
 
 
@@ -380,9 +391,11 @@ def test_quantities(s, want):
         ("= -5", [("Sym", "="), ("Qty", "-5")]),
         ("a -5", [("Word", "a"), ("Qty", "-5")]),
         ("- 0.756", [("Sym", "-"), ("Qty", "0.756")]),  # U2: a dash with a space after it is no sign
-        ("a − 0.756", [("Word", "a"), ("Qty", "-0.756")]),  # SS1: a Word on the left is no operand: the spaced sign is a Sign
+        # SS1: a Word on the left is no operand: the spaced sign is a Sign
+        ("a − 0.756", [("Word", "a"), ("Qty", "-0.756")]),
         ("5 − 3", [("Qty", "5"), ("Sym", "−"), ("Qty", "3")]),
-        ("中-5", [("Word", "中"), ("Qty", "-5")]),  # spec v1.5 D8: after a letter of an unspaced script a glued dash is a sign
+        # spec v1.5 D8: after a letter of an unspaced script a glued dash is a sign
+        ("中-5", [("Word", "中"), ("Qty", "-5")]),
         ("COVID-19", [("Word", "COVID"), ("Sym", "-"), ("Qty", "19")]),
     ],
 )
@@ -569,7 +582,8 @@ def _check_fold():
         ("Word", "fix"), ("Word", "the"), ("Sym", '"'), ("Word", "quote"), ("Sym", '"'), ("Sym", "-"),
         ("Word", "x"), ("Sym", "①"), ("Word", "ABC"), ("Qty", "12"), ("Qty", "34"), ("Word", "a"),
         ("Word", "b")]
-    assert toks("<p>• Bullet</p>") == [("Sym", "•"), ("Word", "Bullet")]  # B17: the bullet is text, free to leave out
+    # B17: the bullet is text, free to leave out
+    assert toks("<p>• Bullet</p>") == [("Sym", "•"), ("Word", "Bullet")]
 
 
 def test_a_quantity_keeps_its_spelling_through_the_fold():
@@ -582,9 +596,9 @@ def test_with_text_fold_off_the_reading_is_the_unfolded_one():
 
 
 def test_long_inputs_are_linear_and_do_not_recurse():
-    """A long fraction chain reads without recursion (a fraction is one `a/b`, spec 2.3, so with the spec on it is a
-    run of fractions), and a very long line of symbols reads in time linear in its length (these once recursed and
-    went quadratic)."""
+    """A long fraction chain reads without recursion (a fraction is one `a/b`, spec 2.3, so with the spec on
+    it is a run of fractions), and a very long line of symbols reads in time linear in its length (these once
+    recursed and went quadratic)."""
     import time
 
     from omni_parse_bench import reader
@@ -683,7 +697,8 @@ def test_a_math_span_in_the_text_is_one_math_token_when_the_rule_is_on():
 
 def test_one_space_before_a_cjk_magnitude_is_not_part_of_the_quantity_when_the_rule_is_on():
     with switches.using(qty_spaced_suffix=True, unit_after_number=False):
-        # spec v1.5 D2 (this fixture has the spec on): a spaced magnitude is a Number and a Word, not one quantity
+        # spec v1.5 D2 (this fixture has the spec on): a spaced magnitude is a Number and a Word, not one
+        # quantity
         assert gold("2100万") == [("Qty", "2100万")]
         assert gold("2100 万") == [("Qty", "2100"), ("Word", "万")]
         a, b = reader.tokenize("3.5 億"), reader.tokenize("3.5億")
@@ -724,4 +739,5 @@ def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_when_the_rule_is_on
         assert [t.canon for t in reader.tokenize("kg{1}") if t.cls == "Qty"] == ["1"]
     with switches.using(unit_exponent_dash=True, qty_suffix_across_sup=False):
         plain = reader.tokenize("M-1s-1")
-        assert [t.canon for t in plain if t.cls == "Qty"] == ["-1s-1"]  # the plain reading: one chain (spec 2.6)
+        # the plain reading: one chain (spec 2.6)
+        assert [t.canon for t in plain if t.cls == "Qty"] == ["-1s-1"]

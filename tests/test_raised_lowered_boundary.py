@@ -1,7 +1,9 @@
-"""1117 ruling 17:55(a): a form boundary is a token boundary; raised to lowered is a form change. `z<sup>n</sup><sub>m</sub>` stays two tokens
-(n raised, m lowered), as `z<sub>n</sub><sup>m</sup>` does; two adjacent runs of ONE form still read as one word (`z<sub>a</sub><sub>b</sub>` is `zab`).
-Verdicts frozen from the oracle (~/git/.hv/1128-sonnet-spec-ref/reference, python3.14, minimal k at Text/Words; k=3 of a gold with no blank is a
-DegenerateBudget there, so only rows whose minimum is at most 2 or that fail at all four k are frozen). space_charged."""
+"""1117 ruling 17:55(a): a form boundary is a token boundary; raised to lowered is a form change.
+`z<sup>n</sup><sub>m</sub>` stays two tokens (n raised, m lowered), as `z<sub>n</sub><sup>m</sup>` does; two
+adjacent runs of ONE form still read as one word (`z<sub>a</sub><sub>b</sub>` is `zab`). Verdicts frozen from
+the oracle (~/git/.hv/1128-sonnet-spec-ref/reference, python3.14, minimal k at Text/Words; k=3 of a gold with
+no blank is a DegenerateBudget there, so only rows whose minimum is at most 2 or that fail at all four k are
+frozen). space_charged."""
 
 import pytest
 
@@ -15,15 +17,21 @@ def rules_on():
 
 
 def stream(html):
-    return [(t.text, tuple(sorted(t.markup))) for t in reader.read(html, output=True).tokens if t.text.strip()]
+    return [
+        (t.text, tuple(sorted(t.markup))) for t in reader.read(html, output=True).tokens if t.text.strip()
+    ]
 
 
 def test_sup_then_sub_is_two_tokens():
-    assert stream("<p>z<sup>n</sup><sub>m</sub> k</p>") == [("z", ()), ("n", ("sup",)), ("m", ("sub",)), ("k", ())]
+    assert stream("<p>z<sup>n</sup><sub>m</sub> k</p>") == [
+        ("z", ()), ("n", ("sup",)), ("m", ("sub",)), ("k", ()),
+    ]
 
 
 def test_sub_then_sup_is_two_tokens():
-    assert stream("<p>z<sub>n</sub><sup>m</sup> k</p>") == [("z", ()), ("n", ("sub",)), ("m", ("sup",)), ("k", ())]
+    assert stream("<p>z<sub>n</sub><sup>m</sup> k</p>") == [
+        ("z", ()), ("n", ("sub",)), ("m", ("sup",)), ("k", ()),
+    ]
 
 
 def test_idx_23_like_line():
@@ -46,12 +54,21 @@ def verdicts(gold, out):
 
     def first(point):
         p = {"Text": chain.TEXT, "Words": chain.WORDS}[point]
-        return next((k for k in range(4) if chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), p, k)), None)
+        return next(
+            (
+                k for k in range(4)
+                if chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), p, k)
+            ),
+            None,
+        )
 
     return first("Text"), first("Words")
 
 
-MISMATCH = "the chain's Words verdict differs from the oracle's: reported, not frozen (the reader splits the tokens; the Words glue of two adjacent tokens is the chain's)"
+MISMATCH = (
+    "the chain's Words verdict differs from the oracle's: reported, not frozen (the reader splits the "
+    "tokens; the Words glue of two adjacent tokens is the chain's)"
+)
 SUP_SUB, SUB_SUP = "z<sup>n</sup><sub>m</sub>", "z<sub>n</sub><sup>m</sup>"
 
 

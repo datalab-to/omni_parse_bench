@@ -1,4 +1,5 @@
-"""1117 (2) realDI '0.03' x3: the number inside a math span `\\( (p = 0.03) \\)` is a bare Number: the closing '$' of the span is no currency sign. space_charged."""
+"""1117 (2) realDI '0.03' x3: the number inside a math span `\\( (p = 0.03) \\)` is a bare Number: the closing
+'$' of the span is no currency sign. space_charged."""
 
 import pytest
 

@@ -1,8 +1,9 @@
-"""Spec 03:10, window edges inside a Code: an edge may fall at a letter|non-letter boundary, never inside a digit run.
+"""Spec 03:10, window edges inside a Code: an edge may fall at a letter|non-letter boundary, never inside a
+digit run.
 
-What stands between two edges is read by its own roles, with the character before the cut as left context: `-5` in
-`x-5` is a Sign and a Number, `¾` in `a¾` is a fraction. A digit glued to a letter stays glued (Q38), so a part
-that starts at a letter or a digit is no cut reading.
+What stands between two edges is read by its own roles, with the character before the cut as left context:
+`-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a fraction. A digit glued to a letter stays glued (Q38),
+so a part that starts at a letter or a digit is no cut reading.
 """
 
 from __future__ import annotations
@@ -50,7 +51,8 @@ def test_a_part_between_two_letter_edges_reads_by_its_own_roles(gold, out, point
         ("5", "a5"),  # a digit glued to a letter stays glued (Q38)
         ("5", "ab-5xyz"),
         ("-5", "x-57"),
-        (".5", "see Fig.5 here"),  # a leading dot after a letter is no number's dot (R3): the cut keeps its left context
+        # a leading dot after a letter is no number's dot (R3): the cut keeps its left context
+        (".5", "see Fig.5 here"),
     ],
 )
 def test_no_edge_falls_inside_a_digit_run_and_a_glued_digit_stays_glued(gold, out, point):
@@ -64,7 +66,8 @@ def test_the_rule_has_its_own_switch():
 
 
 def test_the_page_keeps_a_fraction_glyph_glued_to_a_letter_as_the_text_it_is():
-    """The fold's `3/4` took the `3` into the word (`a3`, `/`, `¾`); the glyph stays, so the text is the source's."""
+    """The fold's `3/4` took the `3` into the word (`a3`, `/`, `¾`); the glyph stays, so the text is the
+    source's."""
     doc = reader.read("<p>a¾</p>")
     assert doc.text == "a¾"
     assert [t.text for t in doc.tokens] == ["a", "¾"]
@@ -72,9 +75,13 @@ def test_the_page_keeps_a_fraction_glyph_glued_to_a_letter_as_the_text_it_is():
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
-@pytest.mark.parametrize(("gold", "out"), [("-5", "x-5"), ("-5", "the x-5 jet"), ("-3", "model m-3 here"), ("-16", "the F-16 jet")])
+@pytest.mark.parametrize(
+    ("gold", "out"),
+    [("-5", "x-5"), ("-5", "the x-5 jet"), ("-3", "model m-3 here"), ("-16", "the F-16 jet")],
+)
 def test_a_cut_at_a_letter_and_a_dash_invents_no_sign(gold, out, point):
-    """Option B (03:10, signed R16/B14): the dash after a letter is no Sign of a cut part; the bare digits stay found."""
+    """Option B (03:10, signed R16/B14): the dash after a letter is no Sign of a cut part; the bare digits
+    stay found."""
     assert not found(gold, out, point) and found(gold[1:], out, point)
 
 

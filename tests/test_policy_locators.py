@@ -1,4 +1,5 @@
-"""The scoped locator options (`policy.locator_rules`) equal the set expressions in the verbatim and blank-field
+"""The scoped locator options (`policy.locator_rules`) equal the set expressions in the verbatim and
+blank-field
 locators they name: no verdict moves."""
 
 import pytest

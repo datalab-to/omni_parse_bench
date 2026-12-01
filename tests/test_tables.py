@@ -16,7 +16,8 @@ SPECS = [
 
 
 def _neighbours(name: str) -> dict[str, list[str]]:
-    with switches.pinned(table_grid_whatwg=False):   # the older reading, where a later colspan cuts a rowspan short
+    # the older reading, where a later colspan cuts a rowspan short
+    with switches.pinned(table_grid_whatwg=False):
         t = _grid(SPECS)
     cell = next(c for c, x in t.text.items() if x == name)
     return {d: sorted(t.text[x] for x in getattr(t, d)[cell]) for d in ("up", "down", "left", "right")}
