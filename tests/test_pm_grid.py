@@ -105,7 +105,8 @@ def test_a_math_span_with_a_minus_matches_itself_after_a_number(text, point):
 
 
 @pytest.mark.xfail(
-    reason="glued Number before a math span with a minus: fails at c31 too (known deviation, oracle passes)",
+    reason="glued Number before a math span with a minus: known deviation (spec_decisions_v15.md:599-600, 15:30, "
+           "Hunter's deferral to after 1.10.0; fails at c31 too, the oracle passes)",
     strict=False,
 )
 @pytest.mark.parametrize("text", MATH_SELF_GLUED)
