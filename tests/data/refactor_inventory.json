@@ -616,7 +616,7 @@
     "reader": 12,
     "score": 19,
     "summarize": 1,
-    "switches": 98,
+    "switches": 99,
     "tables": 4,
     "task": 1,
     "texsymbols": 2,
@@ -702,6 +702,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -811,6 +812,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -922,6 +924,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -1036,6 +1039,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -1151,6 +1155,7 @@
     "tests/chain_characterisation.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -1264,6 +1269,7 @@
     "tests/metamorphic/test_text_matching.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_properties.py",
@@ -1377,6 +1383,7 @@
     "tests/chain_characterisation.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -1485,6 +1492,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -1596,6 +1604,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -1707,6 +1716,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -1818,6 +1828,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -1926,6 +1937,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2039,6 +2051,7 @@
     "tests/metamorphic/test_step4_rules.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2151,6 +2164,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2262,6 +2276,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2371,6 +2386,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2481,6 +2497,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2599,6 +2616,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2710,6 +2728,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2822,6 +2841,7 @@
     "tests/chain_characterisation.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -2933,6 +2953,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -3047,6 +3068,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -3156,6 +3178,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -3265,6 +3288,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_order_own_diffs.py",
     "tests/test_policy.py",
@@ -3381,6 +3405,7 @@
     "tests/chain_characterisation.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -3494,6 +3519,7 @@
     "tests/chain_characterisation.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -3605,6 +3631,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -3714,6 +3741,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -3822,6 +3850,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -3967,6 +3996,7 @@
     "tests/chain_characterisation.py",
     "tests/metamorphic/test_fold_steps_and_table_rules.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -4076,6 +4106,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -4187,6 +4218,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -4297,6 +4329,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -4407,6 +4440,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -4523,6 +4557,7 @@
     "tests/chain_characterisation.py",
     "tests/conftest.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -4633,6 +4668,7 @@
     "tests/chain_characterisation.py",
     "tests/conftest.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -4776,6 +4812,7 @@
     "tests/test_chain.py",
     "tests/test_cjk_blank_text.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -4890,6 +4927,7 @@
     "tests/chain_characterisation.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5002,6 +5040,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5113,6 +5152,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5221,6 +5261,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5330,6 +5371,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5443,6 +5485,7 @@
     "tests/metamorphic/test_outputs_and_scores.py",
     "tests/test_blank_after.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5553,6 +5596,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5663,6 +5707,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5772,6 +5817,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5880,6 +5926,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -5999,6 +6046,7 @@
     "tests/chain_characterisation.py",
     "tests/conftest.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -6107,6 +6155,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -6223,6 +6272,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -6337,6 +6387,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -6451,6 +6502,7 @@
     "tests/chain_characterisation.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -6562,6 +6614,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -6673,6 +6726,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -6785,6 +6839,7 @@
     "tests/chain_characterisation.py",
     "tests/test_chain.py",
     "tests/test_long_page_work.py",
+    "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
     "tests/test_policy.py",
     "tests/test_reader.py",
@@ -7046,7 +7101,8 @@
    "data_files": [
     "mathread_corpus.json",
     "mathread_golden.json"
-   ]
+   ],
+   "uses_switches": true
   },
   "tests/test_msup_cell.py": {
    "uses_switches": true
