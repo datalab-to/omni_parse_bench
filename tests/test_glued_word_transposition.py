@@ -31,3 +31,20 @@ def test_a_swap_of_two_later_letters_of_a_glued_word_costs_one(gold, page):
 ])
 def test_a_swap_touching_the_digits_still_fails(gold, page):
     assert not present(gold, page, 1)
+
+
+@pytest.mark.parametrize("gold,page", [
+    ("2015Positive", "2015Positve"),  # one deleted letter right of the digits
+    ("2015Positive", "2015Poitive"),
+    ("2015Positive", "2015Posxtive"),  # one substituted letter
+    ("Positive2015", "Positve2015"),  # digits after the word
+])
+def test_one_deletion_or_substitution_right_of_the_digits_costs_one(gold, page):
+    assert not present(gold, page, 0)
+    assert present(gold, page, 1)
+
+
+def test_two_deleted_letters_cost_two_with_or_without_digits():
+    # 'Pstive' is two deletions from 'Positive' (o, i), as the redteam's 15:20 note counted one: it is not one edit
+    assert not present("Positive", "Pstive", 1) and present("Positive", "Pstive", 2)
+    assert not present("2015Positive", "2015Pstive", 1) and present("2015Positive", "2015Pstive", 2)
