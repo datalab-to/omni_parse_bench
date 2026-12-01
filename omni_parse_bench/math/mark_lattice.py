@@ -21,16 +21,9 @@ from __future__ import annotations
 
 import bisect
 
-from .chain_cells import cells
-from .chain_core import (
-    CASED,
-    INF,
-    Cell,
-    Window,
-    _mark_text,
-    rules_now,
-)
-from .chain_cost import _sub
+from omni_parse_bench.chain_cells import cells
+from omni_parse_bench.chain_core import CASED, INF, Cell, Window, _mark_text, rules_now
+from omni_parse_bench.chain_cost import _sub
 from omni_parse_bench.reading.reader import BREAK, MARK, SPACE, Token
 
 

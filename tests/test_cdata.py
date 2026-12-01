@@ -3,7 +3,7 @@ inside it ends it early and what follows is text; the text view and the format r
 from __future__ import annotations
 
 
-from omni_parse_bench import marks
+from omni_parse_bench.math import marks
 from omni_parse_bench.reading import views
 
 PAGE = "<p>x <![CDATA[a>b]]>c y</p>"

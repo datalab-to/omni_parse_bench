@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import equations
+from omni_parse_bench.math import equations
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers import unit_tests

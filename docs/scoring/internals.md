@@ -73,7 +73,7 @@ families unified, then two single quotes in a row read as a double quote (TeX's 
 pair `'’`, so an apostrophe next to a quote mark reads as a double quote too: `Smiths'’` is `smiths"`); full-width punctuation made ASCII; a decimal middle dot made a point; spacing collapsed;
 lowercase. A run of three single quotes reads its first two as the double quote (`'''` is `"'`).
 
-Math is read by pylatexenc, plus a table of symbols it leaves out (`omni_parse_bench/texsymbols.py`): each command
+Math is read by pylatexenc, plus a table of symbols it leaves out (`omni_parse_bench/math/texsymbols.py`): each command
 there reads as the character the equation test renders it as, so `$\neg p$`, `$a \ne b$` and `$a \leqslant b$` read
 as `¬p`, `a≠b` and `a≤b`, and the text and equation tests agree on what a command means. `\mbox`, `\texttt`,
 `\textsf`, `\textmd` and `\textup` read their words, as `\text` does. The fold also unifies the slanted and
@@ -131,7 +131,7 @@ side lacks it, and frees a space beside punctuation or a symbol ([chain.md](chai
 
 ## The dollar reader
 
-A `$` is either a math delimiter or a currency sign. One reader (`omni_parse_bench/mathspans.py`) decides which
+A `$` is either a math delimiter or a currency sign. One reader (`omni_parse_bench/math/mathspans.py`) decides which
 for both the text tests and the equation test. Its rules:
 
 - a single-dollar span stays on one line (a block tag ends it, a `<br>` does not); `$$..$$` may span lines;

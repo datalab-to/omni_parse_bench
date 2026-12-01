@@ -24,7 +24,8 @@ from fuzzysearch.common import group_matches
 from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
 
-from omni_parse_bench import marks, mathspans, policy, quantity, tables
+from omni_parse_bench import policy, tables
+from omni_parse_bench.math import marks, mathspans, quantity
 from omni_parse_bench.reading import markdown, normalize, reader, views
 from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, regions, schema
 
@@ -860,7 +861,8 @@ def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:
     """Spec R20 (v1.5f): an anchor may cut between a number and its unit (`nm)` after `795 nm`). A quantity
     with a unit is cut into its number, the blank and the unit word where an anchor starts with the unit's
     letters or ends with the number's digits; the content between then reads the number alone."""
-    from omni_parse_bench import chain, quantity
+    from omni_parse_bench import chain
+    from omni_parse_bench.math import quantity
     if not any(x.cls == chain.QTY for x in out):
         return out
     folded = [chain.tokens_of_gold(a) for a in anchors]
@@ -1167,7 +1169,7 @@ def _latex_found(latex: str, v: views.Html) -> Mark:
     """The equation is in the output's math, compared by what KaTeX renders (`equations`); or, for an
     equation plain text writes without loss (`plain`), its text reading is in the output's text, as a
     text test would find it."""
-    from omni_parse_bench import equations
+    from omni_parse_bench.math import equations
 
     ok, why = equations.appears(latex, v.html)
     # Note: "3σ" and "α = 0.05" are faithful transcriptions of $3\sigma$ and $\alpha = 0.05$, as a text
@@ -1818,7 +1820,7 @@ def _unit_spaces_gone(cell: str) -> str:
     space before any other word stays (`5 cats` is not `5cats`)."""
     global _UNITS_FOLDED
     if _UNITS_FOLDED is None:
-        from omni_parse_bench import quantity
+        from omni_parse_bench.math import quantity
 
         _UNITS_FOLDED = frozenset(u.lower() for u in quantity.UNITS)
     cell = _UNIT_SPACE.sub("", cell)

@@ -425,19 +425,19 @@ omni_parse_bench/
   reading/fold.py         the Id to Text fold, as a table of operations
   chain.py        the normalizer chain Id < Text < Cased < Words and its one distance; with chain_core.py (shared
                   vocabulary), chain_cells.py (the cells), chain_cost.py (the substitution cost), chain_search.py
-                  (the window search) and mark_lattice.py (whether a gold's footnote marks survive in a window)
-  quantity.py     the quantity vocabulary and unit predicates (quantity_tables.json: the signed unit and currency tables)
+                  (the window search) and math/mark_lattice.py (whether a gold's footnote marks survive in a window)
+  math/quantity.py     the quantity vocabulary and unit predicates (math/quantity_tables.json: the signed unit and currency tables)
   policy.py       the scorer's policy as one named value, and the locator options
-  marks.py        the marks an output's text carries (bold, italic, ...), for `format`
-  mathread.py, mathspans.py, texsymbols.py   math spans: where they are and how they read
+  math/marks.py        the marks an output's text carries (bold, italic, ...), for `format`
+  math/mathread.py, mathspans.py, texsymbols.py   math spans: where they are and how they read
   reading/normalize.py    fold and squeeze on plain strings: the loader's length checks, `repeat` and a few table reads
   pooling.py, uncertainty.py    document weights, and intervals and comparisons of scores
   work.py         deterministic work counters for the reader and the chain search
   errors.py       the exceptions raised on purpose
   tables/         HTML tables as grids of cells, with neighbors and headings (from olmOCR's parser):
                   __init__.py the parser, grid.py where each cell sits, reads.py its headings and labels
-  equations.py    equations compared by what KaTeX renders them to
-  katex/          KaTeX (MIT), run in an embedded V8 (mini-racer)
+  math/equations.py    equations compared by what KaTeX renders them to
+  math/katex/     KaTeX (MIT), run in an embedded V8 (mini-racer)
   reading/markdown.py     markdown → HTML, the one converter the harness runs on every provider's markdown
   harness/        producing predictions:
     adapter.py    Parser: an omni-bench-core adapter for a document, written for one page (SUPPORTS, keys,

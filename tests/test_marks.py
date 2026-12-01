@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import marks
+from omni_parse_bench.math import marks
 
 F = frozenset
 

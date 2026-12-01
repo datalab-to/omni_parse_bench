@@ -5,7 +5,7 @@ parser) and is HIDDEN: every text path (present, absent, order, repeat) and the 
 its text is visible there, to every reader. The fix is the format reader (`marks.read`), not `views`."""
 import pytest
 
-from omni_parse_bench import marks
+from omni_parse_bench.math import marks
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 

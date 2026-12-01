@@ -191,7 +191,7 @@ def test_a_glued_unit_keeps_its_case(x):
     assume(x[q.start:q.end] == q.text)
     suffix = re.search(r"[A-Za-z]+$", q.text)[0]
     changed = x[: q.end - len(suffix)] + suffix.swapcase() + x[q.end:]
-    from omni_parse_bench import quantity
+    from omni_parse_bench.math import quantity
 
     for p in (chain.TEXT, chain.WORDS):
         if p == chain.WORDS and quantity.identity(suffix.swapcase(), fold=True) == quantity.identity(suffix, fold=False):

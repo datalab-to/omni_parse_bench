@@ -5,7 +5,7 @@
 printed (docs/scoring/reader.md, the one reader of what a page hides)."""
 import pytest
 
-from omni_parse_bench import marks
+from omni_parse_bench.math import marks
 from omni_parse_bench.reading import views
 
 HIDDEN = [

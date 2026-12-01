@@ -37,7 +37,8 @@ from collections.abc import Iterable, Iterator
 import html5lib
 import regex
 
-from omni_parse_bench import mathread, quantity, work
+from omni_parse_bench import work
+from omni_parse_bench.math import mathread, quantity
 from omni_parse_bench.reading.views import MalformedOutput
 
 # ------------------------------------------------------------------------------------------ token classes

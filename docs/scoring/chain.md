@@ -2,7 +2,7 @@
 
 A text claim is read at one point of a chain, and matched by one distance. The code is `omni_parse_bench/chain.py`
 (the points and the entry points), with `chain_core.py` (the shared vocabulary), `chain_cells.py` (the cells),
-`chain_cost.py` (the substitution cost), `chain_search.py` (the window search) and `mark_lattice.py` (footnote
+`chain_cost.py` (the substitution cost), `chain_search.py` (the window search) and `math/mark_lattice.py` (footnote
 marks in a window); the tokens come from `reading/reader.py`, and `reading/fold.py` is the Id to Text fold, as a table of
 operations. Every rule below is named, and every rule is always applied. `present`, `order`, `table_cell` and
 `verbatim` text claims are matched this way.
@@ -101,7 +101,7 @@ a unit (an exact member of U; at Words a unique case-fold of one, for a spelling
 that unit (`quantity.identity`). A reserved form (`quantity.RESERVED`, set P: `V`, `in`, `at`, `m`...) stays a word
 too: its cells equal the letters of the same word and the unit's. So `12 V` is not `12 W` at any budget, `mV` is
 not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare number `775` also passes), and
-`4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `quantity_tables.json`: the signed U (778
+`4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `math/quantity_tables.json`: the signed U (778
 spellings) and P v2 (92 forms).
 
 ## A decade adds an edge (rule `quantity_spec`, spec section 2.2, v1.2)

@@ -13,7 +13,7 @@ import re
 import sys
 import unicodedata
 
-from omni_parse_bench import mathspans, texsymbols
+from omni_parse_bench.math import mathspans, texsymbols
 from omni_parse_bench.reading import views
 
 # Note: Cf is the whole invisible-formatting category, so a stray one (a zero-width space in "Ac\u200bme")

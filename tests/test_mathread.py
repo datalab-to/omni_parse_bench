@@ -14,7 +14,7 @@ from pathlib import Path
 
 import hashlib
 
-from omni_parse_bench import mathread
+from omni_parse_bench.math import mathread
 from omni_parse_bench.reading import reader
 
 ROOT = Path(__file__).resolve().parents[1]

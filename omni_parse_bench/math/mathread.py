@@ -24,7 +24,7 @@ import re
 
 import regex
 
-from . import quantity
+from omni_parse_bench.math import quantity
 
 BRACKET = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
 ESCAPE = re.compile(r"\\([$%#&_])")
@@ -36,7 +36,7 @@ def _brackets(plain: str) -> list:
 
 def spans(plain: str) -> list[tuple[int, int]]:
     """Every math span of `plain` as sorted, distinct (start, end) pairs."""
-    from . import mathspans
+    from omni_parse_bench.math import mathspans
 
     brackets = _brackets(plain)
     apart = tuple((m.start(), m.end()) for m in brackets)
@@ -48,7 +48,7 @@ def spans(plain: str) -> list[tuple[int, int]]:
 
 def escaped_plain(s: str) -> str:
     """Port of `reader._escaped_math_plain`."""
-    from . import mathspans
+    from omni_parse_bench.math import mathspans
 
     brackets = _brackets(s)
     apart = tuple((m.start(), m.end()) for m in brackets)

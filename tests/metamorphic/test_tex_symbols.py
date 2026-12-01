@@ -9,7 +9,7 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, passes, relation
-from omni_parse_bench import equations, texsymbols
+from omni_parse_bench.math import equations, texsymbols
 from omni_parse_bench.scorers.unit_tests import runners
 
 COMMANDS = sorted(texsymbols.SYMBOLS)

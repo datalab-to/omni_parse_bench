@@ -39,20 +39,20 @@ REPLAY = [
 # fixture and data files whose bytes the replay depends on (hashed, sha256)
 HASHED = ("tests/fixtures", "tests/data", "tests/metamorphic/known_deviations.json",
           "tests/metamorphic/verbatim_old_verdicts.json", "tests/metamorphic/CERTIFICATE.md",
-          "omni_parse_bench/quantity_tables.json", "omni_parse_bench/katex", "uv.lock", "pyproject.toml")
+          "omni_parse_bench/math/quantity_tables.json", "omni_parse_bench/math/katex", "uv.lock", "pyproject.toml")
 # who owns what (the plan's module map, as of the base commit)
 OWNERSHIP = {
     "reading/reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
-    "quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json)",
+    "math/quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: math/quantity_tables.json)",
     "chain.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
     "reading/fold.py": "Text typography mapping and released compatibility/text folds",
     "reading/normalize.py": "released fold chain; math text helpers",
-    "mathspans.py": "math delimiter pairing",
-    "equations.py": "KaTeX atom extraction, equation projection",
-    "texsymbols.py": "symbol tables",
+    "math/mathspans.py": "math delimiter pairing",
+    "math/equations.py": "KaTeX atom extraction, equation projection",
+    "math/texsymbols.py": "symbol tables",
     "reading/views.py": "view construction and cache",
     "tables/__init__.py": "grid/rowspan structure",
-    "marks.py": "markup/format target resolution",
+    "math/marks.py": "markup/format target resolution",
     "scorers/unit_tests/runners.py": "typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths",
     "scorers/unit_tests/schema.py": "gold schema validation",
     "scorers/unit_tests/tests.py": "gold test parsing and argument validation",

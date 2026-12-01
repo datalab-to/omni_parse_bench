@@ -18,7 +18,7 @@ import unicodedata
 
 import regex
 
-from omni_parse_bench import mathread, quantity
+from omni_parse_bench.math import mathread, quantity
 from omni_parse_bench.reading import reader
 from .chain_core import (
     _MATH_SIGNS,

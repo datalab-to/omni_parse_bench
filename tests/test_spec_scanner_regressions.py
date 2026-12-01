@@ -2452,14 +2452,14 @@ def test_k_a_nul_on_the_page_is_no_separator_for_present_r11():
 # agrees)
 @pytest.mark.parametrize("unit", ["sr", "rad"])
 def test_sr_and_rad_are_listed_units(unit):
-    from omni_parse_bench import quantity
+    from omni_parse_bench.math import quantity
     from omni_parse_bench.reading import reader
 
     assert unit in quantity.UNITS and unit in reader.QTY_SUFFIX
 
 
 def test_the_two_unit_tables_agree_on_every_unit_of_the_reader_that_is_a_bare_spelling():
-    from omni_parse_bench import quantity
+    from omni_parse_bench.math import quantity
     from omni_parse_bench.reading import reader
 
     assert {"sr", "rad", "mol", "Hz"} <= quantity.UNITS & reader.QTY_SUFFIX
@@ -2488,7 +2488,7 @@ def test_g_a_closed_title_still_hides_its_text():
 
 @pytest.mark.parametrize("html", ["<![CDATA[aaa]]>", "<p>x</p><![CDATA[aaa]]><p>y</p>"])
 def test_g_cdata_reads_the_same_in_the_format_reader_and_the_text_view(html):
-    from omni_parse_bench import marks
+    from omni_parse_bench.math import marks
     from omni_parse_bench.reading import views
 
     assert marks.read(html).text == marks.fold(views.html(html).text), html

@@ -42,25 +42,25 @@ under `policy.LOCATOR_OPTIONS` (`policy.locator_rules`): a scoped projection, no
 | module (under `omni_parse_bench/`) | owns |
 |---|---|
 | `reading/reader.py` | visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens |
-| `quantity.py` | unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json) |
+| `math/quantity.py` | unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: math/quantity_tables.json) |
 | `chain.py` | the chain's points and entry points: window matching, glue rereads, math alternative readings |
 | `chain_core.py` | shared vocabulary: points, rule list and rule state, cell and record types |
 | `chain_cells.py` | cell construction and protected roles |
 | `chain_cost.py` | the substitution cost (cost/equality) |
 | `chain_search.py` | the window search |
-| `mark_lattice.py` | Mark optimal alignment and its fit cache |
+| `math/mark_lattice.py` | Mark optimal alignment and its fit cache |
 | `policy.py` | the scorer's policy value and the locator options |
-| `mathread.py` | the three readings of a math span behind one pairing primitive |
+| `math/mathread.py` | the three readings of a math span behind one pairing primitive |
 | `reading/fold.py` | Text typography mapping and released compatibility/text folds |
 | `reading/normalize.py` | released fold chain; math text helpers |
-| `mathspans.py` | math delimiter pairing |
-| `equations.py` | KaTeX atom extraction, equation projection |
-| `texsymbols.py` | symbol tables |
+| `math/mathspans.py` | math delimiter pairing |
+| `math/equations.py` | KaTeX atom extraction, equation projection |
+| `math/texsymbols.py` | symbol tables |
 | `reading/views.py` | view construction and cache |
 | `tables/__init__.py` | grid/rowspan structure |
 | `tables/grid.py` | cell places and neighbour links |
 | `tables/reads.py` | headings and labels read off a grid |
-| `marks.py` | markup/format target resolution |
+| `math/marks.py` | markup/format target resolution |
 | `scorers/unit_tests/runners.py` | typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths |
 | `scorers/unit_tests/schema.py` | gold schema validation |
 | `scorers/unit_tests/tests.py` | gold test parsing and argument validation |

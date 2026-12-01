@@ -11,7 +11,7 @@ from __future__ import annotations
 import functools
 from typing import NamedTuple
 
-from omni_parse_bench import quantity
+from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import reader
 from omni_parse_bench.reading.reader import (  # noqa: F401
     BREAK,

@@ -30,7 +30,8 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
-from omni_parse_bench import chain_search, mark_lattice, quantity
+from omni_parse_bench import chain_search
+from omni_parse_bench.math import mark_lattice, quantity
 from omni_parse_bench.reading import reader
 from .chain_cells import _merge_role, _role_change, wholly_raised_as_baseline
 from .chain_cells import cells as _cells

@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from omni_parse_bench import equations, mathspans
+from omni_parse_bench.math import equations, mathspans
 from omni_parse_bench.reading import normalize, views
 
 

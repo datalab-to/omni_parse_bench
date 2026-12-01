@@ -15,7 +15,7 @@ from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, more_evidence, passes, relation
-from omni_parse_bench import equations
+from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.reading.normalize import fold
 from omni_parse_bench.scorers.unit_tests import runners

@@ -53,7 +53,7 @@ import unicodedata
 from html.parser import HTMLParser
 from typing import NamedTuple
 
-from omni_parse_bench import mathspans
+from omni_parse_bench.math import mathspans
 from omni_parse_bench.reading import normalize, reader, views
 
 KINDS = ("bold", "italic", "underline", "strike", "sup", "sub")
