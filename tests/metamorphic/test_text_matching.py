@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Relations of text matching: the edit budget (M3, M23), order (M4, M25), repeat (M5), words broken at a
 hyphen (M11), digits glued to an answer (M13), numbers kept exact (M88, M89), vulgar fractions (M90) and
 checkbox glyphs (M91, M92) and a root sign (M195)."""
@@ -109,7 +110,19 @@ def forgives(kind: str, mode: str, positions, padded: bool) -> None:
     """The budget a `kind` test needs for ANCHOR with the letters at `positions` inserted or deleted is
     exactly their number."""
     got = verdicts(kind, edited(mode, positions), padded)
-    assert needs_exactly(got, len(positions)), (edited(mode, positions), got)
+    assert needs_exactly(got, len(positions) + whole_words_deleted(mode, positions)), (edited(mode, positions), got)
+
+
+def whole_words_deleted(mode: str, positions) -> int:
+    """SP (03:55; spec_decisions_v15.md:384): a deleted gold word also pays its space, so each ANCHOR word whose
+    letters are all deleted costs one edit more than its letters."""
+    if mode != "delete":
+        return 0
+    spans, start = [], 0
+    for word in ANCHOR.split(" "):
+        spans.append(range(start, start + len(word)))
+        start += len(word) + 1
+    return sum(all(i in positions for i in span) for span in spans)
 
 
 EDITS_DOMAIN = ("1-4 of the 22 inner letters of a fixed 26-character text, each deleted or with a 'z' "
@@ -122,7 +135,8 @@ EDITS_DOMAIN = ("1-4 of the 22 inner letters of a fixed 26-character text, each 
        st.booleans())
 def test_present_needs_one_edit_per_inserted_or_deleted_letter(mode, positions, padded):
     """A present test for a fixed 26-character text, on a page with j = 1 to 4 letters inserted into it or
-    deleted from it, fails with every budget below j and passes with budget j. [M23a]
+    deleted from it, fails with every budget below j and passes with budget j, one more when the deletion
+    takes a whole word, which pays its space too (SP). [M23a]
     Why it matters for a score: max_diffs says how many edits a page may make; a page that makes more must
     fail."""
     # Given the text with j letters inserted or deleted; When the present test runs with budgets 0..6
@@ -637,6 +651,14 @@ def test_every_real_text_test_with_a_number_keeps_it_exact():
 VULGAR = re.compile("[\u00bc-\u00be\u2150-\u215e\u2189]")
 
 
+# A vulgar fraction glued to a letter, or to a letter or digit after it, is no longer free to write in ASCII: a letter next to
+# a digit is an identifier that is never cut (glue_edges; docs/scoring/chain.md:29; flip cited at 12:30(2),
+# spec_decisions_v15.md:521), so `Total½` and `Total1/2` are different words, and `½0` is a fraction and a number, never 1/20
+# (and `0½` is one mixed number, which the lone `0` of another test is not found in, though it is in `0 1/2`)
+GLUED_GLYPH = re.compile("[^\\W\\d_]\\d*" + VULGAR.pattern + "|" + VULGAR.pattern + "[^\\W_]")
+GLUED_TO_A_DIGIT = re.compile("\\d" + VULGAR.pattern)
+
+
 def ascii_fractions(s: str) -> str:
     """`s` with each vulgar fraction written in ASCII (`½` -> `1/2`), set apart from a digit before it by a
     space (`1½` -> `1 1/2`)."""
@@ -663,7 +685,10 @@ def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep
     # With `chain` on, `½0` (the fraction and a digit) and `1/20` (one number) are two different values
     # (spec_decisions_v15.md 12:30(2); earlier: v1.5n-F amendment l.154-155, a fraction glyph is one cell, 'no
     # digit seam'); the old reading holds with `chain` off. The pin wraps the verdicts only.
+    assume(not GLUED_GLYPH.search(text))
     for page in (text, sep.join(other)):
+        if GLUED_GLYPH.search(page) or (page != text and GLUED_TO_A_DIGIT.search(page)):
+            continue
         p = runners.Present(runners.Text(text, k))
         verdict = passes(p, f"<p>{page}</p>")
         # When the page's, or the test's, fractions are written in spaced ASCII; Then the verdict is the
