@@ -11,6 +11,8 @@ published dataset when OPB_DATASET is set to its root.
 """
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import no_excess
+
 from omni_parse_bench.scorers.unit_tests import layout_format
 
 import html as _html
@@ -59,7 +61,7 @@ def answer(t: gold.Test) -> dict[str, Any]:
         case runners.PageNearEmpty(): html = f"<p>{'x' * p.max_chars}</p>"     # as much as it allows
         case runners.Verbatim():
             html = "".join(f"<p>{e(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
-        case runners.NoExcessRepeats(): html = f"<p>{e(p.content)}</p>"
+        case no_excess.NoExcessRepeats(): html = f"<p>{e(p.content)}</p>"
         case runners.TableCell(): html = table(p)
         case layout_format.Format():
             span = e(p.span)

@@ -2,6 +2,8 @@
 built on it."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import no_excess
+
 from omni_parse_bench.scorers.unit_tests import layout_format
 
 import collections
@@ -260,19 +262,19 @@ def _page_near_empty(
 
 def _no_excess_repeats(
     where: str, args: Mapping[str, Any], settings: Mapping[str, Any],
-) -> runners.NoExcessRepeats:
+) -> no_excess.NoExcessRepeats:
     _no(where, settings)
     c = args["content"]
     if not (isinstance(c, dict) and set(c) == {"text", "max_diffs"} and c["max_diffs"] == 0):
         raise ValueError(f"{where}: no_excess_repeats's content is the page's full text, a text "
                          f"arg {{text, max_diffs: 0}} (no place, no exact_case; its words are "
                          f"counted, not matched), not {c!r:.80}")
-    if not runners._words(c["text"]):
+    if not no_excess.words(c["text"]):
         raise ValueError(f"{where}: no_excess_repeats's content has no word to count")
-    if m := runners.UNSEGMENTED.search(c["text"]):
+    if m := no_excess.UNSEGMENTED.search(c["text"]):
         raise ValueError(f"{where}: no_excess_repeats's content holds {m[0]!r}, of a script "
                          "written without spaces between words, which the test cannot count")
-    return runners.NoExcessRepeats(c["text"])
+    return no_excess.NoExcessRepeats(c["text"])
 
 
 def _layout_kind(

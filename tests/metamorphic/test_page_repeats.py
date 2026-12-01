@@ -6,6 +6,8 @@ table counts as text however it is written; and a passage the page prints m time
 m + 1."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import no_excess
+
 import math
 import re
 
@@ -13,7 +15,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, passes, relation, text_strings
-from omni_parse_bench.scorers.unit_tests import runners
 
 RUN = 16    # the documented run (docs/scoring/no_excess_repeats.md), not read from the scorer
 # Distinct words, so that a word's count is the number of times its passage is written.
@@ -49,8 +50,8 @@ def a_page(draw):
     return words, bs
 
 
-def gold_of(words: list[str], times: int = 1) -> runners.NoExcessRepeats:
-    return runners.NoExcessRepeats(" ".join(words * times))
+def gold_of(words: list[str], times: int = 1) -> no_excess.NoExcessRepeats:
+    return no_excess.NoExcessRepeats(" ".join(words * times))
 
 
 # ------------------------------------------------------------------------------------------ what passes
@@ -143,7 +144,7 @@ def test_a_table_counts_as_text_however_it_is_written(page, sizes, times, form, 
         rows.append(" ".join(tail[at:at + n]))
         at += n
     rows = rows * times
-    gold = runners.NoExcessRepeats(" ".join(words + rows))
+    gold = no_excess.NoExcessRepeats(" ".join(words + rows))
     extra = {"as printed": [], "a row more": rows[:1], "the table more": rows}[state]
     out = "".join(f"<p>{b}</p>" for b in bs) + TABLE_FORMS[form](rows + extra)
     assert passes(gold, out) is (state == "as printed"), (form, state, times, sizes)
@@ -182,7 +183,7 @@ def test_compounds_and_text_lookalikes_keep_the_verdict(n, how, data):
             for state, times, gold_times, ok in (("as printed", 1, 1, True), ("printed twice", 2, 2, True),
                                                  ("written twice", 2, 1, False)):
                 out = before + f"<p>{out_text}</p>" * times
-                if passes(runners.NoExcessRepeats(" ".join([gold_text] * gold_times)), out) is not ok:
+                if passes(no_excess.NoExcessRepeats(" ".join([gold_text] * gold_times)), out) is not ok:
                     bad.append((spelling, before, state))
     assert not bad, f"{len(bad)} cases break, e.g. {bad[:5]}"
 
@@ -238,12 +239,12 @@ def test_every_loaded_text_string_passes_written_as_often_as_the_page_prints_it(
     n, bad = 0, []
     for t in TESTS:
         for x in text_strings(t.params):
-            w = runners._words(x)
+            w = no_excess.words(x)
             if not w or any(d in x for d in MATH) or BROKEN_END.search(x):
                 continue
             n += 1
             m = math.ceil(RUN / len(w)) + 1
-            once, many = runners.NoExcessRepeats(x), runners.NoExcessRepeats(" ".join([x] * m))
+            once, many = no_excess.NoExcessRepeats(x), no_excess.NoExcessRepeats(" ".join([x] * m))
             out = lambda c, x=x: "".join(f"<p>{escaped(x)}</p>" for _ in range(c))  # noqa: E731
             for test, c, ok in ((once, 1, True), (once, m, False), (many, m, True), (many, m + 1, False)):
                 if passes(test, out(c)) is not ok:

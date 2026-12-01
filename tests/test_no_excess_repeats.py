@@ -4,10 +4,11 @@ passages, passages the page prints twice, tables read as text, math and scripts 
 (docs/scoring/no_excess_repeats.md)."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import no_excess
+
 import pytest
 
 from omni_parse_bench import score
-from omni_parse_bench.scorers.unit_tests import runners as R
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 A = "The committee met on Monday to review the budget and the plans for the new library downtown."
@@ -31,7 +32,7 @@ def verdict(html: str, page: str = PAGE) -> tuple[bool, str]:
 
 def test_the_loader_takes_the_pages_text():
     [t] = gold_of({"text": PAGE, "max_diffs": 0})
-    assert t.params == R.NoExcessRepeats(PAGE)
+    assert t.params == no_excess.NoExcessRepeats(PAGE)
     assert gold.arg_kinds("no_excess_repeats", t.args) == ("text",)
 
 
@@ -111,7 +112,7 @@ def test_sixteen_words_is_the_run():
     for n, ok in ((15, True), (16, False)):
         extra = " ".join(words[:n])
         assert verdict(f"<p>{page}</p><p>{extra}</p>", page)[0] is ok, n
-    assert R.REPEAT_RUN == 16
+    assert no_excess.REPEAT_RUN == 16
 
 
 def test_order_does_not_matter_on_either_side():
@@ -163,7 +164,7 @@ def test_a_word_broken_at_a_paragraph_end_joins_the_next_paragraphs_first_word()
     # Note: a line hyphen is read joined across a block end too, so a paragraph that ends in `measure-` and is
     # written twice reads `measurein`: the two copies share no run of all their words
     x = "In the season the survey team of the national mapping division made careful measure-"
-    assert R._words(R._repeat_text(f"<p>{x}</p><p>{x}</p>"))[11:14] == ["made", "careful", "measurein"]
+    assert no_excess.words(no_excess._repeat_text(f"<p>{x}</p><p>{x}</p>"))[11:14] == ["made", "careful", "measurein"]
 
 
 def test_two_short_paragraphs_written_twice_fail_only_when_a_run_of_16_repeats():
@@ -178,7 +179,7 @@ def test_two_short_paragraphs_written_twice_fail_only_when_a_run_of_16_repeats()
 
 def test_words_of_a_script_without_spaces_are_its_characters():
     zh = "第三次试验后发动机分解检查结果如下在鼓风机进口处卡着两只鸟"
-    assert R._words(zh)[:3] == ["第", "三", "次"]
+    assert no_excess.words(zh)[:3] == ["第", "三", "次"]
     # Note: a gold cannot hold one (the loader refuses it), but an output's loop in one is found on any page
     assert verdict(f"<p>{A}</p><p>{B}</p><p>{zh}</p>")[0]
     assert not verdict(f"<p>{A}</p><p>{B}</p><p>{zh}</p><p>{zh}</p>")[0]
@@ -186,9 +187,9 @@ def test_words_of_a_script_without_spaces_are_its_characters():
 
 def test_marks_stay_in_their_word():
     km = "ក្រុមប្រឹក្សា"
-    assert R._words(f"{km} {km}") == [km, km]
+    assert no_excess.words(f"{km} {km}") == [km, km]
     te = "ఏర్పోవడం"
-    assert R._words(te) == [te]
+    assert no_excess.words(te) == [te]
 
 
 def test_a_long_page_is_graded_quickly():

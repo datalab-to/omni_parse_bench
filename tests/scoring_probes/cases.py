@@ -9,6 +9,8 @@ An output with no tag is run as `<p>output</p>`; the page shows it bare.
 """
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import no_excess
+
 from omni_parse_bench.scorers.unit_tests import layout_format
 
 import re
@@ -166,7 +168,7 @@ BLANK_NOTE = ", on a page with a `page_near_empty` test"
 def excess(label, mark, rule, gold, out, shown_gold=None, blank=False, **kw) -> Case:
     """`no_excess_repeats`: `gold` is the page's full text."""
     return verdict(label, mark, rule, (shown_gold or code(gold)) + (BLANK_NOTE if blank else ""), out,
-                   lambda: _v(R.run("no_excess_repeats", R.NoExcessRepeats(gold),
+                   lambda: _v(R.run("no_excess_repeats", no_excess.NoExcessRepeats(gold),
                                     views.html(html(out)), blank)),
                    **kw)
 
