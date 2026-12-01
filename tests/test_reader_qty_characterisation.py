@@ -7,6 +7,7 @@ import hashlib
 import itertools
 
 from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import linescan
 from omni_parse_bench.reading.reader import qtyscan
 
 SUP_OPEN, SUP_CLOSE, SB = reader.SUP_OPEN, reader.SUP_CLOSE, reader.SOFT_BREAK
@@ -158,7 +159,7 @@ def lines_digest() -> str:
         for name, rules in RULE_SETS.items():
             for output, cut in itertools.product((False, True), repeat=2):
                 recs: list = []
-                reader._tokenize_line(
+                linescan._tokenize_line(
                     s,
                     [frozenset()] * len(s),
                     lambda *r, recs=recs: recs.append(r),

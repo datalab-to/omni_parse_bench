@@ -11,6 +11,7 @@ import regex
 
 from ...math import mathread, quantity
 from ...reading import reader
+from ...reading.reader import linescan
 from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, RANK, TEXT, WORDS, Cell, reader_rules
 from ..cost import _script_glyph
 from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, Token
@@ -316,7 +317,7 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
             run, run_len = "", 0
         if (
             tokens is not None and tokens[c.tok].cls == WORD
-            and reader._IDENTIFIER.fullmatch(tokens[c.tok].canon)
+            and linescan._IDENTIFIER.fullmatch(tokens[c.tok].canon)
         ):
             # spec C4: `4K` and `0x1F` are Codes, their letters no unit candidate (roles are classified before
             # the fold)

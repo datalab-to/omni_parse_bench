@@ -11,6 +11,7 @@ import regex
 
 from ...math import quantity
 from ...reading import reader
+from ...reading.reader import linescan
 from ...reading.reader import qtyscan
 from ...reading.reader import charscripts
 from ..core import _read_gold, reader_rules
@@ -51,7 +52,7 @@ def _is_code_text(text: str, rules: frozenset[str]) -> bool:
     return (
         found is not None
         and found[0] == len(text)
-        and (reader._IDENTIFIER.fullmatch(text) is not None or any(ch in text for ch in "-_\u00b7/"))
+        and (linescan._IDENTIFIER.fullmatch(text) is not None or any(ch in text for ch in "-_\u00b7/"))
     )  # `Figure 2b` is no Code: a Code has a separator (U8) or is a pinned identifier
 
 
