@@ -2037,6 +2037,11 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
             y += 1
         if y < n and out[y].kind in ("d", "n") and y > x + 1:
             gap = range(x + 1, y)
+            if any(out[z].kind == "b" for z in gap):
+                # a block break ends a number's context: the symbols before it are not the gap of digits that
+                # open the next block (`$5.00 ...` then a paragraph `1,000`)
+                x = max(y, x + 1)
+                continue
             if (
                 len(gap) == 2 and out[x + 1].kind == "c" and out[x + 1].sym == "."
                 and out[x + 2].kind in ("s", "b")
