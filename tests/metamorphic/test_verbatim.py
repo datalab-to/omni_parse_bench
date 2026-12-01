@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, more_evidence, passes, relation, text_strings
@@ -102,6 +102,31 @@ def test_respelling_a_region_keeps_its_pass(how, layout, content):
     # Then it still passes
     page = LAYOUTS[layout](form(OTHER_LABELS, 1, value))
     assert passes(test, page), (how, layout, page)
+
+
+@relation(HOLDS, domain="8 layouts x 4 regions of known content, the empty `<math>` written inside the first "
+                        "word, after the last word, or before the first")
+@given(LAYOUT, st.sampled_from(["Results of the trial", "We study parsing. It is hard.", "Rent 100", "Paris"]),
+       st.sampled_from(["inside the first word", "after the last word", "before the first word"]))
+@example(layout="paragraphs", content="Paris", where="inside the first word")
+@example(layout="one line", content="Rent 100", where="inside the first word")
+def test_an_empty_element_inside_a_region_is_read_as_nothing(layout, content, where):
+    """A region whose content is written with an element that holds nothing (an empty `<math>`) inside its first
+    word, after its last word or before its first passes as the region written plainly does: the element is
+    read as nothing and does not cut the word it sits in. [M241]
+    Why it matters for a score: the text view writes `$$` for an empty `<math>`, which is not text the page
+    printed (runners._NOTHING)."""
+    # Given the region written plainly, passing
+    test = field_test(content)
+    assert passes(test, LAYOUTS[layout](form(OTHER_LABELS, 1, escaped(content))))
+    # When an empty element is written inside it; Then it still passes (markdown has no tags)
+    value = {"inside the first word": f"{escaped(content[:2])}<math></math>{escaped(content[2:])}",
+             "after the last word": f"{escaped(content)}<math></math>",
+             "before the first word": f"<math></math>{escaped(content)}"}[where]
+    if layout in MARKDOWN:
+        value = escaped(content)
+    page = LAYOUTS[layout](form(OTHER_LABELS, 1, value))
+    assert passes(test, page), (where, layout, page)
 
 
 SPELLINGS = {"spaces": lambda x: x.replace(" ", "  "), "entity": lambda x: x.replace(" ", "&nbsp;"),

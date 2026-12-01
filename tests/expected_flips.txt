@@ -114,6 +114,6 @@ tests/test_verbatim.py::test_a_long_page_is_graded_quickly  # TIMING all-on spee
 tests/metamorphic/test_external_relations.py::test_a_text_test_passes_with_spaces_dropped_or_inserted_inside_words  # space_charged, ruling c3.4-U (a dropped gold space costs 1 edit: fails k0, passes k1)
 tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it  # quantity_spec, ruling c3.4-W (a one-letter unit after a digit keeps its case)
 tests/test_hyphenation.py::test_no_new_exemption_for_other_differences[caf\xe9\u01c5ine-cafe\u0301- \u01c5ine]  # OPEN deferred (titlecase/Mn letter next to a flat hyphen-space)
-# --- Hunter tests that fail on the scorer (they held under the old pins; left as is, not edited)
-tests/metamorphic/test_certificate.py::test_every_mutation_names_a_relation_and_a_scorer_text_that_exists  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
+# --- The one Hunter test still failing: the certificate check of mutation rows (the other Hunter tests were updated to the 1.10.0 laws, each changed assertion citing its law)
+tests/metamorphic/test_certificate.py::test_every_mutation_names_a_relation_and_a_scorer_text_that_exists  # 16 mutation rows (M151-M158, M173-M177) cite runners.py text that a later refactor removed; M150 was retargeted and is now killed by M241; each row needs its current text found and its relation to kill it
 
