@@ -12,15 +12,11 @@ import html as _html
 import re
 from typing import NamedTuple
 
-from . import switches
-
 HOLD_OPEN, HOLD_CLOSE = "\ue000", "\ue001"
 CHECKED, UNCHECKED = "☒", "☐"
 
 _HELD = re.compile(HOLD_OPEN + r"(\d+)" + HOLD_CLOSE)
 _NO_MARKERS = {ord(HOLD_OPEN): None, ord(HOLD_CLOSE): None}
-_LIST_TAG = re.compile(r"<(/?)(ol|ul|li)\b([^<>]*)>", re.I)
-_START = re.compile(r"\bstart=[\"']?(\d+)", re.I)
 _MATH = re.compile(r"<math\b([^<>]*)>(.*?)</math>", re.I | re.S)
 _MATHML_SCRIPT = re.compile(r"<m(?:sup|sub|subsup)[\s>]", re.I)
 _TEX_ANNOTATION = re.compile(
@@ -142,11 +138,10 @@ def html(s: str) -> Html:
         entities                  -> unescaped"""
     if not isinstance(s, str):
         raise MalformedOutput(f"html must be a string, not {type(s).__name__}: {s!r:.80}")
-    hide, alt_out = switches.on("visibility"), switches.on("alt_text_out")
-    if hide or alt_out:
-        from . import reader     # the reader's one parser takes out what a page hides and image alt text
-        s = reader.visible_html(s, hidden=hide, alt=alt_out)
-    return Html(s, text(s, alt=not alt_out), text(s, alt=False))
+    from . import reader     # the reader's one parser takes out what a page hides and image alt text
+
+    s = reader.visible_html(s, hidden=True, alt=True)
+    return Html(s, text(s, alt=False), text(s, alt=False))
 
 
 def blocks(raw: list) -> tuple[Block, ...]:
@@ -234,9 +229,6 @@ def reading(q: Seq, *, alt: bool = True, marks: bool = True) -> Seq:
     character of the text came from. Without `marks`, each footnote mark set as a superscript
     (`_FOOTNOTE_MARK`) is a space (`unmarked`)."""
     q = q.sub(_MATH, _math)
-    # 1117 11:23 (7): under space_charged an <ol> item prints no number of its own: a gold "3. X" is content
-    # the page must print
-    if "<ol" in q.s.lower() and not switches.on("space_charged"): q = q.sub(_LIST_TAG, _numbering())
     q = q.sub(_CONTROL, lambda m: f" {CHECKED if _CHECKED_ATTR.search(m[0]) else UNCHECKED} ")
     q = q.sub(_BOX_TAG, lambda m: f" {UNCHECKED if m[1] else CHECKED} ")
     q = q.sub(_INPUT_VALUE, lambda m: f" {_quoted(m)} ")
@@ -291,28 +283,6 @@ def release(s: str, held: list[str]) -> str:
     return _HELD.sub(lambda m: out[int(m[1])], s) if held else s
 
 
-def _numbering():
-    """The rewrite of each <li> of an <ol> to itself preceded by the number a browser draws for it ("3. "),
-    from the list's `start`, so an HTML list keeps the numbers a markdown one writes as text."""
-    stack: list[list[int]] = []   # per open list: [is_ordered, next number]
-
-    def one(m: re.Match[str]) -> str:
-        close, tag, attrs = m[1], m[2].lower(), m[3]
-        if tag in ("ol", "ul"):
-            if close:
-                if stack: stack.pop()
-            else:
-                start = _START.search(attrs) if tag == "ol" else None
-                stack.append([tag == "ol", int(start[1]) if start else 1])
-            return m[0]
-        if close or not stack or not stack[-1][0]: return m[0]
-        n = stack[-1][1]
-        stack[-1][1] += 1
-        return f"{m[0]}{n}. "
-
-    return one
-
-
 def mathml_only(body: str) -> bool:
     """Whether a <math> element's body is MathML with no TeX in it: the text view reads it as its text, not as
     `$..$`."""
@@ -325,7 +295,7 @@ def _math(m: re.Match[str]) -> str:
     body = m[2].strip()
     if tex := _TEX_ANNOTATION.search(body): body = _html.unescape(tex[1].strip())
     elif "<" in body:
-        if _MATHML_SCRIPT.search(body) and switches.on("space_charged"):
+        if _MATHML_SCRIPT.search(body):
             # 10:30 (d): a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
             from . import reader
 

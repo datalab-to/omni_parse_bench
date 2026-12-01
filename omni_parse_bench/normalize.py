@@ -162,14 +162,12 @@ def enclosed(c: str) -> bool:
 
 
 def nfkc(s: str) -> str:
-    """NFKC, except (with `quantity_spec` on) the enclosed alphanumerics U+2460-24FF, U+2776-2793 and
+    """NFKC, except the enclosed alphanumerics U+2460-24FF, U+2776-2793 and
     U+3251-32BF, which keep their glyph: `⑴` is not `(1)` and `⒈` is not `1.` (spec N3; the one reading
     everywhere, the reader's own `_enclosed` set)."""
-    from . import switches
-
     if s.isascii():
         return s  # NFKC leaves ASCII alone, and no ASCII character is an enclosed alphanumeric
-    if not switches.on("quantity_spec") or not any(enclosed(c) for c in s):
+    if not any(enclosed(c) for c in s):
         return unicodedata.normalize("NFKC", s)
     out: list[str] = []
     run: list[str] = []
@@ -308,9 +306,7 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     s = boxes(s)
     # Note: a space before the marker, so "12.3%[1]" isn't read as "12.3%1"; `squeeze` still
     # matches a text layer's "Probiotic1".
-    from . import switches
-
-    mark = _FOOTNOTE_LIST if drop_footnotes and switches.on("quantity_spec") else _FOOTNOTE
+    mark = _FOOTNOTE_LIST if drop_footnotes else _FOOTNOTE
     s = mark.sub(functools.partial(_footnote, drop=drop_footnotes), s)
     s = _BULLET.sub(r"\1 ", s)
     s = _LEADERS.sub(_leader_in_word if keep_word_underscores else " ", s).replace(views.BREAK, " ")

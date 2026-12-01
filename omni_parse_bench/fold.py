@@ -18,7 +18,7 @@ import unicodedata
 from collections.abc import Callable
 from typing import NamedTuple
 
-from . import normalize, switches
+from . import normalize
 
 ID_TEXT, TEXT_CASED, CASED_WORDS = "Id->Text", "Text->Cased", "Cased->Words"
 
@@ -50,10 +50,8 @@ def _bullets(s: str) -> str:
 def _leaders(s: str, at_start: bool = True) -> str:
     """A leader run folds to a space, except underscores alone that touch a letter or a digit on either side
     (`token____`, `foo___bar`, `____init`): part of an identifier, which Text keeps."""
-    if switches.on("space_charged"):
-        # 09:25: `...` is content; a leader is 4+ dots at a line end or before a number
-        return normalize.leaders_sp(s, at_start=at_start)
-    return normalize._LEADERS.sub(normalize._leader_in_word, s)
+    # 09:25: `...` is content; a leader is 4+ dots at a line end or before a number
+    return normalize.leaders_sp(s, at_start=at_start)
 
 
 def _ellipsis_cjk(s: str) -> str:
@@ -72,35 +70,7 @@ def _whitespace(s: str) -> str:
     return normalize._WHITESPACE.sub(" ", s)
 
 
-def _enumerator_table() -> dict[int, str]:
-    """Circled, parenthesized and dotted digits (`①`, `⑽`, `⒈`) and what NFKC makes of each."""
-    table = {}
-    for cp in range(0x2460, 0x24FF + 1):
-        ch = chr(cp)
-        d = unicodedata.decomposition(ch)
-        if d.startswith(("<circle>", "<compat>")) or d.startswith(("<paren>", "<period>")):
-            k = unicodedata.normalize("NFKC", ch)
-            if any(c.isdigit() for c in k) and not any(c.isalpha() for c in k):
-                table[cp] = k
-    return table
-
-
-_ENUMERATORS = _enumerator_table()
-
-
-def enumerator_digits(s: str) -> str:
-    """A circled or parenthesized digit is the digit (condition A1: a careful reader takes `①` and `1` as the
-    same enumerator, and `①` against `②` stays a different number). The reader runs this before it scans for
-    quantities, so the digit is a quantity like any other; `FOLD` lists it for the record."""
-    from . import switches
-
-    if switches.on("quantity_spec"):
-        return s  # spec N3: an enclosed alphanumeric keeps its glyph, `⑴` is not `(1)`
-    return s.translate(_ENUMERATORS) if _ENUMERATORS else s
-
-
 FOLD: tuple[FoldOp, ...] = (
-    FoldOp(ID_TEXT, "enumerators", enumerator_digits, False, "A1: a circled digit is the digit"),
     FoldOp(ID_TEXT, "nfc", _nfc, False, "a letter written as base and accent is one letter"),
     FoldOp(ID_TEXT, "primes", normalize._primes, False, "what NFKC would split or leave alone"),
     FoldOp(ID_TEXT, "nfkc", _nfkc, False, "compatibility forms"),

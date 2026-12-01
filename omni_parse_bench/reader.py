@@ -2129,11 +2129,6 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
             continue
         if _MATH_SEG not in markup:
             text = text.translate(into)
-            # spec v1.5 D5: a circled digit is no number
-            if "text_fold" in rules and "quantity_spec" not in rules:
-                from .fold import enumerator_digits
-
-                text = enumerator_digits(text)
         u_parts.append(text)
         mk.extend([markup - {_SOFT}] * len(text))
     if in_sup:
