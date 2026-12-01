@@ -3,13 +3,12 @@ table-cell seam costs. A <br> and a newline wrap stay free (13:10 (3)). space_ch
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 
 @pytest.fixture
 def rules_on():
-    with switches.set_all(True):
-        yield
+    yield
 
 
 def _cost(gold, page, point):

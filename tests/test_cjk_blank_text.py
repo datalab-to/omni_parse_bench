@@ -3,7 +3,7 @@ Cased and Words, both directions (C11 family, under space_charged); the reader n
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 
 def cost(gold: str, out: str, point: str, top: int = 2):
@@ -25,12 +25,8 @@ def cost(gold: str, out: str, point: str, top: int = 2):
     ],
 )
 def test_a_blank_between_unspaced_characters_costs_one_at_text_and_nothing_after(gold, out):
-    with switches.set_all(True):
-        assert cost(gold, out, "Text") == 1
-        assert cost(gold, out, "Cased") == 0
-        assert cost(gold, out, "Words") == 0
+    assert cost(gold, out, "Text") == 1
+    assert cost(gold, out, "Cased") == 0
+    assert cost(gold, out, "Words") == 0
 
 
-def test_the_old_reading_with_space_charged_off():
-    with switches.set_all(True), switches.pinned(space_charged=False, space_charged_words=False):
-        assert cost("理 化", "理化", "Text") == 0

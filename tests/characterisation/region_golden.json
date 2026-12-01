@@ -3,15 +3,7 @@
   false,
   "start 'self aware' not found whole, at a word edge"
  ],
- "anchor_spaced_wrap/region": [
-  false,
-  "start 'self aware' not found whole, at a word edge"
- ],
  "blank/all": [
-  true,
-  ""
- ],
- "blank/region": [
   true,
   ""
  ],
@@ -19,15 +11,7 @@
   true,
   ""
  ],
- "both_none/region": [
-  true,
-  ""
- ],
  "both_none_empty/all": [
-  true,
-  ""
- ],
- "both_none_empty/region": [
   true,
   ""
  ],
@@ -35,15 +19,7 @@
   true,
   ""
  ],
- "bullets/region": [
-  true,
-  ""
- ],
  "content/all": [
-  true,
-  ""
- ],
- "content/region": [
   true,
   ""
  ],
@@ -51,23 +27,11 @@
   false,
   "between 'Date of birth:' and 'Place of birth:' holds '1 may' where the gold has '1 May' (max_diffs 0)"
  ],
- "content_case/region": [
-  false,
-  "between 'Date of birth:' and 'Place of birth:' holds '1 may' where the gold has '1 May' (max_diffs 0)"
- ],
  "content_edit/all": [
   true,
   ""
  ],
- "content_edit/region": [
-  false,
-  "between 'Date of birth:' and 'Place of birth:' holds '1 Mya' where the gold has '1 May' (max_diffs 1)"
- ],
  "content_long/all": [
-  false,
-  "between 'Date of birth:' and 'Place of birth:' holds '1 May 1985 in Rome' where the gold has '1 May' (max_diffs 2)"
- ],
- "content_long/region": [
   false,
   "between 'Date of birth:' and 'Place of birth:' holds '1 May 1985 in Rome' where the gold has '1 May' (max_diffs 2)"
  ],
@@ -75,15 +39,7 @@
   true,
   ""
  ],
- "dots/region": [
-  false,
-  "between 'Sign:' and 'End:' holds '......' where the gold has nothing (max_diffs 0)"
- ],
  "dots_only_page/all": [
-  false,
-  "the page holds '. . .' where the gold has nothing (max_diffs 0)"
- ],
- "dots_only_page/region": [
   false,
   "the page holds '. . .' where the gold has nothing (max_diffs 0)"
  ],
@@ -91,15 +47,7 @@
   true,
   ""
  ],
- "ellipsis_anchor/region": [
-  false,
-  "between 'Sign:' and 'End:' holds '…' where the gold has nothing (max_diffs 0)"
- ],
  "end_before_start/all": [
-  false,
-  "no end 'Place of birth:' after start 'Date of birth:'"
- ],
- "end_before_start/region": [
   false,
   "no end 'Place of birth:' after start 'Date of birth:'"
  ],
@@ -107,15 +55,7 @@
   true,
   ""
  ],
- "end_missing_page/region": [
-  true,
-  ""
- ],
  "end_none/all": [
-  true,
-  ""
- ],
- "end_none/region": [
   true,
   ""
  ],
@@ -123,15 +63,7 @@
   false,
   "end 'Place of birth:' not found whole, at a word edge"
  ],
- "end_not_found/region": [
-  false,
-  "end 'Place of birth:' not found whole, at a word edge"
- ],
  "filled/all": [
-  false,
-  "between 'Date of birth:' and 'Place of birth:' holds 'N/A' where the gold has nothing (max_diffs 0)"
- ],
- "filled/region": [
   false,
   "between 'Date of birth:' and 'Place of birth:' holds 'N/A' where the gold has nothing (max_diffs 0)"
  ],
@@ -139,15 +71,7 @@
   true,
   ""
  ],
- "longer_end/region": [
-  true,
-  ""
- ],
  "longer_start/all": [
-  true,
-  ""
- ],
- "longer_start/region": [
   true,
   ""
  ],
@@ -155,15 +79,7 @@
   true,
   ""
  ],
- "math/region": [
-  true,
-  ""
- ],
  "math_alt/all": [
-  false,
-  "between 'Eq:' and 'End:' holds 'x2' where the gold has 'x2' (max_diffs 0)"
- ],
- "math_alt/region": [
   false,
   "between 'Eq:' and 'End:' holds 'x2' where the gold has 'x2' (max_diffs 0)"
  ],
@@ -171,15 +87,7 @@
   true,
   ""
  ],
- "nested/region": [
-  true,
-  ""
- ],
  "no_end/all": [
-  false,
-  "end 'Place of birth:' not found whole, at a word edge"
- ],
- "no_end/region": [
   false,
   "end 'Place of birth:' not found whole, at a word edge"
  ],
@@ -187,15 +95,7 @@
   false,
   "after 'End:' to the page end holds 'x' where the gold has nothing (max_diffs 0)"
  ],
- "nul/region": [
-  false,
-  "after 'End:' to the page end holds 'x' where the gold has nothing (max_diffs 0)"
- ],
  "qty_cut/all": [
-  true,
-  ""
- ],
- "qty_cut/region": [
   true,
   ""
  ],
@@ -203,15 +103,7 @@
   true,
   ""
  ],
- "qty_cut_end/region": [
-  true,
-  ""
- ],
  "reopened/all": [
-  false,
-  "copy 1 of 2: start 'Date of birth:' opened again before an end 'Place of birth:'"
- ],
- "reopened/region": [
   false,
   "copy 1 of 2: start 'Date of birth:' opened again before an end 'Place of birth:'"
  ],
@@ -219,15 +111,7 @@
   false,
   "start 'Date of birth:' not found whole, at a word edge"
  ],
- "start_missing/region": [
-  false,
-  "start 'Date of birth:' not found whole, at a word edge"
- ],
  "start_none/all": [
-  true,
-  ""
- ],
- "start_none/region": [
   true,
   ""
  ],
@@ -235,15 +119,7 @@
   true,
   ""
  ],
- "table/region": [
-  true,
-  ""
- ],
  "three_copies/all": [
-  false,
-  "copy 2 of 3: between 'Date of birth:' and 'Place of birth:' holds '2' where the gold has '1' (max_diffs 0) (and 1 more)"
- ],
- "three_copies/region": [
   false,
   "copy 2 of 3: between 'Date of birth:' and 'Place of birth:' holds '2' where the gold has '1' (max_diffs 0) (and 1 more)"
  ],
@@ -251,15 +127,7 @@
   false,
   "copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds nothing where the gold has '1 May' (max_diffs 0)"
  ],
- "two_copies/region": [
-  false,
-  "copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds nothing where the gold has '1 May' (max_diffs 0)"
- ],
  "underscore_word/all": [
-  true,
-  ""
- ],
- "underscore_word/region": [
   true,
   ""
  ],
@@ -267,15 +135,7 @@
   false,
   "between 'Date:' and 'End:' holds '//' where the gold has nothing (max_diffs 0)"
  ],
- "underscores/region": [
-  false,
-  "between 'Date:' and 'End:' holds '__/__/____' where the gold has nothing (max_diffs 0)"
- ],
  "unicode/all": [
-  true,
-  ""
- ],
- "unicode/region": [
   true,
   ""
  ],
@@ -283,24 +143,12 @@
   false,
   "start 'Name:' not found whole, at a word edge"
  ],
- "word_edge/region": [
-  true,
-  ""
- ],
  "wrap/all": [
   true,
   ""
  ],
- "wrap/region": [
-  false,
-  "between 'Name:' and 'Next:' holds 'self- aware' where the gold has 'selfaware' (max_diffs 0)"
- ],
  "wrap_kept/all": [
   true,
   ""
- ],
- "wrap_kept/region": [
-  false,
-  "between 'Name:' and 'Next:' holds 'self- aware' where the gold has 'self-aware' (max_diffs 0)"
  ]
 }

@@ -4,14 +4,7 @@ from the leader law: three dots in a sentence are still content)."""
 
 import pytest
 
-from omni_parse_bench import switches
 from tests.test_verbatim import form, verdict
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
 
 
 @pytest.mark.parametrize(

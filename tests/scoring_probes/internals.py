@@ -1,12 +1,11 @@
 # ruff: noqa: E501
 """Cases for docs/scoring/internals.md: how an output becomes the text the tests compare."""
 import collections
-import contextlib
 import random
 
 from cases import cell, code, folds, order, reading, repeat, table, text
 
-from omni_parse_bench import markdown, normalize, switches, tables, views, vocab
+from omni_parse_bench import markdown, normalize, tables, views, vocab
 from omni_parse_bench.scorers.unit_tests import runners as R
 from omni_parse_bench.scorers.unit_tests import tests as T
 
@@ -33,8 +32,7 @@ def loads(label, rule, test_type, args, expect, settings=None, show=None, on=Non
 
     def run():
         try:
-            with switches.using(**{on: True}) if on else contextlib.nullcontext():     # `on`: a rule read only with that switch on
-                T.test("page", t)
+            T.test("page", t)
             return "loads"
         except ValueError:
             return "refused"

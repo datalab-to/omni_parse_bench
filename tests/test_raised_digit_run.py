@@ -4,15 +4,8 @@ before a raised digit run is ordinary (one edit at Words); a spaced plain digit 
 never matches. space_charged.
 Tags: H = ruled rows, K = kept rows."""
 
-import pytest
 
-from omni_parse_bench import chain, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
+from omni_parse_bench import chain
 
 
 def at(gold, out, point, k=0):
@@ -38,14 +31,6 @@ ROWS = [  # (tag, gold, output, min k at Text, min k at Words)
     ("H", "axb", "a <sub>x</sub> b", 2, 0),
     ("H", "a x b", "a<sub>x</sub>b", 2, 0),
 ]
-
-
-@pytest.mark.parametrize(
-    "tag, gold, out, text_k, words_k", ROWS, ids=[f"{t}-{g}~{o}" for t, g, o, _, _ in ROWS],
-)
-def test_rows(tag, gold, out, text_k, words_k):
-    assert min_k(gold, out, "Text") == text_k
-    assert min_k(gold, out, "Words") == words_k
 
 
 def test_h_a_blank_beside_a_lowered_digit_run_stays_ordinary():

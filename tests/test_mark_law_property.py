@@ -9,14 +9,13 @@ import random
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 import mark_law_model as model
 
 
 def _scorer(gold: str, out: str, k: int) -> bool:
-    with switches.set_all(True):
-        return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), "Words", k)
+    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), "Words", k)
 
 
 def _cases(seed: int, n: int):

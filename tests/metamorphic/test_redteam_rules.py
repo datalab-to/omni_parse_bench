@@ -9,14 +9,13 @@ import unicodedata
 
 from metamorphic.common import HOLDS, passes, relation
 from metamorphic.test_chain import STRINGS, ordered, page
-from omni_parse_bench import chain, reader, switches
+from omni_parse_bench import chain, reader
 from omni_parse_bench.scorers.unit_tests import runners
 
 
-def found(gold: str, html: str, k: int = 0, point: str = chain.WORDS, **off: bool) -> bool:
-    """The gold is found in the html fragment (one paragraph), every rule on and the named ones off."""
-    with switches.set_all(True), switches.using(**off):
-        return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"), point, k)
+def found(gold: str, html: str, k: int = 0, point: str = chain.WORDS) -> bool:
+    """The gold is found in the html fragment (one paragraph)."""
+    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"), point, k)
 
 
 def page_html(x: str) -> str:
@@ -39,14 +38,10 @@ def test_a_digit_of_a_word_is_exact_at_any_budget_and_its_letters_keep_their_cas
                        ("Code INDB0000161", "Code INDB0000162"),  # `m²` against `m³`: an exponent, exact (spec 2.5)
                        ("A4 sheet", "A5 sheet"), ("CO2 gas", "CO gas"), ("CO gas", "CO2 gas")]:
         if "CO2 gas" in (gold, html):
-            assert not found(gold, html, 1) and found(gold, html, 1, digit_exact=False), (gold, html)
+            assert not found(gold, html, 1), (gold, html)
             continue
         for k in (0, 1):  # a budget of 2 may delete the two letters of `CO` and match ` gas` alone
             assert not found(gold, html, k), (gold, html, k)
-        if "₂" in gold:  # spec v1.5c Q43: a subscript digit is exact whatever the rule, `CO₂` is never `CO₃`
-            assert not found(gold, html, 1, digit_exact=False), (gold, html)
-            continue
-        assert found(gold, html, 1, digit_exact=False), (gold, html)
     assert found("FY2023 revenue", "fy2023 REVENUE") and found("FY2023 revenu", "FY2023 revenue", 1)
     assert found("FY2023 revenue", "FY2023 revnue", 1) and not found("FY2023 revenue", "FY2023 revnue", 0)
     for x in DIGIT_WORDS[:120]:
@@ -55,12 +50,10 @@ def test_a_digit_of_a_word_is_exact_at_any_budget_and_its_letters_keep_their_cas
         if found(x, page_html(x), 0):
             for k in (0, 1, 2):
                 assert not found(other, page_html(x), k), (x, other, k)
-            with switches.set_all(True):
-                words = [t.text for t in chain.tokens_of_gold(x) if t.cls == chain.WORD and re.search(r"\d", t.text)]
+            words = [t.text for t in chain.tokens_of_gold(x) if t.cls == chain.WORD and re.search(r"\d", t.text)]
             for w in words[:1]:
                 swapped = x.replace(w, w.swapcase(), 1)
-                with switches.set_all(True):  # a letter that makes a unit (`9TH`) is a quantity: its case counts
-                    same = [t.cls for t in chain.tokens_of_gold(swapped)] == [t.cls for t in chain.tokens_of_gold(x)]
+                same = [t.cls for t in chain.tokens_of_gold(swapped)] == [t.cls for t in chain.tokens_of_gold(x)]
                 if same:
                     assert found(swapped, page_html(x), 0), (x, w)
 
@@ -80,7 +73,6 @@ def test_a_bracket_mark_both_sides_carry_is_compared_and_a_mark_only_the_page_la
                        ("Smith [12] J. Deep", "Smith [13] J. Deep")]:
         for point in (chain.CASED, chain.WORDS):
             assert not found(gold, html, 0, point), (gold, html, point)
-            assert found(gold, html, 0, point, marks_compared=False), (gold, html, point)
     # B19: a bracket mark the claim writes is text, a page without it does not hold the claim
     for gold, html in [("[12] Smith, J. Deep learning.", "Smith, J. Deep learning."), ("Smith [12] J.", "Smith J.")]:
         for point in (chain.CASED, chain.WORDS):
@@ -118,7 +110,6 @@ def test_any_dash_before_a_number_is_its_minus_sign_in_the_claim_and_in_the_page
         for k in (0, 1, 2):
             assert not found("3.31", f"Net income: {d}3.31", k), (d, k)
             assert not found(f"change {d}12.5 pct", "change 12.5 pct", min(k, 1)), (d, k)
-    assert found("change –12.5 pct", "change 12.5 pct", 1, dash_signs=False)
     assert found("pages 10–20", "pages 10-20") and found("pages 10-20", "pages 10–20") and found("a – b", "a - b")
     for x in SIGNED[:80]:
         if found(x, page_html(x)):
@@ -140,21 +131,20 @@ def test_a_region_anchor_never_ends_inside_a_glued_word_in_any_script():
     the field's own. [M229]
     Why it matters for a score: a locator is where the page prints it, at word edges: a field with a value reads as
     filled, and a region keeps every word and number the page prints between its ends."""
-    with switches.set_all(True):
-        for label, value in [("Signature", "JohnDoe"), ("Підпис", "Іванов"), ("Υπογραφή", "Ιωάννης"), ("Подпись", "Иванов")]:
-            t = blank_test(label)
-            assert not passes(t, f"<p>{label}{value}</p>"), (label, value)
-            assert not passes(t, f"<p>{label} {value}</p>"), (label, value)
-            assert passes(t, f"<p>{label}</p>"), label
-        for start, end, content, extra in [("Total", "END", "due", "1,000"), ("Begin", "End", "words", "here"),
-                                           ("Початок", "Кінець", "слова тут", "Зайве"), ("Αρχή", "Τέλος", "λέξεις εδώ", "Επιπλέον")]:
-            glued, spaced = f"<p>{start}{extra} {content} {end}</p>", f"<p>{start} {extra} {content} {end}</p>"
-            glued_end = f"<p>{start} {content} {extra}{end}</p>"
-            v = runners.Verbatim(start, end, content, 0)
-            assert not passes(v, glued), (start, glued)
-            assert not passes(v, glued_end), (start, glued_end)
-            assert not passes(v, spaced), (start, spaced)
-            assert passes(v, f"<p>{start} {content} {end}</p>"), start
+    for label, value in [("Signature", "JohnDoe"), ("Підпис", "Іванов"), ("Υπογραφή", "Ιωάννης"), ("Подпись", "Иванов")]:
+        t = blank_test(label)
+        assert not passes(t, f"<p>{label}{value}</p>"), (label, value)
+        assert not passes(t, f"<p>{label} {value}</p>"), (label, value)
+        assert passes(t, f"<p>{label}</p>"), label
+    for start, end, content, extra in [("Total", "END", "due", "1,000"), ("Begin", "End", "words", "here"),
+                                       ("Початок", "Кінець", "слова тут", "Зайве"), ("Αρχή", "Τέλος", "λέξεις εδώ", "Επιπλέον")]:
+        glued, spaced = f"<p>{start}{extra} {content} {end}</p>", f"<p>{start} {extra} {content} {end}</p>"
+        glued_end = f"<p>{start} {content} {extra}{end}</p>"
+        v = runners.Verbatim(start, end, content, 0)
+        assert not passes(v, glued), (start, glued)
+        assert not passes(v, glued_end), (start, glued_end)
+        assert not passes(v, spaced), (start, spaced)
+        assert passes(v, f"<p>{start} {content} {end}</p>"), start
 
 
 @relation(HOLDS, domain="a negative and a positive format test on one span, on a page with its marks, with none, with an empty "
@@ -167,11 +157,10 @@ def test_a_negative_format_test_is_not_passed_by_a_page_that_writes_no_mark_at_a
     from a page never turns a failing negative test into a passing one."""
     absent = runners.Format("the ", "total", " due", 0, (), ("bold",))
     wanted = runners.Format("the ", "total", " due", 0, ("bold",), ())
-    with switches.set_all(True):
-        for page_html_ in ["<p>the total due</p>", "<p>the total due</p><b></b><i class=fa></i>"]:
-            assert not passes(absent, page_html_) and not passes(wanted, page_html_), page_html_
-        assert passes(absent, "<p>the total due</p><p><i>other</i></p>")
-        assert not passes(absent, "<p>the <b>total</b> due</p>") and passes(wanted, "<p>the <b>total</b> due</p>")
+    for page_html_ in ["<p>the total due</p>", "<p>the total due</p><b></b><i class=fa></i>"]:
+        assert not passes(absent, page_html_) and not passes(wanted, page_html_), page_html_
+    assert passes(absent, "<p>the total due</p><p><i>other</i></p>")
+    assert not passes(absent, "<p>the <b>total</b> due</p>") and passes(wanted, "<p>the <b>total</b> due</p>")
 
 
 @relation(HOLDS, domain="a page with a literal U+FFFC, or a reader's own placeholder, before a math span; one character inserted into "
@@ -183,15 +172,14 @@ def test_a_stray_object_character_in_a_page_moves_no_math_span():
     Why it matters for a score: an order test is never passed by a page that writes the two the wrong way round because
     of a symbol in front of them."""
     html = "<p>￼ and $x+1$ end</p>"
-    with switches.set_all(True):
-        toks = chain.tokens_of_output(html)
-        assert [t.text for t in toks if t.cls == chain.MATH] == ["$x+1$"]
-        assert found("x+1 end", "￼ and $x+1$ end") and not ordered("x+1", "and", html)
-        assert ordered("and", "x+1", html)
-        for stray in ["￼", "﷐", "﷑", "﷒", "﷓", "�"]:
-            h = f"<p>{stray} and $x+1$ end</p>"
-            assert not ordered("x+1", "and", h) and ordered("and", "x+1", h), stray
-            assert found("x+1 end", f"{stray} and $x+1$ end"), stray
+    toks = chain.tokens_of_output(html)
+    assert [t.text for t in toks if t.cls == chain.MATH] == ["$x+1$"]
+    assert found("x+1 end", "￼ and $x+1$ end") and not ordered("x+1", "and", html)
+    assert ordered("and", "x+1", html)
+    for stray in ["￼", "﷐", "﷑", "﷒", "﷓", "�"]:
+        h = f"<p>{stray} and $x+1$ end</p>"
+        assert not ordered("x+1", "and", h) and ordered("and", "x+1", h), stray
+        assert found("x+1 end", f"{stray} and $x+1$ end"), stray
 
 
 @relation(HOLDS, domain="inline math spans written with and without spaces inside, against the claim written as plain text, "
@@ -206,11 +194,8 @@ def test_inline_math_with_spaces_inside_is_one_math_token_and_its_closing_dollar
                        ("0.05", "with $\\alpha=0.05$ and"), ("a = 1 then", "first $a = 1$ then $b = 2$"),
                        ("b = 2", "first $a = 1$ then $b = 2$")]:
         assert found(gold, html), (gold, html)
-        if not re.search(r"\d\$", html):  # spec 2.5: a currency sign after a number is no suffix, so `0.05$` no longer hides the 0.05
-            assert not found(gold, html, math_spans=False), (gold, html, "does not need the rule")
-    with switches.set_all(True):
-        both = "<p>first $a = 1$ then $b = 2$</p>"
-        assert ordered("a = 1", "b = 2", both) and not ordered("b = 2", "a = 1", both)
+    both = "<p>first $a = 1$ then $b = 2$</p>"
+    assert ordered("a = 1", "b = 2", both) and not ordered("b = 2", "a = 1", both)
     assert not found("n = 11 samples", "we set $n = 10$ samples") and not found("0.06", "with $\\alpha = 0.05$ and")
 
 
@@ -231,8 +216,6 @@ def test_a_superscript_digit_after_a_letter_is_the_glyph_and_a_different_digit_i
                        ("Leng¹", "Leng<sup>1</sup>"), ("CO₂ gas", "CO<sub>2</sub> gas")]:
         for point in (chain.CASED, chain.WORDS):
             assert found(gold, html, 0, point), (gold, html, point)
-        if "CO" not in gold and "m²" not in gold:  # `m²`/`m<sup>2</sup>`: the exponent cells of the unit (spec 2.5)
-            assert not found(gold, html, 0, chain.WORDS, sup_digits=False), (gold, html, "does not need the rule")
     for gold, html in [("area 50 m² total", "area 50 m<sup>3</sup> total"), ("area 50 m² total", "area 50 m total"),
                        ("Huaqian Leng¹, Ji Zhang⁵", "Huaqian Leng<sup>2</sup>, Ji Zhang<sup>5</sup>"),
                        ("Huaqian Leng¹, Ji Zhang⁵", "Huaqian Leng, Ji Zhang")]:
@@ -261,9 +244,6 @@ def test_a_page_may_glue_a_number_and_its_unit_the_claim_spaces_but_not_the_othe
                        ("10 kg and 20 kg", "10kg and 20 kg"), ("weight 10 kg net", "weight 10 kg net")]:
         for point in (chain.CASED, chain.WORDS):
             assert found(gold, html, 0, point), (gold, html, point)
-        if gold.replace(" ", "") != html.replace(" ", "") or gold != html:
-            if gold != html:
-                assert not found(gold, html, 0, chain.WORDS, gold_glued_units=False, unit_after_number=False), (gold, html)
     # R19: the space between a number and its unit is free both ways at Cased and Words
     for gold, html in [("weight 10kg net", "weight 10 kg net"), ("rate 45% up", "rate 45 % up"), ("cost $45 total", "cost $ 45 total")]:
         for point in (chain.CASED, chain.WORDS):
@@ -272,8 +252,7 @@ def test_a_page_may_glue_a_number_and_its_unit_the_claim_spaces_but_not_the_othe
         for point in (chain.CASED, chain.WORDS):
             assert not found(gold, html, 0, point), (gold, html, point)
     for x in UNITS[:100]:
-        with switches.set_all(True):
-            toks = chain.tokens_of_gold(x)
+        toks = chain.tokens_of_gold(x)
         spots = [i for i, t in enumerate(toks) if t.cls == chain.SPACE and 0 < i < len(toks) - 1 and t.text == " "
                  and ((toks[i - 1].cls == chain.QTY and toks[i + 1].text in {*reader.QTY_SUFFIX, "%"})
                       or (toks[i - 1].text in "$€£" and toks[i + 1].cls == chain.QTY))]
@@ -295,7 +274,6 @@ def test_the_case_of_a_greek_word_that_ends_in_sigma_changes_no_verdict_at_words
     lower case and the claim writes the other."""
     for gold, html in [("κοσμος", "ΚΟΣΜΟΣ"), ("ΚΟΣΜΟΣ", "κοσμος"), ("ο κοσμος", "Ο ΚΟΣΜΟΣ"), ("λογος και σοφος", "ΛΟΓΟΣ ΚΑΙ ΣΟΦΟΣ")]:
         assert found(gold, html), (gold, html)
-        assert not found(gold, html, 0, chain.WORDS, final_sigma=False), (gold, html)
         assert not found(gold, html, 0, chain.CASED), (gold, html)
     assert not found("κοσμος", "ΚΟΣΜΟΝ") and not found("κοσμος", "ΚΟΣΜΟ")
     for x in GREEK[:80]:
@@ -319,7 +297,6 @@ def test_the_half_of_a_word_the_page_wraps_at_a_hyphen_is_found_as_it_is_in_an_i
         html = {"national": "inter-\nnational", "likely": "un-\nlikely"}.get(gold, wrapped)
         plain = {"national": "inter-national", "likely": "un-likely"}.get(gold, inline)
         assert not found(gold, html) and not found(gold, plain), gold
-        assert found(gold, html, 0, chain.WORDS, wrap_edge=False) or gold in ("non", "toxic", "national", "likely"), gold
     assert found("it is", wrapped) and found("non-toxic here", wrapped) and found("it is non-toxic", wrapped)
     assert found("nontoxic here", wrapped)  # the wrap's hyphen is free to leave out
     for x in LOWER_START[:100]:

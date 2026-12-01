@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 GOLDEN = json.loads((Path(__file__).parent / "characterisation" / "region_golden.json").read_text())
@@ -69,17 +69,12 @@ CASES = {
     "end_before_start": (f"<p>{E} 1</p><p>{S} 2</p>", S, E, "2", 0),
     "word_edge": ("<p>xName: v</p><p>End: x</p>", "Name:", "End:", "v", 0),
 }
-CONFIGS = ("all", "region")
 
-
-def run(html, start, end, content, k, cfg):
-    # each config pinned, whatever OPB_SWITCHES says
-    with switches.set_all(cfg == "all"), switches.using(region=True):
-        out = R._chain_verbatim(R.Verbatim(start, end, content, k), views.html(html))
+def run(html, start, end, content, k):
+    out = R._chain_verbatim(R.Verbatim(start, end, content, k), views.html(html))
     return [bool(out[0]), out[1]]
 
 
-@pytest.mark.parametrize("cfg", CONFIGS)
 @pytest.mark.parametrize("name", sorted(CASES))
-def test_chain_verbatim(name, cfg):
-    assert run(*CASES[name], cfg) == GOLDEN[f"{name}/{cfg}"]
+def test_chain_verbatim(name):
+    assert run(*CASES[name]) == GOLDEN[f"{name}/all"]

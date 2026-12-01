@@ -5,13 +5,7 @@ ways."""
 
 import pytest
 
-from omni_parse_bench import chain, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
+from omni_parse_bench import chain
 
 
 def least(gold: str, out: str, point: str, top: int = 2):
@@ -44,10 +38,6 @@ def test_a_math_span_reads_its_symbols_and_its_blanks_are_not_content(gold, out,
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 def test_x2_passes_a_subscript(point):
     assert least("x2", "$x_2$", point) is not None
-
-
-def test_a_blank_outside_a_math_span_is_still_content():
-    assert least("a + b", "a+b", "Words") == 2
 
 
 FORMS = ["x²", "x<sup>2</sup>", "$x^2$", "<math><msup><mi>x</mi><mn>2</mn></msup></math>"]

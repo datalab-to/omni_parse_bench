@@ -81,16 +81,12 @@ def test_the_label_order_is_list_and_form_below_text_only():
 
 
 def test_layout_absent_reads_the_label_order_when_the_switch_is_on():
-    from omni_parse_bench import switches
     from omni_parse_bench.views import Block
 
     blocks = [Block("list", (0.0, 0.0, 1.0, 1.0), "a list")]
     t = runners.LayoutAbsent(("text",))
-    with switches.using(label_order=False):
-        assert runners.layout_absent(t, blocks)[0]
-    with switches.using(label_order=True):
-        assert not runners.layout_absent(t, blocks)[0]
-        assert runners.layout_absent(runners.LayoutAbsent(("form",)), blocks)[0]
+    assert not runners.layout_absent(t, blocks)[0]
+    assert runners.layout_absent(runners.LayoutAbsent(("form",)), blocks)[0]
 
 
 def _order(i: str, before: str, after: str):

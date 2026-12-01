@@ -1,14 +1,14 @@
-"""Switch `space_charged_words`: the space charge reads only at a seam whose two sides are letters or
-digits of any script. A space beside punctuation, a bracket or a symbol is free in both directions at every
-point and in every test type. The switch alone turns this narrower law on (with `space_charged` off); with
-`space_charged` on it wins (the words-only charge). Part of `all` (ruling SP-W, 1.10.0: it joins `all`; this
-file first read it as measurement-only, never in `all`); off, nothing moves."""
+"""Rule `space_charged_words`: the space charge reads only at a seam whose two sides are letters or digits of
+any script. A space beside punctuation, a bracket or a symbol is free in both directions at every point and in
+every test type (ruling SP-W, 1.10.0)."""
 
 from __future__ import annotations
 
+import contextlib
+
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 from omni_parse_bench.scorers.unit_tests import score
 
@@ -17,7 +17,7 @@ FREE = [("M (SD)", "M(SD)"), ("8.8 ± 9.7", "8.8±9.7"), ("( n = 2878)", "(n=287
         ("x = 5", "x=5"), ("up - down", "up-down"), ("see: this", "see:this")]
 CHARGED = [("Total Due", "TotalDue"), ("therapist", "the rapist"), ("مرحبا بك", "مرحبابك"),
            ("Дом мир", "Доммир"), ("á b", "áb")]
-BOTH = [True, False]  # `space_charged` on / off beside the switch
+BOTH = [True]
 
 
 def both_ways(pairs):
@@ -31,52 +31,7 @@ def ok(gold: str, html: str, point: str = "Words", k: int = 0) -> bool:
 
 
 def words(sc: bool = True):
-    return switches.using(space_charged_words=True, space_charged=sc)
-
-
-@pytest.fixture(autouse=True)
-def rules_on(request):
-    if "environment" in request.node.name:  # these read OPB_SWITCHES itself: no block-local override over it
-        yield
-        return
-    with switches.set_all(True):  # `all` turns it on (SP-W)
-        yield
-
-
-# ------------------------------------------------------------------------------------------------- the switch
-
-
-def test_all_includes_it_and_it_can_be_left_out_or_asked_for_by_name_environment(monkeypatch):
-    assert "space_charged_words" not in switches.MEASUREMENT
-    for spec, expect in (
-        ("all", True),
-        ("all,-space_charged_words", False),
-        ("space_charged_words", True),
-        ("none,space_charged_words", True),
-        ("all,-space_charged_words,space_charged_words", True),
-        ("none", False),
-    ):
-        monkeypatch.setenv("OPB_SWITCHES", spec)
-        assert switches.on("space_charged_words") is expect, spec
-        assert ("space_charged_words" in chain.rules_now()) is expect, spec
-    monkeypatch.delenv("OPB_SWITCHES")
-    assert not switches.on("space_charged_words")
-
-
-def test_set_all_turns_it_on_and_off():
-    with switches.set_all(True):
-        assert switches.on("space_charged_words")
-    with switches.set_all(False):
-        assert not switches.on("space_charged_words")
-
-
-def test_off_the_default_reading_is_unchanged():
-    with switches.set_all(False):
-        for g, p in both_ways([("M (SD)", "M(SD)"), ("x = 5", "x=5")]):
-            assert ok(g, f"<p>{p}</p>", "Words"), (g, p)  # the 1.9.0 reading: the one-sided law
-    with switches.using(space_charged=True, space_charged_words=False):
-        for g, p in both_ways([("M (SD)", "M(SD)"), ("x = 5", "x=5")]):
-            assert not ok(g, f"<p>{p}</p>", "Words"), (g, p)  # `space_charged` charges them
+    return contextlib.nullcontext()
 
 
 # ------------------------------------------------------------------------------------------------- the law
@@ -122,18 +77,7 @@ def test_a_combining_mark_counts_as_its_base_letter(sc):
         assert ok("(é) x", "<p>(é)x</p>", "Text")  # a mark behind a closing bracket is not the seam's letter
 
 
-def test_the_switch_alone_charges_the_letter_seam_where_space_charged_is_off():
-    with words(sc=False):
-        assert not ok("Total Due", "<p>TotalDue</p>", "Words")
-        assert not ok("TotalDue", "<p>Total Due</p>", "Words")
-    with switches.using(space_charged=False, space_charged_words=False):
-        # without it the one-sided law of `space_charged` off
-        assert ok("Total Due", "<p>TotalDue</p>", "Words")
-
-
-def test_with_both_on_the_narrower_rule_wins():
-    with switches.using(space_charged=True, space_charged_words=False):
-        assert not ok("M (SD)", "<p>M(SD)</p>", "Words")
+def test_the_narrower_rule_wins():
     with words(True):
         assert ok("M (SD)", "<p>M(SD)</p>", "Words") and not ok("Total Due", "<p>TotalDue</p>", "Words")
 

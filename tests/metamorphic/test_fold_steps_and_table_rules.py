@@ -9,7 +9,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners
 
 # ------------------------------------------------------------------------------------- fold steps
@@ -409,18 +409,17 @@ def test_a_cell_never_matches_below_a_ratio_of_one_half_whatever_the_edit_budget
     table_cell.md: 'A cell never matches below a ratio of 0.5')."""
     # Hunter's decision (1117, NFKC probe N1, spec_decisions_v15.md l.247): `table_cell` reads the chain and the 0.5 ratio floor is gone; this
     # law is the old reading, held with `quantity_spec` off (test_a_cell_matches_by_the_edit_budget_alone_with_no_ratio_floor is the new one)
-    with switches.pinned(quantity_spec=False):
-        for gold in FLOOR_GOLD:
-            n = len(gold)
-            for j in range(n + 1):
-                page = rows_html([[td("9" * j + gold[j:])]])
-                verdicts = {}
-                for budget in [0, n // 2, n, 3 * n]:
-                    verdicts[budget] = cell_passes(cell_test(gold, max_diffs=budget), page)
-                    # Then it matches when j is within the budget and at most n/2
-                    assert verdicts[budget] == (j <= budget and 2 * j <= n), (gold, j, budget)
-                # And the verdict stops changing once the budget reaches n/2
-                assert verdicts[n // 2] <= verdicts[n] == verdicts[3 * n], (gold, j)
+    for gold in FLOOR_GOLD:
+        n = len(gold)
+        for j in range(n + 1):
+            page = rows_html([[td("9" * j + gold[j:])]])
+            verdicts = {}
+            for budget in [0, n // 2, n, 3 * n]:
+                verdicts[budget] = cell_passes(cell_test(gold, max_diffs=budget), page)
+                # Then it matches when j is within the budget and at most n/2
+                assert verdicts[budget] == (j <= budget and 2 * j <= n), (gold, j, budget)
+            # And the verdict stops changing once the budget reaches n/2
+            assert verdicts[n // 2] <= verdicts[n] == verdicts[3 * n], (gold, j)
 
 
 @relation(HOLDS, domain="4 golds of 4 to 10 distinct letters x every number of substitutions up to the whole "
@@ -432,16 +431,15 @@ def test_a_cell_matches_by_the_edit_budget_alone_with_no_ratio_floor():
     [M136b]
     Why it matters for a score: one edit budget means the same in a cell as in a paragraph (docs/scoring/
     table_cell.md). Hunter dropped the old 0.5 floor."""
-    with switches.set_all(True):
-        for gold in FLOOR_GOLD:
-            n = len(gold)
-            for j in range(n + 1):
-                page = rows_html([[td("Z" * j + gold[j:])]])
-                for budget in [0, n // 2, n, 3 * n]:
-                    assert cell_passes(cell_test(gold, max_diffs=budget), page) == (j <= budget), (gold, j, budget)
-        page = rows_html([[td("Rents!")]])
-        assert not cell_passes(cell_test("Rent", max_diffs=1), page)
-        assert cell_passes(cell_test("Rent", max_diffs=2), page)
+    for gold in FLOOR_GOLD:
+        n = len(gold)
+        for j in range(n + 1):
+            page = rows_html([[td("Z" * j + gold[j:])]])
+            for budget in [0, n // 2, n, 3 * n]:
+                assert cell_passes(cell_test(gold, max_diffs=budget), page) == (j <= budget), (gold, j, budget)
+    page = rows_html([[td("Rents!")]])
+    assert not cell_passes(cell_test("Rent", max_diffs=1), page)
+    assert cell_passes(cell_test("Rent", max_diffs=2), page)
 
 
 # ----------------------------------------------------------------------------------------- layout

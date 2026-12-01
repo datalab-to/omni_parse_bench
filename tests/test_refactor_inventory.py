@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """The refactor inventory (docs/refactor-inventory.md) matches the tree.
 
-A commit that moves a switch read, a public name, a fixture or a dependency pin changes what the inventory records;
+A commit that moves a rule, a public name, a fixture or a dependency pin changes what the inventory records;
 it must rewrite `tests/data/refactor_inventory.json` (`python scripts/refactor_inventory.py --write`) in the same
 commit, so the change is visible in review. Nothing here asserts a verdict.
 """
@@ -41,19 +41,9 @@ def test_the_base_commit_is_a_full_sha(committed):
     assert re.fullmatch(r"[0-9a-f]{40}", committed["base_commit"])
 
 
-def test_every_switch_is_inventoried_with_its_default_and_its_readers(committed):
-    from omni_parse_bench import switches
-    assert set(committed["switches"]) == set(switches.SWITCHES)
-    for name, row in committed["switches"].items():
-        assert row["wired"] == switches.SWITCHES[name].wired
-        assert row["step"] == switches.SWITCHES[name].step
-        assert row["in_all"] == (name not in switches.MEASUREMENT)
-    assert committed["policy"]["DEFAULT_ON"] is switches.DEFAULT_ON
-
-
-def test_a_wired_switch_has_a_production_reader(committed):
-    unread = [n for n, r in committed["switches"].items() if r["wired"] and not r["production"]]
-    assert unread == []
+def test_every_rule_is_inventoried(committed):
+    from omni_parse_bench import chain, reader
+    assert committed["rules"] == {"chain": sorted(chain.CHAIN_RULES), "reader": sorted(reader.RULES)}
 
 
 def test_the_inventory_names_what_the_plan_asks_for(committed):
@@ -62,7 +52,8 @@ def test_the_inventory_names_what_the_plan_asks_for(committed):
     assert committed["public"]["package_all"] and committed["public"]["modules"]["omni_parse_bench.reader"]
     assert committed["entry_points"]["scripts"]["opb"] == "omni_parse_bench.cli:main"
     assert "score" in committed["entry_points"]["cli_subcommands"]
-    assert "OPB_SWITCHES" in committed["entry_points"]["environment_variables"]
+    assert "OPB_RAISE_SCORER_ERRORS" in committed["entry_points"]["environment_variables"]
+    assert "OPB_SWITCHES" not in committed["entry_points"]["environment_variables"]
     assert any(h.startswith("tests/fixtures/") for h in committed["hashes"]) and "uv.lock" in committed["hashes"]
     for hunter in ("tests/test_reader.py", "tests/test_spec_scanner_regressions.py", "tests/metamorphic/gate1.py",
                    "tests/metamorphic/test_blank_fields.py"):
@@ -76,13 +67,13 @@ def test_every_listed_test_and_data_file_exists(committed):
         assert (ROOT / rel).is_file(), rel
 
 
-def test_the_snapshot_records_the_tree_and_the_policy_in_force(tool):
-    from omni_parse_bench import switches
+def test_the_snapshot_records_the_tree_and_the_rules_in_force(tool):
+    from omni_parse_bench import chain, reader
     snap = tool.snapshot()
     json.dumps(snap)
-    assert {"commit", "dirty", "base_commit", "python", "policy", "locked_versions", "installed_versions",
+    assert {"commit", "dirty", "base_commit", "python", "rules", "locked_versions", "installed_versions",
             "hashes_sha256", "replay"} <= set(snap)
-    assert snap["policy"] == switches.state()
+    assert snap["rules"] == {"chain": sorted(chain.CHAIN_RULES), "reader": sorted(reader.RULES)}
     assert set(snap["installed_versions"]) == set(snap["locked_versions"])
 
 

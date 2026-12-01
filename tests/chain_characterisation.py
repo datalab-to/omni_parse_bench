@@ -3,17 +3,16 @@
 
 Not a test of any rule: it pins the current output (the cell tuples, the token-to-span map they index, the
 actual windows and their budgets) so that moving code out of `chain.cells` / `chain._search` / the Mark
-lattice can be checked before any verdict is. `record(row, config)` returns one digest per (gold, output
+lattice can be checked before any verdict is. `record(row)` returns one digest per (gold, output
 variant, point, budget, keep_marks) so a diff names the first change.
 """
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import json
 from pathlib import Path
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 DATA = Path(__file__).resolve().parent / "data"
 ROW_FILES = ("reflexive_rows", "mark_rework_rows")
@@ -46,21 +45,6 @@ def variants(html: str):
     yield "table", f"<table><tr><td>{html}</td><td>x</td></tr></table>"
 
 
-@contextlib.contextmanager
-def _partial():
-    with switches.set_all(True):
-        with switches.using(
-            space_charged=False, space_charged_words=False, window_edges=False, row_windows=False
-        ):
-            yield
-
-
-CONFIGS = {
-    # the default state is every switch off: pinned, whatever OPB_SWITCHES says
-    "default": lambda: switches.set_all(False),
-    "all": lambda: switches.set_all(True),
-    "partial": _partial,
-}
 
 
 def _h(parts) -> str:
@@ -78,7 +62,7 @@ def _cell(c) -> tuple:
 
 
 def record(row: dict) -> str:
-    """One digest for a row under the switches now in force: cells of both sides, the token spans, every
+    """One digest for a row : cells of both sides, the token spans, every
     window and budget."""
     parts = []
     for text in golds(row["test"]):
@@ -105,11 +89,7 @@ def record(row: dict) -> str:
 
 
 def record_all() -> dict[str, dict[str, str]]:
-    result = {}
-    for cname, ctx in CONFIGS.items():
-        with ctx():
-            result[cname] = {r["id"] + "#" + str(i): record(r) for i, r in enumerate(rows())}
-    return result
+    return {"all": {r["id"] + "#" + str(i): record(r) for i, r in enumerate(rows())}}
 
 
 if __name__ == "__main__":  # python tests/chain_characterisation.py --write

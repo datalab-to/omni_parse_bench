@@ -2,7 +2,7 @@
 `table_cell`; every other edit is still paid by it (docs/scoring/*.md, "Numbers are exact")."""
 import pytest
 
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
@@ -12,13 +12,6 @@ def present(gold: str, page: str, md: int) -> bool:
 
 def order(before: str, after: str, page: str, md: int) -> bool:
     return R.order(R.Order(before, after, md), views.html(page))[0]
-
-
-def spec() -> bool:
-    """Whether the signed quantity spec reads (SS1/SS2: a spaced sign with no left operand is a Sign, its
-    blank costs 1; with a left operand a spaced and a glued sign differ at every budget); off, the guard reads
-    as it did before the spec."""
-    return switches.on("quantity_spec")
 
 
 def cell(gold: str, page: str, md: int, **relations) -> bool:
@@ -249,7 +242,7 @@ def test_a_missing_space_after_a_comma_or_full_stop_is_not_a_number_change(gold,
 ])
 def test_spacing_around_a_unit_exponent_or_a_plus_minus_between_values_is_free(gold, page):
     # SS2: a plus-minus with a left operand, spaced or glued, differs at every budget, both ways
-    if spec() and "±" in gold:
+    if "±" in gold:
         assert not any(any(all_types(a, b, k)) for a, b in ((gold, page), (page, gold)) for k in range(5)), (
             gold, page,
         )
@@ -319,12 +312,9 @@ def test_a_thousands_or_decimal_comma_that_is_dropped_or_moved_is_a_number_chang
 
 def test_a_spaced_minus_after_a_comma_in_a_cell_is_a_sign():
     gold, page = "− 0.075 (− 0.15, − 0.001)", "−0.075 (−0.15, −0.001)"
-    if spec():
-        # SS1: each blank of a spaced sign costs 1, both ways
-        blanks = abs(gold.count(" ") - page.count(" "))
-        assert not cell(gold, page, blanks - 1) and cell(gold, page, blanks) and cell(page, gold, blanks)
-    else:
-        assert cell(gold, page, 1) and cell(page, gold, 1)
+    # SS1: each blank of a spaced sign costs 1, both ways
+    blanks = abs(gold.count(" ") - page.count(" "))
+    assert not cell(gold, page, blanks - 1) and cell(gold, page, blanks) and cell(page, gold, blanks)
     assert not cell(gold, "−0.075 (−0.15, 0.001)", 3) and not cell(gold, "0.075 (0.15, 0.001)", 3)
 
 
@@ -362,12 +352,9 @@ def test_a_gold_that_stops_inside_a_list_of_numbers_passes(gold, page):
     ("−32.9 (−42.0 to −23.4)", "− 32.9 (− 42.0 to − 23.4)"),
 ])
 def test_spaced_signs_in_a_cell_read_as_the_same_signs_unspaced(gold, page):
-    if spec():
-        # SS1: the same signs, each blank of a spaced sign costs 1
-        blanks = abs(gold.count(" ") - page.count(" "))
-        assert not cell(gold, page, blanks - 1) and cell(gold, page, blanks), (gold, page)
-    else:
-        assert cell(gold, page, 1), (gold, page)
+    # SS1: the same signs, each blank of a spaced sign costs 1
+    blanks = abs(gold.count(" ") - page.count(" "))
+    assert not cell(gold, page, blanks - 1) and cell(gold, page, blanks), (gold, page)
 
 
 @pytest.mark.parametrize("gold, lost", [("+ 0.30 (+ 23%)", "0.30 (23%)"),
@@ -380,10 +367,7 @@ def test_a_lost_spaced_sign_in_a_cell_still_fails(gold, lost):
 def test_a_spaced_dash_between_values_is_no_sign_in_a_cell():
     # SS2: the dash between two numbers is a number's sign or operator, never a blank: dropped or tightened it
     # differs at every budget
-    if spec():
-        assert not any(cell("3 - 5", p, k) for p in ("3 5", "3-5") for k in range(5))
-    else:
-        assert cell("3 - 5", "3 5", 1) and cell("3 - 5", "3-5", 1)
+    assert not any(cell("3 - 5", p, k) for p in ("3 5", "3-5") for k in range(5))
 
 
 @pytest.mark.parametrize("gold, page", [("12.20 -13.20 Discussion", "12.20 - 13.20 discussion"),
@@ -391,12 +375,9 @@ def test_a_spaced_dash_between_values_is_no_sign_in_a_cell():
 def test_a_time_range_with_a_spaced_hyphen_is_the_golds_hyphen(gold, page):
     # SS2: with a left operand the spaced hyphen (binary) and the glued one (a Sign) differ at every budget,
     # both ways
-    if spec():
-        assert not any(
-            any(all_types(a, b, k)[:2]) for a, b in ((gold, page), (page, gold)) for k in range(1, 5)
-        ), (gold, page)
-    else:
-        assert all(all_types(gold, page, 1)[:2]), (gold, page)
+    assert not any(
+        any(all_types(a, b, k)[:2]) for a, b in ((gold, page), (page, gold)) for k in range(1, 5)
+    ), (gold, page)
 
 
 @pytest.mark.parametrize("gold, lost", [("at 5 -3 here", "at 5 3 here"),

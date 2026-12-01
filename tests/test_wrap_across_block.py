@@ -4,7 +4,7 @@ compound keeps its verdict. space_charged."""
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 PAGES = ["<p>the hydro-</p>\n<p>gen mass transfer</p>", "<p>the hydro-</p><p>gen mass transfer</p>"]
 
@@ -15,8 +15,7 @@ def _hit(gold, page, point):
 
 @pytest.fixture
 def rules_on():
-    with switches.set_all(True):
-        yield
+    yield
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])

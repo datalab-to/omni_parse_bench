@@ -10,14 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners as R
-
-
-@pytest.fixture(autouse=True)
-def all_rules():
-    with switches.using(**{name: True for name in switches.SWITCHES}):
-        yield
 
 
 def text(gold: str, page: str) -> bool:
@@ -81,6 +75,3 @@ def test_a_unit_exponent_is_not_a_digit_after_a_number():
     assert not text("5 m²", "<p>5 m<sup>3</sup></p>")
 
 
-def test_with_sup_exponent_off_the_reading_is_the_old_one():
-    with switches.using(sup_exponent=False):
-        assert text("5", "<p>5<sup>1</sup></p>")

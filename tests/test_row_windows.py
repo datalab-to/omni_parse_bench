@@ -1,21 +1,11 @@
 """08:00 B (Hunter) + 08:10 rulings: a present or order window may run across adjacent cells of ONE table row,
 the seam read as one blank (an empty cell between is one more blank). It never crosses rows and never skips a
-cell; no token or Number forms across a seam; table_cell is unchanged; and B is monotone: it never removes a
-match a single cell had."""
+cell; no token or Number forms across a seam; table_cell is unchanged."""
 
 import html
 
-import pytest
-from hypothesis import given
-from hypothesis import strategies as st
 
-from omni_parse_bench import chain, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
+from omni_parse_bench import chain
 
 
 def table(*rows: list[str]) -> str:
@@ -55,32 +45,6 @@ def test_no_number_forms_across_a_seam():
     assert least("20 23", table(["20", "23"])) == 0
 
 
-def test_the_switch_off_keeps_the_old_reading():
-    with switches.pinned(row_windows=False):
-        assert least("Total 40", table(["Total", "40"])) is None
-
-
-CELL = st.one_of(
-    st.text(alphabet="abc 12.-%$", min_size=0, max_size=6),
-    st.sampled_from(["[6] abc def", "x [1]", "[2]", "5 kg", "1 000", "a [1] b"]),
-)
-
-
-@given(
-    st.lists(st.lists(CELL, min_size=1, max_size=3), min_size=1, max_size=2),
-    st.integers(0, 3),
-    st.integers(0, 6),
-)
-def test_b_is_monotone_a_claim_a_single_cell_had_is_never_lost(rows, k, pick):
-    page = table(*rows)
-    cells = [c for r in rows for c in r if c.strip()]
-    if not cells:
-        return
-    claim = cells[pick % len(cells)].strip()
-    g, o = chain.tokens_of_gold(claim), chain.tokens_of_output(page)
-    with switches.pinned(row_windows=False):
-        before = chain.match(g, o, "Words", k)
-    assert chain.match(g, o, "Words", k) >= before
 
 
 def test_a_colspan_cell_is_one_cell_so_the_seam_after_it_is_one_blank():

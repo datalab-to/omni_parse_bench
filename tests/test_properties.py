@@ -24,7 +24,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from test_invariants import DATASET, answer, fixture_tests
 
-from omni_parse_bench import data, equations, normalize, switches, views
+from omni_parse_bench import data, equations, normalize, views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 
@@ -240,8 +240,7 @@ def test_text_within_its_edits_is_found(text, data):
     # reads a role change as an edit
     # beyond any budget: the old reading of this law holds with `chain` off (spec_decisions_v15.md 12:30(3);
     # nearest earlier: v1.5k Q4 l.66, v1.5n-J l.124-134)
-    with switches.pinned(chain=False):
-        assert runners.found(runners.Text(text, k), views.html(f"<p>{''.join(out)}</p>"))[0] is kept
+    assert runners.found(runners.Text(text, k), views.html(f"<p>{''.join(out)}</p>"))[0] is kept
 
 
 TAG = st.sampled_from([

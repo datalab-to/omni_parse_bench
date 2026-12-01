@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import switches
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 
@@ -17,14 +16,13 @@ def load(text: str, k: int) -> tuple[gold.Test, ...]:
 
 @pytest.mark.parametrize("text, k", [("①", 1), ("A①", 2), ("⑴", 1), ("⒈", 1), ("x y", 3), ("a b c", 5), ("ab", 2)])  # SP (1117 03:45): deleting the whole claim also costs its gold spaces (W4+SP): x y = 2+1, a b c = 3+2
 def test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error(text, k):
-    with switches.set_all(True), pytest.raises(ValueError, match="max_diffs"):
+    with pytest.raises(ValueError, match='max_diffs'):
         load(text, k)
 
 
 @pytest.mark.parametrize("text, k", [("①", 0), ("A①", 1), ("x y", 1), ("a b c", 2), ("ab", 1), ("pay 10 now", 2), ("FY2023", 3), ("USD 5", 4), ("5 mg", 3)])
 def test_a_budget_below_the_cost_of_the_claim_or_a_claim_with_a_quantity_loads(text, k):
-    with switches.set_all(True):
-        assert load(text, k)
+    assert load(text, k)
 
 
 # 1117 (mutation): a gold numeric citation Mark is protected like digits: deleting it is no edit, so a claim holding one has no deletion cost
@@ -32,11 +30,9 @@ def test_a_budget_below_the_cost_of_the_claim_or_a_claim_with_a_quantity_loads(t
 def test_a_claim_with_a_numeric_citation_mark_is_never_deleted(claim):
     from omni_parse_bench import chain
 
-    with switches.set_all(True):
-        assert chain.claim_cost(claim) is None, claim
+    assert chain.claim_cost(claim) is None, claim
 
 
 @pytest.mark.parametrize("text", ["[25]", "[28]"])
 def test_a_present_claim_that_is_a_numeric_citation_mark_loads_at_budget_zero_and_one(text):
-    with switches.set_all(True):
-        assert load(text, 0) and load(text, 1)
+    assert load(text, 0) and load(text, 1)

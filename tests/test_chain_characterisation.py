@@ -9,15 +9,11 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 import chain_characterisation as cc
 
 
-@pytest.mark.parametrize("config", sorted(cc.CONFIGS))
-def test_cells_and_windows_are_the_pinned_ones(config):
-    pins = json.loads(cc.PINS.read_text(encoding="utf-8"))[config]
-    with cc.CONFIGS[config]():
-        now = {r["id"] + "#" + str(i): cc.record(r) for i, r in enumerate(cc.rows())}
+def test_cells_and_windows_are_the_pinned_ones():
+    pins = json.loads(cc.PINS.read_text(encoding="utf-8"))["all"]
+    now = {r["id"] + "#" + str(i): cc.record(r) for i, r in enumerate(cc.rows())}
     changed = sorted(k for k in pins if now.get(k) != pins[k])
     assert not changed and now.keys() == pins.keys(), f"{len(changed)} rows changed, first: {changed[:5]}"

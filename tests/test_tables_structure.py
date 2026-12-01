@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omni_parse_bench import switches, tables
+from omni_parse_bench import tables
 
 DATA = Path(__file__).parent / "data"
 GOLDEN = json.loads((Path(__file__).parent / "characterisation" / "tbl_structure_golden.json").read_text())
@@ -33,36 +33,31 @@ HTML = {
 }
 
 
-@pytest.mark.parametrize("whatwg", [False, True])
 @pytest.mark.parametrize("name", sorted(SPECS))
-def test_grid_of_specs(name, whatwg):
-    t = tables._grid([list(r) for r in SPECS[name]], whatwg)
-    assert (None if t is None else repr(tuple(t))) == GOLDEN[f"{name}/{whatwg}"]
+def test_grid_of_specs(name):
+    t = tables._grid([list(r) for r in SPECS[name]])
+    assert (None if t is None else repr(tuple(t))) == GOLDEN[f"{name}/True"]
 
 
-@pytest.mark.parametrize("cfg", ["default", "all"])
 @pytest.mark.parametrize("name", sorted(HTML))
-def test_parse_of_html(name, cfg):
+def test_parse_of_html(name):
     tables.parse.cache_clear()
-    with switches.set_all(cfg == "all"):  # each config pinned, whatever OPB_SWITCHES says
-        ts = tables.parse(HTML[name])
-    assert repr(tuple(tuple(t) for t in ts)) == GOLDEN[f"html:{name}/{cfg}"]
+    ts = tables.parse(HTML[name])
+    assert repr(tuple(tuple(t) for t in ts)) == GOLDEN[f"html:{name}/all"]
 
 
 def _readings() -> dict:
     out = {}
     for name, h in HTML.items():
-        for cfg in ("default", "all"):
-            tables.parse.cache_clear()
-            with switches.set_all(cfg == "all"):
-                for i, t in enumerate(tables.parse(h)):
-                    for c in sorted(t.text):
-                        out[f"{name}/{cfg}/{i}/{c}"] = repr(
-                            [sorted(tables.heading(t, c, d)) for d in ("up", "down", "left", "right")])
-                        out[f"{name}/{cfg}/{i}/{c}/ab"] = repr((tables.above(t, c), tables.beside(t, c),
-                                                               tables.section(t, c),
-                                                               tables.section(t, c, lambda s: True),
-                                                               tables.spanning_rows(t, c)))
+        tables.parse.cache_clear()
+        for i, t in enumerate(tables.parse(h)):
+            for c in sorted(t.text):
+                out[f"{name}/all/{i}/{c}"] = repr(
+                    [sorted(tables.heading(t, c, d)) for d in ("up", "down", "left", "right")])
+                out[f"{name}/all/{i}/{c}/ab"] = repr((tables.above(t, c), tables.beside(t, c),
+                                                      tables.section(t, c),
+                                                      tables.section(t, c, lambda s: True),
+                                                      tables.spanning_rows(t, c)))
     return out
 
 

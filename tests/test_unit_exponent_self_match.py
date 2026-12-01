@@ -5,14 +5,8 @@ import html
 
 import pytest
 
-from omni_parse_bench import chain, switches, views
+from omni_parse_bench import chain, views
 from omni_parse_bench.scorers.unit_tests import runners as R
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
 
 
 GOLDS = [

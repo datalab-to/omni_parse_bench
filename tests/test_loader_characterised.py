@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from omni_parse_bench import switches
 from omni_parse_bench.scorers.unit_tests import tests as T
 
 GOLDEN = json.loads((Path(__file__).parent / "characterisation" / "loader_golden.json").read_text())
@@ -158,39 +157,34 @@ CASES = {
     "tc_top_heading": ("table_cell", {"cell": t("abc"), "top_heading": t("Top")}, {}),
     "unknown_type_probe": ("present", {"content": t("abc"), "stops": []}, {}),
 }
-CONFIGS = ("default", "all")
 
 
-def load(tt, args, settings, cfg):
+def load(tt, args, settings):
     where = "pg: test 'x'"
     try:
-        with switches.set_all(cfg == "all"):
-            p = T._params(where, tt, args, settings)
-            return {"ok": repr(p)}
+        p = T._params(where, tt, args, settings)
+        return {"ok": repr(p)}
     except Exception as e:   # noqa: BLE001 (a KeyError the loader lets through is part of what is pinned)
         return {"error": f"{type(e).__name__}: {e}"}
 
 
-def loaded(tt, args, settings, cfg):
+def loaded(tt, args, settings):
     spec = {"id": "x",
         "test_type": tt,
         "output_type": T.vocab.READS[tt],
         "derivation": next(iter(T.vocab.DERIVATIONS)),
             "tags": [], "args": args, "settings": settings}
     try:
-        with switches.set_all(cfg == "all"):
-            return {"ok": repr(T.test("pg", spec))}
+        return {"ok": repr(T.test("pg", spec))}
     except Exception as e:   # noqa: BLE001 (a KeyError the loader lets through is part of what is pinned)
         return {"error": f"{type(e).__name__}: {e}"}
 
 
-@pytest.mark.parametrize("cfg", CONFIGS)
 @pytest.mark.parametrize("name", sorted(CASES))
-def test_params(name, cfg):
-    assert load(*CASES[name], cfg) == GOLDEN["params"][f"{name}/{cfg}"]
+def test_params(name):
+    assert load(*CASES[name]) == GOLDEN["params"][f"{name}/all"]
 
 
-@pytest.mark.parametrize("cfg", CONFIGS)
 @pytest.mark.parametrize("name", sorted(CASES))
-def test_full_check(name, cfg):
-    assert loaded(*CASES[name], cfg) == GOLDEN["test"][f"{name}/{cfg}"]
+def test_full_check(name):
+    assert loaded(*CASES[name]) == GOLDEN["test"][f"{name}/all"]

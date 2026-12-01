@@ -14,7 +14,7 @@ from pathlib import Path
 
 import hashlib
 
-from omni_parse_bench import mathread, reader, switches
+from omni_parse_bench import mathread, reader
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -90,9 +90,7 @@ def test_escaped_plain_is_frozen():
 
 
 def test_exponents_are_frozen():
-    # the golden is the rules-off reading, whatever OPB_SWITCHES says (C9 reads `space_charged`)
-    with switches.set_all(False):
-        got = digest((mathread.exponents(s, mathread.reading(s)), mathread.exponents(s, "R")) for s in CORPUS)
+    got = digest((mathread.exponents(s, mathread.reading(s)), mathread.exponents(s, "R")) for s in CORPUS)
     assert got == GOLDEN["digest"]["exponents"]
 
 

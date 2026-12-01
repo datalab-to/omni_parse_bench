@@ -6,10 +6,9 @@
     python scripts/refactor_inventory.py --snapshot  # run metadata to record with a replay: commit, dirty, policy, versions
     python scripts/refactor_inventory.py --authors   # per test file, commit authors from git (live; not pinned)
 
-`tests/data/refactor_inventory.json` is the static part: the pinned base commit, the switch table with its production
-and test consumers, the public import surface, the entry points, the Hunter-test classification and the hashes of the
+`tests/data/refactor_inventory.json` is the static part: the pinned base commit, the scorer's named rules, the public import surface, the entry points, the Hunter-test classification and the hashes of the
 fixture and data files. `tests/test_refactor_inventory.py` fails when a tree no longer matches it, so a refactor
-commit that moves a switch read, drops a public name or edits a fixture must update the inventory in the same commit
+commit that moves a rule, drops a public name or edits a fixture must update the inventory in the same commit
 and say why. docs/refactor-inventory.md explains it and holds the replay command.
 """
 from __future__ import annotations
@@ -19,7 +18,6 @@ import ast
 import hashlib
 import importlib.metadata
 import json
-import os
 import platform
 import re
 import subprocess
@@ -34,7 +32,6 @@ BASE_COMMIT = "e473441a26b75248303663a6ce91e16d2c4947d3"  # the commit the inven
 REPLAY = [
     "uv sync --extra dev",
     "PYTHONPATH=. uv run pytest -q",
-    "OPB_SWITCHES=all PYTHONPATH=. uv run pytest -q",
     "PYTHONPATH=. uv run python tests/metamorphic/mutation_check.py",
     "PYTHONPATH=. uv run python tests/metamorphic/render_certificate.py --run",
     "uv run python scripts/refactor_inventory.py --check",
@@ -62,10 +59,8 @@ OWNERSHIP = {
     "scorers/unit_tests/compare.py": "verdict and reason assembly",
     "scorers/unit_tests/quantifiers.py": "quantifiers",
     "scorers/unit_tests/hyphenation.py": "hyphenation repeat candidates",
-    "switches.py": "named reversible switches, OPB_SWITCHES, using/pinned/set_all",
     "work.py": "work and budget accounting",
 }
-SWITCH_CALLS = {"using", "pinned", "on"}
 
 
 def _py(path: Path) -> ast.Module:
@@ -82,78 +77,11 @@ def _rel(p: Path) -> str:
     return p.relative_to(ROOT).as_posix()
 
 
-def switch_table() -> tuple[dict[str, dict], dict]:
+def rules() -> dict[str, list[str]]:
+    """The named rules of the scorer: the chain's and the reader's."""
     sys.path.insert(0, str(ROOT))
-    from omni_parse_bench import switches  # noqa: PLC0415
-    table = {n: {"step": s.step, "wired": s.wired, "in_all": n not in switches.MEASUREMENT} for n, s in switches.SWITCHES.items()}
-    return table, {"DEFAULT_ON": switches.DEFAULT_ON, "MEASUREMENT": sorted(switches.MEASUREMENT)}
-
-
-def _spec_names(text: str, names: set[str]) -> tuple[set[str], set[str]]:
-    """The names an OPB_SWITCHES-style string turns on and off."""
-    on, off = set(), set()
-    for part in text.replace(" ", "").split(","):
-        if part in ("all", "none"):
-            (on if part == "all" else off).update(names)
-        elif part.removeprefix("-") in names:
-            (off if part.startswith("-") else on).add(part.removeprefix("-"))
-    return on, off
-
-
-def consumers(names: set[str]) -> tuple[dict, dict]:
-    """Per switch, where production reads it, and which test files force it on or off."""
-    prod: dict[str, dict[str, set[str]]] = {n: {} for n in names}
-    tests: dict[str, dict[str, set[str]]] = {n: {"on": set(), "off": set()} for n in names}
-    for path in _files(PKG, skip=("harness",)):
-        if path.name == "switches.py":
-            continue
-        rel = _rel(path)
-        for node in ast.walk(_py(path)):
-            if isinstance(node, ast.Call):
-                fn = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
-                if fn == "on":
-                    for a in node.args:
-                        if isinstance(a, ast.Constant) and a.value in names:
-                            prod[a.value].setdefault(rel, set()).add("on()")
-                elif fn in ("using", "pinned"):
-                    for k in node.keywords:
-                        if k.arg in names:
-                            prod[k.arg].setdefault(rel, set()).add(fn)
-            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in names:
-                prod[node.value].setdefault(rel, set()).add("literal")
-    for path in _files(ROOT / "tests"):
-        rel = _rel(path)
-        text = path.read_text(encoding="utf-8")
-        if "switches" not in text and "OPB_SWITCHES" not in text:
-            continue
-        for node in ast.walk(ast.parse(text)):
-            if isinstance(node, ast.Call):
-                fn = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
-                if fn in ("using", "pinned"):
-                    for k in node.keywords:
-                        if k.arg in names:
-                            on = not (isinstance(k.value, ast.Constant) and k.value.value is False)
-                            tests[k.arg]["on" if on else "off"].add(rel)
-                elif fn == "set_all" and node.args and isinstance(node.args[0], ast.Constant):
-                    for n in names:
-                        tests[n]["on" if node.args[0].value else "off"].add(rel)
-                elif fn in ("setenv", "environ", "get") or "OPB_SWITCHES" in ast.dump(node):
-                    for a in node.args:
-                        if isinstance(a, ast.Constant) and isinstance(a.value, str):
-                            on, off = _spec_names(a.value, names)
-                            for n in on:
-                                tests[n]["on"].add(rel)
-                            for n in off:
-                                tests[n]["off"].add(rel)
-            elif isinstance(node, ast.Assign) and "OPB_SWITCHES" in ast.dump(node):
-                if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-                    on, off = _spec_names(node.value.value, names)
-                    for n in on:
-                        tests[n]["on"].add(rel)
-                    for n in off:
-                        tests[n]["off"].add(rel)
-    return ({n: {f: sorted(k) for f, k in sorted(v.items())} for n, v in prod.items()},
-            tests)
+    from omni_parse_bench import chain, reader  # noqa: PLC0415
+    return {"chain": sorted(chain.CHAIN_RULES), "reader": sorted(reader.RULES)}
 
 
 def public_surface() -> dict:
@@ -201,15 +129,13 @@ def entry_points() -> dict:
 
 
 def test_classification() -> dict:
-    """Test files that exercise the switches, the old-reading data they use and the history they compare to (the Hunter-test audit list)."""
+    """Test files with data files and the history they compare to (the Hunter-test audit list)."""
     data = sorted(p.name for p in (ROOT / "tests" / "data").iterdir())
     out: dict[str, dict] = {}
     for path in _files(ROOT / "tests"):
         text = path.read_text(encoding="utf-8")
         rel = _rel(path)
         row: dict = {}
-        if re.search(r"\bswitches\b|OPB_SWITCHES", text):
-            row["uses_switches"] = True
         used = [d for d in data if d in text]
         if used:
             row["data_files"] = used
@@ -245,21 +171,13 @@ def locked_versions() -> dict[str, str]:
 
 
 def build() -> dict:
-    table, policy = switch_table()
-    names = set(table)
-    prod, tests = consumers(names)
-    for n, row in table.items():
-        row["production"] = prod[n]
-        row["tests_force_on"] = sorted(tests[n]["on"])
-        row["tests_force_off"] = sorted(tests[n]["off"])
     return {
         "base_commit": BASE_COMMIT,
-        "policy": {**policy, "default": "every switch off (DEFAULT_ON False); `OPB_SWITCHES=all` or `switches.set_all(True)` turns on every one not in MEASUREMENT",
-                   "test_environment": {"HYPOTHESIS_PROFILE": "ci", "OPB_RAISE_SCORER_ERRORS": "1", "OPB_EXPLAIN": "1"}},
+        "policy": {"test_environment": {"HYPOTHESIS_PROFILE": "ci", "OPB_RAISE_SCORER_ERRORS": "1", "OPB_EXPLAIN": "1"}},
         "replay": REPLAY,
         "locked_versions": locked_versions(),
         "ownership": OWNERSHIP,
-        "switches": table,
+        "rules": rules(),
         "public": public_surface(),
         "entry_points": entry_points(),
         "tests": test_classification(),
@@ -268,11 +186,10 @@ def build() -> dict:
 
 
 def snapshot() -> dict:
-    """What to record next to a replay's result: the exact tree, the policy in force and what was installed."""
+    """What to record next to a replay's result: the exact tree, the rules in force and what was installed."""
     def git(*a: str) -> str:
         return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     sys.path.insert(0, str(ROOT))
-    from omni_parse_bench import switches  # noqa: PLC0415
     installed = {}
     for name in locked_versions():
         try:
@@ -281,7 +198,7 @@ def snapshot() -> dict:
             installed[name] = None
     return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain")), "base_commit": BASE_COMMIT,
             "python": platform.python_version(), "platform": platform.platform(),
-            "OPB_SWITCHES": os.environ.get("OPB_SWITCHES"), "policy": switches.state(),
+            "rules": rules(),
             "locked_versions": locked_versions(), "installed_versions": installed,
             "hashes_sha256": hashlib.sha256(json.dumps(hashes(), sort_keys=True).encode()).hexdigest(),
             "replay": REPLAY}

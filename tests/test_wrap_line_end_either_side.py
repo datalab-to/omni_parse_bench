@@ -5,13 +5,12 @@ between letters of different case or script, or across a table cell is no Wrap."
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 
 @pytest.fixture
 def rules_on():
-    with switches.set_all(True):
-        yield
+    yield
 
 
 def _cost(gold, page, point):
@@ -76,9 +75,6 @@ def test_a_gold_line_end_hyphen_is_still_an_edit_at_text(rules_on):
     assert _cost("pri-\nmary", "<p>primary</p>", "Text") != 0
 
 
-def test_the_gold_wrap_is_off_with_wrap_free_off():
-    with switches.set_all(True), switches.using(wrap_free=False):
-        assert _cost("pri-\nmary school", "<p>primary school</p>", "Words") != 0
 
 
 BENGALI = "পঢ়ি"  # a word ending in a vowel sign (a Mark)

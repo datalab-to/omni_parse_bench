@@ -6,14 +6,13 @@ import html
 
 import pytest
 
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
 def cell(gold: str, page_text: str, k: int = 0) -> bool:
     page = f"<table><tr><td>{html.escape(page_text, quote=False)}</td></tr></table>"
-    with switches.set_all(True):
-        return R.table_cell(R.TableCell(gold, {}, k), views.html(page))[0]
+    return R.table_cell(R.TableCell(gold, {}, k), views.html(page))[0]
 
 
 @pytest.mark.parametrize("k", [0, 1])
@@ -51,8 +50,7 @@ def test_n2_a_compatibility_unit_symbol_reads_as_unit_plus_exponent(gold, out):
 
 
 def _present(gold: str, page_text: str, k: int = 0) -> bool:
-    with switches.set_all(True):
-        return R.found(R.Text(gold, k), views.html(f"<p>{html.escape(page_text, quote=False)}</p>"))[0]
+    return R.found(R.Text(gold, k), views.html(f"<p>{html.escape(page_text, quote=False)}</p>"))[0]
 
 
 # Terra on a8006ed: table_cell takes wrap readings only from the chain's wrap law, so it agrees with present
@@ -92,29 +90,13 @@ def test_n1_a_line_broken_hyphen_is_not_read_by_a_table_fallback(gold, text):
     assert not cell(gold, text, 0)
 
 
-# a stale hit would give the first verdict to every state
-def test_n1_the_cell_verdict_cache_is_keyed_on_the_switch_state():
-    def verdict() -> bool:
-        return R.table_cell(
-            R.TableCell("4.8%", {}, 0), views.html("<table><tr><td>4.8 %</td></tr></table>"),
-        )[0]
-
-    with switches.set_all(True):
-        first = verdict()
-        with switches.using(qty_space_free=False):
-            other = verdict()
-        again = verdict()
-    assert (first, other, again) == (True, False, True)
-
-
 # 1117 on 8448052: a cell is read with its markup (`<sup>`, `<sub>`), as `present` reads a `<p>`, not as
 # flattened text
 def _markup(gold: str, inner: str, k: int = 0) -> tuple[bool, bool]:
-    with switches.set_all(True):
-        cell_ok = R.table_cell(
-            R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{inner}</td></tr></table>"),
-        )[0]
-        para_ok = R.found(R.Text(gold, k), views.html(f"<p>{inner}</p>"))[0]
+    cell_ok = R.table_cell(
+        R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{inner}</td></tr></table>"),
+    )[0]
+    para_ok = R.found(R.Text(gold, k), views.html(f"<p>{inner}</p>"))[0]
     return cell_ok, para_ok
 
 
@@ -240,13 +222,12 @@ def test_n1_a_footnote_letter_after_a_number_is_not_cell_content(k):
 # is compared like present's window compares it. Whole mode lacked the Mark law (fixed in ab806f8); these are
 # the real rows' shapes.
 def _cell_rows(args: dict, page: str, k: int = 0) -> bool:
-    with switches.set_all(True):
-        return R.table_cell(
-            R.TableCell(
-                args["cell"], args.get("relations", {}), k, row_groups=tuple(args.get("row_groups", ())),
-            ),
-            views.html(page),
-        )[0]
+    return R.table_cell(
+        R.TableCell(
+            args["cell"], args.get("relations", {}), k, row_groups=tuple(args.get("row_groups", ())),
+        ),
+        views.html(page),
+    )[0]
 
 
 @pytest.mark.parametrize(

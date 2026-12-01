@@ -38,11 +38,8 @@ def fresh() -> str:
 
 
 def expected_case_flips() -> set[str]:
-    """The labels of the cases tests/expected_flips.txt lists (`<this file>::case:<label>`), when every
-    switch is on; the cases whose recorded result is expected to differ in that run."""
-    from omni_parse_bench import switches
-    if not all(switches.state().values()):
-        return set()
+    """The labels of the cases tests/expected_flips.txt lists (`<this file>::case:<label>`);
+    the cases whose recorded result is expected to differ in that run."""
     prefix = "tests/test_scoring_reference.py::case:"
     lines = (ROOT / "tests" / "expected_flips.txt").read_text().splitlines()
     return {x.split("#")[0].strip().removeprefix(prefix) for x in lines if x.startswith(prefix)}

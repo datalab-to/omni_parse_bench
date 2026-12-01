@@ -3,17 +3,11 @@ next number ('5.88' in '98.06 +5.88 N'). After a non-number the sign stays the s
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 
 def _hit(gold, page, point):
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), point, 0)
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
 
 
 POINTS = ["Text", "Cased", "Words"]

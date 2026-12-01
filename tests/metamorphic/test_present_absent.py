@@ -10,7 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, relation, text_strings
-from omni_parse_bench import markdown, normalize, switches, views
+from omni_parse_bench import markdown, normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 
@@ -90,7 +90,7 @@ def test_an_absent_test_is_the_negation_of_a_present_test_on_the_visible_page():
                 if absent(x, md, html) is present(x, md, visible):
                     bad.append((x[:40], md, html[:40]))
             # Note: with `alt_text_out` an image description is no page text: present fails on it, absent passes
-            if present(x, md, pages[-1][0]) is switches.on("alt_text_out") or not absent(x, md, pages[-1][0]):
+            if present(x, md, pages[-1][0]) is True or not absent(x, md, pages[-1][0]):
                 bad.append((x[:40], md, "image description: present and absent disagree with alt_text_out"))
     assert not bad, f"{len(bad)} of {n} cases break, e.g. {bad[:5]}"
 

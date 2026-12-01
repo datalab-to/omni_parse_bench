@@ -5,15 +5,9 @@ which the Text fold reads as the combining mark) is the page `a<LF><U+0308>`. sp
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 M = "̈"
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
 
 
 def at(gold, out, point, k=0):
@@ -59,9 +53,3 @@ def test_the_neighbouring_things_still_fail(gold, out):
     assert not at(gold, out, "Cased") and not at(gold, out, "Words")
 
 
-def test_default_configuration_is_unchanged():
-    # switches off: the scorer of 1.9.0 compares the characters; a gold matches itself, the precomposed
-    # letter is another text
-    with switches.set_all(False):
-        assert at(f"a\n{M}", f"<p>a\n{M}</p>", "Cased")
-        assert not at(f"a\n{M}", "<p>ä</p>", "Cased")

@@ -5,7 +5,7 @@ parser) and is HIDDEN: every text path (present, absent, order, repeat) and the 
 its text is visible there, to every reader. The fix is the format reader (`marks.read`), not `views`."""
 import pytest
 
-from omni_parse_bench import marks, switches, views
+from omni_parse_bench import marks, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 pytestmark = pytest.mark.row("CDATA")
@@ -15,8 +15,7 @@ BOTH = pytest.mark.parametrize("alt", [True, False], ids=["alt_text_out", "alt_t
 
 
 def run(kind, params, html, alt):
-    with switches.set_all(True), switches.using(alt_text_out=alt):
-        return R.TYPES[kind][1](params, views.html(html))[0]
+    return R.TYPES[kind][1](params, views.html(html))[0]
 
 
 def present(gold, html, alt, k=0, absent=False):
@@ -24,8 +23,7 @@ def present(gold, html, alt, k=0, absent=False):
 
 
 def texts(html, alt):
-    with switches.set_all(True), switches.using(alt_text_out=alt):
-        return views.html(html).text, marks.fold(views.html(html).text), marks.read(html).text
+    return views.html(html).text, marks.fold(views.html(html).text), marks.read(html).text
 
 
 HTML_PAGES = [f"<p>x {LIT} y</p>", f"<p>x</p>{LIT}<p>y</p>", f"{LIT}<p>x y</p>", f"<p>x {LIT}y</p>", f"<p>x <b>tot</b>{LIT}<i>al</i> y</p>"]

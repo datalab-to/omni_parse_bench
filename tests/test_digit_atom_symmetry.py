@@ -5,14 +5,13 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 POINTS = [chain.TEXT, chain.WORDS]  # a Cased claim keeps its budget at 0 (the chain refuses k > 0 there)
 
 
-def found(gold: str, html: str, k: int, point: str, **off: bool) -> bool:
-    with switches.set_all(True), switches.using(**off):
-        return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"), point, k)
+def found(gold: str, html: str, k: int, point: str) -> bool:
+    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"), point, k)
 
 
 # the edited letter does not touch the digit
@@ -35,8 +34,7 @@ def test_a_letter_edit_touching_the_digit_fails(gold, out, k, point):
 
 
 @pytest.mark.parametrize("gold,out", FAR)
-def test_the_far_edit_is_free_only_through_the_rule_not_without_digit_exact(gold, out):
-    assert found(gold, out, 1, chain.TEXT, digit_exact=False)
+def test_the_far_edit_costs_one_edit(gold, out):
     assert not found(gold, out, 0, chain.TEXT)
 
 

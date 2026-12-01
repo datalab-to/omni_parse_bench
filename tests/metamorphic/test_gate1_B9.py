@@ -7,7 +7,7 @@ Cases from tests/test_verbatim.py::test_an_anchor_is_found_under_fold_and_only_t
 metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced_or_styled."""
 import pytest
 
-from omni_parse_bench import score, switches
+from omni_parse_bench import score
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 pytestmark = pytest.mark.row("B9")
@@ -21,8 +21,7 @@ def verdict(html: str, start: str | None = DOB, end: str | None = POB, content: 
         args["content"] = {"text": content, "max_diffs": 0}
     tests = gold.parse("p", {"tests": [{"id": "a", "test_type": "verbatim", "output_type": "html", "derivation": "authored",
                                         "tags": [], "args": args, "settings": {}}]})
-    with switches.set_all(True):
-        return score({"html": html}, tests)[0].result == "pass"
+    return score({"html": html}, tests)[0].result == "pass"
 
 
 def form(dob: str = DOB, pob: str = POB, value: str = "") -> str:
@@ -127,8 +126,7 @@ def region_verdict(page: str, content: str, k: int) -> bool:
             "content": {"text": content, "max_diffs": k}}
     tests = gold.parse("p", {"tests": [{"id": "a", "test_type": "verbatim", "output_type": "html", "derivation": "authored",
                                         "tags": [], "args": args, "settings": {}}]})
-    with switches.set_all(True):
-        return score({"html": page}, tests)[0].result == "pass"
+    return score({"html": page}, tests)[0].result == "pass"
 
 
 @pytest.mark.row("stop-rule")

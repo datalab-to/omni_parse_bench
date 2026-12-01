@@ -5,15 +5,14 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 DOTS = ["·", "∙"]
 
 
-def found(gold: str, page: str, **off: bool) -> bool:
-    with switches.set_all(True), switches.using(**off):
-        return R.found(R.Text(gold, 0), views.html(f"<p>{page}</p>"))[0]
+def found(gold: str, page: str) -> bool:
+    return R.found(R.Text(gold, 0), views.html(f"<p>{page}</p>"))[0]
 
 
 @pytest.mark.parametrize("dot", DOTS)
@@ -44,8 +43,3 @@ def test_a_leading_raised_decimal_still_matches_a_full_stop(prefix, dot):
 @pytest.mark.parametrize("dot", DOTS)
 def test_a_leading_raised_decimal_after_a_space_that_follows_a_letter_still_folds(dot):
     assert found(f"太原 {dot}5", "太原 .5")
-
-
-@pytest.mark.parametrize("dot", DOTS)
-def test_with_leading_dot_off_nothing_changes(dot):
-    assert not found(f"太原{dot}2020", "太原.2020", leading_dot=False)

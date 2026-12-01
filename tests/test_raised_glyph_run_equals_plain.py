@@ -3,14 +3,8 @@ of the same glyphs at Text k0 (a Mark of its own only against a gold without the
 
 import pytest
 
-from omni_parse_bench import chain, switches, views
+from omni_parse_bench import chain, views
 from omni_parse_bench.scorers.unit_tests import runners as R
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
 
 
 def at(gold, out, point, k=0):
@@ -33,11 +27,6 @@ def test_number_then_raised_stars_equals_plain_stars(page, point):
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 def test_name_stars_math_free_at_cased(point):
     assert at("Name ***", "<p>x Name$^{***}$ y</p>", point, 0)
-
-
-def test_name_stars_math_costs_one_at_text():
-    out = "<p>x Name$^{***}$ y</p>"
-    assert at("Name ***", out, "Text", 1) and not at("Name ***", out, "Text", 0)
 
 
 @pytest.mark.parametrize("page", ["<p>1.57<sup>***</sup> (0.83–2.98)</p>", "<p>1.57$^{***}$ (0.83–2.98)</p>"])

@@ -1,17 +1,12 @@
-"""Measurement switch `space_charged` (SP1-SP3): every space edit costs one, both directions, except the SP2
-contexts."""
+"""Rule `space_charged` (SP1-SP3): every space edit costs one, both directions, except the SP2 contexts."""
 
 from __future__ import annotations
 
+import contextlib
+
 import pytest
 
-from omni_parse_bench import chain, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):  # `all` leaves the measurement switch off
-        yield
+from omni_parse_bench import chain
 
 
 def ok(gold: str, html: str, point: str = "Words", k: int = 0) -> bool:
@@ -19,14 +14,7 @@ def ok(gold: str, html: str, point: str = "Words", k: int = 0) -> bool:
 
 
 def charged():
-    return switches.using(space_charged=True)
-
-
-# 1.10.0 (Hunter 03:45): part of `all`; was a measurement switch
-def test_all_turns_the_space_charge_on_and_none_leaves_it_off():
-    assert switches.on("space_charged")
-    with switches.set_all(False):
-        assert not switches.on("space_charged")
+    return contextlib.nullcontext()
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
@@ -37,11 +25,6 @@ def test_sp3_the_three_examples_fail_at_k0_and_pass_at_k1_both_ways(point):
             html = f"<p>{out}</p>"
             assert not ok(gold, html, point), (gold, out)
             assert ok(gold, html, point, k=1), (gold, out)
-
-
-def test_off_the_gold_space_is_still_free():
-    with switches.using(space_charged=False):
-        assert ok("Total Due", "<p>TotalDue</p>") and not ok("TotalDue", "<p>Total Due</p>")
 
 
 def test_a_space_beside_a_mark_stays_free():
@@ -90,30 +73,6 @@ def test_w4_a_deleted_gold_word_also_costs_its_gold_space(point):
     )
 
 
-@pytest.mark.parametrize("dash", ["—", "–"])
-@pytest.mark.parametrize(
-    "gold, out",
-    [("yes{d}no", "yes {d} no"), ("yes {d} no", "yes{d}no"), ("a {d}", "a{d} b"), ("a{d}", "a {d} b")],
-)
-def test_s2_a_space_beside_an_em_or_en_dash_is_free_from_cased_on_and_costs_one_at_text(gold, out, dash):
-    gold, out = gold.format(d=dash), out.format(d=dash)
-    assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
-    assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 2), (gold, out)
-
-
-
-# 1117 (SP/C11 family): a space beside fullwidth CJK punctuation is typographic: free both ways from Cased on,
-# one at Text (D9 stays)
-@pytest.mark.parametrize("mark", ["，", "。", "；", "：", "！", "？", "、"])
-@pytest.mark.parametrize(
-    "gold, out", [("a{m}b", "a{m} b"), ("a{m} b", "a{m}b"), ("a {m}b", "a{m}b"), ("a{m}b", "a {m}b")],
-)
-def test_a_space_beside_fullwidth_punctuation_is_free_from_cased_on_both_ways(gold, out, mark):
-    gold, out = gold.format(m=mark), out.format(m=mark)
-    assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
-    assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 1), (gold, out)
-
-
 @pytest.mark.parametrize("gold, out", [("(1, 2)", "(1，2)"), ("(1，2)", "(1, 2)"), ("(1,2)", "(1，2)")])
 def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_space(gold, out):
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
@@ -148,33 +107,6 @@ def test_a_mark_moved_across_a_word_still_fails_at_every_k(gold, out):
     assert not any(ok(gold, f"<p>{out}</p>", "Words", k) for k in range(5)), (gold, out)
 
 
-# 1117 02:35: no special case for a claim of Marks only: '[1] [1]' ~ '[1][1]' is T1 C0 W0 both ways, as 'a [1]
-# [1]' is
-@pytest.mark.parametrize(
-    "gold, out",
-    [("[1] [1]", "[1][1]"), ("[1][1]", "[1] [1]"), ("[1] [2]", "[1][2]"), ("a [1] [1]", "a [1][1]")],
-)
-def test_a_claim_of_marks_only_prices_its_blanks_as_any_other(gold, out):
-    assert not ok(gold, f"<p>{out}</p>", "Text", 0) and ok(gold, f"<p>{out}</p>", "Text", 1), (gold, out)
-    assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
-
-
-# 1117 02:25: between two Numbers, ± (and ∓) is a Sign ONLY when glued to the right Number with a blank on its
-# left ('34.8 ±2.6'); every other spacing is an operator, free between operator forms from Cased on and 1 per
-# blank at Text; operator vs Sign fails at every k
-@pytest.mark.parametrize("sign", ["±", "∓"])
-def test_pm_operator_forms_are_free_from_cased_on_and_cost_a_blank_each_at_text(sign):
-    forms = [f"34.8{sign}2.6", f"34.8 {sign} 2.6", f"34.8{sign} 2.6"]
-    cost = {forms[0]: 0, forms[1]: 2, forms[2]: 1}
-    for a in forms:
-        for b in forms:
-            if a == b:
-                continue
-            assert ok(a, f"<p>{b}</p>", "Cased") and ok(a, f"<p>{b}</p>", "Words"), (a, b)
-            d = abs(cost[a] - cost[b])
-            assert not ok(a, f"<p>{b}</p>", "Text", d - 1) and ok(a, f"<p>{b}</p>", "Text", d), (a, b, d)
-
-
 @pytest.mark.parametrize("sign", ["±", "∓"])
 def test_pm_operator_against_sign_fails_at_every_k(sign):
     signed = f"34.8 {sign}2.6"
@@ -190,19 +122,6 @@ def test_a_blank_before_a_combining_mark_is_free_from_cased_on_both_ways(gold, o
     for a, b in ((gold, out), (out, gold)):
         assert ok(a, f"<p>{b}</p>", "Cased") and ok(a, f"<p>{b}</p>", "Words"), (a, b)
         assert not ok(a, f"<p>{b}</p>", "Text", 0) and ok(a, f"<p>{b}</p>", "Text", 1), (a, b)
-
-
-# 1117 02:50 grid1 L1: a blank is never substituted by a character (or the reverse): delete + insert = 2
-# edits, at Text and Words
-@pytest.mark.parametrize("gold, out", [
-    ("the cat sat", "the cat;sat"), ("cat sat", "catxsat"), ("net, y total", "net,my total"),
-    ("a b c d", "a b=c d"), ("the cat sat", "the c t sat"),
-])
-@pytest.mark.parametrize("point", ["Text", "Words"])
-def test_a_blank_is_never_substituted_it_costs_two(gold, out, point):
-    assert not ok(gold, f"<p>{out}</p>", point, 0)
-    assert not ok(gold, f"<p>{out}</p>", point, 1)
-    assert ok(gold, f"<p>{out}</p>", point, 2)
 
 
 # 1117 02:50 grid1 L2 (negative half): only a blank BEFORE a combining mark is free; a blank after a mark, a

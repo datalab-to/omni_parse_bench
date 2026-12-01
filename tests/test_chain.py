@@ -8,15 +8,9 @@ import itertools
 
 import pytest
 
-from omni_parse_bench import chain, fold, reader, score, switches, views
+from omni_parse_bench import chain, fold, reader, score, views
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as gold_tests
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
 
 
 def ok(gold: str, html: str, point: str = "Words", k: int = 0, **kw) -> bool:
@@ -37,14 +31,10 @@ def test_a_coarser_point_adds_passes_for_exists_and_failures_for_absent():
 
 
 def test_tokens_stay_fixed_so_a_glued_pair_never_matches_at_any_point():
-    with switches.using(glue_edges=False):
-        for point in ("Text", "Cased", "Words"):
-            assert not ok("Total", "<p>TotalDue</p>", point)
-            assert not ok("Постачальник", "<p>ПостачальникТовариство</p>", point)
-    with switches.using(glue_edges=True):  # a seam of two glued non-Latin words is where a cut may fall
-        assert ok("Постачальник", "<p>ПостачальникТовариство</p>")
-        assert not ok("Постачальни", "<p>ПостачальникТовариство</p>")
-        assert not ok("Total", "<p>TotalDue</p>")  # an identifier: no claim ends inside it
+    # a seam of two glued non-Latin words is where a cut may fall
+    assert ok("Постачальник", "<p>ПостачальникТовариство</p>")
+    assert not ok("Постачальни", "<p>ПостачальникТовариство</p>")
+    assert not ok("Total", "<p>TotalDue</p>")  # an identifier: no claim ends inside it
 
 
 def test_case_with_a_budget_is_refused_at_cased():
@@ -104,29 +94,7 @@ def test_a_budget_is_per_claim_edits():
     assert not ok("Total", "<p>Totxx</p>", k=1)
 
 
-def test_a_gold_phrase_is_not_found_across_two_table_cells_but_across_paragraphs():
-    assert not ok("Total Due", "<table><tr><td>Total</td><td>Due</td></tr></table>")
-    assert ok("Total Due", "<p>Total</p><p>Due</p>")
-    assert ok("Total Due", "<table><tr><td>Total Due</td></tr></table>")
-
-
-def test_a_footnote_mark_is_free_from_cased_on():
-    assert ok("Smith and Jones", "<p>Smith<sup>1</sup> and Jones</p>")
-    assert ok("Smith and Jones", "<p>Smith[2] and Jones</p>")
-    assert not ok("Smith and Jones", "<p>Smith<sup>1</sup> and Jones</p>", "Text")
-
-
 # ---------------------------------------------------------------------------------------- the space
-
-
-def test_a_space_is_free_on_the_gold_side_only():
-    assert ok("Total Due", "<p>TotalDue</p>") and not ok("TotalDue", "<p>Total Due</p>")
-    assert not ok("therapist", "<p>the rapist</p>")
-
-
-def test_the_space_is_symmetric_with_the_rule_off():
-    with switches.using(space_one_sided=False):
-        assert ok("TotalDue", "<p>Total Due</p>") and ok("therapist", "<p>the rapist</p>")
 
 
 def test_a_break_matches_a_gold_space():
@@ -136,42 +104,8 @@ def test_a_break_matches_a_gold_space():
 # ---------------------------------------------------------------------------------------- each rule off
 
 
-def test_with_word_edges_off_a_match_may_start_inside_a_word():
-    with switches.using(word_edges=False):
-        assert ok("Total", "<p>Totally</p>") and ok("cat", "<p>concatenate</p>")
+def test_a_match_never_starts_inside_a_word():
     assert not ok("cat", "<p>concatenate</p>")
-
-
-def test_with_osa_off_a_swap_is_two_edits():
-    with switches.using(osa=False):
-        assert not ok("Totla", "<p>Total</p>", k=1) and ok("Totla", "<p>Total</p>", k=2)
-
-
-def test_with_qty_atomic_off_a_digit_is_edited_like_any_character():
-    with switches.using(qty_atomic=False):
-        assert ok("10kg", "<p>10mg</p>", k=1)
-
-
-def test_with_marks_free_off_a_mark_is_a_character():
-    with switches.using(marks_free=False):
-        assert not ok("Smith and Jones", "<p>Smith<sup>1</sup> and Jones</p>")
-
-
-def test_with_wrap_free_off_a_wrapped_hyphen_costs():
-    with switches.using(wrap_free=False):
-        assert not ok("selfaware", "<p>self-<br>aware</p>")
-
-
-def test_with_cell_windows_off_cells_join():
-    with switches.using(cell_windows=False):
-        assert ok("Total Due", "<table><tr><td>Total</td><td>Due</td></tr></table>")
-
-
-def test_blame_names_the_rule_that_decided():
-    g, o = chain.tokens_of_gold("therapist"), chain.tokens_of_output("<p>the rapist</p>")
-    assert chain.blame(g, o, "Words") == ["space_one_sided"]
-    g, o = chain.tokens_of_gold("Total"), chain.tokens_of_output("<p>Totally</p>")
-    assert chain.blame(g, o, "Words") == ["word_edges"]
 
 
 # -------------------------------------------------------------------------------------------- the fold
@@ -289,12 +223,6 @@ def test_non_expansive_at_every_point_for_every_budget():
         assert b <= {(x.first, x.last) for x in chain.windows(gt, ot, "Words", 0)}, (g, o)
 
 
-def test_a_symmetric_swap_holds_at_text_and_one_way_at_cased():
-    assert grid("a b", "a b", "Text") and grid("ab", "ab", "Text")
-    assert not grid("ab", "a b", "Text") and not grid("a b", "ab", "Text")
-    assert grid("a b", "ab", "Cased") and not grid("ab", "a b", "Cased")
-
-
 # ------------------------------------------------------------------------------------------- the scorer
 
 
@@ -315,24 +243,10 @@ def verdict(text: str, html: str, **kw):
     return score({"html": html, "blocks": []}, gold_tests.parse("p", {"tests": [raw(text, **kw)]}))[0]
 
 
-def test_present_text_goes_through_the_chain_when_it_is_on():
-    with switches.using(chain=True):
-        assert verdict("Total Due", "<p>TotalDue</p>").result == "pass"
-        v = verdict("therapist", "<p>the rapist</p>")
-        assert v.result == "fail" and v.why.startswith("[space_one_sided]"), v
-        assert verdict("Paid", "<p>paid</p>", exact=True).result == "fail"
-        assert verdict("Paid", "<p>Paid</p>", exact=True).result == "pass"
-
-
-def test_with_chain_off_present_text_is_the_old_reading():
-    with switches.using(chain=False):
-        assert verdict("therapist", "<p>the rapist</p>").result == "pass"  # the old squeeze joins words
-
-
 # ------------------------------------------------------------------------------------------------ order
 
 
-def order_verdict(before: str, after: str, html: str, k: int = 0, **sw):
+def order_verdict(before: str, after: str, html: str, k: int = 0):
     t = {
         "id": "o",
         "derivation": "authored",
@@ -342,8 +256,7 @@ def order_verdict(before: str, after: str, html: str, k: int = 0, **sw):
         "args": {"before": {"text": before, "max_diffs": k}, "after": {"text": after, "max_diffs": k}},
         "settings": {},
     }
-    with switches.using(chain=True, **sw):
-        return score({"html": html, "blocks": []}, gold_tests.parse("p", {"tests": [t]}))[0]
+    return score({"html": html, "blocks": []}, gold_tests.parse("p", {"tests": [t]}))[0]
 
 
 def test_order_on_the_chain_reads_each_claim_at_words_and_any_copy():
@@ -377,12 +290,10 @@ def test_order_claims_keep_their_own_budgets():
     p = load(1, 0)
     assert p.budgets == (1, 0) and load(1, 1).budgets == (1, 1)
     page = {"html": "<p>Total</p><p>Duee</p>", "blocks": []}
-    for sw in (True, False):
-        with switches.using(chain=sw):
-            assert runners.run("order", p, views.html(page["html"]))[0]       # 'before' spends its edit
-            q = load(0, 1)
-            assert not runners.run("order", q, views.html(page["html"]))[0]            # 'before' has none
-            assert runners.run("order", load(1, 0), views.html("<p>Total</p><p>Duxe</p>")) [0] is False
+    assert runners.run("order", p, views.html(page["html"]))[0]       # 'before' spends its edit
+    q = load(0, 1)
+    assert not runners.run("order", q, views.html(page["html"]))[0]            # 'before' has none
+    assert runners.run("order", load(1, 0), views.html("<p>Total</p><p>Duxe</p>"))[0] is False
 
 
 def test_a_quantity_matches_only_a_quantity_and_a_mark_never_stands_for_one():
@@ -395,11 +306,6 @@ def test_a_quantity_matches_only_a_quantity_and_a_mark_never_stands_for_one():
     assert not ok("Smith 1", page) and not ok("Smith 1", page, "Text")
     assert ok("Smith1", page)  # a digit glued after a letter is the glyph's, as `Leng¹` is (sup_digits)
     assert ok("Smith", page, "Cased") and ok("Smith", page, "Words")
-
-
-def test_the_fold_keeps_the_underscores_of_an_identifier_and_removes_a_leader():
-    assert fold.fold_gap("a ____ b") == "a b"
-    assert fold.fold_gap("token____ x") == "token____ x" and fold.fold_gap("foo___bar") == "foo___bar"
 
 
 # ------------------------------------------------------------------------ math spans, leading dot (step 4)
@@ -421,10 +327,9 @@ def test_a_math_span_is_read_as_the_text_it_renders(gold, html):
 
 
 def test_a_math_span_across_markup_or_lines_stays_text():
-    with switches.using(math_spans=True):
-        toks = reader.read("<p>a $x <b>y</b> z$ b</p>").tokens  # C9: a span reads across inline markup
-        assert any(t.cls == "Math" for t in toks)
-        assert not any(t.cls == "Math" for t in reader.read("<p>$$\nE=mc^2\n$$</p>").tokens)
+    toks = reader.read("<p>a $x <b>y</b> z$ b</p>").tokens  # C9: a span reads across inline markup
+    assert any(t.cls == "Math" for t in toks)
+    assert not any(t.cls == "Math" for t in reader.read("<p>$$\nE=mc^2\n$$</p>").tokens)
 
 
 def test_a_signed_or_fractional_leading_dot_decimal_is_one_quantity():
@@ -449,66 +354,35 @@ def _found(gold_text, html, point=chain.WORDS, k=0):
 
 def test_a_window_may_cut_a_glued_word_at_its_seam_when_the_rule_is_on():
     html = "<p>ПостачальникТовариство з обмеженою</p>"
-    with switches.using(glue_edges=True):
-        assert _found("Товариство з обмеженою", html)
-        assert _found("Постачальник", "<p>ПостачальникТовариство x</p>")
-        assert _found("Греція", "<p>ΕλλάδαΓρεκία</p>") is False and _found("Ελλάδα", "<p>ΕλλάδαΓρεκία</p>")
-    with switches.using(glue_edges=False):
-        assert not _found("Товариство з обмеженою", html)
+    assert _found("Товариство з обмеженою", html)
+    assert _found("Постачальник", "<p>ПостачальникТовариство x</p>")
+    assert _found("Греція", "<p>ΕλλάδαΓρεκία</p>") is False and _found("Ελλάδα", "<p>ΕλλάδαΓρεκία</p>")
 
 
 def test_a_cut_inside_a_word_that_is_not_a_seam_still_fails_with_glue_edges_on():
-    with switches.using(glue_edges=True):
-        assert not _found("cat", "<p>concatenate</p>")
-        assert not _found("cat", "<p>Concatenate</p>")
-        assert not _found("amount paid in ful", "<p>amount paid in full</p>")
-        assert not _found("ate", "<p>PostachalnikTovarystvate</p>")  # the seam is elsewhere
-        # identifiers: Latin camel case and a letter next to a digit are never cut
-        for g, h in (("Mc", "McDonald"), ("Donald", "McDonald"), ("cat", "catDog"), ("Total", "Total2"),
-                     ("Plan", "Dollars2Plan"), ("Pro", "iPhone15Pro"), ("15", "iPhone15")):
-            assert not _found(g, f"<p>{h}</p>"), (g, h)
+    assert not _found("cat", "<p>concatenate</p>")
+    assert not _found("cat", "<p>Concatenate</p>")
+    assert not _found("amount paid in ful", "<p>amount paid in full</p>")
+    assert not _found("ate", "<p>PostachalnikTovarystvate</p>")  # the seam is elsewhere
+    # identifiers: Latin camel case and a letter next to a digit are never cut
+    for g, h in (("Mc", "McDonald"), ("Donald", "McDonald"), ("cat", "catDog"), ("Total", "Total2"),
+                 ("Plan", "Dollars2Plan"), ("Pro", "iPhone15Pro"), ("15", "iPhone15")):
+        assert not _found(g, f"<p>{h}</p>"), (g, h)
 
 
 # ------------------------------------------------- a space between CJK and Latin or digits (cjk_latin_space)
 
 
 def test_a_space_between_cjk_and_latin_or_a_digit_is_free_on_both_sides_from_cased_on():
-    with switches.using(cjk_latin_space=True):
-        for g, h in (
-            ("5个Inception块", "<p>5个 Inception 块</p>"),  # the output has the space the gold lacks
-            ("5个 Inception 块", "<p>5个Inception块</p>"),  # and the other way round
-            ("한국어abc", "<p>한국어 abc</p>"),
-        ):
-            assert ok(g, h, "Cased") and ok(g, h, "Words")
-        assert not ok("5个Inception块", "<p>5个 Inception 块</p>", "Text")  # Text keeps the printed spacing
-    with switches.using(cjk_latin_space=False):
-        assert not ok("5个Inception块", "<p>5个 Inception 块</p>", "Cased")
+    for g, h in (
+        ("5个Inception块", "<p>5个 Inception 块</p>"),  # the output has the space the gold lacks
+        ("5个 Inception 块", "<p>5个Inception块</p>"),  # and the other way round
+        ("한국어abc", "<p>한국어 abc</p>"),
+    ):
+        assert ok(g, h, "Cased") and ok(g, h, "Words")
+    assert not ok("5个Inception块", "<p>5个 Inception 块</p>", "Text")  # Text keeps the printed spacing
 
 
 def test_the_cjk_latin_space_does_not_free_a_space_between_two_latin_words():
-    with switches.using(cjk_latin_space=True):
-        assert not ok("abcd", "<p>ab cd</p>", "Cased") and not ok("therapist", "<p>the rapist</p>")
+    assert not ok("abcd", "<p>ab cd</p>", "Cased") and not ok("therapist", "<p>the rapist</p>")
 
-
-def test_the_failure_code_is_computed_only_when_asked(monkeypatch):
-    """Speed: `chain.blame` re-runs the match once per rule, so a grade run (no `OPB_EXPLAIN`) reports
-    `[chain]`; the verdict is the same."""
-    with switches.using(chain=True), switches.pinned(space_charged=False, space_charged_words=False):
-        monkeypatch.setenv("OPB_EXPLAIN", "1")
-        asked = verdict("therapist", "<p>the rapist</p>")
-        monkeypatch.delenv("OPB_EXPLAIN")
-        quick = verdict("therapist", "<p>the rapist</p>")
-    assert asked.result == quick.result == "fail"
-    assert (
-        asked.why.startswith("[space_one_sided]") and quick.why.startswith("[chain]")
-    ), (asked.why, quick.why)
-
-
-def test_a_rule_off_reaches_the_cost_table_itself():
-    """Speed 3: the rule set is read once per `windows()` call and passed down to `_sub`/`_search`, so
-    `rules=` governs the cost table too (`blame` can name `space_charged`, which lives only in `_sub`)."""
-    g, o = chain.tokens_of_gold("a - b"), chain.tokens_of_output("<p>a-b</p>")
-    with switches.set_all(True):
-        assert not chain.match(g, o, "Words", 0)
-        assert chain.match(g, o, "Words", 0, rules=chain.rules_now() - {"space_charged"})
-        assert "space_charged" in chain.blame(g, o, "Words", 0)

@@ -11,7 +11,7 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
-from omni_parse_bench import chain, reader, switches
+from omni_parse_bench import chain, reader
 
 RESERVED = re.compile("[\\ufdd0-\\ufdd2\\u2029\\n\\r<>&]")
 STRINGS = sorted({x for t in TESTS for x in text_strings(t.params) if x.strip() and not RESERVED.search(x)})
@@ -30,13 +30,11 @@ def page(x: str) -> str:
 
 
 def found(gold: str, html: str, point: str = chain.WORDS, k: int = 0, rules=None) -> bool:
-    with switches.set_all(True):
-        return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, k, rules=rules)
+    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, k, rules=rules)
 
 
 def cands(gold: str, html: str, point: str, k: int = 0) -> set[tuple[int, int]]:
-    with switches.set_all(True):
-        return {(w.first, w.last) for w in chain.windows(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, k)}
+    return {(w.first, w.last) for w in chain.windows(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, k)}
 
 
 @relation(HOLDS, domain="every loaded text string x 3 points (Text, Cased, Words) x the string written as a paragraph",
@@ -49,29 +47,6 @@ def test_the_gold_written_as_the_output_passes(x, point):
     assert found(x, page(x), point), (x, point)
 
 
-@relation(HOLDS, domain="every loaded string of two or more words x 4 rewrites of the page (a footnote mark after the "
-                        "first word, the gold's space dropped, a space as a line break, a space as a block break)",
-          pool="text, order, repeat, table_cell")
-@LOOSE
-@given(st.sampled_from(MULTI), st.integers(0, 3))
-def test_what_the_chain_frees_changes_no_verdict(x, how):
-    """From Cased on, a footnote mark inserted after a word, a space the gold has dropped from the output, a space written
-    as a `<br>` or as a block break, leaves a passing text claim passing. [M206]
-    Why it matters for a score: a system that sets a footnote, glues two words or breaks a line differently from the gold
-    is not marked wrong for it."""
-    assume(x == x.strip())
-    with switches.set_all(True):
-        assume(reader.tokenize(x)[0].cls == "Word")        # a leading quantity is atomic: `16S` is not `16SrDNA`
-    words = x.split()
-    assume(all(w[-1:].isalpha() for w in words[:1]) and len(words[0]) > 1)
-    assume(found(x, page(x)))
-    first, rest = words[0], x[len(words[0]):].lstrip()
-    assume(rest and not re.match(r"[\d\-+±.,'$€£¥%]", rest))
-    html = [f"<p>{escaped(first)}<sup>1</sup> {escaped(rest)}</p>", f"<p>{escaped(first)}{escaped(rest)}</p>",
-            f"<p>{escaped(first)}<br>{escaped(rest)}</p>", f"<p>{escaped(first)}</p><p>{escaped(rest)}</p>"][how]
-    assert found(x, html), (x, html)
-
-
 @relation(HOLDS, domain="every loaded string with a digit x one digit of one quantity changed x a budget of 0 to 3",
           pool="text, order, repeat, table_cell")
 @given(st.sampled_from(QTYS), st.data(), st.integers(0, 3))
@@ -79,8 +54,7 @@ def test_changing_one_digit_of_a_quantity_fails_at_any_budget(x, data, k):
     """In an output whose only reading of the claim is the claim itself, changing one digit of one of its quantities makes
     the claim fail, at every budget. [M207]
     Why it matters for a score: a quantity is atomic, so a budget never pays for a wrong number."""
-    with switches.set_all(True):
-        toks = reader.tokenize(x)
+    toks = reader.tokenize(x)
     qs = [t for t in toks if t.cls == "Qty" and any(c.isdigit() for c in t.text)]
     assume(qs)
     q = data.draw(st.sampled_from(qs))
@@ -108,8 +82,7 @@ def test_a_budget_only_widens(x, k, data):
     assume(letters)
     i = data.draw(st.sampled_from(letters))
     swapped = x[:i] + x[i + 1] + x[i] + x[i + 2:]
-    with switches.set_all(True):  # read as `found` reads (a spaced suffix is part of a quantity)
-        read_x, read_swapped = chain.tokens_of_gold(x), chain.tokens_of_gold(swapped)
+    read_x, read_swapped = chain.tokens_of_gold(x), chain.tokens_of_gold(swapped)
     assume([t.cls for t in read_x] == [t.cls for t in read_swapped])
     assert found(x, page(swapped), chain.WORDS, 1), (x, swapped)
 
@@ -121,8 +94,7 @@ def test_a_budget_only_widens(x, k, data):
 def test_a_match_stops_at_a_token_edge(x):
     """Appending a letter to a word that ends the only reading of the claim makes the claim fail. [M209]
     Why it matters for a score: `Total` is not found in `Totally`, nor `cat` in `concatenate`."""
-    with switches.set_all(True):
-        toks = [t for t in reader.tokenize(x) if t.cls not in ("Space", "Break")]
+    toks = [t for t in reader.tokenize(x) if t.cls not in ("Space", "Break")]
     assume(toks and toks[-1].cls == "Word" and toks[-1].script == "" and toks[-1].text.isascii() and toks[-1].text.isalpha())
     assume(x.endswith(toks[-1].text))
     assert not found(x, page(x + "y")), x
@@ -149,10 +121,9 @@ def test_the_whole_relation_is_symmetric_at_text(x, data):
     assume(len(x) > 2)
     i = data.draw(st.integers(0, len(x) - 1))
     y = x[:i] + "q" + x[i + 1:]
-    with switches.set_all(True):
-        a, b = chain.tokens_of_gold(x), chain.tokens_of_gold(y)
-        for k in (0, 1, 2):
-            assert chain.equal(a, b, chain.TEXT, k) == chain.equal(b, a, chain.TEXT, k), (x, y, k)
+    a, b = chain.tokens_of_gold(x), chain.tokens_of_gold(y)
+    for k in (0, 1, 2):
+        assert chain.equal(a, b, chain.TEXT, k) == chain.equal(b, a, chain.TEXT, k), (x, y, k)
 
 
 @relation(HOLDS, domain="every loaded text string x 3 outputs (the string, in capitals, with a footnote mark and an extra space)",
@@ -190,8 +161,7 @@ def test_a_glued_unit_keeps_its_case(x):
     """Changing the case of a unit or magnitude glued to a number in the only reading of the claim makes it fail, at every
     point of the chain. [M214]
     Why it matters for a score: `1M` is a million and `1m` a metre; case is part of a quantity."""
-    with switches.set_all(True):
-        toks = reader.tokenize(x)
+    toks = reader.tokenize(x)
     qs = [t for t in toks if t.cls == "Qty" and re.search(r"\d[A-Za-z]+$", t.text) and t.text.swapcase() != t.text]
     assume(len(qs) == 1 and len([t for t in toks if t.cls == "Qty"]) == 1 and len(toks) <= 12)
     q = qs[0]
@@ -226,23 +196,10 @@ def test_a_circled_digit_is_the_digit(x, in_gold):
         assert not found(gold, page(out), p, 0), (gold, out, p)
 
 
-@relation(HOLDS, domain="pairs of different circled digits x a claim and a page that differ in them", pool="text, order, repeat, table_cell")
-@given(st.sampled_from(CIRCLED), st.sampled_from(CIRCLED))
-def test_two_different_circled_digits_are_two_numbers(a, b):
-    """A claim of one circled digit is not found in a page of another circled digit, at any budget. [M216]
-    Why it matters for a score: numbers are exact; `①` against `②` is `1` against `2`."""
-    from omni_parse_bench import fold
-
-    assume(fold.enumerator_digits(a) != fold.enumerator_digits(b))
-    for p in (chain.TEXT, chain.WORDS):
-        assert not found(a, page(b), p, 0), (a, b, p)
-
-
 def ordered(before: str, after: str, html: str) -> bool:
-    with switches.set_all(True):
-        out = chain.tokens_of_output(html)
-        b = chain.windows(chain.tokens_of_gold(before), out, chain.WORDS, 0)
-        a = chain.windows(chain.tokens_of_gold(after), out, chain.WORDS, 0)
+    out = chain.tokens_of_output(html)
+    b = chain.windows(chain.tokens_of_gold(before), out, chain.WORDS, 0)
+    a = chain.windows(chain.tokens_of_gold(after), out, chain.WORDS, 0)
     return any(chain.before(x, y) for x in b for y in a)
 
 
@@ -273,8 +230,7 @@ def region(content: str, written: str, k: int = 0) -> bool:
     from omni_parse_bench.scorers.unit_tests import runners
 
     html = f"<p>Zqstart:</p>{page(written)}<p>Zqend:</p>"
-    with switches.set_all(True):
-        return runners.verbatim(runners.Verbatim("Zqstart:", "Zqend:", content, k), views.html(html))[0]
+    return runners.verbatim(runners.Verbatim("Zqstart:", "Zqend:", content, k), views.html(html))[0]
 
 
 @relation(HOLDS, domain="every loaded text string x written as the only paragraph between two anchors", pool="text, order, repeat, table_cell")

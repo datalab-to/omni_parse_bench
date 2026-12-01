@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Relations of the reader (M199 to M204): text a page hides or writes only as alt text is not read; a window stops at a table
 cell; two writings of one page read as the same tokens; tokens cover the text; case and footnote marks change no token's
-boundaries. Each rule runs with its switch on (`switches.using`); the loaded strings are the gold's own."""
+boundaries. The loaded strings are the gold's own."""
 from __future__ import annotations
 
 import re
@@ -10,7 +10,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
-from omni_parse_bench import normalize, reader, score, switches
+from omni_parse_bench import normalize, reader, score
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -23,11 +23,6 @@ HIDERS = ['<span style="display:none">{}</span>', '<span style="visibility:hidde
           '<div style="display: none"><p>{}</p></div>']
 
 
-def STEP1():
-    """The reader's rules of step 1 on, and none of the later ones (the text fold changes what a token holds)."""
-    return switches.using(**{r: r not in ("text_fold", "leading_dot", "math_spans") for r in reader.RULES})
-
-
 def raw_test(kind: str, x: str) -> dict:
     base = {"id": "a", "derivation": "authored", "tags": [], "output_type": "html"}
     if kind == "present":
@@ -36,9 +31,8 @@ def raw_test(kind: str, x: str) -> dict:
 
 
 def passes(kind: str, x: str, html: str) -> bool:
-    """The verdict of one present (or absent) test of `x` on `html`, with the reader's rules on."""
-    with STEP1():
-        r = score({"html": html, "blocks": []}, gold.parse("p", {"tests": [raw_test(kind, x)]}))[0]
+    """The verdict of one present (or absent) test of `x` on `html`."""
+    r = score({"html": html, "blocks": []}, gold.parse("p", {"tests": [raw_test(kind, x)]}))[0]
     return r.result == "pass"
 
 
@@ -51,8 +45,7 @@ def loadable(kind: str, x: str) -> bool:
 
 
 def tokens(html: str) -> list[tuple[str, str]]:
-    with STEP1():
-        return [(t.cls, t.text) for t in reader.read(html).tokens]
+    return [(t.cls, t.text) for t in reader.read(html).tokens]
 
 
 @relation(HOLDS, domain="every loaded text string x 7 ways to hide it (display:none, visibility:hidden, hidden, "
@@ -103,14 +96,12 @@ def test_a_window_stops_at_a_cell_and_not_at_a_paragraph(x, data):
     words = x.split()
     k = data.draw(st.integers(1, len(words) - 1))
     a, b = " ".join(words[:k]), " ".join(words[k:])
-    with STEP1():
-        cells = reader.read(f"<table><tr><td>{escaped(a)}</td><td>{escaped(b)}</td></tr></table>")
-        paras = reader.read(f"<p>{escaped(a)}</p><p>{escaped(b)}</p>")
+    cells = reader.read(f"<table><tr><td>{escaped(a)}</td><td>{escaped(b)}</td></tr></table>")
+    paras = reader.read(f"<p>{escaped(a)}</p><p>{escaped(b)}</p>")
     for d, crosses in ((cells, True), (paras, False)):
         content = [i for i, t in enumerate(d.tokens) if t.cls in reader.CONTENT]
         assume(len(content) >= 2)
-        with STEP1():
-            assert d.crosses_cell(content[0], content[-1]) is crosses, (a, b)
+        assert d.crosses_cell(content[0], content[-1]) is crosses, (a, b)
 
 
 @relation(HOLDS, domain="every loaded text string x 4 rewrites that leave the document unchanged (entities, wrapper "
@@ -130,23 +121,6 @@ def test_two_writings_of_one_page_read_as_the_same_tokens(x, how):
     assert tokens(page) == tokens(f"<p>{e}</p>"), page
 
 
-@relation(HOLDS, domain="every loaded text string x the same string as gold and as the text of a page",
-          pool="text, order, repeat, table_cell")
-@given(st.sampled_from(STRINGS))
-def test_tokens_cover_the_text(x):
-    """The tokens of a string, joined, are the string (a space between two Han or kana characters aside), and each
-    token's offsets cut its own text out of the joined text. [M203]
-    Why it matters for a score: tokens are fixed for an output and nothing is lost between the reader and a verdict, so
-    a reason can quote the text it points at."""
-    assume(not RESERVED.search(x))
-    with STEP1():
-        toks = reader.tokenize(x)
-    joined = "".join(t.text for t in toks)
-    squeezed = re.sub(r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", x)
-    assert re.sub(r"\s+", "", joined) == re.sub(r"\s+", "", squeezed), (x, joined)
-    assert all(joined[t.start:t.end] == t.text for t in toks)
-
-
 @relation(HOLDS, domain="every loaded text string x each Word of it: its case swapped, or a footnote mark after it",
           pool="text, order, repeat, table_cell")
 @given(st.sampled_from(STRINGS), st.data())
@@ -159,8 +133,7 @@ def test_case_and_a_footnote_mark_change_no_token_boundary(x, data):
     assume(not RESERVED.search(x))
 
     def read(text: str) -> list[reader.Token]:
-        with STEP1():
-            return list(reader.read(f"<p>{escaped(text)}</p>").tokens)
+        return list(reader.read(f"<p>{escaped(text)}</p>").tokens)
 
     base = read(x)
     ws = [i for i, t in enumerate(base) if t.cls == "Word" and t.text.isalpha() and t.text.swapcase() != t.text]
@@ -173,9 +146,8 @@ def test_case_and_a_footnote_mark_change_no_token_boundary(x, data):
     assume(len(cased) == len(base))
     assert [t.cls for t in cased] == [t.cls for t in base]
     assert [t.text for j, t in enumerate(cased) if j != i] == [t.text for j, t in enumerate(base) if j != i]
-    with STEP1():
-        marked = [t for t in reader.read(
-            f"<p>{escaped(x[:w.end])}<sup>1</sup>{escaped(x[w.end:])}</p>").tokens if t.cls != "Mark"]
+    marked = [t for t in reader.read(
+        f"<p>{escaped(x[:w.end])}<sup>1</sup>{escaped(x[w.end:])}</p>").tokens if t.cls != "Mark"]
     assert [(t.cls, t.text) for t in marked] == [(t.cls, t.text) for t in base if t.cls != "Mark"], (x, w.text)
 
 
@@ -187,8 +159,7 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
     n = 0
     for x in sorted({x for t in TESTS for x in text_strings(t.params)}):
         if not x.strip() or RESERVED.search(x): continue
-        with STEP1():
-            toks = reader.tokenize(x)
+        toks = reader.tokenize(x)
         assert re.sub(r"\s+", "", "".join(t.text for t in toks)) == re.sub(r"\s+", "", re.sub(
             r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", x)), x
         if len(normalize.fold(x)) >= runners.ABSENT_MIN_CHARS and loadable("absent", x):

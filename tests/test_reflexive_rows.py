@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omni_parse_bench import score, switches
+from omni_parse_bench import score
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 ROWS = [
@@ -19,7 +19,6 @@ ROWS = [
 
 @pytest.mark.parametrize("row", ROWS, ids=[r["id"] for r in ROWS])
 def test_a_gold_scored_as_its_own_output_passes(row):
-    with switches.set_all(True):
-        tests = gold.parse("p", {"tests": [row["test"]]})
-        verdict = score({"html": row["html"]}, tests)[0]
+    tests = gold.parse("p", {"tests": [row["test"]]})
+    verdict = score({"html": row["html"]}, tests)[0]
     assert str(verdict.result).lower() == "pass"

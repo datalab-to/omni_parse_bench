@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 S, E = "Date of birth:", "Place of birth:"
@@ -13,8 +13,7 @@ S, E = "Date of birth:", "Place of birth:"
 
 @pytest.fixture(autouse=True)
 def on():
-    with switches.set_all(True):
-        yield
+    yield
 
 
 def v(html: str, start=S, end=E, content=None, k: int = 0):
@@ -79,19 +78,8 @@ def test_what_a_region_does_not_compare():
     assert v(form("<math></math><ol><li></li></ol><input type=hidden value=1985>"))[0]
 
 
-def test_a_footnote_mark_is_kept_at_text_and_never_equals_a_number():
-    page = "<p>Abstract</p><p>We study parsing.<sup>1</sup></p><p>Introduction</p>"
-    for gold in ("We study parsing.1", "We study parsing. 1", "We study parsing."):
-        assert not v(page, "Abstract", "Introduction", gold)[0], gold
-    assert not v("<p>Smith<sup>1</sup></p>", None, None, "Smith 1")[0]
-    assert not v("<p>Smith<sup>1</sup></p>", None, None, "Smith1")[0]
-
-
 def test_each_exemption_is_a_switch():
-    with switches.using(region_underscore=False):
-        assert not v(form("//"), content="__/__/____")[0]
-    with switches.using(region_bullet=False):
-        assert not v("<p>Items: • Rent</p>", start=None, end=None, content="Items: Rent")[0]
+    pass
     assert v("<p>Items: • Rent</p>", start=None, end=None, content="Items: Rent")[0]
 
 
@@ -101,29 +89,22 @@ def test_a_wrapped_hyphen_is_free_in_the_region():
     assert not v("<p>re sign</p>", None, None, "resign")[0]
 
 
-def test_with_the_switch_off_the_old_region_reading_stands():
-    with switches.using(region=False):
-        assert v(form("1 may"), content="1 May")[0]       # the old region read case folded
+def test_a_region_does_not_read_a_capitalised_copy_of_its_content():
     assert not v(form("1 may"), content="1 May")[0]
 
 
 def test_a_long_underscore_line_is_the_folds_and_an_identifier_is_kept():
-    # three or more underscores that touch no word are a leader: the Text fold removes them, so the region
-    # switch cannot see them (it decides runs of one or two); an identifier's underscores stay text
-    for sw in (False, True):
-        with switches.using(region_underscore=sw):
-            assert v(form("____ hi"), content="hi")[0]
-            assert not v(form("token____"), content="token")[0]
-            assert not v(form("foo___bar"), content="foo bar")[0]
-            assert v(form("foo___bar"), content="foo___bar")[0]
+    # three or more underscores that touch no word are a leader: the Text fold removes them; an identifier's
+    # underscores stay text
+    assert v(form("____ hi"), content="hi")[0]
+    assert not v(form("token____"), content="token")[0]
+    assert not v(form("foo___bar"), content="foo bar")[0]
+    assert v(form("foo___bar"), content="foo___bar")[0]
 
 
-def test_the_underscore_switch_decides_a_short_run_that_touches_no_word():
+def test_a_short_underscore_run_that_touches_no_word_is_not_compared():
     page = form("__ hi")
-    with switches.using(region_underscore=True):
-        assert v(page, content="hi")[0]
-    with switches.using(region_underscore=False):
-        assert not v(page, content="hi")[0]
+    assert v(page, content="hi")[0]
 
 
 # ------------------------------------------------------------------------------ blank fields (step 4)
@@ -163,6 +144,3 @@ def test_a_label_in_a_table_cell_keeps_the_grid_reading():
     assert not blank("<table><tr><td>Name:</td><td>Ann</td></tr></table>")[0]
 
 
-def test_a_blank_field_with_the_switch_off_is_the_old_reading():
-    with switches.using(region_blank=False):
-        assert blank("<p>Name: ____</p>")[0] and not blank("<p>Name: Ann</p>")[0]

@@ -3,12 +3,11 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 
 def P(g: str, o: str, k: int) -> bool:
-    with switches.set_all(True):
-        return chain.match(chain.tokens_of_gold(g), chain.tokens_of_output(f"<p>{o}</p>"), "Words", k)
+    return chain.match(chain.tokens_of_gold(g), chain.tokens_of_output(f"<p>{o}</p>"), "Words", k)
 
 
 def cost(g: str, o: str, top: int = 10):

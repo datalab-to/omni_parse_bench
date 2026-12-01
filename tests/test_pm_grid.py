@@ -4,17 +4,16 @@ page at k0..k3 at Words."""
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 
 def _hit(gold, page, point="Words", k=0):
-    with switches.set_all(True):
-        return chain.match(
-            chain.tokens_of_gold(gold),
-            chain.tokens_of_output(f"<p>{page}</p>"),
-            getattr(chain, point.upper()),
-            k,
-        )
+    return chain.match(
+        chain.tokens_of_gold(gold),
+        chain.tokens_of_output(f"<p>{page}</p>"),
+        getattr(chain, point.upper()),
+        k,
+    )
 
 
 # (gold, page, source): binary plus-minus between Numbers: the blanks are typographic (02:10, 02:25)

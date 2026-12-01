@@ -4,14 +4,8 @@ letter-initial Code ('p300', 'p300/CBP') holds no copy of the Number 300. space_
 
 import pytest
 
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners as R
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
 
 
 def rep(content, page, n):

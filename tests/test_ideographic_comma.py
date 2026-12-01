@@ -3,13 +3,7 @@
 
 import pytest
 
-from omni_parse_bench import chain, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
+from omni_parse_bench import chain
 
 
 def least(gold: str, out: str, point: str, top: int = 2):

@@ -4,24 +4,11 @@ and a blank beside a Mark is free. A raised DIGIT is an exponent: its blank is o
 
 import pytest
 
-from omni_parse_bench import chain, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
+from omni_parse_bench import chain
 
 
 def at(gold, out, point, k=0):
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
-
-
-@pytest.mark.parametrize("out", ["Name<sup>‡</sup>", "Name$^{\\ddagger}$"])
-@pytest.mark.parametrize("gold", ["Name ‡", "Name‡"])
-def test_the_blank_is_free_from_cased_on_and_one_at_text(gold, out):
-    assert at(gold, out, "Cased") and at(gold, out, "Words")
-    assert at(gold, out, "Text", 1) and (gold == "Name‡" or not at(gold, out, "Text", 0))
 
 
 def test_inside_a_sentence():

@@ -3,7 +3,7 @@
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 
 def _hit(gold, page, point):
@@ -12,8 +12,7 @@ def _hit(gold, page, point):
 
 @pytest.fixture
 def rules_on():
-    with switches.set_all(True):
-        yield
+    yield
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])

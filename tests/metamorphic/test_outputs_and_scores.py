@@ -14,7 +14,7 @@ from test_properties import TESTS
 
 from metamorphic.common import HOLDS, relation
 from omni_bench_core.errors import SystemFailed
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import compare, runners
 
@@ -142,10 +142,9 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
     rows = "<table><tr><td>Date of birth:</td><td>Place of birth:</td></tr><tr><td>01/02/1990</td><td></td></tr></table>"
     flat = "<table><td>Date of birth:</td><td>Place of birth:</td><td>01/02/1990</td><td></td></table>"
     beside = "<table><td>Date of birth:</td><td>01/02/1990</td></table>"
-    with switches.pinned(table_html5_parse=False):   # the older html.parser reading: a bare <td> is no table
-        assert runners.present(field, views.html(rows)) == (False, "'Date of birth:' cell's value cell (below) holds '01/02/1990'")
-        assert runners.present(field, views.html(flat)) == (True, "")
-        assert runners.present(field, views.html(beside)) == (False, "'Date of birth:' is followed by '01/02/1990' to the end of the page")
+    assert runners.present(field, views.html(rows)) == (False, "'Date of birth:' cell's value cell (below) holds '01/02/1990'")
+    assert runners.present(field, views.html(flat)) == (True, "")
+    assert runners.present(field, views.html(beside)) == (False, "'Date of birth:' is followed by '01/02/1990' to the end of the page")
     noise = st.text("<>/=\"'&;!-ptdrbhx\n 5$\\_[]", max_size=60)
 
     @settings(max_examples=40)

@@ -4,13 +4,7 @@ A span without a TeX command (`$p = 5.44x10^{-4}$`) still allows a window inside
 
 import pytest
 
-from omni_parse_bench import chain, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
+from omni_parse_bench import chain
 
 
 def first(gold: str, html: str, point: str) -> int | None:

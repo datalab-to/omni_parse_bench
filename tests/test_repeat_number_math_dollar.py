@@ -1,16 +1,9 @@
 """1117 (2) realDI '0.03' x3: the number inside a math span `\\( (p = 0.03) \\)` is a bare Number: the closing
 '$' of the span is no currency sign. space_charged."""
 
-import pytest
 
-from omni_parse_bench import switches, views
+from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners as R
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
 
 
 def copies(page):

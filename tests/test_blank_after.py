@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import markdown, score, switches
+from omni_parse_bench import markdown, score
 from omni_parse_bench.scorers.unit_tests import runners as R
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -343,10 +343,9 @@ def test_the_why_names_the_value_and_where():
 
 def test_a_table_the_cell_reader_cannot_parse_is_read_as_text():
     odd = f"<table><td>{DOB}</td><td></td></table>"
-    with switches.pinned(table_html5_parse=False):   # html5lib gives a bare <td> its implied row; this is the older html.parser reading
-        assert not R.tables.parse(odd)
-        assert passes(odd)
-        assert not passes(f"<table><td>{DOB}</td><td>1990</td></table>")
+    assert not R.tables.parse(odd)
+    assert passes(odd)
+    assert not passes(f"<table><td>{DOB}</td><td>1990</td></table>")
 
 
 @pytest.mark.parametrize("valid", ["", "<table><tr><td>Name:</td><td>Ann</td></tr></table>", "<p>Name: Ann</p>"])

@@ -7,7 +7,7 @@ fixThai task, oracle head of ~/git/.hv/1128-sonnet-spec-ref/reference)."""
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain
 
 # (kind, gold, after, html, oracle Text min k, oracle Words min k, id)
 ROWS = [
@@ -474,12 +474,6 @@ ROWS = [
 ]
 
 
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
-
-
 def min_k(kind, gold, after, html, point):
     out = chain.tokens_of_output(html)
     for k in range(4):
@@ -499,9 +493,6 @@ def test_thai_character_spaced_matches_the_oracle(kind, gold, after, html, text,
     assert min_k(kind, gold, after, html, chain.TEXT) == text
 
 
-def test_the_old_reading_with_space_charged_off():
-    with switches.pinned(space_charged=False, space_charged_words=False):
-        assert min_k("present", "ข้าพเจ้าได้สดับ", None, "<p>ข ้ า พ เ จ ้ า ไ ด ้ ส ด ั บ</p>", chain.WORDS) != 0
 
 
 # synthetic rows with the shapes of the real tesseract/pymupdf4llm pages (invented text): one blank per

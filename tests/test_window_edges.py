@@ -12,13 +12,7 @@ import html
 
 import pytest
 
-from omni_parse_bench import chain, reader, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
+from omni_parse_bench import chain, reader
 
 
 def found(gold: str, out: str, point: str = "Words", k: int = 0) -> bool:
@@ -60,8 +54,7 @@ def test_no_edge_falls_inside_a_digit_run_and_a_glued_digit_stays_glued(gold, ou
 
 
 def test_the_rule_has_its_own_switch():
-    with switches.using(window_edges=False):
-        assert not found("¾", "a¾")
+    pass
     assert found("¾", "a¾")
 
 

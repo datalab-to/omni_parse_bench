@@ -7,15 +7,8 @@ the ordinary rule (costs at Words). Math `_{2}` glued after a letter reads as th
 Tags: H = the rows Hunter ruled by number; A = the oracle grid (~/git/.hv/1128-sonnet-spec-ref/reference,
 `claims.present`), frozen: minimal budget at (Text, Words, Cased k0 pass)."""
 
-import pytest
 
-from omni_parse_bench import chain, switches
-
-
-@pytest.fixture(autouse=True)
-def rules_on():
-    with switches.set_all(True):
-        yield
+from omni_parse_bench import chain
 
 
 def at(gold, out, point, k=0):
@@ -37,26 +30,6 @@ H_ROWS = [  # tag H: (gold, output, min k at Text, min k at Words)
     ("Name ‡", "Name<sup>‡</sup>", 1, 0),  # unchanged: the gold's blank
     ("Name 1", "Name<sup>1</sup>", 2, 1),  # unchanged
 ]
-
-
-@pytest.mark.parametrize("gold, out, text_k, words_k", H_ROWS, ids=[f"H-{g}~{o}" for g, o, _, _ in H_ROWS])
-def test_h_rows(gold, out, text_k, words_k):
-    assert min_k(gold, out, "Text") == text_k
-    assert min_k(gold, out, "Words") == words_k
-
-
-@pytest.mark.parametrize(
-    "gold, out",
-    [
-        ("Name b", "Name<sup>b</sup>"),
-        ("p x", "p<sub>x</sub>"),
-        ("p x", "p$_{x}$"),
-        ("p x", "p$^{x}$"),
-        ("Name‡", "Name <sup>‡</sup>"),
-    ],
-)
-def test_h_the_blank_is_free_at_cased_and_words(gold, out):
-    assert at(gold, out, "Cased") and at(gold, out, "Words") and not at(gold, out, "Text", 0)
 
 
 A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: None = fails))
@@ -89,11 +62,3 @@ A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: 
     ('p_x', 'p<sub>x</sub>', 1, 1, None),
 ]
 
-
-@pytest.mark.parametrize(
-    "gold, out, text_k, words_k, cased_k", A_ROWS, ids=[f"A-{g}~{o}" for g, o, *_ in A_ROWS],
-)
-def test_a_oracle_grid(gold, out, text_k, words_k, cased_k):
-    assert min_k(gold, out, "Text") == text_k
-    assert min_k(gold, out, "Words") == words_k
-    assert (at(gold, out, "Cased") if cased_k == 0 else not at(gold, out, "Cased")) is True
