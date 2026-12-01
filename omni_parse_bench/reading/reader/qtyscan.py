@@ -665,6 +665,8 @@ def _ends_leader_run(u: str, i: int) -> bool:
     dashes, or dots that weigh four (an ellipsis weighs three). Such a run is layout; no sign or decimal point
     is taken from it (`normalize._leader_run_sp`)."""
     c = u[i]
+    if i + 1 >= len(u) or not _is_digit(u[i + 1]):
+        return False  # only the last character of a run, before a digit, can end one: no scan back otherwise
     if c in _LEADER_DASHES:
         run, family = 0, _LEADER_DASHES
     elif c in _LEADER_DOTS or c in _LEAD_DOTS:
@@ -675,7 +677,7 @@ def _ends_leader_run(u: str, i: int) -> bool:
     while k >= 0 and (u[k] in family or (family is _LEADER_DOTS and u[k] in _LEAD_DOTS)):
         run += 3 if u[k] == "\u2026" else 1
         k -= 1
-    return run >= (3 if family is _LEADER_DASHES else 4) and i + 1 < len(u) and _is_digit(u[i + 1])
+    return run >= (3 if family is _LEADER_DASHES else 4)
 
 
 def _spec_sign_ok(u: str, j: int) -> bool:
