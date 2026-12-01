@@ -65,7 +65,7 @@ def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, p
     [
         ("123", "fig. 123 et suiv.", 1, True),
         ("123", "fig. 123 et suiv.", 2, False),
-        ("123", "fig. 123 ET suiv.", 1, False),
+        ("123", "fig. 123 ET suiv.", 1, True),  # 1117: ET is not a unit; repeat follows present
         ("123", "fig. 123 mm", 1, False),
         ("123", "fig. 123 ft", 1, False),
     ],
