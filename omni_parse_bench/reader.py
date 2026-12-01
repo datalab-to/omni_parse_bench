@@ -981,13 +981,14 @@ class _LineScan:
         u, u0, n, output, no_wrap, spec = self.u, self.u0, self.n, self.output, self.no_wrap, self.spec
         c = u[i]
         # a wrapped word: "-" at the end of a line before a lowercase letter
+        # (a Mark ends a word too: c3.4, Bengali `পঢ়ি-⏎বলৈ`)
         if (
             output
             and c in _WRAP_HYPHEN
             and u0[i] in _WRAP_HYPHEN
             and i not in no_wrap
             and i > 0
-            and _is_letter(u[i - 1])
+            and (_is_letter(u[i - 1]) or (spec and unicodedata.category(u[i - 1]).startswith("M")))
             and i + 1 < n
             and u[i + 1] == SOFT_BREAK
         ):
@@ -2356,6 +2357,14 @@ def _wrap_case_ok(after: str, before: str) -> bool:
     return after.isupper() == before.isupper() and _letter_script(after) == _letter_script(before)
 
 
+def _word_base(text: str) -> str:
+    """The last letter of a word, skipping combining marks (a vowel sign ends a Bengali word)."""
+    j = len(text) - 1
+    while j > 0 and unicodedata.category(text[j]).startswith("M"):
+        j -= 1
+    return text[j : j + 1]
+
+
 def _join_wraps(doc: Document, spec: bool = False) -> None:
     """A hyphen ending one line of a block and a lowercase letter beginning the next (across a <br> or a
     paragraph-internal line) is a `Wrap`, the line break part of it."""
@@ -2374,7 +2383,7 @@ def _join_wraps(doc: Document, spec: bool = False) -> None:
             and t[k + 2].block == tok.block
             and (
                 t[k + 2].text[:1].islower() if not spec
-                else _wrap_case_ok(t[k + 2].text[:1], out[-1].text[-1:] if out else "")
+                else _wrap_case_ok(t[k + 2].text[:1], _word_base(out[-1].text) if out else "")
             )
             and out
             and out[-1].cls == WORD
