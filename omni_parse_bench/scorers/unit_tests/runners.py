@@ -801,7 +801,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     from omni_parse_bench import chain
     # K: a page's own NUL is read as U+FFFD, as the text path reads it
     out = chain.tokens_of_output(_NOTHING.sub("", v.html).replace(_WRAP, "\ufffd"))
-    free = policy.locator_rules(policy.SCOPED)  # an anchor ends at a token edge: no seam rule
+    free = policy.locator_rules(policy.CONTENT)  # no seam rule; a footnote mark in the region is content
     # 02:58: anchors are LOCATED, not scored: a gold space deleted in one stays free (R4); the content between
     # them is scored
     located = policy.locator_rules(policy.LOCATED)
@@ -828,11 +828,10 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         if c.stop is None:
             reasons.append(regions.label(k, len(opens), c.why))
             continue
-        region = regions.trim(_dots_blank(_marks_as_content(_uncompared(out[c.last + 1:c.stop])), anchored))
+        region = regions.trim(_dots_blank(_uncompared(out[c.last + 1:c.stop]), anchored))
         # the page's other reading of its math (v1.5n-R): add-only
         lit = chain.literal_slice(out, c.last + 1, c.stop, gold)
-        lit = None if lit is None else regions.trim(
-            _dots_blank(_marks_as_content(_uncompared(lit)), anchored))
+        lit = None if lit is None else regions.trim(_dots_blank(_uncompared(lit), anchored))
         if not chain.equal(gold, region, chain.TEXT, t.max_diffs, rules=free) and not (
             lit is not None and chain.equal(gold, lit, chain.TEXT, t.max_diffs, rules=free)
         ):
@@ -914,23 +913,6 @@ def _dots_blank(tokens: list, anchored: bool = True) -> list:
             or (x.cls == chain.SYM and x.text in ".\u2026\u00b7") for x in tokens):
         return []
     return tokens
-
-
-def _marks_as_content(tokens: list) -> list:
-    """A footnote mark in the region is content, as the text view writes it: a word of its own
-    (`parsing.<sup>1</sup>` reads `parsing. 1`), a number when it is digits. The chain frees an output-only
-    mark at every point, so the region's marks are read as that word, after a blank, before comparing."""
-    import dataclasses
-
-    from omni_parse_bench import chain
-    out: list = []
-    for t in tokens:
-        if t.cls == chain.MARK:
-            if out and out[-1].cls not in (chain.SPACE, chain.BREAK):
-                out.append(dataclasses.replace(t, cls=chain.SPACE, text=" ", canon=" ", markup=frozenset()))
-            t = dataclasses.replace(t, cls=chain.QTY if t.text.isdigit() else chain.WORD, canon=t.text)
-        out.append(t)
-    return out
 
 
 def _uncompared(tokens: list) -> list:

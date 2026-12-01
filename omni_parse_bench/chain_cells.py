@@ -794,7 +794,7 @@ def _symbol_cells(
             bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
         # 02:55 (a): an output-only Mark at a token edge is free at every point
         edge_mark = (
-            not gold and kind == "m" and "space_charged" in rules and "quantity_spec" in rules
+            not gold and kind == "m" and {"marks_free", "space_charged", "quantity_spec"} <= rules
             and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)
         )
         out.append(
