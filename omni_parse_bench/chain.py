@@ -25,6 +25,7 @@ from __future__ import annotations
 import bisect
 import dataclasses
 import functools
+import re
 import unicodedata
 from collections.abc import Iterable
 
@@ -107,6 +108,7 @@ def windows(
     found = _windows_read(gold, out, point, k, whole=whole, rules=rules)
     if not whole:
         found = _with_cuts(found, gold, out, point, k, rules)
+    found = _with_set_apart(found, gold, out, point, k, whole, rules)
     literal = _literal_for(out, gold)
     gold_literal = getattr(gold, "literal", None)
     if literal is None and gold_literal is None:
@@ -135,6 +137,86 @@ def windows(
             have.add((a, b))
             mapped.append(Window(a, b, w.cost, w.lo, w.hi))
     return sorted(found + mapped, key=lambda w: (w.first, -w.last))
+
+
+# a plain number: a fraction glyph or a unit before the raised digits is another reading
+_RAISED_AFTER_NUMBER = re.compile(r"([+\-\u2212]?\d[\d,.]*)\^(\d+)")
+
+
+def _set_apart(tokens: list[Token]) -> list[Token] | None:
+    """The tokens with every raised digit run read right after a number set apart from it: the number, a
+    blank, the digits (`1,240\u00b9` is `1,240 1`, the 1.9.0 reading); None when there is none."""
+    out: list[Token] = []
+    changed = False
+    for t in tokens:
+        m = _RAISED_AFTER_NUMBER.fullmatch(t.canon) if t.cls == QTY else None
+        if (
+            m is not None
+            and len(t.text) > len(m[2])
+            and all(
+                ch.isdecimal() or ch in "\u00b2\u00b3\u00b9\u2070\u2074\u2075\u2076\u2077\u2078\u2079"
+                for ch in t.text[-len(m[2]) :]
+            )
+        ):
+            cut = t.end - len(m[2])
+            out.append(dataclasses.replace(t, text=t.text[: -len(m[2])], canon=m[1], end=cut))
+            out.append(
+                dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", start=cut, end=cut, markup=frozenset())
+            )
+            out.append(dataclasses.replace(t, text=m[2], canon=m[2], start=cut, markup=frozenset()))
+            changed = True
+        else:
+            out.append(t)
+    return out if changed else None
+
+
+def _explicit_exponent(gold: list[Token]) -> bool:
+    """Whether a gold writes an exponent itself (`5^1`, `5e1`, a math span): then a raised digit is one."""
+    return any(
+        t.cls == MATH or t.text == "^" or (t.cls == QTY and re.search(r"\d[eE][+-\u2212]?\d", t.canon))
+        for t in gold
+    )
+
+
+def _with_set_apart(
+    found: list[Window],
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    k: int,
+    whole: bool,
+    rules: Iterable[str] | None,
+) -> list[Window]:
+    """c3.4-I revised (1117, Hunter's M126): with `sup_exponent` on, a raised digit right after a number is
+    also read set apart from it, on the gold and on the page (add-only, as the cut and literal readings are):
+    the windows of that reading, placed on the page's tokens by their offsets, unless the gold writes an
+    exponent itself."""
+    if "sup_exponent" not in reader_rules() or _explicit_exponent(gold):
+        return found
+    apart_gold, apart_out = _set_apart(gold), _set_apart(out)
+    if apart_gold is None and apart_out is None:
+        return found
+    more = _windows_read(
+        gold if apart_gold is None else apart_gold,
+        out if apart_out is None else apart_out,
+        point,
+        k,
+        whole=whole,
+        rules=rules,
+    )
+    if whole:
+        return found or more
+    alt = out if apart_out is None else apart_out
+    starts = [t.start for t in out]
+    have = {(w.first, w.last) for w in found}
+    placed = []
+    for w in more:
+        a = max(bisect.bisect_right(starts, alt[w.first].start) - 1, 0)
+        b = max(bisect.bisect_right(starts, alt[w.last].end - 1) - 1, 0)
+        if (a, b) not in have:
+            have.add((a, b))
+            placed.append(Window(a, b, w.cost, w.lo, w.hi))
+    return sorted(found + placed, key=lambda w: (w.first, -w.last)) if placed else found
 
 
 _CUT_RUN = 48  # a Code longer than this (in characters) has no cut reading
