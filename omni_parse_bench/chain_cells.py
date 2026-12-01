@@ -370,6 +370,20 @@ def _word_seam(tokens: list[Token], i: int) -> bool:
     )
 
 
+def _wrap_blank(tokens: list[Token], i: int) -> bool:
+    """`space_charged_words`: the blank at `i` follows a hyphen that closes a word and precedes a letter (a
+    line-end wrap candidate, `Anglo- Saxon`). The wrap reading (v1.5j/l: the same case on both sides is a
+    Wrap, mixed case a compound hyphen) comes before the space charge and is not changed by it: this blank is
+    no leftover blank beside punctuation, so the word-seam rule does not free it."""
+    if i < 2 or i + 1 >= len(tokens):
+        return False
+    hyphen, before, after = tokens[i - 1], tokens[i - 2], tokens[i + 1]
+    return (
+        hyphen.cls == SYM and hyphen.text == "-" and before.cls == WORD and after.cls == WORD
+        and after.text[:1].isalpha()
+    )
+
+
 def _space_cells(
     out: list[Cell],
     x: int,
@@ -415,7 +429,7 @@ def _space_cells(
         free = cased and (
             unit_gap or run_gap or newline_bullet or _space_free_context(tokens, i, rules, keep_marks)
         )
-        if letters_only and not _word_seam(tokens, i):
+        if letters_only and not _word_seam(tokens, i) and not _wrap_blank(tokens, i):
             # a blank beside punctuation, a bracket or a symbol is typography: free both ways at every point
             free = True
     elif gold:
