@@ -69,9 +69,10 @@ not `We study parsing.`). With no edits to spend, nothing that changes the text 
   vb-cjk-sign). A hyphen after a letter is no sign: `COVID-19` written `COVID 19` costs one edit (case
   vb-code-hyphen). A sign written with a space (`- 5` for `-5`) costs one edit (case vb-spaced-sign).
 
-A footnote mark the content does not write is not compared when it is a `<sup>` of digits (`parsing.<sup>1</sup>`
-reads `parsing.` for a content `We study parsing.`); a content that writes one needs the same mark on the page,
-and a bracketed or starred mark (`[1]`, `*`) the content does not write is text that fails the region.
+A footnote mark in the region is content, not ignored: the text view writes a superscript as a word of its own
+(`parsing.<sup>1</sup>` reads `parsing. 1`), so a content that holds the mark writes it so, and a content that does
+not write it fails the region (case vb-footnote). A bracketed or starred mark (`[1]`, `*`) the content does not
+write is text that fails the region as well.
 
 ## Rules
 
@@ -181,9 +182,9 @@ What it penalizes:
   figure, a chart or a stamp between its anchors is not authored.
 - **Keep page furniture out of the region**, or include its text in the content: a running header or a page
   number between the anchors is content.
-- **A footnote marker in the region.** A `<sup>` of digits the content does not write is not compared (case
-  vb-footnote); a bracketed mark (`[1]`) or a star is text, so put it in the content or choose a region without
-  one.
+- **A footnote marker in the region is content.** A system that writes it as `<sup>1</sup>` writes a `1`; one
+  that drops it loses a number (case vb-footnote). Choose a region without markers, or put the markers in the
+  content.
 - **A header-row table** (labels in one row, values in the next) reads every label before any value, so a field
   there is not a region; use `table_cell` with `{"empty": true}` (case vb-header-row).
 - **A value written before its label** is outside the label's region (case vb-before-start). To guard it, open
@@ -198,8 +199,6 @@ What it penalizes:
 - **A budget is spent on letters and spaces, not on numbers.** With `max_diffs` 2, two invented letters pass
   (case vb-budget-letters), though never a changed or added number, sign, percent sign, list comma or operator
   (case vb-number-in-budget, Numbers, above). With `max_diffs` 0, nothing passes that changes the text.
-- **A `<sup>` footnote mark of digits is not read** when the content writes none (case vb-footnote): a system
-  that invents one there passes.
 
 The why reads `<where> holds <output> where the gold has <content> (max_diffs <k>)`; `<where>` is `between <start> and <end>`, `after <start> to the page end`, `from the page
 start to <end>` or `the page`, and `copy <i> of <n>: ` comes first when `start` has several copies. A missing

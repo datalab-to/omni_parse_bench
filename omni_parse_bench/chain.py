@@ -513,8 +513,27 @@ def match(
 def equal(
     gold: list[Token], other: list[Token], point: str, k: int = 0, *, rules: Iterable[str] | None = None
 ) -> bool:
-    """The whole-mode relation: `other` as a whole is within `k` edits of `gold` at `point`."""
+    """The whole-mode relation: `other` as a whole is within `k` edits of `gold` at `point`. Where `rules`
+    leave marks_free out, a Mark of `other` is content, read as the text view writes it."""
+    if rules is not None:
+        rules = frozenset(rules)
+        if "marks_free" not in rules:
+            other = _marks_as_text(other)
     return bool(windows(gold, other, point, k, whole=True, rules=rules))
+
+
+def _marks_as_text(tokens: list[Token]) -> list[Token]:
+    """Each Mark as the text view writes it: a blank (unless one is there) and a word of its own, a number
+    when it is digits (`parsing.<sup>1</sup>` reads `parsing. 1`). The blank is the Mark's: never free."""
+    out: list[Token] = []
+    for t in tokens:
+        if t.cls == MARK:
+            if out and out[-1].cls not in (SPACE, BREAK):
+                blank = frozenset({"mark_blank"})
+                out.append(dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", markup=blank))
+            t = dataclasses.replace(t, cls=QTY if t.text.isdigit() else WORD, canon=t.text)
+        out.append(t)
+    return out
 
 
 def blame(gold: list[Token], out: list[Token], point: str, k: int = 0) -> list[str]:

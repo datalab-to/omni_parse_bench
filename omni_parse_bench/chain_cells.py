@@ -227,6 +227,10 @@ def cells(
             # 09:15 (3): free to insert, to delete and to match
             out.append(Cell(" ", "s", i, False, False, True, group))
             continue
+        if t.cls == SPACE and "mark_blank" in t.markup:
+            # a Mark read as the text view writes it: the blank is the Mark's own, never free
+            out.append(Cell(" ", "s", i, False, False, False, group))
+            continue
         if t.cls == SPACE and "quantity_spec" in rules and _signed_after_unit(tokens, i):
             # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
             out.append(Cell(" ", "e", i, True, True, False, group))
