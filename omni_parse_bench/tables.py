@@ -13,7 +13,7 @@ from typing import Literal, NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, ProcessingInstruction
 
-from omni_parse_bench import reader, switches, tablegrid, tablereads, views
+from omni_parse_bench import reader, tablegrid, tablereads, views
 
 Cell = tuple[int, int]
 Direction = Literal["up", "down", "left", "right"]
@@ -53,29 +53,22 @@ class Table(NamedTuple):
 
 def parse(html: str) -> tuple[Table, ...]:
     """Every table in `html` with at least one cell."""
-    return _parse(
-        html,
-        switches.on("table_grid_whatwg"),
-        switches.on("table_html5_parse"),
-        switches.on("stray_lt"),
-        switches.on("table_newline_space"),
-    )
+    return _parse(html)
 
 
 @functools.lru_cache(maxsize=16)
-# keyed by the switches it reads: a verdict never outlives its rule
-def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool, newline: bool) -> tuple[Table, ...]:
+def _parse(html: str) -> tuple[Table, ...]:
     out: list[Table] = []
     tags: list = []
     # Note: a soup of its own, because <br> tags are rewritten in place below.
-    for tag in _fresh_soup(html, html5, stray_lt).find_all("table"):
+    for tag in _fresh_soup(html).find_all("table"):
         rows = tag.find_all("tr")
         specs = []
         for r, tr in enumerate(rows):
             in_thead = tr.find_parent("thead") is not None
             row = []
             for td in tr.find_all(["th", "td"], recursive=False):
-                if newline: _newlines_to_spaces(td)
+                _newlines_to_spaces(td)
                 # before the <br> tags below are read as newlines: the shared reader tells a line break from a
                 # newline
                 markup = td.decode_contents()
@@ -88,7 +81,7 @@ def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool, newline: bool) 
                 row.append((_text(td, markup), rowspan, _span(td.get("colspan")), td.name == "th" or in_thead,
                             td.find(FIGURES) is not None))
             specs.append(row)
-        if specs and (table := _grid(specs, whatwg)):
+        if specs and (table := _grid(specs)):
             out.append(table)
             tags.append(tag)
     where = {id(tag): i for i, tag in enumerate(tags)}
@@ -194,8 +187,8 @@ def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = N
     """The labels of the section rows nearest above `cell`, top to bottom: the consecutive run of
     them closest to it ("1982" then "Age"), or [] when no section row is above it. With `repeated` (a test
     of a label), a row that writes one label that passes it in every cell (`tablereads.repeated_label`) is one
-    too. The switch `table_section_own_cells` is read here, where the rule is decided."""
-    return tablereads.section(table, cell, repeated, switches.on("table_section_own_cells"))
+    too, and so is a row's own cells (`own_label`)."""
+    return tablereads.section(table, cell, repeated)
 
 
 def label_rows(table: Table) -> dict[int, Cell]:
@@ -226,10 +219,9 @@ def _covered(table: Table, cell: Cell) -> tuple[tuple[int, ...], tuple[int, ...]
     return table.covers[cell]
 
 
-def _grid(specs: list[list[tuple]], whatwg: bool | None = None) -> Table | None:
+def _grid(specs: list[list[tuple]]) -> Table | None:
     """Places cells on a grid, carrying rowspans down, then links each cell to its neighbours."""
-    if whatwg is None: whatwg = switches.on("table_grid_whatwg")
-    placed = tablegrid.place(specs, whatwg)
+    placed = tablegrid.place(specs)
     if placed is None:
         return None
     text, headings, figures, grid = placed
@@ -247,12 +239,8 @@ def _span(value: str | int | None) -> int:
     return min(n, MAX_SPAN) if n > 0 else 1
 
 
-def _fresh_soup(html: str, html5: bool = False, stray_lt: bool = False):
-    import bs4
-
-    if not html5:
-        return bs4.BeautifulSoup(html, "html.parser")
-    return _soup_of(reader._parse(html, stray_lt))
+def _fresh_soup(html: str):
+    return _soup_of(reader._parse(html, True))
 
 
 def _soup_of(root):

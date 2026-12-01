@@ -53,7 +53,7 @@ import unicodedata
 from html.parser import HTMLParser
 from typing import NamedTuple
 
-from omni_parse_bench import mathspans, normalize, reader, switches, views
+from omni_parse_bench import mathspans, normalize, reader, views
 
 KINDS = ("bold", "italic", "underline", "strike", "sup", "sub")
 # Note: on a character whose script `maths` read from LaTeX, beside its "sub" or "sup"; never a kind
@@ -448,7 +448,7 @@ def read(html: str) -> Marked:
     """The output's folded text, and the marks of each of its characters. Block boundaries and whitespace fold
     away, so a mark runs across a space, a line break or a paragraph break when both sides carry it, and
     carries nothing else."""
-    return _read(html, switches.on("visibility") and reader.has_cdata(html))
+    return _read(html, reader.has_cdata(html))
 
 
 @functools.lru_cache(maxsize=256)

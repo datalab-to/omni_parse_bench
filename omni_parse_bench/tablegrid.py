@@ -1,6 +1,6 @@
 """The table grid: where each cell of a table sits (`place`) and which cells it neighbours (`links`).
 
-Pure structure, no HTML and no switches: `tables._grid` reads the switch and builds the `Table`. A cell is its
+Pure structure, no HTML: `tables._grid` builds the `Table`. A cell is its
 top-left grid position `(row, column)`; a spec is `(text, rowspan, colspan, is_heading[, has_figure])`.
 """
 from __future__ import annotations
@@ -10,12 +10,12 @@ Cell = tuple[int, int]
 _STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
 
 
-def place(specs: list[list[tuple]], whatwg: bool) -> tuple[
+def place(specs: list[list[tuple]]) -> tuple[
     dict[Cell, str], set[Cell], set[Cell], list[list[Cell | None]],
 ] | None:
     """Places cells on a grid, carrying rowspans down: the text, headings and figure cells and the grid
-    (padded to its used width), or None when there is no cell or no used slot. `whatwg` picks the table model:
-    the browser's (`_place_row`) or the older one that lets a later cell cut a running rowspan short."""
+    (padded to its used width), or None when there is no cell or no used slot. The table model is the
+    browser's (`_place_row`)."""
     text: dict[Cell, str] = {}
     headings: set[Cell] = set()
     figures: set[Cell] = set()
@@ -28,32 +28,7 @@ def place(specs: list[list[tuple]], whatwg: bool) -> tuple[
         return cell
 
     for r, row in enumerate(specs):
-        if whatwg:
-            grid.append(_place_row(r, row, carried, carry, text, headings, figures))
-            continue
-        slots: list[Cell | None] = []
-        col = i = 0
-        while i < len(row) or col < len(carried):
-            if col < len(carried) and carried[col] is not None:
-                slots.append(carry(col))
-                col += 1
-                continue
-            if i >= len(row):
-                slots.append(None)
-                col += 1
-                continue
-            t, rowspan, colspan, is_heading, *rest = row[i]
-            i += 1
-            cell = (r, col)
-            text[cell] = t
-            if is_heading: headings.add(cell)
-            if rest and rest[0]: figures.add(cell)
-            carried.extend([None] * max(0, col + colspan - len(carried)))
-            for c in range(col, col + colspan):
-                slots.append(cell)
-                carried[c] = (cell, rowspan - 1) if rowspan > 1 else None
-            col += colspan
-        grid.append(slots)
+        grid.append(_place_row(r, row, carried, carry, text, headings, figures))
     while any(carried):
         grid.append([carry(c) if carried[c] is not None else None for c in range(len(carried))])
 

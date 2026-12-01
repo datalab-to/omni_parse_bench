@@ -80,13 +80,11 @@ def _filled(table: Table, slots, stop: frozenset[Cell] = frozenset()) -> Cell | 
     return None
 
 
-def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None,
-            own_cells: bool = False) -> list[str]:
+def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None) -> list[str]:
     """The labels of the section rows nearest above `cell`, top to bottom: the consecutive run of
-    them closest to it ("1982" then "Age"), or [] when no section row is above it. With `own_cells` (the
-    switch `table_section_own_cells`, read by the caller) a row's own cells may read as its label too
-    (`own_label`). With `repeated` (a test of a label), a row that writes one label that passes it in every
-    cell (`repeated_label`) is one too."""
+    them closest to it ("1982" then "Age"), or [] when no section row is above it. A row's own
+    cells may read as its label too (`own_label`). With `repeated` (a test of a label), a row that writes
+    one label that passes it in every cell (`repeated_label`) is one too."""
     labels = table.labels
     width = len(table.grid[0]) if table.grid else 0
     run: list[str] = []
@@ -98,7 +96,7 @@ def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = N
                 label = x
             elif repeated is not None:
                 label = repeated_label(table, r, repeated)
-            if label is None and own_cells:
+            if label is None:
                 label = own_label(table, r)
         if label is None:
             # Note: a blank spacer row between two section rows doesn't end their run.
