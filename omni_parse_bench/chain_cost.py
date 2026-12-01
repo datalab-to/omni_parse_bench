@@ -8,6 +8,7 @@ a digit of a word, a glued or protected cell). The search (`chain_search`) and t
 
 from __future__ import annotations
 
+import functools
 import unicodedata
 
 from .chain_core import _COMPOUND_SEPARATORS, _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, INF, Cell
@@ -255,6 +256,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     return 0 if g.sym == o.sym else 1
 
 
+@functools.lru_cache(maxsize=4096)
 def _enclosed_numeral(sym: str) -> bool:
     if len(sym) != 1 or sym.isascii() or unicodedata.category(sym) != "No":
         return False

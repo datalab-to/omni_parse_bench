@@ -127,11 +127,15 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
                         if c + cost <= k:
                             relax(pending.setdefault(i + after, {}), j, c + cost, st)
         for j, d in row.items():
+            sub = None  # g against b[j]: one price for every state at j
             for st, c in d.items():
                 if c + dg <= k:
                     relax(new, j, c + dg, st)
-                if j < n and (cs := c + _sub(g, b[j], rules)) <= k:
-                    relax(new, j + 1, cs, st)
+                if j < n:
+                    if sub is None:
+                        sub = _sub(g, b[j], rules)
+                    if (cs := c + sub) <= k:
+                        relax(new, j + 1, cs, st)
         if osa and i >= 2 and g.kind == "c" and a[i - 2].kind == "c" and g.sym != a[i - 2].sym:
             for j, d in prev2.items():
                 if (
