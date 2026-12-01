@@ -110,8 +110,3 @@ tests/metamorphic/test_certificate.py::test_every_mutation_names_a_relation_and_
 
 
 
-# --- a block break between letters/digits costs 1 like a cell seam (SD:586-587, 1117 ruling 14:34); removed by the rule commit
-tests/test_block_seam_letters.py::test_a_block_seam_between_letters_costs_one[Cardiac-<p>Card</p><p>iac</p>]  # a block break between letters is still free
-tests/test_block_seam_letters.py::test_a_block_seam_between_letters_costs_one[Total40-<p>Total</p><p>40</p>]  # a block break between letters is still free
-tests/test_block_seam_letters.py::test_a_block_seam_between_letters_costs_one[Cardiac-<div>Card</div><div>iac</div>]  # a block break between letters is still free
-tests/test_block_seam_letters.py::test_a_block_seam_between_letters_costs_one[Cardiac-<ul><li>Card</li><li>iac</li></ul>]  # a block break between letters is still free

@@ -260,6 +260,13 @@ def cells(
             # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
             edge = not (not gold and "space_charged" in rules)
             seam = 0 < i and tokens[i].block != tokens[i - 1].block
+            if (
+                free and seam and not gold and "space_charged" in rules and i + 1 < len(tokens)
+                and tokens[i - 1].text[-1:].isalnum() and tokens[i + 1].text[:1].isalnum()
+            ):
+                # SD:586-587 (later than W2, SD:269): the seam of two blocks between letters or digits is a
+                # blank the page inserted, charged like a table-cell seam; a line break (`<br>`) stays free
+                free = False
             out.append(Cell(" ", "b", i, edge, edge, free, group, block=seam))
         elif t.cls == WRAP and t.canon.endswith(" "):
             # a word broken at a hyphen and a space on one line: free from Cased on, an edit at Text
