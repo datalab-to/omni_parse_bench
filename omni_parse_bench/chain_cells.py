@@ -38,6 +38,84 @@ from .chain_cost import _script_glyph
 from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 
 
+_SUB_DIGITS = {ch: str(d) for d, ch in enumerate(_SUBSCRIPTS)} | {"\u208b": "-"}
+
+
+def _raised_token(t: Token) -> bool:
+    """A token written raised or lowered by markup: inside `<sup>`/`<sub>`. A superscript glyph is baseline
+    text here (grid1 L4: a gold `⁵` is not `⁵<sup>1</sup>`)."""
+    return "sup" in t.markup or "sub" in t.markup
+
+
+_RUN = (WORD, QTY, SYM, SPACE)
+
+
+def _reread_runs(line: list[Token]) -> list[Token]:
+    """The digits of a wholly raised line were read one by one (`₁₂%`); read each run of plain tokens of it
+    again as the text it now is (`12%`), keeping the block, line, cell, soft blanks and the other markup."""
+    result: list[Token] = []
+    k = 0
+    while k < len(line):
+        j = k
+        while j < len(line) and line[j].cls in _RUN:
+            j += 1
+        run = line[k:j]
+        if len(run) < 2 or not any(t.cls in (QTY, SYM) for t in run):
+            result.extend(line[k:max(j, k + 1)])
+            k = max(j, k + 1)
+            continue
+        base = run[0].start
+        at = {t.start - base + off: t for t in run for off in range(len(t.text))}
+        fresh = reader.tokenize("".join(t.text for t in run), output=True, rules=reader_rules())
+        if not all(f.end - f.start == len(f.text) and f.start in at for f in fresh):
+            result.extend(run)
+        else:
+            for f in fresh:
+                o = at[f.start]
+                result.append(dataclasses.replace(
+                    f, block=o.block, line=o.line, start=base + f.start, end=base + f.end,
+                    markup=o.markup, cell=o.cell, soft=o.soft and f.cls == SPACE,
+                ))
+        k = j
+    return result
+
+
+def wholly_raised_as_baseline(tokens: list[Token]) -> list[Token]:
+    """1117 c3.4-Y: a raised or lowered digit counts as raised (an exponent, a subscript, a footnote Mark)
+    only next to baseline text on its line (the tokens between two Breaks). A line wholly inside `<sup>` or
+    `<sub>` reads as baseline text: its tokens lose the markup, its subscript glyphs and lone raised digits
+    read as the digits they are. Returns `tokens` itself when no line is such."""
+    out, a, spans = None, 0, []
+    n = len(tokens)
+    while a < n:
+        b = a
+        while b < n and tokens[b].cls != BREAK:
+            b += 1
+        line = tokens[a:b]
+        if (
+            any("sup" in t.markup or "sub" in t.markup for t in line)
+            and not any(
+                t.cls in (WORD, QTY, SYM, MATH, MARK) and t.text and not _raised_token(t) for t in line
+            )
+        ):
+            if out is None:
+                out = list(tokens)
+            for k in range(a, b):
+                t = tokens[k]
+                if "sup" not in t.markup and "sub" not in t.markup:
+                    continue
+                text = "".join(_SUB_DIGITS.get(ch, ch) for ch in t.text)
+                cls = QTY if t.cls in (MARK, SYM) and text.isdigit() else t.cls
+                out[k] = dataclasses.replace(
+                    t, cls=cls, text=text, canon=text if cls == QTY else t.canon, markup=frozenset(),
+                )
+            spans.append((a, b))
+        a = b + 1
+    for a, b in reversed(spans):
+        out[a:b] = _reread_runs(out[a:b])
+    return tokens if out is None else out
+
+
 def cells(
     tokens: list[Token],
     point: str,

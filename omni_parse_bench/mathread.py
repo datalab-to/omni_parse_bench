@@ -265,9 +265,9 @@ def unescape(segs: list, rules: frozenset[str]) -> tuple[list, frozenset[int]]:
     return segs, frozenset()
 
 
-def project_math(segs: list, escaped: frozenset[int], rules: frozenset[str], output: bool) -> tuple[
-    list, list[str],
-]:
+def project_math(
+    segs: list, escaped: frozenset[int], rules: frozenset[str], output: bool, baseline: bool = False,
+) -> tuple[list, list[str]]:
     """The math projection of a line (after `unescape`), as `Reader._tokenize` takes it before the scan:
     (segments, the span sources the scan reads as `Math` tokens). Three explicit projections, chosen by the
     rules and direction:
@@ -278,10 +278,12 @@ def project_math(segs: list, escaped: frozenset[int], rules: frozenset[str], out
       add-only exponent reading, tagged `_MATH_FOLD` (the span sources are consumed);
     * otherwise the segments are unchanged.
 
-    The switch reads stay with the caller, who passes `rules`."""
+    `baseline`: the line is wholly inside `<sup>` or `<sub>`, which reads as baseline text (1117 c3.4-Y): no
+    math span of it is an exponent. The switch reads stay with the caller, who passes `rules`."""
     from . import reader as r
 
-    if output and "quantity_spec" in rules and any("sub" in m or "sup" in m for _, m in segs):
+    raised = any("sub" in m or "sup" in m for _, m in segs)
+    if output and "quantity_spec" in rules and raised and not baseline:
         segs = scripts(segs)
     across_markup = "math_across_markup" in rules
     if "math_spans" in rules and (output or "quantity_spec" not in rules):

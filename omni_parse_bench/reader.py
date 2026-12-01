@@ -2274,7 +2274,10 @@ class _Builder:
 
     def _tokenize(self, segments, block, cell) -> None:
         segments, escaped = mathread.unescape(segments, self.rules)
-        segments, maths = mathread.project_math(segments, escaped, self.rules, self.output)
+        baseline = "quantity_spec" in self.rules and all(
+            "sub" in m or "sup" in m for t, m in segments if t.strip()
+        )
+        segments, maths = mathread.project_math(segments, escaped, self.rules, self.output, baseline)
         u, mk, back = _scan_text(segments, self.rules)
         self._emit_line(u, mk, back, maths, block, cell)
 

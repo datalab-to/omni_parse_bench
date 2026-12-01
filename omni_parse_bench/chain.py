@@ -30,7 +30,7 @@ import unicodedata
 from collections.abc import Iterable
 
 from . import chain_search, mark_lattice, quantity, reader, switches
-from .chain_cells import _merge_role, _role_change, cells
+from .chain_cells import _merge_role, _role_change, cells, wholly_raised_as_baseline
 from .chain_cells import _is_code_text, _norm_read, _roles_differ, _seams  # noqa: F401  (test-facing names: caches cleared and seams priced by name)
 from .chain_core import (  # noqa: F401
     CASED,
@@ -479,7 +479,7 @@ def _read_output(html: str, rules: frozenset[str]) -> tuple[Token, ...]:
     if "quantity_spec" in rules:
         html = html.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
     doc = reader.read(html, rules=rules)
-    out = _Out(doc.tokens)
+    out = _Out(wholly_raised_as_baseline(doc.tokens) if "quantity_spec" in rules else doc.tokens)
     out.text = doc.text
     return out
 
