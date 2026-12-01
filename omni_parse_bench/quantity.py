@@ -206,7 +206,8 @@ def spaced_end(u: str, j: int) -> int | None:
         # an identifier guard (section 2): a unit chain glued to more letters or digits is a word (`5 m/s2`);
         # it rejects the run it spoils, not the first unit, which binds by itself (QS:73 longest valid match,
         # QS:81 rule 5: `428 ml min1` is `428 ml` and a word)
-        if end == e or (e < n and (u[e].isalnum() or u[e] == "_")):
+        # (only a run joined to the first unit by a blank: `kg·m/s2` stays one spoiled chain)
+        if end == e or e >= n or u[e] != " ":
             return None
         end = e
     if word not in RESERVED:
