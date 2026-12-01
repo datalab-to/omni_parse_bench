@@ -22,6 +22,7 @@
     "omni_parse_bench/scorers/unit_tests/runners.py"
    ],
    "OPB_RAISE_SCORER_ERRORS": [
+    "omni_parse_bench/errors.py",
     "omni_parse_bench/scorers/unit_tests/compare.py"
    ]
   },
@@ -596,7 +597,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 76,
+    "chain": 77,
     "cli": 4,
     "data": 7,
     "harness": 10,
