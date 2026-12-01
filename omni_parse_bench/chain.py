@@ -544,8 +544,16 @@ def _literal_fold(tokens: list[Token], read) -> list[Token]:
 def _literal(tokens: list[Token], read) -> list[Token]:
     """The reading with every `$` literal; its tokens inside a paired span carry `math` (their letters are
     exact)."""
-    spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
-    return [dataclasses.replace(t, math=True) if any(a <= t.start < b for a, b in spans) else t for t in read]
+    spans = sorted((t.start, t.end) for t in tokens if t.cls == MATH)
+    starts = [a for a, _ in spans]
+    ends: list[int] = []
+    for _, end in spans:
+        ends.append(max(ends[-1], end) if ends else end)
+    out = []
+    for t in read:
+        i = bisect.bisect_right(starts, t.start) - 1
+        out.append(dataclasses.replace(t, math=True) if i >= 0 and t.start < ends[i] else t)
+    return out
 
 
 def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
