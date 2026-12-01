@@ -39,21 +39,30 @@ REPLAY = [
 # fixture and data files whose bytes the replay depends on (hashed, sha256)
 HASHED = ("tests/fixtures", "tests/data", "tests/metamorphic/known_deviations.json",
           "tests/metamorphic/verbatim_old_verdicts.json", "tests/metamorphic/CERTIFICATE.md",
-          "omni_parse_bench/math/quantity_tables.json", "omni_parse_bench/math/katex", "uv.lock", "pyproject.toml")
+          "omni_parse_bench/quantity_tables.json", "omni_parse_bench/katex", "uv.lock", "pyproject.toml")
 # who owns what (the plan's module map, as of the base commit)
 OWNERSHIP = {
-    "reading/reader/": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
-    "math/quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: math/quantity_tables.json)",
-    "chain/__init__.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
-    "reading/fold.py": "Text typography mapping and released compatibility/text folds",
-    "reading/normalize.py": "released fold chain; math text helpers",
-    "math/mathspans.py": "math delimiter pairing",
-    "math/equations.py": "KaTeX atom extraction, equation projection",
-    "math/texsymbols.py": "symbol tables",
-    "reading/views.py": "view construction and cache",
-    "tables/__init__.py": "grid/rowspan structure",
-    "math/marks.py": "markup/format target resolution",
-    "scorers/unit_tests/runners.py": "typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths",
+    "reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
+    "quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json)",
+    "chain.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
+    "fold.py": "Text typography mapping and released compatibility/text folds",
+    "normalize.py": "released fold chain; math text helpers",
+    "mathspans.py": "math delimiter pairing",
+    "equations.py": "KaTeX atom extraction, equation projection",
+    "texsymbols.py": "symbol tables",
+    "views.py": "view construction and cache",
+    "tables.py": "grid/rowspan structure",
+    "marks.py": "markup/format target resolution",
+    "scorers/unit_tests/runners.py": "dispatch: TYPES, VALID, run",
+    "scorers/unit_tests/text_claims.py": "present, absent and order",
+    "scorers/unit_tests/blank_fields.py": "blank form fields",
+    "scorers/unit_tests/verbatim.py": "verbatim regions",
+    "scorers/unit_tests/numbers.py": "number claim validation",
+    "scorers/unit_tests/repeat.py": "repeat counts, text and number",
+    "scorers/unit_tests/table_cells.py": "table-cell topology and relations",
+    "scorers/unit_tests/no_excess.py": "no-excess-repeats",
+    "scorers/unit_tests/layout_format.py": "layout and format",
+    "scorers/unit_tests/empty_page.py": "near-empty page",
     "scorers/unit_tests/schema.py": "gold schema validation",
     "scorers/unit_tests/tests.py": "gold test parsing and argument validation",
     "scorers/unit_tests/compare.py": "verdict and reason assembly",
@@ -79,8 +88,7 @@ def _rel(p: Path) -> str:
 def rules() -> dict[str, list[str]]:
     """The named rules of the scorer: the chain's and the reader's."""
     sys.path.insert(0, str(ROOT))
-    from omni_parse_bench import chain  # noqa: PLC0415
-    from omni_parse_bench.reading import reader  # noqa: PLC0415
+    from omni_parse_bench import chain, reader  # noqa: PLC0415
     return {"chain": sorted(chain.CHAIN_RULES), "reader": sorted(reader.RULES)}
 
 
