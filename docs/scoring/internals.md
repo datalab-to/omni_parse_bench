@@ -28,7 +28,8 @@ and reads each cell's text the same way; the equation test takes its dollar and 
 and MathML and environments from the html. The text view is the html with these rewrites, in order.
 
 1. `<math>` becomes `$..$` (from its TeX annotation; MathML without one reads as its text).
-2. Each item of an ordered list gets its number, from the list's `start`.
+2. An item of an ordered list gets no number: the number a browser draws is not text the page printed, so
+   a gold `3. X` fails on a page that prints no `3.`.
 3. Checkboxes become `☒` or `☐`; an `<input>` shows its value.
 4. An image becomes its `alt` text. `repeat` reads a second view, *seen*, without it.
 5. Comments, `<script>`, `<style>`, `<head>` and `<title>` are removed.

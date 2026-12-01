@@ -123,7 +123,7 @@ def html(s: str) -> Html:
     The text view is the HTML with these rewrites, in this order:
 
         <math>..</math>           -> $..$, or $$..$$ when display="block"
-        <ol> items                -> each item's number written before it
+        <ol> items                -> no number: the number a browser draws is not text the page printed
         checkbox / radio input    -> ☒ if checked, else ☐
         <checked>, <unchecked>    -> ☒, ☐ (a vendor's own checkbox tags)
         <input value="v">         -> v
