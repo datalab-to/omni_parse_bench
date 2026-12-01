@@ -87,7 +87,7 @@ A `√` with an operand (`√2`, `√x`, `√(a+b)`, `√ 2`) is a root, not a t
 
 ## A word broken on one line (rule `wrap_flat`, Gate 1 rows B1 and B2)
 
-A hyphen directly after a letter (or a mark) and followed by one or more spaces and a letter (`develop- ers`, `self- aware`, `HAR- BOR`) is read as a word wrapped at a line end, in the gold and in the output. From Cased on, the hyphen and the space are free to keep or drop (`developers`, `develop-ers`, `develop- ers` all agree; `self- aware` equals `self-aware` and `selfaware`), and the halves of the word are no word edges (`wrap_edge`); at Text the hyphen and the space are ordinary cells. A hyphen after a digit, or before a digit or a symbol, is no wrap. The absent test reads the same way, so a forbidden reading printed `har- bor` is caught.
+A hyphen directly after a letter (or a mark) and followed by one or more spaces and a letter (`develop- ers`, `self- aware`, `HAR- BOR`) is read as a word wrapped at a line end, in the gold and in the output. From Cased on, the hyphen and the space are free to keep or drop (`developers`, `develop-ers`, `develop- ers` all agree; `self- aware` equals `self-aware` and `selfaware`), and the halves of the word are no word edges (`wrap_edge`); at Text the hyphen and the space are ordinary cells. A hyphen after a digit, or before a digit or a symbol, is no wrap, nor is one whose two letters differ in case (`abC- def`, `abc- DEF`; a titlecase letter such as `ǅ` is neither case). The absent test reads the same way, so a forbidden reading printed `har- bor` is caught.
 
 ## One-letter units and codes (Gate 1 rows B14 and R16)
 
@@ -128,7 +128,8 @@ start at the digit after it, so `$x^2$` is not found in `$x^<b>-2</b>$` at any b
 ## A leading decimal point written raised (spec section 2.2, Gate 1 row B6)
 
 A decimal point in decimal position is any of `.`, `．`, `·`, `∙`, `・`, `･`, a leading one too (`·05`, `p<・05`), and
-reads as `.` in the quantity's spelling. `⋅` and `•` are not decimal points (R8).
+reads as `.` in the quantity's spelling. A raised dot after a letter or a closing bracket is a separator, not a
+decimal point (`太原·2020`, `(a)·1`). `⋅` and `•` are not decimal points (R8).
 
 ## A comma before four digits (Gate 1 row B7b)
 

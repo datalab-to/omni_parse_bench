@@ -86,8 +86,9 @@ list adds; the count, not the kind, is what a `repeat` test adds.
 
 A hyphen at a line end is read by the chain's wrap law (`wrap_free`, [scoring/chain.md](scoring/chain.md)):
 `মানু- হৰ` can match `মানুহৰ`. The hyphen must follow a letter or its combining marks,
-have whitespace after it, and precede a letter that is neither uppercase nor titlecase (or, in a heading in
-capitals, a capital after a word in capitals).
+have whitespace after it, and precede a letter of the same script and case as the letter before it: both
+lowercase (`develop- ers`), both capitals (`HAR- BOR`), or caseless (`মানু- হৰ`). A titlecase letter is neither, so
+`cafe- ǅine` is no wrap, nor is `abC- def`.
 The rule applies to the gold and the prediction alike, as the existing Latin line-break rule does.
 The original hyphenated interpretation remains available, so a wrapped compound still
 matches its hyphenated gold. An unspaced compound hyphen remains required; dashes and
