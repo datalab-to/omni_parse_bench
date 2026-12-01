@@ -2874,8 +2874,9 @@ def hide_cdata(h: str) -> str:
 @functools.lru_cache(maxsize=256)
 def visible_html(h: str, *, hidden: bool = True, alt: bool = True) -> str:
     """`h` as HTML with the text a page hides taken out (`hidden`) and image alt text taken out (`alt`);
-    unchanged when it holds none, so a page that hides nothing reads exactly as before. The part of the
-    reader the scorer's text views use while they are still the old ones."""
+    unchanged when it holds none. `views.html` calls it with both on: CDATA, a `hidden` attribute,
+    `display:none` or `visibility:hidden` styles, `<template>` and `<noscript>`, and every image's alt text
+    (an `alt` attribute or a markdown image), are gone before any text view is read."""
     if hidden and has_cdata(h):
         h = hide_cdata(h)
     wants_hidden = hidden and _HINT.search(h)

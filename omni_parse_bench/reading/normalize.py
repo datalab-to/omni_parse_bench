@@ -1,5 +1,10 @@
-"""The comparison normal form: a test's string and an output's text are compared only after `fold`, the same
-function on both sides, so no rule favours one side. `squeeze` is `fold` with every space removed.
+"""Folds on plain strings, and the character steps `fold.py` runs. `fold` (lower case, spacing and typography
+made plain, leaders and footnote brackets removed), `fold_cased` and `squeeze` (`fold` with every space
+removed) are what the gold loader measures lengths and stop strings with, and what `repeat` and a few table
+reads compare with. Whether a test's text is found on a page is not decided here: that is the chain's
+(`chain.py`), which reads both sides as tokens and uses these steps (`nfkc`, `typography`, `boxes`,
+`leaders_sp`) one by one through `fold.FOLD`. Also here: `continuations` (the line-end hyphen readings)
+and `read_math` (a text view's math spans, projected).
 """
 from __future__ import annotations
 

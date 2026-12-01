@@ -117,8 +117,8 @@ def html(s: str) -> Html:
 
         v = views.html("<p>Let <b>x</b> be</p>")
         v.html    # the HTML itself: table_cell tests parse it
-        v.text    # what a reader sees, alt text included (unless `alt_text_out`): tests crediting text use it
-        v.seen    # the text view without alt text: tests that fault extra text read it
+        v.text    # what a reader sees, with hidden text and image alt text taken out
+        v.seen    # the same string as `text`: both are read from the page `reader.visible_html` returns
 
     The text view is the HTML with these rewrites, in this order:
 
@@ -127,7 +127,7 @@ def html(s: str) -> Html:
         checkbox / radio input    -> ☒ if checked, else ☐
         <checked>, <unchecked>    -> ☒, ☐ (a vendor's own checkbox tags)
         <input value="v">         -> v
-        <img alt="a">, ![a](..)   -> a
+        <img alt="a">, ![a](..)   -> removed with the alt text, before these rewrites run: alt is never text
         comments                  -> removed
         doctype, script, style, head, title -> a space
         "<" before a letter that starts no tag -> kept as text

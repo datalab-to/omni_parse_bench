@@ -6,6 +6,11 @@
 - `scorers.unit_tests`: grading, on its own, with no files and no network; and
 - `harness`: producing predictions (`pip install 'omni-parse-bench[harness]'`), which grading never imports.
 
+Under grading sit the layers the scorers share: `reading` (an output's HTML read into blocks, lines and
+tokens), the normalizer chain that matches a test's text against them, `tables`, and the math, mark and
+quantity readers. `views`, `normalize` and `markdown` are re-exported here for code that imports them from
+the package.
+
 docs/design.md has the full design.
 """
 from omni_parse_bench import data, scorers
