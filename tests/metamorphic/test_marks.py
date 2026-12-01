@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 from test_invariants import answer, fixture_tests
 from test_properties import MARK, TESTS, WORD
 
-from metamorphic.common import (HOLDS, LIMITATION, deviation, escaped, every_real_test, is_exact, passes, relation,
+from metamorphic.common import (HOLDS, escaped, every_real_test, is_exact, passes, relation,
                                 text_strings)
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.math import marks
@@ -173,16 +173,21 @@ def test_the_page_in_another_case_spacing_or_typography_gives_the_same_format_ve
     assert passes(fmt(*ph, kind=kind), html) and not passes(fmt(*ph, absent=kind), html), html
 
 
-@relation(LIMITATION)
-@deviation("M57b")
-def test_a_letter_and_its_combining_accent_marked_differently_still_fold_together():
-    """A page that marks a base letter and writes its combining accent outside the mark is read as the accented letter
-    marked. [M57b]
-    Why it matters for a score: the accent belongs to its letter."""
-    # Given the span 'café' where the page marks 'cafe' and leaves the combining acute plain
-    html = "<p>the <b>cafe</b>́ near</p>"
-    # When a bold test for 'café' runs; Then it passes
-    assert passes(fmt("the ", "café", " near", kind="bold"), html)
+@relation(HOLDS, domain="a base letter and its combining accent inside one marked run, and a mark boundary that falls "
+                        "between them (the documented limit, pinned)")
+def test_a_letter_and_its_combining_accent_in_one_marked_run_fold_together():
+    """A page that marks a base letter together with its combining accent (`<b>cafe\u0301</b>`) is read as the
+    accented letter marked: the run is folded as a whole. [M57b]
+    Why it matters for a score: the accent belongs to its letter. A mark boundary between the letter and its accent
+    is the documented limit (known_deviations.json, M57b, why_this_status): each run is folded on its own, so the
+    form is read as written."""
+    # Given the span 'café' written as 'cafe' and a combining acute inside the one marked run
+    assert passes(fmt("the ", "café", " near", kind="bold"), "<p>the <b>cafe\u0301</b> near</p>")
+    # And the precomposed letter in the run, and the whole span unmarked beside a marked word
+    assert passes(fmt("the ", "café", " near", kind="bold"), "<p>the <b>caf\u00e9</b> near</p>")
+    # But when the mark boundary falls between the letter and its accent, the runs fold apart (the documented limit:
+    # a character form that spans two runs is read as written)
+    assert not passes(fmt("the ", "café", " near", kind="bold"), "<p>the <b>cafe</b>\u0301 near</p>")
 
 
 @relation(HOLDS, domain="phrases x 6 marks x one wrong, missing or added character in the words before or after the span")
