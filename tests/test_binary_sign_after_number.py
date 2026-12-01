@@ -14,8 +14,9 @@ POINTS = ["Text", "Cased", "Words"]
 
 
 @pytest.mark.xfail(
-    reason="known deviation (1117 14:33 fallback): the binary-sign rule of d589b58 was dropped; the oracle "
-           "exposes the bare number via a chain start edge, not implemented in c3.2",
+    reason="known deviation (spec_decisions_v15.md:599-600, 15:30, Hunter's deferral to after 1.10.0): the "
+           "14:30 binary-sign law stands as spec; the oracle exposes the bare number via a chain start edge, "
+           "not implemented",
     strict=True,
 )
 @pytest.mark.parametrize("point", POINTS)
@@ -56,8 +57,9 @@ def test_code_before_the_sign_is_no_number(point):
 
 
 @pytest.mark.xfail(
-    reason="known deviation (1117 14:33 fallback): the binary-sign rule of d589b58 was dropped; the oracle "
-           "exposes the bare number via a chain start edge, not implemented in c3.2",
+    reason="known deviation (spec_decisions_v15.md:599-600, 15:30, Hunter's deferral to after 1.10.0): the "
+           "14:30 binary-sign law stands as spec; the oracle exposes the bare number via a chain start edge, "
+           "not implemented",
     strict=True,
 )
 @pytest.mark.parametrize("point", POINTS)
