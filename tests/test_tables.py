@@ -1,11 +1,8 @@
 from omni_parse_bench.tables import _grid
 
-# A rowspan cut short by a later colspan: e and h each declare 4 rows but hold one.
-#   a a b b b c c . . . . . . . .
-#   a a b b b c c d e e e . . . .
-#   a a b b b c c f f f f g h . .
-#   a a b b b c c f f f f i i i j
-#   . . . . . . . . . . . i i i j
+# A rowspan that a later colspan overlaps: e and h each declare 4 rows. Under the old reading the later colspan
+# cut their rowspan to one row; since 09:35 (spec_decisions_v15.md:470) a cell goes to the first free slot of its
+# row, the earlier cell keeps the slot it covers and "its rowspan is never cut short", so e and h keep 4 rows.
 SPECS = [
     [("a", 4, 2, False), ("b", 4, 3, False), ("c", 4, 2, False)],
     [("d", 1, 1, False), ("e", 4, 3, False)],
@@ -15,7 +12,6 @@ SPECS = [
 
 
 def _neighbours(name: str) -> dict[str, list[str]]:
-    # the older reading, where a later colspan cuts a rowspan short
     t = _grid(SPECS)
     cell = next(c for c, x in t.text.items() if x == name)
     return {d: sorted(t.text[x] for x in getattr(t, d)[cell]) for d in ("up", "down", "left", "right")}
@@ -26,6 +22,7 @@ def test_a_malformed_span_grid_builds_instead_of_raising():
     assert _grid(SPECS) is not None
 
 
-def test_a_cut_short_span_has_the_neighbours_the_grid_shows():
-    assert _neighbours("e") == {"up": [], "down": ["f"], "left": ["d"], "right": []}
-    assert _neighbours("h") == {"up": [], "down": ["i"], "left": ["g"], "right": []}
+def test_a_span_a_later_colspan_overlaps_keeps_its_rows_and_has_the_grids_neighbours():
+    # 09:35, spec_decisions_v15.md:470: "its rowspan is never cut short; 'colspan cuts rowspan short' is a defect"
+    assert _neighbours("e") == {"up": [], "down": [], "left": ["d", "f"], "right": ["g", "i"]}
+    assert _neighbours("h") == {"up": [], "down": [], "left": ["g", "i"], "right": ["i"]}

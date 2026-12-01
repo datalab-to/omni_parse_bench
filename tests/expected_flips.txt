@@ -116,14 +116,10 @@ tests/metamorphic/test_fold_and_case.py::test_swapping_the_case_of_one_letter_fa
 tests/test_hyphenation.py::test_no_new_exemption_for_other_differences[caf\xe9\u01c5ine-cafe\u0301- \u01c5ine]  # OPEN deferred (titlecase/Mn letter next to a flat hyphen-space)
 # --- Hunter tests that fail on the scorer (they held under the old pins; left as is, not edited)
 tests/metamorphic/test_certificate.py::test_every_mutation_names_a_relation_and_a_scorer_text_that_exists  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
-tests/metamorphic/test_outputs_and_scores.py::test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never_raises  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/metamorphic/test_repeat_number.py::test_what_present_ignores_around_a_number_leaves_the_count_alone  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/metamorphic/test_text_matching.py::test_present_needs_one_edit_per_inserted_or_deleted_letter  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/metamorphic/test_text_matching.py::test_present_finds_a_hyphenated_word_broken_at_its_hyphen  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/metamorphic/test_text_matching.py::test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
-tests/test_blank_after.py::test_a_blank_field_passes[a glued page]  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
-tests/test_blank_after.py::test_a_pass_is_a_plain_present_pass  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
-tests/test_blank_after.py::test_a_table_the_cell_reader_cannot_parse_is_read_as_text  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_digits_exact.py::test_no_digit_keeps_todays_verdicts  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_number_guard.py::test_an_order_pair_is_found_with_exact_numbers_in_either_order_of_spacing  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_properties.py::test_an_answer_passes_with_text_around_it_in_its_paragraph  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
@@ -136,5 +132,4 @@ tests/test_runners.py::test_a_superscript_that_is_no_footnote_mark_still_counts[
 tests/test_runners.py::test_a_superscript_that_is_no_footnote_mark_still_counts[H ion-<p>H<sup>+</sup> ion</p>]  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Probiotic Bacteria-<p>ProbioticBacteria</p>-True-True]  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Probiotic Bacteria-<p>Probioticbacteria</p>-False-True]  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
-tests/test_tables.py::test_a_cut_short_span_has_the_neighbours_the_grid_shows  # a Hunter test of the reading before the space-charge law (SP, SP-W, 08:00 rulings); the scorer reads it differently
 

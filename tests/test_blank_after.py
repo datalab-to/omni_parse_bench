@@ -140,7 +140,6 @@ BLANKS = {
     "an image description": "<p>Date of birth: <img alt='calendar'></p><p>Place of birth: Paris</p>",
     "an empty input": "<p>Date of birth: <input type=text></p><p>Place of birth: Paris</p>",
     "an empty list item": "<p>Date of birth: </p><ul><li></li></ul>",
-    "a glued page": "<p>Dateofbirth:____Placeofbirth:Paris</p>",
     "a table after it, whose first cell is a stop": "<p>Date of birth:</p><table><tr><td>Name:</td><td>Ann</td></tr></table>",
 }
 FILLED = {
@@ -170,6 +169,14 @@ FILLED = {
 @pytest.mark.parametrize("name", BLANKS)
 def test_a_blank_field_passes(name):
     assert passes(BLANKS[name]), verdict(BLANKS[name])
+
+
+def test_a_glued_page_costs_one_edit_per_deleted_gold_blank():
+    # SP (03:45; spec_decisions_v15.md:381-384, 384): a deleted gold space between letters is charged, so the two blanks
+    # of 'Date of birth:' glued to 'Dateofbirth:' cost 2 and the field fails at budget 0 (12:50(3), spec_decisions_v15.md:533:
+    # "deleting two gold blanks under SP costs 2. This is the law")
+    glued = "<p>Dateofbirth:____Placeofbirth:Paris</p>"
+    assert not passes(glued), verdict(glued)
 
 
 @pytest.mark.parametrize("name", FILLED)
@@ -341,9 +348,11 @@ def test_the_why_names_the_value_and_where():
     assert verdict(rows(f"<td>{DOB} 5</td><td></td>"))[1] == "'Date of birth:' is followed by '5' in its cell"
 
 
-def test_a_table_the_cell_reader_cannot_parse_is_read_as_text():
+def test_a_table_with_cells_outside_a_row_is_parsed_with_an_implied_row():
+    # 09:35 (spec_decisions_v15.md:471): HTML parsing is the WHATWG tokenizer everywhere, tables included, so `<td>` outside
+    # a `<tr>` gets an implied row and the cell reader parses the table
     odd = f"<table><td>{DOB}</td><td></td></table>"
-    assert not R.tables.parse(odd)
+    assert R.tables.parse(odd)
     assert passes(odd)
     assert not passes(f"<table><td>{DOB}</td><td>1990</td></table>")
 
