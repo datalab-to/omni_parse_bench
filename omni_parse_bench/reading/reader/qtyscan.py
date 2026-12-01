@@ -177,7 +177,7 @@ _SIGNS = frozenset("-−－﹣+＋±∓")
 _MINUS = frozenset("-−－﹣")
 
 
-_PERCENT = frozenset("%‰")
+_PERCENT = frozenset("%‰％")
 
 
 _THIN = frozenset("  ")
@@ -288,6 +288,8 @@ def qty_canon(text: str) -> str:
             out.append("-")
         elif c in "＋":
             out.append("+")
+        elif c == "％":
+            out.append("%")
         elif c in "．·∙・･":
             out.append(".")
         else:
@@ -689,7 +691,7 @@ def _spec_sign_ok(u: str, j: int) -> bool:
         return True
     if p in ")]}":
         k = j - 1
-        while k >= 0 and (u[k].isdigit() or u[k] in " \u00a0.,+-\u2212%"):
+        while k >= 0 and (u[k].isdigit() or u[k] in " \u00a0.,+-\u2212%％"):
             k -= 1
         if p == "]" and k >= 0 and u[k] == "[" and (m := _FOOTNOTE_ANY.match(u, k)) and m.end() == j + 1:
             # spec v1.5k Q7: the `]` that closes a citation Mark is punctuation: a dash after it is a sign
@@ -736,7 +738,7 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bo
     # separator
     if (
         separator and u[i] in _SEPARATOR_HYPHENS and 0 <= j < i - 1 and u[i - 1] in _SPACE_BEFORE_UNIT
-        and (u[j].isalnum() or u[j] in "%\u2030")
+        and (u[j].isalnum() or u[j] in "%\u2030％")
     ):
         return False
     if j < 0:
@@ -754,7 +756,7 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bo
     k = j
     while k >= 0 and (u[k].isspace() or u[k] in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)):
         k -= 1
-    bound = k >= 0 and (_is_digit(u[k]) or u[k] in "%\u2030") and u[j + 1 : e] in QTY_SUFFIX
+    bound = k >= 0 and (_is_digit(u[k]) or u[k] in "%\u2030％") and u[j + 1 : e] in QTY_SUFFIX
     return not bound  # a unit after a number is the left operand; any other word is not
 
 
