@@ -6,14 +6,14 @@ import html
 
 import pytest
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import views
 
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 def cell(gold: str, page_text: str, k: int = 0) -> bool:
     page = f"<table><tr><td>{html.escape(page_text, quote=False)}</td></tr></table>"
-    return R.table_cell(R.TableCell(gold, {}, k), views.html(page))[0]
+    return table_cells.table_cell(table_cells.TableCell(gold, {}, k), views.html(page))[0]
 
 
 @pytest.mark.parametrize("k", [0, 1])
@@ -95,8 +95,8 @@ def test_n1_a_line_broken_hyphen_is_not_read_by_a_table_fallback(gold, text):
 # 1117 on 8448052: a cell is read with its markup (`<sup>`, `<sub>`), as `present` reads a `<p>`, not as
 # flattened text
 def _markup(gold: str, inner: str, k: int = 0) -> tuple[bool, bool]:
-    cell_ok = R.table_cell(
-        R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{inner}</td></tr></table>"),
+    cell_ok = table_cells.table_cell(
+        table_cells.TableCell(gold, {}, k), views.html(f"<table><tr><td>{inner}</td></tr></table>"),
     )[0]
     para_ok = text_claims.found(text_claims.Text(gold, k), views.html(f"<p>{inner}</p>"))[0]
     return cell_ok, para_ok
@@ -224,8 +224,8 @@ def test_n1_a_footnote_letter_after_a_number_is_not_cell_content(k):
 # is compared like present's window compares it. Whole mode lacked the Mark law (fixed in ab806f8); these are
 # the real rows' shapes.
 def _cell_rows(args: dict, page: str, k: int = 0) -> bool:
-    return R.table_cell(
-        R.TableCell(
+    return table_cells.table_cell(
+        table_cells.TableCell(
             args["cell"], args.get("relations", {}), k, row_groups=tuple(args.get("row_groups", ())),
         ),
         views.html(page),

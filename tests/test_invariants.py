@@ -28,6 +28,7 @@ from omni_parse_bench.math import equations
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import verbatim
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
@@ -65,7 +66,7 @@ def answer(t: gold.Test) -> dict[str, Any]:
         case verbatim.Verbatim():
             html = "".join(f"<p>{e(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
         case no_excess.NoExcessRepeats(): html = f"<p>{e(p.content)}</p>"
-        case runners.TableCell(): html = table(p)
+        case table_cells.TableCell(): html = table(p)
         case layout_format.Format():
             span = e(p.span)
             for kind in p.marks:
@@ -83,7 +84,7 @@ def answer(t: gold.Test) -> dict[str, Any]:
     return {"html": html}
 
 
-def table(p: runners.TableCell) -> str:
+def table(p: table_cells.TableCell) -> str:
     """A table holding the cell where its args put it.
 
     Columns: an empty first column (so no row reads as a section label), the row groups, the
@@ -182,11 +183,11 @@ def test_the_table_builder_puts_each_arg_where_the_runner_looks(change):
     [t] = [t for t in fixture_tests() if t.id == "fx_table_everything"]
     other = t.params._replace(**{k: t.params.relations | v if k == "relations" else v
                                  for k, v in change.items()})
-    assert not runners.table_cell(t.params, views.html(table(other)))[0]
+    assert not table_cells.table_cell(t.params, views.html(table(other)))[0]
 
 
 def test_the_table_builder_puts_right_heading_at_the_end_of_the_row():
-    p = runners.TableCell("1,240", {"left_heading": "Total", "right": "3", "right_heading": "Sum"}, 0)
-    assert runners.table_cell(p, views.html(table(p)))[0]
+    p = table_cells.TableCell("1,240", {"left_heading": "Total", "right": "3", "right_heading": "Sum"}, 0)
+    assert table_cells.table_cell(p, views.html(table(p)))[0]
     wrong = p._replace(relations=p.relations | {"right_heading": "Total"})
-    assert not runners.table_cell(wrong, views.html(table(p)))[0]
+    assert not table_cells.table_cell(wrong, views.html(table(p)))[0]

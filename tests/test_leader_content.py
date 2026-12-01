@@ -102,23 +102,23 @@ def test_a_gold_plain_digit_against_a_raised_digit_costs_one_at_text_only(point,
 )
 def test_a_whole_cell_left_heading_pays_for_three_dots(gold, cell):
     """1117 10:15 (real6 rows 6-7): three dots are content, a leader needs 4+."""
-    from omni_parse_bench.reading import views
-    from omni_parse_bench.scorers.unit_tests import runners as R
+    from omni_parse_bench import views
 
+    from omni_parse_bench.scorers.unit_tests import table_cells
     page = views.html(
         f"<table><tr><th>Station</th><th>P</th></tr><tr><td>{cell}</td><td>3.12</td></tr><tr><td>Other</td><td>1</td></tr></table>"
     )
-    assert not R.table_cell(R.TableCell("3.12", {"left_heading": gold}, 0), page)[0]
+    assert not table_cells.table_cell(table_cells.TableCell("3.12", {"left_heading": gold}, 0), page)[0]
 
 
 def test_a_four_dot_leader_in_a_left_heading_is_free():
-    from omni_parse_bench.reading import views
-    from omni_parse_bench.scorers.unit_tests import runners as R
+    from omni_parse_bench import views
 
+    from omni_parse_bench.scorers.unit_tests import table_cells
     page = views.html(
         "<table><tr><th>Station</th><th>P</th></tr><tr><td>Hettinger....</td><td>3.12</td></tr></table>"
     )
-    assert R.table_cell(R.TableCell("3.12", {"left_heading": "Hettinger"}, 0), page)[0]
+    assert table_cells.table_cell(table_cells.TableCell("3.12", {"left_heading": "Hettinger"}, 0), page)[0]
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
@@ -187,7 +187,7 @@ def test_a_decimal_comma_number_inside_an_open_bracket_is_one_number(gold, point
 
 
 def test_a_number_content_with_a_trailing_paren_is_found_inside_a_bracket():
-    from omni_parse_bench.reading import views
+    from omni_parse_bench import views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
     from omni_parse_bench.scorers.unit_tests import text_claims

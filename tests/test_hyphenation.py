@@ -7,6 +7,7 @@ from omni_parse_bench import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 def present(gold, prediction):
     return text_claims.found(text_claims.Text(gold, 0), views.html(prediction))[0]
@@ -101,7 +102,8 @@ def test_order_and_repeat_keep_their_existing_rules():
 
 
 def runs(t, page):
-    run = {text_claims.Order: text_claims.order, R.Repeat: R.repeat, R.TableCell: R.table_cell}[type(t)]
+    run = {text_claims.Order: text_claims.order, R.Repeat: R.repeat,
+           table_cells.TableCell: table_cells.table_cell}[type(t)]
     return run(t, views.html(page))[0]
 
 
@@ -112,12 +114,13 @@ def runs(t, page):
     (text_claims.Order("মানুহৰ", "শেষ", 0), "মানু- হৰ শেষ"),
     (R.Repeat(text_claims.Text("self-aware", 0), 1), "<p>self- aware</p>"),
     (R.Repeat(text_claims.Text("self- aware", 0), 1), "<p>self-aware</p>"),
-    (R.TableCell("self-aware", {}, 0), "<table><tr><td>self- aware</td></tr></table>"),
-    (R.TableCell("self- aware", {}, 0), "<table><tr><td>self-aware</td></tr></table>"),
-    (R.TableCell("x", {"right": "self-aware"}, 0), "<table><tr><td>x</td><td>self- aware</td></tr></table>"),
-    (R.TableCell("x", {"top_heading": "Primary- Revision"}, 0),
+    (table_cells.TableCell("self-aware", {}, 0), "<table><tr><td>self- aware</td></tr></table>"),
+    (table_cells.TableCell("self- aware", {}, 0), "<table><tr><td>self-aware</td></tr></table>"),
+    (table_cells.TableCell("x", {"right": "self-aware"}, 0),
+     "<table><tr><td>x</td><td>self- aware</td></tr></table>"),
+    (table_cells.TableCell("x", {"top_heading": "Primary- Revision"}, 0),
      "<table><tr><th>PRIMARY- REVISION</th></tr><tr><td>x</td></tr></table>"),
-    (R.TableCell("x", {}, 0, headings=("self-aware",)),
+    (table_cells.TableCell("x", {}, 0, headings=("self-aware",)),
      "<table><tr><th>self- aware</th></tr><tr><td>x</td></tr></table>"),
 ])
 def test_order_repeat_and_table_cell_read_a_broken_compound_either_way(t, page):
@@ -135,7 +138,7 @@ def test_a_repeat_that_fails_reports_the_count_the_fallback_read():
 def test_the_hyphen_fallback_never_fails_headings_the_plain_reading_matches():
     # A cell that takes several headings through a broken hyphen must not leave one to a later cell that the
     # plain reading would have matched: the plain reading is tried first.
-    t = R.TableCell("x", {}, 0, headings=("self-", "aware", "Total"))
+    t = table_cells.TableCell("x", {}, 0, headings=("self-", "aware", "Total"))
     page = ("<table><tr><th>self-<br>self-aware</th></tr><tr><th>aware Total</th></tr>"
             "<tr><td>x</td></tr></table>")
     assert runs(t, page)
@@ -145,8 +148,10 @@ def test_the_hyphen_fallback_never_fails_headings_the_plain_reading_matches():
     (text_claims.Order("tail", "self-aware", 0), "<p>self- aware</p><p>tail</p>"),       # still in order only
     (text_claims.Order("self-aware", "tail", 0), "<p>self-awre</p><p>tail</p>"),         # no edits to spend
     (R.Repeat(text_claims.Text("self-aware", 0), 1), "<p>xself- aware</p>"),              # still whole words
-    (R.TableCell("self-aware", {}, 0), "<table><tr><td>self- aware x</td></tr></table>"),   # the whole cell
-    (R.TableCell("self-aware", {}, 0), "<table><tr><td>selfaware</td></tr></table>"),       # unspaced
+    (table_cells.TableCell("self-aware", {}, 0),
+     "<table><tr><td>self- aware x</td></tr></table>"),                                       # the whole cell
+    (table_cells.TableCell("self-aware", {}, 0),
+     "<table><tr><td>selfaware</td></tr></table>"),                                           # unspaced
 ])
 def test_the_hyphen_fallback_adds_no_other_way_to_pass(t, page):
     assert not runs(t, page)

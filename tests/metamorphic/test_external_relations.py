@@ -14,6 +14,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, escaped, passes, relation
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
 from omni_parse_bench.scorers.unit_tests.layout_format import _intersection as intersection
@@ -250,7 +251,7 @@ def td_table(rows) -> str:
 
 
 def cell_passes(cell, relations, page, **kwargs) -> bool:
-    return passes(runners.TableCell(cell, relations, kwargs.pop("max_diffs", 0), **kwargs), page)
+    return passes(table_cells.TableCell(cell, relations, kwargs.pop("max_diffs", 0), **kwargs), page)
 
 
 GRID = st.tuples(st.integers(2, 4), st.integers(1, 3), st.integers(0, 4))

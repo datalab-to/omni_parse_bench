@@ -15,6 +15,7 @@ from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 BUDGETS = (0, 1, 2, 3)
 
@@ -55,7 +56,7 @@ def number(gold: str, page: str) -> bool:
 
 def cell(gold: str, page_text: str, k: int = 0) -> bool:
     page = f"<table><tr><td>{_html.escape(page_text, quote=False)}</td></tr></table>"
-    return R.table_cell(R.TableCell(gold, {}, k), views.html(page))[0]
+    return table_cells.table_cell(table_cells.TableCell(gold, {}, k), views.html(page))[0]
 
 
 def types(gold: str, text: str, k: int = 0) -> dict[str, bool]:

@@ -2,13 +2,13 @@
 names it; another repeated row is data, and a reading that passed without it still passes."""
 import pytest
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import views
 
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 def section_passes(page: str, section: str, cell: str = "6", **kwargs) -> bool:
-    test = runners.TableCell(cell, {}, kwargs.pop("max_diffs", 0), section=section, **kwargs)
-    return runners.table_cell(test, views.html(page))[0]
+    test = table_cells.TableCell(cell, {}, kwargs.pop("max_diffs", 0), section=section, **kwargs)
+    return table_cells.table_cell(test, views.html(page))[0]
 
 
 def under(row: str, head: str = "<tr><th>A</th><th>B</th><th>C</th></tr>") -> str:

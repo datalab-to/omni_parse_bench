@@ -10,8 +10,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import CELL_DIGIT, HOLDS, ORDER_DIGIT, answer_page, passes, relation
-from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 BUDGETS = [0, 1, 2, 3]
 
@@ -24,8 +24,8 @@ def order_test(before: str, after: str, md: int) -> text_claims.Order:
     return text_claims.Order(before, after, md)
 
 
-def cell_test(cell: str, md: int, **relations) -> runners.TableCell:
-    return runners.TableCell(cell, relations, md)
+def cell_test(cell: str, md: int, **relations) -> table_cells.TableCell:
+    return table_cells.TableCell(cell, relations, md)
 
 
 def one_digit_changed(page: str, k: int) -> str:

@@ -20,7 +20,7 @@ from omni_parse_bench import chain, vocab
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 
-from . import empty_page, numbers, runners, schema, text_claims, verbatim
+from . import empty_page, numbers, runners, schema, table_cells, text_claims, verbatim
 
 FIELDS = ("id", "test_type", "output_type", "derivation", "tags", "args", "settings")
 KINDS = {"text": ("text", "max_diffs"), "number": ("number",), "latex": ("latex",)}
@@ -305,7 +305,7 @@ def _format(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
                           tuple(kinds) if key == "absent" else ())
 
 
-def _table_cell(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.TableCell:
+def _table_cell(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> table_cells.TableCell:
     _no(where, settings)
     for r in args:
         for a in args[r] if r in LISTS else [args[r]]:
@@ -313,7 +313,7 @@ def _table_cell(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]
                 raise ValueError(f"{where}: table_cell's {r} compares text only")
     shapes = {r: f for r in SIDES if r in args and (f := _flag(args[r]))}
     text = lambda r: _text(where, "table_cell", args, r)  # noqa: E731
-    return runners.TableCell(
+    return table_cells.TableCell(
         text("cell"), {r: text(r) for r in RELATIONS if r in args and r not in shapes},
         _shared_diffs(where, args, [r for r in args if r not in shapes]),
         tuple(_frozen([a["text"] for a in args.get("headings", [])])),

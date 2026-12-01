@@ -5,9 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import score
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import score, views
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 EMPTY, END = {"empty": True}, {"end": True}
@@ -182,10 +181,10 @@ def test_empty_follows_the_html_order_in_a_right_to_left_table():
 
 
 def test_empty_reasons():
-    ok, why = R.table_cell(gold_of({"cell": text("100"), "right": EMPTY})[0].params,
+    ok, why = table_cells.table_cell(gold_of({"cell": text("100"), "right": EMPTY})[0].params,
                            views.html(rows(HEAD, ROW.format("<td>200</td>"))))
     assert not ok and "right '200' isn't empty" in why
-    ok, why = R.table_cell(gold_of({"cell": text("80"), "right": EMPTY})[0].params,
+    ok, why = table_cells.table_cell(gold_of({"cell": text("80"), "right": EMPTY})[0].params,
                            views.html(rows(HEAD, "<td>a</td><td>b</td><td>80</td>")))
     assert not ok and "no right cell" in why
 
@@ -251,10 +250,10 @@ def test_a_cell_spanning_rows_or_columns_ends_past_its_last_slot():
 
 def test_end_reasons_name_the_row_or_column():
     t = gold_of({"cell": text("70"), "down": END})[0].params
-    ok, why = R.table_cell(t, views.html(rows(*BODY, "<td>Tax</td><td>9</td>")))
+    ok, why = table_cells.table_cell(t, views.html(rows(*BODY, "<td>Tax</td><td>9</td>")))
     assert not ok and "down: row 3 holds 'tax', '9'" in why
     t = gold_of({"cell": text("70"), "right": END})[0].params
-    ok, why = R.table_cell(t, views.html(rows("<td>Fuel</td><td>70</td><td>x</td>")))
+    ok, why = table_cells.table_cell(t, views.html(rows("<td>Fuel</td><td>70</td><td>x</td>")))
     assert not ok and "right: column 3 holds 'x'" in why
 
 

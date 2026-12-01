@@ -12,6 +12,7 @@ from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
@@ -283,8 +284,8 @@ def test_repeat_of_a_number_says_how_many_copies_it_found():
 
 def test_table_cell_checks_neighbours_and_headings():
     v = html("<table><tr><th>Year</th><th>Total</th></tr><tr><td>2024</td><td>1,240</td></tr></table>")
-    assert R.table_cell(R.TableCell("1,240", {"left": "2024", "top_heading": "Total"}, 0), v)[0]
-    assert not R.table_cell(R.TableCell("1,240", {"left": "2023"}, 0), v)[0]
+    assert table_cells.table_cell(table_cells.TableCell("1,240", {"left": "2024", "top_heading": "Total"}, 0), v)[0]
+    assert not table_cells.table_cell(table_cells.TableCell("1,240", {"left": "2023"}, 0), v)[0]
 
 
 HEADED = ("<table><tr><th rowspan='2'>Model</th><th colspan='2'>Univariable</th></tr>"
@@ -310,8 +311,8 @@ HEADED = ("<table><tr><th rowspan='2'>Model</th><th colspan='2'>Univariable</th>
     (HEADED.replace("<td>A. Overall</td><td></td><td></td>", "<td colspan='3'>A. Overall</td>"), True),
 ])
 def test_cell_under_headings_and_section(output, passes):
-    t = R.TableCell("0.120", {}, 0, headings=("Univariable", "P"), section="A. Overall")
-    assert R.table_cell(t, html(output))[0] is passes
+    t = table_cells.TableCell("0.120", {}, 0, headings=("Univariable", "P"), section="A. Overall")
+    assert table_cells.table_cell(t, html(output))[0] is passes
 
 
 def test_cell_in_row_group():
@@ -321,11 +322,11 @@ def test_cell_in_row_group():
     flat = merged.replace(" rowspan='2'", "").replace("<tr><td>June", "<tr><td></td><td>June")
     other = merged.replace(" rowspan='2'", "").replace("<tr><td>June", "<tr><td>Committee</td><td>June")
     lines = "<table><tr><th>Meeting</th><th>Date</th></tr><tr><td>Board</td><td>May<br>June</td></tr></table>"
-    t = R.TableCell("June", {}, 0, headings=("Date",), row_groups=("Board",))
-    assert R.table_cell(t, html(merged))[0]
-    assert R.table_cell(t, html(flat))[0]
-    assert not R.table_cell(t, html(other))[0]
-    assert R.table_cell(t, html(lines))[0]
+    t = table_cells.TableCell("June", {}, 0, headings=("Date",), row_groups=("Board",))
+    assert table_cells.table_cell(t, html(merged))[0]
+    assert table_cells.table_cell(t, html(flat))[0]
+    assert not table_cells.table_cell(t, html(other))[0]
+    assert table_cells.table_cell(t, html(lines))[0]
 
 
 def test_a_block_covering_half_a_place_holds_it_at_any_scale():
@@ -395,15 +396,15 @@ def test_latex_accepts_the_plain_text_of_a_plain_equation():
 
 def test_a_section_label_may_be_written_as_the_rows_first_cell():
     # The page prints "valine tDNA" on its own line above its numbers; writing it beside them is as faithful.
-    t = R.TableCell("76 (60)", {}, 0, section="valine tDNA")
+    t = table_cells.TableCell("76 (60)", {}, 0, section="valine tDNA")
     above = html("<table><tr><th>locus</th><th>sites</th></tr><tr><td colspan='2'>valine tDNA</td></tr>"
                  "<tr><td></td><td>76 (60)</td></tr></table>")
     beside = html("<table><tr><th>locus</th><th>sites</th></tr>"
                   "<tr><td>valine tDNA</td><td>76 (60)</td></tr></table>")
     elsewhere = html("<table><tr><th>locus</th><th>sites</th></tr>"
                      "<tr><td>16S rDNA</td><td>76 (60)</td></tr></table>")
-    assert R.table_cell(t, above)[0] and R.table_cell(t, beside)[0]
-    assert not R.table_cell(t, elsewhere)[0]
+    assert table_cells.table_cell(t, above)[0] and table_cells.table_cell(t, beside)[0]
+    assert not table_cells.table_cell(t, elsewhere)[0]
 
 
 @pytest.mark.parametrize("output", ["<p>Total 1,240<sup>1</sup></p>", "<p>Total 1,240¹</p>",
@@ -495,12 +496,12 @@ def test_a_text_test_still_finds_a_superscript_written_inline():
 def test_an_image_description_beside_a_cells_text_doesnt_cost():
     v = html('<table><tr><td><img alt="photo: Shangjr Gwo">Shangjr Gwo</td>'
              '<td>Tsing Hua University</td></tr></table>')
-    assert R.table_cell(R.TableCell("Tsing Hua University", {"left": "Shangjr Gwo"}, 0), v)[0]
+    assert table_cells.table_cell(table_cells.TableCell("Tsing Hua University", {"left": "Shangjr Gwo"}, 0), v)[0]
 
 
 def test_a_cell_that_is_only_an_image_reads_as_its_alt_text():
     v = html('<table><tr><td>Status</td><td><img alt="red circle"></td></tr></table>')
-    assert R.table_cell(R.TableCell("red circle", {"left": "Status"}, 0), v)[0]
+    assert table_cells.table_cell(table_cells.TableCell("red circle", {"left": "Status"}, 0), v)[0]
 
 
 def test_a_squeezed_present_cut_out_of_a_longer_number_says_so():
@@ -554,8 +555,8 @@ EDIT_CASES = [(n, k) for n in (3, 6, 7, 10, 26, 49) for k in (1, 2, 3) if k / n 
 def test_a_cell_allows_exactly_max_diffs_edits(n, k):
     want, got = _edited(n, k)
     table = html(f"<table><tr><td>{got}</td></tr></table>")
-    assert R.table_cell(R.TableCell(want, {}, k), table)[0]
-    assert not R.table_cell(R.TableCell(want, {}, k - 1), table)[0]
+    assert table_cells.table_cell(table_cells.TableCell(want, {}, k), table)[0]
+    assert not table_cells.table_cell(table_cells.TableCell(want, {}, k - 1), table)[0]
 
 
 @pytest.mark.parametrize("n, k", EDIT_CASES)
@@ -564,21 +565,21 @@ def test_a_relation_allows_exactly_max_diffs_edits(n, k):
     table = html(f"<table><tr><th>Year</th><th>Total</th></tr><tr><td>{got}</td><td>1,240</td></tr></table>")
     for kind, rel in (("left", "left"), ("top_heading", "top_heading")):
         if kind == "left":
-            t = R.TableCell("1,240", {"left": want}, k)
+            t = table_cells.TableCell("1,240", {"left": want}, k)
         else:
             table = html(f"<table><tr><th>{got}</th></tr><tr><td>1,240</td></tr></table>")
-            t = R.TableCell("1,240", {"top_heading": want}, k)
-        assert R.table_cell(t, table)[0], (n, k, kind)
-        t = R.TableCell("1,240", {rel: want}, k - 1)
-        assert not R.table_cell(t, table)[0], (n, k, kind)
+            t = table_cells.TableCell("1,240", {"top_heading": want}, k)
+        assert table_cells.table_cell(t, table)[0], (n, k, kind)
+        t = table_cells.TableCell("1,240", {rel: want}, k - 1)
+        assert not table_cells.table_cell(t, table)[0], (n, k, kind)
 
 
 @pytest.mark.parametrize("n, k", EDIT_CASES)
 def test_cell_headings_allow_exactly_max_diffs_edits(n, k):
     want, got = _edited(n, k)
     table = html(f"<table><tr><th>{got}</th></tr><tr><td>1,240</td></tr></table>")
-    assert R.table_cell(R.TableCell("1,240", {}, k, headings=(want,)), table)[0]
-    assert not R.table_cell(R.TableCell("1,240", {}, k - 1, headings=(want,)), table)[0]
+    assert table_cells.table_cell(table_cells.TableCell("1,240", {}, k, headings=(want,)), table)[0]
+    assert not table_cells.table_cell(table_cells.TableCell("1,240", {}, k - 1, headings=(want,)), table)[0]
 
 
 # --------------------------------------------------------------------------- right-to-left tables
@@ -592,8 +593,8 @@ LTR_ROW = ("<table><tr><th>Total</th><td>1,240</td><td>3</td></tr></table>", "To
 @pytest.mark.parametrize("markup, label, cell, last", [RTL_ROW, LTR_ROW])
 def test_left_heading_is_the_first_cell_of_the_row_in_html_order(markup, label, cell, last):
     table = html(markup)
-    assert R.table_cell(R.TableCell(cell, {"left_heading": label}, 0), table)[0]
-    assert not R.table_cell(R.TableCell(cell, {"left_heading": last}, 0), table)[0]
+    assert table_cells.table_cell(table_cells.TableCell(cell, {"left_heading": label}, 0), table)[0]
+    assert not table_cells.table_cell(table_cells.TableCell(cell, {"left_heading": last}, 0), table)[0]
 
 
 @pytest.mark.parametrize("markup, first, cell, label", [
@@ -602,25 +603,25 @@ def test_left_heading_is_the_first_cell_of_the_row_in_html_order(markup, label, 
 ])
 def test_right_heading_is_the_last_cell_of_the_row_in_html_order(markup, first, cell, label):
     table = html(markup)
-    assert R.table_cell(R.TableCell(cell, {"right_heading": label}, 0), table)[0]
-    assert not R.table_cell(R.TableCell(cell, {"right_heading": first}, 0), table)[0]
+    assert table_cells.table_cell(table_cells.TableCell(cell, {"right_heading": label}, 0), table)[0]
+    assert not table_cells.table_cell(table_cells.TableCell(cell, {"right_heading": first}, 0), table)[0]
 
 
 def test_dir_rtl_does_not_change_the_roles():
     table = html('<table dir="rtl"><tr><th>المجموع</th><td>1,240</td><td>٣</td></tr></table>')
-    t = R.TableCell("1,240", {"left_heading": "المجموع", "left": "المجموع", "right": "٣"}, 0)
-    assert R.table_cell(t, table)[0]
+    t = table_cells.TableCell("1,240", {"left_heading": "المجموع", "left": "المجموع", "right": "٣"}, 0)
+    assert table_cells.table_cell(t, table)[0]
 
 
 def test_right_heading_skips_empty_cells_like_left_heading():
     table = html("<table><tr><td>1,240</td><td></td><th>Total</th></tr></table>")
-    assert R.table_cell(R.TableCell("1,240", {"right_heading": "Total"}, 0), table)[0]
+    assert table_cells.table_cell(table_cells.TableCell("1,240", {"right_heading": "Total"}, 0), table)[0]
 
 
 def test_right_heading_takes_a_max_diffs_edit():
     table = html("<table><tr><td>1,240</td><th>Totaal</th></tr></table>")
-    assert R.table_cell(R.TableCell("1,240", {"right_heading": "Total"}, 1), table)[0]
-    assert not R.table_cell(R.TableCell("1,240", {"right_heading": "Total"}, 0), table)[0]
+    assert table_cells.table_cell(table_cells.TableCell("1,240", {"right_heading": "Total"}, 1), table)[0]
+    assert not table_cells.table_cell(table_cells.TableCell("1,240", {"right_heading": "Total"}, 0), table)[0]
 
 
 def _mirror(markup: str) -> str:
@@ -644,20 +645,20 @@ MIRROR_CASES = [
 def test_a_mirrored_table_swaps_left_heading_and_right_heading(markup, start, end):
     table, mirrored = html(markup), html(_mirror(markup))
     for a, b, label in (("left_heading", "right_heading", start), ("right_heading", "left_heading", end)):
-        assert R.table_cell(R.TableCell("1,240", {a: label}, 0), table)[0]
-        assert R.table_cell(R.TableCell("1,240", {b: label}, 0), mirrored)[0]
-        assert not R.table_cell(R.TableCell("1,240", {b: label}, 0), table)[0]
+        assert table_cells.table_cell(table_cells.TableCell("1,240", {a: label}, 0), table)[0]
+        assert table_cells.table_cell(table_cells.TableCell("1,240", {b: label}, 0), mirrored)[0]
+        assert not table_cells.table_cell(table_cells.TableCell("1,240", {b: label}, 0), table)[0]
 
 
 def test_right_heading_falls_back_to_the_last_cell_when_no_th_is_found():
     table = html("<table><tr><td>1,240</td><td>3</td><td>Sum</td></tr></table>")
-    assert R.table_cell(R.TableCell("1,240", {"right_heading": "Sum"}, 0), table)[0]
-    assert not R.table_cell(R.TableCell("1,240", {"right_heading": "3"}, 0), table)[0]
+    assert table_cells.table_cell(table_cells.TableCell("1,240", {"right_heading": "Sum"}, 0), table)[0]
+    assert not table_cells.table_cell(table_cells.TableCell("1,240", {"right_heading": "3"}, 0), table)[0]
 
 
 def test_right_heading_reads_a_colspan_cell_at_the_end_of_the_row():
     table = html("<table><tr><td>1,240</td><th colspan='2'>Sum</th></tr></table>")
-    assert R.table_cell(R.TableCell("1,240", {"right_heading": "Sum"}, 0), table)[0]
+    assert table_cells.table_cell(table_cells.TableCell("1,240", {"right_heading": "Sum"}, 0), table)[0]
 
 
 @pytest.mark.parametrize("markup, cell, role, want", [
@@ -666,15 +667,15 @@ def test_right_heading_reads_a_colspan_cell_at_the_end_of_the_row():
     ("<table><tr><td>x</td></tr><tr><th>Male</th></tr></table>", "Male", "top_heading", "x"),
 ])
 def test_a_heading_cell_with_no_other_heading_reads_the_cell_at_the_edge(markup, cell, role, want):
-    assert R.table_cell(R.TableCell(cell, {role: want}, 0), html(markup))[0]
+    assert table_cells.table_cell(table_cells.TableCell(cell, {role: want}, 0), html(markup))[0]
 
 
 SPAN = "<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>"
 
 
 def test_a_heading_walk_stays_in_the_rows_of_its_cell():
-    assert R.table_cell(R.TableCell("5", {"right_heading": "z"}, 0), html(SPAN))[0]
-    assert not R.table_cell(R.TableCell("5", {"right_heading": "H"}, 0), html(SPAN))[0]
+    assert table_cells.table_cell(table_cells.TableCell("5", {"right_heading": "z"}, 0), html(SPAN))[0]
+    assert not table_cells.table_cell(table_cells.TableCell("5", {"right_heading": "H"}, 0), html(SPAN))[0]
 
 
 @pytest.mark.parametrize("blank", ["\u200b", "\ufeff", "\u00ad", "<math></math>", "<ol><li></li></ol>",

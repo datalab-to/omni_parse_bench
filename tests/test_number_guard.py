@@ -7,6 +7,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 def present(gold: str, page: str, md: int) -> bool:
     return R.present(text_claims.Present(text_claims.Text(gold, md)), views.html(f"<p>{page}</p>"))[0]
@@ -18,7 +19,7 @@ def order(before: str, after: str, page: str, md: int) -> bool:
 
 def cell(gold: str, page: str, md: int, **relations) -> bool:
     page = f"<table><tr><td>{page}</td></tr></table>"
-    return R.table_cell(R.TableCell(gold, relations, md), views.html(page))[0]
+    return table_cells.table_cell(table_cells.TableCell(gold, relations, md), views.html(page))[0]
 
 
 def all_types(gold: str, page: str, md: int) -> list[bool]:
@@ -88,20 +89,20 @@ def test_the_neighbors_headings_section_and_row_groups_of_a_cell_are_exact_too()
                 f"<tr><td></td><td>{up}</td></tr><tr><td>{group}</td><td>a</td></tr></table>")
 
     def passes(t, page):
-        return R.table_cell(t, views.html(page))[0]
+        return table_cells.table_cell(t, views.html(page))[0]
 
-    assert passes(R.TableCell("a", {"up": "x 12"}, 1), table())
-    assert not passes(R.TableCell("a", {"up": "x 13"}, 1), table())
-    assert passes(R.TableCell("a", {"up": "x 12"}, 1, headings=("Totel 2024",)), table())
-    assert not passes(R.TableCell("a", {"up": "x 12"}, 1, headings=("Total 2025",)), table())
-    assert passes(R.TableCell("a", {}, 1, section="Cohort 1982"), table())
-    assert not passes(R.TableCell("a", {}, 1, section="Cohort 1983"), table())
-    assert passes(R.TableCell("a", {}, 1, row_groups=("Ar 7",)), table())
-    assert not passes(R.TableCell("a", {}, 1, row_groups=("Arm 8",)), table())
+    assert passes(table_cells.TableCell("a", {"up": "x 12"}, 1), table())
+    assert not passes(table_cells.TableCell("a", {"up": "x 13"}, 1), table())
+    assert passes(table_cells.TableCell("a", {"up": "x 12"}, 1, headings=("Totel 2024",)), table())
+    assert not passes(table_cells.TableCell("a", {"up": "x 12"}, 1, headings=("Total 2025",)), table())
+    assert passes(table_cells.TableCell("a", {}, 1, section="Cohort 1982"), table())
+    assert not passes(table_cells.TableCell("a", {}, 1, section="Cohort 1983"), table())
+    assert passes(table_cells.TableCell("a", {}, 1, row_groups=("Ar 7",)), table())
+    assert not passes(table_cells.TableCell("a", {}, 1, row_groups=("Arm 8",)), table())
 
 
 def test_the_why_says_a_number_differs():
-    ok, why = R.table_cell(R.TableCell("a", {"up": "Total 12"}, 1),
+    ok, why = table_cells.table_cell(table_cells.TableCell("a", {"up": "Total 12"}, 1),
                            views.html("<table><tr><td>Total 13</td></tr><tr><td>a</td></tr></table>"))
     assert not ok and "other numbers" in why
     ok, why = text_claims.order(text_claims.Order("Total: 40", "ZZZ", 0), views.html("<p>Total: 400</p><p>ZZZ</p>"))

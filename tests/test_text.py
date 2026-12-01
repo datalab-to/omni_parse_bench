@@ -5,10 +5,10 @@ import re
 
 import pytest
 
-from omni_parse_bench.reading import markdown, normalize, views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import markdown, normalize, views
 
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 def test_unclosed_fence_is_not_a_code_block():
     h = markdown.to_html("```markdown\n# Title\n\nBody text\n")
@@ -90,7 +90,7 @@ def test_controls_read_as_ballot_boxes():
 
 
 def test_every_checked_glyph_folds_to_the_checked_box_and_every_unchecked_one_to_the_unchecked():
-    from omni_parse_bench.reading.normalize import boxes
+    from omni_parse_bench.normalize import boxes
     for g in "☑☒■◼▣✓✔✗✘":
         assert boxes(f"{g} Yes") == "☒ Yes", g
     for g in "☐□◻❏▢⬜":
@@ -402,9 +402,9 @@ def test_a_bullet_starting_a_paragraph_reads_as_it_does_inline():
 
 
 def test_a_table_cell_isnt_matched_by_one_of_its_paragraphs():
-    t = runners.TableCell("2024", {"right": "1,240"}, 0)
+    t = table_cells.TableCell("2024", {"right": "1,240"}, 0)
     html = "<table><tr><td><p>2024</p><p>2025</p></td><td>1,240</td></tr></table>"
-    assert not runners.table_cell(t, views.html(html))[0]
+    assert not table_cells.table_cell(t, views.html(html))[0]
 
 
 @pytest.mark.parametrize("html, number", [

@@ -249,12 +249,11 @@ import json, sys
 sys.path.insert(0, sys.argv[1])
 from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners
-from omni_parse_bench.scorers.unit_tests import text_claims
 out = []
 for kind, value, max_diffs, exact, page in json.load(sys.stdin):
-    arg = {"text": lambda: text_claims.Text(value, max_diffs, (), exact), "number": lambda: text_claims.Number(value),
-           "latex": lambda: text_claims.Latex(value)}[kind]()
-    out.append(list(runners.present(text_claims.Present(arg), views.html(page))))
+    arg = {"text": lambda: runners.Text(value, max_diffs, (), exact), "number": lambda: runners.Number(value),
+           "latex": lambda: runners.Latex(value)}[kind]()
+    out.append(list(runners.present(runners.Present(arg), views.html(page))))
 json.dump(out, sys.stdout)
 """
 

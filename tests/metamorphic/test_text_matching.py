@@ -20,6 +20,7 @@ from omni_parse_bench.reading.normalize import fold
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 def phrase(words):
     return st.lists(st.sampled_from(words), min_size=1, max_size=3).map(" ".join)
@@ -60,7 +61,7 @@ def verdicts(kind: str, written: str, padded: bool = False) -> list[bool]:
     make, page = {"present": (lambda k: text_claims.Present(text_claims.Text(ANCHOR, k)),
                               f"<p>{pad}{written}{pad[::-1]}</p>"),
                   "order": (lambda k: text_claims.Order(ANCHOR, "tail", k), f"<p>{written}</p><p>tail</p>"),
-                  "table_cell": (lambda k: runners.TableCell(ANCHOR, {}, k),
+                  "table_cell": (lambda k: table_cells.TableCell(ANCHOR, {}, k),
                                  f"<table><tr><td>{written}</td></tr></table>")}[kind]
     return [passes(make(k), page) for k in range(7)]
 
@@ -337,7 +338,7 @@ def broken_word_check(kind: str, left: str, right: str, glue: str, in_gold: bool
     return {"present": (text_claims.Present(text_claims.Text(word, 0)), f"<p>{broken}</p>"),
             "order": (text_claims.Order(word, "tail", 0), f"<p>{broken}</p><p>tail</p>"),
             "repeat": (runners.Repeat(text_claims.Text(word, 0), 1), f"<p>{broken}</p>"),
-            "table_cell": (runners.TableCell(word, {}, 0), f"<table><tr><td>{broken}</td></tr></table>"),
+            "table_cell": (table_cells.TableCell(word, {}, 0), f"<table><tr><td>{broken}</td></tr></table>"),
             }[kind]
 
 

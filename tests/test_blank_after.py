@@ -5,9 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import score
-from omni_parse_bench.reading import markdown
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import markdown, score, tables
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -354,7 +352,7 @@ def test_a_table_with_cells_outside_a_row_is_parsed_with_an_implied_row():
     # 09:35 (spec_decisions_v15.md:471): HTML parsing is the WHATWG tokenizer everywhere, tables included, so `<td>` outside
     # a `<tr>` gets an implied row and the cell reader parses the table
     odd = f"<table><td>{DOB}</td><td></td></table>"
-    assert R.tables.parse(odd)
+    assert tables.parse(odd)
     assert passes(odd)
     assert not passes(f"<table><td>{DOB}</td><td>1990</td></table>")
 

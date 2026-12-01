@@ -11,9 +11,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import views
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 # ------------------------------------------------------------------------------------- fold steps
 
@@ -216,7 +216,7 @@ def test_between_two_words_only_a_run_of_three_or_more_equals_reads_as_a_space()
 
 
 def cell_test(cell, relations=None, max_diffs=0, headings=(), section=None, row_groups=()):
-    return runners.TableCell(cell, relations or {}, max_diffs, tuple(headings), section, tuple(row_groups))
+    return table_cells.TableCell(cell, relations or {}, max_diffs, tuple(headings), section, tuple(row_groups))
 
 
 def cell_passes(params, page: str) -> bool:

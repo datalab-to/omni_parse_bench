@@ -11,10 +11,10 @@ from test_properties import MARK, WORD
 
 from metamorphic.common import (HOLDS, INTENDED, NUMBER, TEXT, deviation, escaped, more_evidence, passes,
                                 relation)
-from omni_parse_bench.reading import markdown, views
-from omni_parse_bench.reading.normalize import fold
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import markdown, views
+from omni_parse_bench.normalize import fold
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 CELL_TEXT = st.one_of(WORD, MARK).map(str.strip).filter(bool)
@@ -46,7 +46,7 @@ def test_a_table_as_markdown_or_html_gets_the_same_cell_verdicts(rows):
             near = {"top_heading": rows[0][j], "up": rows[i - 1][j], "left": row[j - 1] if j else None,
                     "right": row[j + 1] if j + 1 < len(row) else None,
                     "down": rows[i + 1][j] if i + 1 < len(rows) else None}
-            p = runners.TableCell(x, {k: v for k, v in near.items() if v is not None}, 0)
+            p = table_cells.TableCell(x, {k: v for k, v in near.items() if v is not None}, 0)
             assert passes(p, html), (html, p)    # the answer itself passes, so agreement is not two failures
             assert passes(p, md) == passes(p, html), (md, html, p)
 

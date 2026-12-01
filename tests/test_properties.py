@@ -29,6 +29,7 @@ from omni_parse_bench import data, equations, normalize, views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
@@ -276,6 +277,6 @@ def test_the_real_tests_with_an_edit_budget_are_the_ones_the_certificate_counts(
     """M23b's entry and present-text.md count the real tests that carry a `max_diffs` of 1 or more."""
     present = [t for t in TESTS
                if isinstance(t.params, text_claims.Present) and isinstance(t.params.content, text_claims.Text)]
-    cells = [t for t in TESTS if isinstance(t.params, runners.TableCell)]
+    cells = [t for t in TESTS if isinstance(t.params, table_cells.TableCell)]
     assert (len(present), sum(t.params.content.max_diffs >= 1 for t in present)) == (3684, 1370)
     assert (len(cells), sum(t.params.max_diffs >= 1 for t in cells)) == (5386, 62)

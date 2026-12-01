@@ -14,7 +14,7 @@ import pytest
 
 from omni_parse_bench import vocab
 from omni_parse_bench.scorers.unit_tests import quantifiers as q
-from omni_parse_bench.scorers.unit_tests import runners, schema, tests, text_claims
+from omni_parse_bench.scorers.unit_tests import runners, schema, table_cells, tests, text_claims
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "scoring" / "schema.md"
 
@@ -109,7 +109,7 @@ def test_the_order_lint_flags_a_pair_that_can_pass_on_unrelated_copies():
 
 
 def test_a_table_cell_with_a_shape_is_a_for_all_row():
-    plain = runners.TableCell(text_claims.Text("x", 0), {}, 0, (), None, (), {})
+    plain = table_cells.TableCell(text_claims.Text("x", 0), {}, 0, (), None, (), {})
     shaped = plain._replace(shapes={"right": "empty"})
     assert schema.variant("table_cell", plain).quantifier == schema.EXISTS
     assert schema.variant("table_cell", shaped).quantifier == schema.ALL

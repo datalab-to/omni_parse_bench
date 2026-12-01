@@ -274,10 +274,10 @@ def test_a_flat_wrap_needs_the_same_case_and_script_either_side_of_the_hyphen(ou
 
 def _cell(gold, text, k=0):
     from omni_parse_bench import views
-    from omni_parse_bench.scorers.unit_tests import runners as R
 
-    return R.table_cell(
-        R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{text}</td></tr></table>"),
+    from omni_parse_bench.scorers.unit_tests import table_cells
+    return table_cells.table_cell(
+        table_cells.TableCell(gold, {}, k), views.html(f"<table><tr><td>{text}</td></tr></table>"),
     )[0]
 
 
@@ -1606,14 +1606,14 @@ def test_w3_anchors(gold, out, ok, k):
 # blank after a number
 def _p(gold: str, page: str, k: int, cell: bool = False, raw: bool = False) -> bool:
     from omni_parse_bench import views
-    from omni_parse_bench.scorers.unit_tests import runners as R
 
+    from omni_parse_bench.scorers.unit_tests import table_cells
     from omni_parse_bench.scorers.unit_tests import text_claims
     if raw:
         return text_claims.found(text_claims.Text(gold, k), views.html(page))[0]
     if cell:
-        return R.table_cell(
-            R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{page}</td></tr></table>"),
+        return table_cells.table_cell(
+            table_cells.TableCell(gold, {}, k), views.html(f"<table><tr><td>{page}</td></tr></table>"),
         )[0]
     return text_claims.found(text_claims.Text(gold, k), views.html(f"<p>{page}</p>"))[0]
 

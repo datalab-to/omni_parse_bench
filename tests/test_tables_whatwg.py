@@ -50,10 +50,10 @@ def test_a_cell_overlapped_by_a_colspan_runs_its_whole_rowspan_in_the_page():
 def _real(name, cell, **claim):
     from pathlib import Path
 
-    from omni_parse_bench.reading import views
-    from omni_parse_bench.scorers.unit_tests import runners
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import table_cells
     v = views.html((Path(__file__).parent / "data" / name).read_text())
-    return runners.table_cell(runners.TableCell(cell, {}, 0, **claim), v)[0]
+    return table_cells.table_cell(table_cells.TableCell(cell, {}, 0, **claim), v)[0]
 
 
 def test_real_surya_row_groups_hold_when_the_rowspan_is_not_cut_short():
@@ -109,15 +109,15 @@ def test_a_raw_newline_in_a_cell_is_whitespace_and_only_a_br_is_a_line():
 
 
 def test_a_raw_newline_in_a_cell_does_not_break_a_row_group():
-    from omni_parse_bench.reading import views
-    from omni_parse_bench.scorers.unit_tests import runners
-    t = runners.TableCell("-Greater QOL with GPi in the STN group",
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import table_cells
+    t = table_cells.TableCell("-Greater QOL with GPi in the STN group",
         {},
         0,
         headings=("Differences in results",),
                           row_groups=("Okun et al., 2009 [116]", "Unilateral"))
     v = views.html(NEWLINES.replace("-Worse verbal fluency<br>", ""))
-    assert runners.table_cell(t, v)[0]
+    assert table_cells.table_cell(t, v)[0]
 
 
 _CARRIED = ("<table><tr><th>Region</th><th>2012</th><th>2023</th></tr>"
@@ -126,9 +126,9 @@ _CARRIED = ("<table><tr><th>Region</th><th>2012</th><th>2023</th></tr>"
 
 
 def _under(html, cell, **claim):
-    from omni_parse_bench.reading import views
-    from omni_parse_bench.scorers.unit_tests import runners
-    return runners.table_cell(runners.TableCell(cell, {}, 0, **claim), views.html(html))[0]
+    from omni_parse_bench import views
+    from omni_parse_bench.scorers.unit_tests import table_cells
+    return table_cells.table_cell(table_cells.TableCell(cell, {}, 0, **claim), views.html(html))[0]
 
 
 def test_a_section_row_is_read_from_its_own_cells_not_those_a_rowspan_carries_in():

@@ -7,9 +7,9 @@ from __future__ import annotations
 import pytest
 
 from metamorphic.common import HOLDS, more_evidence, passes, relation
-from omni_parse_bench.reading import markdown
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import markdown
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 DOB, MASK, VALUE = "Date of birth:", "__/__/____", "12/03/1985"
 STOPS = ("Name:", "Place of birth:", "Phone:")
@@ -112,9 +112,9 @@ def test_a_value_written_around_a_blank_field_fails_blank_after_and_elsewhere_it
     assert passes(blank(), moved) or "Place of birth:" not in emptied, (name, moved)
 
 
-EMPTY = runners.TableCell("100", {}, 0, shapes={"right": "empty"})
-DOWN_END = runners.TableCell("70", {}, 0, shapes={"down": "end"})
-RIGHT_END = runners.TableCell("80", {}, 0, shapes={"right": "end"})
+EMPTY = table_cells.TableCell("100", {}, 0, shapes={"right": "empty"})
+DOWN_END = table_cells.TableCell("70", {}, 0, shapes={"down": "end"})
+RIGHT_END = table_cells.TableCell("80", {}, 0, shapes={"right": "end"})
 HEAD = "<tr><th>Item</th><th>Q1</th><th>Q2</th></tr>"
 FUEL = "<tr><td>Fuel</td><td>70</td><td>80</td></tr>"
 

@@ -20,6 +20,7 @@ from omni_parse_bench import data
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 if os.environ.get("OPB_DATASET") and not LIVE:
     raise RuntimeError(f"OPB_DATASET={os.environ['OPB_DATASET']!r} holds no dataset (no manifest)")
@@ -110,7 +111,7 @@ NUMBER = [t for t in of(text_claims.Present) if isinstance(t.params.content, tex
 ORDER = of(text_claims.Order)
 REPEAT = [t for t in of(runners.Repeat) if isinstance(t.params.content, text_claims.Text)]
 REPEAT_NUMBER = [t for t in of(runners.Repeat) if isinstance(t.params.content, text_claims.Number)]
-CELL, LAYOUT = of(runners.TableCell), of(layout_format.LayoutKind)
+CELL, LAYOUT = of(table_cells.TableCell), of(layout_format.LayoutKind)
 
 for _name, _tests in [("text", TEXT), ("number", NUMBER), ("order", ORDER), ("repeat", REPEAT),
                       ("table_cell", CELL), ("layout_kind", LAYOUT)]:
@@ -127,7 +128,7 @@ def text_strings(p) -> list[str]:
         return [p.before, p.after]
     if isinstance(p, runners.Repeat):
         return [p.content.text] if isinstance(p.content, text_claims.Text) else []
-    if isinstance(p, runners.TableCell):
+    if isinstance(p, table_cells.TableCell):
         section = [p.section] if p.section else []
         return [p.cell, *p.headings, *section, *p.row_groups, *p.relations.values()]
     return []

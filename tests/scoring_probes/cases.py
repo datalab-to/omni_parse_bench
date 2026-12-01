@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from omni_parse_bench import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import verbatim as verbatim_runner
 from omni_parse_bench.scorers.unit_tests import empty_page
@@ -223,9 +224,9 @@ def cell(label, mark, rule, gold, out, md=0, headings=(), section=None, row_grou
     shown += [f"headings {' > '.join(code(h) for h in headings)}"] if headings else []
     shown += [f"section {code(section)}"] if section else []
     shown += [f"row groups {' > '.join(code(g) for g in row_groups)}"] if row_groups else []
-    t = R.TableCell(gold, rel, md, tuple(headings), section, tuple(row_groups), shapes)
+    t = table_cells.TableCell(gold, rel, md, tuple(headings), section, tuple(row_groups), shapes)
     return verdict(label, mark, rule, ", ".join(shown), out,
-                   lambda: _v(R.table_cell(t, views.html(out))), **kw)
+                   lambda: _v(table_cells.table_cell(t, views.html(out))), **kw)
 
 
 PLACE = ((0.2, 0.2, 0.6, 0.25),)
