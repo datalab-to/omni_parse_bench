@@ -9,6 +9,7 @@ import unicodedata
 
 from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import wraps
 from omni_parse_bench.chain.core import EXACT, Cell
 from omni_parse_bench.chain.cost import _script_glyph
 from omni_parse_bench.reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token
@@ -366,7 +367,7 @@ def _gold_line_wrap(tokens: list[Token], k: int) -> bool:
         and b.cls == BREAK
         and c.cls == WORD
         and c.block == h.block
-        and reader._wrap_case_ok(c.text[:1], reader._word_base(a.text))
+        and wraps._wrap_case_ok(c.text[:1], wraps._word_base(a.text))
     )
 
 

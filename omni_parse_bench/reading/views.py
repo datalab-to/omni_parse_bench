@@ -299,10 +299,11 @@ def _math(m: re.Match[str]) -> str:
         if _MATHML_SCRIPT.search(body):
             # 10:30 (d): a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
             from omni_parse_bench.reading import reader
+            from omni_parse_bench.reading.reader import wraps
 
             el = reader._parse(f"<math>{body}</math>").find(".//math")
             if el is not None:
-                return f"${reader._mathml_tex(el).strip()}$"
+                return f"${wraps._mathml_tex(el).strip()}$"
         return f" {_html.unescape(re.sub(r'<[^<>]+>', '', body))} "
     return f" $${body}$$ " if "block" in m[1] else f"${body}$"
 
