@@ -1,8 +1,6 @@
 # ruff: noqa: E501
-"""Gate 1, the general one-sided space rule (F8/B4/B7; ruling): at Cased and Words a gold space may be deleted if every
-component's identity, digits, sign and unit is unchanged (`Total 40` ~ `Total40`, `10 kg` ~ `10kg`, `45 %` ~ `45%`,
-`$ 45` ~ `$45`, `(1.13, 3.99)` ~ `(1.13,3.99)` only after a comma between numbers); an output-inserted space is not free;
-Text keeps the spacing; `1,000` vs `1000` still fails. Scope edges: Hangul and phrase-spaced scripts are free on both
+"""Gate 1, the space rules (F8/B4/B7) as the 1.10.0 laws read them: a space between letters or digits is charged both ways
+(SP), a space next to punctuation or inside a unit or currency is free (SP-W, R19); `1,000` vs `1000` still fails. Scope edges: Hangul and phrase-spaced scripts are free on both
 sides (decision 7), a line break or block break matches a space, two table cells never form one window.
 B4 and B7 hold the per-row cases; this file holds the rule's own scope."""
 import pytest
@@ -15,25 +13,53 @@ DELETABLE = [("Total 40", "Total40"), ("10 kg", "10kg"), ("45 %", "45%"), ("$ 45
              ("Total Due", "TotalDue"), ("in to", "into"), ("Total 40 kg", "Total40kg"), ("12 kg", "12kg"), ("€ 5", "€5"), ("Fig. 3", "Fig.3")]
 
 
-@pytest.mark.parametrize("gold, out", DELETABLE)
+# 1.10.0 laws. SP (03:45; spec_decisions_v15.md:381-384): a space between two letters or digits is charged, both ways, so
+# `Total 40`~`Total40`, `Total Due`~`TotalDue`, `in to`~`into` cost 1 (fail at budget 0, pass at 1; spec_decisions_v15.md:638,
+# c3.4-U "Total Due vs TotalDue ... fails at k0, passes at k1"). SP-W (spec_decisions_v15.md:658-662): a space next to
+# punctuation (`(1.13, 3.99)`, `Fig. 3`) is free both ways, at every point including Text. Unit and currency spaces
+# stay free both ways (R19, below).
+SP_W = {("(1.13, 3.99)", "(1.13,3.99)"), ("Fig. 3", "Fig.3")}
+CHARGED = [(g, o) for g, o in DELETABLE if (g, o) not in SP_W and (g, o) not in {("10 kg", "10kg"), ("45 %", "45%"), ("$ 45", "$45"), ("12 kg", "12kg"), ("€ 5", "€5")}]
+UNIT_FREE = [(g, o) for g, o in DELETABLE if (g, o) not in SP_W and (g, o) not in CHARGED]
+
+
+@pytest.mark.parametrize("gold, out", UNIT_FREE + sorted(SP_W))
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_space_a_gold_space_is_free_when_nothing_else_changes(gold, out, point):
     assert at(gold, para(out), point)
     assert present(gold, para(out))
 
 
+@pytest.mark.parametrize("gold, out", CHARGED)
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_space_a_gold_space_between_letters_or_digits_costs_one(gold, out, point):
+    assert not at(gold, para(out), point)
+    assert not present(gold, para(out))
+    if point == "words":
+        assert at(gold, para(out), point, 1) and present(gold, para(out), 1)
+
+
 @pytest.mark.parametrize("gold, out", DELETABLE)
 def test_gate1_space_text_keeps_the_spacing(gold, out):
-    assert not at(gold, para(out), "text")
+    if (gold, out) in SP_W:
+        assert at(gold, para(out), "text")   # SP-W: the blank next to punctuation is free at Text too
+    else:
+        assert not at(gold, para(out), "text")
 
 
 UNIT_SPACES = {("10 kg", "10kg"), ("45 %", "45%"), ("Total 40 kg", "Total40kg"), ("12 kg", "12kg"), ("$ 45", "$45"), ("€ 5", "€5")}   # R19: free both ways
 
 
-@pytest.mark.parametrize("gold, out", [(o, g) for g, o in DELETABLE if (g, o) not in UNIT_SPACES])
+@pytest.mark.parametrize("gold, out", [(o, g) for g, o in DELETABLE if (g, o) not in UNIT_SPACES and (g, o) not in SP_W])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_space_an_output_inserted_space_is_not_free(gold, out, point):
     assert not at(gold, para(out), point)
+
+
+@pytest.mark.parametrize("gold, out", [(o, g) for g, o in sorted(SP_W)])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_space_an_output_space_next_to_punctuation_is_free(gold, out, point):
+    assert at(gold, para(out), point)   # SP-W: free both ways (spec_decisions_v15.md:658-662)
 
 
 @pytest.mark.parametrize("gold, out", [("10 kg", "11kg"), ("10 kg", "1 0kg"), ("45 %", "46%"), ("$ 45", "$ 46"),
@@ -64,15 +90,20 @@ def test_gate1_space_a_line_or_block_break_matches_a_gold_space(page, point):
     assert at("Total 40", page, point)
 
 
-def test_gate1_space_two_table_cells_never_form_one_window():
+def test_gate1_space_two_adjacent_cells_of_one_row_form_one_window_but_two_rows_never_do():
+    # 08:00 B (Hunter; spec_decisions_v15.md:430): a window may run across adjacent cells of one row, the cell seam reads as
+    # a blank; it never runs across rows.
     page = "<table><tr><td>Total</td><td>40</td></tr></table>"
-    assert not at("Total 40", page, "words")
+    assert at("Total 40", page, "words")
+    assert present("Total 40", page)
     assert not at("Total40", page, "words")
-    assert not present("Total 40", page)
+    rows = "<table><tr><td>Total</td></tr><tr><td>40</td></tr></table>"
+    assert not at("Total 40", rows, "words")
+    assert not present("Total 40", rows)
 
 
 # --- ruling 13:20 / R2: an output-inserted space is one edit (fail at k=0, pass at k>=1) unless it splits a protected component
-INSERTED = [("Total40", "Total 40"), ("(1.13,3.99)", "(1.13, 3.99)"), ("Table3", "Table 3")]
+INSERTED = [("Total40", "Total 40"), ("Table3", "Table 3")]   # (1.13,3.99)~(1.13, 3.99) is free by SP-W (spec_decisions_v15.md:660)
 
 
 @pytest.mark.parametrize("gold, out", INSERTED)

@@ -35,7 +35,9 @@ def test_gate1_B7_present_order_and_repeat(gold, out):
 
 @pytest.mark.parametrize("gold, out", TIGHT[:3])
 def test_gate1_B7_text_keeps_the_spacing(gold, out):
-    assert not at(gold, para(out), "text")
+    # SP-W (spec_decisions_v15.md:658-662; docs/scoring/chain.md "free both ways at every point"): a blank next to punctuation is
+    # free at Text too, so the one-sided space after a comma is no longer kept there
+    assert at(gold, para(out), "text")
 
 
 @pytest.mark.parametrize("gold, out", [

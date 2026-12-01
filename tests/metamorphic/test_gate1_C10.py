@@ -13,7 +13,7 @@ pytestmark = pytest.mark.row("C10")
 SIGNED = [("shall hold 6% ± 2% here", "shall hold 6% ±2% here"), ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"), ("12.20 -13.20 here", "12.20 - 13.20 here")]
 # SS1: a sign with no left operand (start, an opening bracket, `,` `;` `:` `=`, a Word) is a Sign and the blank before its number costs 1, both ways
 SS1 = [("net −5 total", "net − 5 total"), ("−0.756", "− 0.756"), ("x = −5", "x = − 5"), ("(−5) net", "(− 5) net"),
-       ("− 0.756", "-0.756"), ("loss −5%", "loss − 5%"), ("net -5", "net - 5"),
+       ("− 0.756", "-0.756"), ("loss −5%", "loss − 5%"),
        ("−$5.5 total", "− $5.5 total"), ("$ −5", "$ − 5"), ("USD −5", "USD − 5")]  # SS1b/c: a currency symbol or ISO code is no left operand
 
 
@@ -39,6 +39,14 @@ def test_gate1_C10_SS1_the_blank_of_a_sign_with_no_left_operand_costs_one(gold, 
     assert order("alpha", gold, f"<p>alpha</p>{para(out)}", 1)
 
 
+# 08:00 A (Hunter; spec_decisions_v15.md:429) and 08:05: a spaced dash after a Word is a separator, not a Sign, so gold `net -5` against
+# output `net - 5` (and the reverse) is a changed number and fails at every budget.
+@pytest.mark.parametrize("gold, out", [("net -5", "net - 5"), ("net - 5", "net -5")])
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_gate1_C10_SS1_a_spaced_dash_after_a_word_is_a_separator_so_it_fails_at_every_budget(gold, out, k):
+    assert not present(gold, para(out), k) and not at(gold, para(out), "words", k) and not at(gold, para(out), "text", k)
+
+
 @pytest.mark.parametrize("page", ["net −5 total", "net −5 total"])
 def test_gate1_C10_U2_guard_the_glued_sign_as_written_passes(page):
     assert present("net −5 total", para(page)) and at("net −5 total", para(page), "text")
@@ -50,7 +58,7 @@ def test_gate1_C10_U2_a_bare_number_is_not_found_after_a_sign_with_no_left_opera
     assert not any(present(gold, para(out), k) for k in range(4))
 
 
-@pytest.mark.parametrize("gold, out", [("net 5", "net − 5"), ("x = 5", "x = − 5"), ("net 5 total", "net - 5 total")])
+@pytest.mark.parametrize("gold, out", [("net 5", "net − 5"), ("x = 5", "x = − 5")])
 @pytest.mark.parametrize("point", ["cased", "words"])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_C10_D25_an_inserted_sign_changes_the_number_so_it_fails_at_every_budget(gold, out, point, k):
@@ -58,6 +66,14 @@ def test_gate1_C10_D25_an_inserted_sign_changes_the_number_so_it_fails_at_every_
     if point == "cased" and k:
         pytest.skip("Cased is k=0")
     assert not at(gold, para(out), point, k)
+
+
+# 08:00 A (spec_decisions_v15.md:429): the ` - ` of `net - 5 total` is a separator, not a Sign, and its blanks are free next to punctuation
+# (SP-W, spec_decisions_v15.md:660), so the inserted dash costs the one separator edit: gold `net 5 total` fails at budget 0 and passes from 1.
+@pytest.mark.parametrize("k", [1, 2, 3])
+def test_gate1_C10_D25_an_inserted_separator_dash_costs_one_edit(k):
+    assert not present("net 5 total", para("net - 5 total"), 0)
+    assert present("net 5 total", para("net - 5 total"), k) and at("net 5 total", para("net - 5 total"), "words", k)
 
 
 @pytest.mark.parametrize("gold, out", [("周环变化 -0.1% 较", "周环变化-0.1% 较"), ("周环变化-0.1% 较", "周环变化 -0.1% 较"), ("较-3", "较 -3")])

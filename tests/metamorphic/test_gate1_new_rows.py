@@ -57,8 +57,12 @@ def test_gate1_B16_a_nul_makes_no_boundary_so_a_part_of_the_word_is_not_a_witnes
 
 @pytest.mark.row("B16")
 @pytest.mark.parametrize("point", ["cased", "words"])
-def test_gate1_B16_R11_a_gold_space_may_be_deleted_before_a_nul_separated_word(point):
-    assert at("re sign", "<p>re\x00sign</p>", point)
+def test_gate1_B16_R11_a_gold_space_deleted_before_a_nul_separated_word_costs_one(point):
+    # The NUL is dropped (02:05 K, spec_decisions_v15.md:370), so the page reads `resign` and the deleted gold space between two
+    # letters costs 1 (SP, spec_decisions_v15.md:384): it fails at budget 0 and passes at budget 1 (Cased runs at 0 only).
+    assert not at("re sign", "<p>re\x00sign</p>", point)
+    if point == "words":
+        assert at("re sign", "<p>re\x00sign</p>", point, 1)
 
 
 @pytest.mark.row("B16")

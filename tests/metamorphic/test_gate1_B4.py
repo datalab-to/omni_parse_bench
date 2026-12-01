@@ -1,6 +1,6 @@
 # ruff: noqa: E501
-"""Gate 1, row B4 and the general one-sided space rule (F8/B4/B7): at Cased and Words a gold space may be deleted
-when every component's identity, digits, sign and unit are unchanged, so gold `Total 40` is found in `Total40`.
+"""Gate 1, row B4 and the one-sided space rule (F8/B4/B7), as the 1.10.0 laws read it: deleting a gold space at a
+letter/digit seam costs 1 (SP), so gold `Total 40` is found in `Total40` from budget 1, not at budget 0.
 The output's inserted space is not free (`Total40` is not found in `Total 40` at budget 0), Text keeps the
 spacing, and `1,000` is still not `1000`. Rulings: rulings.md, "General one-sided space rule".
 Types: present, order, repeat."""
@@ -19,22 +19,39 @@ GLUED = [
 ]
 
 
+# A seam between a letter and a digit carries a space charge: deleting the gold space there costs 1, so the claim fails
+# at budget 0 and passes from budget 1 (SP, 03:45 ruling, spec_decisions_v15.md:381-384, "Total 40~Total40 W k1";
+# kept at the letter/digit seams by SP-W, spec_decisions_v15.md:658-662). A CJK character is not a letter of that
+# seam, so the CJK row keeps the free deletion this test was written for.
+FREE = {("合計 40", "合計40")}
+
+
+def _page(out):
+    return f"<p>{out}</p>" if out.startswith("<b>") else para(out)
+
+
 @pytest.mark.parametrize("gold, out", GLUED)
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_B4_a_gold_space_before_a_number_may_be_deleted(gold, out, point):
-    page = out if out.startswith("<b>") else para(out)
-    if out.startswith("<b>"):
-        page = f"<p>{out}</p>"
-    assert at(gold, page, point)
+    page = _page(out)
+    if (gold, out) in FREE:
+        assert at(gold, page, point)
+    else:
+        assert not at(gold, page, point)  # budget 0 (cased claims always run at 0): the deleted space costs 1
+        if point == "words":
+            assert at(gold, page, point, 1)
 
 
 @pytest.mark.parametrize("gold, out", GLUED)
 def test_gate1_B4_present_order_and_repeat_accept_the_glued_form(gold, out):
-    page = f"<p>{out}</p>" if out.startswith("<b>") else para(out)
-    assert present(gold, page)
-    assert order("alpha", gold, f"<p>alpha</p>{page}")
-    assert order(gold, "omega", f"{page}<p>omega</p>")
+    page = _page(out)
+    k = 0 if (gold, out) in FREE else 1  # SP: the deleted gold space costs 1 (spec_decisions_v15.md:384)
+    assert present(gold, page, k)
+    assert order("alpha", gold, f"<p>alpha</p>{page}", k)
+    assert order(gold, "omega", f"{page}<p>omega</p>", k)
     assert repeat(gold, 1, page)
+    if k:
+        assert not present(gold, page)  # and it is the one edit that fails budget 0
 
 
 def test_gate1_B4_a_case_change_beside_the_deleted_space_passes_at_words_only():
