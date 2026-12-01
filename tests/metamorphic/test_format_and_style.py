@@ -11,6 +11,7 @@ from test_properties import MARK, WORD
 
 from metamorphic.common import (HOLDS, INTENDED, NUMBER, TEXT, deviation, escaped, more_evidence, passes,
                                 relation)
+from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.reading.normalize import fold
 
@@ -165,6 +166,9 @@ def test_inline_styling_does_not_change_a_present_verdict(p, tag, where, cut):
 def test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict(p):
     """A text or number test passes on its answer followed by a footnote mark `<sup>1</sup>`. [M7b]
     Why it matters for a score: `1,240<sup>1</sup>` is the number 1,240 with a footnote, not 1,2401."""
+    # (an answer ending in a listed unit takes `<sup>1</sup>` as its exponent, not as a mark: Q:97, M3)
+    last = re.search(r"\w+$", answer_text(p))
+    assume(last is None or quantity.identity(last.group(), fold=False) is None)
     # Given a text or number test; When the page holds its answer, then `<sup>1</sup>`; Then it passes
     assert passes(p, f"<p>{escaped(answer_text(p))}<sup>1</sup></p>")
 
@@ -175,6 +179,8 @@ def test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict(p):
 def test_a_footnote_mark_before_the_answer_does_not_change_a_present_verdict(p):
     """A text or number test passes on its answer preceded by a mark `<sup>1</sup>`. [M7c]
     Why it matters for a score: as for M7b, for a mark set before the text."""
+    # (an answer starting with a raised digit glues to the mark; a gold digit mark is protected, Q:95)
+    assume(answer_text(p)[:1] not in "²³¹⁰⁴⁵⁶⁷⁸⁹")
     # Given a text or number test; When the page holds `<sup>1</sup>`, then its answer; Then it passes
     assert passes(p, f"<p><sup>1</sup>{escaped(answer_text(p))}</p>")
 
