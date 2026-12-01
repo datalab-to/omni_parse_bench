@@ -114,10 +114,6 @@ tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[P
 tests/metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced_or_styled_and_not_when_its_words_are_glued  # Verbatim anchors and region content [bucket N; sw: region]
 tests/metamorphic/test_verbatim.py::test_respelling_a_region_keeps_its_pass  # Verbatim anchors and region content [bucket N; sw: region]
 tests/test_verbatim.py::test_a_footnote_marker_is_content  # Footnote mark after a verbatim region is content (digit Mark protected) [bucket O; sw: region]
-tests/test_hyphenation.py::test_continuations_on_either_side[\u09aa\u09a2\u09bc\u09bf\u09ac\u09b2\u09c8-\u09aa\u09a2\u09bc\u09bf-\n\u09ac\u09b2\u09c8]  # OPEN c3.4 (wrap, line-end hyphen either side)
-tests/test_hyphenation.py::test_latin_wrapped_compounds_keep_both_readings[\n--]  # OPEN c3.4 (wrap, line-end hyphen either side)
-tests/test_hyphenation.py::test_latin_wrapped_compounds_keep_both_readings[\n-\u2010]  # OPEN c3.4 (wrap, line-end hyphen either side)
-tests/test_hyphenation.py::test_latin_wrapped_compounds_keep_both_readings[\n-\u2011]  # OPEN c3.4 (wrap, line-end hyphen either side)
 tests/metamorphic/test_external_relations.py::test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_hyphens  # ruling 14:55/15:00 block seam (a block seam after a hyphen is a charged blank, not a Wrap)
 tests/metamorphic/test_external_relations.py::test_list_markers_are_page_text_across_items  # OPEN c3.4 (bullet free)
 tests/test_digits_exact.py::test_a_long_digit_dense_gold_on_a_long_page_stays_fast[False]  # TIMING all-on speed (Luna); non-strict

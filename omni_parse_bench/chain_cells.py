@@ -151,6 +151,14 @@ def cells(
             # 14:55: the seam of two blocks after a hyphen is a blank, no Wrap: it costs what a table-cell
             # seam costs
             out.append(Cell(" ", "s", i, False, False, False, group, seam=True))
+        elif t.cls == BREAK and gold and cased and _gold_wrap_rules(rules) and _gold_line_wrap(tokens, i - 1):
+            # c3.4: the line break after a gold's line-end hyphen, as the page's Wrap
+            out.append(Cell(" ", "b", i, False, "wrap_edge" not in rules, True, group))
+        elif t.cls == SYM and gold and cased and _gold_wrap_rules(rules) and _gold_line_wrap(tokens, i):
+            # c3.4 (v1.5f/m): a Wrap is free in either direction: a gold's line-end hyphen is free to keep or
+            # drop
+            edge = "wrap_edge" not in rules
+            out.append(Cell("-", "w", i, edge, edge, True, group))
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
@@ -1225,6 +1233,28 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
         if in_math or _operator_at(pieces, after, False) or _operator_at(pieces, bef, True):
             found.update((i, ch) for ch in t.text)
     return found
+
+
+def _gold_wrap_rules(rules: frozenset[str]) -> bool:
+    return "wrap_free" in rules and "quantity_spec" in rules
+
+
+def _gold_line_wrap(tokens: list[Token], k: int) -> bool:
+    """A gold's line-end hyphen at token `k`: a word, a hyphen glued to it and a line break, then a word of
+    the same case and script (spec v1.5l)."""
+    if k < 1 or k + 2 >= len(tokens):
+        return False
+    a, h, b, c = tokens[k - 1], tokens[k], tokens[k + 1], tokens[k + 2]
+    return (
+        h.cls == SYM
+        and h.text in ("-", "\u2010", "\u2011")
+        and a.cls == WORD
+        and a.end == h.start
+        and b.cls == BREAK
+        and c.cls == WORD
+        and c.block == h.block
+        and reader._wrap_case_ok(c.text[:1], reader._word_base(a.text))
+    )
 
 
 def _hyphen_seam(tokens: list[Token], i: int) -> bool:
