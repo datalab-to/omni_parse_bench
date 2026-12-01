@@ -110,3 +110,15 @@ tests/metamorphic/test_certificate.py::test_every_mutation_names_a_relation_and_
 
 
 
+
+# --- a unit after a number binds even when the next word spoils the chain (QS:81 rule 5, QS:73 longest valid match); removed by the rule commit
+tests/test_spaced_unit_before_a_unit_word.py::test_a_unit_before_a_word_that_is_not_a_unit_chain_still_binds[428 ml min1-428 ml]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_a_unit_before_a_word_that_is_not_a_unit_chain_still_binds[428 kg min1-428 kg]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_a_unit_before_a_word_that_is_not_a_unit_chain_still_binds[5 ml kg1-5 ml]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_a_unit_before_a_word_that_is_not_a_unit_chain_still_binds[428 mg kg1-428 mg]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_the_number_is_no_bare_witness_inside_a_bound_quantity[0-428 ml min1-428]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_the_number_is_no_bare_witness_inside_a_bound_quantity[0-0.05 ml min1-0.05]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_the_number_is_no_bare_witness_inside_a_bound_quantity[0-428 kg min1-428]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_the_number_is_no_bare_witness_inside_a_bound_quantity[1-428 ml min1-428]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_the_number_is_no_bare_witness_inside_a_bound_quantity[1-0.05 ml min1-0.05]  # the identifier guard drops the first unit too
+tests/test_spaced_unit_before_a_unit_word.py::test_the_number_is_no_bare_witness_inside_a_bound_quantity[1-428 kg min1-428]  # the identifier guard drops the first unit too
