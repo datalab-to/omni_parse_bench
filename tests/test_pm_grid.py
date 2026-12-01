@@ -46,7 +46,7 @@ BARE = [  # gold 5.88: 14:45/14:50 and the oracle
 def test_binary_plus_minus_blanks_are_typographic(gold, page, src, point):
     # Words and Cased free (k0); Text pays the blank: 2 for both blanks, 1 for the one-sided pair (02:10,
     # 02:25)
-    one_sided = "\u00b1 " in gold + page and not (" \u00b1" in gold + page)
+    one_sided = "\u00b1 " in gold + page and " \u00b1" not in gold + page
     assert _hit(gold, page, point, 0 if point != "Text" else (1 if one_sided else 2))
 
 

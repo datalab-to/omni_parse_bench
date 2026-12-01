@@ -2234,7 +2234,7 @@ def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
         ("see A① here", "see A1 here", 7),
     ],
 )
-def test_n3b_an_enclosed_number_is_never_matched_by_an_inserted_number_only_the_window_after_its_deletion_passes(gold, out, cost):
+def test_n3b_an_enclosed_number_is_never_matched_by_an_inserted_number_only_the_window_after_its_deletion_passes(gold, out, cost):  # noqa: E501
     assert not any(_p(gold, out, k) for k in range(cost))
     assert _p(gold, out, cost)
 

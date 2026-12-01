@@ -94,11 +94,17 @@ def test_the_caches_do_not_carry_one_switch_state_into_another():
                 for r in score({"html": h}, gold.parse("p", {"tests": [t]}))
             ]
 
-    for name in states:
-        chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._claim_cost.cache_clear(); chain._read_gold.cache_clear()
+    for _name in states:
+        chain._roles_differ.cache_clear()
+        chain._is_code_text.cache_clear()
+        chain._claim_cost.cache_clear()
+        chain._read_gold.cache_clear()
     fresh = {}
     for name in states:  # each state on cold caches
-        chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._claim_cost.cache_clear(); chain._read_gold.cache_clear()
+        chain._roles_differ.cache_clear()
+        chain._is_code_text.cache_clear()
+        chain._claim_cost.cache_clear()
+        chain._read_gold.cache_clear()
         fresh[name] = run(name)
     for name in ("all", "partial", "default", "all", "default", "partial"):  # warm caches, alternating
         assert run(name) == fresh[name], name

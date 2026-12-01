@@ -23,10 +23,6 @@ os.environ.setdefault("OPB_RAISE_SCORER_ERRORS", "1")
 os.environ.setdefault("OPB_EXPLAIN", "1")
 
 
-from pathlib import Path
-
-from omni_parse_bench import switches
-
 _SP_OLD = frozenset(
     line.strip() for line in (Path(__file__).parent / "data" / "sp_old_reading.txt").read_text().splitlines()
     if line.strip() and not line.startswith("#")
@@ -49,9 +45,6 @@ _RW_OLD = frozenset(
     line.strip() for line in (Path(__file__).parent / "data" / "rw_old_reading.txt").read_text().splitlines()
     if line.strip() and not line.startswith("#")
 )
-
-
-import pytest
 
 
 @pytest.fixture(autouse=True)

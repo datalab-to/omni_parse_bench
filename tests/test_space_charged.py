@@ -273,7 +273,8 @@ def test_an_en_or_em_dash_is_no_separator_a_blank_for_it_costs_two(dash):
             assert not ok(gold, f"<p>{out}</p>", pt, 1) and ok(gold, f"<p>{out}</p>", pt, 2)
 
 
-def test_a_standalone_unit_hyphen_digit_is_a_code_the_separator_law_applies_and_a_unit_exponent_is_protected():
+def test_a_standalone_unit_hyphen_digit_is_a_code_the_separator_law_applies_and_a_unit_exponent_is_protected(
+):
     for a, b in (("kg-1", "kg 1"), ("kg 1", "kg-1")):
         for pt in ("Text", "Words"):
             assert not ok(a, f"<p>{b}</p>", pt) and ok(a, f"<p>{b}</p>", pt, 1)

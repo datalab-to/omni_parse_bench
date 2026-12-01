@@ -72,7 +72,7 @@ _NEW_FIELDS = ("cont", "role")
 def _cell(c) -> tuple:
     """The cell as the pins hash it: the fields of the original tuple (`cont`, `role` only change costs, which
     the windows pin)."""
-    return tuple(v for f, v in zip(type(c)._fields, c) if f not in _NEW_FIELDS)
+    return tuple(v for f, v in zip(type(c)._fields, c, strict=True) if f not in _NEW_FIELDS)
 
 
 def record(row: dict) -> str:

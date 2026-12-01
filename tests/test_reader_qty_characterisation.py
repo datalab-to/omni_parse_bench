@@ -160,7 +160,7 @@ def lines_digest() -> str:
                 reader._tokenize_line(
                     s,
                     [frozenset()] * len(s),
-                    lambda *r: recs.append(r),
+                    lambda *r, recs=recs: recs.append(r),
                     output=output,
                     rules=frozenset(rules),
                     cut=cut,

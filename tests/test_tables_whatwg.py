@@ -2,6 +2,8 @@
 WHATWG (html5lib) parse the reader uses for the markup."""
 from __future__ import annotations
 
+import pytest
+
 from omni_parse_bench import switches, tables
 from omni_parse_bench.tables import _grid
 
@@ -114,9 +116,6 @@ def test_real_education_section_holds_when_a_stray_less_than_cuts_no_cell():
 _SECTION = (
     "<table><tr><th>X</th><th>A</th><th>B</th></tr>{row}<tr><td>r</td><td>1</td><td>2.5</td></tr></table>"
 )
-
-
-import pytest
 
 
 @pytest.mark.parametrize("row", [

@@ -3,7 +3,8 @@ of the same glyphs at Text k0 (a Mark of its own only against a gold without the
 
 import pytest
 
-from omni_parse_bench import chain, switches
+from omni_parse_bench import chain, switches, views
+from omni_parse_bench.scorers.unit_tests import runners as R
 
 
 @pytest.fixture(autouse=True)
@@ -46,9 +47,6 @@ def test_inserted_stars_stay_free_at_cased(page):
 
 # the real realDR row 24: the second copy of a repeat is a word then a math span that is one word with its
 # raised digits
-
-from omni_parse_bench import views
-from omni_parse_bench.scorers.unit_tests import runners as R
 
 
 @pytest.mark.parametrize(
