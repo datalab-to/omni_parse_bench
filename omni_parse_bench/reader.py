@@ -855,6 +855,7 @@ class _LineScan:
                 u = _FULLWIDTH_BETWEEN_DIGITS.sub(lambda m: _FULLWIDTH_MARKS[m[0]], u)
         self.u, self.emit, self.output, self.rules = u, emit, output, rules
         self.cut, self.printed, self.no_wrap = cut, printed, no_wrap
+        self.code_no_digit_until = [0]  # no-Code suffix bound from quantity.code_at; this scan moves left to right
         n = self.n = len(u)
         self.sup_exp = "sup_exponent" in rules
         self.dot = "leading_dot" in rules
@@ -897,6 +898,9 @@ class _LineScan:
             # Number
             return None
         return e
+
+    def put_code(self, u: str, i: int, em: frozenset[int]) -> int | None:
+        return _put_code(u, i, self.put, em, self.bind, self.code_no_digit_until)
 
     def prev_glues(self, k: int) -> bool:
         """Whether the character before `k` makes a number there part of a Word: spaced letter, digit, mark"""
@@ -1203,7 +1207,7 @@ class _LineScan:
             )
             if (
                 end is not None and spec and _is_digit(c) and end < n and u[end] == "_"
-                and (e := _put_code(u, i, self.put, em, self.bind))
+                and (e := self.put_code(u, i, em))
             ):
                 self.last_end = e  # a number glued to `_` is the start of a Code (`5501_5506del`)
                 return e
@@ -1230,7 +1234,7 @@ class _LineScan:
                 self.put(QTY, i, end, canon=("-" if i == self.neg_at else "") + qty_canon(raw))
                 self.last_end = end
                 return end
-            if end is None and spec and _is_digit(c) and (e := _put_code(u, i, self.put, em, self.bind)):
+            if end is None and spec and _is_digit(c) and (e := self.put_code(u, i, em)):
                 self.last_end = e
                 return e
             if end is None and spec and unicodedata.category(c) == "Sc" and core > i + 1 and (
@@ -1280,7 +1284,7 @@ class _LineScan:
         if (
             spec and (_is_letter(c) or c == "_") and i >= self.chain_to
             and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i))
-            and (e := _put_code(u, i, self.put, em, self.bind))
+            and (e := self.put_code(u, i, em))
         ):
             self.last_end = e
             return e
@@ -1951,13 +1955,20 @@ def _character(u: str, i: int) -> bool:
     return 0 <= i < len(u) and _is_letter(u[i]) and script_class(u[i]) == CHARACTER
 
 
-def _put_code(u: str, i: int, put, em: frozenset[int] = frozenset(), bind=None) -> int | None:
-    """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the
-    separators as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
+def _put_code(
+    u: str,
+    i: int,
+    put,
+    em: frozenset[int] = frozenset(),
+    bind=None,
+    no_digit_until: list[int] | None = None,
+) -> int | None:
+    """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the separators
+    as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
     uc = u.replace("\u2212", "-")  # a minus sign separates the components of a Code like a hyphen (`ϵ−1/2`)
     if em:
         uc = "".join("\u2014" if k in em else ch for k, ch in enumerate(u))
-    found = quantity.code_at(uc, i, _code_cluster)
+    found = quantity.code_at(uc, i, _code_cluster, no_digit_until=no_digit_until)
     if found is None:
         return None
     end, comps = found
