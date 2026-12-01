@@ -413,13 +413,14 @@ class _LineScan:
             _is_digit(c)
             or unicodedata.category(c) == "Sc"
             or c in _SIGNS
-            # c3.4-V: a raised dot after a letter (`太原·2020`) is a separator, no decimal point
+            # c3.4-V: a raised dot after a letter or a closing bracket (`太原·2020`, `(a)·1`) is a separator,
+            # no decimal point
             or (
                 dot
                 and c in _LEAD_DOTS
                 and i + 1 < n
                 and _is_digit(u[i + 1])
-                and not (c in _RAISED_DOTS and i >= 1 and _is_letter(u[i - 1]))
+                and not (c in _RAISED_DOTS and i >= 1 and (_is_letter(u[i - 1]) or u[i - 1] in ")]}"))
             )
         )
         # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
