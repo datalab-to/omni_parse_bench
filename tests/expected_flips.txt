@@ -108,21 +108,4 @@ tests/test_hyphenation.py::test_no_new_exemption_for_other_differences[caf\xe9\u
 tests/metamorphic/test_certificate.py::test_every_mutation_names_a_relation_and_a_scorer_text_that_exists  # 16 mutation rows (M151-M158, M173-M177) cite runners.py text that a later refactor removed; M150 was retargeted and is now killed by M241; each row needs its current text found and its relation to kill it
 
 
-# --- U+2044 fraction slash joins the Fraction rule (QS:79, QS:75); removed by the rule commit
-tests/test_fraction_slash.py::test_a_fraction_slash_reads_as_the_ascii_fraction[False-1/2-1\u20442]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_a_fraction_slash_reads_as_the_ascii_fraction[False-\xbd-1\u20442]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_a_fraction_slash_reads_as_the_ascii_fraction[False-6351/409-6351\u2044409]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_a_fraction_slash_reads_as_the_ascii_fraction[False-7/1,240-7\u20441,240]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_a_fraction_slash_reads_as_the_ascii_fraction[True-1/2-1\u20442]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_a_fraction_slash_reads_as_the_ascii_fraction[True-\xbd-1\u20442]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_a_fraction_slash_reads_as_the_ascii_fraction[True-6351/409-6351\u2044409]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_a_fraction_slash_reads_as_the_ascii_fraction[True-7/1,240-7\u20441,240]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[0-6351-6351\u2044409]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[0-409-6351\u2044409]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[0-1-1\u20442]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[0-2-1\u20442]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[1-6351-6351\u2044409]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[1-409-6351\u2044409]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[1-1-1\u20442]  # U+2044 not yet read as the fraction slash
-tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[1-2-1\u20442]  # U+2044 not yet read as the fraction slash
 

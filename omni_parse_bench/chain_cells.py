@@ -585,12 +585,14 @@ def _quantity_cells(
     if _glyph_after_integer(tokens, i, t, rules):
         mixed.append(len(out))
         out.append(Cell(" ", "s", i, False, False, True, group))  # the implied boundary: a free blank
+    # QS:79: the fraction slash U+2044 (the one NFKC writes a vulgar fraction with) is the ASCII fraction stroke
+    canon = t.canon.replace("\u2044", "/") if "quantity_spec" in rules else t.canon
     head, blank, unit = (
         (quantity.split_unit if "quantity_spec" in rules else _split_unit)(
-            ("\u00b1" if i > 0 and not gold and _math_pm(tokens, i - 1) else "") + t.canon
+            ("\u00b1" if i > 0 and not gold and _math_pm(tokens, i - 1) else "") + canon
         )
         if "unit_after_number" in rules
-        else (t.canon, "", "")
+        else (canon, "", "")
     )
     if r >= RANK[WORDS] and "quantity_spec" in rules:
         head = _EXPONENT.sub(lambda m: "e", head)

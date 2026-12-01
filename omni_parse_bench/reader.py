@@ -532,7 +532,7 @@ def _qty_end(
         # H2 (R3): the digits after the hyphen of a code are its tail (`J-800/50` is `J800/50` with a hyphen):
         # no fraction
         return j, core
-    while j < n and u[j] == "/":
+    while j < n and u[j] in "/\u2044":
         r, _ = _qty_one(
             u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, spec, True,
         )
