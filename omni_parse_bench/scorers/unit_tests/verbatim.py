@@ -107,8 +107,7 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
     from omni_parse_bench import chain
     gold_tokens = chain.tokens_of_gold(text)
     ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=located)
-    ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])
-          and not _hyphen_at_wrap(gold_tokens, out[w.first : w.last + 1])]
+    ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
     if longer is not None and len(longer) > len(text):
         outer = chain.windows(chain.tokens_of_gold(longer), out, chain.WORDS, 0, rules=located)
         ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
@@ -233,32 +232,6 @@ def _spaced_across_wrap(gold: list, window: list) -> bool:
         if t.cls == reader.SPACE and seen in places:
             return True
         seen += letters([t])
-    return False
-
-
-def _hyphen_at_wrap(gold: list, window: list) -> bool:
-    """Whether an anchor writes a hyphen after a letter where the page breaks a word at a line end: the halves
-    of a wrapped word are one word (`selfaware`), so `Self-aware` is no copy of `Self-<br>aware`; the loader
-    refuses such an anchor. The place is the count of letters before it, as in `_spaced_across_wrap`."""
-
-    def letters(text: str) -> int:
-        return sum(c.isalnum() for c in text)
-
-    places = set()
-    seen = 0
-    for t in window:
-        if t.cls == reader.WRAP:
-            places.add(seen)
-        elif t.cls in (reader.WORD, reader.QTY):
-            seen += letters(t.canon)
-    seen = 0
-    for t in gold:
-        if t.cls in (reader.WORD, reader.QTY):
-            for k, c in enumerate(t.canon):
-                if (c in "-\u2010\u2011" and k and t.canon[k - 1].isalpha()
-                        and seen + letters(t.canon[:k]) in places):
-                    return True
-            seen += letters(t.canon)
     return False
 
 
