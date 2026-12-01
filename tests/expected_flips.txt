@@ -59,8 +59,6 @@ tests/test_verbatim.py::test_a_hyphen_a_line_broke_after_may_be_kept_or_joined[A
 tests/test_verbatim.py::test_a_line_end_hyphen_is_one_unit_kept_or_joined  # Verbatim region: flat wrap "develop- ers" literal at Text [bucket D; sw: region]
 tests/test_verbatim.py::test_why_a_hyphen_after_a_letter_cannot_be_an_anchor  # Verbatim region: flat wrap "develop- ers" literal at Text [bucket D; sw: region, wrap_free]
 tests/metamorphic/test_fold_and_case.py::test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case  # Wrap needs same script and same case on both sides (v1.5j/l) [bucket E; sw: chain, quantity_spec]
-tests/test_hyphenation.py::test_a_compound_in_capitals_keeps_both_readings  # Wrap needs same script and same case on both sides (v1.5j/l) [bucket E; sw: chain]
-tests/test_runners.py::test_present_exact_case_keeps_case_and_every_other_fold[Anglo-Saxon law-<p>Anglo- Saxon law</p>-True-True]  # Wrap needs same script and same case on both sides (v1.5j/l) [bucket E; sw: chain, quantity_spec]
 tests/metamorphic/test_equivalences.py::test_a_number_test_reads_a_raised_dot_like_a_full_stop  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: chain, number_on_chain]
 tests/metamorphic/test_external_relations.py::test_a_currency_sign_is_free_and_a_changed_decimal_part_fails  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: chain, number_on_chain]
 tests/metamorphic/test_external_relations.py::test_a_number_loses_its_sign_or_percent_only_by_failing  # Quantity binding in number claims: unit/%/currency/sign are part of the quantity [bucket F; sw: none]

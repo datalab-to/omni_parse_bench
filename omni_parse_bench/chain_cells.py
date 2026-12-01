@@ -398,6 +398,11 @@ def _wrap_blank(tokens: list[Token], i: int) -> bool:
     )
 
 
+def _wrap_closed(tokens: list[Token], i: int) -> bool:
+    """The word after the blank at `i` is one that closes a phrase (`foo- and`), no wrap candidate (R2-8)."""
+    return unicodedata.normalize("NFC", tokens[i + 1].text).lower() in quantity.WRAP_CLOSED
+
+
 def _space_cells(
     out: list[Cell],
     x: int,
@@ -446,6 +451,11 @@ def _space_cells(
         if letters_only and not _word_seam(tokens, i) and not _wrap_blank(tokens, i):
             # a blank beside punctuation, a bracket or a symbol is typography: free both ways at every point
             free = True
+        elif letters_only and _wrap_blank(tokens, i) and not _wrap_closed(tokens, i):
+            # a line-end hyphen followed by white space always allows the hyphen-kept reading (`Anglo- Saxon`
+            # is `Anglo-Saxon`): the blank is free, the hyphen stays exact; the same-case joined reading is
+            # the Wrap's
+            free = cased
     elif gold:
         # a space of the gold is free from Cased on (one-sided, or squeezed); S1: beside a Mark from Text on
         free = cased or (
