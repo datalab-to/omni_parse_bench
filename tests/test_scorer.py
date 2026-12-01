@@ -122,9 +122,8 @@ def test_a_failing_text_test_names_the_closest_text_and_a_passing_one_does_not()
 def test_the_closest_text_is_cut_to_120_characters():
     long = on_one_page({"id": "l", "test_type": "present", "tags": [], "args": text("word " * 60)})
     (v,) = score({"html": "<p>" + "other " * 60 + "</p>"}, long)
-    # law (present-text.md, "Failure reasons"): the why names the gold, whole, and the budget; it carries no
-    # closest text to cut
-    assert v.why == f"[chain] '{'word ' * 60}' not found within 0 edits at Words"
+    # law (certificate M245): the why names the first 60 characters of the text and the budget
+    assert v.why == f"[chain] '{('word ' * 60)[:60]}' not found within 0 edits at Words"
 
 
 def test_the_closest_text_of_glued_words_comes_from_the_squeezed_text():
