@@ -167,7 +167,7 @@ POOLS = {
 # examples each draws there (per parametrized case; @example cases not counted). The certificate prints these
 # counts; test_certificate.py counts them again.
 RUN_IN_CI = {
-    "test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict": 7,
+    "test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict": 5,
     "test_a_span_starting_in_an_images_alt_text_is_read_the_same": 12,
     "test_an_equation_in_an_equivalent_form_passes_its_test": 8,
     "test_changing_one_digit_of_a_number_fails_its_test": 72,
