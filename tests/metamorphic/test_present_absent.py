@@ -14,22 +14,23 @@ from omni_parse_bench.reading import markdown, normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def strings() -> list[str]:
     """The loaded text strings an absent test may hold: 20 or more characters after fold."""
-    out = {x for t in TESTS for x in text_strings(t.params) if len(normalize.fold(x)) >= runners.ABSENT_MIN_CHARS}
+    out = {x for t in TESTS for x in text_strings(t.params) if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS}
     return sorted(out)
 
 
 def budget(x: str) -> int:
-    return int(len(normalize.fold(x)) * runners.ABSENT_MAX_DIFFS_SHARE)
+    return int(len(normalize.fold(x)) * text_claims.ABSENT_MAX_DIFFS_SHARE)
 
 
 def absent(x: str, md: int, page: str) -> bool:
-    return runners.present(runners.Present(runners.Text(x, md), absent=True), views.html(page))[0]
+    return runners.present(text_claims.Present(text_claims.Text(x, md), absent=True), views.html(page))[0]
 
 
 def present(x: str, md: int, page: str) -> bool:
-    return runners.present(runners.Present(runners.Text(x, md)), views.html(page))[0]
+    return runners.present(text_claims.Present(text_claims.Text(x, md)), views.html(page))[0]
 
 
 # Places a reader sees; the reading is written between two words of other text, set apart by ";" so that no

@@ -6,6 +6,7 @@ import pytest
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 MSUP = "<math><msup><mi>x</mi><mn>2</mn></msup></math>"
 
 
@@ -13,7 +14,7 @@ MSUP = "<math><msup><mi>x</mi><mn>2</mn></msup></math>"
 def test_a_msup_cell_equals_the_glyph_and_the_tex_gold(gold):
     cell = views.html(f"<table><tr><td>{MSUP}</td><td>7</td></tr></table>")
     assert R.table_cell(R.TableCell("7", {"left": gold}, 0), cell)[0]
-    assert R.present(R.Present(R.Text(gold, 0)), views.html(f"<p>{MSUP}</p>"))[0]
+    assert R.present(text_claims.Present(text_claims.Text(gold, 0)), views.html(f"<p>{MSUP}</p>"))[0]
 
 
 @pytest.mark.parametrize("cell_text", ["x²", "x<sup>2</sup>", "$x^2$", MSUP])

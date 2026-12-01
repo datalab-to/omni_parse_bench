@@ -8,6 +8,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def at(gold, out, point, k=0):
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(out), point, k)
 
@@ -44,7 +45,7 @@ def test_inserted_stars_stay_free_at_cased(page):
 )
 def test_a_math_word_with_its_raised_digits_is_the_word_and_a_mark(cell):
     page = f"<p>C-Reactive Protein, Cardiac</p><table><tr><td>{cell}</td><td>1.88</td></tr></table>"
-    assert R.repeat(R.Repeat(R.Text("C-Reactive Protein, Cardiac", 0), 2), views.html(page))[0]
+    assert R.repeat(R.Repeat(text_claims.Text("C-Reactive Protein, Cardiac", 0), 2), views.html(page))[0]
 
 
 @pytest.mark.parametrize("page", ["<p>the area is $x^{2}$ and $cm^{2}$</p>"])

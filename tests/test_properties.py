@@ -25,12 +25,11 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 from test_invariants import DATASET, answer, fixture_tests
 
-from omni_parse_bench import data
-from omni_parse_bench.math import equations
-from omni_parse_bench.reading import normalize, views
+from omni_parse_bench import data, equations, normalize, views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 LIVE = bool(os.environ.get("OPB_DATASET")) and (DATASET / data.MANIFEST).exists()
 TESTS = scorer.check(data.read_manifest(DATASET)[1]) if LIVE else fixture_tests()
 HTML_TESTS = [t for t in TESTS if "html" in answer(t)]
@@ -68,8 +67,8 @@ def test_leading_raised_decimals_fold_symmetrically_and_idempotently(prefix, dot
     folded = normalize.fold(raised)
     assert folded == normalize.fold(point)
     assert normalize.fold(folded) == folded
-    assert runners.found(runners.Text(raised, 0), views.html(f"<p>{point}</p>"))[0]
-    assert runners.found(runners.Text(point, 0), views.html(f"<p>{raised}</p>"))[0]
+    assert text_claims.found(text_claims.Text(raised, 0), views.html(f"<p>{point}</p>"))[0]
+    assert text_claims.found(text_claims.Text(point, 0), views.html(f"<p>{raised}</p>"))[0]
 
 
 @given(st.lists(st.sampled_from(["|", "‖", "[", "]", "⟦", "⟧", "T", "⊤", "⊺", "script:T", "x", "_(", ")"]),
@@ -207,15 +206,15 @@ def test_a_number_is_found_as_written_and_never_with_a_digit_changed(digits, sep
     def page(x):
         return views.html(f"<p>{_html.escape(before, quote=False)}</p><p>{x}</p>")
 
-    assume(runners.number(s) is not None and not runners.found(runners.Number(s), page(""))[0])
-    assert runners.found(runners.Number(s), page(s))[0]
-    assert not runners.found(runners.Number(s), page(other))[0]
+    assume(runners.number(s) is not None and not text_claims.found(text_claims.Number(s), page(""))[0])
+    assert text_claims.found(text_claims.Number(s), page(s))[0]
+    assert not text_claims.found(text_claims.Number(s), page(other))[0]
 
 
 @given(st.integers(1, 10**9).map(str), st.text("0123456789", min_size=1, max_size=3), st.booleans())
 def test_digits_inside_a_longer_digit_run_are_not_present(digits, glue, front):
     page = html_page(glue + digits if front else digits + glue)
-    assert not runners.present(runners.Present(runners.Text(digits, 0)), page)[0]
+    assert not runners.present(text_claims.Present(text_claims.Text(digits, 0)), page)[0]
 
 
 @given(st.integers(1, 10**6).map(str), st.text("0123456789", min_size=1, max_size=3), st.booleans())
@@ -223,7 +222,7 @@ def test_an_order_item_with_a_digit_glued_on_never_passes(digits, glue, front):
     item = f"{digits}. Alpha" if front else f"Alpha {digits}"
     glued = f"{glue}{item}" if front else f"{item}{glue}"
     page = html_page(f"{glued} then Omega")
-    assert not runners.order(runners.Order(item, "Omega", 0), page)[0]
+    assert not text_claims.order(text_claims.Order(item, "Omega", 0), page)[0]
 
 
 @given(st.lists(WORD, min_size=2, max_size=8).map(" ".join), st.data())
@@ -252,13 +251,7 @@ def test_text_within_its_edits_is_found(text, data):
     # reads a role change as an edit
     # beyond any budget: the old reading of this law holds with `chain` off (spec_decisions_v15.md 12:30(3);
     # nearest earlier: v1.5k Q4 l.66, v1.5n-J l.124-134)
-    # And a word whose letters are all deleted also loses its blank, which is charged (SP, spec_decisions_v15.md:384:
-    # `lorem sed ut` needs 3 edits, not 2, to reach `lorem sed`): the budget of the draw is its edits plus one per
-    # wholly deleted word
-    deleted = {i for i, kind in edits if kind == "d"}
-    spans = [m.span() for m in re.finditer(r"\S+", text)]
-    wholly = sum(1 for a, b in spans if set(range(a, b)) <= deleted)
-    assert runners.found(runners.Text(text, k + wholly), views.html(f"<p>{''.join(out)}</p>"))[0] is kept
+    assert text_claims.found(text_claims.Text(text, k), views.html(f"<p>{''.join(out)}</p>"))[0] is kept
 
 
 TAG = st.sampled_from([
@@ -280,7 +273,7 @@ def test_no_html_is_graded_an_error(t, html):
 def test_the_real_tests_with_an_edit_budget_are_the_ones_the_certificate_counts():
     """M23b's entry and present-text.md count the real tests that carry a `max_diffs` of 1 or more."""
     present = [t for t in TESTS
-               if isinstance(t.params, runners.Present) and isinstance(t.params.content, runners.Text)]
+               if isinstance(t.params, text_claims.Present) and isinstance(t.params.content, text_claims.Text)]
     cells = [t for t in TESTS if isinstance(t.params, runners.TableCell)]
     assert (len(present), sum(t.params.content.max_diffs >= 1 for t in present)) == (3684, 1370)
     assert (len(cells), sum(t.params.max_diffs >= 1 for t in cells)) == (5386, 62)

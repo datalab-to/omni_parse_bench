@@ -16,7 +16,7 @@ from metamorphic.common import HOLDS, relation
 from omni_bench_core.errors import SystemFailed
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
-from omni_parse_bench.scorers.unit_tests import compare, runners
+from omni_parse_bench.scorers.unit_tests import compare, runners, text_claims
 
 OUTPUTS = ("html", "blocks")
 BAD_HTML = [0, 1.5, True, [], {}, b"<p>x</p>", ["<p>x</p>"], {"html": "<p>x</p>"}]
@@ -137,8 +137,8 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
     # And a table with `<td>` outside a `<tr>` is a table (09:35, spec_decisions_v15.md:471: HTML parsing is the WHATWG
     # tokenizer everywhere, tables included; it gives the cells an implied row): the label's next cell in the row is the
     # stop, so the field is blank and passes, and a value beside the label fails as a cell
-    field = runners.Present(runners.Text("Date of birth:", 0), True, runners.Text("__/__/____", 0),
-                            (runners.Text("Name:", 0), runners.Text("Place of birth:", 0)))
+    field = text_claims.Present(text_claims.Text("Date of birth:", 0), True, text_claims.Text("__/__/____", 0),
+                            (text_claims.Text("Name:", 0), text_claims.Text("Place of birth:", 0)))
     rows = "<table><tr><td>Date of birth:</td><td>Place of birth:</td></tr><tr><td>01/02/1990</td><td></td></tr></table>"
     flat = "<table><td>Date of birth:</td><td>Place of birth:</td><td>01/02/1990</td><td></td></table>"
     beside = "<table><td>Date of birth:</td><td>01/02/1990</td></table>"

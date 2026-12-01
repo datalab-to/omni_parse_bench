@@ -19,16 +19,16 @@ from hypothesis import strategies as st
 from test_properties import TESTS
 
 from metamorphic.common import HOLDS, escaped, every_real_test, passes, relation
-from omni_parse_bench.reading.normalize import fold
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.normalize import fold
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 # ----------------------------------------------------------------------------------------- equations
 
 
 def latex(tex: str, page_tex: str, display: bool = False) -> bool:
     """Whether the equation test for `tex` passes on a page that writes `page_tex` as maths."""
     wrapped = f"$${escaped(page_tex)}$$" if display else f"${escaped(page_tex)}$"
-    return passes(runners.Present(runners.Latex(tex)), f"<p>{wrapped}</p>")
+    return passes(text_claims.Present(text_claims.Latex(tex)), f"<p>{wrapped}</p>")
 
 
 # One entry per fold: the spellings that render as one answer (a display one needs `$$`).
@@ -408,7 +408,8 @@ FIXED_LATEX = [
     r"\langle x, y \rangle \cdot z",
 ]
 LATEX = [
-    t for t in TESTS if isinstance(t.params, runners.Present) and isinstance(t.params.content, runners.Latex)
+    t for t in TESTS
+    if isinstance(t.params, text_claims.Present) and isinstance(t.params.content, text_claims.Latex)
 ]
 
 
@@ -431,9 +432,9 @@ def _applies(rewrites: dict, expect: bool):
             if alt is None:
                 continue
             ran += 1
-            original = runners.Present(runners.Latex(tex))
+            original = text_claims.Present(text_claims.Latex(tex))
             both = (
-                passes(runners.Present(runners.Latex(alt)), f"<p>$${escaped(tex)}$$</p>"),
+                passes(text_claims.Present(text_claims.Latex(alt)), f"<p>$${escaped(tex)}$$</p>"),
                 passes(original, f"<p>$${escaped(alt)}$$</p>"),
             )
             if both != (expect, expect):
@@ -528,7 +529,7 @@ SHOWN = st.text(string.ascii_lowercase, min_size=3, max_size=6)
 
 
 def text_test(text: str):
-    return runners.Present(runners.Text(text, 0))
+    return text_claims.Present(text_claims.Text(text, 0))
 
 
 @relation(HOLDS, domain=f"{len(BEFORE_A_DECIMAL)} openings x both orders, digits drawn by Hypothesis")
@@ -580,9 +581,9 @@ def test_a_number_test_reads_a_raised_dot_like_a_full_stop(whole, fraction, open
     decimal point there too."""
     # Given a number written with a decimal point and the pages that write the point raised and flat
     # When the tests run; Then the whole number passes on the raised page, and the digits alone agree
-    n = runners.Present(runners.Number(f"{whole}.{fraction}"))
+    n = text_claims.Present(text_claims.Number(f"{whole}.{fraction}"))
     assert passes(n, f"<p>{escaped(opening)}{whole}·{fraction}</p>")
-    d = runners.Present(runners.Number(fraction))
+    d = text_claims.Present(text_claims.Number(fraction))
     assert passes(d, f"<p>{escaped(opening)}·{fraction}</p>") == passes(
         d, f"<p>{escaped(opening)}.{fraction}</p>"
     )
@@ -598,7 +599,8 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
     # Given every real text string, with its end classified
     n, bad = 0, []
     for t in TESTS:
-        if not isinstance(t.params, runners.Present) or not isinstance(t.params.content, runners.Text):
+        p = t.params
+        if not isinstance(p, text_claims.Present) or not isinstance(p.content, text_claims.Text):
             continue
         x = t.params.content.text
         # (a string with a dollar, a backslash or a tag would be read as maths or markup, not as text)
@@ -832,7 +834,8 @@ def test_every_real_text_string_as_the_base_of_a_script_in_maths_or_markup_gives
     # Given every real text string that can be a context (no dollar, tag, backslash or entity in it)
     n, bad = 0, []
     for t in TESTS:
-        if not isinstance(t.params, runners.Present) or not isinstance(t.params.content, runners.Text):
+        p = t.params
+        if not isinstance(p, text_claims.Present) or not isinstance(p.content, text_claims.Text):
             continue
         x = t.params.content.text
         if not x or re.search(r"[$\\<>&]", x) or not re.search(r"[A-Za-z]", x):

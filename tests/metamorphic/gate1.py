@@ -15,6 +15,7 @@ from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 BUDGETS = (0, 1, 2, 3)
 
 
@@ -31,24 +32,25 @@ def at(gold: str, page: str, point: str, k: int = 0) -> bool:
 
 
 def present(gold: str, page: str, k: int = 0, *, exact: bool = False) -> bool:
-    return R.present(R.Present(R.Text(gold, 0 if exact else k, exact_case=exact)), views.html(page))[0]
+    claim = text_claims.Text(gold, 0 if exact else k, exact_case=exact)
+    return R.present(text_claims.Present(claim), views.html(page))[0]
 
 
 def absent(gold: str, page: str, k: int = 0) -> bool:
     """The verdict of an absent test: passes when the page does not print the reading."""
-    return R.present(R.Present(R.Text(gold, k), absent=True), views.html(page))[0]
+    return R.present(text_claims.Present(text_claims.Text(gold, k), absent=True), views.html(page))[0]
 
 
 def order(before: str, after: str, page: str, k: int = 0) -> bool:
-    return R.order(R.Order(before, after, k), views.html(page))[0]
+    return text_claims.order(text_claims.Order(before, after, k), views.html(page))[0]
 
 
 def repeat(gold: str, n: int, page: str) -> bool:
-    return R.repeat(R.Repeat(R.Text(gold, 0), n), views.html(page))[0]
+    return R.repeat(R.Repeat(text_claims.Text(gold, 0), n), views.html(page))[0]
 
 
 def number(gold: str, page: str) -> bool:
-    return R.present(R.Present(R.Number(gold)), views.html(page))[0]
+    return R.present(text_claims.Present(text_claims.Number(gold)), views.html(page))[0]
 
 
 def cell(gold: str, page_text: str, k: int = 0) -> bool:

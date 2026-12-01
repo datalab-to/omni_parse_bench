@@ -8,6 +8,7 @@ import pytest
 from omni_parse_bench import score
 from omni_parse_bench.reading import markdown
 from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 DOB, MASK = "Date of birth:", "__/__/____"
@@ -52,8 +53,8 @@ def rows(*rs: str) -> str:
 def test_a_blank_after_test_loads_with_its_roles():
     t, = gold_of(args())
     p = t.params
-    assert p.blank_after and p.content == R.Text(DOB, 0) and p.printed == R.Text(MASK, 0)
-    assert p.stops == (R.Text("Name:", 0), R.Text("Place of birth:", 0))
+    assert p.blank_after and p.content == text_claims.Text(DOB, 0) and p.printed == text_claims.Text(MASK, 0)
+    assert p.stops == (text_claims.Text("Name:", 0), text_claims.Text("Place of birth:", 0))
 
 
 def test_the_roles_are_optional():
@@ -63,7 +64,7 @@ def test_the_roles_are_optional():
 
 def test_a_plain_present_test_is_unchanged():
     p = gold_of({"content": text(DOB)}, {})[0].params
-    assert p == R.Present(R.Text(DOB, 0)) and not p.blank_after
+    assert p == text_claims.Present(text_claims.Text(DOB, 0)) and not p.blank_after
 
 
 @pytest.mark.parametrize("role", ["printed", "stops"])

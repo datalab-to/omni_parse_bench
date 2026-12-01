@@ -20,8 +20,9 @@ from metamorphic.common import (CELL, HOLDS, INTENDED, LAYOUT, deviation, escape
                                 more_evidence, passes, relation)
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
-from omni_parse_bench.scorers.unit_tests.runners import _area as area
-from omni_parse_bench.scorers.unit_tests.runners import _intersection as intersection
+from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
+from omni_parse_bench.scorers.unit_tests.layout_format import _intersection as intersection
 
 LABELS = st.sampled_from(views.LABELS)
 # Boxes on a 1/64 grid, and scales and shifts by powers of two, so the arithmetic is exact.
@@ -36,7 +37,7 @@ BLOCKS = st.lists(st.tuples(LABELS, GRID_BOX), max_size=5)
 def layout_passes(place, kind, blocks, scale=1.0, dx=0.0, dy=0.0) -> bool:
     """Whether a layout_kind test of `kind` at `place` passes on `blocks`, every box scaled then shifted."""
     move = lambda b: (b[0] * scale + dx, b[1] * scale + dy, b[2] * scale + dx, b[3] * scale + dy)  # noqa: E731
-    test = layout_format.LayoutKind(runners.Text("x", 0, tuple(map(move, place))), kind)
+    test = layout_format.LayoutKind(text_claims.Text("x", 0, tuple(map(move, place))), kind)
     return layout_format.layout_kind(test, [views.Block(label, move(b), "") for label, b in blocks])[0]
 
 

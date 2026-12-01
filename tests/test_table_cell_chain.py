@@ -10,6 +10,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def cell(gold: str, page_text: str, k: int = 0) -> bool:
     page = f"<table><tr><td>{html.escape(page_text, quote=False)}</td></tr></table>"
     return R.table_cell(R.TableCell(gold, {}, k), views.html(page))[0]
@@ -50,7 +51,8 @@ def test_n2_a_compatibility_unit_symbol_reads_as_unit_plus_exponent(gold, out):
 
 
 def _present(gold: str, page_text: str, k: int = 0) -> bool:
-    return R.found(R.Text(gold, k), views.html(f"<p>{html.escape(page_text, quote=False)}</p>"))[0]
+    page = views.html(f"<p>{html.escape(page_text, quote=False)}</p>")
+    return text_claims.found(text_claims.Text(gold, k), page)[0]
 
 
 # Terra on a8006ed: table_cell takes wrap readings only from the chain's wrap law, so it agrees with present
@@ -96,7 +98,7 @@ def _markup(gold: str, inner: str, k: int = 0) -> tuple[bool, bool]:
     cell_ok = R.table_cell(
         R.TableCell(gold, {}, k), views.html(f"<table><tr><td>{inner}</td></tr></table>"),
     )[0]
-    para_ok = R.found(R.Text(gold, k), views.html(f"<p>{inner}</p>"))[0]
+    para_ok = text_claims.found(text_claims.Text(gold, k), views.html(f"<p>{inner}</p>"))[0]
     return cell_ok, para_ok
 
 

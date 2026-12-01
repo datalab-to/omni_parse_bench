@@ -19,7 +19,7 @@
   ],
   "environment_variables": {
    "OPB_EXPLAIN": [
-    "omni_parse_bench/scorers/unit_tests/runners.py"
+    "omni_parse_bench/scorers/unit_tests/text_claims.py"
    ],
    "OPB_RAISE_SCORER_ERRORS": [
     "omni_parse_bench/errors.py",
@@ -438,37 +438,24 @@
     "trim"
    ],
    "omni_parse_bench.scorers.unit_tests.runners": [
-    "ABSENT_MAX_DIFFS_SHARE",
-    "ABSENT_MIN_CHARS",
-    "Arg",
     "Block",
     "Box",
     "Digits",
     "EPS",
-    "Latex",
     "Mark",
-    "Number",
-    "Order",
     "PageNearEmpty",
-    "Present",
     "Repeat",
     "Runner",
     "SILENT",
     "TABLE_MIN_RATIO",
     "TYPES",
     "TableCell",
-    "Text",
     "VALID",
     "Verbatim",
-    "absent",
-    "absent_collisions",
     "blank_after",
-    "found",
     "negative",
     "number",
-    "order",
     "page_near_empty",
-    "plain",
     "present",
     "repeat",
     "run",
@@ -511,6 +498,23 @@
     "read",
     "test",
     "wants"
+   ],
+   "omni_parse_bench.scorers.unit_tests.text_claims": [
+    "ABSENT_MAX_DIFFS_SHARE",
+    "ABSENT_MIN_CHARS",
+    "Arg",
+    "Box",
+    "Latex",
+    "Mark",
+    "Number",
+    "Order",
+    "Present",
+    "Text",
+    "absent",
+    "absent_collisions",
+    "found",
+    "order",
+    "plain"
    ],
    "omni_parse_bench.scorers.unit_tests.unit_tests": [
     "Line",
@@ -660,13 +664,14 @@
     "lines": 1,
     "no_excess": 5,
     "quantifiers": 1,
-    "runners": 78,
+    "runners": 66,
     "schema": 2,
     "score": 3,
     "tests": 37,
+    "text_claims": 65,
     "unit_tests": 3
    },
-   "omni_parse_bench.scorers.unit_tests.runners": {
+   "omni_parse_bench.scorers.unit_tests.layout_format": {
     "_area": 2,
     "_intersection": 2
    },

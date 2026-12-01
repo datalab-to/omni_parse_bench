@@ -14,7 +14,7 @@ import pytest
 
 from omni_parse_bench import vocab
 from omni_parse_bench.scorers.unit_tests import quantifiers as q
-from omni_parse_bench.scorers.unit_tests import runners, schema, tests
+from omni_parse_bench.scorers.unit_tests import runners, schema, tests, text_claims
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "scoring" / "schema.md"
 
@@ -39,8 +39,8 @@ def test_the_gate_of_an_empty_output_is_the_tables():
     assert negative == {"present", "no_excess_repeats", "layout_absent"}
     assert schema.SCHEMA["present.absent"].gate == schema.BLANK and schema.SCHEMA["present"].gate == schema.FAIL
     assert schema.SCHEMA["repeat"].gate == schema.COUNTED == schema.SCHEMA["page_near_empty"].gate
-    assert runners.negative(no_excess.NoExcessRepeats(runners.Text("x", 0)))
-    assert not runners.negative(runners.Repeat(runners.Text("x", 0), 1))
+    assert runners.negative(no_excess.NoExcessRepeats(text_claims.Text("x", 0)))
+    assert not runners.negative(runners.Repeat(text_claims.Text("x", 0), 1))
 
 
 def test_the_page_shows_the_table():
@@ -109,7 +109,7 @@ def test_the_order_lint_flags_a_pair_that_can_pass_on_unrelated_copies():
 
 
 def test_a_table_cell_with_a_shape_is_a_for_all_row():
-    plain = runners.TableCell(runners.Text("x", 0), {}, 0, (), None, (), {})
+    plain = runners.TableCell(text_claims.Text("x", 0), {}, 0, (), None, (), {})
     shaped = plain._replace(shapes={"right": "empty"})
     assert schema.variant("table_cell", plain).quantifier == schema.EXISTS
     assert schema.variant("table_cell", shaped).quantifier == schema.ALL

@@ -11,6 +11,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import lines as _lines
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 PAGE = data.Page("p", "d", "s", "pages/p.pdf", "gold/p.json", ("html",))
@@ -239,7 +240,7 @@ def test_a_runner_raising_on_a_well_formed_output_is_raised_naming_its_test(monk
     """A bug of ours, never the provider's fault: raised, since a score with the test left out is wrong."""
     def broken(t, v):
         raise KeyError("oops")
-    monkeypatch.setitem(runners.TYPES, "present", (runners.Present, broken))
+    monkeypatch.setitem(runners.TYPES, "present", (text_claims.Present, broken))
     with pytest.raises(KeyError) as e:
         score({"html": "<p>alpha</p>"}, TESTS)
     assert TESTS[0].id in " ".join(e.value.__notes__)

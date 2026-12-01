@@ -12,8 +12,9 @@ from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def passes(gold: str, page: str) -> bool:
-    return runners.present(runners.Present(runners.Text(gold, 0)), views.html(page))[0]
+    return runners.present(text_claims.Present(text_claims.Text(gold, 0)), views.html(page))[0]
 
 
 def test_negation_in_latex_reads_as_the_negation_sign():

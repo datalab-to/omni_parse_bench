@@ -7,8 +7,9 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def verdict(text: str, n: int, page: str) -> bool:
-    return runners.repeat(runners.Repeat(runners.Text(text, 0), n), views.html(page))[0]
+    return runners.repeat(runners.Repeat(text_claims.Text(text, 0), n), views.html(page))[0]
 
 
 FAITHFUL = "<p>LCR meter 4284A</p><p>LCRメータ4284A</p>"       # an English line, its Japanese line

@@ -8,8 +8,8 @@ import pytest
 
 from metamorphic.common import escaped, passes
 from metamorphic.test_fold_and_case import why_a_deletion_cannot_count
-from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 LEADER_TEXTS = [
     "Hevesy Istvan . . . . . Julius Knaack",
     "Name . . . 12",                 # exactly 3 items: deleting one dot changes the fold
@@ -51,7 +51,7 @@ LEADER_TEXTS = [
 
 @pytest.mark.parametrize("text", LEADER_TEXTS)
 def test_the_leader_restatement_agrees_with_the_scorer_on_each_deletion(text):
-    p = runners.Present(runners.Text(text, 0))
+    p = text_claims.Present(text_claims.Text(text, 0))
     assert passes(p, f"<p>{escaped(text)}</p>")
     for i, c in enumerate(text):
         why = why_a_deletion_cannot_count(text, i)

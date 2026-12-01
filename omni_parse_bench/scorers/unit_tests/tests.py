@@ -20,7 +20,7 @@ from omni_parse_bench import chain, vocab
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 
-from . import runners, schema
+from . import runners, schema, text_claims
 
 FIELDS = ("id", "test_type", "output_type", "derivation", "tags", "args", "settings")
 KINDS = {"text": ("text", "max_diffs"), "number": ("number",), "latex": ("latex",)}
@@ -75,7 +75,7 @@ def read(path: str | Path) -> tuple[Test, ...]:
 
     tests = read("dataset/gold/<page_id>.json")   # one page's tests
     tests[0].test_type          # "present"
-    tests[0].params             # runners.Present(content=runners.Text(text="...", max_diffs=1))
+    tests[0].params             # text_claims.Present(content=text_claims.Text(text="...", max_diffs=1))
     by_page(tests)              # tests by page id
     """
     path = Path(path)
@@ -217,22 +217,22 @@ def _shared_diffs(where: str, args: Mapping[str, Any], rs: list[str]) -> int:
     return ds.pop()
 
 
-def _present(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Present:
+def _present(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> text_claims.Present:
     if "absent" in settings:
         return _absent(where, args, settings)
     blank = _blank_after(where, args, settings)
     content = _arg(where, "content", args["content"])
     if not blank:
-        return runners.Present(content)
-    return runners.Present(content, True, _arg(where, "printed", args["printed"])
+        return text_claims.Present(content)
+    return text_claims.Present(content, True, _arg(where, "printed", args["printed"])
                            if "printed" in args else None,
                            tuple(_arg(where, "stops", a) for a in args.get("stops", [])))
 
 
-def _order(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Order:
+def _order(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> text_claims.Order:
     _no(where, settings)
     b, a = (args[r]["max_diffs"] for r in ("before", "after"))
-    return runners.Order(_text(where, "order", args, "before"), _text(where, "order", args, "after"), b,
+    return text_claims.Order(_text(where, "order", args, "before"), _text(where, "order", args, "after"), b,
                          None if a == b else a)
 
 
@@ -384,10 +384,11 @@ def _verbatim(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) 
                           content["max_diffs"] if content else 0)
 
 
-def _absent(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Present:
+def _absent(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> text_claims.Present:
     """A present test with `{"absent": true}`, checked: its settings are exactly that, its one role a text arg
     of at least `ABSENT_MIN_CHARS` folded characters (a specific reading; whether the page prints it is the
-    author's check, `runners.absent_collisions`), with `max_diffs` at most `ABSENT_MAX_DIFFS_SHARE` of them;
+    author's check,
+    `text_claims.absent_collisions`), with `max_diffs` at most `ABSENT_MAX_DIFFS_SHARE` of them;
     no place, no exact_case."""
     if not (set(settings) == {"absent"} and settings["absent"] is True):
         raise ValueError(f"{where}: present's settings are {{}}, exactly {{\"blank_after\": true}} or "
@@ -399,13 +400,14 @@ def _absent(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
         raise ValueError(f"{where}: an absent content is a text arg {{text, max_diffs}} (no place, no "
                          f"exact_case, no number or latex), not {c!r:.80}")
     n = len(normalize.fold(c["text"])) if isinstance(c["text"], str) else 0
-    if n < runners.ABSENT_MIN_CHARS:
-        raise ValueError(f"{where}: an absent content must have at least {runners.ABSENT_MIN_CHARS} "
+    if n < text_claims.ABSENT_MIN_CHARS:
+        raise ValueError(f"{where}: an absent content must have at least {text_claims.ABSENT_MIN_CHARS} "
                          f"characters after folding (it has {n}), so that it names a specific reading")
-    if isinstance(c["max_diffs"], int) and c["max_diffs"] > (top := int(n * runners.ABSENT_MAX_DIFFS_SHARE)):
+    share = text_claims.ABSENT_MAX_DIFFS_SHARE
+    if isinstance(c["max_diffs"], int) and c["max_diffs"] > (top := int(n * share)):
         raise ValueError(f"{where}: an absent content's max_diffs must be at most {top} (a quarter of its "
                          f"{n} folded characters), not {c['max_diffs']}")
-    return runners.Present(_arg(where, "content", c), absent=True)
+    return text_claims.Present(_arg(where, "content", c), absent=True)
 
 
 def _layout_absent(where: str, args: Mapping[str, Any],
@@ -450,7 +452,7 @@ def arg_kinds(test_type: str, args: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(k for k in KINDS if k in found)
 
 
-def _arg(where: str, role: str, a: Any) -> runners.Arg:
+def _arg(where: str, role: str, a: Any) -> text_claims.Arg:
     """An arg as the runner's content: its kind is its key, never guessed from its value."""
     match _kind(where, role, a):
         case "text":
@@ -467,9 +469,9 @@ def _arg(where: str, role: str, a: Any) -> runners.Arg:
                     f"{where}: {role}'s exact_case and max_diffs {a['max_diffs']!r} exclude each other: "
                     f"a changed letter case costs one edit, so a budget would let the wrong case pass. "
                     f"Set max_diffs to 0, or drop exact_case")
-            return runners.Text(a["text"], a["max_diffs"], _place(where, role, a.get("place", [])), exact)
-        case "number": return runners.Number(a["number"])
-        case _: return runners.Latex(a["latex"])
+            return text_claims.Text(a["text"], a["max_diffs"], _place(where, role, a.get("place", [])), exact)
+        case "number": return text_claims.Number(a["number"])
+        case _: return text_claims.Latex(a["latex"])
 
 
 def _flag(a: Any) -> str | None:
@@ -537,7 +539,7 @@ def _no(where: str, settings: Mapping[str, Any]) -> None:
 
 @functools.cache
 def _hints(Params: type) -> dict[str, Any]:
-    return typing.get_type_hints(Params, globalns=vars(runners))
+    return typing.get_type_hints(Params)   # each parameter type resolves its names in its own module
 
 
 def _typed(v: Any, hint: Any) -> bool:

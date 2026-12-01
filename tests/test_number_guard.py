@@ -7,12 +7,13 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def present(gold: str, page: str, md: int) -> bool:
-    return R.present(R.Present(R.Text(gold, md)), views.html(f"<p>{page}</p>"))[0]
+    return R.present(text_claims.Present(text_claims.Text(gold, md)), views.html(f"<p>{page}</p>"))[0]
 
 
 def order(before: str, after: str, page: str, md: int) -> bool:
-    return R.order(R.Order(before, after, md), views.html(page))[0]
+    return text_claims.order(text_claims.Order(before, after, md), views.html(page))[0]
 
 
 def cell(gold: str, page: str, md: int, **relations) -> bool:
@@ -103,7 +104,7 @@ def test_the_why_says_a_number_differs():
     ok, why = R.table_cell(R.TableCell("a", {"up": "Total 12"}, 1),
                            views.html("<table><tr><td>Total 13</td></tr><tr><td>a</td></tr></table>"))
     assert not ok and "other numbers" in why
-    ok, why = R.order(R.Order("Total: 40", "ZZZ", 0), views.html("<p>Total: 400</p><p>ZZZ</p>"))
+    ok, why = text_claims.order(text_claims.Order("Total: 40", "ZZZ", 0), views.html("<p>Total: 400</p><p>ZZZ</p>"))
     assert not ok and "longer number" in why
 
 

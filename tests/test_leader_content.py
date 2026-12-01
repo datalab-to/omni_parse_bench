@@ -190,9 +190,12 @@ def test_a_number_content_with_a_trailing_paren_is_found_inside_a_bracket():
     from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
-    assert R.present(R.Present(R.Number("0,0295)")), views.html("<p>(p = 0,0295) cor</p>"))[0]
+    from omni_parse_bench.scorers.unit_tests import text_claims
+    claim = text_claims.Present(text_claims.Number("0,0295)"))
+    assert R.present(claim, views.html("<p>(p = 0,0295) cor</p>"))[0]
     assert R.present(
-        R.Present(R.Number("0,0295)")), views.html("<p><em>(p = 0</em>,<em>0295) cor</em></p>"),
+        text_claims.Present(text_claims.Number("0,0295)")),
+        views.html("<p><em>(p = 0</em>,<em>0295) cor</em></p>"),
     )[0]
 
 

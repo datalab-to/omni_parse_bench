@@ -9,6 +9,7 @@ from omni_parse_bench.reading import markdown, normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def test_unclosed_fence_is_not_a_code_block():
     h = markdown.to_html("```markdown\n# Title\n\nBody text\n")
     assert "<h1>" in h and "<pre>" not in h
@@ -111,12 +112,12 @@ def test_less_than_sign_is_not_a_tag():
 def test_a_less_than_sign_before_a_letter_does_not_swallow_the_blocks_after_it():
     html = "<p>p <q</p><p>Total due</p><p>r> s</p>"
     assert views.text(html).split() == ["p", "<q", "Total", "due", "r>", "s"]
-    assert runners.found(runners.Text("Total due", 0), views.html(html))[0]
+    assert text_claims.found(text_claims.Text("Total due", 0), views.html(html))[0]
 
 
 def test_a_comment_leaves_no_space():
     assert views.text("<p>12<!-- a note -->5</p>").strip() == "125"
-    assert runners.found(runners.Number("125"), views.html("<p>12<!-- -->5</p>"))[0]
+    assert text_claims.found(text_claims.Number("125"), views.html("<p>12<!-- -->5</p>"))[0]
 
 
 @pytest.mark.parametrize("html", [
@@ -376,7 +377,7 @@ def test_a_reference_list_is_text():
     ("<p>Deposit $___ 10% of $___</p>", "10%"),
 ])
 def test_dollars_around_a_form_blank_arent_math(html, number):
-    assert runners.found(runners.Number(number), views.html(html))[0]
+    assert text_claims.found(text_claims.Number(number), views.html(html))[0]
 
 
 def test_two_prices_are_never_the_ends_of_one_math_span():
@@ -387,7 +388,7 @@ def test_two_prices_are_never_the_ends_of_one_math_span():
 
 def test_a_price_beside_math_is_not_its_span():
     html = "<p>Cost was US$5 and the Mann-Whitney $U$ test was run</p>"
-    assert runners.found(runners.Text("the Mann-Whitney U test", 0), views.html(html))[0]
+    assert text_claims.found(text_claims.Text("the Mann-Whitney U test", 0), views.html(html))[0]
 
 
 def test_inline_math_still_reads_as_its_text():
@@ -396,7 +397,8 @@ def test_inline_math_still_reads_as_its_text():
 
 def test_a_bullet_starting_a_paragraph_reads_as_it_does_inline():
     html = "<p>P.O. BOX 2000</p><p>• CORTLAND, NY 13045-0900</p>"
-    assert runners.found(runners.Text("P.O. BOX 2000 • CORTLAND, NY 13045-0900", 0), views.html(html))[0]
+    claim = text_claims.Text("P.O. BOX 2000 • CORTLAND, NY 13045-0900", 0)
+    assert text_claims.found(claim, views.html(html))[0]
 
 
 def test_a_table_cell_isnt_matched_by_one_of_its_paragraphs():
@@ -411,7 +413,7 @@ def test_a_table_cell_isnt_matched_by_one_of_its_paragraphs():
     ("<p>Balance ____ -120</p>", "-120"),
 ])
 def test_a_negative_number_after_leaders_keeps_its_sign(html, number):
-    assert runners.found(runners.Number(number), views.html(html))[0]
+    assert text_claims.found(text_claims.Number(number), views.html(html))[0]
 
 
 def test_leaders_fold_away_however_they_are_spaced():
@@ -426,7 +428,7 @@ def test_a_full_stop_before_a_blank_stays():
 def test_a_block_break_stops_a_leader_run(mark):
     page = f"<p>a {mark}</p><p>{mark * 2}</p>"
     assert normalize.fold(views.text(page)) == f"a {mark} {mark * 2}"
-    assert runners.found(runners.Text(f"a {mark}", 0), views.html(page))[0]
+    assert text_claims.found(text_claims.Text(f"a {mark}", 0), views.html(page))[0]
     # Within a block, white space and a <br> or a newline still sit inside a run
     for inside in (f"<p>a {mark} {mark} {mark} b</p>", f"<p>a {mark}<br>{mark * 2} b</p>",
                    f"<p>a {mark}\n{mark * 2} b</p>"):
@@ -438,7 +440,7 @@ def test_a_line_end_hyphen_joins_across_a_block_break_as_across_a_line_break():
     for page in ("<p>Head-</p>\n<p>quarters</p>", "<p>Head-</p><p>quarters</p>", "<p>Head-<br>quarters</p>",
                  "<p>Head-\nquarters</p>"):
         assert normalize.fold(views.text(page)) == "headquarters", page
-    assert runners.order(runners.Order("Progressive Head- quarters", "New York", 0),
+    assert text_claims.order(text_claims.Order("Progressive Head- quarters", "New York", 0),
                          views.html("<p>at the Progressive Head-</p>\n<p>quarters in New York</p>"))[0]
 
 
@@ -446,7 +448,7 @@ def test_a_trailing_underscore_before_a_bullet_blank_passes_as_markdown_and_as_h
     md = markdown.to_html("lorem _\n\n• ____\n")
     html = "<p>lorem _</p><p>• ____</p>"
     for page in (md, html):
-        assert runners.found(runners.Text("lorem _", 0), views.html(page))[0], page
+        assert text_claims.found(text_claims.Text("lorem _", 0), views.html(page))[0], page
 
 
 @pytest.mark.parametrize("text, folded", [
@@ -564,7 +566,7 @@ def test_a_square_root_sign_before_an_operand_stays_a_root(text):
 
 def test_a_tick_written_as_a_root_sign_matches_the_checked_box_glyphs_both_ways():
     for glyph in "√✓✔☑☒":
-        assert runners.found(runners.Text(f"{glyph} Done", 0), views.html("<p>√ Done</p>"))[0]
-        assert runners.found(runners.Text("√ Done", 0), views.html(f"<p>{glyph} Done</p>"))[0]
-    assert not runners.found(runners.Text("√ Done", 0), views.html("<p>☐ Done</p>"))[0]
-    assert not runners.found(runners.Text("√2 Done", 0), views.html("<p>☒2 Done</p>"))[0]
+        assert text_claims.found(text_claims.Text(f"{glyph} Done", 0), views.html("<p>√ Done</p>"))[0]
+        assert text_claims.found(text_claims.Text("√ Done", 0), views.html(f"<p>{glyph} Done</p>"))[0]
+    assert not text_claims.found(text_claims.Text("√ Done", 0), views.html("<p>☐ Done</p>"))[0]
+    assert not text_claims.found(text_claims.Text("√2 Done", 0), views.html("<p>☒2 Done</p>"))[0]

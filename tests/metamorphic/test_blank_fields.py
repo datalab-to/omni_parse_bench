@@ -19,18 +19,19 @@ from metamorphic.common import (HOLDS, escaped, every_real_test, more_evidence, 
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 TARGET, MASK = "Date of birth:", "__/__/____"
 OTHERS = {"Name:": "Ann Lee", "Place of birth:": "Paris", "Phone:": "555 0101", "Email:": "ann at example.org"}
 
 
-def blank_test(labels=tuple(OTHERS), label=TARGET) -> runners.Present:
+def blank_test(labels=tuple(OTHERS), label=TARGET) -> text_claims.Present:
     """The field's test: its label, its printed mask, and the other fields' labels as stops."""
-    return runners.Present(runners.Text(label, 0), True, runners.Text(MASK, 0),
-                           tuple(runners.Text(x, 0) for x in labels))
+    return text_claims.Present(text_claims.Text(label, 0), True, text_claims.Text(MASK, 0),
+                           tuple(text_claims.Text(x, 0) for x in labels))
 
 
-def plain_test(label=TARGET) -> runners.Present:
-    return runners.Present(runners.Text(label, 0))
+def plain_test(label=TARGET) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(label, 0))
 
 
 # ------------------------------------------------------------------------------------------ the layouts
@@ -232,9 +233,9 @@ def test_every_real_exact_text_passes_blank_after_only_where_plain_present_does(
                  f"<table><tr><td>{escaped(text)}</td><td></td></tr></table>",
                  f"<table><tr><td>{escaped(text)}</td><td>x</td></tr></table>"]
         for page in pages:
-            blank = runners.Present(runners.Text(text, 0), True)
+            blank = text_claims.Present(text_claims.Text(text, 0), True)
             if passes(blank, page):
-                assert passes(runners.Present(runners.Text(text, 0)), page), (t.id, page)
+                assert passes(text_claims.Present(text_claims.Text(text, 0)), page), (t.id, page)
                 both += 1
     assert both, "no real test passes blank_after: the check is empty"
 
@@ -248,11 +249,12 @@ import json, sys
 sys.path.insert(0, sys.argv[1])
 from omni_parse_bench import views
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import text_claims
 out = []
 for kind, value, max_diffs, exact, page in json.load(sys.stdin):
-    arg = {"text": lambda: runners.Text(value, max_diffs, (), exact), "number": lambda: runners.Number(value),
-           "latex": lambda: runners.Latex(value)}[kind]()
-    out.append(list(runners.present(runners.Present(arg), views.html(page))))
+    arg = {"text": lambda: text_claims.Text(value, max_diffs, (), exact), "number": lambda: text_claims.Number(value),
+           "latex": lambda: text_claims.Latex(value)}[kind]()
+    out.append(list(runners.present(text_claims.Present(arg), views.html(page))))
 json.dump(out, sys.stdout)
 """
 
@@ -278,14 +280,14 @@ def old_present(old_package, cases) -> list[tuple[bool, str]]:
 
 
 def new_present(cases) -> list[tuple[bool, str]]:
-    return [tuple(runners.present(runners.Present(arg_of(*c[:4])), views.html(c[4]))) for c in cases]
+    return [tuple(runners.present(text_claims.Present(arg_of(*c[:4])), views.html(c[4]))) for c in cases]
 
 
 def arg_of(kind, value, max_diffs, exact):
     """The content arg of a (kind, value, max_diffs, exact) case."""
     if kind == "text":
-        return runners.Text(value, max_diffs, (), exact)
-    return runners.Number(value) if kind == "number" else runners.Latex(value)
+        return text_claims.Text(value, max_diffs, (), exact)
+    return text_claims.Number(value) if kind == "number" else text_claims.Latex(value)
 
 
 @relation(HOLDS, domain="300 random text tests (0 to 2 edits, either case rule) on 6 pages each, 1,800 in all; "
@@ -329,11 +331,11 @@ def test_every_real_present_test_keeps_its_old_verdict(old_package):
     cases = []
     for t in TESTS:
         p = t.params
-        if not isinstance(p, runners.Present):
+        if not isinstance(p, text_claims.Present):
             continue
         c = p.content
-        kind, value = ("text", c.text) if isinstance(c, runners.Text) else (
-            ("number", c.number) if isinstance(c, runners.Number) else ("latex", c.latex))
+        kind, value = ("text", c.text) if isinstance(c, text_claims.Text) else (
+            ("number", c.number) if isinstance(c, text_claims.Number) else ("latex", c.latex))
         if "√" in value:
             continue    # a `√` is a checked box since the fold reads it as a tick: its whys name ☒, not √
         shown = f"$${value}$$" if kind == "latex" else escaped(value)

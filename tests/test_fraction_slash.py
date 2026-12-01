@@ -7,11 +7,12 @@ import pytest
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 SLASH = "⁄"
 
 
 def present(gold: str, page: str, k: int = 0) -> bool:
-    return R.present(R.Present(R.Text(gold, k)), views.html(f"<p>{page}</p>"))[0]
+    return R.present(text_claims.Present(text_claims.Text(gold, k)), views.html(f"<p>{page}</p>"))[0]
 
 
 @pytest.mark.parametrize("a, b", [("1/2", f"1{SLASH}2"), ("½", f"1{SLASH}2"), ("6351/409", f"6351{SLASH}409"),

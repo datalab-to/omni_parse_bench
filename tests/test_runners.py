@@ -12,6 +12,7 @@ from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def html(s: str) -> views.Html:
     return views.html(s)
 
@@ -23,14 +24,14 @@ def html(s: str) -> views.Html:
 def test_a_leading_raised_decimal_point_matches_a_full_stop(prefix, dot):
     raised, point = f"{prefix}{dot}2480550383", f"{prefix}.2480550383"
     assert normalize.fold(raised) == normalize.fold(point)
-    assert R.found(R.Text(raised, 0), html(f"<p>{point}</p>"))[0]
-    assert R.found(R.Text(point, 0), html(f"<p>{raised}</p>"))[0]
+    assert text_claims.found(text_claims.Text(raised, 0), html(f"<p>{point}</p>"))[0]
+    assert text_claims.found(text_claims.Text(point, 0), html(f"<p>{raised}</p>"))[0]
 
 
 @pytest.mark.parametrize("text", ["太原·2020", "A·1", "太原∙2020", "A∙1", "(a)·1", "x)·2", "x]·2"])
 def test_a_middle_dot_after_a_letter_is_not_a_decimal_point(text):
     assert normalize.fold(text) == text.lower()
-    assert not R.found(R.Text(text, 0), html(f"<p>{text.replace('·', '.').replace('∙', '.')}</p>"))[0]
+    assert not text_claims.found(text_claims.Text(text, 0), html(f"<p>{text.replace('·', '.').replace('∙', '.')}</p>"))[0]
 
 
 @pytest.mark.parametrize("source, count", [
@@ -51,8 +52,8 @@ def test_page_near_empty_counts_non_space_characters_outside_alt_text(source, co
 
 
 def test_present_allows_exactly_the_edits_it_says():
-    assert R.present(R.Present(R.Text("a" * 39, 2)), html("<p>" + "a" * 37 + "bb</p>"))[0]
-    assert not R.present(R.Present(R.Text("a" * 39, 1)), html("<p>" + "a" * 37 + "bb</p>"))[0]
+    assert R.present(text_claims.Present(text_claims.Text("a" * 39, 2)), html("<p>" + "a" * 37 + "bb</p>"))[0]
+    assert not R.present(text_claims.Present(text_claims.Text("a" * 39, 1)), html("<p>" + "a" * 37 + "bb</p>"))[0]
 
 
 @pytest.mark.parametrize("gold, page, edits", [
@@ -70,7 +71,7 @@ def test_present_needs_one_edit_per_edit_at_any_place(gold, page, edits):
     substituted, inserted or deleted, or two adjacent letters swapped, is one edit), and fails with one fewer:
     an inserted, deleted, or moved letter, or a text at the edge of the page, gets no discount."""
     def passes(k):
-        return R.present(R.Present(R.Text(gold, k)), html(f"<p>{page}</p>"))[0]
+        return R.present(text_claims.Present(text_claims.Text(gold, k)), html(f"<p>{page}</p>"))[0]
     assert passes(edits)
     assert not passes(edits - 1)
 
@@ -99,7 +100,7 @@ def test_present_needs_one_edit_per_edit_at_any_place(gold, page, edits):
     ("3 Park Street, Boston, Mass.", "3 Park Street, Boston, Mass.", True),
 ])
 def test_an_exact_match_is_not_cut_out_of_a_longer_number(needle, text, passes):
-    assert R.present(R.Present(R.Text(needle, 0)), html(f"<p>{text}</p>"))[0] is passes
+    assert R.present(text_claims.Present(text_claims.Text(needle, 0)), html(f"<p>{text}</p>"))[0] is passes
 
 
 @pytest.mark.parametrize("text, passes", [
@@ -112,7 +113,7 @@ def test_an_exact_match_is_not_cut_out_of_a_longer_number(needle, text, passes):
     ("1. Intro duction ... 2. Methods", True),
 ])
 def test_order_items_are_not_cut_out_of_a_longer_number(text, passes):
-    assert R.order(R.Order("1. Introduction", "2. Methods", 0), html(f"<p>{text}</p>"))[0] is passes
+    assert text_claims.order(text_claims.Order("1. Introduction", "2. Methods", 0), html(f"<p>{text}</p>"))[0] is passes
 
 
 @pytest.mark.parametrize("text, passes", [
@@ -122,7 +123,7 @@ def test_order_items_are_not_cut_out_of_a_longer_number(text, passes):
 ])
 def test_order_squeezed_item_is_not_cut_out_of_a_longer_number(text, passes):
     v = html(f"<p>{text}</p>")
-    assert R.order(R.Order("Set of 6pcs Summicron used lenses T2.0", "18mm/f", 0), v)[0] is passes
+    assert text_claims.order(text_claims.Order("Set of 6pcs Summicron used lenses T2.0", "18mm/f", 0), v)[0] is passes
 
 
 @pytest.mark.parametrize("needle, text, passes", [
@@ -134,17 +135,17 @@ def test_order_squeezed_item_is_not_cut_out_of_a_longer_number(text, passes):
     ("305357", "x 3 0 5 3 5 7 y", False),
 ])
 def test_a_squeezed_match_is_not_glued_to_the_digits_around_it(needle, text, passes):
-    assert R.present(R.Present(R.Text(needle, 0)), html(f"<p>{text}</p>"))[0] is passes
+    assert R.present(text_claims.Present(text_claims.Text(needle, 0)), html(f"<p>{text}</p>"))[0] is passes
 
 
 def test_a_number_is_strict_on_digits_and_separators():
     v = html("<p>total 1 234 567,89 EUR and 1,234,567.89 USD</p>")
     # An ISO currency code binds to the number as its unit, so `1,234,567.89 USD` is one Quantity and no copy of the
     # Number (quantity_spec_v1.5m.md:7 and :49; qty_atomic, docs/scoring/chain.md:33)
-    assert not R.found(R.Number("1,234,567.89"), v)[0]
-    assert R.found(R.Number("1,234,567.89"), html("<p>total 1,234,567.89 and more</p>"))[0]
-    assert not R.found(R.Number("1,234,567.80"), v)[0]
-    assert not R.found(R.Number("1,234,567.89"), html("<p>total 1 234 567,89 EUR</p>"))[0]
+    assert not text_claims.found(text_claims.Number("1,234,567.89"), v)[0]
+    assert text_claims.found(text_claims.Number("1,234,567.89"), html("<p>total 1,234,567.89 and more</p>"))[0]
+    assert not text_claims.found(text_claims.Number("1,234,567.80"), v)[0]
+    assert not text_claims.found(text_claims.Number("1,234,567.89"), html("<p>total 1 234 567,89 EUR</p>"))[0]
 
 
 @pytest.mark.parametrize("gold, text, passes", [
@@ -164,8 +165,8 @@ def test_a_number_is_strict_on_digits_and_separators():
     ("1,240.00", "$1,240.00", True),
 ])
 def test_a_number_matches_separators_as_the_gold_writes_them(gold, text, passes):
-    assert R.VALID["present"][0](R.Present(R.Number(gold)))
-    assert R.found(R.Number(gold), html(f"<p>{text}</p>"))[0] is passes
+    assert R.VALID["present"][0](text_claims.Present(text_claims.Number(gold)))
+    assert text_claims.found(text_claims.Number(gold), html(f"<p>{text}</p>"))[0] is passes
 
 
 @pytest.mark.parametrize("gold, text, passes", [
@@ -182,19 +183,19 @@ def test_a_number_matches_separators_as_the_gold_writes_them(gold, text, passes)
     ("12", "12. Next", True),
 ])
 def test_a_number_is_not_cut_out_of_a_longer_decimal(gold, text, passes):
-    assert R.found(R.Number(gold), html(f"<p>{text}</p>"))[0] is passes
+    assert text_claims.found(text_claims.Number(gold), html(f"<p>{text}</p>"))[0] is passes
 
 
 def test_a_number_keeps_sign_and_percent():
     v = html("<p>change 4.8% and 12.5</p>")
-    assert R.found(R.Number("4.8%"), v)[0]
-    assert not R.found(R.Number("-4.8%"), v)[0]
-    assert not R.found(R.Number("12.5%"), v)[0]
+    assert text_claims.found(text_claims.Number("4.8%"), v)[0]
+    assert not text_claims.found(text_claims.Number("-4.8%"), v)[0]
+    assert not text_claims.found(text_claims.Number("12.5%"), v)[0]
 
 
 def test_a_number_sees_through_latex():
     v = html(r"<p>mass <math>m_{\text{r}}\,2.8 \times 10^6</math></p>")
-    assert R.found(R.Number("2.8"), v)[0]
+    assert text_claims.found(text_claims.Number("2.8"), v)[0]
 
 
 @pytest.mark.parametrize("token, core", [
@@ -207,12 +208,12 @@ def test_number_reads_separators(token, core):
 
 def test_order_reads_folded_text():
     v = html("<p>Alpha section</p><p>Beta section</p>")
-    assert R.order(R.Order("ALPHA section", "beta SECTION", 1), v)[0]
+    assert text_claims.order(text_claims.Order("ALPHA section", "beta SECTION", 1), v)[0]
 
 
 def test_repeat_does_not_count_a_longer_word():
     v = html("<p>Passive Income and Loss</p><p>Nonpassive Income and Loss</p><p>Passive Income and Loss</p>")
-    assert R.repeat(R.Repeat(R.Text("Passive Income and Loss", 0), 2), v)[0]
+    assert R.repeat(R.Repeat(text_claims.Text("Passive Income and Loss", 0), 2), v)[0]
 
 
 # Cases: other separators, a longer number, a sign, parentheses, a currency or percent sign, an image
@@ -267,14 +268,14 @@ def test_repeat_does_not_count_a_longer_word():
     ("2", 2, "<ol><li>a</li><li>b 2</li></ol>", False),
 ])
 def test_repeat_counts_a_number_as_present_finds_it(gold, count, text, passes):
-    t = R.Repeat(R.Number(gold), count)
+    t = R.Repeat(text_claims.Number(gold), count)
     assert R.VALID["repeat"][0](t)
     ok, why = R.repeat(t, html(text))
     assert ok is passes, why
 
 
 def test_repeat_of_a_number_says_how_many_copies_it_found():
-    ok, why = R.repeat(R.Repeat(R.Number("1,240"), 3), html("<p>1,240</p><p>1,240</p>"))
+    ok, why = R.repeat(R.Repeat(text_claims.Number("1,240"), 3), html("<p>1,240</p><p>1,240</p>"))
     assert not ok and why == "'1,240' appears 2x, not 3x"
 
 
@@ -329,7 +330,7 @@ def test_a_block_covering_half_a_place_holds_it_at_any_scale():
     place = (0.623881554931733, 0.0, 0.9572148882650664, 0.5)
     half = (0.623881554931733, 0.0, 0.7905482215983997, 0.5)
     for scale in (1.0, 0.375):
-        t = layout_format.LayoutKind(R.Text("x", 0, (tuple(x * scale for x in place),)), "text")
+        t = layout_format.LayoutKind(text_claims.Text("x", 0, (tuple(x * scale for x in place),)), "text")
         assert layout_format.layout_kind(t, (R.Block("text", tuple(x * scale for x in half), ""),))[0], scale
 
 
@@ -337,7 +338,7 @@ def test_layout_kind_reads_the_smallest_block_holding_the_place():
     place = ((0.1, 0.1, 0.4, 0.15),)
     page = R.Block("table", (0.0, 0.0, 1.0, 1.0), "")
     line = R.Block("heading", (0.09, 0.09, 0.5, 0.16), "Results")
-    t = layout_format.LayoutKind(R.Text("Results", 0, place), "heading")
+    t = layout_format.LayoutKind(text_claims.Text("Results", 0, place), "heading")
     assert layout_format.layout_kind(t, (page, line))[0]
     assert not layout_format.layout_kind(t, (page,))[0]
     assert not layout_format.layout_kind(t, (R.Block("heading", (0.5, 0.5, 0.9, 0.9), ""),))[0]
@@ -362,7 +363,7 @@ def test_the_area_tie_does_not_depend_on_the_scale_of_the_boxes():
 
 def test_a_list_item_or_form_field_block_is_text_and_nothing_else_is():
     place = ((0.1, 0.1, 0.4, 0.15),)
-    text, heading = (layout_format.LayoutKind(R.Text("1. Mix well", 0, place), k) for k in ("text", "heading"))
+    text, heading = (layout_format.LayoutKind(text_claims.Text("1. Mix well", 0, place), k) for k in ("text", "heading"))
     for label in ("text", "list", "form", "table", "heading"):
         block = (R.Block(label, (0.09, 0.09, 0.5, 0.16), ""),)
         assert layout_format.layout_kind(text, block)[0] == (label in ("text", "list", "form")), label
@@ -382,12 +383,12 @@ def test_every_registered_type_has_parameters_and_a_runner():
     ("n", False),
 ])
 def test_plain_is_equations_text_writes_without_loss(latex, plain):
-    assert R.plain(latex) is plain
+    assert text_claims.plain(latex) is plain
 
 
 def test_latex_accepts_the_plain_text_of_a_plain_equation():
-    assert R.found(R.Latex("\\alpha = 0.05"), views.html("<p>p at α = 0.05</p>"))[0]
-    assert not R.found(R.Latex("\\frac{a}{b}"), views.html("<p>a/b</p>"))[0]
+    assert text_claims.found(text_claims.Latex("\\alpha = 0.05"), views.html("<p>p at α = 0.05</p>"))[0]
+    assert not text_claims.found(text_claims.Latex("\\frac{a}{b}"), views.html("<p>a/b</p>"))[0]
 
 
 def test_a_section_label_may_be_written_as_the_rows_first_cell():
@@ -406,8 +407,8 @@ def test_a_section_label_may_be_written_as_the_rows_first_cell():
 @pytest.mark.parametrize("output", ["<p>Total 1,240<sup>1</sup></p>", "<p>Total 1,240¹</p>",
                                     "<p>Total 1,240<sup>a</sup></p>"])
 def test_a_footnote_marker_after_a_number_is_not_one_of_its_digits(output):
-    assert R.found(R.Number("1,240"), html(output))[0]
-    assert not R.found(R.Number("1,2401"), html(output))[0]
+    assert text_claims.found(text_claims.Number("1,240"), html(output))[0]
+    assert not text_claims.found(text_claims.Number("1,2401"), html(output))[0]
 
 
 @pytest.mark.parametrize("gold, output", [
@@ -418,7 +419,7 @@ def test_a_footnote_marker_after_a_number_is_not_one_of_its_digits(output):
     ("Smith", "<p>Smith[1]</p>"),
 ])
 def test_a_bracketed_footnote_marker_inside_the_text_is_ignored(gold, output):
-    assert R.present(R.Present(R.Text(gold, 0)), html(output))[0]
+    assert R.present(text_claims.Present(text_claims.Text(gold, 0)), html(output))[0]
 
 
 @pytest.mark.parametrize("gold, output, passes", [
@@ -430,18 +431,18 @@ def test_a_bracketed_footnote_marker_inside_the_text_is_ignored(gold, output):
     ("12 4", "<p>12[3] 4</p>", False),
 ])
 def test_a_footnote_marker_is_ignored_only_on_the_page_and_never_joins_digits(gold, output, passes):
-    assert R.present(R.Present(R.Text(gold, 0)), html(output))[0] == passes
+    assert R.present(text_claims.Present(text_claims.Text(gold, 0)), html(output))[0] == passes
 
 
 @pytest.mark.parametrize("output", ["<p><sup>1</sup>1,240</p>", "<p>Total<sup>1</sup>1,240</p>",
                                     "<p><sup>1</sup><b>1,240</b></p>", "<p><sup>*</sup>1,240</p>"])
 def test_a_footnote_mark_before_a_number_is_not_one_of_its_digits(output):
-    assert R.found(R.Number("1,240"), html(output))[0]
-    assert not R.found(R.Number("11,240"), html(output))[0]
+    assert text_claims.found(text_claims.Number("1,240"), html(output))[0]
+    assert not text_claims.found(text_claims.Number("11,240"), html(output))[0]
 
 
 def test_a_footnote_mark_before_a_negative_number_leaves_its_sign():
-    assert R.found(R.Number("-4.8%"), html("<p><sup>1</sup>-4.8%</p>"))[0]
+    assert text_claims.found(text_claims.Number("-4.8%"), html("<p><sup>1</sup>-4.8%</p>"))[0]
 
 
 @pytest.mark.parametrize("gold, output", [
@@ -454,7 +455,7 @@ def test_a_footnote_mark_before_a_negative_number_leaves_its_sign():
     ("Smith and Jones", "<p>Smith<sup>1</sup> and[2] Jones</p>"),
 ])
 def test_a_footnote_mark_set_as_a_superscript_inside_the_text_is_ignored(gold, output):
-    assert R.present(R.Present(R.Text(gold, 0)), html(output))[0]
+    assert R.present(text_claims.Present(text_claims.Text(gold, 0)), html(output))[0]
 
 
 @pytest.mark.parametrize("gold, output", [
@@ -470,7 +471,7 @@ def test_a_footnote_mark_set_as_a_superscript_inside_the_text_is_ignored(gold, o
     ("x + y", "<p><math>x^{2} + y^{2}</math></p>"),
 ])
 def test_a_superscript_that_is_no_footnote_mark_still_counts(gold, output):
-    assert not R.present(R.Present(R.Text(gold, 0)), html(output))[0]
+    assert not R.present(text_claims.Present(text_claims.Text(gold, 0)), html(output))[0]
 
 
 @pytest.mark.parametrize("gold, output", [
@@ -481,12 +482,12 @@ def test_a_raised_run_with_no_digit_keeps_its_mark_role_and_may_be_dropped(gold,
     # 09:25 (spec_decisions_v15.md:465-466), later than the 08:30 line these two cases stood under: a raised run with no
     # digit (a letter, `+`, a symbol) shows the same characters as its plain form and keeps its Mark role, so it may be
     # dropped where the Mark rules allow; it is only a raised DIGIT run that 09:15 keeps as a value
-    assert R.present(R.Present(R.Text(gold, 0)), html(output))[0]
+    assert R.present(text_claims.Present(text_claims.Text(gold, 0)), html(output))[0]
 
 
 def test_a_text_test_still_finds_a_superscript_written_inline():
-    assert R.present(R.Present(R.Text("m2 area", 0)), html("<p>m<sup>2</sup> area</p>"))[0]
-    assert R.order(R.Order("x2", "y", 0), html("<p>x<sup>2</sup> then y</p>"))[0]
+    assert R.present(text_claims.Present(text_claims.Text("m2 area", 0)), html("<p>m<sup>2</sup> area</p>"))[0]
+    assert text_claims.order(text_claims.Order("x2", "y", 0), html("<p>x<sup>2</sup> then y</p>"))[0]
 
 
 def test_an_image_description_beside_a_cells_text_doesnt_cost():
@@ -501,7 +502,7 @@ def test_a_cell_that_is_only_an_image_reads_as_its_alt_text():
 
 
 def test_a_squeezed_present_cut_out_of_a_longer_number_says_so():
-    ok, why = R.present(R.Present(R.Text("7777777 77", 0)), html("<p>id 7777777777777777777 x</p>"))
+    ok, why = R.present(text_claims.Present(text_claims.Text("7777777 77", 0)), html("<p>id 7777777777777777777 x</p>"))
     assert not ok and why == "'7777777 77' found only inside a longer number"
 
 
@@ -511,13 +512,13 @@ def test_a_squeezed_present_cut_out_of_a_longer_number_says_so():
     ("Total: 40", "x Total: 40.5"),
 ])
 def test_a_present_cut_out_of_a_longer_number_says_so(needle, text, max_diffs):
-    ok, why = R.present(R.Present(R.Text(needle, max_diffs)), html(f"<p>{text}</p>"))
+    ok, why = R.present(text_claims.Present(text_claims.Text(needle, max_diffs)), html(f"<p>{text}</p>"))
     assert not ok and why == f"{needle!r} found only inside a longer number"
 
 
 @pytest.mark.parametrize("max_diffs", [0, 1])
 def test_a_present_that_is_absent_still_says_not_found(max_diffs):
-    ok, why = R.present(R.Present(R.Text("Total: 40", max_diffs)), html("<p>Subtotal 99</p>"))
+    ok, why = R.present(text_claims.Present(text_claims.Text("Total: 40", max_diffs)), html("<p>Subtotal 99</p>"))
     assert not ok and why.startswith("'Total: 40' not found (best ")
 
 
@@ -532,7 +533,7 @@ def test_a_present_that_is_absent_still_says_not_found(max_diffs):
      "'before' text '1. Introduction' not found"),
 ])
 def test_an_order_item_cut_out_of_a_longer_number_says_so(before, after, text, why):
-    assert R.order(R.Order(before, after, 0), html(f"<p>{text}</p>")) == (False, why)
+    assert text_claims.order(text_claims.Order(before, after, 0), html(f"<p>{text}</p>")) == (False, why)
 
 
 def _edited(n: int, k: int) -> tuple[str, str]:
@@ -691,12 +692,12 @@ def test_page_near_empty_counts_a_list_items_number():
     ("<p>Total: 400</p><p>Total: 41</p>", False),   # and an edit may not touch the number
 ])
 def test_a_glued_copy_does_not_veto_a_fuzzy_match_elsewhere(text, passes):
-    assert R.present(R.Present(R.Text("Total: 40", 1)), html(text))[0] is passes
+    assert R.present(text_claims.Present(text_claims.Text("Total: 40", 1)), html(text))[0] is passes
 
 
 def test_a_squeezed_glued_copy_does_not_veto_a_fuzzy_match_elsewhere():
-    assert R.present(R.Present(R.Text("ab 1 2", 1)), html("<p>ab 123</p><p>xb 1 2</p>"))[0]
-    assert not R.present(R.Present(R.Text("ab 1 2", 1)), html("<p>ab 123</p>"))[0]
+    assert R.present(text_claims.Present(text_claims.Text("ab 1 2", 1)), html("<p>ab 123</p><p>xb 1 2</p>"))[0]
+    assert not R.present(text_claims.Present(text_claims.Text("ab 1 2", 1)), html("<p>ab 123</p>"))[0]
 
 
 @pytest.mark.parametrize("text, passes", [
@@ -710,18 +711,18 @@ def test_a_squeezed_glued_copy_does_not_veto_a_fuzzy_match_elsewhere():
     ("<p>1400</p>", False),
 ])
 def test_a_glued_copy_does_not_veto_a_spaced_copy_elsewhere(text, passes):
-    assert R.present(R.Present(R.Text("40", 0)), html(text))[0] is passes
+    assert R.present(text_claims.Present(text_claims.Text("40", 0)), html(text))[0] is passes
 
 
 @pytest.mark.parametrize("md", [0, 1, 2])
 def test_order_more_edits_never_lose_an_exact_start(md):
-    assert R.order(R.Order("a a", "a a", md), html("<p>a a a a</p>"))[0]
-    assert R.order(R.Order("Item 1", "Item 1 Item 1", md), html("<p>Item 1 Item 1 Item 1</p>"))[0]
+    assert text_claims.order(text_claims.Order("a a", "a a", md), html("<p>a a a a</p>"))[0]
+    assert text_claims.order(text_claims.Order("Item 1", "Item 1 Item 1", md), html("<p>Item 1 Item 1 Item 1</p>"))[0]
 
 
-_SEED_PROBE = ("from omni_parse_bench.scorers.unit_tests import runners as R; "
+_SEED_PROBE = ("from omni_parse_bench.scorers.unit_tests import text_claims; "
                "from omni_parse_bench import views; "
-               "print(R.order(R.Order('bba', 'b abb', 2), views.html('<p>b ba baa bbb ba</p>'))[0])")
+               "print(text_claims.order(text_claims.Order('bba', 'b abb', 2), views.html('<p>b ba baa bbb ba</p>'))[0])")
 
 
 def test_order_verdict_does_not_depend_on_the_hash_seed():
@@ -745,7 +746,7 @@ def test_order_that_passes_with_fewer_edits_passes_with_more():
     # 'aa' is in the squeezed text 'bbaabab' only, before 'aba'; with an edit to spend both are found in the
     # folded text, out of order there, which must not stop the squeezed text from passing.
     page = html("<p>b b a ab ab</p>")
-    assert [R.order(R.Order("aa", "a ba", k), page)[0] for k in range(2)] == [True, True]
+    assert [text_claims.order(text_claims.Order("aa", "a ba", k), page)[0] for k in range(2)] == [True, True]
 
 
 @pytest.mark.parametrize("gold, page, exact, passes", [
@@ -775,7 +776,7 @@ def test_order_that_passes_with_fewer_edits_passes_with_more():
     ("Smith and Jones", "<p>smith<sup>1</sup> and Jones</p>", True, False),
 ])
 def test_present_exact_case_keeps_case_and_every_other_fold(gold, page, exact, passes):
-    got, why = R.present(R.Present(R.Text(gold, 0, (), exact)), html(page))
+    got, why = R.present(text_claims.Present(text_claims.Text(gold, 0, (), exact)), html(page))
     assert got is passes
     assert passes or "not found" in why
 
@@ -804,9 +805,9 @@ def test_exact_case_is_an_arg_field_of_a_present_text_only():
 
 def test_exact_case_names_a_glued_number_not_a_case_when_both_apply():
     """Wrong case and a number glued on both fail; the reason says what the test's own fold sees."""
-    got, why = R.present(R.Present(R.Text("Total: 40", 0, (), True)), html("<p>total: 400</p>"))
+    got, why = R.present(text_claims.Present(text_claims.Text("Total: 40", 0, (), True)), html("<p>total: 400</p>"))
     assert not got and "not found" in why
-    got, why = R.present(R.Present(R.Text("Total: 40", 0, (), True)), html("<p>Total: 400</p>"))
+    got, why = R.present(text_claims.Present(text_claims.Text("Total: 40", 0, (), True)), html("<p>Total: 400</p>"))
     assert not got and "longer number" in why
 
 
@@ -825,6 +826,6 @@ def test_format_reads_the_marks_of_the_span_and_the_words_around_it():
 
 def test_format_does_not_change_what_a_text_test_reads():
     page = html("<p>Total <b>due</b> <sup>1</sup></p>")
-    assert R.found(R.Text("Total due", 0), page) == (True, "")
+    assert text_claims.found(text_claims.Text("Total due", 0), page) == (True, "")
     assert layout_format.format_mark(layout_format.Format("Total ", "due", None, 0, ("bold",), ()), page)[0]
     assert not layout_format.format_mark(layout_format.Format("Total ", "due", None, 0, ("italic",), ()), page)[0]

@@ -21,6 +21,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.reading.normalize import fold, fold_cased
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 LINE_END_HYPHEN = re.compile(r"[^\W\d_]-\s")    # a letter, a hyphen, a space: what fold may join
 LINE_END_HYPHEN_ANY = re.compile(r"[^\W\d_][-\u2010\u2011]\s")    # the same, with the Unicode hyphens
 ALPHABET = string.ascii_letters + string.digits + "éüñàçöå"
@@ -343,9 +344,9 @@ def test_every_real_exact_text_fails_with_any_character_deleted():
 
 def with_strings_changed(p, f):
     """The test params `p` with every text string they compare passed through `f`."""
-    if isinstance(p, runners.Present):
+    if isinstance(p, text_claims.Present):
         return p._replace(content=p.content._replace(text=f(p.content.text)))
-    if isinstance(p, runners.Order):
+    if isinstance(p, text_claims.Order):
         return p._replace(before=f(p.before), after=f(p.after))
     if isinstance(p, runners.Repeat):
         return p._replace(content=p.content._replace(text=f(p.content.text)))
@@ -377,8 +378,8 @@ def test_greek_and_cyrillic_case_folds_like_latin_case():
     for word in ("λόγος", "Άγιος", "Привет", "ёж", "ΛΌΓΟΣ".lower()):
         assert fold(word) == fold(word.upper()) == fold(word.title()), word
     # And a text test for a lower-case word passes on the page in capitals
-    assert passes(runners.Present(runners.Text("λόγος", 0)), "<p>ΛΌΓΟΣ</p>")
-    assert passes(runners.Present(runners.Text("Привет мир", 0)), "<p>ПРИВЕТ МИР</p>")
+    assert passes(text_claims.Present(text_claims.Text("λόγος", 0)), "<p>ΛΌΓΟΣ</p>")
+    assert passes(text_claims.Present(text_claims.Text("Привет мир", 0)), "<p>ПРИВЕТ МИР</p>")
 
 
 @relation(INTENDED, domain="4 words: straße, weiß, Bahnhofstraße, ışık")
@@ -390,7 +391,7 @@ def test_a_word_in_upper_case_passes_even_when_upper_case_changes_its_letters(wo
     dotless ı in the 4 sampled words, and polytonic Greek (ᾳ) in 12 of the 15 real tests that deviate. [M15b]
     Why it matters for a score: 'STRASSE' on a page is the word 'straße' in capitals."""
     # Given a word whose upper case changes its letters; When the page holds it in upper case; Then it passes
-    assert passes(runners.Present(runners.Text(word, 0)), f"<p>{word.upper()}</p>")
+    assert passes(text_claims.Present(text_claims.Text(word, 0)), f"<p>{word.upper()}</p>")
 
 
 CASE_NOTE = (f"all except the {len(known_ids('M15b'))} listed under M15b; upper and lower case give the same "
@@ -421,9 +422,9 @@ def test_every_real_text_test_passes_on_its_answer_in_another_case():
 # ------------------------------------------------------------------------ exact_case: the case kept
 
 
-def exact(text: str, edits: int = 0) -> runners.Present:
+def exact(text: str, edits: int = 0) -> text_claims.Present:
     """A present test of `text` whose arg sets `exact_case`."""
-    return runners.Present(runners.Text(text, edits, (), True))
+    return text_claims.Present(text_claims.Text(text, edits, (), True))
 
 
 def flipped(s: str, i: int) -> str:
@@ -487,7 +488,7 @@ def test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it(
     # When a page writes it with the case of one letter swapped
     page = f"<p>{escaped(flipped(s, i))}</p>"
     # Then a test without exact_case passes, and the same test with exact_case fails
-    assert passes(runners.Present(runners.Text(s, 0)), page)
+    assert passes(text_claims.Present(text_claims.Text(s, 0)), page)
     assert not passes(exact(s), page, exact=True)
 
 
@@ -617,4 +618,4 @@ def test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case(first, rest
     page = f"<p>{''.join(letters)}</p>"
     # Then the exact_case test fails, and the test without exact_case still passes
     assert not passes(exact(word), page, exact=True), page
-    assert passes(runners.Present(runners.Text(word, 0)), page), page
+    assert passes(text_claims.Present(text_claims.Text(word, 0)), page), page

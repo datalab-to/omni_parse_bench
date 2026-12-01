@@ -17,6 +17,7 @@ from metamorphic.common import HOLDS, REPEAT_NUMBER, escaped, more_evidence, pas
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 FILLER = ["foo", "bar", "baz"]
 
 
@@ -51,7 +52,7 @@ def test_a_number_repeat_test_needs_exactly_its_count(gold, n, rnd):
     Why it matters for a score: the count of a repeated number (a total, a dose, a value in several cells)
     is what a merged or invented cell changes; M5 states the same for text."""
     # Given a repeat test of n for a number; When the page writes it n times, among filler; Then it passes
-    r = runners.Repeat(runners.Number(gold), n)
+    r = runners.Repeat(text_claims.Number(gold), n)
     assert passes(r, page([gold] * n, rnd))
     # When it writes it n + 1 or n - 1 times; Then it fails
     assert not passes(r, page([gold] * (n + 1), rnd))
@@ -69,8 +70,8 @@ def test_a_number_written_with_other_separators_is_not_a_copy(gold, k, j, data, 
     assume(one_separator_changed(gold))     # a single digit has no separator to change
     others = data.draw(st.lists(st.sampled_from(one_separator_changed(gold)), min_size=j, max_size=j))
     pg = page([gold] * k + others, rnd)
-    assert passes(runners.Repeat(runners.Number(gold), k), pg), (gold, others)
-    assert not passes(runners.Repeat(runners.Number(gold), k + j), pg), (gold, others)
+    assert passes(runners.Repeat(text_claims.Number(gold), k), pg), (gold, others)
+    assert not passes(runners.Repeat(text_claims.Number(gold), k + j), pg), (gold, others)
 
 
 @relation(HOLDS)
@@ -83,8 +84,8 @@ def test_a_number_with_a_digit_glued_on_is_not_a_copy(gold, k, j, data, rnd):
     # Given k copies; When j others have a digit glued on; Then only the k count
     others = data.draw(st.lists(st.sampled_from(one_digit_glued(gold)), min_size=j, max_size=j))
     pg = page([gold] * k + others, rnd)
-    assert passes(runners.Repeat(runners.Number(gold), k), pg), (gold, others)
-    assert not passes(runners.Repeat(runners.Number(gold), k + j), pg), (gold, others)
+    assert passes(runners.Repeat(text_claims.Number(gold), k), pg), (gold, others)
+    assert not passes(runners.Repeat(text_claims.Number(gold), k + j), pg), (gold, others)
 
 
 @relation(HOLDS)
@@ -103,8 +104,8 @@ def test_a_decimal_with_a_trailing_zero_added_or_dropped_is_not_a_copy(whole, fr
     assume(all(o.rstrip(".") != gold and not o.endswith(".") for o in others))
     pg = page([gold] * k + others, rnd)
     # Then only the k copies count
-    assert passes(runners.Repeat(runners.Number(gold), k), pg), (gold, others)
-    assert not passes(runners.Repeat(runners.Number(gold), k + 1), pg), (gold, others)
+    assert passes(runners.Repeat(text_claims.Number(gold), k), pg), (gold, others)
+    assert not passes(runners.Repeat(text_claims.Number(gold), k + 1), pg), (gold, others)
 
 
 # A currency sign binds into the Quantity (qty_atomic, docs/scoring/chain.md:33; quantity_spec_v1.5m.md:75), so `$1` is one
@@ -123,7 +124,7 @@ def test_what_present_ignores_around_a_number_leaves_the_count_alone(gold, wraps
     # Given a repeat test of n; When each copy is written in one of the wrappings; Then it passes
     n = len(wraps)
     items = [w.format(gold) for w in wraps]
-    r = runners.Repeat(runners.Number(gold), n)
+    r = runners.Repeat(text_claims.Number(gold), n)
     assert passes(r, page(items, rnd)), items
     # When one copy more is written; Then it fails
     assert not passes(r, page([*items, gold], rnd)), items
@@ -138,9 +139,9 @@ def test_a_number_after_a_currency_sign_is_one_quantity_and_no_copy_of_the_numbe
     docs/scoring/chain.md:33, quantity_spec_v1.5m.md:75)."""
     assume(not any(c in gold for c in "$€"))
     # Given a number written plain once and after a currency sign once; Then only the plain copy counts
-    r = runners.Repeat(runners.Number(gold), 1)
+    r = runners.Repeat(text_claims.Number(gold), 1)
     assert passes(r, page([gold, wrap.format(gold)], rnd)), gold
-    assert not passes(runners.Repeat(runners.Number(gold), 2), page([gold, wrap.format(gold)], rnd)), gold
+    assert not passes(runners.Repeat(text_claims.Number(gold), 2), page([gold, wrap.format(gold)], rnd)), gold
 
 
 @relation(HOLDS)
@@ -152,12 +153,12 @@ def test_a_decimal_followed_by_a_point_and_a_digit_is_not_a_copy(gold, k, sep, d
     expects one more. [M34e]
     Why it matters for a score: as for M20, '12.5' cut out of '12.5.7' is a different number."""
     # Given k copies, some with clean tails (`12.5.`, `12.5, then`); When others have a point or comma, digits
-    r = runners.Repeat(runners.Number(gold), k)
+    r = runners.Repeat(text_claims.Number(gold), k)
     tails = ([".", ", then", ""] * 2)[:k]
     pg = page([f"{gold}{t}" for t in tails] + [f"{gold}{sep}{d}", f"{gold}{sep}{d}{d}"], rnd)
     # Then only the k copies count
     assert passes(r, pg), pg
-    assert not passes(runners.Repeat(runners.Number(gold), k + 1), pg), pg
+    assert not passes(runners.Repeat(text_claims.Number(gold), k + 1), pg), pg
 
 
 @pytest.mark.skipif(not REPEAT_NUMBER, reason="no number-repeat test in this set of tests")
@@ -190,18 +191,18 @@ def test_a_group_of_digits_is_not_counted_across_a_cell_a_paragraph_or_a_space(a
     gold = str(g)
     # Given the number in a cell of its own beside another: one copy
     cells = f"<table><tr><td>{a}</td><td>{gold}</td></tr></table>"
-    assert passes(runners.Repeat(runners.Number(gold), 1), cells)
+    assert passes(runners.Repeat(text_claims.Number(gold), 1), cells)
     # When a copy of it continues a group on its line ("Total 12 500") and another stands alone, one counts
     pg = f"<p>Total {a} {gold}</p><p>Fee {gold}</p>"
-    assert passes(runners.Repeat(runners.Number(gold), 1), pg), pg
-    assert not passes(runners.Repeat(runners.Number(gold), 2), pg), pg
+    assert passes(runners.Repeat(text_claims.Number(gold), 1), pg), pg
+    assert not passes(runners.Repeat(text_claims.Number(gold), 2), pg), pg
     # When a number grouped by a space is written in two cells or two paragraphs; Then it is not found
     grouped = f"{a} {gold}"
-    assert not passes(runners.Repeat(runners.Number(grouped), 1), f"<p>{a}</p><p>{gold}</p>")
-    assert not passes(runners.Repeat(runners.Number(grouped), 1), cells)
-    assert not passes(runners.Repeat(runners.Number(grouped), 1), f"<p>{a}<br>{gold}</p>")
+    assert not passes(runners.Repeat(text_claims.Number(grouped), 1), f"<p>{a}</p><p>{gold}</p>")
+    assert not passes(runners.Repeat(text_claims.Number(grouped), 1), cells)
+    assert not passes(runners.Repeat(text_claims.Number(grouped), 1), f"<p>{a}<br>{gold}</p>")
     # And written on one line it is found
-    assert passes(runners.Repeat(runners.Number(grouped), 1), f"<p>{grouped}</p>")
+    assert passes(runners.Repeat(text_claims.Number(grouped), 1), f"<p>{grouped}</p>")
 
 
 NUMBER_TOKENS = ["1,240", "12", "500", "12 500", "$1,240", "(4.8)", "-4.8", "4.8%", "1 000", "10", "5,5", "x",
@@ -221,4 +222,4 @@ def test_a_number_repeat_copy_is_one_present_finds(gold, tokens):
     # Given a page of numbers, marks and breaks; When repeat finds a copy; Then present finds it too
     page_html = "<p>" + " ".join(tokens) + "</p>"
     if runners._number_copies(gold, views.html(page_html)):
-        assert passes(runners.Present(runners.Number(gold)), page_html), page_html
+        assert passes(text_claims.Present(text_claims.Number(gold)), page_html), page_html

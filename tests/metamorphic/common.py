@@ -20,6 +20,7 @@ from omni_parse_bench import data
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 if os.environ.get("OPB_DATASET") and not LIVE:
     raise RuntimeError(f"OPB_DATASET={os.environ['OPB_DATASET']!r} holds no dataset (no manifest)")
 
@@ -88,7 +89,8 @@ def known_ids(label: str) -> set[str]:
 
 def is_exact(p) -> bool:
     """Whether a test's params ask for `exact_case` (only a `present` text arg can)."""
-    return isinstance(p, runners.Present) and isinstance(p.content, runners.Text) and p.content.exact_case
+    content = p.content if isinstance(p, text_claims.Present) else None
+    return isinstance(content, text_claims.Text) and content.exact_case
 
 
 def of(*kinds):
@@ -103,11 +105,11 @@ def exact_case_tests():
     return [t for t in TESTS if is_exact(t.params)]
 
 
-TEXT = [t for t in of(runners.Present) if isinstance(t.params.content, runners.Text)]
-NUMBER = [t for t in of(runners.Present) if isinstance(t.params.content, runners.Number)]
-ORDER = of(runners.Order)
-REPEAT = [t for t in of(runners.Repeat) if isinstance(t.params.content, runners.Text)]
-REPEAT_NUMBER = [t for t in of(runners.Repeat) if isinstance(t.params.content, runners.Number)]
+TEXT = [t for t in of(text_claims.Present) if isinstance(t.params.content, text_claims.Text)]
+NUMBER = [t for t in of(text_claims.Present) if isinstance(t.params.content, text_claims.Number)]
+ORDER = of(text_claims.Order)
+REPEAT = [t for t in of(runners.Repeat) if isinstance(t.params.content, text_claims.Text)]
+REPEAT_NUMBER = [t for t in of(runners.Repeat) if isinstance(t.params.content, text_claims.Number)]
 CELL, LAYOUT = of(runners.TableCell), of(layout_format.LayoutKind)
 
 for _name, _tests in [("text", TEXT), ("number", NUMBER), ("order", ORDER), ("repeat", REPEAT),
@@ -119,12 +121,12 @@ def text_strings(p) -> list[str]:
     """The text strings a test compares, in the order an id's `#n` counts them from 0: a present test's text;
     an order test's `before`, `after`; a repeat test's text; a table_cell test's cell, headings, section, row
     groups and relations. A number, latex or layout_kind test has none."""
-    if isinstance(p, runners.Present):
-        return [p.content.text] if isinstance(p.content, runners.Text) else []
-    if isinstance(p, runners.Order):
+    if isinstance(p, text_claims.Present):
+        return [p.content.text] if isinstance(p.content, text_claims.Text) else []
+    if isinstance(p, text_claims.Order):
         return [p.before, p.after]
     if isinstance(p, runners.Repeat):
-        return [p.content.text] if isinstance(p.content, runners.Text) else []
+        return [p.content.text] if isinstance(p.content, text_claims.Text) else []
     if isinstance(p, runners.TableCell):
         section = [p.section] if p.section else []
         return [p.cell, *p.headings, *section, *p.row_groups, *p.relations.values()]

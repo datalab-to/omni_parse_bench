@@ -8,6 +8,7 @@ import pytest
 from omni_parse_bench import score
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 H = "Johnathan Quincy Smithers"     # 25 characters after fold, over the floor of 20
@@ -29,7 +30,7 @@ def verdict(html: str, text: str = H, md: int = 3) -> tuple[bool, str]:
 
 def test_the_loader_takes_a_text_arg():
     [t] = gold_of({"text": H, "max_diffs": 5})
-    assert t.params == R.Present(R.Text(H, 5), absent=True)
+    assert t.params == text_claims.Present(text_claims.Text(H, 5), absent=True)
     assert gold.arg_kinds("present", t.args) == ("text",)
 
 
@@ -68,14 +69,14 @@ PAGES = [
 @pytest.mark.parametrize("html", PAGES)
 @pytest.mark.parametrize("md", [0, 3, 6])
 def test_absent_is_not_present_on_a_page_without_images(html, md):
-    present = R.present(R.Present(R.Text(H, md)), views.html(html))[0]
+    present = R.present(text_claims.Present(text_claims.Text(H, md)), views.html(html))[0]
     assert verdict(html, md=md)[0] is not present
 
 
 @pytest.mark.parametrize("html", [f"<img alt='{H}'>", f"<p>x</p><img src='a.png' alt=\"Patient: {H}\" />",
                                   f"![{H}](a.png)", f"<figure><img alt='{H}'><figcaption>Fig. 1</figcaption></figure>"])
 def test_an_image_description_is_not_read_though_present_reads_it(html):
-    assert R.present(R.Present(R.Text(H, 3)), views.html(html))[0]
+    assert R.present(text_claims.Present(text_claims.Text(H, 3)), views.html(html))[0]
     assert verdict(html + "<p>Fig. 1</p>") == (True, "")
     # Note: an image alone is an output with nothing to read: it fails like an empty one (tests/test_empty_gate.py)
     if "<p>" not in html and "<figcaption>" not in html:
@@ -86,8 +87,8 @@ def test_an_image_description_is_not_read_though_present_reads_it(html):
 
 def test_an_image_is_left_out_whole_not_its_neighbors():
     v = views.html(f"<p>Before</p><img alt='{H}'><p>{H}</p>")
-    assert R._visible(v).seen == R._visible(v).text
-    assert H in R._visible(v).text
+    assert text_claims._visible(v).seen == text_claims._visible(v).text
+    assert H in text_claims._visible(v).text
 
 
 @pytest.mark.parametrize("html", [f"<p>Patient name: {H}</p>", "<p>Patient name: Jonathan Quincy Smithers</p>",
@@ -117,9 +118,9 @@ def test_the_budget_reaches_a_near_copy_and_no_further():
 
 
 def test_a_collision_check_finds_the_reading_in_any_order_the_page_admits():
-    sign = R.Text("North station opens Tuesday", 3)
-    assert R.absent_collisions(["Opens Tuesday\nNorth station", "North station\nOpens Tuesday"], sign) == [1]
-    assert R.absent_collisions(["Opens Tuesday\nNorth station"], sign) == []
+    sign = text_claims.Text("North station opens Tuesday", 3)
+    assert text_claims.absent_collisions(["Opens Tuesday\nNorth station", "North station\nOpens Tuesday"], sign) == [1]
+    assert text_claims.absent_collisions(["Opens Tuesday\nNorth station"], sign) == []
     # Note: it runs the test's own search: glued words, a line hyphen and the budget count
-    assert R.absent_collisions(["NorthStationOpensTuesday", "North sta-\ntion opens Tuesday",
+    assert text_claims.absent_collisions(["NorthStationOpensTuesday", "North sta-\ntion opens Tuesday",
                                 "Nort station opens Tusday"], sign) == [0, 1, 2]

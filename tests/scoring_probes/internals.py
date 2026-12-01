@@ -5,9 +5,8 @@ import random
 
 from cases import cell, code, folds, order, reading, repeat, table, text
 
-from omni_parse_bench import tables, vocab
-from omni_parse_bench.reading import markdown, normalize, views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import markdown, normalize, tables, views, vocab
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as T
 
 
@@ -76,7 +75,7 @@ def edits(k: int, swap: bool):
                        "swap": out[:i] + out[i + 1] + out[i] + out[i + 2:]}[kind]
             hay = f"zq {out} qz"
             true = osa(needle, out)
-            passed = R.found(R.Text(needle, k), views.html(f"<p>{hay}</p>"))[0]
+            passed = text_claims.found(text_claims.Text(needle, k), views.html(f"<p>{hay}</p>"))[0]
             counts["cases"] += 1
             counts["passed above budget"] += passed and true > k
             counts["failed within budget"] += (not passed) and true <= k

@@ -20,6 +20,7 @@ from omni_parse_bench.reading.normalize import fold
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def phrase(words):
     return st.lists(st.sampled_from(words), min_size=1, max_size=3).map(" ".join)
 
@@ -56,9 +57,9 @@ def verdicts(kind: str, written: str, padded: bool = False) -> list[bool]:
     in a paragraph (`padded`: between other words, for present), before a paragraph 'tail' (order), or as
     the one cell of a table (table_cell)."""
     pad = "qq vv " if padded else ""
-    make, page = {"present": (lambda k: runners.Present(runners.Text(ANCHOR, k)),
+    make, page = {"present": (lambda k: text_claims.Present(text_claims.Text(ANCHOR, k)),
                               f"<p>{pad}{written}{pad[::-1]}</p>"),
-                  "order": (lambda k: runners.Order(ANCHOR, "tail", k), f"<p>{written}</p><p>tail</p>"),
+                  "order": (lambda k: text_claims.Order(ANCHOR, "tail", k), f"<p>{written}</p><p>tail</p>"),
                   "table_cell": (lambda k: runners.TableCell(ANCHOR, {}, k),
                                  f"<table><tr><td>{written}</td></tr></table>")}[kind]
     return [passes(make(k), page) for k in range(7)]
@@ -81,22 +82,22 @@ def test_a_test_that_passes_with_k_edits_allowed_passes_with_more(t, edits, rnd)
     Why it matters for a score: a larger edit budget may only forgive more, never fail a page it passed."""
     # Given a test, and a page holding its answer written `edits` edits off
     p = t.params
-    if isinstance(p, runners.Present):
+    if isinstance(p, text_claims.Present):
         garbled = p._replace(content=p.content._replace(text=with_edits(p.content.text, rnd, edits)))
-    elif isinstance(p, runners.Order):
+    elif isinstance(p, text_claims.Order):
         garbled = p._replace(before=with_edits(p.before, rnd, edits), after=with_edits(p.after, rnd, edits))
     else:
         garbled = p._replace(cell=with_edits(p.cell, rnd, edits))
     page = answer_page(garbled)
     # When the test is run with max_diffs 0, 1, ..., 6
     def budget(k):
-        return p._replace(content=p.content._replace(max_diffs=k)) if isinstance(p, runners.Present) \
+        return p._replace(content=p.content._replace(max_diffs=k)) if isinstance(p, text_claims.Present) \
             else p._replace(max_diffs=k)
     got = [passes(budget(k), page) for k in range(7)]
     # Then once it passes it keeps passing; with no edit it passes at its own budget (the gold's max_diffs)
     assert got == sorted(got), got
     if edits == 0:
-        assert got[p.content.max_diffs if isinstance(p, runners.Present) else p.max_diffs]
+        assert got[p.content.max_diffs if isinstance(p, text_claims.Present) else p.max_diffs]
     # And on the fixed text j = `edits` edits off, no budget below j passes ("always pass" fails here) and
     # budget j passes (table_cell too: it gets the same float slack as present)
     at = FIXED[:edits]
@@ -152,7 +153,7 @@ def test_present_charges_the_edits_it_once_forgave():
     swapped need 1. [M23a]
     Why it matters for a score: a text at the edge of the page, or a moved letter, gets no larger budget."""
     def verdicts(gold, page):
-        return [passes(runners.Present(runners.Text(gold, k)), f"<p>{page}</p>") for k in range(5)]
+        return [passes(text_claims.Present(text_claims.Text(gold, k)), f"<p>{page}</p>") for k in range(5)]
     # Given a gold, and a page that edits it; When the budget runs from 0 to 4
     # Then letters inserted, or deleted at its end, need one edit each
     assert needs_exactly(verdicts(ANCHOR, "lorem izpsum dolqor sit amjet"), 3)
@@ -193,12 +194,12 @@ def test_swapping_two_items_fails_order_but_not_present(before, after, in_one_pa
     # Given two texts with no word in common, on one line or in two paragraphs
     page = (lambda a, b: f"<p>{a} {b}</p>") if in_one_paragraph else (lambda a, b: f"<p>{a}</p><p>{b}</p>")
     # When the page holds them in that order, then swapped; Then order(before, after) passes, then fails
-    assert passes(runners.Order(before, after, 0), page(before, after))
-    assert not passes(runners.Order(before, after, 0), page(after, before))
+    assert passes(text_claims.Order(before, after, 0), page(before, after))
+    assert not passes(text_claims.Order(before, after, 0), page(after, before))
     # And each text passes present in either order
     for html in (page(before, after), page(after, before)):
-        assert passes(runners.Present(runners.Text(before, 0)), html)
-        assert passes(runners.Present(runners.Text(after, 0)), html)
+        assert passes(text_claims.Present(text_claims.Text(before, 0)), html)
+        assert passes(text_claims.Present(text_claims.Text(after, 0)), html)
 
 
 @every_real_test("order")
@@ -222,7 +223,7 @@ def test_every_real_order_item_is_present_in_either_order():
         for page in (f"<p>{escaped(p.before)}</p><p>{escaped(p.after)}</p>",
                      f"<p>{escaped(p.after)}</p><p>{escaped(p.before)}</p>"):
             bad += [(t.id, x[:40]) for x in (p.before, p.after)
-                    if not passes(runners.Present(runners.Text(x, p.max_diffs)), page)]
+                    if not passes(text_claims.Present(text_claims.Text(x, p.max_diffs)), page)]
     assert not bad, f"{len(bad)} item/page pairs fail present, e.g. {bad[:5]}"
 
 
@@ -232,7 +233,7 @@ AB = st.lists(st.text("ab", min_size=1, max_size=3), min_size=1, max_size=2).map
 def order_verdicts(before: str, after: str, page: str) -> list[bool]:
     """The verdicts of order(before, after) on a paragraph `page`, at each budget below both items'
     lengths."""
-    return [passes(runners.Order(before, after, k), f"<p>{page}</p>")
+    return [passes(text_claims.Order(before, after, k), f"<p>{page}</p>")
             for k in range(min(len(fold(before)), len(fold(after))))]
 
 
@@ -283,7 +284,7 @@ def test_repeat_needs_exactly_its_count(text, n, rnd):
     """A repeat test of n passes on a page with its text on n lines, and fails with n + 1 or n - 1. [M5]
     Why it matters for a score: repeat is the one test that catches a duplicated or a dropped line."""
     # Given a repeat test of n; When the page holds its text on n lines, among filler lines; Then it passes
-    r = runners.Repeat(runners.Text(text, 0), n)
+    r = runners.Repeat(text_claims.Text(text, 0), n)
     assert passes(r, page_with_lines(text, n, rnd))
     # When on n + 1 or n - 1 lines; Then it fails
     assert not passes(r, page_with_lines(text, n + 1, rnd))
@@ -302,7 +303,7 @@ def test_repeat_counts_a_copy_beside_a_script_written_without_spaces(text, unspa
     its word, so requiring one scored every system 0 on such a test."""
     # Given n lines each holding the text with a neighbor glued before or after it
     glue = lambda c: f"{c}{text}" if before else f"{text}{c}"  # noqa: E731
-    r = runners.Repeat(runners.Text(text, 0), n)
+    r = runners.Repeat(text_claims.Text(text, 0), n)
     # When the neighbor is of an unspaced script; Then every copy counts
     assert passes(r, "".join(f"<p>{glue(unspaced)}</p>" for _ in range(n)))
     # When it is of a spaced script; Then none counts, so a test of n fails
@@ -333,9 +334,9 @@ def broken_word_check(kind: str, left: str, right: str, glue: str, in_gold: bool
     word, broken = f"{left}-{right}", f"{left}-{glue}{right}"
     if in_gold:
         word, broken = f"{left}- {right}" if glue else word, word
-    return {"present": (runners.Present(runners.Text(word, 0)), f"<p>{broken}</p>"),
-            "order": (runners.Order(word, "tail", 0), f"<p>{broken}</p><p>tail</p>"),
-            "repeat": (runners.Repeat(runners.Text(word, 0), 1), f"<p>{broken}</p>"),
+    return {"present": (text_claims.Present(text_claims.Text(word, 0)), f"<p>{broken}</p>"),
+            "order": (text_claims.Order(word, "tail", 0), f"<p>{broken}</p><p>tail</p>"),
+            "repeat": (runners.Repeat(text_claims.Text(word, 0), 1), f"<p>{broken}</p>"),
             "table_cell": (runners.TableCell(word, {}, 0), f"<table><tr><td>{broken}</td></tr></table>"),
             }[kind]
 
@@ -387,9 +388,9 @@ def digit_glued(text: str, d: str) -> list[str]:
 
 def glued_pages(p, d: str) -> list[str]:
     """Pages holding the answer of a text, order or repeat test with the digit d glued to a digit end."""
-    if isinstance(p, runners.Present):
+    if isinstance(p, text_claims.Present):
         return [f"<p>{escaped(g)}</p>" for g in digit_glued(p.content.text, d)]
-    if isinstance(p, runners.Order):
+    if isinstance(p, text_claims.Order):
         return [*(f"<p>{escaped(g)}</p><p>{escaped(p.after)}</p>" for g in digit_glued(p.before, d)),
                 *(f"<p>{escaped(p.before)}</p><p>{escaped(g)}</p>" for g in digit_glued(p.after, d))]
     return ["".join(f"<p>{escaped(g)}</p>" for _ in range(p.expected_count))
@@ -399,8 +400,8 @@ def glued_pages(p, d: str) -> list[str]:
 def digit_edged(tests):
     """The tests with an ASCII string that starts or ends with a digit."""
     def edged(p):
-        strings = [p.content.text] if isinstance(p, runners.Present) else \
-            [p.before, p.after] if isinstance(p, runners.Order) else [p.content.text]
+        strings = [p.content.text] if isinstance(p, text_claims.Present) else \
+            [p.before, p.after] if isinstance(p, text_claims.Order) else [p.content.text]
         return any((x := s.strip()) and x.isascii() and (x[0].isdigit() or x[-1].isdigit()) for s in strings)
     return [t for t in tests if edged(t.params)]
 
@@ -416,7 +417,7 @@ def test_a_digit_glued_to_a_text_that_ends_in_a_digit_fails_present(n, k, front,
     Why it matters for a score: '2019' must not pass on '20190', even with edits allowed."""
     # Given a text test for '{n} alpha' or 'alpha {n}' with 0 to 2 edits allowed: it passes on its text
     text = f"{n} alpha" if front else f"alpha {n}"
-    p = runners.Present(runners.Text(text, k))
+    p = text_claims.Present(text_claims.Text(text, k))
     assert passes(p, f"<p>{text}</p>")
     # When a digit is glued to the number, in the same word; Then it fails
     assert not passes(p, f"<p>{d + text if front else text + d}</p>")
@@ -431,7 +432,7 @@ def test_a_digit_glued_to_a_line_that_ends_in_a_digit_fails_repeat(n, count, fro
     # Given a repeat test of '{n} alpha' or 'alpha {n}': it passes on its lines
     text = f"{n} alpha" if front else f"alpha {n}"
     glued = d + text if front else text + d
-    r = runners.Repeat(runners.Text(text, 0), count)
+    r = runners.Repeat(text_claims.Text(text, 0), count)
     assert passes(r, "".join(f"<p>{text}</p>" for _ in range(count)))
     # When a digit is glued to each line's number; Then it fails
     assert not passes(r, "".join(f"<p>{glued}</p>" for _ in range(count)))
@@ -463,11 +464,11 @@ def test_a_digit_glued_to_an_order_item_that_ends_in_a_digit_fails_order(n, d, f
     digit."""
     # Given an order test of two numbered items
     before, after = (f"{n}. alpha", f"{n + 1}. beta") if front else (f"alpha {n}", f"beta {n + 1}")
-    assert passes(runners.Order(before, after, 0), f"<p>{before}</p><p>{after}</p>")
+    assert passes(text_claims.Order(before, after, 0), f"<p>{before}</p><p>{after}</p>")
     # When a digit is glued to the number of one item, in the same word; Then it fails
     glued = (lambda x: d + x) if front else (lambda x: x + d)
     page = f"<p>{glued(before)}</p><p>{after}</p>" if glue_before else f"<p>{before}</p><p>{glued(after)}</p>"
-    assert not passes(runners.Order(before, after, 0), page)
+    assert not passes(text_claims.Order(before, after, 0), page)
 
 
 @every_real_test({"M13a": "digit-edged text", "M13b": "digit-edged repeat", "M13c": "digit-edged order"})
@@ -497,7 +498,7 @@ def test_a_digit_glued_to_a_number_fails_present_when_a_word_breaks_at_its_hyphe
     word, broken = f"{left}-{right}", f"{left}- {right}"
     text, page, glued = ((f"{n} {word}", f"{n} {broken}", f"{d}{n} {broken}") if front else
                          (f"{word} {n}", f"{broken} {n}", f"{broken} {n}{d}"))
-    p = runners.Present(runners.Text(text, 0))
+    p = text_claims.Present(text_claims.Text(text, 0))
     # When the number is as written; Then it passes. When a digit is glued to it; Then it fails
     assert passes(p, f"<p>{page}</p>")
     assert not passes(p, f"<p>{glued}</p>")
@@ -516,7 +517,7 @@ def test_a_copy_with_a_digit_glued_does_not_veto_a_match_elsewhere(word, n, d, k
     # Given a text test with an edit to spend, and a paragraph one letter off that passes it
     text = f"{word}: {n}"
     near = f"q{word[1:]}: {n}"
-    p = runners.Present(runners.Text(text, k))
+    p = text_claims.Present(text_claims.Text(text, k))
     assert passes(p, f"<p>{near}</p>")
     # When a paragraph holds the text with a digit glued, before or after; Then it still passes
     glued = f"<p>{text}{d}</p>"
@@ -565,7 +566,7 @@ def test_letter_edits_within_the_budget_keep_a_text_with_numbers_passing(parts, 
     Why it matters for a score: keeping numbers exact must not cost the letter typos the budget forgives."""
     text = sep.join(parts)
     assume(any(c.isdigit() for c in text) and any(c.isalpha() for c in text))
-    p = runners.Present(runners.Text(text, k))
+    p = text_claims.Present(text_claims.Text(text, k))
     # Given the text: it passes
     assert passes(p, f"<p>{text}</p>")
     # When up to k of its letters are substituted, inserted before, or deleted; Then it still passes
@@ -597,7 +598,7 @@ def test_changing_a_number_fails_a_text_test_at_any_budget(parts, sep, k, at):
     text = sep.join(parts)
     changes = number_changes(text)
     assume(changes)
-    p = runners.Present(runners.Text(text, k))
+    p = text_claims.Present(text_claims.Text(text, k))
     # Given the text: it passes; When one of its numbers is changed; Then it fails
     assert passes(p, f"<p>{text}</p>")
     changed = changes[at % len(changes)]
@@ -613,7 +614,7 @@ def test_a_glued_copy_and_a_changed_number_do_not_add_up_to_a_pass():
     one each."""
     for gold, glued, changed, near in [("price 1", "price 1,000", "price 2", "prise 1"),
                                        ("total 4", "total 4.5", "total 7", "totl 4")]:
-        p = runners.Present(runners.Text(gold, 1))
+        p = text_claims.Present(text_claims.Text(gold, 1))
         # Given a glued copy and a changed number: each fails, and together they fail
         for page in (glued, changed, f"{glued} and {changed}", f"{changed} and {glued}"):
             assert not passes(p, f"<p>{page}</p>"), page
@@ -688,13 +689,13 @@ def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep
     for page in (text, sep.join(other)):
         if GLUED_GLYPH.search(page) or (page != text and GLUED_TO_A_DIGIT.search(page)):
             continue
-        p = runners.Present(runners.Text(text, k))
+        p = text_claims.Present(text_claims.Text(text, k))
         verdict = passes(p, f"<p>{page}</p>")
         # When the page's, or the test's, fractions are written in spaced ASCII; Then the verdict is the
         # same
         assert passes(p, f"<p>{ascii_fractions(page)}</p>") is verdict, page
         assert passes(
-            runners.Present(runners.Text(ascii_fractions(text), k)), f"<p>{page}</p>",
+            text_claims.Present(text_claims.Text(ascii_fractions(text), k)), f"<p>{page}</p>",
         ) is verdict
 
 
@@ -730,7 +731,7 @@ def test_a_checkbox_state_written_with_any_of_its_glyphs_keeps_every_verdict(gol
     Why it matters for a score: a form's boxes are drawn with whichever glyph the font or the model chose; the
     state is the content, not the glyph."""
     # Given an exact text test for "<glyph> Yes", and a page that writes the box with another glyph
-    p = runners.Present(runners.Text(f"{gold} Yes", 0))
+    p = text_claims.Present(text_claims.Text(f"{gold} Yes", 0))
     # When the states agree; Then it passes, and when they differ it fails
     same = (gold in CHECKED_GLYPHS) == (page in CHECKED_GLYPHS)
     assert passes(p, f"<p>{page} Yes</p>") is same, (gold, page)
@@ -752,7 +753,7 @@ def test_flipping_a_checkbox_flips_the_verdict_of_a_test_that_reads_it(checked, 
         if gold.startswith("<"):
             gold = "☒" if gold in CHECKED_GLYPHS else "☐"    # a test's text is plain text
         # When the page has the other state; Then the test fails, and it passes on its own state
-        p = runners.Present(runners.Text(f"{gold} Yes", 0))
+        p = text_claims.Present(text_claims.Text(f"{gold} Yes", 0))
         assert not passes(p, f"<p>{page} Yes</p>")
         assert passes(p, f"<p>{gold} Yes</p>")
 
@@ -764,9 +765,9 @@ def test_a_squared_times_sign_is_not_a_box():
     two apart, so it keeps ⊠ as written (a known limit: a form that draws its boxes with ⊠ is not folded)."""
     # Given exact text tests for a sign and for a box; When the page writes the other; Then they fail
     for text, page in (("A⊠B", "A⊠B"), ("A ⊠ B", "A ⊠ B")):
-        assert passes(runners.Present(runners.Text(text, 0)), f"<p>{page}</p>")
+        assert passes(text_claims.Present(text_claims.Text(text, 0)), f"<p>{page}</p>")
     for text, page in (("A⊠B", "A☒B"), ("A☒B", "A⊠B")):
-        assert not passes(runners.Present(runners.Text(text, 0)), f"<p>{page}</p>"), (text, page)
+        assert not passes(text_claims.Present(text_claims.Text(text, 0)), f"<p>{page}</p>"), (text, page)
 
 
 @relation(HOLDS, domain="6 operands x 2 roots x 2 spacings")
@@ -783,8 +784,8 @@ def test_a_square_root_sign_with_an_operand_is_not_a_checked_box(operand, root, 
     assume(not space or operand[0] in "2({")
     text = f"{root}{space}{operand} Yes"
     # When a page writes a checked box in its place; Then the test fails, and it passes on the root itself
-    p = runners.Present(runners.Text(text, 0))
+    p = text_claims.Present(text_claims.Text(text, 0))
     assert passes(p, f"<p>{text}</p>")
     assert not passes(p, f"<p>☒{space}{operand} Yes</p>"), text
     # And the sign alone before a word reads as the tick, for the checked glyphs
-    assert passes(runners.Present(runners.Text("√ Yes", 0)), "<p>✓ Yes</p>")
+    assert passes(text_claims.Present(text_claims.Text("√ Yes", 0)), "<p>✓ Yes</p>")

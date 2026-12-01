@@ -5,11 +5,11 @@ spec_decisions_v15.md:467, 09:25: a leader is before a number on the same line).
 import pytest
 
 from metamorphic.common import passes
-from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def holds(text: str, html: str) -> bool:
-    return passes(runners.Present(runners.Text(text, 0)), html)
+    return passes(text_claims.Present(text_claims.Text(text, 0)), html)
 
 
 @pytest.mark.parametrize("next_block", ["1,000", "12", "$5", "3.5%", "abc"])

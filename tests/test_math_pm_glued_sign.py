@@ -9,6 +9,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 FORMS = [
     ("±7 ppm", "<p>$\\pm$7 ppm</p>"),
     ("±7", "<p>$\\pm$7</p>"),
@@ -26,9 +27,10 @@ def test_a_math_plus_minus_glued_to_a_digit_is_its_sign(gold, out, point):
 
 
 def test_present_in_a_paragraph_and_in_a_cell():
-    assert R.present(R.Present(R.Text("±7 ppm", 0)), views.html("<p>$\\pm$7 ppm</p>"))[0]
+    assert R.present(text_claims.Present(text_claims.Text("±7 ppm", 0)), views.html("<p>$\\pm$7 ppm</p>"))[0]
     assert R.present(
-        R.Present(R.Text("±7 ppm", 0)), views.html("<table><tr><td>$\\pm$7 ppm</td></tr></table>"),
+        text_claims.Present(text_claims.Text("±7 ppm", 0)),
+        views.html("<table><tr><td>$\\pm$7 ppm</td></tr></table>"),
     )[0]
 
 

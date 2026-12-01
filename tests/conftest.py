@@ -31,7 +31,7 @@ _DEVIATION_ENDED = ("M22b",)
 
 
 def pytest_collection_modifyitems(config, items):
-    """Gate 1: a Cased claim runs at budget 0 only (runners.Text), so a Cased row with k > 0 is no row.
+    """Gate 1: a Cased claim runs at budget 0 only (text_claims.Text), so a Cased row with k > 0 is no row.
     A test of tests/expected_flips.txt is a strict expected failure."""
     flips = _expected_flips()
     if flips:

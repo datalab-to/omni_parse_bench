@@ -11,6 +11,7 @@ from omni_parse_bench.math import marks
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 pytestmark = pytest.mark.row("CDATA")
 
 LIT = "<![CDATA[aaa]]>"
@@ -22,7 +23,7 @@ def run(kind, params, html, alt):
 
 
 def present(gold, html, alt, k=0, absent=False):
-    return run("present", R.Present(R.Text(gold, k), absent=absent), html, alt)
+    return run("present", text_claims.Present(text_claims.Text(gold, k), absent=absent), html, alt)
 
 
 def texts(html, alt):
@@ -66,10 +67,10 @@ def test_gate1_CDATA_absent_does_not_see_it(alt):
 @BOTH
 def test_gate1_CDATA_order_and_repeat_do_not_see_it(alt):
     page = f"<p>alpha</p><p>{LIT}</p><p>omega</p>"
-    assert run("order", R.Order("alpha", "omega", 0), page, alt)
-    assert not run("order", R.Order("alpha", LIT, 0), page, alt)
-    assert not run("repeat", R.Repeat(R.Text(LIT, 0), 1), f"<p>{LIT}</p>", alt)
-    assert run("repeat", R.Repeat(R.Text("x", 0), 2), f"<p>x {LIT}</p><p>{LIT} x</p>", alt)
+    assert run("order", text_claims.Order("alpha", "omega", 0), page, alt)
+    assert not run("order", text_claims.Order("alpha", LIT, 0), page, alt)
+    assert not run("repeat", R.Repeat(text_claims.Text(LIT, 0), 1), f"<p>{LIT}</p>", alt)
+    assert run("repeat", R.Repeat(text_claims.Text("x", 0), 2), f"<p>x {LIT}</p><p>{LIT} x</p>", alt)
 
 
 def fmt(before, span, after, kind=None, absent=None):

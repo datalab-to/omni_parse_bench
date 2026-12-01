@@ -12,15 +12,16 @@ from hypothesis import strategies as st
 from metamorphic.common import CELL_DIGIT, HOLDS, ORDER_DIGIT, answer_page, passes, relation
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 BUDGETS = [0, 1, 2, 3]
 
 
-def text_test(s: str, md: int) -> runners.Present:
-    return runners.Present(runners.Text(s, md))
+def text_test(s: str, md: int) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(s, md))
 
 
-def order_test(before: str, after: str, md: int) -> runners.Order:
-    return runners.Order(before, after, md)
+def order_test(before: str, after: str, md: int) -> text_claims.Order:
+    return text_claims.Order(before, after, md)
 
 
 def cell_test(cell: str, md: int, **relations) -> runners.TableCell:

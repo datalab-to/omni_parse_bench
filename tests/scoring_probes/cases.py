@@ -17,9 +17,10 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from omni_parse_bench.reading import normalize, views
+from omni_parse_bench import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 Run = Callable[[], tuple[str, str]]     # -> (result, detail): ("pass" | "fail", why), or (a reading, "")
 MARKS = {"I": "pass", "B": "pass", "P": "fail"}
 
@@ -86,16 +87,18 @@ def text(label, mark, rule, gold, out, md=0, exact=False, **kw) -> Case:
     """`present` with a text arg; `exact` sets the arg's `exact_case`."""
     shown = _md(gold, md) + (" (exact case)" if exact else "")
     return verdict(label, mark, rule, shown, out,
-                   lambda: _v(R.found(R.Text(gold, md, (), exact), views.html(html(out)))), **kw)
+                   lambda: _v(text_claims.found(text_claims.Text(gold, md, (), exact),
+                                                views.html(html(out)))), **kw)
 
 
 def blank(label, mark, rule, gold, out, printed=None, stops=(), from_markdown=False, **kw) -> Case:
     """`present` with `{"blank_after": true}`: nothing follows `gold`, the label. `printed` is the field's
     placeholder, `stops` the other fields' labels. `from_markdown`: `out` is markdown, turned to html as the
     harness does."""
-    from omni_parse_bench.reading import markdown
-    p = R.Present(R.Text(gold, 0), True, R.Text(printed, 0) if printed else None,
-                  tuple(R.Text(x, 0) for x in stops))
+    from omni_parse_bench import markdown
+    p = text_claims.Present(text_claims.Text(gold, 0), True,
+                            text_claims.Text(printed, 0) if printed else None,
+                            tuple(text_claims.Text(x, 0) for x in stops))
     shown = code(gold) + (f", printed {code(printed)}" if printed else "") + (
         f", stops {', '.join(code(x) for x in stops)}" if stops else "")
     page = markdown.to_html(out) if from_markdown else out if "<" in out else f"<p>{out}</p>"
@@ -105,37 +108,40 @@ def blank(label, mark, rule, gold, out, printed=None, stops=(), from_markdown=Fa
 def number(label, mark, rule, gold, out, **kw) -> Case:
     """`present` with a number arg."""
     return verdict(label, mark, rule, code(gold), out,
-                   lambda: _v(R.found(R.Number(gold), views.html(html(out)))), **kw)
+                   lambda: _v(text_claims.found(text_claims.Number(gold), views.html(html(out)))), **kw)
 
 
 def latex(label, mark, rule, gold, out, **kw) -> Case:
     """`present` with a latex arg."""
     return verdict(label, mark, rule, code(gold), out,
-                   lambda: _v(R.found(R.Latex(gold), views.html(html(out)))), **kw)
+                   lambda: _v(text_claims.found(text_claims.Latex(gold), views.html(html(out)))), **kw)
 
 
 def order(label, mark, rule, before, after, out, md=0, **kw) -> Case:
     gold = f"{code(before)} before {code(after)}" + (f" (md {md})" if md else "")
     return verdict(label, mark, rule, gold, out,
-                   lambda: _v(R.order(R.Order(before, after, md), views.html(html(out)))), **kw)
+                   lambda: _v(text_claims.order(text_claims.Order(before, after, md),
+                                                views.html(html(out)))), **kw)
 
 
 def repeat(label, mark, rule, gold, count, out, **kw) -> Case:
     return verdict(label, mark, rule, f"{code(gold)} ×{count}", out,
-                   lambda: _v(R.repeat(R.Repeat(R.Text(gold, 0), count), views.html(html(out)))), **kw)
+                   lambda: _v(R.repeat(R.Repeat(text_claims.Text(gold, 0), count),
+                                       views.html(html(out)))), **kw)
 
 
 def repeat_number(label, mark, rule, gold, count, out, **kw) -> Case:
     """`repeat` with a number arg."""
     return verdict(label, mark, rule, f"{code(gold)} ×{count}", out,
-                   lambda: _v(R.repeat(R.Repeat(R.Number(gold), count), views.html(html(out)))), **kw)
+                   lambda: _v(R.repeat(R.Repeat(text_claims.Number(gold), count),
+                                       views.html(html(out)))), **kw)
 
 
 def fmt(label, mark, rule, before, span, after, kinds, out, *, absent=False, md=0,
         from_markdown=False, **kw) -> Case:
     """`format`: the span carries `kinds` (or, with `absent`, none of them). `from_markdown`: `out` is
     markdown, turned to html as the harness does."""
-    from omni_parse_bench.reading import markdown
+    from omni_parse_bench import markdown
     marks_, absent_ = ((), tuple(kinds)) if absent else (tuple(kinds), ())
     p = layout_format.Format(before or None, span, after or None, md, marks_, absent_)
     gold = (f"{'not ' if absent else ''}{' + '.join(kinds)} on {code(span)}, "
@@ -153,7 +159,7 @@ def near_empty(label, mark, rule, max_chars, out, **kw) -> Case:
 def verbatim(label, mark, rule, start, end, content, out, md=0, from_markdown=False, **kw) -> Case:
     """`verbatim`: `start` and `end` (None for the page start or end) and `content` (None for nothing).
     `from_markdown`: `out` is markdown, turned to html as the harness does."""
-    from omni_parse_bench.reading import markdown
+    from omni_parse_bench import markdown
     shown = [f"{code(start) if start else 'page start'} … {code(end) if end else 'page end'}",
              code(content) if content else "nothing"] + ([f"md {md}"] if md else [])
     page = markdown.to_html(out) if from_markdown else html(out)
@@ -177,10 +183,10 @@ def absent(label, mark, rule, gold, out, md=0, from_markdown=False, blank=False,
     """`present` with `{"absent": true}`: `gold` must not be found. `from_markdown`: `out` is markdown,
     turned to html as the harness
     does."""
-    from omni_parse_bench.reading import markdown
+    from omni_parse_bench import markdown
     page = markdown.to_html(out) if from_markdown else html(out)
     return verdict(label, mark, rule, "not " + _md(gold, md) + (BLANK_NOTE if blank else ""), out,
-                   lambda: _v(R.run("present", R.Present(R.Text(gold, md), absent=True),
+                   lambda: _v(R.run("present", text_claims.Present(text_claims.Text(gold, md), absent=True),
                                     views.html(page), blank)),
                    **kw)
 
@@ -225,7 +231,7 @@ def layout(label, mark, rule, kind, blocks: Sequence[tuple[str, tuple[float, ...
     """`layout_kind` for a line whose place is `PLACE`; `blocks` are (label, bbox)."""
     raw = [{"label": b, "bbox": list(box), "text": text} for b, box in blocks]
     shown = "; ".join(f"{b} {list(box)}" for b, box in blocks) or "no blocks"
-    t = layout_format.LayoutKind(R.Text("x", 0, PLACE), kind)
+    t = layout_format.LayoutKind(text_claims.Text("x", 0, PLACE), kind)
     return verdict(label, mark, rule, code(kind), "",
                    lambda: _v(layout_format.layout_kind(t, views.blocks(raw))),
                    show=code(shown) if blocks else shown, **kw)

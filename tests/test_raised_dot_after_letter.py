@@ -5,14 +5,14 @@ from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import views
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 DOTS = ["·", "∙"]
 
 
 def found(gold: str, page: str) -> bool:
-    return R.found(R.Text(gold, 0), views.html(f"<p>{page}</p>"))[0]
+    return text_claims.found(text_claims.Text(gold, 0), views.html(f"<p>{page}</p>"))[0]
 
 
 @pytest.mark.parametrize("dot", DOTS)

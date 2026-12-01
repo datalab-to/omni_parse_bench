@@ -9,6 +9,7 @@ import pytest
 from omni_parse_bench import score
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 DOB, POB = "Date of birth:", "Place of birth:"
@@ -166,7 +167,7 @@ def test_from_the_page_start_and_to_the_page_end():
 def test_the_region_is_compared_whole_not_searched():
     # Note: a present test passes on any page that holds its text; a region fails on one that holds more.
     page = "<p>Table 3 Results of the trial. Source: WHO</p><p>Mean</p>"
-    assert R.present(R.Present(R.Text("Results of the trial", 0)), R.views.html(page))[0]
+    assert R.present(text_claims.Present(text_claims.Text("Results of the trial", 0)), R.views.html(page))[0]
     assert not verdict(page, "Table 3", "Mean", "Results of the trial", md=3)[0]
 
 

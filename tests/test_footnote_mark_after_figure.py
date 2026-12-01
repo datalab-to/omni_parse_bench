@@ -14,12 +14,13 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def text(gold: str, page: str) -> bool:
-    return R.present(R.Present(R.Text(gold, 0)), views.html(page))[0]
+    return R.present(text_claims.Present(text_claims.Text(gold, 0)), views.html(page))[0]
 
 
 def number(gold: str, page: str) -> bool:
-    return R.present(R.Present(R.Number(gold)), views.html(page))[0]
+    return R.present(text_claims.Present(text_claims.Number(gold)), views.html(page))[0]
 
 
 FIGURES = ["5", "1,240", "3.14", "7.5"]

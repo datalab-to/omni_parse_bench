@@ -16,6 +16,7 @@ from omni_parse_bench.reading import reader
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def found(gold: str, html: str, k: int = 0, point: str = chain.WORDS) -> bool:
     """The gold is found in the html fragment (one paragraph)."""
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"), point, k)
@@ -121,8 +122,8 @@ def test_any_dash_before_a_number_is_its_minus_sign_in_the_claim_and_in_the_page
                 assert found(x, page_html(other)) and found(other, page_html(x)), (x, d)
 
 
-def blank_test(label: str, stops: tuple[str, ...] = ()) -> runners.Present:
-    return runners.Present(runners.Text(label, 0), True, runners.Text("__/__/____", 0), tuple(runners.Text(x, 0) for x in stops))
+def blank_test(label: str, stops: tuple[str, ...] = ()) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(label, 0), True, text_claims.Text("__/__/____", 0), tuple(text_claims.Text(x, 0) for x in stops))
 
 
 @relation(HOLDS, domain="a blank-field label and a verbatim region's ends, each with a word or a number glued on in the page, in "

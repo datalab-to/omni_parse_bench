@@ -9,8 +9,9 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def present(gold: str, page: str, k: int = 0) -> bool:
-    return R.present(R.Present(R.Text(gold, k)), views.html(page))[0]
+    return R.present(text_claims.Present(text_claims.Text(gold, k)), views.html(page))[0]
 
 
 SEAMS = [("Cardiac", "<p>Card</p><p>iac</p>"), ("Total40", "<p>Total</p><p>40</p>"),

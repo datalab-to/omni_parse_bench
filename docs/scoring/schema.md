@@ -44,7 +44,7 @@ What the contract (`schema.py`) adds to the chain's and the reader's rules ([cha
 - The region: `verbatim` reads its region on the chain (`verbatim.md`), and leaves two things out of both sides: a printed underscore line and a bullet glyph before a space.
 - A footnote mark is a kept `Mark` that equals only a `Mark`, in every type and point: gold `Smith 1` fails on `Smith<sup>1</sup>`, gold `Smith` passes it at Cased and Words where marks are free.
 - The loader lints `order` tests (`tests.order_lint`): `before` and `after` the same text or one inside the other, which it warns of (it does not refuse). The check that either text is found more than once in the page's reference text (the transcription the test was written from) is implemented (`check(pages, references=...)`) but not run unless asked: a dataset ships no transcription today.
-- Per-claim budgets: an `order` test keeps the budget of `before` and of `after` separately (`runners.Order.budgets`); when the two args have the same `max_diffs`, they share it.
+- Per-claim budgets: an `order` test keeps the budget of `before` and of `after` separately (`text_claims.Order.budgets`); when the two args have the same `max_diffs`, they share it.
 
 ## Blank fields and the format locator
 

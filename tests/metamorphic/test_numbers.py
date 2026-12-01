@@ -11,6 +11,7 @@ from metamorphic.common import NUMBER, HOLDS, escaped, every_real_test, passes, 
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def one_digit_changed(s: str) -> list[str]:
     """`s` with one decimal digit (of any script) replaced by another digit of the same script, every way."""
     out = []
@@ -90,7 +91,7 @@ def test_a_decimal_followed_by_a_point_and_a_digit_is_not_found(n, sep, d, befor
     is not found where `.` or `,` and one or two digits follow it at once (`12.5.7`, `12.5,77`). [M20]
     Why it matters for a score: '12.5' cut out of '12.5.7' is a different number; '12.5.' ending a sentence is
     not."""
-    p = runners.Present(runners.Number(n))
+    p = text_claims.Present(text_claims.Number(n))
     # Given the number alone, or followed by a clean tail: it passes
     assert passes(p, f"<p>{before}{n}</p>")
     for tail in (".", ",", " 7", ", 7", ". 7"):
@@ -114,7 +115,7 @@ def test_a_number_fails_with_one_separator_dropped_added_or_swapped(whole, sep, 
     groups = [str(whole)[max(0, i - 3):i] for i in range(len(str(whole)), 0, -3)][::-1]
     gold = f"{sign}{sep.join(groups)}{frac}{pct}"
     assume(runners.number(gold) is not None and frac[:1] != sep)
-    p = runners.Present(runners.Number(gold))
+    p = text_claims.Present(text_claims.Number(gold))
     assert passes(p, f"<p>{escaped(gold)}</p>")
     # When one separator is dropped, swapped or added; Then it fails
     changed = data.draw(st.sampled_from(one_separator_changed(gold)))

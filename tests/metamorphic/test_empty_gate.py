@@ -13,9 +13,10 @@ from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation,
 from omni_parse_bench import score
 from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
-STRINGS = sorted({x for t in TESTS for x in text_strings(t.params) if len(normalize.fold(x)) >= runners.ABSENT_MIN_CHARS})
+STRINGS = sorted({x for t in TESTS for x in text_strings(t.params) if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS})
 KINDS = [k for k in views.LABELS if k != "text"]
 # What an output that writes nothing looks like: no html, white space, invisible format characters, markup with
 # no text, an image alone (its description is not read).
@@ -123,7 +124,7 @@ def test_every_real_text_string_fails_an_empty_output_as_a_negative_test_and_pas
     n = 0
     for x in sorted({x for t in TESTS for x in text_strings(t.params)}):
         for kind in ("absent", "no_excess_repeats", "layout_absent"):
-            if kind == "absent" and len(normalize.fold(x)) < runners.ABSENT_MIN_CHARS:
+            if kind == "absent" and len(normalize.fold(x)) < text_claims.ABSENT_MIN_CHARS:
                 continue
             if not loadable(kind, x):
                 continue

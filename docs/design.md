@@ -45,7 +45,7 @@ Providers deliver each value in exactly this form.
 A test type is one mechanism of checking; its parameters are only what differs from test to test.
 
 A test compares pieces of content, its args. An arg is one of three kinds, and its kind says how it
-is found in an output (`runners.found`):
+is found in an output (`text_claims.found`):
 
 - text (`{"text", "max_diffs"}`, and optionally `place`, its boxes on the page): found within
   `max_diffs` edits on the normalizer chain ([scoring/chain.md](scoring/chain.md)): the gold and the output are

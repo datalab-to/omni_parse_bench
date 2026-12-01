@@ -8,8 +8,9 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def repeats(number: str, page: str, expected: int) -> bool:
-    return R.repeat(R.Repeat(R.Number(number), expected), views.html(f"<p>{page}</p>"))[0]
+    return R.repeat(R.Repeat(text_claims.Number(number), expected), views.html(f"<p>{page}</p>"))[0]
 
 
 @pytest.mark.parametrize("fraction", ["7/1,240", "1,240/1,240", "1,240/7"])

@@ -6,6 +6,7 @@ import pytest
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers import unit_tests
 
 
@@ -58,7 +59,7 @@ def test_transpose_inside_a_superscript_matches_in_both_directions(left, right):
                                         (r"A^\top", "Aᵀ"), (r"A^{-\top}", "A<sup>-T</sup>")])
 def test_plain_text_transpose_is_read_like_math(tex, plain):
     assert equations.in_text(tex, f"<p>{plain}</p>")
-    assert runners.present(runners.Present(runners.Latex(tex)), views.html(f"<p>{plain}</p>"))[0]
+    assert runners.present(text_claims.Present(text_claims.Latex(tex)), views.html(f"<p>{plain}</p>"))[0]
 
 
 @pytest.mark.parametrize("other", [r"\|x\|", r"\lVert x\rVert", "‖x‖"])
@@ -304,7 +305,7 @@ def test_inline_math_may_hold_a_line_break_but_not_a_block():
 ])
 def test_an_equation_is_found_only_as_written(test, output, ok):
     v = views.html(markdown.to_html(output))
-    assert runners.present(runners.Present(runners.Latex(test)), v)[0] is ok
+    assert runners.present(text_claims.Present(text_claims.Latex(test)), v)[0] is ok
 
 
 @pytest.mark.parametrize("test, output, ok", [
@@ -357,7 +358,7 @@ def test_an_equation_is_found_only_as_written(test, output, ok):
 ])
 def test_look_alikes_and_prose_count_only_as_decided(test, output, ok):
     v = views.html(markdown.to_html(output))
-    assert runners.present(runners.Present(runners.Latex(test)), v)[0] is ok
+    assert runners.present(text_claims.Present(text_claims.Latex(test)), v)[0] is ok
 
 
 def test_a_less_than_before_a_letter_p_in_inline_math_is_not_a_block_tag():
@@ -397,7 +398,7 @@ def test_an_underline_is_not_an_overline():
     (r"x^2y", "<p>so x^2y grows</p>", True),
 ])
 def test_plain_text_reads_ellipses_and_unbraced_scripts(test, output, ok):
-    assert runners.present(runners.Present(runners.Latex(test)), views.html(output))[0] is ok
+    assert runners.present(text_claims.Present(text_claims.Latex(test)), views.html(output))[0] is ok
 
 
 def test_a_less_than_and_a_space_before_a_letter_p_is_not_a_block_tag():
@@ -439,12 +440,12 @@ def test_an_equation_number_after_dot_leaders_starts_with_a_digit(test, output, 
 ])
 def test_a_decimal_point_continues_a_number(test, output, ok):
     v = views.html(markdown.to_html(output)) if output.startswith("$") else views.html(output)
-    assert runners.present(runners.Present(runners.Latex(test)), v)[0] is ok
+    assert runners.present(text_claims.Present(text_claims.Latex(test)), v)[0] is ok
 
 
 def test_spaced_dots_in_plain_text_are_an_ellipsis():
     v = views.html("<p>for 1, . . ., n we have</p>")
-    assert runners.present(runners.Present(runners.Latex(r"1,\ldots,n")), v)[0]
+    assert runners.present(text_claims.Present(text_claims.Latex(r"1,\ldots,n")), v)[0]
 
 
 @pytest.mark.parametrize("test, output", [
@@ -452,12 +453,12 @@ def test_spaced_dots_in_plain_text_are_an_ellipsis():
     (r"x^2", r"<p>$x^2.5$</p>"), (r"x^2", r"<p>$$x^2.5$$</p>"),
 ])
 def test_a_script_ending_in_a_digit_is_not_found_before_a_decimal_part(test, output):
-    assert not runners.present(runners.Present(runners.Latex(test)), views.html(output))[0]
+    assert not runners.present(text_claims.Present(text_claims.Latex(test)), views.html(output))[0]
 
 
 def test_widely_spaced_dots_in_plain_text_are_an_ellipsis():
     v = views.html("<p>for 1, .  . ., n we have</p>")
-    assert runners.present(runners.Present(runners.Latex(r"1,\ldots,n")), v)[0]
+    assert runners.present(text_claims.Present(text_claims.Latex(r"1,\ldots,n")), v)[0]
 
 
 @pytest.mark.parametrize("tex, want", [

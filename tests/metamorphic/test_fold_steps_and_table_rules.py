@@ -14,11 +14,12 @@ from metamorphic.common import HOLDS, escaped, passes, relation
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 # ------------------------------------------------------------------------------------- fold steps
 
 
-def text_test(s: str, max_diffs: int = 0) -> runners.Present:
-    return runners.Present(runners.Text(s, max_diffs))
+def text_test(s: str, max_diffs: int = 0) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(s, max_diffs))
 
 
 def reads(gold: str, page: str, max_diffs: int = 0) -> bool:
@@ -45,7 +46,7 @@ def test_a_superscript_digit_after_a_digit_is_set_apart_from_it():
             page = f"{n}{sup}"
             # Given a number followed by a superscript digit; When the number is asked for; Then it is found
             assert reads(n, page), (n, sup)
-            assert passes(runners.Present(runners.Number(n)), f"<p>{page}</p>"), (n, sup)
+            assert passes(text_claims.Present(text_claims.Number(n)), f"<p>{page}</p>"), (n, sup)
             # And the number, a space and the digit is found, but the digits glued are not
             assert reads(f"{n} {digit}", page), (n, sup)
             assert not reads(f"{n}{digit}", page), (n, sup)
@@ -461,7 +462,7 @@ def test_a_list_or_form_block_is_text_for_a_text_test_and_nothing_else_is():
     for label in views.LABELS:
         for kind in views.LABELS:
             # Given a block of this label over the place; When a test of this kind reads it
-            test = layout_format.LayoutKind(runners.Text("x", 0, (place,)), kind)
+            test = layout_format.LayoutKind(text_claims.Text("x", 0, (place,)), kind)
             ok, _ = layout_format.layout_kind(test, [views.Block(label, place, "")])
             # Then it passes on its own label, and for `text` also on a list or form
             assert ok == (label == kind or (kind == "text" and label in ("list", "form"))), (label, kind)

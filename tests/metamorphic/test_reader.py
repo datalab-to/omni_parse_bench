@@ -10,14 +10,13 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
-from omni_parse_bench import score
-from omni_parse_bench.reading import normalize, reader
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import normalize, reader, score
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 RESERVED = re.compile("[\\ufdd0-\\ufdd2\\u2029\\n]")      # the reader's own sentinels and the line breaks of a string
 STRINGS = sorted({x for t in TESTS for x in text_strings(t.params) if x.strip() and not RESERVED.search(x)})
-LONG = [x for x in STRINGS if len(normalize.fold(x)) >= runners.ABSENT_MIN_CHARS]
+LONG = [x for x in STRINGS if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS]
 SPLITTABLE = [x for x in STRINGS if len(x.split()) >= 2]
 HIDERS = ['<span style="display:none">{}</span>', '<span style="visibility:hidden">{}</span>', "<span hidden>{}</span>",
           "<template>{}</template>", "<noscript>{}</noscript>", '<input type="hidden" value="{}">',
@@ -180,7 +179,7 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
         toks = reader.tokenize(x)
         assert re.sub(r"\s+", "", "".join(t.text for t in toks)) == re.sub(r"\s+", "", re.sub(
             r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", x)), x
-        if len(normalize.fold(x)) >= runners.ABSENT_MIN_CHARS and loadable("absent", x):
+        if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS and loadable("absent", x):
             hidden = f'<p>Other text on the page.</p><span style="display:none">{escaped(x)}</span>'
             assert not passes("present", x, hidden) and passes("absent", x, hidden), x
             n += 1

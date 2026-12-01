@@ -8,8 +8,9 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def count_ok(text, page, n):
-    return R.repeat(R.Repeat(R.Text(text, 0), n), views.html(page))[0]
+    return R.repeat(R.Repeat(text_claims.Text(text, 0), n), views.html(page))[0]
 
 
 @pytest.mark.parametrize(

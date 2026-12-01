@@ -8,12 +8,12 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from omni_parse_bench.reading import normalize, views
-from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench import normalize, views
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def passes(gold: str, page: str, k: int) -> bool:
-    return R.found(R.Text(gold, k), views.html(f"<p>{page}</p>"))[0]
+    return text_claims.found(text_claims.Text(gold, k), views.html(f"<p>{page}</p>"))[0]
 
 
 @pytest.mark.parametrize("gold, page, k, want", [
@@ -100,7 +100,7 @@ def test_a_vulgar_fraction_after_a_digit_is_a_number_of_its_own(gold, page, want
 
 
 def test_the_failure_says_a_number_differs():
-    ok, why = R.found(R.Text("Total: 41", 1), views.html("<p>Total: 40</p>"))
+    ok, why = text_claims.found(text_claims.Text("Total: 41", 1), views.html("<p>Total: 40</p>"))
     assert not ok and why == ("'Total: 41' not found with its numbers exact (a number differs, or one was "
                               "added, split or joined)")
 
@@ -160,7 +160,7 @@ def test_a_pass_at_one_budget_passes_at_the_next(gold, page, k):
 def seconds(gold: str, page: str, k: int) -> tuple[float, bool]:
     v = views.html(f"<p>{page}</p>")
     start = time.perf_counter()
-    ok = R.found(R.Text(gold, k), v)[0]
+    ok = text_claims.found(text_claims.Text(gold, k), v)[0]
     return time.perf_counter() - start, ok
 
 

@@ -8,6 +8,7 @@ import pytest
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 S, E = "Date of birth:", "Place of birth:"
 
 
@@ -110,9 +111,10 @@ def test_a_short_underscore_run_that_touches_no_word_is_not_compared():
 
 
 def blank(html: str, label="Name:", printed=None, stops=()) -> tuple[bool, str]:
-    p = R.Present(
-        R.Text(label, 0), blank_after=True,
-        printed=None if printed is None else R.Text(printed, 0), stops=tuple(R.Text(s, 0) for s in stops),
+    p = text_claims.Present(
+        text_claims.Text(label, 0), blank_after=True,
+        printed=None if printed is None else text_claims.Text(printed, 0),
+        stops=tuple(text_claims.Text(s, 0) for s in stops),
     )
     return R.blank_after(p, views.html(html))
 

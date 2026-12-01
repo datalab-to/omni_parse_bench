@@ -10,13 +10,14 @@ from metamorphic.common import HOLDS, more_evidence, passes, relation
 from omni_parse_bench.reading import markdown
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 DOB, MASK, VALUE = "Date of birth:", "__/__/____", "12/03/1985"
 STOPS = ("Name:", "Place of birth:", "Phone:")
 
 
-def blank(printed: str | None = MASK, stops=STOPS) -> runners.Present:
-    return runners.Present(runners.Text(DOB, 0), True, runners.Text(printed, 0) if printed else None,
-                           tuple(runners.Text(x, 0) for x in stops))
+def blank(printed: str | None = MASK, stops=STOPS) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(DOB, 0), True, text_claims.Text(printed, 0) if printed else None,
+                           tuple(text_claims.Text(x, 0) for x in stops))
 
 
 def paragraphs(dob: str) -> str:

@@ -14,16 +14,17 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, escaped, passes, relation
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners
-from omni_parse_bench.scorers.unit_tests.runners import _area as area
-from omni_parse_bench.scorers.unit_tests.runners import _intersection as intersection
+from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
+from omni_parse_bench.scorers.unit_tests.layout_format import _intersection as intersection
 
 
-def text_test(s: str, max_diffs: int = 0) -> runners.Present:
-    return runners.Present(runners.Text(s, max_diffs))
+def text_test(s: str, max_diffs: int = 0) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(s, max_diffs))
 
 
-def number_test(s: str) -> runners.Present:
-    return runners.Present(runners.Number(s))
+def number_test(s: str) -> text_claims.Present:
+    return text_claims.Present(text_claims.Number(s))
 
 
 def md_passes(params, md: str) -> bool:
@@ -417,8 +418,8 @@ def test_splitting_or_joining_paragraphs_keeps_present_and_order_verdicts():
                 assert passes(text_test(sentence), page), (sentence, page)
                 assert passes(text_test(words[i - 1] + " " + words[i]), page), (sentence, page)
                 assert not passes(text_test(words[i - 1] + "x " + words[i]), page), (sentence, page)
-                assert runners.order(runners.Order(words[0], words[-1], 0), views.html(page))[0], (sentence, page)
-                assert not runners.order(runners.Order(words[-1], words[0], 0), views.html(page))[0], (sentence, page)
+                assert text_claims.order(text_claims.Order(words[0], words[-1], 0), views.html(page))[0], (sentence, page)
+                assert not text_claims.order(text_claims.Order(words[-1], words[0], 0), views.html(page))[0], (sentence, page)
 
 
 @relation(HOLDS, domain="a gold of 2 words x a paragraph break, a space or nothing between its copies, 1 or 2 "
@@ -434,7 +435,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     Why it matters for a score: these are the only places where a paragraph break and a space differ; the
     documented rules (internals.md: the text view, the hyphen rule, the leader rule; repeat.md) say so.
     Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): paragraphs run together."""
-    cat = runners.Text("the cat", 0)
+    cat = text_claims.Text("the cat", 0)
 
     def copies(n: int, page: str) -> bool:
         return runners.repeat(runners.Repeat(cat, n), views.html(page))[0]
@@ -447,7 +448,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     # But copies glued with no space are not whole words
     assert not copies(2, "<p>the catthe cat</p>") and not copies(1, "<p>the catthe cat</p>")
     # A number repeat reads line by line: a block break splits a space-grouped number
-    number = runners.Number("12 500")
+    number = text_claims.Number("12 500")
     def number_copies(page: str) -> bool:
         return runners.repeat(runners.Repeat(number, 1), views.html(page))[0]
     assert number_copies("<p>12 500</p>") and not number_copies("<p>12</p><p>500</p>")
@@ -470,7 +471,7 @@ def cover(place, box) -> float:
 
 
 def layout_verdict(kind, blocks) -> bool:
-    test = layout_format.LayoutKind(runners.Text("x", 0, tuple(PLACE)), kind)
+    test = layout_format.LayoutKind(text_claims.Text("x", 0, tuple(PLACE)), kind)
     return layout_format.layout_kind(test, [views.Block(label, box, "") for label, box in blocks])[0]
 
 

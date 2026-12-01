@@ -28,6 +28,7 @@ from omni_parse_bench.math import equations
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 FIXTURE = Path(__file__).parent / "fixtures" / "invariants"
@@ -51,12 +52,12 @@ def answer(t: gold.Test) -> dict[str, Any]:
     """The output that writes exactly what `t` asks for, and nothing else."""
     p, e = t.params, _html.escape
     match p:
-        case runners.Present(absent=True): html = "<p>.</p>"     # the page without the reading
-        case runners.Present(content=runners.Text(text=x)): html = f"<p>{e(x)}</p>"
-        case runners.Present(content=runners.Number(number=x)): html = f"<p>{e(x)}</p>"
-        case runners.Present(content=runners.Latex(latex=x)): html = f"<p>$${e(x)}$$</p>"
-        case runners.Order(): html = f"<p>{e(p.before)}</p><p>{e(p.after)}</p>"
-        case runners.Repeat(content=runners.Text(text=x) | runners.Number(number=x)):
+        case text_claims.Present(absent=True): html = "<p>.</p>"     # the page without the reading
+        case text_claims.Present(content=text_claims.Text(text=x)): html = f"<p>{e(x)}</p>"
+        case text_claims.Present(content=text_claims.Number(number=x)): html = f"<p>{e(x)}</p>"
+        case text_claims.Present(content=text_claims.Latex(latex=x)): html = f"<p>$${e(x)}$$</p>"
+        case text_claims.Order(): html = f"<p>{e(p.before)}</p><p>{e(p.after)}</p>"
+        case runners.Repeat(content=text_claims.Text(text=x) | text_claims.Number(number=x)):
             html = "".join(f"<p>{e(x)}</p>" for _ in range(p.expected_count))
         case runners.PageNearEmpty(): html = f"<p>{'x' * p.max_chars}</p>"     # as much as it allows
         case runners.Verbatim():

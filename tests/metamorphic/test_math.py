@@ -15,12 +15,11 @@ from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, more_evidence, passes, relation
-from omni_parse_bench.math import equations
-from omni_parse_bench.reading import normalize, views
-from omni_parse_bench.reading.normalize import fold
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import equations, normalize, views
+from omni_parse_bench.normalize import fold
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def math_read_by_the_text_tests(html: str) -> list[str]:
     """The bodies of the math spans that fold converts to text on this page: it records each body passed to
     fold's two math readers (`normalize._read`, and `_display_or_paren` when it changes the span)."""
@@ -220,7 +219,7 @@ def test_an_equation_in_an_equivalent_form_passes_its_test(tex):
     equation. [M17]
     Why it matters for a score: these forms render the same; the test grades the rendered equation."""
     # Given an equation test, and pages that write its equation in each equivalent form
-    p = runners.Present(runners.Latex(tex))
+    p = text_claims.Present(text_claims.Latex(tex))
     braced, unbraced = re.sub(r"([\^_])(\w)", r"\1{\2}", tex), re.sub(r"([\^_])\{(\w)\}", r"\1\2", tex)
     swapped = [tex.replace("\\frac", "\\dfrac"), tex.replace("\\dfrac", "\\frac"),
                tex.replace("\\frac", "\\tfrac")]
@@ -249,10 +248,10 @@ def test_a_middle_dot_inside_text_in_math_is_kept(left, right, wrapper):
     page = f"<p>{wrapper.replace('{}', tex)}</p>"
     # When fold, a text test and an equation test read it; Then all keep the dot
     assert fold(views.text(page)) == f"{left}·{right}"
-    assert passes(runners.Present(runners.Text(f"{left}·{right}", 0)), page)
-    assert passes(runners.Present(runners.Latex(tex)), page)
+    assert passes(text_claims.Present(text_claims.Text(f"{left}·{right}", 0)), page)
+    assert passes(text_claims.Present(text_claims.Latex(tex)), page)
     # And the text test fails on a page that dropped the dot (so the relation is not vacuous)
-    assert not passes(runners.Present(runners.Text(f"{left}·{right}", 0)), f"<p>{left}{right}</p>")
+    assert not passes(text_claims.Present(text_claims.Text(f"{left}·{right}", 0)), f"<p>{left}{right}</p>")
     without_dot = wrapper.replace("{}", f"\\text{{{left}{right}}}")
-    assert not passes(runners.Present(runners.Text(f"{left}·{right}", 0)), f"<p>{without_dot}</p>")
-    assert not passes(runners.Present(runners.Latex(tex)), f"<p>{without_dot}</p>")
+    assert not passes(text_claims.Present(text_claims.Text(f"{left}·{right}", 0)), f"<p>{without_dot}</p>")
+    assert not passes(text_claims.Present(text_claims.Latex(tex)), f"<p>{without_dot}</p>")

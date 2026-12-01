@@ -15,10 +15,9 @@ from test_properties import MARK, TESTS, WORD
 
 from metamorphic.common import (HOLDS, LIMITATION, deviation, escaped, every_real_test, is_exact, passes, relation,
                                 text_strings)
-from omni_parse_bench.math import marks
-from omni_parse_bench.reading import markdown, views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import markdown, marks, views
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 KINDS = marks.KINDS
 # The elements and styles that make each mark, as the page writes them
 SPELLINGS = {
@@ -488,7 +487,7 @@ def test_an_unclosed_head_or_title_does_not_hide_the_page_from_the_format_reader
     html = start + page(*phrase, SPELLINGS[kind][0])
     # Then both pass
     assert passes(fmt(*phrase, kind=kind), html), html
-    assert passes(runners.Present(runners.Text(f"{before}{span}{after}".strip(), 0)), html), html
+    assert passes(text_claims.Present(text_claims.Text(f"{before}{span}{after}".strip(), 0)), html), html
 
 
 @relation(HOLDS, domain="phrases x 2 crossed pairs of marks")

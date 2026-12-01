@@ -9,15 +9,15 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, passes, relation
-from omni_parse_bench.math import equations, texsymbols
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import equations, texsymbols
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 COMMANDS = sorted(texsymbols.SYMBOLS)
 WRAPPERS = ["${}$", "$${}$$", "\\({}\\)", "\\[{}\\]"]
 
 
 def gold(text: str):
-    return runners.Present(runners.Text(text, 0))
+    return text_claims.Present(text_claims.Text(text, 0))
 
 
 @relation(HOLDS, domain=f"{len(COMMANDS)} commands x 4 delimiters x 3 operands")
