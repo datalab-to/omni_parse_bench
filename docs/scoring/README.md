@@ -60,7 +60,7 @@ What this means for a reader of scores:
 - **the chain**: the gold string and the output are read as tokens by one reader and compared at one point of
   a chain, Id < Text < Cased < Words, by one edit distance ([chain.md](chain.md)). Text folds typography (dashes,
   quotes, ligatures, full-width digits, leaders) and reads math as text; Cased also drops footnote marks and frees a
-  line break; Words also folds case (kept for an arg with `exact_case`, read at Cased). Diacritics, punctuation and
+  line break (a block break only beside punctuation or a symbol); Words also folds case (kept for an arg with `exact_case`, read at Cased). Diacritics, punctuation and
   digits are kept. A quantity (`$5.00`, `4.8%`, `10kg`) matches only its own spelling.
 - **the space charge**: a space between two letters or digits costs one edit, whichever side lacks it
   (`TotalDue` against `Total Due`); a space beside punctuation or a symbol is free both ways.

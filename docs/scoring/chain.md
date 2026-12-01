@@ -15,7 +15,7 @@ The gold and the output are read at the same point, and the point fixes which ed
 |---|---|---|
 | Id | every character the reader holds | nothing |
 | Text | typography folded (the reader's fold); footnote marks kept | a wrapped hyphen of the output |
-| Cased | footnote marks deleted | a space of the gold; a space between two Hangul syllables or two phrase-spaced clusters (both sides); a line or block break |
+| Cased | footnote marks deleted | a space of the gold; a space between two Hangul syllables or two phrase-spaced clusters (both sides); a line break; a block break, except between two letters or digits |
 | Words | case of words folded, `İ` as `i` first; a quantity keeps its case | the same as Cased |
 
 A claim that needs its case (`exact_case`) is read at Cased with no budget: case-protected edits with a budget
@@ -36,7 +36,7 @@ OSA (Damerau-Levenshtein without repeated edits of one stretch) over grapheme cl
 | `qty_atomic` | a quantity matches its own spelling for nothing and any other edit touching one costs more than any budget: `10kg` never matches `10mg`, `45` does not match `45%` |
 | `marks_free` | from Cased on a footnote mark is deleted from the gold and the output (a gold that is only marks keeps them) |
 | `wrap_free` | a hyphen wrapped over a line end is free in the output, or equal to a gold `-` |
-| `break_free` | from Cased on a line break (`<br>`, a newline inside a block) may be deleted; a break always matches a gold space. A break between two blocks is a blank the page inserted: between two letters or digits it costs one, like a table-cell seam (SD:586-587) |
+| `break_free` | from Cased on a line break (`<br>`, a newline inside a block) may be deleted; a block break (the end of a paragraph, cell or other block) may be deleted too, except between two letters or digits, where deleting it costs one, as a space there does (`<p>Total</p><p>Due</p>` against `TotalDue`); a break always matches a gold space |
 | `cell_windows`, `row_windows` | a window never joins two table rows, nor a cell and text outside every table; a `present` or `order` window may run across adjacent cells of one row, the seam reading as one blank (`Total 40` is found in `<td>Total</td><td>40</td>`); a `table_cell` claim reads one cell |
 
 A failed claim reads `[chain] '<text>' not found within <k> edits at <point>`. With `OPB_EXPLAIN=1` (the review
@@ -91,7 +91,8 @@ the case is kept. The sign and the digits of the exponent are exact at every poi
 
 A fraction glyph directly after an integer (`1½`, `2¾ cups`) is a mixed number with an implied zero-width boundary:
 the chain reads a free blank between the integer and the fraction, so it is `1 1/2`, and no window starts or ends at
-the seam (the mixed number is one protected value). `11/2` stays a different number.
+the seam (the mixed number is one protected value). `11/2` stays a different number. A fraction written with the
+fraction slash U+2044 (`1⁄2`) is the same fraction as `1/2`.
 
 ## Units are exact, letter by letter (rule `quantity_spec`, spec section 2.5)
 
