@@ -1448,14 +1448,6 @@ def _edits_scan(needle: str, hay: str) -> int:
     return best
 
 
-def _partial(needle: str, hay: str) -> float:
-    """How well `needle` matches its best window of `hay`, from 0 to 1.
-
-    Note: rapidfuzz's partial_ratio slides the shorter string over the longer, so when `hay` is the shorter,
-    the whole of each is compared instead."""
-    return (fuzz.partial_ratio(needle, hay) if len(hay) >= len(needle) else fuzz.ratio(needle, hay)) / 100.0
-
-
 def _folded_span(i: int, j: int, kept: list[int] | None) -> tuple[int, int]:
     """Span [i, j) of the squeezed text as a span of the folded text; `kept`: its non-space indices."""
     return (i, j) if kept is None else (kept[i], kept[j - 1] + 1)
