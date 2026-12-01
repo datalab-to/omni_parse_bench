@@ -6,7 +6,7 @@ token) puts its cells in reading order. Then the post-passes run in a fixed orde
 cells and the tokens: raised exponents, formula signs, mixed numbers, quantity protection, raised-mark
 contact, dash and code flags, phrase-script starts, digit runs, combining-mark rejoin, fullwidth blanks, gold
 word bundles, affiliation marks. The order is part of the contract (a later pass reads what an earlier one
-set). Every rule read is a named switch of `chain.CHAIN_RULES`, read where the rule acts. `chain.cells` is
+set). Every rule read is a named rule of `chain.CHAIN_RULES`, read where the rule acts. `chain.cells` is
 this function.
 """
 from __future__ import annotations

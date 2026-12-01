@@ -1,6 +1,6 @@
 """Where a cell sits among its headings and labels, read off a `tables.Table` grid: `heading` (the heading
 cells a walk reaches), `above` and `beside` (the cells over and left of it, merged ones read through).
-`tables` re-exports them; no switch is read here.
+`tables` re-exports them.
 """
 from __future__ import annotations
 

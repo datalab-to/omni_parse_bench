@@ -1,5 +1,5 @@
 """The structure of a closed region (`runners.verbatim`): pairing each opening anchor with its end, the
-failure text of a copy, and the white space a region's tokens are trimmed of. No switch is read here and no
+failure text of a copy, and the white space a region's tokens are trimmed of. No rule is read here and no
 token is
 compared: what a region leaves out (`runners._uncompared`, `_dots_blank`) and how it is compared stay in the
 runner.

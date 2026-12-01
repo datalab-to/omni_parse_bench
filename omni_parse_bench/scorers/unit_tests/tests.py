@@ -12,7 +12,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from omni_parse_bench import chain, equations, normalize, switches, views, vocab
+from omni_parse_bench import chain, equations, normalize, views, vocab
 
 from . import runners, schema
 
@@ -227,9 +227,6 @@ def _present(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -
 
 def _order(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.Order:
     _no(where, settings)
-    if not switches.on("order_own_diffs"):
-        return runners.Order(_text(where, "order", args, "before"), _text(where, "order", args, "after"),
-                             _shared_diffs(where, args, ["before", "after"]))
     b, a = (args[r]["max_diffs"] for r in ("before", "after"))
     return runners.Order(_text(where, "order", args, "before"), _text(where, "order", args, "after"), b,
                          None if a == b else a)

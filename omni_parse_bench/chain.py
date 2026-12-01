@@ -468,7 +468,7 @@ def equal(
 
 
 def blame(gold: list[Token], out: list[Token], point: str, k: int = 0) -> list[str]:
-    """The rules whose switching off alone makes a failed match pass: the rules that decided the verdict."""
+    """The rules whose removal alone makes a failed match pass: the rules that decided the verdict."""
     on = rules_now()
     return [r for r in sorted(on) if match(gold, out, point, k, rules=on - {r})]
 

@@ -23,10 +23,9 @@ import fuzzysearch
 from fuzzysearch.common import group_matches
 from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
-from rapidfuzz.distance import OSA
 
 from omni_parse_bench import (
-    markdown, marks, mathspans, normalize, policy, quantity, reader, switches, tables, views,
+    markdown, marks, mathspans, normalize, policy, quantity, reader, tables, views,
 )
 from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, regions, schema
 
@@ -83,41 +82,10 @@ def found(a: Arg, v: views.Html) -> Mark:
         present(Present(Text("Total due", max_diffs=1)), views.html("<p>Total due: 40</p>"))
         # -> (True, "")"""
     if isinstance(a, Number):
-        # a number claim is a text claim with no budget: both paths read numbers one way (row R17)
-        if switches.on("chain") and switches.on("number_on_chain"):
-            return _chain_found(Text(a.number, 0), v)
-        return _number_found(a.number, v)
+        # a number claim is a text claim with no budget (row R17)
+        return _chain_found(Text(a.number, 0), v)
     if isinstance(a, Latex): return _latex_found(a.latex, v)
-    if switches.on("chain"): return _chain_found(a, v)
-    # Note: `exact_case` runs every path below on the case-kept fold (fold_cased); nothing else changes.
-    fold_one, fold_marks = (normalize.fold_cased, normalize.unmarked_cased) if a.exact_case else (
-        normalize.fold, normalize.unmarked)
-    # Note: a gold that holds a digit must match with its numbers exact (`_numbers_kept`), at any budget, so
-    # no retry without spaces joins "2 1" into "21". `_contains` passing is necessary for that, so the rule
-    # runs only on what it passes.
-    strict = any(c.isdigit() for c in fold_one(a.text))
-    ok, r, thr, window = _contains(a.text, v.text, a.max_diffs, fold_one, fold_one)
-    lost = strict and ok and not _numbers_kept(a.text, v.text, a.max_diffs, fold_one, fold_one)
-    ok = ok and not lost
-    # Note: fold reads a bracketed footnote marker as a spaced number (so a number test still sees it, and
-    # a gold that writes the marker finds it), and the text view a mark set as a superscript the same way,
-    # which leaves either free only at the end of the gold: "Smith[1] and Jones" and
-    # "Smith<sup>1</sup> and Jones" missed "Smith and Jones". Retry with the page's markers dropped.
-    if not ok and ((page := views.unmarked(v.html)) is not None or "[" in v.text):
-        page = v.text if page is None else page
-        if _contains(a.text, page, a.max_diffs, fold_marks, fold_one)[0] and (
-                not strict or _numbers_kept(a.text, page, a.max_diffs, fold_marks, fold_one)):
-            return True, ""
-    if not ok and hyphenation.matches(a.text, v.text, _cut_before, _cut_after, cased=a.exact_case,
-                                      numbers=strict):
-        return True, ""
-    if lost:
-        return False, (f"{a.text[:60]!r} not found with its numbers exact (a number differs, or one was "
-                       "added, split or joined)")
-    if not ok and _only_glued(a.text, v.text, fold_one):
-        return False, f"{a.text[:60]!r} found only inside a longer number"
-    near = f"; closest {_excerpt(window)!r}" if window else ""
-    return _mark(ok, f"{a.text[:60]!r} not found (best {r:.3f} < {thr:.3f}){near}")
+    return _chain_found(a, v)
 
 
 def _blame(gold, out, point: str, k: int) -> str:
@@ -132,7 +100,7 @@ def _blame(gold, out, point: str, k: int) -> str:
 
 def _chain_found(a: Text, v: views.Html) -> Mark:
     """A text claim on the normalizer chain (`chain.py`): Words, or Cased with `exact_case`. A failure
-    names the rules whose switching off alone would have passed it, as `[word_edges]`, else `[chain]`."""
+    names the rules whose removal alone would have passed it, as `[word_edges]`, else `[chain]`."""
     from omni_parse_bench import chain
     point = chain.CASED if a.exact_case else chain.WORDS
     gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
@@ -225,7 +193,7 @@ def blank_after(t: Present, v: views.Html) -> Mark:
     flow, spans, loose, chunks = _flow(html)
     reasons: list[str] = []
     copies = 0
-    chained = switches.on("region_blank") and all(parsed for _, _, parsed in spans)
+    chained = all(parsed for _, _, parsed in spans)
     if chained:    # a page with a table the cell reader cannot parse keeps the old reading
         # the text outside a table, on the chain's region relation
         copies, reasons = _chain_blank_flat(t, html)
@@ -501,29 +469,6 @@ def _value_cell(t: Present, table: tables.Table, rc: tables.Cell) -> tuple[str, 
     return "", True
 
 
-def _number_found(text: str, v: views.Html) -> Mark:
-    """Digit-for-digit: strict on digits, separators as the gold writes them, sign and percent.
-    Bounded by non-digits, so 123 never passes on 1234."""
-    n = number(text)
-    assert n is not None, text
-    written = _NUMBER.match(text.strip())["body"]
-    hits = list(_number_pattern(written).finditer(normalize.fold(v.text).translate(_NUM_CLEAN)))
-    if switches.on("unit_after_number"):
-        # a unit or percent sign right after the number (glued or one space) is part of the quantity: a bare
-        # gold number is not found in `4.8 kg` or `4.8%`
-        hits = [m for m in hits if bool(m["pct"]) == n.percent and not _UNIT_AFTER.match(m.string, m.end())]
-    if not hits:
-        return False, f"{text!r} not found digit-for-digit"
-    negative = [(m["pre"] or "").strip() == "-" for m in hits]
-    if any(neg == n.negative and (m["pct"] or not n.percent)
-           for m, neg in zip(hits, negative, strict=True)):
-        return True, ""
-    why = [w for w, bad in (("sign lost", n.negative and not any(negative)),
-                            ("sign added", not n.negative and all(negative)),
-                            ("percent lost", n.percent and not any(m["pct"] for m in hits))) if bad]
-    return False, f"{text!r} present but {' / '.join(why) or 'sign or percent differs'}"
-
-
 class Order(NamedTuple):
     before: str
     after: str
@@ -542,43 +487,14 @@ def order(t: Order, v: views.Html) -> Mark:
 
     Note: whether to retry does not depend on the budget: with an edit to spend, both can be found in the
     folded text out of order while the squeezed text, which passed with fewer edits, holds them in order."""
-    if switches.on("chain"):
-        return _chain_order(t, v)
-    folded = normalize.fold(v.text)
-    cut = [False, False]
-    both = False
-    # Note: a string that holds a digit is found with its numbers exact (`_near_numbers`), as `present` finds
-    # one (`_numbers_kept`); then both are found in the folded text's own indices, so they can be ordered.
-    strict = [any(c.isdigit() for c in normalize.fold(x)) for x in (t.before, t.after)]
-    for f in (normalize.fold, normalize.squeeze):
-        hay = f(v.text)
-        kept = [k for k, c in enumerate(folded) if not c.isspace()] if f is normalize.squeeze else None
-        if any(strict):
-            raw = [_near_numbers(normalize.fold(x), folded, d, f is normalize.squeeze)
-                   for x, d in zip((t.before, t.after), t.budgets, strict=True)]
-            a, b = raw
-            cut = [c or (s and not m and _only_glued(x, v.text))
-                   for c, s, m, x in zip(cut, strict, raw, (t.before, t.after), strict=True)]
-        else:
-            raw = [_near(f(x), hay, d) for x, d in zip((t.before, t.after), t.budgets, strict=True)]
-            a, b = (_unglued(m, folded, kept) for m in raw)
-            cut = [c or (bool(m) and not x) for c, m, x in zip(cut, raw, (a, b), strict=True)]
-        if a and b and any(x.start < y.start for x in a for y in b):
-            return True, ""
-        both = both or bool(a and b)
-        if all(any(not m.dist for m in x) for x in (a, b)): break
-    if _order_hyphenated(t, v):
-        return True, ""
-    if both: return False, f"{t.before[:34]!r} does not appear before {t.after[:34]!r}"
-    if not a: return False, f"'before' text {t.before[:40]!r} {_why_missing(cut[0])}"
-    return False, f"'after' text {t.after[:40]!r} {_why_missing(cut[1])}"
+    return _chain_order(t, v)
 
 
 def _chain_order(t: Order, v: views.Html) -> Mark:
     """`before` and `after` are two claims on the chain at Words, each within the test's budget, and some copy
     of `before` ends before some copy of `after` begins (exists over copies, decision 2). A pass that needs a
     copy other than the first of either is marked `[copy]`; a failure names the claim that is missing, or the
-    rules whose switching off alone would have found it, as `present` does."""
+    rules whose removal alone would have found it, as `present` does."""
     from omni_parse_bench import chain
     out = chain.tokens_of_output(v.html)
     gold = [chain.tokens_of_gold(x) for x in (t.before, t.after)]
@@ -594,21 +510,6 @@ def _chain_order(t: Order, v: views.Html) -> Mark:
     if chain.before(first[0], first[1]):
         return True, ""
     return True, "[copy] ordered by a copy other than the first"
-
-
-def _order_hyphenated(t: Order, v: views.Html) -> bool:
-    """Whether `before` comes before `after` when a hyphen a line broke after, on the page or in either
-    string, is read kept or dropped (`hyphenation.copies`): an exact copy of each, starting in order, one of
-    them reading such a hyphen. The fallback `present` has, for a pair; it spends no edits."""
-    if not hyphenation.optional(t.before, t.after, v.text):
-        return False
-    a, b = (hyphenation.copies(x, v.text, _cut_before, _cut_after) for x in (t.before, t.after))
-    first = min((c.first for c in a), default=None)
-    first_continued = min((c.first for c in a if c.continued), default=None)
-    last = max((c.last for c in b), default=None)
-    last_continued = max((c.last for c in b if c.continued), default=None)
-    return any(x is not None and y is not None and x < y
-               for x, y in ((first_continued, last), (first, last_continued)))
 
 
 class Repeat(NamedTuple):
@@ -629,7 +530,7 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
     n = _text_copies(text, v.seen)
     if n == t.expected_count:
         return True, ""
-    if switches.on("mark_space") and _text_copies(text, v.seen, drop_marks=True) == t.expected_count:
+    if _text_copies(text, v.seen, drop_marks=True) == t.expected_count:
         return True, ""  # the page's footnote marks and the spaces they leave are no part of the text
     h = _hyphenated_count(text, v.seen)
     if h == t.expected_count:
@@ -664,23 +565,20 @@ def _text_copies(text: str, page: str, drop_marks: bool = False) -> int:
     glued to either end, unless it is of a script written without spaces (`_UNSPACED`)."""
     folded = normalize.fold(text)
     chars = [c for c in folded if not c.isspace()]
-    if switches.on("space_charged"):
-        # 1117 11:47 (a): a cell seam, a paragraph or a line break is a BLANK: two glued letters or digits of
-        # the gold meet no blank on the page (`Card</td><td>iac` is no `Cardiac`)
-        spaced = [x for x, c in enumerate(folded) if c.isspace()]
-        glue_at = {len(re.sub(r"\s", "", folded[:x])) for x in spaced}  # a gold blank sits before this char
-        parts = []
-        for k, c in enumerate(chars):
-            if k:
-                strict = k not in glue_at and re.fullmatch(_GLUED, c) and re.fullmatch(_GLUED, chars[k - 1])
-                parts.append("" if strict else r"\s*")
-            parts.append(re.escape(c))
-        pattern = rf"(?<!{_GLUED})" + "".join(parts) + rf"(?!{_GLUED})"
-        # 1117 (3): a raised digit run glued after a word (glyph or math form) is a Mark, as `<sup>02</sup>`
-        # already is
-        page = _RAISED_MARK.sub(lambda m: m[0] if _unit_before(page, m.start()) else "", page)
-        return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
-    pattern = rf"(?<!{_GLUED})" + r"\s*".join(re.escape(c) for c in chars) + rf"(?!{_GLUED})"
+    # 1117 11:47 (a): a cell seam, a paragraph or a line break is a BLANK: two glued letters or digits of
+    # the gold meet no blank on the page (`Card</td><td>iac` is no `Cardiac`)
+    spaced = [x for x, c in enumerate(folded) if c.isspace()]
+    glue_at = {len(re.sub(r"\s", "", folded[:x])) for x in spaced}  # a gold blank sits before this char
+    parts = []
+    for k, c in enumerate(chars):
+        if k:
+            strict = k not in glue_at and re.fullmatch(_GLUED, c) and re.fullmatch(_GLUED, chars[k - 1])
+            parts.append("" if strict else r"\s*")
+        parts.append(re.escape(c))
+    pattern = rf"(?<!{_GLUED})" + "".join(parts) + rf"(?!{_GLUED})"
+    # 1117 (3): a raised digit run glued after a word (glyph or math form) is a Mark, as `<sup>02</sup>`
+    # already is
+    page = _RAISED_MARK.sub(lambda m: m[0] if _unit_before(page, m.start()) else "", page)
     return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
 
 
@@ -713,7 +611,6 @@ def _number_copies(text: str, v: views.Html) -> int:
     grouped = bool(re.fullmatch(r"\d{1,3}(?: \d{3})*", plain))
     starts_group = grouped and bool(re.match(r"\d{3}(?: |$)", plain))
     copies = 0
-    qualified = switches.on("unit_after_number") and switches.on("chain") and switches.on("number_on_chain")
     gold_currency = bool(given["cur"])  # a gold `$1` counts the qualified copies of itself
     # Note: a gold written with spaces ("12 500") has a place between its groups where a footnote marker could
     # be dropped and join two numbers that `present` reads as two ("12<sup>2</sup> 500"), so it is counted on
@@ -724,24 +621,24 @@ def _number_copies(text: str, v: views.Html) -> int:
             if ((m["pre"] or "").strip() == "-") != n.negative or not (m["pct"] or not n.percent):
                 continue
             if (
-                qualified and (
+                
                     bool(m["pct"]) != n.percent or _unit_follows(line, m.end())
                     or (
                         bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())
                     ) != gold_currency
-                )
+                
             ):
                 # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100
                 # kg`), as `present` finds it
                 continue
             if (
-                switches.on("space_charged") and re.match(r"[/\u2044]\d", line[m.end():])
+                re.match(r"[/\u2044]\d", line[m.end():])
                 and not re.search(r"\d[/\u2044]$", line[:m.start()])
             ):
                 # 1117 (A): the numerator of a fraction (`(102/635)`) is no copy of the Number; only a glued
                 # a/b is a Fraction (`6351 / 409` is Number, Sym, Number)
                 continue
-            if switches.on("space_charged") and _glued_to_letters(line, m):
+            if _glued_to_letters(line, m):
                 # fix list (4): digits inside a glued code (`SNUVR220803`) or a glued quantity (`75亿`) are no
                 # copy, as the reader's tokens have it
                 continue
@@ -757,8 +654,6 @@ def _unit_follows(line: str, at: int) -> bool:
     Number). With `space_charged`, a unit after a blank that the reader leaves a word (`spaced_end`, spec 2.5:
     `as`, `am`, `pm`; a chain glued to more letters or digits, `428 ml min1`) is no unit (`P < 0.05 as
     compared`)."""
-    if not switches.on("space_charged"):
-        return bool(_UNIT_AFTER.match(line, at))
     if not _UNIT_AFTER_CASED.match(line, at):
         return False
     if at < len(line) and line[at] in " \u00a0\u202f\u2009" and reader._spec_spaced_end(line, at) is None:
@@ -883,11 +778,6 @@ _WRAP = "\x00"
 # ("Self-<br>aware" reads "selfaware"), so an exact anchor holding one is not found on a faithful page. The
 # loader refuses it.
 _WRAPS = re.compile(r"[^\W\d_]-")
-# Note: what a region does not compare: a run of underscores that touches no letter or digit (a line
-# printed to write on, which fold keeps when shorter than 3 and markdown may read as emphasis: "__/__/____"
-# -> "//"), and a bullet glyph before a space, a list's mark, which fold drops only at the start of a line.
-# An underscore that touches a letter or a digit ("foo_bar", "_token", "__init__") is text.
-_UNCOMPARED = re.compile(r"(?<!\w)_+(?!\w)|[•‣◦▪▶∙●](?=\s|$)")
 
 
 def verbatim(t: Verbatim, v: views.Html) -> Mark:
@@ -900,24 +790,7 @@ def verbatim(t: Verbatim, v: views.Html) -> Mark:
     cell by cell, row by row, and a region runs on across it. An anchor is a copy of its text at a word edge,
     under fold (`_anchors`). Each copy of `start` opens a region that runs to the first copy of `end` after it
     (or to the page end); without a `start`, one region opens at the page start."""
-    if switches.on("region"):
-        return _chain_verbatim(t, v)
-    page = _verbatim_fold(views.text(_NOTHING.sub("", v.html), alt=False).replace(_WRAP, "\ufffd"))
-    if t.start is None:
-        opens = [0]
-    elif not (opens := [j for _, j in _anchors(t.start, page, t.end)]):
-        return False, f"start {t.start[:60]!r} not found whole, at a word edge"
-    ends = None if t.end is None else [i for i, _ in _anchors(t.end, page)]
-    if ends == []:
-        return False, f"end {t.end[:60]!r} not found whole, at a word edge"
-    reasons = []
-    for k, s in enumerate(opens):
-        e = len(page) if ends is None else next((i for i in ends if i >= s), None)
-        why = (f"no end {t.end[:60]!r} after start {t.start[:60]!r}" if e is None
-               else _closed(page[s:e], t))
-        if why:
-            reasons.append(regions.label(k, len(opens), why))
-    return regions.summary(reasons)
+    return _chain_verbatim(t, v)
 
 
 def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
@@ -932,11 +805,10 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     # 02:58: anchors are LOCATED, not scored: a gold space deleted in one stays free (R4); the content between
     # them is scored
     located = policy.locator_rules(policy.LOCATED)
-    if switches.on("quantity_spec"):
-        literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)
-        out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])  # spec R20
-        if literal is not None:
-            out = chain.with_literal(out, literal, folded)
+    literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)
+    out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])  # spec R20
+    if literal is not None:
+        out = chain.with_literal(out, literal, folded)
 
     if t.start is None:
         opens = [(-1, -1)]
@@ -978,8 +850,7 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
     from omni_parse_bench import chain
     gold_tokens = chain.tokens_of_gold(text)
     ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=located)
-    if switches.on("anchor_wrap_joined"):
-        ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
+    ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
     if longer is not None and len(longer) > len(text):
         outer = chain.windows(chain.tokens_of_gold(longer), out, chain.WORDS, 0, rules=located)
         ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
@@ -1037,7 +908,7 @@ def _dots_blank(tokens: list, anchored: bool = True) -> list:
     count) is blank: the blank-field rule, apart from the leader law."""
     from omni_parse_bench import chain
     # 1117 12:50: a region with no anchor is the whole page, and a page of only dots is no blank field
-    if anchored and switches.on("space_charged") and tokens and all(
+    if anchored and tokens and all(
             x.cls in (chain.SPACE, chain.BREAK)
             or (x.cls == chain.SYM and x.text in ".\u2026\u00b7") for x in tokens):
         return []
@@ -1048,13 +919,13 @@ def _uncompared(tokens: list) -> list:
     """What the region relation leaves out of both the region and the content, as `verbatim` always has: a run
     of underscores that touches no word or number (a line printed to write on) and a bullet glyph before a
     space (a list's mark). A parameter of the relation (`schema.py`, row `verbatim`), applied to the tokens of
-    both sides, each behind its own switch (`region_underscore`, `region_bullet`). A footnote mark is not
+    both sides. A footnote mark is not
     touched: it is a kept `Mark` at Text, never equal to a quantity."""
     from omni_parse_bench import chain
     keep: list = []
     n = len(tokens)
     for i, tok in enumerate(tokens):
-        if tok.cls == chain.SYM and tok.text == "_" and switches.on("region_underscore"):
+        if tok.cls == chain.SYM and tok.text == "_":
             j, k = i, i
             while j > 0 and tokens[j - 1].cls == chain.SYM and tokens[j - 1].text == "_":
                 j -= 1
@@ -1064,7 +935,7 @@ def _uncompared(tokens: list) -> list:
             after = tokens[k + 1].cls if k + 1 < n else None
             if before not in (chain.WORD, chain.QTY) and after not in (chain.WORD, chain.QTY):
                 continue
-        if tok.cls == chain.SYM and tok.text in _BULLETS and switches.on("region_bullet") and (
+        if tok.cls == chain.SYM and tok.text in _BULLETS and (
                 i + 1 == n or tokens[i + 1].cls in (chain.SPACE, chain.BREAK)):
             continue
         if tok.cls in (chain.SPACE, chain.BREAK) and keep and keep[-1].cls in (chain.SPACE, chain.BREAK):
@@ -1120,58 +991,6 @@ def _anchors(text: str, page: str, inside: str | None = None) -> list[tuple[int,
         outer = _anchors(inside, page)
         spans = [(i, j) for i, j in spans if not any(a <= i and j <= b for a, b in outer)]
     return spans
-
-
-def _closed(got: str, t: Verbatim) -> str:
-    """Why the folded region `got` is not the test's content within its edits; "" when it is. Both are read
-    without the underscores and bullets a region does not compare (`_UNCOMPARED`), their white space one
-    space, and compared as whole strings: an edit is a character substituted, inserted or deleted, or two
-    adjacent ones swapped, and a `_WRAP` is free to drop or to read as a hyphen. Their numbers, as every test
-    reads them (`_numbers_of`, `_same_numbers`), must be the same, in order, at any budget."""
-    a, b = (re.sub(r" +", " ", _UNCOMPARED.sub("", x)).strip()
-            for x in (_verbatim_fold(t.content or ""), got))
-    want, have = a.replace(_WRAP, ""), b.replace(_WRAP, "")
-    numbers = _same_numbers(want, have) if _numbers_of(want) else not _numbers_of(have)
-    edits = _verbatim_edits(a, b, t.max_diffs)
-    if numbers and edits <= t.max_diffs:
-        return ""
-    where = (f"between {t.start[:40]!r} and {t.end[:40]!r}" if t.start is not None and t.end is not None
-             else f"after {t.start[:40]!r} to the page end" if t.start is not None
-             else f"from the page start to {t.end[:40]!r}" if t.end is not None else "the page")
-    shown, gold = _difference(b.replace(_WRAP, "-"), a.replace(_WRAP, "-"))
-    how = (f"{edits} edit{'s' * (edits != 1)}, max_diffs {t.max_diffs}" if edits > t.max_diffs
-           else "a number differs")
-    return f"{where} holds {shown} where the gold has {gold} ({how})"
-
-
-def _verbatim_edits(a: str, b: str, k: int) -> int:
-    """The edits between `a` and `b` (as `_closed` counts them), or more than `k` when there are more."""
-    if _WRAP not in a and _WRAP not in b:
-        return OSA.distance(a, b)
-    # Note: a dynamic program over the band of diagonals any alignment within k paid edits can reach; a free
-    # drop of a `_WRAP` moves an alignment one diagonal, so the band grows by the marks of each side.
-    lo, hi = -(k + a.count(_WRAP)), k + b.count(_WRAP)    # j - i
-    big = k + 1
-
-    def same(x: str, y: str) -> bool:
-        return x == y or {x, y} == {_WRAP, "-"}
-
-    prev2: dict[int, int] = {}
-    prev = {0: 0}
-    for j in range(1, min(len(b), hi) + 1):
-        prev[j] = min(big, prev[j - 1] + (b[j - 1] != _WRAP))
-    for i in range(1, len(a) + 1):
-        cur: dict[int, int] = {}
-        for j in range(max(0, i + lo), min(len(b), i + hi) + 1):
-            best = prev.get(j, big) + (a[i - 1] != _WRAP)
-            if j:
-                best = min(best, cur.get(j - 1, big) + (b[j - 1] != _WRAP),
-                           prev.get(j - 1, big) + (not same(a[i - 1], b[j - 1])))
-                if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
-                    best = min(best, prev2.get(j - 2, big) + 1)
-            cur[j] = min(best, big)
-        prev2, prev = prev, cur
-    return prev.get(len(b), big)
 
 
 def _difference(got: str, want: str, n: int = 60) -> tuple[str, str]:
@@ -1411,10 +1230,7 @@ def layout_absent(t: LayoutAbsent, blocks: Sequence[Block]) -> Mark:
     written: `AS_TEXT` is not applied (a list block is a list here), and `text` is never a kind, since
     `page_near_empty` reads text. Every other block, its text and its box are ignored. See
     docs/scoring/layout_absent.md."""
-    if switches.on("label_order"):
-        bad = [b for b in blocks if any(schema.label_le(b.label, k) for k in t.kinds)]
-    else:
-        bad = [b for b in blocks if b.label in t.kinds]
+    bad = [b for b in blocks if any(schema.label_le(b.label, k) for k in t.kinds)]
     if not bad:
         return True, ""
     b = bad[0]
@@ -1524,7 +1340,6 @@ def _unit_pattern(flags: int = re.I) -> re.Pattern[str]:
     return re.compile(rf" ?(?:[%‰]|(?:{'|'.join(long_)})(?!\w))|(?:{'|'.join(every)})(?!\w)", flags)
 
 
-_UNIT_AFTER = _unit_pattern()
 # a line that keeps its case binds a unit as the reader does: `123 et` is no `123 ET`
 _UNIT_AFTER_CASED = _unit_pattern(0)
 _CURRENCY_FIRST = re.compile(r"(?:-|\(\s?)?[$€£¥]")
@@ -1541,7 +1356,7 @@ def _currency_around(line: str, start: int, end: int) -> bool:
     if head and unicodedata.category(head) == "Sc":
         return True
     tail = after.lstrip(" \u00a0")[:1] if after[:1] in " \u00a0" else after[:1]
-    if tail == "$" and before.count("$") % 2 == 1 and switches.on("space_charged"):
+    if tail == "$" and before.count("$") % 2 == 1:
         # 1117 (2): the '$' that closes a math span (`$ (p = 0.03) $`) is no currency sign of the number
         # inside it
         tail = ""
@@ -1601,63 +1416,6 @@ def _mark(passed: bool, why: str) -> Mark:
     return passed, "" if passed else why
 
 
-def _ratio(needle: str, hay: str, max_diffs: int) -> tuple[bool, float, float]:
-    """Fuzzy containment: passes when some substring of `hay` is within `max_diffs` edits of `needle`, an edit
-    being a character substituted, inserted or deleted, or two adjacent characters swapped (`_edits`).
-    Returns the verdict, the best match's ratio, and the threshold `1 - max_diffs / len(needle)`.
-
-    Note: rapidfuzz's partial ratio is the first pass, and with no edit to spend the only one (it is 1 only
-    for an exact copy). Its windows have the needle's length, so it scores a substring k edits off at 1 - k/n
-    or better, and a `hay` at least as long as `needle` that it fails is more than `max_diffs` edits off. It
-    forgives more than that (an inserted letter, a letter moved a few places, a text cut at an edge of
-    `hay`), so a fuzzy pass is confirmed by the edit count, and the ratio is then
-    `1 - edits / len(needle)`."""
-    if not needle:
-        return False, 0.0, 1.0
-    thr = 1.0 - max_diffs / len(needle)
-    r = _partial(needle, hay)
-    if not max_diffs or needle in hay or (r < thr - EPS and len(hay) >= len(needle)):
-        return r >= thr - EPS, r, thr
-    d = _edits(needle, hay, max_diffs)
-    return d <= max_diffs, 1.0 - d / len(needle), thr
-
-
-def _edits(needle: str, hay: str, max_diffs: int) -> int:
-    """The fewest edits that turn `needle` into some substring of `hay` (the empty one too), an edit being a
-    character substituted, inserted or deleted, or two adjacent characters swapped: the optimal string
-    alignment distance (restricted Damerau-Levenshtein), where no character is edited twice.
-
-    Note: a match within `max_diffs` edits keeps one of `2 * max_diffs + 1` pieces of `needle` intact
-    (an edit touches at most two), so only the stretches of `hay` around an exact copy of a piece are scanned
-    first; the whole of `hay` is scanned when they find none, or would not be shorter (`_edits_scan`)."""
-    n, k = len(needle), max_diffs
-    count = 2 * k + 1
-    step = n // count
-    if step >= 3:
-        spans = []
-        for i in range(count):
-            o = i * step
-            piece = needle[o:n if i == count - 1 else o + step]
-            p = hay.find(piece)
-            while p != -1:
-                spans.append((max(0, p - o - k), p - o + n + 2 * k))
-                if len(spans) > len(hay) // step:    # so many stretches that a whole-page scan is cheaper
-                    return _edits_scan(needle, hay)
-                p = hay.find(piece, p + 1)
-        spans.sort()
-        merged: list[list[int]] = []
-        for a, b in spans:
-            if merged and a <= merged[-1][1]:
-                merged[-1][1] = max(merged[-1][1], b)
-            else:
-                merged.append([a, b])
-        if sum(b - a for a, b in merged) < len(hay):
-            d = min((_edits_scan(needle, hay[a:b]) for a, b in merged), default=n)
-            if d <= k:
-                return d
-    return _edits_scan(needle, hay)
-
-
 def _edits_scan(needle: str, hay: str) -> int:
     """`_edits` by one pass over the whole of `hay`: Hyyrö's bit-parallel form of Myers' algorithm, with the
     transposition term, in its search form (a match may start anywhere in `hay`). One bit per character of
@@ -1696,34 +1454,9 @@ def _partial(needle: str, hay: str) -> float:
     return (fuzz.partial_ratio(needle, hay) if len(hay) >= len(needle) else fuzz.ratio(needle, hay)) / 100.0
 
 
-def _window(needle: str, hay: str) -> tuple[float, str]:
-    """`_partial`'s score and the window of `hay` it came from (all of `hay` when it is the shorter). Kept
-    apart from `_partial`, which runs on every test, so only a failure pays for the alignment."""
-    if len(hay) < len(needle):
-        return fuzz.ratio(needle, hay) / 100.0, hay
-    a = fuzz.partial_ratio_alignment(needle, hay)
-    return a.score / 100.0, hay[a.dest_start:a.dest_end]
-
-
-def _excerpt(window: str, n: int = 120) -> str:
-    return window if len(window) <= n else window[:n - 1] + "…"
-
-
-def contains(needle: str, text: str, max_diffs: int) -> tuple[bool, float, float]:
-    """Whether `needle` appears in `text`, with the best match ratio and the threshold: `_ratio`
-    after `fold`, then again after `squeeze` for words the text layer glues together."""
-    return _contains(needle, text, max_diffs)[:3]
-
-
 def _folded_span(i: int, j: int, kept: list[int] | None) -> tuple[int, int]:
     """Span [i, j) of the squeezed text as a span of the folded text; `kept`: its non-space indices."""
     return (i, j) if kept is None else (kept[i], kept[j - 1] + 1)
-
-
-def _unglued(matches: list, folded: str, kept: list[int] | None) -> list:
-    """The matches but exact ones cut out of a longer number in `folded` (`kept`: see `_edges_ok`)."""
-    return [m for m in matches
-            if m.dist or m.end <= m.start or not _glued(folded, *_folded_span(m.start, m.end, kept))]
 
 
 def _glued(hay: str, i: int, j: int) -> bool:
@@ -1749,17 +1482,6 @@ def _cut_after(hay: str, j: int) -> bool:
         after.isdigit() or (after in ".," and hay[j + 1:j + 2].isdigit()))
 
 
-def _edges_ok(want: str, hay: str, folded: str = "", kept: list[int] | None = None) -> bool:
-    """Whether some occurrence of `want` in `hay` is not cut out of a longer number (`_glued`). For a
-    squeezed `hay`, pass the `folded` text and its non-space indices `kept`, to judge the edges there."""
-    i = hay.find(want)
-    while i != -1:
-        if not _glued(folded or hay, *_folded_span(i, i + len(want), kept)):
-            return True
-        i = hay.find(want, i + 1)
-    return False
-
-
 def _near(want: str, hay: str, max_diffs: int) -> list:
     """`want`'s matches in `hay` within `max_diffs` edits: every exact copy, and the best matches of each
     run of overlapping ones at each budget from 1 to `max_diffs`, so a larger budget keeps every match a
@@ -1783,26 +1505,6 @@ def _near(want: str, hay: str, max_diffs: int) -> list:
     return sorted(found.values())
 
 
-def _near_numbers(want: str, folded: str, max_diffs: int, squeezed: bool) -> list:
-    """`want`'s matches in `folded`, as `_near` finds them, but with every number of `want` whole and exact
-    (as `_numbers_kept`): a number is one block of `max_diffs + 1` characters, so an edit that changes, adds
-    or drops one costs more than the budget. Each match starts at an index of `folded`, also when `squeezed`
-    (the spaces of both removed, after the numbers are blocks, so a squeeze never joins two numbers). A copy
-    cut out of a longer number is no match: that number is another block."""
-    encoded = _encode(want, folded, max_diffs + 1)
-    if encoded is None:
-        return []
-    needle, text, index = encoded
-    if squeezed:
-        live = [i for i, c in enumerate(text) if c != " "]
-        needle = needle.replace(" ", "")
-        text, index = "".join(text[i] for i in live), [index[i] for i in live]
-    if not needle:
-        return []
-    found = _near(needle, text, max_diffs)
-    return [fuzzysearch.Match(index[m.start], index[m.start], m.dist, "") for m in found]
-
-
 def _unglue(want: str, hay: str, folded: str = "", kept: list[int] | None = None) -> str:
     """`hay` with each exact copy of `want` cut out of a longer number (`_glued`) blanked out, so no window of
     a rejected copy matches while a fuzzy match elsewhere still can (`kept`: see `_edges_ok`)."""
@@ -1812,53 +1514,6 @@ def _unglue(want: str, hay: str, folded: str = "", kept: list[int] | None = None
         if _glued(folded or hay, *_folded_span(i, i + len(want), kept)):
             out[i:i + len(want)] = "\0" * len(want)
     return "".join(out)
-
-
-def _why_missing(cut: bool) -> str:
-    return "found only inside a longer number" if cut else "not found"
-
-
-def _only_glued(needle: str, text: str, fold: Callable[[str], str] = normalize.fold) -> bool:
-    """Whether `needle` is in `text` exactly but only cut out of a longer number (`_contains` fails it
-    on its edges): as `_contains` judges it, in the folded text, else in the squeezed. `fold` is the fold
-    the test compares with (`normalize.fold_cased` for an `exact_case` arg)."""
-    want, hay = fold(needle), fold(text)
-    if not want: return False
-    if want in hay: return not _edges_ok(want, hay)
-    squeezed = want.replace(" ", ""), hay.replace(" ", "")
-    return squeezed[0] in squeezed[1] and not _squeezed_ok(*squeezed, hay)
-
-
-def _squeezed_ok(want: str, hay: str, folded: str) -> bool:
-    """Whether a squeezed match stands: an exact one must not be cut out of a longer number in `folded`
-    (a space is not glued); a fuzzy one is not checked."""
-    if want not in hay:
-        return True
-    return _edges_ok(want, hay, folded, [k for k, c in enumerate(folded) if c != " "])
-
-
-def _contains(needle: str, text: str, max_diffs: int, fold_page: Callable[[str], str] = normalize.fold,
-              fold_needle: Callable[[str], str] = normalize.fold) -> tuple[bool, float, float, str]:
-    """`contains`, and, when it fails, the best-matching window of the folded text (the squeezed, if that
-    matched better): lowercased (case kept under `fold_cased`), its spacing folded; "" when it passes or
-    `needle` is empty. `fold_page` folds `text` (`normalize.unmarked` drops its footnote markers)."""
-    want, hay = fold_needle(needle), fold_page(text)
-    ok, r, thr = _ratio(want, hay, max_diffs)
-    if ok and want and want in hay and not _edges_ok(want, hay):
-        # Note: a copy cut out of a longer number does not count, nor any window of it ("total: 40" spends
-        # its edit on "otal: 400"); a fuzzy match elsewhere still does, as one clean copy anywhere would.
-        # The squeezed text is tried next: a spaced copy elsewhere ("400 4 0" holds "4 0") is a copy too.
-        ok = _ratio(want, _unglue(want, hay), max_diffs)[0]
-    if ok:
-        return True, r, thr, ""
-    # fold has already collapsed all whitespace to ASCII spaces; reuse it for squeeze.
-    squeezed = want.replace(" ", ""), hay.replace(" ", "")
-    ok, r2, _ = _ratio(*squeezed, max_diffs)
-    if ok and want and not _squeezed_ok(*squeezed, hay):
-        kept = [k for k, c in enumerate(hay) if c != " "]
-        ok = _ratio(squeezed[0], _unglue(*squeezed, hay, kept), max_diffs)[0]
-    window = "" if ok or not want else _window(*(squeezed if r2 > r else (want, hay)))[1]
-    return ok, max(r, r2), thr, window
 
 
 # Note: `_tokens` writes a number as one character from plane 15's private use area. Fold keeps those (it
@@ -2108,28 +1763,6 @@ def _numbers_of(s: str) -> list[str]:
     return ["".join(s[a:b].split()) for a, b, number in _number_pieces(s, spaced=True) if number]
 
 
-def _same_numbers(want: str, got: str) -> bool:
-    """Whether the folded `got` holds the numbers of the folded `want`, no more, no fewer; true when `want`
-    has none (as `present`, whose rule is about the numbers of a gold that has one)."""
-    if not (numbers := _numbers_of(want)):
-        return True
-    hyphened, unit_signed = _hyphened(want), _unit_signed(want)
-    ours = []
-    for a, b, number in _number_pieces(got, spaced=True):
-        if number:
-            n = "".join(got[a:b].split())
-            if n[0] == "-" and n[1:] in hyphened and n not in numbers:        # `kg -1` for the gold's `kg-1`
-                n = n[1:]
-            elif (n[0] != "-" and got[a - 1:a] == "-" and got[a - 2:a - 1].isalpha()
-                  and "-" + n in unit_signed):                         # `dm-3` for the gold's `dm -3`
-                n = "-" + n
-            elif (n[0] not in "-+±" and got[a - 1:a] == " " and got[a - 2:a - 1] in ("-", "+", "±")
-                  and got[a - 2] + n in numbers):
-                n = got[a - 2] + n                                             # `- 5` for the gold's `-5`
-            ours.append(n)
-    return numbers == ours
-
-
 class _Threshold(float):
     """A cell's ratio threshold that also carries its edit budget `k` (the test's max_diffs), which the chain
     reads when `quantity_spec` is on: the ratio and its floor are the legacy reading only."""
@@ -2150,24 +1783,17 @@ _BR = re.compile(r"<br\s*/?>", re.I)
 def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
     """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read
     through the chain and its shared laws (quantity roles, units, exponents, signs, enclosed glyphs), not by
-    the legacy ratio on the fold. The verdict is a pure function of the three strings and the switch state, so
+    the legacy ratio on the fold. The verdict is a pure function of the three strings, so
     one table's many comparisons (each cell against the anchor, each neighbour, each section run) are computed
     once per distinct pair."""
-    return _chain_cell_cached(
-        want,
-        got,
-        k,
-        (os.environ.get("OPB_SWITCHES", ""), tuple(sorted(switches._override.get().items()))),
-        markup,
-    )
+    return _chain_cell_cached(want, got, k, markup)
 
 
 @functools.lru_cache(maxsize=65536)
-# `state` and `markup`: the cache's other keys
-def _chain_cell_cached(want: str, got: str, k: int, state: tuple, markup: str = "") -> bool:
+def _chain_cell_cached(want: str, got: str, k: int, markup: str = "") -> bool:
     from omni_parse_bench import chain
 
-    if markup and "<math" in markup and switches.on("space_charged"):
+    if markup and "<math" in markup:
         # 1117 (6): a cell's MathML is read as the cell text view reads it (`$\\pm$`), also beside a <br/>
         markup = views._MATH.sub(views._math, markup)
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
@@ -2202,12 +1828,10 @@ def _unit_spaces_gone(cell: str) -> str:
 
 def _cell_ratio(a: str, b: str) -> float:
     """How alike two folded cells are, also with their spaces removed ("1: 1" and "1:1")."""
-    if switches.on("quantity_spec"):
-        # spec E4b: a space the cell gains or loses is an edit of the whole cell, except the one between a
-        # number and its unit, percent or currency sign (R19), which is free
-        a2, b2 = _unit_spaces_gone(a), _unit_spaces_gone(b)
-        return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
-    return max(fuzz.ratio(a, b), fuzz.ratio(a.replace(" ", ""), b.replace(" ", ""))) / 100.0
+    # spec E4b: a space the cell gains or loses is an edit of the whole cell, except the one between a
+    # number and its unit, percent or currency sign (R19), which is free
+    a2, b2 = _unit_spaces_gone(a), _unit_spaces_gone(b)
+    return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
 
 
 def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_diffs: int,
@@ -2372,35 +1996,17 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) 
     given `raw` (the gold as written), is it with a hyphen a line broke after read kept or dropped
     (`_hyphenated_cell`, the legacy reading; with `quantity_spec` on the chain's wrap law alone decides)."""
     parts = [x for x in {got, *(got.split("\n") if lines else ())} if x.strip()]
-    if switches.on("quantity_spec"):
-        # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it:
-        # no fallback of its own
-        k = getattr(thr, "k", 0)
-        # a cell with <sup>/<sub>/<br> is read with its markup, as present reads a paragraph
-        markup = getattr(got, "html", "")
-        if markup:
-            pieces = [markup, *(_BR.split(markup) if lines else ())]   # a line (<br>) is a reading of its own
-            return any(
-                _chain_cell(raw or want, got, k, h) for h in dict.fromkeys(pieces) if _BR.sub("", h).strip()
-            )
-        return any(_chain_cell(raw or want, f, k) for f in parts)
-    # Note: an edit may not touch a number: the cell holds the gold's numbers, no more, no fewer, as `present`
-    # keeps them (`_numbers_kept`), at any budget.
-    return (any(_cell_ratio(want, f) >= thr - EPS and _same_numbers(want, f) for f in map(_fold_cell, parts))
-            or bool(raw) and any(_hyphenated_cell(raw, x) for x in parts))
-
-
-# A hyphen (or a form NFKC makes one) with white space after it, perhaps past marks: a cell without one, on
-# either side, has no hyphen a line broke after, so the fallback is not tried.
-_MAY_WRAP = re.compile(r"[-\u2010\u2011\ufe63\uff0d]\W*?\s")
-
-
-def _hyphenated_cell(raw: str, got: str) -> bool:
-    """Whether the gold `raw` is the whole cell text `got` when a hyphen a line broke after, in either, is
-    read kept or dropped, as `present` reads one (`hyphenation.matches`): exactly, spending no edits."""
-    if not (_MAY_WRAP.search(raw) or _MAY_WRAP.search(got)):
-        return False
-    return hyphenation.matches(raw, got, lambda s, i: i > 0, lambda s, j: j < len(s))
+    # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it:
+    # no fallback of its own
+    k = getattr(thr, "k", 0)
+    # a cell with <sup>/<sub>/<br> is read with its markup, as present reads a paragraph
+    markup = getattr(got, "html", "")
+    if markup:
+        pieces = [markup, *(_BR.split(markup) if lines else ())]   # a line (<br>) is a reading of its own
+        return any(
+            _chain_cell(raw or want, got, k, h) for h in dict.fromkeys(pieces) if _BR.sub("", h).strip()
+        )
+    return any(_chain_cell(raw or want, f, k) for f in parts)
 
 
 def _in_order(want: Sequence[str], got: Sequence[str], max_diffs: int) -> bool:
