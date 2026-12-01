@@ -249,7 +249,8 @@ def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules
 
 
 def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
-    """grid1 L2: a window never opens at a phrase-script cluster glued to another script's character."""
+    """grid1 L2: a window never opens at a phrase-script cluster glued to a spaced script's character or a
+    sign (SD:105: the seam between two unspaced scripts is no boundary)."""
     if not gold and "space_charged" in rules:
         # grid1 L2: a window never opens at a phrase-script cluster glued to another script's character (`Bព្`,
         # `-ါင`): the page's extra character is an insertion
@@ -260,7 +261,7 @@ def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rule
                 if (
                     prev.end == t.start and prev.cls not in (SPACE, BREAK) and prev.text
                     and reader.script_class(c.sym[0]) == reader.PHRASE
-                    and reader.script_class(prev.text[-1]) != reader.PHRASE
+                    and reader.script_class(prev.text[-1]) == reader.SPACED
                 ):
                     out[x] = c._replace(start=False)
 
