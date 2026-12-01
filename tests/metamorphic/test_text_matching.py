@@ -16,7 +16,7 @@ from hypothesis import strategies as st
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, more_evidence, passes, relation,
                                 text_strings)
-from omni_parse_bench.normalize import fold
+from omni_parse_bench.reading.normalize import fold
 from omni_parse_bench.scorers.unit_tests import runners
 
 

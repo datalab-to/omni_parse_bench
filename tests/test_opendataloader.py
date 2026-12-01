@@ -79,7 +79,7 @@ def test_an_element_type_not_in_the_table_fails_only_the_blocks():
 
 
 def test_every_label_is_one_of_the_benchmarks():
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     assert set(odl.LABELS.values()) <= set(views.LABELS)
 

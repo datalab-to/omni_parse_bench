@@ -6,7 +6,7 @@ import dataclasses
 from pathlib import Path
 from typing import Any, ClassVar
 
-from ... import markdown
+from omni_parse_bench.reading import markdown
 from .. import contract, http
 from ..adapter import Served
 from . import llm

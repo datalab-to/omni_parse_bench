@@ -16,7 +16,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import (HOLDS, escaped, every_real_test, more_evidence, passes,
                                 relation)
-from omni_parse_bench import markdown, views
+from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 TARGET, MASK = "Date of birth:", "__/__/____"

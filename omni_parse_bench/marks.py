@@ -53,7 +53,8 @@ import unicodedata
 from html.parser import HTMLParser
 from typing import NamedTuple
 
-from omni_parse_bench import mathspans, normalize, reader, views
+from omni_parse_bench import mathspans
+from omni_parse_bench.reading import normalize, reader, views
 
 KINDS = ("bold", "italic", "underline", "strike", "sup", "sub")
 # Note: on a character whose script `maths` read from LaTeX, beside its "sub" or "sup"; never a kind

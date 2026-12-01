@@ -5,7 +5,7 @@ cell seam"; SP, :384, an inserted blank between letters is charged). 1117 ruled 
 (:269, a Break is free to insert) for a BLOCK break; a LINE break (`<br>`) stays free (W2; chain.md `break_free`)."""
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 

@@ -42,14 +42,15 @@ def test_the_base_commit_is_a_full_sha(committed):
 
 
 def test_every_rule_is_inventoried(committed):
-    from omni_parse_bench import chain, reader
+    from omni_parse_bench import chain
+    from omni_parse_bench.reading import reader
     assert committed["rules"] == {"chain": sorted(chain.CHAIN_RULES), "reader": sorted(reader.RULES)}
 
 
 def test_the_inventory_names_what_the_plan_asks_for(committed):
     assert committed["replay"] and committed["ownership"] and committed["locked_versions"]
     assert {"regex", "html5lib", "rapidfuzz", "pylatexenc", "beautifulsoup4", "fuzzysearch"} <= set(committed["locked_versions"])
-    assert committed["public"]["package_all"] and committed["public"]["modules"]["omni_parse_bench.reader"]
+    assert committed["public"]["package_all"] and committed["public"]["modules"]["omni_parse_bench.reading.reader"]
     assert committed["entry_points"]["scripts"]["opb"] == "omni_parse_bench.cli:main"
     assert "score" in committed["entry_points"]["cli_subcommands"]
     assert "OPB_RAISE_SCORER_ERRORS" in committed["entry_points"]["environment_variables"]
@@ -66,7 +67,8 @@ def test_every_listed_test_and_data_file_exists(committed):
 
 
 def test_the_snapshot_records_the_tree_and_the_rules_in_force(tool):
-    from omni_parse_bench import chain, reader
+    from omni_parse_bench import chain
+    from omni_parse_bench.reading import reader
     snap = tool.snapshot()
     json.dumps(snap)
     assert {"commit", "dirty", "base_commit", "python", "rules", "locked_versions", "installed_versions",

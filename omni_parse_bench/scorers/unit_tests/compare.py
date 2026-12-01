@@ -11,7 +11,8 @@ import os
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, NamedTuple
 
-from omni_parse_bench import chain, views
+from omni_parse_bench import chain
+from omni_parse_bench.reading import views
 
 from . import runners
 from . import tests as _tests

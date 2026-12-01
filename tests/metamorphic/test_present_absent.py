@@ -10,7 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, relation, text_strings
-from omni_parse_bench import markdown, normalize, views
+from omni_parse_bench.reading import markdown, normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 

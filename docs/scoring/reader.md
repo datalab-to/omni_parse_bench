@@ -1,7 +1,7 @@
 # The reader
 
 The reader turns an output's html into one document, and a gold string into tokens by the same rules. It lives
-in `omni_parse_bench/reader.py`. The rules below change what a test can see; each is a named rule, and all of them are always applied.
+in `omni_parse_bench/reading/reader.py`. The rules below change what a test can see; each is a named rule, and all of them are always applied.
 
 | rule | what it does |
 |---|---|

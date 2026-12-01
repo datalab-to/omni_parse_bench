@@ -6,7 +6,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 
-from omni_parse_bench import reader
+from omni_parse_bench.reading import reader
 
 SUP_OPEN, SUP_CLOSE, SB = reader.SUP_OPEN, reader.SUP_CLOSE, reader.SOFT_BREAK
 CORPUS = [

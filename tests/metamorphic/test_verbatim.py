@@ -16,7 +16,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, more_evidence, passes, relation, text_strings
 from metamorphic.test_blank_fields import MARKDOWN, OTHERS, fields_of, in_cell, one_line, paragraphs, read_across, two_columns, two_columns_th
-from omni_parse_bench import normalize, views
+from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 TARGET, NEXT = "Date of birth:", "Place of birth:"

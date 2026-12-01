@@ -11,7 +11,8 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
-from omni_parse_bench import chain, reader
+from omni_parse_bench import chain
+from omni_parse_bench.reading import reader
 
 RESERVED = re.compile("[\\ufdd0-\\ufdd2\\u2029\\n\\r<>&]")
 STRINGS = sorted({x for t in TESTS for x in text_strings(t.params) if x.strip() and not RESERVED.search(x)})
@@ -258,7 +259,7 @@ def test_two_claims_written_the_other_way_are_not_ordered(x, y):
 
 
 def region(content: str, written: str, k: int = 0) -> bool:
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import runners
 
     html = f"<p>Zqstart:</p>{page(written)}<p>Zqend:</p>"

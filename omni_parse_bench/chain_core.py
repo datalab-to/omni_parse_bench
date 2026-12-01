@@ -11,8 +11,20 @@ from __future__ import annotations
 import functools
 from typing import NamedTuple
 
-from . import quantity, reader
-from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
+from omni_parse_bench import quantity
+from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import (  # noqa: F401
+    BREAK,
+    CONTENT,
+    MARK,
+    MATH,
+    QTY,
+    SPACE,
+    SYM,
+    WORD,
+    WRAP,
+    Token,
+)
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
 POINTS = (ID, TEXT, CASED, WORDS)

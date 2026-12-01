@@ -24,9 +24,8 @@ from fuzzysearch.common import group_matches
 from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
 
-from omni_parse_bench import (
-    markdown, marks, mathspans, normalize, policy, quantity, reader, tables, views,
-)
+from omni_parse_bench import marks, mathspans, policy, quantity, tables
+from omni_parse_bench.reading import markdown, normalize, reader, views
 from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, regions, schema
 
 # Note: a ratio test (table_cell, or present's first pass) allowing k edits in an n-character string

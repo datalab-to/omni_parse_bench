@@ -1,4 +1,4 @@
-"""The normalizer chain and its distance (omni_parse_bench/chain.py, fold.py): the counterexamples of
+"""The normalizer chain and its distance (omni_parse_bench/chain.py, reading/fold.py): the counterexamples of
 the design (Appendix B), each rule, and the laws on small inputs. The relations over
 loaded tests are in metamorphic/test_chain.py."""
 
@@ -8,7 +8,8 @@ import itertools
 
 import pytest
 
-from omni_parse_bench import chain, fold, reader, score, views
+from omni_parse_bench import chain, score
+from omni_parse_bench.reading import fold, reader, views
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 

@@ -7,7 +7,8 @@ frozen). space_charged."""
 
 import pytest
 
-from omni_parse_bench import chain, reader
+from omni_parse_bench import chain
+from omni_parse_bench.reading import reader
 
 
 def stream(html):

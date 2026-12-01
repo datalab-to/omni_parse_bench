@@ -12,7 +12,8 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from omni_parse_bench import chain, equations, normalize, views, vocab
+from omni_parse_bench import chain, equations, vocab
+from omni_parse_bench.reading import normalize, views
 
 from . import runners, schema
 

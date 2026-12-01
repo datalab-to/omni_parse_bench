@@ -16,7 +16,7 @@ from .chain_core import (
     Window,
 )
 from .chain_cost import _sub
-from .reader import CONTENT, MARK, Token
+from omni_parse_bench.reading.reader import CONTENT, MARK, Token
 
 Row = dict[int, dict[int, int]]
 

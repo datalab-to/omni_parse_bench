@@ -11,8 +11,8 @@ from test_properties import MARK, WORD
 
 from metamorphic.common import (HOLDS, INTENDED, NUMBER, TEXT, deviation, escaped, more_evidence, passes,
                                 relation)
-from omni_parse_bench import markdown, views
-from omni_parse_bench.normalize import fold
+from omni_parse_bench.reading import markdown, views
+from omni_parse_bench.reading.normalize import fold
 from omni_parse_bench.scorers.unit_tests import runners
 
 CELL_TEXT = st.one_of(WORD, MARK).map(str.strip).filter(bool)

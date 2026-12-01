@@ -15,7 +15,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from omni_parse_bench import normalize, views
+from omni_parse_bench.reading import normalize, views
 
 KATEX = Path(__file__).parent / "katex" / "katex.js"   # KaTeX 0.16.22, MIT (LICENSE beside it)
 # Note: KaTeX bundles mathtools' pre-2022 \coloneq (":-"); since 2022 it prints ":=", as \coloneqq does.

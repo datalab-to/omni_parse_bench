@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from omni_parse_bench import views  # noqa: E402
+from omni_parse_bench.reading import views  # noqa: E402
 from omni_parse_bench.harness import errors  # noqa: E402
 from omni_parse_bench.harness.providers import pymupdf4llm as p4  # noqa: E402
 

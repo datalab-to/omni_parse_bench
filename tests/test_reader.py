@@ -1,12 +1,12 @@
-"""The reader (omni_parse_bench/reader.py): visibility, cells, alt text, tokens, scripts and quantities.
+"""The reader (reading/reader.py): visibility, cells, alt text, tokens, scripts and quantities.
 Fixtures here; the relations over loaded tests are in metamorphic/test_reader.py."""
 
 from __future__ import annotations
 
 import pytest
 
-from omni_parse_bench import reader, views
-from omni_parse_bench.views import MalformedOutput
+from omni_parse_bench.reading import reader, views
+from omni_parse_bench.reading.views import MalformedOutput
 
 
 def toks(h: str, *, drop=("Space", "Break")) -> list[tuple[str, str]]:
@@ -449,7 +449,7 @@ def test_long_inputs_are_linear_and_do_not_recurse():
     recursed and went quadratic)."""
     import time
 
-    from omni_parse_bench import reader
+    from omni_parse_bench.reading import reader
 
     t0 = time.time()
     chain = reader.tokenize("1/" * 20000 + "1")
@@ -464,7 +464,7 @@ def test_long_rewritten_run_reads_in_bounded_time():
     in time linear in its length (difflib alone was quadratic here, and so was the markup of each span)."""
     import time
 
-    from omni_parse_bench import reader
+    from omni_parse_bench.reading import reader
 
     text = "｜ " * 8000
     t0 = time.time()
@@ -478,7 +478,7 @@ def test_long_rewritten_run_reads_in_bounded_time():
 
 def test_a_stretch_that_folds_to_nothing_reads_as_nothing():
     """The cluster table of an empty line is empty (a fold can empty a stretch: invisible characters only)."""
-    from omni_parse_bench import reader
+    from omni_parse_bench.reading import reader
 
     assert reader.tokenize("") == []
     html = "<p>a</p><p>\u200b\u200b</p><p>b</p>"

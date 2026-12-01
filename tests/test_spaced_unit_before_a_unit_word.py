@@ -4,7 +4,8 @@ the next word is; the identifier guard rejects the RUN it spoils (a unit chain g
 min1`), not the first unit, which a longest-valid-match scan keeps (QS:73, "within a class use longest match")."""
 import pytest
 
-from omni_parse_bench import chain, views
+from omni_parse_bench import chain
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 

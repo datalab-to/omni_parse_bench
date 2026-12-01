@@ -14,7 +14,7 @@ from test_properties import TESTS
 
 from metamorphic.common import HOLDS, relation
 from omni_bench_core.errors import SystemFailed
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import compare, runners
 

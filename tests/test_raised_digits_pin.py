@@ -2,7 +2,7 @@
 """A raised run of digits after a word is read by what it is: in HTML (`<sup>`) it is a raised run the page may
 drop (SD:435, 09:10); as a math exponent (`\\(Cardiac^{02}\\)`) the letters and digits inside the math are exact
 (SD:457, 09:15), so the same characters do not pass at budget 0 when they sit in math."""
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 

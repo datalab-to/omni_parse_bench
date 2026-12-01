@@ -19,7 +19,8 @@ from typing import Any
 
 import pytest
 
-from omni_parse_bench import data, equations, tables, views
+from omni_parse_bench import data, equations, tables
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as gold

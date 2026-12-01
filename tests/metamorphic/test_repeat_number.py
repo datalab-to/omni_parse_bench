@@ -14,7 +14,7 @@ from hypothesis import strategies as st
 from metamorphic.test_numbers import one_digit_glued, one_separator_changed
 
 from metamorphic.common import HOLDS, REPEAT_NUMBER, escaped, more_evidence, passes, relation
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
 FILLER = ["foo", "bar", "baz"]

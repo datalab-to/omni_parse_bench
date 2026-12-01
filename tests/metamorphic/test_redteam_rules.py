@@ -9,7 +9,8 @@ import unicodedata
 
 from metamorphic.common import HOLDS, passes, relation
 from metamorphic.test_chain import STRINGS, ordered, page
-from omni_parse_bench import chain, reader
+from omni_parse_bench import chain
+from omni_parse_bench.reading import reader
 from omni_parse_bench.scorers.unit_tests import runners
 
 

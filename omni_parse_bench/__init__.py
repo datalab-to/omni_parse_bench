@@ -9,6 +9,10 @@
 docs/design.md has the full design.
 """
 from omni_parse_bench import data, scorers
+from omni_parse_bench.reading import markdown, normalize, views
 from omni_parse_bench.scorers.unit_tests import UnitTests, Verdict, check, gold, lines, score, summarize
 
-__all__ = ["check", "data", "gold", "lines", "score", "scorers", "summarize", "UnitTests", "Verdict"]
+__all__ = [
+    "check", "data", "gold", "lines", "markdown", "normalize", "score", "scorers", "summarize", "UnitTests",
+    "Verdict", "views",
+]

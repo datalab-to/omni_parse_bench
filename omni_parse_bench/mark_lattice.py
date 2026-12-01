@@ -31,7 +31,7 @@ from .chain_core import (
     rules_now,
 )
 from .chain_cost import _sub
-from .reader import BREAK, MARK, SPACE, Token
+from omni_parse_bench.reading.reader import BREAK, MARK, SPACE, Token
 
 
 def _line_seam(out: list[Token], y: int) -> bool:

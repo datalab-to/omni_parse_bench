@@ -8,7 +8,7 @@ import hashlib
 
 import pytest
 
-from omni_parse_bench import reader
+from omni_parse_bench.reading import reader
 
 CORPUS = [
     "",

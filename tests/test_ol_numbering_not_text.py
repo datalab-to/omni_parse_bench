@@ -2,7 +2,7 @@
 synthesize "3. " before an item, so a gold "3. X" fails on a page that prints no "3."; a page that prints it
 still passes."""
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 PAGE = '<ol start="3"><li>alpha</li><li>beta</li></ol>'
 

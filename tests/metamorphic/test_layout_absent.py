@@ -9,7 +9,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, LAYOUT, relation
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
 KINDS = [k for k in views.LABELS if k != "text"]     # what a test may forbid

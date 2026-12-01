@@ -10,7 +10,7 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
-from omni_parse_bench import markdown, views
+from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests.runners import _area as area
 from omni_parse_bench.scorers.unit_tests.runners import _intersection as intersection

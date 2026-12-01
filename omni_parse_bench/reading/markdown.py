@@ -6,7 +6,7 @@ import functools
 import re
 import textwrap
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 
 _FENCE = re.compile(r"[ \t]*```([A-Za-z]*)[ \t]*")
 _WRAPPERS = ("", "markdown", "md", "html")

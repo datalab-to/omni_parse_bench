@@ -12,7 +12,8 @@ import html
 
 import pytest
 
-from omni_parse_bench import chain, reader
+from omni_parse_bench import chain
+from omni_parse_bench.reading import reader
 
 
 def found(gold: str, out: str, point: str = "Words", k: int = 0) -> bool:

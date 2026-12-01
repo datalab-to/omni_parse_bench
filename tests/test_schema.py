@@ -81,7 +81,7 @@ def test_the_label_order_is_list_and_form_below_text_only():
 
 
 def test_layout_absent_reads_the_label_order():
-    from omni_parse_bench.views import Block
+    from omni_parse_bench.reading.views import Block
 
     blocks = [Block("list", (0.0, 0.0, 1.0, 1.0), "a list")]
     t = runners.LayoutAbsent(("text",))
@@ -112,7 +112,7 @@ def test_a_table_cell_with_a_shape_is_a_for_all_row():
 
 
 def test_a_negative_format_test_is_a_locator_and_a_claim():
-    from omni_parse_bench import views
+    from omni_parse_bench.reading import views
 
     t = runners.Format(None, "Total", None, 0, (), ("bold",))
     plain, bold = views.html("<p>Total due</p>"), views.html("<p><b>Total</b> due</p>")

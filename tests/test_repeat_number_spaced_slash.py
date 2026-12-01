@@ -4,7 +4,7 @@ spaced slashes), while the numerator of a glued fraction still is none (390008b)
 
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 

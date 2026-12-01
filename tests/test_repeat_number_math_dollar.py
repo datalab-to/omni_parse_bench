@@ -2,7 +2,7 @@
 '$' of the span is no currency sign. space_charged."""
 
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 

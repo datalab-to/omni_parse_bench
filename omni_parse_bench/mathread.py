@@ -103,7 +103,7 @@ def _group_blanks(src: str) -> str:
 def reading(src: str, group_blanks: bool = False) -> str:
     """Port of `reader._math_reading`: the gold fold of one span. `group_blanks` (1117 17:11): a blank inside
     a brace group is an ordinary blank the reading keeps (`\\underline{Global Agricultural}`)."""
-    from . import normalize
+    from omni_parse_bench.reading import normalize
 
     try:
         read = normalize._math_to_text(src)
@@ -120,7 +120,7 @@ def segments(segs: list, across_markup: bool = False, escaped: frozenset[int] = 
     list, list[str],
 ]:
     """Port of `reader._math_segments`."""
-    from . import reader as r
+    from omni_parse_bench.reading import reader as r
 
     plain = "".join(t for t, _ in segs)
     if "$" not in plain and "\\" not in plain:
@@ -181,7 +181,7 @@ def scripts(segs: list) -> list:
 
 def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
     """Port of `reader._math_across`."""
-    from . import reader as r
+    from omni_parse_bench.reading import reader as r
 
     bounds, pos = [], 0
     for text, markup in segs:
@@ -218,7 +218,7 @@ def exponents(tex: str, read: str) -> str:
     """Port of `chain._math_exponents`."""
     if "^" not in tex and "_" not in tex:
         return read
-    from . import normalize
+    from omni_parse_bench.reading import normalize
 
     tex = regex.sub(r"\s+(?=[\^_])", "", tex)
     swapped = _TEX_INDEX.sub(
@@ -280,7 +280,7 @@ def project_math(
 
     `baseline`: the line is wholly inside `<sup>` or `<sub>`, which reads as baseline text (1117 c3.4-Y): no
     math span of it is an exponent. The rule reads stay with the caller, who passes `rules`."""
-    from . import reader as r
+    from omni_parse_bench.reading import reader as r
 
     raised = any("sub" in m or "sup" in m for _, m in segs)
     if output and "quantity_spec" in rules and raised and not baseline:

@@ -6,7 +6,7 @@ min1 )` ... `at a constant gassing rate of 428 ml min1 with`."""
 
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 

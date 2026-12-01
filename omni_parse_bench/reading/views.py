@@ -138,7 +138,8 @@ def html(s: str) -> Html:
         entities                  -> unescaped"""
     if not isinstance(s, str):
         raise MalformedOutput(f"html must be a string, not {type(s).__name__}: {s!r:.80}")
-    from . import reader     # the reader's one parser takes out what a page hides and image alt text
+    # the reader's one parser takes out what a page hides and image alt text
+    from omni_parse_bench.reading import reader
 
     s = reader.visible_html(s, hidden=True, alt=True)
     return Html(s, text(s, alt=False), text(s, alt=False))
@@ -297,7 +298,7 @@ def _math(m: re.Match[str]) -> str:
     elif "<" in body:
         if _MATHML_SCRIPT.search(body):
             # 10:30 (d): a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
-            from . import reader
+            from omni_parse_bench.reading import reader
 
             el = reader._parse(f"<math>{body}</math>").find(".//math")
             if el is not None:

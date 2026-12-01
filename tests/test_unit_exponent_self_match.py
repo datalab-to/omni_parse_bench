@@ -5,7 +5,8 @@ import html
 
 import pytest
 
-from omni_parse_bench import chain, views
+from omni_parse_bench import chain
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 

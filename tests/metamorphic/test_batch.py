@@ -6,7 +6,7 @@ from hypothesis import strategies as st
 from test_invariants import answer
 
 from metamorphic.common import CELL, HOLDS, NUMBER, ORDER, REPEAT, REPEAT_NUMBER, TEXT, relation
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 

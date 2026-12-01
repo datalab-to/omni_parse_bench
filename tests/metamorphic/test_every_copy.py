@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from metamorphic.common import HOLDS, more_evidence, passes, relation
-from omni_parse_bench import markdown
+from omni_parse_bench.reading import markdown
 from omni_parse_bench.scorers.unit_tests import runners
 
 DOB, MASK, VALUE = "Date of birth:", "__/__/____", "12/03/1985"

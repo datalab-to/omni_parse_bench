@@ -18,7 +18,8 @@ import unicodedata
 
 import regex
 
-from . import mathread, quantity, reader
+from omni_parse_bench import mathread, quantity
+from omni_parse_bench.reading import reader
 from .chain_core import (
     _MATH_SIGNS,
     _SUBSCRIPTS,
@@ -35,7 +36,7 @@ from .chain_core import (
     rules_now,
 )
 from .chain_cost import _script_glyph
-from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from omni_parse_bench.reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 
 # `_mark_glue` only needs to try prefixes up to the longest known unit. Longer
 # prefixes cannot equal any member of `quantity.UNITS`.

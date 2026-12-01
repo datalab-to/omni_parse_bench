@@ -37,7 +37,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from . import views
+from omni_parse_bench.reading import views
 
 # Note: LaTeX is a command, a brace, or a script with something to raise or lower ("_ P" is a subscript, as
 # "_P" is); a trailing "_" or "^" with nothing after it is a form's blank, not a subscript.

@@ -41,7 +41,7 @@ under `policy.LOCATOR_OPTIONS` (`policy.locator_rules`): a scoped projection, no
 
 | module (under `omni_parse_bench/`) | owns |
 |---|---|
-| `reader.py` | visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens |
+| `reading/reader.py` | visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens |
 | `quantity.py` | unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json) |
 | `chain.py` | the chain's points and entry points: window matching, glue rereads, math alternative readings |
 | `chain_core.py` | shared vocabulary: points, rule list and rule state, cell and record types |
@@ -51,12 +51,12 @@ under `policy.LOCATOR_OPTIONS` (`policy.locator_rules`): a scoped projection, no
 | `mark_lattice.py` | Mark optimal alignment and its fit cache |
 | `policy.py` | the scorer's policy value and the locator options |
 | `mathread.py` | the three readings of a math span behind one pairing primitive |
-| `fold.py` | Text typography mapping and released compatibility/text folds |
-| `normalize.py` | released fold chain; math text helpers |
+| `reading/fold.py` | Text typography mapping and released compatibility/text folds |
+| `reading/normalize.py` | released fold chain; math text helpers |
 | `mathspans.py` | math delimiter pairing |
 | `equations.py` | KaTeX atom extraction, equation projection |
 | `texsymbols.py` | symbol tables |
-| `views.py` | view construction and cache |
+| `reading/views.py` | view construction and cache |
 | `tables/__init__.py` | grid/rowspan structure |
 | `tables/grid.py` | cell places and neighbour links |
 | `tables/reads.py` | headings and labels read off a grid |

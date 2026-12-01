@@ -14,7 +14,8 @@ import pytest
 from test_invariants import answer
 from test_properties import LIVE, TESTS
 
-from omni_parse_bench import data, views
+from omni_parse_bench import data
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
 if os.environ.get("OPB_DATASET") and not LIVE:

@@ -13,7 +13,8 @@ import pytest
 from omni_bench_core import adapter as core
 from omni_bench_core import run as runs
 
-from omni_parse_bench import harness, views
+from omni_parse_bench import harness
+from omni_parse_bench.reading import views
 from omni_parse_bench.harness import contract, errors
 
 HERE = Path(__file__).parent / "fixtures" / "open_weights"

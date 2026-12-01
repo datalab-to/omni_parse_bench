@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import NamedTuple
 
-from omni_parse_bench import normalize
+from omni_parse_bench.reading import normalize
 
 
 # Note: broadening fold's deletion rule to uncased letters would erase genuine Korean compound

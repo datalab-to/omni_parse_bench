@@ -4,7 +4,7 @@ as the ASCII one (quantity_spec_v1.5m.md:79: a vulgar fraction is NFKC-equivalen
 exact numerator and denominator), so its parts are no copy of a bare number (QS:75, Date > Fraction > Number)."""
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 SLASH = "⁄"

@@ -6,7 +6,8 @@ import dataclasses
 
 import pytest
 
-from omni_parse_bench import data, score, summarize, views
+from omni_parse_bench import data, score, summarize
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import lines as _lines
 from omni_parse_bench.scorers.unit_tests import runners

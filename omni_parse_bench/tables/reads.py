@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Literal
 
-from omni_parse_bench import normalize
+from omni_parse_bench.reading import normalize
 
 if TYPE_CHECKING:
     from omni_parse_bench.tables import Table

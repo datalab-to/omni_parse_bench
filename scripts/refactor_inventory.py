@@ -42,16 +42,16 @@ HASHED = ("tests/fixtures", "tests/data", "tests/metamorphic/known_deviations.js
           "omni_parse_bench/quantity_tables.json", "omni_parse_bench/katex", "uv.lock", "pyproject.toml")
 # who owns what (the plan's module map, as of the base commit)
 OWNERSHIP = {
-    "reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
+    "reading/reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
     "quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json)",
     "chain.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
-    "fold.py": "Text typography mapping and released compatibility/text folds",
-    "normalize.py": "released fold chain; math text helpers",
+    "reading/fold.py": "Text typography mapping and released compatibility/text folds",
+    "reading/normalize.py": "released fold chain; math text helpers",
     "mathspans.py": "math delimiter pairing",
     "equations.py": "KaTeX atom extraction, equation projection",
     "texsymbols.py": "symbol tables",
-    "views.py": "view construction and cache",
-    "tables.py": "grid/rowspan structure",
+    "reading/views.py": "view construction and cache",
+    "tables/__init__.py": "grid/rowspan structure",
     "marks.py": "markup/format target resolution",
     "scorers/unit_tests/runners.py": "typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths",
     "scorers/unit_tests/schema.py": "gold schema validation",
@@ -80,7 +80,8 @@ def _rel(p: Path) -> str:
 def rules() -> dict[str, list[str]]:
     """The named rules of the scorer: the chain's and the reader's."""
     sys.path.insert(0, str(ROOT))
-    from omni_parse_bench import chain, reader  # noqa: PLC0415
+    from omni_parse_bench import chain  # noqa: PLC0415
+    from omni_parse_bench.reading import reader  # noqa: PLC0415
     return {"chain": sorted(chain.CHAIN_RULES), "reader": sorted(reader.RULES)}
 
 

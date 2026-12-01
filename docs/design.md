@@ -278,8 +278,8 @@ summarize(lines) -> summary                      # over test lines: the headline
 check(pages) -> tests                            # every test of a dataset, and the dataset as a whole
 ```
 
-A test's text and a provider's HTML are compared on the normalizer chain: one reader (`reader.py`) turns both
-into tokens, the Id to Text fold (`fold.py`) runs on both, and the claim is matched at one point of the chain
+A test's text and a provider's HTML are compared on the normalizer chain: one reader (`reading/reader.py`) turns both
+into tokens, the Id to Text fold (`reading/fold.py`) runs on both, and the claim is matched at one point of the chain
 (Text, Cased or Words) by one edit distance ([scoring/chain.md](scoring/chain.md), [scoring/reader.md](scoring/reader.md)).
 Among the rules: a LaTeX span reads as the text it renders, without the spaces math mode doesn't render
 ("$$2 . 5 5$$" is 2.55, "$U$" is U); a hyphen at a line end is read by the wrap law; a leader (4 or more dots, or
@@ -420,9 +420,9 @@ omni_parse_bench/
       regions.py  the closed regions of `verbatim`
       hyphenation.py  the exact continuation reading `repeat` tries where its count fails
   vocab.py        the closed vocabularies: output types, derivations, families, what each test type reads, tags
-  views.py        what a runner reads: views.Html (the HTML and its text view), views.Block
-  reader.py       the reader: an output's HTML as blocks, lines and tokens, and a gold string as tokens
-  fold.py         the Id to Text fold, as a table of operations
+  reading/views.py        what a runner reads: views.Html (the HTML and its text view), views.Block
+  reading/reader.py       the reader: an output's HTML as blocks, lines and tokens, and a gold string as tokens
+  reading/fold.py         the Id to Text fold, as a table of operations
   chain.py        the normalizer chain Id < Text < Cased < Words and its one distance; with chain_core.py (shared
                   vocabulary), chain_cells.py (the cells), chain_cost.py (the substitution cost), chain_search.py
                   (the window search) and mark_lattice.py (whether a gold's footnote marks survive in a window)
@@ -430,7 +430,7 @@ omni_parse_bench/
   policy.py       the scorer's policy as one named value, and the locator options
   marks.py        the marks an output's text carries (bold, italic, ...), for `format`
   mathread.py, mathspans.py, texsymbols.py   math spans: where they are and how they read
-  normalize.py    fold and squeeze on plain strings: the loader's length checks, `repeat` and a few table reads
+  reading/normalize.py    fold and squeeze on plain strings: the loader's length checks, `repeat` and a few table reads
   pooling.py, uncertainty.py    document weights, and intervals and comparisons of scores
   work.py         deterministic work counters for the reader and the chain search
   errors.py       the exceptions raised on purpose
@@ -438,7 +438,7 @@ omni_parse_bench/
                   __init__.py the parser, grid.py where each cell sits, reads.py its headings and labels
   equations.py    equations compared by what KaTeX renders them to
   katex/          KaTeX (MIT), run in an embedded V8 (mini-racer)
-  markdown.py     markdown → HTML, the one converter the harness runs on every provider's markdown
+  reading/markdown.py     markdown → HTML, the one converter the harness runs on every provider's markdown
   harness/        producing predictions:
     adapter.py    Parser: an omni-bench-core adapter for a document, written for one page (SUPPORTS, keys,
                   requests, send, parse), and the help of options many adapters share

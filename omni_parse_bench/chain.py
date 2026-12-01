@@ -30,7 +30,8 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
-from . import chain_search, mark_lattice, quantity, reader
+from omni_parse_bench import chain_search, mark_lattice, quantity
+from omni_parse_bench.reading import reader
 from .chain_cells import _merge_role, _role_change, wholly_raised_as_baseline
 from .chain_cells import cells as _cells
 from .chain_cells import _is_code_text, _norm_read, _roles_differ, _seams  # noqa: F401  (test-facing names: caches cleared and seams priced by name)
@@ -51,7 +52,18 @@ from .chain_core import (  # noqa: F401
     reader_rules,
     rules_now,
 )
-from .reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
+from omni_parse_bench.reading.reader import (  # noqa: F401
+    BREAK,
+    CONTENT,
+    MARK,
+    MATH,
+    QTY,
+    SPACE,
+    SYM,
+    WORD,
+    WRAP,
+    Token,
+)
 
 
 _PAGE_RUN: contextvars.ContextVar[dict | None] = contextvars.ContextVar("chain_page_run", default=None)

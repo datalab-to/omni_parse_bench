@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.harness import contract
 from omni_parse_bench.harness.providers import docling
 

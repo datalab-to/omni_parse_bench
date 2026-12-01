@@ -26,7 +26,7 @@ def test_bare_tex_in_a_math_element_reads_like_the_dollar_form(gold, page, point
 
 
 def test_a_math_element_with_a_mathml_child_tree_stays_a_block_of_its_own():
-    from omni_parse_bench import reader
+    from omni_parse_bench.reading import reader
 
     doc = reader.read("<p>Shots for 3<math><mi>σ</mi></math></p>")
     assert [b.kind for b in doc.blocks] == ["text", "math"]
