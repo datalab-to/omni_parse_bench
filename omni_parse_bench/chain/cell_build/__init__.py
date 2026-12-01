@@ -11,28 +11,14 @@ this function.
 """
 from __future__ import annotations
 
-import collections
 import dataclasses
 import unicodedata
 
 import regex
 
 from omni_parse_bench.math import quantity
-from omni_parse_bench.reading import reader
-from omni_parse_bench.chain.core import (
-    _MATH_SIGNS,
-    _SUBSCRIPTS,
-    _SUPERSCRIPTS,
-    CASED,
-    EXACT,
-    POINTS,
-    RANK,
-    TEXT,
-    WORDS,
-    Cell,
-    rules_now,
-)
-from omni_parse_bench.reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from omni_parse_bench.chain.core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
+from omni_parse_bench.reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
 from omni_parse_bench.chain.cell_build.raised import (
     _free_raised_blanks,
     _no_alnum_or_raised,
@@ -40,12 +26,7 @@ from omni_parse_bench.chain.cell_build.raised import (
     _raised_run,
     _sup_digits,
 )
-from omni_parse_bench.chain.cell_build.exponents import (
-    _EXPONENT,
-    _exp_context,
-    _glyph_marks,
-    _raised_exponent_pass,
-)
+from omni_parse_bench.chain.cell_build.exponents import _EXPONENT, _glyph_marks, _raised_exponent_pass
 from omni_parse_bench.chain.cell_build.units import (
     _after_glued_pm,
     _between_digits,
@@ -64,13 +45,11 @@ from omni_parse_bench.chain.cell_build.units import (
     _unit_word,
     _written_after,
 )
-from omni_parse_bench.chain.cell_build.roles import _glued, _inside_word, _sign_of_word
+from omni_parse_bench.chain.cell_build.roles import _inside_word
 from omni_parse_bench.chain.cell_build.spacing import (
-    _BULLETS,
     _CLOSERS,
     _OPENERS,
     _affiliation_marks_free,
-    _block_wrap,
     _colspan,
     _combining_blanks,
     _fullwidth_blanks,
@@ -84,6 +63,13 @@ from omni_parse_bench.chain.cell_build.spacing import (
     _seams,
     _space_cells,
     _underscore_runs,
+)
+from omni_parse_bench.chain.cell_build.words import (
+    _dash_and_code_flags,
+    _gold_word_bundles,
+    _lower,
+    _phrase_script_starts,
+    _symbol_cells,
 )
 
 
@@ -412,331 +398,6 @@ def _quantity_cells(
         out.extend(_unit_cells(unit, i, group, rules, head[:1] not in ("-", "\u2212")))
 
 
-def _symbol_cells(
-    out: list[Cell],
-    x: int,
-    i: int,
-    t: Token,
-    pieces: list,
-    tokens: list[Token],
-    inside: list[bool] | None,
-    gold: bool,
-    rules: frozenset[str],
-    r: int,
-    cased: bool,
-    keep_marks: bool,
-    free_marks: bool,
-    group: int,
-    signed: list[int],
-) -> None:
-    """The cells of an ordinary token (a word, symbol, mark or math span): one per grapheme cluster, with the
-    case, dash, digit, script and bullet rules."""
-    word = t.cls == WORD
-    body = t.canon if t.cls in (QTY, MATH) else t.text
-    parts = _CLUSTER.findall(body)
-    edges = "word_edges" in rules
-    glue = "glue_edges" in rules and word
-    wrap_edge = "wrap_edge" in rules and edges
-    kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
-    if inside is not None and t.cls == SYM and body == "," and inside[i]:
-        kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
-    for j, c in enumerate(parts):
-        first = j == 0 or not edges or (glue and _glued(parts[j - 1], parts[j]))
-        last = j == len(parts) - 1 or not edges or (glue and _glued(parts[j], parts[j + 1]))
-        if wrap_edge and word:  # a word wrapped at a hyphen is inside its word: no edge at the wrap
-            first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
-            nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
-            last = last and not (j == len(parts) - 1 and nxt == WRAP)
-            # 13:00 (a): a word wrapped at a block end (`hydro-</p><p>gen`) is as inside its word
-            if "space_charged" in rules:
-                first = first and not (j == 0 and _block_wrap(tokens, i - 3))
-                last = last and not (j == len(parts) - 1 and _block_wrap(tokens, i))
-        if (
-            wrap_edge and t.cls == SYM and not gold and "space_charged" in rules
-            and _block_wrap(tokens, i - 1)
-        ):
-            # no window starts at the hyphen of that wrap; one may end after it (M22b: a gold that ends in the
-            # hyphen)
-            first = False
-        if r >= RANK[WORDS] and word:
-            c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
-            if "final_sigma" in rules and c == "ς":
-                c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
-        if (
-            cased and t.cls == SYM and c in "\u2212\u2010\u2011\u2012\u2013\u2014\u2015\ufe63\uff0d"
-            and "quantity_spec" in rules
-        ):
-            c = "-"  # spec v1.5g: the dash variants are one dash at Cased/Words outside a Sign role
-        if r >= RANK[WORDS] and t.cls == SYM and c == "X" and "quantity_spec" in rules:
-            c = "x"  # S1: the dimension operator `X` is the `x` at Words
-        if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
-            # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
-            c = "x"
-        digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
-        if (  # the decimal point inside a word between digits is one of the word's digits (`Summe1.240`)
-            word
-            and "quantity_spec" in rules
-            and c in ".,"
-            and 0 < j < len(parts) - 1
-            and parts[j - 1][:1].isdigit()
-            and parts[j + 1][:1].isdigit()
-        ):
-            digit = True
-        if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
-            t.cls == SYM
-            and "quantity_spec" in rules
-            and (
-                tokens[i].cls == MATH or tokens[i].math
-                or (
-                    i > 0 and tokens[i - 1].text[-1:] in ("^", "_") and tokens[i - 1].cls in (SYM, WORD)
-                    and tokens[i - 1].end == t.start
-                )
-            )
-            and c in _MATH_SIGNS
-            and x + 1 < len(pieces)
-            and (pieces[x + 1][1].canon[:1].isdigit() or pieces[x + 1][1].text[:1].isdigit())
-            and (pieces[x + 1][0] == i or (tokens[i].cls != MATH and pieces[x + 1][1].start == t.end))
-        ):
-            digit = True
-            signed.append(len(out) + 1)
-        # spec v1.5b Q1: the dash of a unit exponent (`kg-1`) is part of the exponent it signs: an exact cell
-        if (
-            t.cls == SYM
-            and "quantity_spec" in rules
-            and c in ("-", "\u2212", "\u207b")
-            and i + 1 < len(tokens)
-            and tokens[i + 1].cls == QTY
-            and tokens[i + 1].canon[:1] == "-"
-            and tokens[i + 1].text[:1] != "-"
-            and tokens[i + 1].start == t.end
-        ):
-            if (
-                i == 0 or tokens[i - 1].cls != WORD or tokens[i - 1].end != t.start
-                or tokens[i - 1].text not in quantity.UNITS or _exp_context(tokens, i)
-            ):
-                kind = "n"
-        # spec v1.5c Q43: a subscript digit after a letter is a digit of the word, `CO₂` is `CO2` from Cased
-        # on
-        if (
-            t.cls == SYM
-            and "quantity_spec" in rules
-            and c in _SUBSCRIPTS
-            and x > 0
-            and _index_base(pieces[x - 1][1], _SUBSCRIPTS, t)
-        ):
-            kind = "z"  # a subscript digit: equal to the plain digit of a word, never a bare number's witness
-            first = False
-            if cased:
-                c = str(ord(c) - 0x2080)
-        if (  # spec v1.5b Q6: a superscript digit glyph after a letter is the superscript, `m²` is not `m2`
-            t.cls == SYM
-            and "quantity_spec" in rules
-            and c in _SUPERSCRIPTS
-            and x > 0
-            and _index_base(pieces[x - 1][1], _SUPERSCRIPTS, t)
-        ):
-            kind, first = "g", False
-            if (
-                "space_charged" in rules and not gold and pieces[x - 1][1].cls == WORD
-                and pieces[x - 1][1].text not in quantity.UNITS
-            ):
-                # 03:10 L6: only a listed unit's raised digit is its exponent; after any other word it is a
-                # Mark (`P⁹`)
-                kind, first = "m", True
-        # spec exponent law: a raised or lowered glyph inside a word, on a digit or other non-letter base, is
-        # printed, never flattened
-        if (
-            word
-            and "quantity_spec" in rules
-            and c in _SUBSCRIPTS + _SUPERSCRIPTS
-            and j > 0
-            and _word_script_base(parts, j) is False
-        ):
-            kind, digit, first = "g", False, False
-        bullet = (
-            cased
-            and t.cls == SYM
-            and c in _BULLETS
-            and "bullet_free" in rules
-            and (
-                i == 0
-                or tokens[i - 1].cls == BREAK
-                or (tokens[i - 1].cls == SPACE and tokens[i - 1].soft)
-                or (not gold and tokens[i - 1].line != t.line)
-            )
-        )  # a bullet that starts a line (of the page or the gold; after a source newline too) is free
-        if kind == "m" and c.isspace() and "quantity_spec" in rules:
-            c = " "  # spec v1.5g: a no-break space inside a citation Mark is a space
-            bullet = bullet or cased  # spec v1.5f: the spaces of a citation Mark are free at Cased/Words
-        # 02:55 (a): an output-only Mark at a token edge is free at every point
-        edge_mark = (
-            not gold and kind == "m" and {"marks_free", "space_charged", "quantity_spec"} <= rules
-            and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)
-        )
-        out.append(
-            Cell(
-                c,
-                "d" if digit else kind,
-                i,
-                first,
-                last,
-                bullet or (free_marks and kind == "m") or edge_mark,
-                group,
-            )
-        )
-
-
-def _latin_letter(ch: str) -> bool:
-    """A Latin letter: the merge `pH₂` of a word and a Code is a role change inside one script (a Cyrillic
-    word before `H₂O`, or the end of a math span, is no such word)."""
-    return bool(ch) and ch.isalpha() and unicodedata.name(ch, "").startswith("LATIN")
-
-
-def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
-    """03:05 and grid1 L3: dash and standalone-code cell flags."""
-    if "space_charged" in rules and "quantity_spec" in rules:
-        # 03:05 (i): an en or em dash is no separator (S2): its cell, read as `-`, is flagged so the separator
-        # law leaves it out
-        for x, c in enumerate(out):
-            if c.kind == "c" and c.sym == "-" and "typo_dash" in tokens[c.tok].markup:
-                out[x] = c._replace(touch=True)
-        # 03:05 (ii): `kg-1` standing alone is a code (rule D): the exponent-like Number's digit is the code's
-        # digit, the hyphen a separator; flagged here so the digit and `kg 1`'s agree
-        for x, c in enumerate(out):
-            t = tokens[c.tok]
-            if (
-                c.kind == "q" and c.sym[:1] in ("-", "\u2212") and t.cls == QTY
-                and t.text[:1] not in ("-", "\u2212") and x > 0 and out[x - 1].kind == "c"
-                and out[x - 1].sym in ("-", "\u2212") and out[x - 1].tok == c.tok - 1
-                and _standalone_word(tokens, c.tok - 2)
-            ):
-                out[x] = c._replace(touch=True)
-        # 03:05 (ii): the one digit after a standalone word and a blank (`kg 1`): the digit the code `kg-1`
-        # can be read as
-        for x, c in enumerate(out):
-            if (
-                c.kind == "n" and c.start and c.end and len(c.sym) == 1 and c.sym.isdigit() and x > 0
-                and out[x - 1].sym == " " and out[x - 1].kind in ("e", "s") and c.tok >= 2
-                and tokens[c.tok - 1].cls == SPACE and tokens[c.tok].cls == QTY
-                and _standalone_word(tokens, c.tok - 2)
-            ):
-                out[x] = c._replace(touch=True)
-            elif (gold and c.kind == "n" and len(c.sym) == 1 and c.sym.isdigit() and c.tok >= 2
-                    and tokens[c.tok].cls == QTY and tokens[c.tok].text.isdigit()
-                    and len(tokens[c.tok].text) <= 3
-                  and tokens[c.tok - 1].cls == SPACE and _standalone_word(tokens, c.tok - 2)):
-                # 1117 17:35: the digits of a short run after a word and a blank (`p 12`) meet a raised run as
-                # the one digit does
-                out[x] = c._replace(touch=True)
-        if not gold:
-            # grid1 L3: a digit glued after a dash continues the token (`B−5`, `m-5`): no window ends at the
-            # dash
-            for x, c in enumerate(out):
-                if c.kind == "c" and c.sym in ("-", "\u2212") and c.end and c.tok + 1 < len(tokens):
-                    t, nxt = tokens[c.tok], tokens[c.tok + 1]
-                    if (
-                        t.cls == SYM and nxt.start == t.end and nxt.cls == QTY and nxt.text[:1].isdigit()
-                        and (x + 1 == len(out) or out[x + 1].tok != c.tok)
-                    ):
-                        out[x] = c._replace(end=False)
-
-
-def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
-    """grid1 L2: a window never opens at a phrase-script cluster glued to another script's character."""
-    if not gold and "space_charged" in rules:
-        # grid1 L2: a window never opens at a phrase-script cluster glued to another script's character (`Bព្`,
-        # `-ါင`): the page's extra character is an insertion
-        for x, c in enumerate(out):
-            t = tokens[c.tok]
-            if c.start and c.tok > 0 and (x == 0 or out[x - 1].tok != c.tok) and not c.sym.isspace():
-                prev = tokens[c.tok - 1]
-                if (
-                    prev.end == t.start and prev.cls not in (SPACE, BREAK) and prev.text
-                    and reader.script_class(c.sym[0]) == reader.PHRASE
-                    and reader.script_class(prev.text[-1]) != reader.PHRASE
-                ):
-                    out[x] = c._replace(start=False)
-
-
-def _gold_word_bundles(
-    out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], cased: bool,
-) -> None:
-    """Spec W4: deleting a gold word costs its letters, its gold blank is free (an exact one too); the cells
-    of a gold blank record the words that go with it."""
-    if gold and "quantity_spec" in rules and "space_charged" in rules:
-        # Q4 (17:55): a gold word, one blank and a Code (a word with a digit, or a letter with a subscript
-        # digit glued) against the page's merged `pH₂`: three edits at Text and Words
-        for x, c in enumerate(out):
-            i = c.tok
-            if (c.kind == "s" and c.sym == " " and tokens[i].cls == SPACE and 0 < i < len(tokens) - 2
-                    and tokens[i - 1].cls == WORD and tokens[i + 1].cls == WORD
-                    and tokens[i - 1].end == tokens[i].start
-                    and not tokens[i - 1].math and not tokens[i + 1].math
-                    and _latin_letter(tokens[i - 1].text[-1:]) and tokens[i + 1].start == tokens[i].end
-                    and _latin_letter(tokens[i + 1].text[:1])
-                    and (
-                        any(ch.isdigit() for ch in tokens[i + 1].text)
-                        or (
-                            tokens[i + 2].cls == SYM and tokens[i + 2].start == tokens[i + 1].end
-                            and tokens[i + 2].text in _SUBSCRIPTS
-                        )
-                    )):
-                out[x] = c._replace(role=3, free=False)
-    if gold and cased and "quantity_spec" in rules:
-        # a word's cells are one run: its length is the count of its token
-        per_tok = collections.Counter(c.tok for c in out)
-        # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
-        for x, c in enumerate(out):
-            # Q1: the blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1`
-            # standing as a number)
-            if c.kind == "e" and tokens[c.tok].cls == SPACE and not _signed_after_unit(tokens, c.tok):
-                before = after = 0
-                if x and tokens[out[x - 1].tok].cls == WORD:
-                    before = per_tok[out[x - 1].tok]
-                    if x - before > 0 and out[x - before - 1].kind not in ("s", "e", "b"):
-                        # the cell left of the word is glued to it: deleting the word and the blank would
-                        # merge two roles
-                        before = 0
-                if x + 1 < len(out) and tokens[out[x + 1].tok].cls == WORD:
-                    after = per_tok[out[x + 1].tok]
-                    if x + 1 + after < len(out) and out[x + 1 + after].kind not in ("s", "e", "b"):
-                        after = 0  # likewise on the right
-                if before and x - before > 0:
-                    left = next(
-                        (out[y] for y in range(x - before - 1, -1, -1) if out[y].kind not in ("s", "e", "b")),
-                        None,
-                    )
-                    if (
-                        left is not None and left.kind in EXACT and x + 1 < len(out)
-                        and out[x + 1].kind in EXACT
-                    ):
-                        # deleting the word and its blanks would join two exact cells (`1 to 2` -> `12`): a
-                        # merge
-                        before = 0
-                if after and x > 0:
-                    right = next(
-                        (
-                            out[y] for y in range(x + 1 + after, len(out))
-                            if out[y].kind not in ("s", "e", "b")
-                        ),
-                        None,
-                    )
-                    if right is not None and right.kind in EXACT and out[x - 1].kind in EXACT:
-                        after = 0  # likewise
-                if before or after:
-                    out[x] = c._replace(bundle=(before, after))
-
-
-_CLUSTER = regex.compile(r"\X")
-
-
-def _lower(c: str) -> str:
-    if c == "İ":
-        return "i"
-    low = c.lower()
-    return low if len(low) == len(c) else c
-
-
 _GROUPED = regex.compile(r"\d{3}(?!\d)")
 
 
@@ -817,36 +478,5 @@ def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str], bound: boo
         else:
             cells.extend(Cell(c, "u", i, False, False, False, group) for c in str(value))
     return cells[:-1] + [cells[-1]._replace(end=True)]
-
-
-def _standalone_word(tokens: list[Token], w: int) -> bool:
-    """The word at `w` stands alone (`kg-1` is a code, rule D): no unit or number before it, nor a unit
-    operator glued to it."""
-    if w < 0 or tokens[w].cls != WORD:
-        return False
-    if w == 0:
-        return True
-    prev = tokens[w - 1]
-    if prev.cls in (SPACE, BREAK):
-        p2 = tokens[w - 2] if w >= 2 else None
-        return p2 is None or not (p2.cls == QTY or (p2.cls == WORD and p2.text in quantity.UNITS))
-    return False
-
-
-def _word_script_base(parts: list[str], j: int) -> bool:
-    """Whether the glyph run that part `j` of a word belongs to stands on a letter (`CO₂`): False when its
-    base is a digit or another character that is no letter (`kg10₅`, `)₂`)."""
-    k = j - 1
-    while k >= 0 and parts[k] in _SUBSCRIPTS + _SUPERSCRIPTS:
-        k -= 1
-    return k >= 0 and parts[k][-1:].isalpha()
-
-
-def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
-    """Whether `t`, a glyph digit, follows a Word or a glyph digit of the same kind directly (`CO₂₃`)."""
-    return prev.end == t.start and (
-        prev.cls == WORD or (prev.cls == SYM and prev.text in glyphs)
-        or (prev.cls == QTY and prev.canon[-1:].isdigit())
-    )
 
 
