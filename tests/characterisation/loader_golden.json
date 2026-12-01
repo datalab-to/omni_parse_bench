@@ -316,7 +316,7 @@
    "ok": "Verbatim(start='Start:', end=None, content=None, max_diffs=0)"
   },
   "verb_wrap_hyphen/all": {
-   "error": "ValueError: pg: test 'x': verbatim test's start 'Self-aware:' holds a hyphen after a letter, which a line break there joins ('Self-' then 'aware' reads 'selfaware'); choose an anchor without one"
+   "error": "ValueError: pg: test 'x': verbatim test's start 'Self-aware:' holds a hyphen after a letter, which an output may join or split ('Self-aware' written 'Selfaware' or 'Self aware' loses the anchor, so the test would fail on the layout, not the region); choose an anchor without one"
   }
  },
  "test": {
@@ -636,7 +636,7 @@
    "ok": "Test(id='x', page_id='pg', test_type='verbatim', output_type='html', derivation='text_layer', tags=(), args={'start': {'text': 'Start:', 'max_diffs': 0}}, settings={})"
   },
   "verb_wrap_hyphen/all": {
-   "error": "ValueError: pg: test 'x': verbatim test's start 'Self-aware:' holds a hyphen after a letter, which a line break there joins ('Self-' then 'aware' reads 'selfaware'); choose an anchor without one"
+   "error": "ValueError: pg: test 'x': verbatim test's start 'Self-aware:' holds a hyphen after a letter, which an output may join or split ('Self-aware' written 'Selfaware' or 'Self aware' loses the anchor, so the test would fail on the layout, not the region); choose an anchor without one"
   }
  }
 }

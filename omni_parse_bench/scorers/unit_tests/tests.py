@@ -353,8 +353,8 @@ def _blank_after(where: str, args: Mapping[str, Any], settings: Mapping[str, Any
 def _verbatim(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> verbatim.Verbatim:
     """A verbatim test's parameters, checked: text args only, with no place and no exact_case; `start` and
     `end` matched exactly (max_diffs 0, as an anchor needs an exact boundary), with no hyphen after a letter
-    (which a line break would join, `verbatim.WRAPS`), distinct, and neither found in the content, which would
-    cut the region short or open another; no settings."""
+    (an output may join or split it and lose the anchor: `verbatim.WRAPS`), distinct, and neither found in
+    the content, which would cut the region short or open another; no settings."""
     _no(where, settings)
     for r, a in args.items():
         if not (isinstance(a, dict) and set(a) == {"text", "max_diffs"}):
@@ -368,8 +368,9 @@ def _verbatim(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) 
         if r != "content" and isinstance(a["text"], str) and verbatim.WRAPS.search(
                 verbatim.region_fold(a["text"])):
             raise ValueError(f"{where}: verbatim test's {r} {a['text']!r:.80} holds a hyphen after a letter, "
-                             "which a line break there joins ('Self-' then 'aware' reads 'selfaware'); "
-                             "choose an anchor without one")
+                             "which an output may join or split ('Self-aware' written 'Selfaware' or "
+                             "'Self aware' loses the anchor, so the test would fail on the layout, not the "
+                             "region); choose an anchor without one")
     start, end = (args[r]["text"] if r in args else None for r in ("start", "end"))
     flat = lambda x: verbatim.region_fold(x).replace(verbatim.WRAP, "")  # noqa: E731
     if start is not None and end is not None and flat(start) == flat(end):

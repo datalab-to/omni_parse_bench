@@ -29,9 +29,9 @@ class Verbatim(NamedTuple):
 WRAP = "\x00"
 
 
-# A hyphen after a letter in a folded anchor: where a line breaks after it, fold joins the word
-# ("Self-<br>aware" reads "selfaware"), so an exact anchor holding one is not found on a faithful page. The
-# loader refuses it.
+# A hyphen after a letter in a folded anchor: the scorer finds the anchor across a line break
+# ("Self-<br>aware"), but an output that joins the word ("Selfaware") or splits it ("Self aware") loses it,
+# and the test would fail on the layout rather than on the region. The loader refuses it.
 WRAPS = re.compile(r"[^\W\d_]-")
 
 

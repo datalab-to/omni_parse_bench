@@ -34,8 +34,10 @@ found in `Dateofbirth:`). A hyphen a line broke after is free to keep or drop, b
 one word: `Date of selfaware birth:` is found in `Date of self-<br>aware birth:`, and `Date of self aware
 birth:` is not. A copy inside a longer label is a copy (`Date of birth:` in `Mother's Date of birth:`, case
 vb-longer-label). A copy of `start` inside a copy of a longer `end` (`Table 3` in `Table 3 (continued)`) belongs
-to the end. The loader refuses an anchor that holds a hyphen after a letter (`Self-aware systems`): a page that
-breaks the line there reads the word joined. A hyphen after a digit or a space (`3-D`, `Name -`) is kept.
+to the end. The loader refuses an anchor that holds a hyphen after a letter (`Self-aware systems`). The scorer finds such an
+anchor across a line break (`Self-<br>aware systems`), but an output that drops the hyphen and joins the word, as a
+transcription of a word broken at that hyphen may (`Selfaware systems`), or splits it (`Self aware systems`), loses
+the anchor, and the test would fail on the layout rather than on the region. A hyphen after a digit or a space (`3-D`, `Name -`) is kept.
 
 **Every copy.** Each copy of `start` opens a region that runs to the first copy of `end` after it, or to the page
 end when the test has no `end`. The test passes only when **every** region is right, so writing the field twice,
