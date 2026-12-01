@@ -111,26 +111,33 @@ def spaced(s: str) -> str:
 @relation(HOLDS, domain="4 letter-edged golds x 5 respacings (spaces dropped, doubled, put inside every word, between every "
                         "character) x each gold with one letter changed")
 def test_a_text_test_passes_with_spaces_dropped_or_inserted_inside_words():
-    """A `present` text test passes on its text with the spaces between its words removed, doubled, or with a
-    space put between every character, and fails on the same page with one letter changed: the retry on squeezed
-    strings. [M106]
-    Why it matters for a score: a text run together or a box-per-character field is read as the text it is;
-    nothing but the squeeze retry (README, 'squeezed') makes these pass. Credit: ParseBench-2
-    (arXiv 2611.17400, A.2, CC BY 4.0): words split or joined, box-per-character fields."""
+    """A `present` text test passes on its text with its spaces doubled or no-break, and fails on the same page
+    with one letter changed. A space of the gold dropped from the page costs one edit at a seam of letters
+    (law `space_charged`, ruling c3.4-U: `Total Due` against `TotalDue`, chain.md): it fails at k0 and passes
+    when the budget is the number of spaces dropped; a space put between every character is many edits and
+    fails. [M106]
+    Why it matters for a score: the squeeze retry is retired, so a text run together or a box-per-character
+    field is not read as the text it is. Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): words split
+    or joined, box-per-character fields."""
     for gold in WORDS:
         changed = gold[:-1] + ("x" if gold[-1] != "x" else "y")
-        # Given the gold; When its spacing is changed; Then it passes, and the changed text fails
-        for page in [gold, gold.replace(" ", ""), gold.replace(" ", "  "), spaced(gold),
-                     gold.replace(" ", " ")]:
+        # Given the gold; When its spacing is changed; Then the doubled and no-break spacings pass at k0
+        for page in [gold, gold.replace(" ", "  "), gold.replace(" ", "\u00a0")]:
             assert passes(text_test(gold), f"<p>{escaped(page)}</p>"), (gold, page)
             changed_page = page[:-1] + ("x" if page[-1] != "x" else "y")
             assert not passes(text_test(gold), f"<p>{escaped(changed_page)}</p>"), (gold, changed_page)
         assert not passes(text_test(changed), f"<p>{escaped(gold)}</p>")
+        # And a dropped space is charged: it fails at k0, and passes with one edit per space dropped
+        dropped = f"<p>{escaped(gold.replace(' ', ''))}</p>"
+        assert not passes(text_test(gold), dropped), gold
+        assert passes(text_test(gold, gold.count(" ")), dropped), gold
+        # And a space between every character fails
+        assert not passes(text_test(gold), f"<p>{escaped(spaced(gold))}</p>"), gold
 
 
 @relation(HOLDS, domain="digit-edged text golds and number golds x spacing inside a group of digits")
 def test_spaces_inside_a_group_of_digits_still_fail_a_number_or_digit_edged_test():
-    """The squeeze retry does not rejoin digits: a number test fails on its digits spaced inside a group
+    """No squeeze retry rejoins digits: a number test fails on its digits spaced inside a group
     (`1,2 40`, `4 2`), and a text test with a digit at its edge fails when a space is put into the digits it
     starts or ends with (`12 500` on `1 2500`, `123` on `1 23`), while a letter-edged text test passes with
     its letters spaced. [M107]
@@ -142,7 +149,10 @@ def test_spaces_inside_a_group_of_digits_still_fail_a_number_or_digit_edged_test
     for gold, page in [("12 500", "1 2500"), ("123", "1 23"), ("Total 123", "Total 1 23")]:
         assert not passes(text_test(gold), f"<p>{page}</p>"), (gold, page)
         assert passes(text_test(gold), f"<p>{gold}</p>"), gold
-    assert passes(text_test("1st"), "<p>1 st</p>")      # a digit then letters: the squeeze applies
+    # a digit then letters: a space between a digit and a letter costs one edit (present-text.md: "a space
+    # between two letters or digits costs one edit"; chain.md `space_charged`), so it fails at k0, passes at k1
+    assert not passes(text_test("1st"), "<p>1 st</p>")
+    assert passes(text_test("1st", 1), "<p>1 st</p>")
 
 
 # -------------------------------------------------------------------------- 5. Typography and compatibility
@@ -151,7 +161,7 @@ EQUIVALENT = [("it's", "it’s"), ("it's", "it‘s"), ('"hi"', "“hi”"), ("a-
               ("a-b", "a—b"), ("a-b", "a−b"), ("final", "ﬁnal"), ("office", "oﬃce"),
               ("a b", "a b"), ("a b", "a b"), ("a, b", "a， b"), ("a(b)", "a（b）"),
               ("a:b", "a：b"), ("12", "１２"), ("A", "Ａ"), ("a...b", "a…b"),
-              ("m2", "m²"), ("5 µ", "5 μ"), ("2.3", "2·3")]
+              ("5 µ", "5 μ"), ("2.3", "2·3")]   # not ("m2", "m²"): see the last line of the test
 NOT_FOLDED = [("3 x 4", "3 × 4"), ("5 u", "5 µ"), ("5 u", "5 μ"), ("Apple", "Аpple"),
               ("e", "е"), ("a", "а"), ("o", "о"), ("A", "Α"), ("→", "->"), ("x", "×")]
 
@@ -171,6 +181,9 @@ def test_typographic_variants_give_the_same_text_verdict():
         for gold, page in ((a, b), (b, a)):
             assert passes(text_test(gold), f"<p>x {escaped(page)} y</p>"), (gold, page)
             assert not passes(text_test(gold), f"<p>x {escaped(page[:-1])}q y</p>"), (gold, page)
+    # But a superscript digit after a letter is a footnote mark, not a digit (law marks_free, present-text.md
+    # case text-superscript): `m2` is not found in `m²`
+    assert not passes(text_test("m2"), "<p>x m² y</p>")
 
 
 @relation(HOLDS, domain=f"{len(NOT_FOLDED)} look-alike pairs (x and ×, u and µ or μ, Latin and Cyrillic "
@@ -193,16 +206,17 @@ def test_look_alikes_that_are_different_characters_fail():
 @relation(HOLDS, domain="4 golds with a sign, a percent, both or neither x the page as written, with a sign lost, "
                         "added or a percent lost, and a sign written as a minus sign or an en dash")
 def test_a_number_loses_its_sign_or_percent_only_by_failing():
-    """A number test passes on its number, its minus written as `−` or `–`, and an added percent sign or a
-    space before `%`, and fails with its sign lost, a sign added, or its percent lost. [M110]
+    """A number test passes on its number, its minus written as `−` or `–`, and a space before `%`, and fails
+    with its sign lost, a sign added, its percent lost, or a percent the gold lacks added: a quantity is matched
+    whole (law `qty_atomic`). [M110]
     Why it matters for a score: a dropped minus or percent sign is a wrong figure; present-number.md says so
-    (cases num-sign-lost, num-sign-added, num-percent-lost). Credit: ParseBench-2 (arXiv 2611.17400, A.2,
+    (cases num-sign-lost, num-sign-added, num-percent-lost, num-percent-extra, num-currency). Credit: ParseBench-2 (arXiv 2611.17400, A.2,
     CC BY 4.0): minus added, % dropped."""
     for gold, passing, failing in [
             ("-4.8%", ["-4.8%", "−4.8%", "–4.8%", "-4.8 %"], ["4.8%", "-4.8", "4.8"]),
             ("4.8%", ["4.8%", "4.8 %"], ["4.8", "-4.8%", "-4.8"]),
-            ("-4.8", ["-4.8", "−4.8", "-4.8%"], ["4.8", "(4.8)", "4.8%"]),
-            ("4.8", ["4.8", "4.8%", "(4.8)", "$4.8"], ["-4.8", "−4.8", "-4.8%"])]:
+            ("-4.8", ["-4.8", "−4.8"], ["4.8", "(4.8)", "4.8%", "-4.8%"]),
+            ("4.8", ["4.8", "(4.8)"], ["-4.8", "−4.8", "-4.8%", "4.8%", "$4.8"])]:
         for page in passing:
             assert passes(number_test(gold), f"<p>{escaped(page)}</p>"), (gold, page)
         for page in failing:
@@ -212,7 +226,9 @@ def test_a_number_loses_its_sign_or_percent_only_by_failing():
 @relation(HOLDS, domain="3 negative golds x 3 ways to write a negative in parentheses, and 3 positive golds x the same")
 def test_parentheses_never_make_a_number_negative():
     """Parentheses around a number are ignored: a gold `4.8` passes on `(4.8)`, and a gold `-4.8` fails on
-    `(4.8)`, `($4.8)` and `(4.8%)`: an accounting negative is not read as one. [M111]
+    `(4.8)`, `($4.8)` and `(4.8%)`: an accounting negative is not read as one. A percent or a currency sign
+    inside the parentheses the gold lacks still fails a positive gold: a quantity is matched whole (law
+    `qty_atomic`, cases num-percent-extra and num-currency). [M111]
     Why it matters for a score: present-number.md (cases num-parens, num-parens-negative); a page that writes
     a loss as (4.8) is not credited for -4.8, and one that writes a gain in parentheses still is.
     Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): accounting negatives."""
@@ -222,22 +238,25 @@ def test_parentheses_never_make_a_number_negative():
             assert not passes(number_test(gold), f"<p>{page}</p>"), (gold, page)
         assert passes(number_test(gold), f"<p>-{digits}</p>")
     for gold in ["4.8", "1,240.00", "12"]:
-        for page in [f"({gold})", f"({gold}%)", f"(${gold})"]:
-            assert passes(number_test(gold), f"<p>{page}</p>"), (gold, page)
+        assert passes(number_test(gold), f"<p>({gold})</p>"), gold
+        for page in [f"({gold}%)", f"(${gold})"]:
+            assert not passes(number_test(gold), f"<p>{page}</p>"), (gold, page)
         assert not passes(number_test(gold), f"<p>-{gold}</p>"), gold
 
 
 @relation(HOLDS, domain="5 currency signs and codes x 3 golds, a trailing .00 added or dropped, on number and text tests")
 def test_a_currency_sign_is_free_and_a_changed_decimal_part_fails():
-    """A number test passes with any currency sign before it (`$`, `€`, `£`, `¥`, `₹`) and fails when `.00` is
-    added to a whole gold or dropped from a gold that has it, and so does a text test of the same digits
-    (their digit edge). [M112]
-    Why it matters for a score: a currency is not part of the figure, but decimals are (cases num-currency,
+    """A number test fails with any currency sign before it (`$`, `€`, `£`, `¥`, `₹`): a quantity is matched
+    whole (law `qty_atomic`, case num-currency). It passes on the bare number, and fails when `.00` is added
+    to a whole gold or dropped from a gold that has it, and so does a text test of the same digits (their
+    digit edge). [M112]
+    Why it matters for a score: the currency is part of the quantity, and so are decimals (cases num-currency,
     num-decimals-extra, num-decimals-lost). Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): currency
     moved or added, .00 added."""
     for sign in ["$", "€", "£", "¥", "₹"]:
         for gold in ["1,240.00", "5", "1,240"]:
-            assert passes(number_test(gold), f"<p>{sign}{gold}</p>"), (sign, gold)
+            assert passes(number_test(gold), f"<p>{gold}</p>"), gold
+            assert not passes(number_test(gold), f"<p>{sign}{gold}</p>"), (sign, gold)
     for gold, page in [("5", "5.00"), ("1,240", "1,240.00"), ("1,240.00", "1,240"), ("1,240.00", "1,240.0")]:
         assert not passes(number_test(gold), f"<p>{page}</p>"), (gold, page)
         if gold in ("5", "1,240.00"):
@@ -431,7 +450,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     `<p>the cat</p><p>the cat</p>` and `<p>the cat the cat</p>` alike (2), and changes only when the copies are
     glued with no space (`the catthe cat` is a longer word: 1 or 0 copies); a leader run stops at the break
     (`<p>a _</p><p>__</p><p>b</p>` does not read as `a b`); and a hyphen at the end of a block joins the next
-    block, as it does across a `<br>`; and a `repeat` test with a number reads line by line, so `12 500` is one
+    block, as it does across a `<br>` (not across a block: that seam is a blank and costs edits, ruling 15:00); and a `repeat` test with a number reads line by line, so `12 500` is one
     copy in `<p>12 500</p>` and none across `<p>12</p><p>500</p>`. [M117]
     Why it matters for a score: these are the only places where a paragraph break and a space differ; the
     documented rules (internals.md: the text view, the hyphen rule, the leader rule; repeat.md) say so.
@@ -456,7 +475,11 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     # A leader run stops at a break and not at a space; a hyphen joins across it
     assert not passes(text_test("a b"), "<p>a _</p><p>__</p><p>b</p>")
     assert passes(text_test("a b"), "<p>a _ __ b</p>")
-    assert passes(text_test("developers"), "<p>develop-</p><p>ers</p>") and passes(text_test("developers"), "<p>develop-<br>ers</p>")
+    assert passes(text_test("developers"), "<p>develop-<br>ers</p>")
+    # but across a block a hyphen is no Wrap: the seam is a blank, so `develop-</p><p>ers` costs two edits (the
+    # hyphen and the blank): k0 fails, k2 passes (spec_decisions_v15.md:583-587, rulings 14:55 and 15:00)
+    assert not passes(text_test("developers"), "<p>develop-</p><p>ers</p>")
+    assert passes(text_test("developers", 2), "<p>develop-</p><p>ers</p>")
 
 
 # ------------------------------------------------------------------------------- 9. Layout partial overlap

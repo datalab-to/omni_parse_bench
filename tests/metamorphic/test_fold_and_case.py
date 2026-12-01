@@ -588,7 +588,13 @@ def test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case(first, rest
     word = style(first) + rest
     broken = f"{style(first)}-{gap}{rest}"
     # Given a word of the case `style`, and a page that breaks it at a line end with a hyphen
-    assert passes(exact(word), f"<p>{broken}</p>", exact=True)
+    # (a wrap needs the two letters round the hyphen in the same case, lower-lower or UPPER-UPPER, spec_decisions_v15.md:60
+    # and :73, v1.5j/v1.5l; a `style` that capitalises the first part only is no wrap and the hyphen stays)
+    def wraps(text: str) -> bool:
+        letters = [c for c in text if c.isalpha()]
+        return letters[len(first) - 1].isupper() == letters[len(first)].isupper()
+
+    assert passes(exact(word), f"<p>{broken}</p>", exact=True) == wraps(broken)
     # When one letter of the word, not the first of its second part, has the other case on the page
     where = i % (len(first) + len(rest) - 1)
     where = where if where < len(first) else where + 1
@@ -599,4 +605,5 @@ def test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case(first, rest
     page = f"<p>{''.join(letters)}</p>"
     # Then the exact_case test fails, and the test without exact_case still passes
     assert not passes(exact(word), page, exact=True), page
-    assert passes(text_claims.Present(text_claims.Text(word, 0)), page), page
+    # (with the letter before the hyphen swapped, the two letters differ in case: no wrap, and the hyphen stays)
+    assert passes(text_claims.Present(text_claims.Text(word, 0)), page) == wraps("".join(letters)), page
