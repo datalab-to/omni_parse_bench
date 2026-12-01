@@ -15,6 +15,8 @@ from metamorphic.common import (CELL, HOLDS, INTENDED, LIMITATION, ORDER, REPEAT
                                 deviation, escaped, every_real_test, exact_case_tests, known_ids,
                                 more_evidence, passes,
                                 relation, text_strings)
+from omni_parse_bench import chain
+from omni_parse_bench.chain.core import WORDS
 from omni_parse_bench.reading import views
 from omni_parse_bench.reading.normalize import fold, fold_cased
 from omni_parse_bench.scorers.unit_tests import runners
@@ -432,6 +434,21 @@ def flipped(s: str, i: int) -> str:
     return s[:k] + s[k].swapcase() + s[k + 1:]
 
 
+def swaps_a_unit_letter(s: str, i: int) -> bool:
+    """Whether swapping the letter `flipped(s, i)` swaps changes how the text reads in cells: it makes or
+    unmakes or changes a unit (`0 K` kelvin, `0 k` not, `0 B` byte, `0 b` bit: a unit is one exact member of the unit list, a one-letter unit
+    after a digit keeps its case; quantity_spec_v1.5m.md:81, ruling c3.4-W), or it is a letter glued to a digit
+    (`0YF`, `A7`: exact, a case edit of one is never ordinary; spec section 4, Q37-Q38)."""
+    t = flipped(s, i)
+
+    def kinds(x: str) -> list[tuple[str, bool, bool, str]]:
+        page = chain.tokens_of_output(f"<p>{escaped(x)}</p>")
+        return [(c.kind, c.glue, c.touch, c.sym if c.kind in ("u", "q", "p") or c.glue or c.touch else "") for toks, gold in ((chain.tokens_of_gold(x), True), (page, False))
+                for c in chain.cells(toks, WORDS, gold=gold)]
+
+    return kinds(s) != kinds(t)
+
+
 def has_cased_letter(s: str) -> bool:
     return any(c.swapcase() != c and len(c.swapcase()) == 1 and c.swapcase().swapcase() == c for c in s)
 
@@ -465,6 +482,8 @@ def test_swapping_the_case_of_one_letter_fails_exact_case_and_passes_without_it(
     exact_case is for; the setting must not be a no-op."""
     # Given a text with a cased letter and no line-end hyphen (whose reading depends on case: M2e)
     assume(has_cased_letter(s) and fold(s) and not LINE_END_HYPHEN.search(s))
+    # And the swap does not make or unmake a unit or touch a letter glued to a digit, which are exact
+    assume(not swaps_a_unit_letter(s, i))
     # When a page writes it with the case of one letter swapped
     page = f"<p>{escaped(flipped(s, i))}</p>"
     # Then a test without exact_case passes, and the same test with exact_case fails
