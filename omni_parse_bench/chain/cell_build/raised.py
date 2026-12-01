@@ -56,6 +56,31 @@ def _reread_runs(line: list[Token]) -> list[Token]:
     return result
 
 
+def math_degree_with_unit(tokens: list[Token]) -> list[Token]:
+    """A math span that ends in a degree sign (`\\( 40^{\\circ} \\)`) with a unit letter glued after it (`C`,
+    `F`) reads as the one span `40°C` that the plain form reads as (SD:457: one form). Returns `tokens` itself
+    when there is none."""
+    out: list[Token] | None = None
+    x = 0
+    n = len(tokens)
+    while x < n:
+        t = tokens[x]
+        nxt = tokens[x + 1] if x + 1 < n else None
+        if (
+            t.cls == MATH and t.canon.endswith("\u00b0") and nxt is not None and nxt.cls == WORD
+            and nxt.start == t.end and nxt.text in ("C", "F", "K") and not t.math
+        ):
+            if out is None:
+                out = list(tokens[:x])
+            out.append(dataclasses.replace(t, text=t.text + nxt.text, canon=t.canon + nxt.text, end=nxt.end))
+            x += 2
+            continue
+        if out is not None:
+            out.append(t)
+        x += 1
+    return tokens if out is None else out
+
+
 def wholly_raised_as_baseline(tokens: list[Token]) -> list[Token]:
     """1117 c3.4-Y: a raised or lowered digit counts as raised (an exponent, a subscript, a footnote Mark)
     only next to baseline text on its line (the tokens between two Breaks). A line wholly inside `<sup>` or
