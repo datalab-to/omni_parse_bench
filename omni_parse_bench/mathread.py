@@ -24,7 +24,7 @@ import re
 
 import regex
 
-from . import quantity, switches
+from . import quantity
 
 BRACKET = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
 ESCAPE = re.compile(r"\\([$%#&_])")
@@ -226,7 +226,7 @@ def exponents(tex: str, read: str) -> str:
     )
     try:
         out = normalize._math_to_text(swapped)
-        if out == swapped and switches.on("space_charged"):
+        if out == swapped:
             # C9 (math close): a span whose only markup was the scripts is no math once they are glyphs
             # (`R_{1}=237` -> `R₁=237`): the text view leaves it, `$` and all, and the closing `$` sticks to
             # the number before it. The glyph in a brace group keeps the span math.
@@ -279,7 +279,7 @@ def project_math(
     * otherwise the segments are unchanged.
 
     `baseline`: the line is wholly inside `<sup>` or `<sub>`, which reads as baseline text (1117 c3.4-Y): no
-    math span of it is an exponent. The switch reads stay with the caller, who passes `rules`."""
+    math span of it is an exponent. The rule reads stay with the caller, who passes `rules`."""
     from . import reader as r
 
     raised = any("sub" in m or "sup" in m for _, m in segs)

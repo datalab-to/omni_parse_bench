@@ -21,9 +21,7 @@ clusters (UAX #29, at the Unicode version of the pinned `regex`), and each clust
 spaced scripts make a `Word` of a run; Han, kana, Hangul and the phrase-spaced scripts make one `Word` per
 cluster. A quantity (`Qty`) is read once, on the raw characters, before any fold.
 
-A rule of the reader that changes what the scorer decides is a switch (`switches.py`): visibility,
-alt_text_out, cell_windows, sup_exponent, tokens. The reader reads the switches as they stand, unless it is
-given `rules`.
+The reader's rules are named (`RULES`); it reads all of them, unless it is given `rules`.
 """
 
 from __future__ import annotations
@@ -39,7 +37,7 @@ from collections.abc import Iterable, Iterator
 import html5lib
 import regex
 
-from . import mathread, quantity, switches, work
+from . import mathread, quantity, work
 from .views import MalformedOutput
 
 # ------------------------------------------------------------------------------------------ token classes
@@ -145,9 +143,9 @@ def crosses_cell(tokens: list[Token], i: int, j: int, *, rules: Iterable[str] | 
 
 def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     if rules is None:
-        return frozenset(r for r in RULES if switches.on(r))
+        return frozenset(RULES)
     rules = frozenset(rules)
-    # `math_fold`, `in_cell` and `math_reading` are reading markers, not switches
+    # `math_fold`, `in_cell` and `math_reading` are reading markers, not rules
     if unknown := rules - set(RULES) - {"math_fold", "in_cell", "math_reading"}:
         raise KeyError(f"unknown rule {sorted(unknown)}; known: {RULES}")
     return rules
@@ -2744,8 +2742,7 @@ def _traverse(
 
 def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> Document:
     """The document D of an output's HTML. Raises `MalformedOutput` when `h` is not a string. `rules`
-    names the reader's rules in force (default: the switches as they stand); a rule that is off reads as
-    the scorer did before it."""
+    names the reader's rules in force (default: all of `RULES`)."""
     if not isinstance(h, str):
         raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
     rules = _rules(rules)
