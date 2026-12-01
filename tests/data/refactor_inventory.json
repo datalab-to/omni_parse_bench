@@ -574,7 +574,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 74,
+    "chain": 75,
     "cli": 4,
     "data": 7,
     "equations": 7,
@@ -595,7 +595,7 @@
     "task": 1,
     "texsymbols": 2,
     "uncertainty": 3,
-    "views": 77,
+    "views": 78,
     "vocab": 4,
     "work": 1
    },
@@ -617,7 +617,7 @@
     "hyphenation": 1,
     "lines": 1,
     "quantifiers": 1,
-    "runners": 79,
+    "runners": 80,
     "schema": 1,
     "score": 3,
     "tests": 36,
