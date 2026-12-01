@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Relations of repeat tests with a number arg: the count is exact (M34a), a number written with other
 separators or with a digit glued on is no copy (M34b, M34c), what `present` ignores around a number leaves the
 count alone (M34d), a decimal is no copy where more of its digits follow (M34e) or with a zero added or
@@ -106,7 +107,9 @@ def test_a_decimal_with_a_trailing_zero_added_or_dropped_is_not_a_copy(whole, fr
     assert not passes(runners.Repeat(runners.Number(gold), k + 1), pg), (gold, others)
 
 
-WRAPS = ["{}", "({})", "${}", "€{}", "{}.", "{},", "{}, then", "see {}", "{}. Next", " {} "]
+# A currency sign binds into the Quantity (qty_atomic, docs/scoring/chain.md:33; quantity_spec_v1.5m.md:75), so `$1` is one
+# Quantity and no copy of the Number `1`: the currency wrappings are not in this list (the next test pins them).
+WRAPS = ["{}", "({})", "{}.", "{},", "{}, then", "see {}", "{}. Next", " {} "]
 
 
 @relation(HOLDS)
@@ -124,6 +127,20 @@ def test_what_present_ignores_around_a_number_leaves_the_count_alone(gold, wraps
     assert passes(r, page(items, rnd)), items
     # When one copy more is written; Then it fails
     assert not passes(r, page([*items, gold], rnd)), items
+
+
+@relation(HOLDS)
+@given(numbers(), st.sampled_from(["${}", "€{}"]), st.randoms(use_true_random=False))
+def test_a_number_after_a_currency_sign_is_one_quantity_and_no_copy_of_the_number(gold, wrap, rnd):
+    """A repeat test of a number with no currency sign of its own does not count a copy written after one (`$1` is
+    one Quantity, not the Number `1`), and counts the plain copies beside it. [M240]
+    Why it matters for a score: as for M34d, with the Quantity precedence of the signed spec (currency binds in:
+    docs/scoring/chain.md:33, quantity_spec_v1.5m.md:75)."""
+    assume(not any(c in gold for c in "$€"))
+    # Given a number written plain once and after a currency sign once; Then only the plain copy counts
+    r = runners.Repeat(runners.Number(gold), 1)
+    assert passes(r, page([gold, wrap.format(gold)], rnd)), gold
+    assert not passes(runners.Repeat(runners.Number(gold), 2), page([gold, wrap.format(gold)], rnd)), gold
 
 
 @relation(HOLDS)

@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """A present text test with edits to spend keeps its numbers exact: each maximal run of digits is one token
 that an edit may not touch (`runners._numbers_kept`). Checked on the documented cases, against a brute-force
 reference, for monotonicity in the budget, and for speed."""
@@ -68,7 +69,9 @@ def test_number_edits_fail_in_both_directions(gold, page):
 def test_no_digit_keeps_todays_verdicts():
     # A gold without a digit never reaches the rule: the verdict is `_contains`'s.
     assert passes("Totl", "Total 400", 1)
-    assert passes("Total due", "TotalDue 41", 0)
+    # SP (spec_decisions_v15.md:384; c3.4-U, :638: "Total Due vs TotalDue ... fails at k0, passes at k1"): the deleted gold
+    # space costs 1, so the verdict is `_contains`'s at budget 1, not 0
+    assert not passes("Total due", "TotalDue 41", 0) and passes("Total due", "TotalDue 41", 1)
 
 
 @pytest.mark.parametrize("gold, page, want", [
