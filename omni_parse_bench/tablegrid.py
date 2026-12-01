@@ -10,10 +10,12 @@ Cell = tuple[int, int]
 _STEPS = {"up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)}
 
 
-def place(specs: list[list[tuple]], whatwg: bool) -> tuple[dict[Cell, str], set[Cell], set[Cell], list[list[Cell | None]]] | None:
-    """Places cells on a grid, carrying rowspans down: the text, headings and figure cells and the grid (padded to
-    its used width), or None when there is no cell or no used slot. `whatwg` picks the table model: the browser's
-    (`_place_row`) or the older one that lets a later cell cut a running rowspan short."""
+def place(specs: list[list[tuple]], whatwg: bool) -> tuple[
+    dict[Cell, str], set[Cell], set[Cell], list[list[Cell | None]],
+] | None:
+    """Places cells on a grid, carrying rowspans down: the text, headings and figure cells and the grid
+    (padded to its used width), or None when there is no cell or no used slot. `whatwg` picks the table model:
+    the browser's (`_place_row`) or the older one that lets a later cell cut a running rowspan short."""
     text: dict[Cell, str] = {}
     headings: set[Cell] = set()
     figures: set[Cell] = set()
@@ -62,8 +64,11 @@ def place(specs: list[list[tuple]], whatwg: bool) -> tuple[dict[Cell, str], set[
     return text, headings, figures, [(row + [None] * width)[:width] for row in grid]
 
 
-def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[tuple[dict[Cell, frozenset[Cell]], ...], dict[Cell, tuple[tuple[int, ...], tuple[int, ...]]]]:
-    """Each cell's neighbours up, down, left and right (in that order), and the rows and columns each cell covers."""
+def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[
+    tuple[dict[Cell, frozenset[Cell]], ...], dict[Cell, tuple[tuple[int, ...], tuple[int, ...]]],
+]:
+    """Each cell's neighbours up, down, left and right (in that order), and the rows and columns each cell
+    covers."""
     height = len(grid)
     width = len(grid[0]) if grid else 0
 
@@ -94,13 +99,16 @@ def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[tuple[d
             rows_of.setdefault(x, set()).add(r)
             cols_of.setdefault(x, set()).add(c)
     covers = {x: (tuple(sorted(rows_of[x])), tuple(sorted(cols_of[x]))) for x in rows_of}
-    return tuple({c: frozenset(v) for c, v in rel[d].items()} for d in ("up", "down", "left", "right")), covers
+    return tuple(
+        {c: frozenset(v) for c, v in rel[d].items()} for d in ("up", "down", "left", "right")
+    ), covers
 
 
 def _place_row(r, row, carried, carry, text, headings, figures) -> list[Cell | None]:
-    """One row of the grid by the WHATWG table model: the slots a rowspan still holds are taken first, then each
-    cell takes the first free slot from where the last one ended. A cell that reaches over a slot already taken
-    leaves it to its holder, whose rowspan is never cut short; the cell holds the free slots it covers."""
+    """One row of the grid by the WHATWG table model: the slots a rowspan still holds are taken first, then
+    each cell takes the first free slot from where the last one ended. A cell that reaches over a slot already
+    taken leaves it to its holder, whose rowspan is never cut short; the cell holds the free slots it
+    covers."""
     slots: list[Cell | None] = [carry(c) if carried[c] is not None else None for c in range(len(carried))]
     col = 0
     for t, rowspan, colspan, is_heading, *rest in row:

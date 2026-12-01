@@ -1,6 +1,6 @@
-"""Where a cell sits among its headings and labels, read off a `tables.Table` grid: `heading` (the heading cells a
-walk reaches), `above` and `beside` (the cells over and left of it, merged ones read through). `tables` re-exports
-them; no switch is read here.
+"""Where a cell sits among its headings and labels, read off a `tables.Table` grid: `heading` (the heading
+cells a walk reaches), `above` and `beside` (the cells over and left of it, merged ones read through).
+`tables` re-exports them; no switch is read here.
 """
 from __future__ import annotations
 
@@ -83,9 +83,10 @@ def _filled(table: "Table", slots, stop: frozenset[Cell] = frozenset()) -> Cell 
 def section(table: "Table", cell: Cell, repeated: Callable[[str], bool] | None = None,
             own_cells: bool = False) -> list[str]:
     """The labels of the section rows nearest above `cell`, top to bottom: the consecutive run of
-    them closest to it ("1982" then "Age"), or [] when no section row is above it. With `own_cells` (the switch `table_section_own_cells`, read by the caller) a row's own cells
-    may read as its label too (`own_label`). With `repeated` (a test
-    of a label), a row that writes one label that passes it in every cell (`repeated_label`) is one too."""
+    them closest to it ("1982" then "Age"), or [] when no section row is above it. With `own_cells` (the
+    switch `table_section_own_cells`, read by the caller) a row's own cells may read as its label too
+    (`own_label`). With `repeated` (a test of a label), a row that writes one label that passes it in every
+    cell (`repeated_label`) is one too."""
     labels = table.labels
     width = len(table.grid[0]) if table.grid else 0
     run: list[str] = []
@@ -108,19 +109,22 @@ def section(table: "Table", cell: Cell, repeated: Callable[[str], bool] | None =
 
 
 def own_label(table: "Table", r: int) -> Cell | None:
-    """The label of row `r` read from the cells that start in it (cells a rowspan carries in do not count): one
-    own cell that spans two or more columns and reaches the last one (the carried cells holding the rest), or a lone
-    own cell in the first column (the reference's (ii)), or an own first cell holding the only text among two or
-    more own cells. A lone one-column own cell right of a carried cell is data, not a label."""
+    """The label of row `r` read from the cells that start in it (cells a rowspan carries in do not count):
+    one own cell that spans two or more columns and reaches the last one (the carried cells holding the rest),
+    or a lone own cell in the first column (the reference's (ii)), or an own first cell holding the only text
+    among two or more own cells. A lone one-column own cell right of a carried cell is data, not a label."""
     width = len(table.grid[0]) if table.grid else 0
     own = sorted({x for x in table.grid[r] if x is not None and x[0] == r}, key=lambda x: x[1])
     if not own: return None
     if len(own) == 1:
         cols = table.covers[own[0]][1]
-        # Note: it reaches the last column when every slot right of it is a carried cell's: a colspan that overlaps
-        # a rowspan holds the free slots up to it (WHATWG), and a merged label there is still the row's label.
+        # Note: it reaches the last column when every slot right of it is a carried cell's: a colspan that
+        # overlaps a rowspan holds the free slots up to it (WHATWG), and a merged label there is still the
+        # row's label.
         reaches = all(table.grid[r][c] is not None for c in range(max(cols) + 1, width))
-        return own[0] if (cols[0] == 0 or (len(cols) > 1 and reaches)) and table.text[own[0]].strip() else None
+        return (
+            own[0] if (cols[0] == 0 or (len(cols) > 1 and reaches)) and table.text[own[0]].strip() else None
+        )
     full = [x for x in own if table.text[x].strip()]
     return own[0] if len(full) == 1 and full[0] == own[0] else None
 

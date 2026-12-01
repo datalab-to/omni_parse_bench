@@ -1,7 +1,9 @@
-"""The chain's shared vocabulary: the points of the chain, the rule list and the rule state, the cell and window records.
+"""The chain's shared vocabulary: the points of the chain, the rule list and the rule state, the cell and
+window records.
 
-Everything the chain's modules (`chain`, `chain_cells`, `chain_cost`, `chain_search`, `mark_lattice`) agree on and nothing more: no search, no cell
-construction, no cost; and the reader's rule state and the cached reading of a gold text. Each of them imports this module at the top, so none has to import another to break a cycle.
+Everything the chain's modules (`chain`, `chain_cells`, `chain_cost`, `chain_search`, `mark_lattice`) agree on
+and nothing more: no search, no cell construction, no cost; and the reader's rule state and the cached reading
+of a gold text. Each of them imports this module at the top, so none has to import another to break a cycle.
 """
 
 from __future__ import annotations
@@ -57,7 +59,8 @@ def rules_now() -> frozenset[str]:
     return switches.enabled(CHAIN_RULES)
 
 
-EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g")  # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+# cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
+EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g")
 
 
 class Cell(NamedTuple):
@@ -70,14 +73,21 @@ class Cell(NamedTuple):
     end: bool  # a window may end after it
     free: bool  # deleting it (as the gold's cell or as the output's) costs nothing
     group: int  # the cell group of its token: a window stays in one group
-    glue: bool = False  # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38)
+    # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38)
+    glue: bool = False
     words: bool = False  # read at Words: the letters of a word are folded
     touch: bool = False  # a glued letter directly beside a digit (a case edit of one is never ordinary)
     between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
     seam: bool = False  # the blank between two adjacent cells of one table row (B): never a digit-group blank
-    role: int = 0  # the cost of deleting this gold blank when it separates a word from a Code (`p H₂`): the merge `pH₂` is a role change (Q4, 17:55), not a free blank
-    cont: bool = False  # the second or later digit of an output's raised run: the run's form change is one edit, charged on its first digit
-    bundle: tuple[int, int] = (0, 0)  # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with it (W4)
+    # the cost of deleting this gold blank when it separates a word from a Code (`p H₂`): the merge `pH₂` is a
+    # role change (Q4, 17:55), not a free blank
+    role: int = 0
+    # the second or later digit of an output's raised run: the run's form change is one edit, charged on its
+    # first digit
+    cont: bool = False
+    # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with
+    # it (W4)
+    bundle: tuple[int, int] = (0, 0)
 
 
 

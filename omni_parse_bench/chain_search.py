@@ -1,8 +1,10 @@
-"""The window search: the sparse edit-distance rows of the gold's cells against the output's cells, and the windows it yields.
+"""The window search: the sparse edit-distance rows of the gold's cells against the output's cells, and the
+windows it yields.
 
-`_search` is the one dynamic program (OSA over cells, an exact cell touched by no edit, a deleted gold word priced as a bundle); `_Rows` holds its
-row transitions and the deterministic count of relaxations the work budget reads; `_collect_windows` runs it in each cell group of the output and keeps the
-cheapest window of each identity. `chain._windows` decides what to search and filters the result.
+`_search` is the one dynamic program (OSA over cells, an exact cell touched by no edit, a deleted gold word
+priced as a bundle); `_Rows` holds its row transitions and the deterministic count of relaxations the work
+budget reads; `_collect_windows` runs it in each cell group of the output and keeps the cheapest window of
+each identity. `chain._windows` decides what to search and filters the result.
 """
 from __future__ import annotations
 
@@ -23,12 +25,16 @@ def _gone(spec: bool, g: Cell) -> int:
     """What deleting the gold's cell `g` costs: INF when no edit touches it."""
     if g.role:
         return g.role
-    return INF if g.kind in EXACT or g.glue or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)  # v1.5b: a gold Mark is protected
+    # v1.5b: a gold Mark is protected
+    return (
+        INF if g.kind in EXACT or g.glue
+        or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)
+    )
 
 
 class _Rows:
-    """The search's row transitions over the output's cells `b`: a relaxation (counted, the deterministic measure of the search's work) and the
-    insertions of the output's cells along a row."""
+    """The search's row transitions over the output's cells `b`: a relaxation (counted, the deterministic
+    measure of the search's work) and the insertions of the output's cells along a row."""
 
     def __init__(self, b: list[Cell], k: int, spec_ins: bool) -> None:
         self.b, self.k, self.spec_ins = b, k, spec_ins
@@ -47,7 +53,17 @@ class _Rows:
             for st, c0 in list(row[j0].items()):
                 j, c = j0, c0
                 while j < n:
-                    c += 0 if b[j].free else (INF if b[j].kind in EXACT or (b[j].glue and not (b[j].kind == "y" and b[j].between and not b[j].touch and spec_ins)) else 1)
+                    c += (
+                        0 if b[j].free
+                        else (
+                            INF if b[j].kind in EXACT
+                            or (
+                                b[j].glue and not (
+                                    b[j].kind == "y" and b[j].between and not b[j].touch and spec_ins
+                                )
+                            ) else 1
+                        )
+                    )
                     if c > k:
                         break
                     j += 1
@@ -58,13 +74,16 @@ class _Rows:
                     d[st] = c
 
 
-def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rules: frozenset[str]) -> list[tuple[int, int, int]]:
+def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rules: frozenset[str]) -> list[
+    tuple[int, int, int]
+]:
     """(start, end, cost) of each window of `b` (cell offsets) within `k` of `a`: starting at a cell a
     window may start before, ending after one it may end after; `whole` takes `b` entire. One row per cell of
     `a`, kept sparse: for each offset of `b`, the starts whose cost is at most `k`."""
     m, n = len(a), len(b)
     spec = "quantity_spec" in rules
-    spec_ins = spec and "space_charged" in rules  # 02:55 (b): a letter inserted after the first of a unit's letters glues to that letter, not to the Number
+    # 02:55 (b): a letter inserted after the first of a unit's letters glues to that letter, not to the Number
+    spec_ins = spec and "space_charged" in rules
     dp = _Rows(b, k, spec_ins)
     relax, close = dp.relax, dp.close
     row: Row = {}
@@ -74,7 +93,8 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
         for j in range(n):
             if b[j].start:
                 row[j] = {j: 0}
-    raw: list[Row] = [{j: dict(d) for j, d in row.items()}]  # each row before the page's insertions along it: a deleted word follows a match
+    # each row before the page's insertions along it: a deleted word follows a match
+    raw: list[Row] = [{j: dict(d) for j, d in row.items()}]
     close(row)
     prev2: Row = {}
 
@@ -90,8 +110,13 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
                     relax(new, j, c, st)
         if g.bundle != (0, 0):
             before, after = g.bundle
-            blank = 1 if "space_charged" in rules else 0  # W4 under SP (03:45): the gold blank deleted with its word costs its one
-            if before and (cost := blank + sum(_gone(spec, a[x]) for x in range(i - 1 - before, i - 1))) < INF:
+            # W4 under SP (03:45): the gold blank deleted with its word costs its one
+            blank = 1 if "space_charged" in rules else 0
+            if (
+                before and (
+                    cost := blank + sum(_gone(spec, a[x]) for x in range(i - 1 - before, i - 1))
+                ) < INF
+            ):
                 for j, d in raw[i - 1 - before].items():  # the word before the blank goes with it
                     for st, c in d.items():
                         if c + cost <= k:
@@ -121,7 +146,9 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
                             relax(new, j + 2, c + 1, st)
         raw.append({j: dict(d) for j, d in new.items()})
         close(new)
-        if i == m:  # the gold ends with a deleted word: no letter of the page may be inserted after it (that is a merge, not a deletion)
+        # the gold ends with a deleted word: no letter of the page may be inserted after it (that is a merge,
+        # not a deletion)
+        if i == m:
             for j, d in due.items():
                 for st, c in d.items():
                     relax(new, j, c, st)
@@ -136,9 +163,11 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
     return [(st, j, c) for j, d in row.items() if j == 0 or b[j - 1].end for st, c in d.items()]
 
 
-def _collect_windows(a: list[Cell], b: list[Cell], out: list[Token], k: int, whole: bool, rules: frozenset[str]) -> dict[tuple, Window]:
-    """The cheapest window of each identity (the content tokens it covers; inside a word, also where its first and last letters sit), searched
-    in each cell group of `b` alone."""
+def _collect_windows(
+    a: list[Cell], b: list[Cell], out: list[Token], k: int, whole: bool, rules: frozenset[str],
+) -> dict[tuple, Window]:
+    """The cheapest window of each identity (the content tokens it covers; inside a word, also where its first
+    and last letters sit), searched in each cell group of `b` alone."""
     found: dict[tuple[int, int], Window] = {}
     osa = "osa" in rules
     bounds = [0]

@@ -30,7 +30,8 @@ _TICK = re.compile(r"√(?![\w(\[{\\√.+\-\u2212]|[ \t]+[\d(\[{\\])")
 _BRACKET_CHECKED = re.compile(r"\[(?:[xX✓✗]|checked)\]", re.I)
 _BRACKET_UNCHECKED = re.compile(r"\[[ \u2029]?\]|\[unchecked\]", re.I)   # a block break reads as a space
 _FOOTNOTE = re.compile(r"\[\^\s*(\w{1,3})\s*\]|\[\s*(\d{1,3})\s*\]")
-# spec B3 (v1.5f): a citation Mark may list several numbers or a range (`[12, 13]`, `[3-5]`); read only to drop one
+# spec B3 (v1.5f): a citation Mark may list several numbers or a range (`[12, 13]`, `[3-5]`); read only to
+# drop one
 _FOOTNOTE_LIST = re.compile(r"\[\^\s*(\w{1,3})\s*\]|\[\s*(\d{1,3}(?:\s*[,;\u2013-]\s*\d{1,3})*)\s*\]")
 # Note: ■ and ◼ aren't here; they are checked boxes (_CHECKED).
 # Note: a block break (`views.BREAK`) is white space before a bullet, as a space is, but no line start.
@@ -49,9 +50,13 @@ _IN_BLOCK_SPACE = r"[^\S\u2029]"
 _LEADERS = re.compile(
     rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DASH}(?!\d)){_IN_BLOCK_SPACE}*){{3,}}"
     rf"|(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}|(?:\*{_IN_BLOCK_SPACE}*){{3,}}")
-# 09:25 (space_charged): `...` is content. Dots and dashes are a leader only from 4 units on (`…` counts 3) and only at the end of the line or cell, or between text and a following
-# number on that line; mid-text they are content. A run of asterisks is a fill line only after a blank or at the start (glued to a word it is content: `2.61***`).
-_IN_LINE_SPACE = r"[^\S\u2029\n]"  # 09:25: a leader run does not cross a newline: `funny ...` and `...` on the next line are two runs of 3, content
+# 09:25 (space_charged): `...` is content. Dots and dashes are a leader only from 4 units on (`…` counts 3)
+# and only at the end of the line or cell, or between text and a following number on that line; mid-text they
+# are content. A run of asterisks is a fill line only after a blank or at the start (glued to a word it is
+# content: `2.61***`).
+# 09:25: a leader run does not cross a newline: `funny ...` and `...` on the next line are two runs of 3,
+# content
+_IN_LINE_SPACE = r"[^\S\u2029\n]"
 _LEADER_RUN = re.compile(rf"(?:(?:[.…·。]|(?<=\S){_LEADER_DASH}|{_LEADER_DASH}(?!\d)){_IN_LINE_SPACE}*)+")
 _LEADER_UNDERSCORE_EQ = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}|(?:={_IN_BLOCK_SPACE}*){{3,}}")
 _LEADER_UNDERSCORES = re.compile(rf"(?:_{_IN_BLOCK_SPACE}*){{3,}}")
@@ -73,8 +78,8 @@ def _leader_run_sp(m: re.Match) -> str:
 
 
 def _underscore_run_sp(m: re.Match) -> str:
-    """A run of 3+ underscores (11:03: never a leader): an identifier's keeps its form, any other is left to the reader as bare underscores (a spaced run
-    `_ _ _` closes up), which `chain` reads as ONE token."""
+    """A run of 3+ underscores (11:03: never a leader): an identifier's keeps its form, any other is left to
+    the reader as bare underscores (a spaced run `_ _ _` closes up), which `chain` reads as ONE token."""
     out = _leader_in_word(m)
     if out != " ":
         return out
@@ -83,12 +88,15 @@ def _underscore_run_sp(m: re.Match) -> str:
 
 
 def leaders_sp(s: str, *, at_start: bool = True) -> str:
-    """`_LEADERS` read as the 09:25 ruling has it (see above). A stretch that does not begin a line (`at_start`
-    False: what follows a number the scan took) has no fill run of asterisks at its edge: `2.61***` keeps them."""
+    """`_LEADERS` read as the 09:25 ruling has it (see above). A stretch that does not begin a line
+    (`at_start`
+    False: what follows a number the scan took) has no fill run of asterisks at its edge: `2.61***` keeps
+    them."""
     s = _LEADER_RUN.sub(_leader_run_sp, s)
     s = _LEADER_UNDERSCORES.sub(_underscore_run_sp, s)
     s = _LEADER_EQUALS.sub(_leader_in_word, s)
-    # 11:23 (S): a run of three or more asterisks sharing a line with text is content; only a line of nothing but such runs is a thematic break
+    # 11:23 (S): a run of three or more asterisks sharing a line with text is content; only a line of nothing
+    # but such runs is a thematic break
     return _STAR_LINE.sub(" ", s) if at_start else s
 
 
@@ -150,15 +158,16 @@ _MIDDLE_DOT = re.compile(r"[ㆍ・･‧]")
 
 
 def enclosed(c: str) -> bool:
-    """The enclosed alphanumerics NFKC leaves alone (spec N3, oracle 5821a01): U+2460-24FF, U+2776-2793 and U+3251-32BF. The rest of the
-    U+3200 block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
+    """The enclosed alphanumerics NFKC leaves alone (spec N3, oracle 5821a01): U+2460-24FF, U+2776-2793 and
+    U+3251-32BF. The rest of the U+3200 block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
     o = ord(c)
     return 0x2460 <= o <= 0x24FF or 0x2776 <= o <= 0x2793 or 0x3251 <= o <= 0x32BF
 
 
 def nfkc(s: str) -> str:
-    """NFKC, except (with `quantity_spec` on) the enclosed alphanumerics U+2460-24FF, U+2776-2793 and U+3251-32BF, which keep their glyph: `⑴` is
-    not `(1)` and `⒈` is not `1.` (spec N3; the one reading everywhere, the reader's own `_enclosed` set)."""
+    """NFKC, except (with `quantity_spec` on) the enclosed alphanumerics U+2460-24FF, U+2776-2793 and
+    U+3251-32BF, which keep their glyph: `⑴` is not `(1)` and `⒈` is not `1.` (spec N3; the one reading
+    everywhere, the reader's own `_enclosed` set)."""
     from . import switches
 
     if s.isascii():

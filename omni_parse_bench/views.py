@@ -234,7 +234,9 @@ def reading(q: Seq, *, alt: bool = True, marks: bool = True) -> Seq:
     character of the text came from. Without `marks`, each footnote mark set as a superscript
     (`_FOOTNOTE_MARK`) is a space (`unmarked`)."""
     q = q.sub(_MATH, _math)
-    if "<ol" in q.s.lower() and not switches.on("space_charged"): q = q.sub(_LIST_TAG, _numbering())  # 1117 11:23 (7): under space_charged an <ol> item prints no number of its own: a gold "3. X" is content the page must print
+    # 1117 11:23 (7): under space_charged an <ol> item prints no number of its own: a gold "3. X" is content
+    # the page must print
+    if "<ol" in q.s.lower() and not switches.on("space_charged"): q = q.sub(_LIST_TAG, _numbering())
     q = q.sub(_CONTROL, lambda m: f" {CHECKED if _CHECKED_ATTR.search(m[0]) else UNCHECKED} ")
     q = q.sub(_BOX_TAG, lambda m: f" {UNCHECKED if m[1] else CHECKED} ")
     q = q.sub(_INPUT_VALUE, lambda m: f" {_quoted(m)} ")
@@ -324,7 +326,8 @@ def _math(m: re.Match[str]) -> str:
     if tex := _TEX_ANNOTATION.search(body): body = _html.unescape(tex[1].strip())
     elif "<" in body:
         if _MATHML_SCRIPT.search(body) and switches.on("space_charged"):
-            from . import reader  # 10:30 (d): a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
+            # 10:30 (d): a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
+            from . import reader
 
             el = reader._parse(f"<math>{body}</math>").find(".//math")
             if el is not None:

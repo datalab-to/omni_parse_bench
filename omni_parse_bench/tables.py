@@ -53,11 +53,18 @@ class Table(NamedTuple):
 
 def parse(html: str) -> tuple[Table, ...]:
     """Every table in `html` with at least one cell."""
-    return _parse(html, switches.on("table_grid_whatwg"), switches.on("table_html5_parse"), switches.on("stray_lt"), switches.on("table_newline_space"))
+    return _parse(
+        html,
+        switches.on("table_grid_whatwg"),
+        switches.on("table_html5_parse"),
+        switches.on("stray_lt"),
+        switches.on("table_newline_space"),
+    )
 
 
 @functools.lru_cache(maxsize=16)
-def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool, newline: bool) -> tuple[Table, ...]:   # keyed by the switches it reads: a verdict never outlives its rule
+# keyed by the switches it reads: a verdict never outlives its rule
+def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool, newline: bool) -> tuple[Table, ...]:
     out: list[Table] = []
     tags: list = []
     # Note: a soup of its own, because <br> tags are rewritten in place below.
@@ -69,7 +76,9 @@ def _parse(html: str, whatwg: bool, html5: bool, stray_lt: bool, newline: bool) 
             row = []
             for td in tr.find_all(["th", "td"], recursive=False):
                 if newline: _newlines_to_spaces(td)
-                markup = td.decode_contents()   # before the <br> tags below are read as newlines: the shared reader tells a line break from a newline
+                # before the <br> tags below are read as newlines: the shared reader tells a line break from a
+                # newline
+                markup = td.decode_contents()
                 for br in td.find_all("br"):
                     br.replace_with("\n")
                 raw_rowspan = td.get("rowspan")
@@ -95,8 +104,8 @@ _NEWLINE = re.compile(r"[ \t\r\f]*\n[ \t\r\n\f]*")
 
 
 def _newlines_to_spaces(td) -> None:
-    """A raw newline in a cell's source is whitespace, a space: only `<br>` and block elements make lines (T1.2).
-    Text in `<pre>` and `<textarea>` keeps its newlines."""
+    """A raw newline in a cell's source is whitespace, a space: only `<br>` and block elements make lines
+    (T1.2). Text in `<pre>` and `<textarea>` keeps its newlines."""
     for node in td.find_all(string=True):
         if "\n" in node and not isinstance(node, Comment | Doctype | ProcessingInstruction | Declaration) \
                 and node.find_parent(["pre", "textarea"]) is None:
@@ -157,8 +166,9 @@ def _next_table(tag):
 
 
 class CellText(str):
-    """A cell's text that also keeps the cell's markup in `html`, when it holds `<sup>` or `<sub>` (else ""), so
-    the shared reader can read the script boundary the flattened text loses (`10<sup>5</sup>` is `10⁵`, not `105`)."""
+    """A cell's text that also keeps the cell's markup in `html`, when it holds `<sup>` or `<sub>` (else ""),
+    so the shared reader can read the script boundary the flattened text loses (`10<sup>5</sup>` is `10⁵`, not
+    `105`)."""
     html: str = ""
 
 
@@ -166,8 +176,8 @@ _SCRIPTS = re.compile(r"<(?:su[pb]|br)[\s>/]", re.I)
 
 
 def _text(td, markup: str | None = None) -> str:
-    """A cell's text, read the way the page's text is (`views.text`): inputs, alt text and math. `markup`: the cell's
-    inner HTML as written, when `td` has been changed since (its `<br>` tags read as newlines)."""
+    """A cell's text, read the way the page's text is (`views.text`): inputs, alt text and math. `markup`: the
+    cell's inner HTML as written, when `td` has been changed since (its `<br>` tags read as newlines)."""
     s = td.decode_contents()
     out = CellText(views.text(s, alt=False).strip() or views.text(s).strip())
     if _SCRIPTS.search(markup if markup is not None else s):
@@ -183,8 +193,8 @@ beside = tablereads.beside
 def section(table: Table, cell: Cell, repeated: Callable[[str], bool] | None = None) -> list[str]:
     """The labels of the section rows nearest above `cell`, top to bottom: the consecutive run of
     them closest to it ("1982" then "Age"), or [] when no section row is above it. With `repeated` (a test
-    of a label), a row that writes one label that passes it in every cell (`tablereads.repeated_label`) is one too.
-    The switch `table_section_own_cells` is read here, where the rule is decided."""
+    of a label), a row that writes one label that passes it in every cell (`tablereads.repeated_label`) is one
+    too. The switch `table_section_own_cells` is read here, where the rule is decided."""
     return tablereads.section(table, cell, repeated, switches.on("table_section_own_cells"))
 
 

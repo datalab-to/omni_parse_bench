@@ -25,7 +25,9 @@ from fuzzysearch.levenshtein import find_near_matches_levenshtein
 from rapidfuzz import fuzz
 from rapidfuzz.distance import OSA
 
-from omni_parse_bench import markdown, marks, mathspans, normalize, policy, quantity, reader, switches, tables, views
+from omni_parse_bench import (
+    markdown, marks, mathspans, normalize, policy, quantity, reader, switches, tables, views,
+)
 from omni_parse_bench.scorers.unit_tests import hyphenation, quantifiers, regions, schema
 
 # Note: a ratio test (table_cell, or present's first pass) allowing k edits in an n-character string
@@ -119,8 +121,9 @@ def found(a: Arg, v: views.Html) -> Mark:
 
 
 def _blame(gold, out, point: str, k: int) -> str:
-    """The `[rule]` code of a chain failure. Finding it re-runs the match once per rule in force, so it is computed
-    only when asked for (`OPB_EXPLAIN=1`: the review and explain tools, the test suite); a grade run says `[chain]`."""
+    """The `[rule]` code of a chain failure. Finding it re-runs the match once per rule in force, so it is
+    computed only when asked for (`OPB_EXPLAIN=1`: the review and explain tools, the test suite); a grade run
+    says `[chain]`."""
     from omni_parse_bench import chain
     if os.environ.get("OPB_EXPLAIN") != "1":
         return "chain"
@@ -274,7 +277,8 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
 
     out = chain.tokens_of_output(_NOTHING.sub("", html))
     free = policy.locator_rules(policy.SCOPED)  # a locator ends at a token edge: no seam rule
-    anchored = policy.locator_rules(policy.ANCHORED)  # 02:58: anchors and locators are LOCATED, not scored: a gold space deleted in one stays free (R4)
+    # 02:58: anchors and locators are LOCATED, not scored: a gold space deleted in one stays free (R4)
+    anchored = policy.locator_rules(policy.ANCHORED)
 
     def copies(text: str) -> list:
         ws = chain.windows(chain.tokens_of_gold(text), out, chain.WORDS, 0, rules=anchored)  # one cell
@@ -644,7 +648,9 @@ _UNSPACED = ("\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1100-\u11ff\u1780-\u17ff\
 _GLUED = rf"(?!(?:[{_UNSPACED}]))[^\W_]"    # a letter or digit that is not of an unspaced script
 
 
-_RAISED_MARK = re.compile(r"(?<=[^\W\d_])(?:[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+|\\?\(\s*\^\{?\d+\}?\s*\\?\)|\$\s*\^\{?\d+\}?\s*\$)|(?<=[^\W\d_]\})\^\{?\d+\}?|(?<=[^\W\d_]{2})\^\{?\d+\}?(?=\s*(?:\$|\\?\)))")
+_RAISED_MARK = re.compile(
+    r"(?<=[^\W\d_])(?:[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+|\\?\(\s*\^\{?\d+\}?\s*\\?\)|\$\s*\^\{?\d+\}?\s*\$)|(?<=[^\W\d_]\})\^\{?\d+\}?|(?<=[^\W\d_]{2})\^\{?\d+\}?(?=\s*(?:\$|\\?\)))"
+)
 
 
 def _unit_before(page: str, at: int) -> bool:
@@ -659,7 +665,8 @@ def _text_copies(text: str, page: str, drop_marks: bool = False) -> int:
     folded = normalize.fold(text)
     chars = [c for c in folded if not c.isspace()]
     if switches.on("space_charged"):
-        # 1117 11:47 (a): a cell seam, a paragraph or a line break is a BLANK: two glued letters or digits of the gold meet no blank on the page (`Card</td><td>iac` is no `Cardiac`)
+        # 1117 11:47 (a): a cell seam, a paragraph or a line break is a BLANK: two glued letters or digits of
+        # the gold meet no blank on the page (`Card</td><td>iac` is no `Cardiac`)
         spaced = [x for x, c in enumerate(folded) if c.isspace()]
         glue_at = {len(re.sub(r"\s", "", folded[:x])) for x in spaced}  # a gold blank sits before this char
         parts = []
@@ -669,7 +676,9 @@ def _text_copies(text: str, page: str, drop_marks: bool = False) -> int:
                 parts.append("" if strict else r"\s*")
             parts.append(re.escape(c))
         pattern = rf"(?<!{_GLUED})" + "".join(parts) + rf"(?!{_GLUED})"
-        page = _RAISED_MARK.sub(lambda m: m[0] if _unit_before(page, m.start()) else "", page)  # 1117 (3): a raised digit run glued after a word (glyph or math form) is a Mark, as `<sup>02</sup>` already is
+        # 1117 (3): a raised digit run glued after a word (glyph or math form) is a Mark, as `<sup>02</sup>`
+        # already is
+        page = _RAISED_MARK.sub(lambda m: m[0] if _unit_before(page, m.start()) else "", page)
         return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
     pattern = rf"(?<!{_GLUED})" + r"\s*".join(re.escape(c) for c in chars) + rf"(?!{_GLUED})"
     return len(re.findall(pattern, normalize.unmarked(page) if drop_marks else normalize.fold(page)))
@@ -683,7 +692,8 @@ def _number_lines(html: str, marks: bool = False) -> tuple[str, ...]:
     fold. With `marks`, a footnote marker is kept, as `present` reads it (a spaced number)."""
     page = re.sub(r"<br\s*/?>", views.BREAK, re.sub(r"<(/?)ol\b", r"<\1ul", html, flags=re.I), flags=re.I)
     q = views.reading(views.Seq(page), alt=False, marks=marks)
-    return tuple(line if marks else normalize.unmarked_cased(line) for line in q.s.split(views.BREAK))  # case kept: an ISO code is upper case
+    # case kept: an ISO code is upper case
+    return tuple(line if marks else normalize.unmarked_cased(line) for line in q.s.split(views.BREAK))
 
 
 def _number_copies(text: str, v: views.Html) -> int:
@@ -713,12 +723,28 @@ def _number_copies(text: str, v: views.Html) -> int:
         for m in pattern.finditer(line):
             if ((m["pre"] or "").strip() == "-") != n.negative or not (m["pct"] or not n.percent):
                 continue
-            if qualified and (bool(m["pct"]) != n.percent or _unit_follows(line, m.end()) or (bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())) != gold_currency):
-                continue  # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100 kg`), as `present` finds it
-            if switches.on("space_charged") and re.match(r"[/\u2044]\d", line[m.end():]) and not re.search(r"\d[/\u2044]$", line[:m.start()]):
-                continue  # 1117 (A): the numerator of a fraction (`(102/635)`) is no copy of the Number; only a glued a/b is a Fraction (`6351 / 409` is Number, Sym, Number)
+            if (
+                qualified and (
+                    bool(m["pct"]) != n.percent or _unit_follows(line, m.end())
+                    or (
+                        bool(_CURRENCY_FIRST.match(m[0])) or _currency_around(line, m.start(), m.end())
+                    ) != gold_currency
+                )
+            ):
+                # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100
+                # kg`), as `present` finds it
+                continue
+            if (
+                switches.on("space_charged") and re.match(r"[/\u2044]\d", line[m.end():])
+                and not re.search(r"\d[/\u2044]$", line[:m.start()])
+            ):
+                # 1117 (A): the numerator of a fraction (`(102/635)`) is no copy of the Number; only a glued
+                # a/b is a Fraction (`6351 / 409` is Number, Sym, Number)
+                continue
             if switches.on("space_charged") and _glued_to_letters(line, m):
-                continue  # fix list (4): digits inside a glued code (`SNUVR220803`) or a glued quantity (`75亿`) are no copy, as the reader's tokens have it
+                # fix list (4): digits inside a glued code (`SNUVR220803`) or a glued quantity (`75亿`) are no
+                # copy, as the reader's tokens have it
+                continue
             if (starts_group and re.search(r"(?<![\w.,])\d{1,3}(?: \d{3})* $", line[:m.start()])
                     or grouped and re.match(r" \d{3}(?!\w)", line[m.end():])):
                 continue
@@ -727,20 +753,26 @@ def _number_copies(text: str, v: views.Html) -> int:
 
 
 def _unit_follows(line: str, at: int) -> bool:
-    """Whether a unit or percent sign follows the number that ends at `at` (R17: the number is then no bare Number). With `space_charged`, a unit after a blank that the reader
-    leaves a word (`spaced_end`, spec 2.5: `as`, `am`, `pm`; a chain glued to more letters or digits, `428 ml min1`) is no unit (`P < 0.05 as compared`)."""
+    """Whether a unit or percent sign follows the number that ends at `at` (R17: the number is then no bare
+    Number). With `space_charged`, a unit after a blank that the reader leaves a word (`spaced_end`, spec 2.5:
+    `as`, `am`, `pm`; a chain glued to more letters or digits, `428 ml min1`) is no unit (`P < 0.05 as
+    compared`)."""
     if not switches.on("space_charged"):
         return bool(_UNIT_AFTER.match(line, at))
     if not _UNIT_AFTER_CASED.match(line, at):
         return False
     if at < len(line) and line[at] in " \u00a0\u202f\u2009" and reader._spec_spaced_end(line, at) is None:
         word = line[at + 1 : at + 1 + len(_UNIT_AFTER_CASED.match(line, at)[0].strip())]
-        return word not in quantity.RESERVED or not word.islower()  # only a lower-case P word the reader leaves a word is no unit (`as`); a unit outside P cut by the identifier guard (`428 ml min1`) still binds (2.5 item 5), an upper-case member of P (`123 ET`) stays one, as the pinned test has it
+        # only a lower-case P word the reader leaves a word is no unit (`as`); a unit outside P cut by the
+        # identifier guard (`428 ml min1`) still binds (2.5 item 5), an upper-case member of P (`123 ET`)
+        # stays one, as the pinned test has it
+        return word not in quantity.RESERVED or not word.islower()
     return True
 
 
 def _glued_to_letters(line: str, m: re.Match) -> bool:
-    """Whether the number of the match has a letter glued right before its digits (a code: `SNUVR220803`) or right after them (`75亿`)."""
+    """Whether the number of the match has a letter glued right before its digits (a code: `SNUVR220803`) or
+    right after them (`75亿`)."""
     body_start = m.start() + len(m.group("pre") or "")
     before = line[body_start - 1] if body_start > 0 else ""
     after = line[m.end()] if m.end() < len(line) else ""
@@ -796,7 +828,8 @@ def page_near_empty(t: PageNearEmpty, v: views.Html) -> Mark:
 def _characters(v: views.Html) -> int:
     """How many characters a reader sees outside image alt text (`page_near_empty` counts them)."""
     seen = views.text(_NOTHING.sub("", v.html), alt=False).replace("\x00", "\ufffd")
-    return sum(unicodedata.category(c) not in ("Cf", "Cc", "Zs", "Zl", "Zp") for c in re.sub(r"\s", "", seen))  # 03:20/04:41: blanks, controls and invisibles after the reader (a NUL is already U+FFFD, visible)
+    # 03:20/04:41: blanks, controls and invisibles after the reader (a NUL is already U+FFFD, visible)
+    return sum(unicodedata.category(c) not in ("Cf", "Cc", "Zs", "Zl", "Zp") for c in re.sub(r"\s", "", seen))
 
 
 # --------------------------------------------------------------------------- negative tests need an output
@@ -893,9 +926,12 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     no other anchor comes between; the region between them equals `content` as a whole at Text, within
     `max_diffs` (a region runs across table cells). For all anchors: every one must be closed and right."""
     from omni_parse_bench import chain
-    out = chain.tokens_of_output(_NOTHING.sub("", v.html).replace(_WRAP, "\ufffd"))  # K: a page's own NUL is read as U+FFFD, as the text path reads it
+    # K: a page's own NUL is read as U+FFFD, as the text path reads it
+    out = chain.tokens_of_output(_NOTHING.sub("", v.html).replace(_WRAP, "\ufffd"))
     free = policy.locator_rules(policy.SCOPED)  # an anchor ends at a token edge: no seam rule
-    located = policy.locator_rules(policy.LOCATED)  # 02:58: anchors are LOCATED, not scored: a gold space deleted in one stays free (R4); the content between them is scored
+    # 02:58: anchors are LOCATED, not scored: a gold space deleted in one stays free (R4); the content between
+    # them is scored
+    located = policy.locator_rules(policy.LOCATED)
     if switches.on("quantity_spec"):
         literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)
         out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])  # spec R20
@@ -921,7 +957,8 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
             reasons.append(regions.label(k, len(opens), c.why))
             continue
         region = regions.trim(_dots_blank(_uncompared(out[c.last + 1:c.stop]), anchored))
-        lit = chain.literal_slice(out, c.last + 1, c.stop, gold)  # the page's other reading of its math (v1.5n-R): add-only
+        # the page's other reading of its math (v1.5n-R): add-only
+        lit = chain.literal_slice(out, c.last + 1, c.stop, gold)
         lit = None if lit is None else regions.trim(_dots_blank(_uncompared(lit), anchored))
         if not chain.equal(gold, region, chain.TEXT, t.max_diffs, rules=free) and not (
             lit is not None and chain.equal(gold, lit, chain.TEXT, t.max_diffs, rules=free)
@@ -935,8 +972,9 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
 
 
 def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None) -> list:
-    """The copies of the anchor `text` in the output's tokens: windows at Words, token edges, budget 0, under the
-    LOCATED rules; not those spaced across a wrapped word, nor (with `longer`) those inside a copy of the longer text."""
+    """The copies of the anchor `text` in the output's tokens: windows at Words, token edges, budget 0, under
+    the LOCATED rules; not those spaced across a wrapped word, nor (with `longer`) those inside a copy of the
+    longer text."""
     from omni_parse_bench import chain
     gold_tokens = chain.tokens_of_gold(text)
     ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=located)
@@ -949,9 +987,9 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
 
 
 def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:
-    """Spec R20 (v1.5f): an anchor may cut between a number and its unit (`nm)` after `795 nm`). A quantity with a
-    unit is cut into its number, the blank and the unit word where an anchor starts with the unit's letters or ends
-    with the number's digits; the content between then reads the number alone."""
+    """Spec R20 (v1.5f): an anchor may cut between a number and its unit (`nm)` after `795 nm`). A quantity
+    with a unit is cut into its number, the blank and the unit word where an anchor starts with the unit's
+    letters or ends with the number's digits; the content between then reads the number alone."""
     from omni_parse_bench import chain, quantity
     if not any(x.cls == chain.QTY for x in out):
         return out
@@ -972,8 +1010,16 @@ def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:
         e = tok.start + len(head)
         res.append(dataclasses.replace(tok, cls=chain.QTY, text=head, canon=head, end=e))
         if blank:
-            res.append(dataclasses.replace(tok, cls=chain.SPACE, text=blank, canon=blank, start=e, end=e + len(blank)))
-        res.append(dataclasses.replace(tok, cls=chain.WORD, text=unit, canon=unit, start=e + len(blank), end=tok.end, script=""))
+            res.append(
+                dataclasses.replace(
+                    tok, cls=chain.SPACE, text=blank, canon=blank, start=e, end=e + len(blank),
+                )
+            )
+        res.append(
+            dataclasses.replace(
+                tok, cls=chain.WORD, text=unit, canon=unit, start=e + len(blank), end=tok.end, script="",
+            )
+        )
     return res
 
 
@@ -987,10 +1033,13 @@ _BULLETS = frozenset("•‣◦▪▶∙●")
 
 
 def _dots_blank(tokens: list, anchored: bool = True) -> list:
-    """11:40 (space_charged): a stretch whose whole content is dots or ellipses (`…`, `...`, `. . .`, any count) is blank: the blank-field rule, apart from the leader law."""
+    """11:40 (space_charged): a stretch whose whole content is dots or ellipses (`…`, `...`, `. . .`, any
+    count) is blank: the blank-field rule, apart from the leader law."""
     from omni_parse_bench import chain
-    if anchored and switches.on("space_charged") and tokens and all(  # 1117 12:50: a region with no anchor is the whole page, and a page of only dots is no blank field
-            x.cls in (chain.SPACE, chain.BREAK) or (x.cls == chain.SYM and x.text in ".\u2026\u00b7") for x in tokens):
+    # 1117 12:50: a region with no anchor is the whole page, and a page of only dots is no blank field
+    if anchored and switches.on("space_charged") and tokens and all(
+            x.cls in (chain.SPACE, chain.BREAK)
+            or (x.cls == chain.SYM and x.text in ".\u2026\u00b7") for x in tokens):
         return []
     return tokens
 
@@ -1476,23 +1525,26 @@ def _unit_pattern(flags: int = re.I) -> re.Pattern[str]:
 
 
 _UNIT_AFTER = _unit_pattern()
-_UNIT_AFTER_CASED = _unit_pattern(0)  # a line that keeps its case binds a unit as the reader does: `123 et` is no `123 ET`
+# a line that keeps its case binds a unit as the reader does: `123 et` is no `123 ET`
+_UNIT_AFTER_CASED = _unit_pattern(0)
 _CURRENCY_FIRST = re.compile(r"(?:-|\(\s?)?[$€£¥]")
 _CODE_BEFORE = re.compile(r"(?<![^\W\d_])([A-Z]{3})\s?$")
 _CODE_AFTER = re.compile(r"\s?([A-Z]{3})(?![^\W\d_])")
 
 
 def _currency_around(line: str, start: int, end: int) -> bool:
-    """Whether the number at `line[start:end]` is a quantity of money as the reader reads one: a currency symbol
-    before it (`$100`, `-$5`, `₹100`, `$ 100`) or after it (`100€`), an ISO 4217 code before it (`USD100`, `USD 100`) or
-    after it (`100USD`, `100 USD`)."""
+    """Whether the number at `line[start:end]` is a quantity of money as the reader reads one: a currency
+    symbol before it (`$100`, `-$5`, `₹100`, `$ 100`) or after it (`100€`), an ISO 4217 code before it
+    (`USD100`, `USD 100`) or after it (`100USD`, `100 USD`)."""
     before, after = line[:start], line[end:]
     head = before.rstrip()[-1:] if before[-1:] in " \u00a0" else before[-1:]
     if head and unicodedata.category(head) == "Sc":
         return True
     tail = after.lstrip(" \u00a0")[:1] if after[:1] in " \u00a0" else after[:1]
     if tail == "$" and before.count("$") % 2 == 1 and switches.on("space_charged"):
-        tail = ""  # 1117 (2): the '$' that closes a math span (`$ (p = 0.03) $`) is no currency sign of the number inside it
+        # 1117 (2): the '$' that closes a math span (`$ (p = 0.03) $`) is no currency sign of the number
+        # inside it
+        tail = ""
     if tail and unicodedata.category(tail) == "Sc":
         return True
     b, a = _CODE_BEFORE.search(before), _CODE_AFTER.match(after)
@@ -2079,8 +2131,8 @@ def _same_numbers(want: str, got: str) -> bool:
 
 
 class _Threshold(float):
-    """A cell's ratio threshold that also carries its edit budget `k` (the test's max_diffs), which the chain reads when
-    `quantity_spec` is on: the ratio and its floor are the legacy reading only."""
+    """A cell's ratio threshold that also carries its edit budget `k` (the test's max_diffs), which the chain
+    reads when `quantity_spec` is on: the ratio and its floor are the legacy reading only."""
 
     k: int = 0
 
@@ -2096,26 +2148,39 @@ _BR = re.compile(r"<br\s*/?>", re.I)
 
 
 def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
-    """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read through the chain and its shared
-    laws (quantity roles, units, exponents, signs, enclosed glyphs), not by the legacy ratio on the fold. The verdict is a pure function of
-    the three strings and the switch state, so one table's many comparisons (each cell against the anchor, each neighbour, each section run)
-    are computed once per distinct pair."""
-    return _chain_cell_cached(want, got, k, (os.environ.get("OPB_SWITCHES", ""), tuple(sorted(switches._override.get().items()))), markup)
+    """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read
+    through the chain and its shared laws (quantity roles, units, exponents, signs, enclosed glyphs), not by
+    the legacy ratio on the fold. The verdict is a pure function of the three strings and the switch state, so
+    one table's many comparisons (each cell against the anchor, each neighbour, each section run) are computed
+    once per distinct pair."""
+    return _chain_cell_cached(
+        want,
+        got,
+        k,
+        (os.environ.get("OPB_SWITCHES", ""), tuple(sorted(switches._override.get().items()))),
+        markup,
+    )
 
 
 @functools.lru_cache(maxsize=65536)
-def _chain_cell_cached(want: str, got: str, k: int, state: tuple, markup: str = "") -> bool:  # `state` and `markup`: the cache's other keys
+# `state` and `markup`: the cache's other keys
+def _chain_cell_cached(want: str, got: str, k: int, state: tuple, markup: str = "") -> bool:
     from omni_parse_bench import chain
 
     if markup and "<math" in markup and switches.on("space_charged"):
-        markup = views._MATH.sub(views._math, markup)  # 1117 (6): a cell's MathML is read as the cell text view reads it (`$\\pm$`), also beside a <br/>
+        # 1117 (6): a cell's MathML is read as the cell text view reads it (`$\\pm$`), also beside a <br/>
+        markup = views._MATH.sub(views._math, markup)
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
     gold = chain.tokens_of_gold(want, in_cell=True)
     if chain.equal(gold, chain.tokens_of_output(page, in_cell=True), chain.WORDS, k):
         return True
-    # a footnote letter or symbol written as the cell's last superscript is not content (`2023<sup>a</sup>`), as present's window leaves it
+    # a footnote letter or symbol written as the cell's last superscript is not content (`2023<sup>a</sup>`),
+    # as present's window leaves it
     bare = _TRAILING_NOTE.sub("", markup) if markup else markup
-    return bare != markup and chain.equal(gold, chain.tokens_of_output(f"<div>{bare}</div>", in_cell=True), chain.WORDS, k)
+    return (
+        bare != markup
+        and chain.equal(gold, chain.tokens_of_output(f"<div>{bare}</div>", in_cell=True), chain.WORDS, k)
+    )
 
 
 _UNIT_SPACE = re.compile(r"(?<=\d) (?=[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")
@@ -2124,8 +2189,8 @@ _UNITS_FOLDED = None
 
 
 def _unit_spaces_gone(cell: str) -> str:
-    """The cell without the space between a number and a listed unit, `%` or currency sign (spec R19, E4b); a space
-    before any other word stays (`5 cats` is not `5cats`)."""
+    """The cell without the space between a number and a listed unit, `%` or currency sign (spec R19, E4b); a
+    space before any other word stays (`5 cats` is not `5cats`)."""
     global _UNITS_FOLDED
     if _UNITS_FOLDED is None:
         from omni_parse_bench import quantity
@@ -2138,8 +2203,8 @@ def _unit_spaces_gone(cell: str) -> str:
 def _cell_ratio(a: str, b: str) -> float:
     """How alike two folded cells are, also with their spaces removed ("1: 1" and "1:1")."""
     if switches.on("quantity_spec"):
-        # spec E4b: a space the cell gains or loses is an edit of the whole cell, except the one between a number and its
-        # unit, percent or currency sign (R19), which is free
+        # spec E4b: a space the cell gains or loses is an edit of the whole cell, except the one between a
+        # number and its unit, percent or currency sign (R19), which is free
         a2, b2 = _unit_spaces_gone(a), _unit_spaces_gone(b)
         return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
     return max(fuzz.ratio(a, b), fuzz.ratio(a.replace(" ", ""), b.replace(" ", ""))) / 100.0
@@ -2308,12 +2373,16 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) 
     (`_hyphenated_cell`, the legacy reading; with `quantity_spec` on the chain's wrap law alone decides)."""
     parts = [x for x in {got, *(got.split("\n") if lines else ())} if x.strip()]
     if switches.on("quantity_spec"):
-        # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it: no fallback of its own
+        # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it:
+        # no fallback of its own
         k = getattr(thr, "k", 0)
-        markup = getattr(got, "html", "")   # a cell with <sup>/<sub>/<br> is read with its markup, as present reads a paragraph
+        # a cell with <sup>/<sub>/<br> is read with its markup, as present reads a paragraph
+        markup = getattr(got, "html", "")
         if markup:
             pieces = [markup, *(_BR.split(markup) if lines else ())]   # a line (<br>) is a reading of its own
-            return any(_chain_cell(raw or want, got, k, h) for h in dict.fromkeys(pieces) if _BR.sub("", h).strip())
+            return any(
+                _chain_cell(raw or want, got, k, h) for h in dict.fromkeys(pieces) if _BR.sub("", h).strip()
+            )
         return any(_chain_cell(raw or want, f, k) for f in parts)
     # Note: an edit may not touch a number: the cell holds the gold's numbers, no more, no fewer, as `present`
     # keeps them (`_numbers_kept`), at any budget.

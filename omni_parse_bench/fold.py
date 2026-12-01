@@ -51,7 +51,8 @@ def _leaders(s: str, at_start: bool = True) -> str:
     """A leader run folds to a space, except underscores alone that touch a letter or a digit on either side
     (`token____`, `foo___bar`, `____init`): part of an identifier, which Text keeps."""
     if switches.on("space_charged"):
-        return normalize.leaders_sp(s, at_start=at_start)  # 09:25: `...` is content; a leader is 4+ dots at a line end or before a number
+        # 09:25: `...` is content; a leader is 4+ dots at a line end or before a number
+        return normalize.leaders_sp(s, at_start=at_start)
     return normalize._LEADERS.sub(normalize._leader_in_word, s)
 
 
@@ -132,5 +133,8 @@ def fold_gap(s: str, *, line_start: bool = False, leader_start: bool | None = No
     for op in FOLD:
         if op.name == "bullets" and not line_start:
             continue
-        s = op.fn(s, at_start=line_start if leader_start is None else leader_start) if op.name == "leaders" else op.fn(s)
+        s = (
+            op.fn(s, at_start=line_start if leader_start is None else leader_start) if op.name == "leaders"
+            else op.fn(s)
+        )
     return s

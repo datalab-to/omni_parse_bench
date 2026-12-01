@@ -14,8 +14,8 @@ that is off behaves as the scorer did before it.
     with switches.using(visibility=True): ...
     switches.on("visibility")
 
-This module is the test and compatibility interface. The immutable policy value, the release path (every switch on)
-and the frozen table of what each `OPB_SWITCHES` combination means are in `policy.py`.
+This module is the test and compatibility interface. The immutable policy value, the release path (every
+switch on) and the frozen table of what each `OPB_SWITCHES` combination means are in `policy.py`.
 """
 
 from __future__ import annotations
@@ -55,8 +55,10 @@ _SWITCHES = (
     ),
     Switch(
         "row_windows",
-        "With `cell_windows`, a present or order window may still run across adjacent cells of ONE table row, "
-        "the seam read as one blank (an empty cell between adds one); never across rows, never skipping a cell.",
+        "With `cell_windows`, a present or order window may still run across adjacent cells of ONE table "
+        "row, "
+        "the seam read as one blank (an empty cell between adds one); never across rows, never skipping a "
+        "cell.",
         2,
         True,
     ),
@@ -337,23 +339,29 @@ _SWITCHES = (
     Switch(
         "space_charged",
         "Every space edit costs one at every level, deleting a gold space as "
-        "inserting one (`Total Due` does not match `TotalDue` at k0); free stay a space beside a Mark, between or "
-        "beside unspaced scripts and Han/kana/Hangul, a space inside a quantity, a line break and a line-end wrap.",
+        "inserting one (`Total Due` does not match `TotalDue` at k0); free stay a space beside a Mark, "
+        "between or "
+        "beside unspaced scripts and Han/kana/Hangul, a space inside a quantity, a line break and a line-end "
+        "wrap.",
         2,
         True,
     ),
     Switch(
         "window_edges",
-        "Inside a Code a window may start or end at a letter|non-letter boundary, never inside a digit run: the part "
-        "between two edges is read by its own roles (`-5` holds in `x-5`, `\u00be` in `a\u00be`); a fraction glyph glued "
+        "Inside a Code a window may start or end at a letter|non-letter boundary, never inside a digit run: "
+        "the part "
+        "between two edges is read by its own roles (`-5` holds in `x-5`, `\u00be` in `a\u00be`); a fraction "
+        "glyph glued "
         "to a letter keeps its glyph in the reading. Off: a window edge is a token edge.",
         4,
         True,
     ),
     Switch(
         "separator_dash",
-        "A `-`, U+2010 or U+2011 with a blank on both sides, after a Word or a Number, is a separator, not a Sign "
-        "(`D - 1/NRMC` matches `D-1/NRMC` at a small k; `D - 1` and `D -1` stay two roles). Off: the spaced Sign of SS1.",
+        "A `-`, U+2010 or U+2011 with a blank on both sides, after a Word or a Number, is a separator, not a "
+        "Sign "
+        "(`D - 1/NRMC` matches `D-1/NRMC` at a small k; `D - 1` and `D -1` stay two roles). Off: the spaced "
+        "Sign of SS1.",
         1,
         True,
     ),
@@ -398,28 +406,34 @@ _SWITCHES = (
     Switch(
         "table_html5_parse",
         "Tables are built from the one WHATWG (html5lib) parse the reader uses, so a stray `<` "
-        "(`<td><High school</td>`) cuts the same cells there as in the page. Off: a lenient html.parser read.",
+        "(`<td><High school</td>`) cuts the same cells there as in the page. Off: a lenient html.parser "
+        "read.",
         3,
         True,
     ),
     Switch(
         "table_newline_space",
-        "A raw newline in a table cell's source is whitespace, not a line break: only `<br>` and block elements "
+        "A raw newline in a table cell's source is whitespace, not a line break: only `<br>` and block "
+        "elements "
         "make lines in a cell (T1.2). Off: the newline is kept as a line break in the cell's text.",
         3,
         True,
     ),
     Switch(
         "table_section_own_cells",
-        "A section row is read from the cells that start in the row, not the cells a rowspan carries into it: "
-        "one own cell over two or more columns reaching the last, or an own first cell with the only text beside "
+        "A section row is read from the cells that start in the row, not the cells a rowspan carries into "
+        "it: "
+        "one own cell over two or more columns reaching the last, or an own first cell with the only text "
+        "beside "
         "empty own cells. Off: a carried cell hides the row's label.",
         3,
         True,
     ),
 )
 SWITCHES: dict[str, Switch] = {s.name: s for s in _SWITCHES}
-MEASUREMENT: frozenset[str] = frozenset()  # measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` joined `all` in 1.10.0
+# measurement-only switches (never part of `all`, asked for by name): none now, `space_charged` joined `all`
+# in 1.10.0
+MEASUREMENT: frozenset[str] = frozenset()
 
 _override: contextvars.ContextVar[Mapping[str, bool]] = contextvars.ContextVar(
     "opb_switches", default=MappingProxyType({})
@@ -432,7 +446,8 @@ def _environment() -> dict[str, bool]:
 
 
 @functools.lru_cache(maxsize=32)
-def _parsed(text: str) -> dict[str, bool]:  # keyed by the string: `on()` runs in the scorer's inner loop (never mutated)
+# keyed by the string: `on()` runs in the scorer's inner loop (never mutated)
+def _parsed(text: str) -> dict[str, bool]:
     out: dict[str, bool] = {}
     for part in text.replace(" ", "").split(","):
         if not part:
@@ -447,12 +462,15 @@ def _parsed(text: str) -> dict[str, bool]:  # keyed by the string: `on()` runs i
     return out
 
 
-_pinned: contextvars.ContextVar[Mapping[str, bool]] = contextvars.ContextVar("opb_switches_pinned", default=MappingProxyType({}))
+_pinned: contextvars.ContextVar[Mapping[str, bool]] = contextvars.ContextVar(
+    "opb_switches_pinned", default=MappingProxyType({}),
+)
 
 
 @contextlib.contextmanager
 def pinned(**named: bool) -> Iterator[None]:
-    """Like `using`, but beaten by nothing inside the block (not by `set_all`): a test of an older reading of one rule."""
+    """Like `using`, but beaten by nothing inside the block (not by `set_all`): a test of an older reading of
+    one rule."""
     for name in named:
         if name not in SWITCHES:
             raise KeyError(f"unknown switch {name!r}; known: {sorted(SWITCHES)}")
@@ -479,8 +497,8 @@ def on(name: str) -> bool:
 
 
 def enabled(names: Iterable[str]) -> frozenset[str]:
-    """The ones of `names` that are in force: `on` for each, with the pinned, override and environment states read once
-    (a rule set is asked for in the scorer's inner loop)."""
+    """The ones of `names` that are in force: `on` for each, with the pinned, override and environment states
+    read once (a rule set is asked for in the scorer's inner loop)."""
     pinned, state = _pinned.get(), _override.get()
     if not pinned and not state and isinstance(names, tuple):
         return _enabled_by_environment(names, os.environ.get("OPB_SWITCHES", ""), DEFAULT_ON)
@@ -488,11 +506,18 @@ def enabled(names: Iterable[str]) -> frozenset[str]:
 
 
 @functools.lru_cache(maxsize=256)
-def _enabled_by_environment(names: tuple[str, ...], text: str, default: bool) -> frozenset[str]:  # no pin, no override: the string decides
+# no pin, no override: the string decides
+def _enabled_by_environment(names: tuple[str, ...], text: str, default: bool) -> frozenset[str]:
     return _enabled(names, {}, {}, _parsed(text), default)
 
 
-def _enabled(names: Iterable[str], pinned: Mapping[str, bool], state: Mapping[str, bool], env: Mapping[str, bool], default: bool) -> frozenset[str]:
+def _enabled(
+    names: Iterable[str],
+    pinned: Mapping[str, bool],
+    state: Mapping[str, bool],
+    env: Mapping[str, bool],
+    default: bool,
+) -> frozenset[str]:
     out = []
     for name in names:
         if name not in SWITCHES:

@@ -1,6 +1,8 @@
-"""The structure of a closed region (`runners.verbatim`): pairing each opening anchor with its end, the failure
-text of a copy, and the white space a region's tokens are trimmed of. No switch is read here and no token is
-compared: what a region leaves out (`runners._uncompared`, `_dots_blank`) and how it is compared stay in the runner.
+"""The structure of a closed region (`runners.verbatim`): pairing each opening anchor with its end, the
+failure text of a copy, and the white space a region's tokens are trimmed of. No switch is read here and no
+token is
+compared: what a region leaves out (`runners._uncompared`, `_dots_blank`) and how it is compared stay in the
+runner.
 """
 from __future__ import annotations
 
@@ -8,17 +10,19 @@ from typing import NamedTuple
 
 
 class Copy(NamedTuple):
-    """One opening anchor's region: it runs from the token after `last` to the token `stop` (the page end for an
-    unbounded one); `why` is why it has no region ("" when it has one)."""
+    """One opening anchor's region: it runs from the token after `last` to the token `stop` (the page end for
+    an unbounded one); `why` is why it has no region ("" when it has one)."""
     last: int
     stop: int | None
     why: str
 
 
-def pair(start: str | None, end: str | None, opens: list[tuple[int, int]], ends: list | None, n: int) -> list[Copy]:
-    """Each opening anchor `(first, last)` paired with the first copy of `end` (a window with `.first`) that begins
-    after it; `ends` is None when there is no end, and the region then runs to token `n`. An anchor is not closed
-    when no end follows it, or when the next anchor opens before that end."""
+def pair(
+    start: str | None, end: str | None, opens: list[tuple[int, int]], ends: list | None, n: int,
+) -> list[Copy]:
+    """Each opening anchor `(first, last)` paired with the first copy of `end` (a window with `.first`) that
+    begins after it; `ends` is None when there is no end, and the region then runs to token `n`. An anchor is
+    not closed when no end follows it, or when the next anchor opens before that end."""
     out: list[Copy] = []
     for k, (_, last) in enumerate(opens):
         nxt = opens[k + 1][0] if k + 1 < len(opens) else None

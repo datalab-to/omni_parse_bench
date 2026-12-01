@@ -251,13 +251,17 @@ def _repeat(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
     return runners.Repeat(_arg(where, "content", content), settings["expected_count"])
 
 
-def _page_near_empty(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.PageNearEmpty:
+def _page_near_empty(
+    where: str, args: Mapping[str, Any], settings: Mapping[str, Any],
+) -> runners.PageNearEmpty:
     if set(settings) != {"max_chars"}:
         raise ValueError(f"{where}: page_near_empty's settings are exactly {{max_chars}}")
     return runners.PageNearEmpty(settings["max_chars"])
 
 
-def _no_excess_repeats(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> runners.NoExcessRepeats:
+def _no_excess_repeats(
+    where: str, args: Mapping[str, Any], settings: Mapping[str, Any],
+) -> runners.NoExcessRepeats:
     _no(where, settings)
     c = args["content"]
     if not (isinstance(c, dict) and set(c) == {"text", "max_diffs"} and c["max_diffs"] == 0):
@@ -495,8 +499,8 @@ def _diffs(where: str, role: str, a: Mapping[str, Any]) -> None:
                          f"text has {n} characters), not {d!r}")
     if "quantity_spec" in chain.rules_now() and (cost := chain.claim_cost(text)) is not None and d >= cost:
         # Note: N4a: at `cost` edits the claim is deleted whole and any output passes.
-        raise ValueError(f"{where}: {role}'s max_diffs {d} reaches the cost of deleting the whole claim ({cost} edits): "
-                         "any output would pass")
+        raise ValueError(f"{where}: {role}'s max_diffs {d} reaches the cost of deleting the whole claim "
+                         f"({cost} edits): any output would pass")
 
 
 def _renders(where: str, role: str, a: Mapping[str, Any]) -> None:

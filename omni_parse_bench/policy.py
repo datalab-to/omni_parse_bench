@@ -22,8 +22,8 @@ old combination                       state                                     
 `pinned(...)`                         beats every other source inside its block    a test of an older reading
 ====================================  ===========================================  =======================
 
-`MEASUREMENT` (switches only asked for by name, never part of `all`) is empty. Names are those of `SWITCH_NAMES`;
-an unknown name stays a `ValueError` (environment) or `KeyError` (API).
+`MEASUREMENT` (switches only asked for by name, never part of `all`) is empty. Names are those of
+`SWITCH_NAMES`; an unknown name stays a `ValueError` (environment) or `KeyError` (API).
 """
 
 from __future__ import annotations
@@ -33,8 +33,8 @@ from dataclasses import dataclass
 
 from . import switches
 
-# Every switch, frozen: adding or removing one is a compatibility decision, so `tests/test_policy.py` fails until
-# this tuple and the table below say what the old combinations now mean.
+# Every switch, frozen: adding or removing one is a compatibility decision, so `tests/test_policy.py` fails
+# until this tuple and the table below say what the old combinations now mean.
 SWITCH_NAMES: tuple[str, ...] = (
     "alt_text_out", "anchor_wrap_joined", "break_free", "bullet_free", "cell_windows", "chain",
     "cjk_latin_space", "dash_signs", "digit_exact", "digit_runs", "final_sigma", "fullwidth_marks",
@@ -96,12 +96,13 @@ def current() -> Policy:
 
 
 # Scoped locator options. A locator (a `verbatim` anchor, the label of a blank field) ends at a token edge and
-# is LOCATED, not scored, so it reads the chain's rules minus a few; the rules left out are an explicit option of
-# the adapter, not a set expression at each call site. They stay when the switches go: they are a narrower
+# is LOCATED, not scored, so it reads the chain's rules minus a few; the rules left out are an explicit option
+# of the adapter, not a set expression at each call site. They stay when the switches go: they are a narrower
 # policy, not a legacy branch.
 SCOPED = "scoped"  # no seam rule: a locator never runs across a table cell or starts inside a glued word
 LOCATED = "located"  # SCOPED, and a space of the gold deleted in the locator stays free (R4)
-ANCHORED = "anchored"  # the blank-field label: keeps `cell_windows`, no glue edge, a gold space deleted stays free (R4)
+# the blank-field label: keeps `cell_windows`, no glue edge, a gold space deleted stays free (R4)
+ANCHORED = "anchored"
 LOCATOR_OPTIONS: Mapping[str, frozenset[str]] = {
     SCOPED: frozenset({"cell_windows", "glue_edges"}),
     LOCATED: frozenset({"cell_windows", "glue_edges", "space_charged"}),

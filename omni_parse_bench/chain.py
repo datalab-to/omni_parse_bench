@@ -81,12 +81,15 @@ def _windows_read(
 
 
 class _Reading(list):
-    """The tokens of an output read with its dollar spans paired as math, carrying the literal reading too (spec v1.5m
-    M1: math pairing on an output is add-only, every `$` stays a literal character beside the paired reading)."""
+    """The tokens of an output read with its dollar spans paired as math, carrying the literal reading too
+    (spec v1.5m
+    M1: math pairing on an output is add-only, every `$` stays a literal character beside the paired
+    reading)."""
 
     literal: list | None = None
     folded: list | None = None
-    text: str = ""  # the document text the tokens' offsets point into (grid2/03:10: the cut readings re-read it)
+    # the document text the tokens' offsets point into (grid2/03:10: the cut readings re-read it)
+    text: str = ""
     cuts: list | None = None  # the cut parts of its Codes, read once (`_cut_parts`)
 
 
@@ -99,8 +102,8 @@ def windows(
     whole: bool = False,
     rules: Iterable[str] | None = None,
 ) -> list[Window]:
-    """Every window of `out` within `k` edits of `gold`, read at `point`; for an output with paired math also the
-    windows of its literal reading, placed on the paired tokens by their offsets (add-only, v1.5m M1)."""
+    """Every window of `out` within `k` edits of `gold`, read at `point`; for an output with paired math also
+    the windows of its literal reading, placed on the paired tokens by their offsets (add-only, v1.5m M1)."""
     found = _windows_read(gold, out, point, k, whole=whole, rules=rules)
     if not whole:
         found = _with_cuts(found, gold, out, point, k, rules)
@@ -109,11 +112,16 @@ def windows(
     if literal is None and gold_literal is None:
         return found
     literal = out if literal is None else literal
-    more = _windows_read(gold if gold_literal is None else gold_literal, literal, point, k, whole=whole, rules=rules)
+    more = _windows_read(
+        gold if gold_literal is None else gold_literal, literal, point, k, whole=whole, rules=rules,
+    )
     if whole:
         return found or more
     if literal is out:
-        return sorted(found + [w for w in more if (w.first, w.last) not in {(f.first, f.last) for f in found}], key=lambda w: (w.first, -w.last))
+        return sorted(
+            found + [w for w in more if (w.first, w.last) not in {(f.first, f.last) for f in found}],
+            key=lambda w: (w.first, -w.last),
+        )
     starts = [t.start for t in out]
 
     def place(off: int) -> int:
@@ -133,11 +141,12 @@ _CUT_RUN = 48  # a Code longer than this (in characters) has no cut reading
 
 
 def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
-    """The cut readings of an output's Codes (spec 03:10, window edges): in a run of touching words, symbols and
-    quantities, an edge may fall at a letter|non-letter boundary (never inside a digit run), and what stands
-    between two edges is read by its own roles: `-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a fraction.
-    A part that starts at a letter or a digit is not a cut reading (a digit glued to a letter stays glued, Q38).
-    Each is (offset of the part in the text, its tokens); only those that read otherwise than the page's tokens."""
+    """The cut readings of an output's Codes (spec 03:10, window edges): in a run of touching words, symbols
+    and quantities, an edge may fall at a letter|non-letter boundary (never inside a digit run), and what
+    stands between two edges is read by its own roles: `-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a
+    fraction. A part that starts at a letter or a digit is not a cut reading (a digit glued to a letter stays
+    glued, Q38). Each is (offset of the part in the text, its tokens); only those that read otherwise than the
+    page's tokens."""
     cached = getattr(out, "cuts", None)
     if cached is not None:
         return cached
@@ -160,7 +169,9 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
                     if text[c1].isalpha() or text[c1].isdecimal() or text[c1] in ".,":
                         continue  # a dot or comma after a letter opens no number (R3)
                     if text[c1] in "-\u2212" and text[c1 - 1].isalpha():
-                        continue  # a dash after a letter is no Sign of a cut part (`F-16`, `x-5`); an exponent (`K-1`) is the page's own reading (O6, R16/R16b)
+                        # a dash after a letter is no Sign of a cut part (`F-16`, `x-5`); an exponent (`K-1`)
+                        # is the page's own reading (O6, R16/R16b)
+                        continue
                     for c2 in [c for c in cuts if c > c1] + [b]:
                         part = text[c1:c2]
                         alt = reader.tokenize(part, rules=rules)
@@ -169,15 +180,32 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
                         s0 = c1
                         while s0 > a and text[s0 - 1].isalpha():
                             s0 -= 1
-                        if s0 < c1:  # the cut part read with the letters before it: a sign it owes to a lost name (`abc(1)x-5`, R15) is no cut reading
-                            ctx = {t.end - (c1 - s0): t.canon for t in reader.tokenize(text[s0:c2], rules=rules) if t.cls == QTY and t.start >= c1 - s0}
-                            if any(t.cls == QTY and t.canon != ctx.get(t.end, t.canon) and t.canon.lstrip("-\u2212+") == ctx.get(t.end, "") for t in alt):
+                        # the cut part read with the letters before it: a sign it owes to a lost name
+                        # (`abc(1)x-5`, R15) is no cut reading
+                        if s0 < c1:
+                            ctx = {
+                                t.end - (c1 - s0): t.canon for t in reader.tokenize(text[s0:c2], rules=rules)
+                                if t.cls == QTY and t.start >= c1 - s0
+                            }
+                            if any(
+                                t.cls == QTY and t.canon != ctx.get(t.end, t.canon)
+                                and t.canon.lstrip("-\u2212+") == ctx.get(t.end, "") for t in alt
+                            ):
                                 continue
                         here = [t for t in out if c1 <= t.start and t.end <= c2 and t.cls in (WORD, QTY, SYM)]
                         if any(t.cls == QTY and (t.canon[:1] in "-\u2212+" or "^" in t.canon) for t in here):
-                            continue  # the page already reads a sign or an exponent here: a cut that drops its context (`W·K-1`) would lose it
-                        if here and here[0].start == c1 and here[-1].end == c2 and [t.canon for t in here if t.cls == QTY] == [t.canon for t in alt if t.cls == QTY]:
-                            continue  # the page reads its quantities so already (`K-1`: the exponent's sign is the page's)
+                            # the page already reads a sign or an exponent here: a cut that drops its context
+                            # (`W·K-1`) would lose it
+                            continue
+                        if (
+                            here and here[0].start == c1 and here[-1].end == c2
+                            and [t.canon for t in here if t.cls == QTY] == [
+                                t.canon for t in alt if t.cls == QTY
+                            ]
+                        ):
+                            # the page reads its quantities so already (`K-1`: the exponent's sign is the
+                            # page's)
+                            continue
                         parts.append((c1, alt))
             i = j + 1
     try:
@@ -187,10 +215,20 @@ def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
     return parts
 
 
-def _with_cuts(found: list[Window], gold: list[Token], out: list[Token], point: str, k: int, rules: frozenset[str] | None) -> list[Window]:
+def _with_cuts(
+    found: list[Window],
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    k: int,
+    rules: frozenset[str] | None,
+) -> list[Window]:
     """`found` and the windows of the cut readings of `out`, placed on the page's tokens by their offsets."""
     rules_ = rules_now() if rules is None else frozenset(rules)
-    if "window_edges" not in rules_ or "quantity_spec" not in rules_ or not any(t.cls == QTY for t in gold) or not getattr(out, "text", ""):
+    if (
+        "window_edges" not in rules_ or "quantity_spec" not in rules_ or not any(t.cls == QTY for t in gold)
+        or not getattr(out, "text", "")
+    ):
         return found
     starts = [t.start for t in out]
     have = {(w.first, w.last) for w in found}
@@ -213,16 +251,19 @@ def with_literal(tokens: list[Token], literal: list[Token], folded: list[Token] 
 
 
 def _literal_for(out: list[Token], gold: list[Token] | None) -> list[Token] | None:
-    """The literal reading of an output with paired math that a gold is read against: a gold that holds a math span is
-    read as the text view reads it (`fold`, v1.5n-R amendment 2), so the output's literal reading is read so too;
-    any other gold meets the literal `$` (a plain `105` is not `$10^5$`)."""
+    """The literal reading of an output with paired math that a gold is read against: a gold that holds a math
+    span is read as the text view reads it (`fold`, v1.5n-R amendment 2), so the output's literal reading is
+    read so too; any other gold meets the literal `$` (a plain `105` is not `$10^5$`)."""
     if gold is not None and any(t.math for t in gold):
         return getattr(out, "folded", None)
     return getattr(out, "literal", None)
 
 
-def literal_slice(out: list[Token], first: int, stop: int, gold: list[Token] | None = None) -> list[Token] | None:
-    """The tokens of `out[first:stop]` in the literal reading of an output with paired math (None when it has none),
+def literal_slice(
+    out: list[Token], first: int, stop: int, gold: list[Token] | None = None,
+) -> list[Token] | None:
+    """The tokens of `out[first:stop]` in the literal reading of an output with paired math (None when it has
+    none),
     placed by offsets: the literal tokens that start inside the span of the slice."""
     literal = _literal_for(out, gold)
     if literal is None or first >= stop or first >= len(out):
@@ -238,7 +279,14 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
     for i, t in enumerate(gold):
         if t.cls == SPACE and 0 < i < len(gold) - 1 and len(t.text) == 1 and t.text.isspace():
             a, b = gold[i - 1], gold[i + 1]
-            if (a.cls == QTY and _unit_like(b) and not ('quantity_spec' in rules_now() and (_merge_role(gold, i) or _role_change(gold, i)))) or (_currency(a) and b.cls == QTY):
+            if (
+                (
+                    a.cls == QTY and _unit_like(b)
+                    and not (
+                        'quantity_spec' in rules_now() and (_merge_role(gold, i) or _role_change(gold, i))
+                    )
+                ) or (_currency(a) and b.cls == QTY)
+            ):
                 changed = True
                 continue
         parts.append(t.text if t.cls != BREAK else "\n")
@@ -252,20 +300,29 @@ def _currency(t: Token) -> bool:
 
 
 def _unit_like(t: Token) -> bool:
-    return (t.cls == WORD and (t.text in reader.QTY_SUFFIX or t.text in reader._CJK_MAGNITUDES_SPACED)) or (t.cls == SYM and t.text in ("%", "‰"))
+    return (
+        (t.cls == WORD and (t.text in reader.QTY_SUFFIX or t.text in reader._CJK_MAGNITUDES_SPACED))
+        or (t.cls == SYM and t.text in ("%", "‰"))
+    )
 
 
 
 
-def _reglue_quantity_tails(cs: list[Cell], toks: list[Token], other: list[Cell], other_toks: list[Token]) -> list[Cell]:
-    """1117 (15:35+): the letters a Word runs on past a one-letter unit are ordinary (`7CD`), unless the other side holds the
-    Quantity itself (`7m` against `7mx`): the extra letter is then glued to that Quantity, an edit of it never ordinary (F8, Q38)."""
+def _reglue_quantity_tails(
+    cs: list[Cell], toks: list[Token], other: list[Cell], other_toks: list[Token],
+) -> list[Cell]:
+    """1117 (15:35+): the letters a Word runs on past a one-letter unit are ordinary (`7CD`), unless the other
+    side holds the Quantity itself (`7m` against `7mx`): the extra letter is then glued to that Quantity, an
+    edit of it never ordinary (F8, Q38)."""
     quantities = {t.text for t in other_toks if t.cls == QTY}
     if not quantities:
         return cs
     out = cs
     for x, c in enumerate(cs):
-        if c.kind == "y" and not c.glue and toks[c.tok].cls == WORD and any(q != toks[c.tok].text and toks[c.tok].text.startswith(q) for q in quantities):
+        if (
+            c.kind == "y" and not c.glue and toks[c.tok].cls == WORD
+            and any(q != toks[c.tok].text and toks[c.tok].text.startswith(q) for q in quantities)
+        ):
             if out is cs:
                 out = list(cs)
             out[x] = c._replace(glue=True)
@@ -290,11 +347,19 @@ def _windows(
         # equals an empty unit (free spaces and breaks aside)
         if len({c.group for c in b if out[c.tok].cls in CONTENT}) > 1:
             return []
-        found = [Window(-1, -1, c, 0, len(b)) for _, _, c in chain_search._search(a, b, k, whole=True, osa="osa" in rules, rules=rules)]
+        found = [
+            Window(-1, -1, c, 0, len(b)) for _,
+            _,
+            c in chain_search._search(a, b, k, whole=True, osa="osa" in rules, rules=rules)
+        ]
         if found and "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
             # the Mark law holds for the whole unit as for a window (a gold's `[1]` is not a printed `1`)
             ends = [x for x, t in enumerate(out) if t.cls in CONTENT or t.cls == MARK]
-            if ends and not mark_lattice.marks_agree(gold, out, Window(ends[0], ends[-1], 0, 0, len(b)), k, point):
+            if (
+                ends and not mark_lattice.marks_agree(
+                    gold, out, Window(ends[0], ends[-1], 0, 0, len(b)), k, point,
+                )
+            ):
                 return []
         return found
     if not any(c.kind != "s" and c.kind != "b" for c in a):
@@ -345,9 +410,10 @@ class _Out(tuple):
 
 
 def _literal_fold(tokens: list[Token], read) -> list[Token]:
-    """The reading with every math span read as the text view reads it (`fold` of its source); its tokens inside a span
-    carry `math` (their letters are exact). They are placed on the paired reading's offsets: a span's tokens inside the
-    paired `Math` token, what follows it shifted by what the fold took out of the span."""
+    """The reading with every math span read as the text view reads it (`fold` of its source); its tokens
+    inside a span carry `math` (their letters are exact). They are placed on the paired reading's offsets: a
+    span's tokens inside the paired `Math` token, what follows it shifted by what the fold took out of the
+    span."""
     spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
     runs: list[list[int]] = []  # the literal tokens of each span (consecutive, math)
     for n, t in enumerate(read):
@@ -377,7 +443,8 @@ def _literal_fold(tokens: list[Token], read) -> list[Token]:
 
 
 def _literal(tokens: list[Token], read) -> list[Token]:
-    """The reading with every `$` literal; its tokens inside a paired span carry `math` (their letters are exact)."""
+    """The reading with every `$` literal; its tokens inside a paired span carry `math` (their letters are
+    exact)."""
     spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
     return [dataclasses.replace(t, math=True) if any(a <= t.start < b for a, b in spans) else t for t in read]
 
@@ -394,18 +461,22 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
 
 
 def claim_cost(text: str) -> int | None:
-    """What deleting the whole of a gold claim costs in the chain's edit units (a free blank costs nothing); None when
-    a cell no edit touches (a quantity, a digit of a word, a glued or protected cell) keeps it from ever being deleted."""
-    return _claim_cost(text, switches.enabled(tuple(switches.SWITCHES)))  # the loader asks it of every gold, more than once
+    """What deleting the whole of a gold claim costs in the chain's edit units (a free blank costs nothing);
+    None when a cell no edit touches (a quantity, a digit of a word, a glued or protected cell) keeps it from
+    ever being deleted."""
+    # the loader asks it of every gold, more than once
+    return _claim_cost(text, switches.enabled(tuple(switches.SWITCHES)))
 
 
 @functools.lru_cache(maxsize=512)
-def _claim_cost(text: str, state: frozenset[str]) -> int | None:  # `state`, every switch in force, keys the cache
+# `state`, every switch in force, keys the cache
+def _claim_cost(text: str, state: frozenset[str]) -> int | None:
     tokens = tokens_of_gold(text)
     cells_ = cells(tokens, WORDS, gold=True)
     spec = "quantity_spec" in rules_now()
     if spec and any(t.cls == MARK and any(ch.isdigit() for ch in t.text) for t in tokens):
-        return None  # a numeric citation Mark (`[25]`) is protected like digits: no edit deletes it (spec v1.5e/g)
+        # a numeric citation Mark (`[25]`) is protected like digits: no edit deletes it (spec v1.5e/g)
+        return None
     if any(c.kind in EXACT or c.glue or (spec and c.kind == "m" and not c.sym.isspace()) for c in cells_):
         return None
     return sum(1 for c in cells_ if not c.free)

@@ -1,9 +1,9 @@
 """The quantity vocabulary and the unit predicates of the formal reading (spec sections 2.5 and 2.6).
 
-`UNITS` is the signed exact unit table U (774 spellings, Unicode 16.0.0) and `RESERVED` the signed reserved set P v2
-(92 exact forms): words that are also units, which bind to a number only glued to it (spec section 2.5). Both are
-data (`quantity_tables.json`), not extracted from a claim or a page. Distinct exact spellings are distinct unit
-identities (`B` is not `b`, `mV` is not `MV`); dimensions never equate spellings.
+`UNITS` is the signed exact unit table U (774 spellings, Unicode 16.0.0) and `RESERVED` the signed reserved
+set P v2 (92 exact forms): words that are also units, which bind to a number only glued to it (spec section
+2.5). Both are data (`quantity_tables.json`), not extracted from a claim or a page. Distinct exact spellings
+are distinct unit identities (`B` is not `b`, `mV` is not `MV`); dimensions never equate spellings.
 """
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ _DATA = json.loads((Path(__file__).with_name("quantity_tables.json")).read_text(
 
 UNITS: frozenset[str] = frozenset(_DATA["units"])
 RESERVED: frozenset[str] = frozenset(_DATA["reserved"])
-WRAP_CLOSED: frozenset[str] = frozenset(_DATA["wrap_closed"])  # signed wrap_closed_class.json v2.0.0 (spec v1 R2-8)
+# signed wrap_closed_class.json v2.0.0 (spec v1 R2-8)
+WRAP_CLOSED: frozenset[str] = frozenset(_DATA["wrap_closed"])
 
 
 @functools.cache
@@ -28,10 +29,10 @@ def _folds() -> dict[str, tuple[str, ...]]:
 
 
 def identity(word: str, *, fold: bool) -> str | None:
-    """The unit identity a word written after a number stands for (spec section 2.5): the word itself when it is an
-    exact member of U; at Words (`fold`) a spelling that is no member resolves by case-fold when exactly one member
-    has that fold, its fold names no reserved form, and the word is not itself a member. None otherwise. A fold never
-    applies to a reserved form (round 1 Q22)."""
+    """The unit identity a word written after a number stands for (spec section 2.5): the word itself when it
+    is an exact member of U; at Words (`fold`) a spelling that is no member resolves by case-fold when exactly
+    one member has that fold, its fold names no reserved form, and the word is not itself a member. None
+    otherwise. A fold never applies to a reserved form (round 1 Q22)."""
     if word in UNITS:
         return word
     if not fold:
@@ -43,20 +44,23 @@ def identity(word: str, *, fold: bool) -> str | None:
 
 
 def reserved(word: str) -> bool:
-    """Whether the word is in P: after a number across one space it is a Word with a unit candidate, not a unit."""
+    """Whether the word is in P: after a number across one space it is a Word with a unit candidate, not a
+    unit."""
     return word in RESERVED
 
 
-# Spec section 2.5 (v1.1, c; signed table v1.5e): a reserved unit binds through a unit operator when the whole chain is in
-# this pinned list of compound units (quantity_tables.json, from compound_units_v11.json, 23 entries).
+# Spec section 2.5 (v1.1, c; signed table v1.5e): a reserved unit binds through a unit operator when the whole
+# chain is in this pinned list of compound units (quantity_tables.json, from compound_units_v11.json, 23
+# entries).
 COMPOUNDS: frozenset[str] = frozenset(_DATA["compounds"])
 # Spec v1.5 D13 (signed ISO 4217 table, 155 codes): a code glued or one space before a number is a currency.
 ISO4217: frozenset[str] = frozenset(_DATA["iso4217"])
 
 
 # --------------------------------------------------------------------------------------------- unit chains
-# Spec section 2.5-2.6 (v1.1, v1.2): the unit written after a number, its exponent, and the chain of units joined by
-# a unit operator. These functions read the reader's line `u`, where a `<sup>` run is wrapped in SUP_OPEN/SUP_CLOSE.
+# Spec section 2.5-2.6 (v1.1, v1.2): the unit written after a number, its exponent, and the chain of units
+# joined by a unit operator. These functions read the reader's line `u`, where a `<sup>` run is wrapped in
+# SUP_OPEN/SUP_CLOSE.
 
 SUP_OPEN, SUP_CLOSE = "﷐", "﷑"  # the reader's own sentinels (checked equal there)
 UNIT_JOIN = "·⋅×/"  # O6: `·`, `⋅`, `×` and `/`
@@ -70,9 +74,10 @@ def _unit_char(c: str) -> bool:
 
 
 def unit_at(u: str, p: int) -> tuple[int, str] | None:
-    """The unit spelled by the whole letter run at `p` (an exact member of U, after the NFKC compatibility map of
-    section 2: `℃` is `°C`, the micro sign is Greek mu), as (end, spelling); None when the run is no unit (a suffix may
-    not consume the prefix of a longer word)."""
+    """The unit spelled by the whole letter run at `p` (an exact member of U, after the NFKC compatibility map
+    of
+    section 2: `℃` is `°C`, the micro sign is Greek mu), as (end, spelling); None when the run is no unit (a
+    suffix may not consume the prefix of a longer word)."""
     n, e = len(u), p
     while e < n and _unit_char(u[e]):
         e += 1
@@ -86,9 +91,9 @@ def unit_at(u: str, p: int) -> tuple[int, str] | None:
 
 
 def exponent_at(u: str, p: int) -> int | None:
-    """End of the exponent of a unit that starts at `p`: a dash and exactly one digit (`-1`), a superscript run of one
-    or two digits with an optional minus (a `<sup>` or the glyphs `²`, `⁻¹`), or `^` with one or two digits (section
-    2.6). None when there is none."""
+    """End of the exponent of a unit that starts at `p`: a dash and exactly one digit (`-1`), a superscript
+    run of one or two digits with an optional minus (a `<sup>` or the glyphs `²`, `⁻¹`), or `^` with one or
+    two digits (section 2.6). None when there is none."""
     n = len(u)
     if p >= n:
         return None
@@ -105,8 +110,13 @@ def exponent_at(u: str, p: int) -> int | None:
         while e < n and u[e] in _SUP_GLYPHS:
             e += 1
         return e if 1 <= e - q <= 2 else None
-    if c in _MINUS and p + 1 < n and u[p + 1].isdigit() and not (p + 2 < n and u[p + 2].isdigit()) and not (p + 3 < n and u[p + 2] in _MINUS and u[p + 3].isdigit()):
-        return p + 2  # (rule D token end, 02:10: a hyphen and a digit after the exponent digit continue a code: `C-7-30` has no exponent)
+    if (
+        c in _MINUS and p + 1 < n and u[p + 1].isdigit() and not (p + 2 < n and u[p + 2].isdigit())
+        and not (p + 3 < n and u[p + 2] in _MINUS and u[p + 3].isdigit())
+    ):
+        # (rule D token end, 02:10: a hyphen and a digit after the exponent digit continue a code: `C-7-30`
+        # has no exponent)
+        return p + 2
     if c == "^":
         q = p + 1
         if q < n and u[q] in _MINUS:
@@ -120,14 +130,17 @@ def exponent_at(u: str, p: int) -> int | None:
 
 
 def chain_end(u: str, e: int, first: str, *, bound_spaced: bool = False) -> int:
-    """The end of the unit chain whose first unit is `first`, ending at `e` (section 2.5, 2.6; O6): the exponent of a
-    unit (a glued `2` or `3` too for a length unit), then a unit operator and a further unit, repeated. A chain
-    stops at the first operator that no unit follows."""
+    """The end of the unit chain whose first unit is `first`, ending at `e` (section 2.5, 2.6; O6): the
+    exponent of a unit (a glued `2` or `3` too for a length unit), then a unit operator and a further unit,
+    repeated. A chain stops at the first operator that no unit follows."""
     n = len(u)
     cur = first
     while True:
         x = exponent_at(u, e)
-        if x is None and cur in LENGTH_UNITS and e < n and u[e] in "23" and not (e + 1 < n and (u[e + 1].isalnum() or u[e + 1] == "_")):
+        if (
+            x is None and cur in LENGTH_UNITS and e < n and u[e] in "23"
+            and not (e + 1 < n and (u[e + 1].isalnum() or u[e + 1] == "_"))
+        ):
             x = e + 1  # `100 m2`: a glued 2 or 3 after a length unit
         if x is not None:
             e = x
@@ -145,26 +158,36 @@ def chain_end(u: str, e: int, first: str, *, bound_spaced: bool = False) -> int:
 
 
 def spaced_end(u: str, j: int) -> int | None:
-    """The end of the unit written after one plain space at `u[j]` (section 2.5): a unit outside P binds to the number;
-    a member of P binds only when a unit operator or an exponent continues it, `5 m/s` and `100 m2` but not `5 m away`;
-    a continuation by a unit operator needs the unit after it outside P, or an exponent on it, or the whole chain in the
-    pinned list (v1.1). None when the word stays a word."""
+    """The end of the unit written after one plain space at `u[j]` (section 2.5): a unit outside P binds to
+    the number; a member of P binds only when a unit operator or an exponent continues it, `5 m/s` and `100
+    m2` but not `5 m away`; a continuation by a unit operator needs the unit after it outside P, or an
+    exponent on it, or the whole chain in the pinned list (v1.1). None when the word stays a word."""
     n = len(u)
     if j + 1 >= n or u[j] not in "    ":
         return None
     at = j + 1
     if at < n and u[at] in "    " and "\u00a0" in (u[j], u[at]):
-        at += 1  # v1.5n G6: a no-break space and a plain space are the one blank (U6: the internal space is free at Words)
+        # v1.5n G6: a no-break space and a plain space are the one blank (U6: the internal space is free at
+        # Words)
+        at += 1
     found = unit_at(u, at)
     if found is None:
         return None
     e, word = found
     end = chain_end(u, e, word)
-    for c in sorted(COMPOUNDS, key=len, reverse=True):  # a pinned compound (v1.1) may end in a glued digit: `m/s2`
-        if u.startswith(c, at) and len(c) > end - at and not (at + len(c) < n and (u[at + len(c)].isalnum() or u[at + len(c)] == "_")):
+    # a pinned compound (v1.1) may end in a glued digit: `m/s2`
+    for c in sorted(COMPOUNDS, key=len, reverse=True):
+        if (
+            u.startswith(c, at) and len(c) > end - at
+            and not (at + len(c) < n and (u[at + len(c)].isalnum() or u[at + len(c)] == "_"))
+        ):
             return at + len(c)
-    if end < n and (u[end].isalnum() or u[end] == "_") and not (u[end - 1].isdigit() or u[end - 1] in _SUP_GLYPHS or u[end - 1] == SUP_CLOSE):
-        return None  # an identifier guard (section 2): a unit chain glued to more letters or digits is a word (`5 m/s2`)
+    if (
+        end < n and (u[end].isalnum() or u[end] == "_")
+        and not (u[end - 1].isdigit() or u[end - 1] in _SUP_GLYPHS or u[end - 1] == SUP_CLOSE)
+    ):
+        # an identifier guard (section 2): a unit chain glued to more letters or digits is a word (`5 m/s2`)
+        return None
     if word not in RESERVED:
         return end
     if end == e:
@@ -183,9 +206,9 @@ def spaced_end(u: str, j: int) -> int | None:
 
 
 def split_unit(canon: str) -> tuple[str, str, str]:
-    """A quantity's spelling cut into its number (with any sign and currency sign), the blank before the unit ("" when
-    glued) and the unit chain or percent sign: `5 K-1` -> `5`, ` `, `K-1`; `4.8 kg` -> `4.8`, ` `, `kg`. The number is
-    read from the front, so a unit that ends in a digit (an exponent) is no number."""
+    """A quantity's spelling cut into its number (with any sign and currency sign), the blank before the unit
+    ("" when glued) and the unit chain or percent sign: `5 K-1` -> `5`, ` `, `K-1`; `4.8 kg` -> `4.8`, ` `,
+    `kg`. The number is read from the front, so a unit that ends in a digit (an exponent) is no number."""
     n, k = len(canon), 0
     while k < n and not canon[k].isdigit():
         k += 1
@@ -197,7 +220,10 @@ def split_unit(canon: str) -> tuple[str, str, str]:
             k += 1
         elif c in ".,'’·∙．    " and k + 1 < n and canon[k + 1].isdigit():
             k += 1
-        elif c in "eE" and k + 1 < n and (canon[k + 1].isdigit() or (canon[k + 1] in "+-−" and k + 2 < n and canon[k + 2].isdigit())):
+        elif (
+            c in "eE" and k + 1 < n
+            and (canon[k + 1].isdigit() or (canon[k + 1] in "+-−" and k + 2 < n and canon[k + 2].isdigit()))
+        ):
             k += 2
         elif c == "/" and k > 0 and canon[k - 1].isdigit() and k + 1 < n and canon[k + 1].isdigit():
             k += 1  # the stroke of a fraction (`1/2`, a fraction glyph's spelling): part of the number
@@ -216,8 +242,9 @@ def split_unit(canon: str) -> tuple[str, str, str]:
 
 
 def unit_parts(unit: str) -> list[tuple[str, object]]:
-    """A unit chain cut into its parts, in order: ('u', spelling), ('j', operator or space), ('e', signed exponent).
-    A glued `2` or `3` after a length unit is an exponent (v1.1); anything else the scan does not know is ('x', char)."""
+    """A unit chain cut into its parts, in order: ('u', spelling), ('j', operator or space), ('e', signed
+    exponent). A glued `2` or `3` after a length unit is an exponent (v1.1); anything else the scan does not
+    know is ('x', char)."""
     parts: list[tuple[str, object]] = []
     p, n = 0, len(unit)
     while p < n:
@@ -230,7 +257,8 @@ def unit_parts(unit: str) -> list[tuple[str, object]]:
                 body = "".join(_SUP_GLYPHS.get(c, c) for c in body).replace("⁻", "-").replace("^", "")
                 neg = body[:1] in tuple(_MINUS)
                 digits = body[1:] if neg else body
-                if not (digits.isascii() and digits.isdecimal()):  # a subscript digit (`ab-₅` from `$ab_{-5}$`) is no exponent
+                # a subscript digit (`ab-₅` from `$ab_{-5}$`) is no exponent
+                if not (digits.isascii() and digits.isdecimal()):
                     parts.append(("x", unit[e:x]))
                 else:
                     parts.append(("e", -int(digits) if neg else int(digits)))
@@ -249,9 +277,10 @@ def unit_parts(unit: str) -> list[tuple[str, object]]:
     return parts
 
 
-# Spec section 2.4 (U8): a Code is a maximal run of letters, digits and `_` with an explicit separator (`-`, `·`, `/`)
-# between alphanumerics, holding a digit and a letter. Its digits are protected: only a component that is all digits,
-# or the leading digits of a component after a separator, is exposed to a bare number claim; the rest is the Code's.
+# Spec section 2.4 (U8): a Code is a maximal run of letters, digits and `_` with an explicit separator (`-`,
+# `·`, `/`) between alphanumerics, holding a digit and a letter. Its digits are protected: only a component
+# that is all digits, or the leading digits of a component after a separator, is exposed to a bare number
+# claim; the rest is the Code's.
 CODE_SEPARATORS = "-·/_"  # W6: an underscore inside a code is an edge like the others (U8)
 _CODE_DECIMALS = frozenset(".·．∙・･")
 
@@ -264,8 +293,8 @@ def _code_char(u: str, j: int, cluster) -> bool:
 
 
 def code_at(u: str, i: int, cluster) -> tuple[int, list[tuple[int, int]]] | None:
-    """The Code that starts at `i` of the reader's line `u`, as its end and its components (start, end), or None.
-    `cluster(ch)` says a letter is of a script written without spaces (such a letter ends a Code)."""
+    """The Code that starts at `i` of the reader's line `u`, as its end and its components (start, end), or
+    None. `cluster(ch)` says a letter is of a script written without spaces (such a letter ends a Code)."""
     n = len(u)
     j, cs, comps = i, i, []
     has_digit = has_letter = False
@@ -315,9 +344,10 @@ def code_exposed(u: str, i: int, comps: list[tuple[int, int]]) -> list[tuple[int
 
 
 def bare_chain(u: str, p: int) -> int:
-    """Whether a unit chain with no number before it starts at `p` and is a token of its own (section 2.6, O6): a
-    chain of two or more units joined by an operator, a space or glued with exponents, one of which has an exponent
-    (`W·K-1`, `M-1s-1`, `mM kg-1`), or a single unit with a superscript exponent (`m²`). Then it is no Code (`K-1s`
+    """Whether a unit chain with no number before it starts at `p` and is a token of its own (section 2.6,
+    O6): a chain of two or more units joined by an operator, a space or glued with exponents, one of which has
+    an exponent (`W·K-1`, `M-1s-1`, `mM kg-1`), or a single unit with a superscript exponent (`m²`). Then it
+    is no Code (`K-1s`
     is one: a single unit with a dash exponent). Returns the end of the chain, or 0 when there is none."""
     n = len(u)
     units, has_exp, sup_exp, end = 0, False, False, 0
@@ -357,5 +387,7 @@ def bare_chain(u: str, p: int) -> int:
     if units == 0:
         return 0
     if units > 1 and spaced and not plain:
-        return 0  # spec v1.5b Q2: a space-joined chain without a number needs a unit that is not reserved (`W K-1` is a Code)
+        # spec v1.5b Q2: a space-joined chain without a number needs a unit that is not reserved (`W K-1` is a
+        # Code)
+        return 0
     return end if (sup_exp if units == 1 else has_exp) else 0

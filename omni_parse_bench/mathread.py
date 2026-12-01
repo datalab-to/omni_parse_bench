@@ -1,19 +1,22 @@
-"""Math spans read three ways, behind one pairing primitive: the ports of the reader's and the chain's math helpers.
+"""Math spans read three ways, behind one pairing primitive: the ports of the reader's and the chain's math
+helpers.
 
 Each projection is explicit and none converts into another:
 
-* `spans` -- delimiter pairing (`$..$`, `$$..$$`, `\\(..\\)`, `\\[..\\]`) over a flat line: [(start, end)] in source
-  coordinates. One definition of what the reader's `_math_segments`, `_script_math` and `_escaped_math_plain` each
-  rebuilt (the bracket pairs that hold no dollar, then `mathspans.find` apart from them).
+* `spans` -- delimiter pairing (`$..$`, `$$..$$`, `\\(..\\)`, `\\[..\\]`) over a flat line: [(start, end)] in
+  source coordinates. One definition of what the reader's `_math_segments`, `_script_math` and
+  `_escaped_math_plain` each rebuilt (the bracket pairs that hold no dollar, then `mathspans.find` apart from
+  them).
 * `segments` / `across` -- the source-mapped projection: a line's (text, markup) segments with each span one
   placeholder segment (tagged `_MATH_SEG`) and the span sources in order.
 * `scripts` -- the output direction: `<sub>`/`<sup>` inside a span become `_x` / `^x` (spec v1.5n-R, C9).
 * `reading` -- the gold fold: the span's text as the released text view writes it (`normalize._math_to_text`).
 * `exponents` -- the add-only output reading: a `^`/`_` group keeps the glyph script the page would write.
-* `escaped_plain` -- spec v1.5h: an escaped currency or percent sign inside a span reads as the plain character.
+* `escaped_plain` -- spec v1.5h: an escaped currency or percent sign inside a span reads as the plain
+  character.
 
-The tags and the scan-alphabet helper still live in `reader`; they are imported where used (a function-level import,
-as the reader imports `mathspans`), so `reader` and `chain` may import this module at the top.
+The tags and the scan-alphabet helper still live in `reader`; they are imported where used (a function-level
+import, as the reader imports `mathspans`), so `reader` and `chain` may import this module at the top.
 """
 from __future__ import annotations
 
@@ -37,7 +40,10 @@ def spans(plain: str) -> list[tuple[int, int]]:
 
     brackets = _brackets(plain)
     apart = tuple((m.start(), m.end()) for m in brackets)
-    return sorted({(m.start(), m.end()) for m in brackets} | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)})
+    return sorted(
+        {(m.start(), m.end()) for m in brackets}
+        | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)}
+    )
 
 
 def escaped_plain(s: str) -> str:
@@ -60,11 +66,13 @@ def escaped_plain(s: str) -> str:
     return "".join(out) + s[pos:]
 
 
-_GROUP_BLANK = "\uf8ff" # stands for a blank inside a math group while the span is read; it never reaches a token
+# stands for a blank inside a math group while the span is read; it never reaches a token
+_GROUP_BLANK = "\uf8ff"
 
 
 def _group_blanks(src: str) -> str:
-    """`src` with each blank run between two words inside a brace group written as `_GROUP_BLANK` (a blank after a command name is that command's end, never one)."""
+    """`src` with each blank run between two words inside a brace group written as `_GROUP_BLANK` (a blank
+    after a command name is that command's end, never one)."""
     out, depth, i, n = [], 0, 0, len(src)
     while i < n:
         c = src[i]
@@ -80,7 +88,10 @@ def _group_blanks(src: str) -> str:
             j = i
             while j < n and src[j].isspace():
                 j += 1
-            if j < n and src[j] not in "{}\\^_" and not (out[-1][0] == "\\" and out[-1][-1:].isalpha() and len(out[-1]) > 1):
+            if (
+                j < n and src[j] not in "{}\\^_"
+                and not (out[-1][0] == "\\" and out[-1][-1:].isalpha() and len(out[-1]) > 1)
+            ):
                 out.append(_GROUP_BLANK)
                 i = j
                 continue
@@ -90,8 +101,8 @@ def _group_blanks(src: str) -> str:
 
 
 def reading(src: str, group_blanks: bool = False) -> str:
-    """Port of `reader._math_reading`: the gold fold of one span. `group_blanks` (1117 17:11): a blank inside a brace group is an ordinary
-    blank the reading keeps (`\\underline{Global Agricultural}`)."""
+    """Port of `reader._math_reading`: the gold fold of one span. `group_blanks` (1117 17:11): a blank inside
+    a brace group is an ordinary blank the reading keeps (`\\underline{Global Agricultural}`)."""
     from . import normalize
 
     try:
@@ -105,7 +116,9 @@ def reading(src: str, group_blanks: bool = False) -> str:
     return read if read and read != src else src
 
 
-def segments(segs: list, across_markup: bool = False, escaped: frozenset[int] = frozenset()) -> tuple[list, list[str]]:
+def segments(segs: list, across_markup: bool = False, escaped: frozenset[int] = frozenset()) -> tuple[
+    list, list[str],
+]:
     """Port of `reader._math_segments`."""
     from . import reader as r
 
@@ -208,13 +221,19 @@ def exponents(tex: str, read: str) -> str:
     from . import normalize
 
     tex = regex.sub(r"\s+(?=[\^_])", "", tex)
-    swapped = _TEX_INDEX.sub(lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex)
+    swapped = _TEX_INDEX.sub(
+        lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex,
+    )
     try:
         out = normalize._math_to_text(swapped)
         if out == swapped and switches.on("space_charged"):
-            # C9 (math close): a span whose only markup was the scripts is no math once they are glyphs (`R_{1}=237` -> `R₁=237`): the text view leaves it, `$`
-            # and all, and the closing `$` sticks to the number before it. The glyph in a brace group keeps the span math.
-            braced = _TEX_INDEX.sub(lambda m: "{" + (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE) + "}", tex)
+            # C9 (math close): a span whose only markup was the scripts is no math once they are glyphs
+            # (`R_{1}=237` -> `R₁=237`): the text view leaves it, `$` and all, and the closing `$` sticks to
+            # the number before it. The glyph in a brace group keeps the span math.
+            braced = _TEX_INDEX.sub(
+                lambda m: "{" + (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE) + "}",
+                tex,
+            )
             if (again := normalize._math_to_text(braced)) != braced:
                 out = again
     except Exception:
@@ -223,9 +242,9 @@ def exponents(tex: str, read: str) -> str:
 
 
 def unescape_dollars(segs: list) -> tuple[list, frozenset[int]]:
-    """An escaped dollar reads as `$` and is never a math delimiter (Q31): the segments with each `\\$` as `$`, and
-    where each one is (offsets in the unescaped line). Port of the first block of `Reader._tokenize`; the caller
-    applies it only under `quantity_spec`."""
+    """An escaped dollar reads as `$` and is never a math delimiter (Q31): the segments with each `\\$` as
+    `$`, and where each one is (offsets in the unescaped line). Port of the first block of `Reader._tokenize`;
+    the caller applies it only under `quantity_spec`."""
     escaped: set[int] = set()
     plain, pos = [], 0
     for text, markup in segs:
@@ -239,19 +258,24 @@ def unescape_dollars(segs: list) -> tuple[list, frozenset[int]]:
 
 
 def unescape(segs: list, rules: frozenset[str]) -> tuple[list, frozenset[int]]:
-    """`unescape_dollars` where the rules read it (`quantity_spec` and a `\\$` in the line), else the line as it is."""
+    """`unescape_dollars` where the rules read it (`quantity_spec` and a `\\$` in the line), else the line as
+    it is."""
     if "quantity_spec" in rules and any("\\$" in t for t, _ in segs):
         return unescape_dollars(segs)
     return segs, frozenset()
 
 
-def project_math(segs: list, escaped: frozenset[int], rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
-    """The math projection of a line (after `unescape`), as `Reader._tokenize` takes it before the scan: (segments, the
-    span sources the scan reads as `Math` tokens). Three explicit projections, chosen by the rules and direction:
+def project_math(segs: list, escaped: frozenset[int], rules: frozenset[str], output: bool) -> tuple[
+    list, list[str],
+]:
+    """The math projection of a line (after `unescape`), as `Reader._tokenize` takes it before the scan:
+    (segments, the span sources the scan reads as `Math` tokens). Three explicit projections, chosen by the
+    rules and direction:
 
-    * output with `math_spans`, or a gold without `quantity_spec`: spans become `_MATH_SEG` placeholders (sources kept);
-    * `quantity_spec` and (`math_fold`, or a gold with `math_spans`): each span is its gold fold with the add-only
-      exponent reading, tagged `_MATH_FOLD` (the span sources are consumed);
+    * output with `math_spans`, or a gold without `quantity_spec`: spans become `_MATH_SEG` placeholders
+      (sources kept);
+    * `quantity_spec` and (`math_fold`, or a gold with `math_spans`): each span is its gold fold with the
+      add-only exponent reading, tagged `_MATH_FOLD` (the span sources are consumed);
     * otherwise the segments are unchanged.
 
     The switch reads stay with the caller, who passes `rules`."""
@@ -266,7 +290,8 @@ def project_math(segs: list, escaped: frozenset[int], rules: frozenset[str], out
         segs, found = segments(segs, across_markup, escaped)
         found = list(found)
         return [
-            (exponents(src := found.pop(0), reading(src)), (m - {r._MATH_SEG}) | {r._MATH_FOLD}) if r._MATH_SEG in m else (t, m)
+            (exponents(src := found.pop(0), reading(src)), (m - {r._MATH_SEG}) | {r._MATH_FOLD})
+            if r._MATH_SEG in m else (t, m)
             for t, m in segs
         ], []
     return segs, []
