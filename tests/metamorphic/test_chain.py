@@ -47,6 +47,28 @@ def test_the_gold_written_as_the_output_passes(x, point):
     assert found(x, page(x), point), (x, point)
 
 
+@relation(HOLDS, domain="every loaded string of two or more words x 3 rewrites of the page (a footnote mark after the "
+                        "first word, a space as a line break, a space as a block break)",
+          pool="text, order, repeat, table_cell")
+@LOOSE
+@given(st.sampled_from(MULTI), st.integers(0, 2))
+def test_what_the_chain_frees_changes_no_verdict(x, how):
+    """From Cased on, a footnote mark inserted after a word, a space written as a `<br>` or as a block break, leaves a
+    passing text claim passing. [M206]
+    Why it matters for a score: a system that sets a footnote or breaks a line differently from the gold is not marked
+    wrong for it."""
+    assume(x == x.strip())
+    assume(reader.tokenize(x)[0].cls == "Word")        # a leading quantity is atomic: `16S` is not `16SrDNA`
+    words = x.split()
+    assume(all(w[-1:].isalpha() for w in words[:1]) and len(words[0]) > 1)
+    assume(found(x, page(x)))
+    first, rest = words[0], x[len(words[0]):].lstrip()
+    assume(rest and not re.match(r"[\d\-+±.,'$€£¥%]", rest))
+    html = [f"<p>{escaped(first)}<sup>1</sup> {escaped(rest)}</p>",
+            f"<p>{escaped(first)}<br>{escaped(rest)}</p>", f"<p>{escaped(first)}</p><p>{escaped(rest)}</p>"][how]
+    assert found(x, html), (x, html)
+
+
 @relation(HOLDS, domain="every loaded string with a digit x one digit of one quantity changed x a budget of 0 to 3",
           pool="text, order, repeat, table_cell")
 @given(st.sampled_from(QTYS), st.data(), st.integers(0, 3))
@@ -194,6 +216,16 @@ def test_a_circled_digit_is_the_digit(x, in_gold):
     gold, out = (circled, x) if in_gold else (x, circled)
     for p in (chain.TEXT, chain.CASED, chain.WORDS):  # spec v1.5 D5: a circled digit is no number, so it is not the digit
         assert not found(gold, page(out), p, 0), (gold, out, p)
+
+
+@relation(HOLDS, domain="pairs of different circled digits x a claim and a page that differ in them", pool="text, order, repeat, table_cell")
+@given(st.sampled_from(CIRCLED), st.sampled_from(CIRCLED))
+def test_two_different_circled_digits_are_two_numbers(a, b):
+    """A claim of one circled digit is not found in a page of another circled digit, at any budget. [M216]
+    Why it matters for a score: numbers are exact; `①` against `②` is `1` against `2`."""
+    assume(a != b)
+    for p in (chain.TEXT, chain.WORDS):
+        assert not found(a, page(b), p, 0), (a, b, p)
 
 
 def ordered(before: str, after: str, html: str) -> bool:

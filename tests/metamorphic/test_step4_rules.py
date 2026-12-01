@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from metamorphic.common import HOLDS, relation
-from metamorphic.test_chain import ordered
+from metamorphic.test_chain import STRINGS, found, ordered, page
 from omni_parse_bench import chain
 
 CJK = re.compile("[一-鿿가-힣]")
@@ -114,3 +114,35 @@ def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_and_the_exponent_ke
     rejects([("kon (M-1s-2)", page_html), ("kon (M-1s-1)", "kon (M<sup>-1</sup> s<sup>-1</sup>)"),
              ("1s", "M<sup>-1</sup>s"), ("-1s", "M<sup>-1</sup>s"), ("kon (M1s-1)", page_html),
              ("kon (M-1s-1)", "kon (M<sup>1</sup>s<sup>−1</sup>)"), ("kon (M-1m-1)", page_html)])
+
+
+@relation(HOLDS, domain="5 spaced and unspaced seams of a CJK word and a Latin word or a quantity; 5 Latin and anchor cases that must not be; "
+                        "the loaded strings with such a seam, spaced and unspaced in the page")
+def test_a_space_between_a_cjk_word_and_a_latin_word_is_free_and_a_latin_space_is_not():
+    """`东京Tokyo` and `东京 Tokyo` (and `东京2020`, `Tokyo东京`, `한국Seoul`) are one claim in either direction,
+    (at Cased and Words, not at Text, which keeps spaces); Latin words stay apart (`abcd` is not `ab cd`, `Tokyo 2020` is not `Tokyo2020`), and
+    a quantity with its unit in brackets is still an anchor (`2 m (6.5 ft)`, in order and as a whole). [M224]
+    Why it matters for a score: a model that spaces CJK and Latin differently from the gold is not marked wrong, but
+    Latin words are not glued or split by it, and the rule does not make an order test or a quantity loose."""
+    only_with("cjk_latin_space", [("东京Tokyo", "东京 Tokyo"), ("东京2020", "东京 2020"), ("Tokyo东京", "Tokyo 东京"),
+                                   ("한국Seoul", "한국 Seoul"), ("2020东京", "2020 东京"), ("カタカナABC", "カタカナ ABC"),
+                                   ("东京é", "东京 é")])
+    for gold, html in [("东京Tokyo", "东京 Tokyo"), ("Tokyo东京", "Tokyo 东京")]:
+        assert holds(gold, html, chain.CASED) and not holds(gold, html, chain.TEXT), (gold, html)  # Text keeps spaces
+    assert holds("东京 Tokyo", "东京Tokyo")
+    rejects([("abcd", "ab cd"), ("2 m (6.5 ft)", "2 m"), ("2 m (6.5 ft)", "6.5 ft (2 m)"),
+             ("2 m (6.5 ft)", "(6.5 ft) 2 m")])
+    assert holds("2 m (6.5 ft)", "2 m (6.5 ft)")
+    both = page("2 m (6.5 ft)") + page("Next")
+    assert ordered("2 m (6.5 ft)", "Next", both) and not ordered("Next", "2 m (6.5 ft)", both)
+    # the loaded strings: a seam written with the other spacing, and a space put inside a Latin word
+    seams = [s for s in STRINGS if re.search("[一-鿿]\\s?[A-Za-z]{2,}|[A-Za-z]{2,}\\s?[一-鿿]", s)][:150]
+    for s in seams:
+        m = re.search("([一-鿿])([A-Za-z]{2,})", s)
+        if m:
+            assert found(s, page(s[: m.end(1)] + " " + s[m.end(1):])), s
+    for s in [s for s in STRINGS if not CJK.search(s) and re.search("[a-z]{5}", s)][:150]:
+        m = re.search("[a-z]{5}", s)
+        i = m.start() + 2
+        cut = s[:i] + " " + s[i:]
+        assert not found(s, page(cut)), (s, cut)
