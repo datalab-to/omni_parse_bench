@@ -1851,9 +1851,21 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
                     tail += d.sym
                 op = not (tail and all(ch in "0123456789abcdefABCDEF" for ch in tail))
             out[x] = c._replace(glue=True, touch=True, between=op)
-    # the letters of a word after its digits are a unit candidate's letters: kind `y`
+    # the letters of a word after its digits are a unit candidate's letters: kind `y`. `run` is the `y` cells
+    # directly before x in one token, grown one cell at a time (a long glued word stays linear); past the
+    # longest unit it is no unit, so only its length and first letters are kept
+    tails: dict[int, str] = {}
+    run, run_len, run_tok = "", 0, -1
     for x in range(1, len(out)):
         c, p = out[x], out[x - 1]
+        if p.kind == "y":
+            if run_len == 0 or p.tok != run_tok:
+                run, run_len, run_tok = "", 0, p.tok
+            run_len += 1
+            if run_len <= _MAX_UNIT_LENGTH:
+                run += p.sym
+        else:
+            run, run_len = "", 0
         if (
             tokens is not None and tokens[c.tok].cls == WORD
             and reader._IDENTIFIER.fullmatch(tokens[c.tok].canon)
@@ -1862,19 +1874,19 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
             # the fold)
             continue
         if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):
-            run = ""
-            y = x - 1
-            while y >= 0 and out[y].kind == "y" and out[y].tok == c.tok:
-                run = out[y].sym + run
-                y -= 1
+            mine = run_len > 0 and run_tok == c.tok
+            n_run, run_mine = (run_len, run) if mine else (0, "")
+            if c.tok not in tails:
+                tails[c.tok] = _letter_tail(tokens, c)
+            tail = tails[c.tok]
             # (a letter glued after a Quantity's multi-letter unit spelling, `1990kgx`, stays glued: F8;
             # `7CD`/`7KG` are Code letters: a one-letter unit before more letters is no Quantity, 1117 15:35)
             # # 1117 (15:20, 02:55 (b), 03:10): only the digit run and the letter touching it are protected; a
             # later letter of a word that is no unit is an ordinary edit
             later = (
-                p.kind == "y" and (tail := _letter_tail(tokens, c)) not in quantity.UNITS
+                p.kind == "y" and tail not in quantity.UNITS
                 and not any(
-                    tail[:n] in quantity.UNITS for n in range(2, min(len(run), _MAX_UNIT_LENGTH) + 1)
+                    tail[:n] in quantity.UNITS for n in range(2, min(n_run, _MAX_UNIT_LENGTH) + 1)
                 )
             )
             # Q38: a letter glued to a number's digits is never edited (F8); 02:55 (b): a later letter glued
@@ -1883,11 +1895,8 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
                 kind="y",
                 glue=not later,
                 touch=p.kind == "d" or p.kind == "n",
-                between=(p.kind == "y" and run not in quantity.UNITS)
-                or (
-                    p.kind in ("d", "n") and len(_letter_tail(tokens, c)) == 1
-                    and _letter_tail(tokens, c) not in quantity.UNITS
-                ),
+                between=(p.kind == "y" and (n_run > _MAX_UNIT_LENGTH or run_mine not in quantity.UNITS))
+                or (p.kind in ("d", "n") and len(tail) == 1 and tail not in quantity.UNITS),
             )
     if fold and tokens is not None:
         _fold_unit_case(out, tokens)
