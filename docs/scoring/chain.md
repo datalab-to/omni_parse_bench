@@ -36,7 +36,7 @@ OSA (Damerau-Levenshtein without repeated edits of one stretch) over grapheme cl
 | `qty_atomic` | a quantity matches its own spelling for nothing and any other edit touching one costs more than any budget: `10kg` never matches `10mg`, `45` does not match `45%` |
 | `marks_free` | from Cased on a footnote mark is deleted from the gold and the output (a gold that is only marks keeps them) |
 | `wrap_free` | a hyphen wrapped over a line end is free in the output, or equal to a gold `-` |
-| `break_free` | from Cased on a line or block break may be deleted; a break always matches a gold space |
+| `break_free` | from Cased on a line break (`<br>`, a newline inside a block) may be deleted; a break always matches a gold space. A break between two blocks is a blank the page inserted: between two letters or digits it costs one, like a table-cell seam (SD:586-587) |
 | `cell_windows`, `row_windows` | a window never joins two table rows, nor a cell and text outside every table; a `present` or `order` window may run across adjacent cells of one row, the seam reading as one blank (`Total 40` is found in `<td>Total</td><td>40</td>`); a `table_cell` claim reads one cell |
 
 A failed claim reads `[chain] '<text>' not found within <k> edits at <point>`. With `OPB_EXPLAIN=1` (the review
