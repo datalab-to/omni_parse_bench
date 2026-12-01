@@ -53,7 +53,7 @@ import unicodedata
 from html.parser import HTMLParser
 from typing import NamedTuple
 
-from omni_parse_bench import mathspans, normalize, switches, views
+from omni_parse_bench import mathspans, normalize, reader, switches, views
 
 KINDS = ("bold", "italic", "underline", "strike", "sup", "sub")
 # Note: on a character whose script `maths` read from LaTeX, beside its "sub" or "sup"; never a kind
@@ -448,18 +448,17 @@ def read(html: str) -> Marked:
     """The output's folded text, and the marks of each of its characters. Block boundaries and whitespace fold
     away, so a mark runs across a space, a line break or a paragraph break when both sides carry it, and
     carries nothing else."""
-    return _read(html, switches.on("visibility"))
-
-
-_CDATA = re.compile(r"<!\[[^>]*>")  # a bogus comment of the WHATWG parser: it ends at the first `>`
+    return _read(html, switches.on("visibility") and reader.has_cdata(html))
 
 
 @functools.lru_cache(maxsize=256)
-def _read(html: str, hide_cdata: bool) -> Marked:
+def _read(html: str, cdata: bool) -> Marked:
+    # Note: with `visibility`, a CDATA section is read as the text view reads it: hidden in an HTML body,
+    # text in svg or math
+    if cdata:
+        html = reader.hide_cdata(html)
     # Note: what `views.html` hides is hidden here, by its own patterns, so the two readers see the same text
     html = views._COMMENT.sub("", html)
-    if hide_cdata:
-        html = _CDATA.sub("", html)  # G (B12, 13:26): CDATA in a body is hidden, in the text view and here
     html = views._SCRIPT.sub(" ", views._DOCTYPE.sub(" ", html))
     # Note: a "<" that starts no tag is text, as in the text view: an unclosed comment, "<![CDATA[", "<?xml",
     # "</ 3" and a tag left open at the end must not hide what follows from this reader alone

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import bisect
 import functools
+import html as _html
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -2435,11 +2436,33 @@ def tokenize(s: str, *, output: bool = False, rules: Iterable[str] | None = None
 # --------------------------------------------------------------------------------- hiding, for the scorer
 
 
+# Note: a CDATA section, like any other `<![`, is a bogus comment in an HTML body, which ends at the first ">"
+# and is hidden; in svg or math a CDATA section is a section, and its text is text.
+_CDATA = re.compile(r"<!\[")
+_FOREIGN = re.compile(r"<(svg|math)\b.*?</\1\s*>", re.I | re.S)
+_CDATA_SECTION = re.compile(r"<!\[CDATA\[(.*?)\]\]>", re.S)
+_CDATA_BODY = re.compile(r"<!\[[^>]*>")
+
+
+def has_cdata(h: str) -> bool:
+    """Whether `h` holds a `<![`: a CDATA section, or a conditional comment such as `<![if !IE]>`."""
+    return bool(_CDATA.search(h))
+
+
+def hide_cdata(h: str) -> str:
+    """`h` with each `<![` bogus comment of an HTML body (CDATA among them) taken out, and each CDATA section
+    in svg or math written as its text, as the HTML5 parser reads them; the rest of the page as it was."""
+    h = _FOREIGN.sub(lambda m: _CDATA_SECTION.sub(lambda c: _html.escape(c[1], quote=False), m[0]), h)
+    return _CDATA_BODY.sub("", h)
+
+
 @functools.lru_cache(maxsize=256)
 def visible_html(h: str, *, hidden: bool = True, alt: bool = True) -> str:
     """`h` as HTML with the text a page hides taken out (`hidden`) and image alt text taken out (`alt`);
     unchanged when it holds none, so a page that hides nothing reads exactly as before. The part of the
     reader the scorer's text views use while they are still the old ones."""
+    if hidden and has_cdata(h):
+        h = hide_cdata(h)
     wants_hidden = hidden and _HINT.search(h)
     wants_alt = alt and _ALT_HINT.search(h)
     if not (wants_hidden or wants_alt):

@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
+import pytest
 from hypothesis import HealthCheck, settings
+
+from omni_parse_bench import switches
 
 # ci replays the same fixed examples every run (derandomized, no database); only deep explores new ones
 HEALTH = [HealthCheck.too_slow, HealthCheck.data_too_large]
@@ -110,7 +114,13 @@ _DEVIATION_ENDED_BY = {"M23b": "quantity_spec", "M22b": "chain"}
 
 
 def pytest_collection_modifyitems(config, items):
-    """Gate 1: a Cased claim runs at budget 0 only (runners.Text), so a Cased row with k > 0 is no row."""
+    """Gate 1: a Cased claim runs at budget 0 only (runners.Text), so a Cased row with k > 0 is no row.
+    With every switch on, a test of tests/expected_flips.txt is a strict expected failure."""
+    flips = _expected_flips()
+    if flips and all(switches.state().values()):
+        for item in items:
+            if item.nodeid in flips:
+                item.add_marker(pytest.mark.xfail(strict=True, reason=f"expected flip: {flips[item.nodeid]}"))
     from omni_parse_bench import switches as _sw
 
     for item in items:
@@ -128,3 +138,14 @@ def pytest_collection_modifyitems(config, items):
     if drop:
         config.hook.pytest_deselected(items=drop)
         items[:] = keep
+
+
+def _expected_flips() -> dict[str, str]:
+    """The node ids of tests/expected_flips.txt, each with its reason."""
+    out = {}
+    for line in (Path(__file__).parent / "expected_flips.txt").read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            node, _, why = line.partition("#")
+            out[node.strip()] = why.strip() or "listed in tests/expected_flips.txt"
+    return out
