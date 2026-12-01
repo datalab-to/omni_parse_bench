@@ -135,3 +135,17 @@ tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_numb
 tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[1-409-6351\u2044409]  # U+2044 not yet read as the fraction slash
 tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[1-1-1\u20442]  # U+2044 not yet read as the fraction slash
 tests/test_fraction_slash.py::test_the_parts_of_a_fraction_are_no_copy_of_a_number[1-2-1\u20442]  # U+2044 not yet read as the fraction slash
+
+# --- marks.read reads what the page hides (reader.visible_html is the one reader); removed by the rule commit
+tests/test_marks_hidden_text.py::test_hidden_text_is_not_read[<template>SECRET</template>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_hidden_text_is_not_read[<noscript>SECRET</noscript>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_hidden_text_is_not_read[<span hidden>SECRET</span>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_hidden_text_is_not_read[<span style="display:none">SECRET</span>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_hidden_text_is_not_read[<span style="visibility: hidden">SECRET</span>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_hidden_text_is_not_read[<b hidden>SECRET</b>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_the_marks_reader_and_the_text_view_see_the_same_words[<template>SECRET</template>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_the_marks_reader_and_the_text_view_see_the_same_words[<noscript>SECRET</noscript>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_the_marks_reader_and_the_text_view_see_the_same_words[<span hidden>SECRET</span>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_the_marks_reader_and_the_text_view_see_the_same_words[<span style="display:none">SECRET</span>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_the_marks_reader_and_the_text_view_see_the_same_words[<span style="visibility: hidden">SECRET</span>]  # marks.read does not yet take out hidden text
+tests/test_marks_hidden_text.py::test_the_marks_reader_and_the_text_view_see_the_same_words[<b hidden>SECRET</b>]  # marks.read does not yet take out hidden text
