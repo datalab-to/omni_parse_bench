@@ -122,21 +122,21 @@ def segments(segs: list, across_markup: bool = False, escaped: frozenset[int] = 
     list, list[str],
 ]:
     """Port of `reader._math_segments`."""
-    from ..reading import reader as r
+    from ..reading.reader import builder
 
     plain = "".join(t for t, _ in segs)
     if "$" not in plain and "\\" not in plain:
         return segs, []
     joined: list = []
     for text, markup in segs:
-        if joined and joined[-1][1] == markup and r._SOFT not in markup:
+        if joined and joined[-1][1] == markup and builder._SOFT not in markup:
             joined[-1] = (joined[-1][0] + text, markup)
         else:
             joined.append((text, markup))
     segs = joined
     real = "".join(t for t, _ in segs)
-    line_break, not_dollar = r._unassigned(real, 2)
-    plain = "".join(line_break if r._SOFT in m else t for t, m in segs)
+    line_break, not_dollar = builder._unassigned(real, 2)
+    plain = "".join(line_break if builder._SOFT in m else t for t, m in segs)
     if escaped:
         plain = "".join(not_dollar if x in escaped else c for x, c in enumerate(plain))
     found = spans(plain)
@@ -152,7 +152,7 @@ def segments(segs: list, across_markup: bool = False, escaped: frozenset[int] = 
             if s0 >= at and s1 <= hi:
                 if s0 > at:
                     out.append((real[at:s0], markup))
-                out.append((r._MATH_FILL, markup | {r._MATH_SEG}))
+                out.append((builder._MATH_FILL, markup | {builder._MATH_SEG}))
                 srcs.append(real[s0:s1])
                 at = s1
         if at < hi:
@@ -183,7 +183,7 @@ def scripts(segs: list) -> list:
 
 def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
     """Port of `reader._math_across`."""
-    from ..reading import reader as r
+    from ..reading.reader import builder
 
     bounds, pos = [], 0
     for text, markup in segs:
@@ -204,7 +204,7 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
             continue
         copy(cur, s0)
         common = frozenset.intersection(*[m for a, b, m in bounds if a < s1 and b > s0])
-        out.append((r._MATH_FILL, common | {r._MATH_SEG}))
+        out.append((builder._MATH_FILL, common | {builder._MATH_SEG}))
         srcs.append(plain[s0:s1])
         cur = s1
     copy(cur, len(plain))
@@ -282,7 +282,7 @@ def project_math(
 
     `baseline`: the line is wholly inside `<sup>` or `<sub>`, which reads as baseline text (1117 c3.4-Y): no
     math span of it is an exponent. The rule reads stay with the caller, who passes `rules`."""
-    from ..reading import reader as r
+    from ..reading.reader import builder
 
     raised = any("sub" in m or "sup" in m for _, m in segs)
     if output and "quantity_spec" in rules and raised and not baseline:
@@ -294,8 +294,8 @@ def project_math(
         segs, found = segments(segs, across_markup, escaped)
         found = list(found)
         return [
-            (exponents(src := found.pop(0), reading(src)), (m - {r._MATH_SEG}) | {r._MATH_FOLD})
-            if r._MATH_SEG in m else (t, m)
+            (exponents(src := found.pop(0), reading(src)), (m - {builder._MATH_SEG}) | {builder._MATH_FOLD})
+            if builder._MATH_SEG in m else (t, m)
             for t, m in segs
         ], []
     return segs, []

@@ -16,6 +16,7 @@ import hashlib
 
 from omni_parse_bench.math import mathread
 from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import builder
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,7 +27,7 @@ MARKUPS = [
     frozenset({"sup"}),
     frozenset({"b"}),
     frozenset({"b", "sup"}),
-    frozenset({reader._SOFT}),
+    frozenset({builder._SOFT}),
 ]
 
 
