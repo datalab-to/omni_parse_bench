@@ -138,7 +138,8 @@ def test_a_greater_than_sign_in_a_quoted_attribute_does_not_end_the_tag(html):
 
 def test_seen_view_leaves_out_image_alt_text():
     v = views.html('<p>A caption</p><img src="x.png" alt="a chart of sales"/>')
-    assert "a chart of sales" in v.text and "a chart of sales" not in v.seen and "A caption" in v.seen
+    # alt_text_out (design 2, decision 4): the text view leaves out alt text, so it is in neither view
+    assert "a chart of sales" not in v.text and "a chart of sales" not in v.seen and "A caption" in v.seen
 
 
 @pytest.mark.parametrize("a, b", [

@@ -197,7 +197,7 @@ def test_a_missing_label_fails_with_the_plain_reason():
 
 def test_the_label_inside_a_longer_word_fails():
     ok, why = verdict("<p>Surnames: Ann</p>", label="Name", printed=None, stops=[])
-    assert not ok and "word edge" in why
+    assert not ok and "word_edges" in why     # the reason names the rule that would have found it (bucket A)
 
 
 def test_the_label_split_over_two_cells_fails():

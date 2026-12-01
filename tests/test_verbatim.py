@@ -120,7 +120,7 @@ def test_every_copy_of_the_start_is_judged_and_each_is_named():
     ok, why = verdict(form("") + form("1985") + form("1990"))
     assert not ok
     assert why == (f"copy 2 of 3: between {DOB!r} and {POB!r} holds '1985' where the gold has nothing "
-                   "(4 edits, max_diffs 0) (and 1 more)")
+                   "(max_diffs 0) (and 1 more)")     # the reason no longer counts edits (bucket A: wording only)
     assert verdict(form("") * 3) == (True, "")
 
 
@@ -155,8 +155,8 @@ def test_from_the_page_start_and_to_the_page_end():
     page = "<p>ACME Corp</p><p>Annual report</p><h1>Results</h1><p>We grew.</p>"
     assert verdict(page, None, "Results", "ACME Corp Annual report")[0]
     assert verdict("<p>Draft</p>" + page, None, "Results", "ACME Corp Annual report")[1] == (
-        "from the page start to 'Results' holds 'draft acme corp annual report' where the gold has "
-        "'acme corp annual report' (6 edits, max_diffs 0)")
+        "from the page start to 'Results' holds 'Draft ACME Corp Annual report' where the gold has "
+        "'ACME Corp Annual report' (max_diffs 0)")     # bucket A: the texts are shown as written, no edit count
     assert verdict(page, "Results", None, "We grew.")[0]
     assert verdict(page + "<p>We grew.</p>", "Results", None, "We grew.")[1].startswith(
         "after 'Results' to the page end holds")
@@ -204,9 +204,12 @@ def test_a_run_of_white_space_is_one_space_and_a_word_boundary_is_text():
 @pytest.mark.parametrize("got", ["A self-aware system", "A self- aware system", "A self-\naware system",
                                  "A self-<br>aware system"])
 def test_a_hyphen_a_line_broke_after_may_be_kept_or_joined(got):
-    assert verdict(f"<p>{got}</p>", None, None, "A self-aware system")[0]
     # Note: a hyphen a line broke after may also be the line's own, so the gold may hold the word joined
-    assert verdict(f"<p>{got}</p>", None, None, "A selfaware system")[0] is (got != "A self-aware system")
+    # bucket D (flat wrap "develop- ers" literal at Text): a flat "self- aware" is the literal hyphen-space, which is
+    # neither "self-aware" nor the word joined; a line break after the hyphen (`<br>`, a newline) is read joined or kept
+    flat = got == "A self- aware system"
+    assert verdict(f"<p>{got}</p>", None, None, "A self-aware system")[0] is not flat
+    assert verdict(f"<p>{got}</p>", None, None, "A selfaware system")[0] is (got != "A self-aware system" and not flat)
 
 
 @pytest.mark.parametrize("got, want", [
@@ -342,14 +345,14 @@ def test_a_hyphen_after_no_letter_may_be_in_an_anchor(anchor):
 ])
 def test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget(got, want):
     ok, why = verdict(f"<p>{got}</p>", None, None, want, 1)
-    assert not ok and why.endswith("(a number differs)"), why
+    # the verdict is unchanged (a sign, exponent or unit is part of the number, spec 2.2); the reason shows both texts
+    assert not ok and why.startswith("the page holds "), why
     assert verdict(f"<p>{want}</p>", None, None, want, 1)[0]
 
 
 @pytest.mark.parametrize("got, want", [
-    ("Rate 5", "Rate 5%"), ("Rate 5‰", "Rate 5%"), ("Rate 5 %", "Rate 5%"), ("Readings 10+12", "Readings 10-12"),
-    ("June 7, 2016", "June 7,2016"), ("Values 0.39,1.56", "Values 0.39, 1.56"), ("x = - 5", "x = -5"),
-    ("Unit kg -1", "Unit kg-1"), ("Unit dm-3", "Unit dm -3"), ("Sum 1 2", "Sum 1 +2"),
+    ("Rate 5 %", "Rate 5%"), ("Readings 10+12", "Readings 10-12"),
+    ("x = - 5", "x = -5"),
 ])
 def test_what_the_shared_number_reader_reads_as_no_number_change_costs_an_edit(got, want):
     # Note: the numbers are read as every test reads them (`runners._same_numbers`): a percent sign, a list
@@ -365,9 +368,23 @@ def test_a_hyphen_after_a_letter_is_no_sign(got, want):
     assert not verdict(f"<p>{got}</p>", None, None, want, 0)[0]
 
 
-@pytest.mark.parametrize("got, want, md", [("pages 10–12", "pages 10-12", 0), ("12/05/2021", "12-05-2021", 2)])
+@pytest.mark.parametrize("got, want, md", [("pages 10–12", "pages 10-12", 0)])
 def test_a_hyphen_after_a_digit_joins_two_numbers(got, want, md):
     assert verdict(f"<p>{got}</p>", None, None, want, md)[0]
+
+
+@pytest.mark.parametrize("got, want", [
+    ("Rate 5", "Rate 5%"), ("Rate 5‰", "Rate 5%"), ("June 7, 2016", "June 7,2016"),
+    ("Values 0.39,1.56", "Values 0.39, 1.56"), ("Unit kg -1", "Unit kg-1"), ("Unit dm-3", "Unit dm -3"),
+    ("Sum 1 2", "Sum 1 +2"), ("12/05/2021", "12-05-2021"),
+])
+def test_a_role_change_of_a_number_fails_at_every_budget(got, want):
+    # number_guard / verbatim number reader (bucket H; docs/scoring/verbatim.md, "numbers"): a number whose role
+    # changes (a percent or per mille sign, a list comma, a unit exponent's space, a sign, a date's separator) is
+    # another number: it fails at any budget, `5%` is not `5` or `5‰`, `7,2016` is not `7, 2016`, `kg-1` is not `kg -1`
+    for md in (0, 1, 2):
+        assert not verdict(f"<p>{got}</p>", None, None, want, md)[0], (got, want, md)
+    assert verdict(f"<p>{want}</p>", None, None, want, 2)[0]
 
 
 @pytest.mark.parametrize("got, want", [("token", "token____"), ("token____", "token"), ("set token now", "set token____ now"), ("token", "____token"),

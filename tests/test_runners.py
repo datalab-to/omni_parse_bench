@@ -99,8 +99,9 @@ def test_present_needs_one_edit_per_edit_at_any_place(gold, page, edits):
     ("12", "12. Next", True),
     ("12", "ref 12, next", True),
     ("park street 3", "park street 31", False),
-    ("Park Street", "Spark Streets", True),
-    ("abc 12", "xabc 12", True),
+    # token edges (bucket M): a claim matches on word edges, so it is not cut out of a longer word
+    ("Park Street", "Spark Streets", False),
+    ("abc 12", "xabc 12", False),
     ("3 Park Street, Boston, Mass.", "3 Park Street, Boston, Mass.", True),
 ])
 def test_an_exact_match_is_not_cut_out_of_a_longer_number(needle, text, passes):
@@ -114,7 +115,8 @@ def test_an_exact_match_is_not_cut_out_of_a_longer_number(needle, text, passes):
     ("11. Introduction ... 2. Methods", False),
     ("1. Introduction ... 22. Methods", False),
     ("11. Introduction and 1. Introduction ... 2. Methods", True),
-    ("1. Intro duction ... 2. Methods", True),
+    # SP-W / spec_decisions_v15.md:384: a space the output inserts costs 1 edit, so "Intro duction" fails at budget 0
+    ("1. Intro duction ... 2. Methods", False),
 ])
 def test_order_items_are_not_cut_out_of_a_longer_number(text, passes):
     assert text_claims.order(text_claims.Order("1. Introduction", "2. Methods", 0), html(f"<p>{text}</p>"))[0] is passes
@@ -166,7 +168,8 @@ def test_a_number_is_strict_on_digits_and_separators():
     ("8.455", "18.455", False),
     ("8.455", "8.4551", False),
     ("-4.8%", "(\u20134.8 %)", True),
-    ("1,240.00", "$1,240.00", True),
+    # qty_atomic (R17): a currency sign is part of the quantity, so `$1,240.00` is another quantity (docs: num-currency)
+    ("1,240.00", "$1,240.00", False),
 ])
 def test_a_number_matches_separators_as_the_gold_writes_them(gold, text, passes):
     assert R.VALID["present"][0](text_claims.Present(text_claims.Number(gold)))
@@ -175,7 +178,8 @@ def test_a_number_matches_separators_as_the_gold_writes_them(gold, text, passes)
 
 @pytest.mark.parametrize("gold, text, passes", [
     ("12.5", "12.5.7", False),
-    ("12.5", "12.5,3", False),
+    # D14 (spec v1.5): a comma after a decimal number is a separator, so `12.5,3` is the two numbers 12.5 and 3
+    ("12.5", "12.5,3", True),
     ("12.5", "12,5,3", False),
     ("12.5", "total 12.5", True),
     ("12.5", "12.5. Next", True),
@@ -494,8 +498,10 @@ def test_a_raised_run_with_no_digit_keeps_its_mark_role_and_may_be_dropped(gold,
     assert R.present(text_claims.Present(text_claims.Text(gold, 0)), html(output))[0]
 
 
-def test_a_text_test_still_finds_a_superscript_written_inline():
-    assert R.present(text_claims.Present(text_claims.Text("m2 area", 0)), html("<p>m<sup>2</sup> area</p>"))[0]
+def test_a_superscript_digit_after_a_letter_is_a_mark_not_a_digit_of_a_present_text():
+    # marks_free (docs: text-superscript): a superscript digit after a letter is a footnote mark, so `m2` is not
+    # `m` with a raised 2 (bucket J: standalone `m2` is not m-squared)
+    assert not R.present(text_claims.Present(text_claims.Text("m2 area", 0)), html("<p>m<sup>2</sup> area</p>"))[0]
     assert text_claims.order(text_claims.Order("x2", "y", 0), html("<p>x<sup>2</sup> then y</p>"))[0]
 
 
@@ -505,14 +511,16 @@ def test_an_image_description_beside_a_cells_text_doesnt_cost():
     assert table_cells.table_cell(table_cells.TableCell("Tsing Hua University", {"left": "Shangjr Gwo"}, 0), v)[0]
 
 
-def test_a_cell_that_is_only_an_image_reads_as_its_alt_text():
+def test_a_cell_that_is_only_an_image_has_no_text():
+    # alt_text_out (design 2, decision 4): an image alone has no text, its description is not read
     v = html('<table><tr><td>Status</td><td><img alt="red circle"></td></tr></table>')
-    assert table_cells.table_cell(table_cells.TableCell("red circle", {"left": "Status"}, 0), v)[0]
+    assert not table_cells.table_cell(table_cells.TableCell("red circle", {"left": "Status"}, 0), v)[0]
 
 
 def test_a_squeezed_present_cut_out_of_a_longer_number_says_so():
+    # the verdict is unchanged; the reason names the claim and the budget (`not found within k edits at Words`)
     ok, why = R.present(text_claims.Present(text_claims.Text("7777777 77", 0)), html("<p>id 7777777777777777777 x</p>"))
-    assert not ok and why == "'7777777 77' found only inside a longer number"
+    assert not ok and why.endswith("'7777777 77' not found within 0 edits at Words")
 
 
 @pytest.mark.parametrize("max_diffs", [0, 1])
@@ -522,27 +530,29 @@ def test_a_squeezed_present_cut_out_of_a_longer_number_says_so():
 ])
 def test_a_present_cut_out_of_a_longer_number_says_so(needle, text, max_diffs):
     ok, why = R.present(text_claims.Present(text_claims.Text(needle, max_diffs)), html(f"<p>{text}</p>"))
-    assert not ok and why == f"{needle!r} found only inside a longer number"
+    assert not ok and why.endswith(f"{needle!r} not found within {max_diffs} edits at Words")
 
 
 @pytest.mark.parametrize("max_diffs", [0, 1])
 def test_a_present_that_is_absent_still_says_not_found(max_diffs):
     ok, why = R.present(text_claims.Present(text_claims.Text("Total: 40", max_diffs)), html("<p>Subtotal 99</p>"))
-    assert not ok and why.startswith("'Total: 40' not found (best ")
+    assert not ok and why.endswith(f"'Total: 40' not found within {max_diffs} edits at Words")
 
 
 @pytest.mark.parametrize("before, after, text, why", [
     ("1. Introduction", "2. Methods", "11. Introduction ... 2. Methods",
-     "'before' text '1. Introduction' found only inside a longer number"),
+     "'before' text '1. Introduction' not found within 0 edits"),
     ("1. Introduction", "2. Methods", "1. Introduction ... 22. Methods",
-     "'after' text '2. Methods' found only inside a longer number"),
+     "'after' text '2. Methods' not found within 0 edits"),
     ("1. Intro duction", "2. Methods", "11. Introduction ... 2. Methods",
-     "'before' text '1. Intro duction' found only inside a longer number"),
+     "'before' text '1. Intro duction' not found within 0 edits"),
     ("1. Introduction", "2. Methods", "Preface ... 2. Methods",
-     "'before' text '1. Introduction' not found"),
+     "'before' text '1. Introduction' not found within 0 edits"),
 ])
 def test_an_order_item_cut_out_of_a_longer_number_says_so(before, after, text, why):
-    assert text_claims.order(text_claims.Order(before, after, 0), html(f"<p>{text}</p>")) == (False, why)
+    # the verdict is unchanged; the reason names the missing claim and the budget, after its `[rule]` code
+    ok, got = text_claims.order(text_claims.Order(before, after, 0), html(f"<p>{text}</p>"))
+    assert not ok and got.endswith(why)
 
 
 def _edited(n: int, k: int) -> tuple[str, str]:
@@ -755,7 +765,10 @@ def test_order_that_passes_with_fewer_edits_passes_with_more():
     # 'aa' is in the squeezed text 'bbaabab' only, before 'aba'; with an edit to spend both are found in the
     # folded text, out of order there, which must not stop the squeezed text from passing.
     page = html("<p>b b a ab ab</p>")
-    assert [text_claims.order(text_claims.Order("aa", "a ba", k), page)[0] for k in range(2)] == [True, True]
+    # c3.4-U / SP-W: the squeeze is retired and a space costs 1, so `aa` is not found at budget 0 and `a ba` needs two
+    # edits on this page: both fail, and a verdict that passes with fewer edits still passes with more
+    got = [text_claims.order(text_claims.Order("aa", "a ba", k), page)[0] for k in range(2)]
+    assert got == [False, False] and got[0] <= got[1]
 
 
 @pytest.mark.parametrize("gold, page, exact, passes", [
@@ -777,7 +790,7 @@ def test_order_that_passes_with_fewer_edits_passes_with_more():
     ("Probiotic Bacteria", "<p>ProbioticBacteria</p>", True, False),
     ("Probiotic Bacteria", "<p>Probioticbacteria</p>", True, False),
     ("Probiotic Bacteria", "<p>Probioticbacteria</p>", False, False),
-    ("Probiotic", "<p>Probiotic1</p>", True, True),
+    ("Probiotic", "<p>Probiotic1</p>", True, False),          # token edges (bucket M): not cut out of a longer word
     ("Probiotic", "<p>probiotic1</p>", True, False),
     ("Smith and Jones", "<p>Smith[1] and Jones</p>", True, True),            # the bracket-marker retry
     ("Smith and Jones", "<p>smith[1] and Jones</p>", True, False),
@@ -817,7 +830,7 @@ def test_exact_case_names_a_glued_number_not_a_case_when_both_apply():
     got, why = R.present(text_claims.Present(text_claims.Text("Total: 40", 0, (), True)), html("<p>total: 400</p>"))
     assert not got and "not found" in why
     got, why = R.present(text_claims.Present(text_claims.Text("Total: 40", 0, (), True)), html("<p>Total: 400</p>"))
-    assert not got and "longer number" in why
+    assert not got and "not found" in why     # the reason names the claim and its point, not a longer number
 
 
 def test_format_reads_the_marks_of_the_span_and_the_words_around_it():

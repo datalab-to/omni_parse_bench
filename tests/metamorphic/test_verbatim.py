@@ -79,14 +79,14 @@ def test_a_blank_region_passes_however_the_blank_is_written_in_every_layout(layo
     assert passes(field_test(), page), (layout, page)
 
 
-@relation(HOLDS, domain="5 respellings x 8 layouts; on 4 regions of known content (a caption, a sentence, a "
+@relation(HOLDS, domain="4 respellings x 8 layouts; on 4 regions of known content (a caption, a sentence, a "
                         "table row, a mask)")
-@given(st.sampled_from(["spaces", "entity", "markup", "case", "breaks"]), LAYOUT,
+@given(st.sampled_from(["spaces", "entity", "markup", "breaks"]), LAYOUT,
        st.sampled_from(["Results of the trial", "We study parsing. It is hard.", "Rent 100", "__/__/____"]))
 def test_respelling_a_region_keeps_its_pass(how, layout, content):
     """A region whose content is written with other spacing, with `&nbsp;` for its spaces, inside inline
-    markup, in another case, or with a line break between its words passes as the region written plainly does.
-    [M155]
+    markup, or with a line break between its words passes as the region written plainly does. Case is kept, not
+    respelled: a region in another case fails (docs/scoring/verbatim.md, "Case is kept"; M242). [M155]
     Why it matters for a score: what the region holds is judged, not how its characters are spaced or
     styled."""
     # Given the region written plainly, passing
@@ -96,7 +96,7 @@ def test_respelling_a_region_keeps_its_pass(how, layout, content):
     # When it is respelled
     value = {"spaces": "  ".join(words), "entity": "&nbsp;".join(words),
              "markup": f"<b>{escaped(words[0])}</b> <i>{escaped(' '.join(words[1:]))}</i>" if len(words) > 1 else f"<b>{escaped(content)}</b>",
-             "case": content.upper(), "breaks": "<br>".join(words)}[how]
+             "breaks": "<br>".join(words)}[how]
     if layout in MARKDOWN and how in ("markup", "breaks", "entity"):
         value = " ".join(words)     # (markdown has no tags; the respelling is the html one)
     # Then it still passes
@@ -138,14 +138,14 @@ HTML_ONLY = {"entity", "markup", "breaks"}
 @relation(HOLDS, domain="6 spellings of the start x 6 of the end x 8 layouts x 2 values (blank, filled); and "
                         "each anchor glued in turn")
 @given(st.sampled_from(list(SPELLINGS)), st.sampled_from(list(SPELLINGS)), LAYOUT, st.booleans())
-def test_an_anchor_is_found_however_it_is_spaced_or_styled_and_not_when_its_words_are_glued(at_start, at_end,
-                                                                                            layout, filled):
+def test_an_anchor_is_found_however_it_is_spaced_or_styled_or_glued(at_start, at_end, layout, filled):
     """The start and the end, each written with other spacing, `&nbsp;`, inline markup, in another case or with
     a line break between its words (the two ends spelled independently), give the verdict the anchors written as
-    printed give: a blank field passes, a filled one fails. An anchor written with its words glued is not
-    found. [M159]
-    Why it matters for a score: an anchor is found under the one equivalence the page is read with, never under
-    a second, looser search, so a verbatim test's ends are where the page prints them."""
+    printed give: a blank field passes, a filled one fails. An anchor written with its words glued is found too:
+    a space of an anchor is free (docs/scoring/verbatim.md, Anchors: `Date of birth:` is found in `Dateofbirth:`);
+    an anchor with a letter changed is not (M244). [M159]
+    Why it matters for a score: an anchor is found at token edges under the one equivalence the page is read
+    with, its spaces free, so a verbatim test's ends are where the page prints them."""
     if layout in MARKDOWN:
         at_start, at_end = (x if x not in HTML_ONLY else "as printed" for x in (at_start, at_end))
     value = "1990" if filled else ""
@@ -156,10 +156,10 @@ def test_an_anchor_is_found_however_it_is_spaced_or_styled_and_not_when_its_word
     ends = {TARGET: SPELLINGS[at_start](TARGET), NEXT: SPELLINGS[at_end](NEXT)}
     page = LAYOUTS[layout]([(ends.get(label, label), v) for label, v in fields])
     assert passes(field_test(), page) is not filled, (at_start, at_end, layout, page)
-    # When either anchor is glued; Then it is not found
+    # When either anchor is glued; Then it is found as written (a space of an anchor is free): the verdict stays
     for glued in (TARGET, NEXT):
         page = LAYOUTS[layout]([(label.replace(" ", "") if label == glued else label, v) for label, v in fields])
-        assert not passes(field_test(), page), (glued, layout, page)
+        assert passes(field_test(), page) is not filled, (glued, layout, page)
 
 
 # ------------------------------------------------------------------------------------------ what fails

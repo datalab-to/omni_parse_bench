@@ -76,7 +76,8 @@ def test_absent_is_not_present_on_a_page_without_images(html, md):
 @pytest.mark.parametrize("html", [f"<img alt='{H}'>", f"<p>x</p><img src='a.png' alt=\"Patient: {H}\" />",
                                   f"![{H}](a.png)", f"<figure><img alt='{H}'><figcaption>Fig. 1</figcaption></figure>"])
 def test_an_image_description_is_not_read_though_present_reads_it(html):
-    assert R.present(text_claims.Present(text_claims.Text(H, 3)), views.html(html))[0]
+    # alt_text_out (design 2, decision 4): present no longer reads an image description either
+    assert not R.present(text_claims.Present(text_claims.Text(H, 3)), views.html(html))[0]
     assert verdict(html + "<p>Fig. 1</p>") == (True, "")
     # Note: an image alone is an output with nothing to read: it fails like an empty one (tests/test_empty_gate.py)
     if "<p>" not in html and "<figcaption>" not in html:
