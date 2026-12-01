@@ -120,6 +120,16 @@ def wholly_raised_as_baseline(tokens: list[Token]) -> list[Token]:
     return tokens if out is None else out
 
 
+def _raised_run(text: str) -> bool:
+    """A non-empty run of superscript digit glyphs."""
+    return bool(text) and all(ch in _SUPERSCRIPTS for ch in text)
+
+
+def _no_alnum_or_raised(text: str) -> bool:
+    """Whether `text` holds no letter, digit or superscript digit glyph."""
+    return not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in text)
+
+
 def cells(
     tokens: list[Token],
     point: str,
@@ -166,7 +176,7 @@ def cells(
             and "quantity_spec" in rules
             and not keep_marks
             and t.text
-            and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in t.text)
+            and _no_alnum_or_raised(t.text)
             and i > 0
             and ((tokens[i - 1].end == tokens[i].start and tokens[i - 1].cls not in (SPACE, BREAK))
                  or (i > 1 and tokens[i - 1].cls == SPACE and tokens[i - 2].cls not in (SPACE, BREAK)))
@@ -192,7 +202,7 @@ def cells(
             # B20: a mark between digits is no space
             and not (not gold and "quantity_spec" in rules and _between_digits(tokens, i))
             and not (
-                gold and "quantity_spec" in rules and t.text and all(ch in _SUPERSCRIPTS for ch in t.text)
+                gold and "quantity_spec" in rules and _raised_run(t.text)
             )
         ):
             if not gold and "sup_digits" in rules and _sup_digits(tokens, i):
@@ -206,7 +216,7 @@ def cells(
                         if in_word else Cell(d, "d", i, False, x == len(t.text) - 1, True, group)
                     )
             elif (
-                not gold and "quantity_spec" in rules and t.text and all(ch in _SUPERSCRIPTS for ch in t.text)
+                not gold and "quantity_spec" in rules and _raised_run(t.text)
             ):
                 # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own
                 # reading): the page's, free to leave out
@@ -1365,7 +1375,7 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
     found: set[tuple[int, str]] = set()
     for x, (i, t) in enumerate(pieces):
         raised = (
-            (t.cls == SYM and t.text and all(ch in _SUPERSCRIPTS for ch in t.text))
+            (t.cls == SYM and _raised_run(t.text))
             or (t.cls == MARK and ("sup" in t.markup or t.text.isdigit()))
         )
         if not raised or x == 0 or pieces[x - 1][1].cls != WORD:
@@ -2404,7 +2414,7 @@ def _raised_glyph_run(pieces, x: int, i: int) -> bool:
         b += 1
     return a > 0 and pieces[a - 1][1].cls in (WORD, SYM, QTY) and all(
         p.cls == SPACE
-        or (p.cls == SYM and p.text and not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in p.text)) for _,
+        or (p.cls == SYM and p.text and _no_alnum_or_raised(p.text)) for _,
         p in pieces[a : b + 1])
 
 
@@ -2416,7 +2426,7 @@ def _glyph_marks(pieces, tokens):
     # 13:50 D: the glyphs of one raised run (`Browser²⁴`, held whole by the reader) are one raised token, as
     # `<sup>24</sup>` is one Mark
     for i, t in pieces:
-        if (joined and t.cls == SYM and t.text and all(ch in _SUPERSCRIPTS for ch in t.text)
+        if (joined and t.cls == SYM and _raised_run(t.text)
                 and joined[-1][1].cls == SYM
                 and joined[-1][1].end == t.start and all(ch in _SUPERSCRIPTS for ch in joined[-1][1].text)):
             joined[-1] = (
@@ -2436,7 +2446,7 @@ def _glyph_marks(pieces, tokens):
     raised = _exponents(pieces, tokens, strict=True)
     out = []
     for x, (i, t) in enumerate(pieces):
-        if (t.cls in (SYM, MARK) and t.text and all(ch in _SUPERSCRIPTS for ch in t.text) and x > 0
+        if (t.cls in (SYM, MARK) and _raised_run(t.text) and x > 0
                 and pieces[x - 1][1].cls == WORD
                 and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
             digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
