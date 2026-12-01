@@ -2334,8 +2334,13 @@ def _combining_blanks(pieces):
             x += 1
             continue
         joined, blanks, y, last = t, [], x, i
-        while (y + 2 < len(pieces) and pieces[y + 1][1].cls == SPACE and len(pieces[y + 1][1].text) == 1
-                and pieces[y + 2][1].cls in (WORD, SYM)
+        # Note: a line break inside a block is a blank here too (a gold's newline, a page's <br>); a paragraph
+        # or cell seam is not
+        while (y + 2 < len(pieces) and len(pieces[y + 1][1].text) == 1
+               and pieces[y + 2][1].cls in (WORD, SYM)
+               and (pieces[y + 1][1].cls == SPACE
+                    or (pieces[y + 1][1].cls == BREAK
+                        and pieces[y + 1][1].block == pieces[y + 2][1].block))
                and pieces[y + 2][1].text and unicodedata.category(pieces[y + 2][1].text[0]) in ("Mn", "Mc")
                and pieces[y + 2][1].cell == t.cell
                and pieces[y + 1][0] == last + 1 and pieces[y + 2][0] == last + 2
