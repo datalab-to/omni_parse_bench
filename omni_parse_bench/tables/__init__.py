@@ -13,7 +13,8 @@ from typing import Literal, NamedTuple
 
 from bs4 import Comment, Declaration, Doctype, ProcessingInstruction
 
-from omni_parse_bench.reading import reader, views
+from omni_parse_bench.reading import views
+from omni_parse_bench.reading.reader import htmltree
 from omni_parse_bench.tables import grid as tablegrid
 from omni_parse_bench.tables import reads as tablereads
 
@@ -242,11 +243,11 @@ def _span(value: str | int | None) -> int:
 
 
 def _fresh_soup(html: str):
-    return _soup_of(reader._parse(html, True))
+    return _soup_of(htmltree._parse(html, True))
 
 
 def _soup_of(root):
-    """The tree of the reader's html5lib parse (`reader._parse`, the WHATWG algorithm) as a soup, which this
+    """The tree of the reader's html5lib parse (`htmltree._parse`, the WHATWG algorithm) as a soup, which this
     module walks: one parse for the reader and the tables, so a stray `<` that html.parser reads as a tag
     start (`<td><High school</td>`) cuts a cell here only where it cuts one there."""
     import bs4

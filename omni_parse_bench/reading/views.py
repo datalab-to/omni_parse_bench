@@ -298,10 +298,9 @@ def _math(m: re.Match[str]) -> str:
     elif "<" in body:
         if _MATHML_SCRIPT.search(body):
             # 10:30 (d): a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
-            from . import reader
-            from .reader import wraps
+            from .reader import htmltree, wraps
 
-            el = reader._parse(f"<math>{body}</math>").find(".//math")
+            el = htmltree._parse(f"<math>{body}</math>").find(".//math")
             if el is not None:
                 return f"${wraps._mathml_tex(el).strip()}$"
         return f" {_html.unescape(re.sub(r'<[^<>]+>', '', body))} "
