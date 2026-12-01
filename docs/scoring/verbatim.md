@@ -91,9 +91,7 @@ What the test ignores:
 | I | spacing, case and markup inside the region | `Abstract` … `Introduction`: `We study parsing. It is hard.` | `<h2>ABSTRACT</h2><p>We  study <b>parsing</b>.<br>It is hard.</p><h2>Introduction</h2>` | pass | `vb-spacing` |
 | I | a compound broken at a line end | page start … page end: `A self-aware system` | `A self-<br>aware system` | pass | `vb-hyphen` |
 | I | a word broken at a line end, joined in the gold | page start … page end: `Our developers` | `Our develop-<br>ers` | pass | `vb-hyphen-joined` |
-| I | a date's hyphens written as slashes, within the budget: a hyphen after a digit joins two numbers | page start … page end: `Issued 12-05-2021` (md 2) | `Issued 12/05/2021` | pass | `vb-range` |
 | I | a sign written with a space, within the budget | page start … page end: `x = -5` (md 1) | `x = - 5` | pass | `vb-spaced-sign` |
-| I | a unit exponent written with a space, within the budget | page start … page end: `Unit kg-1` (md 1) | `Unit kg -1` | pass | `vb-unit-exponent` |
 | I | a code's hyphen after a letter written as a space, within the budget: no sign | page start … page end: `Strain COVID-19` (md 1) | `Strain COVID 19` | pass | `vb-code-hyphen` |
 | I | the region runs across a table, cell by cell | `Table 2. Costs` … `The costs fell`: `Rent 100 Fuel 70` | `<p>Table 2. Costs</p><table><tr><td>Rent</td><td>100</td></tr><tr><td>Fuel</td><td>70</td></tr></table><p>The costs fell.</p>` | pass | `vb-across-table` |
 | I | nothing after a table's last cell | `Fuel 70` … `The costs fell`: nothing | `<table><tr><td>Rent</td><td>100</td></tr><tr><td>Fuel</td><td>70</td></tr></table><p>The costs fell.</p>` | pass | `vb-table-end` |
@@ -110,11 +108,7 @@ What it does not look at, so a wrong output passes:
 | B | an image description in the region is not read | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: <img alt='12/03/1985'></p><p>Place of birth: Paris</p>` | pass | `vb-alt` |
 | B | text before the start is outside the region | `Date of birth:` … `Place of birth:`: nothing | `<p>12/03/1985 Date of birth:</p><p>Place of birth: Paris</p>` | pass | `vb-before-start` |
 | B | a header-row table reads its labels first, then its values | `Date of birth:` … `Place of birth:`: nothing | `<table><tr><td>Date of birth:</td><td>Place of birth:</td></tr><tr><td>12/03/1985</td><td>Paris</td></tr></table>` | pass | `vb-header-row` |
-| B | a percent sign written as a per mille sign, within the budget: a percent sign is text | page start … page end: `Rate 5%` (md 1) | `Rate 5‰` | pass | `vb-percent` |
 | B | a range's hyphen written as a plus, within the budget: a plus after a value is an operator | page start … page end: `Readings 10-12` (md 1) | `Readings 10+12` | pass | `vb-range-plus` |
-| B | a percent sign dropped, within the budget | page start … page end: `Rate 5%` (md 1) | `Rate 5` | pass | `vb-percent-dropped` |
-| B | a space after a comma before four digits, within the budget: such a comma is a list comma | page start … page end: `June 7,2016` (md 1) | `June 7, 2016` | pass | `vb-list-comma` |
-| B | a plus after a value dropped, within the budget: it is an operator | page start … page end: `Sum 1 +2` (md 1) | `Sum 1 2` | pass | `vb-operator-dropped` |
 | B | letters added within the budget | `Table 3` … `Mean`: `Results of the trial` (md 2) | `<p>Table 3 Results of the trial a</p><p>Mean</p>` | pass | `vb-budget-letters` |
 <!-- /cases -->
 
@@ -123,7 +117,6 @@ An image description is not page text, for `verbatim` or for `present`:
 <!-- cases:verbatim-alt -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| I | `present` reads an image description | `a bar chart of rates by year` | `<p>Figure 2</p><img alt='A bar chart of rates by year'><p>Source: WHO</p>` | pass | `vb-alt-present` |
 | P | `verbatim` does not: author regions only where no figure is | `Figure 2` … `Source: WHO`: `A bar chart of rates by year` | `<p>Figure 2</p><img alt='A bar chart of rates by year'><p>Source: WHO</p>` | fail | `vb-alt-region` |
 <!-- /cases -->
 
@@ -132,37 +125,44 @@ What it penalizes:
 <!-- cases:verbatim-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | a value in a blank field | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: 12/03/1985</p><p>Place of birth: Paris</p>` | fail: `between 'Date of birth:' and 'Place of birth:' holds '12/03/1985' where the gold has nothing (10 edits, max_diffs 0)` | `vb-filled` |
-| P | a filler for a blank | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: N/A</p><p>Place of birth: Paris</p>` | fail: `between 'Date of birth:' and 'Place of birth:' holds 'n/a' where the gold has nothing (3 edits, max_diffs 0)` | `vb-filler` |
+| P | a value in a blank field | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: 12/03/1985</p><p>Place of birth: Paris</p>` | fail: `between 'Date of birth:' and 'Place of birth:' holds '12/03/1985' where the gold has nothing (max_diffs 0)` | `vb-filled` |
+| P | a filler for a blank | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: N/A</p><p>Place of birth: Paris</p>` | fail: `between 'Date of birth:' and 'Place of birth:' holds 'N/A' where the gold has nothing (max_diffs 0)` | `vb-filler` |
 | P | a dash for a blank | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: —</p><p>Place of birth: Paris</p>` | fail | `vb-dash` |
 | P | the mask filled in | `Date of birth:` … `Place of birth:`: `__/__/____` | `<p>Name: Ann Lee</p><p>Date of birth: 12/03/1985</p><p>Place of birth: Paris</p>` | fail | `vb-mask-filled` |
-| P | the page written twice, one copy filled | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p><p>Name: Ann Lee</p><p>Date of birth: 1985</p><p>Place of birth: Paris</p>` | fail: `copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds '1985' where the gold has nothing (4 edits, max_diffs 0)` | `vb-second-copy` |
+| P | the page written twice, one copy filled | `Date of birth:` … `Place of birth:`: nothing | `<p>Name: Ann Lee</p><p>Date of birth: </p><p>Place of birth: Paris</p><p>Name: Ann Lee</p><p>Date of birth: 1985</p><p>Place of birth: Paris</p>` | fail: `copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds '1985' where the gold has nothing (max_diffs 0)` | `vb-second-copy` |
 | P | a value two cells right of the label | `Date of birth:` … `Place of birth:`: nothing | `<table><tr><td>Date of birth:</td><td></td><td>1985</td></tr><tr><td>Place of birth:</td><td>Paris</td></tr></table>` | fail | `vb-second-cell` |
 | P | a value in a second table | `Date of birth:` … `Place of birth:`: nothing | `<table><tr><td>Date of birth:</td></tr></table><table><tr><td>1985</td></tr></table><p>Place of birth: Paris</p>` | fail | `vb-split-table` |
-| P | a row added after a table, as a paragraph or a second table | `Fuel 70` … `The costs fell`: nothing | `<table><tr><td>Rent</td><td>100</td></tr><tr><td>Fuel</td><td>70</td></tr></table><p>Total 170</p><p>The costs fell.</p>` | fail: `between 'Fuel 70' and 'The costs fell' holds 'total 170' where the gold has nothing (9 edits, max_diffs 0)` | `vb-row-after` |
-| P | a sentence written twice (a loop) | `Abstract` … `Introduction`: `We study parsing. It is hard.` | `<p>Abstract</p><p>We study parsing. It is hard. It is hard.</p><p>Introduction</p>` | fail: `between 'Abstract' and 'Introduction' holds 'we study parsing. it is hard. it is hard.' where the gold has 'we study parsing. it is hard.' (12 edits, max_diffs 0)` | `vb-duplicate-sentence` |
+| P | a row added after a table, as a paragraph or a second table | `Fuel 70` … `The costs fell`: nothing | `<table><tr><td>Rent</td><td>100</td></tr><tr><td>Fuel</td><td>70</td></tr></table><p>Total 170</p><p>The costs fell.</p>` | fail: `between 'Fuel 70' and 'The costs fell' holds 'Total 170' where the gold has nothing (max_diffs 0)` | `vb-row-after` |
+| P | a sentence written twice (a loop) | `Abstract` … `Introduction`: `We study parsing. It is hard.` | `<p>Abstract</p><p>We study parsing. It is hard. It is hard.</p><p>Introduction</p>` | fail: `between 'Abstract' and 'Introduction' holds 'We study parsing. It is hard. It is hard.' where the gold has 'We study parsing. It is hard.' (max_diffs 0)` | `vb-duplicate-sentence` |
 | P | a sentence added to a caption | `Table 3` … `Mean`: `Results of the trial` (md 2) | `<p>Table 3 Results of the trial. Source: WHO</p><p>Mean</p>` | fail | `vb-caption-added` |
-| P | a number changed, within the budget | `Table 3` … `Mean`: `Results of 2019` (md 2) | `<p>Table 3 Results of 2018</p><p>Mean</p>` | fail: `between 'Table 3' and 'Mean' holds 'results of 2018' where the gold has 'results of 2019' (a number differs)` | `vb-number-in-budget` |
-| P | a number split by a space | page start … page end: `Total 12500` | `Total 12 500` | fail: `the page holds 'total 12 500' where the gold has 'total 12500' (1 edit, max_diffs 0)` | `vb-number-split` |
+| P | a number changed, within the budget | `Table 3` … `Mean`: `Results of 2019` (md 2) | `<p>Table 3 Results of 2018</p><p>Mean</p>` | fail: `between 'Table 3' and 'Mean' holds 'Results of 2018' where the gold has 'Results of 2019' (max_diffs 2)` | `vb-number-in-budget` |
+| P | a number split by a space | page start … page end: `Total 12500` | `Total 12 500` | fail: `the page holds 'Total 12 500' where the gold has 'Total 12500' (max_diffs 0)` | `vb-number-split` |
 | P | text of the region left out | `Abstract` … `Introduction`: `We study parsing. It is hard.` | `<p>Abstract</p><p>We study parsing.</p><p>Introduction</p>` | fail | `vb-missing-text` |
 | P | the start not on the page | `Date of birth:` … `Place of birth:`: nothing | `<p>Place of birth: Paris</p>` | fail: `start 'Date of birth:' not found whole, at a word edge` | `vb-no-start` |
 | P | the end not on the page | `Date of birth:` … `Place of birth:`: nothing | `<p>Date of birth:</p>` | fail: `end 'Place of birth:' not found whole, at a word edge` | `vb-no-end` |
 | P | the end only before the start | `Date of birth:` … `Place of birth:`: nothing | `<p>Place of birth: Paris</p><p>Date of birth:</p>` | fail: `no end 'Place of birth:' after start 'Date of birth:'` | `vb-end-first` |
 | P | words glued together: a space is text | `Abstract` … `Introduction`: `We study parsing.` | `<p>Abstract WeStudyParsing. Introduction</p>` | fail | `vb-glued` |
-| P | a word split in two | page start … page end: `Please sign into the portal` | `Please sign in to the portal` | fail: `the page holds 'please sign in to the portal' where the gold has 'please sign into the portal' (1 edit, max_diffs 0)` | `vb-split-word` |
-| P | a hyphen inside a word dropped (`re-sign` is not `resign`) | page start … page end: `re-sign the lease` | `resign the lease` | fail: `the page holds 'resign the lease' where the gold has 're-sign the lease' (1 edit, max_diffs 0)` | `vb-hyphen-dropped` |
+| P | a word split in two | page start … page end: `Please sign into the portal` | `Please sign in to the portal` | fail: `the page holds 'Please sign in to the portal' where the gold has 'Please sign into the portal' (max_diffs 0)` | `vb-split-word` |
+| P | a hyphen inside a word dropped (`re-sign` is not `resign`) | page start … page end: `re-sign the lease` | `resign the lease` | fail: `the page holds 'resign the lease' where the gold has 're-sign the lease' (max_diffs 0)` | `vb-hyphen-dropped` |
 | P | an underscore inside a name dropped | page start … page end: `set max_rows` | `set maxrows` | fail | `vb-underscore` |
-| P | a hyphen a line broke after, read as a space | page start … page end: `A self aware system` | `A self-<br>aware system` | fail: `the page holds 'a self-aware system' where the gold has 'a self aware system' (1 edit, max_diffs 0)` | `vb-hyphen-space` |
-| P | a sign changed, within the budget | page start … page end: `Net -12.5` (md 2) | `Net +12.5` | fail: `the page holds 'net +12.5' where the gold has 'net -12.5' (a number differs)` | `vb-sign` |
-| P | an exponent's sign changed, within the budget | page start … page end: `Concentration 1e-3 M` (md 1) | `Concentration 1e+3 M` | fail: `the page holds 'concentration 1e+3 m' where the gold has 'concentration 1e-3 m' (a number differs)` | `vb-exponent` |
-| P | a number in scientific notation split, within the budget | page start … page end: `Rate 1e3 per s` (md 1) | `Rate 1 3 per s` | fail: `the page holds 'rate 1 3 per s' where the gold has 'rate 1e3 per s' (a number differs)` | `vb-exponent-split` |
-| P | a sign before a currency symbol dropped, within the budget | page start … page end: `Gain -$1,234` (md 1) | `Gain $1,234` | fail: `the page holds 'gain $1,234' where the gold has 'gain -$1,234' (a number differs)` | `vb-sign-currency` |
-| P | a sign after a CJK character dropped, within the budget | page start … page end: `温度-3` (md 1) | `温度 3` | fail: `the page holds '温度 3' where the gold has '温度-3' (a number differs)` | `vb-cjk-sign` |
-| P | an underscore run at the end of a name dropped | page start … page end: `set token____` | `set token` | fail: `the page holds 'set token' where the gold has 'set token____' (4 edits, max_diffs 0)` | `vb-underscore-run` |
+| P | a hyphen a line broke after, read as a space | page start … page end: `A self aware system` | `A self-<br>aware system` | fail: `the page holds 'A self- aware system' where the gold has 'A self aware system' (max_diffs 0)` | `vb-hyphen-space` |
+| P | a sign changed, within the budget | page start … page end: `Net -12.5` (md 2) | `Net +12.5` | fail: `the page holds 'Net +12.5' where the gold has 'Net -12.5' (max_diffs 2)` | `vb-sign` |
+| P | an exponent's sign changed, within the budget | page start … page end: `Concentration 1e-3 M` (md 1) | `Concentration 1e+3 M` | fail: `the page holds 'Concentration 1e+3 M' where the gold has 'Concentration 1e-3 M' (max_diffs 1)` | `vb-exponent` |
+| P | a number in scientific notation split, within the budget | page start … page end: `Rate 1e3 per s` (md 1) | `Rate 1 3 per s` | fail: `the page holds 'Rate 1 3 per s' where the gold has 'Rate 1e3 per s' (max_diffs 1)` | `vb-exponent-split` |
+| P | a sign before a currency symbol dropped, within the budget | page start … page end: `Gain -$1,234` (md 1) | `Gain $1,234` | fail: `the page holds 'Gain $1,234' where the gold has 'Gain -$1,234' (max_diffs 1)` | `vb-sign-currency` |
+| P | a sign after a CJK character dropped, within the budget | page start … page end: `温度-3` (md 1) | `温度 3` | fail: `the page holds '温度 3' where the gold has '温度-3' (max_diffs 1)` | `vb-cjk-sign` |
+| P | an underscore run at the end of a name dropped | page start … page end: `set token____` | `set token` | fail: `the page holds 'set token' where the gold has 'set token____' (max_diffs 0)` | `vb-underscore-run` |
 | P | a decimal point written as a comma, within the budget | page start … page end: `Rate 1.25` (md 2) | `Rate 1,25` | fail | `vb-decimal` |
-| P | the start inside a longer label opens a region too: a start must be unique on the page | `Date of birth:` … `Place of birth:`: nothing | `<p>Date of birth:</p><p>Place of birth: Paris</p><p>Mother's Date of birth: 1960</p><p>Mother's Place of birth: Rome</p>` | fail: `copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds "1960 mother's" where the gold has nothing (13 edits, max_diffs 0)` | `vb-longer-label` |
+| P | the start inside a longer label opens a region too: a start must be unique on the page | `Date of birth:` … `Place of birth:`: nothing | `<p>Date of birth:</p><p>Place of birth: Paris</p><p>Mother's Date of birth: 1960</p><p>Mother's Place of birth: Rome</p>` | fail: `copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds "1960 Mother's" where the gold has nothing (max_diffs 0)` | `vb-longer-label` |
 | P | a footnote marker the content does not hold | `Abstract` … `Introduction`: `We study parsing.` | `<p>Abstract</p><p>We study parsing.<sup>1</sup></p><p>Introduction</p>` | fail | `vb-footnote` |
-| P | no anchors: a line added to the page | page start … page end: `Page intentionally left blank` | `<p>Page intentionally left blank</p><p>This page is empty.</p>` | fail: `the page holds 'page intentionally left blank this page is empty.' where the gold has 'page intentionally left blank' (20 edits, max_diffs 0)` | `vb-whole-page-extra` |
+| P | no anchors: a line added to the page | page start … page end: `Page intentionally left blank` | `<p>Page intentionally left blank</p><p>This page is empty.</p>` | fail: `the page holds 'Page intentionally left blank This page is empty.' where the gold has 'Page intentionally left blank' (max_diffs 0)` | `vb-whole-page-extra` |
+| P | a date's hyphens written as slashes: a date is one quantity, matched whole (law: qty_atomic) | page start … page end: `Issued 12-05-2021` (md 2) | `Issued 12/05/2021` | fail | `vb-range` |
+| P | a unit exponent written with a space reads as a signed number (law: qty_atomic) | page start … page end: `Unit kg-1` (md 1) | `Unit kg -1` | fail | `vb-unit-exponent` |
+| P | a percent sign written as a per mille sign: units are exact (law: qty_atomic) | page start … page end: `Rate 5%` (md 1) | `Rate 5‰` | fail | `vb-percent` |
+| P | a percent sign dropped: a quantity is matched whole (law: qty_atomic) | page start … page end: `Rate 5%` (md 1) | `Rate 5` | fail | `vb-percent-dropped` |
+| P | a space after a comma before four digits splits one quantity in two (law: qty_atomic) | page start … page end: `June 7,2016` (md 1) | `June 7, 2016` | fail | `vb-list-comma` |
+| P | a plus before a value dropped: `+2` is a signed quantity (law: qty_atomic) | page start … page end: `Sum 1 +2` (md 1) | `Sum 1 2` | fail | `vb-operator-dropped` |
+| P | `present` does not read an image description either (law: alt_text_out) | `a bar chart of rates by year` | `<p>Figure 2</p><img alt='A bar chart of rates by year'><p>Source: WHO</p>` | fail | `vb-alt-present` |
 <!-- /cases -->
 
 ## Building a verbatim test

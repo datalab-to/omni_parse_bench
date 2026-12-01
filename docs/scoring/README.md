@@ -57,12 +57,13 @@ What this means for a reader of scores:
 
 ## Two words used everywhere
 
-- **fold**: before any text comparison, the gold string and the output text are both put in one plain form:
-  lowercase (case kept for an arg with `exact_case`), spacing collapsed, look-alike characters (dashes, quotes, ligatures, full-width digits) made one,
-  math read as text, leaders and footnote brackets removed. Diacritics, punctuation and digits are kept. The full
-  list is in [internals.md](internals.md#fold).
-- **squeeze**: fold, then remove every space. A text test that fails tries once more on the squeezed strings, so
-  `TotalDue` matches `Total Due`.
+- **the chain**: the gold string and the output are read as tokens by one reader and compared at one point of
+  a chain, Id < Text < Cased < Words, by one edit distance ([chain.md](chain.md)). Text folds typography (dashes,
+  quotes, ligatures, full-width digits, leaders) and reads math as text; Cased also drops footnote marks and frees a
+  line break; Words also folds case (kept for an arg with `exact_case`, read at Cased). Diacritics, punctuation and
+  digits are kept. A quantity (`$5.00`, `4.8%`, `10kg`) matches only its own spelling.
+- **the space charge**: a space between two letters or digits costs one edit, whichever side lacks it
+  (`TotalDue` against `Total Due`); a space beside punctuation or a symbol is free both ways.
 
 ## How to read the tables
 
@@ -82,11 +83,9 @@ and in the case files under [tests/scoring_probes](../../tests/scoring_probes/).
 | blind spot | example | test types | shown by |
 |---|---|---|---|
 | where on the page the string is | `42` is found in `Page 42 of 100` | `present`, `repeat` | (case num-context) |
-| word edges | `Total` is found in `Totally` | `present`, `order` | (cases text-longer-word, ord-glued) |
-| image descriptions | `Total` is found in `<img alt='Total'>` | `present`, `order` | (cases text-alt, ord-alt) |
 | styling | struck-through text still counts; bold and italic are dropped | every html test but `format` | (case text-strike) |
 | table structure, outside `table_cell` | two adjacent cells read as one string | `present`, `order` | (case text-table-flat) |
-| the slack of an edit budget | with 1 edit, `ab` is found in `a` | `present`, `table_cell` | (cases text-short-fuzzy, cell-insertions) |
+| the slack of an edit budget | with 1 edit, `ab` is found in `a` | `present` | (case text-short-fuzzy) |
 | letters around an equation | `xy` is found in `$wxy$` | `present` (latex) | (case tex-letter-beside) |
 | unknown LaTeX commands | `x+y` is found in `$x+\foo y$` | `present` (latex) | (case tex-unknown-macro) |
 | a second copy elsewhere | `Alpha` before `Beta` passes on `Beta Alpha Beta` | `order` | (case ord-any-pair) |
@@ -116,9 +115,9 @@ the page to be blank). Each type's page gives its cases.
   [present-absent.md](present-absent.md), [format.md](format.md),
   [table_cell.md](table_cell.md), [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md): one page per test, each with the same shape:
   what it asks, its rules table, its blind spots.
-- [internals.md](internals.md): how an output becomes the text the tests compare: markdown to html, the text
+- [internals.md](internals.md): how an output becomes the text the tests read: markdown to html, the text
   view, the fold steps, the dollar reader, the edit budget, the hyphen rule, and what a gold must be to load.
-- [schema.md](schema.md): the claim contract, one row per test type, its quantifier and gate on an empty output; the order, region and label-order rules, each a named rule.
+- [schema.md](schema.md): the claim contract, one row per test type, its quantifier and gate on an empty output; what `order`, the `verbatim` region and the label order add.
 - [chain.md](chain.md): the normalizer chain (Id, Text, Cased, Words), the one distance, and the rules that decide a text match, each a named rule.
 - [reader.md](reader.md): the reader behind the scorer's text views: what it drops (hidden text, alt text), cells, tokens, scripts and quantities, and the rules that read them.
 

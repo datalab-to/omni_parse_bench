@@ -7,13 +7,13 @@ in `omni_parse_bench/reader.py`. The rules below change what a test can see; eac
 |---|---|
 | `visibility` | Text the page hides is not read: `hidden`, an inline style `display:none` or `visibility:hidden`, `<template>`, `<noscript>`, `<input type=hidden>`, and everything inside them. `aria-hidden` text is printed, so it is read. Stylesheets are not evaluated: a class that hides text is read as visible. |
 | `alt_text_out` | Image alt text (an `alt` attribute, a markdown `![..](..)`) is not page text. A figure contributes its caption. |
-| `cell_windows` | A window of text stops at a table cell: two cells never form one window, and a cell never joins text outside every table. Paragraphs and lines do not stop one. |
+| `cell_windows` | A window of text never joins two table rows, nor a cell and text outside every table; adjacent cells of one row may form one window, their seam read as one blank (`row_windows`). Paragraphs and lines do not stop one. |
 | `sup_exponent` | A `<sup>` (or a Unicode superscript) right after a digit is an exponent and part of the number: `10<sup>2</sup>` and `10²` are both `10^2`, never `10` and a footnote mark. |
 | `tokens` | Text is read as tokens at grapheme-cluster edges (below), not as characters. |
 | `text_fold` | The Id to Text fold (compatibility forms, typography, invisible characters, leaders, look-alike symbols) runs between the quantity scan and word tokenization, so Text tokens are fixed once per output. A quantity keeps its spelling through it. |
 
-Today the scorer's text views consult `visibility` and `alt_text_out`. The other three are rules of the reader
-itself, used by the steps that follow.
+The text view (`views.html`) applies `visibility` and `alt_text_out`; every text claim on the chain reads all of the
+reader's rules (`reader.RULES`), the ones above and the named rules in the sections below.
 
 ## One parser
 
@@ -65,7 +65,7 @@ CJK numerals (`三万`) are words.
 
 - `qty_suffix_across_sup`: after the exponent of a unit (the number whose dash `unit_exponent_dash` read) a unit word is the next unit, not a suffix of the exponent: `M−1s−1` and `M<sup>−1</sup>s<sup>−1</sup>` both read `M`, `−1`, `s`, `−1`, so a `1s` (one second) in the gold is never found in `M<sup>-1</sup>s`.
 
-- `qty_spaced_suffix`: one space between a number and a CJK magnitude (`十百千万億兆`, and with the rule on `萬` and `亿`) is part of the quantity, and its spelling drops it: `2100 万` and `2100万` are one spelling, at Text, Cased and Words. The space may be a no-break space or the line break of the source text (HTML reads it as a space); a `<br>` is not one, so a gold `2100 万` is not found in `2100<br>万`. A bare `3` is not found in `3 万` (it is 30000), and `億` and `亿` are two spellings of two magnitudes. A spaced Latin unit (`20 kg`, `6.5 ft`, `200 µL`) stays a number and a word, so a typo in it stays one edit (a claim that spaces it is also read glued, `gold_glued_units`).
+- `qty_spaced_suffix`: one space between a number and a CJK magnitude (`十百千万億兆萬亿`) is part of the quantity, and its spelling drops it: `2100 万` and `2100万` are one spelling, at Text, Cased and Words. The space may be a no-break space or the line break of the source text (HTML reads it as a space); a `<br>` is not one, so a gold `2100 万` is not found in `2100<br>万`. A bare `3` is not found in `3 万` (it is 30000), and `億` and `亿` are two spellings of two magnitudes. A spaced Latin unit (`20 kg`, `6.5 ft`, `200 µL`) stays a number and a word, so a typo in it stays one edit (a claim that spaces it is also read glued, `gold_glued_units`).
 - `unit_exponent_dash`: a minus after a unit word of the suffix list, with no digit before the word, perhaps with a `{` (`^{`) between (`kg{-1}`, `kg^{-1}`), is a `Sym` as in `kg-1`, and the number after it keeps the minus in its spelling: `kg{-1}` is the quantity `-1`, never `kg{1}` or `kg{-2}`, and a gold `1` is not found in it. A space before the dash keeps it a sign (`dm -3` beside `dm$^{-3}$`). `in` is left out (`in -5` is a word and a number). A one-letter capital that is also the letter of a code (`F-16`, `B-7`, `A-12`) is an exponent only when a number or another unit stands before it (`W m-1 K-1`, `5 K-1`) or the next unit follows the exponent (`M-1s-1`); otherwise the hyphen is no sign and the digits are unsigned (Gate 1, row B14).
 
 ## Leading-dot decimals and math spans (rules `leading_dot`, `math_spans`)
@@ -93,7 +93,7 @@ A hyphen directly after a letter (or a mark) and followed by one or more spaces 
 
 A dash after a one-letter unit symbol, of either case, is the dash of a unit exponent only when a number or another unit stands before the symbol (a space, `·`, `⋅`, `×` or `/` between) and the exponent is one digit (`W·K-1`, `5 m-3`, `M-1s-1`); an explicit superscript after a unit is always an exponent (`K<sup>-1</sup>`). Otherwise the hyphen follows a letter and is no sign: `F-16`, `model m-3`, `W·K-12`. The second reading of a stretch of a line (after a fold changed it) does not know what stood before the stretch, and takes the dash as an exponent when the symbol starts it.
 
-## One reading of a number claim (rule `number_on_chain`, Gate 1 row R17)
+## One reading of a number claim (Gate 1 row R17)
 
 A `number` argument is found as a `text` argument of no budget is: on the chain, with the same reader, so a quantity, its sign, its unit or percent sign and its edges are read one way in both. The number path and the text path give one verdict on one claim.
 
@@ -110,7 +110,7 @@ An ideographic or half-width full stop between two digits (`12。34`) is a decim
 
 A bracketed list of numbers (`[12, 13]`, `[3-5]`) is a footnote mark like `[12]`. The space that follows a mark left out of the reading (Cased and Words) is free in the output, so `Smith [12] and Jones` is `Smith and Jones` in present, order and repeat; the digits around a mark stay exact, and a gold that holds a mark compares it. Left open: `repeat` reads a list mark and a gold that holds its own mark on its own text view.
 
-## A footnote mark in the gold (rule `gold_marks_kept`, Gate 1 row B19)
+## A footnote mark in the gold (rule `marks_compared`, Gate 1 row B19)
 
 A bracket mark in the gold (`x[2] and y`, `Smith [12] and Jones`) is part of the gold's text and is compared at every point: a page without it, or with another mark in its place, does not hold the gold. A mark that only the page carries is still free.
 

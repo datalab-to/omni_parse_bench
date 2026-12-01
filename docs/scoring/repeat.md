@@ -36,7 +36,7 @@ is always one `present` finds.
 |---|---|---|---|---|---|
 | I | two copies, two expected | `Total` ×2 | `<p>Total</p><p>Total</p>` | pass | `rep-pass` |
 | I | letter case | `Total` ×1 | `TOTAL` | pass | `rep-case` |
-| I | spacing inside the line | `Total Due` ×1 | `To tal Due` | pass | `rep-spacing` |
+| P | a space inside a word costs an edit (law: SP-W) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
 | I | a copy in a table cell | `Total` ×1 | `<table><tr><td>Total</td></tr></table>` | pass | `rep-cell` |
 | I | an image description is not a copy | `Total` ×1 | `<p>Total</p><img alt='Total'>` | pass | `rep-alt-ignored` |
 | I | a word broken at a line end | `developers` ×1 | `develop- ers` | pass | `rep-line-hyphen` |
@@ -65,12 +65,12 @@ is always one `present` finds.
 | I | two copies, two expected | `1,240` ×2 | `<p>1,240</p><p>1,240</p>` | pass | `repn-pass` |
 | I | a copy in a table cell | `1,240` ×1 | `<table><tr><td>1,240</td></tr></table>` | pass | `repn-cell` |
 | I | a no-break space for the gold's space | `12 500` ×1 | `12&nbsp;500` | pass | `repn-space` |
-| I | a currency sign | `1,240.00` ×1 | `$1,240.00` | pass | `repn-currency` |
+| P | a currency sign: a quantity is matched whole (law: qty_atomic) | `1,240.00` ×1 | `$1,240.00` | fail | `repn-currency` |
 | I | parentheses around a copy | `4.8` ×1 | `(4.8)` | pass | `repn-parens` |
 | I | a full stop after a copy | `5` ×1 | `5.` | pass | `repn-stop` |
 | I | an en dash for the minus sign | `-4.8%` ×1 | `–4.8%` | pass | `repn-minus` |
 | I | an image description is not a copy | `1,240` ×1 | `<p>1,240</p><img alt='1,240'>` | pass | `repn-alt-ignored` |
-| B | a percent sign the gold lacks | `4.8` ×1 | `4.8%` | pass | `repn-percent-extra` |
+| P | a percent sign the gold lacks: a quantity is matched whole (law: qty_atomic) | `4.8` ×1 | `4.8%` | fail | `repn-percent-extra` |
 | B | any place on the page, a page number too | `42` ×1 | `Page 42 of 100` | pass | `repn-context` |
 | I | two copies in two cells | `1,240` ×2 | `<table><tr><td>1,240</td><td>1,240</td></tr></table>` | pass | `repn-lines` |
 | I | two copies on one line | `1,240` ×2 | `<p>1,240 1,240</p>` | pass | `repn-same-line` |

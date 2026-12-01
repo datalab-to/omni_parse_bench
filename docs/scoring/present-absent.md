@@ -22,9 +22,8 @@ yet.
 
 **The rule.** The test fails exactly where the same `present` test without the setting passes on the output
 with its images left out, and passes everywhere else: it is `not present` on what the page shows. The same search
-runs: the text view, after fold, within `max_diffs` edits, numbers exact at any budget, a page that glues its
-words searched with its spaces removed, and a word broken at a line end read joined (docs/scoring/
-present-text.md). So a near copy within the budget fails, in any case and spacing, in a table and in markdown
+runs: the normalizer chain at Words, within `max_diffs` edits, numbers exact at any budget, a space charged only
+between letters or digits, and a word broken at a line end read by the wrap law (docs/scoring/present-text.md). So a near copy within the budget fails, in any case and spacing, in a table and in markdown
 (cases ab-near, ab-case-spacing, ab-table, ab-markdown), and a copy that changes a digit does not (case
 ab-number-changed).
 
@@ -87,8 +86,8 @@ What it penalizes:
   faithful output that writes the lines the other way holds it (cases ab-text-order, ab-other-order). Write
   out every order the page admits, as plain text with a line per block, and run
   `runners.absent_collisions(readings, text_arg)` with the test's own text arg: author the test only where it
-  returns no reading. It runs the test's own search, so a match by fold, by glued words, by a line hyphen or
-  within the budget counts.
+  returns no reading. It runs the test's own search, so a match on the chain, by a line hyphen or within the
+  budget counts.
 - **Pick a reading long enough to be specific** (20 characters or more after fold, a name with its middle name,
   a whole line) and a budget no wider than the near copies a system writes (an initial dropped, a letter
   misread). The loader refuses a budget over a quarter of the folded length.

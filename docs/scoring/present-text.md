@@ -7,15 +7,18 @@ stay distinct from `A.1`, `太原.2020`, `(a).1` and `x).2`.
 
 **Asks:** this string appears somewhere in the page's text (or, with `blank_after`, that a form label is followed by nothing: [Blank fields](#blank-fields-blank_after)). 3,684 tests; family text; reads `html`.
 
-The test folds the gold and the page text ([README](README.md#two-words-used-everywhere)) and looks for the gold
-as a substring, allowing up to `max_diffs` character edits (a character substituted, inserted or deleted, or
-two adjacent characters swapped, is one edit). If that fails it tries again on the squeezed strings,
-then once more allowing a hyphen at a line end to be kept or dropped. It does not ask where the string is, what
-element holds it, or what is next to it. The page text includes image descriptions (`alt`) and reads a table cell
-by cell ([internals.md](internals.md#the-text-view)).
+The test reads the gold and the page on the chain at Words ([README](README.md#two-words-used-everywhere),
+[chain.md](chain.md)) and looks for a window of the page within `max_diffs` edits of the gold (a grapheme
+cluster substituted, inserted or deleted, or two adjacent ones swapped, is one edit). A window starts and ends at
+word edges; a space between two letters or digits costs one edit, whichever side lacks it; a quantity (`$5.00`,
+`4.8%`, `10kg`) matches only its own spelling; a hyphen at a line end may be read kept or dropped. A leader, a run
+of 4 or more dots (`…` counts 3) or of 3 or more dashes at a line or cell end or before a number, is layout; a
+shorter run, or one between two words, is content. The test does not ask where the string is or what element
+holds it. Image descriptions (`alt`) are not page text, and a window may run across adjacent cells of one table
+row ([internals.md](internals.md#the-text-view)).
 
-Case is folded, unless the arg sets `exact_case`: then the same search, squeeze and hyphen retry run on
-strings that keep their case (every other fold still applies), so `iPhone` does not pass for `iphone`
+Case is folded, unless the arg sets `exact_case`: then the same search runs at Cased, which keeps the case of
+words (every other fold still applies), so `iPhone` does not pass for `iphone`
 (cases `text-exact-case`, `text-exact-case-line-hyphen-wrong`) and does pass in its case through every other
 difference (cases `text-exact-case-kept`, `text-exact-case-folds`, `text-exact-case-line-hyphen`). With edits
 to spend, a changed letter's case costs one, so `exact_case` and a `max_diffs` above 0 exclude each other and the loader refuses the pair.
@@ -29,13 +32,11 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | letter case | `Total Due` | `TOTAL due` | pass | `text-case` |
 | I | Greek case | `α` | `Α` | pass | `text-case-greek` |
-| I | spacing inside the string | `Total Due` | `TotalDue` | pass | `text-spacing` |
 | I | bold, italic, strike tags | `Total Due` | `<p><b>Total</b> <s>Due</s></p>` | pass | `text-markup` |
 | I | dash family (hyphen, en dash, minus) | `a-b` | `a–b` | pass | `text-dash` |
 | I | quote family | `it's` | `it’s` | pass | `text-quote` |
 | I | ligature | `final` | `ﬁnal` | pass | `text-ligature` |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
-| I | superscript digit | `m2` | `m²` | pass | `text-superscript` |
 | I | zero-width space | `ab` | `a` U+200B `b` | pass | `text-zero-width` |
 | I | footnote marker in brackets | `Smith` | `Smith[1]` | pass | `text-footnote` |
 | I | footnote marker in `<sup>` | `Probiotic` | `<p>Probiotic<sup>1</sup></p>` | pass | `text-sup-marker` |
@@ -66,18 +67,11 @@ What it does not look at, so a wrong output passes:
 <!-- cases:text-blind -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| B | with `exact_case`, the string in an image description in its case | `Total` (exact case) | `<img alt='Total'>` | pass | `text-exact-case-alt` |
 | B | with `exact_case`, text styled to look uppercase counts as the case it is written in | `nasa` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | pass | `text-exact-case-css-lower` |
 | B | struck-through text still counts | `Total Due` | `<p><s>Total Due</s></p>` | pass | `text-strike` |
 | B | the string repeated in a loop | `Total Due` | `Total Due Total Due Total Due` | pass | `text-loop` |
-| B | a longer word holds the string | `Total` | `Totally` | pass | `text-longer-word` |
-| B | a letter glued to a number | `4.8` | `a4.8` | pass | `text-letter-beside` |
-| B | a currency sign the gold lacks | `5.00` | `$5.00` | pass | `text-currency-extra` |
-| B | the string only in an image description | `Total` | `<img alt='Total'>` | pass | `text-alt` |
-| B | a superscript digit after a letter read as a footnote marker | `area in m is` | `<p>area in m<sup>2</sup> is</p>` | pass | `text-sup-unit` |
 | B | two adjacent cells read as one string | `1 2` | `<table><tr><td>1</td><td>2</td></tr></table>` | pass | `text-table-flat` |
 | B | a short gold with an edit to spend | `ab` (md 1) | `a` | pass | `text-short-fuzzy` |
-| B | a unit changed within the budget | `Rate 5%` (md 1) | `Rate 5‰` | pass | `text-budget-unit` |
 | B | a letter changed into another real word | `Take it from the list` (md 1) | `Take it form the list` | pass | `text-budget-real-word` |
 | B | a negation dropped, at a budget that pays for it | `It does not work well` (md 4) | `It does work well` | pass | `text-budget-negation` |
 <!-- /cases -->
@@ -87,7 +81,7 @@ What it penalizes:
 <!-- cases:text-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | a changed letter | `Total` | `Totel` | fail: `'Total' not found (best 0.800 < 1.000); closest 'totel'` | `text-changed` |
+| P | a changed letter | `Total` | `Totel` | fail: `[chain] 'Total' not found within 0 edits at Words` | `text-changed` |
 | P | a negation left out of a page | `¬p` | `<p>p</p>` | fail | `text-math-negation-dropped` |
 | P | more edits than `max_diffs` | `Total` (md 1) | `Tutel` | fail | `text-over-budget` |
 | P | each inserted letter is an edit | `lorem ipsum dolor sit amet` (md 2) | `lorem izpsum dolqor sit amjet` | fail | `text-inserted` |
@@ -115,33 +109,42 @@ What it penalizes:
 | P | with `exact_case`, an uppercase gold on text that only looks uppercase (`text-transform`) | `NASA` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | fail | `text-exact-case-css-upper` |
 | P | with `exact_case`, a capital on text in small caps written in lower case | `Nasa` (exact case) | `<p><span style='font-variant:small-caps'>nasa</span></p>` | fail | `text-exact-case-small-caps` |
 | P | a case change that changes letters | `straße` | `STRASSE` | fail | `text-case-mapping` |
+| P | a space dropped between two letters costs an edit (law: SP-W) | `Total Due` | `TotalDue` | fail | `text-spacing` |
+| P | a superscript digit after a letter is a footnote mark, not a digit (law: marks_free) | `m2` | `m²` | fail | `text-superscript` |
+| P | with `exact_case`, the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` (exact case) | `<img alt='Total'>` | fail | `text-exact-case-alt` |
+| P | a longer word holds the string: a word is matched whole (law: word_edges) | `Total` | `Totally` | fail | `text-longer-word` |
+| P | a letter glued to a number makes one word (law: glue_edges) | `4.8` | `a4.8` | fail | `text-letter-beside` |
+| P | a currency sign the gold lacks: a quantity is matched whole (law: qty_atomic) | `5.00` | `$5.00` | fail | `text-currency-extra` |
+| P | the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` | `<img alt='Total'>` | fail | `text-alt` |
+| P | a superscript digit after a unit is its exponent (law: quantity_spec §2.5) | `area in m is` | `<p>area in m<sup>2</sup> is</p>` | fail | `text-sup-unit` |
+| P | a unit changed within the budget: units are exact (law: qty_atomic) | `Rate 5%` (md 1) | `Rate 5‰` | fail | `text-budget-unit` |
 <!-- /cases -->
 
 ## The digit edge
 
-A substring test would find `40` in `400`. To prevent that, an exact match does not count when a gold that starts
-(or ends) with a digit continues a longer number in the output: a digit, a sign, or a separator then a digit is
-glued to it. One clean copy anywhere is enough.
+A gold that starts (or ends) with a digit is not found inside a longer number: a window starts and ends at token
+edges, and a number with its sign, separators, currency, percent sign or glued unit is one token, so `40` is not
+found in `400`. One clean copy anywhere is enough.
 
 <!-- cases:text-digit-edge -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | a digit continues the number | `Total: 40` | `Total: 400` | fail: `'Total: 40' found only inside a longer number` | `edge-digit-after` |
+| P | a digit continues the number | `Total: 40` | `Total: 400` | fail: `[chain] 'Total: 40' not found within 0 edits at Words` | `edge-digit-after` |
 | P | a digit before the number | `4.8` | `14.8` | fail | `edge-digit-before` |
 | P | a minus sign glued before | `4.8` | `-4.8` | fail | `edge-sign` |
 | P | a plus sign glued before | `4.8` | `+4.8` | fail | `edge-plus` |
 | P | a separator and a digit after | `4.8` | `4.8.5` | fail | `edge-separator` |
 | I | one clean copy is enough | `4.8` | `-4.8 and 4.8` | pass | `edge-one-clean` |
 | I | a hyphen after a letter or digit is not a sign | `4.8` | `12-4.8` | pass | `edge-hyphen` |
-| I | parentheses, a percent sign, a full stop | `4.8` | `(4.8%).` | pass | `edge-paren` |
+| P | parentheses and a full stop are free, but a percent sign is part of the quantity (law: qty_atomic) | `4.8` | `(4.8%).` | fail | `edge-paren` |
 | P | a gold ending in a digit is guarded at that end | `x1` | `x12` | fail | `edge-end-digit` |
-| B | a gold ending in a letter is not | `x1` | `x1y` | pass | `edge-end-letter` |
+| P | a gold ending in a letter is not either: `x1y` is one word (law: word_edges) | `x1` | `x1y` | fail | `edge-end-letter` |
 | P | spacing removed, then judged on the spaced text | `1 2` | `123` | fail | `edge-squeeze-glued` |
 | P | a space splits a number, so the squeeze never joins two | `1 2` | `12 3` | fail | `edge-squeeze-spaced` |
 | P | a spaced copy is two numbers | `40` | `400 4 0` | fail | `edge-glued-and-spaced` |
 | P | digits spaced out | `305357` | `3 0 5 3 5 7` | fail | `edge-squeeze-digits` |
-| I | spacing between a word and a number stays free | `Total 40` | `Total40` | pass | `edge-squeeze-word` |
-| P | with `max_diffs` 1, an exact match is still guarded | `Total: 40` (md 1) | `Total: 400` | fail: `'Total: 40' found only inside a longer number` | `edge-fuzzy` |
+| P | a space dropped between a word and a number costs an edit (law: SP-W) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
+| P | with `max_diffs` 1, an exact match is still guarded | `Total: 40` (md 1) | `Total: 400` | fail: `[qty_atomic] 'Total: 40' not found within 1 edits at Words` | `edge-fuzzy` |
 <!-- /cases -->
 
 A fuzzy match (one that spends an edit) is not checked here; a gold with a digit keeps its numbers
@@ -149,9 +152,8 @@ exact instead ([Numbers are exact](#numbers-are-exact)).
 
 ## Numbers are exact
 
-A gold that holds a digit must match with each of its numbers whole and unchanged, after fold, at any
-`max_diffs`: an edit may not change, add, drop, split or join a number, the squeezed retry never joins two, and
-the matched text may not end inside one. A number is digit runs joined by a single `.` between digits, or by a
+A gold that holds a digit must match with each of its numbers whole and unchanged, at any `max_diffs`: an edit
+may not change, add, drop, split or join a number (`qty_atomic`), and the matched text may not end inside one. A number is digit runs joined by a single `.` between digits, or by a
 single `,` before exactly three digits: `1.2`, `1,240`, `12.05.2021`. A comma before one, two or four digits is a
 list comma, not part of a number (`0.39, 1.56`, `1,2`, `7,2016`), and so is one followed by a space. A leading `.`
 (`.5`) after white space, a bracket or an operator is part of a number. Its separators are part of it: `1,2` or
@@ -184,7 +186,7 @@ a budget can still drop it, and a spaced minus in the middle of a text (`was −
 <!-- cases:text-numbers -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | with an edit to spend, a different number | `Total: 41` (md 1) | `Total: 400` | fail: `'Total: 41' not found with its numbers exact (a number differs, or one was added, split or joined)` | `text-fuzzy-wrong-gold` |
+| P | with an edit to spend, a different number | `Total: 41` (md 1) | `Total: 400` | fail: `[chain] 'Total: 41' not found within 1 edits at Words` | `text-fuzzy-wrong-gold` |
 | P | a changed digit | `Total: 41` (md 3) | `Total: 40` | fail | `num-fuzzy-digit` |
 | P | a number split by a space | `Total: 41` (md 1) | `Total: 4 1` | fail | `num-fuzzy-split` |
 | P | a number split by a point | `Total: 41` (md 3) | `Total 4.1` | fail | `num-fuzzy-point` |
@@ -198,7 +200,7 @@ a budget can still drop it, and a spaced minus in the middle of a text (`was −
 | P | a leading point is part of the number | `Area .5 ha` (md 2) | `Area 5 ha` | fail | `txt-leading-point` |
 | P | a zero the page adds before a leading point is a digit the guard refuses | `Area .150 (4.07)` (md 1) | `Area 0.150 (4.07)` | fail | `txt-leading-zero` |
 | I | a space after a comma between numbers is free | `CI (1.13, 3.99) here` (md 1) | `CI (1.13,3.99) here` | pass | `txt-comma-space` |
-| I | so is a space dropped from a date list | `on 12, 19 November 2012` (md 1) | `on 12,19 November 2012` | pass | `txt-comma-space-date` |
+| P | a space dropped from a date list joins two numbers into one quantity (law: qty_atomic) | `on 12, 19 November 2012` (md 1) | `on 12,19 November 2012` | fail | `txt-comma-space-date` |
 | P | a digit of another script is another number | `3.` (md 1) | `๓.` | fail | `num-fuzzy-script` |
 | P | a lost minus sign | `Net -5 total` (md 2) | `Net 5 total` | fail | `txt-sign-lost` |
 | P | a minus sign added | `Net 5 total` (md 2) | `Net -5 total` | fail | `txt-sign-added` |
@@ -212,9 +214,9 @@ a budget can still drop it, and a spaced minus in the middle of a text (`was −
 
 ## Footnote markers
 
-The page text reads a footnote marker as a spaced number: `Smith[1]` as `smith 1`, and `Smith<sup>1</sup>` the
-same way. When the gold is not found, the test tries once more with the page's markers dropped, so a marker
-inside the gold's span costs nothing (case text-sup-inside). A marker is:
+A footnote marker is a `Mark` token. At Text it is kept; from Cased on (so at Words, where `present` reads) a
+marker the page carries is free, so a marker inside the gold's span costs nothing (case text-sup-inside). A marker
+the gold writes is compared ([reader.md](reader.md)). A marker is:
 
 - a bracketed `[n]` or `[^n]` (one to three digits, or one to three letters or digits after `^`), unless it
   stands between two digits (`12[3]4` keeps it, so the two numbers never join);
@@ -264,7 +266,7 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   gold puts it in the label (`3 Date of birth:`) or lists what precedes it as a stop.
 - **In running text,** the region runs from the label to the first later stop or copy of the label, or to the end of the
   page. Remove one copy of `printed`; the field is blank when only white space and the characters `_`, `.`, `·` and `…`
-  remain. Three or more of `_`, `.` or `-` already fold away as a leader; `__` and `..` stay, and are blank here; a lone
+  remain. A leader (above) is already layout; `__` and `..` stay, and are blank here; a lone
   `-`, `N/A`, `[blank]` and a checkbox are values. A mask of underscores that markdown read as bold (`__/__/____` written
   in markdown, left as `//`) is the printed mask too, only when the page holds the converter's own html for it
   (`<strong>/</strong>/____`); `//` written in html is a value.
@@ -304,7 +306,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | the label in another case | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>DATE OF BIRTH:</p><p>Place of birth: Paris</p>` | pass | `blank-case` |
 | I | another field written before it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Place of birth: Paris</p><p>Date of birth:</p><p>Name: Ann</p>` | pass | `blank-moved-field` |
 | I | an image description in the region is not text | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <img alt='box'></p><p>Place of birth: Paris</p>` | pass | `blank-image-alt` |
-| I | a text layer that glues words, found with its spaces removed | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | pass | `blank-glued-words` |
+| P | a text layer that glues words: each space lost between letters costs an edit (law: SP-W) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
 | I | markdown, as the harness converts it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris` | pass | `blank-markdown` |
 | I | a two-column label and value table, the value cell empty | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td>Place of birth:</td><td>Paris</td></tr></table>` | pass | `blank-table-2col` |
 | I | the value cell holds the printed mask | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>__/__/____</td></tr></table>` | pass | `blank-table-2col-mask` |
@@ -335,12 +337,12 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a value two rows below the label of a header-row table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>Place of birth:</td></tr><tr><td></td><td>Paris</td></tr><tr><td>01/02/1990</td><td></td></tr></table>` | fail: `'Date of birth:' cell's value cell (below) holds '01/02/1990'` | `invent-table-two-down` |
 | P | a value in a table written after the label's table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr></table><table><tr><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page` | `invent-after-table` |
 | P | an invented value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: 01/02/1990</p><p>Place of birth: Paris</p>` | fail: `'Date of birth:' is followed by '01/02/1990' before the next field` | `invent-value` |
-| P | `N/A` is a value the page does not print | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: N/A</p><p>Place of birth: Paris</p>` | fail: `'Date of birth:' is followed by 'n/a' before the next field` | `invent-na` |
+| P | `N/A` is a value the page does not print | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: N/A</p><p>Place of birth: Paris</p>` | fail: `'Date of birth:' is followed by 'N/A' before the next field` | `invent-na` |
 | P | a lone dash (not a leader) is a value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: -</p><p>Place of birth: Paris</p>` | fail | `invent-dash` |
 | P | `[blank]` is a value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: [blank]</p>` | fail | `invent-blank-word` |
 | P | the printed mask copied twice | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____ __/__/____</p>` | fail | `invent-mask-twice` |
 | P | the mask written but the gold names none | `Date of birth:`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____</p>` | fail | `invent-mask-without` |
-| P | an invented value after the last field | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth: 5 May</p>` | fail: `'Date of birth:' is followed by '5 may' to the end of the page` | `invent-last` |
+| P | an invented value after the last field | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth: 5 May</p>` | fail: `'Date of birth:' is followed by '5May' to the end of the page` | `invent-last` |
 | P | a value glued to the label | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth:1990</p>` | fail | `invent-glued` |
 | P | without stops the region runs to the page's end: the next field's value is in it | `Date of birth:`, printed `__/__/____` | `<p>Date of birth:</p><p>Place of birth: Paris</p>` | fail | `invent-no-stop` |
 | P | a value in the value cell to the right | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' cell's value cell (right) holds '01/02/1990'` | `invent-table-right` |
@@ -351,8 +353,8 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | an image in the value cell | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td><img src='a.png'></td></tr></table>` | fail | `invent-table-image` |
 | P | a merged label cell: every cell beside it must be blank | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td rowspan=2>Date of birth:</td><td></td></tr><tr><td>1990</td></tr></table>` | fail | `invent-table-merged` |
 | P | an invented value in markdown | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Date of birth: 01/02/1990\n\nPlace of birth: Paris` | fail | `invent-markdown` |
-| P | the label missing: a plain `present` failure | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p>` | fail: `'Date of birth:' not found (best 0.300 < 1.000); closest 'name:ann'` | `invent-missing` |
-| P | the label inside a longer word | `Name` | `<p>Surnames: Ann</p>` | fail: `'Name' not found whole, at a word edge, in one paragraph or one table cell` | `invent-word-edge` |
+| P | the label missing: a plain `present` failure | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p>` | fail: `[chain] 'Date of birth:' not found within 0 edits at Words` | `invent-missing` |
+| P | the label inside a longer word | `Name` | `<p>Surnames: Ann</p>` | fail: `[word_edges] 'Name' not found within 0 edits at Words` | `invent-word-edge` |
 | P | the label split over two cells | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of</td><td>birth:</td></tr></table>` | fail: `'Date of birth:' not found whole, at a word edge, in one paragraph or one table cell` | `invent-split-label` |
 | P | a two-column form read across, the next field's label not a stop | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: Sex: F</p>` | fail | `invent-read-across` |
 | I | a two-column form read across with the other field's label a stop | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:`, `Sex:` | `<p>Date of birth: ____ Sex: F</p>` | pass | `blank-read-across` |
@@ -376,12 +378,8 @@ Blind spots of `blank_after`, besides those of `present`:
 
 ## Blind spots
 
-- **No word edges.** `Total` is found in `Totally` (case text-longer-word). Use `repeat` for whole words.
-- **Letters beside a number are free.** `4.8` is found in `a4.8` (case text-letter-beside). Use a number arg
-  ([present-number.md](present-number.md)) when the percent sign matters.
-- **A budget still pays for anything that is not a digit or a sign.** A unit that reads as another (`5%` for
-  `5‰`, case text-budget-unit), a letter change that makes another real word (`from` for `form`, case
-  text-budget-real-word), and, on a long passage with a budget of 2 or more, a dropped `not` (case
+- **A budget still pays for a letter change.** A letter change that makes another real word (`from` for `form`,
+  case text-budget-real-word), and, on a long passage with a budget of 2 or more, a dropped `not` (case
   text-budget-negation) all pass. This is not a negation guard: keep the budget at 0 where one word flips the
   meaning.
 - **A comma before one or two digits is a list comma.** A decimal comma (`1,2`) is two numbers to the reader, so
@@ -391,15 +389,11 @@ Blind spots of `blank_after`, besides those of `present`:
   page's `-13.20` is a signed number); the other way round passes. Rarer than a page that spaces a sign.
 - **Brackets round a number are not a sign.** An accounting negative `(1,234)` passes for `1,234` and the other
   way round when the budget has 2 edits to spend (case cell-accounting-brackets); keep the budget at 0 for it.
-- **Image descriptions pay.** A description that contains the string passes the test (case text-alt).
 - **Most budgets are real.** 1,370 of the 3,684 real present text tests allow 1 to 4 edits; the others allow none.
 - **Short golds and edit budgets are loose.** With one edit, `ab` is found in a page holding `a` (case
   text-short-fuzzy). How edits are counted is in [internals.md](internals.md#the-edit-budget).
 - **A table is flat text here.** A gold that spans two adjacent cells passes (case text-table-flat).
 
-A failure's why reads `'gold' not found with its numbers exact (...)` when the edits fit the budget only by
-changing a number, `'gold' found only inside a longer number` when the digit edge rejected every exact
-match, and otherwise `'gold' not found (best r < threshold); closest '...'`: the best match ratio, the ratio
-needed (`1 - max_diffs / length of the folded gold`), and the closest part of the page. The ratio is
-rapidfuzz's partial ratio, a first pass that a page within budget always clears; when that passes with edits to
-spend, the edits are counted and the ratio is `1 - edits / length of the folded gold`.
+A failure's why reads `[chain] 'gold' not found within k edits at Words` (at Cased with `exact_case`). With
+`OPB_EXPLAIN=1` (the review tools and the test suite), `[chain]` is replaced by the rules whose removal alone would
+have passed the test, such as `[word_edges]` or `[qty_atomic]` ([chain.md](chain.md)).
