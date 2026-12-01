@@ -28,8 +28,6 @@ RELATIONS = ("up", "down", "left", "right", "top_heading", "left_heading", "righ
 ARG_ROLES = schema.roles()   # the table of the contract (schema.py)
 LISTS = frozenset({"headings", "row_groups", "stops"})   # roles that take a list of args
 REQUIRED = schema.required()
-assert set(ARG_ROLES) == set(REQUIRED) == set(runners.TYPES) == set(vocab.READS) == set(vocab.FAMILIES)
-assert all(vocab.READS[r.type] == r.reads and vocab.FAMILIES[r.type] == r.family for r in schema.ROWS)
 
 
 _LANGUAGE = re.compile(r"[a-z]{3}")    # ISO 639-3

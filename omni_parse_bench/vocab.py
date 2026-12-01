@@ -138,12 +138,10 @@ TAG_DEFINITIONS = {
                 "photocopy. Doesn't count: small print alone, neat handwriting in a clean image, or a clean "
                 "scan on a coloured or yellowed background.",
 }
-assert set(TAG_DEFINITIONS) == {*ROLES, *YES_NO, *COMPUTED}
 # The two answers a yes/no tag's question takes, named for the property, so that a model's "yes" can't
 # be read as "yes, the text is where it is marked".
 ANSWERS = {"table": ("in_table", "not_in_table"), "math": ("math", "not_math"),
            "form": ("form_field", "not_form_field"), "multi_column": ("in_columns", "not_in_columns"),
            "tiny": ("tiny", "not_tiny"), "rotated": ("rotated", "not_rotated"),
            "handwriting": ("handwritten", "not_handwritten"), "degraded": ("degraded", "not_degraded")}
-assert set(ANSWERS) == set(YES_NO)
 

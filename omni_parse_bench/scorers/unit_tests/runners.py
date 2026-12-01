@@ -604,7 +604,8 @@ def _number_copies(text: str, v: views.Html) -> int:
     gold of three digits is not preceded by a number of up to three digits and a space, a gold is not followed
     by a space and three digits). `present` is more lenient on both counts."""
     n = number(text)
-    assert n is not None, text
+    if n is None:
+        raise ValueError(f"invalid repeat number: {text!r}")
     given = _NUMBER.match(text.strip())
     written = given["body"]
     pattern, plain = _number_pattern(written), re.sub(r"\s", " ", written)

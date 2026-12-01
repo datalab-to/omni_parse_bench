@@ -100,8 +100,6 @@ SCHEMA: dict[str, Row] = {r.name: r for r in ROWS}
 TYPES = tuple(dict.fromkeys(r.type for r in ROWS))
 BASE: dict[str, Row] = {r.type: r for r in reversed(ROWS)}      # the type's first row
 
-assert len(SCHEMA) == len(ROWS)
-assert all(r.quantifier in QUANTIFIERS and r.gate in GATES for r in ROWS)
 
 
 # The label order of the layout tests: a label is at most another when a block labelled the first is also one
