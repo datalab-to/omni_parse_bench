@@ -1,6 +1,15 @@
 name: test
 
-on: [push, pull_request]
+# One run per commit: a push runs CI only on main (a PR branch is tested by its pull_request run),
+# and a newer commit on the same PR or branch cancels the run it supersedes.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
