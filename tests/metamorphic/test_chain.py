@@ -12,6 +12,7 @@ from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
 from omni_parse_bench import chain
+from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import reader
 
 RESERVED = re.compile("[\\ufdd0-\\ufdd2\\u2029\\n\\r<>&]")
@@ -65,6 +66,8 @@ def test_what_the_chain_frees_changes_no_verdict(x, how):
     assume(found(x, page(x)))
     first, rest = words[0], x[len(words[0]):].lstrip()
     assume(rest and not re.match(r"[\d\-+±.,'$€£¥%]", rest))
+    # (a listed unit before `<sup>1</sup>` is a unit with an exponent, not a word with a mark: Q:97, M3)
+    assume(how != 0 or quantity.identity(first, fold=False) is None)
     html = [f"<p>{escaped(first)}<sup>1</sup> {escaped(rest)}</p>",
             f"<p>{escaped(first)}<br>{escaped(rest)}</p>", f"<p>{escaped(first)}</p><p>{escaped(rest)}</p>"][how]
     assert found(x, html), (x, html)
