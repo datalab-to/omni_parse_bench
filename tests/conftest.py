@@ -29,6 +29,12 @@ _SP_OLD = frozenset(
 )
 
 
+_SPW_OLD = frozenset(
+    line.strip() for line in (Path(__file__).parent / "data" / "spw_old_reading.txt").read_text().splitlines()
+    if line.strip() and not line.startswith("#")
+)
+
+
 _SD_OLD = frozenset(
     line.strip() for line in (Path(__file__).parent / "data" / "sd_old_reading.txt").read_text().splitlines()
     if line.strip() and not line.startswith("#")
@@ -74,7 +80,19 @@ def _space_charge_old_reading(request):
     """Cases written for the pre-SP law (1.10.0 put `space_charged` in `all`): they keep their expectation
     with the switch off; the SP law is pinned in test_space_charged.py."""
     if request.node.nodeid in _SP_OLD:
-        with switches.pinned(space_charged=False):
+        with switches.pinned(space_charged=False, space_charged_words=False):
+            yield
+    else:
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _space_words_old_reading(request):
+    """Cases written for the law before ruling SP-W (1.10.0 put `space_charged_words` in `all`: a blank beside
+    punctuation, a bracket or a symbol is free both ways): they keep their expectation with the switch off;
+    the SP-W law is pinned in test_space_charged_words.py."""
+    if request.node.nodeid in _SPW_OLD:
+        with switches.pinned(space_charged_words=False):
             yield
     else:
         yield

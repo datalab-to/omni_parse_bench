@@ -47,15 +47,19 @@ def test_the_work_is_linear_in_the_words(monkeypatch):
 def test_the_rule_set_is_the_switches_asked_one_by_one(monkeypatch):
     names = tuple(switches.SWITCHES)
     # the environment alone, asked again
-    for text in ("", "all", "osa,-marks_free", "all,-space_charged", "none,osa"):
+    for text in ("", "all", "osa,-marks_free", "all,-space_charged,-space_charged_words", "none,osa"):
         monkeypatch.setenv("OPB_SWITCHES", text)
         assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
         assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
     for ctx in (switches.set_all(True), switches.set_all(False), switches.using(osa=True, marks_free=False),
-                switches.pinned(space_charged=False)):
+                switches.pinned(space_charged=False, space_charged_words=False)):
         with ctx:
             assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
-    with switches.set_all(True), switches.pinned(space_charged=False), switches.using(osa=False):
+    with (
+        switches.set_all(True),
+        switches.pinned(space_charged=False, space_charged_words=False),
+        switches.using(osa=False),
+    ):
         assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
         assert "space_charged" not in switches.enabled(names) and "osa" not in switches.enabled(names)
 
@@ -84,7 +88,7 @@ def test_the_caches_do_not_carry_one_switch_state_into_another():
     states = {
         "default": contextlib.nullcontext,
         "all": lambda: switches.set_all(True),
-        "partial": lambda: switches.using(space_charged=False, quantity_spec=True),
+        "partial": lambda: switches.using(space_charged=False, space_charged_words=False, quantity_spec=True),
     }
 
     def run(state: str) -> list[tuple[str, str]]:

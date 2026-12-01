@@ -32,5 +32,5 @@ def test_a_blank_between_unspaced_characters_costs_one_at_text_and_nothing_after
 
 
 def test_the_old_reading_with_space_charged_off():
-    with switches.set_all(True), switches.pinned(space_charged=False):
+    with switches.set_all(True), switches.pinned(space_charged=False, space_charged_words=False):
         assert cost("理 化", "理化", "Text") == 0

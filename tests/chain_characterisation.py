@@ -49,7 +49,9 @@ def variants(html: str):
 @contextlib.contextmanager
 def _partial():
     with switches.set_all(True):
-        with switches.using(space_charged=False, window_edges=False, row_windows=False):
+        with switches.using(
+            space_charged=False, space_charged_words=False, window_edges=False, row_windows=False
+        ):
             yield
 
 

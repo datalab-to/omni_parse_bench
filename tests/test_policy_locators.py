@@ -12,8 +12,9 @@ def test_scoped_locator_options_equal_the_set_expressions_they_replace(on):
     with switches.set_all(on):
         now = chain.rules_now()
         assert policy.locator_rules(policy.SCOPED) == now - {"cell_windows", "glue_edges"}
-        assert policy.locator_rules(policy.LOCATED) == now - {"cell_windows", "glue_edges", "space_charged"}
-        assert policy.locator_rules(policy.ANCHORED) == now - {"glue_edges", "space_charged"}
+        words = {"space_charged", "space_charged_words"}
+        assert policy.locator_rules(policy.LOCATED) == now - ({"cell_windows", "glue_edges"} | words)
+        assert policy.locator_rules(policy.ANCHORED) == now - ({"glue_edges"} | words)
 
 
 def test_scoped_options_follow_a_partial_state():

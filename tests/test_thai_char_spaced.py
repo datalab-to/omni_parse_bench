@@ -500,7 +500,7 @@ def test_thai_character_spaced_matches_the_oracle(kind, gold, after, html, text,
 
 
 def test_the_old_reading_with_space_charged_off():
-    with switches.pinned(space_charged=False):
+    with switches.pinned(space_charged=False, space_charged_words=False):
         assert min_k("present", "ข้าพเจ้าได้สดับ", None, "<p>ข ้ า พ เ จ ้ า ไ ด ้ ส ด ั บ</p>", chain.WORDS) != 0
 
 
