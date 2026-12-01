@@ -1753,8 +1753,14 @@ def _fold_records(
             span = span or _fold_map(raw, folded, line_start=at_start)
             # the digits that stood as superscript glyphs (`x⁻¹`) are an exponent's: no Number that binds a
             # unit (W6, Terra's law)
+            # (a prefix count of those glyphs answers each span in constant time: wide spans stay linear)
+            sup_before = [0]
+            for ch in raw:
+                sup_before.append(sup_before[-1] + (ch in _SUP_GLYPH_CHARS))
             printed = frozenset(
-                x for x, (a0, b0) in enumerate(span) if any(ch in _SUP_GLYPH_CHARS for ch in raw[a0 : b0 + 1])
+                x for x, (a0, b0) in enumerate(span)
+                if (r := range(*slice(a0, b0 + 1).indices(len(raw))))
+                and sup_before[r.stop] > sup_before[r.start]
             )
             # a dash the fold turned into `-` (an em dash) is no line-break hyphen: it never was one (S2)
             no_wrap = frozenset(
