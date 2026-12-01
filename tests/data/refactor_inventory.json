@@ -38,10 +38,10 @@
   }
  },
  "hashes": {
-  "omni_parse_bench/katex/LICENSE": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
-  "omni_parse_bench/katex/katex.js": "8f1f4fb1080439c012bb8fddf424fa253e9144ab4cdd7dc0eae0e92cd04a5e33",
-  "omni_parse_bench/quantity_tables.json": "b793f529eb9db55aaaf8638aae30ac39ea3965d3e618f002168884860dc1e9c1",
-  "pyproject.toml": "472c7132e060e2027066ff6767575eb65822fd42411c1898be813102a6e0b1da",
+  "omni_parse_bench/math/katex/LICENSE": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
+  "omni_parse_bench/math/katex/katex.js": "8f1f4fb1080439c012bb8fddf424fa253e9144ab4cdd7dc0eae0e92cd04a5e33",
+  "omni_parse_bench/math/quantity_tables.json": "b793f529eb9db55aaaf8638aae30ac39ea3965d3e618f002168884860dc1e9c1",
+  "pyproject.toml": "14c7c0098255b90c6ca00bda138f2ce1c3796c9e543a04e347a8b890308e6a79",
   "tests/data/mark_rework_rows.jsonl": "a6d9399da7a33939d5906d25d87cb06cf4225f4d5b768c0713ee7d8f9019e64c",
   "tests/data/mathread_corpus.json": "6a9f2b9bae6b7d3e933d0f1d1412ca86707d179351bd70a78d7e5868aeb017c0",
   "tests/data/mathread_golden.json": "f562856257d81fbd5196ca0bfbb74c44903e075daec020150eebcd5a5b8074df",
@@ -103,23 +103,23 @@
   "ruff": "0.16.10"
  },
  "ownership": {
-  "chain.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
-  "equations.py": "KaTeX atom extraction, equation projection",
-  "fold.py": "Text typography mapping and released compatibility/text folds",
-  "marks.py": "markup/format target resolution",
-  "mathspans.py": "math delimiter pairing",
-  "normalize.py": "released fold chain; math text helpers",
-  "quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: quantity_tables.json)",
-  "reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
+  "chain/__init__.py": "cell construction, cost/equality, protected roles, window matching, glue rereads, math alternative readings, Mark optimal alignment and fit cache",
+  "math/equations.py": "KaTeX atom extraction, equation projection",
+  "math/marks.py": "markup/format target resolution",
+  "math/mathspans.py": "math delimiter pairing",
+  "math/quantity.py": "unit/ISO/P/compound identities, candidate boundaries, canonical parts (data: math/quantity_tables.json)",
+  "math/texsymbols.py": "symbol tables",
+  "reading/fold.py": "Text typography mapping and released compatibility/text folds",
+  "reading/normalize.py": "released fold chain; math text helpers",
+  "reading/reader.py": "visible HTML/tree, markup/source coordinates, scanning, quantity/sign/code and script classification, folding, math/wrap handling, document tokens",
+  "reading/views.py": "view construction and cache",
   "scorers/unit_tests/compare.py": "verdict and reason assembly",
   "scorers/unit_tests/hyphenation.py": "hyphenation repeat candidates",
   "scorers/unit_tests/quantifiers.py": "quantifiers",
   "scorers/unit_tests/runners.py": "typed adapters (present, order, verbatim, repeat, layout, table), region and blank-field paths",
   "scorers/unit_tests/schema.py": "gold schema validation",
   "scorers/unit_tests/tests.py": "gold test parsing and argument validation",
-  "tables.py": "grid/rowspan structure",
-  "texsymbols.py": "symbol tables",
-  "views.py": "view construction and cache",
+  "tables/__init__.py": "grid/rowspan structure",
   "work.py": "work and budget accounting"
  },
  "policy": {
@@ -149,11 +149,11 @@
     "windows",
     "with_literal"
    ],
-   "omni_parse_bench.chain_cells": [
+   "omni_parse_bench.chain.cell_build": [
     "cells",
     "wholly_raised_as_baseline"
    ],
-   "omni_parse_bench.chain_core": [
+   "omni_parse_bench.chain.core": [
     "CHAIN_RULES",
     "Cell",
     "EXACT",
@@ -164,8 +164,18 @@
     "reader_rules",
     "rules_now"
    ],
-   "omni_parse_bench.chain_cost": [],
-   "omni_parse_bench.chain_search": [
+   "omni_parse_bench.chain.cost": [],
+   "omni_parse_bench.chain.policy": [
+    "ANCHORED",
+    "CONTENT",
+    "LOCATED",
+    "LOCATOR_OPTIONS",
+    "Policy",
+    "SCOPED",
+    "current",
+    "locator_rules"
+   ],
+   "omni_parse_bench.chain.search": [
     "Row"
    ],
    "omni_parse_bench.cli": [
@@ -208,7 +218,9 @@
     "page",
     "read_manifest"
    ],
-   "omni_parse_bench.equations": [
+   "omni_parse_bench.errors": [],
+   "omni_parse_bench.math": [],
+   "omni_parse_bench.math.equations": [
     "KATEX",
     "MAX_NESTING",
     "STACK_KB",
@@ -217,22 +229,10 @@
     "spans",
     "symbols"
    ],
-   "omni_parse_bench.errors": [],
-   "omni_parse_bench.fold": [
-    "FOLD",
-    "FoldOp",
-    "check",
-    "fold_gap"
-   ],
-   "omni_parse_bench.mark_lattice": [
+   "omni_parse_bench.math.mark_lattice": [
     "marks_agree"
    ],
-   "omni_parse_bench.markdown": [
-    "alt",
-    "to_html",
-    "unwrapped"
-   ],
-   "omni_parse_bench.marks": [
+   "omni_parse_bench.math.marks": [
     "FROM_MATHS",
     "INERT",
     "KINDS",
@@ -248,7 +248,7 @@
     "style_marks",
     "with_scripts"
    ],
-   "omni_parse_bench.mathread": [
+   "omni_parse_bench.math.mathread": [
     "BRACKET",
     "ESCAPE",
     "across",
@@ -263,7 +263,7 @@
     "unescape",
     "unescape_dollars"
    ],
-   "omni_parse_bench.mathspans": [
+   "omni_parse_bench.math.mathspans": [
     "LETTERS",
     "SPACED_DIGITS",
     "Span",
@@ -275,34 +275,7 @@
     "prose",
     "too_long"
    ],
-   "omni_parse_bench.normalize": [
-    "boxes",
-    "continuations",
-    "enclosed",
-    "fold",
-    "fold_cased",
-    "leaders_sp",
-    "nfkc",
-    "read_math",
-    "squeeze",
-    "typography",
-    "unmarked",
-    "unmarked_cased"
-   ],
-   "omni_parse_bench.policy": [
-    "ANCHORED",
-    "CONTENT",
-    "LOCATED",
-    "LOCATOR_OPTIONS",
-    "Policy",
-    "SCOPED",
-    "current",
-    "locator_rules"
-   ],
-   "omni_parse_bench.pooling": [
-    "effective_documents"
-   ],
-   "omni_parse_bench.quantity": [
+   "omni_parse_bench.math.quantity": [
     "CODE_SEPARATORS",
     "COMPOUNDS",
     "ISO4217",
@@ -324,7 +297,40 @@
     "unit_at",
     "unit_parts"
    ],
-   "omni_parse_bench.reader": [
+   "omni_parse_bench.math.texsymbols": [
+    "SYMBOLS",
+    "TEXT"
+   ],
+   "omni_parse_bench.pooling": [
+    "effective_documents"
+   ],
+   "omni_parse_bench.reading": [],
+   "omni_parse_bench.reading.fold": [
+    "FOLD",
+    "FoldOp",
+    "check",
+    "fold_gap"
+   ],
+   "omni_parse_bench.reading.markdown": [
+    "alt",
+    "to_html",
+    "unwrapped"
+   ],
+   "omni_parse_bench.reading.normalize": [
+    "boxes",
+    "continuations",
+    "enclosed",
+    "fold",
+    "fold_cased",
+    "leaders_sp",
+    "nfkc",
+    "read_math",
+    "squeeze",
+    "typography",
+    "unmarked",
+    "unmarked_cased"
+   ],
+   "omni_parse_bench.reading.reader": [
     "Block",
     "CLASSES",
     "CONTENT",
@@ -341,6 +347,23 @@
     "script_class",
     "tokenize",
     "visible_html"
+   ],
+   "omni_parse_bench.reading.views": [
+    "BREAK",
+    "Block",
+    "Box",
+    "Html",
+    "LABELS",
+    "MalformedOutput",
+    "Seq",
+    "blocks",
+    "hold",
+    "html",
+    "mathml_only",
+    "reading",
+    "release",
+    "text",
+    "unmarked"
    ],
    "omni_parse_bench.scorers": [],
    "omni_parse_bench.scorers.unit_tests": [],
@@ -477,21 +500,6 @@
     "lines",
     "summarize"
    ],
-   "omni_parse_bench.tablegrid": [
-    "Cell",
-    "links",
-    "place"
-   ],
-   "omni_parse_bench.tablereads": [
-    "Cell",
-    "Direction",
-    "above",
-    "beside",
-    "heading",
-    "own_label",
-    "repeated_label",
-    "section"
-   ],
    "omni_parse_bench.tables": [
     "Cell",
     "CellText",
@@ -507,13 +515,24 @@
     "section",
     "spanning_rows"
    ],
+   "omni_parse_bench.tables.grid": [
+    "Cell",
+    "links",
+    "place"
+   ],
+   "omni_parse_bench.tables.reads": [
+    "Cell",
+    "Direction",
+    "above",
+    "beside",
+    "heading",
+    "own_label",
+    "repeated_label",
+    "section"
+   ],
    "omni_parse_bench.task": [
     "Input",
     "Parse"
-   ],
-   "omni_parse_bench.texsymbols": [
-    "SYMBOLS",
-    "TEXT"
    ],
    "omni_parse_bench.uncertainty": [
     "AUX_SLICES",
@@ -528,23 +547,6 @@
     "intervals",
     "paired",
     "reliability"
-   ],
-   "omni_parse_bench.views": [
-    "BREAK",
-    "Block",
-    "Box",
-    "Html",
-    "LABELS",
-    "MalformedOutput",
-    "Seq",
-    "blocks",
-    "hold",
-    "html",
-    "mathml_only",
-    "reading",
-    "release",
-    "text",
-    "unmarked"
    ],
    "omni_parse_bench.vocab": [
     "ANSWERS",
@@ -577,35 +579,45 @@
     "chain": 76,
     "cli": 4,
     "data": 7,
-    "equations": 7,
-    "fold": 1,
     "harness": 10,
-    "markdown": 13,
-    "marks": 6,
-    "mathread": 1,
-    "mathspans": 1,
-    "normalize": 15,
-    "policy": 2,
     "pooling": 1,
-    "quantity": 2,
-    "reader": 12,
     "score": 21,
     "summarize": 1,
     "tables": 4,
     "task": 1,
-    "texsymbols": 2,
     "uncertainty": 3,
-    "views": 79,
     "vocab": 4,
     "work": 1
    },
-   "omni_parse_bench.normalize": {
+   "omni_parse_bench.chain": {
+    "policy": 2
+   },
+   "omni_parse_bench.math": {
+    "equations": 7,
+    "marks": 6,
+    "mathread": 1,
+    "mathspans": 1,
+    "quantity": 2,
+    "texsymbols": 2
+   },
+   "omni_parse_bench.math.quantity": {
+    "WRAP_CLOSED": 1
+   },
+   "omni_parse_bench.reading": {
+    "fold": 1,
+    "markdown": 13,
+    "normalize": 15,
+    "reader": 12,
+    "views": 79
+   },
+   "omni_parse_bench.reading.normalize": {
     "boxes": 1,
     "fold": 5,
     "fold_cased": 1
    },
-   "omni_parse_bench.quantity": {
-    "WRAP_CLOSED": 1
+   "omni_parse_bench.reading.views": {
+    "Block": 1,
+    "MalformedOutput": 1
    },
    "omni_parse_bench.scorers": {
     "unit_tests": 12
@@ -629,10 +641,6 @@
    },
    "omni_parse_bench.tables": {
     "_grid": 2
-   },
-   "omni_parse_bench.views": {
-    "Block": 1,
-    "MalformedOutput": 1
    }
   },
   "package_all": [
@@ -642,9 +650,12 @@
    "data",
    "gold",
    "lines",
+   "markdown",
+   "normalize",
    "score",
    "scorers",
-   "summarize"
+   "summarize",
+   "views"
   ]
  },
  "replay": [
