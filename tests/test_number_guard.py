@@ -62,7 +62,6 @@ def test_a_minus_sign_is_one_sign_in_any_spelling(gold, same):
 
 
 @pytest.mark.parametrize("gold, page", [
-    ("table 2026-11-26 ok", "table 2026 11-26 ok"),     # a date: a hyphen between figures
     ("see A-12 and B-7", "see A12 and B-7"),            # an id: a hyphen after a letter
     ("pages 1-2 here", "pages 1 2 here"),               # a range
     ("COVID-19 cases", "COVID19 cases"),
@@ -72,6 +71,13 @@ def test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign(gold, page):
     assert all(all_types(gold, gold, 0))
     assert all(all_types(gold, page, 1)), (gold, page)              # the hyphen costs an edit
     assert not any(all_types(gold, page, 0)), (gold, page)
+
+
+@pytest.mark.parametrize("md", [0, 1, 2, 3])
+def test_a_date_with_its_hyphen_made_a_space_is_another_date(md):
+    # Q:79 (quantity_spec_v1.5m): a `dd-mm-yyyy`-shaped date is one protected Date with literal separators, and
+    # a Date outranks a Number (Q:75), so its separator is never an edit
+    assert not any(all_types("table 2026-11-26 ok", "table 2026 11-26 ok", md))
 
 
 @pytest.mark.parametrize("md", [1, 2, 3])
@@ -120,20 +126,30 @@ def test_an_order_pair_is_found_with_exact_numbers_in_either_order_of_spacing():
     assert order("Alpha 12", "Beta", "<p>x 13 y</p><p>Alpha 12</p><p>Beta</p>", 1)    # another 13 elsewhere
 
 
-def test_a_gold_without_a_digit_is_not_guarded():
-    # As in `present`: the rule is about the numbers of a gold that has one, so a figure added to a string
-    # that has none is paid by the budget like any other characters.
-    assert all(all_types("Total here", "Total 12 here", 3))
+def test_a_whole_quantity_the_gold_lacks_is_never_paid_for_by_the_budget():
+    # Q:92 (quantity_spec_v1.5m, C8): a whole extra or missing Quantity is infinite, so a figure added to a
+    # string that has none fails at every budget
+    assert not any(all_types("Total here", "Total 12 here", 3))
 
 
 @pytest.mark.parametrize("gold, page", [
     ("周环变化 -0.1% 较", "周环变化-0.1% 较"),         # a Chinese text puts no space before its minus
     ("周环变化-0.1% 较", "周环变化 -0.1% 较"),
-    ("mM kg-1 24 h-1", "mM kg -1 24 h -1"),             # a unit exponent spaced by the page
-    ("0.010 mol·kg-1 的", "0.010 mol·kg -1 的"),
 ])
 def test_a_minus_is_kept_whatever_the_spacing(gold, page):
     assert all(all_types(gold, page, 0)), (gold, page)
+
+
+@pytest.mark.parametrize("md", [0, 1, 2])
+@pytest.mark.parametrize("gold, page", [
+    ("mM kg-1 24 h-1", "mM kg -1 24 h -1"), ("0.010 mol·kg-1 的", "0.010 mol·kg -1 的"),
+    ("conc 0.100 mol·dm -3 here", "conc 0.100 mol·dm-3 here"),
+    ("conc 0.100 mol·dm-3 here", "conc 0.100 mol·dm -3 here"),
+])
+def test_a_glued_and_a_spaced_unit_exponent_differ_at_every_budget(gold, page, md):
+    # Q:19 (v1.5b): glued and space-separated unit exponents have different roles: `kg-1` and `kg -1` fail at
+    # every budget
+    assert not any(all_types(gold, page, md)), (gold, page)
 
 
 @pytest.mark.parametrize("gold, page", [
@@ -179,11 +195,13 @@ def test_a_number_in_scientific_notation_is_one_number(gold, split):
 
 
 
+@pytest.mark.parametrize("md", [0, 1, 2])
 @pytest.mark.parametrize("gold, page", [("mda 2.45E-002 here", "mda 2.45E-002x here"),
                                         ("mda 2.45E-002 here", "mda x2.45E-002 here")])
-def test_a_letter_glued_to_a_number_in_scientific_notation_costs_one_edit(gold, page):
-    assert all(all_types(gold, page, 1)), page
-    assert not any(all_types(gold, page, 0)), page
+def test_a_letter_glued_to_a_number_in_scientific_notation_is_never_an_edit(gold, page, md):
+    # Q:75 / Q:92 (quantity_spec_v1.5m): a letter glued beside a digit makes the run an identifier and is never
+    # inserted: a touching mismatch is infinite
+    assert not any(all_types(gold, page, md)), page
 
 
 @pytest.mark.parametrize("gold, page", [
@@ -226,17 +244,24 @@ def test_a_leading_point_number_matches_itself(gold, page):
 
 
 @pytest.mark.parametrize("gold, page", [
-    ("december 7, 2016 here", "december 7,2016 here"),       # a comma that is no thousands mark
-    ("said 'ok'. 2 men", "said 'ok'.2 men"),                  # a full stop before a digit is no leading point
     ("end of it. 5 more", "end of it.5 more"),
 ])
 def test_a_missing_space_after_a_comma_or_full_stop_is_not_a_number_change(gold, page):
     assert all(all_types(gold, page, 1)), (gold, page)
 
 
+@pytest.mark.parametrize("md", [1, 2])
 @pytest.mark.parametrize("gold, page", [
-    ("conc 0.100 mol·dm -3 here", "conc 0.100 mol·dm-3 here"),   # a unit exponent the page does not space
-    ("conc 0.100 mol·dm-3 here", "conc 0.100 mol·dm -3 here"),
+    ("december 7, 2016 here", "december 7,2016 here"),
+    ("said 'ok'. 2 men", "said 'ok'.2 men"),
+])
+def test_a_glued_digit_comma_digit_or_a_point_before_a_digit_is_another_number(gold, page, md):
+    # Q:17 / Q:19 (v1.5, v1.5b): digit-comma-digit is one protected span, and prose comma-space against the
+    # glued form changes roles; Q:78: a `.2` is one Number, the gold's `2` another; Q:92: infinite
+    assert not any(all_types(gold, page, md)), (gold, page)
+
+
+@pytest.mark.parametrize("gold, page", [
     ("shall hold 6% ± 2% here", "shall hold 6% ±2% here"),      # a plus-minus between two values is no sign
     ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"),
 ])
@@ -327,8 +352,9 @@ def test_a_leading_zero_the_page_adds_is_a_digit_the_guard_refuses():
 
 @pytest.mark.parametrize("gold, page", [("rate 7,2016 per", "rate 7;2016 per"),
                                         ("on 7,2016 and", "on 7 2016 and")])
-def test_a_comma_before_four_digits_is_no_number_separator(gold, page):
-    assert all(all_types(gold, page, 1)), (gold, page)
+def test_a_protected_digit_comma_digit_span_is_never_split_by_the_budget(gold, page):
+    # Q:17 (quantity_spec_v1.5m): `7,2016` is one protected span; Q:92: splitting or altering it is infinite
+    assert not any(all_types(gold, page, 1)), (gold, page)
 
 
 @pytest.mark.parametrize("gold, page", [("6 people came", "In 2018, 6 people came"),

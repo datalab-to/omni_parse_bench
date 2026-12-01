@@ -69,7 +69,7 @@ def test_changing_one_digit_of_a_table_cell_test_fails_the_test(t, k):
 SIGNED = [("net -5 total", "net 5 total", "net -5 total"), ("temp −5 C", "temp 5 C", "temp −5 C"),
           ("x = -12.5 kg", "x = 12.5 kg", "x = –12.5 kg"), ("(-5) margin", "(5) margin", "(-5) margin"),
           ("loss -$1,234 ok", "loss $1,234 ok", "loss −$1,234 ok")]
-UNSIGNED = [("table 2026-11-26 ok", "table 2026 11-26 ok"), ("see A-12 and B-7", "see A12 and B-7"),
+UNSIGNED = [("see A-12 and B-7", "see A12 and B-7"),
             ("pages 1-2 here", "pages 1 2 here"), ("COVID-19 cases", "COVID19 cases")]
 
 
@@ -115,6 +115,10 @@ def test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign():
             digit = one_digit_changed(dropped, 0)
             assert not any(verdicts(gold, digit, md)), (gold, digit, md)
         assert not any(verdicts(gold, dropped, 0)), (gold, dropped)
+    # Q:79 (quantity_spec_v1.5m): a `dd-mm-yyyy`-shaped date is one protected Date, so its hyphen made a space is
+    # never an edit, at any budget (`1-2` is no date)
+    for md in (0, 1, 2, 3):
+        assert not any(verdicts("table 2026-11-26 ok", "table 2026 11-26 ok", md))
 
 
 @relation(HOLDS, domain="4 golds with a figure and words x budgets 1 to 3 x 3 test types: one letter changed, one letter "
