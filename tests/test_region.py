@@ -8,6 +8,7 @@ import pytest
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import blank_fields
 from omni_parse_bench.scorers.unit_tests import text_claims
 S, E = "Date of birth:", "Place of birth:"
 
@@ -116,7 +117,7 @@ def blank(html: str, label="Name:", printed=None, stops=()) -> tuple[bool, str]:
         printed=None if printed is None else text_claims.Text(printed, 0),
         stops=tuple(text_claims.Text(s, 0) for s in stops),
     )
-    return R.blank_after(p, views.html(html))
+    return blank_fields.blank_after(p, views.html(html))
 
 
 def test_a_blank_field_on_the_chain_passes_and_a_value_fails():

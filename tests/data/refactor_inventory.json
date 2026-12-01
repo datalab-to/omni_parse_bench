@@ -387,6 +387,11 @@
    ],
    "omni_parse_bench.scorers": [],
    "omni_parse_bench.scorers.unit_tests": [],
+   "omni_parse_bench.scorers.unit_tests.blank_fields": [
+    "Mark",
+    "blank_after",
+    "folded_copies"
+   ],
    "omni_parse_bench.scorers.unit_tests.compare": [
     "Result",
     "SCORER_ERROR",
@@ -458,7 +463,6 @@
     "TableCell",
     "VALID",
     "Verbatim",
-    "blank_after",
     "negative",
     "number",
     "present",
@@ -663,6 +667,7 @@
    },
    "omni_parse_bench.scorers.unit_tests": {
     "UnitTests": 1,
+    "blank_fields": 1,
     "check": 1,
     "compare": 2,
     "empty_page": 5,
