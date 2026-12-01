@@ -136,7 +136,10 @@ def test_a_squeezed_match_is_not_glued_to_the_digits_around_it(needle, text, pas
 
 def test_a_number_is_strict_on_digits_and_separators():
     v = html("<p>total 1 234 567,89 EUR and 1,234,567.89 USD</p>")
-    assert R.found(R.Number("1,234,567.89"), v)[0]
+    # An ISO currency code binds to the number as its unit, so `1,234,567.89 USD` is one Quantity and no copy of the
+    # Number (quantity_spec_v1.5m.md:7 and :49; qty_atomic, docs/scoring/chain.md:33)
+    assert not R.found(R.Number("1,234,567.89"), v)[0]
+    assert R.found(R.Number("1,234,567.89"), html("<p>total 1,234,567.89 and more</p>"))[0]
     assert not R.found(R.Number("1,234,567.80"), v)[0]
     assert not R.found(R.Number("1,234,567.89"), html("<p>total 1 234 567,89 EUR</p>"))[0]
 
@@ -219,8 +222,10 @@ def test_repeat_does_not_count_a_longer_word():
     ("1,240", 1, "<p>11,240 and 1,2405 and 1,240</p>", True),
     ("1,240", 2, "<p>11,240 and 1,2405 and 1,240</p>", False),
     ("12.5", 2, "<p>12.5, then 12.5. Next, 12.5.7 and 12.5,77</p>", True),
-    ("12.5", 1, "<p>(12.5) and $12.5 and 12.5%</p>", False),
-    ("12.5", 3, "<p>(12.5) and $12.5 and 12.5%</p>", True),
+    # `$12.5` and `12.5%` are other Quantities: only `(12.5)` is a copy of the Number (qty_atomic, chain.md:33;
+    # quantity_spec_v1.5m.md:75, currency and percent bind into the Quantity)
+    ("12.5", 1, "<p>(12.5) and $12.5 and 12.5%</p>", True),
+    ("12.5", 3, "<p>(12.5) and $12.5 and 12.5%</p>", False),
     ("-4.8%", 1, "<p>-4.8% and 4.8% and \u20134.8 %</p>", False),
     ("-4.8%", 2, "<p>-4.8% and 4.8% and \u20134.8 %</p>", True),
     ("4.8", 1, "<p>-4.8 and 4.8</p>", True),
@@ -247,7 +252,8 @@ def test_repeat_does_not_count_a_longer_word():
     ("10", 2, "<p>10 10</p>", True),
     # copies side by side on one line
     ("1,240", 2, "<p>1,240 1,240</p>", True),
-    ("1,240", 2, "<p>1,240/1,240</p>", True),
+    # one Fraction, not two Numbers: Date > Fraction > Number (quantity_spec_v1.5m.md:75)
+    ("1,240", 2, "<p>1,240/1,240</p>", False),
     ("10", 2, "<p>10-10</p>", True),
     ("1,240", 1, "<p>1,240,1,240</p>", False),
     ("5", 1, "<p>5,5</p>", False),
@@ -454,9 +460,7 @@ def test_a_footnote_mark_set_as_a_superscript_inside_the_text_is_ignored(gold, o
     ("10 cells", "<p>10<b></b><sup>5</sup> cells</p>"),
     # only a short run of digits or a footnote symbol is a mark: not a word, an ordinal, or four digits
     ("the place", "<p>the 1<sup>st</sup> place</p>"),
-    ("Smith and Jones", "<p>Smith<sup>a</sup> and Jones</p>"),
     ("Smith and Jones", "<p>Smith<sup>1234</sup> and Jones</p>"),
-    ("H ion", "<p>H<sup>+</sup> ion</p>"),
     # an exponent in math is never a mark
     ("x + y", "<p>$x^2 + y^2$</p>"),
     ("x + y", "<p>x² + y²</p>"),
@@ -464,6 +468,17 @@ def test_a_footnote_mark_set_as_a_superscript_inside_the_text_is_ignored(gold, o
 ])
 def test_a_superscript_that_is_no_footnote_mark_still_counts(gold, output):
     assert not R.present(R.Present(R.Text(gold, 0)), html(output))[0]
+
+
+@pytest.mark.parametrize("gold, output", [
+    ("Smith and Jones", "<p>Smith<sup>a</sup> and Jones</p>"),
+    ("H ion", "<p>H<sup>+</sup> ion</p>"),
+])
+def test_a_raised_run_with_no_digit_keeps_its_mark_role_and_may_be_dropped(gold, output):
+    # 09:25 (spec_decisions_v15.md:465-466), later than the 08:30 line these two cases stood under: a raised run with no
+    # digit (a letter, `+`, a symbol) shows the same characters as its plain form and keeps its Mark role, so it may be
+    # dropped where the Mark rules allow; it is only a raised DIGIT run that 09:15 keeps as a value
+    assert R.present(R.Present(R.Text(gold, 0)), html(output))[0]
 
 
 def test_a_text_test_still_finds_a_superscript_written_inline():
@@ -749,9 +764,10 @@ def test_order_that_passes_with_fewer_edits_passes_with_more():
     ("Anglo-Saxon law", "<p>Anglo- saxon law</p>", False, True),
     ("Xylophonic", "<p>Xylo- phonic</p>", True, True),
     ("Xylophonic", "<p>xylo- phonic</p>", True, False),
-    ("Probiotic Bacteria", "<p>ProbioticBacteria</p>", True, True),          # the squeeze keeps case too
+    # SP (spec_decisions_v15.md:384, :638): the deleted gold space costs 1, so the squeeze fails at budget 0, case or not
+    ("Probiotic Bacteria", "<p>ProbioticBacteria</p>", True, False),
     ("Probiotic Bacteria", "<p>Probioticbacteria</p>", True, False),
-    ("Probiotic Bacteria", "<p>Probioticbacteria</p>", False, True),
+    ("Probiotic Bacteria", "<p>Probioticbacteria</p>", False, False),
     ("Probiotic", "<p>Probiotic1</p>", True, True),
     ("Probiotic", "<p>probiotic1</p>", True, False),
     ("Smith and Jones", "<p>Smith[1] and Jones</p>", True, True),            # the bracket-marker retry
