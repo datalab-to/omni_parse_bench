@@ -60,35 +60,19 @@ def verdicts(gold, out):
     return first("Text"), first("Words")
 
 
-MISMATCH = (
-    "the chain's Words verdict differs from the oracle's: reported, not frozen (the reader splits the "
-    "tokens; the Words glue of two adjacent tokens is the chain's)"
-)
 SUP_SUB, SUB_SUP = "z<sup>n</sup><sub>m</sub>", "z<sub>n</sub><sup>m</sup>"
 
 
-@pytest.mark.parametrize("out, gold, want", [
-    (SUP_SUB, "z n m", (2, 2)),  # oracle text 2, words 0: the Words half is the mismatch below
-    (SUP_SUB, "znm", (0, 0)),
-    (SUP_SUB, "zn m", (1, 1)),
-    (SUB_SUP, "znm", (0, 0)),
-])
-def test_chain_verdicts_form_change_text(out, gold, want):
+@pytest.mark.parametrize("out", [SUP_SUB, SUB_SUP])
+@pytest.mark.parametrize("gold, text", [("z n m", 2), ("znm", 0), ("zn m", 1), ("z nm", 1)])
+def test_a_form_boundary_blank_is_free_both_ways_at_words(gold, text, out):
+    # lead ruling 18:35, consistency with 17:55(a): every form boundary (plain|raised, raised|lowered,
+    # lowered|raised) is a token boundary whose blank is free both ways at Cased and Words; at Text it costs
     got = verdicts(gold, out)
-    assert got[0] == want[0] and (gold == "z n m" or got == want)
+    assert got == (text, 0)
 
 
 @pytest.mark.parametrize("out", ["z<sub>a</sub><sub>b</sub>", "z<sup>a</sup><sup>b</sup>"])
 @pytest.mark.parametrize("gold, want", [("z a b", (2, 1)), ("zab", (0, 0)), ("z ab", (1, 0))])
 def test_chain_verdicts_same_form_equal_the_oracle(gold, out, want):
     assert verdicts(gold, out) == want
-
-
-@pytest.mark.xfail(strict=True, reason=MISMATCH)
-def test_oracle_words_z_n_m_sup_sub():
-    assert verdicts("z n m", SUP_SUB)[1] == 0
-
-
-@pytest.mark.xfail(strict=True, reason=MISMATCH)
-def test_oracle_words_z_nm_sup_sub():
-    assert verdicts("z nm", SUP_SUB)[1] == 1
