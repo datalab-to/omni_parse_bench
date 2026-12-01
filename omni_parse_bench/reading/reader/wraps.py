@@ -15,7 +15,7 @@ def _wrap_case_ok(after: str, before: str) -> bool:
     (lower-lower or UPPER-UPPER) in the same script."""
     if not after or not before or not after.isalpha() or not before.isalpha():
         return False
-    # v1.5j/l (SD:60, SD:73; QS:45, QS:53): lower/lower or upper/upper; a titlecase letter (`ǅ`) is neither, so
+    # v1.5j/l (SD:60, SD:73; QS:45, QS:53): lower/lower or upper/upper; a titlecase letter is neither, so
     # it matches nothing (docs/design.md, hyphens at a line end); a caseless letter matches a caseless one
     return _case(after) == _case(before) != "title" and _letter_script(after) == _letter_script(before)
 
