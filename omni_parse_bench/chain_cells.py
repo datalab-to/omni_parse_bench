@@ -2225,7 +2225,7 @@ def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
 
 def _signed_after_unit(tokens: list[Token], i: int) -> bool:
     t = tokens[i]
-    if not (len(t.text) == 1 and t.text.isspace()) or i == 0 or i + 1 >= len(tokens):
+    if not (t.cls == SPACE and len(t.text) == 1 and t.text.isspace()) or i == 0 or i + 1 >= len(tokens):
         return False
     a, b = tokens[i - 1], tokens[i + 1]
     unit = (a.cls == WORD and a.text in quantity.UNITS) or (a.cls == QTY and a.canon[-1:].isalpha())
