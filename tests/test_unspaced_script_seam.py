@@ -55,6 +55,13 @@ def test_a_leading_mark_glued_to_an_unspaced_script_does_not_block_the_window(go
 
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])
-def test_a_spaced_script_letter_glued_before_a_phrase_script_still_blocks_it(point):
-    # a superscript letter is a Word, not a Mark: grid1 L2 holds
-    assert not _found("ยกเว้น", "<sup>a</sup>ยกเว้น", point)
+@pytest.mark.parametrize("raised", ["<sup>a</sup>", "<sup>st</sup>", "<sub>a</sub>"])
+def test_a_raised_or_lowered_letter_run_before_a_phrase_script_is_a_mark_and_does_not_block_it(raised, point):
+    # SD:466 (09:25) / SD:612: a raised run with no digit keeps its Mark role wherever it stands, and an
+    # unmatched output-only Mark is free (Q:182); only a spaced-script letter or a sign blocks (SD:105/449)
+    assert _found("ยกเว้น", f"{raised}ยกเว้น", point)
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_a_plain_spaced_script_letter_glued_before_a_phrase_script_still_blocks_it(point):
+    assert not _found("ยกเว้น", "aยกเว้น", point) and not _found("ยกเว้น", "Bยกเว้น", point)
