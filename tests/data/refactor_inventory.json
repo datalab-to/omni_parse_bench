@@ -597,7 +597,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 77,
+    "chain": 78,
     "cli": 4,
     "data": 7,
     "harness": 10,
@@ -612,6 +612,9 @@
    },
    "omni_parse_bench.chain": {
     "policy": 2
+   },
+   "omni_parse_bench.chain.core": {
+    "WORDS": 1
    },
    "omni_parse_bench.math": {
     "equations": 7,
