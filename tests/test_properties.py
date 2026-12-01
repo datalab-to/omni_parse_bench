@@ -29,13 +29,14 @@ from omni_parse_bench import data, equations, normalize, views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 LIVE = bool(os.environ.get("OPB_DATASET")) and (DATASET / data.MANIFEST).exists()
 TESTS = scorer.check(data.read_manifest(DATASET)[1]) if LIVE else fixture_tests()
 HTML_TESTS = [t for t in TESTS if "html" in answer(t)]
 # A page_near_empty test's answer is a page with at most its limit of characters, which text around it would
 # spoil: the properties that add text around an answer leave it out.
-SURROUNDABLE = [t for t in HTML_TESTS if not isinstance(t.params, runners.PageNearEmpty)]
+SURROUNDABLE = [t for t in HTML_TESTS if not isinstance(t.params, empty_page.PageNearEmpty)]
 INLINE_TESTS = [t for t in SURROUNDABLE if answer(t)["html"].startswith("<p>")]
 assert HTML_TESTS and INLINE_TESTS, "no html tests found: check tests/fixtures/invariants/ or OPB_DATASET"
 

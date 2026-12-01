@@ -20,7 +20,7 @@ from omni_parse_bench import chain, vocab
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 
-from . import runners, schema, text_claims
+from . import empty_page, runners, schema, text_claims
 
 FIELDS = ("id", "test_type", "output_type", "derivation", "tags", "args", "settings")
 KINDS = {"text": ("text", "max_diffs"), "number": ("number",), "latex": ("latex",)}
@@ -254,10 +254,10 @@ def _repeat(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) ->
 
 def _page_near_empty(
     where: str, args: Mapping[str, Any], settings: Mapping[str, Any],
-) -> runners.PageNearEmpty:
+) -> empty_page.PageNearEmpty:
     if set(settings) != {"max_chars"}:
         raise ValueError(f"{where}: page_near_empty's settings are exactly {{max_chars}}")
-    return runners.PageNearEmpty(settings["max_chars"])
+    return empty_page.PageNearEmpty(settings["max_chars"])
 
 
 def _no_excess_repeats(

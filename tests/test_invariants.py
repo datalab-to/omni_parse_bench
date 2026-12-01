@@ -28,6 +28,7 @@ from omni_parse_bench.math import equations
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -59,7 +60,7 @@ def answer(t: gold.Test) -> dict[str, Any]:
         case text_claims.Order(): html = f"<p>{e(p.before)}</p><p>{e(p.after)}</p>"
         case runners.Repeat(content=text_claims.Text(text=x) | text_claims.Number(number=x)):
             html = "".join(f"<p>{e(x)}</p>" for _ in range(p.expected_count))
-        case runners.PageNearEmpty(): html = f"<p>{'x' * p.max_chars}</p>"     # as much as it allows
+        case empty_page.PageNearEmpty(): html = f"<p>{'x' * p.max_chars}</p>"     # as much as it allows
         case runners.Verbatim():
             html = "".join(f"<p>{e(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
         case no_excess.NoExcessRepeats(): html = f"<p>{e(p.content)}</p>"
@@ -126,7 +127,8 @@ def test_an_empty_output_passes_no_test(tests):
     # A verbatim test with no anchors and no content asks for an empty page too, and a present test with
     # {absent: true} asks for a reading not to be written, so an empty output passes both.
     # A layout_absent test passes an empty block list by definition too.
-    asked = [t for t in tests if not isinstance(t.params, runners.PageNearEmpty | layout_format.LayoutAbsent)
+    exempt = empty_page.PageNearEmpty | layout_format.LayoutAbsent
+    asked = [t for t in tests if not isinstance(t.params, exempt)
              and getattr(t.params, "absent", False) is not True
              and t.params != runners.Verbatim(None, None, None, 0)]
     bad = failures(asked, lambda t: EMPTY, "fail")
@@ -134,7 +136,7 @@ def test_an_empty_output_passes_no_test(tests):
 
 
 def test_a_page_near_empty_test_passes_a_blank_page_and_fails_one_character_over_its_limit(tests):
-    blank = [t for t in tests if isinstance(t.params, runners.PageNearEmpty)]
+    blank = [t for t in tests if isinstance(t.params, empty_page.PageNearEmpty)]
     assert not failures(blank, lambda t: EMPTY, "pass")
     over = lambda t: {"html": f"<p>{'x' * (t.params.max_chars + 1)}</p>"}  # noqa: E731
     bad = failures(blank, over, "fail")
@@ -152,7 +154,8 @@ def test_a_blank_llm_reply_scores_as_an_empty_page(tests):
     out = {"html": html, "blocks": []}
     for t in tests:
         [v] = scorer.score(out, [t])
-        assert v.result == ("pass" if isinstance(t.params, runners.PageNearEmpty) else "fail"), (t.id, v.why)
+        passing = isinstance(t.params, empty_page.PageNearEmpty)
+        assert v.result == ("pass" if passing else "fail"), (t.id, v.why)
 
 
 def test_each_tests_own_answer_passes_it(tests):

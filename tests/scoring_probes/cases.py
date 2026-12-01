@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from omni_parse_bench import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
+from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 Run = Callable[[], tuple[str, str]]     # -> (result, detail): ("pass" | "fail", why), or (a reading, "")
 MARKS = {"I": "pass", "B": "pass", "P": "fail"}
@@ -153,7 +154,8 @@ def fmt(label, mark, rule, before, span, after, kinds, out, *, absent=False, md=
 
 def near_empty(label, mark, rule, max_chars, out, **kw) -> Case:
     return verdict(label, mark, rule, f"at most {max_chars}", out,
-                   lambda: _v(R.page_near_empty(R.PageNearEmpty(max_chars), views.html(html(out)))), **kw)
+                   lambda: _v(empty_page.page_near_empty(empty_page.PageNearEmpty(max_chars),
+                                                         views.html(html(out)))), **kw)
 
 
 def verbatim(label, mark, rule, start, end, content, out, md=0, from_markdown=False, **kw) -> Case:

@@ -395,6 +395,13 @@
     "log",
     "score"
    ],
+   "omni_parse_bench.scorers.unit_tests.empty_page": [
+    "Mark",
+    "NOTHING",
+    "PageNearEmpty",
+    "characters",
+    "page_near_empty"
+   ],
    "omni_parse_bench.scorers.unit_tests.layout_format": [
     "AREA_EPS",
     "AS_TEXT",
@@ -443,7 +450,6 @@
     "Digits",
     "EPS",
     "Mark",
-    "PageNearEmpty",
     "Repeat",
     "Runner",
     "SILENT",
@@ -455,7 +461,6 @@
     "blank_after",
     "negative",
     "number",
-    "page_near_empty",
     "present",
     "repeat",
     "run",
@@ -660,6 +665,7 @@
     "UnitTests": 1,
     "check": 1,
     "compare": 2,
+    "empty_page": 5,
     "layout_format": 16,
     "lines": 1,
     "no_excess": 5,

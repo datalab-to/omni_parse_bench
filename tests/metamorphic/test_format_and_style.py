@@ -15,6 +15,7 @@ from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.reading.normalize import fold
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 CELL_TEXT = st.one_of(WORD, MARK).map(str.strip).filter(bool)
 GRID = st.integers(2, 3).flatmap(
@@ -342,7 +343,7 @@ def test_adding_what_shows_nothing_does_not_change_a_near_empty_verdict(letters,
     Why it matters for a score: a page is faulted for what a reader would see on it, and a blank page with an
     empty element on it is still blank."""
     # Given a page of letters, and the verdict at one limit
-    test = runners.PageNearEmpty(limit)
+    test = empty_page.PageNearEmpty(limit)
     base = f"<p>{letters}</p>"
     # When things that show nothing are added before, inside and after it; Then the verdict is the same
     inside = "".join(x for pair in zip_longest(letters, extras, fillvalue="") for x in pair)

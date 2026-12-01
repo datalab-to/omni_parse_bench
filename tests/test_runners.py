@@ -12,6 +12,7 @@ from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
+from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
 def html(s: str) -> views.Html:
     return views.html(s)
@@ -45,9 +46,9 @@ def test_a_middle_dot_after_a_letter_is_not_a_decimal_point(text):
 ])
 def test_page_near_empty_counts_non_space_characters_outside_alt_text(source, count):
     v = html(source)
-    assert R.page_near_empty(R.PageNearEmpty(count), v) == (True, "")
+    assert empty_page.page_near_empty(empty_page.PageNearEmpty(count), v) == (True, "")
     if count:
-        assert R.page_near_empty(R.PageNearEmpty(count - 1), v) == (
+        assert empty_page.page_near_empty(empty_page.PageNearEmpty(count - 1), v) == (
             False, f"{count} non-space characters (limit {count - 1})")
 
 
@@ -678,11 +679,11 @@ def test_a_heading_walk_stays_in_the_rows_of_its_cell():
 @pytest.mark.parametrize("blank", ["\u200b", "\ufeff", "\u00ad", "<math></math>", "<ol><li></li></ol>",
                                    "<input type=hidden value=v>"])
 def test_page_near_empty_does_not_count_what_shows_nothing(blank):
-    assert R.page_near_empty(R.PageNearEmpty(0), html(f"<p>{blank}</p>")) == (True, "")
+    assert empty_page.page_near_empty(empty_page.PageNearEmpty(0), html(f"<p>{blank}</p>")) == (True, "")
 
 
 def test_page_near_empty_counts_a_list_items_number():
-    assert not R.page_near_empty(R.PageNearEmpty(0), html("<ol><li>x</li></ol>"))[0]
+    assert not empty_page.page_near_empty(empty_page.PageNearEmpty(0), html("<ol><li>x</li></ol>"))[0]
 
 @pytest.mark.parametrize("text, passes", [
     ("<p>Totl: 40</p>", True),

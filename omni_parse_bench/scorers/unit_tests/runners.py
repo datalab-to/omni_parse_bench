@@ -21,7 +21,9 @@ from rapidfuzz import fuzz
 from omni_parse_bench import (
     markdown, marks, normalize, policy, quantity, reader, tables, views,
 )
-from omni_parse_bench.scorers.unit_tests import layout_format, no_excess, quantifiers, regions, schema
+from omni_parse_bench.scorers.unit_tests import (
+    empty_page, layout_format, no_excess, quantifiers, regions, schema,
+)
 from omni_parse_bench.scorers.unit_tests.text_claims import (
     Number, Order, Present, Text, absent, found, order,
 )
@@ -151,7 +153,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     the number of copies judged and why each failed."""
     from omni_parse_bench import chain
 
-    out = chain.tokens_of_output(_NOTHING.sub("", html))
+    out = chain.tokens_of_output(empty_page.NOTHING.sub("", html))
     free = policy.locator_rules(policy.SCOPED)  # a locator ends at a token edge: no seam rule
     # 02:58: anchors and locators are LOCATED, not scored: a gold space deleted in one stays free (R4)
     anchored = policy.locator_rules(policy.ANCHORED)
@@ -256,12 +258,12 @@ def _flow(html: str) -> tuple[str, list[tuple[int, int, bool]], str, list[str]]:
         loose += [] if wholes[-1] else [chunks[-1]]
     else:
         loose.append(html[last:])
-    flow = normalize.fold(views.text(_NOTHING.sub("", "".join(parts)), alt=False))
+    flow = normalize.fold(views.text(empty_page.NOTHING.sub("", "".join(parts)), alt=False))
     opens = [m.start() for m in re.finditer(re.escape(_TABLE_OPEN), flow)]
     closes = [m.end() for m in re.finditer(re.escape(_TABLE_CLOSE), flow)]
     closes += [len(flow)] * (len(opens) - len(closes))
     return (flow, [(a, b, ok) for (a, b), ok in zip(zip(opens, closes, strict=True), wholes, strict=True)],
-            views.text(_NOTHING.sub("", "".join(loose)), alt=False), chunks)
+            views.text(empty_page.NOTHING.sub("", "".join(loose)), alt=False), chunks)
 
 
 def _edge(want: str, hay: str, i: int, j: int) -> bool:
@@ -503,29 +505,12 @@ _WORD_CHAR = re.compile(r"[^\W_]")
 
 
 
-class PageNearEmpty(NamedTuple):
-    max_chars: int
 
 
-# Note: marks the text view writes for an element that holds nothing: the `$$` of an empty <math>, the
-# number of an empty list item, the value of a hidden input.
-_NOTHING = re.compile(
-    r"<math\b[^<>]*>\s*</math>|<li\b[^<>]*>\s*</li>|<input\b[^<>]*\btype=[\"']?hidden\b[^<>]*>", re.I)
 
 
-def page_near_empty(t: PageNearEmpty, v: views.Html) -> Mark:
-    """A blank page yields at most `max_chars` characters a reader sees outside image alt text: no white
-    space, no invisible format character (a zero-width space, a byte-order mark, a soft hyphen), and none of
-    the marks the text view writes for an element that holds nothing."""
-    n = _characters(v)
-    return _mark(n <= t.max_chars, f"{n} non-space characters (limit {t.max_chars})")
 
 
-def _characters(v: views.Html) -> int:
-    """How many characters a reader sees outside image alt text (`page_near_empty` counts them)."""
-    seen = views.text(_NOTHING.sub("", v.html), alt=False).replace("\x00", "\ufffd")
-    # 03:20/04:41: blanks, controls and invisibles after the reader (a NUL is already U+FFFD, visible)
-    return sum(unicodedata.category(c) not in ("Cf", "Cc", "Zs", "Zl", "Zp") for c in re.sub(r"\s", "", seen))
 
 
 # --------------------------------------------------------------------------- negative tests need an output
@@ -545,7 +530,7 @@ def negative(params: Any) -> bool:
 def silent(view: Any) -> bool:
     """Whether the output holds nothing a reader sees: an html output with no characters outside image alt
     text (`page_near_empty` at 0, so an image alone is silent), a blocks output with no block."""
-    return _characters(view) == 0 if isinstance(view, views.Html) else not view
+    return empty_page.characters(view) == 0 if isinstance(view, views.Html) else not view
 
 
 SILENT = ("no output: a test of what the page does not hold passes only an output that writes something, "
@@ -602,7 +587,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     `max_diffs` (a region runs across table cells). For all anchors: every one must be closed and right."""
     from omni_parse_bench import chain
     # K: a page's own NUL is read as U+FFFD, as the text path reads it
-    out = chain.tokens_of_output(_NOTHING.sub("", v.html).replace(_WRAP, "\ufffd"))
+    out = chain.tokens_of_output(empty_page.NOTHING.sub("", v.html).replace(_WRAP, "\ufffd"))
     free = policy.locator_rules(policy.CONTENT)  # no seam rule; a footnote mark in the region is content
     # 02:58: anchors are LOCATED, not scored: a gold space deleted in one stays free (R4); the content between
     # them is scored
@@ -916,7 +901,7 @@ TYPES: dict[str, tuple[type, Runner]] = {
     "present": (Present, present),
     "order": (Order, order),
     "repeat": (Repeat, repeat),
-    "page_near_empty": (PageNearEmpty, page_near_empty),
+    "page_near_empty": (empty_page.PageNearEmpty, empty_page.page_near_empty),
     "verbatim": (Verbatim, verbatim),
     "no_excess_repeats": (no_excess.NoExcessRepeats, no_excess.no_excess_repeats),
     "table_cell": (TableCell, table_cell),

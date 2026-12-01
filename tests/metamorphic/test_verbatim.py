@@ -115,7 +115,7 @@ def test_an_empty_element_inside_a_region_is_read_as_nothing(layout, content, wh
     word, after its last word or before its first passes as the region written plainly does: the element is
     read as nothing and does not cut the word it sits in. [M241]
     Why it matters for a score: the text view writes `$$` for an empty `<math>`, which is not text the page
-    printed (runners._NOTHING)."""
+    printed (empty_page.NOTHING)."""
     # Given the region written plainly, passing
     test = field_test(content)
     assert passes(test, LAYOUTS[layout](form(OTHER_LABELS, 1, escaped(content))))
