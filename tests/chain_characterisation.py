@@ -60,11 +60,12 @@ def _h(parts) -> str:
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, default=repr).encode()).hexdigest()[:12]
 
 
+_NEW_FIELDS = ("cont", "role")  # cost-only fields added after the pins were first recorded: the windows pin their effect
+
+
 def _cell(c) -> tuple:
-    """The cell as the pins hash it: the fields of the pre-`cont` tuple (`cont` only changes costs, which the windows pin)."""
-    t = tuple(c)
-    i = type(c)._fields.index("cont")
-    return t[:i] + t[i + 1:]
+    """The cell as the pins hash it: the fields of the original tuple (`cont`, `role` only change costs, which the windows pin)."""
+    return tuple(v for f, v in zip(type(c)._fields, c) if f not in _NEW_FIELDS)
 
 
 def record(row: dict) -> str:
