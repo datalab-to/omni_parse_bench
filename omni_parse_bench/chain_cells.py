@@ -585,7 +585,7 @@ def _quantity_cells(
     if _glyph_after_integer(tokens, i, t, rules):
         mixed.append(len(out))
         out.append(Cell(" ", "s", i, False, False, True, group))  # the implied boundary: a free blank
-    # QS:79: the fraction slash U+2044 (the one NFKC writes a vulgar fraction with) is the ASCII fraction stroke
+    # QS:79: the fraction slash U+2044 (NFKC writes a vulgar fraction with it) is the ASCII fraction stroke
     canon = t.canon.replace("\u2044", "/") if "quantity_spec" in rules else t.canon
     head, blank, unit = (
         (quantity.split_unit if "quantity_spec" in rules else _split_unit)(
