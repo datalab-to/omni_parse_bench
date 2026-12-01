@@ -65,12 +65,18 @@ def test_a_minus_sign_is_one_sign_in_any_spelling(gold, same):
     ("see A-12 and B-7", "see A12 and B-7"),            # an id: a hyphen after a letter
     ("pages 1-2 here", "pages 1 2 here"),               # a range
     ("COVID-19 cases", "COVID19 cases"),
-    ("3 - 2 = 1", "3 2 = 1"),                           # a spaced dash is not a sign
 ])
 def test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign(gold, page):
     assert all(all_types(gold, gold, 0))
     assert all(all_types(gold, page, 1)), (gold, page)              # the hyphen costs an edit
     assert not any(all_types(gold, page, 0)), (gold, page)
+
+
+@pytest.mark.parametrize("md", [0, 1, 2, 3])
+def test_a_spaced_dash_between_numbers_is_never_dropped_by_the_budget(md):
+    # S:429 (08:00 A) keeps today's reading between Numbers (`10 - 3`): the dash is a separator of two Numbers,
+    # priced by the separator law, and the scorer never pays for dropping it (it fails at every budget)
+    assert not any(all_types("3 - 2 = 1", "3 2 = 1", md))
 
 
 @pytest.mark.parametrize("md", [0, 1, 2, 3])
