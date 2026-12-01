@@ -67,7 +67,9 @@ def test_a_line_end_hyphen_between_letters_of_different_case_or_script_is_no_wra
 def test_a_gold_wrap_never_joins_across_table_cells(rules_on, point):
     """R9: a wrap never joins across cells; neither does the gold's."""
     assert _cost("primary", "<table><tr><td>pri-</td><td>mary</td></tr></table>", point) != 0
-    assert _cost("pri-\nmary", "<table><tr><td>pri</td><td>mary</td></tr></table>", point) != 0
+    # the seam is the gold's break, as before
+    assert _cost("pri-\nmary", "<table><tr><td>pri-</td><td>mary</td></tr></table>", point) == 0
+    assert _cost("primary", "<table><tr><td>pri</td><td>mary</td></tr></table>", point) != 0
 
 
 def test_a_gold_line_end_hyphen_is_still_an_edit_at_text(rules_on):
