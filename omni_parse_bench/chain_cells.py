@@ -384,8 +384,8 @@ def _word_seam(tokens: list[Token], i: int) -> bool:
     )
     first = nxt.text[0]
     if _is_currency(nxt) and nxt.canon[:1] == first:
-        # spec v1.5 D13, W3m: an ISO code before a number is a currency sign, a sign beside it as for a symbol:
-        # the blank before it is no letter seam
+        # spec v1.5 D13, W3m: an ISO code before a number is a currency sign, a sign beside it as for a
+        # symbol: the blank before it is no letter seam
         return False
     return (last.isalnum() or unicodedata.category(last) in ("Mn", "Mc", "Me")) and (
         first.isalnum() or unicodedata.category(first) in ("Mn", "Mc", "Me")
