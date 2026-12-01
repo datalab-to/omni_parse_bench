@@ -29,7 +29,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 # Set to True when the rules ship: every switch then defaults to on.
-DEFAULT_ON = False
+DEFAULT_ON = True
 
 
 class Switch(NamedTuple):
