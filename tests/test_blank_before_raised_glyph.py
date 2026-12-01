@@ -1,5 +1,6 @@
-"""1117 12:10 C (11:50 (1)): a gold blank before a plain non-digit glyph the page glues as a raised run (`Name<sup>‡</sup>`, `Name$^{\\ddagger}$`) is free at Cased/Words, one edit at Text:
-the raised run is a Mark and a blank beside a Mark is free. A raised DIGIT is an exponent: its blank is ordinary. space_charged."""
+"""1117 12:10 C (11:50 (1)): a gold blank before a plain non-digit glyph the page glues as a raised run
+(`Name<sup>‡</sup>`, `Name$^{\\ddagger}$`) is free at Cased/Words, one edit at Text: the raised run is a Mark
+and a blank beside a Mark is free. A raised DIGIT is an exponent: its blank is ordinary. space_charged."""
 
 import pytest
 
@@ -33,6 +34,7 @@ def test_a_raised_digit_blank_stays_ordinary():
 
 @pytest.mark.parametrize("gold, out", [("Name 1", "Name<sup>1</sup>"), ("Name 2", "Name<sup>2</sup>")])
 def test_a_raised_digit_blank_costs_exactly_one(gold, out):
-    """1117 13:40: the blank before a raised digit is one ordinary edit: it fails at k0 and passes at k1 at Words (at Text the raised digit itself is a second edit)."""
+    """1117 13:40: the blank before a raised digit is one ordinary edit: it fails at k0 and passes at k1 at
+    Words (at Text the raised digit itself is a second edit)."""
     assert not at(gold, out, "Words", 0) and at(gold, out, "Words", 1)
     assert not at(gold, out, "Text", 1) and at(gold, out, "Text", 2)

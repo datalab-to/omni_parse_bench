@@ -1,5 +1,6 @@
-"""09:25 (1117, under space_charged): '...' is content; a leader (4+ dots, '…' counts 3) is layout only at the end of a line or cell, or between text and a following number on that line;
-mid-text '....' is content; a run of asterisks glued to a word is content ('***' vs '**' costs); a spaced fill line stays a leader."""
+"""09:25 (1117, under space_charged): '...' is content; a leader (4+ dots, '…' counts 3) is layout only at the
+end of a line or cell, or between text and a following number on that line; mid-text '....' is content; a run
+of asterisks glued to a word is content ('***' vs '**' costs); a spaced fill line stays a leader."""
 
 import pytest
 
@@ -23,8 +24,14 @@ def least(gold: str, out: str, point: str, top: int = 5):
 @pytest.mark.parametrize(
     "gold, out",
     [
-        ("Hettinger", "Hettinger......."), ("Hettinger.......", "Hettinger"), ("Hettinger 5", "Hettinger ....... 5"), ("Hettinger ....... 5", "Hettinger 5"),
-        ("Hettinger", "Hettinger…."), ("1.86–2.61***", "1.86–2.61$^{***}$"), ("RefluxStop™", "RefluxStop<sup>™</sup>"), ("1st", "1<sup>st</sup>"),
+        ("Hettinger", "Hettinger......."),
+        ("Hettinger.......", "Hettinger"),
+        ("Hettinger 5", "Hettinger ....... 5"),
+        ("Hettinger ....... 5", "Hettinger 5"),
+        ("Hettinger", "Hettinger…."),
+        ("1.86–2.61***", "1.86–2.61$^{***}$"),
+        ("RefluxStop™", "RefluxStop<sup>™</sup>"),
+        ("1st", "1<sup>st</sup>"),
     ],
 )
 def test_a_leader_at_a_line_end_or_before_a_number_is_layout(gold, out, point):
@@ -68,7 +75,14 @@ def test_three_dashes_of_the_d_set_are_a_leader_before_a_number(c, gn, on, point
 
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])
-@pytest.mark.parametrize("a, b", [("(1.70–1.72)", "(1.70-1.72)"), ("1.71 (1.70–1.72)", "1.71 (1.70-1.72)"), ("(1.70-1.72)", "(1.70–1.72)")])
+@pytest.mark.parametrize(
+    "a, b",
+    [
+        ("(1.70–1.72)", "(1.70-1.72)"),
+        ("1.71 (1.70–1.72)", "1.71 (1.70-1.72)"),
+        ("(1.70-1.72)", "(1.70–1.72)"),
+    ],
+)
 def test_an_en_dash_and_a_hyphen_in_a_range_are_equal_in_the_page_and_in_a_cell(a, b, point):
     """1117 10:10 (real3 row 20, v1.5g): the D-set fold in a range."""
     g = chain.tokens_of_gold(a)
@@ -89,13 +103,17 @@ def test_a_gold_plain_digit_against_a_raised_digit_costs_one_at_text_only(point,
     assert least("Smith1", "Smith<sup>1</sup>", point) == cost
 
 
-@pytest.mark.parametrize("gold, cell", [("Hettinger", "Hettinger..."), ("Hettinger...", "Hettinger"), ("Hettinger", "Hettinger…")])
+@pytest.mark.parametrize(
+    "gold, cell", [("Hettinger", "Hettinger..."), ("Hettinger...", "Hettinger"), ("Hettinger", "Hettinger…")],
+)
 def test_a_whole_cell_left_heading_pays_for_three_dots(gold, cell):
     """1117 10:15 (real6 rows 6-7): three dots are content, a leader needs 4+."""
     from omni_parse_bench import views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
-    page = views.html(f"<table><tr><th>Station</th><th>P</th></tr><tr><td>{cell}</td><td>3.12</td></tr><tr><td>Other</td><td>1</td></tr></table>")
+    page = views.html(
+        f"<table><tr><th>Station</th><th>P</th></tr><tr><td>{cell}</td><td>3.12</td></tr><tr><td>Other</td><td>1</td></tr></table>"
+    )
     assert not R.table_cell(R.TableCell("3.12", {"left_heading": gold}, 0), page)[0]
 
 
@@ -103,13 +121,16 @@ def test_a_four_dot_leader_in_a_left_heading_is_free():
     from omni_parse_bench import views
     from omni_parse_bench.scorers.unit_tests import runners as R
 
-    page = views.html("<table><tr><th>Station</th><th>P</th></tr><tr><td>Hettinger....</td><td>3.12</td></tr></table>")
+    page = views.html(
+        "<table><tr><th>Station</th><th>P</th></tr><tr><td>Hettinger....</td><td>3.12</td></tr></table>"
+    )
     assert R.table_cell(R.TableCell("3.12", {"left_heading": "Hettinger"}, 0), page)[0]
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_a_mid_text_underscore_run_is_one_token(point):
-    """1117 10:32: gold '__' (two tokens) against a page run of eight is one substitution and one deletion, so 2."""
+    """1117 10:32: gold '__' (two tokens) against a page run of eight is one substitution and one deletion, so
+    2."""
     assert least("a __ b", "a ________ b", point) == 2
     assert least("a ________ b", "a __ b", point) == 2
     assert least("a ________ b", "a ________ b", point) == 0
@@ -117,17 +138,29 @@ def test_a_mid_text_underscore_run_is_one_token(point):
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
-@pytest.mark.parametrize("gold, out", [("__", "________"), ("__ 5", "________ 5"), ("5 __", "5 ________"), ("a __", "a ________"), ("__ a", "________ a"), ("a __ b", "a ________ b")])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("__", "________"),
+        ("__ 5", "________ 5"),
+        ("5 __", "5 ________"),
+        ("a __", "a ________"),
+        ("__ a", "________ a"),
+        ("a __ b", "a ________ b"),
+    ],
+)
 def test_underscores_are_never_leaders_the_run_is_one_token(gold, out, point):
-    """1117 11:03: leaders are dots and D-set dashes only; a run of underscores is ONE token, never dropped, at the start, the end, before a number or alone:
-    gold '__' (two '_' tokens) against the run is a substitution and a deletion, 2."""
+    """1117 11:03: leaders are dots and D-set dashes only; a run of underscores is ONE token, never dropped,
+    at the start, the end, before a number or alone: gold '__' (two '_' tokens) against the run is a
+    substitution and a deletion, 2."""
     assert least(gold, out, point) == 2
     assert least(out, out, point) == 0
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_a_real_double_low_line_is_no_run_token(point):
-    """1117 10:40: the run token is its own character; a real U+2017 in the gold or on the page is an ordinary character, as before."""
+    """1117 10:40: the run token is its own character; a real U+2017 in the gold or on the page is an ordinary
+    character, as before."""
     assert least("a ‗ b", "a ________ b", point) != 0
     assert least("a ________ b", "a ‗ b", point) != 0
     assert least("a ‗ b", "a ‗ b", point) == 0
@@ -137,9 +170,12 @@ def test_a_real_double_low_line_is_no_run_token(point):
 @pytest.mark.parametrize("point", ["Text", "Words"])
 @pytest.mark.parametrize("real", ["\u2581", "\u2017", "\ue010"])
 def test_no_real_character_is_read_as_an_underscore_run(real, point):
-    """1117 11:xx: a real ▁ (sentencepiece, bar charts), U+2017 or a private-use character in the text is no run token."""
+    """1117 11:xx: a real ▁ (sentencepiece, bar charts), U+2017 or a private-use character in the text is no
+    run token."""
     gold, page = f"a {real} b", "a ________ b"
-    assert least(gold, page, point) != 0 or (real == "\ue010" and point == "Words")  # 11:50 (5): the reader drops a private-use character, so its gold is `a b`, and a page run is free layout at Words
+    # 11:50 (5): the reader drops a private-use character, so its gold is `a b`, and a page run is free layout
+    # at Words
+    assert least(gold, page, point) != 0 or (real == "\ue010" and point == "Words")
     assert least(gold, f"a {real} b", point) == 0 or real == "\ue010"
     assert least("a b \u2581\u2581\u2581 c", "a b \u2581\u2581\u2581 c", point) == 0
     assert least("a b \u2581\u2581\u2581 c", "a b c", point) != 0
@@ -148,8 +184,12 @@ def test_no_real_character_is_read_as_an_underscore_run(real, point):
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 @pytest.mark.parametrize("gold", ["0,0295) cor", "0,0295)", "p = 0,0295)"])
 def test_a_decimal_comma_number_inside_an_open_bracket_is_one_number(gold, point):
-    """1117 fix list (3): a gold ending with ')' whose number sits inside a '(' on the page; `0,0295` is a decimal comma, not the list 0, 0295."""
-    assert least(gold, "(p = 0,0295) cor", point, top=0) == 0 if point != "Cased" else least(gold, "(p = 0,0295) cor", point) == 0
+    """1117 fix list (3): a gold ending with ')' whose number sits inside a '(' on the page; `0,0295` is a
+    decimal comma, not the list 0, 0295."""
+    assert (
+        least(gold, "(p = 0,0295) cor", point, top=0) == 0 if point != "Cased"
+        else least(gold, "(p = 0,0295) cor", point) == 0
+    )
 
 
 def test_a_number_content_with_a_trailing_paren_is_found_inside_a_bracket():
@@ -157,7 +197,9 @@ def test_a_number_content_with_a_trailing_paren_is_found_inside_a_bracket():
     from omni_parse_bench.scorers.unit_tests import runners as R
 
     assert R.present(R.Present(R.Number("0,0295)")), views.html("<p>(p = 0,0295) cor</p>"))[0]
-    assert R.present(R.Present(R.Number("0,0295)")), views.html("<p><em>(p = 0</em>,<em>0295) cor</em></p>"))[0]
+    assert R.present(
+        R.Present(R.Number("0,0295)")), views.html("<p><em>(p = 0</em>,<em>0295) cor</em></p>"),
+    )[0]
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
@@ -173,4 +215,6 @@ def test_a_line_of_only_asterisks_is_a_thematic_break():
     g = chain.tokens_of_gold("*****")
     assert [t for t in g if t.text.strip()] == []
     assert [t for t in chain.tokens_of_output("<p>*****</p>") if t.text.strip()] == []
-    assert chain.match(chain.tokens_of_gold("Name"), chain.tokens_of_output("<p>Name</p><p>***</p>"), "Words", 0)
+    assert chain.match(
+        chain.tokens_of_gold("Name"), chain.tokens_of_output("<p>Name</p><p>***</p>"), "Words", 0,
+    )

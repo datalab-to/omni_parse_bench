@@ -1,5 +1,5 @@
-"""Ruling 14:55: a block seam after a hyphen (`hydro-</p><p>gen`) is a BLANK, not a Wrap: it costs what the table-cell
-seam costs. A <br> and a newline wrap stay free (13:10 (3)). space_charged."""
+"""Ruling 14:55: a block seam after a hyphen (`hydro-</p><p>gen`) is a BLANK, not a Wrap: it costs what the
+table-cell seam costs. A <br> and a newline wrap stay free (13:10 (3)). space_charged."""
 
 import pytest
 
@@ -24,7 +24,9 @@ D = "<div>the hydro-</div><div>gen mass x</div>"
 TD = "<table><tr><td>the hydro-</td><td>gen mass x</td></tr></table>"
 
 
-@pytest.mark.parametrize("page", [P, D, "<p>the hydro‐</p><p>gen mass x</p>", "<p>the hydro‑</p><p>gen mass x</p>"])
+@pytest.mark.parametrize(
+    "page", [P, D, "<p>the hydro‐</p><p>gen mass x</p>", "<p>the hydro‑</p><p>gen mass x</p>"],
+)
 def test_block_seam_costs_two_for_the_joined_word(rules_on, page):
     assert _cost("hydrogen mass", page, "Words") == 2
     assert _cost("hydrogen mass", page, "Text") == 2
@@ -44,7 +46,10 @@ def test_capital_after_the_seam_costs_two(rules_on):
 @pytest.mark.parametrize("page", [P, D])
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 def test_no_window_starts_inside_the_wrapped_word(rules_on, page, point):
-    assert not any(chain.match(chain.tokens_of_gold("gen mass"), chain.tokens_of_output(page), point, k) for k in ([0] if point == "Cased" else range(4)))
+    assert not any(
+        chain.match(chain.tokens_of_gold("gen mass"), chain.tokens_of_output(page), point, k)
+        for k in ([0] if point == "Cased" else range(4))
+    )
 
 
 @pytest.mark.parametrize("page", ["<p>the hydro-\ngen mass x</p>", "<p>the hydro-<br>gen mass x</p>"])

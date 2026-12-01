@@ -357,8 +357,9 @@ def test_other_text_tests_find_a_hyphenated_word_broken_at_its_hyphen(kind, left
     # Then both pass; and a test for 'left- right' passes on 'left-right'
     if switches.on("space_charged") and switches.on("wrap_flat"):
         from omni_parse_bench.quantity import WRAP_CLOSED
-        # ruling: spec 1.5f line 68; spec_decisions_R2 decision 6; R3 stoplist v2 (signed wrap_closed_class.json): a right word in
-        # the closed class is not joined across the break, so the pin does not apply to it (1117 ruling 15:15 pins)
+        # ruling: spec 1.5f line 68; spec_decisions_R2 decision 6; R3 stoplist v2 (signed
+        # wrap_closed_class.json): a right word in the closed class is not joined across the break, so the pin
+        # does not apply to it (1117 ruling 15:15 pins)
         assume(right not in WRAP_CLOSED)
     for g, in_gold in (("", False), (glue, False), (glue, True)):
         params, page = broken_word_check(kind, left, right, g, in_gold)
@@ -660,15 +661,19 @@ def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep
     to the numerator (`11/2`)."""
     text = sep.join(gold)
     # Given a text test and two pages: its text, and another text
-    # With `chain` on, `½0` (the fraction and a digit) and `1/20` (one number) are two different values (spec_decisions_v15.md 12:30(2); earlier: v1.5n-F
-    # amendment l.154-155, a fraction glyph is one cell, 'no digit seam'); the old reading holds with `chain` off. The pin wraps the verdicts only.
+    # With `chain` on, `½0` (the fraction and a digit) and `1/20` (one number) are two different values
+    # (spec_decisions_v15.md 12:30(2); earlier: v1.5n-F amendment l.154-155, a fraction glyph is one cell, 'no
+    # digit seam'); the old reading holds with `chain` off. The pin wraps the verdicts only.
     with switches.pinned(chain=False):
         for page in (text, sep.join(other)):
             p = runners.Present(runners.Text(text, k))
             verdict = passes(p, f"<p>{page}</p>")
-            # When the page's, or the test's, fractions are written in spaced ASCII; Then the verdict is the same
+            # When the page's, or the test's, fractions are written in spaced ASCII; Then the verdict is the
+            # same
             assert passes(p, f"<p>{ascii_fractions(page)}</p>") is verdict, page
-            assert passes(runners.Present(runners.Text(ascii_fractions(text), k)), f"<p>{page}</p>") is verdict
+            assert passes(
+                runners.Present(runners.Text(ascii_fractions(text), k)), f"<p>{page}</p>",
+            ) is verdict
 
 
 @every_real_test("fraction text")

@@ -1,5 +1,5 @@
-"""1350 item J: an em or en dash glued between two words is a word boundary: a window may start or end at it ('Bar baz' in 'foo—Bar baz').
-A glued ASCII hyphen joins words and keeps failing. space_charged."""
+"""1350 item J: an em or en dash glued between two words is a word boundary: a window may start or end at it
+('Bar baz' in 'foo—Bar baz'). A glued ASCII hyphen joins words and keeps failing. space_charged."""
 
 import pytest
 

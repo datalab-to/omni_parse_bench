@@ -1,8 +1,10 @@
-"""Records what `chain.cells` and `chain.windows` produce on the repository's data rows, for the refactor of `chain.py`.
+"""Records what `chain.cells` and `chain.windows` produce on the repository's data rows, for the refactor of
+`chain.py`.
 
-Not a test of any rule: it pins the current output (the cell tuples, the token-to-span map they index, the actual windows and
-their budgets) so that moving code out of `chain.cells` / `chain._search` / the Mark lattice can be checked before any verdict is.
-`record(row, config)` returns one digest per (gold, output variant, point, budget, keep_marks) so a diff names the first change.
+Not a test of any rule: it pins the current output (the cell tuples, the token-to-span map they index, the
+actual windows and their budgets) so that moving code out of `chain.cells` / `chain._search` / the Mark
+lattice can be checked before any verdict is. `record(row, config)` returns one digest per (gold, output
+variant, point, budget, keep_marks) so a diff names the first change.
 """
 from __future__ import annotations
 
@@ -21,7 +23,9 @@ PINS = Path(__file__).resolve().parent / "chain_characterisation_pins.json"
 def rows() -> list[dict]:
     out = []
     for name in ROW_FILES:
-        out += [json.loads(line) for line in (DATA / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()]
+        out += [
+            json.loads(line) for line in (DATA / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
     return out
 
 
@@ -50,7 +54,8 @@ def _partial():
 
 
 CONFIGS = {
-    "default": lambda: switches.set_all(False),  # the default state is every switch off: pinned, whatever OPB_SWITCHES says
+    # the default state is every switch off: pinned, whatever OPB_SWITCHES says
+    "default": lambda: switches.set_all(False),
     "all": lambda: switches.set_all(True),
     "partial": _partial,
 }
@@ -60,16 +65,19 @@ def _h(parts) -> str:
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, default=repr).encode()).hexdigest()[:12]
 
 
-_NEW_FIELDS = ("cont", "role")  # cost-only fields added after the pins were first recorded: the windows pin their effect
+# cost-only fields added after the pins were first recorded: the windows pin their effect
+_NEW_FIELDS = ("cont", "role")
 
 
 def _cell(c) -> tuple:
-    """The cell as the pins hash it: the fields of the original tuple (`cont`, `role` only change costs, which the windows pin)."""
+    """The cell as the pins hash it: the fields of the original tuple (`cont`, `role` only change costs, which
+    the windows pin)."""
     return tuple(v for f, v in zip(type(c)._fields, c) if f not in _NEW_FIELDS)
 
 
 def record(row: dict) -> str:
-    """One digest for a row under the switches now in force: cells of both sides, the token spans, every window and budget."""
+    """One digest for a row under the switches now in force: cells of both sides, the token spans, every
+    window and budget."""
     parts = []
     for text in golds(row["test"]):
         g = chain.tokens_of_gold(text)
@@ -82,7 +90,11 @@ def record(row: dict) -> str:
                                   [repr(t) for t in g], [repr(t) for t in o],
                                   [_cell(c) for c in chain.cells(g, point, gold=True, keep_marks=keep)],
                                   [_cell(c) for c in chain.cells(o, point, gold=False, keep_marks=keep)],
-                                  [_cell(c) for c in chain.cells(o, point, gold=False, keep_marks=keep, free_marks=True)]])
+                                  [
+                                      _cell(c) for c in chain.cells(
+                                          o, point, gold=False, keep_marks=keep, free_marks=True,
+                                      )
+                                  ]])
                 for k in ((0,) if point == chain.CASED else (0, 1)):
                     parts.append([text[:20], vname, point, k,
                                   [tuple(w) for w in chain.windows(g, o, point, k)],

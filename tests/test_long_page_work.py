@@ -1,6 +1,6 @@
-"""A long page is graded with work linear in its words, whatever the switches: the glued-text re-reading of a gold space
-(`chain._role_change`) is done once per distinct pair of neighbours, not once per cell pass (BUG-E / N4a: 3000 words
-took 25 s with every switch on). Counts calls, so it does not depend on the machine."""
+"""A long page is graded with work linear in its words, whatever the switches: the glued-text re-reading of a
+gold space (`chain._role_change`) is done once per distinct pair of neighbours, not once per cell pass (BUG-E
+/ N4a: 3000 words took 25 s with every switch on). Counts calls, so it does not depend on the machine."""
 from __future__ import annotations
 
 import contextlib
@@ -14,7 +14,9 @@ from omni_parse_bench.scorers.unit_tests import tests as gold
 
 def _grade(page: str) -> list[str]:
     g = gold.parse("p", {"tests": [{"id": "a", "test_type": "no_excess_repeats", "output_type": "html",
-                                    "derivation": "text_layer", "tags": [], "args": {"content": {"text": page, "max_diffs": 0}},
+                                    "derivation": "text_layer",
+                                    "tags": [],
+                                    "args": {"content": {"text": page, "max_diffs": 0}},
                                     "settings": {}}]})
     return [score({"html": h}, g)[0].result for h in (f"<p>{page}</p>", f"<p>{page} {page}</p>")]
 
@@ -32,7 +34,8 @@ def _norm_reads(words: int, monkeypatch) -> int:
 
 def test_the_glued_reading_of_a_gap_is_made_once_per_pair_of_neighbours(monkeypatch):
     n = 300
-    # two readings (spaced, glued) of each of the n - 1 gaps; not once more for the page printed twice or per cell pass
+    # two readings (spaced, glued) of each of the n - 1 gaps; not once more for the page printed twice or per
+    # cell pass
     assert _norm_reads(n, monkeypatch) <= 2 * n + 20
 
 
@@ -43,7 +46,8 @@ def test_the_work_is_linear_in_the_words(monkeypatch):
 
 def test_the_rule_set_is_the_switches_asked_one_by_one(monkeypatch):
     names = tuple(switches.SWITCHES)
-    for text in ("", "all", "osa,-marks_free", "all,-space_charged", "none,osa"):  # the environment alone, asked again
+    # the environment alone, asked again
+    for text in ("", "all", "osa,-marks_free", "all,-space_charged", "none,osa"):
         monkeypatch.setenv("OPB_SWITCHES", text)
         assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
         assert switches.enabled(names) == frozenset(n for n in names if switches.on(n))
@@ -57,15 +61,38 @@ def test_the_rule_set_is_the_switches_asked_one_by_one(monkeypatch):
 
 
 def test_the_caches_do_not_carry_one_switch_state_into_another():
-    """One process, one input, three switch states in turn (and again): each verdict is the one a fresh state gives."""
+    """One process, one input, three switch states in turn (and again): each verdict is the one a fresh state
+    gives."""
     rows = [(r["html"], r["test"]) for name in ("reflexive_rows", "mark_rework_rows")
-            for r in map(json.loads, (Path(__file__).parent / "data" / f"{name}.jsonl").read_text().splitlines())]
-    rows += [("<p>5 m 2 and word1 word2 A-12 b 4K USD .5</p>", {"id": "x", "test_type": "present", "output_type": "html", "derivation": "authored", "tags": [], "args": {"content": {"text": "5m 2 and word1word2 A-12b 4KUSD .5", "max_diffs": 1}}, "settings": {}})]
-    states = {"default": contextlib.nullcontext, "all": lambda: switches.set_all(True), "partial": lambda: switches.using(space_charged=False, quantity_spec=True)}
+            for r in map(
+                json.loads, (Path(__file__).parent / "data" / f"{name}.jsonl").read_text().splitlines(),
+            )]
+    rows += [
+        (
+            "<p>5 m 2 and word1 word2 A-12 b 4K USD .5</p>",
+            {
+                "id": "x",
+                "test_type": "present",
+                "output_type": "html",
+                "derivation": "authored",
+                "tags": [],
+                "args": {"content": {"text": "5m 2 and word1word2 A-12b 4KUSD .5", "max_diffs": 1}},
+                "settings": {},
+            },
+        )
+    ]
+    states = {
+        "default": contextlib.nullcontext,
+        "all": lambda: switches.set_all(True),
+        "partial": lambda: switches.using(space_charged=False, quantity_spec=True),
+    }
 
     def run(state: str) -> list[tuple[str, str]]:
         with states[state]():
-            return [(r.result, r.why) for h, t in rows for r in score({"html": h}, gold.parse("p", {"tests": [t]}))]
+            return [
+                (r.result, r.why) for h, t in rows
+                for r in score({"html": h}, gold.parse("p", {"tests": [t]}))
+            ]
 
     for name in states:
         chain._roles_differ.cache_clear(); chain._is_code_text.cache_clear(); chain._claim_cost.cache_clear(); chain._read_gold.cache_clear()

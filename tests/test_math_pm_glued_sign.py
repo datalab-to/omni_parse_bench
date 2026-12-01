@@ -1,5 +1,6 @@
-"""Row 12 (synth2_sva1a4f5e5_scan_p2): a plus-minus written as the math command `\\pm` and glued to the digit after it
-is the Sign of that number, as the literal `±7` is (14:45; spec 09:15: a math command is its glyph)."""
+"""Row 12 (synth2_sva1a4f5e5_scan_p2): a plus-minus written as the math command `\\pm` and glued to the digit
+after it is the Sign of that number, as the literal `±7` is (14:45; spec 09:15: a math command is its
+glyph)."""
 
 import pytest
 
@@ -31,7 +32,9 @@ def test_a_math_plus_minus_glued_to_a_digit_is_its_sign(gold, out, point):
 
 def test_present_in_a_paragraph_and_in_a_cell():
     assert R.present(R.Present(R.Text("±7 ppm", 0)), views.html("<p>$\\pm$7 ppm</p>"))[0]
-    assert R.present(R.Present(R.Text("±7 ppm", 0)), views.html("<table><tr><td>$\\pm$7 ppm</td></tr></table>"))[0]
+    assert R.present(
+        R.Present(R.Text("±7 ppm", 0)), views.html("<table><tr><td>$\\pm$7 ppm</td></tr></table>"),
+    )[0]
 
 
 def test_the_glued_sign_is_not_a_bare_number():

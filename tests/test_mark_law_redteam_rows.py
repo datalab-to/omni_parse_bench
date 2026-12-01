@@ -1,5 +1,6 @@
-"""Mark law (red team 1128): a wholly deleted gold word pays exactly one blank, and a free Mark-adjacent blank is free only when no
-gold word is deleted next to it. The scorer's least budget equals the reference model's cost (SP: a missing gold space costs 1)."""
+"""Mark law (red team 1128): a wholly deleted gold word pays exactly one blank, and a free Mark-adjacent blank
+is free only when no gold word is deleted next to it. The scorer's least budget equals the reference model's
+cost (SP: a missing gold space costs 1)."""
 from __future__ import annotations
 
 import pytest

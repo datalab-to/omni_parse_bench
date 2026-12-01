@@ -1,4 +1,5 @@
-"""1117 10:30 (d): a table cell reads a MathML <msup> through the same math reading as `present`: `x²`, `$x^2$` and the `<math><msup>` cell are one form."""
+"""1117 10:30 (d): a table cell reads a MathML <msup> through the same math reading as `present`: `x²`,
+`$x^2$` and the `<math><msup>` cell are one form."""
 
 import pytest
 

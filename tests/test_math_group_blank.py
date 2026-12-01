@@ -1,6 +1,6 @@
-"""1117 17:11: a blank at a math group (`\\underline{Global Agricultural}`) is an ORDINARY blank: the text view drops it, the page's
-words stay two, so the gold `Global Agricultural` meets the span at k0 at every point (real row realdoc_pdfs_b7d38de8_p1_panelq_2).
-The oracle passes every row here at k0. space_charged."""
+"""1117 17:11: a blank at a math group (`\\underline{Global Agricultural}`) is an ORDINARY blank: the text
+view drops it, the page's words stay two, so the gold `Global Agricultural` meets the span at k0 at every
+point (real row realdoc_pdfs_b7d38de8_p1_panelq_2). The oracle passes every row here at k0. space_charged."""
 
 import pytest
 

@@ -1,6 +1,6 @@
-"""Ruling 1117 (15:20; Q38, signed rows 02:55 (b), 03:10, v1.5h): in a glued word with a digit only the digit run and
-the letter touching it are protected; a letter edit elsewhere in the word is an ordinary edit, wherever the digit sits
-(leading, middle, trailing alike)."""
+"""Ruling 1117 (15:20; Q38, signed rows 02:55 (b), 03:10, v1.5h): in a glued word with a digit only the digit
+run and the letter touching it are protected; a letter edit elsewhere in the word is an ordinary edit,
+wherever the digit sits (leading, middle, trailing alike)."""
 from __future__ import annotations
 
 import pytest
@@ -15,7 +15,8 @@ def found(gold: str, html: str, k: int, point: str, **off: bool) -> bool:
         return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{html}</p>"), point, k)
 
 
-FAR = [("7QQQQ", "7QQQx"), ("QQ7QQ", "QQ7Qx"), ("QQQQ7", "QxQQ7")]  # the edited letter does not touch the digit
+# the edited letter does not touch the digit
+FAR = [("7QQQQ", "7QQQx"), ("QQ7QQ", "QQ7Qx"), ("QQQQ7", "QxQQ7")]
 TOUCH = [("7QQQQ", "7xQQQ"), ("QQ7QQ", "QQ7xQ"), ("QQ7QQ", "Qx7QQ"), ("QQQQ7", "QQQx7"), ("7QQQQ", "xQQQQ")]
 
 
@@ -63,15 +64,29 @@ def test_a_unit_letter_after_a_number_stays_exact():
 
 @pytest.mark.parametrize("point", POINTS)
 @pytest.mark.parametrize("k", [1, 2, 3])
-@pytest.mark.parametrize("gold,out", [("1990kg", "1990kgx"), ("1990kg", "1990kgs"), ("12kg", "12kgx"), ("12kg", "12kgs"), ("7kg", "7kx")])
+@pytest.mark.parametrize(
+    "gold,out",
+    [("1990kg", "1990kgx"), ("1990kg", "1990kgs"), ("12kg", "12kgx"), ("12kg", "12kgs"), ("7kg", "7kx")],
+)
 def test_a_letter_glued_after_a_quantity_unit_fails_at_every_budget(gold, out, k, point):  # F8
     assert not found(gold, out, k, point)
 
 
 @pytest.mark.parametrize("point", POINTS)
 @pytest.mark.parametrize("k", [1, 2, 3])
-@pytest.mark.parametrize("gold,out", [("AB7CD", "AB7CE"), ("7CD", "7CE"), ("7KG", "7KH"), ("AB7KG", "AB7KH"), ("7QD", "7QE"), ("AB7QD", "AB7QE")])
-def test_upper_case_letters_after_a_digit_are_code_letters(gold, out, k, point):  # 1117 15:35: the unit lexicon is case-sensitive
+@pytest.mark.parametrize(
+    "gold,out",
+    [
+        ("AB7CD", "AB7CE"),
+        ("7CD", "7CE"),
+        ("7KG", "7KH"),
+        ("AB7KG", "AB7KH"),
+        ("7QD", "7QE"),
+        ("AB7QD", "AB7QE"),
+    ],
+)
+# 1117 15:35: the unit lexicon is case-sensitive
+def test_upper_case_letters_after_a_digit_are_code_letters(gold, out, k, point):
     assert found(gold, out, k, point)
 
 

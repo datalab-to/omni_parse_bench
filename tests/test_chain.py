@@ -428,7 +428,8 @@ def test_a_signed_or_fractional_leading_dot_decimal_is_one_quantity():
     for s in ("-.5", "1/.5", "$.50", "$ .5"):  # U2: "− .5" (a spaced dash) is no sign, so no longer here
         qs = [t for t in tok(s) if t.cls == "Qty"]
         assert len(qs) == 1, (s, [(t.cls, t.canon) for t in tok(s)])
-    assert not ok(".5", "<p>− .5</p>") and not ok("1/.5", "<p>1 .5</p>", k=1)  # SS1: a spaced sign with no left operand is a Sign: the bare .5 is not found
+    # SS1: a spaced sign with no left operand is a Sign: the bare .5 is not found
+    assert not ok(".5", "<p>− .5</p>") and not ok("1/.5", "<p>1 .5</p>", k=1)
 
 
 def test_a_quantity_in_math_is_atomic_like_one_outside():
@@ -487,19 +488,22 @@ def test_the_cjk_latin_space_does_not_free_a_space_between_two_latin_words():
 
 
 def test_the_failure_code_is_computed_only_when_asked(monkeypatch):
-    """Speed: `chain.blame` re-runs the match once per rule, so a grade run (no `OPB_EXPLAIN`) reports `[chain]`; the verdict is the same."""
+    """Speed: `chain.blame` re-runs the match once per rule, so a grade run (no `OPB_EXPLAIN`) reports
+    `[chain]`; the verdict is the same."""
     with switches.using(chain=True), switches.pinned(space_charged=False):
         monkeypatch.setenv("OPB_EXPLAIN", "1")
         asked = verdict("therapist", "<p>the rapist</p>")
         monkeypatch.delenv("OPB_EXPLAIN")
         quick = verdict("therapist", "<p>the rapist</p>")
     assert asked.result == quick.result == "fail"
-    assert asked.why.startswith("[space_one_sided]") and quick.why.startswith("[chain]"), (asked.why, quick.why)
+    assert (
+        asked.why.startswith("[space_one_sided]") and quick.why.startswith("[chain]")
+    ), (asked.why, quick.why)
 
 
 def test_a_rule_off_reaches_the_cost_table_itself():
-    """Speed 3: the rule set is read once per `windows()` call and passed down to `_sub`/`_search`, so `rules=` governs the cost table too
-    (`blame` can name `space_charged`, which lives only in `_sub`)."""
+    """Speed 3: the rule set is read once per `windows()` call and passed down to `_sub`/`_search`, so
+    `rules=` governs the cost table too (`blame` can name `space_charged`, which lives only in `_sub`)."""
     g, o = chain.tokens_of_gold("a - b"), chain.tokens_of_output("<p>a-b</p>")
     with switches.set_all(True):
         assert not chain.match(g, o, "Words", 0)

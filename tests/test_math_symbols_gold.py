@@ -1,5 +1,6 @@
-"""1117 10:30 (c): the command -> symbol resolution applies to the gold's math as to the page's, and the blanks of a math span are free on both sides, so a TeX gold and a
-Unicode page (and the reverse) are equal at every point, in `present` and in a table cell."""
+"""1117 10:30 (c): the command -> symbol resolution applies to the gold's math as to the page's, and the
+blanks of a math span are free on both sides, so a TeX gold and a Unicode page (and the reverse) are equal at
+every point, in `present` and in a table cell."""
 
 import pytest
 
@@ -13,7 +14,12 @@ def rules_on():
         yield
 
 
-PAIRS = [("$\\alpha + \\beta$", "α + β"), ("$\\leq 5$", "≤ 5"), ("α + β", "$\\alpha + \\beta$"), ("≤ 5", "$\\leq 5$")]
+PAIRS = [
+    ("$\\alpha + \\beta$", "α + β"),
+    ("$\\leq 5$", "≤ 5"),
+    ("α + β", "$\\alpha + \\beta$"),
+    ("≤ 5", "$\\leq 5$"),
+]
 
 
 @pytest.mark.parametrize("gold, out", PAIRS)

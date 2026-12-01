@@ -1,6 +1,6 @@
-"""Mutants that the first Mark-position rework (a5f95dd) rejected and 5ac8537 accepted (mutation run full12): markup,
-no-break spaces, entities, dashes beside a Mark must stay free edits (spec v1.5m-A/B/C: marks are compared on the
-aligned cells after free folds)."""
+"""Mutants that the first Mark-position rework (a5f95dd) rejected and 5ac8537 accepted (mutation run full12):
+markup, no-break spaces, entities, dashes beside a Mark must stay free edits (spec v1.5m-A/B/C: marks are
+compared on the aligned cells after free folds)."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,10 @@ import pytest
 from omni_parse_bench import score, switches
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
-ROWS = [json.loads(line) for line in (Path(__file__).parent / "data" / "mark_rework_rows.jsonl").read_text().splitlines()]
+ROWS = [
+    json.loads(line)
+    for line in (Path(__file__).parent / "data" / "mark_rework_rows.jsonl").read_text().splitlines()
+]
 BASE = {"output_type": "html", "derivation": "authored", "settings": {}, "tags": ["eng"]}
 
 

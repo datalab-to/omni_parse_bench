@@ -1,9 +1,11 @@
-"""Mark law v1.5m-B/C + v1.5n-M + v1.5n-S/S1 (exact cell pricing; a space matches any space at 0), brute-force model.
+"""Mark law v1.5m-B/C + v1.5n-M + v1.5n-S/S1 (exact cell pricing; a space matches any space at 0), brute-force
+model.
 Tokens: words (strings of EGCs, here ASCII letters) and marks '[n]'. Sequences are joined with single spaces.
-Cells: each EGC, each space, each Mark. Marks are stripped for alignment; a space keeps a 'free' flag if either
-neighbour in its own UNSTRIPPED string is a Mark (free to insert/delete), else ins/del costs 1. EGC ins/del 1,
-EGC sub 1 (0 if equal); space<->EGC substitution not allowed. (b)/(c) checked on min-cost alignments (v1.5n-M, 02:20); a wholly deleted gold word pays one blank (02:20):
-each gold Mark's nearest non-space neighbours (or scope edge) are aligned by match/sub and bracket its paired output Mark.
+Cells: each EGC, each space, each Mark. Marks are stripped for alignment; a space keeps a 'free' flag if
+either neighbour in its own UNSTRIPPED string is a Mark (free to insert/delete), else ins/del costs 1. EGC
+ins/del 1, EGC sub 1 (0 if equal); space<->EGC substitution not allowed. (b)/(c) checked on min-cost
+alignments (v1.5n-M, 02:20); a wholly deleted gold word pays one blank (02:20): each gold Mark's nearest
+non-space neighbours (or scope edge) are aligned by match/sub and bracket its paired output Mark.
 law_cost(gold_tokens, out_tokens) -> min over windows (token boundaries) of C(W), or None."""
 import functools
 COLLAPSE = [False]  # lead 02:45 collapse; OFF pending lead: True turns S1 rows 2 -> 3
@@ -18,7 +20,8 @@ def cells(ts):
     for i, c in enumerate(raw):
         if is_mark(c): marks.append((len(out), c)); continue
         free = c == ' ' and ((i > 0 and is_mark(raw[i-1])) or (i + 1 < len(raw) and is_mark(raw[i+1])))
-        if COLLAPSE[0] and c == ' ' and out and out[-1][0] == ' ':   # 02:45: the blank run a stripped Mark leaves is one blank
+        # 02:45: the blank run a stripped Mark leaves is one blank
+        if COLLAPSE[0] and c == ' ' and out and out[-1][0] == ' ':
             out[-1] = (' ', out[-1][1] or free); continue
         out.append((c, free))
     return out, marks
@@ -30,16 +33,19 @@ def pairings(gm, om):
             if om[k][1] == gm[gi][1]: rec(gi + 1, k + 1, acc + [k])
     rec(0, 0, []); return res
 INF = float('inf')
-GOLD_SPACE_DEL_FREE = [True]  # (the property test sets False = SP; law.py defaults to False) SP (lead 01:40, 1.10.0): a missing gold space costs 1, as an inserted one does; Mark-adjacent spaces stay free (flag)
+# (the property test sets False = SP; law.py defaults to False) SP (lead 01:40, 1.10.0): a missing gold space
+# costs 1, as an inserted one does; Mark-adjacent spaces stay free (flag)
+GOLD_SPACE_DEL_FREE = [True]
 def gdc(c): return 0 if (c[0] == " " and GOLD_SPACE_DEL_FREE[0]) else dc(c)
 def dc(c): return 0 if c[1] else 1
 def sc(a, b):
     if (a[0] == ' ') != (b[0] == ' '): return INF
     return 0 if a[0] == b[0] else 1
 def C_and_check(G, gm, O, om):
-    """02:20 (lead): checked on min-cost alignments (pass iff some min-cost alignment is Mark-valid). Deletion price: a wholly
-    deleted gold word pays exactly one blank (cost 1 even for the free blank beside a Mark); 02:30: a Mark-adjacent blank is free
-    only when no gold word is deleted next to it (a deleted free blank on either side of a wholly deleted word costs 1)."""
+    """02:20 (lead): checked on min-cost alignments (pass iff some min-cost alignment is Mark-valid). Deletion
+    price: a wholly deleted gold word pays exactly one blank (cost 1 even for the free blank beside a Mark);
+    02:30: a Mark-adjacent blank is free only when no gold word is deleted next to it (a deleted free blank on
+    either side of a wholly deleted word costs 1)."""
     n, m = len(G), len(O)
     sp = lambda i: G[i][0] == ' '
     wstart = lambda i: not sp(i) and (i == 0 or sp(i - 1))
@@ -47,18 +53,24 @@ def C_and_check(G, gm, O, om):
     def solve(allow):
         @functools.lru_cache(None)
         def V(i, j, pd, cur, credit, prevdel=False):
-            # pd: charge (0/1) of a deleted blank right before the current word, or None; cur: current word all deleted so far;
-            # credit: the previous word was wholly deleted with no blank yet, so the next deleted blank is its paid blank (cost 0 now)
+            # pd: charge (0/1) of a deleted blank right before the current word, or None; cur: current word
+            # all deleted so far;
+            # credit: the previous word was wholly deleted with no blank yet, so the next deleted blank is its
+            # paid blank (cost 0 now)
             if i == n and j == m: return 0
             r = INF
             if j < m: r = min(r, dc(O[j]) + V(i, j + 1, pd, cur, credit, prevdel))
             if i < n:
                 if sp(i):
                     # match/sub a blank
-                    if j < m and (i not in allow or allow[i](j)): r = min(r, sc(G[i], O[j]) + V(i + 1, j + 1, None, True, False))
+                    if j < m and (i not in allow or allow[i](j)): r = min(
+                        r, sc(G[i], O[j]) + V(i + 1, j + 1, None, True, False),
+                    )
                     if i not in allow:   # delete a blank
-                        nxt_word_del_free = G[i][1]   # a free blank, priced 1 later if the next word is wholly deleted (via pd)
-                        c = 0 if credit else (1 if prevdel else gdc(G[i]))   # 02:30: free only when no gold word is deleted next to it
+                        # a free blank, priced 1 later if the next word is wholly deleted (via pd)
+                        nxt_word_del_free = G[i][1]
+                        # 02:30: free only when no gold word is deleted next to it
+                        c = 0 if credit else (1 if prevdel else gdc(G[i]))
                         r = min(r, c + V(i + 1, j, None if credit else c, True, False))
                 else:
                     st = wstart(i); cu = True if st else cur; p0 = pd if st else pd
@@ -69,7 +81,9 @@ def C_and_check(G, gm, O, om):
                                 return base + 1 + V(i2, j2, None, True, True, True)
                             return base + V(i2, j2, None, True, False)
                         return base + V(i2, j2, p0, alldel, False)
-                    if j < m and (i not in allow or allow[i](j)): r = min(r, after(i + 1, j + 1, False, sc(G[i], O[j])))
+                    if j < m and (i not in allow or allow[i](j)): r = min(
+                        r, after(i + 1, j + 1, False, sc(G[i], O[j])),
+                    )
                     if i not in allow: r = min(r, after(i + 1, j, cu, dc(G[i])))
             return r
         return V(0, 0, None, True, False)
@@ -105,7 +119,10 @@ def law_cost(gold, out, model=None):
             if ok and (best is None or c < best): best = c
     return best
 if __name__ == '__main__':
-    for g, o, exp in [('[2] c b [3] c', '[2] c b b b [3] c', 2), ('b a d [2] [3] a a a d', 'b a d b [2] [3] d a a a d', 2),
-                      ('a [1] b', 'a x [1] y b', 2), ('a b [1] c d', 'a b c [1] d', None), ('a [1] b', 'a [1] b', 0),
+    for g, o, exp in [('[2] c b [3] c', '[2] c b b b [3] c', 2),
+            ('b a d [2] [3] a a a d', 'b a d b [2] [3] d a a a d', 2),
+                      ('a [1] b', 'a x [1] y b', 2),
+                      ('a b [1] c d', 'a b c [1] d', None),
+                      ('a [1] b', 'a [1] b', 0),
                       ('cat [1] dog', 'dog [1] cat', 6), ('a b [1]', 'a [1] b', None)]:
         print(repr(g), '~', repr(o), '->', law_cost(g, o), 'expect', exp)

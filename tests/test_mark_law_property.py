@@ -1,7 +1,7 @@
 """Spec v1.5m-B/C (the Mark law): the scorer agrees with a brute-force model of the law on random short cases.
 
-The model (`mark_law_model.py`, from the red team, v1.5n-S1: cell-by-cell pricing of spaces) works on one-letter words and
-marks `[1]`, `[2]`. No case is left out.
+The model (`mark_law_model.py`, from the red team, v1.5n-S1: cell-by-cell pricing of spaces) works on
+one-letter words and marks `[1]`, `[2]`. No case is left out.
 """
 from __future__ import annotations
 
@@ -69,7 +69,8 @@ def _plain(tokens):
     ],
 )
 def test_the_scorer_agrees_with_the_model_of_the_mark_law(seed):
-    # SP (1117 03:45): deleting a gold space costs 1 like inserting one (free only beside a Mark, which the model's cell flag already gives)
+    # SP (1117 03:45): deleting a gold space costs 1 like inserting one (free only beside a Mark, which the
+    # model's cell flag already gives)
     model.GOLD_SPACE_DEL_FREE[0] = False
     wrong = []
     try:

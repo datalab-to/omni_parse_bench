@@ -1,7 +1,7 @@
-"""C9 (math close), real row num_tables_derived_768745cf_p5_6: `($ R^{2}=0,237 $),` against the gold `0,237),`.
-A math span whose only markup is a script (`R_{1}=237`) is still math once the script is read as its glyph: the span's
-delimiters never stay in the reading (`237 $` is not the number 237's token). The oracle passes every row here at k0.
-space_charged."""
+"""C9 (math close), real row num_tables_derived_768745cf_p5_6: `($ R^{2}=0,237 $),` against the gold
+`0,237),`. A math span whose only markup is a script (`R_{1}=237`) is still math once the script is read as
+its glyph: the span's delimiters never stay in the reading (`237 $` is not the number 237's token). The oracle
+passes every row here at k0. space_charged."""
 
 import pytest
 

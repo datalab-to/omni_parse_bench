@@ -1,5 +1,6 @@
-"""1117 11:23 (real6 rows 6-8, 'RNA<br>[69]'): a <br> is a line; content must match whole and the seam is a blank. A Break before a Mark equals a gold Space exactly as before a Word
-(Cased/Words k0, Text as for a letter/digit line), also inside a table cell. space_charged."""
+"""1117 11:23 (real6 rows 6-8, 'RNA<br>[69]'): a <br> is a line; content must match whole and the seam is a
+blank. A Break before a Mark equals a gold Space exactly as before a Word (Cased/Words k0, Text as for a
+letter/digit line), also inside a table cell. space_charged."""
 
 import pytest
 

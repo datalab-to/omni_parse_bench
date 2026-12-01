@@ -1,5 +1,6 @@
-"""Characterisation of the gold loader (`tests.test`, `tests._params`, refactor step 8): each (test type, args,
-settings) maps to the exact parameters it loads to, or to the exact `ValueError` message. Nothing here is a new rule."""
+"""Characterisation of the gold loader (`tests.test`, `tests._params`, refactor step 8): each (test type,
+args, settings) maps to the exact parameters it loads to, or to the exact `ValueError` message. Nothing here
+is a new rule."""
 from __future__ import annotations
 
 import json
@@ -52,20 +53,32 @@ CASES = {
     "exact_case_budget": ("present", {"content": t("Hello", 1, exact_case=True)}, {}),
     "flag_outside": ("present", {"content": {"empty": True}}, {}),
     # present settings
-    "present_blank_after": ("present", {"content": t("Label:"), "printed": t("x y"), "stops": [t("Next:")]}, {"blank_after": True}),
+    "present_blank_after": (
+        "present",
+        {"content": t("Label:"), "printed": t("x y"), "stops": [t("Next:")]},
+        {"blank_after": True},
+    ),
     "present_blank_after_min": ("present", {"content": t("Label:")}, {"blank_after": True}),
     "present_blank_after_diffs": ("present", {"content": t("Label:", 1)}, {"blank_after": True}),
     "present_blank_after_number": ("present", {"content": {"number": "1"}}, {"blank_after": True}),
-    "present_blank_after_stop_self": ("present", {"content": t("Label:"), "stops": [t("label:")]}, {"blank_after": True}),
-    "present_blank_after_stops_dup": ("present", {"content": t("Label:"), "stops": [t("Next:"), t("next:")]}, {"blank_after": True}),
+    "present_blank_after_stop_self": (
+        "present", {"content": t("Label:"), "stops": [t("label:")]}, {"blank_after": True},
+    ),
+    "present_blank_after_stops_dup": (
+        "present", {"content": t("Label:"), "stops": [t("Next:"), t("next:")]}, {"blank_after": True},
+    ),
     "present_blank_after_false": ("present", {"content": t("Label:")}, {"blank_after": False}),
     "present_extra_roles": ("present", {"content": t("Label:"), "printed": t("x y")}, {}),
     "present_settings_bad": ("present", {"content": t("Label:")}, {"zz": 1}),
     "present_absent": ("present", {"content": t("a long enough unusual reading", 2)}, {"absent": True}),
     "present_absent_short": ("present", {"content": t("short")}, {"absent": True}),
-    "present_absent_diffs": ("present", {"content": t("a long enough unusual reading", 20)}, {"absent": True}),
+    "present_absent_diffs": (
+        "present", {"content": t("a long enough unusual reading", 20)}, {"absent": True},
+    ),
     "present_absent_number": ("present", {"content": {"number": "1"}}, {"absent": True}),
-    "present_absent_extra": ("present", {"content": t("a long enough unusual reading"), "printed": t("x y")}, {"absent": True}),
+    "present_absent_extra": (
+        "present", {"content": t("a long enough unusual reading"), "printed": t("x y")}, {"absent": True},
+    ),
     "present_absent_false": ("present", {"content": t("a long enough unusual reading")}, {"absent": False}),
     # order
     "order_ok": ("order", {"before": t("first thing", 1), "after": t("second thing", 1)}, {}),
@@ -114,7 +127,11 @@ CASES = {
     "la_dup": ("layout_absent", {}, {"kinds": ["table", "table"]}),
     "la_text": ("layout_absent", {}, {"kinds": ["text"]}),
     # format
-    "fmt_ok": ("format", {"before": t("pre text"), "span": t("bold part"), "after": t("post text")}, {"marks": ["bold"]}),
+    "fmt_ok": (
+        "format",
+        {"before": t("pre text"), "span": t("bold part"), "after": t("post text")},
+        {"marks": ["bold"]},
+    ),
     "fmt_absent": ("format", {"span": t("bold part")}, {"absent": ["bold"]}),
     "fmt_settings": ("format", {"span": t("bold part")}, {"zz": ["bold"]}),
     "fmt_empty": ("format", {"span": t("bold part")}, {"marks": []}),
@@ -123,7 +140,10 @@ CASES = {
     "fmt_diffs": ("format", {"before": t("pre text", 1), "span": t("bold part", 2)}, {"marks": ["bold"]}),
     "fmt_number": ("format", {"span": {"number": "1"}}, {"marks": ["bold"]}),
     # table_cell
-    "tc_ok": ("table_cell", {"cell": t("32 (40.0)"), "headings": [t("No. (%)")], "up": t("Head"), "section": t("Sec"),
+    "tc_ok": ("table_cell", {"cell": t("32 (40.0)"),
+        "headings": [t("No. (%)")],
+        "up": t("Head"),
+        "section": t("Sec"),
                              "row_groups": [t("Grp")], "left": {"empty": True}, "right": {"end": True}}, {}),
     "tc_min": ("table_cell", {"cell": t("abc")}, {}),
     "tc_settings": ("table_cell", {"cell": t("abc")}, {"a": 1}),
@@ -152,7 +172,10 @@ def load(tt, args, settings, cfg):
 
 
 def loaded(tt, args, settings, cfg):
-    spec = {"id": "x", "test_type": tt, "output_type": T.vocab.READS[tt], "derivation": next(iter(T.vocab.DERIVATIONS)),
+    spec = {"id": "x",
+        "test_type": tt,
+        "output_type": T.vocab.READS[tt],
+        "derivation": next(iter(T.vocab.DERIVATIONS)),
             "tags": [], "args": args, "settings": settings}
     try:
         with switches.set_all(cfg == "all"):

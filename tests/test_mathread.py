@@ -1,10 +1,10 @@
 """Characterisation of `mathread`, the one home of the math pairing, fold and script helpers.
 
-The expected outputs are frozen: `tests/data/mathread_golden.json` holds digests of what the released reader's and
-chain's helpers (`_math_reading`, `_escaped_math_plain`, `_math_segments`, `_script_math`, `_math_exponents` and the
-`_tokenize` prologue, all since deleted) returned over the corpus in `tests/data/mathread_corpus.json` (enumerated
-delimiter/script/escape/KaTeX strings plus every math-bearing literal of the suite at base 1bc3384). A change to any
-output here is a behaviour change.
+The expected outputs are frozen: `tests/data/mathread_golden.json` holds digests of what the released reader's
+and chain's helpers (`_math_reading`, `_escaped_math_plain`, `_math_segments`, `_script_math`,
+`_math_exponents` and the `_tokenize` prologue, all since deleted) returned over the corpus in
+`tests/data/mathread_corpus.json` (enumerated delimiter/script/escape/KaTeX strings plus every math-bearing
+literal of the suite at base 1bc3384). A change to any output here is a behaviour change.
 """
 from __future__ import annotations
 
@@ -19,14 +19,26 @@ from omni_parse_bench import mathread, reader, switches
 ROOT = Path(__file__).resolve().parents[1]
 
 CORPUS = json.loads((ROOT / "tests" / "data" / "mathread_corpus.json").read_text(encoding="utf-8"))
-MARKUPS = [frozenset(), frozenset({"sub"}), frozenset({"sup"}), frozenset({"b"}), frozenset({"b", "sup"}), frozenset({reader._SOFT})]
+MARKUPS = [
+    frozenset(),
+    frozenset({"sub"}),
+    frozenset({"sup"}),
+    frozenset({"b"}),
+    frozenset({"b", "sup"}),
+    frozenset({reader._SOFT}),
+]
 
 
 def splits(text: str):
     """The segment lists of one line: whole, halved at each offset (two markups), thirds."""
     yield [(text, frozenset())]
     for i in range(0, len(text) + 1, max(1, len(text) // 6)):
-        for a, b in ((MARKUPS[0], MARKUPS[1]), (MARKUPS[3], MARKUPS[2]), (MARKUPS[1], MARKUPS[5]), (MARKUPS[0], MARKUPS[0])):
+        for a, b in (
+            (MARKUPS[0], MARKUPS[1]),
+            (MARKUPS[3], MARKUPS[2]),
+            (MARKUPS[1], MARKUPS[5]),
+            (MARKUPS[0], MARKUPS[0]),
+        ):
             yield [(text[:i], a), (text[i:], b)]
     if len(text) > 3:
         k = len(text) // 3
@@ -35,9 +47,14 @@ def splits(text: str):
 
 
 RULESETS = [
-    frozenset(), frozenset({"math_spans"}), frozenset({"quantity_spec"}), frozenset({"quantity_spec", "math_spans"}),
-    frozenset({"quantity_spec", "math_fold"}), frozenset({"quantity_spec", "math_spans", "math_across_markup"}),
-    frozenset({"quantity_spec", "math_fold", "math_spans", "math_across_markup"}), frozenset({"math_spans", "math_across_markup"}),
+    frozenset(),
+    frozenset({"math_spans"}),
+    frozenset({"quantity_spec"}),
+    frozenset({"quantity_spec", "math_spans"}),
+    frozenset({"quantity_spec", "math_fold"}),
+    frozenset({"quantity_spec", "math_spans", "math_across_markup"}),
+    frozenset({"quantity_spec", "math_fold", "math_spans", "math_across_markup"}),
+    frozenset({"math_spans", "math_across_markup"}),
 ]
 GOLDEN = json.loads((ROOT / "tests" / "data" / "mathread_golden.json").read_text(encoding="utf-8"))
 
@@ -73,7 +90,8 @@ def test_escaped_plain_is_frozen():
 
 
 def test_exponents_are_frozen():
-    with switches.set_all(False):  # the golden is the rules-off reading, whatever OPB_SWITCHES says (C9 reads `space_charged`)
+    # the golden is the rules-off reading, whatever OPB_SWITCHES says (C9 reads `space_charged`)
+    with switches.set_all(False):
         got = digest((mathread.exponents(s, mathread.reading(s)), mathread.exponents(s, "R")) for s in CORPUS)
     assert got == GOLDEN["digest"]["exponents"]
 
@@ -86,7 +104,9 @@ def test_segments_scripts_across_are_frozen():
             esc = frozenset(i for i, c in enumerate(s) if c == "$")
             for segs in splits(s):
                 yield mathread.scripts(segs)
-                for across, escaped in itertools.product((False, True), (frozenset(), esc, frozenset(list(esc)[:1]))):
+                for across, escaped in itertools.product(
+                    (False, True), (frozenset(), esc, frozenset(list(esc)[:1])),
+                ):
                     yield mathread.segments(segs, across, escaped)
 
     assert digest(out()) == GOLDEN["digest"]["segments"]
@@ -105,6 +125,13 @@ def test_project_is_frozen():
 def test_the_reader_and_the_chain_hold_no_second_copy():
     from omni_parse_bench import chain
 
-    for name in ("_math_reading", "_math_segments", "_script_math", "_math_across", "_escaped_math_plain", "_BRACKET_MATH"):
+    for name in (
+        "_math_reading",
+        "_math_segments",
+        "_script_math",
+        "_math_across",
+        "_escaped_math_plain",
+        "_BRACKET_MATH",
+    ):
         assert not hasattr(reader, name), name
     assert not hasattr(chain, "_math_exponents")
