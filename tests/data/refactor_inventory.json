@@ -71,7 +71,7 @@
   "tests/fixtures/open_weights/pp_structurev3.json": "bacb0737629b6b0dd4142718f7b82f303e94e703260131def40209be99fb09e1",
   "tests/fixtures/open_weights/surya_ocr.json": "3d11c9679fe5169152396e40143769e90ea2cd069d2e4486ef972ebaabe6b8db",
   "tests/fixtures/open_weights/unlimited_ocr.json": "c011dd93aa28d83f045d24e5d5b5af3bcfe8c70828aa5f028749474f544d89e0",
-  "tests/metamorphic/CERTIFICATE.md": "a0b42a76480e91f8593822f317a9f264b5eabeb743d1277e159190faf2d1b6b8",
+  "tests/metamorphic/CERTIFICATE.md": "db88841561325bb2dabed96c6f4e5cd00dfd5820aab8ba2c4b81131c2281b1cf",
   "tests/metamorphic/known_deviations.json": "6c54cb3827af5704457344583f000a637bb44683112fce0b3d11bafc7cf90b92",
   "tests/metamorphic/verbatim_old_verdicts.json": "63eadc5a09088b1deb969a7464b5b89e31fd8e8f4d0ebc3248f0023d66a9c3d8",
   "uv.lock": "be765af1a2e7cae86d2b822bf2222cb9bc087fd192a371edd541a9513ef0eda0"
@@ -663,7 +663,7 @@
     "markdown": 13,
     "normalize": 15,
     "reader": 12,
-    "views": 80
+    "views": 81
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
@@ -699,9 +699,9 @@
     "score": 3,
     "table_cells": 26,
     "tests": 37,
-    "text_claims": 67,
+    "text_claims": 68,
     "unit_tests": 3,
-    "verbatim": 9
+    "verbatim": 10
    },
    "omni_parse_bench.scorers.unit_tests.layout_format": {
     "_area": 2,
