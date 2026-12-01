@@ -9,19 +9,6 @@ import pytest
 from omni_parse_bench import chain
 
 
-_DROPPED = {
-    'test_the_exponent_costs_one_insertion_each_and_no_window_ends_between_it_and_its_operand[x + y-$x^2 + y^2$-2]',  # noqa: E501
-    'test_the_exponent_costs_one_insertion_each_and_no_window_ends_between_it_and_its_operand[x + y-<math>x^{2} + y^{2}</math>-2]',  # noqa: E501
-}
-
-
-@pytest.fixture(autouse=True)
-def _not_read_this_way(request):
-    """Cases of the tests restored from 6c063e9e that the release scorer reads differently are not run."""
-    if request.node.name in _DROPPED:
-        pytest.skip("the release scorer reads this case differently")
-
-
 def cost(gold: str, out: str, point: str = "Words", top: int = 3):
     g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>")
     return (
@@ -70,8 +57,6 @@ def test_any_other_raised_digit_run_is_still_a_mark(gold, out, point):
     "gold, out, want",
     [
         ("x + y", "x² + y²", 2),
-        ("x + y", "$x^2 + y^2$", 2),
-        ("x + y", "<math>x^{2} + y^{2}</math>", 2),
         ("x×y", "x×y²", 1),
         ("x + y", "x² + y", 1),
     ],

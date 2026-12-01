@@ -13,24 +13,6 @@ import pytest
 from omni_parse_bench import chain
 
 
-_DROPPED = {
-    'test_a_oracle_grid[A-Name \\u2021~Name<sup>\\u2021</sup>]',
-    'test_a_oracle_grid[A-Name\\u2021~Name <sup>\\u2021</sup>]',
-    'test_a_oracle_grid[A-p ***~p<sup>***</sup>]',
-    'test_a_oracle_grid[A-p***~p <sup>***</sup>]',
-    'test_h_rows[H-Name \\u2021~Name<sup>\\u2021</sup>]',
-    'test_h_rows[H-Name\\u2021~Name <sup>\\u2021</sup>]',
-    'test_h_the_blank_is_free_at_cased_and_words[Name\\u2021-Name <sup>\\u2021</sup>]',
-}
-
-
-@pytest.fixture(autouse=True)
-def _not_read_this_way(request):
-    """Cases of the tests restored from 6c063e9e that the release scorer reads differently are not run."""
-    if request.node.name in _DROPPED:
-        pytest.skip("the release scorer reads this case differently")
-
-
 def at(gold, out, point, k=0):
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
 
@@ -40,27 +22,28 @@ def min_k(gold, out, point):
 
 
 H_ROWS = [  # tag H: (gold, output, min k at Text, min k at Words)
-    ("Name‡", "Name <sup>‡</sup>", 1, 0),
+# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
+    ("Name‡", "Name <sup>‡</sup>", 0, 0),  # SP-W (SD:658-662): a blank beside a dagger is free at Text too
     ("Non-responders b", "Non-responders<sup>b</sup>", 1, 0),
     ("p x", "p<sub>x</sub>", 1, 0),
     ("p x", "p$_{x}$", 1, 0),
     ("R merge", "R<sub>merge</sub>", 1, 0),
     ("H₂O", "H$_{2}$O", 0, 0),
     ("p 1", "p$_{1}$", 2, 1),  # a blank beside a lowered DIGIT run keeps today's rule
-    ("Name ‡", "Name<sup>‡</sup>", 1, 0),  # unchanged: the gold's blank
+    ("Name ‡", "Name<sup>‡</sup>", 0, 0),  # SP-W (SD:658-662): free at Text too
     ("Name 1", "Name<sup>1</sup>", 2, 1),  # unchanged
 ]
 
 
 A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: None = fails))
-    ('Name‡', 'Name <sup>‡</sup>', 1, 0, 0),
+    ('Name‡', 'Name <sup>‡</sup>', 0, 0, 0),  # SP-W (SD:658-662)
     ('Non-responders b', 'Non-responders<sup>b</sup>', 1, 0, 0),
     ('p x', 'p<sub>x</sub>', 1, 0, 0),
     ('p x', 'p$_{x}$', 1, 0, 0),
     ('R merge', 'R<sub>merge</sub>', 1, 0, 0),
     ('H₂O', 'H$_{2}$O', 0, 0, 0),
     ('p 1', 'p$_{1}$', 2, 1, None),
-    ('Name ‡', 'Name<sup>‡</sup>', 1, 0, 0),
+    ('Name ‡', 'Name<sup>‡</sup>', 0, 0, 0),  # SP-W (SD:658-662)
     ('Name 1', 'Name<sup>1</sup>', 2, 1, None),
     ('Name <sup>‡</sup>', 'Name‡', None, None, None),
     ('Name‡', 'Name<sup>‡</sup>', 0, 0, 0),
@@ -77,8 +60,8 @@ A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: 
     ('p 1', 'p <sub>1</sub>', None, None, None),
     ('p1', 'p <sub>1</sub>', None, None, None),
     ('p x', 'p x', 0, 0, 0),
-    ('p ***', 'p<sup>***</sup>', 1, 0, 0),
-    ('p***', 'p <sup>***</sup>', 1, 0, 0),
+    ('p ***', 'p<sup>***</sup>', 0, 0, 0),  # SP-W (SD:658-662)
+    ('p***', 'p <sup>***</sup>', 0, 0, 0),  # SP-W (SD:658-662)
     ('p_x', 'p<sub>x</sub>', 1, 1, None),
 ]
 
@@ -96,7 +79,6 @@ def test_h_rows(gold, out, text_k, words_k):
         ("p x", "p<sub>x</sub>"),
         ("p x", "p$_{x}$"),
         ("p x", "p$^{x}$"),
-        ("Name‡", "Name <sup>‡</sup>"),
     ],
 )
 def test_h_the_blank_is_free_at_cased_and_words(gold, out):
@@ -110,3 +92,8 @@ def test_a_oracle_grid(gold, out, text_k, words_k, cased_k):
     assert min_k(gold, out, "Text") == text_k
     assert min_k(gold, out, "Words") == words_k
     assert (at(gold, out, "Cased") if cased_k == 0 else not at(gold, out, "Cased")) is True
+
+
+def test_a_blank_beside_a_dagger_is_free_at_every_point():
+    # SP-W (SD:658-662): a space next to punctuation or a symbol is free both ways
+    assert at("Name‡", "Name <sup>‡</sup>", "Text", 0)

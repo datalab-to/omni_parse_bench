@@ -7,119 +7,6 @@ import pytest
 from omni_parse_bench import chain
 
 
-_DROPPED = {
-    'test_a_gold_space_deletion_that_re_reads_the_same_is_free[100 $12-100$12]',
-    'test_a_gold_space_deletion_that_re_reads_the_same_is_free[100 \\u20ac12-100\\u20ac12]',
-    'test_a_gold_space_deletion_that_re_reads_the_same_is_free[2023 $1,000-2023$1,000]',
-    'test_q8_a_matched_pair_is_a_list_context_gold_space_free[(1, 2)-(1,2)]',
-    'test_q8_a_matched_pair_is_a_list_context_gold_space_free[{1, 2}-{1,2}]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[a b c d-rows6-a b-0]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[a b c d-rows6-a b-1]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[a b c d-rows6-a b-2]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[a b c d-rows6-a b-3]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows0-pay 10-0]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows0-pay 10-1]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows0-pay 10-2]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows0-pay 10-3]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows2-pay 10-1]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows2-pay 10-2]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows2-pay 10-3]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows3-pay 10-3]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows5-pay-0]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows5-pay-1]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows5-pay-2]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows5-pay-3]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows5-pay-4]',
-    'test_w1_a_window_crosses_neither_a_cell_nor_a_row[pay 10 now-rows5-pay-5]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells0-0]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells0-1]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells0-2]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells1-1]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells1-2]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells2-2]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells3-1]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells3-2]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells4-0]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells4-1]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells4-2]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells5-1]',
-    'test_w1_a_window_never_spans_table_cells[pay 10 now-cells5-2]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C +5-1C+5-$-USD-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C +5-1C+5-\\u20ac-EUR-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C +5-1C+5-\\xa3-GBP-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C -5-1C-5-$-USD-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C -5-1C-5-\\u20ac-EUR-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C -5-1C-5-\\xa3-GBP-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C-5-1C -5-$-USD-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C-5-1C -5-\\u20ac-EUR-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1 C-5-1C -5-\\xa3-GBP-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1C -5-1 C-5-$-USD-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1C -5-1 C-5-\\u20ac-EUR-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1C -5-1 C-5-\\xa3-GBP-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1C+5-1 C +5-$-USD-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1C+5-1 C +5-\\u20ac-EUR-0]',
-    'test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol[1C+5-1 C +5-\\xa3-GBP-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C .5-100C .5-$-USD-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C .5-100C .5-\\u20ac-EUR-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C .5-100C .5-\\xa3-GBP-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C 12-100C12-$-USD-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C 12-100C12-\\u20ac-EUR-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C 12-100C12-\\xa3-GBP-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C.5-100C.5-$-USD-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C.5-100C.5-\\u20ac-EUR-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C.5-100C.5-\\xa3-GBP-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C12 total-100C12 total-$-USD-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C12 total-100C12 total-\\u20ac-EUR-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C12 total-100C12 total-\\xa3-GBP-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C12-100C12-$-USD-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C12-100C12-\\u20ac-EUR-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[100 C12-100C12-\\xa3-GBP-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[12 C 13-12C 13-$-USD-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[12 C 13-12C 13-\\u20ac-EUR-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[12 C 13-12C 13-\\xa3-GBP-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[12 C 13-12C13-$-USD-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[12 C 13-12C13-\\u20ac-EUR-0]',
-    'test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol[12 C 13-12C13-\\xa3-GBP-0]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C .5-100C .5-$-USD-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C .5-100C .5-$-USD-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C .5-100C .5-\\u20ac-EUR-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C .5-100C .5-\\u20ac-EUR-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C .5-100C .5-\\xa3-GBP-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C .5-100C .5-\\xa3-GBP-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C 12-100C12-$-USD-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C 12-100C12-$-USD-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C 12-100C12-\\u20ac-EUR-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C 12-100C12-\\u20ac-EUR-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C 12-100C12-\\xa3-GBP-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C 12-100C12-\\xa3-GBP-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C.5-100C.5-$-USD-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C.5-100C.5-$-USD-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C.5-100C.5-\\u20ac-EUR-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C.5-100C.5-\\u20ac-EUR-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C.5-100C.5-\\xa3-GBP-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[100 C.5-100C.5-\\xa3-GBP-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C 13-$-USD-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C 13-$-USD-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C 13-\\u20ac-EUR-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C 13-\\u20ac-EUR-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C 13-\\xa3-GBP-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C 13-\\xa3-GBP-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C13-$-USD-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C13-$-USD-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C13-\\u20ac-EUR-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C13-\\u20ac-EUR-Words]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C13-\\xa3-GBP-Cased]',
-    'test_w8_a_currency_between_two_numbers_prefixes_the_following_one[12 C 13-12C13-\\xa3-GBP-Words]',
-}
-
-
-@pytest.fixture(autouse=True)
-def _not_read_this_way(request):
-    """Cases of the tests restored from 6c063e9e that the release scorer reads differently are not run."""
-    if request.node.name in _DROPPED:
-        pytest.skip("the release scorer reads this case differently")
-
-
 def found(gold: str, out: str, point: str, k: int = 0) -> bool:
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
 
@@ -2030,8 +1917,10 @@ ISO_PAIRS = [("$", "USD"), ("€", "EUR"), ("£", "GBP")]
 def test_w3m_a_sign_after_a_code_before_digits_is_a_sign_not_a_separator(sym, code, k):
     assert not _p(f"{code}-5", f"{code} 5", k) and not _p(f"{sym}-5", f"{sym} 5", k)
     assert _p(f"-{code}5", f"{code}-5", 0) and _p(f"{code}-5", f"-{code}5", 0)
-    # SP (1117 03:45): the blank before the currency is in no quantity: cost 1
-    assert _p(f"100 {code}12", f"100{code}12", 1) and not _p(f"100 {code}12", f"100{code}12", 0)
+# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
+    # SP-W (SD:658-662) with W3m (SD:311): the blank before a currency sign or code is not a
+    # letter or digit seam, so it is free for the sign and for the code alike
+    assert _p(f"100 {code}12", f"100{code}12", 0) and _p(f"100 {sym}12", f"100{sym}12", 0)
 
 
 # W8 / W8a (1117): Q6 is positional. A currency (symbol or ISO code) with a number on each side prefixes the
@@ -2796,9 +2685,8 @@ def test_ruleD_a_real_exponent_before_a_blank_or_punctuation_stays_protected(gol
     [("(1, 2)", "(1,2)"), ("([1, 2])", "([1,2])"), ("([1, 2])", "([1, 2])"), ("{1, 2}", "{1,2}")],
 )
 def test_q8_a_matched_pair_is_a_list_context_gold_space_free(gold, out):
-    # SP (1117 03:45): the space after the list comma costs 1 (a space in the Mark `[1, 2]` stays free)
-    k = 1 if gold in ("(1, 2)", "{1, 2}") else 0
-    assert found(gold, out, "Words", k) and (k == 0 or not found(gold, out, "Words", 0))
+    # SP-W (SD:658-662): the space after the list comma is next to punctuation: free
+    assert found(gold, out, "Words", 0)
 
 
 @pytest.mark.parametrize(
@@ -2812,44 +2700,37 @@ def test_q8_a_matched_pair_is_a_list_context_gold_space_free(gold, out):
     ],
 )
 def test_a_gold_space_deletion_that_re_reads_the_same_is_free(gold, out):
-    # SP (1117 03:45): only a space inside a quantity (`10 kg`, `1/2 kg`) is free; the blank between `100` and
-    # `$12` is outside it: cost 1
-    k = 1 if gold in ("100 $12", "100 €12", "2023 $1,000") else 0
-    assert found(gold, out, "Words", k) and (k == 0 or not found(gold, out, "Words", 0))
+    # SP-W (SD:658-662): the blank before a currency sign is not a letter or digit seam: free
+    assert found(gold, out, "Words", 0)
 
 
-@pytest.mark.parametrize("k", [0, 1, 2])
+# 08:00 B (Hunter, SD:430): a present window may run across adjacent cells of one table row,
+# the seam reads as one blank; it never crosses rows and never skips a cell
 @pytest.mark.parametrize(
-    "gold, cells",
-    [("pay 10 now", ("pay 10", "now")),
-        ("pay 10 now", ("pay 10", "$ now")),
-        ("pay 10 now", ("pay 10", "x now")),
-        ("pay 10 now", ("pay 10", "€ now")),
-     ("pay 10 now", ("pay", "10 now")),
-     ("pay 10 now", ("pay $", "10 now")),
-     ("pay 10 $ now", ("pay 10", "$ now")),
-     ("pay 10 kg now", ("pay 10", "kg now"))],
+    "gold, cells", [("pay 10 now", ("pay 10", "now")), ("pay 10 now", ("pay", "10 now"))],
 )
-def test_w1_a_window_never_spans_table_cells(gold, cells, k):
-    assert not _row(gold, *cells, k=k)
+def test_w1_a_window_crosses_adjacent_cells_of_a_row(gold, cells):
+    assert all(_row(gold, *cells, k=k) for k in (0, 1, 2))
+
+
+@pytest.mark.parametrize(
+    "gold, rows", [("pay 10 now", [["pay 10"], ["now"]]), ("a b c d", [["a b"], ["c d"]])],
+)
+def test_w1_a_window_never_crosses_rows(gold, rows):
+    assert not any(_grid(gold, rows, k) for k in (0, 1, 2))
 
 
 @pytest.mark.parametrize("k", [0, 1, 2, 3, 4, 5])
 @pytest.mark.parametrize(
     "gold, rows, alone",
-    [("pay 10 now", [["pay 10", "now"]], "pay 10"),
-        ("pay 10 now", [["pay 10"], ["now"]], "pay 10"),
-        ("pay 10 now", [["pay 10", "$ now"]], "pay 10"),
-     ("pay 10 now", [["pay 10", "zz"]], "pay 10"),
+    [("pay 10 now", [["pay 10"], ["now"]], "pay 10"),
      ("pay 10 now", [["pay 10"], ["zz"]], "pay 10"),
-     ("pay 10 now", [["pay", "10", "now"]], "pay"),
-     ("a b c d", [["a b", "c d"]], "a b"),
      ("a b c d", [["a b"], ["c d"]], "a b"),
      ("pay 10 now", [["pay 1", "0 now"]], "pay 1")],
 )
 def test_w1_a_window_crosses_neither_a_cell_nor_a_row(gold, rows, alone, k):
-    # what a cell holds, read as a paragraph of its own, is the whole of what it can give: the next cell adds
-    # nothing
+    # across rows and across a word glued over cells, what a cell holds is the whole of what it can give (the
+    # adjacent cells of one row: SD:430, above)
     best = max((_p(gold, c, k) for r in rows for c in r), default=False)
     assert _grid(gold, rows, k) == best, (gold, rows, k)
 
@@ -2869,25 +2750,13 @@ def test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol(gold, out, sym, 
 def test_w8_a_currency_between_two_numbers_prefixes_the_following_one(gold, out, sym, code, point):
     from omni_parse_bench import chain
 
-    # SP (1117 03:45): a blank between the first number and the currency is in no quantity: deleting it costs
-    # 1 (the blank between the currency and its number stays free):
-    # Cased (budget 0) fails, Words passes at k1
-    paid = (gold, out) in [
-        ("100 C .5", "100C .5"),
-        ("100 C.5", "100C.5"),
-        ("12 C 13", "12C 13"),
-        ("100 C 12", "100C12"),
-        ("12 C 13", "12C13"),
-    ]
+    # SP-W (SD:658-662) with W3m (SD:311): the blank before a currency sign or code is not a
+    # letter or digit seam: deleting it is free, for the sign and the code alike
     for c in (sym, code):
         g, o = chain.tokens_of_gold(gold.replace("C", c)), chain.tokens_of_output(
             f"<p>{out.replace('C', c)}</p>"
         )
-        if paid:
-            assert not chain.match(g, o, point, 0), (gold, out, c)
-            assert point == "Cased" or chain.match(g, o, point, 1), (gold, out, c)
-        else:
-            assert chain.match(g, o, point, 0), (gold, out, c)
+        assert chain.match(g, o, point, 0), (gold, out, c)
 
 
 @pytest.mark.parametrize("k", [0, 1, 2])

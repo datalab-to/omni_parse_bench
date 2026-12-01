@@ -10,18 +10,6 @@ import pytest
 from omni_parse_bench import chain
 
 
-_DROPPED = {
-    'test_rows[H-a \\u2021 b~a<sup>\\u2021</sup>b]',
-}
-
-
-@pytest.fixture(autouse=True)
-def _not_read_this_way(request):
-    """Cases of the tests restored from 6c063e9e that the release scorer reads differently are not run."""
-    if request.node.name in _DROPPED:
-        pytest.skip("the release scorer reads this case differently")
-
-
 def at(gold, out, point, k=0):
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
 
@@ -41,7 +29,8 @@ ROWS = [  # (tag, gold, output, min k at Text, min k at Words)
     ("K", "Name 1", "Name<sup>1</sup>", 2, 1),
     ("K", "p1", "p<sup>1</sup>", 1, 0),
     ("K", "p 1", "p<sup>1</sup>", 2, 1),
-    ("H", "a ‡ b", "a<sup>‡</sup>b", 2, 0),
+# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
+    ("H", "a ‡ b", "a<sup>‡</sup>b", 0, 0),  # SP-W (SD:658-662): the blanks beside a dagger are free
     ("H", "axb", "a <sub>x</sub> b", 2, 0),
     ("H", "a x b", "a<sub>x</sub>b", 2, 0),
 ]

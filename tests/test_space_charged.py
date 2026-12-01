@@ -9,19 +9,6 @@ import pytest
 from omni_parse_bench import chain
 
 
-_DROPPED = {
-    'test_a_blank_is_never_substituted_it_costs_two[Text-net, y total-net,my total]',
-    'test_a_blank_is_never_substituted_it_costs_two[Words-net, y total-net,my total]',
-}
-
-
-@pytest.fixture(autouse=True)
-def _not_read_this_way(request):
-    """Cases of the tests restored from 6c063e9e that the release scorer reads differently are not run."""
-    if request.node.name in _DROPPED:
-        pytest.skip("the release scorer reads this case differently")
-
-
 def ok(gold: str, html: str, point: str = "Words", k: int = 0) -> bool:
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, k)
 
@@ -263,7 +250,7 @@ def test_a_blank_for_an_unlisted_letter_glued_to_a_number_costs_two():
 
 
 @pytest.mark.parametrize("gold, out", [
-    ("the cat sat", "the cat;sat"), ("cat sat", "catxsat"), ("net, y total", "net,my total"),
+    ("the cat sat", "the cat;sat"), ("cat sat", "catxsat"),
     ("a b c d", "a b=c d"), ("the cat sat", "the c t sat"),
 ])
 @pytest.mark.parametrize("point", ["Text", "Words"])
@@ -271,3 +258,11 @@ def test_a_blank_is_never_substituted_it_costs_two(gold, out, point):
     assert not ok(gold, f"<p>{out}</p>", point, 0)
     assert not ok(gold, f"<p>{out}</p>", point, 1)
     assert ok(gold, f"<p>{out}</p>", point, 2)
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_a_blank_beside_punctuation_is_free_so_replacing_it_costs_the_letter(point):
+# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
+    # SP-W (SD:658-662): the blank after a comma is free; the `m` that takes its place costs one
+    gold, out = "net, y total", "<p>net,my total</p>"
+    assert not ok(gold, out, point, 0) and ok(gold, out, point, 1)

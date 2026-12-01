@@ -7,19 +7,6 @@ import pytest
 from omni_parse_bench import chain
 
 
-_DROPPED = {
-    'test_an_inner_blank_costs_one_edit_each_at_text[Agona ( n = 14)-Agona (n = 14)-1]',
-    'test_an_inner_blank_costs_one_edit_each_at_text[x ( y )-x (y)-2]',
-}
-
-
-@pytest.fixture(autouse=True)
-def _not_read_this_way(request):
-    """Cases of the tests restored from 6c063e9e that the release scorer reads differently are not run."""
-    if request.node.name in _DROPPED:
-        pytest.skip("the release scorer reads this case differently")
-
-
 def least(gold: str, out: str, point: str, top: int = 3):
     g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>")
     if point == "Cased":
@@ -54,8 +41,10 @@ def test_a_multi_line_label_with_math_is_free():
 
 @pytest.mark.parametrize(
     "gold, out, cost",
-    [("Agona ( n = 14)", "Agona (n = 14)", 1), ("[ 44 ]", "[44]", 2), ("x ( y )", "x (y)", 2)],
+    [("Agona ( n = 14)", "Agona (n = 14)", 0), ("[ 44 ]", "[44]", 2), ("x ( y )", "x (y)", 0)],
+# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
+    # SP-W (SD:658-662): a blank beside a round bracket is free at Text too; a Mark `[44]` keeps its two
 )
-def test_an_inner_blank_costs_one_edit_each_at_text(gold, out, cost):
+def test_an_inner_blank_costs_at_text_what_sp_w_prices(gold, out, cost):
     assert least(gold, out, "Text") == cost
     assert least(out, gold, "Text") == cost
