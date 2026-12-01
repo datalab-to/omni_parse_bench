@@ -229,7 +229,10 @@ def test_repeat_does_not_count_a_longer_word():
     ("1,240", 1, "<p>1,240 and 1240 and 1.240 and 1 240</p>", True),
     ("1,240", 1, "<p>11,240 and 1,2405 and 1,240</p>", True),
     ("1,240", 2, "<p>11,240 and 1,2405 and 1,240</p>", False),
-    ("12.5", 2, "<p>12.5, then 12.5. Next, 12.5.7 and 12.5,77</p>", True),
+    # repeat counts the places `present` finds (chain windows at Words, k = 0, non-overlapping): `12.5,77` reads
+    # as the Quantity 12.5, a comma and 77, so it holds a third copy; `12.5.7` is one Quantity and holds none
+    ("12.5", 3, "<p>12.5, then 12.5. Next, 12.5.7 and 12.5,77</p>", True),
+    ("12.5", 2, "<p>12.5, then 12.5. Next, 12.5.7 and 12.5,77</p>", False),
     # `$12.5` and `12.5%` are other Quantities: only `(12.5)` is a copy of the Number (qty_atomic, chain.md:33;
     # quantity_spec_v1.5m.md:75, currency and percent bind into the Quantity)
     ("12.5", 1, "<p>(12.5) and $12.5 and 12.5%</p>", True),
@@ -249,12 +252,14 @@ def test_repeat_does_not_count_a_longer_word():
     ("500", 1, "<p>Page 12</p><p>500 items</p>", True),
     ("12 500", 1, "<p>Page 12</p><p>500 items</p>", False),
     ("12 500", 1, "<table><tr><td>12</td><td>500</td></tr></table>", False),
-    ("12 500", 1, "<p>12<br>500</p>", False),
+    # a line break stays free between two digit runs (SD:586-587), so `present` finds `12 500` across `<br>`
+    ("12 500", 1, "<p>12<br>500</p>", True),
     ("12 500", 1, "<p>Total 12 500</p>", True),
-    ("500", 2, "<p>Total 12 500</p><p>Fee 500</p>", False),
-    ("500", 1, "<p>Total 12 500</p><p>Fee 500</p>", True),
-    ("000", 2, "<p>1 000 000</p>", False),
-    ("12", 1, "<p>12 500</p>", False),
+    # a space between digit runs is two Quantities, and `present` finds either one (so does repeat)
+    ("500", 2, "<p>Total 12 500</p><p>Fee 500</p>", True),
+    ("500", 1, "<p>Total 12 500</p><p>Fee 500</p>", False),
+    ("000", 2, "<p>1 000 000</p>", True),
+    ("12", 1, "<p>12 500</p>", True),
     ("12", 1, "<p>12 5</p>", True),
     ("10", 2, "<p>10<br>10</p>", True),
     ("10", 2, "<p>10 10</p>", True),

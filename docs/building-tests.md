@@ -37,7 +37,7 @@ first.
 - gold file: `gold/<page_id>.json`, which holds a page's tests under `tests`;
 - test: one fact checked about one page's output. It has seven keys: `id`, `test_type`,
   `output_type`, `derivation`, `tags`, `args` and `settings`;
-- test type: the check. One runner function in `scorers/unit_tests/runners.py` per test type. A new
+- test type: the check. One runner function per test type, in its family module under `scorers/unit_tests/` and registered in `runners.TYPES`. A new
   test type is added only when the check differs, never because the content differs;
 - arg: one piece of gold content the test compares with the output, such as a sentence, a number,
   an equation or a table cell's text;
@@ -271,7 +271,7 @@ derivation is `model_panel`.
 1. Check the vocabulary first. Does an existing test type check the fact? Does an existing kind
    compare the content correctly? Does an existing tag describe it? If not, extending the vocabulary
    is a design change, recorded in `design.md`, and comes before any data:
-   - a new test type only when the check differs, with a runner in `scorers/unit_tests/runners.py`;
+   - a new test type only when the check differs, with a runner in a family module under `scorers/unit_tests/`, registered in `runners.TYPES`;
    - a new arg kind only when the content needs a comparison none of the three gives (for example
      code, compared exactly with its whitespace, or a date, equal across written forms), with a
      comparison function, a validation rule and a line in `design.md`; and

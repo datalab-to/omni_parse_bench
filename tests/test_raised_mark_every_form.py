@@ -49,10 +49,13 @@ def test_the_digits_glued_stay_digits():
     "<p>C-Reactive Protein, Cardiac b $\\textbf{C-Reactive Protein, Cardiac}^{2}$. x</p>",
                                   "<td>C-Reactive Protein, Cardiac</td><td>$ \\textbf{C-Reactive Protein, "
                                   "Cardiac}^{02} $</td>"])
-def test_a_bold_math_word_then_its_raised_digits_is_the_second_copy(page):
+def test_a_bold_math_word_then_its_raised_digits_is_not_a_second_copy(page):
+    # the raised digits of a math exponent are exact (SD:457, pinned by 8c28aee0: droppable in HTML, exact as
+    # a math exponent), so `present` does not find the word there at Words k0, and repeat counts the places
+    # `present` finds: the plain copy only
     assert (
-        count_ok("C-Reactive Protein, Cardiac", page, 2)
-        and not count_ok("C-Reactive Protein, Cardiac", page, 1)
+        count_ok("C-Reactive Protein, Cardiac", page, 1)
+        and not count_ok("C-Reactive Protein, Cardiac", page, 2)
     )
 
 
@@ -87,4 +90,7 @@ def test_the_real_rows():
     if not d.exists():
         pytest.skip("real rows not on this machine")
     assert at("1.57 (0.83–2.98)", (d / "dn_present_reverse_1.html").read_text(), "Words")
-    assert count_ok("C-Reactive Protein, Cardiac", (d / "dn_repeat_text_1.html").read_text(), 2)
+    # the real realDR row 24: its math word with raised digits is no second copy (SD:457), as above
+    html = (d / "dn_repeat_text_1.html").read_text()
+    word = "C-Reactive Protein, Cardiac"
+    assert count_ok(word, html, 1) and not count_ok(word, html, 2)

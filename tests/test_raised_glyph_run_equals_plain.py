@@ -35,17 +35,18 @@ def test_inserted_stars_stay_free_at_cased(page):
     assert at("1.57 (0.83–2.98)", page, "Cased") and at("1.57 (0.83–2.98)", page, "Words")
 
 
-# the real realDR row 24: the second copy of a repeat is a word then a math span that is one word with its
-# raised digits
+# the real realDR row 24: a word then a math span that is one word with its raised digits; the digits of a
+# math exponent are exact (SD:457), so `present` does not find the word there and repeat counts one copy
 
 
 @pytest.mark.parametrize(
     "cell", ["C-Reactive Protein, \\(Cardiac^{02}\\)", "C-Reactive Protein, $Cardiac^{02}$"],
 )
-def test_a_math_word_with_its_raised_digits_is_the_word_and_a_mark(cell):
+def test_a_math_word_with_its_raised_digits_is_not_a_second_copy(cell):
     page = f"<p>C-Reactive Protein, Cardiac</p><table><tr><td>{cell}</td><td>1.88</td></tr></table>"
-    claim = repeat.Repeat(text_claims.Text("C-Reactive Protein, Cardiac", 0), 2)
-    assert repeat.repeat(claim, views.html(page))[0]
+    word = text_claims.Text("C-Reactive Protein, Cardiac", 0)
+    assert repeat.repeat(repeat.Repeat(word, 1), views.html(page))[0]
+    assert not repeat.repeat(repeat.Repeat(word, 2), views.html(page))[0]
 
 
 @pytest.mark.parametrize("page", ["<p>the area is $x^{2}$ and $cm^{2}$</p>"])

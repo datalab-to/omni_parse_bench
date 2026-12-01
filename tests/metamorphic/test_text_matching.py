@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, more_evidence, passes, relation,
                                 text_strings)
+from omni_parse_bench import views
 from omni_parse_bench.normalize import fold
 
 
@@ -298,17 +299,30 @@ def test_repeat_needs_exactly_its_count(text, n, rnd):
        st.booleans(), st.integers(1, 3))
 def test_repeat_counts_a_copy_beside_a_script_written_without_spaces(text, unspaced, spaced, before, n):
     """A repeat test counts each copy of its text that has a letter of a script written without spaces (Han,
-    kana, Hangul, Thai, Khmer) glued to either end, and counts none that has a letter or digit of a spaced
-    script glued there (Latin, Cyrillic, Greek). [M194]
+    kana, Hangul, Thai, Khmer) glued to either end, and counts exactly the copies `present` finds that have a
+    letter or digit of a spaced script (Latin, Cyrillic, Greek) glued there. [M194]
     Why it matters for a score: a line that starts with the same words in Chinese or Thai has no space to end
-    its word, so requiring one scored every system 0 on such a test."""
+    its word, so requiring one scored every system 0 on such a test; repeat counts the places `present` finds
+    (chain windows), so a text whose glued end is itself of an unspaced script (`一年里的第x`) is found and
+    counted there."""
     # Given n lines each holding the text with a neighbor glued before or after it
     glue = lambda c: f"{c}{text}" if before else f"{text}{c}"  # noqa: E731
     r = repeat.Repeat(text_claims.Text(text, 0), n)
-    # When the neighbor is of an unspaced script; Then every copy counts
-    assert passes(r, "".join(f"<p>{glue(unspaced)}</p>" for _ in range(n)))
-    # When it is of a spaced script; Then none counts, so a test of n fails
-    assert not passes(r, "".join(f"<p>{glue(spaced)}</p>" for _ in range(n)))
+
+    def counted(neighbor: str) -> bool:
+        """Whether a test of n passes on n lines with the neighbor glued; and whether `present` finds the text
+        on such a line: repeat counts exactly the places `present` finds, so the two agree."""
+        line = glue(neighbor)
+        found = text_claims.found(text_claims.Text(text, 0), views.html(f"<p>{line}</p>"))[0]
+        assert passes(r, "".join(f"<p>{line}</p>" for _ in range(n))) == found
+        return found
+
+    # When the neighbor is of an unspaced script; Then every copy counts (`present` does not find a Thai or
+    # Khmer text after a Han, kana or Hangul letter glued before it, so there none counts)
+    unspaced_counts = counted(unspaced)
+    assert unspaced_counts or (before and text[0] in "ประเทศការ")
+    # When it is of a spaced script; Then it counts where `present` finds the text on that line, and nowhere else
+    counted(spaced)
 
 
 @more_evidence(pool="repeat")

@@ -114,7 +114,7 @@
     "status": "intended and documented",
     "description": "When two blocks with the same box hold a place, the first listed decides the verdict.",
     "counterexample": "a text test passes on blocks [text, heading] with one box and fails on [heading, text]",
-    "why_this_status": "docs/scoring/layout_kind.md: the holder is the smallest covering block, 'on equal areas, the first listed' (case lay-tie); `holder` in omni_parse_bench/scorers/unit_tests/runners.py keeps the first listed of the blocks whose areas are equal within `AREA_EPS`.",
+    "why_this_status": "docs/scoring/layout_kind.md: the holder is the smallest covering block, 'on equal areas, the first listed' (case lay-tie); `holder` in omni_parse_bench/scorers/unit_tests/layout_format.py keeps the first listed of the blocks whose areas are equal within `AREA_EPS`.",
     "effect_on_scores": "unknown",
     "effect_basis": "not measured: it was not re-scored on cached leaderboard re-runs, and this package holds no system outputs to measure it with",
     "how_common": "not measured: counting it needs system outputs (their blocks), which this package does not hold",

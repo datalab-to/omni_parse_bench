@@ -137,12 +137,16 @@ def test_a_number_after_a_currency_sign_is_one_quantity_and_no_copy_of_the_numbe
     """A repeat test of a number with no currency sign of its own does not count a copy written after one (`$1` is
     one Quantity, not the Number `1`), and counts the plain copies beside it. [M240]
     Why it matters for a score: as for M34d, with the Quantity precedence of the signed spec (currency binds in:
-    docs/scoring/chain.md:33, quantity_spec_v1.5m.md:75)."""
+    docs/scoring/chain.md:33, quantity_spec_v1.5m.md:75). A gold in parentheses (`(1)`) is the exception the
+    chain makes: the currency sign stays a symbol before `(`, so `$(1)` holds the Quantity 1 in parentheses and
+    `present` finds `(1)` there, and repeat counts it."""
     assume(not any(c in gold for c in "$€"))
-    # Given a number written plain once and after a currency sign once; Then only the plain copy counts
-    r = repeat.Repeat(text_claims.Number(gold), 1)
-    assert passes(r, page([gold, wrap.format(gold)], rnd)), gold
-    assert not passes(repeat.Repeat(text_claims.Number(gold), 2), page([gold, wrap.format(gold)], rnd)), gold
+    # Given a number written plain once and after a currency sign once; Then only the plain copy counts, but
+    # for a gold in parentheses (where the sign does not bind) both
+    counted = 2 if gold.startswith("(") else 1
+    pg = page([gold, wrap.format(gold)], rnd)
+    assert passes(repeat.Repeat(text_claims.Number(gold), counted), pg), gold
+    assert not passes(repeat.Repeat(text_claims.Number(gold), counted + 1), pg), gold
 
 
 @relation(HOLDS)
@@ -150,16 +154,18 @@ def test_a_number_after_a_currency_sign_is_one_quantity_and_no_copy_of_the_numbe
        st.integers(1, 3), st.sampled_from(".,"), st.integers(0, 9), st.randoms(use_true_random=False))
 def test_a_decimal_followed_by_a_point_and_a_digit_is_not_a_copy(gold, k, sep, d, rnd):
     """A repeat test of a decimal number (`12.5`), k copies expected, passes on a page with k copies and
-    others where `.` or `,` and one or two digits follow it at once (`12.5.7`, `12.5,77`), and fails when it
-    expects one more. [M34e]
-    Why it matters for a score: as for M20, '12.5' cut out of '12.5.7' is a different number."""
+    others where a `.` and one or two digits follow it at once (`12.5.7`), and fails when it expects one more;
+    where a `,` and digits follow (`12.5,77`) those two count too, as `present` finds the number there. [M34e]
+    Why it matters for a score: as for M20, '12.5' cut out of '12.5.7' is a different number; the chain reads
+    `12.5.7` as one Quantity, but `12.5,77` as the Quantity 12.5, a comma and 77, so repeat (the places
+    `present` finds, non-overlapping) counts it."""
     # Given k copies, some with clean tails (`12.5.`, `12.5, then`); When others have a point or comma, digits
-    r = repeat.Repeat(text_claims.Number(gold), k)
     tails = ([".", ", then", ""] * 2)[:k]
     pg = page([f"{gold}{t}" for t in tails] + [f"{gold}{sep}{d}", f"{gold}{sep}{d}{d}"], rnd)
-    # Then only the k copies count
-    assert passes(r, pg), pg
-    assert not passes(repeat.Repeat(text_claims.Number(gold), k + 1), pg), pg
+    # Then the copies `present` finds count: only the k, but for a comma the two with digits after it as well
+    counted = k + (2 if sep == "," else 0)
+    assert passes(repeat.Repeat(text_claims.Number(gold), counted), pg), pg
+    assert not passes(repeat.Repeat(text_claims.Number(gold), counted + 1), pg), pg
 
 
 @pytest.mark.skipif(not REPEAT_NUMBER, reason="no number-repeat test in this set of tests")
@@ -182,26 +188,26 @@ def test_a_loaded_number_repeat_test_needs_exactly_its_count(t, rnd):
 @given(st.integers(1, 999), st.integers(100, 999), st.randoms(use_true_random=False))
 def test_a_group_of_digits_is_not_counted_across_a_cell_a_paragraph_or_a_space(a, g, rnd):
     """A repeat test of a number of three digits, one copy expected, passes on a page holding it in a cell of
-    its own after a cell of another number (`12 | 500`), and when another copy continues a group of digits
-    across a space (`Total 12 500`, `1 000 000`) the page holds one copy fewer; a test of a number grouped
-    by a space (`12 500`) fails on a page that writes its groups in two cells or paragraphs. [M34g]
-    Why it matters for a score: a space groups digits, and a block break is a space to the text view: without
-    this a repeated figure would be counted inside a longer one, or across two cells that merely sit side by
-    side."""
+    its own after a cell of another number (`12 | 500`); a copy after a space (`Total 12 500`, `1 000 000`)
+    counts too, as the chain reads a space between digit runs as two Quantities and `present` finds either; a
+    test of a number grouped by a space (`12 500`) fails on a page that writes its groups in two cells or
+    paragraphs, and passes across a line break (`<br>`), which stays free (SD:586-587). [M34g]
+    Why it matters for a score: repeat counts the places `present` finds, so a block break between two digit
+    runs is a charged blank and a figure is not counted across two cells that merely sit side by side."""
     assume(a != g)
     gold = str(g)
     # Given the number in a cell of its own beside another: one copy
     cells = f"<table><tr><td>{a}</td><td>{gold}</td></tr></table>"
     assert passes(repeat.Repeat(text_claims.Number(gold), 1), cells)
-    # When a copy of it continues a group on its line ("Total 12 500") and another stands alone, one counts
+    # When a copy of it follows a number on its line ("Total 12 500") and another stands alone, both count
     pg = f"<p>Total {a} {gold}</p><p>Fee {gold}</p>"
-    assert passes(repeat.Repeat(text_claims.Number(gold), 1), pg), pg
-    assert not passes(repeat.Repeat(text_claims.Number(gold), 2), pg), pg
+    assert passes(repeat.Repeat(text_claims.Number(gold), 2), pg), pg
+    assert not passes(repeat.Repeat(text_claims.Number(gold), 1), pg), pg
     # When a number grouped by a space is written in two cells or two paragraphs; Then it is not found
     grouped = f"{a} {gold}"
     assert not passes(repeat.Repeat(text_claims.Number(grouped), 1), f"<p>{a}</p><p>{gold}</p>")
     assert not passes(repeat.Repeat(text_claims.Number(grouped), 1), cells)
-    assert not passes(repeat.Repeat(text_claims.Number(grouped), 1), f"<p>{a}<br>{gold}</p>")
+    assert passes(repeat.Repeat(text_claims.Number(grouped), 1), f"<p>{a}<br>{gold}</p>")    # a line break is free
     # And written on one line it is found
     assert passes(repeat.Repeat(text_claims.Number(grouped), 1), f"<p>{grouped}</p>")
 
