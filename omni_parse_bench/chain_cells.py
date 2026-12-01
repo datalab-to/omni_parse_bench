@@ -383,6 +383,10 @@ def _word_seam(tokens: list[Token], i: int) -> bool:
         prev.text[-1],
     )
     first = nxt.text[0]
+    if _is_currency(nxt) and nxt.canon[:1] == first:
+        # spec v1.5 D13, W3m: an ISO code before a number is a currency sign, a sign beside it as for a symbol:
+        # the blank before it is no letter seam
+        return False
     return (last.isalnum() or unicodedata.category(last) in ("Mn", "Mc", "Me")) and (
         first.isalnum() or unicodedata.category(first) in ("Mn", "Mc", "Me")
     )
@@ -1626,7 +1630,7 @@ def _is_currency(t: Token) -> bool:
     if t.cls != QTY:
         return False
     lead = _split_currency(t.canon)
-    return lead is not None and lead[0] in quantity.ISO4217
+    return lead is not None and lead[0].strip("+-\u2212\u00b1") in quantity.ISO4217
 
 
 def _unlisted_chain(tokens: list[Token], i: int) -> bool:
