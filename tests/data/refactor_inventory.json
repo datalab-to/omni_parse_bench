@@ -291,6 +291,7 @@
    ],
    "omni_parse_bench.policy": [
     "ANCHORED",
+    "CONTENT",
     "LOCATED",
     "LOCATOR_OPTIONS",
     "Policy",
@@ -573,7 +574,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 71,
+    "chain": 72,
     "cli": 4,
     "data": 7,
     "equations": 7,
@@ -588,7 +589,7 @@
     "pooling": 1,
     "quantity": 2,
     "reader": 12,
-    "score": 19,
+    "score": 20,
     "summarize": 1,
     "tables": 4,
     "task": 1,
@@ -619,7 +620,7 @@
     "runners": 76,
     "schema": 1,
     "score": 3,
-    "tests": 34,
+    "tests": 35,
     "unit_tests": 3
    },
    "omni_parse_bench.scorers.unit_tests.runners": {
