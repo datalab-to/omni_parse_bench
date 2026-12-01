@@ -601,7 +601,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 65,
+    "chain": 67,
     "cli": 4,
     "data": 7,
     "equations": 7,
@@ -618,12 +618,12 @@
     "reader": 12,
     "score": 19,
     "summarize": 1,
-    "switches": 104,
+    "switches": 108,
     "tables": 4,
     "task": 1,
     "texsymbols": 2,
     "uncertainty": 3,
-    "views": 72,
+    "views": 74,
     "vocab": 4,
     "work": 1
    },
@@ -645,7 +645,7 @@
     "hyphenation": 1,
     "lines": 1,
     "quantifiers": 1,
-    "runners": 74,
+    "runners": 76,
     "schema": 1,
     "tests": 31,
     "unit_tests": 3
@@ -730,6 +730,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -765,6 +766,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -798,7 +800,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -843,6 +846,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -878,6 +882,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -911,7 +916,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -958,6 +964,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -993,6 +1000,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1026,7 +1034,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -1076,6 +1085,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -1111,6 +1121,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1144,7 +1155,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -1195,6 +1207,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -1231,6 +1244,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1264,7 +1278,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -1313,6 +1328,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -1348,6 +1364,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1381,7 +1398,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -1429,6 +1447,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -1464,6 +1483,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1497,7 +1517,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -1541,6 +1562,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -1576,6 +1598,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1609,7 +1632,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -1656,6 +1680,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -1691,6 +1716,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1724,7 +1750,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -1771,6 +1798,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -1806,6 +1834,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1839,7 +1868,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -1886,6 +1916,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -1921,6 +1952,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -1954,7 +1986,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -1998,6 +2031,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2033,6 +2067,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2066,7 +2101,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -2115,6 +2151,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2151,6 +2188,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2184,7 +2222,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -2231,6 +2270,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2266,6 +2306,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2299,7 +2340,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -2346,6 +2388,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2381,6 +2424,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2414,7 +2458,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -2460,6 +2505,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2495,6 +2541,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2529,7 +2576,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -2573,6 +2621,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2608,6 +2657,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2641,7 +2691,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -2695,6 +2746,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2730,6 +2782,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2763,7 +2816,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -2810,6 +2864,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2845,6 +2900,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2878,7 +2934,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -2926,6 +2983,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -2961,6 +3019,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -2994,7 +3053,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -3041,6 +3101,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3076,6 +3137,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -3109,7 +3171,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -3159,6 +3222,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3194,6 +3258,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -3227,7 +3292,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -3272,6 +3338,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3307,6 +3374,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -3340,7 +3408,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -3386,6 +3455,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3421,6 +3491,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -3454,7 +3525,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -3505,6 +3577,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3541,6 +3614,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -3574,7 +3648,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -3622,6 +3697,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3657,6 +3733,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -3690,7 +3767,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -3738,6 +3816,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3773,6 +3852,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -3806,7 +3886,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -3850,6 +3931,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3885,6 +3967,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -3918,7 +4001,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -3962,6 +4046,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -3997,6 +4082,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -4030,7 +4116,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -4111,6 +4198,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -4146,6 +4234,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -4179,7 +4268,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -4225,6 +4315,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -4260,6 +4351,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -4294,7 +4386,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -4340,6 +4433,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -4375,6 +4469,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -4408,7 +4503,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -4454,6 +4550,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -4489,6 +4586,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -4522,7 +4620,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -4568,6 +4667,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -4603,6 +4703,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -4636,7 +4737,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -4688,6 +4790,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -4723,6 +4826,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -4756,7 +4860,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -4802,6 +4907,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -4837,6 +4943,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -4870,7 +4977,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -4949,6 +5057,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -4985,6 +5094,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5018,7 +5128,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -5066,6 +5177,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -5101,6 +5213,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5134,7 +5247,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -5182,6 +5296,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -5217,6 +5332,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5250,7 +5366,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -5297,6 +5414,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -5332,6 +5450,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5365,13 +5484,17 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
   "sup_exponent": {
    "in_all": true,
    "production": {
+    "omni_parse_bench/chain.py": [
+     "literal"
+    ],
     "omni_parse_bench/policy.py": [
      "literal"
     ],
@@ -5383,6 +5506,7 @@
    "tests_force_off": [
     "tests/chain_characterisation.py",
     "tests/test_cdata.py",
+    "tests/test_footnote_mark_after_figure.py",
     "tests/test_long_page_work.py",
     "tests/test_mathread.py",
     "tests/test_ol_numbering_not_text.py",
@@ -5409,6 +5533,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -5444,6 +5569,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5477,7 +5603,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -5524,6 +5651,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -5559,6 +5687,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5592,7 +5721,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -5640,6 +5770,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -5675,6 +5806,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5708,7 +5840,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -5754,6 +5887,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -5789,6 +5923,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5822,7 +5957,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -5868,6 +6004,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -5903,6 +6040,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -5936,7 +6074,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -5980,6 +6119,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6015,6 +6155,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6048,7 +6189,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -6092,6 +6234,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6127,6 +6270,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6160,7 +6304,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -6215,6 +6360,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6250,6 +6396,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6283,7 +6430,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -6327,6 +6475,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6362,6 +6511,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6395,7 +6545,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -6447,6 +6598,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6482,6 +6634,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6515,7 +6668,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -6567,6 +6721,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6602,6 +6757,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6635,7 +6791,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -6683,6 +6840,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6718,6 +6876,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6751,7 +6910,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   },
@@ -6798,6 +6958,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6833,6 +6994,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6866,7 +7028,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -6913,6 +7076,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -6948,6 +7112,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -6981,7 +7146,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": true
   },
@@ -7010,7 +7176,8 @@
     "tests/test_reader.py",
     "tests/test_space_charged.py",
     "tests/test_spec_scanner_regressions.py",
-    "tests/test_switches_environment.py"
+    "tests/test_switches_environment.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "tests_force_on": [
     "tests/chain_characterisation.py",
@@ -7029,6 +7196,7 @@
     "tests/test_block_seam_blank.py",
     "tests/test_bracket_inner_blank.py",
     "tests/test_break_before_mark.py",
+    "tests/test_bullet_after_soft_break.py",
     "tests/test_cdata.py",
     "tests/test_cell_mathml_inline.py",
     "tests/test_chain.py",
@@ -7064,6 +7232,7 @@
     "tests/test_raised_digit_forms.py",
     "tests/test_raised_digit_run.py",
     "tests/test_raised_digit_self.py",
+    "tests/test_raised_dot_after_letter.py",
     "tests/test_raised_glyph_run_equals_plain.py",
     "tests/test_raised_lowered_boundary.py",
     "tests/test_raised_mark_every_form.py",
@@ -7097,7 +7266,8 @@
     "tests/test_verbatim_dots_blank.py",
     "tests/test_window_edges.py",
     "tests/test_work.py",
-    "tests/test_wrap_across_block.py"
+    "tests/test_wrap_across_block.py",
+    "tests/test_wrap_line_end_either_side.py"
    ],
    "wired": false
   }
@@ -7189,6 +7359,9 @@
   "tests/test_break_before_mark.py": {
    "uses_switches": true
   },
+  "tests/test_bullet_after_soft_break.py": {
+   "uses_switches": true
+  },
   "tests/test_cdata.py": {
    "uses_switches": true
   },
@@ -7211,6 +7384,9 @@
    "uses_switches": true
   },
   "tests/test_exponent_operand.py": {
+   "uses_switches": true
+  },
+  "tests/test_footnote_mark_after_figure.py": {
    "uses_switches": true
   },
   "tests/test_ideographic_comma.py": {
@@ -7314,6 +7490,9 @@
    "uses_switches": true
   },
   "tests/test_raised_digit_self.py": {
+   "uses_switches": true
+  },
+  "tests/test_raised_dot_after_letter.py": {
    "uses_switches": true
   },
   "tests/test_raised_glyph_run_equals_plain.py": {
@@ -7445,6 +7624,9 @@
    "uses_switches": true
   },
   "tests/test_wrap_across_block.py": {
+   "uses_switches": true
+  },
+  "tests/test_wrap_line_end_either_side.py": {
    "uses_switches": true
   }
  }
