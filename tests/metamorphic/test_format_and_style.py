@@ -55,13 +55,22 @@ def test_a_table_as_markdown_or_html_gets_the_same_cell_verdicts(rows):
 def test_paragraphs_as_markdown_or_html_get_the_same_text_verdicts(paragraphs):
     """Paragraphs of words and marks (`$5.00`, `x_1`, `[1]`, `...`, `—`, ...) get the same text verdicts
     written as markdown or as HTML. A paragraph of only words also passes on both; one with marks has no such
-    anchor. [M6b]
+    anchor. The one exception is a paragraph of only 3+ underscores, a Markdown thematic break. [M6b]
     Why it matters for a score: as for M6a, for running text."""
     # Given paragraphs of words and marks as markdown and as HTML
     # When each paragraph's text test runs on both; Then the verdicts agree
     md, html = as_markdown_and_html(paragraphs)
     for x in paragraphs:
         p = runners.Present(runners.Text(x, 0))
+        if re.fullmatch(r"_{3,}", x):
+            # A Markdown line of only 3+ '_' is a thematic break (<hr/>), which carries no run, and a
+            # gold 3+ '_' run stays content (12:55 withdrew 12:50(2); spec_decisions_v15.md:533): gold
+            # '____' passes on '<p>____</p>', and on the <hr/> only when a paragraph of the page has a
+            # 3+ '_' run among other text
+            assert passes(p, html), (md, html, x)
+            among_text = any(re.search(r"_{3,}", y) and not re.fullmatch(r"_{3,}", y) for y in paragraphs)
+            assert passes(p, md) == among_text, (md, html, x)
+            continue
         if re.fullmatch(r"[A-Za-z0-9 ]+", x):    # only words: the answer itself passes on both
             assert passes(p, html) and passes(p, md), (md, html, x)
         assert passes(p, md) == passes(p, html), (md, html, x)
