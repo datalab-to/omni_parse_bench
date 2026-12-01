@@ -178,6 +178,12 @@ def script_class(ch: str) -> str:
     return SPACED
 
 
+@functools.lru_cache(maxsize=4096)
+def _code_cluster(ch: str) -> bool:
+    """Stable Code classifier, shared across the repeated starts scanned on one line."""
+    return script_class(ch) != SPACED
+
+
 def _is_letter(ch: str) -> bool:
     return unicodedata.category(ch)[0] == "L"
 
@@ -1951,7 +1957,7 @@ def _put_code(u: str, i: int, put, em: frozenset[int] = frozenset(), bind=None) 
     uc = u.replace("\u2212", "-")  # a minus sign separates the components of a Code like a hyphen (`ϵ−1/2`)
     if em:
         uc = "".join("\u2014" if k in em else ch for k, ch in enumerate(u))
-    found = quantity.code_at(uc, i, lambda ch: script_class(ch) != SPACED)
+    found = quantity.code_at(uc, i, _code_cluster)
     if found is None:
         return None
     end, comps = found

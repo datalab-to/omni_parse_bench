@@ -1586,7 +1586,7 @@ def _is_code_at(tokens: list[Token], i: int, step: int) -> bool:
 @functools.lru_cache(maxsize=65536)
 # the glued text under the rule state, asked again by every cell pass (`rules` keys the cache)
 def _is_code_text(text: str, rules: frozenset[str]) -> bool:
-    found = quantity.code_at(text, 0, lambda ch: reader.script_class(ch) != reader.SPACED)
+    found = quantity.code_at(text, 0, reader._code_cluster)
     return (
         found is not None
         and found[0] == len(text)

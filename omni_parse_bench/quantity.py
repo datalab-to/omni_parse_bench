@@ -285,24 +285,42 @@ CODE_SEPARATORS = "-·/_"  # W6: an underscore inside a code is an edge like the
 _CODE_DECIMALS = frozenset(".·．∙・･")
 
 
+@functools.lru_cache(maxsize=4096)
+def _code_char_info(c: str) -> tuple[bool, str, bool]:
+    """Unicode-only facts reused while code_at revisits a line from many start positions."""
+    category = unicodedata.category(c)
+    alpha = c.isalpha()
+    allowed = c.isalnum() or category.startswith("M") or c in "‌‍"
+    return allowed, category, alpha
+
+
 def _code_char(u: str, j: int, cluster) -> bool:
     c = u[j]
-    if not (c.isalnum() or unicodedata.category(c).startswith("M") or c in "‌‍"):
-        return False
-    return not (c.isalpha() and cluster(c))
+    allowed, _, alpha = _code_char_info(c)
+    return allowed and not (alpha and cluster(c))
 
 
 def code_at(u: str, i: int, cluster) -> tuple[int, list[tuple[int, int]]] | None:
     """The Code that starts at `i` of the reader's line `u`, as its end and its components (start, end), or
     None. `cluster(ch)` says a letter is of a script written without spaces (such a letter ends a Code)."""
     n = len(u)
+    cache_char_facts = n - i >= 128
     j, cs, comps = i, i, []
     has_digit = has_letter = False
     while True:
         while True:
-            while j < n and _code_char(u, j, cluster):
-                has_digit |= unicodedata.category(u[j]) == "Nd"
-                has_letter |= u[j].isalpha()
+            while j < n:
+                c = u[j]
+                if cache_char_facts:
+                    allowed, category, alpha = _code_char_info(c)
+                else:
+                    category = unicodedata.category(c)
+                    alpha = c.isalpha()
+                    allowed = c.isalnum() or category.startswith("M") or c in "‌‍"
+                if not allowed or (alpha and cluster(c)):
+                    break
+                has_digit |= category == "Nd"
+                has_letter |= alpha
                 j += 1
             if (
                 j + 1 < n
