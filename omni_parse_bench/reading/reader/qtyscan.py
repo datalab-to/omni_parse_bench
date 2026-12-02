@@ -631,7 +631,7 @@ def _qty_one(
     j, done = _qty_suffix(u, j, core, sup_exponent, dot, spaced_suffix, exponent, spaced_unit, spec)
     if done:
         return j, core
-    if spec and j == core and j + 1 < n and u[j] in "xX\u00d7\u0445" and _operand_start(u, j + 1, dot):
+    if spec and j == core and j + 1 < n and u[j] in "xX\u00d7\u0445\u0425" and _operand_start(u, j + 1, dot):
         return j, core  # spec section 2.4: `3x4` is two numbers and an operator
     if j == core and j < n and _glues(u[j]) and not (script_class(u[j]) != SPACED and _is_letter(u[j])):
         return None, core  # letters, digits or marks glued on: a Word
@@ -843,7 +843,7 @@ def _number_before_operator(u: str, j: int, spec: bool = False, exponent: bool =
         return False
     while k >= 0 and (_is_digit(u[k]) or u[k] in ".,"):
         k -= 1
-    if spec and k >= 0 and u[k] in "xX\u00d7\u0445":
+    if spec and k >= 0 and u[k] in "xX\u00d7\u0445\u0425":
         return _number_before_operator(u, k, spec)  # `3.2x1.5x-1`: the first x is an operator too
     if exponent and k >= 1 and (u[k] in _MINUS or u[k] == _SUP_MINUS) and _is_letter(u[k - 1]):
         # spec: the digits are the exponent of the unit before (`x-1 x-1`), no number stands before this x

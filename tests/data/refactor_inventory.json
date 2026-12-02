@@ -71,7 +71,7 @@
   "tests/fixtures/open_weights/pp_structurev3.json": "bacb0737629b6b0dd4142718f7b82f303e94e703260131def40209be99fb09e1",
   "tests/fixtures/open_weights/surya_ocr.json": "3d11c9679fe5169152396e40143769e90ea2cd069d2e4486ef972ebaabe6b8db",
   "tests/fixtures/open_weights/unlimited_ocr.json": "c011dd93aa28d83f045d24e5d5b5af3bcfe8c70828aa5f028749474f544d89e0",
-  "tests/metamorphic/CERTIFICATE.md": "cf2b3038330a8b5d690aa54e78994b03e1eef33f94f894fed14da0f5acb69d6e",
+  "tests/metamorphic/CERTIFICATE.md": "b723954fe9385841b1a1c7fd6db8170c9ecd441a1d7ca012c3c4a7f37133c7ee",
   "tests/metamorphic/known_deviations.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
   "tests/metamorphic/verbatim_old_verdicts.json": "c9b3c07234e885985ccaea27c2bc2db48f77f00e0417e67ae06707252afd2ad7",
   "uv.lock": "be765af1a2e7cae86d2b822bf2222cb9bc087fd192a371edd541a9513ef0eda0"
@@ -679,7 +679,7 @@
     "marks": 6,
     "mathread": 1,
     "mathspans": 1,
-    "quantity": 3,
+    "quantity": 6,
     "texsymbols": 2
    },
    "omni_parse_bench.math.quantity": {

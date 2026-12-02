@@ -600,6 +600,7 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
     and fails when it ends in a letter, a digit or a closing bracket (and the other way round). [M80, M81]
     Why it matters for a score: it is M80 and M81 on the dataset's own strings, so the fold meets real
     text, not only generated words."""
+    from omni_parse_bench.math import quantity
     # Given every real text string, with its end classified
     n, bad = 0, []
     for t in TESTS:
@@ -619,6 +620,8 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
         last = shown[-2:-1] if shown.endswith("|") else ""
         if not last:
             continue
+        if re.search(r"(?<![A-Za-z])([A-Z]{3})$", x) and x[-3:] in quantity.ISO4217:
+            continue  # a currency code before a number is its prefix form: `USD.5` is USD 0.5, no dot
         # (a combining mark or a modifier letter ends a word as a letter does: `isalnum` misses a vowel sign,
         # and the fold turns the saltillo `ꞌ` into an apostrophe, so the string's own last character is read
         # too; B6: the dot after a letter, mark or closing bracket is a separator, docs/scoring/reader.md)

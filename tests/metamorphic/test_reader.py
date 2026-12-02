@@ -13,6 +13,7 @@ from hypothesis import strategies as st
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
 from omni_parse_bench.reading import normalize, reader
 from omni_parse_bench import score
+from omni_parse_bench.math import quantity
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -190,6 +191,13 @@ def test_case_and_a_footnote_mark_change_no_token_boundary(x, data):
     w = base[i]
     at = x.find(w.text)                      # the Word's first spelling in the string (one paragraph: offsets agree)
     assume(at >= 0 and w.start == at)
+    # a raised digit after a listed unit is its exponent (`0.7 b<sup>1</sup>` is the quantity `0.7 b1`, spec 2.5), no mark
+    assume(w.text not in quantity.UNITS)
+    # a Code (a hyphen chain with a digit, `Noel-Hopital-Ecrit003`) is split at its hyphens, and a mark ends the chain, so
+    # a mark inside such a chain changes what is a Code: a Word beside a digit chain is outside this relation
+    chain = re.search(r"[\w'\u2019-]*", x[at:]).group(0)
+    start = re.search(r"[\w'\u2019-]*$", x[:at]).group(0)
+    assume(not ("-" in start + chain and re.search(r"\d", start + chain)))
     cased = read(x[:at] + w.text.swapcase() + x[at + len(w.text):])
     assume(len(cased) == len(base))
     assert [t.cls for t in cased] == [t.cls for t in base]

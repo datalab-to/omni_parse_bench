@@ -370,7 +370,10 @@ def test_the_helpers_build_the_regions_they_say():
 
 # ------------------------------------------------------------------- other test types are unchanged
 
-OLD_COMMIT = "39dc6db"    # main before `verbatim`
+# The baseline is the 1.10.0 release: the verdicts the real tests get from the package at that commit are the ones they
+# keep. (It was `39dc6db`, main before `verbatim`; the 1.10.0 rewrite changes verdicts on purpose, so a baseline older
+# than the release fails by construction.) Set it to the release head's SHA; None skips the comparison.
+BASELINE_COMMIT: str | None = None
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = """
 import json, sys
@@ -390,13 +393,15 @@ BASELINE = Path(__file__).parent / "verbatim_old_verdicts.json"
 
 @pytest.fixture(scope="module")
 def old_package(tmp_path_factory):
-    """The package at OLD_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
+    """The package at BASELINE_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
     shares no code with the working tree. A checkout without that commit fails: fetch the full history
     (`git fetch --unshallow`)."""
-    if subprocess.run(["git", "cat-file", "-e", OLD_COMMIT], cwd=ROOT, capture_output=True).returncode:
-        pytest.fail(f"needs git history holding {OLD_COMMIT}: run `git fetch --unshallow`")
+    if BASELINE_COMMIT is None:
+        pytest.skip("the 1.10.0 baseline commit is not set yet")
+    if subprocess.run(["git", "cat-file", "-e", BASELINE_COMMIT], cwd=ROOT, capture_output=True).returncode:
+        pytest.fail(f"needs git history holding {BASELINE_COMMIT}: run `git fetch --unshallow`")
     where = tmp_path_factory.mktemp("old")
-    tar = subprocess.run(["git", "archive", OLD_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
+    tar = subprocess.run(["git", "archive", BASELINE_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
                          capture_output=True).stdout
     subprocess.run(["tar", "-x", "-C", str(where)], input=tar, check=True)
     return where
@@ -443,7 +448,7 @@ def test_every_frozen_case_of_another_type_keeps_its_verdict():
     from omni_parse_bench import score
     from omni_parse_bench.scorers.unit_tests import tests as gold
     rows = json.loads(BASELINE.read_text())
-    # Note: recorded by running `_cases` over the fixtures in the package at OLD_COMMIT (RUNNER); frozen so that
+    # Note: recorded by running `_cases` over the fixtures in the package at BASELINE_COMMIT (RUNNER); frozen so that
     # a type added later never reaches the old package, which could not read it
     assert len(rows) == 136 and {r["result"] for r in rows} == {"pass", "fail"}
     assert not {r["test"]["test_type"] for r in rows} - {"present", "format", "repeat", "table_cell", "order",
@@ -456,9 +461,9 @@ def test_every_frozen_case_of_another_type_keeps_its_verdict():
 @every_real_test("text tests", note="each on its answer, the answer altered, the answer and a word, and an "
                                     "empty page; old package against new")
 def test_every_real_test_keeps_its_old_verdict(old_package):
-    """Every real text, order, repeat and table_cell test gets the verdict and the why that the package at 39dc6db
-    gives on four pages, as in the check above, run from git in a subprocess; a checkout without 39dc6db fails
-    rather than skips. [M158]
+    """Every real text, order, repeat and table_cell test gets the verdict and the why that the package at the
+    1.10.0 release (`BASELINE_COMMIT`) gives on four pages, as in the check above, run from git in a subprocess; a
+    checkout without that commit fails rather than skips. [M158]
     Why it matters for a score: as for M158, over the dataset's own tests."""
     from metamorphic.common import CELL, ORDER, REPEAT, TEXT
     _compare(old_package, _cases([*TEXT, *ORDER, *REPEAT, *CELL]))

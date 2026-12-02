@@ -1568,7 +1568,9 @@ def test_w3_a_code_after_a_number_is_not_free_text(gold, out, k):
 
 def test_w3_a_code_stays_a_word_when_it_is_not_bound():
     assert _w3("10 USDx now", "10 USDx now", 0)
-    assert _w3("pay 10 now", "pay 10 usd now", 3)   # a lowercase word is no code: three letters deleted
+    # v1.5k: the letters of a code fold with the rest at Words: `usd` after a number is the code, no free text
+    assert not _w3("pay 10 now", "pay 10 usd now", 3)
+    assert _w3("pay 10 usd now", "pay 10 USD now", 0)
     assert not _w3("10 USD", "10 USDx", 0)
 
 

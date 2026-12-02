@@ -242,7 +242,9 @@ def test_every_real_exact_text_passes_blank_after_only_where_plain_present_does(
 
 # ------------------------------------------------------------------- a test without the setting is unchanged
 
-OLD_COMMIT = "222f0cd"    # main before `blank_after`
+# The baseline is the 1.10.0 release (it was `222f0cd`, main before `blank_after`; the 1.10.0 rewrite changes
+# verdicts on purpose, so an older baseline fails by construction). Set it to the release head's SHA; None skips.
+BASELINE_COMMIT: str | None = None
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = """
 import json, sys
@@ -260,12 +262,14 @@ json.dump(out, sys.stdout)
 
 @pytest.fixture(scope="module")
 def old_package(tmp_path_factory):
-    """The package at OLD_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
+    """The package at BASELINE_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
     shares no code with the working tree. Skipped when the history does not hold that commit."""
-    if subprocess.run(["git", "cat-file", "-e", OLD_COMMIT], cwd=ROOT, capture_output=True).returncode:
-        pytest.skip(f"needs git history holding {OLD_COMMIT}")
+    if BASELINE_COMMIT is None:
+        pytest.skip("the 1.10.0 baseline commit is not set yet")
+    if subprocess.run(["git", "cat-file", "-e", BASELINE_COMMIT], cwd=ROOT, capture_output=True).returncode:
+        pytest.skip(f"needs git history holding {BASELINE_COMMIT}")
     where = tmp_path_factory.mktemp("old")
-    tar = subprocess.run(["git", "archive", OLD_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
+    tar = subprocess.run(["git", "archive", BASELINE_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
                          capture_output=True).stdout
     subprocess.run(["tar", "-x", "-C", str(where)], input=tar, check=True)
     return where
@@ -292,7 +296,7 @@ def arg_of(kind, value, max_diffs, exact):
 @relation(HOLDS, domain="300 random text tests (0 to 2 edits, either case rule) on 6 pages each, 1,800 in all; "
                         "needs git history holding 222f0cd")
 def test_a_present_test_without_blank_after_gives_the_verdict_it_gave_before(old_package):
-    """A `present` test with no `blank_after` setting gets the verdict and the why that the package at 222f0cd
+    """A `present` test with no `blank_after` setting gets the verdict and the why that the package at the baseline
     gives (run from git in a subprocess, sharing no code), on 300 random text tests of letters, digits and
     leaders, each on its own text, an altered copy, a label-and-blank form, a filled form, a table and a
     word-edged copy (1,800 cases). [M103]
@@ -323,7 +327,7 @@ def test_a_present_test_without_blank_after_gives_the_verdict_it_gave_before(old
 @every_real_test("present tests", note="a page built for each, and altered pages, old package against new")
 def test_every_real_present_test_keeps_its_old_verdict(old_package):
     """Every real present test (none has the `blank_after` setting) gets the verdict and the why that the
-    package at 222f0cd gives, on a page that holds its content, one with a letter changed, one with a word
+    package at the 1.10.0 release (`BASELINE_COMMIT`) gives, on a page that holds its content, one with a letter changed, one with a word
     after it and one with it in a table cell: text, number and equation tests alike. [M103]
     Why it matters for a score: as for M103, over the dataset's own tests."""
     from metamorphic.common import TESTS

@@ -419,7 +419,7 @@ class _LineScan:
                     or _cjk_punct(p)  # `。-2023`: a sign after the full stop of a CJK text
                     or (p in ")]}!?" or (p == "." and not (j >= 1 and _is_digit(u[j - 1]))))  # `end.-5`
                     # `3.2x-1.5`: the x is an operator
-                    or (p in "x×X\u0445" and _number_before_operator(u, j, False, spec))
+                    or (p in "x×X\u0445\u0425" and _number_before_operator(u, j, False, spec))
                 )
         if spec and i == self.mark_end and c in _SIGNS:
             sign_ok = True  # F: a sign glued after a footnote mark is a sign
@@ -530,7 +530,7 @@ class _LineScan:
         u, dot, spec = self.u, self.dot, self.spec
         c = u[i]
         if (
-            spec and c in "xX\u00d7\u0445" and self.last == QTY and self.last_end == i
+            spec and c in "xX\u00d7\u0445\u0425" and self.last == QTY and self.last_end == i
             and _operand_start(u, i + 1, dot)
         ):
             # an operator between two numbers: the number after it may start glued to it
@@ -546,13 +546,13 @@ class _LineScan:
         # a Word or a Sym, by clusters
         if (
             spec and (_is_letter(c) or c == "_") and i >= self.chain_to
-            and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i))
+            and not (c in "xX\u00d7\u0445\u0425" and _number_before_operator(u, i))
         ):
             # a unit chain with an exponent: no Code inside (2.6)
             self.chain_to = max(self.chain_to, quantity.bare_chain(u, i))
         if (
             spec and (_is_letter(c) or c == "_") and i >= self.chain_to
-            and not (c in "xX\u00d7\u0445" and _number_before_operator(u, i))
+            and not (c in "xX\u00d7\u0445\u0425" and _number_before_operator(u, i))
             and (e := self.put_code(u, i, em))
         ):
             self.last_end = e

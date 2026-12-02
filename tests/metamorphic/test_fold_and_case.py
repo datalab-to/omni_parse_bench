@@ -14,7 +14,8 @@ from test_properties import TESTS
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, exact_case_tests,
                                 more_evidence, passes,
-                                relation, text_strings)
+                                iso_suffix_case_is_open, relation, text_strings,
+                                greek_lookalike_case_is_open, unit_case_is_exact)
 from omni_parse_bench.reading import views
 from omni_parse_bench.reading.normalize import fold, fold_cased
 
@@ -22,6 +23,7 @@ from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
 LINE_END_HYPHEN = re.compile(r"[^\W\d_]-\s")    # a letter, a hyphen, a space: what fold may join
 LINE_END_HYPHEN_ANY = re.compile(r"[^\W\d_][-\u2010\u2011]\s")    # the same, with the Unicode hyphens
+STRING_END_HYPHEN = re.compile(r"[^\W\d_][-\u2010\u2011]\s*$")  # a string that ends on one: the next block continues it
 ALPHABET = string.ascii_letters + string.digits + "éüñàçöå"
 WORD = st.text(ALPHABET, min_size=1, max_size=6)
 PROSE = st.lists(st.one_of(WORD, st.sampled_from(["AT&T", "R&D", "Q&A", "&", "a&b"]),
@@ -319,7 +321,8 @@ def why_a_deletion_cannot_count(text: str, i: int) -> str | None:
     c = text[i]
     leaders = [m for m in _runs(text) if _is_leader(text, m) and leader_survives(text, i, m)]
     if c.isspace(): return "white space"
-    if unicodedata.category(c) in ("Cf", "Co"): return "an invisible or private-use character"
+    # a control character (BEL, ESC) is dropped by the reader (builder.py: only tab, newline and return stay)
+    if unicodedata.category(c) in ("Cc", "Cf", "Co"): return "an invisible or private-use character"
     if any(m.start() <= i < m.end() for m in leaders): return "part of a leader run"
     if c in "•‣◦▪▶∙●" and not text[:i].strip(): return "a bullet opening the text"
     if c in "[]^" and any(m.start() <= i < m.end() for m in FOOTNOTE.finditer(text)):
@@ -342,9 +345,9 @@ def deletions(t) -> tuple[collections.Counter, list[tuple[int, str]]]:
 
 # Over the real exact text tests: deletions tried, and those skipped by reason (the test below checks both).
 REAL_DELETIONS_TRIED = 86_347
-REAL_DELETIONS_SKIPPED = {"white space": 12_243, "part of a leader run": 69, "a bullet opening the text": 9,
+REAL_DELETIONS_SKIPPED = {"white space": 12_243, "part of a leader run": 48, "a bullet opening the text": 9,
                           "a bracket of a footnote mark": 6, "a hyphen at a line end": 6,
-                          "an invisible or private-use character": 3}
+                          "an invisible or private-use character": 4}
 _SKIPPED = sum(REAL_DELETIONS_SKIPPED.values())
 SKIPPED_NOTE = (f"{REAL_DELETIONS_TRIED:,} deletions tried; {_SKIPPED:,} skipped ("
                 + ", ".join(f"{n:,} {why}" for why, n in REAL_DELETIONS_SKIPPED.items())
@@ -408,6 +411,8 @@ def test_a_page_in_another_case_passes_every_text_test(t, change_case):
     strings = text_strings(t.params)
     assume(all(x.isascii() for x in strings))
     assume(not any(LINE_END_HYPHEN_ANY.search(x) for x in strings))
+    # letters after a number that two units spell in two cases (`13b`/`13B`, `1 FT`/`1 ft`) keep their case
+    assume(not any(unit_case_is_exact(x) or greek_lookalike_case_is_open(x) for x in strings))
     # When the page holds its answer with the case changed; Then the test passes
     assert passes(t.params, answer_page(with_strings_changed(t.params, change_case)))
 
@@ -470,6 +475,17 @@ def test_every_real_text_test_passes_on_its_answer_in_another_case():
     # Given every real text test; When its answer is upper-cased, case-swapped or lower-cased
     tests = [*TEXT, *ORDER, *REPEAT, *CELL]
     changed = {t.id for t in tests if any(map(case_changes_letters, text_strings(t.params)))}
+    # a string with letters after a number or a degree sign that a unit spells in one case (`1 KHz`, `4284A`,
+    # `13b`, `°C`): the fold binds them to a unit only when one member of U has them and no reserved form does,
+    # so their case is part of the quantity (chain.md, "Units are exact, letter by letter")
+    changed |= {t.id for t in tests if any(map(unit_case_is_exact, text_strings(t.params)))}
+    # a Greek letter with a Latin look-alike capital inside a Latin word: its capital reads as the Latin letter (M268)
+    changed |= {t.id for t in tests if any(map(greek_lookalike_case_is_open, text_strings(t.params)))}
+    # a string that ends on a line-end hyphen is read with the string after it, by case (M2e)
+    changed |= {t.id for t in tests if any(STRING_END_HYPHEN.search(x) for x in text_strings(t.params))}
+    # a currency code after a number is all uppercase, or all lowercase at Words (quantity_spec v1.5k): `7 ALL` and
+    # `7 all` are a number and a currency, `7 All` a number and a word
+    changed |= {t.id for t in tests if any(map(iso_suffix_case_is_open, text_strings(t.params)))}
     upper, swapped, lower = ({t.id for t in tests
                               if passes(t.params, answer_page(with_strings_changed(t.params, f)))}
                              for f in (str.upper, str.swapcase, str.lower))

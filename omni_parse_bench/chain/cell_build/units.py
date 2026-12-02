@@ -347,9 +347,15 @@ def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
         return None
     if k >= 1:
         before = pieces[k - 1][1]
+        # the dash of `M-1s` or `XR-1020V` follows a word (a unit it signs, or a code) whose letters are glued
+        # to the number; after a number it is a range's (`1-2 kg`), and a spaced unit (`goals-20 min`) binds
+        # by its own spelling
+        range_dash = (
+            k >= 2 and pieces[k - 2][1].cls == QTY and pieces[k - 2][1].end == before.start
+        )
         if before.end == num.start and (
             before.cls == WORD and before.text in quantity.UNITS
-            or before.cls == SYM and before.text in "-\u2212"
+            or before.cls == SYM and before.text in "-\u2212" and not range_dash and t.start == num.end
         ):
             return None  # `M-1s`: the number is the exponent of the unit before it
     ident = quantity.identity(t.text, fold=fold)

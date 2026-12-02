@@ -9,7 +9,7 @@ from omni_parse_bench.scorers.unit_tests import layout_format
 import re
 import unicodedata
 
-from metamorphic.common import HOLDS, passes, relation
+from metamorphic.common import HOLDS, passes, relation, unit_case_is_exact
 from metamorphic.test_chain import STRINGS, ordered, page
 from omni_parse_bench import chain
 from omni_parse_bench.reading import reader
@@ -62,7 +62,9 @@ def test_a_digit_of_a_word_is_exact_at_any_budget_and_its_letters_keep_their_cas
                 flipped = "".join(c if i in unit_like else c.swapcase() for i, c in enumerate(w))
                 swapped = x.replace(w, flipped, 1)
                 same = [t.cls for t in chain.tokens_of_gold(swapped)] == [t.cls for t in chain.tokens_of_gold(x)]
-                if same:
+                # letters after a digit whose case two units spell differently (`s`/`S`, `b`/`B`) keep it: the
+                # fold binds only a unique unit (chain.md, "Units are exact, letter by letter")
+                if same and not unit_case_is_exact(w):
                     assert found(swapped, page_html(x), 0), (x, w)
 
 

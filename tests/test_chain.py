@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import itertools
 
+import re
+
 import pytest
 
 from omni_parse_bench import chain, score
@@ -474,3 +476,68 @@ def test_the_dash_form_of_a_unit_chain_is_the_raised_form_at_words_superseded(k)
     assert not ok("M-1s", "<p>M<sup>1</sup>s</p>", "Words", 0)
     assert not ok("M1s", "<p>M<sup>-1</sup>s</p>", "Words", 0)
     assert not ok("M-1s", "<p>m<sup>-1</sup>s</p>", "Cased")
+
+
+# the Cyrillic dimension operator in capitals is the operator too: case is folded at Words (spec Q8)
+@pytest.mark.parametrize("gold, out", [("50х50", "50Х50"), ("50Х50", "50х50"), ("(2,0х1,0)", "(2,0Х1,0)"),
+                                       ("50х50", "50X50"), ("50Х50", "50x50")])
+def test_a_capital_cyrillic_dimension_operator_is_the_operator_at_words(gold, out):
+    assert ok(gold, f"<p>{out}</p>", "Words")
+    assert not ok(gold, f"<p>{out.replace('0', '1', 1)}</p>", "Words", 0)
+
+
+# a unit written after the second number of a range binds by its unique case fold like one after a lone
+# number (`775 nm` is `775 NM`): the dash before the number is no exponent sign unless a unit stands before it
+@pytest.mark.parametrize("gold, out", [
+    ("1–2 kg", "1–2 KG"), ("0.5–1 lb", "0.5–1 LB"), ("1-2 kg", "1-2 KG"),
+    ("0.5–1 lb/week; adults", "0.5–1 LB/WEEK; ADULTS"), ("5 kg", "5 KG"),
+])
+def test_a_unit_after_the_second_number_of_a_range_binds_by_its_unique_fold(gold, out):
+    assert ok(gold, f"<p>{out}</p>", "Words") and ok(out, f"<p>{gold}</p>", "Words")
+    assert not ok(gold, f"<p>{re.sub(r'[0-9]', '9', out, count=1)}</p>", "Words")
+
+
+@pytest.mark.parametrize("closer", [")", "]", "}", "\uff09", "\uff3d", "\uff5d"])
+def test_a_raised_dot_after_a_closing_bracket_separates_in_either_width(closer):
+    """`(a)·1` keeps its dot (docs/scoring/present-text.md); full-width closers read as their ASCII forms."""
+    for g, o in ((f"ab{closer}.5", f"ab{closer}\u00b75"), (f"ab{closer}\u00b75", f"ab{closer}.5")):
+        assert not chain.match(chain.tokens_of_gold(g), chain.tokens_of_output(f"<p>{o}</p>"), "Words", 0)
+
+
+@pytest.mark.parametrize("gold, out", [("105 [42]", "105"), ("Smith [12] J.", "Smith J.")])
+def test_a_bracket_mark_the_claim_writes_is_compared(gold, out):
+    assert not chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), "Words", 0)
+
+
+def test_a_raised_dot_after_a_thai_tone_mark_separates_like_after_its_letter():
+    for x in ("\u0e22\u0e39\u0e49", "\u0e01\u0e32"):
+        for g, o in ((f"{x}.5", f"{x}\u00b75"), (f"{x}\u00b75", f"{x}.5")):
+            assert not chain.match(chain.tokens_of_gold(g), chain.tokens_of_output(f"<p>{o}</p>"), "Words", 0)
+
+
+@pytest.mark.parametrize(
+    "gold, out",
+    [("30 USD", "30 usd"), ("30 usd", "30 USD"), ("30USD", "30 usd"), ("7 ALL", "7 all"),
+     ("-30 USD", "-30 usd"), ("1,000.50 EUR", "1,000.50 eur")],
+)
+def test_a_lowercase_iso_code_after_a_number_binds_as_the_code_at_words(gold, out):
+    """Signed v1.5k: at Words the letters of an ISO code fold with the rest: `usd` is `USD` after a number."""
+    g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>")
+    assert chain.match(g, o, "Words", 0) or "30USD" in gold  # the glued form still costs its blank
+    assert not chain.match(g, o, "Cased", 0)  # the case is an edit before Words
+
+
+@pytest.mark.parametrize("gold, out", [("30 USD", "31 usd"), ("30 USD", "30 eur"), ("30 usd", "30 usdx")])
+def test_a_lowercase_iso_code_after_a_number_still_differs_by_its_letters_or_number(gold, out):
+    g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>")
+    assert not chain.match(g, o, "Words", 0)
+
+
+@pytest.mark.parametrize(
+    "gold", ["goals-20 min", "goals\u201420 min", "a-5 min", "weekly goals\u201420 min on 6 days"]
+)
+def test_a_spaced_unit_after_a_dash_number_binds_by_its_unique_fold(gold):
+    """`goals-20 min` is a quantity `20 min`: the page's `MIN` is the same unit at Words."""
+    g = chain.tokens_of_gold(gold)
+    for out in (gold.upper(), gold.swapcase()):
+        assert chain.match(g, chain.tokens_of_output(f"<p>{out}</p>"), "Words", 0), out

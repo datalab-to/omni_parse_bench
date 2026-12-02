@@ -75,8 +75,8 @@ def _symbol_cells(
             and "quantity_spec" in rules
         ):
             c = "-"  # the dash variants are one dash at Cased/Words outside a Sign role
-        if r >= RANK[WORDS] and t.cls == SYM and c == "X" and "quantity_spec" in rules:
-            c = "x"  # S1: the dimension operator `X` is the `x` at Words
+        if r >= RANK[WORDS] and t.cls == SYM and c in ("X", "\u0425") and "quantity_spec" in rules:
+            c = "x"  # S1: the dimension operator `X` (Latin or Cyrillic) is the `x` at Words
         if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
             # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
             c = "x"

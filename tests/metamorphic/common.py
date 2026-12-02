@@ -9,6 +9,7 @@ import inspect
 import json
 import os
 import re
+import unicodedata
 import types
 from pathlib import Path
 
@@ -218,3 +219,55 @@ def passes(params, page: str, *, exact: bool = False) -> bool:
 def answer_page(params) -> str:
     """The HTML page that writes exactly what a test with these params asks for (`test_invariants.answer`)."""
     return answer(types.SimpleNamespace(params=params))["html"]
+
+
+def unit_case_is_exact(x: str) -> bool:
+    """Whether a string holds letters of a unit whose case is part of its spelling, so that another case is
+    another quantity (docs/scoring/chain.md, "Units are exact, letter by letter"; `30AB` is not `30ab`).
+    These are letters after a number, a degree sign or a unit operator (`/`, `·`) that the fold binds to a
+    unit only when exactly one member of the unit table U has their case fold and no reserved form does
+    (`775 nm` is `775 NM`, but `b`/`B`, `s`/`S` and `ft`/`fT` have two members, and `A` and `N` are reserved
+    forms), and letters that carry a raised exponent (`m²`, `K⁻¹`), which are exact at every level."""
+    from omni_parse_bench.math import quantity
+
+    def key(u: str) -> str:
+        return unicodedata.normalize("NFKC", u).lower()
+
+    for m in re.finditer(r"([^\W\d_²³¹⁰⁴-⁹⁻]+)([²³¹⁻⁰⁴-⁹^]|<sup>)?", x):
+        before = x[: m.start(1)].rstrip(" \u00a0")
+        after_number = before[-1:] in tuple("0123456789°/·⋅") and (
+            m.start(1) == len(before) or before[-1:].isdigit())
+        raised = bool(m.group(2))
+        if not (after_number or raised):
+            continue
+        low = key(m.group(1))
+        members = {u for u in quantity.UNITS if key(u) == low}
+        reserved = {u for u in quantity.RESERVED if key(u) == low}
+        if (members or reserved) and (raised or not (len(members) == 1 and not reserved)):
+            return True
+    return False
+
+
+def iso_suffix_case_is_open(x: str) -> bool:
+    """Whether a string holds three letters after a number that spell a currency code in MIXED case (`7 All`,
+    `3 uSd`). A code is all uppercase, or all lowercase at Words (quantity_spec v1.5k): `7 ALL`, `7 all`: a
+    number and a currency, `7 All` a number and a word, so a mixed case is another role."""
+    from omni_parse_bench.math import quantity
+
+    return any(
+        m.group(1).upper() in quantity.ISO4217 and not (m.group(1).isupper() or m.group(1).islower())
+        for m in re.finditer(r"\d[ \u00a0]?([A-Za-z]{3})\b", x)
+    )
+
+
+_GREEK_CAPITAL_LOOKALIKES = frozenset("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ")
+
+
+def greek_lookalike_case_is_open(x: str) -> bool:
+    """Whether a string holds a word with a Greek letter whose capital looks like a Latin one and an ASCII
+    Latin letter (`μm`, `εp`). Inside such a word the capital reads as the Latin letter (M268), so the capital
+    `ΜM` is `MM` while the lowercase `μm` stays Greek: a case change is another word there."""
+    return any(
+        any(ch.upper() in _GREEK_CAPITAL_LOOKALIKES for ch in w) and re.search("[A-Za-z]", w)
+        for w in re.findall(r"[^\W\d_]+", x)
+    )
