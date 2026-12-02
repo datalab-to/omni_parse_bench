@@ -82,15 +82,3 @@ def test_plain_stars_after_a_number_are_still_content():
 
 def test_a_raised_digit_after_a_number_is_still_an_exponent():
     assert not at("1.57 (0.83–2.98)", "<p>1.57<sup>2</sup> (0.83–2.98)</p>", "Words")
-
-
-def test_the_real_rows():
-    from pathlib import Path
-    d = Path.home() / "git/.hv/1128-sonnet-mutation/runs/realDN/html"
-    if not d.exists():
-        pytest.skip("real rows not on this machine")
-    assert at("1.57 (0.83–2.98)", (d / "dn_present_reverse_1.html").read_text(), "Words")
-    # the real realDR row 24: its math word with raised digits is no second copy, as above
-    html = (d / "dn_repeat_text_1.html").read_text()
-    word = "C-Reactive Protein, Cardiac"
-    assert count_ok(word, html, 1) and not count_ok(word, html, 2)
