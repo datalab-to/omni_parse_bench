@@ -89,6 +89,11 @@ line break like any other, so the hyphen joins across it: outputs that write one
 (`<p>Head-</p><p>quarters</p>`) rely on it. A text that ends in a hyphen before a paragraph that starts with
 a lowercase letter is then read joined (`well-` before `known` reads `wellknown`).
 
+This join is the plain-string fold's only. The chain, which every text test reads, has no wrap across blocks: the
+seam after a block-end hyphen is a blank, charged like a cell seam (rulings 14:55 and 15:00). So `wellknown` against
+`<p>well-</p><p>known</p>` costs 2 (it fails at one edit), `well-known` and `well known` cost 1, and `well- known`
+costs nothing; a `<br>` after the hyphen is a line wrap, so `wellknown` against `<p>well-<br>known</p>` costs nothing.
+
 The chain applies a narrower leader law than this plain-string fold: on the chain a leader is a run of 4 or more dots
 (`…` counts 3) or of 3 or more dashes, at a line or cell end or before a number; a shorter run, or one between two
 words, is content ([present-text.md](present-text.md)).
