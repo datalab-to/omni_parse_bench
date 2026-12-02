@@ -35,7 +35,12 @@ those); a span with a command that takes an argument (`\\frac`, `\\sqrt`), a nes
 left as written, and maths in code is not read. A Unicode superscript or subscript
 glyph (`²`, `₂`, `⁻¹`, `ᵗʰ`, `⁽¹⁾`) is the same form: it carries the `sup` or `sub` mark as `<sup>` and
 `<sub>` do (one form: glyph = `<sup>` = math script, Hunter 2026-12-02), and so does text of a `<math>`
-element that holds a script (`<math>x^2</math>`); the other text inside `<math>` carries no mark. `read`
+element that holds a script (`<math>x^2</math>`). A styled letter is the mark its style is (one form: styled
+letter = element = LaTeX command, Hunter 2026-12-02): a Mathematical Alphanumeric bold or italic letter is
+`bold` or `italic`, `\\mathbf`/`\\textbf`/`\\boldsymbol`, `\\mathit`/`\\textit`/`\\emph`, `\\underline` and
+`\\sout`/`\\st` in maths are `bold`, `italic`, `underline` and
+`strike`, and a combining stroke (U+0335, U+0336) or low line (U+0332) after a letter is `strike` or
+`underline` on it. The other text inside `<math>` carries no mark. `read`
 hides what the text view hides, in two steps. `reader.visible_html` (hidden text on, alt text
 kept) first takes out a CDATA section in an HTML body, an element with a `hidden` attribute or a
 `display:none` or `visibility:hidden` style, and `<template>` and `<noscript>`. Then `views`' own patterns
@@ -264,15 +269,28 @@ class _Reader(HTMLParser):
         if not data:
             return
         marks = self.stack[-1][3] if self.stack else frozenset()
-        if not self.inert and not data.isascii() and any(_glyph_kind(c) for c in data):
-            # Note: one form: a Unicode script glyph carries the mark `<sup>`/`<sub>` does, on its own run
-            start = 0
-            for k in range(len(data) + 1):
-                if k == len(data) or _glyph_kind(data[k]) != _glyph_kind(data[start]):
-                    kind = _glyph_kind(data[start])
-                    self._add(data[start:k], _glyph_marks(marks, kind) if kind else marks)
-                    start = k
-            return
+        if not self.inert and not data.isascii():
+            # Note: one form: a script glyph, a styled letter and an overlay (a combining stroke or low line)
+            # carry the mark their element or LaTeX command does, on a run of their own
+            chars: list[str] = []
+            classes: list[tuple[str | None, frozenset[str]]] = []
+            for c in data:
+                if c in OVERLAYS:
+                    if classes:
+                        classes[-1] = (classes[-1][0], classes[-1][1] | {OVERLAYS[c]})
+                    continue
+                chars.append(c)
+                classes.append(_char_class(c))
+            if any(k or st for k, st in classes):
+                start = 0
+                for k in range(len(chars) + 1):
+                    if k == len(chars) or classes[k] != classes[start]:
+                        kind, styles = classes[start]
+                        run = _glyph_marks(marks, kind) if kind else marks
+                        self._add("".join(chars[start:k]), run | styles)
+                        start = k
+                return
+            data = "".join(chars)
         self._add(data, marks)
 
     def _add(self, data: str, marks: frozenset[str]) -> None:
@@ -282,6 +300,21 @@ class _Reader(HTMLParser):
             self.runs[-1][0].append(data)
         else:
             self.runs.append(([data], marks))
+
+
+# a combining mark drawn over or under the letter before it, and the mark that draws: strike or underline
+OVERLAYS = {"\u0335": "strike", "\u0336": "strike", "\u0332": "underline"}
+
+
+@functools.cache
+def _char_class(c: str) -> tuple[str | None, frozenset[str]]:
+    """The script (`sup`/`sub`) and the styles (`bold`/`italic`) a character is written with: a Unicode
+    superscript or subscript glyph, a Mathematical Alphanumeric letter or digit (`𝐭`, `𝑡`, `𝒕`)."""
+    styles = frozenset({"italic"}) if c == "\u210e" else frozenset()    # Planck's constant is the italic h
+    if ord(c) >= 0x1D400 and (name := unicodedata.name(c, "")).startswith("MATHEMATICAL "):
+        words = name.split()
+        styles = frozenset(k for k, w in (("bold", "BOLD"), ("italic", "ITALIC")) if w in words)
+    return _glyph_kind(c), styles
 
 
 @functools.cache
@@ -305,7 +338,10 @@ def _glyph_marks(marks: frozenset[str], kind: str) -> frozenset[str]:
 
 
 _WRAP = re.compile(r"\\(?:mathrm|mathit|mathbf|mathsf|mathtt|mathnormal|text|textrm|textit|textbf|textsf|"
-                   r"operatorname)(?![A-Za-z])\s*\{")
+                   r"operatorname|boldsymbol|emph|underline|sout|st)(?![A-Za-z])\s*\{")
+# Note: a command that draws its argument bold, italic, underlined or struck through
+_STYLE_TAG = {"mathbf": "b", "textbf": "b", "boldsymbol": "b", "mathit": "i", "textit": "i", "emph": "i",
+              "underline": "u", "sout": "s", "st": "s"}
 _COMMAND = re.compile(r"\\([A-Za-z]+)")
 _ESCAPED = re.compile(r"\\([%&#$_{}])")
 _SPACING = re.compile(r"\\(?:[,;:! ]|quad(?![A-Za-z])|qquad(?![A-Za-z]))")
@@ -376,8 +412,9 @@ def _seq(body: str, i: int, closing: bool, scripts: bool) -> tuple[list[str], in
                 got = _seq(body, m.end(), True, scripts)
                 if got is None:
                     return None
-                out += got[0]
-                i, scripted = got[1], scripted or got[2]
+                tag = _STYLE_TAG.get(_COMMAND.match(body, i)[1])
+                out += [f"<{tag}>", *got[0], f"</{tag}>"] if tag else got[0]
+                i, scripted = got[1], scripted or got[2] or bool(tag)
             elif m := _COMMAND.match(body, i):
                 name, i = m[1], m.end()
                 if name in _SIZES:

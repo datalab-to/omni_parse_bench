@@ -13,6 +13,9 @@ text-quote	pass
 text-ligature	pass
 text-fullwidth	pass
 text-zero-width	pass
+text-overlay-strike	pass
+text-overlay-short-strike	pass
+text-overlay-underline	pass
 text-footnote	pass
 text-sup-marker	pass
 text-sup-inside	pass
@@ -619,7 +622,13 @@ fm-th	fail	the span lacks ['bold']
 fm-mark-element	fail	the span lacks ['bold']
 fm-link	fail	the span lacks ['underline']
 fm-raw-markdown	fail	the context is not in the output
-fm-math-bold-letters	fail	the span lacks ['bold']
+fm-math-bold-letters	pass
+fm-math-italic-letters	pass
+fm-math-bold-italic-letters	pass
+fm-math-sans-bold-letters	pass
+fm-math-italic-not-bold	fail	the span lacks ['bold']
+fm-math-bold-absent	fail	the span carries ['bold']
+fm-math-bold-neighbour	fail	['bold'] runs onto the text around the span
 fm-unicode-sup	pass
 fm-unicode-sub	pass
 fm-glyph-mixed	pass
@@ -638,7 +647,19 @@ fm-latex-sub-absent	fail	the span carries ['sub']
 fm-latex-times	pass
 fm-latex-absent-bold	fail	the output has no marks at all, so it cannot show that a mark is absent
 fm-latex-frac	fail	the context is not in the output
-fm-latex-not-bold	fail	the context is not in the output
+fm-overlay-strike	pass
+fm-overlay-short-strike	pass
+fm-overlay-underline	pass
+fm-overlay-wrong-mark	fail	the span lacks ['underline']
+fm-overlay-absent	fail	the span carries ['strike']
+fm-overlay-neighbour	fail	['strike'] runs onto the text around the span
+fm-latex-bold	pass
+fm-latex-textbf	pass
+fm-latex-italic	pass
+fm-latex-underline	pass
+fm-latex-strike	pass
+fm-latex-bold-absent	fail	the span carries ['bold']
+fm-latex-bold-neighbour	fail	['bold'] runs onto the text around the span
 fm-in-math	fail	the span lacks ['bold']
 fm-in-code	pass
 fm-hidden	fail	the context is not in the output

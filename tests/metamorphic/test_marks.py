@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
+import re
 import string
 import unicodedata
 
@@ -14,7 +15,7 @@ from hypothesis import strategies as st
 from test_invariants import answer, fixture_tests
 from test_properties import MARK, TESTS, WORD
 
-from metamorphic.common import (HOLDS, escaped, every_real_test, is_exact, passes, relation,
+from metamorphic.common import (HOLDS, TEXT, escaped, every_real_test, is_exact, passes, relation,
                                 text_strings)
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.math import marks
@@ -669,3 +670,71 @@ def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_
             if got != [True] * 3:
                 bad.append((x[:30], got))
     assert n and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
+
+
+# One form: a styled letter, an overlay and a LaTeX command are the mark the element is (Hunter 2026-12-02).
+def _alphabet(first_lower: int) -> dict[int, int]:
+    """The Mathematical Alphanumeric block's `a`-`z` from its first small letter."""
+    return {ord("a") + i: first_lower + i for i in range(26)}
+
+
+BOLD_LETTERS = _alphabet(0x1D41A)
+ITALIC_LETTERS = {**_alphabet(0x1D44E), ord("h"): 0x210E}   # Note: the italic h is Planck's constant, a hole in the block
+SANS_BOLD_LETTERS = _alphabet(0x1D5EE)
+BOLD_ITALIC_LETTERS = _alphabet(0x1D482)
+
+
+def _each(span: str, overlay: str) -> str:
+    return "".join(c + overlay if c.strip() else c for c in span)
+
+
+# mark -> the other ways to write it, each a function of the span (letters a-z and spaces)
+STYLED_FORMS = {
+    "bold": [lambda t: t.translate(BOLD_LETTERS), lambda t: t.translate(SANS_BOLD_LETTERS),
+             lambda t: t.translate(BOLD_ITALIC_LETTERS), lambda t: f"${{\\mathbf{{{t}}}}}$",
+             lambda t: f"$\\textbf{{{t}}}$", lambda t: f"$\\boldsymbol{{{t}}}$"],
+    "italic": [lambda t: t.translate(ITALIC_LETTERS), lambda t: t.translate(BOLD_ITALIC_LETTERS),
+               lambda t: f"$\\mathit{{{t}}}$", lambda t: f"$\\textit{{{t}}}$", lambda t: f"$\\emph{{{t}}}$"],
+    "underline": [lambda t: _each(t, "\u0332"), lambda t: f"$\\underline{{{t}}}$"],
+    "strike": [lambda t: _each(t, "\u0336"), lambda t: _each(t, "\u0335"), lambda t: f"$\\sout{{{t}}}$",
+               lambda t: f"$\\st{{{t}}}$"],
+}
+N_STYLED = sum(len(v) for v in STYLED_FORMS.values())
+
+
+@relation(HOLDS, domain=f"phrases x {N_STYLED} spellings of bold, italic, underline and strikethrough x 3 tests")
+@given(PHRASE, st.sampled_from([(k, i) for k, v in STYLED_FORMS.items() for i in range(len(v))]))
+def test_every_written_form_of_a_style_gives_the_verdict_of_the_element(phrase, kind_and_form):
+    """Mathematical bold or italic letters, a combining stroke or low line after each letter, and `\\mathbf`,
+    `\\textit`, `\\underline`, `\\sout` and the like in maths are the mark the element is: a positive test passes,
+    the negative one fails, a test for another mark fails, and the neighbour rule holds, as with `<b>`, `<i>`,
+    `<u>` and `<s>`. [M250]
+    Why it matters for a score: a page that sets text bold, italic, underlined or struck through has set it so."""
+    # Given the span written in one form, between plain words
+    kind, form = kind_and_form
+    before, span, after = phrase
+    other = "italic" if kind == "bold" else "bold"
+    html = f"<p>{escaped(before)}{STYLED_FORMS[kind][form](span)}{escaped(after)}</p>"
+    # When the tests run; Then the positive one passes, the others fail, and a neighbour in the form fails it
+    assert passes(fmt(*phrase, kind=kind), html), html
+    assert not passes(fmt(*phrase, absent=kind), html), html
+    if "BOLD ITALIC" not in unicodedata.name(STYLED_FORMS[kind][form]("a")[0], ""):   # bold italic is both
+        assert not passes(fmt(*phrase, kind=other), html), html
+    wide = f"<p>{escaped(before)}{STYLED_FORMS[kind][form](span + after)}</p>"
+    assert not passes(fmt(*phrase, kind=kind), wide), wide
+
+
+@relation(HOLDS, domain="text tests with a text arg x the combining low line, stroke and short stroke after every letter")
+@given(st.sampled_from([t for t in TEXT if "html" in answer(t)]), st.sampled_from(["\u0332", "\u0335", "\u0336"]))
+def test_a_combining_overlay_after_every_letter_changes_no_verdict_of_a_text_test(t, overlay):
+    """The answer of a text test with a combining low line or stroke overlay after each of its letters passes as it
+    did without them: the letter is the same letter in every text test. [M251]
+    Why it matters for a score: a vendor that draws a strikethrough with combining marks has still written the
+    words."""
+    # Given the answer with an overlay after each letter outside a tag
+    html = answer(t)["html"]
+    marked = re.sub(r"(?<=>)[^<>]+(?=<)|^[^<>]+|[^<>]+$",
+                    lambda m: re.sub(r"&#?\w+;|(\w)", lambda c: c[1] + overlay if c[1] else c[0], m[0]), html)
+    exact = is_exact(t.params)
+    # Then the verdict is the same
+    assert passes(t.params, marked, exact=exact) == passes(t.params, html, exact=exact), marked
