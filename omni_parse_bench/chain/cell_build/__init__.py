@@ -168,8 +168,13 @@ def cells(
         if t.cls == SPACE:
             _space_cells(out, x, i, pieces, tokens, gold, rules, cased, keep_marks, group, seen)
         elif t.cls == BREAK and "row_windows" in rules and (seams := _seam_break(tokens, i)):
-            # B: one blank per seam, never free
-            out.extend(Cell(" ", "s", i, False, False, False, group, seam=True) for _ in range(seams))
+            # B: one blank per seam; a seam beside punctuation, a bracket or a symbol is a blank beside
+            # punctuation: free (SP-W), as the blank between two blocks is
+            beside_punct = (
+                "space_charged" in rules and not gold
+                and not (tokens[i - 1].text[-1:].isalnum() and tokens[i + 1].text[:1].isalnum())
+            )
+            out.extend(Cell(" ", "s", i, False, False, beside_punct, group, seam=True) for _ in range(seams))
         elif (
             t.cls == BREAK and not gold and "space_charged" in rules and "wrap_edge" in rules
             and _hyphen_seam(tokens, i)
