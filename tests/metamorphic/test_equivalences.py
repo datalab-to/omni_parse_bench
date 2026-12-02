@@ -770,7 +770,7 @@ def test_maths_never_satisfies_a_bold_italic_underline_or_strike_test(kind):
         "<p>the volume $\\mathrm{V}_1$ was</p>",
     ]
     # Note: `$\\mathbf{V}_1$` and `$\\mathit{V}_1$` left this list: a style command in maths is the style, one
-    # form (styled letter = element = LaTeX command, Hunter 2026-12-02; M250), so the page has the mark
+    # form (styled letter = element = LaTeX command, Hunter 2026-12-02; M254), so the page has the mark
     for page in pages:
         # When the positive test and the negative test of the mark run; Then both fail
         assert not passes(format_test(*V1, marks=[kind]), page), page

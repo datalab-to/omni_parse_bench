@@ -255,7 +255,7 @@ def test_latex_raw_markdown_and_other_elements_are_not_marks(case):
     heading make no mark: their positive format test fails. [M59b]
     Why it matters for a score: a mark is a markup mark; maths is graded by its own tests and a heading is a layout."""
     # Given a page that looks marked but carries no mark; When the positive test runs; Then it fails
-    # Note: a Unicode script glyph is no longer here: one form, glyph = <sup> = math script, Hunter 2026-12-02 (M247)
+    # Note: a Unicode script glyph is no longer here: one form, glyph = <sup> = math script, Hunter 2026-12-02 (M252)
     before, span, html, kind = case
     after = " more" if "more" in html else " due" if "due" in html else ""
     assert not passes(fmt(before, span, after, kind=kind), html), html
@@ -618,7 +618,7 @@ def written_forms(kind: str) -> list:
 def test_every_written_form_of_a_script_gives_the_verdict_of_the_element(digits, kind, form):
     """A script written as a Unicode glyph, in maths (`$..$`, `\\(..\\)`, `<math>`) or as an element after a glyph is
     the mark the element is: a positive test for it passes, a negative one fails, and the test for the other script
-    fails, each as on `<sup>`/`<sub>`. [M247]
+    fails, each as on `<sup>`/`<sub>`. [M252]
     Why it matters for a score: a page that sets a raised character as a glyph or as maths has set it raised."""
     # Given the script as the element and as another form, between plain words, on a page with a mark elsewhere
     other = "sub" if kind == "sup" else "sup"
@@ -638,7 +638,7 @@ def test_every_written_form_of_a_script_gives_the_verdict_of_the_element(digits,
 def test_a_script_on_the_neighbour_runs_onto_the_span_in_every_written_form_and_a_plain_digit_is_no_script(digits, kind, form):
     """The digit after the span, written as the element, as a glyph or in maths, is a script too: the positive test of
     the span fails with it (`runs onto the text around the span`), as with `<sup>`, and plain digits carry no script
-    in any form. [M248]
+    in any form. [M253]
     Why it matters for a score: the neighbour rule does not depend on how the neighbour's script is written."""
     # Given the span's script and the neighbour's, in one spelling or another
     forms = written_forms(kind)
@@ -652,8 +652,8 @@ def test_a_script_on_the_neighbour_runs_onto_the_span_in_every_written_form_and_
 @every_real_test("text strings")
 def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_written_form():
     """Each text string of the real tests, (without a glyph of its own) followed by the digit 2 raised as `<sup>`, as a glyph or in maths, gives
-    one verdict to a superscript test on the 2, and it is a pass (more evidence for M247).
-    [M247]
+    one verdict to a superscript test on the 2, and it is a pass (more evidence for M252).
+    [M252]
     Why it matters for a score: the glyph and the element agree on every string the dataset has, not only on the
     generated ones."""
     # Given every real text string with a letter or digit left after folding, and a maths-free one for maths
@@ -709,7 +709,7 @@ def test_every_written_form_of_a_style_gives_the_verdict_of_the_element(phrase, 
     """Mathematical bold or italic letters, a combining stroke or low line after each letter, and `\\mathbf`,
     `\\textit`, `\\underline`, `\\sout` and the like in maths are the mark the element is: a positive test passes,
     the negative one fails, a test for another mark fails, and the neighbour rule holds, as with `<b>`, `<i>`,
-    `<u>` and `<s>`. [M250]
+    `<u>` and `<s>`. [M254]
     Why it matters for a score: a page that sets text bold, italic, underlined or struck through has set it so."""
     # Given the span written in one form, between plain words
     kind, form = kind_and_form
@@ -729,7 +729,7 @@ def test_every_written_form_of_a_style_gives_the_verdict_of_the_element(phrase, 
 @given(st.sampled_from([t for t in TEXT if "html" in answer(t)]), st.sampled_from(["\u0332", "\u0335", "\u0336"]))
 def test_a_combining_overlay_after_every_letter_changes_no_verdict_of_a_text_test(t, overlay):
     """The answer of a text test with a combining low line or stroke overlay after each of its letters passes as it
-    did without them: the letter is the same letter in every text test. [M251]
+    did without them: the letter is the same letter in every text test. [M255]
     Why it matters for a score: a vendor that draws a strikethrough with combining marks has still written the
     words."""
     # Given the answer with an overlay after each letter outside a tag
