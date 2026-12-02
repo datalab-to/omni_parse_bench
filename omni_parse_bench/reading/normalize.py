@@ -259,8 +259,8 @@ _SYMBOL_ALIASES = str.maketrans({"♢": "◊", "≦": "≤", "≧": "≥", "⩽"
 
 
 # Note: a Greek letter with a Latin look-alike, inside a word where ASCII Latin letters are at least half
-# of the letters, is that Latin letter (`NFκB` is `NFkB`); a mostly Greek word keeps its letters. Greek only, no
-# Cyrillic; an accented letter is another letter and stays.
+# of the letters, is that Latin letter (`NFκB` is `NFkB`); a mostly Greek word keeps its letters.
+# Greek only, no Cyrillic; an accented letter is another letter and stays.
 _GREEK_LOOKALIKE = str.maketrans({
     "κ": "k", "ο": "o", "ν": "v", "ρ": "p", "ι": "i",
     "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O",
