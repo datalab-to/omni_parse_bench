@@ -9,3 +9,44 @@
 
 
 
+# --- fix-audit-text: BUG-A (spacing accent + blank costs 2) and BUG-B (padded backslash-paren span costs 1); removed with the fix
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one['-ab-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one['-ab-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one['-abc-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one['-abc-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one['-\u1f51\u03c0-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one['-\u1f51\u03c0-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one['-\u1f10\u03c0\u03b9-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one['-\u1f10\u03c0\u03b9-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[,-ab-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[,-ab-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[,-abc-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[,-abc-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[,-\u1f51\u03c0-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[,-\u1f51\u03c0-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[,-\u1f10\u03c0\u03b9-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[,-\u1f10\u03c0\u03b9-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[*-ab-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[*-ab-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[*-abc-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[*-abc-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[*-\u1f51\u03c0-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[*-\u1f51\u03c0-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[*-\u1f10\u03c0\u03b9-\u1fbf]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_swapping_a_glued_spacing_accent_for_a_mark_costs_one[*-\u1f10\u03c0\u03b9-\xb4]  # fix-audit-text
+tests/test_spacing_accent_apostrophe.py::test_the_greek_elision_of_a_word_reads_as_its_apostrophe_at_one_edit  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[see abcd-see \\( abcd \\)-Text]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[see abcd-see \\( abcd \\)-Words]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[see ABCD-see \\( ABCD \\)-Text]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[see ABCD-see \\( ABCD \\)-Words]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[the ABCD now-the \\( ABCD \\) now-Text]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[the ABCD now-the \\( ABCD \\) now-Words]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[see abcde fg-see \\( abcde \\) fg-Text]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[see abcde fg-see \\( abcde \\) fg-Words]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[r = 0.16-where \\( r = 0.16 \\) is-Text]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[r = 0.16-where \\( r = 0.16 \\) is-Words]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[including PbO/PbCO\u2083 [25] and CaO/CaCO\u2083-including \\( PbO/PbCO_{3} \\) [25] and \\( CaO/CaCO_{3} \\)-Text]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_padded_backslash_paren_span_costs_nothing[including PbO/PbCO\u2083 [25] and CaO/CaCO\u2083-including \\( PbO/PbCO_{3} \\) [25] and \\( CaO/CaCO_{3} \\)-Words]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_every_padding_of_the_same_span_agrees[see abcd-see \\( abcd\\)]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_every_padding_of_the_same_span_agrees[see abcd-see \\(abcd \\)]  # fix-audit-text
+tests/test_math_padded_delimiters.py::test_a_different_word_inside_the_padded_span_still_fails_at_zero  # fix-audit-text
