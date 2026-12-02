@@ -64,7 +64,7 @@ twice is the fold applied once; a swap of gold and output gives the same whole-s
 
 A run of three or more underscores folds to a space at Text, except underscores alone that touch a letter or a digit on either side (`token____`, `foo___bar`, `____init`): part of an identifier, which Text keeps.
 
-Dots, dashes and equals signs are leaders only where a leader stands: four or more dots (`…` counts three), or a run of dashes or equals signs, at the end of a line or cell or between text and a number on the same line (`Total........40` is `Total 40`, `Total....` is `Total`). Elsewhere, as between two words, the run is content (`Small....SOT` is not `Small SOT`, `Total ---- x` is not `Total x`), and a run of asterisks is always content.
+Dots, dashes and equals signs are leaders only where a leader stands. A leader is a run of four or more dots (`…` counts three), or of three or more dashes or equals signs (`Total---40`, `Total===40` are `Total 40`; `Total--40` is not), at the end of a line or cell or between text and a number on the same line (`Total........40` is `Total 40`, `Total....` is `Total`). Elsewhere, as between two words, the run is content (`Small....SOT` is not `Small SOT`, `Total ---- x` is not `Total x`), and a run of asterisks is always content.
 
 ## Combs read joined (reader rule `comb_runs`)
 

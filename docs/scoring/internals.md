@@ -95,9 +95,7 @@ seam after a block-end hyphen is a blank, charged like a cell seam. So `wellknow
 `<p>well-</p><p>known</p>` costs 2 (it fails at one edit), `well-known` and `well known` cost 1, and `well- known`
 costs nothing; a `<br>` after the hyphen is a line wrap, so `wellknown` against `<p>well-<br>known</p>` costs nothing.
 
-The chain applies a narrower leader law than this plain-string fold: on the chain a leader is a run of 4 or more dots
-(`…` counts 3) or of 3 or more dashes, at a line or cell end or before a number; a shorter run, or one between two
-words, is content ([present-text.md](present-text.md)).
+The chain applies a narrower leader law than this plain-string fold ([chain.md](chain.md#underscores-and-leaders)).
 
 <!-- cases:internals-fold -->
 | rule | input | reads as | case |
