@@ -10,9 +10,8 @@ The test reads the gold and the page on the chain at Words ([README](README.md#t
 [chain.md](chain.md)) and looks for a window of the page within `max_diffs` edits of the gold (a grapheme
 cluster substituted, inserted or deleted, or two adjacent ones swapped, is one edit). A window starts and ends at
 word edges; a space between two letters or digits costs one edit, whichever side lacks it; a quantity (`$5.00`,
-`4.8%`, `10kg`) matches only its own spelling; a hyphen at a line end may be read kept or dropped. A leader, a run
-of 4 or more dots (`…` counts 3) or of 3 or more dashes at a line or cell end or before a number, is layout; a
-shorter run, or one between two words, is content. The test does not ask where the string is or what element
+`4.8%`, `10kg`) matches only its own spelling; a hyphen at a line end may be read kept or dropped. A leader (a run of dots, dashes or equals signs at a line or cell end or before a number) is layout; a
+shorter run, or one between two words, is content ([chain.md](chain.md#underscores-and-leaders)). The test does not ask where the string is or what element
 holds it. Image descriptions (`alt`) are not page text, and a window may run across adjacent cells of one table
 row ([internals.md](internals.md#the-text-view)).
 
@@ -229,10 +228,11 @@ a budget can still drop it, and a spaced minus in the middle of a text (`was −
 | I | a number after the matched text is outside it | `Figure 3` (md 1) | `Figure 3 2019 data` | pass | `num-fuzzy-after` |
 <!-- /cases -->
 
-A raised decimal point directly before a digit folds to `.` unless the character before it is a letter, a digit or a
-closing bracket: `·79` matches `.79`, as do `p<·05`, `≈·5`, `(·5)`, `-·25` and `£·5`. After a letter, a digit-less
-closing bracket or a CJK character the dot separates or multiplies and stays: `A·1`, `太原·2020`, `(a)·1` and `x)·2`
-stay distinct from `A.1`, `太原.2020`, `(a).1` and `x).2`.
+A raised decimal point directly before a digit folds to `.`, unless the character before it is a letter, a closing
+bracket or a CJK character: `·79` matches `.79`, as do `3·31`, `p<·05`, `≈·5`, `(·5)`, `-·25` and `£·5`. After a
+letter, a closing bracket or a CJK character the dot separates or multiplies and stays: `A·1`, `太原·2020`, `(a)·1`
+and `x)·2` stay distinct from `A.1`, `太原.2020`, `(a).1` and `x).2`. The same rule is in
+[reader.md](reader.md#a-decimal-point-written-raised).
 
 ## Footnote markers
 
@@ -253,9 +253,11 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
 - a raised run with no digit, letters included (`Smith<sup>a</sup>`, `1<sup>st</sup>`), before or after a word: it
   is never a word, so it does not block a match that starts at the Thai, Lao or Khmer text after it.
 
-A superscript holding letters (`1<sup>st</sup>`, `H<sup>+</sup>`) is never a marker, nor is an exponent in math
-(`$x^2$`, `<math>`) or a superscript character (`x²`). A superscript digit after a letter is a marker, so a gold
-that leaves out a unit's exponent passes (case text-sup-unit).
+An exponent in math (`$x^2$`, `<math>`) or a superscript character (`x²`) is not a marker. A raised digit after
+a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and in `m<sup>2</sup>` (case
+text-superscript). After a listed unit it is the unit's exponent, so a gold that leaves the exponent out is not found
+(`m` in `m<sup>2</sup>`; case text-sup-unit). A raised run of letters after a word (`Smith<sup>a</sup>`) is free as
+a footnote mark from Cased on, and a raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
 
 ## Comb fields
 
