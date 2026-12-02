@@ -5,6 +5,9 @@ and chain's helpers (`_math_reading`, `_escaped_math_plain`, `_math_segments`, `
 `_math_exponents` and the `_tokenize` prologue, all since deleted) returned over the corpus in
 `tests/data/mathread_corpus.json` (enumerated delimiter/script/escape/KaTeX strings plus every math-bearing
 literal of the suite at base 1bc3384). A change to any output here is a behaviour change.
+One is recorded: a `\\(..\\)`, `\\[..\\]` or `$$..$$` span padded with blanks around plain words reads as
+the words (`\\( math \\)` as `math`; 7 corpus strings; tests/test_math_padded_delimiters.py), so `reading`,
+`exponents` and `project` changed.
 """
 from __future__ import annotations
 

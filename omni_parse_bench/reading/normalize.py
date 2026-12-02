@@ -519,8 +519,14 @@ def _display_or_paren(whole: str, body: str, *, inline: bool) -> str | None:
         return whole
     if inline and mathspans.prose(body):
         return None
-    if not mathspans.has_markup(body): return body.strip() or None
+    if not mathspans.has_markup(body): return body if body == body.strip() else _padded_plain(body)
     return _read(body)
+
+
+def _padded_plain(body: str) -> str | None:
+    """A `\\(..\\)` span padded with blanks around plain words reads as the words (`\\( abcd \\)` as `abcd`,
+    as `\\(abcd\\)` does); a body with a dollar in it is not read."""
+    return None if "$" in body else body.strip() or None
 
 
 def _read(body: str) -> str:
