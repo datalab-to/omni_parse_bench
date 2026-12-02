@@ -139,6 +139,8 @@ def write() -> int:
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--print"]:
+        # The record includes explanations and must surface scorer errors, regardless of the caller.
+        os.environ.update(OPB_EXPLAIN="1", OPB_RAISE_SCORER_ERRORS="1")
         sys.stdout.write(run_all())
     elif sys.argv[1:] == ["--write"]:
         sys.exit(write())
