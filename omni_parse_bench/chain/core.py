@@ -68,7 +68,8 @@ def rules_now() -> frozenset[str]:
 
 
 # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
-EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g")
+# (`k`: a checkbox, Hunter 2026-12-02: its state is indivisible, never one edit)
+EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g", "k")
 
 
 class Cell(NamedTuple):
@@ -99,6 +100,9 @@ class Cell(NamedTuple):
     # a break cell that is the seam of two blocks, not a <br> or a line of one block (a number's gap of digits
     # ends at it, B2)
     block: bool = False
+    # an output's lone X or × (a token of its own, no operand beside a ×): a gold's checked box may read it
+    # as one (Hunter 2026-12-02, a reading the gold guides)
+    lone: bool = False
 
 
 

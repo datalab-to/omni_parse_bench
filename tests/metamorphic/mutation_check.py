@@ -26,6 +26,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tests")]    # as pytest puts it: conftest, test_invariants, metamorphic
 # (relation label, file under omni_parse_bench, text to find, text to put there)
 MUTATIONS: list[tuple[str, str, str, str]] = [
+    ('M256', 'chain/core.py',
+     '"z", "g", "k")',
+     '"z", "g")'),
+    ('M260', 'chain/cost.py',
+     ' and {g.sym, o.sym} != {"✓", "✗"}',
+     ''),
     ('M126', 'reading/normalize.py',
      's = _SUPERSCRIPT_DIGITS.sub(r" \\1", s)',
      'pass'),

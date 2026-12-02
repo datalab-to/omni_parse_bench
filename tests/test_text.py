@@ -91,10 +91,28 @@ def test_controls_read_as_ballot_boxes():
 
 def test_every_checked_glyph_folds_to_the_checked_box_and_every_unchecked_one_to_the_unchecked():
     from omni_parse_bench.reading.normalize import boxes
-    for g in "☑☒■◼▣✓✔✗✘":
-        assert boxes(f"{g} Yes") == "☒ Yes", g
-    for g in "☐□◻❏▢⬜":
-        assert boxes(f"{g} No") == "☐ No", g
+    # Hunter 2026-12-02 checkbox rules: the complete lists. After a label, so that a ■ ◼ ● is no list bullet.
+    for g in "☑☒■◼▣✓✔✗✘✕✖☓❌✅🗹⬛●◉":
+        assert boxes(f"Q {g} Yes") == "Q ☒ Yes", g
+    for g in "☐□◻❏▢⬜❑❒▫◽⬚🔲○◯":
+        assert boxes(f"Q {g} No") == "Q ☐ No", g
+
+
+def test_a_tick_and_a_cross_stay_apart_in_the_text_reading_only():
+    from omni_parse_bench.reading.normalize import boxes
+    assert boxes("✓ ✔ ✅ ✗ ✘ ❌ ☑ ☒", marked=True) == "✓ ✓ ✓ ✗ ✗ ✗ ☒ ☒"    # Hunter 2026-12-02 checkbox rules
+    assert boxes("✓ ✗", marked=False) == "☒ ☒"
+
+
+def test_a_square_or_circle_that_opens_a_line_with_text_is_a_bullet_unless_the_line_holds_another_box():
+    from omni_parse_bench.reading.normalize import boxes
+    assert boxes("■ Optional filters") == "• Optional filters"
+    assert boxes("■Optional filters") == "•Optional filters"
+    assert boxes("a\n◼ one\n● two", line_start=True) == "a\n• one\n• two"
+    assert boxes("■ Yes ☐ No") == "☒ Yes ☐ No"
+    assert boxes("■") == "☒" and boxes("● ") == "☒ "
+    assert boxes("Q ■ Yes") == "Q ☒ Yes"
+    assert boxes("■ Yes", line_start=False) == "☒ Yes"
 
 
 def test_image_alt_is_text():

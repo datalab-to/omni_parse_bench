@@ -25,15 +25,15 @@ def test_gate1_B10_a_root_is_not_a_checked_box_gold_root(root, glyph, point):
 @pytest.mark.parametrize("root", ROOTS)
 @pytest.mark.parametrize("glyph", CHECKED)
 def test_gate1_B10_R14_a_root_against_a_checked_box_is_an_ordinary_substitution(root, glyph):
-    # fail at k=0, pass at k>=1 (one substituted character), in present and order, both directions
+    # Hunter 2026-12-02 checkbox rules: a box is indivisible, so a root against a checked box is no substitution
+    # (it was one edit): a gold's box meets no root at any budget; a gold's root is one deleted character (k>=1)
+    # beside the page's box, which a window leaves out
     box = glyph + root[1:]
-    assert not present(root, para(box), 0) and not present(box, para(root), 0)
-    assert not order("alpha", root, f"<p>alpha</p>{para(box)}", 0)
-    assert not order(box, "omega", f"{para(root)}<p>omega</p>", 0)
-    for k in (1, 2, 3):
-        assert present(root, para(box), k) and present(box, para(root), k)
-        assert order("alpha", root, f"<p>alpha</p>{para(box)}", k)
-        assert order(box, "omega", f"{para(root)}<p>omega</p>", k)
+    for k in (0, 1, 2, 3):
+        assert not present(box, para(root), k)
+        assert not order(box, "omega", f"{para(root)}<p>omega</p>", k)
+        assert present(root, para(box), k) is (k >= 1)
+        assert order("alpha", root, f"<p>alpha</p>{para(box)}", k) is (k >= 1)
 
 
 @pytest.mark.parametrize("glyph", ["√", "✓", "✔", "☑", "☒"])
@@ -54,15 +54,14 @@ SPACED_ROOTS = ["√\u00a02 Yes", "√\u202f2 Yes", "√\u20092 Yes", "√\u3000
 @pytest.mark.parametrize("glyph", CHECKED)
 def test_gate1_B10_R14_other_unicode_spaces_and_a_signed_operand_keep_the_root(root, glyph):
     # scope: NBSP, NNBSP and other Unicode spaces between the root and its operand behave like an ASCII space,
-    # and a signed operand is an operand: a root against a checked box fails at k=0 and passes at k>=1, both directions
+    # and a signed operand is an operand: a gold's box meets no root at any budget; a gold's root is one deleted
+    # character (k>=1) beside the page's box (Hunter 2026-12-02 checkbox rules: a box is indivisible)
     box = glyph + root[1:]
-    assert not present(root, para(box), 0) and not present(box, para(root), 0)
-    assert not order("alpha", root, f"<p>alpha</p>{para(box)}", 0)
-    assert not order(box, "omega", f"{para(root)}<p>omega</p>", 0)
-    for k in (1, 2, 3):
-        assert present(root, para(box), k) and present(box, para(root), k)
-        assert order("alpha", root, f"<p>alpha</p>{para(box)}", k)
-        assert order(box, "omega", f"{para(root)}<p>omega</p>", k)
+    for k in (0, 1, 2, 3):
+        assert not present(box, para(root), k)
+        assert not order(box, "omega", f"{para(root)}<p>omega</p>", k)
+        assert present(root, para(box), k) is (k >= 1)
+        assert order("alpha", root, f"<p>alpha</p>{para(box)}", k) is (k >= 1)
 
 
 @pytest.mark.parametrize("root", GLUED_SIGN)

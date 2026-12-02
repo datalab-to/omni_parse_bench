@@ -10,9 +10,9 @@ import unicodedata
 import regex
 
 from ...math import quantity
-from ...reading import reader
+from ...reading import normalize, reader
 from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell
-from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .exponents import _exp_context
 from .lists import _in_math_bracket
 from .units import _signed_after_unit
@@ -181,6 +181,11 @@ def _symbol_cells(
             not gold and kind == "m" and {"marks_free", "space_charged", "quantity_spec"} <= rules
             and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)
         )
+        lone = False
+        if t.cls in (SYM, MATH) and (box := c.translate(_BOX_CELLS)) in ("☒", "☐", "✓", "✗") and len(c) == 1:
+            c, kind, digit, bullet = box, "k", False, False  # a box: its state is indivisible
+        elif not gold and t.cls in (SYM, WORD) and t.text in ("X", "×") and _lone_mark(tokens, i):
+            lone = True
         out.append(
             Cell(
                 c,
@@ -190,8 +195,30 @@ def _symbol_cells(
                 last,
                 bullet or (free_marks and kind == "m") or edge_mark,
                 group,
+                lone=lone,
             )
         )
+
+
+_BOX_CELLS = normalize._MARKED_BOXES
+
+
+def _lone_mark(tokens: list[Token], i: int) -> bool:
+    """An X or × standing by itself: no letter or digit glued to it, and a × not between two operands
+    (`2 × 3`)."""
+    t = tokens[i]
+    prev = next((tokens[k] for k in range(i - 1, -1, -1) if tokens[k].cls not in (SPACE,)), None)
+    nxt = next((tokens[k] for k in range(i + 1, len(tokens)) if tokens[k].cls not in (SPACE,)), None)
+    if (prev is not None and prev.cls in CONTENT and prev.end == t.start) or (
+        nxt is not None and nxt.cls in CONTENT and nxt.start == t.end
+    ):
+        return False
+    if t.text == "×":
+        def operand(u: Token | None) -> bool:
+            return u is not None and u.cls in (QTY, MATH) or (u is not None and u.text[:1].isdigit())
+        if operand(prev) and operand(nxt):
+            return False
+    return True
 
 
 def _latin_letter(ch: str) -> bool:

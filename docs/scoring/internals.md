@@ -113,6 +113,9 @@ words, is content ([present-text.md](present-text.md)).
 | zero-width and soft hyphen characters vanish | `a` U+200B `b a` U+00AD `b` | `ab ab` | `fold-invisible` |
 | a `√` with no operand is a tick (a checked box); with an operand it is a root | `√ Done （ √ ） √2 √x √(a+b) √ 2` | `☒ done ( ☒ ) √2 √x √(a+b) √ 2` | `fold-root-tick` |
 | checkboxes become ☒ or ☐ (`⊠`, a maths operator, stays as written) | `[x] Yes [ ] No ☑ ok ⊠ ◼ ◻` | `☒ yes ☐ no ☒ ok ⊠ ☒ ☐` | `fold-checkbox` |
+| every listed glyph, bracket and Wingdings form is a box; a variation selector is dropped (Hunter 2026-12-02) | `Q ✕ ❌ ⬛ ● [v] [☑] ✔️ ○ ▫ [_]` and U+F0FE | `q ☒ ☒ ☒ ☒ ☒ ☒ ☒ ☐ ☐ ☐ ☒` | `fold-checkbox-forms` |
+| a ■ ◼ ● that opens a line with text is a bullet, unless the line has another box | `■ Optional\n■ Yes ☐ No` | `optional ☒ yes ☐ no` | `fold-checkbox-bullet` |
+| a bracket glued to a word or after an operator is code; `×` and `x` stay | `a[x] f[X] a = [] 2 × 3` | `a[x] f[x] a = [] 2 × 3` | `fold-checkbox-code` |
 | a bracketed footnote marker becomes a spaced number | `Smith[1] and [12] Jones` | `smith 1 and 12 jones` | `fold-footnote` |
 | a bullet starting a line goes; one inside a line stays | `• one • two` | `one • two` | `fold-bullet` |
 | runs of 3 or more dots, dashes, `_`, `=`, `*` become a space | `Name ........ 5 a --- b ___ c *** d` | `name 5 a b c d` | `fold-leaders` |

@@ -52,11 +52,11 @@ def _h(parts) -> str:
 
 
 # cost-only fields added after the pins were first recorded: the windows pin their effect
-_NEW_FIELDS = ("cont", "role", "block")
+_NEW_FIELDS = ("cont", "role", "block", "lone")
 
 
 def _cell(c) -> tuple:
-    """The cell as the pins hash it: the fields of the original tuple (`cont`, `role` and `block` only change
+    """The cell as the pins hash it: the fields of the original tuple (`cont`, `role`, `block` and `lone` only change
     costs or where a digit gap ends: the windows pin them)."""
     return tuple(v for f, v in zip(type(c)._fields, c, strict=True) if f not in _NEW_FIELDS)
 

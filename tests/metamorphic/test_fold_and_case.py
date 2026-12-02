@@ -81,11 +81,12 @@ def test_a_dash_at_a_line_end_is_kept_as_a_hyphen_once_and_joined_by_a_second_fo
     assert fold("y- t") == "yt"
 
 
-@relation(HOLDS, domain="brackets, dots, spaces and x with no brackets round dots and blanks only")
+@relation(HOLDS, domain="brackets, dots, spaces and x with no brackets round dots and blanks only (and one box letter)")
 @given(st.text(" .[]x", min_size=1))
 def test_folding_twice_is_folding_once_with_brackets_and_dots(s):
     """Folding a string of brackets, dots, spaces and x twice gives the same text as folding it once, unless
-    brackets hold only dots and blanks (an elision '[...]', which the leader step turns into a box). [M1c]
+    brackets hold only dots and blanks, and at most one box letter (an elision '[...]' or '[x...]', which the leader
+    step turns into a box). [M1c]
     Why it matters for a score: as for M1a, where a checkbox ('[ ]', '[x]') and a leader ('...') meet."""
     # Given a string s of box and leader characters with no empty brackets round dots
     assume(not FOLD_TWICE_SHAPE["M1c"].search(s))
@@ -143,7 +144,8 @@ BULLETS = "[•‣◦▪▶∙●]"    # the glyphs fold removes at a line start
 # What a real string that folds differently twice shows, by relation: the shape of M1a to M1e.
 FOLD_TWICE_SHAPE = {"M1a": re.compile(r"[^\W\d_][-\u2010\u2011]\s+[^\W\d_]"),   # hyphen, space, letter
                     "M1b": re.compile(r"[\u2013\u2014]\s+[^\W\d_]"),               # dash, space, letter
-                    "M1c": re.compile(r"\[[\s.\u2026]*\]"),                       # brackets round dots
+                    # Hunter 2026-12-02 checkbox rules: `[x...]` leaves `[x ]`, a box once a blank may sit inside the brackets
+                    "M1c": re.compile(r"\[[\s.\u2026]*[xXvV*_]?[\s.\u2026]*\]"),   # brackets round dots
                     "M1d": re.compile("['\u2018\u2019`]{2}"),                     # two single quotes
                     "M1e": re.compile(rf"{BULLETS}\s+{BULLETS}")}                     # two bullets
 

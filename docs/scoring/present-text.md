@@ -49,6 +49,12 @@ What the test ignores:
 | I | word broken at a line end | `developers` | `develop- ers` | pass | `text-line-hyphen` |
 | I | hyphenated compound broken at a line end | `self-aware` | `self- aware` | pass | `text-compound` |
 | I | checkbox written another way | `☒ Yes` | `<p><input type=checkbox checked> Yes</p>` | pass | `text-checkbox` |
+| I | a checked box in any listed form: `✕ ❌ ⬛ ●`, `[v]`, `[☑]`, `\boxtimes`, an element with `aria-checked=true`, a Wingdings character | `Q ☒ Yes` | `<p>Q <span role=checkbox aria-checked=true></span> Yes</p>` | pass | `text-checkbox-forms` |
+| I | a variation selector after a box glyph (`✔️`) | `Q ☒ Yes` | `<p>Q ✔️ Yes</p>` | pass | `text-checkbox-variation` |
+| I | a gold square that opens a list item is a bullet: any bullet, or none, meets it | `■ Optional filters` | `<ul><li>• Optional filters</li></ul>` | pass | `text-checkbox-bullet` |
+| I | a lone `X` or `×` read as the checked box the gold has | `Name ☒ Done` | `<p>Name X Done</p>` | pass | `text-checkbox-lone-x` |
+| I | a tick and a cross each equal the neutral checked box | `Name ✓ Done` | `<p>Name ☒ Done</p>` | pass | `text-checkbox-tick-cross` |
+| I | a bracketed footnote mark in `<sup>` after a space | `☒ je n'autorise pas (2)` | `<p>☑ je n'autorise pas <sup>(2)</sup></p>` | pass | `text-footnote-sup-space` |
 | I | a variable in math | `U test` | `$U$ test` | pass | `text-math-letter` |
 | I | a symbol in math | `3σ` | `$3\sigma$` | pass | `text-math-symbol` |
 | I | a symbol written in LaTeX, the gold a character | `¬p` | `$\neg p$` | pass | `text-math-negation` |
@@ -100,6 +106,11 @@ What it penalizes:
 | P | an extra word inside | `Hello World` | `Hello big World` | fail | `text-extra-word` |
 | P | words swapped | `Hello World` | `World Hello` | fail | `text-word-order` |
 | P | checked against unchecked | `☒ Yes` | `<p><input type=checkbox> Yes</p>` | fail | `text-checkbox-state` |
+| P | a flipped box, within the budget: a box is never one edit | `Yes ☒ No ☐` (md 1) | `<p>Yes ☐ No ☐</p>` | fail | `text-checkbox-indivisible` |
+| P | a dropped box, within the budget | `Yes ☒ No ☐` (md 1) | `<p>Yes ☒ No</p>` | fail | `text-checkbox-dropped` |
+| P | a tick against a cross: a yes-mark is not a no-mark | `Name ✓ Done` | `<p>Name ✗ Done</p>` | fail | `text-checkbox-tick-vs-cross` |
+| P | a bracket glued to a word is code, not a box | `a[x]` | `<p>a☒</p>` | fail | `text-checkbox-code` |
+| P | a `×` between two operands is no box | `2 × 3` | `<p>2 ☒ 3</p>` | fail | `text-checkbox-product` |
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
 | P | markdown stars printed in html | `Total Due` | `**Total** Due` | fail | `text-literal-stars` |
 | P | a `^` the gold writes as text | `x^2` | `$x^2$` | fail | `text-caret` |

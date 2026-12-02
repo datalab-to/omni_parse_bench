@@ -24,6 +24,12 @@ text-bullet	pass
 text-line-hyphen	pass
 text-compound	pass
 text-checkbox	pass
+text-checkbox-forms	pass
+text-checkbox-variation	pass
+text-checkbox-bullet	pass
+text-checkbox-lone-x	pass
+text-checkbox-tick-cross	pass
+text-footnote-sup-space	pass
 text-math-letter	pass
 text-math-symbol	pass
 text-math-negation	pass
@@ -63,6 +69,11 @@ text-currency-lost	fail	[chain] '$5.00' not found within 0 edits at Words
 text-extra-word	fail	[chain] 'Hello World' not found within 0 edits at Words
 text-word-order	fail	[chain] 'Hello World' not found within 0 edits at Words
 text-checkbox-state	fail	[chain] '☒ Yes' not found within 0 edits at Words
+text-checkbox-indivisible	fail	[chain] 'Yes ☒ No ☐' not found within 1 edits at Words
+text-checkbox-dropped	fail	[chain] 'Yes ☒ No ☐' not found within 1 edits at Words
+text-checkbox-tick-vs-cross	fail	[chain] 'Name ✓ Done' not found within 0 edits at Words
+text-checkbox-code	fail	[chain] 'a[x]' not found within 0 edits at Words
+text-checkbox-product	fail	[chain] '2 × 3' not found within 0 edits at Words
 text-homoglyph	fail	[chain] 'l' not found within 0 edits at Words
 text-literal-stars	fail	[chain] 'Total Due' not found within 0 edits at Words
 text-caret	fail	[chain] 'x^2' not found within 0 edits at Words
@@ -893,6 +904,9 @@ fold-nfkc	final 12 m2 h2o 1/2 no
 fold-invisible	ab ab
 fold-root-tick	☒ done ( ☒ ) √2 √x √(a+b) √ 2
 fold-checkbox	☒ yes ☐ no ☒ ok ⊠ ☒ ☐
+fold-checkbox-forms	q ☒ ☒ ☒ ☒ ☒ ☒ ☒ ☐ ☐ ☐ ☒
+fold-checkbox-bullet	optional ☒ yes ☐ no
+fold-checkbox-code	a[x] f[x] a = [] 2 × 3
 fold-footnote	smith 1 and 12 jones
 fold-bullet	one • two
 fold-leaders	name 5 a b c d

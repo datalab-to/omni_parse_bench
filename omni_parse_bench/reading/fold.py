@@ -43,6 +43,15 @@ def _invisible(s: str) -> str:
     return normalize._INVISIBLE.sub("", s)
 
 
+def _wingdings(s: str) -> str:
+    return s.translate(normalize._WINGDINGS)
+
+
+def _boxes(s: str, line_start: bool = True) -> str:
+    """The Text reading of a box: ✓ and ✗ stay apart (a yes-mark is not a no-mark), the rest is ☒ or ☐."""
+    return normalize.boxes(s, line_start=line_start, marked=True)
+
+
 def _bullets(s: str) -> str:
     return normalize._BULLET.sub(r"\1 ", s)
 
@@ -74,8 +83,9 @@ FOLD: tuple[FoldOp, ...] = (
     FoldOp(ID_TEXT, "nfc", _nfc, False, "a letter written as base and accent is one letter"),
     FoldOp(ID_TEXT, "primes", normalize._primes, False, "what NFKC would split or leave alone"),
     FoldOp(ID_TEXT, "nfkc", _nfkc, False, "compatibility forms"),
+    FoldOp(ID_TEXT, "wingdings", _wingdings, True, "Wingdings check boxes (private use) are boxes"),
     FoldOp(ID_TEXT, "invisible", _invisible, False, "invisible, private-use and bidi-control characters"),
-    FoldOp(ID_TEXT, "boxes", normalize.boxes, True, "checkbox glyphs and bracket boxes"),
+    FoldOp(ID_TEXT, "boxes", _boxes, True, "checkbox glyphs and bracket boxes"),
     FoldOp(ID_TEXT, "bullets", _bullets, True, "a bullet glyph starting a line"),
     FoldOp(ID_TEXT, "leaders", _leaders, False, "runs of dots, dashes or underscores"),
     FoldOp(ID_TEXT, "typography", normalize.typography, False, "dash, quote, space and arrow families"),
@@ -97,14 +107,19 @@ def check() -> None:
 check()
 
 
-def fold_gap(s: str, *, line_start: bool = False, leader_start: bool | None = None) -> str:
+def fold_gap(
+    s: str, *, line_start: bool = False, leader_start: bool | None = None, bullet_start: bool | None = None,
+) -> str:
     """The Text reading of a stretch of text: every operation of `FOLD` once, in order. A bullet glyph is
     folded only at the start of a line (`line_start`)."""
     for op in FOLD:
         if op.name == "bullets" and not line_start:
             continue
-        s = (
-            op.fn(s, at_start=line_start if leader_start is None else leader_start) if op.name == "leaders"
-            else op.fn(s)
-        )
+        if op.name == "leaders":
+            s = op.fn(s, at_start=line_start if leader_start is None else leader_start)
+        elif op.name == "boxes":
+            # a ■ ◼ ● that opens a line is a bullet even where the bullet itself is kept (`bullet_free`)
+            s = op.fn(s, line_start if bullet_start is None else bullet_start)
+        else:
+            s = op.fn(s)
     return s

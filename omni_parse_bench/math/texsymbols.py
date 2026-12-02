@@ -47,7 +47,8 @@ SYMBOLS = {
     "varLambda": "Λ", "varOmega": "Ω", "varPhi": "Φ", "varPi": "Π", "varPsi": "Ψ", "varSigma": "Σ",
     "varTheta": "Θ", "varUpsilon": "Υ", "varXi": "Ξ",
     # marks and shapes
-    "Box": "□", "Dagger": "‡", "ddag": "‡", "ddagger": "‡", "circledR": "®", "copyright": "©",
+    "Box": "□", "boxtimes": "☒", "blacksquare": "☒",
+    "Dagger": "‡", "ddag": "‡", "ddagger": "‡", "circledR": "®", "copyright": "©",
     "degree": "°", "sect": "§", "yen": "¥", "pounds": "£", "mathsterling": "£", "checkmark": "✓",
     "triangle": "△", "bigstar": "★", "clubs": "♣", "clubsuit": "♣", "spades": "♠", "spadesuit": "♠",
     "hearts": "♡", "heartsuit": "♡", "diamonds": "♢", "diamondsuit": "♢", "Diamond": "◊", "Join": "⋈",

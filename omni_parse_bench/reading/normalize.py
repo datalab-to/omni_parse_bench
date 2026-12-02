@@ -26,20 +26,45 @@ _VISIBLE_FORMAT = frozenset("\u0600\u0601\u0602\u0603\u0604\u0605\u06dd\u070f\u0
 # Note: a combining stroke overlay (U+0335, U+0336) or low line (U+0332) draws a strikethrough or an underline
 # on the letter before it: the letter is the same letter, so the mark is dropped (`format` reads it first)
 _OVERLAYS = "\u0332\u0335\u0336"
-_INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + "".join(
+_INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + "\ufe0e\ufe0f" + "".join(
     re.escape(c) for c in map(chr, range(sys.maxunicode + 1))
     if unicodedata.category(c) == "Cf" and c not in _VISIBLE_FORMAT) + "]")
-_CHECKED = re.compile("[☑☒■◼▣✓✔✗✘]")
+# Hunter 2026-12-02 checkbox rules. A checked box is one of these glyphs, a tick (read as a yes) or a cross
+# (read as a no), or a bracket form; an unchecked box is one of the second set. Every checked box folds to
+# the neutral ☒, an unchecked one to ☐; the Text point keeps the tick and the cross apart (`marked`), so a
+# gold's yes-mark is not the output's no-mark (✓ and ✗ each equal ☒, and not each other).
+_TICKS = "✓✔✅"
+_CROSSES = "✗✘✕✖☓❌"
+_NEUTRAL = "☑☒🗹■◼⬛▣●◉"
+_UNCHECKED_GLYPHS = "☐□▢◻❏❑❒⬜▫◽⬚🔲○◯"
+_CHECKED = re.compile(f"[{_TICKS}{_CROSSES}{_NEUTRAL}]")
+_TICK_GLYPH = re.compile(f"[{_TICKS}]")
+_CROSS_GLYPH = re.compile(f"[{_CROSSES}]")
+_UNCHECKED = re.compile(f"[{_UNCHECKED_GLYPHS}]")
 # Note: ⊠ (U+22A0) is not here: it is the squared-times operator, and a form that draws a box with it is
-# not told from maths typed as text, so it stays as written (deferred; no public test reads it).
-_UNCHECKED = re.compile("[☐□◻❏▢⬜]")
+# not told from maths typed as text, so it stays as written (deferred; no public test reads it). `\boxtimes`
+# and `\boxed{\times}` are boxes: the math reader writes them ☒.
 # Note: a √ (U+221A) drawn as a tick is a checked box, but the same glyph is a root: it is a root when an
 # operand starts right after it ("√2", "√x", "√(a+b)", "√{x}", "√\alpha", "√-1", "√√2"), or when spaces and
 # then a digit, "(", "{" or "\" do ("√ 2"); with nothing, or a word after a space ("√ Distributed ...",
 # "（ √ ）"), it is a tick. A block break is no space: "√" alone in a block is a tick.
 _TICK = re.compile(r"√(?![\w(\[{\\√.+\-\u2212]|[ \t]+[\d(\[{\\])")
-_BRACKET_CHECKED = re.compile(r"\[(?:[xX✓✗]|checked)\]", re.I)
-_BRACKET_UNCHECKED = re.compile(r"\[[ \u2029]?\]|\[unchecked\]", re.I)   # a block break reads as a space
+# Note: a bracket box is a bracketed glyph or letter: [x] [X] [v] [V] [*] [ x ] [checked] [✓] [☑] [■];
+# [ ] [] [_] [□] [unchecked]. It is code, not a box, when a word character or a closing bracket is glued
+# before it (`a[x]`, `f[X]`, `m[i][j]`) or an operator comes before it (`a = []`).
+_BRACKET_CHECKED = re.compile(
+    rf"\[[ \t\u2029]*(?:[xXvV*]|checked|[{_TICKS}{_CROSSES}{_NEUTRAL}])[ \t\u2029]*\]", re.I)
+# (any run of blanks in the brackets: the fold's last step collapses a run to one, which a second fold would
+# then read as a box)
+_BRACKET_UNCHECKED = re.compile(rf"\[[ \t\u2029]*[_{_UNCHECKED_GLYPHS}]?[ \t\u2029]*\]|\[unchecked\]", re.I)
+_CODE_BEFORE = re.compile(r"[\w)\]}]\Z|[=<>+*%&|^~][ \t]*\Z")
+# Note: variation selectors (text and emoji presentation, U+FE0E and U+FE0F) are invisible, so ✔️ is ✔.
+# Note: Word writes a check box in the Wingdings face as a private-use character (U+F000 + the code):
+# the invisible fold would delete it.
+_WINGDINGS = str.maketrans({
+    "\uf0fe": "☑", "\uf0fd": "☒", "\uf0fc": "✓", "\uf0fb": "✗", "\uf078": "☒",
+    "\uf06f": "☐", "\uf0a8": "☐", "\uf071": "☐", "\uf072": "☐",
+})
 _FOOTNOTE = re.compile(r"\[\^\s*(\w{1,3})\s*\]|\[\s*(\d{1,3})\s*\]")
 # a citation Mark may list several numbers or a range (`[12, 13]`, `[3-5]`); read only to
 # drop one
@@ -321,7 +346,7 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     # Note: NFKC writes "½" as "1⁄2", so "1½" would read "11/2"; a space keeps the whole number apart, as
     # "1 1/2" is written.
     s = _VULGAR_FRACTION.sub(r" \1", s)
-    s = _INVISIBLE.sub("", nfkc(_primes(s)))
+    s = _INVISIBLE.sub("", nfkc(_primes(s)).translate(_WINGDINGS))
     s = boxes(s)
     # Note: a space before the marker, so "12.3%[1]" isn't read as "12.3%1"; `squeeze` still
     # matches a text layer's "Probiotic1".
@@ -369,10 +394,64 @@ def _in_word(c: str) -> bool:
     return c.isalpha() or unicodedata.category(c).startswith("M")
 
 
-def boxes(s: str) -> str:
-    """`s` with every checked box, a glyph or a bracket, as ☒ and every unchecked one as ☐."""
-    s = _BRACKET_UNCHECKED.sub(views.UNCHECKED, _BRACKET_CHECKED.sub(views.CHECKED, s))
-    return _UNCHECKED.sub(views.UNCHECKED, _CHECKED.sub(views.CHECKED, _TICK.sub(views.CHECKED, s)))
+_PLAIN_BOXES = str.maketrans({
+    **dict.fromkeys(map(ord, _TICKS + _CROSSES + _NEUTRAL), views.CHECKED),
+    **dict.fromkeys(map(ord, _UNCHECKED_GLYPHS), views.UNCHECKED),
+})
+# the Text reading: a tick glyph stays ✓ and a cross glyph stays ✗, so the chain can tell a yes-mark from a
+# no-mark; each is still a checked box, equal to ☒ and to the other forms
+TICK, CROSS = "✓", "✗"
+_MARKED_BOXES = str.maketrans({
+    **_PLAIN_BOXES,
+    **dict.fromkeys(map(ord, _TICKS), TICK),
+    **dict.fromkeys(map(ord, _CROSSES), CROSS),
+})
+_ANY_BOX = re.compile(
+    rf"[{_TICKS}{_CROSSES}{_NEUTRAL}{_UNCHECKED_GLYPHS}]|{_BRACKET_CHECKED.pattern}|{_BRACKET_UNCHECKED.pattern}",
+    re.I)
+_LINE_BULLET = re.compile(r"[ \t]*([■◼●])(?=[ \t]*\S)")
+
+
+def _bullet_boxes(s: str, line_start: bool) -> str:
+    """`s` with each ■ ◼ ● that opens a line and has text after it, spaced or glued (`■Measurement`), written
+    as •: a bullet, not a box, unless the line holds another box (a form line, `■ Yes ☐ No`). A glyph alone on
+    its line stays a box."""
+    if not any(c in s for c in "■◼●"):
+        return s
+    parts = re.split("([\n\u2029])", s)
+    for k in range(0, len(parts), 2):
+        if k == 0 and not line_start:
+            continue
+        line = parts[k]
+        m = _LINE_BULLET.match(line)
+        if m and not _ANY_BOX.search(line, m.end()):
+            parts[k] = line[:m.start(1)] + "•" + line[m.end(1):]
+    return "".join(parts)
+
+
+def _bracket_box(m: re.Match, box: str, marked: bool) -> str:
+    """A bracket box: code (`a[x]`, `m[i][j]`, `a = []`) when a word character, a closing bracket or an
+    operator comes before it."""
+    if _CODE_BEFORE.search(m.string[max(0, m.start() - 8):m.start()]):
+        return m[0]
+    inner = m[0].strip("[] \u2029")
+    if marked and len(inner) == 1 and inner in _TICKS:
+        return TICK
+    if marked and len(inner) == 1 and inner in _CROSSES:
+        return CROSS
+    return box
+
+
+def boxes(s: str, *, line_start: bool = True, marked: bool = False) -> str:
+    """`s` with every checked box, a glyph or a bracket, as ☒ and every unchecked one as ☐. With `marked`
+    (the Text reading of a gold or an output) a tick glyph (✓ ✔ ✅) is ✓ and a cross glyph
+    (✗ ✘ ✕ ✖ ☓ ❌) is ✗, each still a checked box. A ■ ◼ ● that opens a line as a bullet is a bullet
+    (`line_start`: whether `s` starts a line)."""
+    s = _bullet_boxes(s, line_start)
+    s = _BRACKET_UNCHECKED.sub(lambda m: _bracket_box(m, views.UNCHECKED, marked), s)
+    s = _BRACKET_CHECKED.sub(lambda m: _bracket_box(m, views.CHECKED, marked), s)
+    s = _TICK.sub(views.CHECKED, s)
+    return s.translate(_MARKED_BOXES if marked else _PLAIN_BOXES)
 
 
 def _primes(s: str) -> str:
@@ -536,6 +615,8 @@ def _padded_plain(body: str) -> str | None:
 
 
 _BARE_PERCENT = re.compile(r"(?<!\\)%")
+# a crossed box drawn as `\boxed{\times}` is the box `\boxtimes` (Hunter 2026-12-02)
+_BOXED_CROSS = re.compile(r"\\boxed\s*\{\s*\\times\s*\}")
 
 
 def _read(body: str) -> str:
@@ -548,6 +629,7 @@ def _read(body: str) -> str:
     # a percent sign in a span is a percent sign (the page's `\%` was read plain before the span was found),
     # not the start of a TeX comment that would drop the rest of the span
     dense = _BARE_PERCENT.sub(r"\\%", dense)
+    dense = _BOXED_CROSS.sub(r"\\boxtimes ", dense)
     try:
         t = _latex_converter().latex_to_text(dense, latex_context=_walker_context())
     except Exception:

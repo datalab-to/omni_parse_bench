@@ -51,7 +51,29 @@ def _same_raised(g: Cell, o: Cell) -> bool:
     )
 
 
+_CHECKED_CELLS = frozenset("☒✓✗")
+_LONE_MARKS = frozenset("Xx×")  # (`x`: the Words reading of X)
+
+
+def _box_sub(g: Cell, o: Cell) -> int:
+    """A box against a cell (Hunter 2026-12-02): the same box costs nothing, and so do two checked boxes
+    unless one is a tick (✓) and the other a cross (✗): a yes-mark is not a no-mark. A box and anything else
+    is no edit: its state is indivisible. A gold's checked box also reads the output's lone X or ×."""
+    if g.kind == o.kind == "k":
+        if g.sym == o.sym:
+            return 0
+        if g.sym in _CHECKED_CELLS and o.sym in _CHECKED_CELLS and {g.sym, o.sym} != {"✓", "✗"}:
+            return 0
+        return INF
+    box, other = (g, o) if g.kind == "k" else (o, g)
+    if g is box and box.sym in _CHECKED_CELLS and other.lone and other.sym in _LONE_MARKS:
+        return 0
+    return INF
+
+
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
+    if g.kind == "k" or o.kind == "k":
+        return _box_sub(g, o)
     if g.kind == "s" and o.kind == "s" and o.role:
         # at Text the gold's blank met by the blank a raised or lowered run leaves out: the one edit of the
         # blank (Q4: kept apart from the plain merge, which costs three)

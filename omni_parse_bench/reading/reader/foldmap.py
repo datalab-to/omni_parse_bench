@@ -55,7 +55,9 @@ def _held(raw: str, k: int, before: str = "", frac: bool = False, run: bool = Fa
     )
 
 
-def _fold_around(raw: str, held: list[bool], line_start: bool, leader_start: bool | None = None) -> tuple[
+def _fold_around(
+    raw: str, held: list[bool], line_start: bool, leader_start: bool | None = None, box_start: bool = False,
+) -> tuple[
     str, list[tuple[int, int]],
 ]:
     """`fold_gap(raw)` with the characters flagged in `held` left as they are, and for each character of the
@@ -82,6 +84,7 @@ def _fold_around(raw: str, held: list[bool], line_start: bool, leader_start: boo
                 raw[k:j],
                 line_start=first,
                 leader_start=None if leader_start is None else leader_start and k == 0,
+                bullet_start=box_start and k == 0,
             )
             out.append(piece)
             span.extend((k + x, k + y) for x, y in _fold_map(raw[k:j], piece, first))
@@ -135,12 +138,14 @@ def _fold_records(
                 flags,
                 at_start,
                 (i == 0 and "math_reading" not in rules) if "space_charged" in rules else None,
+                i == 0,
             )
         else:
             folded = fold_gap(
                 fold_raw,
                 line_start=at_start,
                 leader_start=(i == 0 and "math_reading" not in rules) if "space_charged" in rules else None,
+                bullet_start=i == 0,
             )
         if folded == raw:
             out.extend(recs[i:j])

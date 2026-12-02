@@ -749,10 +749,23 @@ def test_every_real_test_with_a_vulgar_fraction_passes_it_written_in_ascii():
 
 # ------------------------------------------------------------------------------------- checkboxes
 
-CHECKED_GLYPHS = ["☒", "☑", "■", "◼", "▣", "✓", "✔", "√", "[x]", "<input type=checkbox checked>"]
-UNCHECKED_GLYPHS = ["☐", "□", "◻", "❏", "▢", "⬜", "[ ]", "<input type=checkbox>"]
-# Note: a test's text is plain text, so only a page can write a box as an input.
-TEXT_GLYPHS = [g for g in CHECKED_GLYPHS + UNCHECKED_GLYPHS if not g.startswith("<")]
+# Hunter 2026-12-02 checkbox rules: the complete lists. A tick and a cross each equal every checked form but not
+# each other (M91, M258).
+TICK_GLYPHS = ["✓", "✔", "✅"]
+CROSS_GLYPHS = ["✗", "✘", "✕", "✖", "☓", "❌"]
+CHECKED_GLYPHS = ["☒", "☑", "■", "◼", "▣", "⬛", "🗹", "●", "◉", "√", "[x]", "[X]", "[v]", "[V]", "[*]", "[ x ]", "[☑]", "[■]",
+                  "✔️", *TICK_GLYPHS, *CROSS_GLYPHS, "<input type=checkbox checked>", "<input type=radio checked>",
+                  "$\\boxtimes$", "<span role=checkbox aria-checked=true></span>"]
+UNCHECKED_GLYPHS = ["☐", "□", "◻", "❏", "▢", "⬜", "❑", "❒", "▫", "◽", "⬚", "🔲", "○", "◯", "[ ]", "[]", "[_]", "[□]",
+                    "<input type=checkbox>", "$\\square$", "<span role=checkbox aria-checked=false></span>"]
+# Note: a test's text is plain text, so only a page can write a box as an input, in maths or as an element.
+TEXT_GLYPHS = [g for g in CHECKED_GLYPHS + UNCHECKED_GLYPHS if not g.startswith(("<", "$"))]
+
+
+def _swap(a: str, b: str) -> bool:
+    """A tick and a cross are the one pair of checked forms that differ (a yes-mark and a no-mark)."""
+    return {a[:1] in TICK_GLYPHS, b[:1] in TICK_GLYPHS, a[:1] in CROSS_GLYPHS, b[:1] in CROSS_GLYPHS} >= {True} and (
+        (a[:1] in TICK_GLYPHS and b[:1] in CROSS_GLYPHS) or (a[:1] in CROSS_GLYPHS and b[:1] in TICK_GLYPHS))
 
 
 PAIRS = [(g, w) for g in TEXT_GLYPHS for w in CHECKED_GLYPHS + UNCHECKED_GLYPHS]
@@ -762,17 +775,20 @@ PAIRS = [(g, w) for g in TEXT_GLYPHS for w in CHECKED_GLYPHS + UNCHECKED_GLYPHS]
 @pytest.mark.parametrize("gold, page", PAIRS)
 def test_a_checkbox_state_written_with_any_of_its_glyphs_keeps_every_verdict(gold, page):
     """An exact (`max_diffs` 0) present text test gives the same verdict when a checkbox in its text or in the
-    page is written with another glyph of the same state (`☒`, `■`, `◼`, a `√` with no operand, `[x]` or a
-    checked input; `☐`, `◻`, `[ ]` or an input), and a context that was wrong stays wrong. [M91]
+    page is written with another glyph of the same state (`☒`, `■`, `◼`, `⬛`, a `√` with no operand, `[x]`,
+    `[v]`, `[☑]`, `\\boxtimes`, a checked input or an element with `aria-checked=true`; `☐`, `◻`, `○`, `[ ]`,
+    `[]`, `\\square`, an input or `aria-checked=false`), except that a tick and a cross (`✓`, `✗`) are each a
+    checked box and not each other, and a context that was wrong stays wrong. [M91]
     Why it matters for a score: a form's boxes are drawn with whichever glyph the font or the model chose; the
     state is the content, not the glyph."""
-    # Given an exact text test for "<glyph> Yes", and a page that writes the box with another glyph
-    p = text_claims.Present(text_claims.Text(f"{gold} Yes", 0))
+    # Given an exact text test for "Q <glyph> Yes" (after a label: a ■ or ● opening a line is a bullet), and a
+    # page that writes the box with another glyph
+    p = text_claims.Present(text_claims.Text(f"Q {gold} Yes", 0))
     # When the states agree; Then it passes, and when they differ it fails
-    same = (gold in CHECKED_GLYPHS) == (page in CHECKED_GLYPHS)
-    assert passes(p, f"<p>{page} Yes</p>") is same, (gold, page)
+    same = (gold in CHECKED_GLYPHS) == (page in CHECKED_GLYPHS) and not _swap(gold, page)
+    assert passes(p, f"<p>Q {page} Yes</p>") is same, (gold, page)
     # And with the context wrong the verdict is a fail whatever the glyph
-    assert not passes(p, f"<p>{page} No</p>"), (gold, page)
+    assert not passes(p, f"<p>Q {page} No</p>"), (gold, page)
 
 
 FLIPS = [(c, u) for c in CHECKED_GLYPHS for u in UNCHECKED_GLYPHS]
@@ -786,12 +802,12 @@ def test_flipping_a_checkbox_flips_the_verdict_of_a_test_that_reads_it(checked, 
     Why it matters for a score: a model that reads a box wrong must not pass on the glyph it used."""
     # Given an exact test for each state and a page of each
     for gold, page in ((checked, unchecked), (unchecked, checked)):
-        if gold.startswith("<"):
+        if gold.startswith(("<", "$")):
             gold = "☒" if gold in CHECKED_GLYPHS else "☐"    # a test's text is plain text
         # When the page has the other state; Then the test fails, and it passes on its own state
-        p = text_claims.Present(text_claims.Text(f"{gold} Yes", 0))
-        assert not passes(p, f"<p>{page} Yes</p>")
-        assert passes(p, f"<p>{gold} Yes</p>")
+        p = text_claims.Present(text_claims.Text(f"Q {gold} Yes", 0))
+        assert not passes(p, f"<p>Q {page} Yes</p>")
+        assert passes(p, f"<p>Q {gold} Yes</p>")
 
 
 @more_evidence()

@@ -174,6 +174,14 @@ def _walk(root, drop) -> Iterator[tuple[str, object]]:
                 yield "text", el.tail
 
 
+def _aria_box(el) -> str:
+    """The box an element with `role=checkbox` or `role=radio` and an `aria-checked` of true or false draws
+    (Hunter 2026-12-02): ☒ or ☐; nothing for any other state."""
+    if el.attrib.get("role", "").strip().lower() not in ("checkbox", "radio"):
+        return ""
+    return {"true": "☒", "false": "☐"}.get(el.attrib.get("aria-checked", "").strip().lower(), "")
+
+
 def _prepare_tree(h: str, rules: frozenset[str]):
     """Structural prep of `read`: the HTML `h` as the reader sees it (an unclosed `<title>` hides nothing),
     its parsed tree with each math element collapsed to its source, and the predicate of hidden elements.
@@ -300,6 +308,8 @@ def _traverse(
                 b.text(f"${maths[id(el)]}$", markup[-1])
             elif tag == "math":
                 b.math(maths[id(el)], el.attrib.get("display") == "block", markup[-1])
+            if tag != "input" and (box := _aria_box(el)):
+                b.text(f" {box} ", markup[-1])
             continue
         # end
         markup.pop()

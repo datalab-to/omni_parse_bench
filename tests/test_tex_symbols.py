@@ -52,10 +52,19 @@ def test_the_table_replaces_pylatexenc_only_where_pylatexenc_is_wrong():
     from pylatexenc import latex2text
 
     db = latex2text.get_default_latex_context_db()
-    assert {k for k in texsymbols.SYMBOLS if db.get_macro_spec(k) is not None} == {"eth", "backslash"}
+    # (and `\boxtimes`, `\blacksquare`: pylatexenc reads them ⊠ and ▪, the maths operator and the filled square;
+    # a form that draws its checked box with them means the box: Hunter 2026-12-02 checkbox rules)
+    assert {k for k in texsymbols.SYMBOLS if db.get_macro_spec(k) is not None} == {
+        "eth", "backslash", "boxtimes", "blacksquare"}
 
 
-@pytest.mark.parametrize("command, char", sorted(texsymbols.SYMBOLS.items()))
+# The two commands the text view reads as the checked box (Hunter 2026-12-02 checkbox rules); the equation
+# test still renders the operator and the square, as KaTeX does.
+CHECKED_BOX_COMMANDS = {"boxtimes", "blacksquare"}
+
+
+@pytest.mark.parametrize("command, char", sorted(
+    (k, v) for k, v in texsymbols.SYMBOLS.items() if k not in CHECKED_BOX_COMMANDS))
 def test_every_added_symbol_is_what_the_equation_test_renders(command, char):
     rendered = equations.symbols(rf"a \{command} b")
     assert rendered is not None and len(rendered) == 3, command
@@ -70,7 +79,7 @@ def test_a_glyph_pylatexenc_writes_folds_with_the_one_katex_renders(pylatexenc_c
 
 @pytest.mark.parametrize("latex, gold", [(r"\Longleftrightarrow", "⟺"), (r"\Longleftrightarrow", "⇔"),
                                          (r"\blacktriangle", "▴"),
-                                         (r"\barwedge", "⌅"), (r"\barwedge", "⊼"), (r"\blacksquare", "▪")])
+                                         (r"\barwedge", "⌅"), (r"\barwedge", "⊼"), (r"\blacksquare", "■"), (r"\blacksquare", "☒")])
 def test_a_gold_in_either_glyph_of_these_commands_still_passes(latex, gold):
     assert passes(f"a{gold}b", rf"<p>$a {latex} b$</p>")
 

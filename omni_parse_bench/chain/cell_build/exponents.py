@@ -199,7 +199,7 @@ def _exact_exponents(tokens: list[Token], sup: str) -> dict[int, tuple[str, dict
             continue
         if root.cls == SPACE and not glyph:
             # a raised run set after a blank has no base to be an exponent of: a bracketed call mark
-            # (`pas <sup>(2)</sup>`) reads as the inline one (`pas<sup>(2)</sup>`), and a gold's `(2)` meets it
+            # (`pas <sup>(2)</sup>`) reads as the inline one (`pas<sup>(2)</sup>`): a gold's `(2)` meets it
             continue
         if glyph:
             printed, table = t.text, tables[

@@ -71,7 +71,7 @@
   "tests/fixtures/open_weights/pp_structurev3.json": "bacb0737629b6b0dd4142718f7b82f303e94e703260131def40209be99fb09e1",
   "tests/fixtures/open_weights/surya_ocr.json": "3d11c9679fe5169152396e40143769e90ea2cd069d2e4486ef972ebaabe6b8db",
   "tests/fixtures/open_weights/unlimited_ocr.json": "c011dd93aa28d83f045d24e5d5b5af3bcfe8c70828aa5f028749474f544d89e0",
-  "tests/metamorphic/CERTIFICATE.md": "f0009ac509584cb4685eb564a1f5588410c5372bb51397df8306dd482d956b55",
+  "tests/metamorphic/CERTIFICATE.md": "acc50c11a995f0b619964b379bc7edf7b2db9a3e378b7cfd573f56571719db6a",
   "tests/metamorphic/known_deviations.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
   "tests/metamorphic/verbatim_old_verdicts.json": "c9b3c07234e885985ccaea27c2bc2db48f77f00e0417e67ae06707252afd2ad7",
   "uv.lock": "be765af1a2e7cae86d2b822bf2222cb9bc087fd192a371edd541a9513ef0eda0"
@@ -685,13 +685,13 @@
    "omni_parse_bench.reading": {
     "fold": 1,
     "markdown": 13,
-    "normalize": 15,
+    "normalize": 16,
     "reader": 12,
-    "views": 96
+    "views": 97
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
-    "fold": 5,
+    "fold": 6,
     "fold_cased": 1
    },
    "omni_parse_bench.reading.reader": {
@@ -718,16 +718,16 @@
     "no_excess": 5,
     "numbers": 5,
     "quantifiers": 1,
-    "repeat": 25,
+    "repeat": 26,
     "runners": 45,
     "schema": 2,
     "score": 3,
-    "table_cells": 26,
+    "table_cells": 27,
     "table_shape": 3,
     "tests": 38,
-    "text_claims": 82,
+    "text_claims": 83,
     "unit_tests": 3,
-    "verbatim": 10
+    "verbatim": 11
    },
    "omni_parse_bench.scorers.unit_tests.layout_format": {
     "_area": 2,

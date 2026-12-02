@@ -24,6 +24,9 @@ _TEX_ANNOTATION = re.compile(
 _CONTROL = re.compile(r"<input\b[^<>]*\btype=[\"']?(?:checkbox|radio)[\"']?[^<>]*>", re.I)
 _CHECKED_ATTR = re.compile(r"\bchecked\b", re.I)
 _BOX_TAG = re.compile(r"<(un)?checked\s*/?>", re.I)
+# an element with role=checkbox or role=radio draws its aria-checked state as a box before its content
+_ARIA_BOX = re.compile(r"<(?!input\b)[a-z][^<>]*\brole\s*=\s*[\"']?(?:checkbox|radio)\b[^<>]*>", re.I)
+_ARIA_STATE = re.compile(r"\baria-checked\s*=\s*[\"']?(true|false)\b", re.I)
 _INPUT_VALUE = re.compile(r"<input\b[^<>]*?\bvalue=(\"([^\"]*)\"|'([^']*)')[^<>]*>", re.I)
 _IMG_ALT = re.compile(r"<img\b[^<>]*\balt=(\"([^\"]*)\"|'([^']*)')[^<>]*>", re.I)
 _MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
@@ -225,6 +228,11 @@ class Seq:
 _CHARREF = re.compile(r"&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)")
 
 
+def _aria_box(m: re.Match) -> str:
+    state = _ARIA_STATE.search(m[0])
+    return m[0] if state is None else f"{m[0]} {CHECKED if state[1].lower() == 'true' else UNCHECKED} "
+
+
 def reading(q: Seq, *, alt: bool = True, marks: bool = True) -> Seq:
     """What `text` writes, on a `Seq`: the same rewrites, so a tracking one says where in the HTML each
     character of the text came from. Without `marks`, each footnote mark set as a superscript
@@ -232,6 +240,7 @@ def reading(q: Seq, *, alt: bool = True, marks: bool = True) -> Seq:
     q = q.sub(_MATH, _math)
     q = q.sub(_CONTROL, lambda m: f" {CHECKED if _CHECKED_ATTR.search(m[0]) else UNCHECKED} ")
     q = q.sub(_BOX_TAG, lambda m: f" {UNCHECKED if m[1] else CHECKED} ")
+    q = q.sub(_ARIA_BOX, _aria_box)
     q = q.sub(_INPUT_VALUE, lambda m: f" {_quoted(m)} ")
     q = q.sub(_IMG_ALT, lambda m: f" {_quoted(m)} " if alt else " ")
     q = q.sub(_MD_IMAGE, lambda m: f" {m[1]} " if alt else " ")
