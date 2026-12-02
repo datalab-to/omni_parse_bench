@@ -1,9 +1,13 @@
 # `layout_absent`
 
-**Asks:** no layout block on the page has one of these labels. Family layout; reads `blocks`. It is the layout
+**Asks:** no layout block on the page has one of these labels. It is the layout
 test for a page that holds nothing a reader would mark up: a blank page, a plate's blank back, a page with only
 a folio or a stain, where a system that invents a heading, a table or an equation is wrong. The published
 dataset holds no tests of this type yet.
+
+Family: layout. Reads: `blocks`. Tests in the dataset: 0.
+
+## Gold example
 
 ```json
 {"test_type": "layout_absent", "output_type": "blocks", "derivation": "model_panel", "tags": [],
@@ -15,6 +19,8 @@ dataset holds no tests of this type yet.
 - `kinds`: the labels no block may carry, a non-empty list of distinct labels of `views.LABELS`. The loader
   refuses `text`: text on a page is `page_near_empty`'s to judge, and to `layout_kind` a `list` or `form` block
   is text too, so a ban on text would have to say whether it bans those.
+
+## How it reads
 
 **The rule.** The test fails when any block of the output, anywhere and of any size, carries a label in `kinds`,
 and passes otherwise. Labels are compared as written: the rule of `layout_kind` that a `list` or `form` block
@@ -89,5 +95,11 @@ What it penalizes:
 - **The text of an allowed block is not read** (case la-text-unread): an invented sentence in a text or furniture
   block is `page_near_empty`'s to fail.
 
+## Failure message
+
 The why reads `a <label> block at [x0, y0, x1, y1]: <text>`, the text cut at 60 characters, then `(and <n> more)`
 when more blocks are forbidden.
+
+## See also
+
+[layout_kind.md](layout_kind.md), [page_near_empty.md](page_near_empty.md), [README.md](README.md#empty-output).
