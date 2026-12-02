@@ -1,26 +1,4 @@
 {
-  "M16": {
-    "status": "intended and documented",
-    "description": "When two blocks with the same box hold a place, the first listed decides the verdict.",
-    "counterexample": "a text test passes on blocks [text, heading] with one box and fails on [heading, text]",
-    "why_this_status": "docs/scoring/layout_kind.md: the holder is the smallest covering block, 'on equal areas, the first listed' (case lay-tie); `holder` in omni_parse_bench/scorers/unit_tests/layout_format.py keeps the first listed of the blocks whose areas are equal within `AREA_EPS`.",
-    "effect_on_scores": "unknown",
-    "effect_basis": "not measured: it was not re-scored on cached leaderboard re-runs, and this package holds no system outputs to measure it with",
-    "how_common": "not measured: counting it needs system outputs (their blocks), which this package does not hold",
-    "who_is_affected": "an output listing two blocks with one box and different labels: their order decides",
-    "enumerated_over_real_tests": false
-  },
-  "M22b": {
-    "status": "intended and documented",
-    "description": "A line-end hyphen joins across a paragraph break, so a text test that ends in a hyphen fails once the next paragraph starts with a lowercase letter.",
-    "counterexample": "Text('well-') passes on `<p>well-</p>` and fails on `<p>well-</p><p>known</p>`: fold reads the page as 'wellknown'.",
-    "why_this_status": "The scorer does this on purpose: docs/scoring/internals.md (Fold) says that for a line-end hyphen a block break is a line break like any other, which outputs that write one paragraph per printed line rely on (case fold-hyphen-block), and the comment on `_LINE_HYPHEN` in omni_parse_bench/reading/normalize.py says the same. A leader run does stop at a block break (M22a).",
-    "effect_on_scores": "unknown",
-    "effect_basis": "Measured on cached leaderboard re-runs (not included here): stopping the join at a paragraph break failed order tests on correct pages that write one paragraph per printed line and break a word there ('Head-' then 'quarters'), so the join was kept. What the join itself costs, a text that ends in a hyphen before a lowercase paragraph, was not measured on its own.",
-    "how_common": "The real tests hold 2 text strings and 3 order strings that end in a letter and a hyphen (counted with a pattern match). How often a page puts a lowercase paragraph right after one was not measured",
-    "who_is_affected": "a text test that ends in a hyphen (a word the gold keeps broken at a printed line end), on a page that puts the rest of the word in the next paragraph",
-    "enumerated_over_real_tests": false
-  },
   "M57b": {
     "status": "known limitation",
     "description": "A format test folds each run of marked text on its own, so a character form that spans two runs is read as written when a mark boundary falls inside it: a combining accent that the output marks differently from its base letter does not join it, and two apostrophes or an arrow written in two characters are not folded into the one character a text test would read.",

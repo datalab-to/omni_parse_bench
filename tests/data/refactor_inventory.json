@@ -71,8 +71,8 @@
   "tests/fixtures/open_weights/pp_structurev3.json": "bacb0737629b6b0dd4142718f7b82f303e94e703260131def40209be99fb09e1",
   "tests/fixtures/open_weights/surya_ocr.json": "3d11c9679fe5169152396e40143769e90ea2cd069d2e4486ef972ebaabe6b8db",
   "tests/fixtures/open_weights/unlimited_ocr.json": "c011dd93aa28d83f045d24e5d5b5af3bcfe8c70828aa5f028749474f544d89e0",
-  "tests/metamorphic/CERTIFICATE.md": "2ead6b42cf7e986c57b3ddac372e9892e1d52e13639de628540855d728218889",
-  "tests/metamorphic/known_deviations.json": "40b473d839310f50b992f8bcdd95ddc9438767abff5e861f0697fa316c70d7bc",
+  "tests/metamorphic/CERTIFICATE.md": "b125ac9f2fcebc872f5737823af92ed4cf5c544e049694396085490d0ed554d9",
+  "tests/metamorphic/known_deviations.json": "fe16988a199690524b06860a6e17a8a6275388cc2ea61b58c4127904cbfa631d",
   "tests/metamorphic/verbatim_old_verdicts.json": "c9b3c07234e885985ccaea27c2bc2db48f77f00e0417e67ae06707252afd2ad7",
   "uv.lock": "be765af1a2e7cae86d2b822bf2222cb9bc087fd192a371edd541a9513ef0eda0"
  },

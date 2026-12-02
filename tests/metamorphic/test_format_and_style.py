@@ -9,7 +9,7 @@ from hypothesis import assume, example, given
 from hypothesis import strategies as st
 from test_properties import MARK, WORD
 
-from metamorphic.common import (HOLDS, INTENDED, NUMBER, TEXT, deviation, escaped, more_evidence, passes,
+from metamorphic.common import (HOLDS, NUMBER, TEXT, escaped, more_evidence, passes,
                                 relation)
 from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import markdown, views
@@ -328,15 +328,14 @@ def test_an_added_paragraph_does_not_join_a_leader_run():
     assert passes(text("a b"), "<p>a ___ b</p>") and not passes(text("a b"), "<p>a __ b</p>")
 
 
-@relation(INTENDED, domain="3 words ending in a hyphen, 3 lowercase words (9 pairs)")
-@deviation("M22b")
+@relation(HOLDS, domain="3 words ending in a hyphen, 3 lowercase words (9 pairs)")
 @example(text="well-", extra="known")
 @given(st.sampled_from(["well-", "Head-", "re-"]), st.sampled_from(["known", "quarters", "done"]))
 def test_adding_a_paragraph_does_not_join_a_text_tests_line_end_hyphen(text, extra):
     """A text test that ends in a hyphen and passes on its own paragraph still passes when a paragraph that
     starts with a lowercase letter is added after it. [M22b]
-    Why it matters for a score: a block break is a line break for a hyphen, so outputs that write one
-    paragraph per printed line keep their broken words; the price is a text that ends in a hyphen there."""
+    Why it matters for a score: the chain reads the seam of two blocks after a hyphen as a blank, not a line
+    wrap (1117 14:55 block-seam ruling), so a text ending in a hyphen is found before the next paragraph."""
     # Given a text test that ends in a hyphen and passes on its own paragraph
     p = text_claims.Present(text_claims.Text(text, 0))
     assert passes(p, f"<p>{text}</p>")

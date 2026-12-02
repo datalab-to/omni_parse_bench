@@ -177,4 +177,4 @@ def test_the_run_report_flags_a_mismatch(tmp_path):
 
     assert report(as_certified)
     assert not report(lambda c: "<failure/>" if c["fn"] is RELATIONS["M2a"]["fn"] else as_certified(c))
-    assert not report(lambda c: "" if c["fn"] is RELATIONS["M16"]["fn"] else as_certified(c))
+    assert not report(lambda c: "" if c["fn"] is RELATIONS["M15b"]["fn"] else as_certified(c))
