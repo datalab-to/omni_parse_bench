@@ -848,7 +848,7 @@ def _number_before_operator(u: str, j: int, spec: bool = False, exponent: bool =
     return not (k >= 0 and (_is_letter(u[k]) or u[k] == "_"))
 
 
-def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
+def _unit_exponent_dash(u: str, i: int, cut: bool = False, glyph: bool = False) -> bool:
     """Whether the minus at `u[i]` is the dash of a unit exponent: directly after a unit word (after a number
     too: `24 h-1`, as the superscript form `24 h⁻¹` reads), perhaps with a `{` (or `^{`) between (`kg{-1}`,
     `kg^{-1}`). A space before the dash keeps it a sign (`dm -3` beside `dm$^{-3}$`)."""
@@ -888,7 +888,7 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
         # superscript is always its exponent; a dash is one only when a number or another unit stands before
         # the symbol (a space, `·`, `⋅`, `×` or `/` between) and the exponent is one digit (`W·K-1`, `5 m-3`);
         # the unit that follows the exponent glued to it (`M-1s-1`) says the same
-        if u[i - 1] == SUP_OPEN:
+        if u[i - 1] == SUP_OPEN or glyph:  # `glyph`: the dash was printed as a raised minus (`s⁻¹`)
             return True
         m = i + 1
         while m < len(u) and (_is_digit(u[m]) or u[m] in _SUP_DIGITS):

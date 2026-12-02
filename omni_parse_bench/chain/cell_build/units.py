@@ -256,7 +256,7 @@ def _exp_unit(tokens: list[Token], i: int) -> bool:
         return True  # `m²`
     after = tokens[i + 2] if i + 2 < len(tokens) and tokens[i + 2].start == nxt.end else None
     negative = after is not None and after.cls == QTY and (
-        (nxt.text in "-\u2212" and after.canon[:1] in "-\u2212" and len(after.canon) == 2)
+        (nxt.text in "-\u2212\u207b" and after.canon[:1] in "-\u2212" and len(after.canon) == 2)
         or (nxt.text == "\u207b" and after.canon.isdigit())
     )
     prev = tokens[i - 1] if i > 0 and tokens[i - 1].end == t.start else None

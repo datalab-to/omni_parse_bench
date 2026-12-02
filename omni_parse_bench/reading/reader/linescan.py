@@ -142,7 +142,7 @@ class _LineScan:
         return e
 
     def put_code(self, u: str, i: int, em: frozenset[int]) -> int | None:
-        return _put_code(u, i, self.put, em, self.bind, self.code_no_digit_until)
+        return _put_code(u, i, self.put, em, self.bind, self.code_no_digit_until, self.printed)
 
     def prev_glues(self, k: int) -> bool:
         """Whether the character before `k` makes a number there part of a Word: spaced letter, digit, mark"""
@@ -400,7 +400,7 @@ class _LineScan:
                 )
         if spec and i == self.mark_end and c in _SIGNS:
             sign_ok = True  # F: a sign glued after a footnote mark is a sign
-        if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut):
+        if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut, i + 1 in self.printed):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
             self.neg_at = i + 1
         # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could
@@ -612,6 +612,7 @@ def _put_code(
     em: frozenset[int] = frozenset(),
     bind=None,
     no_digit_until: list[int] | None = None,
+    printed: frozenset[int] = frozenset(),
 ) -> int | None:
     """ read a Code at `i` (see `quantity.code_at`), putting its components as Words, the
     separators as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
@@ -625,7 +626,7 @@ def _put_code(
     d = comps[0][1]
     if (
         len(comps) > 1 and u[d] in _MINUS and quantity.exponent_at(u, d) is not None
-        and _unit_exponent_dash(u, d)
+        and _unit_exponent_dash(u, d, False, d + 1 in printed)
     ):
         # the dash of a unit exponent, by the context before the unit (`mM kg-1`; see disagreements.md D16)
         return None

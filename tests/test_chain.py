@@ -441,3 +441,22 @@ def test_a_lowered_digit_is_one_form_in_a_digit_led_formula(gold, out, point):
 def test_a_raised_digit_is_one_form_in_a_digit_led_word(point):
     assert ok("2SO²(g)", "<p>2SO<sup>2</sup>(g)</p>", point)
     assert not ok("2SO²(g)", "<p>2SO<sup>3</sup>(g)</p>", point)
+
+
+# a raised minus glyph after any unit (one letter included) is the sign of the same exponent as the page's
+# `<sup>−1</sup>`, `<sup>-1</sup>` or `$^{-1}$`, as `kg⁻¹` is (R2 item 7); the dash form (`M-1s`) stays a Code
+@pytest.mark.parametrize("gold, digits", [("s⁻¹", "1"), ("m⁻³", "3"), ("K⁻¹", "1"), ("kg⁻¹", "1"),
+                                          ("kg·m⁻³", "3"), ("W·K⁻¹", "1"), ("koff (s⁻¹)", "1")])
+@pytest.mark.parametrize("sign", ["−", "-"])
+def test_a_raised_minus_glyph_after_a_unit_is_the_sign_of_a_raised_exponent(gold, digits, sign):
+    glyph = "⁻" + "¹²³"[int(digits) - 1]
+    page = "<p>" + gold.replace(glyph, f"<sup>{sign}{digits}</sup>") + "</p>"
+    assert ok(gold, page, "Words") and ok(gold, page, "Words", 1), (gold, page)
+    other = str(int(digits) + 1)
+    assert not ok(gold, page.replace(f"{sign}{digits}", f"{sign}{other}"), "Words", 1), (gold, page)
+    assert not ok(gold, page.replace(f"{sign}{digits}", digits), "Words", 1), (gold, page)
+
+
+@pytest.mark.parametrize("point", ["Text", "Words"])
+def test_the_dash_form_of_a_unit_chain_is_not_the_raised_form(point):
+    assert not ok("M-1s", "<p>M<sup>-1</sup>s</p>", point)
