@@ -677,6 +677,17 @@
    "omni_parse_bench.chain": {
     "policy": 2
    },
+   "omni_parse_bench.chain.core": {
+    "Cell": 1,
+    "INF": 1
+   },
+   "omni_parse_bench.chain.cost": {
+    "_sub": 1
+   },
+   "omni_parse_bench.chain.search": {
+    "_Rows": 1,
+    "_gone": 1
+   },
    "omni_parse_bench.math": {
     "equations": 8,
     "marks": 6,
