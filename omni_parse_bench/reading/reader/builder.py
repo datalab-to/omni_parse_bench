@@ -72,6 +72,9 @@ def _unassigned(taken, count: int) -> list[str]:
 _SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
 
 
+_ORDINAL_SUFFIXES = frozenset({"st", "nd", "rd", "th", "e", "er", "\u00e8me", "\u00ba", "\u00aa"})
+
+
 def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozenset[str]], dict[int, str]]:
     """The scan phase of `_tokenize`: the line's segments as one string `u` for the scanner (the script and
     soft-break sentinels in place), `mk` the markup of each of its characters, and `back` the map that gives a
@@ -87,6 +90,11 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
     into = dict(zip(map(ord, literal), _unassigned(held, len(literal)), strict=True)) if literal else {}
     back = {ord(v): chr(k) for k, v in into.items()}
     for text, markup in segments:
+        if (
+            "sup" in markup and not in_sup and text in _ORDINAL_SUFFIXES
+            and u_parts and u_parts[-1][-1:].isdigit()
+        ):
+            markup = markup - {"sup"}  # a raised ordinal suffix after digits is the plain ordinal
         # a lowered non-digit run is its own token, as a raised one is, so the blank beside
         # it can be free
         sup = (

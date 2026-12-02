@@ -402,3 +402,21 @@ def test_a_space_between_cjk_and_latin_or_a_digit_is_free_on_both_sides_from_cas
 def test_the_cjk_latin_space_does_not_free_a_space_between_two_latin_words():
     assert not ok("abcd", "<p>ab cd</p>", "Cased") and not ok("therapist", "<p>the rapist</p>")
 
+
+
+# the raised ordinal suffix after digits reads as the plain ordinal: 12<sup>th</sup> == 12ᵗʰ == 12th
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("digits, suffix", [("12", "th"), ("1", "st"), ("2", "nd"), ("3", "rd"), ("1", "er"),
+                                           ("2", "ème"), ("1", "º"), ("1", "ª")])
+def test_a_raised_ordinal_suffix_reads_as_the_plain_ordinal(digits, suffix, point):
+    plain = digits + suffix
+    assert ok(plain, f"<p>{digits}<sup>{suffix}</sup></p>", point)
+    assert ok(f"{plain} national", f"<p>{digits}<sup>{suffix}</sup> national</p>", point)
+    assert not ok(digits, f"<p>{digits}<sup>{suffix}</sup></p>", point)
+    assert not ok(plain, f"<p>{digits}<sup>x{suffix}</sup></p>", point)
+    assert not ok("the place", f"<p>the {digits}<sup>{suffix}</sup> place</p>", point)
+
+
+def test_a_raised_ordinal_suffix_is_the_glyph_ordinal():
+    assert ok("12ᵗʰ", "<p>12<sup>th</sup></p>") and ok("12th", "<p>12ᵗʰ</p>")
+    assert not ok("12th", "<p>12<sup>st</sup></p>")
