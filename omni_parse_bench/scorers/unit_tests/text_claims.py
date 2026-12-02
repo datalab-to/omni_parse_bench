@@ -47,30 +47,44 @@ def found(a: Arg, v: views.Html) -> Mark:
         # -> (True, "")"""
     if isinstance(a, Number):
         # a number claim is a text claim with no budget (row R17)
-        return _chain_found(Text(a.number, 0), v)
+        return _chain_found(Text(a.number, 0), v, number=True)
     if isinstance(a, Latex): return _latex_found(a.latex, v)
     return _chain_found(a, v)
 
 
-def _blame(gold, out, point: str, k: int) -> str:
+_BLANK_GROUP = re.compile(r"\d[\u00a0\u202f\u2009]\d")
+
+
+def claim_rules(text: str, number: bool = False) -> frozenset[str]:
+    """The chain rules for a claim: a Number claim, or a text whose gold groups digits with a no-break or thin
+    space, keeps `group_seam` (the seam of two cells is no group's blank, `1`|`000`); a text whose digits an
+    ASCII space separates does not (O3: an ASCII space never groups; R2 item 6: nothing binds across cells),
+    so `123 456` is found in `<td>123</td><td>456</td>` as `12 34` is."""
+    from omni_parse_bench import chain
+    on = chain.rules_now()
+    return on if number or _BLANK_GROUP.search(text) else on - {"group_seam"}
+
+
+def _blame(gold, out, point: str, k: int, rules=None) -> str:
     """The `[rule]` code of a chain failure. Finding it re-runs the match once per rule in force, so it is
     computed only when asked for (`OPB_EXPLAIN=1`: the review and explain tools, the test suite); a grade run
     says `[chain]`."""
     from omni_parse_bench import chain
     if os.environ.get("OPB_EXPLAIN") != "1":
         return "chain"
-    return ",".join(chain.blame(gold, out, point, k)) or "chain"
+    return ",".join(chain.blame(gold, out, point, k, rules=rules)) or "chain"
 
 
-def _chain_found(a: Text, v: views.Html) -> Mark:
+def _chain_found(a: Text, v: views.Html, number: bool = False) -> Mark:
     """A text claim on the normalizer chain (`chain.py`): Words, or Cased with `exact_case`. A failure
     names the rules whose removal alone would have passed it, as `[word_edges]`, else `[chain]`."""
     from omni_parse_bench import chain
     point = chain.CASED if a.exact_case else chain.WORDS
     gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
-    if chain.match(gold, out, point, a.max_diffs):
+    rules = claim_rules(a.text, number)
+    if chain.match(gold, out, point, a.max_diffs, rules=rules):
         return True, ""
-    code = _blame(gold, out, point, a.max_diffs)
+    code = _blame(gold, out, point, a.max_diffs, rules)
     return False, f"[{code}] {a.text[:60]!r} not found within {a.max_diffs} edits at {point}"
 
 
@@ -150,10 +164,13 @@ def _chain_order(t: Order, v: views.Html) -> Mark:
     from omni_parse_bench import chain
     out = chain.tokens_of_output(v.html)
     gold = [chain.tokens_of_gold(x) for x in (t.before, t.after)]
-    wins = [chain.windows(g, out, chain.WORDS, d) for g, d in zip(gold, t.budgets, strict=True)]
+    rules = [claim_rules(x) for x in (t.before, t.after)]
+    wins = [
+        chain.windows(g, out, chain.WORDS, d, rules=r) for g, d, r in zip(gold, t.budgets, rules, strict=True)
+    ]
     for name, w, g, x, d in zip(("before", "after"), wins, gold, (t.before, t.after), t.budgets, strict=True):
         if not w:
-            code = _blame(g, out, chain.WORDS, d)
+            code = _blame(g, out, chain.WORDS, d, rules[0 if name == "before" else 1])
             return False, f"[{code}] {name!r} text {x[:40]!r} not found within {d} edits"
     pairs = [(b, a) for b in wins[0] for a in wins[1] if chain.before(b, a)]
     if not pairs:

@@ -535,6 +535,7 @@
     "Text",
     "absent",
     "absent_collisions",
+    "claim_rules",
     "found",
     "order",
     "plain"
@@ -635,7 +636,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 83,
+    "chain": 84,
     "cli": 4,
     "data": 7,
     "harness": 10,
@@ -667,7 +668,7 @@
     "markdown": 13,
     "normalize": 15,
     "reader": 12,
-    "views": 91
+    "views": 92
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
@@ -697,19 +698,24 @@
     "no_excess": 5,
     "numbers": 5,
     "quantifiers": 1,
-    "repeat": 24,
+    "repeat": 25,
     "runners": 41,
     "schema": 2,
     "score": 3,
     "table_cells": 26,
     "tests": 37,
-    "text_claims": 78,
+    "text_claims": 79,
     "unit_tests": 3,
     "verbatim": 10
    },
    "omni_parse_bench.scorers.unit_tests.layout_format": {
     "_area": 2,
     "_intersection": 2
+   },
+   "omni_parse_bench.scorers.unit_tests.text_claims": {
+    "Number": 1,
+    "Text": 1,
+    "claim_rules": 1
    },
    "omni_parse_bench.tables": {
     "_grid": 2
@@ -748,6 +754,7 @@
    "final_sigma",
    "glue_edges",
    "gold_glued_units",
+   "group_seam",
    "mark_space",
    "marks_compared",
    "marks_free",

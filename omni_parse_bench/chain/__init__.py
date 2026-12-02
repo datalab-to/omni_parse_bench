@@ -543,9 +543,11 @@ def _marks_as_text(tokens: list[Token]) -> list[Token]:
     return out
 
 
-def blame(gold: list[Token], out: list[Token], point: str, k: int = 0) -> list[str]:
+def blame(
+    gold: list[Token], out: list[Token], point: str, k: int = 0, *, rules: Iterable[str] | None = None
+) -> list[str]:
     """The rules whose removal alone makes a failed match pass: the rules that decided the verdict."""
-    on = rules_now()
+    on = rules_now() if rules is None else frozenset(rules)
     return [r for r in sorted(on) if match(gold, out, point, k, rules=on - {r})]
 
 

@@ -152,9 +152,10 @@ def _digit_run_cells(out: list[Cell], tokens: list[Token], rules: frozenset[str]
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
         # B: no Number forms across a seam: the seam that would be a group's blank (`1`|`000`) is no
-        # blank of a gold group
+        # blank of a gold group (`group_seam`: a Number claim, or a gold grouped by a no-break or thin space;
+        # a Text claim's ASCII space never groups, so a cell seam is its blank, O3/R2 item 6)
         for x, c in enumerate(out):
-            if c.seam and c.kind == "n" and _group_seam(tokens, c.tok):
+            if "group_seam" in rules and c.seam and c.kind == "n" and _group_seam(tokens, c.tok):
                 out[x] = c._replace(sym="\u2423")
         if "quantity_spec" in rules:
             # D: the blank of a digit group is one cell on both sides (the gold's was exact before a decimal:
@@ -511,6 +512,15 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
                 and out[x + 2].kind in ("s", "b")
             ):
                 # RC: a period and its blank end a sentence (`863. 18`), they do not split one number's digits
+                x = max(y, x + 1)
+                continue
+            if (
+                len(gap) == 2 and out[x + 1].sym in "-\u2010\u2011" and out[x + 1].kind in ("c", "n")
+                and out[x + 2].kind == "b" and not out[x + 2].block and out[x].tok + 1 == out[x + 1].tok
+            ):
+                # O7: a hyphen glued to digits and a line break before more digits are a Wrap whose halves
+                # join: the hyphen stays, the break is free (`90-<br>95%`, a gold's `90-` and `95%`)
+                out[x + 1] = out[x + 1]._replace(kind="n", free=False)
                 x = max(y, x + 1)
                 continue
             if (

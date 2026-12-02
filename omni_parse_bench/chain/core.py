@@ -53,6 +53,7 @@ CHAIN_RULES = (
     "space_charged",
     "space_charged_words",
     "window_edges",
+    "group_seam",
 )
 
 

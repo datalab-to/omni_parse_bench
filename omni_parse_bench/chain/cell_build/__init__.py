@@ -193,7 +193,11 @@ def cells(
             # a Wrap is free in either direction: a gold's line-end hyphen is free to keep or
             # drop
             edge = "wrap_edge" not in rules
-            out.append(Cell("-", "w", i, edge, edge, True, group))
+            if tokens[i - 1].canon[-1:].isdecimal():
+                # O7: between digits the hyphen stays (a range keeps it); only the break is free
+                out.append(Cell("-", "c", i, False, False, False, group))
+            else:
+                out.append(Cell("-", "w", i, edge, edge, True, group))
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged

@@ -368,12 +368,15 @@ def _gold_line_wrap(tokens: list[Token], k: int) -> bool:
     return (
         h.cls == SYM
         and h.text in ("-", "\u2010", "\u2011")
-        and a.cls == WORD
+        and a.cls in (WORD, QTY)
         and a.end == h.start
         and b.cls == BREAK
-        and c.cls == WORD
         and c.block == h.block
-        and wraps._wrap_case_ok(c.text[:1], wraps._word_base(a.text))
+        and (
+            (a.cls == WORD and c.cls == WORD and wraps._wrap_case_ok(c.text[:1], wraps._word_base(a.text)))
+            # O7: between digits too (`90-` | `95%`)
+            or (a.canon[-1:].isdecimal() and c.canon[:1].isdecimal())
+        )
     )
 
 

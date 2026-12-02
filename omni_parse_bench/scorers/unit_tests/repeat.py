@@ -11,7 +11,7 @@ from typing import NamedTuple
 from omni_parse_bench.reading import normalize, reader, views
 from omni_parse_bench.math import quantity
 from omni_parse_bench.scorers.unit_tests import numbers
-from omni_parse_bench.scorers.unit_tests.text_claims import Number, Text
+from omni_parse_bench.scorers.unit_tests.text_claims import Number, Text, claim_rules
 
 Mark = tuple[bool, str]
 
@@ -33,7 +33,8 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
     text = t.content.number if isinstance(t.content, Number) else t.content.text
     point = chain.CASED if isinstance(t.content, Text) and t.content.exact_case else chain.WORDS
     gold, out = chain.tokens_of_gold(text), chain.tokens_of_output(v.html)
-    windows = sorted(chain.windows(gold, out, point, 0), key=lambda w: (w.first, w.last))
+    rules = claim_rules(text, isinstance(t.content, Number))
+    windows = sorted(chain.windows(gold, out, point, 0, rules=rules), key=lambda w: (w.first, w.last))
     count, end = 0, -1
     for window in windows:
         if window.first > end:

@@ -6,6 +6,7 @@ import html
 
 
 from omni_parse_bench import chain
+from omni_parse_bench.scorers.unit_tests.text_claims import claim_rules
 
 
 def table(*rows: list[str]) -> str:
@@ -16,9 +17,11 @@ def table(*rows: list[str]) -> str:
     )
 
 
-def least(gold: str, page: str, point: str = "Words", top: int = 4):
+def least(gold: str, page: str, point: str = "Words", top: int = 4, number: bool = False):
+    """The fewest edits at which the gold, as a Text claim (as a Number claim with `number`), is found."""
     g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(page)
-    return next((k for k in range(top + 1) if chain.match(g, o, point, k)), None)
+    rules = claim_rules(gold, number)
+    return next((k for k in range(top + 1) if chain.match(g, o, point, k, rules=rules)), None)
 
 
 def test_a_window_runs_across_adjacent_cells_of_a_row_with_the_seam_a_blank():
@@ -39,10 +42,24 @@ def test_an_empty_cell_is_one_more_blank_priced_by_sp():
 
 
 def test_no_number_forms_across_a_seam():
-    assert least("1 000", table(["1", "000"])) is None
+    # a Number claim, and a gold grouped by a no-break or thin space, is not found across a seam
+    assert least("1 000", table(["1", "000"]), number=True) is None
+    assert least("1\u00a0000", table(["1", "000"])) is None
+    assert least("1\u2009000", table(["1", "000"])) is None
     assert least("1000", table(["1", "000"])) is None
     assert least("3.5", table(["3.", "5"])) is None
     assert least("20 23", table(["20", "23"])) == 0
+
+
+def test_a_text_claims_ascii_space_between_digits_never_groups_so_a_seam_is_its_blank():
+    """O3 (an ASCII space never groups) and R2 item 6 (nothing binds across cells): the gold `123 456` is
+    two words, and the page's cells `123` | `456` are two words with a blank between; it was refused
+    only for being shaped like a thousands group (`1 000`), `12 34` passed. The Number pins above are
+    unchanged."""
+    assert least("123 456", table(["123", "456"])) == 0
+    assert least("1 000", table(["1", "000"])) == 0
+    assert least("VITAMIN B12 352 200-1100 pg/mL", table(["VITAMIN B12", "352", "200-1100 pg/mL"])) == 0
+    assert least("12 34", table(["12", "34"])) == 0
 
 
 
