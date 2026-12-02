@@ -115,7 +115,7 @@ def crashes_in_a_subprocess(code: str) -> subprocess.CompletedProcess:
 ])
 def test_pathological_math_fails_cleanly_instead_of_killing_the_process(span):
     out = crashes_in_a_subprocess(f"""
-        from omni_parse_bench import equations
+        from omni_parse_bench.math import equations
         html = "<p>" + {span} + "</p>"
         print(equations.appears(r"a \\dots b", html))
         print(equations.in_text(r"a \\dots b", html))
@@ -127,7 +127,7 @@ def test_pathological_math_fails_cleanly_instead_of_killing_the_process(span):
 
 def test_a_page_that_survives_a_pathological_span_still_scores_its_other_math():
     out = crashes_in_a_subprocess(r"""
-        from omni_parse_bench import equations
+        from omni_parse_bench.math import equations
         html = "<p>$x^2 + y$</p><p>$" + r"\dots " * 15000 + "$</p>"
         print(equations.appears("x^2 + y", html))
     """)
