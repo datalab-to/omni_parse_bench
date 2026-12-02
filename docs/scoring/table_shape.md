@@ -51,7 +51,7 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | fewer than 20 cells in all: too few to judge, however empty | `max_empty_cell_ratio` 0.0 | a table of 3 rows of 6 empty cells (18) | pass | `ts-few-cells` |
 | I | exactly the ratio: it is a most | `max_empty_cell_ratio` 0.5 | a table of 4 rows of 5 cells, 10 empty | pass | `ts-at-ratio` |
-| I | the cells of all tables are pooled: 10 of 20 empty over two tables | `max_empty_cell_ratio` 0.5 | two tables of 10 cells, one full and one empty | pass | `ts-pooled` |
+| I | two tables of 10 cells, one empty: each is under 20 cells, so none is judged | `max_empty_cell_ratio` 0.5 | two tables of 10 cells, one full and one empty | pass | `ts-small-tables` |
 | I | a cell that holds only an image is not empty | `max_empty_cell_ratio` 0.0 | a table of 20 cells that each hold an image | pass | `ts-image-cell` |
 | I | inline markup and one line break in a cell | `no_block_in_cell` | `<table><tr><td>a <b>b</b><sup>1</sup><br>c <code>d</code></td></tr></table>` | pass | `ts-inline` |
 | I | block markup outside every cell | `no_block_in_cell` | `<p>x</p><div>y</div><table><tr><th>h</th></tr></table>` | pass | `ts-block-outside` |
@@ -74,7 +74,8 @@ What it penalizes:
 <!-- cases:table-shape-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | a grid mostly of empty cells | `max_empty_cell_ratio` 0.5 | a table of 5 rows of 8 cells, 36 empty | fail: `36 of 40 cells are empty (90%), more than 50%` | `ts-bloat` |
+| P | a grid mostly of empty cells | `max_empty_cell_ratio` 0.5 | a table of 5 rows of 8 cells, 36 empty | fail: `table 1: 36 of 40 cells are empty (90%), more than 50%` | `ts-bloat` |
+| P | one bloated table among good ones: tables are judged one by one | `max_empty_cell_ratio` 0.5 | a table of 40 filled cells, then a table of 40 cells with 36 empty | fail: `table 2: 36 of 40 cells are empty (90%), more than 50%` | `ts-per-table` |
 | P | cells with white space, a no-break space or a zero-width space are empty | `max_empty_cell_ratio` 0.5 | a table of 20 cells of `&nbsp;` | fail | `ts-no-visible-text` |
 | P | no output at all, on a page that is not blank | `max_tables` 0 | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `ts-no-output` |
 | P | a paragraph in a cell | `no_block_in_cell` | `<table><tr><td>a <p>b</p></td></tr></table>` | fail: `a <p> in a cell: 'a b'` | `ts-p-in-cell` |
@@ -84,7 +85,7 @@ What it penalizes:
 | P | several block elements: the first is named | `no_block_in_cell` | `<table><tr><td><p>a</p><div>b</div></td></tr></table>` | fail: `a <p> in a cell: 'a b' (and 1 more)` | `ts-many-blocks` |
 | P | three tables, when two are allowed | `max_tables` 2 | `<table><tr><td>a</td></tr></table><table><tr><td>a</td></tr></table><table><tr><td>a</td></tr></table>` | fail: `3 tables, more than 2` | `ts-too-many-tables` |
 | P | a table inside a table counts as a table | `max_tables` 1 | `<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>` | fail | `ts-nested-table` |
-| P | every setting that fails is named | `max_empty_cell_ratio` 0.1, `no_block_in_cell`, `max_tables` 1 | a table of 25 cells each holding an empty paragraph, then a second table | fail: `25 of 26 cells are empty (96%), more than 10%; a <p> in a cell: '' (and 24 more); 2 tables, more than 1` | `ts-each-setting` |
+| P | every setting that fails is named | `max_empty_cell_ratio` 0.1, `no_block_in_cell`, `max_tables` 1 | a table of 25 cells each holding an empty paragraph, then a second table | fail: `table 1: 25 of 25 cells are empty (100%), more than 10%; a <p> in a cell: '' (and 24 more); 2 tables, more than 1` | `ts-each-setting` |
 <!-- /cases -->
 
 ## Building a test
