@@ -1,6 +1,6 @@
 # ruff: noqa: E501
-"""Gate 1: acceptance rows of the signed quantity spec v1 (§5 table and §9) that no earlier gate1 file states. Verdicts are the
-spec's own; each parametrisation names the row it comes from. Marked `spec-v1`."""
+"""Gate 1: acceptance rows of the quantity rules that no earlier gate1 file states. Verdicts are the
+rules' own; each parametrisation names the row it comes from. Marked `spec-v1`."""
 import pytest
 
 from metamorphic.gate1 import absent, at, number, order, para, present
@@ -43,7 +43,7 @@ def test_gate1_spec_U7_a_list_comma_space_may_be_deleted_in_the_gold(gold, out, 
 @pytest.mark.parametrize("gold, out", [("(1.13,3.99)", "(1.13, 3.99)")])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_spec_U7_an_inserted_list_space_is_free(gold, out, point):
-    # SP-W (spec_decisions_v15.md:658-662): a space next to punctuation is free both ways, so an inserted blank after the comma costs nothing
+    # a space next to punctuation is free both ways, so an inserted blank after the comma costs nothing
     assert at(gold, para(out), point, 0)
 
 

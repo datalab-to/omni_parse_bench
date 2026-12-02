@@ -113,7 +113,7 @@ def spaced(s: str) -> str:
 def test_a_text_test_passes_with_spaces_dropped_or_inserted_inside_words():
     """A `present` text test passes on its text with its spaces doubled or no-break, and fails on the same page
     with one letter changed. A space of the gold dropped from the page costs one edit at a seam of letters
-    (law `space_charged`, ruling c3.4-U: `Total Due` against `TotalDue`, chain.md): it fails at k0 and passes
+    (law `space_charged`: `Total Due` against `TotalDue`, chain.md): it fails at k0 and passes
     when the budget is the number of spaces dropped; a space put between every character is many edits and
     fails. [M106]
     Why it matters for a score: the squeeze retry is retired, so a text run together or a box-per-character
@@ -450,7 +450,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     `<p>the cat</p><p>the cat</p>` and `<p>the cat the cat</p>` alike (2), and changes only when the copies are
     glued with no space (`the catthe cat` is a longer word: 1 or 0 copies); a leader run stops at the break
     (`<p>a _</p><p>__</p><p>b</p>` does not read as `a b`); and a hyphen at the end of a block joins the next
-    block, as it does across a `<br>` (not across a block: that seam is a blank and costs edits, ruling 15:00); and a `repeat` test with a number reads line by line, so `12 500` is one
+    block, as it does across a `<br>` (not across a block: that seam is a blank and costs edits); and a `repeat` test with a number reads line by line, so `12 500` is one
     copy in `<p>12 500</p>` and none across `<p>12</p><p>500</p>`. [M117]
     Why it matters for a score: these are the only places where a paragraph break and a space differ; the
     documented rules (internals.md: the text view, the hyphen rule, the leader rule; repeat.md) say so.
@@ -477,7 +477,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     assert passes(text_test("a b"), "<p>a _ __ b</p>")
     assert passes(text_test("developers"), "<p>develop-<br>ers</p>")
     # but across a block a hyphen is no Wrap: the seam is a blank, so `develop-</p><p>ers` costs two edits (the
-    # hyphen and the blank): k0 fails, k2 passes (spec_decisions_v15.md:583-587, rulings 14:55 and 15:00)
+    # hyphen and the blank): k0 fails, k2 passes
     assert not passes(text_test("developers"), "<p>develop-</p><p>ers</p>")
     assert passes(text_test("developers", 2), "<p>develop-</p><p>ers</p>")
 

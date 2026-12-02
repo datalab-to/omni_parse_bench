@@ -199,7 +199,7 @@ def test_a_glued_unit_keeps_its_case(x):
 
     for p in (chain.TEXT, chain.WORDS):
         if p == chain.WORDS and quantity.identity(suffix.swapcase(), fold=True) == quantity.identity(suffix, fold=False):
-            continue  # spec v1.5b Q5: at Words a unit written in the other case that folds to the same unit alone is that unit
+            continue  # at Words a unit written in the other case that folds to the same unit alone is that unit
         assert not found(x, page(changed), p), (x, changed, p)
 
 
@@ -219,7 +219,7 @@ def test_a_circled_digit_is_the_digit(x, in_gold):
     circled = x[: m.start()] + "①②③"[int(m[0]) - 1] + x[m.end():]
     assume(not re.search("[0-9]", x[m.end():m.end() + 1]) and not re.search("[0-9.,]", x[max(0, m.start() - 1):m.start()]))
     gold, out = (circled, x) if in_gold else (x, circled)
-    for p in (chain.TEXT, chain.CASED, chain.WORDS):  # spec v1.5 D5: a circled digit is no number, so it is not the digit
+    for p in (chain.TEXT, chain.CASED, chain.WORDS):  # a circled digit is no number, so it is not the digit
         assert not found(gold, page(out), p, 0), (gold, out, p)
 
 

@@ -2,8 +2,8 @@
 """Gate 1, row B7 (and the general one-sided space rule): a gold space after a comma between numbers may be dropped
 at Cased and Words (`(1.13, 3.99)` is found in `(1.13,3.99)`, `12, 19 November` in `12,19 November`), at budget 0, in
 present, order and repeat. A comma that is a thousands mark or a decimal comma is never a free space:
-`1,000` is not `1000`, `1.2` is not `1, 2`. Text keeps the spacing. Spec v1 (R2-2): the free deletion holds only inside explicit bracket or tuple contexts, so the bare-prose cases
-(`12, 19 November`, `1, 2, 3`, `3.5, 4.5 and 6`) are no longer asserted free (asked of 1127-terra-formal-core-critic). The
+`1,000` is not `1000`, `1.2` is not `1, 2`. Text keeps the spacing. The free deletion holds only inside explicit bracket or tuple contexts, so the bare-prose cases
+(`12, 19 November`, `1, 2, 3`, `3.5, 4.5 and 6`) are no longer asserted free. The
 reverse direction (an output space the gold lacks) costs 1 at Cased/Words: see test_gate1_spec_v1.py."""
 import pytest
 
@@ -35,8 +35,8 @@ def test_gate1_B7_present_order_and_repeat(gold, out):
 
 @pytest.mark.parametrize("gold, out", TIGHT[:3])
 def test_gate1_B7_text_keeps_the_spacing(gold, out):
-    # SP-W (spec_decisions_v15.md:658-662; docs/scoring/chain.md "free both ways at every point"): a blank next to punctuation is
-    # free at Text too, so the one-sided space after a comma is no longer kept there
+    # a blank next to punctuation is free both ways at every point (docs/scoring/chain.md), so it is
+    # free at Text too, so the one-sided space after a comma is not kept there
     assert at(gold, para(out), "text")
 
 
@@ -61,7 +61,7 @@ def test_gate1_B7_guard_a_dropped_thousands_or_decimal_comma_is_a_number_change(
     assert not present(gold, para(out), k)
 
 
-# spec v1.5b Q3 (D1): outside brackets a glued comma and a comma-space are different roles: fail at every point and budget
+# outside brackets a glued comma and a comma-space are different roles: fail at every point and budget
 PROSE = [("on 12, 19 November 2012", "on 12,19 November 2012"), ("1, 2, 3", "1,2,3"), ("values 3.5, 4.5 and 6", "values 3.5,4.5 and 6")]
 
 

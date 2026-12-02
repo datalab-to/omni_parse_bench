@@ -1,17 +1,17 @@
 # ruff: noqa: E501
-"""Gate 1, row C10, realigned to the signed quantity spec v1 (U2): a dash with whitespace on both sides is never a sign and a
+"""Gate 1, row C10, the sign rule: a dash with whitespace on both sides is never a sign and a
 glued sign is, so `net −5` and `net − 5` differ at every point and budget (C10's old spaced-sign equivalence is superseded);
 a sign added, dropped or changed fails at any budget. The Han-adjacent and unit-exponent spacing pairs the old file held
-as "free" are NOT asserted either way: the spec does not settle them (sent to 1127-terra-formal-core-critic)."""
+as "free" are NOT asserted either way: the rules do not settle them."""
 import pytest
 
 from metamorphic.gate1 import at, order, para, present
 
 pytestmark = pytest.mark.row("C10")
 
-# SS2 (1117/Hunter, 04:10): with a left operand a sign spaced on both sides is a binary operator and a glued one a Sign: different roles, every point and budget
+# with a left operand a sign spaced on both sides is a binary operator and a glued one a Sign: different roles, every point and budget
 SIGNED = [("shall hold 6% ± 2% here", "shall hold 6% ±2% here"), ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"), ("12.20 -13.20 here", "12.20 - 13.20 here")]
-# SS1: a sign with no left operand (start, an opening bracket, `,` `;` `:` `=`, a Word) is a Sign and the blank before its number costs 1, both ways
+# a sign with no left operand (start, an opening bracket, `,` `;` `:` `=`, a Word) is a Sign and the blank before its number costs 1, both ways
 SS1 = [("net −5 total", "net − 5 total"), ("−0.756", "− 0.756"), ("x = −5", "x = − 5"), ("(−5) net", "(− 5) net"),
        ("− 0.756", "-0.756"), ("loss −5%", "loss − 5%"),
        ("−$5.5 total", "− $5.5 total"), ("$ −5", "$ − 5"), ("USD −5", "USD − 5")]  # SS1b/c: a currency symbol or ISO code is no left operand
@@ -39,7 +39,7 @@ def test_gate1_C10_SS1_the_blank_of_a_sign_with_no_left_operand_costs_one(gold, 
     assert order("alpha", gold, f"<p>alpha</p>{para(out)}", 1)
 
 
-# 08:00 A (Hunter; spec_decisions_v15.md:429) and 08:05: a spaced dash after a Word is a separator, not a Sign, so gold `net -5` against
+# a spaced dash after a Word is a separator, not a Sign, so gold `net -5` against
 # output `net - 5` (and the reverse) is a changed number and fails at every budget.
 @pytest.mark.parametrize("gold, out", [("net -5", "net - 5"), ("net - 5", "net -5")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
@@ -68,8 +68,8 @@ def test_gate1_C10_D25_an_inserted_sign_changes_the_number_so_it_fails_at_every_
     assert not at(gold, para(out), point, k)
 
 
-# 08:00 A (spec_decisions_v15.md:429): the ` - ` of `net - 5 total` is a separator, not a Sign, and its blanks are free next to punctuation
-# (SP-W, spec_decisions_v15.md:660), so the inserted dash costs the one separator edit: gold `net 5 total` fails at budget 0 and passes from 1.
+# the ` - ` of `net - 5 total` is a separator, not a Sign, and its blanks are free next to punctuation
+# (docs/scoring/chain.md), so the inserted dash costs the one separator edit: gold `net 5 total` fails at budget 0 and passes from 1.
 @pytest.mark.parametrize("k", [1, 2, 3])
 def test_gate1_C10_D25_an_inserted_separator_dash_costs_one_edit(k):
     assert not present("net 5 total", para("net - 5 total"), 0)
@@ -79,7 +79,7 @@ def test_gate1_C10_D25_an_inserted_separator_dash_costs_one_edit(k):
 @pytest.mark.parametrize("gold, out", [("周环变化 -0.1% 较", "周环变化-0.1% 较"), ("周环变化-0.1% 较", "周环变化 -0.1% 较"), ("较-3", "较 -3")])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_C10_D8_a_dash_after_a_han_letter_is_a_sign_so_its_spacing_is_free(gold, out, point):
-    # spec v1.5 D8: in unspaced scripts a dash glued before a number after a letter of that script is a Sign
+    # in unspaced scripts a dash glued before a number after a letter of that script is a Sign
     assert at(gold, para(out), point, 0)
 
 
@@ -99,12 +99,12 @@ def test_gate1_C10_a_list_marker_before_a_number_is_no_sign():
 ])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_C10_R6_an_ascii_hyphen_spaced_on_both_sides_is_a_dash_and_a_glued_one_a_sign(gold, out, k):
-    # ruling R6: spacing a hyphen changes its role, so it fails at any budget (tightening a range gains a sign)
+    # spacing a hyphen changes its role, so it fails at any budget (tightening a range gains a sign)
     assert not present(gold, para(out), k)
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
 
 
-# spec v1.5b Q1 (D16: mM is a unit): `kg-1` (an exponent) and `kg -1` (a unit and a signed number) differ at every point and budget
+# (mM is a unit) `kg-1` (an exponent) and `kg -1` (a unit and a signed number) differ at every point and budget
 UNIT_EXPONENT = [("mM kg-1 24 h-1", "mM kg -1 24 h -1"), ("0.010 mol·kg-1 的", "0.010 mol·kg -1 的"),
                  ("conc 0.100 mol·dm -3 here", "conc 0.100 mol·dm-3 here"), ("dm -3", "dm-3"), ("dm-3", "dm -3"), ("kg-1", "kg -1")]
 

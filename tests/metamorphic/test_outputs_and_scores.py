@@ -120,7 +120,7 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
     """An empty html (`""`) fails every loaded test except a `page_near_empty` test, which it passes; a
     `table_cell` test then reads `no tables found`; an empty blocks list fails every layout test with `no block
     covers 50% of its place`; a table with `<td>` outside a `<tr>` is parsed as a table (WHATWG gives it an implied
-    row: 09:35, spec_decisions_v15.md:471), so a form-field test reads its cells in that one row, and a value beside the
+    row), so a form-field test reads its cells in that one row, and a value beside the
     label fails as a cell (present-text.md); and html
     made of unclosed, stray or nested tag characters never raises, giving a verdict for every test. [M140]
     Why it matters for a score: an empty answer costs its tests and a garbled one is graded, never a
@@ -134,7 +134,7 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
         else:
             got = verdict({"blocks": []}, t)
             assert (got.result, got.why) == ("fail", "no block covers 50% of its place"), (t.id, got)
-    # And a table with `<td>` outside a `<tr>` is a table (09:35, spec_decisions_v15.md:471: HTML parsing is the WHATWG
+    # And a table with `<td>` outside a `<tr>` is a table (HTML parsing is the WHATWG
     # tokenizer everywhere, tables included; it gives the cells an implied row): the label's next cell in the row is the
     # stop, so the field is blank and passes, and a value beside the label fails as a cell
     field = text_claims.Present(text_claims.Text("Date of birth:", 0), True, text_claims.Text("__/__/____", 0),

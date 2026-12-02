@@ -1,8 +1,8 @@
 # ruff: noqa: E501
-"""Gate 1, row R12 (signed 13:50): a recognized unit or % right after a number, glued or one space/NBSP, is part of the
+"""Gate 1, row R12: a recognized unit or % right after a number, glued or one space/NBSP, is part of the
 quantity: a bare gold `4.8` fails on `4.8%`, `4.8 %`, `4.8kg`, `4.8 kg`, passes before prose or punctuation (`4.8 in stock`).
 Ambiguous unit words (in, s, m) bind only in approved context: not asserted here. The
-cases are built from the ruling (both directions, k0/k1, Text/Cased/Words, present/absent/order, the number arg, mixed scripts)."""
+cases are built from the rule (both directions, k0/k1, Text/Cased/Words, present/absent/order, the number arg, mixed scripts)."""
 import pytest
 
 from metamorphic.gate1 import absent, at, number, order, para, present

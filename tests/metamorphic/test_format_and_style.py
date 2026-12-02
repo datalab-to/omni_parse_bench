@@ -68,7 +68,7 @@ def test_paragraphs_as_markdown_or_html_get_the_same_text_verdicts(paragraphs):
         if re.fullmatch(r"(?:_ *){3,}", x):
             # A Markdown line of only 3+ `_` (blanks may sit between) is a thematic break (<hr/>),
             # which carries no run, and a
-            # gold 3+ '_' run stays content (12:55 withdrew 12:50(2); spec_decisions_v15.md:533): gold
+            # gold 3+ '_' run stays content: gold
             # '____' passes on '<p>____</p>', and on the <hr/> only when a paragraph of the page has a
             # 3+ '_' run among other text
             assert passes(p, html), (md, html, x)
@@ -172,7 +172,7 @@ def test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict(p):
     assume(last is None or not any(c.isdigit() for c in last.group()))
     assume(last is None or quantity.identity(last.group(), fold=False) is None)
     # (and a word beside an operator (`+ = × ÷ < > ≤ ≥`, or an ASCII `-` with a blank on both sides; an en or
-    # em dash is not one) is an operand, whose raised digit is an exponent: spec_decisions_v15.md:435, 08:30)
+    # em dash is not one) is an operand, whose raised digit is an exponent)
     assume(not re.search(r"[+\u2212=×÷<>≤≥]| - ", answer_text(p)))
     # Given a text or number test; When the page holds its answer, then `<sup>1</sup>`; Then it passes
     assert passes(p, f"<p>{escaped(answer_text(p))}<sup>1</sup></p>")
@@ -335,7 +335,7 @@ def test_adding_a_paragraph_does_not_join_a_text_tests_line_end_hyphen(text, ext
     """A text test that ends in a hyphen and passes on its own paragraph still passes when a paragraph that
     starts with a lowercase letter is added after it. [M22b]
     Why it matters for a score: the chain reads the seam of two blocks after a hyphen as a blank, not a line
-    wrap (1117 14:55 block-seam ruling), so a text ending in a hyphen is found before the next paragraph."""
+    wrap, so a text ending in a hyphen is found before the next paragraph."""
     # Given a text test that ends in a hyphen and passes on its own paragraph
     p = text_claims.Present(text_claims.Text(text, 0))
     assert passes(p, f"<p>{text}</p>")

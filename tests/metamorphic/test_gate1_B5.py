@@ -56,7 +56,7 @@ def test_gate1_B5_deleting_the_letter_before_a_hyphen_never_makes_the_hyphen_a_s
 
 @pytest.mark.parametrize("gold, out", [("Case A12 ok", "Case A-12 ok"), ("GPT4", "GPT-4"), ("COVID19 cases", "COVID-19 cases"), ("Room B7 here", "Room B-7 here")])
 def test_gate1_B5_R3_a_hyphen_added_after_a_letter_is_one_edit_not_a_sign(gold, out):
-    # ruling R3: a hyphen after a letter is no sign, so adding one costs 1 edit: fail at k=0, pass at k>=1
+    # a hyphen after a letter is no sign, so adding one costs 1 edit: fail at k=0, pass at k>=1
     assert not present(gold, para(out), 0)
     for k in (1, 2, 3):
         assert present(gold, para(out), k)

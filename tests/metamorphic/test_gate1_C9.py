@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Gate 1, row C9 (ruling: FIX the implementation): math is read across inline markup. A gold `$U$` is found whether
+"""Gate 1, row C9 (the implementation must change): math is read across inline markup. A gold `$U$` is found whether
 the page styles the whole span, the inside of it, or a part (`$<b>U</b>$`, `<b>$</b>U$`, `$U<i>$</i>`), at Cased and
 Words, in present, order and repeat; the maths inside still counts: `$V$` or `$x^<b>3</b>$` is not `$U$` or
 `$x^2$`. Tests/metamorphic/test_format_and_style::test_inline_styling_does_not_change_a_present_verdict."""

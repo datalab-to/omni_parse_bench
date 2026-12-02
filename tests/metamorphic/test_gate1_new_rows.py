@@ -1,8 +1,8 @@
 # ruff: noqa: E501
 """Gate 1, rows found after the first pass: B15 (exponent letter case), B16 (NUL), B17 (line-start bullet), B7b (`7,2016`),
-B9 leader (a run of em dashes is free in length), B19 (`x[2] and y` on `x and y`), B20 (`12 4` on `12[3] 4`, NO RULING:
+B9 leader (a run of em dashes is free in length), B19 (`x[2] and y` on `x and y`), B20 (`12 4` on `12[3] 4`, no rule yet:
 the legacy verdict is asserted), and the mutation survivors M1 (`4.8` vs `4.8%`), M2 (unit case), M3 (a bare signed number
-in order args). Sources: the Gate 0 triage, the signed rulings, the mutation report."""
+in order args). Sources: the Gate 0 triage, the documented rules, the mutation report."""
 import pytest
 
 from metamorphic.gate1 import at, order, para, present
@@ -39,7 +39,7 @@ def test_gate1_B15_guard_a_changed_exponent_digit_sign_or_unit_fails_at_every_bu
     assert not present(gold, para(out), k)
 
 
-# ---- B16 / R11 / O1 (signed): a NUL is a deleted control, it creates no boundary: `re\x00sign` reads `resign`
+# ---- B16 / R11 / O1: a NUL is a deleted control, it creates no boundary: `re\x00sign` reads `resign`
 @pytest.mark.row("B16")
 @pytest.mark.parametrize("page", ["<p>re\x00sign</p>", "<p>re\x00\x00sign</p>", "<p>re\x07sign</p>"])
 @pytest.mark.parametrize("point", ["text", "cased", "words"])
@@ -58,8 +58,8 @@ def test_gate1_B16_a_nul_makes_no_boundary_so_a_part_of_the_word_is_not_a_witnes
 @pytest.mark.row("B16")
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_B16_R11_a_gold_space_deleted_before_a_nul_separated_word_costs_one(point):
-    # The NUL is dropped (02:05 K, spec_decisions_v15.md:370), so the page reads `resign` and the deleted gold space between two
-    # letters costs 1 (SP, spec_decisions_v15.md:384): it fails at budget 0 and passes at budget 1 (Cased runs at 0 only).
+    # The NUL is dropped, so the page reads `resign` and the deleted gold space between two
+    # letters costs 1 (the space charge, `space_charged`): it fails at budget 0 and passes at budget 1 (Cased runs at 0 only).
     assert not at("re sign", "<p>re\x00sign</p>", point)
     if point == "words":
         assert at("re sign", "<p>re\x00sign</p>", point, 1)
@@ -107,7 +107,7 @@ def test_gate1_B17_guard_an_inline_bullet_is_text_and_a_changed_digit_fails(gold
     assert not present(gold, page, k)
 
 
-# ---- B7b (spec amendment v1.5 D1/D24): `7,2016` is one protected span (decimal role); a changed separator is a role change
+# ---- B7b: `7,2016` is one protected span (decimal role); a changed separator is a role change
 @pytest.mark.row("B7b")
 @pytest.mark.parametrize("gold, out", [("rate 7,2016 per", "rate 7;2016 per"), ("on 7,2016 and", "on 7 2016 and"), ("June 7,2016", "June 7;2016"),
                                        ("June 7, 2016", "June 7,2016"), ("June 7,2016", "June 7, 2016"), ("rate 1,022508 per", "rate 1, 022508 per")])
@@ -172,7 +172,7 @@ def test_gate1_B19_the_marks_of_the_gold_are_compared_at_every_point(gold, out, 
 @pytest.mark.row("B20")
 @pytest.mark.parametrize("k", [0, 1])
 def test_gate1_B20_NO_RULING_a_mark_between_digits_is_not_a_space(k):
-    # legacy (tests/test_runners.py): gold `12 4` fails on `12[3] 4`, and `124` fails on `12[3]4`. No ruling yet.
+    # legacy (tests/test_runners.py): gold `12 4` fails on `12[3] 4`, and `124` fails on `12[3]4`. No rule states it yet.
     assert not present("12 4", para("12[3] 4"), k)
     assert not present("124", para("12[3]4"), k)
 
@@ -187,7 +187,7 @@ def test_gate1_M1_a_bare_gold_number_fails_when_the_page_adds_a_unit_percent_or_
 
 
 # ---- M2 / U1 (spec v1): exact distinct unit IDs never merge, at any point; Words folds a spelling only when it is
-# not itself an exact unit and its fold names exactly one unit (`KG` -> `kg`; `NM` -> `nm` no longer, nM joined the table: v1.5e; not `gb`: GB and Gb; not `MM`: mm and Mm)
+# not itself an exact unit and its fold names exactly one unit (`KG` -> `kg`; `NM` -> `nm` no longer, nM joined the table; not `gb`: GB and Gb; not `MM`: mm and Mm)
 UNIT_DISTINCT = [("70μA", "70μF"), ("5mV", "5MV"), ("3Mb", "3mb"), ("2pF", "2PF"), ("5 mV", "5 MV"), ("3 Mb", "3 mb"), ("2 pF", "2 PF"),
                  ("8GB", "8gb"), ("8 GB", "8 gb"), ("4.8 mm", "4.8 MM"), ("4.8 MB", "4.8 mb"), ("4.8 ms", "4.8 Ms")]
 UNIT_FOLDS = [("10 kg", "10 KG"), ("4.8 kg", "4.8 Kg"), ("4.8kg", "4.8KG")]
@@ -218,7 +218,7 @@ def test_gate1_M2_a_unit_spelling_that_is_no_unit_does_not_resolve_at_text_or_ca
 
 
 @pytest.mark.row("M2")
-@pytest.mark.parametrize("gold, out", UNIT_FOLDS + [(o, g) for g, o in UNIT_FOLDS])   # spec v1.5b Q5: symmetric
+@pytest.mark.parametrize("gold, out", UNIT_FOLDS + [(o, g) for g, o in UNIT_FOLDS])   # symmetric
 def test_gate1_M2_a_unique_fold_resolves_at_words(gold, out):
     assert at(gold, para(out), "words") and present(gold, para(out))
     assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
@@ -233,7 +233,7 @@ def test_gate1_M2_a_changed_unit_letter_fails_at_every_budget_and_point(gold, ou
 
 @pytest.mark.row("M2")
 @pytest.mark.parametrize("reading, page, passes", [
-    ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 NM", True),     # v1.5e: NM/nm is an ambiguous fold (nM), so no Words match is inferred: not printed
+    ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 NM", True),     # NM/nm is an ambiguous fold (nM), so no Words match is inferred: not printed
     ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 nm", False),
     ("Peak emission wavelength 775 nm", "Peak emission wavelength 776 NM", True),
     ("Peak emission wavelength 775 nm", "Peak emission wavelength 775 mm", True),

@@ -109,7 +109,7 @@ def test_a_decimal_with_a_trailing_zero_added_or_dropped_is_not_a_copy(whole, fr
     assert not passes(repeat.Repeat(text_claims.Number(gold), k + 1), pg), (gold, others)
 
 
-# A currency sign binds into the Quantity (qty_atomic, docs/scoring/chain.md:33; quantity_spec_v1.5m.md:75), so `$1` is one
+# A currency sign binds into the Quantity (qty_atomic, docs/scoring/chain.md:33), so `$1` is one
 # Quantity and no copy of the Number `1`: the currency wrappings are not in this list (the next test pins them).
 WRAPS = ["{}", "({})", "{}.", "{},", "{}, then", "see {}", "{}. Next", " {} "]
 
@@ -136,8 +136,8 @@ def test_what_present_ignores_around_a_number_leaves_the_count_alone(gold, wraps
 def test_a_number_after_a_currency_sign_is_one_quantity_and_no_copy_of_the_number(gold, wrap, rnd):
     """A repeat test of a number with no currency sign of its own does not count a copy written after one (`$1` is
     one Quantity, not the Number `1`), and counts the plain copies beside it. [M240]
-    Why it matters for a score: as for M34d, with the Quantity precedence of the signed spec (currency binds in:
-    docs/scoring/chain.md:33, quantity_spec_v1.5m.md:75). A gold in parentheses (`(1)`) is the exception the
+    Why it matters for a score: as for M34d, with the Quantity precedence (currency binds in:
+    docs/scoring/chain.md:33). A gold in parentheses (`(1)`) is the exception the
     chain makes: the currency sign stays a symbol before `(`, so `$(1)` holds the Quantity 1 in parentheses and
     `present` finds `(1)` there, and repeat counts it."""
     assume(not any(c in gold for c in "$€"))
@@ -191,7 +191,7 @@ def test_a_group_of_digits_is_not_counted_across_a_cell_a_paragraph_or_a_space(a
     its own after a cell of another number (`12 | 500`); a copy after a space (`Total 12 500`, `1 000 000`)
     counts too, as the chain reads a space between digit runs as two Quantities and `present` finds either; a
     test of a number grouped by a space (`12 500`) fails on a page that writes its groups in two cells or
-    paragraphs, and passes across a line break (`<br>`), which stays free (SD:586-587). [M34g]
+    paragraphs, and passes across a line break (`<br>`), which stays free. [M34g]
     Why it matters for a score: repeat counts the places `present` finds, so a block break between two digit
     runs is a charged blank and a figure is not counted across two cells that merely sit side by side."""
     assume(a != g)
