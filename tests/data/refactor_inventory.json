@@ -687,7 +687,7 @@
     "markdown": 13,
     "normalize": 16,
     "reader": 12,
-    "views": 97
+    "views": 98
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
@@ -719,13 +719,13 @@
     "numbers": 5,
     "quantifiers": 1,
     "repeat": 26,
-    "runners": 45,
+    "runners": 46,
     "schema": 2,
     "score": 3,
     "table_cells": 27,
     "table_shape": 3,
     "tests": 38,
-    "text_claims": 83,
+    "text_claims": 84,
     "unit_tests": 3,
     "verbatim": 11
    },

@@ -52,7 +52,8 @@ def test_the_table_replaces_pylatexenc_only_where_pylatexenc_is_wrong():
     from pylatexenc import latex2text
 
     db = latex2text.get_default_latex_context_db()
-    # (and `\boxtimes`, `\blacksquare`: pylatexenc reads them ⊠ and ▪, the maths operator and the filled square;
+    # (and `\boxtimes`, `\blacksquare`: pylatexenc reads them ⊠ and ▪, the maths operator and the filled
+    # square;
     # a form that draws its checked box with them means the box: Hunter 2026-12-02 checkbox rules)
     assert {k for k in texsymbols.SYMBOLS if db.get_macro_spec(k) is not None} == {
         "eth", "backslash", "boxtimes", "blacksquare"}
@@ -79,7 +80,8 @@ def test_a_glyph_pylatexenc_writes_folds_with_the_one_katex_renders(pylatexenc_c
 
 @pytest.mark.parametrize("latex, gold", [(r"\Longleftrightarrow", "⟺"), (r"\Longleftrightarrow", "⇔"),
                                          (r"\blacktriangle", "▴"),
-                                         (r"\barwedge", "⌅"), (r"\barwedge", "⊼"), (r"\blacksquare", "■"), (r"\blacksquare", "☒")])
+                                         (r"\barwedge", "⌅"), (r"\barwedge", "⊼"),
+                                         (r"\blacksquare", "■"), (r"\blacksquare", "☒")])
 def test_a_gold_in_either_glyph_of_these_commands_still_passes(latex, gold):
     assert passes(f"a{gold}b", rf"<p>$a {latex} b$</p>")
 
