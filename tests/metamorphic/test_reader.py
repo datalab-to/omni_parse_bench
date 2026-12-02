@@ -5,6 +5,7 @@ boundaries. The loaded strings are the gold's own."""
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from hypothesis import assume, given
 from hypothesis import strategies as st
@@ -122,6 +123,23 @@ def test_two_writings_of_one_page_read_as_the_same_tokens(x, how):
     assert tokens(page) == tokens(f"<p>{e}</p>"), page
 
 
+# the reader without the rules that change what a token holds: the text fold, a leading dot, a math span, and the
+# dash fold (a dash variant is a `-` token, design-deltas.md `dash_signs`)
+KEEPS_THE_TEXT = set(reader.RULES) - {"text_fold", "leading_dot", "math_spans", "dash_signs"}
+
+
+def nfkc(s: str) -> str:
+    """A unit's compatibility character is its NFKC spelling in the Quantity that holds it (`0 µM` reads `0 μM`;
+    spec Q4, qtyscan)."""
+    return unicodedata.normalize("NFKC", s)
+
+
+def written(s: str) -> str:
+    """The text as the reader keeps it: a control character (U+0007) is deleted (spec O1, builder.text)
+    and a tab, a line feed and a carriage return stay."""
+    return "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")
+
+
 @relation(HOLDS, domain="every loaded text string x the same string as gold and as the text of a page",
           pool="text, order, repeat, table_cell")
 @given(st.sampled_from(STRINGS))
@@ -131,11 +149,10 @@ def test_tokens_cover_the_text(x):
     Why it matters for a score: tokens are fixed for an output and nothing is lost between the reader and a verdict, so
     a reason can quote the text it points at."""
     assume(not RESERVED.search(x))
-    # the reader without the rules that change what a token holds (the text fold, a leading dot, a math span)
-    toks = reader.tokenize(x, rules=set(reader.RULES) - {"text_fold", "leading_dot", "math_spans"})
+    toks = reader.tokenize(x, rules=KEEPS_THE_TEXT)
     joined = "".join(t.text for t in toks)
     squeezed = re.sub(r"(?<=[\u3040-\u30ff\u4e00-\u9fff])\s+(?=[\u3040-\u30ff\u4e00-\u9fff])", "", x)
-    assert re.sub(r"\s+", "", joined) == re.sub(r"\s+", "", squeezed), (x, joined)
+    assert nfkc(re.sub(r"\s+", "", joined)) == nfkc(re.sub(r"\s+", "", written(squeezed))), (x, joined)
     assert all(joined[t.start:t.end] == t.text for t in toks)
 
 
@@ -154,7 +171,20 @@ def test_case_and_a_footnote_mark_change_no_token_boundary(x, data):
         return list(reader.read(f"<p>{escaped(text)}</p>").tokens)
 
     base = read(x)
-    ws = [i for i, t in enumerate(base) if t.cls == "Word" and t.text.isalpha() and t.text.swapcase() != t.text]
+    # a Code (a run of words joined by hyphens that holds a digit, `Noël-Hôpital-Écrit003`) ends at a mark inside
+    # it, so the part before the mark reads as a hyphenated word: outside this relation (reader.md, codes)
+    assume(not any(
+        a.cls == b.cls == "Word" and m.cls == "Sym" and m.text == "-" and a.end == m.start and m.end == b.start
+        for a, m, b in zip(base, base[1:], base[2:], strict=False)
+    ))
+    # a unit written after a number takes a mark glued to it as its exponent (`242 h<sup>1</sup>` is `242 h¹`,
+    # reader.md `sup_exponent`): that Word is outside this relation
+    ws = [
+        i for i, t in enumerate(base)
+        if t.cls == "Word" and t.text.isalpha() and t.text.swapcase() != t.text
+        and not (i and base[i - 1].cls == "Qty" and base[i - 1].end == t.start)
+        and not (i > 1 and base[i - 1].cls == "Space" and base[i - 2].cls == "Qty")
+    ]
     assume(ws)
     i = data.draw(st.sampled_from(ws))
     w = base[i]
@@ -177,9 +207,9 @@ def test_every_real_text_string_is_hidden_by_markup_and_is_covered_by_its_tokens
     n = 0
     for x in sorted({x for t in TESTS for x in text_strings(t.params)}):
         if not x.strip() or RESERVED.search(x): continue
-        toks = reader.tokenize(x)
-        assert re.sub(r"\s+", "", "".join(t.text for t in toks)) == re.sub(r"\s+", "", re.sub(
-            r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", x)), x
+        toks = reader.tokenize(x, rules=KEEPS_THE_TEXT)
+        assert nfkc(re.sub(r"\s+", "", "".join(t.text for t in toks))) == nfkc(re.sub(r"\s+", "", re.sub(
+            r"(?<=[぀-ヿ一-鿿])\s+(?=[぀-ヿ一-鿿])", "", written(x)))), x
         if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS and loadable("absent", x):
             hidden = f'<p>Other text on the page.</p><span style="display:none">{escaped(x)}</span>'
             assert not passes("present", x, hidden) and passes("absent", x, hidden), x
