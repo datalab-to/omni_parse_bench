@@ -53,4 +53,9 @@ def test_a_math_word_with_its_raised_digits_is_not_a_second_copy(cell):
 
 @pytest.mark.parametrize("page", ["<p>the area is $x^{2}$ and $cm^{2}$</p>"])
 def test_an_operand_exponent_in_math_stays_an_exponent(page):
-    assert not at("the area is x2", page, "Cased")
+    # a letter with its raised digit is the digit of the word (`x2`); the digits of any other math exponent
+    # are exact
+    assert at("the area is x2", page, "Cased")
+    assert not at("the area is x3", page, "Cased")
+    assert not at("the area is x2 and cm2", page, "Cased")
+    assert not at("the area is x2 and cm3", page, "Cased")

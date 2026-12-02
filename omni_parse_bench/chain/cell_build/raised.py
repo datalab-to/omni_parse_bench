@@ -233,6 +233,12 @@ def _raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: 
                 out[x] = c._replace(sym=c.sym + "+")
 
 
+_MATH_LETTER_EXPONENT = regex.compile(
+    r"(?:\$\s*(?:\\[A-Za-z]+|\p{L})\s*\^\s*\{?\s*\d{1,3}\s*\}?\s*\$"
+    r"|\\\(\s*(?:\\[A-Za-z]+|\p{L})\s*\^\s*\{?\s*\d{1,3}\s*\}?\s*\\\))"
+)
+
+
 def _sup_digits(tokens: list[Token], i: int) -> bool:
     """A mark of one to three digits written right after a letter (`m<sup>2</sup>`, `Leng<sup>1</sup>`)."""
     t = tokens[i]

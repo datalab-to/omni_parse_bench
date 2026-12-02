@@ -11,7 +11,7 @@ import regex
 from ...math import quantity
 from ..core import _SUPERSCRIPTS, Cell
 from ...reading.reader import MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from .raised import _raised_glyph_run, _raised_run
+from .raised import _MATH_LETTER_EXPONENT, _raised_glyph_run, _raised_run
 
 
 def _raised_exponent_pass(
@@ -27,6 +27,28 @@ def _raised_exponent_pass(
             if (c.tok, c.sym) in raised and p > 0 and c.kind in ("m", "d"):
                 out[p] = Cell(c.sym, c.kind, c.tok, False, True, False, c.group)
                 out[p - 1] = out[p - 1]._replace(end=False)
+        _bare_math_exponents(out, tokens, pieces)
+
+
+def _bare_math_exponents(out: list[Cell], tokens: list[Token], pieces: list) -> None:
+    """the raised digit of a math span that is only a letter with it (`$x^2$`, `$\\chi^{2}$`), with no
+    operator beside the operand, is the digit of the word, as `x<sup>2</sup>` is: a gold's glued `x2` meets it
+    at no cost (the cell is charged as the continuation of a run, not as a form change). An operator beside
+    the operand keeps the exponent."""
+    for tok in {c.tok for c in out if c.kind == "m"}:
+        t = tokens[tok]
+        if t.cls != MATH or not _MATH_LETTER_EXPONENT.fullmatch(t.text):
+            continue
+        at = [x for x, (i, _) in enumerate(pieces) if i == tok]
+        if not at:
+            continue
+        after = at[-1] + 1 + (at[-1] + 1 < len(pieces) and pieces[at[-1] + 1][1].cls == SPACE)
+        bef = at[0] - 1 - (at[0] - 1 >= 0 and pieces[at[0] - 1][1].cls == SPACE)
+        if _operator_at(pieces, after, False) or _operator_at(pieces, bef, True):
+            continue
+        for p, c in enumerate(out):
+            if c.tok == tok and c.kind == "m" and len(c.sym) == 1 and c.sym in _SUPERSCRIPTS:
+                out[p] = c._replace(cont=True)
 
 
 _OPERATORS = frozenset("+\u2212=\u00d7\u00f7<>\u2264\u2265")
