@@ -529,6 +529,9 @@ def _padded_plain(body: str) -> str | None:
     return None if "$" in body else body.strip() or None
 
 
+_BARE_PERCENT = re.compile(r"(?<!\\)%")
+
+
 def _read(body: str) -> str:
     """A math span's body as the text it renders: letters and plain symbols as written, LaTeX converted."""
     inner = body.strip()
@@ -536,6 +539,9 @@ def _read(body: str) -> str:
     dense = mathspans.dense(body)
     if mathspans.SPACED_DIGITS.fullmatch(body): return dense
     if not mathspans.has_markup(body): return inner
+    # a percent sign in a span is a percent sign (the page's `\%` was read plain before the span was found),
+    # not the start of a TeX comment that would drop the rest of the span
+    dense = _BARE_PERCENT.sub(r"\\%", dense)
     try:
         t = _latex_converter().latex_to_text(dense, latex_context=_walker_context())
     except Exception:
