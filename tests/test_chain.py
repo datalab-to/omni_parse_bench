@@ -420,3 +420,24 @@ def test_a_raised_ordinal_suffix_reads_as_the_plain_ordinal(digits, suffix, poin
 def test_a_raised_ordinal_suffix_is_the_glyph_ordinal():
     assert ok("12ᵗʰ", "<p>12<sup>th</sup></p>") and ok("12th", "<p>12ᵗʰ</p>")
     assert not ok("12th", "<p>12<sup>st</sup></p>")
+
+
+# a lowered digit is one form, glyph or `<sub>`, inside any token: a digit-led formula too
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("gold, out", [
+    ("2SO₂(g)", "2SO<sub>2</sub>(g)"), ("=2SO₃(g)", "=2SO<sub>3</sub>(g)"),
+    ("2SO₃(g)在", "2SO<sub>3</sub>(g)在"),
+    ("2SO₂(g)+O₂(g)=2SO₃(g)", "2SO<sub>2</sub>(g)+O<sub>2</sub>(g)=2SO<sub>3</sub>(g)"),
+    ("SO₂", "SO<sub>2</sub>"), ("H₂O", "H<sub>2</sub>O"),
+])
+def test_a_lowered_digit_is_one_form_in_a_digit_led_formula(gold, out, point):
+    assert ok(gold, f"<p>{out}</p>", point), (gold, out, point)
+    wrong = out.replace("<sub>2</sub>", "<sub>3</sub>", 1) if "<sub>2" in out else out.replace(
+        "<sub>3</sub>", "<sub>2</sub>", 1)
+    assert not ok(gold, f"<p>{wrong}</p>", point), (gold, wrong, point)
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+def test_a_raised_digit_is_one_form_in_a_digit_led_word(point):
+    assert ok("2SO²(g)", "<p>2SO<sup>2</sup>(g)</p>", point)
+    assert not ok("2SO²(g)", "<p>2SO<sup>3</sup>(g)</p>", point)

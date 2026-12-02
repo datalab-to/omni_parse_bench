@@ -16,7 +16,7 @@ import unicodedata
 import regex
 
 from ...math import quantity
-from ..core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
+from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
 from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
 from .raised import _free_raised_blanks, _no_alnum_or_raised, _raised_mark_touch, _raised_run, _sup_digits
 from .exponents import _EXPONENT, _glyph_marks, _raised_exponent_pass
@@ -311,6 +311,16 @@ def cells(
                 out[x] = c._replace(sym=c.sym + "+")
     if not gold and text and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:
         out = _free_raised_blanks(out, tokens, cased)
+    if "quantity_spec" in rules:
+        # a lowered or raised digit glyph inside a word (`2SO₂`, `2SO²`) is the digit of the word, as the
+        # page's `<sub>` or `<sup>` digit is
+        for x, c in enumerate(out):
+            if c.kind != "d" or tokens[c.tok].cls != WORD:
+                continue
+            if cased and c.sym in _SUBSCRIPTS:
+                out[x] = c._replace(sym=str(ord(c.sym) - 0x2080), kind="z")
+            elif gold and c.sym in _SUPERSCRIPTS:
+                out[x] = c._replace(kind="g")
     return out
 
 
