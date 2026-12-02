@@ -19,7 +19,7 @@ Each line is a rule the 1.10.0 formal specification (kept outside this repositor
   words. Latin camel case and a letter next to a digit are identifiers and are never cut; only a lower-case letter then
   an upper-case one of a cased non-Latin script is a seam, and a region anchor takes no seam at all (M221, M229).
 - **The format guard stays.** A negative `format` test is still failed by a page that writes no mark of that kind
-  (`fm-neg-no-marks`); the `format_locator` rule is retired (M230).
+  (`fm-neg-no-marks`); the `format_locator` rule is retired (M230). The contract is in [schema.md](schema.md#blank-fields-and-the-negative-format-test).
 - **A gold's space between a number and its unit is free (`gold_glued_units`).** The design makes a gold-side space free
   (section 3) and a number with its unit one atomic quantity (section 5), which together fail `10 kg` against `10kg`. The
   gold that spaces a number and its unit, `%` or currency sign is also read glued, at Cased and Words: a page that glues

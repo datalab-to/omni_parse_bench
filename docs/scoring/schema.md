@@ -12,7 +12,7 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 - **Gate on an empty output** (an output supplied but holding nothing a reader sees): `fail` fails it; `blank`
   (a bare negative test) passes it only on a page whose gold holds a `page_near_empty` test; `count` lets the
   statistic decide (`repeat` fails it, `page_near_empty` passes it).
-- **Point.** The point of the normalizer chain a claim is read at (`chain.md`); locators read Words with
+- **Scoring point.** The point of the chain a claim is read at ([chain.md](chain.md)); locators read Words with
   budget 0.
 
 <!-- schema -->
@@ -38,7 +38,7 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | format | html | marks | Words | context match; the span carries the marks; no spill | exists | 0 | fail |
 | format.absent | html | marks | Words | context match (locator); the span carries a forbidden mark (claim) | locator_and_not_exists | 0 | fail |
 
-## The rules
+## What the contract adds
 
 What the contract (`schema.py`) adds to the chain's and the reader's rules ([chain.md](chain.md), [reader.md](reader.md)):
 
@@ -49,7 +49,7 @@ What the contract (`schema.py`) adds to the chain's and the reader's rules ([cha
 - The loader lints `order` tests (`tests.order_lint`): `before` and `after` the same text or one inside the other, which it warns of (it does not refuse). The check that either text is found more than once in the page's reference text (the transcription the test was written from) is implemented (`check(pages, references=...)`) but not run unless asked: a dataset ships no transcription today.
 - Per-claim budgets: an `order` test keeps the budget of `before` and of `after` separately (`text_claims.Order.budgets`); when the two args have the same `max_diffs`, they share it.
 
-## Blank fields and the format locator
+## Blank fields and the negative `format` test
 
 - A blank field's label outside a table cell is read on the region relation: each copy of the label (at Words, in one cell or paragraph, not inside a longer stop) opens a region to the next stop or the next copy of the label, blank when it holds only white space and placeholder symbols (`_ . · …`), once the printed mask (if the test has one) is taken out once; what comes before the label in its block must be blank or another label or stop. A label in a table cell is read on the grid (`present-text.md`, "Blank fields"); on a page with a table the cell reader cannot parse, the plain reading of the text applies throughout.
 - A negative `format` test is a locator and a claim (`locator_and_not_exists`): the context must be found, and no occurrence carries a forbidden mark. It is still read only on an output that writes a mark of that kind somewhere (cases `fm-neg-no-marks`, `fm-neg-empty-element`): a system that never writes marks gets no credit for not marking.
