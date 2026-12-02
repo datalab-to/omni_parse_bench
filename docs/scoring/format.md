@@ -56,8 +56,8 @@ reads it, so `**x**` and `<strong>x</strong>` are the same marks (case fm-markdo
 output are text, not marks (case fm-raw-markdown), and an html tag inside the markdown is read as html (case
 fm-markdown-html). Markdown has no superscript or subscript and no single-tilde
 strikethrough, so a markdown-only output cannot carry them. Not marks: a heading or a table heading (drawn bold),
-`<mark>`, a link, a class, a Unicode superscript, mathematical bold letters, and LaTeX other than a script (cases fm-heading, fm-th,
-fm-mark-element, fm-link, fm-class, fm-unicode-sup, fm-math-bold-letters, fm-latex-not-bold). A subscript or superscript
+`<mark>`, a link, a class, mathematical bold letters, and LaTeX other than a script (cases fm-heading, fm-th,
+fm-mark-element, fm-link, fm-class, fm-math-bold-letters, fm-latex-not-bold). A subscript or superscript
 written inside inline or display maths (`$..$`, `$$..$$`, `\(..\)`, `\[..\]`) is the `sub` or `sup` mark on that text, with the
 base before it plain: `$V_1$`, `$V_{1}$` and `\(V_1\)` read as `V<sub>1</sub>`, `$\mathrm{LC}_{50}$` as `LC<sub>50</sub>` and
 `$x^{2}$` as `x<sup>2</sup>`; a script is one character, one command or a braced group of those, and `\mathrm`, `\text` and similar groups
@@ -69,9 +69,17 @@ the like, `\left` and `\right` (case fm-latex-times). A span with a command that
 `absent` test fails on one (case fm-latex-sub-absent). Maths in `<code>`, `<pre>`, `<kbd>` or `<samp>` (inline code and
 fences in markdown too) is not read. A script read from maths is evidence for an absent `sub` or `sup` test only: the output
 must show a mark somewhere before a negative test can pass, and `$x_1$` is no mark for an absent bold, italic, underline or
-strike test (case fm-latex-absent-bold). The other ways to write a script (Unicode `₂` `²`, `\textsubscript`,
-`\textsuperscript`) are still not marks: that is the reader's standing rule for Unicode, and an output can write HTML or
-maths. Text inside `<math>` carries no
+strike test (case fm-latex-absent-bold). A raised or lowered character is one form however it is
+written (one form: glyph = `<sup>` = math script, Hunter 2026-12-02): a Unicode superscript or subscript glyph (`²`, `₂`,
+`⁻¹`, `ᵗʰ`, `⁽¹⁾`) carries the `sup` or `sub` mark exactly as `<sup>` and `<sub>` do, and its letter or digit is compared as
+its base character (`²` is `2`; cases fm-unicode-sup, fm-unicode-sub); so does the text of a `<math>` element that holds a
+script, read as the maths it holds (case fm-math-element-sup). Forms mix inside one span (`¹<sup>2</sup>` is all
+superscript, case fm-glyph-mixed), a plain digit is not raised (case fm-glyph-plain-digit), a glyph of the
+other script is not the mark asked (case fm-glyph-sub-for-sup), a glyph or a maths script on the neighbour runs onto it as
+a `<sup>` does (case fm-glyph-neighbour), and an `absent` test fails on a glyph or a maths script as on `<sup>` (cases
+fm-glyph-absent, fm-latex-sup-absent). A glyph read this way is evidence for an absent `sub` or `sup` test only, as a maths
+script is. `™` and `℠` are not raised letters, and a glyph whose base is not ASCII is not read. `\textsubscript` and
+`\textsuperscript` are still not marks. Other text inside `<math>` carries no
 mark, and nothing in a script, a comment or the head is read (cases fm-in-math, fm-hidden); code is read like any
 other text (case fm-in-code).
 
@@ -137,8 +145,16 @@ other text (case fm-in-code).
 | P | a link is drawn underlined but is not a mark | underline on `total`, context `the total due` | `the <a href='#'>total</a> due` | fail: `the span lacks ['underline']` | `fm-link` |
 | P | markdown markers written into an html output | bold on `total`, context `the total due` | `the **total** due` | fail: `the context is not in the output` | `fm-raw-markdown` |
 | P | mathematical bold letters read as the letters, not as a mark | bold on `total`, context `the total due` | `the 𝐭𝐨𝐭𝐚𝐥 due` | fail: `the span lacks ['bold']` | `fm-math-bold-letters` |
-| P | a Unicode superscript is not `<sup>` | sup on `2`, context `x2 + 1` | `x² + 1` | fail: `the span lacks ['sup']` | `fm-unicode-sup` |
+| I | a Unicode superscript is `<sup>` | sup on `2`, context `x2 + 1` | `x² + 1` | pass | `fm-unicode-sup` |
+| I | a Unicode subscript is `<sub>` | sub on `2`, context `H2O` | `H₂O` | pass | `fm-unicode-sub` |
+| I | a glyph and `<sup>` in one span are one superscript | sup on `12`, context `x12 + 1` | `x¹<sup>2</sup> + 1` | pass | `fm-glyph-mixed` |
+| P | a plain digit is no superscript | sup on `2`, context `x2 + 1` | `x2 + 1` | fail: `the span lacks ['sup']` | `fm-glyph-plain-digit` |
+| P | a subscript glyph where a superscript is asked | sup on `2`, context `x2 + 1` | `x₂ + 1` | fail: `the span lacks ['sup']` | `fm-glyph-sub-for-sup` |
+| P | a glyph on the neighbour runs onto the text around the span | sup on `2`, context `x23 + 1` | `x<sup>2</sup>³ + 1` | fail: `['sup'] runs onto the text around the span` | `fm-glyph-neighbour` |
+| P | an absent-superscript test fails on a glyph | not sup on `2`, context `x2 + 1` | `x² + 1` | fail: `the span carries ['sup']` | `fm-glyph-absent` |
 | I | a superscript written in maths is a superscript | sup on `2`, context `x2 + 1` | `$x^{2}$ + 1` | pass | `fm-latex-sup` |
+| P | an absent-superscript test fails on a maths superscript | not sup on `2`, context `x2 + 1` | `$x^{2}$ + 1` | fail: `the span carries ['sup']` | `fm-latex-sup-absent` |
+| I | a script in a `<math>` element is a superscript | sup on `2`, context `x2 + 1` | `<math>x^{2}</math> + 1` | pass | `fm-math-element-sup` |
 | I | a subscript written in inline maths is a subscript | sub on `1`, context `the volume V1 was` | `the volume $V_1$ was` | pass | `fm-latex-sub` |
 | I | the same in `\(..\)`, with braces | sub on `1`, context `the volume V1 was` | `the volume \(V_{1}\) was` | pass | `fm-latex-sub-paren` |
 | I | a `\mathrm` base is plain context | sub on `50`, context `LC50` | `$\mathrm{LC}_{50}$` | pass | `fm-latex-sub-mathrm` |

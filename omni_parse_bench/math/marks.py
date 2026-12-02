@@ -27,13 +27,16 @@ Markdown is a vendor's output: the harness turns it into HTML (`markdown.to_html
 it, so `**x**` and `<strong>x</strong>` are the same marks by construction, and an HTML tag inside the
 markdown (`H<sub>2</sub>O`) is read as HTML. Markdown has no superscript or subscript and no single-tilde
 strikethrough, so a markdown-only output cannot carry them. Not a mark: a heading or `<th>` (drawn bold, not
-marked), `<mark>`, `<a>`, `<kbd>`, Unicode superscript characters, and LaTeX, except a subscript or
+marked), `<mark>`, `<a>`, `<kbd>`, and LaTeX, except a subscript or
 superscript written inside inline or display maths (`$V_1$`, `\\(x^{2}\\)`, `$\\mathrm{LC}_{50}$`):
 `maths` reads it as `V<sub>1</sub>`, the base before the script plain, when the whole span is simple (letters,
 digits, signs, `\\mathrm{}`/`\\text{}` groups, argument-less commands such as `\\mu` and `\\times`, scripts of
 those); a span with a command that takes an argument (`\\frac`, `\\sqrt`), a nested script or no script is
-left as written, and maths in code is not read. Text inside `<math>` carries
-no mark. `read` hides what the text view hides, in two steps. `reader.visible_html` (hidden text on, alt text
+left as written, and maths in code is not read. A Unicode superscript or subscript
+glyph (`²`, `₂`, `⁻¹`, `ᵗʰ`, `⁽¹⁾`) is the same form: it carries the `sup` or `sub` mark as `<sup>` and
+`<sub>` do (one form: glyph = `<sup>` = math script, Hunter 2026-12-02), and so does text of a `<math>`
+element that holds a script (`<math>x^2</math>`); the other text inside `<math>` carries no mark. `read`
+hides what the text view hides, in two steps. `reader.visible_html` (hidden text on, alt text
 kept) first takes out a CDATA section in an HTML body, an element with a `hidden` attribute or a
 `display:none` or `visibility:hidden` style, and `<template>` and `<noscript>`. Then `views`' own patterns
 take out a comment, a doctype, and a `<script>`, `<style>`, `<head>` or `<title>` that an end tag closes,
@@ -261,10 +264,44 @@ class _Reader(HTMLParser):
         if not data:
             return
         marks = self.stack[-1][3] if self.stack else frozenset()
+        if not self.inert and not data.isascii() and any(_glyph_kind(c) for c in data):
+            # Note: one form: a Unicode script glyph carries the mark `<sup>`/`<sub>` does, on its own run
+            start = 0
+            for k in range(len(data) + 1):
+                if k == len(data) or _glyph_kind(data[k]) != _glyph_kind(data[start]):
+                    kind = _glyph_kind(data[start])
+                    self._add(data[start:k], _glyph_marks(marks, kind) if kind else marks)
+                    start = k
+            return
+        self._add(data, marks)
+
+    def _add(self, data: str, marks: frozenset[str]) -> None:
+        if not data:
+            return
         if self.runs and self.runs[-1][1] == marks:
             self.runs[-1][0].append(data)
         else:
             self.runs.append(([data], marks))
+
+
+@functools.cache
+def _glyph_kind(c: str) -> str | None:
+    """`sup` or `sub` for a Unicode superscript or subscript glyph whose base is ASCII (`²` `₂` `ᵗ` `ʰ` `⁽`
+    `₊`), else None. `™` and `℠` are trademark signs, not raised letters."""
+    if c in "\u2120\u2122":
+        return None
+    d = unicodedata.decomposition(c).split()
+    if not d or d[0] not in ("<super>", "<sub>") or not all(int(h, 16) < 128 for h in d[1:]):
+        return None
+    return "sup" if d[0] == "<super>" else "sub"
+
+
+def _glyph_marks(marks: frozenset[str], kind: str) -> frozenset[str]:
+    """The marks of a glyph in a context of `marks`: its script replaces the other, and is flagged as read
+    when the markup did not already make it (so it is evidence for an absent `sub`/`sup` test only)."""
+    other = "sub" if kind == "sup" else "sup"
+    flag = frozenset() if kind in marks else frozenset({FROM_MATHS})
+    return (marks - {other}) | {kind} | flag
 
 
 _WRAP = re.compile(r"\\(?:mathrm|mathit|mathbf|mathsf|mathtt|mathnormal|text|textrm|textit|textbf|textsf|"
@@ -397,6 +434,8 @@ def maths(body: str) -> str | None:
     return "".join(got[0]) if got and got[2] else None
 
 
+# a `<math>` element holding only text (LaTeX with a script): read as the maths it holds
+_MATH_ELEMENT = re.compile(r"<math\b[^>]*>([^<>]*)</math\s*>", re.I)
 _CODE = re.compile(r"<(code|pre|kbd|samp)\b[^>]*>", re.I)
 
 
@@ -428,6 +467,7 @@ def with_scripts(html: str) -> str:
     """`html` with each inline or display maths span (`$..$`, `$$..$$`, `\\(..\\)`, `\\[..\\]`) that `maths`
     reads written as its markup, so `read` sees `V<sub>1</sub>` where the output has `$V_1$`. Maths in code is
     left alone."""
+    html = _MATH_ELEMENT.sub(lambda m: r if (r := maths(m[1])) is not None else m[0], html)
     if "$" not in html and "\\(" not in html and "\\[" not in html:
         return html
     code = _code_ranges(html) if _CODE.search(html) else []

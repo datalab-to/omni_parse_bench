@@ -7,6 +7,7 @@ from __future__ import annotations
 from omni_parse_bench.scorers.unit_tests import layout_format
 
 import string
+import unicodedata
 
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
@@ -241,18 +242,19 @@ def test_code_and_preformatted_text_carry_marks_like_any_other_text(phrase, kind
     assert passes(fmt(*phrase, kind=kind), html)
 
 
-@relation(HOLDS, domain="8 pages: LaTeX, Unicode scripts, raw markdown and other elements that are not marks")
+@relation(HOLDS, domain="7 pages: LaTeX, raw markdown and other elements that are not marks")
 @given(st.sampled_from([
-    ("x", "2", "<p>x$^{2}$ and more</p>", "sup"), ("x", "2", "<p>x² and more</p>", "sup"),
+    ("x", "2", "<p>x$^{2}$ and more</p>", "sup"),
     ("h", "2", "<p>h$_2$o and more</p>", "sub"), ("the ", "total", "<p>the **total** due</p>", "bold"),
     ("the ", "total", "<p>the <mark>total</mark> due</p>", "bold"), ("the ", "total", "<p>the <a href='#'>total</a> due</p>", "underline"),
     ("the ", "total", "<table><tr><th>the total</th></tr></table>", "bold"), ("the ", "total", "<h2>the total</h2>", "bold"),
 ]))
-def test_latex_unicode_scripts_raw_markdown_and_other_elements_are_not_marks(case):
-    """`$x^{2}$`, a Unicode superscript, `**x**` written in an HTML output, `<mark>`, `<a>`, a heading and a table
+def test_latex_raw_markdown_and_other_elements_are_not_marks(case):
+    """`$x^{2}$` (here with the wrong context), `**x**` written in an HTML output, `<mark>`, `<a>`, a heading and a table
     heading make no mark: their positive format test fails. [M59b]
     Why it matters for a score: a mark is a markup mark; maths is graded by its own tests and a heading is a layout."""
     # Given a page that looks marked but carries no mark; When the positive test runs; Then it fails
+    # Note: a Unicode script glyph is no longer here: one form, glyph = <sup> = math script, Hunter 2026-12-02 (M247)
     before, span, html, kind = case
     after = " more" if "more" in html else " due" if "due" in html else ""
     assert not passes(fmt(before, span, after, kind=kind), html), html
@@ -591,3 +593,79 @@ def test_marks_on_hidden_text_or_on_no_letter_do_not_make_a_page_have_marks(phra
     # When a negative test runs; Then it fails on each
     assert not passes(fmt(*phrase, absent=kind), hidden)
     assert not passes(fmt(*phrase, absent=kind), plain + "<b>.</b><i> — </i>")
+
+
+# One form: a raised or lowered character is one form however it is written: glyph = <sup> = math script
+# (Hunter 2026-12-02). Each spelling of a script, as a function of the base letter and the digits.
+RAISED = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+LOWERED = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+DIGITS = st.text("0123456789", min_size=1, max_size=3)
+
+
+def written_forms(kind: str) -> list:
+    """Every way to write `base` with `digits` raised (`sup`) or lowered (`sub`): the element, the glyphs, a glyph
+    then the element, and maths in `$`, `\\(` and `<math>`."""
+    mark, glyphs, op = ("sup", RAISED, "^") if kind == "sup" else ("sub", LOWERED, "_")
+    return [lambda b, d: f"{b}<{mark}>{d}</{mark}>", lambda b, d: b + d.translate(glyphs),
+            lambda b, d: b + d[:1].translate(glyphs) + (f"<{mark}>{d[1:]}</{mark}>" if d[1:] else ""),
+            lambda b, d: f"${b}{op}{{{d}}}$", lambda b, d: f"\\({b}{op}{{{d}}}\\)",
+            lambda b, d: f"<math>{b}{op}{{{d}}}</math>", lambda b, d: f"{b}$^{{{d}}}$".replace("^", op)]
+
+
+@relation(HOLDS, domain="digit strings x sup and sub x 7 spellings (element, glyph, glyph and element, maths in `$`, `\\(`, `<math>`, a script alone) x 3 tests")
+@given(DIGITS, st.sampled_from(["sup", "sub"]), st.integers(0, 6))
+def test_every_written_form_of_a_script_gives_the_verdict_of_the_element(digits, kind, form):
+    """A script written as a Unicode glyph, in maths (`$..$`, `\\(..\\)`, `<math>`) or as an element after a glyph is
+    the mark the element is: a positive test for it passes, a negative one fails, and the test for the other script
+    fails, each as on `<sup>`/`<sub>`. [M247]
+    Why it matters for a score: a page that sets a raised character as a glyph or as maths has set it raised."""
+    # Given the script as the element and as another form, between plain words, on a page with a mark elsewhere
+    other = "sub" if kind == "sup" else "sup"
+    forms = written_forms(kind)
+    page_of = lambda w: f"<p>the wor{w}9 end</p><p><b>x</b></p>"   # noqa: E731
+    tests = [fmt("the word", digits, "9 end", kind=kind), fmt("the word", digits, "9 end", absent=kind),
+             fmt("the word", digits, "9 end", kind=other)]
+    # When the same tests run on both; Then the verdicts are the same, and the right ones
+    element, other_form = page_of(forms[0]("d", digits)), page_of(forms[form]("d", digits))
+    verdicts = [passes(t, element) for t in tests]
+    assert verdicts == [True, False, False], (element, verdicts)
+    assert [passes(t, other_form) for t in tests] == verdicts, other_form
+
+
+@relation(HOLDS, domain="digit strings x sup and sub x 3 spellings of the neighbour, x the plain digit")
+@given(DIGITS, st.sampled_from(["sup", "sub"]), st.integers(0, 2))
+def test_a_script_on_the_neighbour_runs_onto_the_span_in_every_written_form_and_a_plain_digit_is_no_script(digits, kind, form):
+    """The digit after the span, written as the element, as a glyph or in maths, is a script too: the positive test of
+    the span fails with it (`runs onto the text around the span`), as with `<sup>`, and plain digits carry no script
+    in any form. [M248]
+    Why it matters for a score: the neighbour rule does not depend on how the neighbour's script is written."""
+    # Given the span's script and the neighbour's, in one spelling or another
+    forms = written_forms(kind)
+    neighbour = [forms[0], forms[1], forms[3]][form]
+    html = f"<p>the wor{forms[0]('d', digits)}{neighbour('', '7')}end</p><p><b>x</b></p>"
+    # When the positive test for the span runs; Then it fails on the spill, and a plain page fails it too
+    assert not passes(fmt("the word", digits, "7end", kind=kind), html), html
+    assert not passes(fmt("the word", digits, "7end", kind=kind), f"<p>the word{digits}7end</p><p><b>x</b></p>")
+
+
+@every_real_test("text strings")
+def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_written_form():
+    """Each text string of the real tests, (without a glyph of its own) followed by the digit 2 raised as `<sup>`, as a glyph or in maths, gives
+    one verdict to a superscript test on the 2, and it is a pass. [M249]
+    Why it matters for a score: the glyph and the element agree on every string the dataset has, not only on the
+    generated ones."""
+    # Given every real text string with a letter or digit left after folding, and a maths-free one for maths
+    bad, n = [], 0
+    for t in TESTS:
+        for x in text_strings(t.params):
+            # Note: a string that holds a glyph itself is left out: its own glyph beside the 2 is a script that
+            # runs onto the span, as it should
+            if (not marks.fold(x) or "$" in x or "\\" in x
+                    or any(unicodedata.decomposition(c).startswith(("<super>", "<sub>")) for c in x)):
+                continue
+            n += 1
+            p = layout_format.Format(x, "2", None, 0, ("sup",), ())
+            got = [passes(p, f"<p>{escaped(x)}{f}</p>") for f in ("<sup>2</sup>", "²", "$^{2}$")]
+            if got != [True] * 3:
+                bad.append((x[:30], got))
+    assert n and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"

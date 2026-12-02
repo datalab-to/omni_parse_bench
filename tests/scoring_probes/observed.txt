@@ -620,8 +620,16 @@ fm-mark-element	fail	the span lacks ['bold']
 fm-link	fail	the span lacks ['underline']
 fm-raw-markdown	fail	the context is not in the output
 fm-math-bold-letters	fail	the span lacks ['bold']
-fm-unicode-sup	fail	the span lacks ['sup']
+fm-unicode-sup	pass
+fm-unicode-sub	pass
+fm-glyph-mixed	pass
+fm-glyph-plain-digit	fail	the span lacks ['sup']
+fm-glyph-sub-for-sup	fail	the span lacks ['sup']
+fm-glyph-neighbour	fail	['sup'] runs onto the text around the span
+fm-glyph-absent	fail	the span carries ['sup']
 fm-latex-sup	pass
+fm-latex-sup-absent	fail	the span carries ['sup']
+fm-math-element-sup	pass
 fm-latex-sub	pass
 fm-latex-sub-paren	pass
 fm-latex-sub-mathrm	pass

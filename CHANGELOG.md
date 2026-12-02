@@ -28,6 +28,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 - The claim contract (below): an `order` test is matched on the chain (verdicts move both ways; a swap of two letters costs one edit, a changed number fails at any budget, `[copy]` marks a pass by a later copy); `verbatim` reads its closed region on the chain (case kept, numbers atomic, a missing end fails); `layout_absent` reads the label order (no published test forbids `text`).
 - Normalizer chain and distance (below): a `present` text test is matched on the chain by one OSA distance in place of the old fold, squeeze retries and number guard; verdicts can move both ways, per rule (`word_edges`, `space_one_sided`, `osa`, `qty_atomic`, `marks_free`, `wrap_free`, `break_free`, `cell_windows`, `text_fold`).
 - Reader rules (below): a page's hidden text and its images' alt text stop counting as text (`visibility`, `alt_text_out`): verdicts can move from pass to fail (a string written only in hidden markup or alt text) and from fail to pass (a negative test of text the page never shows).
+- `format` test: a raised or lowered character is one form however it is written (glyph = `<sup>`/`<sub>` = math script, signed 2026-12-02). A Unicode superscript or subscript glyph (`x²`, `H₂O`) carries the `sup` or `sub` mark as the element does, its digit compared as its base character, and a `<math>` element holding a script does too; an `absent` test fails on any of them. Mixed forms in one span are all marked. `fm-unicode-sup` is now a pass; docs/scoring/format.md.
 
 ### Added
 
