@@ -16,6 +16,7 @@ from typing import NamedTuple
 
 from ..math import quantity
 from ..reading import reader
+from .casefrac import case_fractions
 from ..reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
@@ -128,7 +129,8 @@ _MATH_SIGNS = frozenset("-−－﹣+＋±⁻⁺")
 def _read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
     if "quantity_spec" in rules:
         text = text.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
-    return tuple(reader.tokenize(text, rules=rules))
+    toks = reader.tokenize(text, rules=rules)
+    return tuple(case_fractions(toks) if "quantity_spec" in rules else toks)
 
 
 def reader_rules() -> frozenset[str]:
