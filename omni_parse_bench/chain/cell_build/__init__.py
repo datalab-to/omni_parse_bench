@@ -172,7 +172,10 @@ def cells(
             # punctuation: free (SP-W), as the blank between two blocks is
             beside_punct = (
                 "space_charged" in rules and not gold
-                and not (tokens[i - 1].text[-1:].isalnum() and tokens[i + 1].text[:1].isalnum())
+                and not (
+                    (tokens[i - 1].text[-1:].isalnum() or tokens[i - 1].text[-1:] in "-\u2010\u2011")
+                    and tokens[i + 1].text[:1].isalnum()
+                )  # (a hyphen before the seam is a broken word, not punctuation: the seam is charged)
             )
             out.extend(Cell(" ", "s", i, False, False, beside_punct, group, seam=True) for _ in range(seams))
         elif (
