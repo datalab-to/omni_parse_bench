@@ -25,7 +25,8 @@ def _raised_exponent_pass(
         raised = _exponents(pieces, tokens)
         for p, c in enumerate(out):
             if (c.tok, c.sym) in raised and p > 0 and c.kind in ("m", "d"):
-                out[p] = Cell(c.sym, c.kind, c.tok, False, True, False, c.group)
+                # (a raised `<sup>` digit touches its operand: a gold's glyph is the same exponent)
+                out[p] = Cell(c.sym, c.kind, c.tok, False, True, False, c.group, touch=c.kind == "d")
                 out[p - 1] = out[p - 1]._replace(end=False)
         _bare_math_exponents(out, tokens, pieces)
 

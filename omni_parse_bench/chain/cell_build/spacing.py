@@ -299,7 +299,7 @@ def _affiliation_marks_free(
         free_tok: set[int] = set()
         for c in out:
             t = tokens[c.tok]
-            if "sup" in t.markup and t.cls in (WORD, SYM) and c.kind not in EXACT:
+            if "sup" in t.markup and t.cls in (WORD, SYM) and (c.kind not in EXACT or c.kind == "d"):
                 x = c.tok
                 while x > 0 and (("sup" in tokens[x - 1].markup and tokens[x - 1].end == tokens[x].start) or (
                         tokens[x - 1].cls == SPACE and x > 1 and "sup" in tokens[x - 2].markup)):
@@ -319,7 +319,13 @@ def _affiliation_marks_free(
                 if lead[c.tok]:
                     # the run's own blanks
                     free_tok.update(y for y in range(x, c.tok + 1) if tokens[y].cls == SPACE)
-        out = [c._replace(free=True) if (lead.get(c.tok) or c.tok in free_tok) else c for c in out]
+        # (a digit of the run is exact, it stays: it only touches its word, as a gold's raised glyph is the
+        # same exponent: `Ca<sup>2+</sup>` and `Ca²⁺`)
+        out = [
+            (c._replace(touch=True) if c.kind == "d" else c._replace(free=True))
+            if (lead.get(c.tok) if c.kind == "d" else (lead.get(c.tok) or c.tok in free_tok)) else c
+            for c in out
+        ]
     return out
 
 
