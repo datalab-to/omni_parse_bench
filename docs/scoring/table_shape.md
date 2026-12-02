@@ -16,9 +16,9 @@ holds no tests of this type yet.
 - `settings` are one or more of the three below; a test sets the ones it needs, and the others are not checked.
   The test passes when every setting it gives holds, and the why names each one that does not.
 - `max_empty_cell_ratio`, a number from 0 up to (not including) 1: the most that the cells with no visible text
-  may be of all cells. It is pooled over every table the page draws, a merged cell (`colspan`, `rowspan`) counting
-  once. A cell is empty when it holds only white space and invisible characters (a no-break space, a zero-width
-  space) and no image (case ts-image-cell). Below `20` cells in all the ratio is not judged and the setting passes
+  may be of a table's cells. Each visible table is judged on its own, so a bloated table cannot be diluted by good
+  ones (case ts-per-table); a merged cell (`colspan`, `rowspan`) counts once. A cell is empty when it holds only white space and invisible characters (a no-break space, a zero-width
+  space) and no image (case ts-image-cell). A table of fewer than `20` cells is not judged
   (case ts-few-cells): a share of a handful of cells means little. The limit is inclusive (case ts-at-ratio).
 - `no_block_in_cell`, true: no `<td>` or `<th>` holds block markup. Block markup is `<p>`, `<div>`, `<h1>` to
   `<h6>`, `<ul>`, `<ol>`, `<li>`, `<dl>`, `<dt>`, `<dd>`, `<table>`, `<pre>`, `<blockquote>` and `<hr>`, and a run of
@@ -100,7 +100,7 @@ What it penalizes:
 
 - **Cells filled with filler text** are not empty (case ts-filler-cells): the ratio reads visible text, not its meaning.
 - **A table split into many small tables** has no bloat and no block, and passes `no_block_in_cell` and the ratio
-  (case ts-split-cells); only `max_tables` counts them.
+  (case ts-split-cells), since a table under 20 cells is not judged; only `max_tables` counts them.
 
-The why reads `<n> of <m> cells are empty (<p>%), more than <limit>%`, `a <tag> in a cell: <text>` (the text cut
+The why reads `table <k>: <n> of <m> cells are empty (<p>%), more than <limit>%`, `a <tag> in a cell: <text>` (the text cut
 at 60 characters, then `(and <n> more)`) and `<n> tables, more than <max>`, joined with `; `.

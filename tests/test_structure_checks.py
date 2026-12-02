@@ -78,16 +78,19 @@ def test_table_shape_takes_no_args():
 def test_a_bloated_grid_fails_and_a_filled_one_passes():
     bloated, filled = grid(5, 8, filled=4), grid(5, 8, filled=30)
     ok, why = shape(bloated, max_empty_cell_ratio=0.5)
-    assert not ok and why == "36 of 40 cells are empty (90%), more than 50%"
+    assert not ok and why == "table 1: 36 of 40 cells are empty (90%), more than 50%"
     assert shape(filled, max_empty_cell_ratio=0.5) == (True, "")
 
 
-def test_the_ratio_is_inclusive_and_pooled_over_all_tables():
+def test_the_ratio_is_inclusive_and_judged_per_table():
     assert shape(grid(4, 5, filled=10), max_empty_cell_ratio=0.5)[0]       # exactly half
     assert not shape(grid(4, 5, filled=9), max_empty_cell_ratio=0.5)[0]
-    two = grid(2, 5, filled=10) + grid(2, 5, filled=0)                       # 10 of 20 empty, in two tables
-    assert shape(two, max_empty_cell_ratio=0.5)[0]
-    assert not shape(two, max_empty_cell_ratio=0.4)[0]
+    good, bad = grid(5, 8, filled=40), grid(5, 8, filled=4)
+    ok, why = shape(good + bad, max_empty_cell_ratio=0.5)                    # 40 of 80 empty overall, but...
+    assert not ok and why.startswith("table 2: 36 of 40")
+    assert shape(good + good, max_empty_cell_ratio=0.5)[0]
+    two = grid(2, 5, filled=10) + grid(2, 5, filled=0)                       # tables of 10 cells are not judged
+    assert shape(two, max_empty_cell_ratio=0)[0]
 
 
 def test_fewer_than_twenty_cells_is_not_judged():

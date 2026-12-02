@@ -41,6 +41,8 @@ def test_adding_empty_cells_never_makes_a_failing_ratio_pass(cells, per_row, rat
         assert not after, (ratio, len(cells), extra)
     empty, n = cells.count("") + extra, len(cells) + extra
     assert after is (empty <= ratio * n + 1e-9)
+    # another table of filled cells beside it never dilutes it: the verdict is the table's own
+    assert shape_ok(table(cells + [""] * extra, per_row) + table(["w"] * 40, 5), ratio=ratio) is after
 
 
 BLOCK = st.sampled_from(["p", "div", "h3", "ul", "ol", "li", "pre", "blockquote", "table", "dl"])

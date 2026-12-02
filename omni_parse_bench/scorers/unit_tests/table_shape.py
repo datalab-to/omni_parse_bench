@@ -11,7 +11,7 @@ from omni_parse_bench.reading import reader
 
 Mark = tuple[bool, str]
 
-# A pool of fewer cells than this is too small for a share of empty cells to mean anything.
+# A table of fewer cells than this is too small for a share of empty cells to mean anything.
 MIN_CELLS = 20
 EPS = 1e-9
 # Block markup: an element that sets its content apart from a cell's own line. A single <br> is a line break
@@ -29,22 +29,20 @@ class TableShape(NamedTuple):
 
 def table_shape(t: TableShape, v) -> Mark:
     """Every setting the test gives holds for the whole output; the why names each one that does not.
-    `max_empty_cell_ratio`: over the cells of all tables the page draws (a merged cell is one cell), when
-    there are `MIN_CELLS` or more, the share of cells with no visible text (white space and invisible
-    characters only, and no image) is at most the ratio. `no_block_in_cell`: no `<td>` or `<th>` holds an
+    `max_empty_cell_ratio`: each table the page draws with `MIN_CELLS` or more cells (a merged cell is one
+    cell) is judged on its own: its share of cells with no visible text (white space and invisible
+    characters only, and no image) is at most the ratio, and the first table over it is named. `no_block_in_cell`: no `<td>` or `<th>` holds an
     element of `BLOCKS`, or a run of two `<br>`. `max_tables`: the page draws at most that many `<table>`
     elements, nested ones too. See docs/scoring/table_shape.md."""
     whys = []
     if t.max_empty_cell_ratio is not None:
-        cells = empty = 0
-        for tb in tables.parse(v.html):
-            if tb.hidden:
-                continue
-            cells += len(tb.text)
-            empty += sum(_blank(s) and c not in tb.figures for c, s in tb.text.items())
-        if cells >= MIN_CELLS and empty > t.max_empty_cell_ratio * cells + EPS:
-            whys.append(f"{empty} of {cells} cells are empty ({empty / cells:.0%}), more than "
-                        f"{t.max_empty_cell_ratio:.0%}")
+        for n, tb in enumerate((x for x in tables.parse(v.html) if not x.hidden), 1):
+            cells = len(tb.text)
+            empty = sum(_blank(s) and c not in tb.figures for c, s in tb.text.items())
+            if cells >= MIN_CELLS and empty > t.max_empty_cell_ratio * cells + EPS:
+                whys.append(f"table {n}: {empty} of {cells} cells are empty ({empty / cells:.0%}), more than "
+                            f"{t.max_empty_cell_ratio:.0%}")
+                break
     if t.no_block_in_cell or t.max_tables is not None:
         soup = tables._fresh_soup(reader.visible_html(v.html, hidden=True, alt=False))
         if t.no_block_in_cell and (found := _block_in_cell(soup)):
