@@ -15,6 +15,10 @@ TABLES = [
         text("text-ligature", "I", "ligature", "final", "ﬁnal"),
         text("text-fullwidth", "I", "full-width digits", "12", "１２"),
         text("text-zero-width", "I", "zero-width space", "ab", "a\u200bb", show="`a` U+200B `b`"),
+        # one form: a combining overlay is the plain letter, Hunter 2026-12-02
+        text("text-overlay-strike", "I", "combining strike overlay on each letter (U+0336)", "the total due", "<p>the t\u0336o\u0336t\u0336a\u0336l\u0336 due</p>", show="`the total due` with U+0336 after each letter of `total`"),
+        text("text-overlay-short-strike", "I", "combining short stroke overlay (U+0335)", "the total due", "<p>the t\u0335o\u0335t\u0335a\u0335l\u0335 due</p>", show="`the total due` with U+0335 after each letter of `total`"),
+        text("text-overlay-underline", "I", "combining low line (U+0332)", "the total due", "<p>the t\u0332o\u0332t\u0332a\u0332l\u0332 due</p>", show="`the total due` with U+0332 after each letter of `total`"),
         text("text-footnote", "I", "footnote marker in brackets", "Smith", "Smith[1]"),
         text("text-sup-marker", "I", "footnote marker in `<sup>`", "Probiotic", "<p>Probiotic<sup>1</sup></p>"),
         text("text-sup-inside", "I", "footnote marker in `<sup>` inside the string", "Smith and Jones", "<p>Smith<sup>1</sup> and Jones</p>"),

@@ -203,6 +203,12 @@ def _prepare_tree(h: str, rules: frozenset[str]):
     return h, root, maths, hidden, bare
 
 
+# Note: a combining stroke overlay (U+0335, U+0336) or low line (U+0332) draws a strikethrough or underline
+# on the letter before it, and is no text: the reader reads the plain letters, however the page draws them
+# (one form, Hunter 2026-12-02); `format` reads the page's markup and takes the mark from it
+_OVERLAY = re.compile("[\u0332\u0335\u0336]")
+
+
 def _traverse(
     root, hidden, b: _Builder, rules: frozenset[str], maths: dict[int, str], bare: set[int],
 ) -> None:
@@ -216,7 +222,7 @@ def _traverse(
     pre = 0
     for event, x in _walk(root, hidden):
         if event == "text":
-            s = x
+            s = _OVERLAY.sub("", x) if not x.isascii() else x
             if "alt_text_out" not in rules:
                 s = _MD_IMAGE.sub(lambda m: f" {m[1]} ", s)
             elif "![" in s:

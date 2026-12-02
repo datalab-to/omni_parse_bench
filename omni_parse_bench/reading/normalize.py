@@ -23,7 +23,10 @@ from omni_parse_bench.reading import views
 # sign U+0600 draws under the digits it precedes), so they stay.
 _VISIBLE_FORMAT = frozenset("\u0600\u0601\u0602\u0603\u0604\u0605\u06dd\u070f\u0890\u0891\u08e2"
                             "\U000110bd\U000110cd")
-_INVISIBLE = re.compile("[\ue000-\uf8ff" + "".join(
+# Note: a combining stroke overlay (U+0335, U+0336) or low line (U+0332) draws a strikethrough or an underline
+# on the letter before it: the letter is the same letter, so the mark is dropped (`format` reads it first)
+_OVERLAYS = "\u0332\u0335\u0336"
+_INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + "".join(
     re.escape(c) for c in map(chr, range(sys.maxunicode + 1))
     if unicodedata.category(c) == "Cf" and c not in _VISIBLE_FORMAT) + "]")
 _CHECKED = re.compile("[☑☒■◼▣✓✔✗✘]")

@@ -38,6 +38,9 @@ What the test ignores:
 | I | ligature | `final` | `ﬁnal` | pass | `text-ligature` |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
 | I | zero-width space | `ab` | `a` U+200B `b` | pass | `text-zero-width` |
+| I | combining strike overlay on each letter (U+0336) | `the total due` | `the total due` with U+0336 after each letter of `total` | pass | `text-overlay-strike` |
+| I | combining short stroke overlay (U+0335) | `the total due` | `the total due` with U+0335 after each letter of `total` | pass | `text-overlay-short-strike` |
+| I | combining low line (U+0332) | `the total due` | `the total due` with U+0332 after each letter of `total` | pass | `text-overlay-underline` |
 | I | footnote marker in brackets | `Smith` | `Smith[1]` | pass | `text-footnote` |
 | I | footnote marker in `<sup>` | `Probiotic` | `<p>Probiotic<sup>1</sup></p>` | pass | `text-sup-marker` |
 | I | footnote marker in `<sup>` inside the string | `Smith and Jones` | `<p>Smith<sup>1</sup> and Jones</p>` | pass | `text-sup-inside` |
