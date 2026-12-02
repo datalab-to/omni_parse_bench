@@ -81,6 +81,37 @@ def math_degree_with_unit(tokens: list[Token]) -> list[Token]:
     return tokens if out is None else out
 
 
+_MATH_LETTER_EXPONENT = regex.compile(
+    r"(?:\$\s*(?P<a>\\[A-Za-z]+|\p{L})\s*\^\s*\{?\s*(?P<d>\d{1,3})\s*\}?\s*\$"
+    r"|\\\(\s*(?P<b>\\[A-Za-z]+|\p{L})\s*\^\s*\{?\s*(?P<e>\d{1,3})\s*\}?\s*\\\))"
+)
+
+
+def math_letter_exponent(tokens: list[Token]) -> list[Token]:
+    """A math span that is only a letter with a raised digit (`$x^2$`, `$\\chi^{2}$`) reads as the letter and
+    the span of its digit (`x$^2$`), which a gold's glued digit (`x2`) meets as it meets `x<sup>2</sup>`. An
+    operator beside the operand still makes it an exponent, as it does for `x$^2$`. Returns `tokens` itself
+    when there is none."""
+    from ...math import mathread
+
+    out: list[Token] | None = None
+    for x, t in enumerate(tokens):
+        m = _MATH_LETTER_EXPONENT.fullmatch(t.text) if t.cls == MATH else None
+        if m is None:
+            if out is not None:
+                out.append(t)
+            continue
+        base = m["a"] or m["b"]
+        digits = m["d"] or m["e"]
+        letter = mathread.reading(f"${base}$") if base.startswith("\\") else base
+        if out is None:
+            out = list(tokens[:x])
+        at = t.start + (1 if t.text.startswith("$") else 2)
+        out.append(dataclasses.replace(t, cls=WORD, text=letter, canon=letter, end=at))
+        out.append(dataclasses.replace(t, text=f"$^{digits}$", canon=digits, start=at))
+    return tokens if out is None else out
+
+
 def wholly_raised_as_baseline(tokens: list[Token]) -> list[Token]:
     """a raised or lowered digit counts as raised (an exponent, a subscript, a footnote Mark)
     only next to baseline text on its line (the tokens between two Breaks). A line wholly inside `<sup>` or
