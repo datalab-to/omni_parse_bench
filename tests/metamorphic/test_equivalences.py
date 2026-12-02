@@ -756,22 +756,21 @@ V1 = ("the volume V", "1", " was")
 )
 @pytest.mark.parametrize("kind", KINDS_OF_MARK)
 def test_maths_never_satisfies_a_bold_italic_underline_or_strike_test(kind):
-    r"""A bold, italic, underline or strikethrough test fails on a page whose only marks are scripts or fonts
-    written in maths (`$V_1$`, `$\mathbf{V}_1$`, `$\mathit{1}$`, `\(V^{2}\)`), and the negative test for
+    r"""A bold, italic, underline or strikethrough test fails on a page whose only marks are scripts in
+    maths (`$V_1$`, `$\mathrm{V}_1$`, `\(V^{2}\)`), and the negative test for
     the mark fails there too, because a page whose only marks come from maths is a page with none. [M85]
     Why it matters for a score: maths is not bold or italic markup, and a plain-text system must not earn
     the negative tests of every mark by writing an index as maths."""
     # Given pages that write the span's script, a bold letter or an italic one in maths and nothing in markup
     pages = [
         "<p>the volume $V_1$ was</p>",
-        "<p>the volume $\\mathbf{V}_1$ was</p>",
-        "<p>the volume $\\mathit{V}_{1}$ was</p>",
         "<p>the volume \\(V_1\\) was</p>",
         "<p>the volume $$V_1$$ was</p>",
         "<p>the volume $V^{1}$ was</p>",
         "<p>the volume $\\mathrm{V}_1$ was</p>",
-        "<p>the volume $\\textbf{V}_1$ was</p>",
     ]
+    # Note: `$\\mathbf{V}_1$` and `$\\mathit{V}_1$` left this list: a style command in maths is the style, one
+    # form (styled letter = element = LaTeX command, Hunter 2026-12-02; M250), so the page has the mark
     for page in pages:
         # When the positive test and the negative test of the mark run; Then both fail
         assert not passes(format_test(*V1, marks=[kind]), page), page

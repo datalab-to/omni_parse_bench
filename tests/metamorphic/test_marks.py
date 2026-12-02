@@ -652,7 +652,8 @@ def test_a_script_on_the_neighbour_runs_onto_the_span_in_every_written_form_and_
 @every_real_test("text strings")
 def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_written_form():
     """Each text string of the real tests, (without a glyph of its own) followed by the digit 2 raised as `<sup>`, as a glyph or in maths, gives
-    one verdict to a superscript test on the 2, and it is a pass. [M249]
+    one verdict to a superscript test on the 2, and it is a pass (more evidence for M247).
+    [M247]
     Why it matters for a score: the glyph and the element agree on every string the dataset has, not only on the
     generated ones."""
     # Given every real text string with a letter or digit left after folding, and a maths-free one for maths

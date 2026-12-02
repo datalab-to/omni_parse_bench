@@ -100,15 +100,16 @@ def test_a_fraction_or_root_creates_no_sub_or_sup():
         assert not any(_kinds(html, "2", "").values())
 
 
-def test_maths_does_not_make_bold_or_italic():
-    for html in (
-        r"the $\mathbf{total}$ due", r"the $\mathit{total}$ due", r"the $\textbf{total}$ due",
-        "the $total_1$ due",
-    ):
+def test_maths_makes_the_style_its_command_names_and_nothing_else():
+    # one form: styled letter = element = LaTeX command, Hunter 2026-12-02
+    for html, kind in ((r"the $\mathbf{total}$ due", "bold"), (r"the $\mathit{total}$ due", "italic"),
+                       (r"the $\textbf{total}$ due", "bold")):
+        assert marks.check(marks.read(html), "the ", "total", " due", (kind,), ())[0], html
+    for html in (r"the $\mathrm{total}_1$ due", "the $total_1$ due"):
         m = marks.read(html)
-        assert not m.emitted or set().union(*m.marks) <= {"sub", marks.FROM_MATHS}
+        assert set().union(*m.marks) <= {"sub", marks.FROM_MATHS}
         for kind in ("bold", "italic"):
-            assert not marks.check(m, "the ", "total", "due", (kind,), ())[0]
+            assert not marks.check(m, "the ", "total", " due", (kind,), ())[0]
 
 
 def test_an_absent_subscript_test_fails_on_a_maths_subscript():
