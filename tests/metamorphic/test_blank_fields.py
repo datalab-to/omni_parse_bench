@@ -84,7 +84,9 @@ LAYOUTS = {"paragraphs": paragraphs, "one line": one_line, "two columns": two_co
 MARKDOWN = {"markdown paragraphs": md_paragraphs, "markdown pipe table": md_pipe}
 BLANKS = ["", " ", "&nbsp;", "<br>", "<br><br>", "\n\n", "____", ".....", "_", "..", "…", "·", MASK,
           f"{MASK} ____", f" {MASK} ", "<span></span>", "<b></b>", "<input type=text>",
-          "<p></p>", "_ _ _", "__"]
+          "<p></p>", "_ _ _", "__",
+          # a comb's drawing, and what a form prints and a faithful output copies
+          "|", "| | | |", "☐☐☐", "[ ] [ ]", ",", "€", "$", "%", "/", ":", "-", "\u2014", ".", "()", ", €"]
 PLAIN_BLANKS = ["", " ", "____", ".....", "_", "..", "…"]
 TOKENS = ["x", "0", "N/A", "1990", "a b", "none", "1/2", "é", "中", "Paris", "[blank]x"]
 
@@ -104,12 +106,13 @@ def fields_of(order, k, value, label=TARGET, shown=None):
 # ------------------------------------------------------------------------------------- blank spellings
 
 
-@relation(HOLDS, domain="7 layouts x 21 spellings of a blank x 5 positions x 24 orders of the other fields x "
+@relation(HOLDS, domain="7 layouts x 36 spellings of a blank x 5 positions x 24 orders of the other fields x "
                         "3 cases of the labels")
 @given(LAYOUT, st.sampled_from(BLANKS), FIELD, ORDER, st.sampled_from(["as printed", "upper", "lower"]))
 def test_every_spelling_of_a_blank_field_passes_in_every_layout(layout, blank, k, order, case):
     """A form field written as nothing, white space, `&nbsp;`, `<br>`, a run of underscores or dots (also two, or
-    spaced), `…`, a middle dot, the printed mask (once, also with a leader), an empty element or an empty
+    spaced), `…`, a middle dot, a comb of bars, boxes or `[ ]`, printed punctuation or currency (`, € $ % / : - —
+    . ()`), the printed mask (once, also with a leader), an empty element or an empty
     `<input>` passes its `blank_after` test, in a paragraph, a one-line form, a
     two-column table (`<td>` or `<th>` labels), a header-row table, a table read across or one cell per
     field, wherever the field sits among the others and in any case of the labels. [M98]
@@ -143,7 +146,7 @@ def test_a_blank_field_in_markdown_passes_and_a_filled_one_fails_as_in_html(layo
 # -------------------------------------------------------------------------------------- what flips it
 
 
-@relation(HOLDS, domain="7 layouts x 21 spellings x 11 tokens x 3 places in the field x 5 positions x 24 orders")
+@relation(HOLDS, domain="7 layouts x 36 spellings x 11 tokens x 3 places in the field x 5 positions x 24 orders")
 @given(LAYOUT, st.sampled_from(BLANKS), st.sampled_from(TOKENS), st.sampled_from(["before", "after", "alone"]),
        FIELD, ORDER)
 def test_any_letter_or_digit_token_written_in_a_blank_field_fails_in_every_layout(layout, blank, token, where, k,

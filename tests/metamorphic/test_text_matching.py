@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Relations of text matching: the edit budget (M3, M23), order (M4, M25), repeat (M5), words broken at a
 hyphen (M11), digits glued to an answer (M13), numbers kept exact (M88, M89), vulgar fractions (M90) and
-checkbox glyphs (M91, M92) and a root sign (M195)."""
+checkbox glyphs (M91, M92), a root sign (M195) and comb fields (M270, M271)."""
 from __future__ import annotations
 
 import random
@@ -841,3 +841,115 @@ def test_a_square_root_sign_with_an_operand_is_not_a_checked_box(operand, root, 
     assert not passes(p, f"<p>☒{space}{operand} Yes</p>"), text
     # And the sign alone before a word reads as the tick, for the checked glyphs
     assert passes(text_claims.Present(text_claims.Text("√ Yes", 0)), "<p>✓ Yes</p>")
+
+
+# ------------------------------------------------------------------------------------- comb fields
+
+COMB = st.text(string.digits + string.ascii_uppercase, min_size=3, max_size=14)
+JOINERS = ("", " ", "|", " | ", " |", "| ")
+
+
+def combed(chars: str, joiner: str) -> str:
+    return joiner.join(chars)
+
+
+def comb_pages(kind: str, g: str, page_text: str):
+    """(test params, page) of a `kind` test whose gold text is `g`, on a page that writes `page_text` where the
+    gold has it."""
+    return {
+        "present": (text_claims.Present(text_claims.Text(g, 0)), f"<p>No {page_text} fin</p>"),
+        "order": (text_claims.Order("No", g, 0), f"<p>No</p><p>{page_text}</p>"),
+        "repeat": (repeat.Repeat(text_claims.Text(g, 0), 2), f"<p>{page_text}</p><p>No {page_text}</p>"),
+        "table_cell": (table_cells.TableCell(g, {}, 0), f"<table><tr><th>No</th></tr><tr><td>{page_text}</td></tr></table>"),
+    }[kind]
+
+
+@relation(HOLDS, domain="3 to 14 letters or digits x 6 separators in the gold x 6 in the page x 4 test types")
+@given(COMB, st.sampled_from(JOINERS), st.sampled_from(JOINERS), st.sampled_from(list(("present", "order", "repeat", "table_cell"))))
+@example(chars="185052505611913", gold_joiner=" ", page_joiner="", kind="present")
+def test_rewriting_the_separators_of_a_comb_never_changes_a_verdict(chars, gold_joiner, page_joiner, kind):
+    """A text, order, repeat or table_cell test whose text holds a comb (three or more single letters or digits
+    written one per box) gives the same verdict whether the gold and the page write its boxes joined, one
+    space apart, or between `|`: it passes on the same characters however separated, and fails when one
+    character changes. [M270]
+    Why it matters for a score: a form field printed one box per character is read by one model as `1 8 5`
+    and by another as `185`; the verdict must follow the characters, not the separators."""
+    # a capital after digits at the end is a unit or label letter, no box (rule `comb_runs`)
+    assume(not (chars[-1].isupper() and chars[-2].isdigit()))
+    # Given a comb written with one separator in the gold; When the page writes it with another; Then it passes
+    p, page = comb_pages(kind, combed(chars, gold_joiner), combed(chars, page_joiner))
+    assert passes(p, page), (chars, gold_joiner, page_joiner, kind)
+    # And when one character of the page differs, it fails
+    other = chars[:-1] + ("7" if chars[-1] != "7" else "8")
+    p, page = comb_pages(kind, combed(chars, gold_joiner), combed(other, page_joiner))
+    assert not passes(p, page), (chars, other, gold_joiner, page_joiner, kind)
+
+
+SEGMENT = st.lists(st.text(string.digits, min_size=1, max_size=4), min_size=2, max_size=4)
+SEPARATORS = ("/", ",", ".")
+
+
+def segmented(parts, sep: str, spaced: str, boxed: bool) -> str:
+    """The pieces joined by the printed separator `sep`: `none`, one space either side (`both`), and the digits of
+    each piece one per box (`boxed`)."""
+    pieces = [" ".join(x) if boxed else x for x in parts]
+    return {"none": sep, "both": f" {sep} "}[spaced].join(pieces)
+
+
+@relation(HOLDS, domain="2 to 4 pieces of 1 to 4 digits x 3 printed separators x with and without spaces round "
+                        "them x one digit per box or joined x gold and page")
+@given(SEGMENT, st.sampled_from(SEPARATORS), st.sampled_from(("none", "both")), st.sampled_from((False, True)),
+       st.sampled_from(("none", "both")), st.sampled_from((False, True)))
+def test_spaces_round_a_printed_separator_of_a_segmented_field_never_change_a_verdict(parts, sep, gs, gb, ps, pb):
+    """A present test whose text is a segmented field (`12 / 03 / 1980`, `1 2 / 0 3`, `35 , 000`) passes on the
+    same field written with or without spaces round the printed `/`, `,` or `.`, and with its digits joined or
+    one per box, and fails when a digit changes. A comma or point needs a space either side; a one-sided
+    space (`1, 2`, `3.31 .31`) keeps today's reading. [M271]
+    Why it matters for a score: a date, a phone number or an amount printed in boxes with its separators is
+    read by one model with spaces and by another without; the verdict must follow the characters."""
+    # a comma or point with no space before it is a list or a decimal, never a box separator
+    assume((gs == "both" or not gb) and (ps == "both" or not pb))
+    # a spaced slash between two plain numbers is no fraction, so a slash field needs a second slash or a comb on both sides
+    assume(sep != "/" or len(parts) > 2 or (gb and pb))
+    g, o = segmented(parts, sep, gs, gb), segmented(parts, sep, ps, pb)
+    p = text_claims.Present(text_claims.Text(g, 0))
+    assert passes(p, f"<p>No {o} fin</p>"), (g, o)
+    flipped = [x[:-1] + ("7" if x[-1] != "7" else "8") for x in parts[:1]] + parts[1:]
+    assert not passes(p, f"<p>No {segmented(flipped, sep, ps, pb)} fin</p>"), (g, o)
+
+
+DIGIT_RUN = re.compile(r"(?<![\w.,/%+\-])\d{3,}(?![\w.,/%\-])")
+
+
+NEIGHBOUR_BEFORE = re.compile(r"(?:(?<!\w)[A-Z]|\d(?: [/\-.,])?) $")
+NEIGHBOUR_AFTER = re.compile(r"(?: [/\-.,])? (?:\d|[A-Z](?!\w))")
+
+
+def spaced_digits(html_text: str) -> str:
+    """The page with every isolated run of three or more digits in its text written one digit per box, except a
+    run that a single space (or a spaced `/ - . ,`) joins to another digit group or to a single capital letter: boxes beside those are
+    one longer comb (rule `comb_runs`: `11111 11111` is not `1 1 1 1 1 1 1 1 1 1`, `A 563` is not `A 5 6 3`)."""
+    out = []
+    for piece in re.split(r"(<[^>]*>)", html_text):
+        if piece.startswith("<"):
+            out.append(piece)
+            continue
+        out.append(DIGIT_RUN.sub(lambda m, piece=piece: m[0] if NEIGHBOUR_BEFORE.search(piece[:m.start()])
+                                 or NEIGHBOUR_AFTER.match(piece, m.end()) else " ".join(m[0]), piece))
+    return "".join(out)
+
+
+@every_real_test("text tests", note="each test that passes on its answer page, with every digit run of that page written one digit per box")
+def test_every_real_test_passing_on_its_answer_still_passes_with_its_digits_spaced():
+    """Every real text, order, repeat or table_cell test that passes on the page that writes its answer still
+    passes when that page writes each run of three or more digits one digit per box. [M270]
+    Why it matters for a score: as for M270, over the whole dataset: a model that prints a number in comb
+    boxes must not lose a test that its joined answer passes."""
+    # Given each real test that passes on its answer page; When the digit runs of that page are spaced out
+    bad = []
+    for t in [*TEXT, *ORDER, *REPEAT, *CELL]:
+        page = answer_page(t.params)
+        if passes(t.params, page) and (spaced := spaced_digits(page)) != page and not passes(t.params, spaced):
+            bad.append(t.id)
+    # Then it still passes
+    assert not bad, f"{len(bad)} real tests fail with their digits spaced, e.g. {bad[:6]}"

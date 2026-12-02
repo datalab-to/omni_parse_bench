@@ -140,23 +140,24 @@ BLANKS = {
     "another field first": "<p>Place of birth: Paris</p><p>Date of birth:</p><p>Name: Ann</p>",
     "an image description": "<p>Date of birth: <img alt='calendar'></p><p>Place of birth: Paris</p>",
     "an empty input": "<p>Date of birth: <input type=text></p><p>Place of birth: Paris</p>",
+    "two dashes (a comb)": "<p>Date of birth: --</p>",
+    "an empty checkbox (a box glyph)": "<p>Date of birth: <input type=checkbox></p>",
+    "a lone dash": "<p>Date of birth: -</p><p>Place of birth: Paris</p>",
     "an empty list item": "<p>Date of birth: </p><ul><li></li></ul>",
     "a table after it, whose first cell is a stop": "<p>Date of birth:</p><table><tr><td>Name:</td><td>Ann</td></tr></table>",
 }
 FILLED = {
     "a date": "<p>Date of birth: 01/02/1990</p><p>Place of birth: Paris</p>",
     "n/a": "<p>Date of birth: N/A</p><p>Place of birth: Paris</p>",
-    "a dash": "<p>Date of birth: -</p><p>Place of birth: Paris</p>",
-    "two dashes": "<p>Date of birth: --</p>",
     "none": "<p>Date of birth: none</p>",
     "[blank]": "<p>Date of birth: [blank]</p>",
-    "the mask twice": "<p>Date of birth: __/__/____ __/__/____</p>",
+    "the mask and a digit": "<p>Date of birth: __/__/____ 1</p>",
     "a mask with a date": "<p>Date of birth: 01/__/____</p>",
     "the last field filled": "<p>Name: Ann</p><p>Date of birth: 5 May</p>",
     "a value glued to the label": "<p>Date of birth:1990</p>",
     "a value on the next line": "<p>Date of birth:</p><p>01/02/1990</p><p>Place of birth: Paris</p>",
     "a value after a leader": "<p>Date of birth: ____ 1990</p>",
-    "a checkbox": "<p>Date of birth: <input type=checkbox></p>",
+    "a checked checkbox": "<p>Date of birth: <input type=checkbox checked></p>",
     "a footnote mark": "<p>Date of birth: [1]</p>",
     "a value with the next field's label missing": "<p>Date of birth: Paris</p>",
     "the next field's value, label missing": "<p>Date of birth:</p><p>Paris</p>",
@@ -216,8 +217,10 @@ def test_a_stop_ends_the_region_so_a_later_value_is_not_this_fields():
 
 def test_the_printed_mask_is_allowed_once_and_only_when_named():
     assert passes("<p>Date of birth: __/__/____</p>")
-    assert not passes("<p>Date of birth: __/__/____</p>", printed=None)
-    assert not passes("<p>Date of birth: __/__/____ __/__/____</p>")
+    # printed punctuation is no value, so a copy of the mask passes with or without it named, and twice
+    assert passes("<p>Date of birth: __/__/____</p>", printed=None)
+    assert passes("<p>Date of birth: __/__/____ __/__/____</p>")
+    assert not passes("<p>Date of birth: __/__/____ 12</p>")
     assert not passes("<p>Date of birth: DD/MM/YYYY</p>")
     assert passes("<p>Date of birth: DD / MM / YYYY</p>", printed="DD / MM / YYYY")
 
@@ -256,7 +259,7 @@ TABLES = {
     # name: (blank page, filled page)
     "two columns": (rows(f"<td>{DOB}</td><td></td>", "<td>Place of birth:</td><td>Paris</td>"),
                     rows(f"<td>{DOB}</td><td>01/02/1990</td>", "<td>Place of birth:</td><td>Paris</td>")),
-    "two columns, the mask": (rows(f"<td>{DOB}</td><td>{MASK}</td>"), rows(f"<td>{DOB}</td><td>{MASK} {MASK}</td>")),
+    "two columns, the mask": (rows(f"<td>{DOB}</td><td>{MASK}</td>"), rows(f"<td>{DOB}</td><td>{MASK} 12</td>")),
     "two columns, leaders": (rows(f"<td>{DOB}</td><td>......</td>"), rows(f"<td>{DOB}</td><td>......  x</td>")),
     "the rest of the cell": (rows(f"<td>{DOB} ____</td><td></td>"), rows(f"<td>{DOB} 5</td><td></td>")),
     "header row": (rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td></td><td>Paris</td>"),
@@ -438,14 +441,14 @@ def test_a_one_column_table_does_not_read_below_but_its_tail_is_the_region():
 
 
 def test_a_literal_slash_pair_is_not_the_markdown_mask():
-    assert not passes(f"<p>{DOB} //</p>")
+    assert passes(f"<p>{DOB} //</p>")    # punctuation alone is no value
     assert passes(f"<p>{DOB} {MASK}</p>")
     assert passes(markdown.to_html(f"{DOB} {MASK}"))
-    assert not passes(markdown.to_html(f"{DOB} {MASK}") .replace("</p>", " //</p>"))
+    assert not passes(markdown.to_html(f"{DOB} {MASK}") .replace("</p>", " //12</p>"))
 
 
 def test_the_markdown_mask_is_the_mask_only_where_the_converter_wrote_it():
     md = markdown.to_html(f"{DOB} {MASK}")
-    assert passes(md) and not passes(f"<p>{DOB} //</p>" + markdown.to_html(f"Name: {MASK}"))
-    assert not passes(markdown.to_html(f"{DOB} {MASK}\n\n{DOB} //"))
-    assert not passes(markdown.to_html(f"{DOB} //\n\nName: {MASK}"))
+    assert passes(md) and passes(f"<p>{DOB} //</p>" + markdown.to_html(f"Name: {MASK}"))
+    assert not passes(markdown.to_html(f"{DOB} {MASK}\n\n{DOB} //12"))
+    assert not passes(markdown.to_html(f"{DOB} //12\n\nName: {MASK}"))

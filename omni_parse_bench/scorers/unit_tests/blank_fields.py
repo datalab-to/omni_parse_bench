@@ -15,7 +15,15 @@ from omni_parse_bench.scorers.unit_tests.text_claims import Present, found
 Mark = tuple[bool, str]
 
 
-_PLACEHOLDER = re.compile(r"[\s_.\u00b7\u2026]*")    # what a blank field may show: white space, _ . · …
+_CHECKED = frozenset("\u2611\u2612\u2713\u2717\u2714\u2718")    # ☑ ☒ ✓ ✗ ✔ ✘
+
+
+def _is_blank(region: str) -> bool:
+    """Whether a field's region (the printed mask already taken out) holds no value: no letter, no digit, no
+    checked box. White space, a comb's drawing (`|`, empty boxes, `[ ]`) and the punctuation and symbols a
+    faithful output copies from the form (`, € $ % / : - — . ( )`, a lone dash too) are not a value; a word is
+    (a printed hint such as `(en euros)` needs `printed` or a stop in the gold)."""
+    return not any(c.isalnum() or c in _CHECKED for c in region)
 
 
 _TABLE_OPEN, _TABLE_CLOSE = "\u00a7opb-table\u00a7", "\u00a7opb-table-end\u00a7"    # marks round a table
@@ -84,7 +92,7 @@ def blank_after(t: Present, v: views.Html) -> Mark:
     return False, "; ".join(reasons[:2]) + (f" (and {len(reasons) - 2} more)" if len(reasons) > 2 else "")
 
 
-_PLACEHOLDER_SYMS = frozenset("_.\u00b7\u2026")
+_PLACEHOLDER_SYMS = frozenset("_.\u00b7\u2026|\u2610\u25a1\u25a2\u25fb\u2b1c")
 
 
 def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
@@ -124,16 +132,22 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
                 keep = {id(x) for x in region[w.first : w.last + 1]}
                 region = [x for x in region if id(x) not in keep]
         rest = "".join(x.text for x in region if not _blank_token(x)).strip()
-        if rest:
+        if rest and not _is_blank(_text_of(region)):
             where = "before the next field" if cut is not None else "to the end of the page"
             reasons.append(f"{label[:60]!r} is followed by {rest[:60]!r} {where}")
             continue
         block = [out[i] for i in flat if out[i].block == out[lw.first].block and i < lw.first]
         prior = "".join(x.text for x in block if not _blank_token(x)).strip()
-        if prior and not any(s.last < lw.first and out[s.first].block == out[lw.first].block
-                             for s in [*stops, *labels[:k]]):
+        if (prior and not _is_blank(_text_of(block))
+                and not any(s.last < lw.first and out[s.first].block == out[lw.first].block
+                            for s in [*stops, *labels[:k]])):
             reasons.append(f"{label[:60]!r} has {prior[:60]!r} before it")
     return len(labels), reasons
+
+
+def _text_of(tokens) -> str:
+    """The text of a run of tokens, a space or a break as one blank."""
+    return "".join(" " if x.cls in ("Space", "Break") else x.text for x in tokens)
 
 
 def _blank_token(x) -> bool:
@@ -145,7 +159,7 @@ def _before(label: str, t: Present, hay: str, start: int) -> str:
     cell) holds a value, or "" when it is blank, or when another field's label comes first (what follows
     that label is its value)."""
     prior = hay[:start]
-    if _PLACEHOLDER.fullmatch(prior):
+    if _is_blank(prior):
         return ""
     for x in [*t.stops, t.content]:    # an earlier copy of the label is judged by its own region
         if (f := normalize.fold(x.text)) and any(b <= start for _, b in folded_copies(f, hay, False)):
@@ -272,7 +286,7 @@ def _rest(t: Present, region: str) -> str:
             if mask.strip() and mask in region:
                 region = region.replace(mask, "", 1)
                 break
-    return "" if _PLACEHOLDER.fullmatch(region) else region.strip()
+    return "" if _is_blank(region) else region.strip()
 
 
 def _value_cell(t: Present, table: tables.Table, rc: tables.Cell) -> tuple[str, bool]:

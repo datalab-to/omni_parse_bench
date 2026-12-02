@@ -169,3 +169,21 @@ after a blank leaves the first unit bound by itself, and the run is a word: `428
 
 A full-width comma between digits inside an open bracket of the line is the ASCII list comma (any number of digits
 after it), so `(1。13，3。99)` is `(1.13,3.99)` (row B13, spec section 2.2).
+
+## A filled comb (rule `comb_runs`)
+
+A form field printed one box per character, and filled, reads as the characters joined: a run of three or more single
+capital letters or digits, each separated from the next by one ASCII space or by `|` with one optional space either side,
+is one run of its characters (`1 8 5 0 5`, `|1|8|5|0|5|`, `1 | 8 | 5 | 0 | 5` and `18505` agree; a `|` against
+the run (`|1|8|5|`, `|1 8 5|`), or beside one with a `|` inside, goes with it). It holds in the gold and in the
+page, in both directions, in every text test. Not touched: two single characters (`1 2`), lower-case single letters (`a b c d`), scripts without capitals, groups of two or more
+characters (`1 85 05`, `1 132 650`, `10 000`, `35 000 €`) and words, which keep the spaces they have (`digit_runs`
+still makes a space between two digits exact there); a run glued to a letter, a digit, a sign, a point, a comma, an
+apostrophe, a slash or a hyphen before it (`A-1 2 3`, `1.2 3 4`) or after it (`1 2 3.5`, `1 2 3%`); a break, a
+no-break space or two spaces between boxes. A segmented field (digit pieces with a printed `/`, `-`, `.` or `,` between them: `12 / 03 / 1980`,
+`1 2 / 0 3`, `(5 5 5) 1 2 3 - 4 5 6 7`, `35 , 000`, `1 250 , 00`) loses the spaces round its separators and joins the
+single digits of its pieces, in the gold and in the page: a comma or point needs a space either side, a hyphen a comb
+beside it, a slash spaces either side and a second slash or a comb beside it; `1, 2, 3`, `10 - 20`, `6351 / 409` and
+`1 1/2` keep today's reading. A spaced run of single digits is accepted as a comb wherever it stands
+(`1 2 3 4 5` is `12345`). The blank comb after a `blank_after` label is a different rule
+([present-text.md](present-text.md#blank-fields-blank_after)).

@@ -82,7 +82,7 @@ def test_no_digit_keeps_todays_verdicts():
     ("Total: 41", "Total: 40", False),
     ("21", "2 1 2", False),                       # the squeezed retry never joins two numbers
     ("11", "2ab 1 1 bb", False),
-    ("305357", "3 0 5 3 5 7", False),
+    ("305357", "3 0 5 3 5 7", True),              # one digit per box is the number joined (comb_runs)
     ("40", "400 4 0", False),
     ("1 2", "12", False),
     # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): an exponent is

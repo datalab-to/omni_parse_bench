@@ -137,8 +137,8 @@ def test_order_squeezed_item_is_not_cut_out_of_a_longer_number(text, passes):
     ("7777777 77", "id 7777777 77 x", True),
     ("26a. Provide", "512 6a. provide", False),
     ("35 \u00b1 6", "35 \u00b1 6 33 \u00b1 8", True),
-    ("305357", "3 0 5 3 5 7", False),         # a space splits a number, at any budget
-    ("305357", "x 3 0 5 3 5 7 y", False),
+    ("305357", "3 0 5 3 5 7", True),          # one digit per box is the number joined (comb_runs)
+    ("305357", "x 3 0 5 3 5 7 y", True),
 ])
 def test_a_squeezed_match_is_not_glued_to_the_digits_around_it(needle, text, passes):
     assert R.present(text_claims.Present(text_claims.Text(needle, 0)), html(f"<p>{text}</p>"))[0] is passes

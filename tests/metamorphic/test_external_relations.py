@@ -196,9 +196,9 @@ def test_look_alikes_that_are_different_characters_fail():
     letter, so a system is not credited for a look-alike. Credit: ParseBench-2 (arXiv 2611.17400, A.2,
     CC BY 4.0): typographic look-alikes."""
     for a, b in NOT_FOLDED:
-        assert not passes(text_test(a), f"<p>7 {escaped(b)} 7</p>"), (a, b)
-        assert not passes(text_test(b), f"<p>7 {escaped(a)} 7</p>"), (b, a)
-        assert passes(text_test(a), f"<p>7 {escaped(a)} 7</p>")
+        assert not passes(text_test(a), f"<p>No {escaped(b)} fin</p>"), (a, b)
+        assert not passes(text_test(b), f"<p>No {escaped(a)} fin</p>"), (b, a)
+        assert passes(text_test(a), f"<p>No {escaped(a)} fin</p>")
 
 
 # -------------------------------------------------------------------- 6. Sign, percent, currency of a number

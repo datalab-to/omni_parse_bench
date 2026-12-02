@@ -66,6 +66,14 @@ A run of three or more underscores folds to a space at Text, except underscores 
 
 Dots, dashes and equals signs are leaders only where a leader stands: four or more dots (`…` counts three), or a run of dashes or equals signs, at the end of a line or cell or between text and a number on the same line (`Total........40` is `Total 40`, `Total....` is `Total`). Elsewhere, as between two words, the run is content (`Small....SOT` is not `Small SOT`, `Total ---- x` is not `Total x`), and a run of asterisks is always content.
 
+## Combs read joined (reader rule `comb_runs`)
+
+A run of three or more single capital letters or digits separated by single spaces or by `|` is read as the characters joined,
+before the chain sees it, in the gold and in the output ([reader.md](reader.md#a-filled-comb-rule-comb_runs)): the
+chain compares `1 8 5 0 5` and `18505` as one token, so every claim that reads the chain (present, absent, order,
+repeat, table_cell, verbatim) treats them alike. A printed separator between digit pieces (`12 / 03 / 1980`, `35 , 000`) loses the spaces round it the same way. Spaces between groups of two or more characters, or beside two
+single characters, are unchanged and stay governed by `digit_runs` and `space_charged`.
+
 ## Digit runs (rule `digit_runs`)
 
 The digits of a whole number (plain digits, with or without a unit after it) are cells of their own, exact like the digits of a word, so `12` and the digits of `A12` compare cell by cell: a gold `A-12` is found in `A12` at a budget of one (the dropped hyphen), a gold `12` is found in `A-12`, never inside `A123` or `312` (a window starts and ends at the edges of the number or word). What stands between two digits splits the number and is exact: a space or a break (`1 2`), or two or more spaces, breaks and separators (`-`, `,`, `.`, `:`, `;`, `、`: `4- 2`, `1, 240`, so `0: 0` is not `00: 0` at a budget of one); one separator alone (`1-2`, `1,240`) is an ordinary cell, and a hyphen and a space replace each other at one edit (`1-2` for `1 2`).

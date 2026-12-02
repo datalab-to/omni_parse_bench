@@ -14,6 +14,7 @@ from .records import BREAK, Block, Document, MATH, QTY, SPACE, SYM, Token
 from .charscripts import _is_digit
 from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _UNIT_CHARACTERS
 from .wraps import _join_wraps  # noqa: F401
+from .combs import join_combs
 from .linescan import _tokenize_line  # noqa: F401
 from .foldmap import _fold_records  # noqa: F401
 
@@ -162,6 +163,8 @@ class _Builder:
             if "\\" in s and ("\\$" in s or "\\%" in s):
                 s = mathread.escaped_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
+            if "comb_runs" in self.rules:
+                s = join_combs(s)  # one box per character: the characters joined
             if "sub" in markup:
                 # the digits of a `<sub>` are subscript digits, protected indices
                 s = s.translate(_SUB_DIGITS)

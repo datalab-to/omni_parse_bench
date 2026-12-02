@@ -160,7 +160,7 @@ found in `400`. One clean copy anywhere is enough.
 | P | spacing removed, then judged on the spaced text | `1 2` | `123` | fail | `edge-squeeze-glued` |
 | P | a space splits a number, so the squeeze never joins two | `1 2` | `12 3` | fail | `edge-squeeze-spaced` |
 | P | a spaced copy is two numbers | `40` | `400 4 0` | fail | `edge-glued-and-spaced` |
-| P | digits spaced out | `305357` | `3 0 5 3 5 7` | fail | `edge-squeeze-digits` |
+| I | digits spaced out, one per box, are the number joined (rule: comb_runs) | `305357` | `3 0 5 3 5 7` | pass | `edge-squeeze-digits` |
 | P | a space dropped between a word and a number costs an edit (law: SP-W) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
 | P | with `max_diffs` 1, an exact match is still guarded | `Total: 40` (md 1) | `Total: 400` | fail: `[qty_atomic] 'Total: 40' not found within 1 edits at Words` | `edge-fuzzy` |
 <!-- /cases -->
@@ -253,6 +253,52 @@ A superscript holding letters (`1<sup>st</sup>`, `H<sup>+</sup>`) is never a mar
 (`$x^2$`, `<math>`) or a superscript character (`x²`). A superscript digit after a letter is a marker, so a gold
 that leaves out a unit's exponent passes (case text-sup-unit).
 
+## Comb fields
+
+A comb is a form field with one box per character. A page that fills one may write it joined (`18505`), one space
+apart (`1 8 5 0 5`) or between bars (`|1|8|5|0|5|`), and a gold may use any of them. The reader (rule `comb_runs`,
+[reader.md](reader.md#a-filled-comb-rule-comb_runs)) reads a run of three or more single capital letters or digits, each
+separated from the next by one space or by `|` (with one optional space beside it), as the same characters joined, in
+the gold and in the page, so the verdict follows the characters. The rule belongs to the reader, so it holds for
+every text test: `present`, `absent`, `order`, `repeat`, `table_cell` and `verbatim`. Only single characters join:
+two single characters (`1 2`), a group of two or more (`1 85 05`, `10 000`, `35 000 €`, `1 132 650`) and words
+(`Total Due`) keep their spaces. A spaced run of single digits is accepted as a comb wherever it stands, so a gold
+`1 2 3 4 5` equals `12345`. A segmented field keeps its printed separators and loses the spaces round them: `12 / 03 / 1980`, `1 2 / 0 3 / 1 9 8 0`
+and `12/03/1980` agree, as do `(5 5 5) 1 2 3 - 4 5 6 7` and `(555) 123-4567`, and `35 , 000` and `35,000`
+(a French amount keeps its thousands space: `1 250 , 00` is `1 250,00`). Inside such a field two single digits join
+too. A comma or a point takes the spaces round it only when a space stands either side, so a list (`1, 2, 3`), a
+decimal and a leading-point number (`3.31 .31`) keep their reading; a hyphen only beside a comb, so a range (`10 - 20`) does too; a slash needs spaces either side and a second slash or a comb, so `6351 / 409` and `1 1/2` do too. A single capital letter before a comb joins it (`N 1 8 5` is `N185`), as it is a box too; lower-case single letters (`a b c`) are words and keep their spaces.
+
+<!-- cases:text-combs -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | a gold with one box per character against the characters joined | `1 8 5 0 5 2 5 0 5 6 1 1 9 1 3` | `185052505611913` | pass | `comb-gold-spaced` |
+| I | the characters joined against a page with one box per character | `185052505611913` | `1 8 5 0 5 2 5 0 5 6 1 1 9 1 3` | pass | `comb-output-spaced` |
+| I | boxes drawn as bars | `185052505611913` | `\|1\|8\|5\|0\|5\|2\|5\|0\|5\|6\|1\|1\|9\|1\|3\|` | pass | `comb-bars` |
+| I | bars with a space beside each | `18505` | `1 \| 8 \| 5 \| 0 \| 5` | pass | `comb-bars-spaced` |
+| I | a gold written with bars against the spaced page | `1\|8\|5\|0\|5` | `1 8 5 0 5` | pass | `comb-gold-bars` |
+| I | a comb of letters | `NAF` | `N A F` | pass | `comb-letters` |
+| I | a comb inside a longer line | `Numéro 1 8 5 0 5 fin` | `Numéro 18505 fin` | pass | `comb-in-line` |
+| P | a changed character in the comb | `1 8 5 0 5` | `1 8 6 0 5` | fail | `comb-changed-digit` |
+| P | a character more after the comb | `1 8 5` | `1 8 5 0` | fail | `comb-longer` |
+| P | groups of several characters keep their spaces: a thousands group is not a comb | `1 132 650` | `1132650` | fail | `comb-thousands` |
+| P | the thousands group the other way round | `1132650` | `1 132 650` | fail | `comb-thousands-reverse` |
+| P | a group of two or more characters beside a space is no comb | `10 000` | `10000` | fail | `comb-ten-thousand` |
+| P | an amount with a currency sign | `35 000 €` | `35000 €` | fail | `comb-amount` |
+| P | one single character beside groups is no comb | `1 85 05` | `18505` | fail | `comb-mixed-groups` |
+| P | two single characters are no comb | `1 2` | `12` | fail | `comb-two-singles` |
+| I | a date written with spaces round its printed slashes | `12/03/1980` | `12 / 03 / 1980` | pass | `seg-date` |
+| I | a date one digit per box with printed slashes | `12/03/1980` | `1 2 / 0 3 / 1 9 8 0` | pass | `seg-date-boxes` |
+| I | a gold with the boxes against the joined date | `1 2 / 0 3 / 1 9 8 0` | `12/03/1980` | pass | `seg-date-gold` |
+| I | a phone number in boxes with a printed dash and brackets | `(555) 123-4567` | `(5 5 5) 1 2 3 - 4 5 6 7` | pass | `seg-phone` |
+| I | an amount with a printed comma between its boxes | `35,000` | `35 , 000` | pass | `seg-amount` |
+| I | a French amount: the thousands group keeps its space, the printed comma takes its own | `1 250,00` | `1 250 , 00` | pass | `seg-amount-group` |
+| P | a changed digit in a segmented field | `12/03/1980` | `12 / 03 / 1981` | fail | `seg-changed` |
+| P | a list keeps its reading: a comma with no space before it is no box separator | `1,2,3` | `1, 2, 3` | fail | `seg-list` |
+| P | a spaced range keeps its reading | `10-20` | `10 - 20` | fail | `seg-range` |
+| P | words keep their spaces | `Total Due` | `TotalDue` | fail | `comb-words` |
+<!-- /cases -->
+
 ## Blank fields (`blank_after`)
 
 `present` with `"settings": {"blank_after": true}` asks the opposite of a plain `present`: the content is a form
@@ -290,11 +336,14 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   word printed before the label in the same line, with no stop before it (`3 Date of birth:`), counts as a value, so a
   gold puts it in the label (`3 Date of birth:`) or lists what precedes it as a stop.
 - **In running text,** the region runs from the label to the first later stop or copy of the label, or to the end of the
-  page. Remove one copy of `printed`; the field is blank when only white space and the characters `_`, `.`, `·` and `…`
-  remain. A leader (above) is already layout; `__` and `..` stay, and are blank here; a lone
-  `-`, `N/A`, `[blank]` and a checkbox are values. A mask of underscores that markdown read as bold (`__/__/____` written
-  in markdown, left as `//`) is the printed mask too, only when the page holds the converter's own html for it
-  (`<strong>/</strong>/____`); `//` written in html is a value.
+  page. Remove one copy of `printed`; the field is blank when what remains holds **no letter, no digit and no checked
+  box**: white space, a leader (above), `__` and `..`, the drawing of a comb (one box per character: runs of `|`, the
+  empty box glyphs `☐ □ ▢ ◻ ⬜` (an unchecked `<input type=checkbox>` is `☐`), `[ ]` pairs, dashes), empty table cells, and the
+  punctuation and symbols a faithful output copies from the form (`, € $ % / : - — . ( )`, a lone dash too, a copy of
+  the printed mask or two) are not a value. `N/A`, `[blank]`, a word (a printed hint such as `(en euros)` needs
+  `printed` or a stop in the gold), a letter, a digit and a checked box (`☑ ☒ ✓ ✗ x`) are values (cases
+  `blank-comb-bars`, `blank-comb-mix`, `blank-punctuation`, `invent-comb-digit`, `invent-amount`). A mask of
+  underscores that markdown read as bold (`__/__/____` written in markdown, left as `//`) is blank too.
 - **In a table cell,** the rest of the label's own cell (up to a stop) is the first region. If it is blank, the value
   cells are read in three directions, and each must show nothing but the same characters (an image is not blank):
   every cell to its right, up to another field's label (its whole text is a stop) or another copy of this one; in a table
@@ -344,7 +393,21 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | a label ending its table, the next field after it in a paragraph | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Name:</td><td>Ann</td></tr><tr><td>Date of birth:</td><td></td></tr></table><p>Place of birth: Paris</p>` | pass | `blank-split-table` |
 | I | the value left of the label is another field's | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Name:</td><td>Ann</td><td>Date of birth:</td><td></td></tr></table>` | pass | `blank-table-field-before` |
 | I | a copy inside a longer stop is that stop, not the label | `Name:`, stops `Last Name:` | `<p>Last Name: ____</p><p>Name: ____</p>` | pass | `blank-inside-label` |
-| P | a checkbox is out of scope: it reads as text, so a box beside the label fails | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <input type=checkbox></p>` | fail: `'Date of birth:' is followed by '☐' to the end of the page` | `blank-checkbox` |
+| I | an empty checkbox is a box glyph, so it is blank, as a comb of boxes is | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <input type=checkbox></p>` | pass | `blank-checkbox` |
+| P | a checked checkbox is a value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <input type=checkbox checked></p>` | fail: `'Date of birth:' is followed by '☒' to the end of the page` | `blank-checkbox-checked` |
+| I | a comb drawn as bars, one box per character | `Date de réception :`, stops `Nom :` | `<p>Date de réception : \| \| \| \| \|</p>` | pass | `blank-comb-bars` |
+| I | a comb drawn as box glyphs | `Date de réception :`, stops `Nom :` | `<p>Date de réception : ☐☐☐☐</p>` | pass | `blank-comb-boxes` |
+| I | a comb drawn as `[ ]` pairs | `Date de réception :`, stops `Nom :` | `<p>Date de réception : [ ] [ ] [ ]</p>` | pass | `blank-comb-brackets` |
+| I | a comb in a mix of bars, boxes, underscores, dots and dashes | `Date de réception :`, stops `Nom :` | `<p>Date de réception : \|☐\|__\|..\|--\|</p>` | pass | `blank-comb-mix` |
+| I | a comb drawn as empty table cells | `Date de réception :` | `<table><tr><td>Date de réception :</td><td></td><td></td><td>\|</td></tr></table>` | pass | `blank-comb-cells` |
+| I | printed punctuation and currency that a faithful output copies are no value | `Montant :`, stops `Nom :` | `<p>Montant : , €</p>` | pass | `blank-punctuation` |
+| I | a printed currency sign alone | `Montant :`, stops `Nom :` | `<p>Montant : €</p>` | pass | `blank-currency` |
+| I | a lone dash is no value | `Montant :`, stops `Nom :` | `<p>Montant : -</p>` | pass | `blank-lone-dash` |
+| P | a digit beside the printed currency is a value | `Montant :`, stops `Nom :` | `<p>Montant : 5 €</p>` | fail: `'Montant :' is followed by '5 €' to the end of the page` | `invent-amount` |
+| P | a printed hint in words is a value unless the gold names it | `Montant :`, stops `Nom :` | `<p>Montant : (en euros)</p>` | fail | `invent-hint-word` |
+| P | a digit in a comb of bars | `Date de réception :`, stops `Nom :` | `<p>Date de réception : \| \|1\| \| \|</p>` | fail: `'Date de réception :' is followed by '1' to the end of the page` | `invent-comb-digit` |
+| P | a letter among empty boxes | `Date de réception :`, stops `Nom :` | `<p>Date de réception : ☐ A ☐</p>` | fail | `invent-comb-letter` |
+| P | a checked box among empty ones | `Date de réception :`, stops `Nom :` | `<p>Date de réception : ☐ ☒ ☐</p>` | fail | `invent-comb-checked` |
 | I | a mask of underscores in markdown: the converter reads `__` as bold, and the mask without its underscores is still the mask | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Date of birth: __/__/____\n\nPlace of birth: Paris` | pass | `blank-markdown-mask` |
 | P | the label printed twice, one copy filled | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: 01/02/1990</p><p>Date of birth:</p>` | fail: `'Date of birth:' is followed by '01/02/1990' before the next field` | `invent-repeated-one-filled` |
 | P | the label in a table cell and in a paragraph: the paragraph's copy is filled | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: 01/02/1990</p><table><tr><td>Date of birth:</td><td></td></tr></table>` | fail | `invent-repeated-cell-paragraph` |
@@ -352,7 +415,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | the label in two cells of one row, blank both times | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td><td>Date of birth:</td><td></td></tr></table>` | pass | `blank-repeated-row` |
 | P | the label in two cells of one row, the second copy filled | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td><td>Date of birth:</td><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' cell's value cell (right) holds '01/02/1990'` | `invent-repeated-row` |
 | P | a value below the blank right cell, in its column | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td></td><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' cell's value cell (below) holds '01/02/1990'` | `invent-table-right-column-below` |
-| P | two slashes in html are not the markdown mask | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: //</p>` | fail | `invent-slashes-html` |
+| I | two slashes in html are punctuation, no value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: //</p>` | pass | `blank-slashes-html` |
 | P | a value in a paragraph after a one-column table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td></tr></table><p>01/02/1990</p>` | fail: `'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page` | `invent-after-one-column` |
 | P | a value written before the label | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>01/02/1990 Date of birth: __/__/____</p>` | fail: `'Date of birth:' has '01/02/1990' before it` | `invent-before-label` |
 | P | a value written before the label in its cell | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>01/02/1990 Date of birth:</td><td></td></tr></table>` | fail: `'Date of birth:' has '01/02/1990' before it` | `invent-table-before-label` |
@@ -363,10 +426,10 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a value in a table written after the label's table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr></table><table><tr><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page` | `invent-after-table` |
 | P | an invented value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: 01/02/1990</p><p>Place of birth: Paris</p>` | fail: `'Date of birth:' is followed by '01/02/1990' before the next field` | `invent-value` |
 | P | `N/A` is a value the page does not print | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: N/A</p><p>Place of birth: Paris</p>` | fail: `'Date of birth:' is followed by 'N/A' before the next field` | `invent-na` |
-| P | a lone dash (not a leader) is a value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: -</p><p>Place of birth: Paris</p>` | fail | `invent-dash` |
+| I | a lone dash is punctuation, no value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: -</p><p>Place of birth: Paris</p>` | pass | `blank-dash` |
 | P | `[blank]` is a value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: [blank]</p>` | fail | `invent-blank-word` |
-| P | the printed mask copied twice | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____ __/__/____</p>` | fail | `invent-mask-twice` |
-| P | the mask written but the gold names none | `Date of birth:`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____</p>` | fail | `invent-mask-without` |
+| I | the printed mask copied twice: its punctuation is no value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____ __/__/____</p>` | pass | `blank-mask-twice` |
+| I | the mask written but the gold names none: its punctuation is no value | `Date of birth:`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____</p>` | pass | `blank-mask-without` |
 | P | an invented value after the last field | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth: 5 May</p>` | fail: `'Date of birth:' is followed by '5May' to the end of the page` | `invent-last` |
 | P | a value glued to the label | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth:1990</p>` | fail | `invent-glued` |
 | P | without stops the region runs to the page's end: the next field's value is in it | `Date of birth:`, printed `__/__/____` | `<p>Date of birth:</p><p>Place of birth: Paris</p>` | fail | `invent-no-stop` |

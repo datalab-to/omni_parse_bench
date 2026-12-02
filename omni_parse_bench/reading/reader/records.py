@@ -52,6 +52,7 @@ RULES = (
     "separator_dash",
     "space_charged",
     "window_edges",
+    "comb_runs",
 )
 
 

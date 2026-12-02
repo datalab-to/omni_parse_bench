@@ -6,7 +6,7 @@ TABLES = [
     table(
         "order-rules",
         order("ord-pass", "I", "in order, in two blocks", "Alpha", "Beta", "<p>Alpha</p><p>Beta</p>"),
-        order("ord-fold", "P", "case is free; letters spaced apart cost an edit per space (law: SP-W)", "Alpha", "Beta", "<p>ALPHA</p><p>b e t a</p>"),
+        order("ord-fold", "P", "case is free; a word split by a space costs an edit (law: SP-W)", "Alpha", "Beta", "<p>ALPHA</p><p>Be ta</p>"),
         order("ord-leaders", "I", "leaders", "Alpha", "Beta", "<p>Alpha ......</p><p>Beta</p>"),
         order("ord-line-hyphen", "I", "a word broken at a line end", "developers", "Beta", "<p>develop- ers</p><p>Beta</p>"),
         order("ord-any-pair", "B", "any pair in order decides", "Alpha", "Beta", "<p>Beta</p><p>Alpha</p><p>Beta</p>"),

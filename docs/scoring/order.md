@@ -18,7 +18,7 @@ system wrote it.
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | in order, in two blocks | `Alpha` before `Beta` | `<p>Alpha</p><p>Beta</p>` | pass | `ord-pass` |
-| P | case is free; letters spaced apart cost an edit per space (law: SP-W) | `Alpha` before `Beta` | `<p>ALPHA</p><p>b e t a</p>` | fail | `ord-fold` |
+| P | case is free; a word split by a space costs an edit (law: SP-W) | `Alpha` before `Beta` | `<p>ALPHA</p><p>Be ta</p>` | fail | `ord-fold` |
 | I | leaders | `Alpha` before `Beta` | `<p>Alpha ......</p><p>Beta</p>` | pass | `ord-leaders` |
 | I | a word broken at a line end | `developers` before `Beta` | `<p>develop- ers</p><p>Beta</p>` | pass | `ord-line-hyphen` |
 | B | any pair in order decides | `Alpha` before `Beta` | `<p>Beta</p><p>Alpha</p><p>Beta</p>` | pass | `ord-any-pair` |

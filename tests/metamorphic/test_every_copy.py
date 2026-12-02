@@ -197,4 +197,5 @@ def test_a_printed_mask_of_underscores_passes_in_markdown_as_in_html(mask):
         assert passes(test, write(f"Name: Ann\n\n{DOB} {mask}\n\nPlace of birth: Paris" if write is markdown.to_html
                                   else f"<p>Name: Ann</p><p>{DOB} {mask}</p><p>Place of birth: Paris</p>"))
     assert not passes(test, markdown.to_html(f"Name: Ann\n\n{DOB} {mask} {VALUE}\n\nPlace of birth: Paris"))
-    assert not passes(test, f"<p>{DOB} //</p>") or "_" not in mask
+    # printed punctuation is no value (Hunter 2026-12-02 comb/blank rules): the lost underscores leave only `//`
+    assert passes(test, f"<p>{DOB} //</p>")

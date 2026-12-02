@@ -113,9 +113,35 @@ edge-end-letter	fail	[word_edges] 'x1' not found within 0 edits at Words
 edge-squeeze-glued	fail	[chain] '1 2' not found within 0 edits at Words
 edge-squeeze-spaced	fail	[chain] '1 2' not found within 0 edits at Words
 edge-glued-and-spaced	fail	[chain] '40' not found within 0 edits at Words
-edge-squeeze-digits	fail	[chain] '305357' not found within 0 edits at Words
+edge-squeeze-digits	pass
 edge-squeeze-word	fail	[chain] 'Total 40' not found within 0 edits at Words
 edge-fuzzy	fail	[qty_atomic] 'Total: 40' not found within 1 edits at Words
+## text-combs
+comb-gold-spaced	pass
+comb-output-spaced	pass
+comb-bars	pass
+comb-bars-spaced	pass
+comb-gold-bars	pass
+comb-letters	pass
+comb-in-line	pass
+comb-changed-digit	fail	[chain] '1 8 5 0 5' not found within 0 edits at Words
+comb-longer	fail	[chain] '1 8 5' not found within 0 edits at Words
+comb-thousands	fail	[chain] '1 132 650' not found within 0 edits at Words
+comb-thousands-reverse	fail	[chain] '1132650' not found within 0 edits at Words
+comb-ten-thousand	fail	[chain] '10 000' not found within 0 edits at Words
+comb-amount	fail	[chain] '35 000 €' not found within 0 edits at Words
+comb-mixed-groups	fail	[chain] '1 85 05' not found within 0 edits at Words
+comb-two-singles	fail	[chain] '1 2' not found within 0 edits at Words
+seg-date	pass
+seg-date-boxes	pass
+seg-date-gold	pass
+seg-phone	pass
+seg-amount	pass
+seg-amount-group	pass
+seg-changed	fail	[chain] '12/03/1980' not found within 0 edits at Words
+seg-list	fail	[qty_atomic] '1,2,3' not found within 0 edits at Words
+seg-range	fail	[digit_runs,qty_atomic] '10-20' not found within 0 edits at Words
+comb-words	fail	[chain] 'Total Due' not found within 0 edits at Words
 ## text-numbers
 text-fuzzy-wrong-gold	fail	[chain] 'Total: 41' not found within 1 edits at Words
 num-fuzzy-digit	fail	[qty_atomic] 'Total: 41' not found within 3 edits at Words
@@ -166,7 +192,21 @@ blank-repeated-both	pass
 blank-split-table	pass
 blank-table-field-before	pass
 blank-inside-label	pass
-blank-checkbox	fail	'Date of birth:' is followed by '☐' to the end of the page
+blank-checkbox	pass
+blank-checkbox-checked	fail	'Date of birth:' is followed by '☒' to the end of the page
+blank-comb-bars	pass
+blank-comb-boxes	pass
+blank-comb-brackets	pass
+blank-comb-mix	pass
+blank-comb-cells	pass
+blank-punctuation	pass
+blank-currency	pass
+blank-lone-dash	pass
+invent-amount	fail	'Montant :' is followed by '5 €' to the end of the page
+invent-hint-word	fail	'Montant :' is followed by '(eneuros)' to the end of the page
+invent-comb-digit	fail	'Date de réception :' is followed by '1' to the end of the page
+invent-comb-letter	fail	'Date de réception :' is followed by 'A' to the end of the page
+invent-comb-checked	fail	'Date de réception :' is followed by '☒' to the end of the page
 blank-markdown-mask	pass
 invent-repeated-one-filled	fail	'Date of birth:' is followed by '01/02/1990' before the next field
 invent-repeated-cell-paragraph	fail	'Date of birth:' is followed by '01/02/1990' before the next field
@@ -174,7 +214,7 @@ blank-repeated-line	pass
 blank-repeated-row	pass
 invent-repeated-row	fail	'Date of birth:' cell's value cell (right) holds '01/02/1990'
 invent-table-right-column-below	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
-invent-slashes-html	fail	'Date of birth:' is followed by '//' to the end of the page
+blank-slashes-html	pass
 invent-after-one-column	fail	'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page
 invent-before-label	fail	'Date of birth:' has '01/02/1990' before it
 invent-table-before-label	fail	'Date of birth:' has '01/02/1990' before it
@@ -185,10 +225,10 @@ invent-table-two-down	fail	'Date of birth:' cell's value cell (below) holds '01/
 invent-after-table	fail	'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page
 invent-value	fail	'Date of birth:' is followed by '01/02/1990' before the next field
 invent-na	fail	'Date of birth:' is followed by 'N/A' before the next field
-invent-dash	fail	'Date of birth:' is followed by '-' before the next field
+blank-dash	pass
 invent-blank-word	fail	'Date of birth:' is followed by '[blank]' to the end of the page
-invent-mask-twice	fail	'Date of birth:' is followed by '//' to the end of the page
-invent-mask-without	fail	'Date of birth:' is followed by '//' to the end of the page
+blank-mask-twice	pass
+blank-mask-without	pass
 invent-last	fail	'Date of birth:' is followed by '5May' to the end of the page
 invent-glued	fail	'Date of birth:' is followed by '1990' to the end of the page
 invent-no-stop	fail	'Date of birth:' is followed by 'Placeofbirth:Paris' to the end of the page

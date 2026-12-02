@@ -33,7 +33,7 @@ def test_gate1_B5_guard_a_dropped_hyphen_fails_at_budget_zero(gold, out):
 
 @pytest.mark.parametrize("gold, out", [
     ("Case A-12 ok", "Case A13 ok"), ("Case A-12 ok", "Case A-13 ok"), ("Case A-12 ok", "Case A 13 ok"), ("Case A-12 ok", "Case A-1 2 ok"),
-    ("Case A-12 ok", "Case A-120 ok"), ("Case A-12 ok", "Case A 1 2 ok"), ("COVID-19 cases", "COVID-20 cases"),
+    ("Case A-12 ok", "Case A-120 ok"), ("Case A-12 ok", "Case A 1 3 ok"), ("COVID-19 cases", "COVID-20 cases"),
     ("table 2026-11-26 ok", "table 2026 11-27 ok"), ("table 2026-11-26 ok", "table 2026 11-26 ok"), ("table 2026-11-26 ok", "table 2026/11/26 ok"), ("pages 1-2 here", "pages 1 3 here"),
 ])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
