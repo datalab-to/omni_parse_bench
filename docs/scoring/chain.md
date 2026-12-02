@@ -51,7 +51,7 @@ twice is the fold applied once; a swap of gold and output gives the same whole-s
 
 ## Circled digits, whole units and fold spans
 
-- A circled or parenthesized digit (`①`, `⑩`, `⑴`) is a symbol of its own: NFKC is skipped for enclosed alphanumerics (`normalize.enclosed`), so `①` does not match `1`, `⑴` does not match `(1)`, and `①` against `②` is one substitution.
+- A circled or parenthesized digit (`①`, `⑩`, `⑴`) is a symbol of its own: NFKC is skipped for enclosed alphanumerics (`normalize.enclosed`), so `①` does not match `1`, `⑴` does not match `(1)`, and `①` against `②` is no substitution at any budget (an enclosed numeral is never replaced by another character; only deleting it is an edit, spec N3).
 - Whole mode (`equal`) compares the entire supplied unit. An empty gold equals an empty unit (free spaces and breaks aside); a unit whose content spans more than one table cell is refused, not narrowed to one cell.
 - A token the fold rewrites keeps the markup and source span of the characters it came from, not of the run it sat in: `<p>ﬁ <b>X</b></p>` still reads `X` as bold.
 

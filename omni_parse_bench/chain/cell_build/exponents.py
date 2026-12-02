@@ -166,9 +166,11 @@ def _exact_exponents(tokens: list[Token], sup: str) -> dict[int, tuple[str, dict
         )
         form = "sub" if "sub" in t.markup else "sup"
         raised = ("sup" in t.markup or "sub" in t.markup) and (t.canon.isdecimal() or t.canon == "-")
-        if not (glyph or raised):
-            continue
         root = base.get(i - 1, a)
+        if not (glyph or raised):
+            if t.markup & {"sup", "sub"}:
+                base[i] = root  # a bracket of a raised run stands on the run's base
+            continue
         base[i] = root
         if root.cls == WORD:
             continue
