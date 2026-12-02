@@ -37,6 +37,14 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - Top-level `\\` in display math marks a row, as in an aligned or gathered environment. Empty superscripts
   and subscripts are dropped. If the row-aware match fails, the matcher also tries the earlier reading that
   ignored top-level row breaks; similarly, it can retry the earlier reading of a TeX percent comment.
+- A stacked fraction equals its slash form (Hunter 2026-12-02): `\frac{X}{Y}` is `X/Y` when X and Y are each one
+  atom (a symbol, a number, or a group written in its own parentheses) and `(X)/(Y)` otherwise, each non-atom part
+  in parentheses: `\frac{a}{b}` is `a/b`, `\frac{a+b}{c}` is `(a+b)/c` and not `a+b/c`. Either may be the gold
+  (cases tex-fraction-text, tex-fraction-parenthesized, tex-fraction-stacked, tex-fraction-unparenthesized).
+- Unicode math in plain text is math in the output (Hunter 2026-12-02): a line of plain text holding √, ∛, ∜, ∑, ∏, ∫ or a run of Unicode
+  superscripts or subscripts is read as the LaTeX it writes, so `√x` is `\sqrt{x}` and `∑ᵢ₌₁ⁿ xᵢ` is
+  `\sum_{i=1}^{n} x_{i}` (ᵢ₌₁ is `_{i=1}`, ⁿ is `^n`), in the output and in the gold alike (cases
+  tex-unicode-root, tex-unicode-sum). Like any bare line, it must have no prose word.
 - The plain-text fallback uses the same arrow, triangle and subset glyph aliases as math.
 - **Math nested more than 64 groups deep is not read.** KaTeX reads nested groups (`{`, `\left`, `\begin`) by
   recursion, and a span that nests thousands of them (or loops thousands of `\dots`) overran the stack of the
@@ -114,6 +122,11 @@ What the test ignores:
 | I | a break between displays for `\\` | `a=1 \\ b=2` | `<p>$$a=1$$</p><p>$$b=2$$</p>` | pass | `tex-display-break` |
 | I | a middle dot inside `\text{}` | `c=1\,\text{kJ/(kg·K)}` | `$c=1\,\text{kJ/(kg·K)}$` | pass | `tex-text-middot` |
 | I | plain text for a plain equation | `\alpha=0.05` | `α = 0.05` | pass | `tex-plain-text` |
+| I | a fraction written with a slash | `\frac{a}{b}` | `$a/b$` | pass | `tex-fraction-text` |
+| I | a slash fraction with its parentheses | `\frac{a+b}{c}` | `$(a+b)/c$` | pass | `tex-fraction-parenthesized` |
+| I | a stacked fraction for a slash form | `(a+b)/c` | `$\frac{a+b}{c}$` | pass | `tex-fraction-stacked` |
+| I | a root sign in plain text | `\sqrt{x}` | `<p>√x</p>` | pass | `tex-unicode-root` |
+| I | a summation sign with Unicode scripts in plain text | `\sum_{i=1}^n x_i` | `<p>∑ᵢ₌₁ⁿ xᵢ</p>` | pass | `tex-unicode-sum` |
 | I | a `<sup>` for an exponent | `x^2` | `<p>x<sup>2</sup></p>` | pass | `tex-plain-sup` |
 | I | a `<sub>` for an index | `\mathrm{H_2O}` | `<p>H<sub>2</sub>O</p>` | pass | `tex-plain-sub` |
 <!-- /cases -->
@@ -160,7 +173,8 @@ What it penalizes:
 | P | a digit continues a number | `x=1` | `$x=10$` | fail | `tex-number` |
 | P | a digit continues the decimals | `1.5` | `$1.55$` | fail | `tex-decimals` |
 | P | prose between two spans | `a+b` | `$a$ plus $b$` | fail | `tex-prose` |
-| P | a fraction written with a slash | `\frac{a}{b}` | `$a/b$` | fail | `tex-fraction-text` |
+| P | a slash fraction missing the parentheses | `\frac{a+b}{c}` | `$a+b/c$` | fail | `tex-fraction-unparenthesized` |
+| P | a slash fraction with a wrong numerator | `\frac{a}{b}` | `$c/b$` | fail | `tex-fraction-numerator` |
 | P | a decimal comma | `2.5` | `$2{,}5$` | fail | `tex-decimal-comma` |
 | P | an en dash for a minus | `a-b` | `$a–b$` | fail | `tex-en-dash` |
 | P | five unknown commands | `x+y` | `$x+y\fooa\foob\fooc\food\fooe$` | fail | `tex-unknown-five` |

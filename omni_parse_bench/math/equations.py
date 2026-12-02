@@ -176,8 +176,35 @@ def symbols(tex: str, display: bool = False) -> tuple[str, ...] | None:
 
     These stay differences: \setminus and a minus, one letter font for another, and a dropped blackboard
     font."""
-    mathml = _katex().mathml(tex, display)
+    mathml = _katex().mathml(_unitex(tex), display)
     return None if mathml is None else _from_mathml(mathml)
+
+
+# Unicode math written as plain text: root and operator signs, and runs of raised or lowered characters.
+_UNI_MATH = re.compile(r"[√∛∜∑∏∫]|[\u2070-\u209f\u00b2\u00b3\u00b9]")
+_ROOT = re.compile(r"(?P<sign>[√∛∜])\s*(?:\((?P<group>[^()]*)\)|(?P<run>[^\W_]+(?:\.\d+)?))")
+
+
+def _unitex(tex: str) -> str:
+    r"""`tex` with Unicode math read as LaTeX: √x as \sqrt{x} (∛ and ∜ as cube and fourth roots), ∑ ∏ ∫ as
+    their commands, and each run of Unicode superscripts or subscripts as a script (ⁿ is ^{n}, ᵢ₌₁ is
+    _{i=1})."""
+    if not _UNI_MATH.search(tex): return tex
+    index = {"√": "", "∛": "[3]", "∜": "[4]"}
+    root = lambda m: f"\\sqrt{index[m['sign']]}{{{m['group'] if m['group'] is not None else m['run']}}}"  # noqa: E731
+    tex = _ROOT.sub(root, tex)
+    tex = tex.translate({ord("∑"): "\\sum ", ord("∏"): "\\prod ", ord("∫"): "\\int "})
+    out, i = [], 0
+    while i < len(tex):
+        if tex[i] in _SCRIPTS:
+            kind, j = _SCRIPTS[tex[i]][0], i
+            while j < len(tex) and tex[j] in _SCRIPTS and _SCRIPTS[tex[j]][0] == kind: j += 1
+            out.append(f"{kind[0]}{{{''.join(_SCRIPTS[c][1] for c in tex[i:j])}}}")
+            i = j
+        else:
+            out.append(tex[i])
+            i += 1
+    return "".join(out)
 
 
 def _from_mathml(mathml: str) -> tuple[str, ...] | None:
@@ -275,8 +302,10 @@ def _walk(e: ET.Element) -> list[str]:
         return [t for i, w in enumerate(words) for t in [*([_SPACE] if i else []), *_leaf(tag, w, e)]]
     if tag == "mfrac":
         num, den = (_walk(k) for k in kids[:2])
-        name = "binom" if e.get("linethickness") in ("0", "0px", "0em") else "frac"
-        return [f"{name}(", *num, ",", *den, ")"]
+        if e.get("linethickness") in ("0", "0px", "0em"): return ["binom(", *num, ",", *den, ")"]
+        # Note: Hunter 2026-12-02: a stacked fraction is its slash form, a/b when each part is one atom and
+        # (a+b)/c with parentheses on the parts that are not.
+        return [*_atom(num), "/", *_atom(den)]
     if tag == "munder" and e.get("accentunder") == "true":
         return ["underaccent(", *_walk(kids[1]), ")(", *_walk(kids[0]), ")"]
     if tag in ("msub", "munder"):
@@ -308,6 +337,19 @@ def _walk(e: ET.Element) -> list[str]:
             out += cells
         return out
     return [s for k in kids for s in _walk(k)]
+
+
+def _atom(xs: list[str]) -> list[str]:
+    """`xs` as one operand of a slash: as it is when it is a symbol, a number or a group in its own
+    parentheses, else in parentheses."""
+    if len(xs) == 1 and xs[0][-1:].isalnum() or xs and all(x.isdigit() or x == "·" for x in xs): return xs
+    if xs[:1] == ["("] and xs[-1:] == [")"]:
+        depth = 0
+        for i, x in enumerate(xs):
+            depth += (x == "(") - (x == ")")
+            if not depth and i < len(xs) - 1: break
+        else: return xs
+    return ["(", *xs, ")"]
 
 
 def _superscript(e: ET.Element) -> list[str]:
@@ -417,7 +459,8 @@ def _spans(html: str) -> list[tuple[str, bool, int, int]]:
             taken[span[2]:span[3]] = "\x01" * (span[3] - span[2])
     # Note: a bare line is a line with no span in it.
     for m in _BARE.finditer("".join(taken)):
-        if _bare(tex := _html.unescape(m["bare"]).strip()):
+        # Note: Unicode math in plain text (√x, ∑ᵢ₌₁ⁿ xᵢ) is a candidate as the LaTeX it writes.
+        if _bare(tex := _unitex(_html.unescape(m["bare"]).strip())):
             out.append((tex, True, m.start(), m.end()))
     return sorted(out, key=lambda x: x[2])
 

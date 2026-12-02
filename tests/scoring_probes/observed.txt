@@ -296,6 +296,11 @@ tex-join-blocks	pass
 tex-display-break	pass
 tex-text-middot	pass
 tex-plain-text	pass
+tex-fraction-text	pass
+tex-fraction-parenthesized	pass
+tex-fraction-stacked	pass
+tex-unicode-root	pass
+tex-unicode-sum	pass
 tex-plain-sup	pass
 tex-plain-sub	pass
 ## latex-blind
@@ -330,7 +335,8 @@ tex-sign	fail	equation not found (5 symbols; the output's math has 6)
 tex-number	fail	equation not found (3 symbols; the output's math has 4)
 tex-decimals	fail	equation not found (3 symbols; the output's math has 4)
 tex-prose	fail	equation not found (3 symbols; the output's math has 2)
-tex-fraction-text	fail	equation not found (5 symbols; the output's math has 3)
+tex-fraction-unparenthesized	fail	equation not found (7 symbols; the output's math has 5)
+tex-fraction-numerator	fail	equation not found (3 symbols; the output's math has 3)
 tex-decimal-comma	fail	equation not found (3 symbols; the output's math has 3)
 tex-en-dash	fail	equation not found (3 symbols; the output's math has 3)
 tex-unknown-five	fail	no math in the output
