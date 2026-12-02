@@ -1,7 +1,8 @@
 # Internals: how an output becomes the text the tests compare
 
-This page is for readers who want the mechanics behind the test pages. Each table is generated from cases that
-CI runs, as on the other pages ([README](README.md#how-to-read-the-tables)).
+This page gives the mechanics behind the test pages, in the order an output is processed: markdown to html, the text
+view, the fold, the dollar reader, the edit budget, the hyphen rule, and the loader's checks. Each table is generated
+from cases that CI runs ([how to read the tables](README.md#how-to-read-the-tables)).
 
 ## From markdown to html
 
@@ -60,7 +61,7 @@ environments from the html. The text view is the html with these rewrites, in or
 
 A table cell is read the same way, on the cell alone; an image in it adds no text.
 
-## Fold
+## The fold
 
 The Id to Text fold (`fold.FOLD`) runs on the gold and on the page's tokens before the chain compares them;
 `normalize.fold` is the same fold on a plain string (the loader's length check, `repeat`, and the cases below),
@@ -197,6 +198,8 @@ the whole word the edits made, an adjacent swap one edit):
 <!-- /cases -->
 
 ## The hyphen rule
+
+The reader rule is `wrap_flat` ([reader.md](reader.md#a-word-broken-at-a-line-end-rule-wrap_flat)). This section gives how each test uses it.
 
 A word broken at a line end (`develop- ers`) is read joined (the chain's wrap law) when a lowercase letter follows, in every test.
 It is joined too when the letters before the hyphen and the letters after the break are all capitals (a heading
