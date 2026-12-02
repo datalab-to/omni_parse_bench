@@ -88,8 +88,8 @@ quantity is `$ .5`, so a bare `.5` is not found in it.
 ### A decimal point written raised
 
 A decimal point in decimal position is any of `.`, `．`, `·`, `∙`, `・`, `･`, a leading one too (`·05`, `p<・05`), and
-reads as `.` in the quantity's spelling. A raised dot after a letter or a closing bracket is a separator, not a
-decimal point (`太原·2020`, `(a)·1`). `⋅` and `•` are not decimal points.
+reads as `.` in the quantity's spelling. A raised dot after a letter, a closing bracket or a CJK character is a separator, not a
+decimal point (`太原·2020`, `(a)·1`); after a digit it is a decimal point (`3·31` is `3.31`). `⋅` and `•` are not decimal points.
 
 ### A comma before four digits
 
@@ -142,8 +142,7 @@ A dash after a one-letter unit symbol, of either case, is the dash of a unit exp
 an exponent (`-1`, `<sup>2</sup>`, `²`, `^-2`, a glued 2 or 3 after a length unit), and further units joined by `·`, `⋅`,
 `×` or `/` (`125 ng/mL`, `250 kb/s`, `0.25 m²`, `0.010 mol·kg⁻¹`). After one space a unit outside P binds; a member of P
 binds only when continued by an exponent or by a unit operator whose next unit is outside P, carries an exponent, or makes
-a pinned compound (`quantity.COMPOUNDS`: `5 m/s` binds, `5 A/B tests` does not, the bare `5` passes). The pinned list is
-provisional until the signed table exists.
+a pinned compound (`quantity.COMPOUNDS`: `5 m/s` binds, `5 A/B tests` does not, the bare `5` passes). The pinned list is `compounds` in `math/quantity_tables.json`.
 
 A unit chain glued to more letters or digits is not a unit: in `5 kg·m/s2` the `5` stands alone. A run spoiled
 after a blank leaves the first unit bound by itself, and the run is a word: `428 ml min1` reads `428 ml` and the word
