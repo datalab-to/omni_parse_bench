@@ -13,11 +13,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Score impact
 
-- The release scorer is one scorer, with no settings to choose. Not comparable with 1.9.0: verdicts move both ways, mostly from pass to fail. Regraded on the saved public predictions of the 27 published systems with dataset snapshot 1045c42, tag v1.9.0 against this release: 7,477 of 439,776 verdicts change (1.70%), 6,894 pass to fail and 583 fail to pass, in 2,096 of the 16,288 tests.
-- By test type (pass to fail / fail to pass): `present` 3,341 / 199, `table_cell` 2,333 / 154, `order` 1,218 / 228, `repeat` 2 / 2; `layout_kind` unchanged.
-- Per system: headline -3.90 to -0.18 points (median -0.89), text -3.57 to -0.53 (median -1.68), tables -9.25 to +0.50 (median -0.98), layout unchanged. Largest moves: glm-ocr (headline -3.90, tables -9.25), mineru2.5-pro (-2.12), unlimited-ocr-2 (-1.77), unlimited-ocr (-1.72). Among the 27 systems, 6 change rank, none by more than 3 places.
+- The release scorer is one scorer, with no settings to choose. Not comparable with 1.9.0: verdicts move both ways, mostly from pass to fail. Regraded on the saved public predictions of the 27 published systems with dataset snapshot 1045c42, tag v1.9.0 against this release: 7,237 of 439,776 verdicts change (1.65%), 6,555 pass to fail and 682 fail to pass, in 2,097 of the 16,288 tests.
+- By test type (pass to fail / fail to pass): `present` 3,212 / 209, `table_cell` 2,150 / 238, `order` 1,191 / 233, `repeat` 2 / 2; `layout_kind` unchanged.
+- Per system: headline -3.89 to -0.18 points (median -0.79), text -3.46 to -0.53 (median -1.56), tables -9.25 to +0.63 (median -0.95), layout unchanged. Largest moves: glm-ocr (headline -3.89, tables -9.25), mineru2.5-pro (-1.93), unlimited-ocr-2 (-1.66), unlimited-ocr (-1.66). Among the 27 systems, 8 change rank, none by more than 3 places.
 - Check of the method: the same regrade of tag v1.8.0 against v1.9.0 reproduces the 1.9.0 entry (2,000 verdicts; 1,163 pass to fail and 837 fail to pass, in 499 tests).
 - Known deviations left for a later release: a binary minus after a number (`5 - 0`) and a glued Number before a math span with a minus (`5\[-0\]`, `5$-0$`) keep their 1.9.0 reading; the tests that state the intended reading are expected failures.
+- Audit fixes made after the first regrade (included in the numbers above): a raised digit after an en dash, em dash or other non-ASCII dash is a sign, not an operator; a swap of two letters inside a glued word costs one edit; a comma between two numbers in a math bracket splits the list; a space beside punctuation at a cell seam is free; `$x^2$` read as the letter and its raised digit (gold `x2` finds it).
 - The lines below are each change's own description, kept as written; they do not add up to the totals above.
 
 - Quantity and number reading: one spec-driven reading of quantities, numbers, signs, exponents and math spans (the rules `quantity_spec`, `digit_exact`, `space_charged`, `math_spans`, `sup_exponent` and the rules they carry).
