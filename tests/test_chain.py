@@ -457,6 +457,20 @@ def test_a_raised_minus_glyph_after_a_unit_is_the_sign_of_a_raised_exponent(gold
     assert not ok(gold, page.replace(f"{sign}{digits}", digits), "Words", 1), (gold, page)
 
 
-@pytest.mark.parametrize("point", ["Text", "Words"])
+# superseded by Hunter's 2026-12-02 Option 1 (raised = plain at Cased/Words, sign exact):
+# the dash form of a unit chain is not the raised form at Text or Words -> not at Text (strict);
+# at Cased and Words it is (sign, digit, case exact)
+@pytest.mark.parametrize("point", ["Text"])
 def test_the_dash_form_of_a_unit_chain_is_not_the_raised_form(point):
     assert not ok("M-1s", "<p>M<sup>-1</sup>s</p>", point)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_the_dash_form_of_a_unit_chain_is_the_raised_form_at_words_superseded(k):
+    assert ok("M-1s", "<p>M<sup>-1</sup>s</p>", "Words", k)
+    if k == 0:
+        assert ok("M-1s", "<p>M<sup>-1</sup>s</p>", "Cased")
+    assert not ok("M-1s", "<p>M<sup>-2</sup>s</p>", "Words", 0)
+    assert not ok("M-1s", "<p>M<sup>1</sup>s</p>", "Words", 0)
+    assert not ok("M1s", "<p>M<sup>-1</sup>s</p>", "Words", 0)
+    assert not ok("M-1s", "<p>m<sup>-1</sup>s</p>", "Cased")

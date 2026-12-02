@@ -333,6 +333,20 @@ def cells(
             # `x²`), and a footnote Mark keeps its own cell.
             grown: list[Cell] = []
             for c in out:
+                if (
+                    c.kind == "q" and c.sym[:1] == "-" and c.sym[1:].isdigit()
+                    and ("sup" in tokens[c.tok].markup
+                         or any(ch in _SUPERSCRIPTS for ch in tokens[c.tok].text))
+                    and grown and grown[-1].sym == "-" and grown[-1].kind == "c"
+                    and not _unit_chain(tokens, c.tok)
+                ):
+                    # a raised signed number (`M<sup>-1</sup>s`) is the plain sign and digits (`M-1s`)
+                    grown[-1] = grown[-1]._replace(free=False)
+                    for j, ch in enumerate(c.sym[1:]):
+                        grown.append(c._replace(
+                            sym=ch, kind="n", start=False, end=j == len(c.sym) - 2, up=True,
+                        ))
+                    continue
                 m = _BASE_RAISED.fullmatch(c.sym) if c.kind == "q" else None
                 if m is None or ("^" in tokens[c.tok].text and tokens[c.tok].cls != MATH):
                     grown.append(c)
@@ -374,6 +388,14 @@ def cells(
                 elif c.kind == "m" and c.sym in _SUPERSCRIPTS and tokens[c.tok].cls == MATH:
                     out[x] = c._replace(sym=str(_SUPERSCRIPTS.index(c.sym)), kind="d", up=True)
     return out
+
+
+def _unit_chain(tokens: list[Token], i: int) -> bool:
+    """Whether the signed number at token `i` is an exponent of a chain of units (`M-1s-1`): a unit word and
+    a sign after it, or a number and a unit word before it; the chain keeps its own cells."""
+    after = i + 2 < len(tokens) and tokens[i + 1].cls == WORD and tokens[i + 2].canon in ("-", "\u2212")
+    before = i >= 3 and tokens[i - 2].cls == WORD and tokens[i - 3].cls == QTY
+    return after or before
 
 
 _BASE_RAISED = regex.compile(r"(\d+)\^(\d+)")
