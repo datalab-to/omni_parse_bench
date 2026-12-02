@@ -1,9 +1,12 @@
 # `code_block`
 
 **Asks:** a span of code is set as code (a `<pre>` or a `<code>`, which a markdown fence becomes), has the number of
-lines the page's code has, and ends with the page's last line. Family format, reported beside the headline like
-`format`; reads `html`. It catches code that a system sets as prose and code that is cut off (a length limit, a
-loop). The published dataset holds no tests of this type yet.
+lines the page's code has, and ends with the page's last line. It catches code that a system sets as prose and code that is cut off (a length limit, a
+loop).
+
+Family: format (reported beside the headline, like `format`). Reads: `html`. Tests in the dataset: 0.
+
+## Gold example
 
 ```json
 {"test_type": "code_block", "output_type": "html", "derivation": "authored", "tags": ["code"],
@@ -21,6 +24,8 @@ loop). The published dataset holds no tests of this type yet.
 **Why a test of its own, not a setting of `format`.** `format` asks whether a span of letters carries a mark; this test
 reads an element and counts its lines. The types differ in args and settings (a schema row each), so it is a
 sibling type in the same family.
+
+## How it reads
 
 **The rule.** Every `<pre>` and every `<code>` that is not inside a `<pre>` is a code element. Its text is read
 with its lines: a `<br>` and a newline inside a `<pre>` end a line, and a newline in a `<code>` outside a `<pre>` is
@@ -87,3 +92,7 @@ What it penalizes:
 - **A wrong line between the first and the last** passes (case cb-wrong-middle): the middle of the code is for a
   `present` test.
 - **Other code with the same ends and length** passes (case cb-other-code).
+
+## See also
+
+[format.md](format.md), [list_markers.md](list_markers.md).

@@ -2,9 +2,13 @@
 
 **Asks:** the output keeps the marks a page prints: the span of text is bold, italic, underlined, struck through,
 superscript or subscript (or, in a negative test, none of the marks the test lists), and the words next to it
-are not. Family `format`, reported beside the headline and excluded from it when any headline family is present; reads `html`. It is the only test type that
+are not. It is the only test type that
 reads the output's markup: every other test reads the page's text through the normalizer chain, which drops it (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
+
+Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`.
+
+## How it reads
 
 A test gives the text before the span, the span and the text after it (`before` and `after` are optional, but a
 span under 3 letters or digits needs a context with one), `max_diffs` 0, and exactly one of two settings: `marks`,
@@ -221,8 +225,6 @@ other text (case fm-in-code).
 - **Case is not compared**: a case error on the span is the exact-text tests' business (case fm-case-blind).
 - **A second copy** of the phrase elsewhere on the page can carry the mark for a positive test (case fm-a-copy).
 
-## What it cannot do
-
 - A word broken at a line end is not joined, so a span a system hyphenates fails with "the context is not in the output"
   (case fm-hyphen-break). A character form that spans two runs (a combining accent, two apostrophes that fold to a
   quotation mark, an arrow written in two characters) is read as written when a mark boundary falls inside it
@@ -231,5 +233,11 @@ other text (case fm-in-code).
 - A mark is read from the output, not from the page: the gold says what the page prints, and a test whose page does not
   print it is wrong (the datasets check this against the pages' fonts, not this scorer).
 
+## Failure message
+
 The why reads `the span lacks ['bold']`, `['bold'] runs onto the text around the span`, `the span carries ['bold']`,
 `the context is not in the output` or `the output has no marks at all, so it cannot show that a mark is absent`.
+
+## See also
+
+[list_markers.md](list_markers.md), [code_block.md](code_block.md), [README.md](README.md#what-the-tests-cannot-see).

@@ -1,8 +1,11 @@
 # `list_markers`
 
 **Asks:** a numbered list keeps its numbers: each of its items is an item of an `<ol>`, or starts with a written
-marker (`1.`, `(1)`, `a)`), and is not collapsed into a bulleted list or plain paragraphs. Family format, reported
-beside the headline like `format`; reads `html`. The published dataset holds no tests of this type yet.
+marker (`1.`, `(1)`, `a)`), and is not collapsed into a bulleted list or plain paragraphs.
+
+Family: format (reported beside the headline, like `format`). Reads: `html`. Tests in the dataset: 0.
+
+## Gold example
 
 ```json
 {"test_type": "list_markers", "output_type": "html", "derivation": "authored", "tags": ["list"],
@@ -22,6 +25,8 @@ and reads a context of three texts; this test reads a list of items and the stru
 marker before each). The two have different args and different settings, and the schema table
 ([schema.md](schema.md)) has a row for each, so a list test is a sibling type in the same family, not a third
 setting beside `marks` and `absent`.
+
+## How it reads
 
 **The rule.** The output is read as lines in order: a block element or `<br>` ends a line, hidden markup is
 dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
@@ -92,5 +97,11 @@ What it penalizes:
   value of a marker is for a text test.
 - **An `<ol>` whose style hides its numbers** passes (case lm-ol-style-none): a style sheet is not read.
 
+## Failure message
+
 The why reads `item <n> '<text>' is a bullet list item, not numbered`, `... is marked '<marker>', not numbered`,
 `... is unmarked, not numbered`, or `item <n> '<text>' is not on a line after the previous item's`.
+
+## See also
+
+[format.md](format.md), [code_block.md](code_block.md).
