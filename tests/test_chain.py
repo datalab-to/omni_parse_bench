@@ -161,6 +161,21 @@ def test_a_circled_digit_is_the_digit_but_another_circled_digit_is_another_numbe
     # spec v1.5 D5: a circled digit is no number, so it is not the digit
     assert not ok("1", "<p>①</p>") and not ok("①", "<p>1</p>") and not ok("10", "<p>⑩</p>")
     assert not ok("①", "<p>②</p>")
+    # N3: no budget substitutes an enclosed numeral by another character (chain.md "Circled digits")
+    assert not ok("①", "<p>②</p>", "Words", 1) and not ok("x ① y", "<p>x ② y</p>", "Words", 1)
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("gold", ["a frustration(10) and a", "a x(10) b"])
+def test_a_bracketed_raised_run_after_a_word_is_read_as_the_text_it_is(gold, point):
+    # present-text.md "Footnote markers": a `<sup>` with brackets is no marker, and the digits inside it are
+    # no exponent (the run stands on the word, not on its own `(`): the text is compared as written
+    word = gold.split()[1].split("(")[0]
+    run = gold[gold.index("(") : gold.index(")") + 1]
+    out = gold.replace(run, f"<sup>{run}</sup>")
+    assert ok(gold, f"<p>{out}</p>", point), (gold, point)
+    assert not ok(gold.replace(run, ""), f"<p>{out}</p>", point), (gold, point)
+    assert not ok(gold.replace(run, "(11)"), f"<p>{out}</p>", point), (word, point)
 
 
 def test_a_parenthesized_digit_reads_with_its_parentheses():
