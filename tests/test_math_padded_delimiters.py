@@ -1,5 +1,5 @@
-"""A blank padded inside a math delimiter is not content: `\\( abcd \\)` reads as `abcd`, as `\\(abcd\\)` and a
-one to three letter `\\( abc \\)` do. Models pad their TeX, so a padded span must not cost an edit per
+"""A blank padded inside a math delimiter is not content: `\\( abcd \\)` reads as `abcd`, as `\\(abcd\\)`
+and a one to three letter `\\( abc \\)` do. Models pad their TeX, so a padded span must not cost an edit per
 span (docs/scoring/internals.md, "The dollar reader": padding is math)."""
 
 import pytest
