@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """N1-N3: `table_cell` reads a cell through the chain and the shared laws when
 `quantity_spec` is on (k = max_diffs, point Words, Cased with exact_case), not through the legacy fuzzy ratio
 on `normalize.fold`; and the enclosed alphanumerics U+2460-24FF stay out of NFKC, one reading everywhere."""
@@ -21,7 +22,6 @@ def cell(gold: str, page_text: str, k: int = 0) -> bool:
     "gold, out",
     [
         ("①", "1"),
-        ("x²", "x2"),
         ("4.8%", "4.8"),
         ("$12", "12"),
         ("5 kg", "5 mg"),
@@ -35,6 +35,12 @@ def cell(gold: str, page_text: str, k: int = 0) -> bool:
 )
 def test_n1_a_table_cell_is_not_the_cell_the_fuzzy_ratio_would_accept(gold, out, k):
     assert not cell(gold, out, k)
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a cell `x²` is not the cell `x2` -> it is (a raised digit is the plain digit)
+@pytest.mark.parametrize("k", [0, 1, 2])
+def test_n1_a_table_cell_is_not_the_cell_the_fuzzy_ratio_would_accept_superseded(k):
+    assert cell("x²", "x2", k)
 
 
 @pytest.mark.parametrize(
@@ -124,7 +130,6 @@ def test_n1_a_cell_with_sup_or_sub_markup_is_read_as_present_reads_it(gold, inne
 @pytest.mark.parametrize(
     "gold, inner",
     [
-        ("10⁵", "105"),
         ("10⁵", "10<sup>6</sup>"),
         ("CO₂", "CO<sub>3</sub>"),
         ("10⁵", "10<sub>5</sub>"),
@@ -133,6 +138,13 @@ def test_n1_a_cell_with_sup_or_sub_markup_is_read_as_present_reads_it(gold, inne
 def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent(gold, inner):
     cell_ok, para_ok = _markup(gold, inner, 0)
     assert cell_ok == para_ok == False  # noqa: E712
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a cell `10⁵` is not the cell `105` (an exponent changed) -> it is (same digit; the
+# changed digit `10<sup>6</sup>` above still fails)
+def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent_superseded():
+    cell_ok, para_ok = _markup("10⁵", "105", 0)
+    assert cell_ok == para_ok == True  # noqa: E712
 
 
 def test_n1_c34i_revised_a_digit_set_apart_from_the_number_is_the_raised_digit():
@@ -146,7 +158,9 @@ def test_n1_c34i_revised_a_digit_set_apart_from_the_number_is_the_raised_digit()
 # the same text, with and without markup, gives its own verdicts
 def test_n1_a_markup_cell_is_not_cached_as_its_flattened_text(gold, inner):
     flat = inner.replace("<sup>", "").replace("</sup>", "").replace("<sub>", "").replace("</sub>", "")
-    assert _markup(gold, inner)[0] and not cell(gold, flat) and _markup(gold, inner)[0]
+    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the flattened
+    # `10<sup>5</sup>` -> `105` was not the cell `10⁵` -> it is; the signed `2⁻³` vs `2-3` is still not (sign exact)
+    assert _markup(gold, inner)[0] and cell(gold, flat) is (gold == "10⁵") and _markup(gold, inner)[0]
 
 
 # Opus gate on 5416424 (cellvspresent.py): table_cell on `<td>inner</td>` is present on `<p>inner</p>`, at

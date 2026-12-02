@@ -74,6 +74,12 @@ def _box_sub(g: Cell, o: Cell) -> int:
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     if g.kind == "k" or o.kind == "k":
         return _box_sub(g, o)
+    if {g.kind, o.kind} == {"z", "d"} and g.sym == o.sym and (g if g.kind == "d" else o).up:
+        # Option 1' (Hunter, 2026-12-02): a raised digit and a lowered one disagree in direction: one edit
+        return 1
+    zu = {g.kind, o.kind} == {"z", "u"}
+    if zu and (g if g.kind == "u" else o).sym == "^" + (g if g.kind == "z" else o).sym:
+        return 1  # the direction edit of a unit's exponent (Option 1')
     if g.kind == "s" and o.kind == "s" and o.role:
         # at Text the gold's blank met by the blank a raised or lowered run leaves out: the one edit of the
         # blank (Q4: kept apart from the plain merge, which costs three)
@@ -153,6 +159,15 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # (math identity): the same raised or lowered glyph, read as an exponent cell on one side
         # (gold tokens) and as a plain symbol on the other (a page's math span)
         return 0
+    if "u" in (g.kind, o.kind) and {g.kind, o.kind} & {"c", "d"} and "quantity_spec" in rules:
+        # Option 1 (Hunter, 2026-12-02): a unit's raised exponent is the plain digit (`m²` is `m2`); its
+        # letters stay case exact (a bound unit letter equals the same letter only)
+        un, pl = (g, o) if g.kind == "u" else (o, g)
+        if pl.kind == "d" and un.sym[:1] == "^" and un.sym[1:] == pl.sym:
+            return 0
+        glued = pl.glue or not pl.end
+        if pl.kind == "c" and un.sym[:1] != "^" and un.exp and glued and un.sym.lower() == pl.sym:
+            return 0
     if g.kind in EXACT or o.kind in EXACT:
         if (
             g.sym == o.sym

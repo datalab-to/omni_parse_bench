@@ -501,7 +501,9 @@ def test_a_raised_run_with_no_digit_keeps_its_mark_role_and_may_be_dropped(gold,
 def test_a_superscript_digit_after_a_letter_is_a_mark_not_a_digit_of_a_present_text():
     # marks_free (docs: text-superscript): a superscript digit after a letter is a footnote mark, so `m2` is not
     # `m` with a raised 2 (bucket J: standalone `m2` is not m-squared)
-    assert not R.present(text_claims.Present(text_claims.Text("m2 area", 0)), html("<p>m<sup>2</sup> area</p>"))[0]
+    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): `m2 area` is not
+    # found in `m<sup>2</sup> area` -> it is found (a raised digit is the plain digit)
+    assert R.present(text_claims.Present(text_claims.Text("m2 area", 0)), html("<p>m<sup>2</sup> area</p>"))[0]
     assert text_claims.order(text_claims.Order("x2", "y", 0), html("<p>x<sup>2</sup> then y</p>"))[0]
 
 

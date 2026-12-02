@@ -17,7 +17,7 @@ import regex
 
 from ...math import quantity
 from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
-from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
+from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .raised import _free_raised_blanks, _no_alnum_or_raised, _raised_mark_touch, _raised_run, _sup_digits
 from .exponents import _EXPONENT, _glyph_marks, _raised_exponent_pass
 from .units import (
@@ -263,7 +263,7 @@ def cells(
             # the unit's letters are exact cells, equal only to the same spelling
             last = len(t.text) - 1
             for j, ch in enumerate(t.text):
-                out.append(Cell(ch, "u", i, j == 0, j == last, False, group))
+                out.append(Cell(ch, "u", i, j == 0, j == last, False, group, exp=True))
         else:
             _symbol_cells(
                 out,
@@ -321,7 +321,62 @@ def cells(
                 out[x] = c._replace(sym=str(ord(c.sym) - 0x2080), kind="z")
             elif gold and c.sym in _SUPERSCRIPTS:
                 out[x] = c._replace(kind="g")
+        for x in range(1, len(out)):  # the letters of a unit that carries an exponent
+            if out[x].kind == "u" and out[x].sym[:1] == "^":
+                y = x - 1
+                while y >= 0 and out[y].kind == "u" and out[y].sym[:1] != "^":
+                    out[y] = out[y]._replace(exp=True)
+                    y -= 1
+        if cased:
+            # Option 1: at Cased and Words a raised digit is the plain digit (`m²` is `m2`, `x²` is `x2`; at
+            # Text it stays a printed form, one edit). A signed exponent keeps its glyph digit (`x⁻²` is not
+            # `x²`), and a footnote Mark keeps its own cell.
+            grown: list[Cell] = []
+            for c in out:
+                m = _BASE_RAISED.fullmatch(c.sym) if c.kind == "q" else None
+                if m is None or ("^" in tokens[c.tok].text and tokens[c.tok].cls != MATH):
+                    grown.append(c)
+                    continue
+                # a number's raised digits (`10²`, `10<sup>2</sup>`) are its plain digits (`102`)
+                digits = m[1] + m[2]
+                for j, ch in enumerate(digits):
+                    last = len(digits) - 1
+                    grown.append(c._replace(
+                        sym=ch, kind="n", start=c.start and j == 0, end=c.end and j == last,
+                        touch=gold, up=j > 0,
+                    ))
+            out[:] = grown
+            for x, c in enumerate(out):
+                if c.kind == "m" and not gold and c.sym in _SUPERSCRIPTS and x and out[x - 1].kind in "cd":
+                    out[x] = c._replace(cont=True)  # a plain digit of the gold costs nothing at Cased on
+                    continue
+                if c.kind == "d" and not c.up and (
+                    tokens[c.tok].cls == MARK
+                    or (tokens[c.tok].cls == SYM and tokens[c.tok].text in _SUPERSCRIPTS)
+                    or (tokens[c.tok].cls == MATH and "^" in tokens[c.tok].text)
+                ):
+                    out[x] = c = c._replace(up=True)  # a raised digit the page reads as a plain one
+                    if c.sym in _SUPERSCRIPTS:
+                        out[x] = c = c._replace(sym=str(_SUPERSCRIPTS.index(c.sym)))
+                if len(c.sym) != 1 or tokens[c.tok].cls == MARK:
+                    continue
+                if c.sym == "\u207b" and c.kind == "d":
+                    # the sign of a math span's exponent is the printed sign of a gold's (`x⁻²`)
+                    out[x] = c._replace(sym="-", kind="g", between=True)
+                    continue
+                if c.kind == "g" and c.sym in _SUPERSCRIPTS:
+                    if x and out[x - 1].kind == "g" and out[x - 1].between:
+                        continue
+                    out[x] = c._replace(sym=str(_SUPERSCRIPTS.index(c.sym)), kind="d", between=False, up=True)
+                    if x and out[x - 1].kind == "c" and out[x - 1].end and not out[x - 1].free:
+                        # the letter is glued to its digit as in `x2`: it is no free-standing word
+                        out[x - 1] = out[x - 1]._replace(end=False, glue=True, touch=True)
+                elif c.kind == "m" and c.sym in _SUPERSCRIPTS and tokens[c.tok].cls == MATH:
+                    out[x] = c._replace(sym=str(_SUPERSCRIPTS.index(c.sym)), kind="d", up=True)
     return out
+
+
+_BASE_RAISED = regex.compile(r"(\d+)\^(\d+)")
 
 
 def _quantity_cells(

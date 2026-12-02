@@ -117,10 +117,23 @@ def test_gate1_v15_Q4_guard_a_different_unit_still_fails(gold, out):
     assert fails_everywhere(gold, out)
 
 
-# `m2` alone is a Code and differs from `m²`; the exponent is part of the unit
-@pytest.mark.parametrize("gold, out", [("m2", "m\u00b2"), ("m\u00b2", "m2"), ("100 m", "100 m\u00b2")])
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): `m2` alone is a Code
+# and differs from `m²` at every point -> `m2` equals `m²` at Cased/Words (and `m2` in a `m²` page costs 1 at Text);
+# the exponent stays part of the unit: `100 m` still fails on `100 m²`
+@pytest.mark.parametrize("gold, out", [("100 m", "100 m\u00b2")])
 def test_gate1_v15_Q6_a_bare_m2_is_a_code_and_the_exponent_is_part_of_the_unit(gold, out):
     assert fails_everywhere(gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("m2", "m\u00b2"), ("m\u00b2", "m2")])
+@pytest.mark.parametrize("point", ["cased", "words"])
+def test_gate1_v15_Q6_option1_a_raised_m2_is_the_plain_m2_at_cased_and_words(gold, out, point):
+    assert at(gold, para(out), point, 0) and present(gold, para(out))
+
+
+def test_gate1_v15_Q6_option1_at_text_the_raised_digit_still_costs():
+    assert not at("m2", para("m\u00b2"), "text", 0) and at("m2", para("m\u00b2"), "text", 1)
+    assert not at("m\u00b2", para("m2"), "text", 0)
 
 
 # U+FF64 = U+3001 (NFKC): a list separator, never inside a number
@@ -212,7 +225,9 @@ def test_gate1_v14_an_ascii_mixed_number_keeps_its_base_edges(claim):
     assert present(claim, para("1 1/2"))
 
 
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a math or <sup>
+# exponent read like a superscript and the plain `105` never met it -> both read the glyph `10⁵` AND the plain `105`
 @pytest.mark.parametrize("page", ["<p>$10^5$</p>", "<p>10<sup>5</sup></p>"])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_v14_a_math_exponent_reads_like_a_superscript(page, point):
-    assert at("10⁵", page, point, 0) and not at("105", page, point, 0) and not present("105", page)
+    assert at("10⁵", page, point, 0) and at("105", page, point, 0) and present("105", page)

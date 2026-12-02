@@ -68,6 +68,8 @@ What the test ignores:
 | I | with `exact_case`, a word broken at a line end in its case | `Developers` (exact case) | `Develop- ers` | pass | `text-exact-case-line-hyphen` |
 | I | with `exact_case`, a checkbox word in another case is still the one mark | `[Checked] Yes` (exact case) | `[checked] Yes` | pass | `text-exact-case-checkbox` |
 | I | with `exact_case`, an unchecked word in capitals is still the one mark | `[unchecked] No` (exact case) | `[UNCHECKED] No` | pass | `text-exact-case-unchecked` |
+| I | a raised digit is the plain digit (Hunter 2026-12-02, Option 1: raised = plain at Cased/Words) | `12` | `<p>1<sup>2</sup></p>` | pass | `text-exponent` |
+| I | a raised digit after a letter is the plain digit (Hunter 2026-12-02, Option 1; was: a footnote mark, not a digit) | `m2` | `m²` | pass | `text-superscript` |
 | I | two letters swapped, within 1 edit | `Total` (md 1) | `Toatl` | pass | `text-transposition` |
 <!-- /cases -->
 
@@ -114,7 +116,6 @@ What it penalizes:
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
 | P | markdown stars printed in html | `Total Due` | `**Total** Due` | fail | `text-literal-stars` |
 | P | a `^` the gold writes as text | `x^2` | `$x^2$` | fail | `text-caret` |
-| P | an exponent is not a digit of the number before it | `12` | `<p>1<sup>2</sup></p>` | fail | `text-exponent` |
 | P | a superscript after a digit is an exponent, not a marker | `10 cells` | `<p>10<sup>5</sup> cells</p>` | fail | `text-sup-exponent` |
 | P | a sign after leaders | `Revenue 4.8` | `Revenue ....... -4.8` | fail | `text-sign-after-leaders` |
 | P | with `exact_case`, a changed letter case | `iPhone` (exact case) | `I bought an iphone` | fail | `text-exact-case` |
@@ -124,7 +125,6 @@ What it penalizes:
 | P | with `exact_case`, a capital on text in small caps written in lower case | `Nasa` (exact case) | `<p><span style='font-variant:small-caps'>nasa</span></p>` | fail | `text-exact-case-small-caps` |
 | P | a case change that changes letters | `straße` | `STRASSE` | fail | `text-case-mapping` |
 | P | a space dropped between two letters costs an edit (law: SP-W) | `Total Due` | `TotalDue` | fail | `text-spacing` |
-| P | a superscript digit after a letter is a footnote mark, not a digit (law: marks_free) | `m2` | `m²` | fail | `text-superscript` |
 | P | with `exact_case`, the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` (exact case) | `<img alt='Total'>` | fail | `text-exact-case-alt` |
 | P | a longer word holds the string: a word is matched whole (law: word_edges) | `Total` | `Totally` | fail | `text-longer-word` |
 | P | a letter glued to a number makes one word (law: glue_edges) | `4.8` | `a4.8` | fail | `text-letter-beside` |

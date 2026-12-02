@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """ONE direction: a gold PLAIN digit glued after letters may match
 an output RAISED digit (Cased/Words k0, Text 1); an output plain digit NEVER matches a gold raised one
 ('Cases¹'~'Cases1', 'Smith²'~'Smith2' fail at every k). A footnote Mark after the word stays free to leave
@@ -32,15 +33,28 @@ def test_a_gold_plain_digit_matches_an_output_raised_digit(gold, out):
 @pytest.mark.parametrize(
     "gold, out",
     [
-        ("Cases¹", "Cases1"),
-        ("Cases¹ rose", "Cases1 rose"),
-        ("Smith²", "Smith2"),
         ("Cases2", "Cases<sup>1</sup>"),
         ("Cases2", "Cases¹"),
     ],
 )
 def test_an_output_plain_digit_never_matches_a_gold_raised_one(gold, out, point):
     assert least(gold, out, point) is None
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): an output plain digit
+# never matched a gold raised one at any point -> it matches at Cased/Words k0 (a changed digit, above, still fails);
+# at Text it still never matches
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("Cases¹", "Cases1"),
+        ("Cases¹ rose", "Cases1 rose"),
+        ("Smith²", "Smith2"),
+    ],
+)
+def test_an_output_plain_digit_never_matches_a_gold_raised_one_superseded(gold, out):
+    assert least(gold, out, "Cased") == 0 and least(gold, out, "Words") == 0
+    assert least(gold, out, "Text") is None
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
@@ -50,7 +64,7 @@ def test_a_footnote_mark_after_the_word_is_still_free_to_leave_out(point):
 
 
 @pytest.mark.parametrize("out", ["Cases¹", "Cases<sup>1</sup>", "Cases$^1$", "Cases$^{1}$"])
-def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):
+def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):  # see the superseded note inside
     """Glyph, <sup> and math are one form after a word that is no operand: 1 at
     Text, free from Cased on (one direction only)."""
     g = chain.tokens_of_gold("Cases1")
@@ -59,6 +73,8 @@ def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):
     assert chain.match(g, o, "Text", 1)
     assert chain.match(g, o, "Cased", 0)
     assert chain.match(g, o, "Words", 0)
-    assert not chain.match(
-        chain.tokens_of_gold("Cases¹"), chain.tokens_of_output("<p>Cases1</p>"), "Words", 2,
+    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the reverse
+    # direction (gold `Cases¹`, output `Cases1`) never matched at Words -> it matches at Words k0
+    assert chain.match(
+        chain.tokens_of_gold("Cases¹"), chain.tokens_of_output("<p>Cases1</p>"), "Words", 0,
     )

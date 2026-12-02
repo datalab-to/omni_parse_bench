@@ -246,7 +246,7 @@ def _sup_digits(tokens: list[Token], i: int) -> bool:
     text = t.text
     if (
         t.cls == MATH
-        and (m := regex.fullmatch(r"\$\^\{?(\d{1,3})\}?\$", text))
+        and (m := regex.fullmatch(r"\$(?:\{\})?\^\{?(\d{1,3})\}?\$", text))
     ):
         # (e): a math span that is only a raised digit (`Cases$^1$`) is the digit's Mark like
         # `<sup>1</sup>`

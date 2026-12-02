@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Scanner regressions: ISO currency
 codes before a leading-dot decimal, the source order of a currency sign at Text, and the enclosed
 alphanumerics the text fold leaves alone (no placeholder character can be swapped with a real one)."""
@@ -798,10 +799,17 @@ def test_c9_a_script_of_the_page_inside_a_math_span_reads_as_the_gold_script(gol
 
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 @pytest.mark.parametrize(
-    "gold, out", [("$x^2$", "$x<sub>2</sub>$"), ("$x^{1}$", "$x<sup>-1</sup>$"), ("$x^2$", "$x^<b>-2</b>$")],
+    "gold, out", [("$x^{1}$", "$x<sup>-1</sup>$"), ("$x^2$", "$x^<b>-2</b>$")],
 )
 def test_c9_a_changed_script_or_sign_fails_at_every_budget(gold, out, k):
     assert not found(gold, out, "Words", k)
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a raised digit against a lowered one (`$x^2$` vs `$x<sub>2</sub>$`) failed at
+# every budget -> Option 1' it costs ONE edit: fails at budget 0, passes at budget >= 1 (a changed sign still fails, above)
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_c9_a_changed_script_or_sign_fails_at_every_budget_superseded_raised_vs_lowered(k):
+    assert found("$x^2$", "$x<sub>2</sub>$", "Words", k) is (k >= 1)
 
 
 def test_c9_a_gold_with_markup_text_is_judged_on_its_literal_text():
@@ -1038,19 +1046,22 @@ def test_am3_a_gold_script_group_is_the_script_the_page_writes(gold, out):
     assert found(gold, out, "Words", 0)
 
 
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a script group is not
+# a flat digit (`$x^2$` != `x2`, `$10^5$` != `105`) -> it is the plain digit at Words (and Cased) at every budget; the
+# other script (`$x^2$` vs `$x_2$`) costs one edit (Option 1'): fails at budget 0, passes at budget >= 1
 @pytest.mark.parametrize("k", [0, 1, 2])
 @pytest.mark.parametrize(
     "gold, out",
-    [
-        ("$10^5$", "105"),
-        ("$x^2$", "x2"),
-        ("$x^2$", "$x_2$"),
-        ("$x^2$", "$x<sub>2</sub>$"),
-        ("value $10^5$ here", "value 105 here"),
-    ],
+    [("$10^5$", "105"), ("$x^2$", "x2"), ("value $10^5$ here", "value 105 here")],
 )
-def test_am3_a_script_group_is_not_a_flat_digit_or_the_other_script(gold, out, k):  # C9 stays FAIL
-    assert not found(gold, out, "Words", k)
+def test_am3_a_script_group_is_not_a_flat_digit_or_the_other_script(gold, out, k):  # now a flat digit passes
+    assert found(gold, out, "Words", k)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+@pytest.mark.parametrize("gold, out", [("$x^2$", "$x_2$"), ("$x^2$", "$x<sub>2</sub>$")])
+def test_am3_a_script_group_is_not_a_flat_digit_or_the_other_script_lowered_costs_one(gold, out, k):
+    assert found(gold, out, "Words", k) is (k >= 1)
 
 
 @pytest.mark.parametrize("text", ["\\(\\)", "a \\(\\) b", "\\(x", "a $ b", "$$"])
@@ -1075,14 +1086,20 @@ def test_a_sign_after_an_underscore_in_a_longer_context_fails_at_k5():
         ("$10_5$", "105", "Cased"),
         ("$10_5$", "105", "Words"),
         ("$\\mathrm{m}^2$", "m2", "Text"),
-        ("$\\mathrm{m}^2$", "m2", "Cased"),
-        ("$\\mathrm{m}^2$", "m2", "Words"),
         ("$\\text{kg}^{-1}$", "kg-1", "Text"),
-        ("m²", "m2", "Cased"), ("m²", "m2", "Words"),  # a standalone m2 is a Code, not m²
     ],
 )
 def test_am3_a_script_or_subscript_is_not_the_flat_text(gold, out, point):
     assert not found(gold, out, point, 0)
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a standalone `m2` is a Code, not `m²` / `$\\mathrm{m}^2$` at Cased/Words ->
+# it is `m²` there (a raised digit is the plain digit); at Text it still is not (above, and below)
+@pytest.mark.parametrize("gold, out", [("$\\mathrm{m}^2$", "m2"), ("m²", "m2")])
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_am3_a_script_or_subscript_is_not_the_flat_text_superseded_raised_is_plain(gold, out, point):
+    assert found(gold, out, point, 0)
+    assert not found(gold, out, "Text", 0)
 
 
 def test_am3_a_math_exponent_is_the_unicode_one():
@@ -1227,17 +1244,14 @@ _EVERY = [(p, k) for p in ("Id", "Text", "Words") for k in (0, 1, 2, 3)] + [("Ca
         ("½⁻¹", "½-1"),
         ("10⁻¹", "10-1"),
         ("$10^{-1}$", "10-1"),
-        ("(x)²", "(x)2"),
         ("(x)₂", "(x)2"),
         ("$(x)_2$", "(x)2"),
         ("·₂", "·2"),
         ("½₂", "½2"),
         ("$$\\sqrt{2}_5$$", "$$\\sqrt{2}5$$"),
-        ("\\[)^{\\alpha}1.5^2\\]", "\\[)^{\\alpha}1.52\\]"),
-        ("$\\sqrt{2}^5$", "$\\sqrt{2}5$"),
         ("\\[\\frac{1}{2}^2\\alpha\\]", "\\[\\frac{1}{2}2\\alpha\\]"),
-        ("$\\cdot^2=$", "$\\cdot2=$"), ("$\\cdot^2$", "$\\cdot2$"), ("$\\sqrt{2}^2$", "$\\sqrt{2}2$"),
-        ("m²", "m2"), ("x²", "x2"), ("x²", "x⁻²"),
+        ("$\\cdot^2=$", "$\\cdot2=$"), ("$\\cdot^2$", "$\\cdot2$"),
+        ("x²", "x⁻²"),
         ("\\[\\text{kg}10_5\\]", "\\[\\text{kg}105\\]"),
         ("\\[10_5\\]", "\\[105\\]"),
         ("\\[10 _2 \\alpha\\]", "\\[10 2 \\alpha\\]"),
@@ -1248,6 +1262,24 @@ _EVERY = [(p, k) for p in ("Id", "Text", "Words") for k in (0, 1, 2, 3)] + [("Ca
 )
 def test_a_flattened_exponent_on_a_non_letter_base_fails_at_every_level_and_k(gold, out):
     assert [(p, k) for p, k in _EVERY if found(gold, out, p, k)] == []
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a flattened exponent on a non-letter base failed at every level and k -> a raised
+# digit is the plain digit after any base: it passes at Cased (k0) and Words (every k), still fails at Id and Text
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("(x)²", "(x)2"),
+        ("\\[)^{\\alpha}1.5^2\\]", "\\[)^{\\alpha}1.52\\]"),
+        ("$\\sqrt{2}^5$", "$\\sqrt{2}5$"),
+        ("$\\sqrt{2}^2$", "$\\sqrt{2}2$"),
+        ("m²", "m2"), ("x²", "x2"),
+    ],
+)
+def test_a_flattened_exponent_on_a_non_letter_base_fails_at_every_level_and_k_superseded(gold, out):
+    assert [(p, k) for p, k in _EVERY if found(gold, out, p, k)] == [
+        (p, k) for p, k in _EVERY if p in ("Words", "Cased")
+    ]
 
 
 @pytest.mark.parametrize("gold, out", [("x⁻¹", "x-1"), ("12m²", "12m2")])
@@ -1430,13 +1462,18 @@ def test_n2_a_squared_unit_symbol_is_the_unit_with_its_exponent(gold, out):
     assert all(found(gold, out, p, 0) for p in ("Text", "Cased", "Words"))
 
 
-@pytest.mark.parametrize(
-    "point, k",
-    [("Text", 0), ("Text", 1), ("Text", 2), ("Cased", 0), ("Words", 0), ("Words", 1), ("Words", 2)],
-)
+@pytest.mark.parametrize("point, k", [("Text", 0), ("Text", 1), ("Text", 2)])
 @pytest.mark.parametrize("gold, out", [("see ㎡ here", "see m2 here"), ("see ㎥ here", "see m3 here")])
 def test_n2_a_standalone_squared_unit_symbol_is_not_the_code(gold, out, point, k):
     assert not found(gold, out, point, k)
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a standalone squared unit symbol (`㎡`) is not the code `m2` -> at Cased/Words it is
+# `m2` (it reads as `m²`, a raised digit is the plain digit); at Text it still is not (above)
+@pytest.mark.parametrize("point, k", [("Cased", 0), ("Words", 0), ("Words", 1), ("Words", 2)])
+@pytest.mark.parametrize("gold, out", [("see ㎡ here", "see m2 here"), ("see ㎥ here", "see m3 here")])
+def test_n2_a_standalone_squared_unit_symbol_is_not_the_code_superseded(gold, out, point, k):
+    assert found(gold, out, point, k)
 
 
 def test_n2_a_squared_unit_symbol_flattens_like_12m2_at_words_only():

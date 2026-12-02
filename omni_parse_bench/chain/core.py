@@ -103,6 +103,12 @@ class Cell(NamedTuple):
     # an output's lone X or × (a token of its own, no operand beside a ×): a gold's checked box may read it
     # as one (Hunter 2026-12-02, a reading the gold guides)
     lone: bool = False
+    # a unit letter bound to a raised exponent (`m²`): equal to the plain letter before a plain digit
+    exp: bool = False
+    # a plain digit cell read from a raised form (`m²`, `10<sup>5</sup>`): against a lowered digit it is a
+    # direction
+    # edit (Option 1')
+    up: bool = False
 
 
 

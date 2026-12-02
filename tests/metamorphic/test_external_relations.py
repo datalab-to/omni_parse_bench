@@ -181,9 +181,9 @@ def test_typographic_variants_give_the_same_text_verdict():
         for gold, page in ((a, b), (b, a)):
             assert passes(text_test(gold), f"<p>x {escaped(page)} y</p>"), (gold, page)
             assert not passes(text_test(gold), f"<p>x {escaped(page[:-1])}q y</p>"), (gold, page)
-    # But a superscript digit after a letter is a footnote mark, not a digit (law marks_free, present-text.md
-    # case text-superscript): `m2` is not found in `m²`
-    assert not passes(text_test("m2"), "<p>x m² y</p>")
+    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a superscript
+    # digit after a letter was a footnote mark, `m2` not found in `m²` -> `m2` is found in `m²`
+    assert passes(text_test("m2"), "<p>x m² y</p>")
 
 
 @relation(HOLDS, domain=f"{len(NOT_FOLDED)} look-alike pairs (x and ×, u and µ or μ, Latin and Cyrillic "

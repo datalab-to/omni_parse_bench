@@ -32,10 +32,18 @@ def test_a_glyph_and_a_sup_after_a_letter_are_one_form(gold, page, k):
 
 @pytest.mark.parametrize("gold,page", [
     ("Adjusted R²=0.978", "Adjusted R<sup>3</sup>=0.978"),  # a changed digit
-    ("Adjusted R²=0.978", "Adjusted R2=0.978"),  # the reverse direction
-    ("a x²=1 b", "a x2=1 b"),
     ("[Ca²⁺]i (nM)", "[Ca<sup>3+</sup>]i (nM)"),
-    ("[Ca²⁺]i (nM)", "[Ca2+]i (nM)"),
 ])
 def test_the_glyph_form_does_not_widen(gold, page):
     assert not present(gold, page, 0)
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the reverse
+# direction (a gold `x²` against a plain `x2`) failed -> it passes at budget 0 (moved out of the list above)
+@pytest.mark.parametrize("gold,page", [
+    ("Adjusted R²=0.978", "Adjusted R2=0.978"),
+    ("a x²=1 b", "a x2=1 b"),
+    ("[Ca²⁺]i (nM)", "[Ca2+]i (nM)"),
+])
+def test_the_glyph_form_does_not_widen_superseded_a_plain_digit_meets_the_raised_gold(gold, page):
+    assert present(gold, page, 0)

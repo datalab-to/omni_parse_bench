@@ -219,8 +219,14 @@ _ONLY_EXPONENT = regex.compile(
     r"(?:\$|\\\()\s*\\(?:mathrm|text|rm)\s*\{\s*\p{L}{1,3}\s*\}\s*\^\s*\{\s*\{?\s*\d{1,2}\s*\}?\s*\}"
     r"\s*(?:\$|\\\))"
 )
+# a letter with a signed unbraced exponent (`x^-2`): the sign is the exponent's (a plain `-` elsewhere)
+_SIGNED_LETTER = regex.compile(r"\s*(?:\$|\\\()?\s*\p{L}\s*\^\s*-\s*\d{1,2}\s*(?:\$|\\\))?\s*")
 _SUP_TABLE = str.maketrans("-0123456789", "⁻" + quantity.SUP_DIGITS)
 _SUB_TABLE = str.maketrans("-0123456789", "₋₀₁₂₃₄₅₆₇₈₉")
+
+
+# a span that is only a raised digit on an empty base (`${}^2$`, `${ }^{2}$`): the exponent alone
+_EMPTY_BASE = regex.compile(r"^\s*\{\s*\}\s*(\^\s*(?:\{\s*-?\d{1,2}\s*\}|\d))\s*$")
 
 
 def exponents(tex: str, read: str) -> str:
@@ -229,7 +235,10 @@ def exponents(tex: str, read: str) -> str:
         return read
     from ..reading import normalize
 
+    tex = _EMPTY_BASE.sub(r"\1", tex)
     index = _TEX_INDEX_SPACED if _ONLY_EXPONENT.fullmatch(tex.strip()) else _TEX_INDEX
+    if _SIGNED_LETTER.fullmatch(tex.strip()):
+        tex = regex.sub(r"\^\s*-\s*(\d)", r"^{-\1}", tex)
     tex = regex.sub(r"\s+(?=[\^_])", "", tex)
     swapped = index.sub(
         lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex,

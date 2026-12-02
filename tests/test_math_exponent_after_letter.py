@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """A plain digit glued after letters in the gold (`x2`, `χ2`) is found in the output's math exponent
 (`$x^2$`, `$x^{2}$`) as it is in `x<sup>2</sup>`, `x²` and `x$^2$` (docs/scoring/reader.md, `math_spans`;
 present-text.md "Footnote markers": a raised digit after a letter is read as a mark or the digit of the word).
@@ -31,13 +32,20 @@ def test_a_glued_digit_in_the_gold_is_found_in_the_math_exponent(gold, page, k):
 
 @pytest.mark.parametrize("gold,page", [
     ("a x3 b", "a $x^2$ b"),  # a changed digit still fails
-    ("a x² b", "a x2 b"),  # the reverse direction still fails
     ("a x 2 b", "a $x^2$ b"),  # a spaced digit is not a glued one
 ])
 def test_the_math_exponent_does_not_widen(gold, page):
     assert not present(gold, page, 0)
 
 
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the reverse
+# direction (a gold `x²` against an output `x2`) still failed -> it passes at budget 0 (moved out of the list above)
+def test_the_math_exponent_does_not_widen_superseded_the_plain_digit_meets_the_raised_gold():
+    assert present("a x² b", "a x2 b", 0)
+
+
+# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): an operand keeps its
+# exponent (`x2 + y` is not `$x^2$ + y` / `x² + y`) -> a raised digit is the plain digit even on an operand
 @pytest.mark.parametrize("page", ["$x^2$ + y", "x$^2$ + y", "x² + y"])
 def test_an_operand_keeps_its_exponent(page):
-    assert not present("x2 + y", page, 0)
+    assert present("x2 + y", page, 0)

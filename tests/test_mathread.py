@@ -9,6 +9,9 @@ One is recorded: a `\\(..\\)`, `\\[..\\]` or `$$..$$` span padded with blanks ar
 the words (`\\( math \\)` as `math`; 7 corpus strings; tests/test_math_padded_delimiters.py), so `reading`,
 `exponents` and `project` changed. A second: an output span of only operators and numbers (`$\\pm$`,
 `$\\ge0.30$`) is read as the text it renders, so `project` changed (tests/test_math_operator_span.py).
+A third: a letter with an unbraced signed exponent (`x^-2`, one
+corpus string) reads as the signed script glyphs (`x⁻²`), the printed exponent form (Option 1 ruling 2,
+2026-12-02: the sign stays exact), so `exponents` changed.
 """
 from __future__ import annotations
 

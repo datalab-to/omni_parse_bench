@@ -43,6 +43,8 @@ text-exact-case-folds	pass
 text-exact-case-line-hyphen	pass
 text-exact-case-checkbox	pass
 text-exact-case-unchecked	pass
+text-exponent	pass
+text-superscript	pass
 text-transposition	pass
 ## text-blind
 text-exact-case-css-lower	pass
@@ -77,7 +79,6 @@ text-checkbox-product	fail	[chain] '2 × 3' not found within 0 edits at Words
 text-homoglyph	fail	[chain] 'l' not found within 0 edits at Words
 text-literal-stars	fail	[chain] 'Total Due' not found within 0 edits at Words
 text-caret	fail	[chain] 'x^2' not found within 0 edits at Words
-text-exponent	fail	[chain] '12' not found within 0 edits at Words
 text-sup-exponent	fail	[chain] '10 cells' not found within 0 edits at Words
 text-sign-after-leaders	fail	[chain] 'Revenue 4.8' not found within 0 edits at Words
 text-exact-case	fail	[chain] 'iPhone' not found within 0 edits at Cased
@@ -87,7 +88,6 @@ text-exact-case-css-upper	fail	[chain] 'NASA' not found within 0 edits at Cased
 text-exact-case-small-caps	fail	[chain] 'Nasa' not found within 0 edits at Cased
 text-case-mapping	fail	[chain] 'straße' not found within 0 edits at Words
 text-spacing	fail	[chain] 'Total Due' not found within 0 edits at Words
-text-superscript	fail	[chain] 'm2' not found within 0 edits at Words
 text-exact-case-alt	fail	[chain] 'Total' not found within 0 edits at Cased
 text-longer-word	fail	[word_edges] 'Total' not found within 0 edits at Words
 text-letter-beside	fail	[word_edges] '4.8' not found within 0 edits at Words
@@ -216,6 +216,7 @@ gold-sign-percent	-4.8%
 ## number-ignored
 num-space-width	pass
 num-percent-space	pass
+num-exponent	pass
 num-minus	pass
 num-parens	pass
 num-stop	pass
@@ -247,7 +248,6 @@ num-percent-lost	fail	[chain] '4.8%' not found within 0 edits at Words
 num-parens-negative	fail	[chain] '-4.8' not found within 0 edits at Words
 num-word-sign	fail	[qty_atomic] '-19' not found within 0 edits at Words
 num-split	fail	[chain] '1,240' not found within 0 edits at Words
-num-exponent	fail	[chain] '42' not found within 0 edits at Words
 num-script	fail	[chain] '42' not found within 0 edits at Words
 num-currency	fail	[chain] '1,240.00' not found within 0 edits at Words
 num-letters	fail	[word_edges] '123' not found within 0 edits at Words

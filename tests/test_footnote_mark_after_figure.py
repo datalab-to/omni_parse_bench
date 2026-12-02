@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """With `sup_exponent` on, a raised digit right after a number reads SET APART from it.
 
 The metamorphic test (metamorphic/test_fold_steps_and_table_rules.py) is the law:
@@ -32,14 +33,18 @@ GLYPH = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 @pytest.mark.parametrize("d", "0123456789")
 def test_a_raised_digit_after_a_number_is_set_apart_from_it(figure, d):
     """glyph and `<sup>` forms read as `n d`, in both directions; the glued digits never."""
+    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the glued digits
+    # never read the raised page (`5` + `¹` != `51`) -> they do for a plain digit run (`51`); a grouped or decimal
+    # figure (`1,240`, `3.14`, `7.5`) is still kept apart from the mark by the code (reported, not in the stated law)
+    glued = figure.isdigit()
     for page in (f"<p>{figure}{GLYPH[int(d)]}</p>", f"<p>{figure}<sup>{d}</sup></p>"):
         assert text(figure, page) and number(figure, page)
         assert text(f"{figure} {d}", page)
         assert text(f"{figure}{GLYPH[int(d)]}", page)
-        assert not text(f"{figure}{d}", page)
+        assert text(f"{figure}{d}", page) is glued
     for plain in (f"<p>{figure} {d}</p>",):
         assert text(f"{figure}{GLYPH[int(d)]}", plain)
-    assert not text(f"{figure}{GLYPH[int(d)]}", f"<p>{figure}{d}</p>")
+    assert text(f"{figure}{GLYPH[int(d)]}", f"<p>{figure}{d}</p>") is glued
 
 
 @pytest.mark.parametrize("figure", ["5", "1,240"])
