@@ -211,7 +211,8 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
     return out, srcs
 
 
-_TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,2})\}|(\d))")
+# a script of digits: `^2`, `^{2}`, and a spaced or doubled brace group (`^ { 2 }`, `^{{2}}`)
+_TEX_INDEX = regex.compile(r"([\^_])\s*(?:\{\s*\{?\s*(-?\d{1,2})\s*\}?\s*\}|(\d))")
 _SUP_TABLE = str.maketrans("-0123456789", "⁻" + quantity.SUP_DIGITS)
 _SUB_TABLE = str.maketrans("-0123456789", "₋₀₁₂₃₄₅₆₇₈₉")
 

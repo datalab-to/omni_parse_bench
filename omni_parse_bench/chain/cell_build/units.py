@@ -230,7 +230,7 @@ _UNIT_OPERATORS = "/" + _UNIT_DOTS
 
 
 _MATH_RAISED_DIGITS = regex.compile(
-    r"\$\s*\^\s*\{?\s*\d{1,2}\s*\}?\s*\$|\\\(\s*\^\s*\{?\s*\d{1,2}\s*\}?\s*\\\)"
+    r"(?:\$|\\\()\s*\^\s*(?:\{\s*\{?\s*\d{1,2}\s*\}?\s*\}|\d{1,2})\s*(?:\$|\\\))"
 )
 
 
@@ -252,6 +252,12 @@ def _exp_unit(tokens: list[Token], i: int) -> bool:
     if t.cls != WORD or quantity.identity(t.text, fold=False) is None:
         return False
     nxt = tokens[i + 1] if i + 1 < len(tokens) and tokens[i + 1].start == t.end else None
+    if (
+        nxt is not None and nxt.cls == SPACE and i + 2 < len(tokens)
+        and tokens[i + 2].cls == MATH and tokens[i + 2].start == nxt.end
+        and _MATH_RAISED_DIGITS.fullmatch(tokens[i + 2].text)
+    ):
+        nxt = tokens[i + 2]  # `kg/m $^{2}$`: a span of only the exponent, a blank after the unit
     # a reserved word (`MA<sup>6</sup>`, `MA⁶`, `MA$^{6}$`) is a unit only after a unit operator or a number,
     # elsewhere a word with a footnote digit
     bound = not quantity.reserved(t.text) or _unit_context(tokens, i)
