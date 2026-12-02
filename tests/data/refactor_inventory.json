@@ -71,7 +71,7 @@
   "tests/fixtures/open_weights/pp_structurev3.json": "bacb0737629b6b0dd4142718f7b82f303e94e703260131def40209be99fb09e1",
   "tests/fixtures/open_weights/surya_ocr.json": "3d11c9679fe5169152396e40143769e90ea2cd069d2e4486ef972ebaabe6b8db",
   "tests/fixtures/open_weights/unlimited_ocr.json": "c011dd93aa28d83f045d24e5d5b5af3bcfe8c70828aa5f028749474f544d89e0",
-  "tests/metamorphic/CERTIFICATE.md": "15692b4a3e59ff2c514c540363f826f2cc80103b3c5367af19ead9632708e7bb",
+  "tests/metamorphic/CERTIFICATE.md": "f8c92830d58fb676d4829d355cd7a9f87c36134250e7c16dd03166140c4fa3bc",
   "tests/metamorphic/known_deviations.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
   "tests/metamorphic/verbatim_old_verdicts.json": "c9b3c07234e885985ccaea27c2bc2db48f77f00e0417e67ae06707252afd2ad7",
   "uv.lock": "be765af1a2e7cae86d2b822bf2222cb9bc087fd192a371edd541a9513ef0eda0"
@@ -417,6 +417,16 @@
     "characters",
     "page_near_empty"
    ],
+   "omni_parse_bench.scorers.unit_tests.format_structure": [
+    "CodeBlock",
+    "LINE_BREAKING",
+    "ListMarkers",
+    "MARKER",
+    "MARKER_ROOM",
+    "Mark",
+    "code_block",
+    "list_markers"
+   ],
    "omni_parse_bench.scorers.unit_tests.layout_format": [
     "AREA_EPS",
     "AS_TEXT",
@@ -502,6 +512,14 @@
     "TABLE_MIN_RATIO",
     "TableCell",
     "table_cell"
+   ],
+   "omni_parse_bench.scorers.unit_tests.table_shape": [
+    "BLOCKS",
+    "EPS",
+    "MIN_CELLS",
+    "Mark",
+    "TableShape",
+    "table_shape"
    ],
    "omni_parse_bench.scorers.unit_tests.tests": [
     "ARG_ROLES",
@@ -641,7 +659,7 @@
     "data": 7,
     "harness": 10,
     "pooling": 1,
-    "score": 21,
+    "score": 22,
     "summarize": 1,
     "tables": 5,
     "task": 1,
@@ -668,7 +686,7 @@
     "markdown": 13,
     "normalize": 15,
     "reader": 12,
-    "views": 94
+    "views": 95
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
@@ -693,17 +711,19 @@
     "check": 1,
     "compare": 2,
     "empty_page": 5,
+    "format_structure": 3,
     "layout_format": 16,
     "lines": 1,
     "no_excess": 5,
     "numbers": 5,
     "quantifiers": 1,
     "repeat": 25,
-    "runners": 43,
+    "runners": 44,
     "schema": 2,
     "score": 3,
     "table_cells": 26,
-    "tests": 37,
+    "table_shape": 3,
+    "tests": 38,
     "text_claims": 81,
     "unit_tests": 3,
     "verbatim": 10

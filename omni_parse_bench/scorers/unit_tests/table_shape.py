@@ -31,9 +31,10 @@ def table_shape(t: TableShape, v) -> Mark:
     """Every setting the test gives holds for the whole output; the why names each one that does not.
     `max_empty_cell_ratio`: each table the page draws with `MIN_CELLS` or more cells (a merged cell is one
     cell) is judged on its own: its share of cells with no visible text (white space and invisible
-    characters only, and no image) is at most the ratio, and the first table over it is named. `no_block_in_cell`: no `<td>` or `<th>` holds an
-    element of `BLOCKS`, or a run of two `<br>`. `max_tables`: the page draws at most that many `<table>`
-    elements, nested ones too. See docs/scoring/table_shape.md."""
+    characters only, and no image) is at most the ratio, and the first table over it is named.
+    `no_block_in_cell`: no `<td>` or `<th>` holds an element of `BLOCKS`, or a run of two `<br>`.
+    `max_tables`: the page draws at most that many `<table>` elements, nested ones too. See
+    docs/scoring/table_shape.md."""
     whys = []
     if t.max_empty_cell_ratio is not None:
         for n, tb in enumerate((x for x in tables.parse(v.html) if not x.hidden), 1):
