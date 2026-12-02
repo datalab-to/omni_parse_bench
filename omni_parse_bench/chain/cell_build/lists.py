@@ -17,7 +17,7 @@ _GROUPED = regex.compile(r"\d{3}(?!\d)")
 
 def _bracket_context(tokens: list[Token]) -> list[bool]:
     """For each token, whether it stands inside a CLOSED bracket of its own line and cell (spec section 2.2:
-    an explicit bracket or tuple context; v1.5k Q8: an unclosed `(` is no list context). One pass; a line or
+    an explicit bracket or tuple context; an unclosed `(` is no list context). One pass; a line or
     cell boundary leaves every open bracket unclosed."""
     inside = [False] * len(tokens)
     stack: list[int] = []
@@ -29,7 +29,7 @@ def _bracket_context(tokens: list[Token]) -> list[bool]:
         if t.cls == SYM and t.text in _OPENERS:
             stack.append(x)
         elif t.cls == SYM and t.text in _CLOSERS and stack:
-            # a MATCHED pair (Q8): the closer is the kind of the innermost open bracket; `(1, 2]` is no list
+            # a MATCHED pair: the closer is the kind of the innermost open bracket; `(1, 2]` is no list
             # context
             if tokens[stack[-1]].text == _OPENERS[_CLOSERS.index(t.text)]:
                 for y in range(stack.pop() + 1, x):
@@ -56,7 +56,7 @@ def _list_parts(canon: str) -> list[str]:
 
 
 def _split_lists(tokens: list[Token], pieces, inside: list[bool]):
-    """Spec section 2.2 (R2-2): inside a bracket or tuple a number written `a,b` with no space may also be
+    """(R2-2): inside a bracket or tuple a number written `a,b` with no space may also be
     read as the list `a`, `,`, `b`, so a gold that writes the list with a space aligns with it at Cased and
     Words. The spelling as one protected span stays the reading at Text."""
     for i, t in pieces:

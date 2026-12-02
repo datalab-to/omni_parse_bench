@@ -20,7 +20,7 @@ def _gone(spec: bool, g: Cell) -> int:
     """What deleting the gold's cell `g` costs: INF when no edit touches it."""
     if g.role:
         return g.role
-    # v1.5b: a gold Mark is protected
+    # a gold Mark is protected
     return (
         INF if g.kind in EXACT or g.glue
         or (spec and g.kind == "m" and not g.sym.isspace()) else (0 if g.free else 1)
@@ -71,7 +71,7 @@ class _Rows:
 
 def _swappable(c: Cell) -> bool:
     """A gold letter an adjacent swap may move: a plain letter, or a later letter of a word glued after digits
-    (kind `y` not glued, SD 15:20: only the digit run and the letter touching it are protected). The page's
+    (kind `y` not glued: only the digit run and the letter touching it are protected). The page's
     letters carry no protection of their own: the swap moves them with the gold's."""
     return c.kind == "c" or (c.kind == "y" and not c.glue)
 
@@ -84,7 +84,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
     `a`, kept sparse: for each offset of `b`, the starts whose cost is at most `k`."""
     m, n = len(a), len(b)
     spec = "quantity_spec" in rules
-    # 02:55 (b): a letter inserted after the first of a unit's letters glues to that letter, not to the Number
+    # a letter inserted after the first of a unit's letters glues to that letter, not to the Number
     spec_ins = spec and "space_charged" in rules
     dp = _Rows(b, k, spec_ins)
     relax, close = dp.relax, dp.close
@@ -112,7 +112,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
                     relax(new, j, c, st)
         if g.bundle != (0, 0):
             before, after = g.bundle
-            # W4 under SP (03:45): the gold blank deleted with its word costs its one
+            # W4 under SP: the gold blank deleted with its word costs its one
             blank = 1 if "space_charged" in rules else 0
             if (
                 before and (

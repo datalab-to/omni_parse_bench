@@ -70,7 +70,7 @@ class Token:
     # a `Space` that is a source line break inside a text node: it reads as a Space and binds like one (W2a;
     # Q14 is the <br> only)
     soft: bool = False
-    # in a literal reading: the token lies inside a span the paired reading reads as math (spec v1.5m M1)
+    # in a literal reading: the token lies inside a span the paired reading reads as math 
     math: bool = False
 
 

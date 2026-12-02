@@ -179,7 +179,7 @@ def _prepare_tree(h: str, rules: frozenset[str]):
     its parsed tree with each math element collapsed to its source, and the predicate of hidden elements.
     Returns `(h, root, maths, hidden)`."""
     if "visibility" in rules and "<" in h:
-        # G (B12): an unclosed `<title>` hides nothing
+        # G: an unclosed `<title>` hides nothing
         h = _OPEN_TITLE.sub(lambda m: "<div>" if not _CLOSE_TITLE.search(h, m.end()) else m[0], h)
     root = _parse(h, "stray_lt" in rules)
     maths: dict[int, str] = {}
@@ -268,7 +268,7 @@ def _traverse(
             elif tag == "li":
                 b.begin("li", cell_now[-1])
                 if lists and lists[-1][0]:
-                    # 1117: the number a browser draws is no printed text under space_charged (a gold '3. X'
+                    # the number a browser draws is no printed text under space_charged (a gold '3. X'
                     # must be printed)
                     if "space_charged" not in rules:
                         b.text(f"{lists[-1][1]}. ", markup[-1])

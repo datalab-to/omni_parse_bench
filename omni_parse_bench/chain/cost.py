@@ -31,7 +31,7 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
     if pair == {"z", "d"} and g.sym == o.sym:
         return True
     if pair == {"g", "c"} and g.sym == o.sym == "-" and (g if g.kind == "g" else o).between:
-        # the sign of a letter's raised exponent is the hyphen the page writes at Cased and Words (v1.5j)
+        # the sign of a letter's raised exponent is the hyphen the page writes at Cased and Words 
         return True
     if pair == {"c", "d"} and g.sym == o.sym and g.sym in _MATH_SIGNS:
         return True  # the sign of a formula's number is the sign the text writes (`x+1`)
@@ -40,7 +40,7 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
 
 def _same_raised(g: Cell, o: Cell) -> bool:
     """A superscript glyph of the gold and the output's raised digit (`<sup>2</sup>`, a Mark) are one
-    superscript, at every point (09:15 a)."""
+    superscript, at every point (a)."""
     gl, mk = (g, o) if g.kind == "g" else (o, g)
     # the `+` only keeps a spaced raised digit from meeting a PLAIN digit (Name 1 ~ Name <sup>1</sup>): a
     # glyph of the gold is the same superscript
@@ -63,43 +63,43 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
             or (len(o.sym) == 1 and o.sym in _SUPERSCRIPTS and _SUPERSCRIPTS.index(o.sym) == int(g.sym))
         )
     ):
-        # 09:30: a gold plain digit glued after letters may be an output raised digit (one edit at Text for
+        # a gold plain digit glued after letters may be an output raised digit (one edit at Text for
         # the run, v1.5 l.448; the Cased/Words reading is the same digit)
         return 0 if o.cont else 1
     if (
         g.kind == "n" and o.kind in ("d", "m") and (o.free or o.kind == "m") and g.touch and g.sym == o.sym
         and g.sym.isdigit() and "space_charged" in rules
     ):
-        # 13:40: a gold digit after a blank (`Name 1`) is the page's raised digit (`Name<sup>1</sup>`): the
-        # digit is the same (one edit at Text, like a glued gold digit, 09:30), the blank is the one edit
+        # a gold digit after a blank (`Name 1`) is the page's raised digit (`Name<sup>1</sup>`): the
+        # digit is the same (one edit at Text, like a glued gold digit,), the blank is the one edit
         return 0 if o.kind == "d" else (0 if o.cont else 1)
     if (g.kind == "n" and o.kind == "z" and g.touch and g.sym.isdigit() and "space_charged" in rules
             and (
                 o.sym == g.sym
                 or (len(o.sym) == 1 and o.sym in _SUBSCRIPTS and _SUBSCRIPTS.index(o.sym) == int(g.sym))
             )):
-        # 1117 12:40: a gold digit after a blank (`p 1`) against the page's lowered digit (`p<sub>1</sub>`,
+        # a gold digit after a blank (`p 1`) against the page's lowered digit (`p<sub>1</sub>`,
         # `p$_{1}$`): the digit is the same (one edit at Text), the blank is the one edit
         return 0 if o.sym == g.sym else 1
     if g.kind == o.kind == "c" and {g.sym, o.sym} == {"\u3001", ","} and "quantity_spec" in rules:
-        # 09:05 (2): U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins
+        # U+3001 equals `,` at every point, like U+FF0C (its role stays a separator, it never joins
         # digits)
         return 0
     if g.kind == o.kind == "q" and g.sym == o.sym and g.between != o.between and g.sym[:1] in ("-", "\u2212"):
         return INF  # a Sign after a blank and an exponent's sign are two roles
     if {g.kind, o.kind} == {"g", "m"} and "space_charged" in rules and _same_raised(g, o):
-        # 03:10 L6: a raised digit after a word that is no listed unit is a Mark on the page, a glyph in the
+        # a raised digit after a word that is no listed unit is a Mark on the page, a glyph in the
         # gold: the same cell
         return 0
     if (
         {g.kind, o.kind} in ({"s", "y"}, {"e", "y"}) and (g if g.kind == "y" else o).between
         and (g if g.kind == "y" else o).touch and "space_charged" in rules
     ):
-        # 03:10 L6: a blank for the letter a number gets glued that is no listed unit's: an ordinary
+        # a blank for the letter a number gets glued that is no listed unit's: an ordinary
         # blank-for-character substitution, two edits
         return 2
     if g.kind == "c" and o.kind == "m" and o.touch and g.sym == o.sym and "space_charged" in rules:
-        # 1117 12:10 C: the gold's plain glyph is the page's raised glyph Mark: free from Cased on, one edit
+        # the gold's plain glyph is the page's raised glyph Mark: free from Cased on, one edit
         # at Text
         return 0 if o.free else 1
     if g.kind == "m" or o.kind == "m":
@@ -107,14 +107,14 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     if g.kind == "e" and o.kind in ("s", "b"):
         return 0  # the gold's exact space is matched by the page's space or break
     if g.kind == "e" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules:
-        # ... and by the page's blank beside a number: the same blank, read as the digit gap's (v1.5n-J
+        #... and by the page's blank beside a number: the same blank, read as the digit gap's (
         # reflexivity)
         return 0
     if (
         g.kind == "s" and g.sym == " " and o.kind == "n" and o.sym == " " and "quantity_spec" in rules
         and "space_charged" in rules
     ):
-        # 13:10 (6) U2: a spaced dash is a dash: the window ends at it, and the blank before it is the page's
+        # a spaced dash is a dash: the window ends at it, and the blank before it is the page's
         # number-gap blank read as an ordinary one
         return 0
     if (
@@ -128,7 +128,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         {g.kind, o.kind} == {"g", "c"} and g.sym == o.sym and len(g.sym) == 1 and _script_glyph(g.sym)
         and "space_charged" in rules
     ):
-        # 1117 11:41 (math identity): the same raised or lowered glyph, read as an exponent cell on one side
+        # (math identity): the same raised or lowered glyph, read as an exponent cell on one side
         # (gold tokens) and as a plain symbol on the other (a page's math span)
         return 0
     if g.kind in EXACT or o.kind in EXACT:
@@ -164,14 +164,14 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         ):
             sub, plain = (g.sym, o.sym) if g.sym in _SUBSCRIPTS else (o.sym, g.sym)
             if ord(sub) - 0x2080 == int(plain) if plain.isdigit() else False:
-                return 1  # at Text a subscript digit and its plain digit are one edit apart (Q43)
+                return 1  # at Text a subscript digit and its plain digit are one edit apart 
         if {g.kind, o.kind} == {"q", "n"} and "space_charged" in rules:
             q, d = (g, o) if g.kind == "q" else (o, g)
             if (
                 q.touch and d.touch and len(q.sym) == 2 and q.sym[1:] == d.sym and d.sym.isdigit()
                 and q.start and q.end
             ):
-                # 03:05 (ii): the digit of a standalone code `kg-1` and the number of `kg 1`: the hyphen is
+                # the digit of a standalone code `kg-1` and the number of `kg 1`: the hyphen is
                 # the one edit
                 return 0
         if {g.kind, o.kind} == {"q", "d"}:
@@ -180,7 +180,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
                 len(q.sym) == 2 and q.sym[0] in "-\u2212" and q.sym[1:] == d.sym and d.sym.isdigit()
                 and q.start and q.end and not d.free
             ):
-                # 02:20 (Q9): outside unit context the exponent's digit is a digit of a code (`kg-1`, `kg1`):
+                # outside unit context the exponent's digit is a digit of a code (`kg-1`, `kg1`):
                 # its hyphen is the one edit
                 return 0
         if g.kind == o.kind == "n" and g.sym != o.sym and g.sym.isspace() and o.sym.isspace():
@@ -191,17 +191,17 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
                 ch in enumerate("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
             }
             if g.sym[1:].translate(plain) == o.sym[1:].translate(plain):
-                return 1  # a unit's exponent written as a glyph or as digits: one edit at Text (v1.5k Q2)
+                return 1  # a unit's exponent written as a glyph or as digits: one edit at Text 
         if (
             g.kind == o.kind == "n" and "\u207b" in (g.sym, o.sym)
             and {g.sym, o.sym} - {"\u207b"} <= {"-", "\u2212"}
         ):
             return 1  # the printed form of an exponent sign (`kg⁻¹`, `kg-1`): one edit at Text
         if g.kind == o.kind == "n" and {g.sym, o.sym} == {"-", "\u2212"}:
-            # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (v1.5g,
+            # the dash of a unit exponent: hyphen and minus sign are one exponent sign at every point (
             # reference)
             return 0
-        # (symmetric: spec v1.5b Q5)
+        # (symmetric:)
         if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym and not (g if g.kind == "y" else o).words:
             # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to
             # its digits
@@ -230,7 +230,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
             {g.kind, o.kind} == {"e", "c"} and {g.sym, o.sym} == {" ", "-"} and not (g.touch or o.touch)
             and "space_charged" in rules
         ):
-            # 03:05 (ii): the separator law reaches the exact blank before a number: standalone `kg 1` and
+            # the separator law reaches the exact blank before a number: standalone `kg 1` and
             # `kg-1` (a code, rule D) are one edit apart; a protected exponent hyphen is not this cell
             return 1
         if {g.sym, o.sym} == {"-", " "} and "c" in (g.kind, o.kind) and ({g.kind, o.kind} & {"d", "n"}):

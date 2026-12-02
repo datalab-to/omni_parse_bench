@@ -120,7 +120,7 @@ def _windows_read(
 
 class _Reading(list):
     """The tokens of an output read with its dollar spans paired as math, carrying the literal reading too
-    (spec v1.5m
+    (
     M1: math pairing on an output is add-only, every `$` stays a literal character beside the paired
     reading)."""
 
@@ -141,7 +141,7 @@ def windows(
     rules: Iterable[str] | None = None,
 ) -> list[Window]:
     """Every window of `out` within `k` edits of `gold`, read at `point`; for an output with paired math also
-    the windows of its literal reading, placed on the paired tokens by their offsets (add-only, v1.5m M1)."""
+    the windows of its literal reading, placed on the paired tokens by their offsets (add-only,)."""
     found = _windows_read(gold, out, point, k, whole=whole, rules=rules)
     if not whole:
         found = _with_cuts(found, gold, out, point, k, rules)
@@ -224,7 +224,7 @@ def _with_set_apart(
     whole: bool,
     rules: Iterable[str] | None,
 ) -> list[Window]:
-    """c3.4-I revised (1117, Hunter's M126): with `sup_exponent`, a raised digit right after a number is
+    """With `sup_exponent`, a raised digit right after a number is
     also read set apart from it, on the gold and on the page (add-only, as the cut and literal readings are):
     the windows of that reading, placed on the page's tokens by their offsets, unless the gold writes an
     exponent itself."""
@@ -260,7 +260,7 @@ _CUT_RUN = 48  # a Code longer than this (in characters) has no cut reading
 
 
 def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
-    """The cut readings of an output's Codes (spec 03:10, window edges): in a run of touching words, symbols
+    """The cut readings of an output's Codes (spec, window edges): in a run of touching words, symbols
     and quantities, an edge may fall at a letter|non-letter boundary (never inside a digit run), and what
     stands between two edges is read by its own roles: `-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a
     fraction. A part that starts at a letter or a digit is not a cut reading (a digit glued to a letter stays
@@ -299,7 +299,7 @@ def _cut_parts_cached(
                 cuts = [p for p in range(a + 1, b) if text[p - 1].isalpha() != text[p].isalpha()]
                 for c1 in cuts:
                     if text[c1].isalpha() or text[c1].isdecimal() or text[c1] in ".,":
-                        continue  # a dot or comma after a letter opens no number (R3)
+                        continue  # a dot or comma after a letter opens no number 
                     if text[c1] in "-\u2212" and text[c1 - 1].isalpha():
                         # a dash after a letter is no Sign of a cut part (`F-16`, `x-5`); an exponent (`K-1`)
                         # is the page's own reading (O6, R16/R16b)
@@ -389,7 +389,7 @@ def with_literal(tokens: list[Token], literal: list[Token], folded: list[Token] 
 
 def _literal_for(out: list[Token], gold: list[Token] | None) -> list[Token] | None:
     """The literal reading of an output with paired math that a gold is read against: a gold that holds a math
-    span is read as the text view reads it (`fold`, v1.5n-R amendment 2), so the output's literal reading is
+    span is read as the text view reads it (`fold`,), so the output's literal reading is
     read so too; any other gold meets the literal `$` (a plain `105` is not `$10^5$`)."""
     if gold is not None and any(t.math for t in gold):
         return getattr(out, "folded", None)
@@ -448,7 +448,7 @@ def _unit_like(t: Token) -> bool:
 def _reglue_quantity_tails(
     cs: list[Cell], toks: list[Token], other: list[Cell], other_toks: list[Token],
 ) -> list[Cell]:
-    """1117 (15:35+): the letters a Word runs on past a one-letter unit are ordinary (`7CD`), unless the other
+    """the letters a Word runs on past a one-letter unit are ordinary (`7CD`), unless the other
     side holds the Quantity itself (`7m` against `7mx`): the extra letter is then glued to that Quantity, an
     edit of it never ordinary (F8, Q38)."""
     quantities = {t.text for t in other_toks if t.cls == QTY}
@@ -647,7 +647,7 @@ def _claim_cost(text: str) -> int | None:
     tokens = tokens_of_gold(text)
     cells_ = cells(tokens, WORDS, gold=True)
     if any(t.cls == MARK and any(ch.isdigit() for ch in t.text) for t in tokens):
-        # a numeric citation Mark (`[25]`) is protected like digits: no edit deletes it (spec v1.5e/g)
+        # a numeric citation Mark (`[25]`) is protected like digits: no edit deletes it 
         return None
     if any(c.kind in EXACT or c.glue or (c.kind == "m" and not c.sym.isspace()) for c in cells_):
         return None

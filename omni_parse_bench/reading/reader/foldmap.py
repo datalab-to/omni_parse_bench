@@ -15,8 +15,8 @@ from .linescan import _tokenize_line  # noqa: F401
 
 
 def _enclosed(c: str) -> bool:
-    """Spec v1.5e: enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
-    # (+ v1.5 Q7: the ideographic comma stays a list separator; v1.5b Q6 / v1.5c Q43: superscript and
+    """ enclosed alphanumerics (U+2460-24FF, U+3200-32FF) are excluded from the NFKC fold."""
+    # (+ the ideographic comma stays a list separator; / superscript and
     # subscript digits)
     from ..normalize import enclosed
 
@@ -41,14 +41,14 @@ def _held(raw: str, k: int, before: str = "", frac: bool = False, run: bool = Fa
         while b > 0 and raw[b - 1] in _SUP_DIGITS:
             b -= 1
         if (raw[b - 1] if b > 0 else before).isalpha():
-            # 13:50 D (space_charged): a raised digit run glued after a letter is held whole (`Browser²⁴`), as
+            # (space_charged): a raised digit run glued after a letter is held whole (`Browser²⁴`), as
             # `<sup>24</sup>` is one Mark
             return True
     if frac and prev.isalpha() and unicodedata.name(c, "").startswith("VULGAR FRACTION"):
         # grid2/03:10: a fraction glyph glued to a letter keeps its glyph (the fold's `3/4` would leak its `3`
         # into the word)
         return True
-    # Q6: `m²` is not `m2`; v1.5g: a minus sign is a dash variant that folds only at Cased/Words
+    # `m²` is not `m2`; a minus sign is a dash variant that folds only at Cased/Words
     return (
         _enclosed(c) or c == "\u2212"
         or ((c in _SUP_DIGITS or c == _SUP_MINUS) and bool(prev) and _exponent_base(prev, c))
@@ -110,7 +110,7 @@ def _fold_records(
             j += 1
         lo, hi = recs[i][3], recs[j - 1][4]
         at = [x for x in range(lo, hi) if u[x] not in (SUP_OPEN, SUP_CLOSE)]  # raw position -> offset in u
-        # 09:25: a source line end keeps its newline for the fold, which a leader run never crosses (`funny
+        # a source line end keeps its newline for the fold, which a leader run never crosses (`funny
         # ...` then `...` on the next line)
         raw = "".join(" " if u[x] == SOFT_BREAK else u[x] for x in at)
         # the newline is carried to the fold only (a leader run never crosses it); everywhere else it is the
@@ -120,7 +120,7 @@ def _fold_records(
             and SOFT_BREAK in u[lo:hi] else raw
         )
         roots = _root_held(raw, u[hi : hi + 2])
-        at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text (B17)
+        at_start = i == 0 and "bullet_free" not in rules  # a bullet that starts a line is text 
         before = u[lo - 1] if lo > 0 and u[lo - 1] not in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK) else ""
         flags = [
             (spec and _held(raw, k, before, "window_edges" in rules, "space_charged" in rules)) or k in roots
@@ -158,7 +158,7 @@ def _fold_records(
                 if (r := range(*slice(a0, b0 + 1).indices(len(raw))))
                 and sup_before[r.stop] > sup_before[r.start]
             )
-            # a dash the fold turned into `-` (an em dash) is no line-break hyphen: it never was one (S2)
+            # a dash the fold turned into `-` (an em dash) is no line-break hyphen: it never was one 
             no_wrap = frozenset(
                 x for x,
                 ch in enumerate(folded) if ch in _WRAP_HYPHEN and x < len(span)
@@ -226,7 +226,7 @@ def _fold_records(
                             unicodedata.name(ch, "").startswith("VULGAR FRACTION") for ch in glyphs
                         )
                     ):
-                        # spec v1.5n-F: the text keeps the fraction glyph (the canon stays `1/2`): one cell at
+                        # the text keeps the fraction glyph (the canon stays `1/2`): one cell at
                         # Text and Cased
                         t = glyphs
                 out.append((c, t, k, lo_, hi_, sc))

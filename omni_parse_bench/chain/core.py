@@ -86,13 +86,13 @@ class Cell(NamedTuple):
     between: bool = False  # a letter between two digit cells (`0x1`): the operator spelling
     seam: bool = False  # the blank between two adjacent cells of one table row (B): never a digit-group blank
     # the cost of deleting this gold blank when it separates a word from a Code (`p H₂`): the merge `pH₂` is a
-    # role change (Q4, 17:55), not a free blank
+    # role change (Q4,), not a free blank
     role: int = 0
     # the second or later digit of an output's raised run: the run's form change is one edit, charged on its
     # first digit
     cont: bool = False
     # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with
-    # it (W4)
+    # it 
     bundle: tuple[int, int] = (0, 0)
     # a break cell that is the seam of two blocks, not a <br> or a line of one block (a number's gap of digits
     # ends at it, B2)

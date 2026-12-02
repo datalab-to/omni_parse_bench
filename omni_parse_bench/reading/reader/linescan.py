@@ -83,9 +83,9 @@ class _LineScan:
     `last_end`, `chain_to`, `last`, `neg_at`)."""
 
     def __init__(self, u, emit, output, rules, cut, printed, no_wrap) -> None:
-        # (spec v1.5g, reference 12be689: the dash variants, em dash too, are Code separators again)
+        # (reference 12be689: the dash variants, em dash too, are Code separators again)
         self.em: frozenset[int] = frozenset()
-        # as written: the dash fold below makes an em dash a `-`, but it never was a line-break hyphen (S2)
+        # as written: the dash fold below makes an em dash a `-`, but it never was a line-break hyphen 
         self.u0 = u
         if "dash_signs" in rules:
             u = u.translate(_DASH_FOLD)  # one character for one: the stretches of `u` stay where they are
@@ -182,7 +182,7 @@ class _LineScan:
                 j += 1
             if _character(u, i - 1) and _character(u, j) and "space_charged" not in rules:
                 # a space between two Han or kana characters is not content (under space_charged it is a blank
-                # the chain frees from Cased on, 09:00)
+                # the chain frees from Cased on,)
                 return j
             self.put(SPACE, i, j, raw=u[i:j].replace(SOFT_BREAK, " "))
             return j
@@ -196,7 +196,7 @@ class _LineScan:
         if c == SUP_OPEN:
             after_digit = i > 0 and _is_digit(u[i - 1])
             m = _SUP_MARK.match(u, i)
-            # 13:50 E: a raised run with no digit (`1.57<sup>***</sup>`) is no exponent: it is a Mark after a
+            # a raised run with no digit (`1.57<sup>***</sup>`) is no exponent: it is a Mark after a
             # number too
             if (
                 m is not None
@@ -234,7 +234,7 @@ class _LineScan:
         u, u0, n, output, no_wrap, spec = self.u, self.u0, self.n, self.output, self.no_wrap, self.spec
         c = u[i]
         # a wrapped word: "-" at the end of a line before a lowercase letter
-        # (a Mark ends a word too: c3.4, Bengali `পঢ়ি-⏎বলৈ`)
+        # (a Mark ends a word too:, Bengali `পঢ়ি-⏎বলৈ`)
         if (
             output
             and c in _WRAP_HYPHEN
@@ -250,7 +250,7 @@ class _LineScan:
                 j += 1
             if j < n and _is_letter(u[j]) and (
                 u[j].islower() if not spec else _wrap_case_ok(u[j], _last_base(u, i))
-            ):  # spec v1.5l: the case and script of the letter after the break match those before the hyphen
+            ):  # the case and script of the letter after the break match those before the hyphen
                 self.put(WRAP, i, j, raw=c + "\n", canon=c + "\n")
                 return j
         return None
@@ -349,7 +349,7 @@ class _LineScan:
         """An identifier (0x1F, 4K, 8K): the end of what it reads at `i`, or None when it is not here."""
         u, n, spec = self.u, self.n, self.spec
         c = u[i]
-        # v1.5n N3: a Han letter glues nothing
+        # a Han letter glues nothing
         if (
             spec and c in "048" and (m := _IDENTIFIER.match(u, i))
             and (i == 0 or not _glues_or_underscore(u[i - 1]) or _character(u, i - 1))
@@ -413,7 +413,7 @@ class _LineScan:
             _is_digit(c)
             or unicodedata.category(c) == "Sc"
             or c in _SIGNS
-            # c3.4-V: a raised dot after a letter or a closing bracket (`太原·2020`, `(a)·1`) is a separator,
+            # a raised dot after a letter or a closing bracket (`太原·2020`, `(a)·1`) is a separator,
             # no decimal point
             or (
                 dot
@@ -436,7 +436,7 @@ class _LineScan:
         if spec and (c in _SIGNS or unicodedata.category(c) == "Sc") and i + 1 < n and not self.prev_glues(i):
             dm = _DATE.match(u, i + 1)
             if dm and _date_fields(dm) and not (dm.end() < n and _glues(u[dm.end()])):
-                # spec v1.5c Q42: a date is an unsigned atom; a sign or currency sign beside it is a Sym
+                # a date is an unsigned atom; a sign or currency sign beside it is a Sym
                 self.put(SYM, i, i + 1)
                 return i + 1
         if (
@@ -613,7 +613,7 @@ def _put_code(
     bind=None,
     no_digit_until: list[int] | None = None,
 ) -> int | None:
-    """Spec section 2.4: read a Code at `i` (see `quantity.code_at`), putting its components as Words, the
+    """ read a Code at `i` (see `quantity.code_at`), putting its components as Words, the
     separators as Syms and the exposed digit runs as Qty. None when there is no Code at `i`, else its end."""
     uc = u.replace("\u2212", "-")  # a minus sign separates the components of a Code like a hyphen (`ϵ−1/2`)
     if em:

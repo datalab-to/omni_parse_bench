@@ -7,10 +7,10 @@ Each projection is explicit and none converts into another:
   source coordinates (the bracket pairs that hold no dollar, then `mathspans.find` apart from them).
 * `segments` / `across` -- the source-mapped projection: a line's (text, markup) segments with each span one
   placeholder segment (tagged `_MATH_SEG`) and the span sources in order.
-* `scripts` -- the output direction: `<sub>`/`<sup>` inside a span become `_x` / `^x` (spec v1.5n-R, C9).
+* `scripts` -- the output direction: `<sub>`/`<sup>` inside a span become `_x` / `^x`.
 * `reading` -- the gold fold: the span's text as the released text view writes it (`normalize._math_to_text`).
 * `exponents` -- the add-only output reading: a `^`/`_` group keeps the glyph script the page would write.
-* `escaped_plain` -- spec v1.5h: an escaped currency or percent sign inside a span reads as the plain
+* `escaped_plain` -- an escaped currency or percent sign inside a span reads as the plain
   character.
 
 And the line-level entry points the reader calls before its scan: `unescape_dollars` and `unescape` (an
@@ -103,7 +103,7 @@ def _group_blanks(src: str) -> str:
 
 
 def reading(src: str, group_blanks: bool = False) -> str:
-    """Port of `reader._math_reading`: the gold fold of one span. `group_blanks` (1117 17:11): a blank inside
+    """Port of `reader._math_reading`: the gold fold of one span. `group_blanks`: a blank inside
     a brace group is an ordinary blank the reading keeps (`\\underline{Global Agricultural}`)."""
     from ..reading import normalize
 
@@ -244,7 +244,7 @@ def exponents(tex: str, read: str) -> str:
 
 
 def unescape_dollars(segs: list) -> tuple[list, frozenset[int]]:
-    """An escaped dollar reads as `$` and is never a math delimiter (Q31): the segments with each `\\$` as
+    """An escaped dollar reads as `$` and is never a math delimiter: the segments with each `\\$` as
     `$`, and where each one is (offsets in the unescaped line). Port of the first block of `Reader._tokenize`;
     the caller applies it only under `quantity_spec`."""
     escaped: set[int] = set()
@@ -280,7 +280,7 @@ def project_math(
       add-only exponent reading, tagged `_MATH_FOLD` (the span sources are consumed);
     * otherwise the segments are unchanged.
 
-    `baseline`: the line is wholly inside `<sup>` or `<sub>`, which reads as baseline text (1117 c3.4-Y): no
+    `baseline`: the line is wholly inside `<sup>` or `<sub>`, which reads as baseline text: no
     math span of it is an exponent. The rule reads stay with the caller, who passes `rules`."""
     from ..reading.reader import builder
 

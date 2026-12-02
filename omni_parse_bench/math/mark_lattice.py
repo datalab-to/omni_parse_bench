@@ -1,5 +1,5 @@
 """The Mark lattice: whether a gold's footnote marks (`[12]`) survive in a window of an output (spec
-v1.5m-B/C, the Mark law).
+ the Mark law).
 
 The one public entry is `marks_agree(gold, out, window, k, point)`:
 
@@ -40,7 +40,7 @@ def marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poin
     if not have:
         return True
     lo, hi = w.first, w.last
-    # 1117 11:23: a <br> inside one block, before a mark, is a line's seam: the mark is still just after the
+    # a <br> inside one block, before a mark, is a line's seam: the mark is still just after the
     # content (a block break is not)
     # a mark just before or after the window's content
     while lo > 0 and (out[lo - 1].cls in (MARK, SPACE) or _line_seam(out, lo - 1)):
@@ -49,7 +49,7 @@ def marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poin
         hi += 1
     # a mark of the gold is part of its text: the window carries each one (`x[2] and y` is not `x and y`)
     need = [_mark_text(t) for t in gold if t.cls == MARK and t.text.startswith("[")]
-    # spec v1.5m-B/C (the Mark law): strip the marks from gold and window; the gold's marks pair, in order,
+    # (the Mark law): strip the marks from gold and window; the gold's marks pair, in order,
     # with window marks of the same text (the others are free), and ONE minimum-cost alignment of the stripped
     # gold against the stripped window must put each gold mark's gap among the window gaps its paired mark
     # sits in. Only minimum-cost alignments count, so no budget pays for moving a mark.
@@ -65,11 +65,11 @@ class _Fit:
         self.rules = rules_now()  # read once: the cost table runs per cell pair
         # held so that the ids of their tokens stay unique while this is cached
         self.gold, self.out = gold, out
-        # spaces and breaks are cells: the law prices them one by one (v1.5n-S)
+        # spaces and breaks are cells: the law prices them one by one 
         self.g = cells(gold, point, gold=True)
         g_tok = [c.tok for c in self.g]
         letters = [x for x, c in enumerate(self.g) if not c.sym.isspace()]
-        # a gold Mark sits between its nearest non-space neighbours L and R (v1.5m-C: both aligned, never
+        # a gold Mark sits between its nearest non-space neighbours L and R (both aligned, never
         # deleted); the Marks between the same two neighbours form one span whose texts pair, in order, with
         # Marks in the run between their images
         self.spans: list[list[str]] = []
@@ -137,7 +137,7 @@ class _Fit:
 
     def swap(self, i: int, j: int, wc: list[Cell]) -> bool:
         """Whether the gold cells `i`, `i + 1` are an adjacent swap of the page cells `j`, `j + 1` (OSA: one
-        edit, Q:89/Q:91), no Mark span opening between them."""
+        edit, /), no Mark span opening between them."""
         g = self.g
         return (
             "osa" in self.rules and i + 1 < len(g) and j + 1 < len(wc)
@@ -151,7 +151,7 @@ class _Fit:
         v = self.sub.get(k)  # type: ignore[call-overload]
         if v is None:
             g, o = self.g[i], wc[j]  # type: ignore[index]
-            # a space is never substituted by a letter (v1.5n-S1), whatever the word search allows
+            # a space is never substituted by a letter, whatever the word search allows
             v = self.sub[k] = INF if g.sym.isspace() != o.sym.isspace() else _sub(g, o, self.rules)
         return v
 
@@ -172,7 +172,7 @@ def _fit_for(gold: list[Token], out: list[Token], point: str) -> _Fit:
 def _marks_fit(
     gold: list[Token], out: list[Token], lo: int, hi: int, k: int, point: str, need: list[str],
 ) -> bool:
-    """Spec v1.5m-B/C, exactly: some window `W` of the page (the supplied one `lo..hi` or any window that
+    """ exactly: some window `W` of the page (the supplied one `lo..hi` or any window that
     holds it, within `k` edits of the gold) and a minimum-cost alignment of the stripped gold against the
     stripped `W` keep every gold Mark. A gold Mark at gap `p` of the gold (rows `0..n`) is kept when the
     alignment's horizontal run on row `p` (the page cells inserted between the cell before the gap and the

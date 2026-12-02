@@ -121,7 +121,7 @@ _BR = re.compile(r"<br\s*/?>", re.I)
 
 
 def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
-    """Spec §9.3 (N1): the cell text `got` is the gold `want` as a whole within `k` edits at Words, read
+    """Spec §9.3: the cell text `got` is the gold `want` as a whole within `k` edits at Words, read
     through the chain and its shared laws (quantity roles, units, exponents, signs, enclosed glyphs), not by
     the ratio on the fold. The verdict is a pure function of the three strings, so
     one table's many comparisons (each cell against the anchor, each neighbour, each section run) are computed
@@ -134,7 +134,7 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "") -> bool:
     from omni_parse_bench import chain
 
     if markup and "<math" in markup:
-        # 1117 (6): a cell's MathML is read as the cell text view reads it (`$\\pm$`), also beside a <br/>
+        # (6): a cell's MathML is read as the cell text view reads it (`$\\pm$`), also beside a <br/>
         markup = views._MATH.sub(views._math, markup)
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
     gold = chain.tokens_of_gold(want, in_cell=True)
@@ -173,7 +173,7 @@ def _unit_spaces_gone(cell: str) -> str:
 def _cell_ratio(a: str, b: str) -> float:
     """How alike two folded cells are, also with their spaces removed ("1: 1" and "1:1")."""
     # spec E4b: a space the cell gains or loses is an edit of the whole cell, except the one between a
-    # number and its unit, percent or currency sign (R19), which is free
+    # number and its unit, percent or currency sign, which is free
     a2, b2 = _unit_spaces_gone(a), _unit_spaces_gone(b)
     return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
 
@@ -340,7 +340,7 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) 
     given `raw` (the gold as written), is it with a hyphen a line broke after read kept or dropped
     (`_hyphenated_cell`, the folded-string reading; the chain's wrap law alone decides)."""
     parts = [x for x in {got, *(got.split("\n") if lines else ())} if x.strip()]
-    # a line-broken hyphen is read by the chain's signed wrap law only (v1.5j/l), as `present` reads it:
+    # a line-broken hyphen is read by the chain's signed wrap law only, as `present` reads it:
     # no fallback of its own
     k = getattr(thr, "k", 0)
     # a cell with <sup>/<sub>/<br> is read with its markup, as present reads a paragraph

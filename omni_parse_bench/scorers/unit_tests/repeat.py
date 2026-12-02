@@ -89,14 +89,14 @@ def _number_copies(text: str, v: views.Html) -> int:
                     ) != gold_currency
                 
             ):
-                # 1117 real1 (R17): a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100
+                # real1: a bare Number is no copy of a qualified quantity (`$1,500`, `100%`, `100
                 # kg`), as `present` finds it
                 continue
             if (
                 re.match(r"[/\u2044]\d", line[m.end():])
                 and not re.search(r"\d[/\u2044]$", line[:m.start()])
             ):
-                # 1117 (A): the numerator of a fraction (`(102/635)`) is no copy of the Number; only a glued
+                # (A): the numerator of a fraction (`(102/635)`) is no copy of the Number; only a glued
                 # a/b is a Fraction (`6351 / 409` is Number, Sym, Number)
                 continue
             if _glued_to_letters(line, m):
@@ -169,7 +169,7 @@ def _currency_around(line: str, start: int, end: int) -> bool:
         return True
     tail = after.lstrip(" \u00a0")[:1] if after[:1] in " \u00a0" else after[:1]
     if tail == "$" and before.count("$") % 2 == 1:
-        # 1117 (2): the '$' that closes a math span (`$ (p = 0.03) $`) is no currency sign of the number
+        # (2): the '$' that closes a math span (`$ (p = 0.03) $`) is no currency sign of the number
         # inside it
         tail = ""
     if tail and unicodedata.category(tail) == "Sc":

@@ -11,11 +11,11 @@ from .charscripts import _WRAP_HYPHEN, _letter_script
 
 
 def _wrap_case_ok(after: str, before: str) -> bool:
-    """Spec v1.5l: a Wrap needs the letter after the break to match the case of the letter before the hyphen
+    """ a Wrap needs the letter after the break to match the case of the letter before the hyphen
     (lower-lower or UPPER-UPPER) in the same script."""
     if not after or not before or not after.isalpha() or not before.isalpha():
         return False
-    # v1.5j/l (SD:60, SD:73; QS:45, QS:53): lower/lower or upper/upper; a titlecase letter is neither, so
+    # lower/lower or upper/upper; a titlecase letter is neither, so
     # it matches nothing (docs/design.md, hyphens at a line end); a caseless letter matches a caseless one
     return _case(after) == _case(before) != "title" and _letter_script(after) == _letter_script(before)
 
@@ -121,7 +121,7 @@ def _math_source(el) -> str:
         if "tex" in a.attrib.get("encoding", "").lower() and a.text:
             return a.text.strip()
     if any(kid.tag in _MATHML_SCRIPTS for kid in el.iter()):
-        # 08:37: a <math> with MathML children reads as that MathML: `<msup>` is `x^{2}`
+        # a <math> with MathML children reads as that MathML: `<msup>` is `x^{2}`
         return _mathml_tex(el).strip()
     return "".join(el.itertext()).strip()
 

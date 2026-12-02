@@ -49,7 +49,7 @@ def _word_seam(tokens: list[Token], i: int) -> bool:
 
 def _wrap_blank(tokens: list[Token], i: int) -> bool:
     """`space_charged_words`: the blank at `i` follows a hyphen that closes a word and precedes a letter (a
-    line-end wrap candidate, `Anglo- Saxon`). The wrap reading (v1.5j/l: the same case on both sides is a
+    line-end wrap candidate, `Anglo- Saxon`). The wrap reading (the same case on both sides is a
     Wrap, mixed case a compound hyphen) comes before the space charge and is not changed by it: this blank is
     no leftover blank beside punctuation, so the word-seam rule does not free it."""
     if i < 2 or i + 1 >= len(tokens):
@@ -95,7 +95,7 @@ def _space_cells(
             and pieces[x + 1][1].cls == WORD
             and _unit_word(pieces, x + 1, True) is not None
         )
-        # 11:50 (5): the blank beside a page's blank-field run goes with it
+        # the blank beside a page's blank-field run goes with it
         run_gap = (
             not gold and any(0 <= y < len(pieces) and "urun" in pieces[y][1].markup for y in (x - 1, x + 1))
         )
@@ -117,8 +117,8 @@ def _space_cells(
         elif letters_only and _wrap_blank(tokens, i):
             if _wrap_closed(tokens, i):
                 # a closed-class word is not joined across the break (R2-8), but the blank it leaves beside
-                # the hyphen is a blank next to punctuation: free both ways at every point (SP-W addendum,
-                # spec_decisions_v15.md:664-665: SP-W frees the whitespace left after the wrap reading)
+                # the hyphen is a blank next to punctuation: free both ways at every point (the whitespace
+                # left after the wrap reading is free)
                 free = True
             else:
                 # a line-end hyphen followed by white space always allows the hyphen-kept reading
@@ -144,7 +144,7 @@ def _space_cells(
             and tokens[i - 1].cls == MARK
             and "marks_free" in rules
         )
-        # spec 2 R2-2 / v1.5m: an output space beside a Mark costs nothing to insert, before it as after it
+        # an output space beside a Mark costs nothing to insert, before it as after it
         if (
             "quantity_spec" in rules
             and "mark_space" in rules
@@ -171,7 +171,7 @@ def _space_cells(
     if (
         gold
         and "digit_runs" in rules
-        # spec: deleting the gold space before a letter is free from Cased on (C12)
+        # spec: deleting the gold space before a letter is free from Cased on 
         and "quantity_spec" not in rules
         and prev is not None
         and prev.cls == QTY
@@ -186,11 +186,11 @@ def _space_cells(
         gold and "quantity_spec" in rules and prev is not None and nxt is not None
         and (_merge_role(tokens, i) or _role_change(tokens, i))
     ):
-        # spec v1.5k Q4: the space between a word and a Currency or a Code is exact (deleting it merges two
+        # the space between a word and a Currency or a Code is exact (deleting it merges two
         # roles)
         out.append(Cell(" ", "e", i, True, True, False, group))
     else:
-        # SP (03:45): no window of the page opens or closes on a space, which would leave its gold neighbour's
+        # SP: no window of the page opens or closes on a space, which would leave its gold neighbour's
         # blank uncharged
         edge = not (not gold and "space_charged" in rules)
         # the law's windows are runs of tokens (1128): a window that opens on a Mark holds the space after it,
@@ -234,12 +234,12 @@ def _mixed_seams(out: list[Cell], mixed: list[int]) -> None:
 def _rejoin_combining_marks(
     out: list[Cell], tokens: list[Token], rules: frozenset[str], cased: bool,
 ) -> list[Cell]:
-    """02:10 rule 5 / L2: a blank before a combining mark is an extraction artefact: the mark rejoins its
+    """ rule 5 / L2: a blank before a combining mark is an extraction artefact: the mark rejoins its
     base."""
     if "quantity_spec" in rules and "space_charged" in rules:
         merged: list[Cell] = []
         x = 0
-        # 02:10 rule 5 / L2: a blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: the mark
+        # rule 5 / L2: a blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: the mark
         # rejoins its base, the blank is an ordinary space after them
         while x < len(out):
             c = out[x]
@@ -290,10 +290,10 @@ def _fullwidth_blanks(out: list[Cell], tokens: list[Token], rules: frozenset[str
 def _affiliation_marks_free(
     out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], cased: bool,
 ) -> list[Cell]:
-    """1117 (d): a run of raised letters the page glues after a word (an affiliation or footnote mark) is free
+    """(d): a run of raised letters the page glues after a word (an affiliation or footnote mark) is free
     to leave out from Cased on."""
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
-        # 1117 (d): a run of raised letters the page glues after a word (`Smith<sup>D.J.u</sup>`,
+        # (d): a run of raised letters the page glues after a word (`Smith<sup>D.J.u</sup>`,
         # `<sup>abc</sup>`) is an affiliation or footnote mark: free to leave out from Cased on
         lead: dict[int, bool] = {}
         free_tok: set[int] = set()
@@ -308,7 +308,7 @@ def _affiliation_marks_free(
                     x > 0 and tokens[x - 1].cls == WORD and tokens[x - 1].end == tokens[x].start
                     and "sup" not in tokens[x - 1].markup
                 )
-                # 1117 (2): blank-separated
+                # (2): blank-separated
                 apart = (
                     x > 1 and tokens[x - 1].cls == SPACE and tokens[x - 2].cls in (WORD, SYM, QTY)
                     and "sup" not in tokens[x - 2].markup
@@ -355,7 +355,7 @@ def _gold_wrap_rules(rules: frozenset[str]) -> bool:
 
 def _gold_line_wrap(tokens: list[Token], k: int) -> bool:
     """A gold's line-end hyphen at token `k`: a word, a hyphen glued to it and a line break, then a word of
-    the same case and script (spec v1.5l)."""
+    the same case and script."""
     if k < 1 or k + 2 >= len(tokens):
         return False
     a, h, b, c = tokens[k - 1], tokens[k], tokens[k + 1], tokens[k + 2]
@@ -430,10 +430,10 @@ def _cjk_latin(tokens: list[Token], i: int) -> bool:
 
 
 def _combining_blanks(pieces):
-    """1117 12:10 B/K, 11:58: the edit unit is the grapheme cluster, so a blank before a combining mark
+    """/K,: the edit unit is the grapheme cluster, so a blank before a combining mark
     (Mn/Mc) that the page or the gold writes apart (`ꤢꤨ ꤭`) is an artefact: the mark joins the cluster it
     belongs to, and the blank stays as a cell after it (free from Cased on by `_space_free_context`, one edit
-    at Text). 11:25 (2): every mark of a stack (`น ี ้`) rejoins in turn."""
+    at Text).: every mark of a stack (`น ี ้`) rejoins in turn."""
     out, x = [], 0
     while x < len(pieces):
         i, t = pieces[x]
@@ -470,7 +470,7 @@ def _combining_blanks(pieces):
 
 
 def _underscore_runs(pieces):
-    """11:03: a run of three or more glued underscore symbols is ONE token `___` (never a leader): gold `__`
+    """a run of three or more glued underscore symbols is ONE token `___` (never a leader): gold `__`
     against the page's run is a substitution and a deletion. No character stands in for it, so no real
     character can meet it."""
     out, k = [], 0
@@ -488,7 +488,7 @@ def _underscore_runs(pieces):
                 k = j
                 continue
             if j - k == 2:
-                # 12:50: two glued underscores are content and one unit: no window starts or ends between them
+                # two glued underscores are content and one unit: no window starts or ends between them
                 # ('a b' ~ 'a __ b' is 2 edits)
                 out.append((i, dataclasses.replace(t, text="__", canon="__", markup=t.markup)))
                 k = j
@@ -499,8 +499,8 @@ def _underscore_runs(pieces):
 
 
 def _gold_math_blanks(pieces):
-    """10:30 (c): the gold's math reads like the page's: a blank between two tokens of one math span (and one
-    the span writes) is free to insert, to delete and to match (09:15 (3)), so `$\\alpha + \\beta$` and `α +
+    """the gold's math reads like the page's: a blank between two tokens of one math span (and one
+    the span writes) is free to insert, to delete and to match, so `$\\alpha + \\beta$` and `α +
     β` are equal both ways."""
     # a run of math tokens that holds a raised or lowered glyph keeps the page's reading (printed exponent
     # cells): no gold blank in it
@@ -539,7 +539,7 @@ _DAGGERS = frozenset("\u2020\u2021\u00a7\u00b6")
 
 def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep_marks: bool) -> bool:
     """SP2 (space_charged): the contexts where a space edit stays free from Cased on, on either side: a space
-    beside a Mark that is left out of the reading (v1.5n-S1); between Han/kana, Hangul or phrase-spaced
+    beside a Mark that is left out of the reading; between Han/kana, Hangul or phrase-spaced
     clusters or beside a Latin letter or digit (reader); next to a script written without word spaces
     (script-free)."""
     prev = tokens[i - 1] if i > 0 else None
@@ -548,7 +548,7 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         "marks_free" in rules
         and ((prev is not None and prev.cls == MARK) or (nxt is not None and nxt.cls == MARK))
     ):
-        # 02:35: no special case for a claim of Marks only: its blanks beside a Mark are as free as with a
+        # no special case for a claim of Marks only: its blanks beside a Mark are as free as with a
         # word around it
         return True
     if prev is None or nxt is None:
@@ -559,31 +559,31 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         "space_charged" in rules and "quantity_spec" in rules
         and (_raised_run_token(prev) or _raised_run_token(nxt))
     ):
-        # 1117 17:35: the page's own blank beside a raised or lowered non-digit run (`a <sub>x</sub> b`) is
+        # the page's own blank beside a raised or lowered non-digit run (`a <sub>x</sub> b`) is
         # free from Cased on, one edit at Text
         return True
     if "space_charged" in rules and nxt.text and unicodedata.category(nxt.text[0]) in ("Mn", "Mc"):
-        # 1117 12:10 B/K: a blank before ANY combining mark (Mn/Mc), also after a base+vowel+tone stack, is an
+        # /K: a blank before ANY combining mark (Mn/Mc), also after a base+vowel+tone stack, is an
         # artefact: free from Cased on, one edit at Text
         return True
     if (
         "space_charged" in rules and nxt.cls == SYM and nxt.text in _DAGGERS and prev.cls in (WORD, SYM)
         and not nxt.text.isspace()
     ):
-        # 1117 12:10 C, every form: a blank before a dagger-class glyph (the plain form of a raised mark) is
+        # every form: a blank before a dagger-class glyph (the plain form of a raised mark) is
         # free from Cased on, one edit at Text
         return True
     if "quantity_spec" in rules and (_binary_pm(tokens, i - 1) or _binary_pm(tokens, i + 1)):
-        return True  # 02:25: the blanks of a binary ± or ∓ between two Numbers are typographic
+        return True  # the blanks of a binary ± or ∓ between two Numbers are typographic
     if (
         "space_charged" in rules
         and ((prev.cls == SYM and prev.text in _INNER_OPEN) or (nxt.cls == SYM and nxt.text in _INNER_CLOSE))
     ):
-        # 10:25 (C11 family): a blank on the INNER side of a bracket is typographic, free from Cased on (one
+        # (C11 family): a blank on the INNER side of a bracket is typographic, free from Cased on (one
         # edit at Text)
         return True
     if "quantity_spec" in rules and ("typo_dash" in prev.markup or "typo_dash" in nxt.markup):
-        # S2 (03:45): the spacing of an em or en dash is typographic, free both ways from Cased on
+        # the spacing of an em or en dash is typographic, free both ways from Cased on
         return True
 
     def unspaced(t: Token, end: int) -> bool:

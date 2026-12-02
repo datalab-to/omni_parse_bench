@@ -99,7 +99,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
 
     out = chain.tokens_of_output(empty_page.NOTHING.sub("", html))
     free = policy.locator_rules(policy.SCOPED)  # a locator ends at a token edge: no seam rule
-    # 02:58: anchors and locators are LOCATED, not scored: a gold space deleted in one stays free (R4)
+    # anchors and locators are LOCATED, not scored: a gold space deleted in one stays free 
     anchored = policy.locator_rules(policy.ANCHORED)
 
     def copies(text: str) -> list:

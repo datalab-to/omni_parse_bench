@@ -4,7 +4,7 @@ the length.
 `FOLD` lists the operations in the order they run. The reader applies `fold_gap` to the text between
 quantities (a quantity keeps its spelling), then reads that text into tokens again, so the Text tokens of an
 output are fixed once. A length-changing operation may only sit in the Id -> Text step: the laws of the chain
-(L1) hold across the later steps because those only map one character to one character or delete whole tokens.
+ hold across the later steps because those only map one character to one character or delete whole tokens.
 `check()` enforces that.
 
 The operations are the ones `normalize.fold` has always run, in its order, less what the reader now does
@@ -50,7 +50,7 @@ def _bullets(s: str) -> str:
 def _leaders(s: str, at_start: bool = True) -> str:
     """A leader run folds to a space, except underscores alone that touch a letter or a digit on either side
     (`token____`, `foo___bar`, `____init`): part of an identifier, which Text keeps."""
-    # 09:25: `...` is content; a leader is 4+ dots at a line end or before a number
+    # `...` is content; a leader is 4+ dots at a line end or before a number
     return normalize.leaders_sp(s, at_start=at_start)
 
 

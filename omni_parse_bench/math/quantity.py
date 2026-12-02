@@ -50,7 +50,7 @@ def reserved(word: str) -> bool:
     return word in RESERVED
 
 
-# Spec section 2.5 (v1.1, c; signed table v1.5e): a reserved unit binds through a unit operator when the whole
+# (c; signed table): a reserved unit binds through a unit operator when the whole
 # chain is in this pinned list of compound units (quantity_tables.json, from compound_units_v11.json, 23
 # entries).
 COMPOUNDS: frozenset[str] = frozenset(_DATA["compounds"])
@@ -59,7 +59,7 @@ ISO4217: frozenset[str] = frozenset(_DATA["iso4217"])
 
 
 # --------------------------------------------------------------------------------------------- unit chains
-# Spec section 2.5-2.6 (v1.1, v1.2): the unit written after a number, its exponent, and the chain of units
+# -2.6: the unit written after a number, its exponent, and the chain of units
 # joined by a unit operator. These functions read the reader's line `u`, where a `<sup>` run is wrapped in
 # SUP_OPEN/SUP_CLOSE.
 
@@ -132,7 +132,7 @@ def exponent_at(u: str, p: int) -> int | None:
         c in _MINUS and p + 1 < n and u[p + 1].isdigit() and not (p + 2 < n and u[p + 2].isdigit())
         and not (p + 3 < n and u[p + 2] in _MINUS and u[p + 3].isdigit())
     ):
-        # (rule D token end, 02:10: a hyphen and a digit after the exponent digit continue a code: `C-7-30`
+        # (rule D token end,: a hyphen and a digit after the exponent digit continue a code: `C-7-30`
         # has no exponent)
         return p + 2
     if c == "^":
@@ -185,7 +185,7 @@ def spaced_end(u: str, j: int) -> int | None:
         return None
     at = j + 1
     if at < n and u[at] in "    " and "\u00a0" in (u[j], u[at]):
-        # v1.5n G6: a no-break space and a plain space are the one blank (U6: the internal space is free at
+        # a no-break space and a plain space are the one blank (U6: the internal space is free at
         # Words)
         at += 1
     found = unit_at(u, at)
@@ -205,8 +205,8 @@ def spaced_end(u: str, j: int) -> int | None:
         and not (u[end - 1].isdigit() or u[end - 1] in _SUP_GLYPHS or u[end - 1] == SUP_CLOSE)
     ):
         # an identifier guard (section 2): a unit chain glued to more letters or digits is a word (`5 m/s2`);
-        # it rejects the run it spoils, not the first unit, which binds by itself (QS:73 longest valid match,
-        # QS:81 rule 5: `428 ml min1` is `428 ml` and a word)
+        # it rejects the run it spoils, not the first unit, which binds by itself (longest valid match,
+        # rule 5: `428 ml min1` is `428 ml` and a word)
         # (only a run joined to the first unit by a blank: `kg·m/s2` stays one spoiled chain)
         if end == e or e >= n or u[e] != " ":
             return None
@@ -300,11 +300,11 @@ def unit_parts(unit: str) -> list[tuple[str, object]]:
     return parts
 
 
-# Spec section 2.4 (U8): a Code is a maximal run of letters, digits and `_` with an explicit separator (`-`,
+# a Code is a maximal run of letters, digits and `_` with an explicit separator (`-`,
 # `·`, `/`) between alphanumerics, holding a digit and a letter. Its digits are protected: only a component
 # that is all digits, or the leading digits of a component after a separator, is exposed to a bare number
 # claim; the rest is the Code's.
-CODE_SEPARATORS = "-·/_"  # W6: an underscore inside a code is an edge like the others (U8)
+CODE_SEPARATORS = "-·/_"  # an underscore inside a code is an edge like the others 
 _CODE_DECIMALS = frozenset(".·．∙・･")
 
 
@@ -410,7 +410,7 @@ def bare_chain(u: str, p: int) -> int:
     is one: a single unit with a dash exponent). Returns the end of the chain, or 0 when there is none."""
     n = len(u)
     units, has_exp, sup_exp, end = 0, False, False, 0
-    spaced, plain = False, False  # a space joins two units; one unit is not reserved (spec v1.5b Q2)
+    spaced, plain = False, False  # a space joins two units; one unit is not reserved 
     q = p
     while True:
         found = unit_at(u, q)
@@ -446,7 +446,7 @@ def bare_chain(u: str, p: int) -> int:
     if units == 0:
         return 0
     if units > 1 and spaced and not plain:
-        # spec v1.5b Q2: a space-joined chain without a number needs a unit that is not reserved (`W K-1` is a
+        # a space-joined chain without a number needs a unit that is not reserved (`W K-1` is a
         # Code)
         return 0
     return end if (sup_exp if units == 1 else has_exp) else 0

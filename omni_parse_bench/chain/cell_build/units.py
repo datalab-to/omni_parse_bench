@@ -65,7 +65,7 @@ def _quantity_protection(
                     x = y
             x += 1
         if "quantity_spec" in rules:
-            # U2/SS1 (02:20): the sign after a blank behind a unit (`kg -1`) is a Sign, never the exponent of
+            # U2/SS1: the sign after a blank behind a unit (`kg -1`) is a Sign, never the exponent of
             # a unit (`kg-1`): a role change fails at every budget
             for x, c in enumerate(out):
                 if (
@@ -78,7 +78,7 @@ def _quantity_protection(
         _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
         _unit_character_words(tokens, out)
         # the tokens of a literal span that holds a TeX command (`\\alpha`): it is atomic, windows only at its
-        # `$` edges (ruling 18:25; v1.5m M1 allows inside only for a span without one)
+        # `$` edges (; allows inside only for a span without one)
         tex_span = set()
         if not gold and "space_charged" in rules:
             i = 0
@@ -95,14 +95,14 @@ def _quantity_protection(
                 ):
                     tex_span.update(range(i, j))
                 i = j
-        # spec v1.5n-R: in the literal reading no window opens inside a math span (its cells cost what they
+        # in the literal reading no window opens inside a math span (its cells cost what they
         # cost elsewhere)
         for x, c in enumerate(out):
             if tokens[c.tok].math and not gold:
                 # a window neither starts nor ends inside the span: only at its opening and closing `$`
                 edge_l = c.tok == 0 or not tokens[c.tok - 1].math
                 edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
-                # v1.5m M1 (18:40a): the literal reading is add-only, its characters are text: a window may
+                # the literal reading is add-only, its characters are text: a window may
                 # open or close inside the span, never at the name of a TeX command (`alpha` after `\`)
                 if "space_charged" in rules and c.tok not in tex_span:
                     # an exponent or index read as glyphs (`m¹⁰`) stays glued to its operand: no window opens
@@ -135,7 +135,7 @@ def _quantity_protection(
                     end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
                 )
     if not gold and "space_charged" in rules and "quantity_spec" in rules:
-        # 1117 13:45 (2): a math span's unit with a raised exponent (`3250 $m^{2}$`), one blank after a
+        # a math span's unit with a raised exponent (`3250 $m^{2}$`), one blank after a
         # number, is the unit `m²`: no window ends at the unit before its exponent
         for x, c in enumerate(out[:-1]):
             n = out[x + 1]
@@ -151,7 +151,7 @@ def _digit_run_cells(out: list[Cell], tokens: list[Token], rules: frozenset[str]
     class; no Number forms across a seam."""
     if "digit_runs" in rules:
         _fix_digit_gaps(out)
-        # B (08:10): no Number forms across a seam: the seam that would be a group's blank (`1`|`000`) is no
+        # B: no Number forms across a seam: the seam that would be a group's blank (`1`|`000`) is no
         # blank of a gold group
         for x, c in enumerate(out):
             if c.seam and c.kind == "n" and _group_seam(tokens, c.tok):
@@ -169,7 +169,7 @@ def _digit_run_cells(out: list[Cell], tokens: list[Token], rules: frozenset[str]
                 ):
                     out[x] = out[x]._replace(kind="n")
         if "quantity_spec" in rules:
-            # D/S4 (02:20): the separators of a digit group (space, NBSP, NNBSP, thin) are one Space class at
+            # D/S4: the separators of a digit group (space, NBSP, NNBSP, thin) are one Space class at
             # every point: a change is free
             for x, c in enumerate(out):
                 if c.kind == "n" and c.sym in ("\u2009", "\u202f", "\u00a0"):
@@ -192,7 +192,7 @@ def _group_seam(tokens: list[Token], i: int) -> bool:
 
 
 def _decade(tokens: list[Token], i: int, head: str) -> bool:
-    """Spec section 2.2 (v1.2): a number of a glued `s` is also a decade candidate that adds an edge at the
+    """ a number of a glued `s` is also a decade candidate that adds an edge at the
     number: four digits from 1000 to 2099 ending in 0 (`1990s`), or a tens number of two digits after an
     apostrophe (`'80s`; a bare `80s` stays seconds). The reading with the unit stays."""
     if not head.isdecimal():
@@ -211,7 +211,7 @@ def _decade(tokens: list[Token], i: int, head: str) -> bool:
 
 
 def _glyph_after_integer(tokens: list[Token], i: int, t: Token, rules: frozenset[str]) -> bool:
-    """Spec section 2.3 (U9/B8, v1.4): a vulgar fraction glyph directly after an integer is a mixed number
+    """ a vulgar fraction glyph directly after an integer is a mixed number
     with an implied zero-width boundary: `1½` is `1 1/2`, one protected value."""
     if "quantity_spec" not in rules or i == 0:
         return False
@@ -228,7 +228,7 @@ _UNIT_DOTS = "\u00b7\u2219\u22c5"
 
 
 def _exp_unit(tokens: list[Token], i: int) -> bool:
-    """Spec v1.5m M3: a word that is an exact unit spelling and carries its exponent (`m²`, or after a unit
+    """ a word that is an exact unit spelling and carries its exponent (`m²`, or after a unit
     operator `K-1`, `K⁻¹`) is that unit: its letters are exact at every level, a case change is no edit."""
     t = tokens[i]
     if t.cls != WORD or quantity.identity(t.text, fold=False) is None:
@@ -251,7 +251,7 @@ def _exp_unit(tokens: list[Token], i: int) -> bool:
 
 
 def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
-    """Spec section 2.5: a word written after a number, across one plain space, that names a unit is also read
+    """ a word written after a number, across one plain space, that names a unit is also read
     as that
     unit: the unit it names (an exact member of U; at Words a unique case-fold of one) and the kind of its
     cells, `p` for a reserved form, `x` for any other unit; both stay a word too, equal to their own
@@ -329,8 +329,8 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
                 tails[c.tok] = _letter_tail(tokens, c)
             tail = tails[c.tok]
             # (a letter glued after a Quantity's multi-letter unit spelling, `1990kgx`, stays glued: F8;
-            # `7CD`/`7KG` are Code letters: a one-letter unit before more letters is no Quantity, 1117 15:35)
-            # # 1117 (15:20, 02:55 (b), 03:10): only the digit run and the letter touching it are protected; a
+            # `7CD`/`7KG` are Code letters: a one-letter unit before more letters is no Quantity,)
+            # #: only the digit run and the letter touching it are protected; a
             # later letter of a word that is no unit is an ordinary edit
             later = (
                 p.kind == "y" and tail not in quantity.UNITS
@@ -338,7 +338,7 @@ def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = 
                     tail[:n] in quantity.UNITS for n in range(2, min(n_run, _MAX_UNIT_LENGTH) + 1)
                 )
             )
-            # Q38: a letter glued to a number's digits is never edited (F8); 02:55 (b): a later letter glued
+            # a letter glued to a number's digits is never edited;: a later letter glued
             # to letters that are no listed unit is the word's, `between` marks it insertable
             out[x] = c._replace(
                 kind="y",
@@ -361,7 +361,7 @@ def _letter_tail(tokens: list[Token] | None, c: Cell) -> str:
 
 
 def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
-    """Spec section 2.5 at Words, a number glued to letters that are no exact unit (`30BQ`): the letters fold
+    """at Words, a number glued to letters that are no exact unit (`30BQ`): the letters fold
     to the unit identity when exactly one member of U has their case fold and no reserved form does
     (`quantity.identity`), so they are that unit's letters (`30Bq`); otherwise they are a plain word's, which
     is never a unit's letters (`30AB` is not `30ab`, whose fold is ambiguous). The cells of such a word keep
@@ -410,7 +410,7 @@ _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")
 
 
 def _after_glued_pm(tokens: list[Token], i: int, gold: bool, rules: frozenset[str]) -> bool:
-    """14:45 (oracle): a Number glued after a plus-minus of a page belongs to it as its Sign: no bare-number
+    """a Number glued after a plus-minus of a page belongs to it as its Sign: no bare-number
     window starts there (`98.06\u00b15.88` does not expose 5.88; a spaced `\u00b1 5.88` and `\u2213` do)."""
     if gold or "space_charged" not in rules or i == 0:
         return False
@@ -420,7 +420,7 @@ def _after_glued_pm(tokens: list[Token], i: int, gold: bool, rules: frozenset[st
 
 def _math_pm(tokens: list[Token], i: int) -> bool:
     """Row 12: a math span that is only a plus-minus (`$\\pm$`) glued to the digit after it reads as the
-    glyph, and is that number's Sign as the literal `\u00b17` is (14:45; spec 09:15: a math command is its
+    glyph, and is that number's Sign as the literal `\u00b17` is (; spec: a math command is its
     glyph)."""
     t = tokens[i]
     return (
@@ -507,7 +507,7 @@ def _between_digits(tokens: list[Token], i: int) -> bool:
 
 
 def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
-    """Spec (v1.5h, Q4 guard): a word after a number that starts with a reserved unit character is that word,
+    """Spec (guard): a word after a number that starts with a reserved unit character is that word,
     not the unit plus letters (`5 Ωm` is not `5 Ω`): its letters are never inserted or deleted."""
     for x, c in enumerate(out):
         t = tokens[c.tok]
@@ -621,7 +621,7 @@ def _expanded(tokens: list[Token]):
                     and i + 1 < len(tokens)
                     and tokens[i + 1].cls == QTY and tokens[i + 1].start == t.end
                     and tokens[i + 1].canon[:1].isdigit()):
-                # 1117 (8): a math span that is only a sign, glued to a number, is that number's sign (`$-$11`
+                # (8): a math span that is only a sign, glued to a number, is that number's sign (`$-$11`
                 # is `-11`)
                 q = tokens[i + 1]
                 yield i, dataclasses.replace(
@@ -637,7 +637,7 @@ def _expanded(tokens: list[Token]):
             for u in read:
                 if anchor is not None:
                     if u.cls == SYM and u.text and all(ch in _SUBSCRIPTS for ch in u.text):
-                        # 1117 12:40: `_{2}` glued after a letter is the subscript digit ₂, as `<sub>2</sub>`
+                        # `_{2}` glued after a letter is the subscript digit ₂, as `<sub>2</sub>`
                         # is (`H$_{2}$O` is `H₂O`)
                         u = dataclasses.replace(u, start=anchor, end=anchor + len(u.text))
                         anchor = u.end
@@ -648,7 +648,7 @@ def _expanded(tokens: list[Token]):
                     and u.cls not in (SPACE, BREAK)
                     and not (set(prev.text[-1:] + u.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS))
                 ):
-                    # 09:15 (3): a blank in a math span's reading is no content: a free blank between its
+                    # a blank in a math span's reading is no content: a free blank between its
                     # tokens
                     yield i, dataclasses.replace(
                         u, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), cell=t.cell,

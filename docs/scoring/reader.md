@@ -165,7 +165,7 @@ provisional until the signed table exists.
 
 A unit chain glued to more letters or digits is not a unit: in `5 kg·m/s2` the `5` stands alone. A run spoiled
 after a blank leaves the first unit bound by itself, and the run is a word: `428 ml min1` reads `428 ml` and the word
-`min1` (QS:73 longest valid match, QS:81).
+`min1` (longest valid match,).
 
 A full-width comma between digits inside an open bracket of the line is the ASCII list comma (any number of digits
 after it), so `(1。13，3。99)` is `(1.13,3.99)` (row B13, spec section 2.2).

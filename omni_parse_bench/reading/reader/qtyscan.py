@@ -253,7 +253,7 @@ def qty_canon(text: str) -> str:
     markers of a `<sup>` removed. Digit scripts, thousands separators and case are left as written:
     equality is by spelling, never by value."""
     out: list[str] = []
-    text = _DOUBLE_BLANK.sub(" ", text)  # v1.5n G6: a no-break space beside a plain space is the one blank
+    text = _DOUBLE_BLANK.sub(" ", text)  # a no-break space beside a plain space is the one blank
     i, n = 0, len(text)
     while i < n:
         c = text[i]
@@ -315,7 +315,7 @@ _DATE = re.compile(
 
 
 def _date_fields(m) -> bool:
-    """Spec section 2.3: a date has a month of 1-12 and a day of 1-31 (either order, no calendar check) and a
+    """ a date has a month of 1-12 and a day of 1-31 (either order, no calendar check) and a
     year of two to four digits (exactly four when it comes first); both separators are one of `/`, `-`,
     `.`."""
     if m["y1"]:
@@ -360,7 +360,7 @@ def _qty_end(
     if spec and (j != core or _DATE.fullmatch(u, i, j)):
         return j, core  # spec section 2.3: a fraction is one `a/b` of two bare numbers
     if code_tail:
-        # H2 (R3): the digits after the hyphen of a code are its tail (`J-800/50` is `J800/50` with a hyphen):
+        # the digits after the hyphen of a code are its tail (`J-800/50` is `J800/50` with a hyphen):
         # no fraction
         return j, core
     while j < n and u[j] in "/\u2044":
@@ -422,7 +422,7 @@ def _qty_prefix(
             )
         ):
             # `$ 45`, `$ .5`, `$ -5`: one space between a currency sign and its number (signed or not) is
-            # inside the quantity (W9)
+            # inside the quantity 
             j += 1
     if j > i and j < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS and j + 1 < n and _is_digit(u[j + 1]):
         j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5` (spec section 2.5, R2-9/O5)
@@ -473,7 +473,7 @@ def _qty_digits(u: str, j: int, spec: bool) -> int | None:
             break  # a comma before four digits or more is no number separator (`7,2016`): punctuation
         seen_point |= u[j] in _DECIMAL_POINTS and u[j] != ","
         if spec and u[j] in "'\u2019" and (first_len > 3 or _digit_run(u, j + 1) - (j + 1) != 3):
-            # spec section 2.2 (Q32): an apostrophe groups only a 1-3 digit first group and exactly three
+            # an apostrophe groups only a 1-3 digit first group and exactly three
             # digits
             break
         j = _digit_run(u, j + 1)
@@ -530,7 +530,7 @@ def _qty_suffix(
             or (unicodedata.category(u[j]) == "Sc" and not (spec and _digit_after_code(u, j + 1, dot)))
         )
     ):
-        # (spec v1.5k Q6: not before a number, whose prefix it is) (spec v1.5 D17: a currency sign glued after
+        # (not before a number, whose prefix it is) (a currency sign glued after
         # a number binds too)
         j += 1
     elif (
@@ -683,7 +683,7 @@ def _ends_leader_run(u: str, i: int) -> bool:
 
 
 def _spec_sign_ok(u: str, j: int) -> bool:
-    """Spec section 2.4: a dash glued to a number is a sign after the start, a space, an opening bracket, an
+    """ a dash glued to a number is a sign after the start, a space, an opening bracket, an
     operator or punctuation, not directly after a letter or digit, a dot that follows a digit, or a percent
     sign; a closing bracket that ends a numeric group (`(3)`) ends a value, so the dash after it is binary."""
     p = u[j]
@@ -694,7 +694,7 @@ def _spec_sign_ok(u: str, j: int) -> bool:
         while k >= 0 and (u[k].isdigit() or u[k] in " \u00a0.,+-\u2212%％"):
             k -= 1
         if p == "]" and k >= 0 and u[k] == "[" and (m := _FOOTNOTE_ANY.match(u, k)) and m.end() == j + 1:
-            # spec v1.5k Q7: the `]` that closes a citation Mark is punctuation: a dash after it is a sign
+            # the `]` that closes a citation Mark is punctuation: a dash after it is a sign
             return True
         return not (
             k >= 0 and u[k] == {")": "(", "]": "[", "}": "{"}[p] and any(x.isdigit() for x in u[k + 1 : j])
@@ -720,7 +720,7 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bo
         while k >= 0 and u[k] in _SPACE_BEFORE_UNIT:
             k -= 1
         if k >= 0 and u[k].isalnum():
-            # 14:50: a spaced plus-minus after a Word or a Number is a Sym of its own (`x \u00b1 5.88`, `34.8
+            # a spaced plus-minus after a Word or a Number is a Sym of its own (`x \u00b1 5.88`, `34.8
             # \u00b1 2.6`); with no left operand it is a Sign (SS1)
             return False
     if not (
@@ -734,7 +734,7 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bo
     j = i - 1
     while j >= 0 and (u[j].isspace() or u[j] in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)):
         j -= 1
-    # 08:00 A (amends SS1): a separator hyphen with a blank on both sides, after a Word or a Number, is a
+    # (amends SS1): a separator hyphen with a blank on both sides, after a Word or a Number, is a
     # separator
     if (
         separator and u[i] in _SEPARATOR_HYPHENS and 0 <= j < i - 1 and u[i - 1] in _SPACE_BEFORE_UNIT
@@ -799,7 +799,7 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
                 after = u[e + 1 : e + 2]
             if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
                 # spec v1.5 W3: an ISO 4217 code, a whole word, one blank after a number binds as the symbol
-                # does (D17)
+                # does 
                 return e
     return quantity.spaced_end(u, j)
 
@@ -930,7 +930,7 @@ def _unit_exponent_dash(u: str, i: int, cut: bool = False) -> bool:
             k -= 1
         before = u[k + 1 : e]
         if before in quantity.RESERVED and word in quantity.RESERVED and not u[e : j + 1].strip(" \u00a0"):
-            # spec v1.5b Q2: two reserved units joined by a space and no number: `W K-1` is a Code, not a
+            # two reserved units joined by a space and no number: `W K-1` is a Code, not a
             # chain
             return False
         return before in QTY_SUFFIX and before != "in"

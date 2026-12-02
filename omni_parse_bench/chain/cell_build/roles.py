@@ -40,7 +40,7 @@ def _is_code_at(tokens: list[Token], i: int, step: int) -> bool:
         return False
     text = _glued_text(tokens, i, step)
     if step < 0 and text[:1] and unicodedata.category(text[0]) == "Sc":
-        # v1.5k Q5: a currency sign before a Code (`€0x1F`) is a structured quantity, its Code still a Code
+        # a currency sign before a Code (`€0x1F`) is a structured quantity, its Code still a Code
         text = text[1:]
     return _is_code_text(text, reader_rules())
 
@@ -53,7 +53,7 @@ def _is_code_text(text: str, rules: frozenset[str]) -> bool:
         found is not None
         and found[0] == len(text)
         and (linescan._IDENTIFIER.fullmatch(text) is not None or any(ch in text for ch in "-_\u00b7/"))
-    )  # `Figure 2b` is no Code: a Code has a separator (U8) or is a pinned identifier
+    )  # `Figure 2b` is no Code: a Code has a separator or is a pinned identifier
 
 
 def _is_currency(t: Token) -> bool:
@@ -94,7 +94,7 @@ def _norm_read(text: str, rules: frozenset[str] | None = None) -> list[tuple[str
 
 
 def _role_change(tokens: list[Token], i: int) -> bool:
-    """Spec v1.5n-J: deleting the gold space at `i` is free only if re-reading the glued text gives the same
+    """ deleting the gold space at `i` is free only if re-reading the glued text gives the same
     tokens with the same roles (`5m 2` glued is a unit with an exponent, `0x1F 2` a longer Code, `5 xy` a
     Word). Checked for a space after a token that holds a digit; a number glued to a listed unit, the blank of
     a digit group is no deletion."""
@@ -123,22 +123,22 @@ def _roles_differ(left: str, right: str, rules: frozenset[str]) -> bool:
 
 
 def _merge_role(tokens: list[Token], i: int) -> bool:
-    """Spec v1.5k Q4: whether deleting the space between `prev` and `nxt` merges a word into a Currency or a
+    """ whether deleting the space between `prev` and `nxt` merges a word into a Currency or a
     Code (or a Code into a word): `the USD .5` / `theUSD .5`, `4K USD` / `4KUSD`, `A-12b price` /
     `A-12bprice`."""
     prev, nxt = tokens[i - 1], tokens[i + 1]
     code_before = _is_code_at(tokens, i - 1, -1)
-    # v1.5n N3: an unspaced-script letter (Han, Kana, Thai, ...) is its own cell and never glues into a Code
+    # an unspaced-script letter (Han, Kana, Thai,...) is its own cell and never glues into a Code
     word_before = prev.cls == WORD and reader.script_class(prev.text[-1:]) == reader.SPACED
     word_after = nxt.cls == WORD and reader.script_class(nxt.text[:1]) == reader.SPACED
     if prev.cls == QTY and prev.canon[-1:].isdigit() and nxt.cls == WORD and word_after:
-        # v1.5n G8: a space between a number and a letter-initial slash/dot chain that is no listed unit:
+        # a space between a number and a letter-initial slash/dot chain that is no listed unit:
         # deleting it glues a suffix onto the number (`7,2016 A/B` is not `7,2016A/B`); a listed unit (`10
-        # kg`, `5 m/s`) stays free (F8)
+        # kg`, `5 m/s`) stays free 
         if _unlisted_chain(tokens, i + 1):
             return True
     if prev.cls == QTY and "^" in prev.canon and _is_code_at(tokens, i + 1, 1):
-        return True  # v1.5k Q5: a quantity with an exponent and the Code after it are two roles (`10⁵ A-12b`)
+        return True  # a quantity with an exponent and the Code after it are two roles (`10⁵ A-12b`)
     return (word_before and (_is_currency(nxt) or _is_code_at(tokens, i + 1, 1))) or (
         code_before and (word_after or _is_currency(nxt))
     )
@@ -170,5 +170,5 @@ def _glued(a: str, b: str) -> bool:
     if not (x.islower() and y.isupper()):
         return False
     nx, ny = unicodedata.name(x, ""), unicodedata.name(y, "")
-    # 1117: an Armenian word takes a capital only at its start: the glued `ըՄ` is no seam
+    # an Armenian word takes a capital only at its start: the glued `ըՄ` is no seam
     return bool(nx) and not nx.startswith(("LATIN", "ARMENIAN")) and nx.split()[0] == ny.split()[0]

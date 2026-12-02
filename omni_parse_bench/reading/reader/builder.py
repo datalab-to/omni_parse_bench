@@ -44,7 +44,7 @@ _MATH_SEG = _Tag("math span")  # a segment that stands for one math span
 _MATH_FILL = "\ufdd3"
 
 
-# a segment that is a math span read as the text view reads it (v1.5n-R, amendment 2)
+# a segment that is a math span read as the text view reads it 
 _MATH_FOLD = _Tag("folded math span")
 
 
@@ -87,7 +87,7 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
     into = dict(zip(map(ord, literal), _unassigned(held, len(literal)), strict=True)) if literal else {}
     back = {ord(v): chr(k) for k, v in into.items()}
     for text, markup in segments:
-        # 1117 11:50/12:40: a lowered non-digit run is its own token, as a raised one is, so the blank beside
+        # a lowered non-digit run is its own token, as a raised one is, so the blank beside
         # it can be free
         sup = (
             "sup" in markup
@@ -98,7 +98,7 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
         )
         form = "sup" if "sup" in markup else "sub"
         if sup and in_sup and form != run_form and "space_charged" in rules and "quantity_spec" in rules:
-            # 1117 17:55(a): a form boundary is a token boundary: raised to lowered (or back) is a form
+            # a form boundary is a token boundary: raised to lowered (or back) is a form
             # change, the runs stay two tokens
             u_parts.append(SUP_CLOSE)
             mk.append(markup - _TAGS_NOT_MARKUP)
@@ -152,7 +152,7 @@ class _Builder:
                 s = mathread.escaped_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
             if "sub" in markup:
-                # spec v1.5c Q43: the digits of a `<sub>` are subscript digits, protected indices
+                # the digits of a `<sub>` are subscript digits, protected indices
                 s = s.translate(_SUB_DIGITS)
         if not s:
             return
@@ -309,12 +309,12 @@ class _Builder:
                     or (cls == QTY and "\uff0c" in u[lo:hi])
                 )
             ):
-                # S2 (03:45) and the fullwidth marks: the fold makes an em dash a `-`; the spacing stays
+                # S2 and the fullwidth marks: the fold makes an em dash a `-`; the spacing stays
                 # typographic (chain: free from Cased on)
                 both = both | {"typo_dash"}
             folded = hi == lo + 1 and u[lo] != "-" and "typo_dash" not in both
             if cls == SYM and text == "-" and folded:
-                # SD:435: only the ASCII `-` is an operator; this one was folded (U+2013/14: typo_dash)
+                # only the ASCII `-` is an operator; this one was folded (U+2013/14: typo_dash)
                 both = both | {"folded_dash"}
             self._add(
                 cls,

@@ -58,7 +58,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     # K: a page's own NUL is read as U+FFFD, as the text path reads it
     out = chain.tokens_of_output(empty_page.NOTHING.sub("", v.html).replace(WRAP, "\ufffd"))
     free = policy.locator_rules(policy.CONTENT)  # no seam rule; a footnote mark in the region is content
-    # 02:58: anchors are LOCATED, not scored: a gold space deleted in one stays free (R4); the content between
+    # anchors are LOCATED, not scored: a gold space deleted in one stays free; the content between
     # them is scored
     located = policy.locator_rules(policy.LOCATED)
     literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)
@@ -86,7 +86,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
             reasons.append(regions.label(k, len(opens), c.why))
             continue
         region = regions.trim(_dots_blank(_uncompared(out[c.last + 1:c.stop]), anchored))
-        # the page's other reading of its math (v1.5n-R): add-only
+        # the page's other reading of its math: add-only
         lit = chain.literal_slice(out, c.last + 1, c.stop, gold)
         lit = None if lit is None else regions.trim(_dots_blank(_uncompared(lit), anchored))
         if not any(chain.equal(g, region, chain.TEXT, t.max_diffs, rules=free) for g in golds) and not (
@@ -129,7 +129,7 @@ def _content_readings(content: str) -> list[list]:
 
 
 def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:
-    """Spec R20 (v1.5f): an anchor may cut between a number and its unit (`nm)` after `795 nm`). A quantity
+    """ an anchor may cut between a number and its unit (`nm)` after `795 nm`). A quantity
     with a unit is cut into its number, the blank and the unit word where an anchor starts with the unit's
     letters or ends with the number's digits; the content between then reads the number alone."""
     from omni_parse_bench import chain
@@ -175,10 +175,10 @@ _BULLETS = frozenset("•‣◦▪▶∙●")
 
 
 def _dots_blank(tokens: list, anchored: bool = True) -> list:
-    """11:40 (space_charged): a stretch whose whole content is dots or ellipses (`…`, `...`, `. . .`, any
+    """ (space_charged): a stretch whose whole content is dots or ellipses (`…`, `...`, `...`, any
     count) is blank: the blank-field rule, apart from the leader law."""
     from omni_parse_bench import chain
-    # 1117 12:50: a region with no anchor is the whole page, and a page of only dots is no blank field
+    # a region with no anchor is the whole page, and a page of only dots is no blank field
     if anchored and tokens and all(
             x.cls in (chain.SPACE, chain.BREAK)
             or (x.cls == chain.SYM and x.text in ".\u2026\u00b7") for x in tokens):
@@ -219,7 +219,7 @@ def _spaced_across_wrap(gold: list, window: list) -> bool:
     """Whether an anchor reads a space where the page breaks a word at a line end: the halves of a wrapped
     word are one word (`selfaware`), so a gold with a space at the very place of the wrap (`self aware`) is no
     copy. The place is the count of letters before it, which a copy shares with the gold whatever spaces the
-    gold deletes elsewhere (R4); the same halves elsewhere in the text do not matter."""
+    gold deletes elsewhere; the same halves elsewhere in the text do not matter."""
 
     def letters(tokens: list) -> int:
         return sum(len(t.canon) for t in tokens if t.cls in (reader.WORD, reader.QTY))

@@ -85,7 +85,7 @@ under `policy.LOCATOR_OPTIONS` (`policy.locator_rules`): a scoped projection, no
 | `omni_parse_bench.__all__` and the public names of each module | pinned in the JSON (`public`) | nothing, unless the lead decides it; removals need call-graph, test-import and dynamic-reference evidence |
 | `opb` and `omni-parse-bench` scripts, `opb` subcommands | pinned (`entry_points`) | nothing |
 | `OPB_RAISE_SCORER_ERRORS`, `OPB_EXPLAIN` and the other `OPB_*` variables | pinned with the files that read them | nothing, unless the lead decides it |
-| Hunter's tests | listed under `tests` (old-reading data, history comparisons) | never deleted, xfailed, rewritten or relabeled to get green |
+| The hand-written tests | listed under `tests` (old-reading data, history comparisons) | never deleted, xfailed, rewritten or relabeled to get green |
 
 Authorship in git is by commit identity; commits written by agents under a person's identity cannot be told apart,
 so `--authors` is a lead for the provenance audit, not proof.

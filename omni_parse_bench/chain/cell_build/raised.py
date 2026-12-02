@@ -58,7 +58,7 @@ def _reread_runs(line: list[Token]) -> list[Token]:
 
 def math_degree_with_unit(tokens: list[Token]) -> list[Token]:
     """A math span that ends in a degree sign (`\\( 40^{\\circ} \\)`) with a unit letter glued after it (`C`,
-    `F`) reads as the one span `40°C` that the plain form reads as (SD:457: one form). Returns `tokens` itself
+    `F`) reads as the one span `40°C` that the plain form reads as (: one form). Returns `tokens` itself
     when there is none."""
     out: list[Token] | None = None
     x = 0
@@ -82,7 +82,7 @@ def math_degree_with_unit(tokens: list[Token]) -> list[Token]:
 
 
 def wholly_raised_as_baseline(tokens: list[Token]) -> list[Token]:
-    """1117 c3.4-Y: a raised or lowered digit counts as raised (an exponent, a subscript, a footnote Mark)
+    """a raised or lowered digit counts as raised (an exponent, a subscript, a footnote Mark)
     only next to baseline text on its line (the tokens between two Breaks). A line wholly inside `<sup>` or
     `<sub>` reads as baseline text: its tokens lose the markup, its subscript glyphs and lone raised digits
     read as the digits they are. Returns `tokens` itself when no line is such."""
@@ -152,7 +152,7 @@ def _raised_run_token(t: Token) -> bool:
 
 
 def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True) -> list[Cell]:
-    """1117 11:50 / 12:40: a blank beside a raised or lowered NON-digit run (`Name <sup>b</sup>`,
+    """a blank beside a raised or lowered NON-digit run (`Name <sup>b</sup>`,
     `p<sub>x</sub>`, `p$_{x}$`) is free from Cased on, one edit at Text, either side, gold or
     output: the gold's `Name b` and the page's glued run meet. The cell for the blank the page leaves out is
     free to insert; the page's own blank is free by `_space_free_context`. A raised DIGIT run is an exponent
@@ -167,13 +167,13 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True
                 t.cls == MATH and not (res and res[-1].kind == "s")
                 and (m := _RAISED_MATH_TAIL.fullmatch(t.text)) and seen[c.tok] == len(m[1]) + 1
             ):
-                # 1117 (nested runs): the blank before the run inside a math span, as before `<sub>H</sub>`
+                # (nested runs): the blank before the run inside a math span, as before `<sub>H</sub>`
                 res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))
         prev = out[x - 1] if x else None
         if _raised_run_token(t) and c.kind != "s" and (prev is None or prev.tok != c.tok):
             j = c.tok - 1
             # a run of the same form just before reads as one word; one of the other form (raised to lowered)
-            # is a form boundary, a token boundary like plain to raised (lead ruling 18:35, 17:55(a))
+            # is a form boundary, a token boundary like plain to raised
             form = t.markup & {"sup", "sub"}
             run_before = (
                 j >= 0 and _raised_run_token(tokens[j]) and tokens[j].end == t.start
@@ -242,7 +242,7 @@ def _sup_digits(tokens: list[Token], i: int) -> bool:
         t.cls == MATH
         and (m := regex.fullmatch(r"\$\^\{?(\d{1,3})\}?\$", text))
     ):
-        # 1117 (e): a math span that is only a raised digit (`Cases$^1$`) is the digit's Mark like
+        # (e): a math span that is only a raised digit (`Cases$^1$`) is the digit's Mark like
         # `<sup>1</sup>`
         text = m.group(1)
     return (
@@ -278,7 +278,7 @@ def _raised_glyph_run(pieces, x: int, i: int) -> bool:
 
 
 def _rejoined_mark(tokens: list[Token], m: int) -> bool:
-    """11:25 (2): a lone mark that the page writes after a blank behind its base (`ข ้ า`) rejoins that base
+    """a lone mark that the page writes after a blank behind its base (`ข ้ า`) rejoins that base
     (`_combining_blanks`), so the blank after the joined cluster is an ordinary blank beside an unspaced
     script; a mark with no base before it (`ី ម`) keeps its charge."""
     return (m >= 2 and tokens[m - 1].cls == SPACE and len(tokens[m - 1].text) == 1

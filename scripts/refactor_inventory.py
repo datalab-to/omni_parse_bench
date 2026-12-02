@@ -6,7 +6,7 @@
     python scripts/refactor_inventory.py --snapshot  # run metadata to record with a replay: commit, dirty, policy, versions
     python scripts/refactor_inventory.py --authors   # per test file, commit authors from git (live; not pinned)
 
-`tests/data/refactor_inventory.json` is the static part: the pinned base commit, the scorer's named rules, the public import surface, the entry points, the Hunter-test classification and the hashes of the
+`tests/data/refactor_inventory.json` is the static part: the pinned base commit, the scorer's named rules, the public import surface, the entry points, the classification of the hand-written tests and the hashes of the
 fixture and data files. `tests/test_refactor_inventory.py` fails when a tree no longer matches it, so a refactor
 commit that moves a rule, drops a public name or edits a fixture must update the inventory in the same commit
 and say why. docs/refactor-inventory.md explains it and holds the replay command.
@@ -138,7 +138,7 @@ def entry_points() -> dict:
 
 
 def test_classification() -> dict:
-    """Test files with data files and the history they compare to (the Hunter-test audit list)."""
+    """Test files with data files and the history they compare to (the hand-written-test audit list)."""
     data = sorted(p.name for p in (ROOT / "tests" / "data").iterdir())
     out: dict[str, dict] = {}
     for path in _files(ROOT / "tests"):

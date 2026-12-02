@@ -297,7 +297,7 @@ def _math(m: re.Match[str]) -> str:
     if tex := _TEX_ANNOTATION.search(body): body = _html.unescape(tex[1].strip())
     elif "<" in body:
         if _MATHML_SCRIPT.search(body):
-            # 10:30 (d): a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
+            # a cell reads MathML scripts as the page does: `<msup>` is `x^{2}`
             from .reader import htmltree, wraps
 
             el = htmltree._parse(f"<math>{body}</math>").find(".//math")
