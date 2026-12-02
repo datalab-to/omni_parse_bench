@@ -1,4 +1,4 @@
-"""Ruling 1117 (15:20; Q38, signed rows 02:55 (b), 03:10, v1.5h): in a glued word with a digit only the digit
+"""In a glued word with a digit only the digit
 run and the letter touching it are protected; a letter edit elsewhere in the word is an ordinary edit,
 wherever the digit sits (leading, middle, trailing alike)."""
 from __future__ import annotations
@@ -83,7 +83,7 @@ def test_a_letter_glued_after_a_quantity_unit_fails_at_every_budget(gold, out, k
         ("AB7QD", "AB7QE"),
     ],
 )
-# 1117 15:35: the unit lexicon is case-sensitive
+# the unit lexicon is case-sensitive
 def test_upper_case_letters_after_a_digit_are_code_letters(gold, out, k, point):
     assert found(gold, out, k, point)
 

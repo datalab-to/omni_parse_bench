@@ -1,6 +1,7 @@
-"""c3.4-I revised (1117): with `sup_exponent` on, a raised digit right after a number reads SET APART from it.
+"""With `sup_exponent` on, a raised digit right after a number reads SET APART from it.
 
-Hunter's M126 (metamorphic/test_fold_steps_and_table_rules.py) is the law: `1,240¹` = `1,240 1`, both ways,
+The metamorphic test (metamorphic/test_fold_steps_and_table_rules.py) is the law:
+`1,240¹` = `1,240 1`, both ways,
 gold `1,240` passes `1,240¹` and `1,240<sup>1</sup>`, the digits glued (`1,2401`) never; a gold written with
 an explicit exponent (`5^1`, `5e1`) keeps the exponent reading, so a page `5<sup>2</sup>` fails it. A
 leftover digit costs: gold `10 cells` on `10<sup>5</sup> cells` still fails, and so does gold `1.57
@@ -30,7 +31,7 @@ GLYPH = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 @pytest.mark.parametrize("figure", FIGURES)
 @pytest.mark.parametrize("d", "0123456789")
 def test_a_raised_digit_after_a_number_is_set_apart_from_it(figure, d):
-    """c3.4-I revised: glyph and `<sup>` forms read as `n d`, in both directions; the glued digits never."""
+    """glyph and `<sup>` forms read as `n d`, in both directions; the glued digits never."""
     for page in (f"<p>{figure}{GLYPH[int(d)]}</p>", f"<p>{figure}<sup>{d}</sup></p>"):
         assert text(figure, page) and number(figure, page)
         assert text(f"{figure} {d}", page)
@@ -49,7 +50,7 @@ def test_a_plain_digit_after_a_number_is_another_number(figure):
 
 @pytest.mark.parametrize("figure", ["5", "1,240"])
 def test_a_gold_with_a_written_exponent_keeps_the_exponent_reading(figure):
-    """c3.4-I revised: gold `5^1` / `5e1` on a page `5<sup>2</sup>` fails."""
+    """gold `5^1` / `5e1` on a page `5<sup>2</sup>` fails."""
     page = f"<p>{figure}<sup>2</sup></p>"
     assert not text(f"{figure}^1", page)
     assert not text(f"{figure}e1", page)
@@ -57,7 +58,7 @@ def test_a_gold_with_a_written_exponent_keeps_the_exponent_reading(figure):
 
 
 def test_a_raised_digit_left_over_in_the_window_costs():
-    """c3.4-I revised: the set-apart digit is a digit of the page, so it is not free inside a gold that goes
+    """the set-apart digit is a digit of the page, so it is not free inside a gold that goes
     on."""
     assert not text("10 cells", "<p>10<sup>5</sup> cells</p>")
     assert not text("10 cells", "<p>10<b></b><sup>5</sup> cells</p>")

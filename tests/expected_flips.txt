@@ -1,5 +1,5 @@
 # Tests that are expected to fail on the scorer, because the rule they name moves a verdict on purpose, or
-# because they are a Hunter test written for an earlier reading that the scorer no longer has (left as is).
+# because they are a hand-written test written for an earlier reading that the scorer no longer has (left as is).
 # One pytest node id per line, then `# why`. Blank lines and lines that start with # are ignored. Each listed
 # test is xfail(strict=True), so a listed test that starts to pass fails the run, and an unlisted failure
 # fails it too. Add a test only with the change that flips it, and say which.

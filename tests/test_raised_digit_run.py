@@ -1,4 +1,4 @@
-"""1117 17:35 (spec_decisions_v15; v1.5 line 448, 09:30): the form change of a plain digit run glued after
+"""The form change of a plain digit run glued after
 letters against the output's raised run costs ONE edit at Text for the run (free at Cased/Words); a blank
 before a raised digit run is ordinary (one edit at Words); a spaced plain digit against a spaced raised digit
 never matches. space_charged.
@@ -29,8 +29,7 @@ ROWS = [  # (tag, gold, output, min k at Text, min k at Words)
     ("K", "Name 1", "Name<sup>1</sup>", 2, 1),
     ("K", "p1", "p<sup>1</sup>", 1, 0),
     ("K", "p 1", "p<sup>1</sup>", 2, 1),
-# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
-    ("H", "a ‡ b", "a<sup>‡</sup>b", 0, 0),  # SP-W (SD:658-662): the blanks beside a dagger are free
+    ("H", "a ‡ b", "a<sup>‡</sup>b", 0, 0),  # SP-W: the blanks beside a dagger are free
     ("H", "axb", "a <sub>x</sub> b", 2, 0),
     ("H", "a x b", "a<sub>x</sub>b", 2, 0),
 ]

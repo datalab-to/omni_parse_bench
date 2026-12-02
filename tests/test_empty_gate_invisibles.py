@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""1117 03:20: the empty-output gate fires when the output holds only blanks (Zs, NBSP, NNBSP, line breaks) and Cf invisibles (ZWSP, SHY, ...):
+"""The empty-output gate fires when the output holds only blanks (Zs, NBSP, NNBSP, line breaks) and Cf invisibles (ZWSP, SHY, ...):
 a negative test then fails (Zs/Zl/Zp, Cc and Cf, read after the reader); a NUL reads as U+FFFD (visible), so it is not empty."""
 import pytest
 

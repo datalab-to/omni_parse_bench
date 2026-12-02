@@ -1,4 +1,4 @@
-"""1117 11:41 (red team, math identity): a gold math span matches itself at every point and k (reflexivity),
+"""Math identity: a gold math span matches itself at every point and k (reflexivity),
 also a Number with a signed subscript and an exponent on a bare operator after a Number. space_charged (the
 all-on config)."""
 
@@ -34,7 +34,7 @@ def test_cased(gold):
 
 @pytest.mark.parametrize("page", ["<p>$-$11</p>", "<p>\\(-\\)11</p>"])
 def test_a_math_minus_glued_to_a_number_is_the_number_sign(page):
-    """1117 (8) on combined 1bc3384: `$-$11` is the signed number -11 (U+2212 or the hyphen), as the plain
+    """`$-$11` is the signed number -11 (U+2212 or the hyphen), as the plain
     '-11'."""
     for gold in ("−11", "-11"):
         for point in ("Text", "Words"):

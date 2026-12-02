@@ -1,4 +1,4 @@
-"""1117 13:45 (2): the exponent changes the unit, so a gold `3250 m` (or `3250m`) is not the page's `3250 m²`.
+"""The exponent changes the unit, so a gold `3250 m` (or `3250m`) is not the page's `3250 m²`.
 Regression only: already true. KNOWN DEVIATION (not fixed): the math form `3250 m$^2$` still finds `3250 m`:
 its raised digit is a Mark outside the Qty window."""
 

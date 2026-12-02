@@ -1,5 +1,5 @@
-"""1117 13:50 (3) (KNOWN RESIDUAL: `$}5-5S$5` at Words: the gold reads its glued `5S5` as a word, the page as
-Qty, unit, Qty): a gold that is a page's own math matches that page at every point (reflexivity): a math run
+"""A gold that is a page's own math matches that page at every point (reflexivity; known residual:
+`$}5-5S$5` at Words: the gold reads its glued `5S5` as a word, the page as Qty, unit, Qty): a math run
 that holds a raised or lowered glyph keeps the page's reading, so the gold's blanks between the run's tokens
 do not appear. space_charged."""
 

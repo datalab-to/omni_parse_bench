@@ -115,7 +115,7 @@ def test_an_exact_match_is_not_cut_out_of_a_longer_number(needle, text, passes):
     ("11. Introduction ... 2. Methods", False),
     ("1. Introduction ... 22. Methods", False),
     ("11. Introduction and 1. Introduction ... 2. Methods", True),
-    # SP-W / spec_decisions_v15.md:384: a space the output inserts costs 1 edit, so "Intro duction" fails at budget 0
+    # SP-W: a space the output inserts costs 1 edit, so "Intro duction" fails at budget 0
     ("1. Intro duction ... 2. Methods", False),
 ])
 def test_order_items_are_not_cut_out_of_a_longer_number(text, passes):
@@ -147,7 +147,7 @@ def test_a_squeezed_match_is_not_glued_to_the_digits_around_it(needle, text, pas
 def test_a_number_is_strict_on_digits_and_separators():
     v = html("<p>total 1 234 567,89 EUR and 1,234,567.89 USD</p>")
     # An ISO currency code binds to the number as its unit, so `1,234,567.89 USD` is one Quantity and no copy of the
-    # Number (quantity_spec_v1.5m.md:7 and :49; qty_atomic, docs/scoring/chain.md:33)
+    # Number (qty_atomic, docs/scoring/chain.md)
     assert not text_claims.found(text_claims.Number("1,234,567.89"), v)[0]
     assert text_claims.found(text_claims.Number("1,234,567.89"), html("<p>total 1,234,567.89 and more</p>"))[0]
     assert not text_claims.found(text_claims.Number("1,234,567.80"), v)[0]
@@ -237,8 +237,8 @@ def test_repeat_does_not_count_a_longer_word():
     # as the Quantity 12.5, a comma and 77, so it holds a third copy; `12.5.7` is one Quantity and holds none
     ("12.5", 3, "<p>12.5, then 12.5. Next, 12.5.7 and 12.5,77</p>", True),
     ("12.5", 2, "<p>12.5, then 12.5. Next, 12.5.7 and 12.5,77</p>", False),
-    # `$12.5` and `12.5%` are other Quantities: only `(12.5)` is a copy of the Number (qty_atomic, chain.md:33;
-    # quantity_spec_v1.5m.md:75, currency and percent bind into the Quantity)
+    # `$12.5` and `12.5%` are other Quantities: only `(12.5)` is a copy of the Number (qty_atomic, chain.md;
+    # currency and percent bind into the Quantity)
     ("12.5", 1, "<p>(12.5) and $12.5 and 12.5%</p>", True),
     ("12.5", 3, "<p>(12.5) and $12.5 and 12.5%</p>", False),
     ("-4.8%", 1, "<p>-4.8% and 4.8% and \u20134.8 %</p>", False),
@@ -256,7 +256,7 @@ def test_repeat_does_not_count_a_longer_word():
     ("500", 1, "<p>Page 12</p><p>500 items</p>", True),
     ("12 500", 1, "<p>Page 12</p><p>500 items</p>", False),
     ("12 500", 1, "<table><tr><td>12</td><td>500</td></tr></table>", False),
-    # a line break stays free between two digit runs (SD:586-587), so `present` finds `12 500` across `<br>`
+    # a line break stays free between two digit runs, so `present` finds `12 500` across `<br>`
     ("12 500", 1, "<p>12<br>500</p>", True),
     ("12 500", 1, "<p>Total 12 500</p>", True),
     # a space between digit runs is two Quantities, and `present` finds either one (so does repeat)
@@ -269,7 +269,7 @@ def test_repeat_does_not_count_a_longer_word():
     ("10", 2, "<p>10 10</p>", True),
     # copies side by side on one line
     ("1,240", 2, "<p>1,240 1,240</p>", True),
-    # one Fraction, not two Numbers: Date > Fraction > Number (quantity_spec_v1.5m.md:75)
+    # one Fraction, not two Numbers: Date > Fraction > Number
     ("1,240", 2, "<p>1,240/1,240</p>", False),
     ("10", 2, "<p>10-10</p>", True),
     ("1,240", 1, "<p>1,240,1,240</p>", False),
@@ -492,9 +492,9 @@ def test_a_superscript_that_is_no_footnote_mark_still_counts(gold, output):
     ("H ion", "<p>H<sup>+</sup> ion</p>"),
 ])
 def test_a_raised_run_with_no_digit_keeps_its_mark_role_and_may_be_dropped(gold, output):
-    # 09:25 (spec_decisions_v15.md:465-466), later than the 08:30 line these two cases stood under: a raised run with no
+    # A raised run with no
     # digit (a letter, `+`, a symbol) shows the same characters as its plain form and keeps its Mark role, so it may be
-    # dropped where the Mark rules allow; it is only a raised DIGIT run that 09:15 keeps as a value
+    # dropped where the Mark rules allow; it is only a raised DIGIT run that keeps its value
     assert R.present(text_claims.Present(text_claims.Text(gold, 0)), html(output))[0]
 
 
@@ -765,7 +765,7 @@ def test_order_that_passes_with_fewer_edits_passes_with_more():
     # 'aa' is in the squeezed text 'bbaabab' only, before 'aba'; with an edit to spend both are found in the
     # folded text, out of order there, which must not stop the squeezed text from passing.
     page = html("<p>b b a ab ab</p>")
-    # c3.4-U / SP-W: the squeeze is retired and a space costs 1, so `aa` is not found at budget 0 and `a ba` needs two
+    # SP-W: the squeeze is retired and a space costs 1, so `aa` is not found at budget 0 and `a ba` needs two
     # edits on this page: both fail, and a verdict that passes with fewer edits still passes with more
     got = [text_claims.order(text_claims.Order("aa", "a ba", k), page)[0] for k in range(2)]
     assert got == [False, False] and got[0] <= got[1]
@@ -786,7 +786,7 @@ def test_order_that_passes_with_fewer_edits_passes_with_more():
     ("Anglo-Saxon law", "<p>Anglo- saxon law</p>", False, True),
     ("Xylophonic", "<p>Xylo- phonic</p>", True, True),
     ("Xylophonic", "<p>xylo- phonic</p>", True, False),
-    # SP (spec_decisions_v15.md:384, :638): the deleted gold space costs 1, so the squeeze fails at budget 0, case or not
+    # SP: the deleted gold space costs 1, so the squeeze fails at budget 0, case or not
     ("Probiotic Bacteria", "<p>ProbioticBacteria</p>", True, False),
     ("Probiotic Bacteria", "<p>Probioticbacteria</p>", True, False),
     ("Probiotic Bacteria", "<p>Probioticbacteria</p>", False, False),

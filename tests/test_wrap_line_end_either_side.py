@@ -1,4 +1,4 @@
-"""c3.4: a Wrap at a line end is free in EITHER direction at Cased/Words (spec v1.5f/v1.5m): a gold that
+"""A Wrap at a line end is free in EITHER direction at Cased/Words: a gold that
 carries a line-end hyphen (`pri-\\nmary`) matches the page word without it, and a mark (Bengali vowel sign)
 before the page's hyphen does not stop the Wrap. The nearby cases stay as they were: a hyphen mid-word,
 between letters of different case or script, or across a table cell is no Wrap."""

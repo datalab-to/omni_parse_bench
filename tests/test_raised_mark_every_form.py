@@ -1,5 +1,4 @@
-"""1117 ruling 13:50 (fix D+E), one raised-Mark rule for every glyph and math form (13:10 item 5, 09:10(a),
-09:15, 09:30). space_charged.
+"""One raised-Mark rule for every glyph and math form. space_charged.
 D: a raised digit run glued after a word is a Mark in the glyph form (`Browser²⁴.`) as `<sup>24</sup>` is; as
 the repeat Text of a word wrapped in bold math then `^{02}`.
 E: a raised non-digit run (`***`) glued after a number is an inserted Mark in the sup, the math and the \\(
@@ -51,7 +50,7 @@ def test_the_digits_glued_stay_digits():
                                   "<td>C-Reactive Protein, Cardiac</td><td>$ \\textbf{C-Reactive Protein, "
                                   "Cardiac}^{02} $</td>"])
 def test_a_bold_math_word_then_its_raised_digits_is_not_a_second_copy(page):
-    # the raised digits of a math exponent are exact (SD:457, pinned by 8c28aee0: droppable in HTML, exact as
+    # the raised digits of a math exponent are exact (droppable in HTML, exact as
     # a math exponent), so `present` does not find the word there at Words k0, and repeat counts the places
     # `present` finds: the plain copy only
     assert (
@@ -91,7 +90,7 @@ def test_the_real_rows():
     if not d.exists():
         pytest.skip("real rows not on this machine")
     assert at("1.57 (0.83–2.98)", (d / "dn_present_reverse_1.html").read_text(), "Words")
-    # the real realDR row 24: its math word with raised digits is no second copy (SD:457), as above
+    # the real realDR row 24: its math word with raised digits is no second copy, as above
     html = (d / "dn_repeat_text_1.html").read_text()
     word = "C-Reactive Protein, Cardiac"
     assert count_ok(word, html, 1) and not count_ok(word, html, 2)

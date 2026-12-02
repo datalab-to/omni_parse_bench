@@ -74,15 +74,15 @@ def test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign(gold, page):
 
 @pytest.mark.parametrize("md", [0, 1, 2, 3])
 def test_a_spaced_dash_between_numbers_is_never_dropped_by_the_budget(md):
-    # S:429 (08:00 A) keeps today's reading between Numbers (`10 - 3`): the dash is a separator of two Numbers,
+    # The separator-dash rule keeps today's reading between Numbers (`10 - 3`): the dash is a separator of two Numbers,
     # priced by the separator law, and the scorer never pays for dropping it (it fails at every budget)
     assert not any(all_types("3 - 2 = 1", "3 2 = 1", md))
 
 
 @pytest.mark.parametrize("md", [0, 1, 2, 3])
 def test_a_date_with_its_hyphen_made_a_space_is_another_date(md):
-    # Q:79 (quantity_spec_v1.5m): a `dd-mm-yyyy`-shaped date is one protected Date with literal separators, and
-    # a Date outranks a Number (Q:75), so its separator is never an edit
+    # A `dd-mm-yyyy`-shaped date is one protected Date with literal separators, and
+    # a Date outranks a Number, so its separator is never an edit
     assert not any(all_types("table 2026-11-26 ok", "table 2026 11-26 ok", md))
 
 
@@ -126,14 +126,14 @@ def test_an_order_pair_is_found_with_exact_numbers_in_either_order_of_spacing():
     assert order("Alpha 1", "Beta 2", "<p>Alpha 1</p><p>Beta 2</p>", 1)
     assert not order("Alpha 1", "Beta 2", "<p>Beta 2</p><p>Alpha 1</p>", 1)           # reversed
     assert not order("Alpha 1", "Beta 2", "<p>Alpha 1</p><p>Beta 3</p>", 1)           # a digit
-    # squeezed: two gold blanks are deleted and each costs 1 (SP, spec_decisions_v15.md:384), so it takes budget 2
+    # squeezed: two gold blanks are deleted and each costs 1 (SP), so it takes budget 2
     assert order("To tal 12", "ZZZ", "<p>Total12</p><p>ZZZ</p>", 2) and not order("To tal 12", "ZZZ", "<p>Total12</p><p>ZZZ</p>", 1)
     assert not order("12 500", "ZZZ", "<p>1 2500</p><p>ZZZ</p>", 1)                   # squeezed, joined
     assert order("Alpha 12", "Beta", "<p>x 13 y</p><p>Alpha 12</p><p>Beta</p>", 1)    # another 13 elsewhere
 
 
 def test_a_whole_quantity_the_gold_lacks_is_never_paid_for_by_the_budget():
-    # Q:92 (quantity_spec_v1.5m, C8): a whole extra or missing Quantity is infinite, so a figure added to a
+    # C8: a whole extra or missing Quantity is infinite, so a figure added to a
     # string that has none fails at every budget
     assert not any(all_types("Total here", "Total 12 here", 3))
 
@@ -153,7 +153,7 @@ def test_a_minus_is_kept_whatever_the_spacing(gold, page):
     ("conc 0.100 mol·dm-3 here", "conc 0.100 mol·dm -3 here"),
 ])
 def test_a_glued_and_a_spaced_unit_exponent_differ_at_every_budget(gold, page, md):
-    # Q:19 (v1.5b): glued and space-separated unit exponents have different roles: `kg-1` and `kg -1` fail at
+    # Glued and space-separated unit exponents have different roles: `kg-1` and `kg -1` fail at
     # every budget
     assert not any(all_types(gold, page, md)), (gold, page)
 
@@ -205,7 +205,7 @@ def test_a_number_in_scientific_notation_is_one_number(gold, split):
 @pytest.mark.parametrize("gold, page", [("mda 2.45E-002 here", "mda 2.45E-002x here"),
                                         ("mda 2.45E-002 here", "mda x2.45E-002 here")])
 def test_a_letter_glued_to_a_number_in_scientific_notation_is_never_an_edit(gold, page, md):
-    # Q:75 / Q:92 (quantity_spec_v1.5m): a letter glued beside a digit makes the run an identifier and is never
+    # A letter glued beside a digit makes the run an identifier and is never
     # inserted: a touching mismatch is infinite
     assert not any(all_types(gold, page, md)), page
 
@@ -262,8 +262,8 @@ def test_a_missing_space_after_a_comma_or_full_stop_is_not_a_number_change(gold,
     ("said 'ok'. 2 men", "said 'ok'.2 men"),
 ])
 def test_a_glued_digit_comma_digit_or_a_point_before_a_digit_is_another_number(gold, page, md):
-    # Q:17 / Q:19 (v1.5, v1.5b): digit-comma-digit is one protected span, and prose comma-space against the
-    # glued form changes roles; Q:78: a `.2` is one Number, the gold's `2` another; Q:92: infinite
+    # Digit-comma-digit is one protected span, and prose comma-space against the
+    # glued form changes roles; a `.2` is one Number, the gold's `2` another; infinite
     assert not any(all_types(gold, page, md)), (gold, page)
 
 
@@ -359,7 +359,7 @@ def test_a_leading_zero_the_page_adds_is_a_digit_the_guard_refuses():
 @pytest.mark.parametrize("gold, page", [("rate 7,2016 per", "rate 7;2016 per"),
                                         ("on 7,2016 and", "on 7 2016 and")])
 def test_a_protected_digit_comma_digit_span_is_never_split_by_the_budget(gold, page):
-    # Q:17 (quantity_spec_v1.5m): `7,2016` is one protected span; Q:92: splitting or altering it is infinite
+    # `7,2016` is one protected span; splitting or altering it is infinite
     assert not any(all_types(gold, page, 1)), (gold, page)
 
 

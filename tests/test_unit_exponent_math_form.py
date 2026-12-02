@@ -1,4 +1,4 @@
-"""1117 13:45 (2): the exponent changes the unit; the math form `3250 $m^{2}$` is not gold `3250m`, like the
+"""The exponent changes the unit; the math form `3250 $m^{2}$` is not gold `3250m`, like the
 glyph `m²`."""
 
 import pytest

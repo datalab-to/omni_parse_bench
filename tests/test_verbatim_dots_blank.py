@@ -1,4 +1,4 @@
-"""1117 11:40: a blank field whose WHOLE content is only dots or ellipses ('…', '...', any count, spaced or
+"""A blank field whose WHOLE content is only dots or ellipses ('…', '...', any count, spaced or
 glued) reads as blank (the blank-field rule, apart
 from the leader law: three dots in a sentence are still content)."""
 
@@ -21,6 +21,6 @@ def test_dots_with_anything_else_are_a_value(value):
 
 
 def test_a_page_of_only_dots_with_no_anchor_is_no_blank_field():
-    """1117 12:50: the 11:40 rule is for a region with an anchor; with no anchors the region is the whole page
-    and a page of dots is not blank (Hunter's without-anchors test)."""
+    """The dots rule is for a region with an anchor; with no anchors the region is the whole page
+    and a page of dots is not blank (the hand-written without-anchors test)."""
     assert not verdict("<p>.</p>", None, None)[0] and not verdict("<p>…</p>", None, None)[0]

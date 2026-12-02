@@ -1,4 +1,4 @@
-"""The Mark law cases of the spec reference (test_marks_c.py, v1.5m-C / v1.5n-S1), run against the scorer."""
+"""The Mark law cases of the spec reference (the Mark law), run against the scorer."""
 from __future__ import annotations
 
 import pytest
@@ -39,7 +39,7 @@ def test_moves_fail_at_every_budget(g, o):
         ("b a d [2] [3] a a a d", "b a d b [2] [3] d a a a d", 2),
         ("a [1] b", "a x [1] y b", 2),
         ("d c c b [2] [2] [2] b", "d c c b b b [2] [2] [2] b", 2),
-        # SP (1117 03:45): deleting the word a also costs its gold space (W4)
+        # Deleting the word a also costs its gold space (W4)
         ("a b [1] c d", "b [1] c d", 2),
         ("alpha [1] beta", "alpha gamma [1] beta", 4),
         ("alpha [1] beta", "alpha [1] gamma beta", 4),

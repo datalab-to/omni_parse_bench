@@ -1,7 +1,7 @@
-"""1117 17:23 (nested lowered runs): `$p_{H_2}$`, `p<sub>H<sub>2</sub></sub>` and `p<sub>H₂</sub>` are one
+"""Nested lowered runs: `$p_{H_2}$`, `p<sub>H<sub>2</sub></sub>` and `p<sub>H₂</sub>` are one
 reading at every point: the lowered digit joins its run, the blank before the lowered NON-digit run `H` is
 free at Cased/Words and one edit at Text (the blank of `p H₂`). Gold side and output side alike.
-space_charged. Oracle (~/git/.hv/1128-sonnet-spec-ref/reference) agrees at Cased/Words; its Text for these
+space_charged. The oracle agrees at Cased/Words; its Text for these
 rows (3) is not frozen: the ruling's Text 1 is."""
 
 import pytest
@@ -53,12 +53,11 @@ def test_h_the_forms_swap_as_gold_and_output(a, b):
 
 
 @pytest.mark.parametrize("gold, out, want", [
-    # 17:55 (Q4) supersedes the earlier (1, None, 1): the plain word+Code merge is a role change
+    # A later rule supersedes the earlier (1, None, 1): the plain word+Code merge is a role change
     ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),
     ("steady pH₂ values", "steady p H₂ values", (1, None, 1)),
     ("steady pH₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
-# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
-    # ^ SP-W (SD:658-662): a blank beside a math span is free
+    # ^ SP-W: a blank beside a math span is free
     ("steady p H₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
 ])
 def test_a_frozen_oracle_rows(gold, out, want):

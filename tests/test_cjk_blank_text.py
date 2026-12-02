@@ -1,4 +1,4 @@
-"""09:00 (1117): a blank between two characters of an unspaced script (CJK|CJK) costs 1 at Text and is free at
+"""A blank between two characters of an unspaced script (CJK|CJK) costs 1 at Text and is free at
 Cased and Words, both directions (C11 family, under space_charged); the reader no longer drops it."""
 
 import pytest

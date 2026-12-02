@@ -71,7 +71,7 @@ def test_number_edits_fail_in_both_directions(gold, page):
 def test_no_digit_keeps_todays_verdicts():
     # A gold without a digit never reaches the rule: the verdict is `_contains`'s.
     assert passes("Totl", "Total 400", 1)
-    # SP (spec_decisions_v15.md:384; c3.4-U, :638: "Total Due vs TotalDue ... fails at k0, passes at k1"): the deleted gold
+    # A deleted gold space costs 1 ("Total Due" vs "TotalDue" fails at k0, passes at k1): the deleted gold
     # space costs 1, so the verdict is `_contains`'s at budget 1, not 0
     assert not passes("Total due", "TotalDue 41", 0) and passes("Total due", "TotalDue 41", 1)
 

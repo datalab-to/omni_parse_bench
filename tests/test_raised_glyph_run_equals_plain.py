@@ -1,4 +1,4 @@
-"""Regression of f31d10f (rulings 09:25(1), 09:15(2), 12:10): a raised run with no digit equals the plain run
+"""Regression of f31d10f (a raised run with no digit equals the plain run
 of the same glyphs at Text k0 (a Mark of its own only against a gold without them)."""
 
 import pytest
@@ -37,7 +37,8 @@ def test_inserted_stars_stay_free_at_cased(page):
 
 
 # the real realDR row 24: a word then a math span that is one word with its raised digits; the digits of a
-# math exponent are exact (SD:457), so `present` does not find the word there and repeat counts one copy
+# math exponent are exact (docs/scoring/present-text.md, 'Numbers are exact'), so `present` does not find
+# the word there and repeat counts one copy
 
 
 @pytest.mark.parametrize(

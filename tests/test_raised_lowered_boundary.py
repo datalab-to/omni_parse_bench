@@ -1,7 +1,7 @@
-"""1117 ruling 17:55(a): a form boundary is a token boundary; raised to lowered is a form change.
+"""A form boundary is a token boundary; raised to lowered is a form change.
 `z<sup>n</sup><sub>m</sub>` stays two tokens (n raised, m lowered), as `z<sub>n</sub><sup>m</sup>` does; two
 adjacent runs of ONE form still read as one word (`z<sub>a</sub><sub>b</sub>` is `zab`). Verdicts frozen from
-the oracle (~/git/.hv/1128-sonnet-spec-ref/reference, python3.14, minimal k at Text/Words; k=3 of a gold with
+the executable reference (oracle; minimal k at Text/Words; k=3 of a gold with
 no blank is a DegenerateBudget there, so only rows whose minimum is at most 2 or that fail at all four k are
 frozen). space_charged."""
 
@@ -66,7 +66,7 @@ SUP_SUB, SUB_SUP = "z<sup>n</sup><sub>m</sub>", "z<sub>n</sub><sup>m</sup>"
 @pytest.mark.parametrize("out", [SUP_SUB, SUB_SUP])
 @pytest.mark.parametrize("gold, text", [("z n m", 2), ("znm", 0), ("zn m", 1), ("z nm", 1)])
 def test_a_form_boundary_blank_is_free_both_ways_at_words(gold, text, out):
-    # lead ruling 18:35, consistency with 17:55(a): every form boundary (plain|raised, raised|lowered,
+    # Consistent with the form-boundary rule: every form boundary (plain|raised, raised|lowered,
     # lowered|raised) is a token boundary whose blank is free both ways at Cased and Words; at Text it costs
     got = verdicts(gold, out)
     assert got == (text, 0)

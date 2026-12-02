@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""spec_decisions_v15.md 15:20 (withdrawing 15:15): of a word glued after digits only the digit run and the letter
+"""Of a word glued after digits only the digit run and the letter
 touching it are protected; a later letter edits at the ordinary price, and an adjacent swap of two such letters is
 one edit (osa), as in a word with no digit."""
 import pytest
@@ -45,6 +45,6 @@ def test_one_deletion_or_substitution_right_of_the_digits_costs_one(gold, page):
 
 
 def test_two_deleted_letters_cost_two_with_or_without_digits():
-    # 'Pstive' is two deletions from 'Positive' (o, i), as the redteam's 15:20 note counted one: it is not one edit
+    # 'Pstive' is two deletions from 'Positive' (o, i), as a one-edit count would have it: it is not one edit
     assert not present("Positive", "Pstive", 1) and present("Positive", "Pstive", 2)
     assert not present("2015Positive", "2015Pstive", 1) and present("2015Positive", "2015Pstive", 2)

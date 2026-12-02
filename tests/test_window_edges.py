@@ -1,4 +1,4 @@
-"""Spec 03:10, window edges inside a Code: an edge may fall at a letter|non-letter boundary, never inside a
+"""Window edges inside a Code: an edge may fall at a letter|non-letter boundary, never inside a
 digit run.
 
 What stands between two edges is read by its own roles, with the character before the cut as left context:
@@ -73,7 +73,7 @@ def test_the_page_keeps_a_fraction_glyph_glued_to_a_letter_as_the_text_it_is():
     [("-5", "x-5"), ("-5", "the x-5 jet"), ("-3", "model m-3 here"), ("-16", "the F-16 jet")],
 )
 def test_a_cut_at_a_letter_and_a_dash_invents_no_sign(gold, out, point):
-    """Option B (03:10, signed R16/B14): the dash after a letter is no Sign of a cut part; the bare digits
+    """The dash after a letter is no Sign of a cut part; the bare digits
     stay found."""
     assert not found(gold, out, point) and found(gold[1:], out, point)
 

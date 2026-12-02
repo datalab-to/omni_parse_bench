@@ -1,4 +1,4 @@
-"""1117 (6) on combined 1bc3384: a cell that holds MathML (`<math>\\pm</math>`) beside a `<br/>` is read
+"""A cell that holds MathML (`<math>\\pm</math>`) beside a `<br/>` is read
 through the same math/symbol reading as without the `<br/>`: 'A mean ± SD' is found in `<td>A<br/>mean
 <math>\\pm</math> SD</td>`. space_charged."""
 

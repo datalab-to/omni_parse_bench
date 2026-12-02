@@ -1,8 +1,8 @@
 # ruff: noqa: E501
 """A raised digit run after a word is an exponent only when the word is an operand of an operator, and the operators
-are + U+2212 = × ÷ < > ≤ ≥ and an ASCII `-` with a blank on both sides (spec_decisions_v15.md:435, 08:30 L6 amended).
+are + U+2212 = × ÷ < > ≤ ≥ and an ASCII `-` with a blank on both sides.
 A spaced en or em dash is no operator (the reader folds it to `-` for matching, which says nothing about its role as an
-operator), so `<sup>1</sup>` after `Health – Dental` is a Mark, free when only the page has it (QS:182)."""
+operator), so `<sup>1</sup>` after `Health – Dental` is a Mark, free when only the page has it."""
 import pytest
 
 from omni_parse_bench.reading import views

@@ -1,8 +1,7 @@
 # ruff: noqa: E501
 """A block break between two letters or digits is a blank the page inserted, so it costs 1 at Cased and Words, as
-a table-cell seam does (15:00, spec_decisions_v15.md:586-587: "A block seam is a blank, not a Wrap ... costs like the
-cell seam"; SP, :384, an inserted blank between letters is charged). 1117 ruled 14:34 that this is later than W2
-(:269, a Break is free to insert) for a BLOCK break; a LINE break (`<br>`) stays free (W2; chain.md `break_free`)."""
+a table-cell seam does (a block seam is a blank, not a Wrap; an inserted blank between letters is charged).
+This overrides W2 (a Break is free to insert) for a BLOCK break; a LINE break (`<br>`) stays free (W2; chain.md `break_free`)."""
 import pytest
 
 from omni_parse_bench.reading import views

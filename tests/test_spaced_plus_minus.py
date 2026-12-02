@@ -1,5 +1,5 @@
 """A spaced plus-minus (a blank on both sides) is a separate Sym like a spaced dash: it never binds to the
-next number (space_charged; 1117 14:50). A glued one stays a Sign."""
+next number (space_charged). A glued one stays a Sign."""
 
 import pytest
 

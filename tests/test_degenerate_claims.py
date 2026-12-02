@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """N4a: a degenerate test is a load error. A text claim whose budget k reaches the cost of deleting the whole claim
 (in the chain's edit units: a blank costs nothing) is passed by any output, so the loader refuses it; a claim holding a
-Quantity, a digit of a word or any exact cell is never degenerate (spec v1.5n N4/N4a)."""
+Quantity, a digit of a word or any exact cell is never degenerate (rule N4/N4a)."""
 from __future__ import annotations
 
 import pytest
@@ -14,7 +14,7 @@ def load(text: str, k: int) -> tuple[gold.Test, ...]:
                                        "args": {"content": {"text": text, "max_diffs": k}}, "settings": {}}]})
 
 
-@pytest.mark.parametrize("text, k", [("①", 1), ("A①", 2), ("⑴", 1), ("⒈", 1), ("x y", 3), ("a b c", 5), ("ab", 2)])  # SP (1117 03:45): deleting the whole claim also costs its gold spaces (W4+SP): x y = 2+1, a b c = 3+2
+@pytest.mark.parametrize("text, k", [("①", 1), ("A①", 2), ("⑴", 1), ("⒈", 1), ("x y", 3), ("a b c", 5), ("ab", 2)])  # SP: deleting the whole claim also costs its gold spaces (W4+SP): x y = 2+1, a b c = 3+2
 def test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error(text, k):
     with pytest.raises(ValueError, match='max_diffs'):
         load(text, k)
@@ -25,7 +25,7 @@ def test_a_budget_below_the_cost_of_the_claim_or_a_claim_with_a_quantity_loads(t
     assert load(text, k)
 
 
-# 1117 (mutation): a gold numeric citation Mark is protected like digits: deleting it is no edit, so a claim holding one has no deletion cost
+# a gold numeric citation Mark is protected like digits: deleting it is no edit, so a claim holding one has no deletion cost
 @pytest.mark.parametrize("claim", ["[25]", "[28]", "[2]", "[1,2]", "[12] [12]", "x [25]", "[25] a", "25", "(25)", "[25.1]"])
 def test_a_claim_with_a_numeric_citation_mark_is_never_deleted(claim):
     from omni_parse_bench import chain

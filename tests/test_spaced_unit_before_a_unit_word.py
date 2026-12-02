@@ -1,7 +1,7 @@
 # ruff: noqa: E501
-"""A unit outside P after a number and one plain space binds the number (quantity_spec_v1.5m.md:81, rule 5), whatever
+"""A unit outside P after a number and one plain space binds the number (a unit rule of its own), whatever
 the next word is; the identifier guard rejects the RUN it spoils (a unit chain glued to more letters or digits, `ml
-min1`), not the first unit, which a longest-valid-match scan keeps (QS:73, "within a class use longest match")."""
+min1`), not the first unit, which a longest-valid-match scan keeps ("within a class use longest match")."""
 import pytest
 
 from omni_parse_bench import chain

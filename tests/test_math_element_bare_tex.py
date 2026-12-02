@@ -1,6 +1,6 @@
-"""1350 item B: a `<math>` element whose text is bare TeX (no MathML children, no annotation) reads as the
-`$..$` form inside its line: 'Shots for 3σ' is found in `Shots for 3<math>\\sigma</math>` (rulings 08:37,
-09:10(c): math-form agnostic). A `<math>` holding a MathML child tree stays as it was. space_charged."""
+"""A `<math>` element whose text is bare TeX (no MathML children, no annotation) reads as the
+`$..$` form inside its line: 'Shots for 3σ' is found in `Shots for 3<math>\\sigma</math>` (the math form
+is agnostic). A `<math>` holding a MathML child tree stays as it was. space_charged."""
 
 import pytest
 

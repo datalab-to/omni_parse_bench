@@ -1,4 +1,4 @@
-"""09:30 (1117; 08:55 (4) retracted, 09:15): ONE direction: a gold PLAIN digit glued after letters may match
+"""ONE direction: a gold PLAIN digit glued after letters may match
 an output RAISED digit (Cased/Words k0, Text 1); an output plain digit NEVER matches a gold raised one
 ('Cases¹'~'Cases1', 'Smith²'~'Smith2' fail at every k). A footnote Mark after the word stays free to leave
 out."""
@@ -28,7 +28,7 @@ def test_a_gold_plain_digit_matches_an_output_raised_digit(gold, out):
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-# 1117 fix list (e): the glyph is the sup form, so ("Cases1", "Cases¹") now matches (test below)
+# The glyph is the sup form, so ("Cases1", "Cases¹") now matches (test below)
 @pytest.mark.parametrize(
     "gold, out",
     [
@@ -51,7 +51,7 @@ def test_a_footnote_mark_after_the_word_is_still_free_to_leave_out(point):
 
 @pytest.mark.parametrize("out", ["Cases¹", "Cases<sup>1</sup>", "Cases$^1$", "Cases$^{1}$"])
 def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):
-    """09:30 / 1117 fix list (e): glyph, <sup> and math are one form after a word that is no operand: 1 at
+    """Glyph, <sup> and math are one form after a word that is no operand: 1 at
     Text, free from Cased on (one direction only)."""
     g = chain.tokens_of_gold("Cases1")
     o = chain.tokens_of_output(f"<p>{out}</p>")

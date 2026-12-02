@@ -1,5 +1,5 @@
-"""1117 11:50(5)/12:10 D: a page's run of 3+ underscores (a blank field) with no gold counterpart is layout:
-free from Cased on, 1 at Text, like a leader; two underscores are content (10:32: 'a b' ~ 'a __ b' costs 2).
+"""A page's run of 3+ underscores (a blank field) with no gold counterpart is layout:
+free from Cased on, 1 at Text, like a leader; two underscores are content ('a b' ~ 'a __ b' costs 2).
 space_charged."""
 
 import pytest
@@ -24,8 +24,8 @@ def test_a_run_of_three_or_more_is_layout(gold, out):
 
 
 def test_two_glued_underscores_are_one_unit_of_content():
-    """12:50: no window starts or ends between the two underscores of a pair: gold 'a b' ~ page 'a __ b' costs
-    2 at Text and Words (10:32)."""
+    """No window starts or ends between the two underscores of a pair: gold 'a b' ~ page 'a __ b' costs
+    2 at Text and Words."""
     assert least("a b", "a __ b", "Text") == 2 and least("a b", "a __ b", "Words") is None
     g, o = chain.tokens_of_gold("a b"), chain.tokens_of_output("<p>a __ b</p>")
     assert not chain.match(g, o, "Words", 1) and chain.match(g, o, "Words", 2)

@@ -1,4 +1,4 @@
-"""1117 c3.4-Y: a raised or lowered digit counts as raised (an exponent, a subscript, a footnote Mark) only
+"""A raised or lowered digit counts as raised (an exponent, a subscript, a footnote Mark) only
 next to baseline text on the same line; a line or block wholly inside `<sup>` or `<sub>` reads as baseline
 text. quantity_spec."""
 
@@ -66,7 +66,7 @@ def test_a_raised_digit_next_to_baseline_text_still_reads_as_raised(tag):
 
 
 def test_a_footnote_mark_after_a_number_is_still_not_one_of_its_digits():
-    # c3.4-I revised (sup_exponent, Hunter M126): a raised digit after a number reads set apart from it, so a
+    # (sup_exponent): a raised digit after a number reads set apart from it, so a
     # gold 'n' passes 'n<sup>1</sup>' while the digits never merge into '51'
     assert at("5", "<p>5<sup>1</sup></p>", "Text")
     assert not at("51", "<p>5<sup>1</sup></p>", "Text")

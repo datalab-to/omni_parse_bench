@@ -1,5 +1,5 @@
 """An `order` test whose two args carry different `max_diffs` loads with a budget of its own for each arg
-(1117 decision, spec_decisions_v15.md 12:30)."""
+(see docs/scoring/order.md)."""
 from omni_parse_bench import vocab
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as T

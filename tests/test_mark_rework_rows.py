@@ -1,5 +1,5 @@
 """Mutants that the first Mark-position rework (a5f95dd) rejected and 5ac8537 accepted (mutation run full12):
-markup, no-break spaces, entities, dashes beside a Mark must stay free edits (spec v1.5m-A/B/C: marks are
+markup, no-break spaces, entities, dashes beside a Mark must stay free edits (marks are
 compared on the aligned cells after free folds)."""
 from __future__ import annotations
 

@@ -63,7 +63,7 @@ def test_a_cased_claim_has_no_budget_so_the_dropped_space_fails_there():
         )
 
 
-# 03:45 rulings (1117): (2) W4: a deleted gold word also costs its gold space; (4) S2: a space beside an em or
+# W4: a deleted gold word also costs its gold space; S2: a space beside an em or
 # en dash is typographic: free both ways from Cased on, 1 at Text
 @pytest.mark.parametrize("point", ["Words"])
 def test_w4_a_deleted_gold_word_also_costs_its_gold_space(point):
@@ -78,7 +78,7 @@ def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_spa
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
 
 
-# N3 (spec-ref 550f8e1, 1117): an enclosed numeral glyph is never substituted by another character; deleting
+# N3: an enclosed numeral glyph is never substituted by another character; deleting
 # it and its blank is the only route (k2)
 @pytest.mark.parametrize(
     "gold, out", [("see ⑴", "see (1)"), ("⑴ here", "(1) here"), ("see ①", "see 1"), ("see ⒈", "see 1.")],
@@ -88,7 +88,7 @@ def test_n3_an_enclosed_numeral_glyph_is_never_substituted(gold, out):
     assert ok(gold, f"<p>{out}</p>", "Words", 2) or ok(gold, f"<p>{out}</p>", "Words", 4), (gold, out)
 
 
-# 1117 02:30 (2): a Mark-adjacent blank is free only when no gold word is deleted next to it; a deleted gold
+# A Mark-adjacent blank is free only when no gold word is deleted next to it; a deleted gold
 # word always pays one blank
 @pytest.mark.parametrize(
     "gold, out", [("x [1] a a", "x [1] a"), ("x [1] q q", "x [1] q"), ("x [1] b c", "x [1] b")],
@@ -115,7 +115,7 @@ def test_pm_operator_against_sign_fails_at_every_k(sign):
             assert not any(ok(a, f"<p>{b}</p>", pt, k) for pt in ("Text", "Words") for k in range(4)), (a, b)
 
 
-# 1117 02:10 rule 5 / grid1 L2: a blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: free both
+# A blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: free both
 # ways from Cased on, 1 at Text; a blank after it is not
 @pytest.mark.parametrize("gold, out", [("नमस्ते", "नमस ्ते"), ("café", "cafe ́")])
 def test_a_blank_before_a_combining_mark_is_free_from_cased_on_both_ways(gold, out):
@@ -124,7 +124,7 @@ def test_a_blank_before_a_combining_mark_is_free_from_cased_on_both_ways(gold, o
         assert not ok(a, f"<p>{b}</p>", "Text", 0) and ok(a, f"<p>{b}</p>", "Text", 1), (a, b)
 
 
-# 1117 02:50 grid1 L2 (negative half): only a blank BEFORE a combining mark is free; a blank after a mark, a
+# Only a blank BEFORE a combining mark is free; a blank after a mark, a
 # Latin letter glued to a Khmer cluster and a hyphen before a dependent vowel cost
 def test_a_blank_after_a_mark_is_not_free():
     assert not ok("ីម", "<p>ី ម</p>", "Cased") and not ok("ីម", "<p>ី ម</p>", "Words")
@@ -137,9 +137,9 @@ def test_a_character_glued_before_a_phrase_script_cluster_costs_one(gold, out):
     assert not ok(gold, f"<p>{out}</p>", "Text") and ok(gold, f"<p>{out}</p>", "Text", 1)
 
 
-# 1117 02:50 grid1 L3: a Number's sign borrowed from a dash glued behind a unit is the exponent, not the
+# A Number's sign borrowed from a dash glued behind a unit is the exponent, not the
 # Number's Sign; a digit glued after a dash continues the token
-# (the `sr−5` half of L3 is open with 1117: Hunter's pins hold("-1", "kg-1") and kg−1 want the borrowed sign
+# (the `sr−5` half of this is open: the hand-written pins hold("-1", "kg-1") and kg−1 want the borrowed sign
 # to match)
 
 
@@ -149,20 +149,20 @@ def test_a_digit_glued_after_a_dash_is_an_insertion_not_a_window_edge(gold, out)
         assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
 
 
-# 1117 02:50 grid1 L4: an output-only Mark may not touch a gold superscript digit
+# An output-only Mark may not touch a gold superscript digit
 def test_an_output_mark_touching_a_gold_superscript_digit_fails_every_k():
     assert not any(ok("⁵", "<p>⁵<sup>1</sup></p>", pt, k) for pt in ("Text", "Words") for k in range(4))
 
 
-# 1117 02:50 grid1 L7: a zero-width space is invisible
+# A zero-width space is invisible
 @pytest.mark.parametrize("gold, out", [("5$", "5​$"), ("pay 5$ now", "pay 5​$ now")])
 def test_a_zero_width_space_is_invisible(gold, out):
     for pt in ("Text", "Words"):
         assert ok(gold, f"<p>{out}</p>", pt) and ok(out, f"<p>{gold}</p>", pt)
 
 
-# 1117 03:00: the law behind L1: a blank and an intra-word hyphen are both separators, so separator for
-# separator costs 1 (Hunter's B5 pins), a blank for any other character 2
+# A blank and an intra-word hyphen are both separators, so separator for
+# separator costs 1 (the hand-written pins), a blank for any other character 2
 @pytest.mark.parametrize(
     "gold, out",
     [
@@ -177,7 +177,7 @@ def test_a_blank_and_a_hyphen_are_both_separators_one_edit(gold, out):
         assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
 
 
-# 1117 03:05: separator law details
+# separator law details
 @pytest.mark.parametrize("hyphen", ["‐", "‑"])
 def test_the_unicode_hyphens_are_separators(hyphen):
     for gold, out in ((f"COVID{hyphen}19", "COVID 19"), ("COVID 19", f"COVID{hyphen}19")):
@@ -201,7 +201,7 @@ def test_a_standalone_unit_hyphen_digit_is_a_code_the_separator_law_applies_and_
         assert not any(ok(a, f"<p>{b}</p>", pt, k) for pt in ("Text", "Words") for k in range(4)), (a, b)
 
 
-# 1117 02:55 (a): an output-only Mark at a token edge is free at every point; inside a word it costs one at
+# An output-only Mark at a token edge is free at every point; inside a word it costs one at
 # every point
 @pytest.mark.parametrize(
     "gold, out",
@@ -221,13 +221,13 @@ def test_an_output_mark_inside_a_word_costs_one_at_every_point(gold, out):
         assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
 
 
-# 1117 03:10 L6: only a listed unit's raised digit is its exponent; after any other word it is a Mark
+# Only a listed unit's raised digit is its exponent; after any other word it is a Mark
 def test_a_raised_digit_after_an_unlisted_word_is_a_mark_a_listed_unit_s_is_an_exponent():
     assert ok("⁹", "<p>P⁹</p>", "Words") and ok("⁹", "<p>P⁹</p>", "Text")
     assert not any(ok("⁹", "<p>m⁹</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
 
 
-# 1117 02:55 (b): a letter added after a unit's first letter glues to that letter, not to the Number: an
+# A letter added after a unit's first letter glues to that letter, not to the Number: an
 # ordinary insertion; one glued to the Number still fails
 @pytest.mark.parametrize("gold, out", [("5x", "5xm"), ("pay 5x now", "pay 5xm now")])
 def test_a_letter_after_a_units_first_letter_is_an_ordinary_insertion(gold, out):
@@ -240,7 +240,7 @@ def test_a_letter_glued_to_the_number_still_fails_every_k(gold, out):
     assert not any(ok(gold, f"<p>{out}</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
 
 
-# 1117 03:10 L6: a letter glued to a Number that is no listed unit's is an ordinary character: a blank for it
+# A letter glued to a Number that is no listed unit's is an ordinary character: a blank for it
 # costs 2, and a bare gold Number still refuses a glued letter
 def test_a_blank_for_an_unlisted_letter_glued_to_a_number_costs_two():
     for a, b in (("0 +", "0P+"), ("0P+", "0 +")):
@@ -262,7 +262,6 @@ def test_a_blank_is_never_substituted_it_costs_two(gold, out, point):
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_a_blank_beside_punctuation_is_free_so_replacing_it_costs_the_letter(point):
-# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
-    # SP-W (SD:658-662): the blank after a comma is free; the `m` that takes its place costs one
+    # SP-W: the blank after a comma is free; the `m` that takes its place costs one
     gold, out = "net, y total", "<p>net,my total</p>"
     assert not ok(gold, out, point, 0) and ok(gold, out, point, 1)

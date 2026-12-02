@@ -1,5 +1,5 @@
 """A line-end hyphen followed by white space always allows the hyphen-kept reading (`Anglo- Saxon` is
-`Anglo-Saxon`, `Self- Aware` is `Self-Aware`); the same-case and script condition (v1.5j/l) applies only to
+`Anglo-Saxon`, `Self- Aware` is `Self-Aware`); the same-case and script condition applies only to
 the joined reading (`dis- tance` is `distance`, `Self- Aware` is not `SelfAware`)."""
 
 import pytest
@@ -50,11 +50,10 @@ CLOSED = [("aa-en", "aa- en"), ("foo-and", "foo- and"), ("well-or", "well- or")]
 @pytest.mark.parametrize("hyphenated, spaced", CLOSED)
 @pytest.mark.parametrize("exact_case", [False, True])
 def test_a_closed_class_word_after_a_hyphen_keeps_the_hyphen_reading(hyphenated, spaced, exact_case):
-    # SP-W addendum (spec_decisions_v15.md:664-665): the wrap reading comes first, and "SP-W's free space
+    # SP-W addendum: the wrap reading comes first, and "SP-W's free space
     # next to punctuation applies only to whitespace left after the wrap reading". A word of the closed
     # class (`en`, `and`, `or`; R2-8, wrap_closed_class.json) is not joined across the break, but the
-    # blank it leaves beside the hyphen is a blank next to punctuation and free both ways (SP-W,
-    # spec_decisions_v15.md:658-662).
+    # blank it leaves beside the hyphen is a blank next to punctuation and free both ways (SP-W).
     assert run(hyphenated, f"<p>{spaced}</p>", exact_case)
     assert run(spaced, f"<p>{hyphenated}</p>", exact_case)
 

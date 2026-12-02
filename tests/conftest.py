@@ -22,7 +22,7 @@ os.environ.setdefault("OPB_EXPLAIN", "1")
 
 
 def pytest_configure(config):
-    config.addinivalue_line("markers", "row(id): the formal-core row (B1, C10, ...) of a Gate 1 test")
+    config.addinivalue_line("markers", "row(id): the spec row (B1, C10, ...) of a Gate 1 test")
 
 
 # A known deviation (tests/metamorphic/known_deviations.json) the scorer no longer has: its strict xfail would

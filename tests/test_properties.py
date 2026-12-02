@@ -59,7 +59,7 @@ PARAGRAPH = TOKENS.map(" ".join)
 # `test_a_block_break_stops_a_leader_run` and the dollar tests say so), so the property that puts the
 # filler in the answer's own block draws from it.
 # A "%" joins too: after a number it makes a Percent Quantity, which is no copy of the Number (qty_atomic,
-# docs/scoring/chain.md:33; quantity_spec_v1.5m.md:67 and :75), so `1,240.00 %` is not `1,240.00`.
+# docs/scoring/chain.md), so `1,240.00 %` is not `1,240.00`.
 JOINING = {"$5.00", "$1,000", "US$5", "____", "_", "...", "—", "-", "e.g.", "%"}
 APART = st.lists(st.one_of(WORD, st.sampled_from([m for m in MARKS if m not in JOINING])),
                  max_size=12).map(" ".join)
@@ -246,17 +246,16 @@ def test_text_within_its_edits_is_found(text, data):
     # Note: an edit that changes, splits or drops a number (a run of digits) is beyond any budget.
     kept = re.findall(r"\d+", text) == re.findall(r"\d+", "".join(out))
     # And so is one that changes the role of an identifier: `A7` is a word with a digit, `#7` a mark and a number
-    # (12:30(3), spec_decisions_v15.md:522), so a draw that edits such a word or the blank before it is left out
+    # (see docs/scoring/present-text.md), so a draw that edits such a word or the blank before it is left out
     identifiers = [m.span() for m in re.finditer(r"[^\W\d_]+\d+|\d+[^\W\d_]+", text)]
     assume(not any(a - 1 <= i <= b for i, _ in edits for a, b in identifiers))
-    # And a space replaced by a character is two edits, not one: the deleted space is charged (SP, 03:45;
-    # spec_decisions_v15.md:384) and the new character is an insertion, so that draw is left out as well
+    # And a space replaced by a character is two edits, not one: the deleted space is charged (rule SP)
+    # and the new character is an insertion, so that draw is left out as well
     assume(not any(kind == "s" and text[i] == " " for i, kind in edits))
-    # `chain` (Q4/E4b: a mutation that makes or breaks a number, sign or unit is a role change, `A7` -> `#7`)
+    # `chain` (a mutation that makes or breaks a number, sign or unit is a role change, `A7` -> `#7`)
     # reads a role change as an edit
-    # beyond any budget: the old reading of this law holds with `chain` off (spec_decisions_v15.md 12:30(3);
-    # nearest earlier: v1.5k Q4 l.66, v1.5n-J l.124-134)
-    # And a word whose letters are all deleted also loses its blank, which is charged (SP, spec_decisions_v15.md:384:
+    # beyond any budget: the old reading of this law holds with `chain` off
+    # And a word whose letters are all deleted also loses its blank, which is charged (rule SP:
     # `lorem sed ut` needs 3 edits, not 2, to reach `lorem sed`): the budget of the draw is its edits plus one per
     # wholly deleted word
     deleted = {i for i, kind in edits if kind == "d"}
