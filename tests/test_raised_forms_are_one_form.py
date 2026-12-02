@@ -47,6 +47,7 @@ def test_the_one_form_does_not_widen(page):
 
 @pytest.mark.parametrize("gold,page", [
     ("Post-accl5", "$ Post-accl^{{5}} $"),
+    ("Bi et al. 16", "Bi et al. $ ^{{16}} $"),  # an exponent-only span after a word that is no unit
     ("Model (R2adj)", "Model  $ (R^{{2}}_{adj}) $"),
     ("Model (R2adj)", "Model $\\left( R ^ { 2 } { } _ { \\mathrm { a d j } } \\right)$"),
 ])

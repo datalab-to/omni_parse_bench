@@ -212,11 +212,11 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
 
 
 _TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,2})\}|(\d))")
-# the two spans that are only an exponent, read as the script glyph with a spaced or doubled brace group: a
-# letter with its exponent (`$\mathrm { m } ^ { 2 }$`) and the exponent alone (`$ ^{{2}} $`, after a unit)
+# a span that is only a letter with its exponent is read as the script glyph with a spaced or doubled brace
+# group (`$\mathrm { m } ^ { 2 }$`)
 _TEX_INDEX_SPACED = regex.compile(r"([\^_])(?:\s*\{\s*\{?\s*(-?\d{1,2})\s*\}?\s*\}|(\d))")
 _ONLY_EXPONENT = regex.compile(
-    r"(?:\$|\\\()\s*(?:\\(?:mathrm|text|rm)\s*\{\s*\p{L}{1,3}\s*\}\s*)?\^\s*\{\s*\{?\s*\d{1,2}\s*\}?\s*\}"
+    r"(?:\$|\\\()\s*\\(?:mathrm|text|rm)\s*\{\s*\p{L}{1,3}\s*\}\s*\^\s*\{\s*\{?\s*\d{1,2}\s*\}?\s*\}"
     r"\s*(?:\$|\\\))"
 )
 _SUP_TABLE = str.maketrans("-0123456789", "⁻" + quantity.SUP_DIGITS)

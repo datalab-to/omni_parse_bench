@@ -304,6 +304,14 @@ def _math_exp_unit(pieces, x: int, tokens: list[Token]) -> bool:
     return j == i and nxt.start == t.end and nxt.cls == SYM and nxt.text in quantity._SUP_GLYPHS
 
 
+def _raised_after_unit(tokens: list[Token], i: int) -> bool:
+    """Whether the math span `i` follows (glued or across one blank) a word that binds its exponent."""
+    j = i - 1
+    if j >= 0 and tokens[j].cls == SPACE:
+        j -= 1
+    return j >= 0 and tokens[j].cls == WORD and _exp_unit(tokens, j)
+
+
 def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
     """ a word written after a number, across one plain space, that names a unit is also read
     as that
@@ -680,6 +688,9 @@ def _expanded(tokens: list[Token]):
         t = tokens[i]
         if t.cls == MATH:
             reading = mathread.exponents(t.text, t.canon)
+            if _MATH_RAISED_DIGITS.fullmatch(t.text) and _raised_after_unit(tokens, i):
+                # a span that is only an exponent (`$ ^{{2}} $`) right after a unit is that unit's exponent
+                reading = "".join(_SUPERSCRIPTS[int(d)] for d in regex.findall(r"\d", t.text))
             read, used = list(reader.tokenize(reading, rules=reader_rules() | {"math_reading"})), 1
             if (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound
