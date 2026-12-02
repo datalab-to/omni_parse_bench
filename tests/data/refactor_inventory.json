@@ -161,6 +161,7 @@
    "omni_parse_bench.chain.cell_build.exponents": [],
    "omni_parse_bench.chain.cell_build.lists": [],
    "omni_parse_bench.chain.cell_build.raised": [
+    "math_degree_with_unit",
     "wholly_raised_as_baseline"
    ],
    "omni_parse_bench.chain.cell_build.roles": [],
@@ -631,7 +632,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 80,
+    "chain": 81,
     "cli": 4,
     "data": 7,
     "harness": 10,

@@ -35,7 +35,7 @@ from ..math import mark_lattice, quantity
 from ..reading import reader
 from ..reading.reader import qtyscan
 from .cell_build.roles import _merge_role, _role_change
-from .cell_build.raised import wholly_raised_as_baseline
+from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
 from .cell_build import cells as _cells
 # test-facing names: caches cleared and seams priced by name
 from .cell_build.spacing import _seams  # noqa: F401
@@ -553,7 +553,11 @@ def _read_output(html: str, rules: frozenset[str]) -> tuple[Token, ...]:
     if "quantity_spec" in rules:
         html = html.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
     doc = reader.read(html, rules=rules)
-    out = _Out(wholly_raised_as_baseline(doc.tokens) if "quantity_spec" in rules else doc.tokens)
+    out = _Out(
+        math_degree_with_unit(wholly_raised_as_baseline(doc.tokens))
+        if "quantity_spec" in rules
+        else doc.tokens
+    )
     out.text = doc.text
     return out
 
