@@ -516,11 +516,14 @@ def _fix_digit_gaps(out: list[Cell]) -> None:
                 continue
             if (
                 len(gap) == 2 and out[x + 1].sym in "-\u2010\u2011" and out[x + 1].kind in ("c", "n")
-                and out[x + 2].kind == "b" and not out[x + 2].block and out[x].tok + 1 == out[x + 1].tok
+                and out[x + 2].kind in ("b", "s") and not out[x + 2].block
+                and out[x].tok + 1 == out[x + 1].tok
             ):
                 # O7: a hyphen glued to digits and a line break before more digits are a Wrap whose halves
                 # join: the hyphen stays, the break is free (`90-<br>95%`, a gold's `90-` and `95%`)
                 out[x + 1] = out[x + 1]._replace(kind="n", free=False)
+                # (the blank that a page keeps for the line break, `90- 95%`, is that break's join)
+                out[x + 2] = out[x + 2]._replace(kind="b")
                 x = max(y, x + 1)
                 continue
             if (

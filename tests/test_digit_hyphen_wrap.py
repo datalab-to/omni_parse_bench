@@ -34,3 +34,15 @@ def test_a_wrap_between_words_stays_free_and_between_digits_it_still_counts_at_t
     assert at("develop-\nment", "<p>development</p>")
     assert not at("90-\n95%", "<p>90-95%</p>", "Text", 0)
     assert at("90-\n95%", "<p>90-95%</p>", "Text", 1)
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_the_gold_break_accepts_the_joined_form_and_the_spaced_form_as_a_letter_wrap_does(point):
+    for gold, joined, spaced in (
+        ("x 90-\n95% y", "<p>x 90-95% y</p>", "<p>x 90- 95% y</p>"),
+        ("develop-\nment", "<p>development</p>", "<p>develop- ment</p>"),
+    ):
+        assert at(gold, joined, point)
+        assert at(gold, spaced, point)
+    # and a space in the page's range is no stand-in for a gold range without a break
+    assert not at("x 90-95% y", "<p>x 90 -95% y</p>", point)
