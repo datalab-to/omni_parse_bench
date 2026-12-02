@@ -187,7 +187,7 @@ def test_a_long_digit_dense_gold_on_a_long_page_stays_fast(good, monkeypatch):
     gold = " ".join(numbers)                                        # 399 characters, 100 numbers
     split = " ".join(numbers[:-1] + [numbers[-1][:2] + " " + numbers[-1][2:]])
     # 30 separators gain a letter (two edits each: the letter and its blank), numbers kept; a `/` between two
-    # numbers would form a Fraction, a whole extra Quantity, which is infinite (Q:75, Q:79, Q:92)
+    # numbers would form a Fraction, a whole extra Quantity, which is infinite
     copies = [split] * 49 + [gold.replace(" ", " a ", 30) if good else split]
     page = numbers[-1] + " " + " ".join(copies)                     # about 20,000 characters
     took, ok = seconds(gold, page, 60)

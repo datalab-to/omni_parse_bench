@@ -1,5 +1,5 @@
-"""Relations of the form of a page: markdown against HTML (M6), inline styling and footnote marks (M7), an
-added paragraph (M22a, M22b) and the text view (M24)."""
+"""Relations of the form of a page: markdown against HTML, inline styling and footnote marks, an
+added paragraph (M22a, M22b) and the text view."""
 from __future__ import annotations
 
 import re
@@ -167,7 +167,7 @@ def test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict(p):
     """A text or number test passes on its answer followed by a footnote mark `<sup>1</sup>`. [M7b]
     Why it matters for a score: `1,240<sup>1</sup>` is the number 1,240 with a footnote, not 1,2401."""
     # (an answer ending in a word with a digit, or in a listed unit, takes `<sup>1</sup>` as its exponent,
-    # not as a mark: Q:182, Q:97, M3)
+    # not as a mark:,, M3)
     last = re.search(r"\w+$", answer_text(p))
     assume(last is None or not any(c.isdigit() for c in last.group()))
     assume(last is None or quantity.identity(last.group(), fold=False) is None)
@@ -184,7 +184,7 @@ def test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict(p):
 def test_a_footnote_mark_before_the_answer_does_not_change_a_present_verdict(p):
     """A text or number test passes on its answer preceded by a mark `<sup>1</sup>`. [M7c]
     Why it matters for a score: as for M7b, for a mark set before the text."""
-    # (an answer starting with a raised digit glues to the mark; a gold digit mark is protected, Q:95)
+    # (an answer starting with a raised digit glues to the mark; a gold digit mark is protected,)
     assume(answer_text(p)[:1] not in "²³¹⁰⁴⁵⁶⁷⁸⁹")
     # Given a text or number test; When the page holds `<sup>1</sup>`, then its answer; Then it passes
     assert passes(p, f"<p><sup>1</sup>{escaped(answer_text(p))}</p>")

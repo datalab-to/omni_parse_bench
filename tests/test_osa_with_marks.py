@@ -1,4 +1,4 @@
-"""An adjacent swap costs one edit (OSA, Q:89/Q:91) also when the claim holds a numeric Mark: the Mark pricing
+"""An adjacent swap costs one edit (OSA, /) also when the claim holds a numeric Mark: the Mark pricing
 sees the same cost as the search that found the window."""
 import pytest
 
