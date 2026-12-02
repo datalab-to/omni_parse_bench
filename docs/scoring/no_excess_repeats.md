@@ -132,11 +132,10 @@ What it penalizes:
 
 ## Empty output
 
-The test passes only an output that writes something: html with no character a reader sees outside image
-descriptions (nothing, white space, an image alone, as `page_near_empty` counts) fails with `no output: a test of
-what the page does not hold passes only an output that writes something, unless the page is blank (a
-page_near_empty test)` (case rx-empty). Without this, writing nothing earned a pass. When the page's gold holds a
-`page_near_empty` test the page is blank, an empty output is the right answer, and it passes (case rx-empty-blank).
+The rule is in [Empty output](README.md#empty-output). An output with no text a reader sees (nothing, white space,
+an image alone) fails with `no output: a test of what the page does not hold passes only an output that writes
+something, unless the page is blank (a page_near_empty test)` (case rx-empty). On a blank page, an empty output is
+the right answer and passes (case rx-empty-blank).
 
 ## Building a test
 

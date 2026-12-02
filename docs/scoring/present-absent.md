@@ -27,7 +27,7 @@ Family: text. Reads: `html`. Tests in the dataset: 0.
 **The rule.** The test fails exactly where the same `present` test without the setting passes on the output
 with its images left out, and passes everywhere else: it is `not present` on what the page shows. The same search
 runs: the normalizer chain at Words, within `max_diffs` edits, numbers exact at any budget, a space charged only
-between letters or digits, and a word broken at a line end read by the wrap law (docs/scoring/present-text.md). So a near copy within the budget fails, in any case and spacing, in a table and in markdown
+between letters or digits, and a word broken at a line end read by the wrap law ([present-text.md](present-text.md)). So a near copy within the budget fails, in any case and spacing, in a table and in markdown
 (cases ab-near, ab-case-spacing, ab-table, ab-markdown), and a copy that changes a digit does not (case
 ab-number-changed).
 
@@ -104,13 +104,12 @@ What it penalizes:
 - **A reading written into an image description passes** (case ab-alt): the test reads what the page shows. An
   output that is only an image fails, as an empty one does (case ab-image-only).
 
-**An empty output fails.** The test passes only an output that writes something: html with no character a reader
-sees outside image descriptions (nothing, white space, an image alone, as `page_near_empty` counts) fails with
-`no output: a test of what the page does not hold passes only an output that writes something, unless the page is
-blank (a page_near_empty test)`, whatever the text (cases ab-empty, ab-image-only). Without this, writing nothing
-earned a pass on every absent test. The exception is a blank page: when the page's gold holds a `page_near_empty`
-test, an empty output is the right answer and passes (case ab-empty-blank). A page is blank by its gold, not by what
-the output holds, so an output that writes the reading on a blank page still fails.
+**An empty output fails.** The rule is in [Empty output](README.md#empty-output). An output with no text a reader
+sees outside image descriptions (nothing, white space, an image alone) fails with `no output: a test of what the page
+does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)`,
+whatever the text (cases ab-empty, ab-image-only). On a blank page, an empty output is the right answer and passes
+(case ab-empty-blank). A page is blank by its gold, not by what the output holds, so an output that writes the
+reading on a blank page still fails.
 
 ## Failure message
 
