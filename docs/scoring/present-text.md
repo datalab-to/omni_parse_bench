@@ -477,6 +477,12 @@ Blind spots of `blank_after`, besides those of `present`:
   text-short-fuzzy). How edits are counted is in [internals.md](internals.md#the-edit-budget).
 - **A table is flat text here.** A gold that spans two adjacent cells passes (case text-table-flat).
 
+## Failure message
+
 A failure's why reads `[chain] 'gold' not found within k edits at Words` (at Cased with `exact_case`). With
 `OPB_EXPLAIN=1` (the review tools and the test suite), `[chain]` is replaced by the rules whose removal alone would
 have passed the test, such as `[word_edges]` or `[qty_atomic]` ([chain.md](chain.md)).
+
+## See also
+
+[present-number.md](present-number.md), [order.md](order.md), [chain.md](chain.md), [reader.md](reader.md), [internals.md](internals.md).

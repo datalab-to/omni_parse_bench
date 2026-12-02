@@ -1,8 +1,11 @@
 # `repeat`
 
-**Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more. 35 tests with
-text and none with a number yet; family text; reads `html`. It is the test for loops, duplicated headers,
+**Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more. It is the test for loops, duplicated headers,
 dropped repeats and a figure merged or invented in a table.
+
+Family: text. Reads: `html`. Tests in the dataset: 35 with a text arg, none with a number arg.
+
+## How it reads
 
 The test folds the gold and the page text, drops the gold's spaces and allows any spacing between its characters.
 It counts matches that are whole words: no letter or digit may be glued to either end, except one of a script
@@ -113,4 +116,10 @@ is always one `present` finds.
   (case repn-context), and a percent sign the gold lacks does not stop one (case repn-percent-extra). Choose a
   number of three digits or more, or a decimal, that the page does not repeat by chance.
 
+## Failure message
+
 The why reads `'gold' appears Nx, not Mx`.
+
+## See also
+
+[present-number.md](present-number.md), [internals.md](internals.md#the-hyphen-rule), [no_excess_repeats.md](no_excess_repeats.md).

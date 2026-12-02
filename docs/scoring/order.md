@@ -1,7 +1,10 @@
 # `order`
 
-**Asks:** somewhere in the page's text, `before` starts earlier than `after`. 1,189 tests; family text; reads
-`html`.
+**Asks:** somewhere in the page's text, `before` starts earlier than `after`.
+
+Family: text. Reads: `html`. Tests in the dataset: 1,189.
+
+## How it reads
 
 Both strings are two claims on the chain at Words, read as `present` reads its text
 ([present-text.md](present-text.md), [chain.md](chain.md)), each within its own `max_diffs` (a gold that gives both
@@ -63,6 +66,12 @@ text-transposition), and a footnote marker the page carries is free (case ord-fo
 `before` must end before `after` begins, so a `before` that contains `after` does not pass on itself (case
 ord-overlap), and an image description has no place in the text (case ord-alt).
 
+## Failure message
+
 The why reads `[chain] 'before' text '..' not found within k edits` (or `'after'`; with `OPB_EXPLAIN=1`, the rules
 whose removal alone would have found it in place of `[chain]`), or `[order] '..' does not appear before '..'`. A pass
 that needs a copy other than the first of either string says `[copy] ordered by a copy other than the first`.
+
+## See also
+
+[present-text.md](present-text.md) (the search both tests share), [chain.md](chain.md), [schema.md](schema.md).

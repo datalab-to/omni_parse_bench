@@ -1,7 +1,11 @@
 # `present` with a number arg
 
 **Asks:** this number appears somewhere on the page, digit for digit and separator for separator, as the gold
-writes it, with its sign and its percent sign or unit. 323 tests; family text; reads `html`.
+writes it, with its sign and its percent sign or unit.
+
+Family: text. Reads: `html`. Tests in the dataset: 323.
+
+## How it reads
 
 The number is read as a `text` arg of no budget is: on the chain at Words ([chain.md](chain.md),
 [reader.md](reader.md)), so a quantity, its
@@ -112,3 +116,7 @@ What it penalizes:
 A text arg that holds a number is a different test: it has a digit edge, and its numbers are exact at any
 budget, signs included, but a budget still pays for a unit such as `%` for `‰`
 ([present-text.md](present-text.md#numbers-are-exact)).
+
+## See also
+
+[present-text.md](present-text.md), [repeat.md](repeat.md), [reader.md](reader.md).

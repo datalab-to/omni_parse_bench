@@ -1,7 +1,10 @@
 # `present` with a latex arg
 
-**Asks:** an equation that renders like this one appears in the page's math, as a whole expression. 3,268 tests;
-family text; reads `html`.
+**Asks:** an equation that renders like this one appears in the page's math, as a whole expression.
+
+Family: text. Reads: `html`. Tests in the dataset: 3,268.
+
+## How it reads
 
 This is the one text test that does not read the normalizer chain. Both the gold and each math span of the output are rendered with
 KaTeX and compared as sequences of symbols, so spacing, fonts that KaTeX treats alike, and synonyms vanish, while
@@ -200,6 +203,12 @@ What it penalizes:
   tex-split-cells).
 - **Case counts here and not in text tests.** The same `x^2` written as a text arg would pass `X^2`.
 
+## Failure message
+
 The why reads `equation not found (N symbols; the output's math has M)`, or `no math in the output`. After the
 plain-text fallback misses, the why is still the KaTeX one, so `no math in the output` can appear on a page whose
 text holds the equation slightly wrong (case tex-plain-near).
+
+## See also
+
+[present-text.md](present-text.md), [internals.md](internals.md#the-dollar-reader).

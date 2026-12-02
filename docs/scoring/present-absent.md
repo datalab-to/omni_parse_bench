@@ -1,10 +1,12 @@
 # `present` with `{"absent": true}`
 
-**Asks:** the output does not hold a reading the page does not print. A `present` test with the setting
-`{"absent": true}` (default false); family text; reads `html`. It is the test for a known wrong reading: text
+**Asks:** the output does not hold a reading the page does not print. It is a `present` test with the setting `{"absent": true}` (default false). It is the test for a known wrong reading: text
 hidden under a redaction box, the first line of the next page. The gold states the wrong reading exactly, so
-the test needs no list of what the page does print. The published dataset holds no tests with this setting
-yet.
+the test needs no list of what the page does print.
+
+Family: text. Reads: `html`. Tests in the dataset: 0.
+
+## Gold example
 
 ```json
 {"test_type": "present", "output_type": "html", "derivation": "rendered_source", "tags": ["redaction"],
@@ -19,6 +21,8 @@ yet.
   check (Building an absent test).
 - `max_diffs` is at most **a quarter** of its folded length (rounded down), so that the budget reaches a near
   copy of the wrong reading, not the page's own text.
+
+## How it reads
 
 **The rule.** The test fails exactly where the same `present` test without the setting passes on the output
 with its images left out, and passes everywhere else: it is `not present` on what the page shows. The same search
@@ -108,4 +112,10 @@ earned a pass on every absent test. The exception is a blank page: when the page
 test, an empty output is the right answer and passes (case ab-empty-blank). A page is blank by its gold, not by what
 the output holds, so an output that writes the reading on a blank page still fails.
 
+## Failure message
+
 The why reads `<text> found, a reading the page does not print`, the text cut at 60 characters.
+
+## See also
+
+[present-text.md](present-text.md), [README.md](README.md#empty-output).
