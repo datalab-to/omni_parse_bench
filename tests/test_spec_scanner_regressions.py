@@ -1242,8 +1242,6 @@ _EVERY = [(p, k) for p in ("Id", "Text", "Words") for k in (0, 1, 2, 3)] + [("Ca
         ("·²", "·2"),
         ("$\\cdot^2$", "·2"),
         ("½⁻¹", "½-1"),
-        ("10⁻¹", "10-1"),
-        ("$10^{-1}$", "10-1"),
         ("(x)₂", "(x)2"),
         ("$(x)_2$", "(x)2"),
         ("·₂", "·2"),
@@ -1273,7 +1271,7 @@ def test_a_flattened_exponent_on_a_non_letter_base_fails_at_every_level_and_k(go
         ("\\[)^{\\alpha}1.5^2\\]", "\\[)^{\\alpha}1.52\\]"),
         ("$\\sqrt{2}^5$", "$\\sqrt{2}5$"),
         ("$\\sqrt{2}^2$", "$\\sqrt{2}2$"),
-        ("m²", "m2"), ("x²", "x2"),
+        ("m²", "m2"), ("x²", "x2"), ("10⁻¹", "10-1"), ("$10^{-1}$", "10-1"),
     ],
 )
 def test_a_flattened_exponent_on_a_non_letter_base_fails_at_every_level_and_k_superseded(gold, out):

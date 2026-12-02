@@ -131,7 +131,7 @@ _RAISED_MATH = regex.compile(r"\$[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
 
 
 # a base then a lowered or raised NON-digit run (`$p_{H_2}$`): the run starts after the base's letters
-_RAISED_MATH_TAIL = regex.compile(r"\$([^\s_^{}$\\]+)[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
+_RAISED_MATH_TAIL = regex.compile(r"\$([^\s_^{}$\\]+|\\[A-Za-z]+)[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
 
 
 def _raised_run_token(t: Token) -> bool:
@@ -165,7 +165,8 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True
             seen[c.tok] = seen.get(c.tok, 0) + 1
             if (
                 t.cls == MATH and not (res and res[-1].kind == "s")
-                and (m := _RAISED_MATH_TAIL.fullmatch(t.text)) and seen[c.tok] == len(m[1]) + 1
+                and (m := _RAISED_MATH_TAIL.fullmatch(t.text))
+                and seen[c.tok] == (1 if m[1][0] == "\\" else len(m[1])) + 1
             ):
                 # (nested runs): the blank before the run inside a math span, as before `<sub>H</sub>`
                 res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))

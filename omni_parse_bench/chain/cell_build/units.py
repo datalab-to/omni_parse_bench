@@ -301,7 +301,24 @@ def _math_exp_unit(pieces, x: int, tokens: list[Token]) -> bool:
     ):
         return False  # a reserved word is a unit only after a unit operator
     j, nxt = pieces[x + 1]
-    return j == i and nxt.start == t.end and nxt.cls == SYM and nxt.text in quantity._SUP_GLYPHS
+    if j == i and nxt.start == t.end and nxt.cls == SYM and nxt.text in quantity._SUP_GLYPHS:
+        return True
+    # `kg\\cdot m^{-3}`: a signed exponent after a unit operator, as `kg\u00b7m-3` reads
+    def after(y: int) -> int:
+        while y < len(pieces) and pieces[y][0] == i and pieces[y][1].cls == SPACE:
+            if "mathblank" not in pieces[y][1].markup:
+                break
+            y += 1
+        return y
+
+    y = after(x + 1)
+    z = after(y + 1)
+    return bool(
+        y < len(pieces) and z < len(pieces) and pieces[y][0] == i and pieces[z][0] == i
+        and pieces[y][1].cls == SYM and pieces[y][1].text in "-\u2212\u207b"
+        and b >= 0 and pieces[b][0] == i and pieces[b][1].cls == SYM and pieces[b][1].text in _UNIT_DOTS
+        and pieces[z][1].cls == QTY and len(pieces[z][1].canon) == 2 and pieces[z][1].canon[:1] in "-\u2212"
+    )
 
 
 def _raised_after_unit(tokens: list[Token], i: int) -> bool:

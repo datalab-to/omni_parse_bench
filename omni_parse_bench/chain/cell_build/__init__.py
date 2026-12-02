@@ -161,6 +161,14 @@ def cells(
                 # reading): the page's, free to leave out
                 for x, d in enumerate(t.text):
                     out.append(Cell(d, "m", i, x == 0, x == len(t.text) - 1, True, group))
+            elif (
+                not gold and "quantity_spec" in rules and t.text.isdecimal() and len(t.text) <= 2
+                and (i == 0 or tokens[i - 1].cls in (SPACE, BREAK))
+            ):
+                # a raised digit that opens its text (`<sup>2</sup> Contact us`) is the glyph `²` the gold
+                # writes, free to leave out as a page's footnote mark is
+                for x, d in enumerate(t.text):
+                    out.append(Cell(_SUPERSCRIPTS[int(d)], "m", i, x == 0, x == len(t.text) - 1, True, group))
             continue
         if t.cls == SPACE and "mathblank" in t.markup:
             # free to insert, to delete and to match
@@ -346,11 +354,27 @@ def cells(
                     c.kind == "q" and not gold and tokens[c.tok].cls == MATH
                     and c.sym[:1] == "-" and c.sym[1:].isdigit()
                 ):
-                    # a math span's signed exponent (`$s^{-1}$`, `s$^{-1}$`) is the plain sign and digits
-                    while grown and grown[-1].tok == c.tok and (
-                        grown[-1].kind == "s" or (grown[-1].kind == "c" and grown[-1].sym == "\u207b")
-                    ):
+                    # a math span's signed exponent (`$s^{-1}$`, `s$^{-1}$`) is the plain sign and digits; a
+                    # number (`$-70^{\\circ}F$`, `$[-100,-60]$`) is no exponent and keeps its cell
+                    y = len(grown)
+                    while y and grown[y - 1].tok == c.tok and grown[y - 1].kind == "s":
+                        y -= 1
+                    last = grown[y - 1] if y else None
+                    sign = last is not None and last.tok == c.tok and (last.kind, last.sym) == ("c", "\u207b")
+                    if not sign and not tokens[c.tok].text.startswith(("$^", "\\(^")):
+                        grown.append(c)
+                        continue
+                    del grown[(y - 1 if sign else y):]
+                    while grown and grown[-1].tok == c.tok and grown[-1].kind == "s":
                         grown.pop()
+                    if grown and grown[-1].kind == "u" and grown[-1].tok == c.tok and not grown[-1].exp:
+                        grown.append(c)  # a unit's signed exponent after a number (`5 kg⁻¹`): the gold's cell
+                        continue
+                    if grown and grown[-1].kind == "u" and grown[-1].exp and grown[-1].tok == c.tok:
+                        # a unit chain's signed exponent keeps the cells of the plain `kg·m-3`
+                        grown.append(c._replace(sym="-", kind="n", start=True, end=True, free=False))
+                        grown.append(c._replace(start=True, end=True))
+                        continue
                     grown.append(c._replace(sym="-", kind="c", start=False, end=False, free=False))
                     for j, ch in enumerate(c.sym[1:]):
                         grown.append(c._replace(
@@ -369,6 +393,17 @@ def cells(
                     for j, ch in enumerate(c.sym[1:]):
                         grown.append(c._replace(
                             sym=ch, kind="n", start=False, end=j == len(c.sym) - 2, up=True,
+                        ))
+                    continue
+                neg = _BASE_RAISED_NEG.fullmatch(c.sym) if c.kind == "q" else None
+                if neg is not None and not ("^" in tokens[c.tok].text and tokens[c.tok].cls != MATH):
+                    # a number's raised signed exponent (`10⁻³`, `10<sup>-3</sup>`) is the plain `10-3`: the
+                    # number, the sign, the digits
+                    parts = [(ch, "n") for ch in neg[1]] + [("-", "c")] + [(ch, "n") for ch in neg[2]]
+                    for j, (ch, kind) in enumerate(parts):
+                        grown.append(c._replace(
+                            sym=ch, kind=kind, start=c.start and j == 0, end=c.end and j == len(parts) - 1,
+                            up=j > len(neg[1]),
                         ))
                     continue
                 m = _BASE_RAISED.fullmatch(c.sym) if c.kind == "q" else None
@@ -409,7 +444,10 @@ def cells(
                     if x and out[x - 1].kind == "c" and out[x - 1].end and not out[x - 1].free:
                         # the letter is glued to its digit as in `x2`: it is no free-standing word
                         out[x - 1] = out[x - 1]._replace(end=False, glue=True, touch=True)
-                elif c.kind == "m" and c.sym in _SUPERSCRIPTS and tokens[c.tok].cls == MATH:
+                elif (
+                    c.kind == "m" and c.sym in _SUPERSCRIPTS and tokens[c.tok].cls == MATH
+                    and any(b.kind != "s" for b in out[:x])
+                ):
                     out[x] = c._replace(sym=str(_SUPERSCRIPTS.index(c.sym)), kind="d", up=True)
     return out
 
@@ -423,6 +461,7 @@ def _unit_chain(tokens: list[Token], i: int) -> bool:
 
 
 _BASE_RAISED = regex.compile(r"(\d+)\^(\d+)")
+_BASE_RAISED_NEG = regex.compile(r"(\d+)\^-(\d+)")
 
 
 def _quantity_cells(

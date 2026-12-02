@@ -690,7 +690,7 @@
     "markdown": 13,
     "normalize": 18,
     "reader": 12,
-    "views": 107
+    "views": 108
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
@@ -713,7 +713,7 @@
     "UnitTests": 1,
     "blank_fields": 1,
     "check": 1,
-    "compare": 2,
+    "compare": 3,
     "empty_page": 5,
     "format_structure": 3,
     "layout_format": 16,
@@ -725,9 +725,9 @@
     "runners": 52,
     "schema": 2,
     "score": 3,
-    "table_cells": 32,
+    "table_cells": 33,
     "table_shape": 3,
-    "tests": 38,
+    "tests": 39,
     "text_claims": 94,
     "unit_tests": 3,
     "verbatim": 11

@@ -123,15 +123,8 @@ CONCEPTS = {
     }),
 }
 
-# (concept, gold, page form): not yet one form (a number with a raised sign, a spaced subscript)
-KNOWN_GAPS = {
-    ('omega_sub', 'Ω Eff., ε', 'mathrm'),
-    ('omega_sub', 'Ω Eff., ε', 'tex'),
-    ('sci', '1.5 × 10-3', 'glyph'),
-    ('sci', '1.5 × 10-3', 'mathml'),
-    ('sci', '1.5 × 10-3', 'sup'),
-    ('sci', '1.5 × 10-3', 'tex'),
-}
+# (concept, gold, page form): not yet one form (none left)
+KNOWN_GAPS: set[tuple[str, str, str]] = set()
 
 
 def cell(gold, page):

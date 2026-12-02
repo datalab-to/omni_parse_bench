@@ -159,8 +159,9 @@ def test_n1_c34i_revised_a_digit_set_apart_from_the_number_is_the_raised_digit()
 def test_n1_a_markup_cell_is_not_cached_as_its_flattened_text(gold, inner):
     flat = inner.replace("<sup>", "").replace("</sup>", "").replace("<sub>", "").replace("</sub>", "")
     # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the flattened
-    # `10<sup>5</sup>` -> `105` was not the cell `10⁵` -> it is; the signed `2⁻³` vs `2-3` is still not (sign exact)
-    assert _markup(gold, inner)[0] and cell(gold, flat) is (gold == "10⁵") and _markup(gold, inner)[0]
+    # `10<sup>5</sup>` -> `105` was not the cell `10⁵` -> it is; so is the signed `2⁻³` vs `2-3` (the sign is
+    # the plain sign, as `x⁻¹` is `x-1`)
+    assert _markup(gold, inner)[0] and cell(gold, flat) and _markup(gold, inner)[0]
 
 
 # Opus gate on 5416424 (cellvspresent.py): table_cell on `<td>inner</td>` is present on `<p>inner</p>`, at
