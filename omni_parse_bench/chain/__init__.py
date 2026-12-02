@@ -521,11 +521,13 @@ def equal(
     gold: list[Token], other: list[Token], point: str, k: int = 0, *, rules: Iterable[str] | None = None
 ) -> bool:
     """The whole-mode relation: `other` as a whole is within `k` edits of `gold` at `point`. Where `rules`
-    leave marks_free out, a Mark of `other` is content, read as the text view writes it."""
+    leave marks_free out, a Mark of either side is content, read as the text view writes it."""
     if rules is not None:
         rules = frozenset(rules)
         if "marks_free" not in rules:
-            other = _marks_as_text(other)
+            # both sides are read as the text view writes them: a Mark the gold writes (`x [2]`, `² Note`) is
+            # the Mark its page writes
+            gold, other = _marks_as_text(gold), _marks_as_text(other)
     return bool(windows(gold, other, point, k, whole=True, rules=rules))
 
 

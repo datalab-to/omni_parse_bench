@@ -56,7 +56,11 @@ def test_a_digit_of_a_word_is_exact_at_any_budget_and_its_letters_keep_their_cas
                 assert not found(other, page_html(x), k), (x, other, k)
             words = [t.text for t in chain.tokens_of_gold(x) if t.cls == chain.WORD and re.search(r"\d", t.text)]
             for w in words[:1]:
-                swapped = x.replace(w, w.swapcase(), 1)
+                # (letters straight after a digit may be a unit symbol, `1N` and `7S`: a unit is an exact member of
+                # the table, case included, so `S` is not `s`: docs/scoring/chain.md; only the other runs swap)
+                unit_like = {i for r in re.finditer(r"(?<=\d)[^\W\d_]+", w) for i in range(*r.span())}
+                flipped = "".join(c if i in unit_like else c.swapcase() for i, c in enumerate(w))
+                swapped = x.replace(w, flipped, 1)
                 same = [t.cls for t in chain.tokens_of_gold(swapped)] == [t.cls for t in chain.tokens_of_gold(x)]
                 if same:
                     assert found(swapped, page_html(x), 0), (x, w)
@@ -69,8 +73,8 @@ BRACKETED = [x for x in STRINGS if re.search(r"(?<!\d)\[\d{1,3}\](?!\d)", x) and
                         "added; the loaded strings with a bracket mark, their number changed and the mark deleted in the page")
 def test_a_bracket_mark_both_sides_carry_is_compared_and_a_mark_only_the_page_lacks_is_free():
     """A page whose bracket mark has another number than the claim's (`[13]` for `[12]`, `x[2]` for `x[1]`) fails at
-    budget 0, at Cased and at Words, only with `marks_compared` on; the page without the mark passes (deleting a mark is
-    free), and a page with a mark where the claim has none passes. [M227]
+    budget 0, at Cased and at Words, only with `marks_compared` on; the page without the mark fails too (B19: the claim's mark is its text), and a page with a mark where the claim
+    has none passes. [M227]
     Why it matters for a score: a reference list or an array index keeps its number: a wrong citation is not a
     transcription of the right one, while a page that drops its footnote marks is still faithful."""
     for gold, html in [("[12] Smith, J. Deep learning.", "[13] Smith, J. Deep learning."), ("x[1] = 5", "x[2] = 5"),
@@ -92,7 +96,9 @@ def test_a_bracket_mark_both_sides_carry_is_compared_and_a_mark_only_the_page_la
         without = (x[: m.start()] + x[m.end():]).strip()
         if without and found(x, page_html(x), 0):
             assert not found(x, page_html(other), 0), (x, other)
-            assert found(x, page_html(without), 0), (x, without)
+            # B19 (docs/scoring/reader.md, `marks_compared`): a mark the claim writes is its text, so the page
+            # without it does not hold the claim (the free mark is the one only the page carries)
+            assert not found(x, page_html(without), 0), (x, without)
 
 
 DASHES = "‐‑‒–—―﹣－−"

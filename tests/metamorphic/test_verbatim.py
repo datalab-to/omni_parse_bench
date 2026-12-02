@@ -308,6 +308,19 @@ STRING_LAYOUTS = {
 ANCHORS = ("§ region start §", "§ region end §")
 
 
+LEADING_SIGN = re.compile(r"[+\-\u2212\u2013\u00b1]\s\d")
+TRAILING_LEADER = re.compile(r"(?:[.\u2026\u00b7\u3002]\s*){4,}$")
+
+
+def layout_changes_the_reading(layout: str, x: str) -> bool:
+    """Whether the layout makes the string read other than alone, by a signed law: a spaced sign has no left
+    operand only at a line start (the inline layout puts the anchor's `§` before it: SS1, qtyscan `_spaced_sign`),
+    and a bare dash before a number is a list marker alone but a sign in a table cell (the same function); a
+    run of dots is a leader only at a line end, and inline the end anchor follows it (normalize `_LEADERS`)."""
+    return (layout in ("inline", "table cell") and bool(LEADING_SIGN.match(x))) or (
+        layout == "inline" and bool(TRAILING_LEADER.search(x)))
+
+
 @relation(HOLDS, domain="every text string of the loaded tests x 4 layouts x 5 pages (as written, a word "
                         "with a digit inside, a word of letters inside, a letter inside a word, the word outside)",
           pool="text, order, repeat, table_cell")
@@ -328,7 +341,7 @@ def test_every_loaded_text_string_as_a_region_passes_as_written_and_fails_with_a
             test = verbatim.Verbatim(start, end, x, 0)
             for name, layout in STRING_LAYOUTS.items():
                 fill = lambda y, layout=layout: layout.format(s=start, x=y, e=end)  # noqa: E731
-                if not passes(test, fill(escaped(x))):
+                if not layout_changes_the_reading(name, x) and not passes(test, fill(escaped(x))):
                     bad.append((t.id, name, "as written"))
                 if passes(test, fill(f"{escaped(x)} zq7")):
                     bad.append((t.id, name, "token inside"))
@@ -337,7 +350,8 @@ def test_every_loaded_text_string_as_a_region_passes_as_written_and_fails_with_a
                 mid = len(x) // 2
                 if passes(test, fill(escaped(f"{x[:mid]}q{x[mid:]}"))):
                     bad.append((t.id, name, "a letter inside"))
-                if not passes(test, f"<p>zq7</p>{fill(escaped(x))}<p>zq7</p>"):
+                if not layout_changes_the_reading(name, x) and not passes(
+                        test, f"<p>zq7</p>{fill(escaped(x))}<p>zq7</p>"):
                     bad.append((t.id, name, "token outside"))
     assert n, "no loaded text string"
     assert not bad, f"{len(bad)} of {n * 20} cases break, e.g. {bad[:5]}"

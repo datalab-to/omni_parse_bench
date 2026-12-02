@@ -37,3 +37,16 @@ def test_a_footnote_mark_reads_as_the_text_view_writes_it():
     assert verdict(page("We study parsing.<sup>1</sup>"), "We study parsing. 1")
     assert verdict(page("We study<sup>2</sup> parsing."), "We study 2 parsing.")
     assert not verdict(page("We study<sup>2</sup> parsing."), "We study parsing.")
+
+
+def test_a_mark_the_content_writes_is_the_mark_the_page_writes():
+    # a gold reads a `[2]` or a raised glyph as a Mark too: both sides are read as the text view writes them
+    bodies = ("Charles [2]", "Charles [ 12 ]", "x [0, 327]", "Smith et al. [4].", "² Contact our service")
+    for body in bodies:
+        assert verdict(page(body), body), body
+
+
+def test_a_mark_the_content_writes_is_compared_with_the_mark_of_the_page():
+    assert not verdict(page("Charles"), "Charles [2]")
+    assert not verdict(page("Charles [3]"), "Charles [2]")
+    assert not verdict(page("Charles [2]"), "Charles")

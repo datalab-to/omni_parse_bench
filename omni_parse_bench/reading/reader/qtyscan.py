@@ -184,6 +184,7 @@ _THIN = frozenset("  ")
 
 
 _RAISED_DOTS = frozenset("·∙・･")
+_CLOSERS = frozenset(")]}）］｝")  # the full-width closers fold to the ASCII ones (NFKC)
 
 
 _LEAD_DOTS = frozenset(".．·∙・･")  # spec section 2.2: DOT in decimal position, a leading one too

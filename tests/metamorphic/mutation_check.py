@@ -102,7 +102,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      's = _DECIMAL_MIDDOT.sub(".", s)',
      's = s'),
     ('M131', 'reading/normalize.py',
-     '(?:(?<=\\d)|(?<![^\\W_])(?<![)\\]}]))[·∙](?=\\d)',
+     '(?:(?<=\\d)|(?<![^\\W_])(?<!\\p{M})(?<![)\\]}]))[·∙](?=\\d)',
      '[·∙](?=\\d)'),
     ('M131', 'reading/normalize.py',
      'if _digit_at(s, m.start() - 1, -1) and _digit_at(s, m.end(), 1):',

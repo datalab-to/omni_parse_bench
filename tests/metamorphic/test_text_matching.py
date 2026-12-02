@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, more_evidence, passes, relation,
                                 text_strings)
+from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 from omni_parse_bench.reading.normalize import fold
 
@@ -544,24 +545,47 @@ WORDS = ["Total", "page", "Item", "Figure", "Room"]     # longer than any budget
 PART = st.one_of(st.sampled_from(WORDS), st.integers(0, 9999).map(str))
 
 
-def number_changes(s: str) -> list[str]:
+def number_changes(s: str, budget: int = 0) -> list[str]:
     """`s` with one ASCII number (a maximal run of 0-9) changed: its last digit changed, a digit added or
-    dropped, split by a space or a point, or joined to the next number one character after it; every way."""
+    dropped, split by a space or a point, or joined to the next number one character after it; every way. With
+    an edit to spend (`budget`), a lone character that is no blank is one ordinary cell to drop or add, so those
+    two ways are left out."""
     runs = list(re.finditer(r"[0-9]+", s))
     out = []
     for m in runs:
         a, b = m.span()
         out += [s[:b - 1] + str((int(s[b - 1]) + 1) % 10) + s[b:], s[:b] + "0" + s[b:], s[:b - 1] + s[b:]]
-        out += [s[:a + 1] + sep + s[a + 1:] for sep in " ." if b - a > 1]
+        # (a point inside a code (`GAO-14-7.04G`) is one more separator: an ordinary cell, as a lone one is)
+        in_a_code = budget and (s[a - 1:a] == "-" or s[b:b + 1].isalpha())
+        out += [s[:a + 1] + sep + s[a + 1:] for sep in " ." if b - a > 1 and not (sep == "." and in_a_code)]
+    # (a lone character that is no blank between two numbers is an ordinary cell, one edit to drop:
+    # docs/scoring/chain.md, "What stands between two digits", so `1-2` for `12` is one edit and no changed
+    # number; a space or a break is exact)
     out += [s[:x.end()] + s[y.start():] for x, y in zip(runs, runs[1:], strict=False)
-            if y.start() - x.end() == 1]
+            if y.start() - x.end() == 1 and not (budget and not s[x.end()].isspace())]
     return out
+
+
+def glued_to_a_digit(s: str, i: int) -> bool:
+    """Whether the run of letters and marks around `s[i]` has a digit right before or after it (`9th`, `C3`)."""
+    a, b = i, i + 1
+    while a and (s[a - 1].isalpha() or unicodedata.category(s[a - 1])[0] == "M"):
+        a -= 1
+    while b < len(s) and (s[b].isalpha() or unicodedata.category(s[b])[0] == "M"):
+        b += 1
+    return s[a - 1:a].isdigit() and a > 0 or s[b:b + 1].isdigit()
 
 
 def letters_changed(s: str, k: int) -> str | None:
     """`s` with up to k of its letters, spread through it, each replaced by another letter of its case (`q`,
     or `z` for a `q`); None when it has no letter that folds to one character."""
-    at = [i for i, c in enumerate(s) if c.isalpha() and len(fold(c)) == 1]
+    # a word a digit touches is an identifier's (`2011թ`, `C3`, `코로나19`: never cut, glue_edges, docs/scoring/chain.md);
+    # a letter inside a quantity is its unit (`kV`, `ppm`, `S·m²`: another unit is another quantity); a letter with a
+    # mark after it (a Khmer subscript sign) is one cluster, and `q` + the sign is no letter of that script
+    in_quantity = {i for t in chain.tokens_of_gold(s) if t.cls == chain.QTY for i in range(t.start, t.end)}
+    at = [i for i, c in enumerate(s) if c.isalpha() and len(fold(c)) == 1 and i not in in_quantity
+          and not glued_to_a_digit(s, i)
+          and unicodedata.category(s[i + 1:i + 2] or "a")[0] != "M"]
     if not at:
         return None
     out = list(s)
@@ -655,7 +679,7 @@ def test_every_real_text_test_with_a_number_keeps_it_exact():
     lost = [(t.id, x[:60]) for t, x in lettered if not passes(t.params, f"<p>{escaped(x)}</p>")]
     assert not lost, f"{len(lost)} letter edits within budget fail, e.g. {lost[:6]}"
     # When one of its numbers is changed; Then it fails
-    kept = [(t.id, x[:60]) for t in NUMBERED for x in number_changes(t.params.content.text)
+    kept = [(t.id, x[:60]) for t in NUMBERED for x in number_changes(t.params.content.text, t.params.content.max_diffs)
             if passes(t.params, f"<p>{escaped(x)}</p>")]
     assert not kept, f"{len(kept)} changed numbers still pass, e.g. {kept[:6]}"
 

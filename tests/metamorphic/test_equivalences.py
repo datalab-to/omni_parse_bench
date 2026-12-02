@@ -12,6 +12,7 @@ from omni_parse_bench.scorers.unit_tests import layout_format
 
 import re
 import string
+import unicodedata
 
 import pytest
 from hypothesis import example, given
@@ -618,7 +619,11 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
         last = shown[-2:-1] if shown.endswith("|") else ""
         if not last:
             continue
-        joined = last.isalnum() or last in ")]}"
+        # (a combining mark or a modifier letter ends a word as a letter does: `isalnum` misses a vowel sign,
+        # and the fold turns the saltillo `ꞌ` into an apostrophe, so the string's own last character is read
+        # too; B6: the dot after a letter, mark or closing bracket is a separator, docs/scoring/reader.md)
+        own = x[-1:]
+        joined = last.isalnum() or last in ")]}" or unicodedata.category(own)[0] in "LM"
         stop, raised = f"{x}.5", f"{x}·5"
         got = (
             passes(text_test(stop), f"<p>{escaped(raised)}</p>"),

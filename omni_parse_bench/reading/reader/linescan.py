@@ -38,6 +38,7 @@ from .qtyscan import (
     _FOOTNOTE_BRACKET,
     _LEAD_DOTS,
     _MINUS,
+    _CLOSERS,
     _RAISED_DOTS,
     _SIGNS,
     _SIGN_BEFORE,
@@ -306,7 +307,9 @@ class _LineScan:
             if (
                 k < n and (
                     _is_digit(u[k]) or signed
-                    or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))
+                    # a raised dot glued to the code is the separator after a letter, not a decimal point (B6)
+                    or (dot and u[k] in _LEAD_DOTS and not (u[k] in _RAISED_DOTS and not gap)
+                        and k + 1 < n and _is_digit(u[k + 1]))
                 )
             ):
                 e, _core = _qty_end(
@@ -420,7 +423,8 @@ class _LineScan:
                 and c in _LEAD_DOTS
                 and i + 1 < n
                 and _is_digit(u[i + 1])
-                and not (c in _RAISED_DOTS and i >= 1 and (_is_letter(u[i - 1]) or u[i - 1] in ")]}"))
+                and not (c in _RAISED_DOTS and i >= 1
+                         and (_is_letter(u[i - 1]) or _is_mark(u[i - 1]) or u[i - 1] in _CLOSERS))
             )
         )
         # `K-1s`, `B-7s`: the figure after a hyphen that follows a letter is the tail of a code, so the
