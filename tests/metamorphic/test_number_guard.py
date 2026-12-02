@@ -115,7 +115,7 @@ def test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign():
             digit = one_digit_changed(dropped, 0)
             assert not any(verdicts(gold, digit, md)), (gold, digit, md)
         assert not any(verdicts(gold, dropped, 0)), (gold, dropped)
-    # Q:79 (quantity_spec_v1.5m): a `dd-mm-yyyy`-shaped date is one protected Date, so its hyphen made a space is
+    # a `dd-mm-yyyy`-shaped date is one protected Date, so its hyphen made a space is
     # never an edit, at any budget (`1-2` is no date)
     for md in (0, 1, 2, 3):
         assert not any(verdicts("table 2026-11-26 ok", "table 2026 11-26 ok", md))

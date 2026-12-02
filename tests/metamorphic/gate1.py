@@ -1,8 +1,9 @@
 """Helpers of the Gate 1 tests (`test_gate1_<row>.py`): one verdict per test type, at one point.
 
-These tests state what a fix to a queued formal-core row must make true. They were written from the old
-scorer's guarantees (docs, probes) and the signed rulings, not from the fixes, so each one has a faithful case
-(correct output passes) beside a nearby counterexample (a wrong output fails). They all run on the one scorer.
+These tests state what a fix to a queued row must make true. They were written from the old
+scorer's guarantees (docs, probes) and the documented rules, not from the fixes, so each one has a faithful
+case (correct output passes) beside a nearby counterexample (a wrong output fails). They all run on the
+one scorer.
 
 Points: `text` is the chain at Text (spacing and marks kept); `words` is what `present` runs by default;
 `cased` is `present` with `exact_case` (budget 0 only, a chain rule).

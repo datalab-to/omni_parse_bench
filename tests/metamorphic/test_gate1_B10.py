@@ -25,7 +25,7 @@ def test_gate1_B10_a_root_is_not_a_checked_box_gold_root(root, glyph, point):
 @pytest.mark.parametrize("root", ROOTS)
 @pytest.mark.parametrize("glyph", CHECKED)
 def test_gate1_B10_R14_a_root_against_a_checked_box_is_an_ordinary_substitution(root, glyph):
-    # ruling R14: fail at k=0, pass at k>=1 (one substituted character), in present and order, both directions
+    # fail at k=0, pass at k>=1 (one substituted character), in present and order, both directions
     box = glyph + root[1:]
     assert not present(root, para(box), 0) and not present(box, para(root), 0)
     assert not order("alpha", root, f"<p>alpha</p>{para(box)}", 0)
@@ -53,7 +53,7 @@ SPACED_ROOTS = ["√\u00a02 Yes", "√\u202f2 Yes", "√\u20092 Yes", "√\u3000
 @pytest.mark.parametrize("root", SPACED_ROOTS)
 @pytest.mark.parametrize("glyph", CHECKED)
 def test_gate1_B10_R14_other_unicode_spaces_and_a_signed_operand_keep_the_root(root, glyph):
-    # R14 scope: NBSP, NNBSP and other Unicode spaces between the root and its operand behave like an ASCII space,
+    # scope: NBSP, NNBSP and other Unicode spaces between the root and its operand behave like an ASCII space,
     # and a signed operand is an operand: a root against a checked box fails at k=0 and passes at k>=1, both directions
     box = glyph + root[1:]
     assert not present(root, para(box), 0) and not present(box, para(root), 0)

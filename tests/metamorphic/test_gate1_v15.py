@@ -1,6 +1,6 @@
 # ruff: noqa: E501
-"""Gate 1: spec amendment v1.5 (lead decisions on D1-D25) rows that no earlier gate1 file states. B7b, D25, D8, D4/D9 live in
-their own files; this one holds D2, D3, D5, D6, D13, D14, D16, D17, D19. Marked `v15`; verdicts are the amendment's own."""
+"""Gate 1: the v1.5 quantity rules, rows that no earlier gate1 file states. Other quantity rows live in
+their own files. Marked `v15`; verdicts are the rules' own."""
 import pytest
 
 from metamorphic.gate1 import at, para, present
@@ -102,7 +102,7 @@ def test_gate1_v15_D19_a_code_with_a_glued_dash_exposes_neither_digit_nor_sign(c
     assert fails_everywhere(claim, "-5alpha")
 
 
-# v1.5b Q4: NFKC compatibility unit characters map at every point, Text included
+# NFKC compatibility unit characters map at every point, Text included
 NFKC_UNITS = [("5 \u2126", "5 \u03a9"), ("300 \u212a", "300 K"), ("20\u2103", "20\u00b0C"), ("5\u338f", "5kg"), ("5 \u00b5m", "5 \u03bcm"), ("5\u00b5m", "5\u03bcm")]
 
 
@@ -117,13 +117,13 @@ def test_gate1_v15_Q4_guard_a_different_unit_still_fails(gold, out):
     assert fails_everywhere(gold, out)
 
 
-# v1.5b Q6: `m2` alone is a Code and differs from `m²`; the exponent is part of the unit
+# `m2` alone is a Code and differs from `m²`; the exponent is part of the unit
 @pytest.mark.parametrize("gold, out", [("m2", "m\u00b2"), ("m\u00b2", "m2"), ("100 m", "100 m\u00b2")])
 def test_gate1_v15_Q6_a_bare_m2_is_a_code_and_the_exponent_is_part_of_the_unit(gold, out):
     assert fails_everywhere(gold, out)
 
 
-# v1.5b Q7: U+FF64 = U+3001 (NFKC): a list separator, never inside a number
+# U+FF64 = U+3001 (NFKC): a list separator, never inside a number
 @pytest.mark.parametrize("claim", ["1", "234"])
 def test_gate1_v15_Q7_a_halfwidth_ideographic_comma_separates_two_numbers(claim):
     assert present(claim, para("1\uff64234")) and at(claim, para("1\uff64234"), "words")
@@ -134,7 +134,7 @@ def test_gate1_v15_Q7_it_is_not_a_grouping_comma(gold):
     assert fails_everywhere(gold, "1\uff64234")
 
 
-# v1.5b Q8: a Cyrillic \u0445 between numbers is the dimension operator and equals `x` at Cased/Words; at Text the spelling costs 1
+# a Cyrillic \u0445 between numbers is the dimension operator and equals `x` at Cased/Words; at Text the spelling costs 1
 @pytest.mark.parametrize("gold, out", [("3x4", "3\u04454"), ("3\u04454", "3x4"), ("a 3x4 m", "a 3\u04454 m")])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_v15_Q8_a_cyrillic_x_between_numbers_is_the_dimension_operator(gold, out, point):
@@ -146,7 +146,7 @@ def test_gate1_v15_Q8_at_text_the_spelling_costs_one(gold, out):
     assert not at(gold, para(out), "text", 0) and at(gold, para(out), "text", 1)
 
 
-# v1.5c Q42: a date is an unsigned atom: a sign or currency next to it is a separate Sym token, never part of a Quantity
+# a date is an unsigned atom: a sign or currency next to it is a separate Sym token, never part of a Quantity
 @pytest.mark.parametrize("page", ["-12/05/2021", "$12/05/2021", "see -12/05/2021 here"])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_v15_Q42_a_bare_date_is_found_beside_a_sign_or_currency_symbol(page, point):
@@ -166,7 +166,7 @@ def test_gate1_v15_Q42_guard_a_changed_date_digit_fails(gold, out):
     assert fails_everywhere(gold, out)
 
 
-# v1.5c Q43: a subscript digit after a letter is a protected component of the word: CO₂ == CO2 == CO<sub>2</sub> at Cased/Words
+# a subscript digit after a letter is a protected component of the word: CO₂ == CO2 == CO<sub>2</sub> at Cased/Words
 @pytest.mark.parametrize("gold, out", [("CO₂", "CO2"), ("CO2", "CO₂"), ("H₂O", "H2O"), ("H2O", "H₂O"), ("CO₂", "CO<sub>2</sub>")])   # a gold is plain text: its subscript is the glyph; the page may be markup
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_v15_Q43_a_subscript_digit_equals_the_plain_digit_at_cased_and_words(gold, out, point):
@@ -189,10 +189,10 @@ def test_gate1_v15_Q43_a_subscript_digit_is_never_a_bare_number_witness(page):
     assert not present("2", html) and not at("2", html, "words", 0) and not at("2", html, "text", 0)
 
 
-# spec v1.5d: a Code formed only by legal gold-space deletions is compared by its components, units protected
+# a Code formed only by legal gold-space deletions is compared by its components, units protected
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_v15d_a_gold_with_spaces_matches_the_code_formed_by_deleting_them(point):
-    # SP (1117 03:45): the gold space before 40 costs 1 (the one inside `40 kg` is a free unit_gap); Words passes at k1, Cased (budget 0) never
+    # the space charge (space_charged): the gold space before 40 costs 1 (the one inside `40 kg` is a free unit_gap); Words passes at k1, Cased (budget 0) never
     assert at("Total 40 kg", para("Total40kg"), point, 1) == (point == "words") and not at("Total 40 kg", para("Total40kg"), point, 0)
 
 

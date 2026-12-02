@@ -261,7 +261,7 @@ def test_the_page_text_ignores_entities(s):
 EXACT = [t for t in TEXT if t.params.content.max_diffs == 0 and fold(t.params.content.text)]
 # Characters a page may drop without changing what a text test compares, by the documented rules of fold
 # (docs/scoring/internals.md, Fold), restated here without calling the scorer.
-# A leader (spec_decisions_v15.md:467 (09:25), :473 (10:10), :489-490 (11:35), :512 (12:12)) is a run of 4 or more dots
+# A leader (docs/scoring/chain.md, the leader rule) is a run of 4 or more dots
 # (. · 。 ｡; … counts three) or of 3 or more dashes of the family (-, ‐ to ―, −), blanks allowed between the items, and only
 # where it sits at the end of a line or cell or between text and a following number on the same line. A run of fewer
 # items, a run mid-line before a word ("Hevesy Istvan . . . . . Julius" is content), and a run of * is
@@ -272,7 +272,7 @@ _SPACE = r"[^\S\u2029]"
 _ITEM = rf"(?:[.\u00b7\u3002\uff61\u2026]|{_DASH_CLASS}(?!\d))"   # a dash right before a digit is that number's sign
 LEADER = re.compile(rf"{_ITEM}(?:{_SPACE}*{_ITEM})*")
 # Runs of 3 or more _ or = fold to a space too (normalize._LEADER_UNDERSCORES, _LEADER_EQUALS; docs/scoring/chain.md:62), wherever
-# they sit; an asterisk run is content (12:12 S, spec_decisions_v15.md:512).
+# they sit; an asterisk run is content.
 BLANKISH = re.compile(rf"(?:_{_SPACE}*)+|(?:={_SPACE}*)+")
 FOOTNOTE = re.compile(r"\[\^?\d+\]")                        # [12] or [^12]
 
@@ -613,8 +613,8 @@ def test_exact_case_still_folds_quotes_dashes_glyphs_and_wrapped_lines():
                        ("Headquarters", "<p>head-\nquarters</p>"),
                        ("Head quarters", "<p>head-\nquarters</p>"),
                        ("Pre-post Test", "<p>Pre\u2013post test</p>"),
-                       # a leader before a word is content, not layout (11:35, spec_decisions_v15.md:489-490: "Mid-line before a
-                       # word ('Hevesy Istvan . . . . . Julius') is content"), so its dots are text the gold does not have
+                       # a leader before a word is content, not layout (mid-line before a word, as in
+                       # 'Hevesy Istvan . . . . . Julius'), so its dots are text the gold does not have
                        ("Total due", "<p>Total ........ due</p>")]:
         assert not passes(exact(text), page, exact=True), (text, page)
 
@@ -650,8 +650,8 @@ def test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case(first, rest
     word = style(first) + rest
     broken = f"{style(first)}-{gap}{rest}"
     # Given a word of the case `style`, and a page that breaks it at a line end with a hyphen
-    # (a wrap needs the two letters round the hyphen in the same case, lower-lower or UPPER-UPPER, spec_decisions_v15.md:60
-    # and :73, v1.5j/v1.5l; a `style` that capitalises the first part only is no wrap and the hyphen stays)
+    # (a wrap needs the two letters round the hyphen in the same case, lower-lower or UPPER-UPPER;
+    # a `style` that capitalises the first part only is no wrap and the hyphen stays)
     def wraps(text: str) -> bool:
         letters = [c for c in text if c.isalpha()]
         return letters[len(first) - 1].isupper() == letters[len(first)].isupper()

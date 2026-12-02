@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Gate 1, row CDATA (blocks CI; SIGNED RULING): in an HTML body `<![CDATA[aaa]]>` is a bogus comment (design §2, the WHATWG
+"""Gate 1, row CDATA (blocks CI): in an HTML body `<![CDATA[aaa]]>` is a bogus comment (design §2, the WHATWG
 parser) and is HIDDEN: every text path (present, absent, order, repeat) and the format reader drop it, in both states of
 `alt_text_out`, and the text and the marks next to it stay intact. In SVG and MathML foreign content CDATA is a real section:
 its text is visible there, to every reader. The fix is the format reader (`marks.read`), not `views`."""

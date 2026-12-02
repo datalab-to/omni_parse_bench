@@ -90,7 +90,7 @@ def test_gate1_B3_spec9_a_gold_citation_mark_is_protected(cite, point, k):
     assert not at(gold, para(gold.replace("1", "9", 1)), point, k)
 
 
-# ---- spec v1.5f: spaces inside a numeric citation mark are free at Cased/Words both ways (digits protected); Text costs 1 per space
+# ---- spaces inside a numeric citation mark are free at Cased/Words both ways (digits protected); Text costs 1 per space
 CITE_SPACING = [("Smith [17, 18] and", "Smith [17,18] and"), ("Smith [1, 2] and", "Smith [1,2] and"), ("Smith [1, 2, 5] and", "Smith [1,2,5] and")]
 
 
@@ -113,7 +113,7 @@ def test_gate1_B3_v15f_the_digits_of_a_citation_mark_stay_protected(gold, out, p
     assert not at(gold, para(out), point, k)
 
 
-# ---- spec v1.5l §3 Mark row (W7): a gold mark must sit between the same aligned neighbours; a moved mark fails at k0
+# ---- Mark row: a gold mark must sit between the same aligned neighbours; a moved mark fails at k0
 MOVED = [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a b[1]", "a[1] b"), ("a b c[7] d", "a[7] b c d"),
          ("str[3][10]", "str[10][3]")]
 

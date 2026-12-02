@@ -10,7 +10,7 @@ pytestmark = pytest.mark.row("B13")
 
 PAIRS = [("1,234", "1，234"), ("(1.13,3.99)", "(1.13，3.99)"), ("12:30", "12：30"), ("12.34", "12．34"), ("3.14 and 2.71", "3．14 and 2．71")]
 IDEOGRAPHIC_STOP = [("12.34", "12。34"), ("3.14 and 2.71", "3。14 and 2。71"), ("p = 0.05", "p = 0。05"), ("(1.13,3.99)", "(1。13，3。99)")]
-# spec v1.5 D9: U+FF0C folds to `,` at every point; D4: U+3002 is no decimal point (`1。13` is two Numbers), U+FF0E is
+# U+FF0C folds to `,` at every point; U+3002 is no decimal point (`1。13` is two Numbers), U+FF0E is
 
 
 @pytest.mark.parametrize("gold, out", PAIRS + [(o, g) for g, o in PAIRS])

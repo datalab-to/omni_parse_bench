@@ -157,7 +157,7 @@ def test_full_width_punctuation_reads_as_its_ascii_mark():
         for a, b in [("abc", "def"), ("12", "34"), ("x", "y")]:
             # Given a mark in its two forms between two words; Then each reads as the other
             # (except `。` and `、` between digits: they are separators and never a decimal point or a thousands
-            # comma, so `12.34` and `12。34` are different numbers; spec_decisions_v15.md:6 D4 and :446)
+            # comma, so `12.34` and `12。34` are different numbers)
             holds = not (wide in "。、" and a[-1].isdigit() and b[0].isdigit())
             assert reads(f"{a}{ascii_}{b}", f"{a}{wide}{b}") == holds, (wide, a, b)
             assert reads(f"{a}{wide}{b}", f"{a}{ascii_}{b}") == holds, (wide, a, b)
@@ -192,8 +192,7 @@ LEADER_ITEMS = [".", "-", "=", "*"]
                         "between, between two words")
 def test_between_two_words_only_a_run_of_three_or_more_equals_reads_as_a_space():
     """Between two words, a run of dots, dashes or `*` of any length is text (a leader is layout only at a line or
-    cell end or before a number, so one before a word is content: spec_decisions_v15.md:467 (09:25), :473 (10:10),
-    :489-490 (11:35, "Mid-line before a word ... is content"), :512 (12:12, an asterisk run is content)), so a text
+    cell end or before a number, so one before a word is content, and an asterisk run is content), so a text
     test for the two words alone fails and the test that writes the run passes. A run of three or more `=` still
     reads as one space (docs/scoring/chain.md:62: `_`, `=` runs fold away), a run of one or two is text. [M132]
     Why it matters for a score: a table of contents or a form is ruled with leaders that end a line or precede a
@@ -415,12 +414,12 @@ def test_a_cell_match_is_decided_by_the_edit_budget_alone_and_never_shrinks_with
     a match: there is no 0.5 ratio floor. [M136]
     Why it matters for a score: a cell reads the chain like a paragraph, so one edit budget means the same in both
     (docs/scoring/table_cell.md)."""
-    # N1 (Hunter's decision via 1117; spec_decisions_v15.md:247): `table_cell` reads the chain and the 0.5 ratio
+    # `table_cell` reads the chain and the 0.5 ratio
     # floor is gone, so a budget past n/2 widens the match (this test held the old floor; M136b states the same law with its example)
     for gold in FLOOR_GOLD:
         n = len(gold)
         for j in range(n + 1):
-            page = rows_html([[td("Z" * j + gold[j:])]])   # a letter for a letter: a digit would be a role change (spec_decisions_v15.md:522)
+            page = rows_html([[td("Z" * j + gold[j:])]])   # a letter for a letter: a digit would be a role change
             verdicts = {}
             for budget in [0, n // 2, n, 3 * n]:
                 verdicts[budget] = cell_passes(cell_test(gold, max_diffs=budget), page)
@@ -438,7 +437,7 @@ def test_a_cell_matches_by_the_edit_budget_alone_with_no_ratio_floor():
     ratio floor, so a budget past n/2 widens the match. `Rent` matches `Rents!` with two edits and not with one.
     [M136b]
     Why it matters for a score: one edit budget means the same in a cell as in a paragraph (docs/scoring/
-    table_cell.md). Hunter dropped the old 0.5 floor."""
+    table_cell.md). The old 0.5 floor is gone."""
     for gold in FLOOR_GOLD:
         n = len(gold)
         for j in range(n + 1):

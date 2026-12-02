@@ -67,13 +67,13 @@ def test_a_space_before_a_cjk_magnitude_is_free_and_a_space_before_a_latin_suffi
              ("2100 万", "2100&nbsp;万"), ("2100万", "2100\n万"), ("2100 万", "2100\n万"), ("3万 yen", "3 万 yen"),
              ("3万", "3 万元")]
     for gold, html in pairs:
-        for point in (chain.CASED, chain.WORDS):  # spec v1.5 D2: at Text the space of `2100 万` costs one edit
+        for point in (chain.CASED, chain.WORDS):  # at Text the space of `2100 万` costs one edit
             assert holds(gold, html, point), (gold, html, point)
-    assert holds("Revenue 3M", "Revenue 3 M") and holds("2100m", "2100 m")  # R19 and spec section 2.5: the space inside a quantity is free both ways
-    # spec v1.5n-J (1117, FLAGGED INTENDED FLIP): `220 qq` glued re-reads as one Word `220qq`, a role change; the
-    # v1.5 C12 reading (free from Cased on) held only before the glue law
+    assert holds("Revenue 3M", "Revenue 3 M") and holds("2100m", "2100 m")  # R19: the space inside a quantity is free both ways
+    # `220 qq` glued re-reads as one Word `220qq`, a role change (an earlier reading, free from Cased on,
+    # held only before the glue law)
     rejects([("220 qq", "220qq"), ("220qq", "220 qq"),
-             # spec v1.5 D2: `3 万` is the Number 3 and the Word 万, so a bare 3 and a bare 万 are found in it
+             # `3 万` is the Number 3 and the Word 万, so a bare 3 and a bare 万 are found in it
              ("3億", "3 亿"), ("3萬", "3 万")])
 
 

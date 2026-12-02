@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Gate 1, row R16 (signed): an explicit `<sup>-n</sup>` after a unit is always an exponent; a dash after a one-letter unit (any
+"""Gate 1, row R16: an explicit `<sup>-n</sup>` after a unit is always an exponent; a dash after a one-letter unit (any
 case) is an exponent only if a number or a unit precedes it (a space, `·`, `⋅`, `×` or `/` between) AND the exponent is one digit;
 otherwise it is no sign (`F-16`, `model m-3`). Exponent: gold `-1` passes and `1` fails. No sign: gold `16` passes and `-16` fails."""
 import pytest
@@ -112,7 +112,7 @@ def test_gate1_R16_spec_M1s_bare_and_explicit_superscript_do_not_equate(gold, ou
     assert not at(gold, f"<p>{out}</p>", point, k)
 
 
-# spec v1.5d: a signed exponent inside a number-bound Quantity is not exposed to a bare-number claim (R16 exposes it only in standalone chains)
+# a signed exponent inside a number-bound Quantity is not exposed to a bare-number claim (R16 exposes it only in standalone chains)
 @pytest.mark.parametrize("page, claims", [("5 K-1", ["-1", "1"]), ("5 m-3", ["-3", "3"]), ("see 5 K-1 here", ["-1", "1"])])
 def test_gate1_R16_v15d_a_signed_exponent_in_a_number_bound_quantity_is_not_a_bare_number(page, claims):
     for c in claims:

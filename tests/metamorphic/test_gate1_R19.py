@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Gate 1, row R19 (signed): (a) a bare gold `4.8` or `1,240` fails on `$4.8` / `$1,240` (also €, £, ¥), on both paths; (b) a
+"""Gate 1, row R19: (a) a bare gold `4.8` or `1,240` fails on `$4.8` / `$1,240` (also €, £, ¥), on both paths; (b) a
 quantity's unit may be spaced or glued, either way: gold `-4.8%` passes `-4.8 %` and `-4.8<NBSP>%` at budget 0, gold `4.8 kg`
 passes `4.8kg` and the reverse, in present and order (the number arg for the percent forms); (c) a bare `4.8` fails on `(4.8%)`."""
 import pytest

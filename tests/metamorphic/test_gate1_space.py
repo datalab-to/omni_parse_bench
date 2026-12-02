@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Gate 1, the space rules (F8/B4/B7) as the 1.10.0 laws read them: a space between letters or digits is charged both ways
-(SP), a space next to punctuation or inside a unit or currency is free (SP-W, R19); `1,000` vs `1000` still fails. Scope edges: Hangul and phrase-spaced scripts are free on both
-sides (decision 7), a line break or block break matches a space, two table cells never form one window.
+(the space charge, `space_charged`), a space next to punctuation or inside a unit or currency is free (R19); `1,000` vs `1000` still fails. Scope edges: Hangul and phrase-spaced scripts are free on both
+sides, a line break or block break matches a space, two table cells never form one window.
 B4 and B7 hold the per-row cases; this file holds the rule's own scope."""
 import pytest
 
@@ -13,9 +13,8 @@ DELETABLE = [("Total 40", "Total40"), ("10 kg", "10kg"), ("45 %", "45%"), ("$ 45
              ("Total Due", "TotalDue"), ("in to", "into"), ("Total 40 kg", "Total40kg"), ("12 kg", "12kg"), ("€ 5", "€5"), ("Fig. 3", "Fig.3")]
 
 
-# 1.10.0 laws. SP (03:45; spec_decisions_v15.md:381-384): a space between two letters or digits is charged, both ways, so
-# `Total 40`~`Total40`, `Total Due`~`TotalDue`, `in to`~`into` cost 1 (fail at budget 0, pass at 1; spec_decisions_v15.md:638,
-# c3.4-U "Total Due vs TotalDue ... fails at k0, passes at k1"). SP-W (spec_decisions_v15.md:658-662): a space next to
+# 1.10.0 laws. The space charge (space_charged, docs/scoring/chain.md): a space between two letters or digits is charged, both
+# ways, so `Total 40`~`Total40`, `Total Due`~`TotalDue`, `in to`~`into` cost 1 (fail at budget 0, pass at 1). A space next to
 # punctuation (`(1.13, 3.99)`, `Fig. 3`) is free both ways, at every point including Text. Unit and currency spaces
 # stay free both ways (R19, below).
 SP_W = {("(1.13, 3.99)", "(1.13,3.99)"), ("Fig. 3", "Fig.3")}
@@ -42,7 +41,7 @@ def test_gate1_space_a_gold_space_between_letters_or_digits_costs_one(gold, out,
 @pytest.mark.parametrize("gold, out", DELETABLE)
 def test_gate1_space_text_keeps_the_spacing(gold, out):
     if (gold, out) in SP_W:
-        assert at(gold, para(out), "text")   # SP-W: the blank next to punctuation is free at Text too
+        assert at(gold, para(out), "text")   # the blank next to punctuation is free at Text too
     else:
         assert not at(gold, para(out), "text")
 
@@ -59,7 +58,7 @@ def test_gate1_space_an_output_inserted_space_is_not_free(gold, out, point):
 @pytest.mark.parametrize("gold, out", [(o, g) for g, o in sorted(SP_W)])
 @pytest.mark.parametrize("point", ["cased", "words"])
 def test_gate1_space_an_output_space_next_to_punctuation_is_free(gold, out, point):
-    assert at(gold, para(out), point)   # SP-W: free both ways (spec_decisions_v15.md:658-662)
+    assert at(gold, para(out), point)   # free both ways
 
 
 @pytest.mark.parametrize("gold, out", [("10 kg", "11kg"), ("10 kg", "1 0kg"), ("45 %", "46%"), ("$ 45", "$ 46"),
@@ -72,7 +71,7 @@ def test_gate1_space_a_free_space_never_hides_a_changed_digit_sign_or_unit(gold,
 @pytest.mark.parametrize("gold, out", [("10 kg", "10 mg"), ("45 %", "45‰"), ("$ 45", "€45")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_space_a_free_space_never_hides_a_changed_unit(gold, out, k):
-    # ruling R7: a unit, currency or percent change is protected, so it fails at every budget
+    # a unit, currency or percent change is protected, so it fails at every budget
     assert not present(gold, para(out), k)
 
 
@@ -91,7 +90,7 @@ def test_gate1_space_a_line_or_block_break_matches_a_gold_space(page, point):
 
 
 def test_gate1_space_two_adjacent_cells_of_one_row_form_one_window_but_two_rows_never_do():
-    # 08:00 B (Hunter; spec_decisions_v15.md:430): a window may run across adjacent cells of one row, the cell seam reads as
+    # a window may run across adjacent cells of one row, the cell seam reads as
     # a blank; it never runs across rows.
     page = "<table><tr><td>Total</td><td>40</td></tr></table>"
     assert at("Total 40", page, "words")
@@ -102,8 +101,8 @@ def test_gate1_space_two_adjacent_cells_of_one_row_form_one_window_but_two_rows_
     assert not present("Total 40", rows)
 
 
-# --- ruling 13:20 / R2: an output-inserted space is one edit (fail at k=0, pass at k>=1) unless it splits a protected component
-INSERTED = [("Total40", "Total 40"), ("Table3", "Table 3")]   # (1.13,3.99)~(1.13, 3.99) is free by SP-W (spec_decisions_v15.md:660)
+# --- an output-inserted space is one edit (fail at k=0, pass at k>=1) unless it splits a protected component
+INSERTED = [("Total40", "Total 40"), ("Table3", "Table 3")]   # (1.13,3.99)~(1.13, 3.99) is free (a blank next to punctuation)
 
 
 @pytest.mark.parametrize("gold, out", INSERTED)

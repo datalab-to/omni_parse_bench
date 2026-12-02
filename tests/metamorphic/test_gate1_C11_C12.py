@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Gate 1, rows C11 and C12 (signed rulings, kept here so the chain's decisions have an independent test).
+"""Gate 1, rows C11 and C12 (kept here so the chain's rules have an independent test).
 C11: gold `4.8` vs `(4.8%)` fails; `4.8` vs `(4.8)` passes; `4.8%` vs `(4.8%)` passes; no accounting-negative inference
 (`(4.8)` is not `-4.8`). C12: whole dates keep their separator: `12-05-2021` vs `12/05/2021` fails at every budget."""
 import pytest

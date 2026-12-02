@@ -1,8 +1,7 @@
 # ruff: noqa: E501
-"""Gate 1, row B12 (the ruling keeps the old guarantee; these tests state the OLD guarantee, views
-Notes 47-51, 78; probe `fm-cdata`; metamorphic/test_format_and_style::test_a_stray_less_than_sign_stays_text...): a stray
+"""Gate 1, row B12 (the old guarantee is kept; these tests state the OLD guarantee, probe `fm-cdata`; metamorphic/test_format_and_style::test_a_stray_less_than_sign_stays_text...): a stray
 `<` before a letter in the output text is text, and the text after it stays visible to every text test. Delete or amend
-this file if the ruling is a pre-parse escape with other limits."""
+this file if the rule becomes a pre-parse escape with other limits."""
 import pytest
 
 from metamorphic.gate1 import at, present

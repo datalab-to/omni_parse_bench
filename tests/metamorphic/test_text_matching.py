@@ -117,7 +117,7 @@ def forgives(kind: str, mode: str, positions, padded: bool) -> None:
 
 
 def whole_words_deleted(mode: str, positions) -> int:
-    """SP (03:55; spec_decisions_v15.md:384): a deleted gold word also pays its space, so each ANCHOR word whose
+    """The space charge (space_charged): a deleted gold word also pays its space, so each ANCHOR word whose
     letters are all deleted costs one edit more than its letters."""
     if mode != "delete":
         return 0
@@ -384,9 +384,8 @@ def test_other_text_tests_find_a_hyphenated_word_broken_at_its_hyphen(kind, left
     # Given a test for 'left-right'; When the page holds it whole, then broken after the hyphen
     # Then both pass; and a test for 'left- right' passes on 'left-right'
     from omni_parse_bench.math.quantity import WRAP_CLOSED
-    # ruling: spec 1.5f line 68; spec_decisions_R2 decision 6; R3 stoplist v2 (signed
-    # wrap_closed_class.json): a right word in the closed class is not joined across the break, so the pin
-    # does not apply to it (1117 ruling 15:15 pins)
+    # a right word in the closed class (wrap_closed_class.json) is not joined across the break, so the pin
+    # does not apply to it
     assume(right not in WRAP_CLOSED)
     for g, in_gold in (("", False), (glue, False), (glue, True)):
         params, page = broken_word_check(kind, left, right, g, in_gold)
@@ -667,8 +666,7 @@ VULGAR = re.compile("[\u00bc-\u00be\u2150-\u215e\u2189]")
 
 
 # A vulgar fraction glued to a letter, or to a letter or digit after it, is no longer free to write in ASCII: a letter next to
-# a digit is an identifier that is never cut (glue_edges; docs/scoring/chain.md:29; flip cited at 12:30(2),
-# spec_decisions_v15.md:521), so `Total½` and `Total1/2` are different words, and `½0` is a fraction and a number, never 1/20
+# a digit is an identifier that is never cut (glue_edges; docs/scoring/chain.md:29), so `Total½` and `Total1/2` are different words, and `½0` is a fraction and a number, never 1/20
 # (and `0½` is one mixed number, which the lone `0` of another test is not found in, though it is in `0 1/2`)
 GLUED_GLYPH = re.compile("[^\\W\\d_]\\d*" + VULGAR.pattern + "|" + VULGAR.pattern + "[^\\W_]")
 GLUED_TO_A_DIGIT = re.compile("\\d" + VULGAR.pattern)
@@ -698,8 +696,7 @@ def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep
     text = sep.join(gold)
     # Given a text test and two pages: its text, and another text
     # With `chain` on, `½0` (the fraction and a digit) and `1/20` (one number) are two different values
-    # (spec_decisions_v15.md 12:30(2); earlier: v1.5n-F amendment l.154-155, a fraction glyph is one cell, 'no
-    # digit seam'); the old reading holds with `chain` off. The pin wraps the verdicts only.
+    # (an earlier reading made a fraction glyph one cell with no digit seam); the old reading holds with `chain` off. The pin wraps the verdicts only.
     assume(not GLUED_GLYPH.search(text))
     for page in (text, sep.join(other)):
         if GLUED_GLYPH.search(page) or (page != text and GLUED_TO_A_DIGIT.search(page)):

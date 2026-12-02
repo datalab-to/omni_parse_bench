@@ -2,7 +2,7 @@
 """Gate 1, row B4 and the one-sided space rule (F8/B4/B7), as the 1.10.0 laws read it: deleting a gold space at a
 letter/digit seam costs 1 (SP), so gold `Total 40` is found in `Total40` from budget 1, not at budget 0.
 The output's inserted space is not free (`Total40` is not found in `Total 40` at budget 0), Text keeps the
-spacing, and `1,000` is still not `1000`. Rulings: rulings.md, "General one-sided space rule".
+spacing, and `1,000` is still not `1000`. Rule: docs/scoring/chain.md, the space charge.
 Types: present, order, repeat."""
 import pytest
 
@@ -20,8 +20,8 @@ GLUED = [
 
 
 # A seam between a letter and a digit carries a space charge: deleting the gold space there costs 1, so the claim fails
-# at budget 0 and passes from budget 1 (SP, 03:45 ruling, spec_decisions_v15.md:381-384, "Total 40~Total40 W k1";
-# kept at the letter/digit seams by SP-W, spec_decisions_v15.md:658-662). A CJK character is not a letter of that
+# at budget 0 and passes from budget 1 (the space charge, `space_charged`, docs/scoring/chain.md: `Total 40`~`Total40` at Words k1;
+# kept at the letter/digit seams when the blank next to punctuation is free). A CJK character is not a letter of that
 # seam, so the CJK row keeps the free deletion this test was written for.
 FREE = {("合計 40", "合計40")}
 
@@ -45,7 +45,7 @@ def test_gate1_B4_a_gold_space_before_a_number_may_be_deleted(gold, out, point):
 @pytest.mark.parametrize("gold, out", GLUED)
 def test_gate1_B4_present_order_and_repeat_accept_the_glued_form(gold, out):
     page = _page(out)
-    k = 0 if (gold, out) in FREE else 1  # SP: the deleted gold space costs 1 (spec_decisions_v15.md:384)
+    k = 0 if (gold, out) in FREE else 1  # the space charge: the deleted gold space costs 1
     assert present(gold, page, k)
     assert order("alpha", gold, f"<p>alpha</p>{page}", k)
     assert order(gold, "omega", f"{page}<p>omega</p>", k)
@@ -58,7 +58,7 @@ def test_gate1_B4_present_order_and_repeat_accept_the_glued_form(gold, out):
 
 def test_gate1_B4_a_case_change_beside_the_deleted_space_passes_at_words_only():
     assert at("Total 40", para("TOTAL40"), "words", 1) and not at("Total 40", para("TOTAL40"), "words") and not at("Total 40", para("TOTAL40"), "cased")
-    # SP (1117 03:45): deleting the gold space costs 1 at every point; Words (case free) passes at k1 not k0, Cased claims have budget 0
+    # the space charge (space_charged, docs/scoring/chain.md): deleting the gold space costs 1 at every point; Words (case free) passes at k1 not k0, Cased claims have budget 0
 
 
 @pytest.mark.parametrize("gold, out", [("Total 40", "Total40"), ("Total 40 here", "Total40 here")])
