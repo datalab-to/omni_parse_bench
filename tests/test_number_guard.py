@@ -423,3 +423,15 @@ def test_a_lost_hyphen_before_a_number_after_a_value_still_fails(gold, lost):
 def test_a_page_that_tightens_a_spaced_range_gains_a_sign():          # a documented blind spot
     assert not any(all_types("12.20 - 13.20 here", "12.20 -13.20 here", 1))
     assert not any(all_types("net 100 - 20 = 80", "net 100 -20 = 80", 1))
+
+
+@pytest.mark.parametrize("gold, page, blanks", [
+    ("+ 0.54 (+ 24%)", "+0.54 (+24%)", 2), ("+0.54 (+24%)", "+ 0.54 (+ 24%)", 2),
+    ("− 0.756", "−0.756", 1), ("(+ 24%)", "(+24%)", 1),
+])
+def test_each_blank_of_a_spaced_sign_costs_one_edit_both_ways(gold, page, blanks):
+    # SS1 stands (present-text.md, "Numbers are exact": a spaced sign in a cell is a sign, and a spaced sign on
+    # the page is the gold's sign): the blank is the only edit, so the cell fails below that budget and passes at it
+    for md in range(blanks + 1):
+        assert cell(gold, page, md) is (md >= blanks), (gold, page, md)
+        assert present(gold, page, md) is (md >= blanks), (gold, page, md)
