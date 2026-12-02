@@ -93,7 +93,7 @@ def test_bare_number_after_a_binary_sign(page, expect, point):
 
 
 MATH_SELF = ["5 \\[-10\\]", "x \\[-10\\]", "5 $-10$", "5 \\(-10\\)"]
-MATH_SELF_GLUED = ["5\\[-0\\]", "5$-0$"]  # already failing at c31 (not the Sign-token rule): known deviation
+MATH_SELF_GLUED = ["5\\[-0\\]", "5$-0$"]
 
 
 @pytest.mark.parametrize("text", MATH_SELF)
@@ -103,11 +103,6 @@ def test_a_math_span_with_a_minus_matches_itself_after_a_number(text, point):
     assert _hit(text, text, point)
 
 
-@pytest.mark.xfail(
-    reason="glued Number before a math span with a minus: known deviation, "
-           "deferred to after 1.10.0; fails at c31 too, the oracle passes)",
-    strict=False,
-)
 @pytest.mark.parametrize("text", MATH_SELF_GLUED)
 def test_glued_number_before_a_math_minus_matches_itself(text):
     assert _hit(text, text, "Words")
