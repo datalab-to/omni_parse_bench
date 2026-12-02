@@ -225,6 +225,7 @@ def _glyph_after_integer(tokens: list[Token], i: int, t: Token, rules: frozenset
 
 
 _UNIT_DOTS = "\u00b7\u2219\u22c5"
+_UNIT_OPERATORS = "/" + _UNIT_DOTS
 
 
 _MATH_RAISED_DIGITS = regex.compile(
@@ -242,7 +243,12 @@ def _exp_unit(tokens: list[Token], i: int) -> bool:
     if nxt is not None and nxt.cls == MARK and nxt.text.isdigit() and len(nxt.text) <= 2:
         return True  # `m<sup>2</sup>`: the exponent as markup is the exponent of `m²`
     if nxt is not None and nxt.cls == MATH and _MATH_RAISED_DIGITS.fullmatch(nxt.text):
-        return True  # `m$^2$`: the exponent in math is the exponent of `m²`
+        # `m$^2$`: the exponent in math is the exponent of `m²`; a reserved word (`MA$^{6}$`) is a unit only
+        # after a unit operator, elsewhere a word with a footnote digit
+        return not quantity.reserved(t.text) or (
+            i > 0 and tokens[i - 1].cls == SYM and tokens[i - 1].text in _UNIT_OPERATORS
+            and tokens[i - 1].end == t.start
+        )
     if nxt is None or nxt.cls != SYM:
         return False
     if nxt.text in quantity._SUP_GLYPHS:
@@ -265,6 +271,13 @@ def _math_exp_unit(pieces, x: int, tokens: list[Token]) -> bool:
         return False
     if x + 1 >= len(pieces):
         return False
+    b = x - 1
+    while b >= 0 and pieces[b][0] == i and pieces[b][1].cls == SPACE and "mathblank" in pieces[b][1].markup:
+        b -= 1  # the blanks the span's reading puts between its parts
+    if quantity.reserved(t.text) and not (
+        b >= 0 and pieces[b][0] == i and pieces[b][1].cls == SYM and pieces[b][1].text in _UNIT_OPERATORS
+    ):
+        return False  # a reserved word is a unit only after a unit operator
     j, nxt = pieces[x + 1]
     return j == i and nxt.start == t.end and nxt.cls == SYM and nxt.text in quantity._SUP_GLYPHS
 
