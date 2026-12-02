@@ -234,6 +234,17 @@ _MATH_RAISED_DIGITS = regex.compile(
 )
 
 
+def _unit_context(tokens: list[Token], i: int) -> bool:
+    """Whether the word `i` stands in a unit context: glued after a unit operator, or after a number (glued
+    or across one blank)."""
+    if i == 0:
+        return False
+    prev = tokens[i - 1]
+    if prev.end == tokens[i].start:
+        return (prev.cls == SYM and prev.text in _UNIT_OPERATORS) or prev.cls == QTY
+    return prev.cls == SPACE and i > 1 and tokens[i - 2].cls == QTY
+
+
 def _exp_unit(tokens: list[Token], i: int) -> bool:
     """ a word that is an exact unit spelling and carries its exponent (`m²`, or after a unit
     operator `K-1`, `K⁻¹`) is that unit: its letters are exact at every level, a case change is no edit."""
@@ -241,19 +252,17 @@ def _exp_unit(tokens: list[Token], i: int) -> bool:
     if t.cls != WORD or quantity.identity(t.text, fold=False) is None:
         return False
     nxt = tokens[i + 1] if i + 1 < len(tokens) and tokens[i + 1].start == t.end else None
+    # a reserved word (`MA<sup>6</sup>`, `MA⁶`, `MA$^{6}$`) is a unit only after a unit operator or a number,
+    # elsewhere a word with a footnote digit
+    bound = not quantity.reserved(t.text) or _unit_context(tokens, i)
     if nxt is not None and nxt.cls == MARK and nxt.text.isdigit() and len(nxt.text) <= 2:
-        return True  # `m<sup>2</sup>`: the exponent as markup is the exponent of `m²`
+        return bound  # `m<sup>2</sup>`: the exponent as markup is the exponent of `m²`
     if nxt is not None and nxt.cls == MATH and _MATH_RAISED_DIGITS.fullmatch(nxt.text):
-        # `m$^2$`: the exponent in math is the exponent of `m²`; a reserved word (`MA$^{6}$`) is a unit only
-        # after a unit operator, elsewhere a word with a footnote digit
-        return not quantity.reserved(t.text) or (
-            i > 0 and tokens[i - 1].cls == SYM and tokens[i - 1].text in _UNIT_OPERATORS
-            and tokens[i - 1].end == t.start
-        )
+        return bound  # `m$^2$`: the exponent in math is the exponent of `m²`
     if nxt is None or nxt.cls != SYM:
         return False
     if nxt.text in quantity._SUP_GLYPHS:
-        return True  # `m²`
+        return bound  # `m²`
     after = tokens[i + 2] if i + 2 < len(tokens) and tokens[i + 2].start == nxt.end else None
     negative = after is not None and after.cls == QTY and (
         (nxt.text in "-\u2212\u207b" and after.canon[:1] in "-\u2212" and len(after.canon) == 2)
