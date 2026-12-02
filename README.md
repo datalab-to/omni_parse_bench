@@ -118,8 +118,11 @@ A test belongs to one of four families; the first three make the headline, their
 | `no_excess_repeats` | no passage of 16 words is repeated more often than the page prints its words | text |
 | `present` with `{"absent": true}` | a known wrong reading (text under a redaction, the next page's first line) is not in the output | text |
 | `table_cell` | this cell sits under these headings and beside these neighbors | tables |
+| `table_shape` | the page's tables are not mostly empty cells, hold no block markup in a cell, and are no more than N | tables |
 | `layout_kind` | the block holding this line is a heading, text or table | layout |
 | `layout_absent` | no block on the page is a heading, table or another listed kind (a blank page) | layout |
+| `list_markers` | a numbered list keeps its numbers, not collapsed into bullets (reported beside the headline) | format |
+| `code_block` | code is set as code, with its first and last line and a line count in bounds (reported beside the headline) | format |
 | `format` | this span of text is bold, italic, underlined, struck through, superscript or subscript, and the words around it are not (reported beside the headline) | format |
 
 Tags (`handwriting`, `math`, `table`, `rotated`, script and language codes, and more) never decide a verdict; they only slice results. A failed page counts with all its tests failed.

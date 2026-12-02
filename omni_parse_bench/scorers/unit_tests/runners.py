@@ -13,8 +13,8 @@ from typing import Any
 from omni_parse_bench.math import marks
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import (
-    blank_fields, empty_page, layout_format, no_excess, numbers, repeat, schema, table_cells, text_claims,
-    verbatim,
+    blank_fields, empty_page, format_structure, layout_format, no_excess, numbers, repeat, schema,
+    table_cells, table_shape, text_claims, verbatim,
 )
 
 Mark = tuple[bool, str]                            # passed, and why not
@@ -34,10 +34,11 @@ def present(t: text_claims.Present, v: views.Html) -> Mark:
 def negative(params: Any) -> bool:
     """Whether a test only says what the output must not hold, so that an empty output passes it by writing
     nothing: the rows of `schema` whose gate is `blank` (`present` with `{"absent": true}`,
-    `no_excess_repeats`, `layout_absent`). Every other type needs a positive reading (its text, cell, anchor
-    or kind) and fails an empty output already."""
+    `no_excess_repeats`, `layout_absent`, `table_shape`). Every other type needs a positive reading (its text,
+    cell, anchor or kind) and fails an empty output already."""
     kinds = {text_claims.Present: "present", no_excess.NoExcessRepeats: "no_excess_repeats",
              layout_format.LayoutAbsent: "layout_absent"}
+    kinds[table_shape.TableShape] = "table_shape"
     name = kinds.get(type(params))
     return name is not None and schema.variant(name, params).gate == schema.BLANK
 
@@ -140,6 +141,9 @@ TYPES: dict[str, tuple[type, Runner]] = {
     "layout_kind": (layout_format.LayoutKind, layout_format.layout_kind),
     "layout_absent": (layout_format.LayoutAbsent, layout_format.layout_absent),
     "format": (layout_format.Format, layout_format.format_mark),
+    "table_shape": (table_shape.TableShape, table_shape.table_shape),
+    "list_markers": (format_structure.ListMarkers, format_structure.list_markers),
+    "code_block": (format_structure.CodeBlock, format_structure.code_block),
 }
 
 
@@ -159,6 +163,8 @@ VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
                "of "
                f"marks and absent, distinct kinds of {marks.KINDS} (a span is not both superscript and "
                "subscript), and a context with a letter or digit when its span has fewer than 3"),
+    "code_block": (lambda t: 1 <= t.min_lines <= t.max_lines,
+                   "min_lines must be a whole number from 1, and max_lines at least min_lines"),
     "layout_kind": (lambda t: bool(t.content.place) and t.kind in views.LABELS,
                     f"its content needs a place, and its kind must be one of {views.LABELS}"),
 }

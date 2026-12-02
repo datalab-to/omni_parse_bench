@@ -644,6 +644,73 @@ fm-a-copy	pass
 fm-spacing-edge	pass
 fm-case-blind	pass
 fm-neg-all-copies	fail	the span carries ['bold']
+## table-shape-ignored
+ts-few-cells	pass
+ts-at-ratio	pass
+ts-pooled	pass
+ts-image-cell	pass
+ts-inline	pass
+ts-block-outside	pass
+ts-two-tables	pass
+ts-no-table	pass
+ts-blank-page	pass
+## table-shape-blind
+ts-filler-cells	pass
+ts-split-cells	pass
+## table-shape-penalized
+ts-bloat	fail	36 of 40 cells are empty (90%), more than 50%
+ts-no-visible-text	fail	20 of 20 cells are empty (100%), more than 50%
+ts-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
+ts-p-in-cell	fail	a <p> in a cell: 'a b'
+ts-list-in-cell	fail	a <ul> in a cell: 'a' (and 1 more)
+ts-table-in-cell	fail	a <table> in a cell: 'a'
+ts-br-run	fail	a <br><br> in a cell: 'a b'
+ts-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
+ts-too-many-tables	fail	3 tables, more than 2
+ts-nested-table	fail	2 tables, more than 1
+ts-each-setting	fail	25 of 26 cells are empty (96%), more than 10%; a <p> in a cell: '' (and 24 more); 2 tables, more than 1
+## list-markers-ignored
+lm-ol	pass
+lm-dot	pass
+lm-paren	pass
+lm-letter	pass
+lm-lines	pass
+lm-renumbered	pass
+lm-in-ul	pass
+lm-folded	pass
+## list-markers-blind
+lm-wrong-numbers	pass
+lm-ol-style-none	pass
+## list-markers-penalized
+lm-ul	fail	item 1 'alpha one' is a bullet list item, not numbered
+lm-bullet-glyph	fail	item 1 'alpha one' is marked '•', not numbered
+lm-dash	fail	item 1 'alpha one' is marked '-', not numbered
+lm-unmarked	fail	item 1 'alpha one' is unmarked, not numbered
+lm-one-bullet	fail	item 2 'beta two' is marked '-', not numbered
+lm-missing	fail	item 3 'gamma three' is not on a line after the previous item's
+lm-order	fail	item 2 'beta two' is not on a line after the previous item's
+lm-prefix-word	fail	item 1 'alpha one' is not on a line after the previous item's
+lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
+## code-block-ignored
+cb-pre	pass
+cb-fence	pass
+cb-code-br	pass
+cb-spacing	pass
+cb-trailing	pass
+cb-before	pass
+cb-bounds	pass
+cb-a-copy	pass
+## code-block-blind
+cb-wrong-middle	pass
+cb-other-code	pass
+## code-block-penalized
+cb-paragraph	fail	no <pre> or <code> element has 'def f(x):' as a line
+cb-raw-newlines	fail	no <pre> or <code> element has 'def f(x):' as a line
+cb-too-short	fail	the code has 3 lines, not 4 to 9
+cb-too-long	fail	the code has 9 lines, not 1 to 3
+cb-truncated	fail	its last line is 'ret', not 'return y'
+cb-cut-lines	fail	its last line is 'y = x + 1', not 'return y'
+cb-no-first	fail	no <pre> or <code> element has 'def f(x):' as a line
 ## cell-ignored
 cell-match	pass
 cell-case	pass

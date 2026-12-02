@@ -2,7 +2,7 @@
 built on it."""
 from __future__ import annotations
 
-from omni_parse_bench.scorers.unit_tests import no_excess
+from omni_parse_bench.scorers.unit_tests import format_structure, no_excess, table_shape
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
@@ -30,7 +30,7 @@ FLAGS = ("empty", "end")
 RELATIONS = ("up", "down", "left", "right", "top_heading", "left_heading", "right_heading")
 # The roles of each test type's args, the content it compares. Not `vocab.ROLES`, which are tags.
 ARG_ROLES = schema.roles()   # the table of the contract (schema.py)
-LISTS = frozenset({"headings", "row_groups", "stops"})   # roles that take a list of args
+LISTS = frozenset({"headings", "row_groups", "stops", "items"})   # roles that take a list of args
 REQUIRED = schema.required()
 
 
@@ -431,7 +431,68 @@ def _layout_absent(where: str, args: Mapping[str, Any],
     return layout_format.LayoutAbsent(tuple(kinds))
 
 
-_BUILDERS = {"present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,
+def _exact_texts(where: str, test_type: str, args: Mapping[str, Any], roles: Iterable[str]) -> list[str]:
+    """The texts of text args that must be exact (`max_diffs` 0, no place, no exact_case)."""
+    out = []
+    for r in roles:
+        for a in args[r] if isinstance(args[r], list) else [args[r]]:
+            if set(a) != {"text", "max_diffs"} or a["max_diffs"] != 0:
+                raise ValueError(f"{where}: {test_type}'s {r} is text and max_diffs 0 only")
+            out.append(a["text"])
+    return out
+
+
+def _int(v: Any) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _table_shape(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> table_shape.TableShape:
+    """A table_shape test's parameters, checked (its args are none): settings a non-empty subset of
+    `max_empty_cell_ratio` (a number from 0 up to, not including, 1), `no_block_in_cell` (true) and
+    `max_tables` (a whole number, 0 or more)."""
+    known = {"max_empty_cell_ratio", "no_block_in_cell", "max_tables"}
+    if not settings or set(settings) - known:
+        raise ValueError(f"{where}: table_shape's settings are one or more of {sorted(known)}, not "
+                         f"{sorted(settings)}")
+    ratio = settings.get("max_empty_cell_ratio")
+    if "max_empty_cell_ratio" in settings and not (
+            isinstance(ratio, (int, float)) and not isinstance(ratio, bool) and 0 <= ratio < 1):
+        raise ValueError(f"{where}: table_shape's max_empty_cell_ratio is a number from 0 up to 1, "
+                         f"not {ratio!r:.80}")
+    if "no_block_in_cell" in settings and settings["no_block_in_cell"] is not True:
+        raise ValueError(f"{where}: table_shape's no_block_in_cell is true, or left out")
+    if "max_tables" in settings and not (_int(settings["max_tables"]) and settings["max_tables"] >= 0):
+        raise ValueError(f"{where}: table_shape's max_tables is a whole number, 0 or more, "
+                         f"not {settings['max_tables']!r:.80}")
+    return table_shape.TableShape(None if ratio is None else float(ratio), "no_block_in_cell" in settings,
+                                  settings.get("max_tables"))
+
+
+def _list_markers(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]
+                  ) -> format_structure.ListMarkers:
+    """A list_markers test's parameters: no settings; `items` two or more exact texts, each without its
+    marker, in reading order."""
+    _no(where, settings)
+    items = _exact_texts(where, "list_markers", args, ["items"])
+    if len(items) < 2:
+        raise ValueError(f"{where}: list_markers' items are two or more, the texts of a list's items")
+    return format_structure.ListMarkers(tuple(items))
+
+
+def _code_block(
+    where: str, args: Mapping[str, Any], settings: Mapping[str, Any],
+) -> format_structure.CodeBlock:
+    """A code_block test's parameters: `first` and `last` exact texts; settings exactly `min_lines` and
+    `max_lines`, whole numbers."""
+    if set(settings) != {"min_lines", "max_lines"} or not all(_int(x) for x in settings.values()):
+        raise ValueError(f"{where}: code_block's settings are exactly {{min_lines, max_lines}}, whole "
+                         f"numbers, not {settings!r:.80}")
+    first, last = _exact_texts(where, "code_block", args, ["first", "last"])
+    return format_structure.CodeBlock(first, last, settings["min_lines"], settings["max_lines"])
+
+
+_BUILDERS = {"table_shape": _table_shape, "list_markers": _list_markers, "code_block": _code_block,
+             "present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,
              "verbatim": _verbatim,
              "no_excess_repeats": _no_excess_repeats, "layout_kind": _layout_kind,
              "layout_absent": _layout_absent,

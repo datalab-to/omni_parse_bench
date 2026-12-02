@@ -9,7 +9,7 @@ An output with no tag is run as `<p>output</p>`; the page shows it bare.
 """
 from __future__ import annotations
 
-from omni_parse_bench.scorers.unit_tests import no_excess
+from omni_parse_bench.scorers.unit_tests import format_structure, no_excess, table_shape as shape_runner
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
@@ -228,6 +228,29 @@ def cell(label, mark, rule, gold, out, md=0, headings=(), section=None, row_grou
     t = table_cells.TableCell(gold, rel, md, tuple(headings), section, tuple(row_groups), shapes)
     return verdict(label, mark, rule, ", ".join(shown), out,
                    lambda: _v(table_cells.table_cell(t, views.html(out))), **kw)
+
+
+def table_shape(label, mark, rule, out, ratio=None, blocks=False, tables=None, blank=False, **kw) -> Case:
+    """`table_shape` with the settings it is given; `out` is html."""
+    given = ([f"`max_empty_cell_ratio` {ratio}"] if ratio is not None else []) + (
+        ["`no_block_in_cell`"] if blocks else []) + ([f"`max_tables` {tables}"] if tables is not None else [])
+    t = shape_runner.TableShape(ratio, blocks, tables)
+    return verdict(label, mark, rule, ", ".join(given) + (BLANK_NOTE if blank else ""), out,
+                   lambda: _v(R.run("table_shape", t, views.html(out), blank)), **kw)
+
+
+def list_markers(label, mark, rule, items, out, **kw) -> Case:
+    """`list_markers`: `items` are the texts of the list's items, without their markers."""
+    t = format_structure.ListMarkers(tuple(items))
+    return verdict(label, mark, rule, ", ".join(code(i) for i in items), out,
+                   lambda: _v(format_structure.list_markers(t, views.html(out))), **kw)
+
+
+def code_block(label, mark, rule, first, last, lo, hi, out, **kw) -> Case:
+    """`code_block`: the code's first and last lines and its bounds on the line count."""
+    t = format_structure.CodeBlock(first, last, lo, hi)
+    return verdict(label, mark, rule, f"{code(first)} to {code(last)}, {lo} to {hi} lines", out,
+                   lambda: _v(format_structure.code_block(t, views.html(out))), **kw)
 
 
 PLACE = ((0.2, 0.2, 0.6, 0.25),)

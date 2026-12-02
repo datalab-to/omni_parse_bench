@@ -27,15 +27,18 @@ READS = {
     "layout_kind": "blocks",
     "layout_absent": "blocks",
     "format": "html",
+    "table_shape": "html",
+    "list_markers": "html",
+    "code_block": "html",
 }
 
 # test type -> the capability it measures. The headline is the mean of the families' scores (each
 # family's flat over its tests), so how many tests a family has never sets its weight (docs/design.md).
 FAMILIES = {
     "present": "text", "order": "text", "repeat": "text", "page_near_empty": "text", "verbatim": "text",
-    "no_excess_repeats": "text", "table_cell": "tables",
+    "no_excess_repeats": "text", "table_cell": "tables", "table_shape": "tables",
     "layout_kind": "layout", "layout_absent": "layout",
-    "format": "format",
+    "format": "format", "list_markers": "format", "code_block": "format",
 }
 # The families in the order a summary lists them, so two runs' summaries read alike.
 FAMILY_ORDER = tuple(dict.fromkeys(FAMILIES.values()))

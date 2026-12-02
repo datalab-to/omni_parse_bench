@@ -25,11 +25,14 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 | `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | 0 | [no_excess_repeats.md](no_excess_repeats.md) |
 | `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | 0 | [present-absent.md](present-absent.md) |
 | `table_cell` | a table has this cell, with these neighbours and headings | tables | 5,386 | [table_cell.md](table_cell.md) |
+| `table_shape` | the output's tables are not mostly empty cells, hold no block markup in a cell, and are no more than N | tables | 0 | [table_shape.md](table_shape.md) |
 | `layout_kind` | the layout block on this line has this label | layout | 2,403 | [layout_kind.md](layout_kind.md) |
 | `layout_absent` | no layout block on the page has one of these labels | layout | 0 | [layout_absent.md](layout_absent.md) |
+| `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | 0 | [list_markers.md](list_markers.md) |
+| `code_block` | code is set as code, with this first and last line and a line count in bounds | format | 0 | [code_block.md](code_block.md) |
 
-Counts are of the published dataset: 16,288 tests on 2,937 pages. The first ten rows read the page's `html`
-output; `layout_kind` and `layout_absent` read its `blocks`.
+Counts are of the published dataset: 16,288 tests on 2,937 pages. Every row but `layout_kind` and
+`layout_absent` reads the page's `html` output; those two read its `blocks`.
 
 <!-- cases:readme-scoring -->
 | rule | input | reads as | case |
@@ -98,12 +101,12 @@ and in the case files under [tests/scoring_probes](../../tests/scoring_probes/).
 ## Empty output
 
 A test that only says what the output must not hold (`present` with `{"absent": true}`, `no_excess_repeats`,
-`layout_absent`) fails an output with nothing in it: html with no character a reader sees outside image
+`layout_absent`, `table_shape`) fails an output with nothing in it: html with no character a reader sees outside image
 descriptions (as `page_near_empty` counts), or no block at all. It is a floor, not a guard: one stray character, or
 one block with no text, is an output, and passes. A page that carries a `layout_absent` test must also carry a
 `page_near_empty` test (the loader refuses one that does not), so that its honest empty answer is not failed. Every other test
 type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: when
-the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes these three. So an
+the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes these four. So an
 empty output, on a page that is not blank, passes no test but `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks
 the page to be blank). Each type's page gives its cases.
 
@@ -113,7 +116,8 @@ the page to be blank). Each type's page gives its cases.
   [present-latex.md](present-latex.md), [order.md](order.md), [repeat.md](repeat.md),
   [page_near_empty.md](page_near_empty.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
   [present-absent.md](present-absent.md), [format.md](format.md),
-  [table_cell.md](table_cell.md), [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md): one page per test, each with the same shape:
+  [table_cell.md](table_cell.md), [table_shape.md](table_shape.md), [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md),
+  [list_markers.md](list_markers.md), [code_block.md](code_block.md): one page per test, each with the same shape:
   what it asks, its rules table, its blind spots.
 - [internals.md](internals.md): how an output becomes the text the tests read: markdown to html, the text
   view, the fold steps, the dollar reader, the edit budget, the hyphen rule, and what a gold must be to load.

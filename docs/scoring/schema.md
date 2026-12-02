@@ -32,6 +32,9 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | table_cell.shape | html | grid | Words | as table_cell, plus a blank side (`empty`) or no text beyond (`end`) for each anchor | all | one, shared by the cell and its roles | fail |
 | layout_kind | blocks | blocks | off chain (label order) | the holder of place has label <= expected | unique | - | fail |
 | layout_absent | blocks | blocks | off chain (label order) | a block whose label <= a forbidden kind | not_exists | - | blank |
+| table_shape | html | grid + markup | off chain | empty cells over all cells (20 or more), block markup in a cell, table elements | not_exists | - | blank |
+| list_markers | html | markup lines | off chain | each item is a line, in order, of an ol item or after a written marker | all | 0 | fail |
+| code_block | html | markup lines | off chain | a pre or code element has first as a line; the lines from it number within the bounds; the last is last | exists | 0 | fail |
 | format | html | marks | Words | context match; the span carries the marks; no spill | exists | 0 | fail |
 | format.absent | html | marks | Words | context match (locator); the span carries a forbidden mark (claim) | locator_and_not_exists | 0 | fail |
 
