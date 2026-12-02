@@ -315,7 +315,7 @@ def cells(
         # a lowered or raised digit glyph inside a word (`2SO₂`, `2SO²`) is the digit of the word, as the
         # page's `<sub>` or `<sup>` digit is
         for x, c in enumerate(out):
-            if c.kind != "d" or tokens[c.tok].cls != WORD:
+            if c.kind != "d" or tokens[c.tok].cls != WORD or tokens[c.tok].math:
                 continue
             if cased and c.sym in _SUBSCRIPTS:
                 out[x] = c._replace(sym=str(ord(c.sym) - 0x2080), kind="z")
