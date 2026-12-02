@@ -14,6 +14,7 @@ from ...reading import reader
 from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell
 from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .exponents import _exp_context
+from .lists import _in_math_bracket
 from .units import _signed_after_unit
 from .roles import _glued, _inside_word, _sign_of_word
 from .spacing import _BULLETS, _block_wrap
@@ -45,7 +46,7 @@ def _symbol_cells(
     glue = "glue_edges" in rules and word
     wrap_edge = "wrap_edge" in rules and edges
     kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
-    if inside is not None and t.cls == SYM and body == "," and inside[i]:
+    if inside is not None and t.cls == SYM and body == "," and (inside[i] or _in_math_bracket(inside, i, t)):
         kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
     for j, c in enumerate(parts):
         first = j == 0 or not edges or (glue and _glued(parts[j - 1], parts[j]))

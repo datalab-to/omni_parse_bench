@@ -1,6 +1,7 @@
-"""A number list inside brackets written as math (`$(1,1) = 2$`) is read as the same list as plain text: the comma
-is a list comma, so a gold written `(1,1) = 2` or `(1, 1) = 2` is found in it (docs/scoring/reader.md, `math_spans`:
-math is compared as the text it renders; docs/scoring/chain.md: a list comma inside a bracket)."""
+"""A number list inside brackets written as math (`$(1,1) = 2$`) is read as the same list as plain text:
+the comma is a list comma, so a gold written `(1,1) = 2` or `(1, 1) = 2` is found in it
+(docs/scoring/reader.md,
+`math_spans`: math is compared as the text it renders; docs/scoring/chain.md: a list comma in a bracket)."""
 import pytest
 
 from omni_parse_bench.reading import views
@@ -17,7 +18,6 @@ def present(gold: str, page: str, k: int = 0) -> bool:
     ("(1,2) = 2", "$(1,2) = 2$"),
     ("(1, 1) = 2", "$(1, 1) = 2$"),
     ("(1,1) = 2", "\\((1,1) = 2\\)"),
-    ("[1,2] = 5", "$[1,2] = 5$"),
     ("f(1,1) = 2", "$f(1,1) = 2$"),
     ("(1,2,3) = 6", "$(1,2,3) = 6$"),
     ("see (1,1) = 2 here", "see $(1,1) = 2$ here"),

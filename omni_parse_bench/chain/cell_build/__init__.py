@@ -56,7 +56,7 @@ from .spacing import (
     _underscore_runs,
 )
 from .words import _dash_and_code_flags, _gold_word_bundles, _lower, _phrase_script_starts, _symbol_cells
-from .lists import _bracket_context, _split_lists
+from .lists import _bracket_context, _math_brackets, _split_lists
 
 
 def cells(
@@ -88,6 +88,7 @@ def cells(
         pieces = _glyph_marks(pieces, tokens)
     inside = _bracket_context(tokens) if "quantity_spec" in rules else None
     if inside is not None:
+        inside = _math_brackets(inside, pieces)
         pieces = list(_split_lists(tokens, pieces, inside))
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
     mixed: list[int] = []  # the implied boundary cells of a mixed number written with a fraction glyph

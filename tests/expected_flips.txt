@@ -9,19 +9,3 @@
 
 
 
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[0-(1,1) = 2-$(1,1) = 2$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[0-(1,2) = 2-$(1,2) = 2$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[0-(1, 1) = 2-$(1, 1) = 2$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[0-(1,1) = 2-\\((1,1) = 2\\)] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[0-[1,2] = 5-$[1,2] = 5$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[0-f(1,1) = 2-$f(1,1) = 2$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[0-(1,2,3) = 6-$(1,2,3) = 6$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[0-see (1,1) = 2 here-see $(1,1) = 2$ here] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[1-(1,1) = 2-$(1,1) = 2$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[1-(1,2) = 2-$(1,2) = 2$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[1-(1, 1) = 2-$(1, 1) = 2$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[1-(1,1) = 2-\\((1,1) = 2\\)] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[1-[1,2] = 5-$[1,2] = 5$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[1-f(1,1) = 2-$f(1,1) = 2$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[1-(1,2,3) = 6-$(1,2,3) = 6$] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
-tests/test_math_cell_list_comma.py::test_a_list_in_brackets_written_as_math_is_found_by_the_plain_gold[1-see (1,1) = 2 here-see $(1,1) = 2$ here] # fix-math-cell-comma: a list comma inside brackets in a math cell is a list comma, as in plain text
