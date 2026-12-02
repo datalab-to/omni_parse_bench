@@ -41,6 +41,7 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 | `table_shape` | the output's tables are not mostly empty cells, hold no block markup in a cell, and are no more than N | tables | 0 | [table_shape.md](table_shape.md) |
 | `layout_kind` | the layout block on this line has this label | layout | 2,403 | [layout_kind.md](layout_kind.md) |
 | `layout_absent` | no layout block on the page has one of these labels | layout | 0 | [layout_absent.md](layout_absent.md) |
+| `format` | this span carries (or lacks) these marks | format | 0 | [format.md](format.md) |
 | `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | 0 | [list_markers.md](list_markers.md) |
 | `code_block` | code is set as code, with this first and last line and a line count in bounds | format | 0 | [code_block.md](code_block.md) |
 
