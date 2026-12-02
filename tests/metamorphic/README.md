@@ -7,7 +7,7 @@ Each promise is a *relation*: change a page, or a test, in a way that should not
 known way), and the verdict should follow. Example: putting a passing answer in bold must not make its test
 fail.
 
-- The certificate lists the 273 relations its authors selected: 272 hold and 1 deviates. It is not every
+- The certificate lists the 273 relations its authors selected: 273 hold and none deviates. It is not every
   relation of the scorer (see [Not covered](#not-covered)).
 - It is generated from the tests. CI fails if it is out of date, or if a status disagrees with its test.
 - This page is enough to read it. Links to `docs/scoring` add detail only.
@@ -315,4 +315,4 @@ Reference only; the sections above do not need it until a term is unfamiliar.
   - CI tries at most 300 examples per test, the same ones every run.
   - `HYPOTHESIS_PROFILE=deep` tries 5,000 new ones. CI never runs it.
 - **strict xfail**: a test marked as expected to fail. If it passes, pytest reports a failure.
-  The one deviation (M57b, until fix-m57b merges) gives one expected failure.
+  No relation deviates, so none is a strict xfail (a strict xfail would mark a relation the scorer does not keep).
