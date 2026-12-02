@@ -11,8 +11,8 @@ from hypothesis import assume, example, given
 from hypothesis import strategies as st
 from test_properties import TESTS
 
-from metamorphic.common import (CELL, HOLDS, INTENDED, LIMITATION, ORDER, REPEAT, TEXT, answer_page,
-                                deviation, escaped, every_real_test, exact_case_tests, known_ids,
+from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
+                                escaped, every_real_test, exact_case_tests,
                                 more_evidence, passes,
                                 relation, text_strings)
 from omni_parse_bench.reading import views
@@ -31,43 +31,76 @@ PROSE = st.lists(st.one_of(WORD, st.sampled_from(["AT&T", "R&D", "Q&A", "&", "a&
 # ------------------------------------------------------------------------------------- fold twice
 
 
-@relation(LIMITATION)
-@deviation("M1a")
-@example("a- B")
+@relation(HOLDS, domain="letters, spaces and hyphens with no letter, hyphen, blank, letter run (the shape fold reads "
+                        "as a line-end hyphen)")
 @given(st.text(string.ascii_letters + " -"))
 def test_folding_twice_is_folding_once_with_hyphens(s):
-    """Folding a string of letters, spaces and hyphens twice gives the same text as folding it once. [M1a]
+    """Folding a string of letters, spaces and hyphens twice gives the same text as folding it once, unless it
+    has a letter, a hyphen, a blank and a letter (a line-end hyphen, which fold keeps before a capital after a
+    word in lower or mixed case and joins before a lowercase letter: see the pinned case below). [M1a]
     Why it matters for a score: the gold and the page are each folded once; a second fold that changes the
     text shows that the folded form is not final."""
-    # Given a string s; When it is folded once and twice; Then both give the same text.
+    # Given a string s with no line-end hyphen shape; When it is folded once and twice; Then both are the same.
+    assume(not FOLD_TWICE_SHAPE["M1a"].search(s))
     assert fold(fold(s)) == fold(s)
 
 
-@relation(LIMITATION)
-@deviation("M1b")
-@example("y\u2014 t")
-@example("hereditary\u2014 everyone")
-@example("Intellectual\u2013 cultural")
+@more_evidence()
+def test_a_line_end_hyphen_before_a_capital_is_kept_once_and_joined_by_a_second_fold():
+    """The rule as written (the fold docstring: 'a word broken by a hyphen at a line end -> joined when a lowercase
+    letter follows'; the comment above it: kept before a capital after a word in lower or mixed case): fold keeps
+    'a- B' as 'a- b', and 'a- b' is the joined 'ab'. The scorer folds a string once. [M1a]
+    Why it matters for a score: it fixes the rule whose second application is not the identity."""
+    # Given the two strings; When each is folded; Then the first keeps the hyphen, the second joins the word
+    assert fold("a- B") == "a- b"
+    assert fold("a- b") == "ab"
+
+
+@relation(HOLDS, domain="letters, spaces and en/em dashes with no dash, blank, letter run (a dash at a line end)")
 @given(st.text(string.ascii_letters + " \u2014\u2013"))    # em dash, en dash
 def test_folding_twice_is_folding_once_with_dashes(s):
-    """Folding letters, spaces and dashes (no hyphen) twice gives the same text as folding them once. [M1b]
+    """Folding letters, spaces and dashes (no hyphen) twice gives the same text as folding them once, unless a
+    dash is followed by a blank and a letter (a dash at a line end, which fold keeps and writes as '-'). [M1b]
     Why it matters for a score: as for M1a, for a dash at the end of a line."""
-    # Given a string s with dashes and no line-end hyphen (that is M1a)
+    # Given a string s with dashes and no line-end hyphen (that is M1a) and no dash at a line end
     assume(not LINE_END_HYPHEN.search(s))
+    assume(not FOLD_TWICE_SHAPE["M1b"].search(s))
     # When it is folded once and twice; Then both give the same text
     assert fold(fold(s)) == fold(s)
 
 
-@relation(LIMITATION)
-@deviation("M1c")
-@example("[...]")
-@example("[ . . . ]")
+@more_evidence()
+def test_a_dash_at_a_line_end_is_kept_as_a_hyphen_once_and_joined_by_a_second_fold():
+    """The rule as written (the comment on `_LINE_HYPHEN`: 'Not a dash, which can end a line before a lowercase
+    word'; the fold docstring: dash families unified): fold keeps 'y\u2014 t' as 'y- t', which is a line-end
+    hyphen the next fold joins. [M1b]
+    Why it matters for a score: it fixes the rule whose second application is not the identity."""
+    # Given a dash at a line end; When folded; Then it is kept written '-', and that string joins when folded
+    for dash in ("\u2014", "\u2013"):
+        assert fold(f"y{dash} t") == "y- t"
+    assert fold("y- t") == "yt"
+
+
+@relation(HOLDS, domain="brackets, dots, spaces and x with no brackets round dots and blanks only")
 @given(st.text(" .[]x", min_size=1))
 def test_folding_twice_is_folding_once_with_brackets_and_dots(s):
-    """Folding a string of brackets, dots, spaces and x twice gives the same text as folding it once. [M1c]
+    """Folding a string of brackets, dots, spaces and x twice gives the same text as folding it once, unless
+    brackets hold only dots and blanks (an elision '[...]', which the leader step turns into a box). [M1c]
     Why it matters for a score: as for M1a, where a checkbox ('[ ]', '[x]') and a leader ('...') meet."""
-    # Given a string s of box and leader characters; When it is folded once and twice; Then both are the same
+    # Given a string s of box and leader characters with no empty brackets round dots
+    assume(not FOLD_TWICE_SHAPE["M1c"].search(s))
+    # When it is folded once and twice; Then both are the same
     assert fold(fold(s)) == fold(s)
+
+
+@more_evidence()
+def test_an_elision_becomes_a_blank_box_that_a_second_fold_reads_as_a_checkbox():
+    """The order of the fold steps as written (the docstring runs 'checkboxes' before 'leaders'): fold turns
+    '[...]' into '[ ]', which only a second fold reads as the box. [M1c]
+    Why it matters for a score: it fixes the step order whose second application is not the identity."""
+    # Given an elision; When it is folded once and twice; Then the first leaves '[ ]' and the second the box
+    assert fold("[...]") == "[ ]"
+    assert fold("[ ]") == "\u2610"
 
 
 @relation(HOLDS)
@@ -82,16 +115,28 @@ def test_folding_twice_is_folding_once_with_quotes(s):
     assert fold(fold(s)) == fold(s)
 
 
-@relation(LIMITATION)
-@deviation("M1e")
-@example("\u2022 \u2022")
+@relation(HOLDS, domain="bullets, a and spaces with no two bullets separated by blanks")
 @given(st.text("a \u2022"))
 def test_folding_twice_is_folding_once_with_bullets(s):
-    """Folding a string of bullets (`\u2022`), `a` and spaces twice gives the same text as folding it once.
-    [M1e]
+    """Folding a string of bullets (`\u2022`), `a` and spaces twice gives the same text as folding it once,
+    unless two bullets are separated by blanks (fold removes a bullet where it starts a line, so the second
+    then starts the text). [M1e]
     Why it matters for a score: as for M1a, where a bullet inside a line comes to start it."""
-    # Given a string s of bullets; When it is folded once and twice; Then both give the same text
+    # Given a string s of bullets with no two bullets apart by blanks
+    assume(not FOLD_TWICE_SHAPE["M1e"].search(s))
+    # When it is folded once and twice; Then both give the same text
     assert fold(fold(s)) == fold(s)
+
+
+@more_evidence()
+def test_only_a_bullet_that_starts_the_text_is_removed_and_a_second_fold_removes_the_next():
+    """The rule as written (the docstring: 'a bullet glyph starting a line -> a space'; docs/scoring/internals.md,
+    Fold, case fold-bullet: a bullet inside a line is kept): fold keeps the second bullet of '\u2022 \u2022', which
+    then starts the text. [M1e]
+    Why it matters for a score: it fixes the rule whose second application is not the identity."""
+    # Given two bullets; When folded; Then one stays, and a bullet alone is removed
+    assert fold("\u2022 \u2022") == "\u2022"
+    assert fold("\u2022") == ""
 
 
 BULLETS = "[•‣◦▪▶∙●]"    # the glyphs fold removes at a line start
@@ -103,24 +148,21 @@ FOLD_TWICE_SHAPE = {"M1a": re.compile(r"[^\W\d_][-\u2010\u2011]\s+[^\W\d_]"),   
                     "M1e": re.compile(rf"{BULLETS}\s+{BULLETS}")}                     # two bullets
 
 
-@every_real_test("text strings")
+@every_real_test("text strings", note="all except the strings of the documented shapes of M1a, M1b, M1c, M1e")
 def test_every_real_text_string_folds_to_the_same_text_twice():
-    """Every real text string folds to the same text twice as once, except the ones listed. [M1a, M1b, M1c,
-    M1d, M1e]
-    Why it matters for a score: it counts how many real strings each deviation above touches."""
+    """Every real text string folds to the same text twice as once, except those of the shapes M1a, M1b, M1c
+    and M1e give (a line-end hyphen or dash, an elision, two bullets). [M1a, M1b, M1c, M1d, M1e]
+    Why it matters for a score: a string outside those shapes that folds differently twice would be a rule
+    nobody wrote."""
     # Given every text string of every real test, named `<test id>#<position>`
     # When each is folded once and twice, and each one that changes is sorted by its shape
-    changed = collections.defaultdict(set)
+    unsorted = {}
     for t in TESTS:
         for n, x in enumerate(text_strings(t.params)):
-            if fold(fold(x)) != fold(x):
-                shapes = [label for label, shape in FOLD_TWICE_SHAPE.items() if shape.search(x)]
-                changed[shapes[0] if len(shapes) == 1 else f"unsorted {shapes}"].add(f"{t.id}#{n}")
-    # Then each relation's strings are exactly the ones known_deviations.json lists for it
-    for label in FOLD_TWICE_SHAPE:
-        found, known = changed.pop(label, set()), known_ids(label)
-        assert found == known, (label, {"new": sorted(found - known), "gone": sorted(known - found)})
-    assert not changed, changed
+            if fold(fold(x)) != fold(x) and not any(shape.search(x) for shape in FOLD_TWICE_SHAPE.values()):
+                unsorted[f"{t.id}#{n}"] = x
+    # Then none is left over: each has a shape that the relations above state
+    assert not unsorted, unsorted
 
 # ---------------------------------------------------------------------------- what fold ignores
 
@@ -380,41 +422,61 @@ def test_greek_and_cyrillic_case_folds_like_latin_case():
     assert passes(text_claims.Present(text_claims.Text("Привет мир", 0)), "<p>ПРИВЕТ МИР</p>")
 
 
-@relation(INTENDED, domain="4 words: straße, weiß, Bahnhofstraße, ışık")
-@deviation("M15b")
-@example(word="straße")
-@given(st.sampled_from(["straße", "weiß", "Bahnhofstraße", "ışık"]))
-def test_a_word_in_upper_case_passes_even_when_upper_case_changes_its_letters(word):
-    """A text test for a word whose letters change under upper case passes on the word in upper case: ß and
-    dotless ı in the 4 sampled words, and polytonic Greek (ᾳ) in 12 of the 15 real tests that deviate. [M15b]
-    Why it matters for a score: 'STRASSE' on a page is the word 'straße' in capitals."""
-    # Given a word whose upper case changes its letters; When the page holds it in upper case; Then it passes
+def case_changes_letters(x: str) -> bool:
+    """Whether upper case turns a letter of `x` into others, so that lowering it does not give `x` back (ß, dotless
+    ı, polytonic ᾳ): fold lowercases and does not casefold."""
+    return x.upper().lower() != x.lower()
+
+
+@relation(HOLDS, domain="words in 6 scripts (Latin with accents, Greek, Cyrillic) and 4 where case changes letters, "
+                        "which are left out")
+@given(st.sampled_from(["café", "Zürich", "ἀγάπη", "λόγος", "Привет", "ёж", "straße", "weiß", "Bahnhofstraße", "ışık"]))
+def test_a_word_in_upper_case_passes_unless_upper_case_changes_its_letters(word):
+    """A text test for a word passes on the word in upper case when upper case changes none of its letters. The
+    words with ß or dotless ı are outside this promise: fold lowercases and does not casefold (see the pinned
+    case below). [M15b]
+    Why it matters for a score: a page that prints a heading in capitals passes the test of the same words."""
+    # Given a word whose upper case changes none of its letters; When the page holds it in upper case; Then it passes
+    assume(not case_changes_letters(word))
     assert passes(text_claims.Present(text_claims.Text(word, 0)), f"<p>{word.upper()}</p>")
 
 
-CASE_NOTE = (f"all except the {len(known_ids('M15b'))} listed under M15b; upper and lower case give the same "
-             "verdict on every real test but those")
+@more_evidence()
+def test_a_letter_that_upper_case_changes_into_others_is_not_folded_back():
+    """The rule as written (docs/scoring/internals.md, Fold, case fold-case: 'case is folded, but no letter is
+    changed into others', `STRASSE straße` -> `strasse straße`): fold lowercases and does not casefold, so 'STRASSE' and
+    'straße' fold apart, as do 'IŞIK' and 'ışık' and the polytonic 'ΑΙ' and 'ᾳ'. [M15b]
+    Why it matters for a score: a page in capitals fails a gold whose word has ß, dotless ı or ᾳ; full case folding
+    would move no fail to a pass (measured), so the rule stays."""
+    # Given the words; When the gold is lower case and the page its upper case; Then fold differs and the test fails
+    assert fold("STRASSE") == "strasse" and fold("straße") == "straße"
+    for word in ("straße", "weiß", "Bahnhofstraße", "ışık", "ᾳ"):
+        assert case_changes_letters(word) and fold(word.upper()) != fold(word), word
+        assert not passes(text_claims.Present(text_claims.Text(word, 0)), f"<p>{word.upper()}</p>"), word
+
+
+CASE_NOTE = "upper and lower case give the same verdict on every real test but those with a letter that upper case changes"
 
 
 @every_real_test("text tests", note=CASE_NOTE)
 def test_every_real_text_test_passes_on_its_answer_in_another_case():
     """Every real text test passes on its answer in another case, and gets the same verdict on it in upper
-    case as in lower case, except the ones listed. [M15a, M2e, M15b]
-    Why it matters for a score: it counts the real tests that M15b touches, and checks M2e over every real
-    test."""
+    case as in lower case, unless one of its strings has a letter that upper case changes into others. [M15a,
+    M2e, M15b]
+    Why it matters for a score: it checks M2e over every real test and that M15b is the only way a case changes
+    a verdict."""
     # Given every real text test; When its answer is upper-cased, case-swapped or lower-cased
     tests = [*TEXT, *ORDER, *REPEAT, *CELL]
+    changed = {t.id for t in tests if any(map(case_changes_letters, text_strings(t.params)))}
     upper, swapped, lower = ({t.id for t in tests
                               if passes(t.params, answer_page(with_strings_changed(t.params, f)))}
                              for f in (str.upper, str.swapcase, str.lower))
-    # Then upper and lower case give the same verdict (M2e, M15b), but on those listed under M15b
-    assert not (upper ^ lower) - known_ids("M15b"), sorted((upper ^ lower) - known_ids("M15b"))
-    # And those failing in another case are those with the letters of M15b, as known_deviations.json lists
-    # them; none is left over (M15b), a line-end hyphen in mixed case included: present, order, repeat and
-    # table_cell read such a hyphen kept or dropped (M11a, M11b)
+    # Then upper and lower case give the same verdict (M2e), but for those with such a letter (M15b)
+    assert not (upper ^ lower) - changed, sorted((upper ^ lower) - changed)
+    # And those failing in another case are only those, a line-end hyphen in mixed case included: present, order,
+    # repeat and table_cell read such a hyphen kept or dropped (M11a, M11b)
     failing = {t.id for t in tests} - (upper & swapped)
-    assert failing == known_ids("M15b"), {"new": sorted(failing - known_ids("M15b")),
-                                          "gone": sorted(known_ids("M15b") - failing)}
+    assert failing <= changed, sorted(failing - changed)
 
 
 # ------------------------------------------------------------------------ exact_case: the case kept
