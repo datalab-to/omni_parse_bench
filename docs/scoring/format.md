@@ -73,7 +73,7 @@ the like, `\left` and `\right` (case fm-latex-times). A span with a command that
 fences in markdown too) is not read. A script read from maths is evidence for an absent `sub` or `sup` test only: the output
 must show a mark somewhere before a negative test can pass, and `$x_1$` is no mark for an absent bold, italic, underline or
 strike test (case fm-latex-absent-bold). A raised or lowered character is one form however it is
-written (one form: glyph = `<sup>` = math script, Hunter 2026-12-02): a Unicode superscript or subscript glyph (`²`, `₂`,
+written (one form: glyph = `<sup>` = math script): a Unicode superscript or subscript glyph (`²`, `₂`,
 `⁻¹`, `ᵗʰ`, `⁽¹⁾`) carries the `sup` or `sub` mark exactly as `<sup>` and `<sub>` do, and its letter or digit is compared as
 its base character (`²` is `2`; cases fm-unicode-sup, fm-unicode-sub); so does the text of a `<math>` element that holds a
 script, read as the maths it holds (case fm-math-element-sup). Forms mix inside one span (`¹<sup>2</sup>` is all
@@ -83,7 +83,7 @@ a `<sup>` does (case fm-glyph-neighbour), and an `absent` test fails on a glyph 
 fm-glyph-absent, fm-latex-sup-absent). A glyph read this way is evidence for an absent `sub` or `sup` test only, as a maths
 script is. `™` and `℠` are not raised letters, and a glyph whose base is not ASCII is not read. `\textsubscript` and
 `\textsuperscript` are still not marks. A styled letter is the mark its style is, by the same law (one form: styled
-letter = element = LaTeX command, Hunter 2026-12-02): a Mathematical Alphanumeric letter or digit in bold (`𝐭𝐨𝐭𝐚𝐥`,
+letter = element = LaTeX command): a Mathematical Alphanumeric letter or digit in bold (`𝐭𝐨𝐭𝐚𝐥`,
 and the sans-serif, script and fraktur bold forms) is bold, in italic (`𝑡𝑜𝑡𝑎𝑙`) italic, in bold italic both, and the span is
 read as the base letters (cases fm-math-bold-letters, fm-math-italic-letters, fm-math-bold-italic-letters,
 fm-math-sans-bold-letters); the other styles (script, fraktur, double-struck, monospace) are no mark. In maths

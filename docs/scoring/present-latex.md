@@ -40,11 +40,11 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - Top-level `\\` in display math marks a row, as in an aligned or gathered environment. Empty superscripts
   and subscripts are dropped. If the row-aware match fails, the matcher also tries the earlier reading that
   ignored top-level row breaks; similarly, it can retry the earlier reading of a TeX percent comment.
-- A stacked fraction equals its slash form (Hunter 2026-12-02): `\frac{X}{Y}` is `X/Y` when X and Y are each one
+- A stacked fraction equals its slash form: `\frac{X}{Y}` is `X/Y` when X and Y are each one
   atom (a symbol, a number, or a group written in its own parentheses) and `(X)/(Y)` otherwise, each non-atom part
   in parentheses: `\frac{a}{b}` is `a/b`, `\frac{a+b}{c}` is `(a+b)/c` and not `a+b/c`. Either may be the gold
   (cases tex-fraction-text, tex-fraction-parenthesized, tex-fraction-stacked, tex-fraction-unparenthesized).
-- Unicode math in plain text is math in the output (Hunter 2026-12-02): a line of plain text holding √, ∛, ∜, ∑, ∏, ∫ or a run of Unicode
+- Unicode math in plain text is math in the output: a line of plain text holding √, ∛, ∜, ∑, ∏, ∫ or a run of Unicode
   superscripts or subscripts is read as the LaTeX it writes, so `√x` is `\sqrt{x}` and `∑ᵢ₌₁ⁿ xᵢ` is
   `\sum_{i=1}^{n} x_{i}` (ᵢ₌₁ is `_{i=1}`, ⁿ is `^n`), in the output and in the gold alike (cases
   tex-unicode-root, tex-unicode-sum). Like any bare line, it must have no prose word.

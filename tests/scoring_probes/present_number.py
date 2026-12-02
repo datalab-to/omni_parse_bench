@@ -21,7 +21,7 @@ TABLES = [
         "number-ignored",
         number("num-space-width", "I", "a no-break or narrow space for the gold's space", "1 240", "1&nbsp;240"),
         number("num-percent-space", "I", "a space before `%`", "-4.8%", "-4.8 %"),
-        number("num-exponent", "I", "digits split by a superscript: a raised digit is the plain digit (Hunter 2026-12-02, Option 1)", "42", "<p>4<sup>2</sup></p>"),
+        number("num-exponent", "I", "digits split by a superscript: a raised digit is the plain digit", "42", "<p>4<sup>2</sup></p>"),
         number("num-minus", "I", "a minus sign or an en dash for `-`", "-4.8%", "–4.8%"),
         number("num-parens", "I", "parentheses around it", "4.8", "(4.8)"),
         number("num-stop", "I", "a full stop after it", "5", "5."),

@@ -51,8 +51,8 @@ TABLES = [
         text("text-exact-case-line-hyphen", "I", "with `exact_case`, a word broken at a line end in its case", "Developers", "Develop- ers", exact=True),
         text("text-exact-case-checkbox", "I", "with `exact_case`, a checkbox word in another case is still the one mark", "[Checked] Yes", "[checked] Yes", exact=True),
         text("text-exact-case-unchecked", "I", "with `exact_case`, an unchecked word in capitals is still the one mark", "[unchecked] No", "[UNCHECKED] No", exact=True),
-        text("text-exponent", "I", "a raised digit is the plain digit (Hunter 2026-12-02, Option 1: raised = plain at Cased/Words)", "12", "<p>1<sup>2</sup></p>"),
-        text("text-superscript", "I", "a raised digit after a letter is the plain digit (Hunter 2026-12-02, Option 1; was: a footnote mark, not a digit)", "m2", "m²"),
+        text("text-exponent", "I", "a raised digit is the plain digit (at Cased and Words)", "12", "<p>1<sup>2</sup></p>"),
+        text("text-superscript", "I", "a raised digit after a letter is the plain digit", "m2", "m²"),
         text("text-transposition", "I", "two letters swapped, within 1 edit", "Total", "Toatl", md=1),
     ),
     table(
