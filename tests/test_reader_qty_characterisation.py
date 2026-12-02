@@ -131,7 +131,7 @@ def test_qty_end_is_pinned():
     assert digest(qtyscan._qty_end, FLAGS[:-1]) == PINNED["end"]
 
 
-PINNED = {"line": "b058bf4522d8bc0f", "one": "d81d8bbb1f1667e1", "end": "885c7b72d9d61ef6"}
+PINNED = {"line": "7206323845457a64", "one": "d81d8bbb1f1667e1", "end": "885c7b72d9d61ef6"}
 
 
 LINES = CORPUS + [

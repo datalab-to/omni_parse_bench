@@ -43,6 +43,10 @@ def _invisible(s: str) -> str:
     return normalize._INVISIBLE.sub("", s)
 
 
+def _greek(s: str) -> str:
+    return normalize.greek_in_latin(s)
+
+
 def _wingdings(s: str) -> str:
     return s.translate(normalize._WINGDINGS)
 
@@ -83,6 +87,7 @@ FOLD: tuple[FoldOp, ...] = (
     FoldOp(ID_TEXT, "nfc", _nfc, False, "a letter written as base and accent is one letter"),
     FoldOp(ID_TEXT, "primes", normalize._primes, False, "what NFKC would split or leave alone"),
     FoldOp(ID_TEXT, "nfkc", _nfkc, False, "compatibility forms"),
+    FoldOp(ID_TEXT, "greek", _greek, True, "a Greek look-alike inside a Latin word is the Latin letter"),
     FoldOp(ID_TEXT, "wingdings", _wingdings, True, "Wingdings check boxes (private use) are boxes"),
     FoldOp(ID_TEXT, "invisible", _invisible, False, "invisible, private-use and bidi-control characters"),
     FoldOp(ID_TEXT, "boxes", _boxes, True, "checkbox glyphs and bracket boxes"),

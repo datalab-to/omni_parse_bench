@@ -293,6 +293,8 @@ def qty_canon(text: str) -> str:
             out.append("%")
         elif c in "．·∙・･":
             out.append(".")
+        elif c == "\u2019" and out and out[-1].isdigit() and text[i + 1 : i + 2].isdigit():
+            out.append("'")  # inside a number the typographic apostrophe is the grouping apostrophe
         else:
             out.append(_canon_digit(c))
         i += 1

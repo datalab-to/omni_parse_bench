@@ -44,6 +44,10 @@ What the test ignores:
 | I | footnote marker in brackets | `Smith` | `Smith[1]` | pass | `text-footnote` |
 | I | footnote marker in `<sup>` | `Probiotic` | `<p>Probiotic<sup>1</sup></p>` | pass | `text-sup-marker` |
 | I | footnote marker in `<sup>` inside the string | `Smith and Jones` | `<p>Smith<sup>1</sup> and Jones</p>` | pass | `text-sup-inside` |
+| I | one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one | `Total revenue` | `Total† revenue` | pass | `text-glued-footnote` |
+| P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
+| I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
+| P | a space grouping is another spelling | `CHF 1'250.00` | `CHF 1 250.00` | fail | `text-number-space-grouping` |
 | I | leader dots | `Name 5` | `Name ........ 5` | pass | `text-leaders` |
 | I | bullet at the start of a line | `Item one` | `• Item one` | pass | `text-bullet` |
 | I | word broken at a line end | `developers` | `develop- ers` | pass | `text-line-hyphen` |
@@ -114,7 +118,7 @@ What it penalizes:
 | P | a bracket glued to a word is code, not a box | `a[x]` | `<p>a☒</p>` | fail | `text-checkbox-code` |
 | P | a `×` between two operands is no box | `2 × 3` | `<p>2 ☒ 3</p>` | fail | `text-checkbox-product` |
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
-| P | markdown stars printed in html | `Total Due` | `**Total** Due` | fail | `text-literal-stars` |
+| P | markdown stars printed in html inside a word (glued to its end they are a footnote mark) | `Total Due` | `To**tal** Due` | fail | `text-literal-stars` |
 | P | a `^` the gold writes as text | `x^2` | `$x^2$` | fail | `text-caret` |
 | P | a superscript after a digit is an exponent, not a marker | `10 cells` | `<p>10<sup>5</sup> cells</p>` | fail | `text-sup-exponent` |
 | P | a sign after leaders | `Revenue 4.8` | `Revenue ....... -4.8` | fail | `text-sign-after-leaders` |
@@ -239,6 +243,9 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
   text-sup-exponent), after a listed unit (`m<sup>2</sup>`, `PL<sup>1</sup>`, case text-sup-unit), or on a word that is
   an operand of `+`, `−`, `=`, `×`, `÷`, `<`, `>`, `≤`, `≥` (glued or one blank away) or of an ASCII `-` with a blank on
   both sides (`x<sup>2</sup> + y` is not `x + y`); an en or em dash is no operator (`x<sup>2</sup> – y` passes `x – y`);
+- one to three of `†`, `‡`, `*`, `§`, `¶` glued to the end of a word or number on the page (`Total†`, `5*`, case text-glued-footnote),
+  free like a raised one (a symbol the gold writes stays text); between operands (`5*3`, case text-glued-footnote-between), alone, or opening a list item the
+  symbol is text, and at Text it is kept;
 - a raised run with no digit, letters included (`Smith<sup>a</sup>`, `1<sup>st</sup>`), before or after a word: it
   is never a word, so it does not block a match that starts at the Thai, Lao or Khmer text after it.
 

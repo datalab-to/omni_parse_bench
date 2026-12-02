@@ -26,7 +26,9 @@ _VISIBLE_FORMAT = frozenset("\u0600\u0601\u0602\u0603\u0604\u0605\u06dd\u070f\u0
 # Note: a combining stroke overlay (U+0335, U+0336) or low line (U+0332) draws a strikethrough or an underline
 # on the letter before it: the letter is the same letter, so the mark is dropped (`format` reads it first)
 _OVERLAYS = "\u0332\u0335\u0336"
-_INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + "\ufe0e\ufe0f" + "".join(
+# Note: the Arabic tatweel (kashida, U+0640) only stretches a letter; the letter is the same letter
+_TATWEEL = "\u0640"
+_INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + _TATWEEL + "\ufe0e\ufe0f" + "".join(
     re.escape(c) for c in map(chr, range(sys.maxunicode + 1))
     if unicodedata.category(c) == "Cf" and c not in _VISIBLE_FORMAT) + "]")
 # Hunter 2026-12-02 checkbox rules. A checked box is one of these glyphs, a tick (read as a yes) or a cross
@@ -256,6 +258,24 @@ _SYMBOL_ALIASES = str.maketrans({"♢": "◊", "≦": "≤", "≧": "≥", "⩽"
                                  "⟺": "⇔", "⟷": "↔", "⌅": "⊼"})
 
 
+# Note: a Greek letter with a Latin look-alike, inside a word that also holds an ASCII Latin letter, is that
+# Latin letter (`NFκB` is `NFkB`); an all-Greek word keeps its letters. Greek only, no Cyrillic; an accented
+# letter is another letter and stays.
+_GREEK_LOOKALIKE = str.maketrans({
+    "κ": "k", "ο": "o", "ν": "v", "ρ": "p", "ι": "i",
+    "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O",
+    "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X"})
+_LATIN_WORD = re.compile(r"[^\W\d_]+")
+
+
+def greek_in_latin(s: str) -> str:
+    """The Greek look-alikes of every word that also holds an ASCII Latin letter read as that letter."""
+    if s.isascii():
+        return s
+    return _LATIN_WORD.sub(
+        lambda m: m[0].translate(_GREEK_LOOKALIKE) if re.search("[A-Za-z]", m[0]) else m[0], s)
+
+
 def fold(s: str) -> str:
     r"""The canonical form of `s` for comparison.
 
@@ -347,6 +367,7 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     # "1 1/2" is written.
     s = _VULGAR_FRACTION.sub(r" \1", s)
     s = _INVISIBLE.sub("", nfkc(_primes(s)).translate(_WINGDINGS))
+    s = greek_in_latin(s)
     s = boxes(s)
     # Note: a space before the marker, so "12.3%[1]" isn't read as "12.3%1"; `squeeze` still
     # matches a text layer's "Probiotic1".

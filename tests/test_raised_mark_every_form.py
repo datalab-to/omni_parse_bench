@@ -75,8 +75,8 @@ def test_the_stars_cost_one_edit_each_at_text():
     assert at("1.57 (0.83–2.98)", out, "Text", 3) and not at("1.57 (0.83–2.98)", out, "Text", 0)
 
 
-def test_plain_stars_after_a_number_are_still_content():
-    assert not at("1.57 (0.83–2.98)", "<p>1.57* (0.83–2.98)</p>", "Words")
+def test_spaced_stars_after_a_number_are_still_content():
+    assert at("1.57 (0.83–2.98)", "<p>1.57* (0.83–2.98)</p>", "Words")  # glued: an inline footnote symbol
     assert not at("1.57 (0.83–2.98)", "<p>1.57 *** (0.83–2.98)</p>", "Words")
 
 

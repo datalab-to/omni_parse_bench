@@ -19,6 +19,10 @@ text-overlay-underline	pass
 text-footnote	pass
 text-sup-marker	pass
 text-sup-inside	pass
+text-glued-footnote	pass
+text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
+text-number-apostrophe	pass
+text-number-space-grouping	fail	[chain] "CHF 1'250.00" not found within 0 edits at Words
 text-leaders	pass
 text-bullet	pass
 text-line-hyphen	pass
@@ -926,6 +930,8 @@ fold-cjk	日本語.3%
 fold-middot	2.3 2⋅3
 fold-middot-leading	(.5) £.5 p<.05 (a)·1 a·1
 fold-case	strasse straße α
+fold-greek	nfkb νορ στρας
+fold-tatweel	كتاب
 fold-kept	naïve mr. $5.00 **x**
 ## internals-dollars
 dollar-pairs	a and b

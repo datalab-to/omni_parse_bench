@@ -78,6 +78,9 @@ _FULLWIDTH_COMMA = re.compile(r"(?<=\d)，(?=\d)")
 _FULLWIDTH_BETWEEN_DIGITS = re.compile(r"(?<=\d)(?:[。｡](?=\d)|[，､、](?=\d{3}(?!\d)))")
 
 
+_GLUED_MARKS = frozenset("†‡*§¶")
+
+
 class _LineScan:
     """The scan of one line `u` by `_tokenize_line`: the line as the scan reads it (dash and full-width folds
     applied), the rules in force as flags, and the state the phases of the scan share (`mark_end`, `op_end`,
@@ -348,6 +351,23 @@ class _LineScan:
             return j
         return None
 
+    def _scan_glued_mark(self, i: int) -> int | None:
+        """An inline footnote symbol: one to three of `†‡*§¶` glued to the end of a word or number
+        in a page (`Total†`, `5*`) is a Mark; one the gold writes stays text.
+        Between operands (`5*3`), alone or opening a list item it stays text."""
+        u, n = self.u, self.n
+        if not self.output or u[i] not in _GLUED_MARKS or i == 0:
+            return None
+        if not (u[i - 1].isalnum() and u[i - 1] != SOFT_BREAK):
+            return None
+        j = i
+        while j < n and j - i < 3 and u[j] in _GLUED_MARKS:
+            j += 1
+        if j < n and (u[j].isalnum() or u[j] in _GLUED_MARKS):
+            return None
+        self.put(MARK, i, j)
+        return j
+
     def _scan_identifier(self, i: int) -> int | None:
         """An identifier (0x1F, 4K, 8K): the end of what it reads at `i`, or None when it is not here."""
         u, n, spec = self.u, self.n, self.spec
@@ -566,6 +586,7 @@ class _LineScan:
             self._scan_wrap_flat,
             self._scan_iso_currency,
             self._scan_sup_mark,
+            self._scan_glued_mark,
             self._scan_identifier,
             self._scan_quantity,
             self._scan_operator,
