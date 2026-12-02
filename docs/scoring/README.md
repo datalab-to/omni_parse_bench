@@ -4,10 +4,23 @@ These pages say what each test of the benchmark checks: what it ignores, what it
 see. [design.md](../design.md) says why the tests are built this way. Every rule shown in a table here is a small
 case that is run against the scorer in CI (see [Keeping the pages true](#keeping-the-pages-true)).
 
+## Style of these pages
+
+- Plain English, short sentences. One term per concept: use the words defined in [Terms](#terms).
+- A rule is stated once, on the page that owns it. Other pages link to it.
+- A test-type page has these sections, in this order, and leaves out any that do not apply:
+  **Asks** (one sentence), a line of facts (family, output read, tests in the dataset), **Gold example**,
+  **How it reads**, **Rules** (the generated case tables), **Building a test**, **Blind spots**, **Failure message**,
+  **See also**.
+- A concept page ([chain.md](chain.md), [reader.md](reader.md), [internals.md](internals.md)) opens with one
+  paragraph on what it covers, then one `##` section per rule, grouped by topic. Each section starts with
+  the rule and names it in the heading, in backticks.
+- The case tables are generated. Do not edit them by hand ([Keeping the pages true](#keeping-the-pages-true)).
+
 ## How a score is built
 
 1. **A test passes or fails.** Nothing is partial and nothing is weighted. A test that fails has a short reason
-   (its *why*), kept with the run's results in `unit_tests/details/<page_id>.jsonl` ([API.md](../API.md)).
+   (its why), kept with the run's results in `unit_tests/details/<page_id>.jsonl` ([API.md](../API.md)).
 2. **A family score is the share of its tests that pass.** Text, tables and layout are headline families; format is an auxiliary family.
 3. **The headline is the plain mean of the headline family scores.** Each family weighs a third, however many tests it
    has. A run over part of the dataset averages the headline families it holds; when it holds none, it
@@ -58,15 +71,26 @@ What this means for a reader of scores:
 - **Tests of one document are graded on their own but often fail together** (one misread table fails many cells).
   The summary counts `documents` next to `tests`; a score over few documents says less than its test count.
 
-## Two words used everywhere
+## Terms
 
-- **the chain**: the gold string and the output are read as tokens by one reader and compared at one point of
-  a chain, Id < Text < Cased < Words, by one edit distance ([chain.md](chain.md)). Text folds typography (dashes,
-  quotes, ligatures, full-width digits, leaders) and reads math as text; Cased also drops footnote marks and frees a
-  line break (a block break only beside punctuation or a symbol); Words also folds case (kept for an arg with `exact_case`, read at Cased). Diacritics, punctuation and
-  digits are kept. A quantity (`$5.00`, `4.8%`, `10kg`) matches only its own spelling.
+These terms mean one thing on every page.
+
+- **gold**: what a test asks for (a string, a number, an equation, a label), written from the page.
+- **output**: what a system returned for a page: `html`, and `blocks` for layout. A failed page has none.
+- **test**: one check with a gold. It passes or fails. A **test type** is a kind of test (`present`, `order`, ...).
+- **budget**: `max_diffs`, the number of edits a text test allows. An **edit** is one grapheme cluster
+  substituted, inserted or deleted, or two adjacent ones swapped.
+- **scoring point**: where on the chain the gold and the output are read: Id, Text, Cased or Words (below).
+- **the chain**: the gold and the output are read as tokens by one reader and compared at one scoring point of
+  Id < Text < Cased < Words, by one edit distance ([chain.md](chain.md)).
+  - Text folds typography (dashes, quotes, ligatures, full-width digits, leaders) and reads math as text.
+  - Cased also drops footnote marks and frees a line break (a block break only beside punctuation or a symbol).
+  - Words also folds case. An arg with `exact_case` is read at Cased instead.
+  - Diacritics, punctuation and digits are kept at every point.
+  - A quantity (`$5.00`, `4.8%`, `10kg`) matches only its own spelling.
 - **the space charge**: a space between two letters or digits costs one edit, whichever side lacks it
-  (`TotalDue` against `Total Due`); a space beside punctuation or a symbol is free both ways.
+  (`TotalDue` against `Total Due`). A space beside punctuation or a symbol is free both ways.
+- **the why**: the short reason a failed test records.
 
 ## How to read the tables
 
@@ -112,18 +136,27 @@ the page to be blank). Each type's page gives its cases.
 
 ## Pages
 
-- [present-text.md](present-text.md), [present-number.md](present-number.md),
-  [present-latex.md](present-latex.md), [order.md](order.md), [repeat.md](repeat.md),
-  [page_near_empty.md](page_near_empty.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
-  [present-absent.md](present-absent.md), [format.md](format.md),
-  [table_cell.md](table_cell.md), [table_shape.md](table_shape.md), [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md),
-  [list_markers.md](list_markers.md), [code_block.md](code_block.md): one page per test, each with the same shape:
-  what it asks, its rules table, its blind spots.
-- [internals.md](internals.md): how an output becomes the text the tests read: markdown to html, the text
-  view, the fold steps, the dollar reader, the edit budget, the hyphen rule, and what a gold must be to load.
-- [schema.md](schema.md): the claim contract, one row per test type, its quantifier and gate on an empty output; what `order`, the `verbatim` region and the label order add.
-- [chain.md](chain.md): the normalizer chain (Id, Text, Cased, Words), the one distance, and the rules that decide a text match, each a named rule.
-- [reader.md](reader.md): the reader behind the scorer's text views: what it drops (hidden text, alt text), cells, tokens, scripts and quantities, and the rules that read them.
+Test types (each page follows the template above):
+
+- Text family: [present-text.md](present-text.md), [present-number.md](present-number.md),
+  [present-latex.md](present-latex.md), [present-absent.md](present-absent.md), [order.md](order.md),
+  [repeat.md](repeat.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
+  [page_near_empty.md](page_near_empty.md).
+- Tables family: [table_cell.md](table_cell.md), [table_shape.md](table_shape.md).
+- Layout family: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md).
+- Format family: [format.md](format.md), [list_markers.md](list_markers.md), [code_block.md](code_block.md).
+
+Concepts:
+
+- [chain.md](chain.md): the chain (Id, Text, Cased, Words), the one distance, and the rules that decide a text
+  match, each a named rule.
+- [reader.md](reader.md): the reader behind the text views: what it drops (hidden text, alt text), cells, tokens,
+  scripts and quantities, and the rules that read them.
+- [internals.md](internals.md): how an output becomes the text the tests read: markdown to html, the text view,
+  the fold, the dollar reader, the edit budget, the hyphen rule, and what a gold must be to load.
+- [schema.md](schema.md): the claim contract, one row per test type, its quantifier and its gate on an empty
+  output; what `order`, the `verbatim` region and the label order add.
+- [design-deltas.md](design-deltas.md): where the scorer reads a rule differently from the formal specification.
 
 ## Keeping the pages true
 
