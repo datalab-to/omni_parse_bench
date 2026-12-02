@@ -68,11 +68,11 @@ Dots, dashes and equals signs are leaders only where a leader stands: four or mo
 
 ## Combs read joined (reader rule `comb_runs`)
 
-A run of three or more single capital letters or digits separated by single spaces or by `|` is read as the characters joined,
-before the chain sees it, in the gold and in the output ([reader.md](reader.md#a-filled-comb-rule-comb_runs)): the
-chain compares `1 8 5 0 5` and `18505` as one token, so every claim that reads the chain (present, absent, order,
-repeat, table_cell, verbatim) treats them alike. A printed separator between digit pieces (`12 / 03 / 1980`, `35 , 000`) loses the spaces round it the same way. Spaces between groups of two or more characters, or beside two
-single characters, are unchanged and stay governed by `digit_runs` and `space_charged`.
+The reader joins a filled comb before the chain sees it ([reader.md](reader.md#a-filled-comb-rule-comb_runs)), in
+the gold and in the output. The chain then compares `1 8 5 0 5` and `18505` as one token, so every claim that reads
+the chain (`present`, `absent`, `order`, `repeat`, `table_cell`, `verbatim`) treats them alike. Spaces between groups
+of two or more characters, or beside two single characters, are unchanged and stay governed by `digit_runs` and
+`space_charged`.
 
 ## Digit runs (rule `digit_runs`)
 
