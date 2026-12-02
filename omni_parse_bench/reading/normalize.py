@@ -160,6 +160,12 @@ _DECIMAL_MIDDOT = re.compile(r"(?:(?<=\d)|(?<![^\W_])(?<![)\]}]))[·∙](?=\d)")
 _MIDDLE_DOT = re.compile(r"[ㆍ・･‧]")
 
 
+# Note: U+1FBF (psili) is the elision mark of Ancient Greek (`ὑπ᾿ αὐτὸ`). NFKC would turn it into a blank and
+# a loose combining mark, so the blank after a word would be charged as a seam between two letters; it keeps
+# its glyph, as a mark of its own beside the word, as an apostrophe is.
+_PSILI, _KORONIS = "\u1fbf", "\u1fbd"
+
+
 def enclosed(c: str) -> bool:
     """The enclosed alphanumerics NFKC leaves alone (spec N3, oracle 5821a01): U+2460-24FF, U+2776-2793 and
     U+3251-32BF. The rest of the U+3200 block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
@@ -173,12 +179,13 @@ def nfkc(s: str) -> str:
     everywhere, the reader's own `_enclosed` set)."""
     if s.isascii():
         return s  # NFKC leaves ASCII alone, and no ASCII character is an enclosed alphanumeric
-    if not any(enclosed(c) for c in s):
+    s = s.replace(_KORONIS, _PSILI)  # one glyph, two code points: the elision mark of Ancient Greek
+    if not any(enclosed(c) or c == _PSILI for c in s):
         return unicodedata.normalize("NFKC", s)
     out: list[str] = []
     run: list[str] = []
     for c in s:
-        if enclosed(c):
+        if enclosed(c) or c == _PSILI:
             out.append(unicodedata.normalize("NFKC", "".join(run)))
             run = []
             out.append(c)
@@ -512,7 +519,7 @@ def _display_or_paren(whole: str, body: str, *, inline: bool) -> str | None:
         return whole
     if inline and mathspans.prose(body):
         return None
-    if not mathspans.has_markup(body): return body if body == body.strip() else None
+    if not mathspans.has_markup(body): return body.strip() or None
     return _read(body)
 
 

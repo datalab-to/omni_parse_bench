@@ -1,7 +1,7 @@
-"""A spacing accent glued to the end of a word (U+1FBF Greek psili, U+00B4 acute) swapped for an apostrophe or
-another mark is one edit, however long the word is. The blank after it is beside a mark, not between two
-letters, so it is not charged (docs/scoring/chain.md, `space_charged`: only a seam between letters or digits).
-`a᾿ cd` already cost 1; `ab᾿ cd` cost 2."""
+"""The Greek elision mark (U+1FBF psili) glued to the end of a word, swapped for an apostrophe or another
+mark, is one edit, however long the word is. The blank after it is beside a mark, not between two letters,
+so it is not charged (docs/scoring/chain.md, `space_charged`: only a seam between letters or digits).
+`a᾿ cd` already cost 1; `ab᾿ cd` cost 2, because NFKC read the mark as a blank and a loose accent."""
 
 import pytest
 
@@ -13,7 +13,7 @@ def least(gold: str, out: str, top: int = 4):
     return next((k for k in range(top + 1) if chain.match(g, o, chain.WORDS, k)), None)
 
 
-@pytest.mark.parametrize("accent", ["᾿", "´"])
+@pytest.mark.parametrize("accent", ["\u1fbf", "\u1fbd"])
 @pytest.mark.parametrize("word", ["a", "ab", "abc", "ὑπ", "ἐπι"])
 @pytest.mark.parametrize("mark", ["'", ",", "*"])
 def test_swapping_a_glued_spacing_accent_for_a_mark_costs_one(accent, word, mark):
@@ -30,9 +30,10 @@ def test_a_spacing_accent_for_another_accent_is_free_as_before():
     assert least("ab` cd", "ab' cd") == 0
 
 
-@pytest.mark.parametrize("gold, out, k", [
-    ("ab᾿ cd", "ab cd", 1),     # dropping the accent
-    ("ab᾿ cd", "abcd", 2),      # dropping the accent and the blank between two letters
+@pytest.mark.parametrize("gold, out", [
+    ("ab\u1fbf cd", "ab cd"),    # dropping the mark
+    ("ab\u1fbf cd", "abcd"),     # dropping the mark: the blank beside it is free, as beside an apostrophe
+    ("ab' cd", "abcd"),
 ])
-def test_the_blank_between_two_letters_stays_charged(gold, out, k):
-    assert least(gold, out) == k
+def test_dropping_the_mark_costs_one(gold, out):
+    assert least(gold, out) == 1
