@@ -17,10 +17,18 @@ WORDS = st.sampled_from(["Total", "revenue", "due", "Ann", "Lee", "USD", "kg", "
 
 
 def greek(w: str) -> str:
-    """Look-alike letters written Greek, in a word that keeps an ASCII letter of its own (an all-Greek word is another word)."""
-    if w.isascii() and w.isalpha() and any(c not in "kovpiABEZHIKMNOPTYX" for c in w):
-        return w.translate(GREEK)
-    return w
+    """Look-alike letters written Greek, in a word where ASCII letters stay at least half of the letters (a mostly Greek
+    word is another word)."""
+    if not (w.isascii() and w.isalpha() and any(c not in "kovpiABEZHIKMNOPTYX" for c in w)):
+        return w
+    room, out = len(w) // 2, []
+    for c in w:
+        g = c.translate(GREEK)
+        if g != c and room:
+            room -= 1
+            c = g
+        out.append(c)
+    return "".join(out)
 
 
 def stretch(w: str) -> str:

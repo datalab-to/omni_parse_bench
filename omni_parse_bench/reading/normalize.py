@@ -258,9 +258,9 @@ _SYMBOL_ALIASES = str.maketrans({"♢": "◊", "≦": "≤", "≧": "≥", "⩽"
                                  "⟺": "⇔", "⟷": "↔", "⌅": "⊼"})
 
 
-# Note: a Greek letter with a Latin look-alike, inside a word that also holds an ASCII Latin letter, is that
-# Latin letter (`NFκB` is `NFkB`); an all-Greek word keeps its letters. Greek only, no Cyrillic; an accented
-# letter is another letter and stays.
+# Note: a Greek letter with a Latin look-alike, inside a word where ASCII Latin letters are at least half of its
+# letters, is that Latin letter (`NFκB` is `NFkB`); a mostly Greek word keeps its letters. Greek only, no
+# Cyrillic; an accented letter is another letter and stays.
 _GREEK_LOOKALIKE = str.maketrans({
     "κ": "k", "ο": "o", "ν": "v", "ρ": "p", "ι": "i",
     "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O",
@@ -272,8 +272,14 @@ def greek_in_latin(s: str) -> str:
     """The Greek look-alikes of every word that also holds an ASCII Latin letter read as that letter."""
     if s.isascii():
         return s
-    return _LATIN_WORD.sub(
-        lambda m: m[0].translate(_GREEK_LOOKALIKE) if re.search("[A-Za-z]", m[0]) else m[0], s)
+    return _LATIN_WORD.sub(lambda m: m[0].translate(_GREEK_LOOKALIKE) if _mostly_latin(m[0]) else m[0], s)
+
+
+def _mostly_latin(word: str) -> bool:
+    """Whether the ASCII Latin letters are at least half of the word's letters: a Latin acronym or code with a
+    stray Greek letter (`NFκB`, `κB`), never a Greek word with one Latin letter in it (`Qιοικητικού`)."""
+    latin = sum(c.isascii() for c in word)
+    return latin > 0 and 2 * latin >= len(word)
 
 
 def fold(s: str) -> str:
