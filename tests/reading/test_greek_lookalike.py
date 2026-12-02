@@ -12,7 +12,7 @@ def found(gold: str, page: str, k: int = 0) -> bool:
     return runners.present(text_claims.Present(text_claims.Text(gold, k)), views.html(f"<p>{page}</p>"))[0]
 
 
-@pytest.mark.parametrize("gold, page", [("NFkB", "NFκB"), ("aNok", "aΝοκ")])
+@pytest.mark.parametrize("gold, page", [("NFkB", "NFκB"), ("aNok", "aΝok"), ("aNok", "aNοk")])
 def test_lookalike_reads_as_latin_both_ways(gold, page):
     assert found(gold, page)
     assert found(page, gold)

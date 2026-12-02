@@ -357,7 +357,7 @@
 "fz661k0o#310": "28256794c588",
 "fz661k0p#309": "b930c901fd59",
 "fz661k1p#311": "b930c901fd59",
-"fz663k0o#313": "55ffbdb2aace",
+"fz663k0o#313": "656276bdb481",
 "fz663k0p#312": "114059a20a72",
 "fz663k1p#314": "114059a20a72",
 "fz664k0o#316": "5fcdc4caac50",
@@ -555,7 +555,7 @@
 },
 "costs": {
 "gone": "60351c8ada1c",
-"insert": "7feec8f1f904",
+"insert": "b24a58b43599",
 "pair_coverage": {
 "gold": {
 "b": 180,
@@ -619,7 +619,7 @@
 },
 "out": {
 "b": 5,
-"c": 319,
+"c": 320,
 "d": 35,
 "e": 1,
 "g": 6,
@@ -639,7 +639,7 @@
 },
 "shapes": {
 "gold": 524,
-"out": 617
+"out": 618
 },
 "sub_buckets_none": {
 "bb": "b80677e1ad53",
@@ -660,7 +660,7 @@
 "by": "a0ce1b588feb",
 "bz": "0a56c6a006fb",
 "cb": "bceabb7b46de",
-"cc": "3a389a757126",
+"cc": "aa390e8d2cbb",
 "cd": "0f3b52fac231",
 "ce": "0a56c6a006fb",
 "cg": "1fb8f02300f8",
@@ -745,7 +745,7 @@
 "ky": "0a56c6a006fb",
 "kz": "0a56c6a006fb",
 "lb": "15d67f715f21",
-"lc": "be311433b05c",
+"lc": "129dd24f8575",
 "ld": "0a56c6a006fb",
 "le": "d9b0a59357e0",
 "lg": "e70b64efe1c7",
@@ -830,7 +830,7 @@
 "qy": "0a56c6a006fb",
 "qz": "0a56c6a006fb",
 "sb": "e631e07cc094",
-"sc": "64778251c071",
+"sc": "4324a3d23bb1",
 "sd": "0a56c6a006fb",
 "se": "5085a121b4d2",
 "sg": "0a56c6a006fb",
@@ -864,7 +864,7 @@
 "uy": "a517e5626b9a",
 "uz": "0a56c6a006fb",
 "wb": "15d67f715f21",
-"wc": "eb1de0060a85",
+"wc": "81ca983a7ee1",
 "wd": "0a56c6a006fb",
 "we": "d9b0a59357e0",
 "wg": "e70b64efe1c7",
@@ -898,7 +898,7 @@
 "xy": "0a56c6a006fb",
 "xz": "c911b1c4caa6",
 "yb": "5b4e651d4735",
-"yc": "bf655238bab8",
+"yc": "6c72bd681388",
 "yd": "0a56c6a006fb",
 "ye": "0a56c6a006fb",
 "yg": "0a56c6a006fb",
@@ -951,7 +951,7 @@
 "by": "a0ce1b588feb",
 "bz": "0a56c6a006fb",
 "cb": "bceabb7b46de",
-"cc": "3a389a757126",
+"cc": "aa390e8d2cbb",
 "cd": "0f3b52fac231",
 "ce": "0a56c6a006fb",
 "cg": "1fb8f02300f8",
@@ -1036,7 +1036,7 @@
 "ky": "0a56c6a006fb",
 "kz": "0a56c6a006fb",
 "lb": "15d67f715f21",
-"lc": "be311433b05c",
+"lc": "129dd24f8575",
 "ld": "0a56c6a006fb",
 "le": "d9b0a59357e0",
 "lg": "e70b64efe1c7",
@@ -1155,7 +1155,7 @@
 "uy": "a517e5626b9a",
 "uz": "0a56c6a006fb",
 "wb": "15d67f715f21",
-"wc": "eb1de0060a85",
+"wc": "81ca983a7ee1",
 "wd": "0a56c6a006fb",
 "we": "d9b0a59357e0",
 "wg": "e70b64efe1c7",
@@ -1189,7 +1189,7 @@
 "xy": "0a56c6a006fb",
 "xz": "c911b1c4caa6",
 "yb": "5b4e651d4735",
-"yc": "bf655238bab8",
+"yc": "6c72bd681388",
 "yd": "0a56c6a006fb",
 "ye": "0a56c6a006fb",
 "yg": "0a56c6a006fb",
@@ -1223,8 +1223,8 @@
 "zy": "0a56c6a006fb",
 "zz": "fba0d57e129b"
 },
-"sub_none": "86bf0d4319f7",
-"sub_now": "678cf9bf0dd4"
+"sub_none": "db992c13b39f",
+"sub_now": "74ac3585e148"
 },
 "fields": [
 "sym",
