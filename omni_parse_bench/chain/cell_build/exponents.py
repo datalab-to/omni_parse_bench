@@ -248,7 +248,11 @@ def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> Non
                 out[x] = c._replace(sym=_printed_cell(c, *exponent[c.tok]), kind="g", free=False, start=False)
     if not at_text:
         for x, c in enumerate(out):
-            if c.sym == "\u207b" and c.kind in ("c", "n") and tokens[c.tok].canon == "-":
+            if c.sym == "\u207b" and c.kind in ("c", "n") and (
+                tokens[c.tok].canon == "-"
+                # (a formula's pieces share a token: a raised minus after a digit is a charge's)
+                or (tokens[c.tok].cls == MATH and x and (out[x - 1].sym.isdigit() or out[x - 1].sym in sup))
+            ):
                 out[x] = c._replace(sym="-")  # Cased and Words read the folded sign
     if at_text:
         for x, c in enumerate(out):  # `12m²` is not `12m2` at Text: the printed exponent form 

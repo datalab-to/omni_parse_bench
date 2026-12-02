@@ -56,7 +56,14 @@ from .spacing import (
     _space_cells,
     _underscore_runs,
 )
-from .words import _dash_and_code_flags, _gold_word_bundles, _lower, _phrase_script_starts, _symbol_cells
+from .words import (
+    _dash_and_code_flags,
+    _gold_word_bundles,
+    _isotope_mass,
+    _lower,
+    _phrase_script_starts,
+    _symbol_cells,
+)
 from .lists import _bracket_context, _math_brackets, _split_lists
 
 
@@ -135,6 +142,7 @@ def cells(
             and not (
                 gold and "quantity_spec" in rules and _raised_run(t.text)
             )
+            and not ("quantity_spec" in rules and _isotope_mass(tokens, i))  # `<sup>14</sup>C`: exact digits
         ):
             if not gold and "sup_digits" in rules and _sup_digits(tokens, i):
                 # a superscript digit after a letter may be a footnote mark (free to leave out) or the digit
@@ -315,7 +323,8 @@ def cells(
         # a lowered or raised digit glyph inside a word (`2SO₂`, `2SO²`) is the digit of the word, as the
         # page's `<sub>` or `<sup>` digit is
         for x, c in enumerate(out):
-            if c.kind != "d" or tokens[c.tok].cls != WORD or tokens[c.tok].math:
+            tok = tokens[c.tok]
+            if c.kind != "d" or tok.cls not in (WORD, MATH) or (tok.cls == WORD and tok.math):
                 continue
             if cased and c.sym in _SUBSCRIPTS:
                 out[x] = c._replace(sym=str(ord(c.sym) - 0x2080), kind="z")

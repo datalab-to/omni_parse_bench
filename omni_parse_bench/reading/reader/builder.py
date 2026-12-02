@@ -69,6 +69,9 @@ def _unassigned(taken, count: int) -> list[str]:
     return out
 
 
+_SUB_GLYPHS = frozenset("\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
+_SUP_DIGITS = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+_CHARGE = re.compile(r"([0-9]{1,2})([+\-\u2212])")
 _SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
 
 
@@ -162,6 +165,13 @@ class _Builder:
             if "sub" in markup:
                 # the digits of a `<sub>` are subscript digits, protected indices
                 s = s.translate(_SUB_DIGITS)
+                if s and all(ch in _SUB_GLYPHS for ch in s) and self._lowered_count_base():
+                    markup = markup - {"sub"}  # a lowered count is the glyph run of a gold (`H<sub>2</sub>O`)
+            elif "sup" in markup and (charge := _CHARGE.fullmatch(s)) and self._charge_base():
+                # a raised charge (digits, then a sign) after an element symbol, a closing bracket or a
+                # lowered count is the glyph form (`SO<sub>4</sub><sup>2-</sup>` is `SO₄²⁻`)
+                s = charge[1].translate(_SUP_DIGITS) + ("\u207a" if charge[2] == "+" else "\u207b")
+                markup = markup - {"sup"}
         if not s:
             return
         if self._open is None:
@@ -184,6 +194,19 @@ class _Builder:
                     self._space(lines, markup)
                 elif sub:
                     lines[-1].append((sub, markup))
+
+    def _lowered_count_base(self) -> bool:
+        """Whether a lowered run starting here stands on text of the line that is no lowered run itself and no
+        blank (`H<sub>2</sub>O`): a run alone on its line, or nested in another, keeps its markup."""
+        seg = self._open[2][-1] if self._open is not None and self._open[2] else None
+        return bool(seg) and "sub" not in seg[-1][1] and not seg[-1][0][-1:].isspace()
+
+    def _charge_base(self) -> bool:
+        """Whether the text so far on this line ends on what a raised charge stands on: a letter, a closing
+        bracket or a lowered digit."""
+        seg = self._open[2][-1] if self._open is not None and self._open[2] else None
+        last = seg[-1][0][-1:] if seg else ""
+        return bool(last) and (last.isalpha() or last in ")]" or last in _SUB_GLYPHS)
 
     @staticmethod
     def _space(lines, markup, soft: bool = False) -> None:

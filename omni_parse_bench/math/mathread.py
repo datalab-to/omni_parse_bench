@@ -211,7 +211,8 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
     return out, srcs
 
 
-_TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,2})\}|(\d))")
+# (a charge, digits then a sign in a brace group, is a raised run too: `^{2-}` is `²⁻`)
+_TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,3}|\d{1,2}[+-])\}|(\d))")
 # a span that is only a letter with its exponent is read as the script glyph with a spaced or doubled brace
 # group (`$\mathrm { m } ^ { 2 }$`)
 _TEX_INDEX_SPACED = regex.compile(r"([\^_])(?:\s*\{\s*\{?\s*(-?\d{1,2})\s*\}?\s*\}|(\d))")
@@ -221,16 +222,31 @@ _ONLY_EXPONENT = regex.compile(
 )
 # a letter with a signed unbraced exponent (`x^-2`): the sign is the exponent's (a plain `-` elsewhere)
 _SIGNED_LETTER = regex.compile(r"\s*(?:\$|\\\()?\s*\p{L}\s*\^\s*-\s*\d{1,2}\s*(?:\$|\\\))?\s*")
-_SUP_TABLE = str.maketrans("-0123456789", "⁻" + quantity.SUP_DIGITS)
-_SUB_TABLE = str.maketrans("-0123456789", "₋₀₁₂₃₄₅₆₇₈₉")
+_SUP_TABLE = str.maketrans("-+0123456789", "⁻⁺" + quantity.SUP_DIGITS)
+_SUB_TABLE = str.maketrans("-+0123456789", "₋₊₀₁₂₃₄₅₆₇₈₉")
 
 
 # a span that is only a raised digit on an empty base (`${}^2$`, `${ }^{2}$`): the exponent alone
 _EMPTY_BASE = regex.compile(r"^\s*\{\s*\}\s*(\^\s*(?:\{\s*-?\d{1,2}\s*\}|\d))\s*$")
 
 
+_CE = regex.compile(r"\\ce\{([^{}]*)\}")
+
+
+def _ce_scripts(m: regex.Match) -> str:
+    """The mhchem source written with the scripts it renders: the count after an element or a bracket is a
+    subscript, a charge (`^2-`) a braced superscript, and the `.` before a hydrate's coefficient its dot."""
+    count = lambda k: "_" + (k[1] if len(k[1]) == 1 else "{" + k[1] + "}")  # noqa: E731
+    body = regex.sub(r"(?<=[A-Za-z)\]])(\d+)", count, m[1])
+    body = regex.sub(r"\^(\d{1,2}[+-])", r"^{\1}", body)
+    body = regex.sub(r"(?<=[A-Za-z0-9)\]}])\.(?=\d)", r"\\cdot ", body)
+    return "\\ce{" + body + "}"
+
+
 def exponents(tex: str, read: str) -> str:
     """Port of `chain._math_exponents`."""
+    if "\\ce{" in tex:
+        tex = _CE.sub(_ce_scripts, tex)
     if "^" not in tex and "_" not in tex:
         return read
     from ..reading import normalize

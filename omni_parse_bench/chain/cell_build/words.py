@@ -181,6 +181,10 @@ def _symbol_cells(
             not gold and kind == "m" and {"marks_free", "space_charged", "quantity_spec"} <= rules
             and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)
         )
+        if t.cls == MARK and "quantity_spec" in rules and _isotope_mass(tokens, i):
+            # the mass number of an isotope (`¹⁴C`, `<sup>14</sup>C`) is part of the formula, one form in
+            # glyphs and in a `<sup>`: exact digits, never a free footnote mark
+            c, kind, bullet, edge_mark, first = c.translate(_SUP_OF_DIGIT), "g", False, False, j == 0
         lone = False
         if t.cls in (SYM, MATH) and (box := c.translate(_BOX_CELLS)) in ("☒", "☐", "✓", "✗") and len(c) == 1:
             c, kind, digit, bullet = box, "k", False, False  # a box: its state is indivisible
@@ -201,6 +205,26 @@ def _symbol_cells(
 
 
 _BOX_CELLS = normalize._MARKED_BOXES
+
+
+_SUP_OF_DIGIT = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+_SUP_GLYPH_DIGITS = frozenset("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+
+
+def _isotope_mass(tokens: list[Token], i: int) -> bool:
+    """A raised run of one to three digits glued to the front of a capitalised element symbol, at the start of
+    the text or after a blank or a bracket (`¹⁴C`, `<sup>235</sup>U`): an isotope's mass number."""
+    t = tokens[i]
+    digits = all(ch.isdecimal() and ch.isascii() or ch in _SUP_GLYPH_DIGITS for ch in t.text)
+    if not (1 <= len(t.text) <= 3 and digits):
+        return False
+    if i + 1 >= len(tokens) or tokens[i + 1].cls != WORD or tokens[i + 1].start != t.end:
+        return False
+    if not tokens[i + 1].text[:1].isupper():
+        return False
+    if i > 0 and tokens[i - 1].end == t.start and tokens[i - 1].cls in (WORD, QTY):
+        return False  # a footnote mark after a word or a number
+    return True
 
 
 def _lone_mark(tokens: list[Token], i: int) -> bool:
@@ -400,6 +424,6 @@ def _word_script_base(parts: list[str], j: int) -> bool:
 def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
     """Whether `t`, a glyph digit, follows a Word or a glyph digit of the same kind directly (`CO₂₃`)."""
     return prev.end == t.start and (
-        prev.cls == WORD or (prev.cls == SYM and prev.text in glyphs)
+        prev.cls == WORD or (prev.cls == SYM and (prev.text in glyphs or prev.text in _SUBSCRIPTS))
         or (prev.cls == QTY and prev.canon[-1:].isdigit())
     )
