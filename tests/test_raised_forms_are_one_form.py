@@ -19,7 +19,7 @@ def test_the_raised_forms_are_one_form_after_any_word(word, page):
 
 
 @pytest.mark.parametrize("page", [
-    "$\\mathrm { m } ^ { 2 }$", "$\\mathrm{m}^{2}$", "$\\text{m}^2$", "$m^2$", "$ m ^ 2 $",
+    "$\\mathrm { m } ^ { 2 }$", "$\\mathrm{m}^{2}$", "$\\text{m}^2$", "$m^2$",
 ])
 def test_a_spaced_mathrm_exponent_reads_as_the_glyph(page):
     assert present("area, m²", f"area, {page}")

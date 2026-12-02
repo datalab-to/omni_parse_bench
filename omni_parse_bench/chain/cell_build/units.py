@@ -234,6 +234,12 @@ _MATH_RAISED_DIGITS = regex.compile(
 )
 
 
+def _multi_reserved(word: str) -> bool:
+    """A reserved word of two letters or more (`MA`, `PA`, `ET`, `das`): a word that is also a unit symbol but
+    no one-letter SI unit (`m`, `K`, `W`, `s`), whose exponent is the unit's wherever it stands."""
+    return len(word) > 1 and quantity.reserved(word)
+
+
 def _unit_context(tokens: list[Token], i: int) -> bool:
     """Whether the word `i` stands in a unit context: glued after a unit operator, or after a number (glued
     or across one blank)."""
@@ -258,9 +264,9 @@ def _exp_unit(tokens: list[Token], i: int) -> bool:
         and _MATH_RAISED_DIGITS.fullmatch(tokens[i + 2].text)
     ):
         nxt = tokens[i + 2]  # `kg/m $^{2}$`: a span of only the exponent, a blank after the unit
-    # a reserved word (`MA<sup>6</sup>`, `MA⁶`, `MA$^{6}$`) is a unit only after a unit operator or a number,
-    # elsewhere a word with a footnote digit
-    bound = not quantity.reserved(t.text) or _unit_context(tokens, i)
+    # a reserved word of two letters or more (`MA<sup>6</sup>`, `MA⁶`, `MA$^{6}$`) is a unit only after a unit
+    # operator or a number, elsewhere a word with a footnote digit
+    bound = not _multi_reserved(t.text) or _unit_context(tokens, i)
     if nxt is not None and nxt.cls == MARK and nxt.text.isdigit() and len(nxt.text) <= 2:
         return bound  # `m<sup>2</sup>`: the exponent as markup is the exponent of `m²`
     if nxt is not None and nxt.cls == MATH and _MATH_RAISED_DIGITS.fullmatch(nxt.text):
@@ -290,7 +296,7 @@ def _math_exp_unit(pieces, x: int, tokens: list[Token]) -> bool:
     b = x - 1
     while b >= 0 and pieces[b][0] == i and pieces[b][1].cls == SPACE and "mathblank" in pieces[b][1].markup:
         b -= 1  # the blanks the span's reading puts between its parts
-    if quantity.reserved(t.text) and not (
+    if _multi_reserved(t.text) and not (
         b >= 0 and pieces[b][0] == i and pieces[b][1].cls == SYM and pieces[b][1].text in _UNIT_OPERATORS
     ):
         return False  # a reserved word is a unit only after a unit operator

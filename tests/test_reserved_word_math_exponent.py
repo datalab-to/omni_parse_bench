@@ -1,6 +1,7 @@
-"""A reserved word (spec R2: MA, PA, ET, m, K, W, ...) binds as a unit before a raised exponent only in a unit
-context (after a unit operator or a number). Elsewhere it is a word: a math exponent after it (`MA$^{6}$`, a
-footnote mark) reads as the plain digit a gold's glued `MA6` writes, as after any non-unit word."""
+"""A reserved word of two letters or more (spec R2: MA, PA, ET, ...) binds as a unit before a raised exponent
+only in a unit context (after a unit operator or a number). Elsewhere it is a word: a math exponent after it
+(`MA$^{6}$`, a footnote mark) reads as the plain digit a gold's glued `MA6` writes, as after any
+non-unit word."""
 import pytest
 
 from omni_parse_bench.reading import views
@@ -20,7 +21,7 @@ def test_a_footnote_digit_after_a_reserved_word_is_a_plain_digit(page):
     assert present("CVm MA6 (% per", page)
 
 
-@pytest.mark.parametrize("word", ["MA", "PA", "ET", "K", "m", "W", "s"])
+@pytest.mark.parametrize("word", ["MA", "PA", "ET", "das"])
 def test_a_reserved_word_before_a_math_exponent_is_a_word(word):
     assert present(f"a {word}6 b", f"a {word}$^{{6}}$ b")
     assert present(f"a {word}6 b", f"a {word}$^6$ b")
