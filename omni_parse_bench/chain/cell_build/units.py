@@ -629,6 +629,20 @@ def _expanded(tokens: list[Token]):
                 )
                 i += 2
                 continue
+            if (
+                used == 1 and len(read) == 1 and read[0].cls == WORD and i + 1 < len(tokens)
+                and tokens[i + 1].cls == WORD and tokens[i + 1].start == t.end
+                and not tokens[i + 1].math
+            ):
+                # a math symbol glued to the letters after it is one word, as `$\mu L$` is (`200 $\mu$L` is
+                # `200 μL`)
+                w = tokens[i + 1]
+                yield i, dataclasses.replace(
+                    read[0], text=read[0].text + w.text, canon=read[0].canon + w.canon, start=t.start,
+                    end=w.end, cell=t.cell,
+                )
+                i += 2
+                continue
             prev = None
             anchor = (
                 tokens[i - 1].end if i > 0 and tokens[i - 1].end == t.start
