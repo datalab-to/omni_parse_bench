@@ -2,7 +2,11 @@
 
 **Asks:** some table in the output has a cell that reads like the gold cell, and that cell has the stated
 neighbours (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_heading`, `right_heading`), column headings
-(`headings`), section and row groups. 5,386 tests; family tables; reads `html`.
+(`headings`), section and row groups.
+
+Family: tables. Reads: `html`. Tests in the dataset: 5,386.
+
+## How it reads
 
 The test reads tables from the markup (`<table>`, `rowspan`, `colspan`, `<th>`), not from how the page looks:
 aligned text or pipes in a paragraph are not a table. It compares whole cells on the normalizer chain at Words,
@@ -269,5 +273,11 @@ Fixture T, used by the cases below:
 - **A right-to-left table copied in page order fails**: the roles are written in the html's order, so a row copied
   left to right puts its label at the other end (case cell-rtl-page-order).
 
+## Failure message
+
 The why reads `no tables found`, `no cell matching '..' in any table`, or `cells matching '..' found, but: ...`
 followed by each role that failed.
+
+## See also
+
+[table_shape.md](table_shape.md), [chain.md](chain.md), [reader.md](reader.md).

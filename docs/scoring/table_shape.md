@@ -1,10 +1,14 @@
 # `table_shape`
 
 **Asks:** the output builds its tables sanely: not a grid of mostly empty cells, no block markup inside a cell, and
-no more tables than the page has. Family tables; reads `html`. It is a test of the whole output, not of one cell
+no more tables than the page has. It is a test of the whole output, not of one cell
 (`table_cell` reads a cell and its neighbours). It catches parser failures that no test of text can see: a table
 padded with hundreds of empty cells, or cells that hold paragraphs, lists or whole tables. The published dataset
 holds no tests of this type yet.
+
+Family: tables. Reads: `html`. Tests in the dataset: 0.
+
+## Gold example
 
 ```json
 {"test_type": "table_shape", "output_type": "html", "derivation": "authored", "tags": ["table"],
@@ -34,6 +38,8 @@ holds no tests of this type yet.
 the html a system wrote. A page with no table where a system writes a table in html needs a test of the html, and
 `max_tables` is that test, at 0 for a page with none or at the count the page has. Text and number tests
 read through a table's cells, so a spurious table costs them nothing.
+
+## How it reads
 
 **Hidden markup** (`<template>`, `hidden`, `display:none`, a script) is not read, as for every html test.
 
@@ -103,5 +109,11 @@ What it penalizes:
 - **A table split into many small tables** has no bloat and no block, and passes `no_block_in_cell` and the ratio
   (case ts-split-cells), since a table under 20 cells is not judged; only `max_tables` counts them.
 
+## Failure message
+
 The why reads `table <k>: <n> of <m> cells are empty (<p>%), more than <limit>%`, `a <tag> in a cell: <text>` (the text cut
 at 60 characters, then `(and <n> more)`) and `<n> tables, more than <max>`, joined with `; `.
+
+## See also
+
+[table_cell.md](table_cell.md), [layout_absent.md](layout_absent.md), [README.md](README.md#empty-output).
