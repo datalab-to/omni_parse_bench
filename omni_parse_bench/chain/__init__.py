@@ -127,6 +127,7 @@ class _Reading(list):
 
     literal: list | None = None
     folded: list | None = None
+    bare: list | None = None  # the page read without its struck-through text, when it has any
     # the document text the tokens' offsets point into (the cut readings re-read it)
     text: str = ""
     cuts: list | None = None  # the cut parts of its Codes, read once (`_cut_parts`)
@@ -147,6 +148,7 @@ def windows(
     if not whole:
         found = _with_cuts(found, gold, out, point, k, rules)
     found = _with_set_apart(found, gold, out, point, k, whole, rules)
+    found = _with_unstruck(found, gold, out, point, k, whole, rules)
     literal = _literal_for(out, gold)
     gold_literal = getattr(gold, "literal", None)
     if literal is None and gold_literal is None:
@@ -175,6 +177,91 @@ def windows(
             have.add((a, b))
             mapped.append(Window(a, b, w.cost, w.lo, w.hi))
     return sorted(found + mapped, key=lambda w: (w.first, -w.last))
+
+
+# a page that may hold struck-through text: its tags, a strike overlay, a line-through style
+_STRIKE_HTML = re.compile(r"<\s*(?:s|strike|del)\b|[\u0335\u0336]|line-through", re.I)
+
+
+def _struck(t: Token) -> bool:
+    return "s" in t.markup and t.cls in (WORD, QTY, SYM, SPACE, MATH)
+
+
+def unstruck(tokens: list[Token]) -> list[Token] | None:
+    """The page read without its struck-through text (`<s>`, `<strike>`, `<del>`, a strike overlay), as if it
+    had never been written: its neighbours' blank one blank, a quantity and its unit across the gap one
+    quantity. None when there is none. A struck run is text the page crossed out, so a text claim may read the
+    page with it or without it."""
+    bare = getattr(tokens, "bare", None)
+    if bare is not None:
+        return bare
+    if not any(_struck(t) for t in tokens):
+        return None
+    kept: list[Token] = []
+    for t in tokens:
+        if _struck(t):
+            continue
+        if t.cls in (SPACE, BREAK) and kept and kept[-1].cls in (SPACE, BREAK):
+            if t.cls == BREAK and kept[-1].cls == SPACE:
+                kept[-1] = t
+            continue
+        kept.append(t)
+    return kept
+
+
+def _bare_origin(full: str, bare: str, deleted: list[tuple[int, int]]) -> list[int]:
+    """For each offset of the page read without its struck text, the offset of the same character in the page
+    read with it (the bare text is the full text less the struck spans and the blanks that collapsed)."""
+    skip = bytearray(len(full) + 1)
+    for a, b in deleted:
+        skip[a:b] = b"\x01" * (b - a)
+    origin, i = [], 0
+    for ch in bare:
+        while i < len(full) and (skip[i] or full[i] != ch):
+            i += 1
+        origin.append(min(i, max(len(full) - 1, 0)))
+        i += 1
+    origin.append(len(full))
+    return origin
+
+
+def _with_unstruck(
+    found: list[Window],
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    k: int,
+    whole: bool,
+    rules: Iterable[str] | None,
+) -> list[Window]:
+    """The windows of the page read without its struck-through text, added to those of the page as it is
+    (add-only, as the cut and set-apart readings are), placed on the page's tokens by their offsets."""
+    bare = unstruck(out)
+    if bare is None:
+        return found
+    more = _windows_read(gold, bare, point, k, whole=whole, rules=rules)
+    if whole:
+        return found or more
+    starts = [t.start for t in out]
+    if getattr(bare, "text", ""):
+        origin = _bare_origin(
+            getattr(out, "text", ""), bare.text, [(t.start, t.end) for t in out if _struck(t)],
+        )
+    else:
+        origin = None
+
+    def at(off: int) -> int:
+        return off if origin is None else origin[min(off, len(origin) - 1)]
+
+    have = {(w.first, w.last) for w in found}
+    placed = []
+    for w in more:
+        a = max(bisect.bisect_right(starts, at(bare[w.first].start)) - 1, 0)
+        b = max(bisect.bisect_right(starts, at(max(bare[w.last].end - 1, 0))) - 1, 0)
+        if (a, b) not in have:
+            have.add((a, b))
+            placed.append(Window(a, b, w.cost, w.lo, w.hi))
+    return sorted(found + placed, key=lambda w: (w.first, -w.last)) if placed else found
 
 
 # a plain number: a fraction glyph or a unit before the raised digits is another reading
@@ -631,6 +718,11 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     read = _read_output(html, rules)
     tokens = _Reading(read)
     tokens.text = read.text
+    if _STRIKE_HTML.search(html):
+        bare_read = _read_output(html, rules | {"strike_free"})
+        if bare_read.text != read.text:
+            tokens.bare = _Reading(bare_read)
+            tokens.bare.text = bare_read.text
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
         tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))

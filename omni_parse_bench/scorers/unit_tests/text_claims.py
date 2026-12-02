@@ -37,7 +37,7 @@ class Latex(NamedTuple):
 Arg = Text | Number | Latex
 
 
-def found(a: Arg, v: views.Html) -> Mark:
+def found(a: Arg, v: views.Html, bare: bool = False) -> Mark:
     """Whether one piece of content is in the output, compared as its kind says, never by its test type: a
     `Text` within its `max_diffs` edits on the chain at Words (`_chain_found`); a `Number` as a text claim
     with no budget; and `Latex` by what it renders, or by its plain text when plain text writes it without
@@ -47,9 +47,9 @@ def found(a: Arg, v: views.Html) -> Mark:
         # -> (True, "")"""
     if isinstance(a, Number):
         # a number claim is a text claim with no budget (row R17)
-        return _chain_found(Text(a.number, 0), v, number=True)
+        return _chain_found(Text(a.number, 0), v, number=True, bare=bare)
     if isinstance(a, Latex): return _latex_found(a.latex, v)
-    return _chain_found(a, v)
+    return _chain_found(a, v, bare=bare)
 
 
 _BLANK_GROUP = re.compile(r"\d[\u00a0\u202f\u2009]\d")
@@ -75,12 +75,14 @@ def _blame(gold, out, point: str, k: int, rules=None) -> str:
     return ",".join(chain.blame(gold, out, point, k, rules=rules)) or "chain"
 
 
-def _chain_found(a: Text, v: views.Html, number: bool = False) -> Mark:
+def _chain_found(a: Text, v: views.Html, number: bool = False, bare: bool = False) -> Mark:
     """A text claim on the normalizer chain (`chain.py`): Words, or Cased with `exact_case`. A failure
     names the rules whose removal alone would have passed it, as `[word_edges]`, else `[chain]`."""
     from omni_parse_bench import chain
     point = chain.CASED if a.exact_case else chain.WORDS
     gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
+    if bare:
+        out = chain.unstruck(out) or out
     rules = claim_rules(a.text, number)
     if chain.match(gold, out, point, a.max_diffs, rules=rules):
         return True, ""
@@ -120,7 +122,8 @@ def absent(t: Present, v: views.Html) -> Mark:
     output with its images left out, wherever the output writes it (a duplicate, a table, markdown), within
     its `max_diffs` edits. An image description is not read: a figure's alt may say what it likes. See
     docs/scoring/present-absent.md."""
-    ok, _ = found(t.content, _visible(v))
+    # struck-through text is crossed out: a copy there is not a reading the page prints
+    ok, _ = found(t.content, _visible(v), bare=True)
     return _mark(not ok, f"{t.content.text[:60]!r} found, a reading the page does not print")
 
 

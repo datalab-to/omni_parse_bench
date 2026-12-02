@@ -38,7 +38,28 @@ class TableCell(NamedTuple):
     shapes: dict[Literal["up", "down", "left", "right"], Literal["empty", "end"]] = {}
 
 
+_STRUCK_ELEMENT = re.compile(r"<(s|strike|del)\b[^>]*>.*?</\1\s*>", re.I | re.S)
+_STRUCK_LETTER = re.compile("[^\u0332\u0335\u0336][\u0332]*[\u0335\u0336][\u0332\u0335\u0336]*")
+
+
+def without_struck(html: str) -> str | None:
+    """The page without its struck-through text (`<s>`, `<strike>`, `<del>`, letters drawn with a strike
+    overlay); None when it has none."""
+    bare = _STRUCK_LETTER.sub("", _STRUCK_ELEMENT.sub("", html))
+    return None if bare == html else bare
+
+
 def table_cell(t: TableCell, v: views.Html) -> Mark:
+    """`_table_cell` on the page as it is, else on the page without its struck-through text: struck text is
+    optional, so a table read with it or without it may hold the cell."""
+    mark = _table_cell(t, v)
+    if mark[0] or (bare := without_struck(v.html)) is None:
+        return mark
+    again = _table_cell(t, views.html(bare))
+    return again if again[0] else mark
+
+
+def _table_cell(t: TableCell, v: views.Html) -> Mark:
     """Some table has a cell matching `cell` whose neighbours and headings match `relations`, and
     which sits under `headings`, in `section` and in `row_groups`. With `{"empty": true}` or `{"end": true}`
     on a side, every such cell (every cell that matches `cell` and holds the relations, headings, section and

@@ -215,6 +215,8 @@ def _prepare_tree(h: str, rules: frozenset[str]):
 # on the letter before it, and is no text: the reader reads the plain letters, however the page draws them
 # (one form, Hunter 2026-12-02); `format` reads the page's markup and takes the mark from it
 _OVERLAY = re.compile("[\u0332\u0335\u0336]")
+_STRIKE_OVERLAY = re.compile("[\u0335\u0336]")
+_STRUCK = re.compile("([^\u0332\u0335\u0336][\u0332]*[\u0335\u0336][\u0332\u0335\u0336]*)")
 
 
 def _traverse(
@@ -230,15 +232,26 @@ def _traverse(
     pre = 0
     for event, x in _walk(root, hidden):
         if event == "text":
-            s = _OVERLAY.sub("", x) if not x.isascii() else x
-            if "alt_text_out" not in rules:
-                s = _MD_IMAGE.sub(lambda m: f" {m[1]} ", s)
-            elif "![" in s:
-                s = _MD_IMAGE.sub(" ", s)
-            b.text(s, markup[-1], pre=bool(pre))
+            # a letter drawn with a strike overlay is struck text (optional in a text claim: `chain.unstruck`)
+            pieces = _STRUCK.split(x) if not x.isascii() and _STRIKE_OVERLAY.search(x) else [x]
+            for n, piece in enumerate(pieces):
+                s = _OVERLAY.sub("", piece) if not piece.isascii() else piece
+                if "alt_text_out" not in rules:
+                    s = _MD_IMAGE.sub(lambda m: f" {m[1]} ", s)
+                elif "![" in s:
+                    s = _MD_IMAGE.sub(" ", s)
+                struck = bool(n % 2)
+                if "strike_free" in rules and (struck or "s" in markup[-1]):
+                    continue  # the page read without its struck-through text (`chain.unstruck`)
+                b.text(s, markup[-1] | {"s"} if struck else markup[-1], pre=bool(pre))
             continue
         el = x
         tag = el.tag
+        if (
+            event == "start" and "strike_free" in rules and "s" in markup[-1]
+            and tag in ("img", "input", "math", "checked", "unchecked")
+        ):
+            continue
         if event == "start":
             m = _MARKUP.get(tag)
             markup.append(markup[-1] | {m} if m else markup[-1])

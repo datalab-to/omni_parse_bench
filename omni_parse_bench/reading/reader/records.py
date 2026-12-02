@@ -112,7 +112,7 @@ def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     if rules is None:
         return frozenset(RULES)
     rules = frozenset(rules)
-    # `math_fold`, `in_cell` and `math_reading` are reading markers, not rules
-    if unknown := rules - set(RULES) - {"math_fold", "in_cell", "math_reading"}:
+    # `math_fold`, `in_cell`, `math_reading` and `strike_free` are reading markers, not rules
+    if unknown := rules - set(RULES) - {"math_fold", "in_cell", "math_reading", "strike_free"}:
         raise KeyError(f"unknown rule {sorted(unknown)}; known: {RULES}")
     return rules
