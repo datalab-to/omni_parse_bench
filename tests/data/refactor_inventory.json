@@ -689,8 +689,8 @@
     "_gone": 1
    },
    "omni_parse_bench.math": {
-    "equations": 8,
-    "marks": 6,
+    "equations": 9,
+    "marks": 7,
     "mathread": 1,
     "mathspans": 1,
     "quantity": 6,
@@ -704,7 +704,7 @@
     "markdown": 13,
     "normalize": 18,
     "reader": 12,
-    "views": 109
+    "views": 110
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
@@ -739,13 +739,13 @@
     "numbers": 5,
     "quantifiers": 1,
     "repeat": 29,
-    "runners": 52,
+    "runners": 53,
     "schema": 2,
     "score": 3,
     "table_cells": 34,
     "table_shape": 3,
     "tests": 40,
-    "text_claims": 95,
+    "text_claims": 96,
     "unit_tests": 3,
     "verbatim": 12
    },
