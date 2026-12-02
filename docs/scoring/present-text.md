@@ -1,13 +1,12 @@
 # `present` with a text arg
 
-A raised decimal point directly before a digit folds to `.` unless the character before it is a letter, a digit or a
-closing bracket: `·79` matches `.79`, as do `p<·05`, `≈·5`, `(·5)`, `-·25` and `£·5`. After a letter, a digit-less
-closing bracket or a CJK character the dot separates or multiplies and stays: `A·1`, `太原·2020`, `(a)·1` and `x)·2`
-stay distinct from `A.1`, `太原.2020`, `(a).1` and `x).2`.
+**Asks:** this string appears somewhere in the page's text (or, with `blank_after`, that a form label is followed by nothing: [Blank fields](#blank-fields-blank_after)). 
 
-**Asks:** this string appears somewhere in the page's text (or, with `blank_after`, that a form label is followed by nothing: [Blank fields](#blank-fields-blank_after)). 3,684 tests; family text; reads `html`.
+Family: text. Reads: `html`. Tests in the dataset: 3,684.
 
-The test reads the gold and the page on the chain at Words ([README](README.md#two-words-used-everywhere),
+## How it reads
+
+The test reads the gold and the page on the chain at Words ([README](README.md#terms),
 [chain.md](chain.md)) and looks for a window of the page within `max_diffs` edits of the gold (a grapheme
 cluster substituted, inserted or deleted, or two adjacent ones swapped, is one edit). A window starts and ends at
 word edges; a space between two letters or digits costs one edit, whichever side lacks it; a quantity (`$5.00`,
@@ -198,7 +197,7 @@ writes such an id as `COVID 19` or `A12`, and a budget exists for that kind of n
 what a number is: a gold's `kg-1` is matched by the page's spaced `kg -1`, and a gold's `dm -3` by `dm-3` (after a
 letter only). A `+` or `±` between two values (`6% ± 2%`, `1 +2`) is an operator, not a sign. The cost of this narrow rule: a minus written right after a Latin letter (`x-5`) reads as a hyphen, so
 a budget can still drop it, and a spaced minus in the middle of a text (`was − 5`) is not guarded. `order` and
-`table_cell` apply the same rule ([order.md](order.md#how-it-differs-from-present),
+`table_cell` apply the same rule ([order.md](order.md#how-it-compares-with-present),
 [table_cell.md](table_cell.md#blind-spots)).
 
 <!-- cases:text-numbers -->
@@ -230,6 +229,11 @@ a budget can still drop it, and a spaced minus in the middle of a text (`was −
 | I | a number after the matched text is outside it | `Figure 3` (md 1) | `Figure 3 2019 data` | pass | `num-fuzzy-after` |
 <!-- /cases -->
 
+A raised decimal point directly before a digit folds to `.` unless the character before it is a letter, a digit or a
+closing bracket: `·79` matches `.79`, as do `p<·05`, `≈·5`, `(·5)`, `-·25` and `£·5`. After a letter, a digit-less
+closing bracket or a CJK character the dot separates or multiplies and stays: `A·1`, `太原·2020`, `(a)·1` and `x)·2`
+stay distinct from `A.1`, `太原.2020`, `(a).1` and `x).2`.
+
 ## Footnote markers
 
 A footnote marker is a `Mark` token. At Text it is kept; from Cased on (so at Words, where `present` reads) a
@@ -256,18 +260,9 @@ that leaves out a unit's exponent passes (case text-sup-unit).
 ## Comb fields
 
 A comb is a form field with one box per character. A page that fills one may write it joined (`18505`), one space
-apart (`1 8 5 0 5`) or between bars (`|1|8|5|0|5|`), and a gold may use any of them. The reader (rule `comb_runs`,
-[reader.md](reader.md#a-filled-comb-rule-comb_runs)) reads a run of three or more single capital letters or digits, each
-separated from the next by one space or by `|` (with one optional space beside it), as the same characters joined, in
-the gold and in the page, so the verdict follows the characters. The rule belongs to the reader, so it holds for
-every text test: `present`, `absent`, `order`, `repeat`, `table_cell` and `verbatim`. Only single characters join:
-two single characters (`1 2`), a group of two or more (`1 85 05`, `10 000`, `35 000 €`, `1 132 650`) and words
-(`Total Due`) keep their spaces. A spaced run of single digits is accepted as a comb wherever it stands, so a gold
-`1 2 3 4 5` equals `12345`. A segmented field keeps its printed separators and loses the spaces round them: `12 / 03 / 1980`, `1 2 / 0 3 / 1 9 8 0`
-and `12/03/1980` agree, as do `(5 5 5) 1 2 3 - 4 5 6 7` and `(555) 123-4567`, and `35 , 000` and `35,000`
-(a French amount keeps its thousands space: `1 250 , 00` is `1 250,00`). Inside such a field two single digits join
-too. A comma or a point takes the spaces round it only when a space stands either side, so a list (`1, 2, 3`), a
-decimal and a leading-point number (`3.31 .31`) keep their reading; a hyphen only beside a comb, so a range (`10 - 20`) does too; a slash needs spaces either side and a second slash or a comb, so `6351 / 409` and `1 1/2` do too. A single capital letter before a comb joins it (`N 1 8 5` is `N185`), as it is a box too; lower-case single letters (`a b c`) are words and keep their spaces.
+apart (`1 8 5 0 5`) or between bars (`|1|8|5|0|5|`), and a gold may use any of them. The reader joins the
+characters of a filled comb in the gold and in the page, so the verdict follows the characters, in every text test.
+The full rule is in [reader.md](reader.md#a-filled-comb-rule-comb_runs). The cases:
 
 <!-- cases:text-combs -->
 | | difference | gold | output | verdict | case |
