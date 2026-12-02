@@ -1,10 +1,14 @@
 # `verbatim`
 
 **Asks:** between two anchors, the output writes what the page prints there, verbatim within the test's edit
-budget, and nothing else. Family text; reads `html`. It is a closed-world test: the gold states everything that belongs in the region, so any
+budget, and nothing else. It is a closed-world test: the gold states everything that belongs in the region, so any
 word, number or filler the system adds there fails it, without a list of the inventions to look for. It covers a
 blank form field (the region holds nothing), the end of a table (nothing between its last cell and the next
-paragraph), a caption, a header band and a short page. The published dataset holds no tests of this type yet.
+paragraph), a caption, a header band and a short page.
+
+Family: text. Reads: `html`. Tests in the dataset: 0.
+
+## Gold example
 
 ```json
 {"test_type": "verbatim", "output_type": "html", "derivation": "authored", "tags": ["form"],
@@ -20,6 +24,8 @@ paragraph), a caption, a header band and a short page. The published dataset hol
   than its folded length, as any text arg. Every arg is text, with no `place` and no `exact_case`; there are no
   settings. The loader refuses a `start` equal to the `end`, and a `content` that holds either anchor (the region
   would be cut there).
+
+## How it reads
 
 **How the page is read.** The page is the output read on the normalizer chain ([chain.md](chain.md)), in the
 html's order, without image descriptions and without the marks the text view writes for an element that holds
@@ -202,7 +208,13 @@ What it penalizes:
   (case vb-budget-letters), though never a changed or added number, sign, percent sign, list comma or operator
   (case vb-number-in-budget, Numbers, above). With `max_diffs` 0, nothing passes that changes the text.
 
+## Failure message
+
 The why reads `<where> holds <output> where the gold has <content> (max_diffs <k>)`; `<where>` is `between <start> and <end>`, `after <start> to the page end`, `from the page
 start to <end>` or `the page`, and `copy <i> of <n>: ` comes first when `start` has several copies. A missing
 anchor reads `start <text> not found whole, at a word edge`, `end <text> not found whole, at a word edge`,
 `no end <end> after start <start>` or `start <text> opened again before an end <end>`.
+
+## See also
+
+[present-text.md](present-text.md#blank-fields-blank_after), [no_excess_repeats.md](no_excess_repeats.md), [chain.md](chain.md).

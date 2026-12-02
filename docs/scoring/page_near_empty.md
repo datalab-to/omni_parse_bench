@@ -1,8 +1,10 @@
 # `page_near_empty`
 
-**Asks:** a page that holds nothing a reader would transcribe yields at most N non-space characters. Family
-text; reads `html`. It is the test for a model that invents text on a blank page. The published dataset holds
-no tests of this type yet.
+**Asks:** a page that holds nothing a reader would transcribe yields at most N non-space characters. It is the test for a model that invents text on a blank page.
+
+Family: text. Reads: `html`. Tests in the dataset: 0.
+
+## How it reads
 
 The test counts every character of the text view that is not white space, without image descriptions, and passes
 when the count is at most `max_chars` (0 or more, set per test). Invisible format characters (a zero-width
@@ -41,4 +43,10 @@ It does not fold: case, punctuation and symbols all count.
   ne-image-only).
 - **Image descriptions never count**, so a model cannot fail by describing a stamp (case ne-alt).
 
+## Failure message
+
 The why reads `N non-space characters (limit M)`.
+
+## See also
+
+[layout_absent.md](layout_absent.md), [README.md](README.md#empty-output).

@@ -1,8 +1,12 @@
 # `no_excess_repeats`
 
-**Asks:** the output repeats no passage more often than the page prints its words. Family text; reads `html`.
+**Asks:** the output repeats no passage more often than the page prints its words.
 It is the test for a model that loops or writes a passage twice: it needs the page's full text, not a list of
-the passages to watch. The published dataset holds no tests of this type yet.
+the passages to watch.
+
+Family: text. Reads: `html`. Tests in the dataset: 0.
+
+## Gold example
 
 ```json
 {"test_type": "no_excess_repeats", "output_type": "html", "derivation": "authored", "tags": [],
@@ -15,6 +19,8 @@ the passages to watch. The published dataset holds no tests of this type yet.
   `exact_case`, at least one word, and no character of a script written without spaces between words (Thai,
   Lao, Khmer, Myanmar, Tibetan, Han, kana, Hangul): the loader refuses one, since a word count there needs a
   word segmenter the scorer does not have. No settings.
+
+## How it reads
 
 **The rule.** The output's words are read from the text view, a table's cells as text, without image
 descriptions (as `repeat`), without figures (a `<figure>` is read for its `<figcaption>` only) and without math,
@@ -153,5 +159,11 @@ page_near_empty test)` (case rx-empty). Without this, writing nothing earned a p
 - **A repeat of words the page prints often enough elsewhere passes** (case rx-common-words): the words, not the
   passage, are counted, so the second condition is a bound, not an exact count of passages.
 
+## Failure message
+
 The why reads `<run> appears <n>x, and its words more often than the page prints them (e.g. <word> <k>x, the page
 <m>x)`, the run cut at 80 characters.
+
+## See also
+
+[repeat.md](repeat.md), [verbatim.md](verbatim.md), [README.md](README.md#empty-output).
