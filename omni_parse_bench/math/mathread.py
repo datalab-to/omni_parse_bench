@@ -211,9 +211,14 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
     return out, srcs
 
 
-# a script of digits: `^2`, `^{2}`, and a spaced or doubled brace group (`^ { 2 }`, `^{{2}}`); a bare digit
-# takes no blank (`_ 1` after a run of underscores is no subscript)
-_TEX_INDEX = regex.compile(r"([\^_])(?:\s*\{\s*\{?\s*(-?\d{1,2})\s*\}?\s*\}|(\d))")
+_TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,2})\}|(\d))")
+# the two spans that are only an exponent, read as the script glyph with a spaced or doubled brace group: a
+# letter with its exponent (`$\mathrm { m } ^ { 2 }$`) and the exponent alone (`$ ^{{2}} $`, after a unit)
+_TEX_INDEX_SPACED = regex.compile(r"([\^_])(?:\s*\{\s*\{?\s*(-?\d{1,2})\s*\}?\s*\}|(\d))")
+_ONLY_EXPONENT = regex.compile(
+    r"(?:\$|\\\()\s*(?:\\(?:mathrm|text|rm)\s*\{\s*\p{L}{1,3}\s*\}\s*)?\^\s*\{\s*\{?\s*\d{1,2}\s*\}?\s*\}"
+    r"\s*(?:\$|\\\))"
+)
 _SUP_TABLE = str.maketrans("-0123456789", "⁻" + quantity.SUP_DIGITS)
 _SUB_TABLE = str.maketrans("-0123456789", "₋₀₁₂₃₄₅₆₇₈₉")
 
@@ -224,8 +229,9 @@ def exponents(tex: str, read: str) -> str:
         return read
     from ..reading import normalize
 
+    index = _TEX_INDEX_SPACED if _ONLY_EXPONENT.fullmatch(tex.strip()) else _TEX_INDEX
     tex = regex.sub(r"\s+(?=[\^_])", "", tex)
-    swapped = _TEX_INDEX.sub(
+    swapped = index.sub(
         lambda m: (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE), tex,
     )
     try:
@@ -234,7 +240,7 @@ def exponents(tex: str, read: str) -> str:
             # C9 (math close): a span whose only markup was the scripts is no math once they are glyphs
             # (`R_{1}=237` -> `R₁=237`): the text view leaves it, `$` and all, and the closing `$` sticks to
             # the number before it. The glyph in a brace group keeps the span math.
-            braced = _TEX_INDEX.sub(
+            braced = index.sub(
                 lambda m: "{" + (m[2] or m[3]).translate(_SUP_TABLE if m[1] == "^" else _SUB_TABLE) + "}",
                 tex,
             )

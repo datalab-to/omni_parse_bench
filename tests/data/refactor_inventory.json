@@ -42,7 +42,7 @@
   "pyproject.toml": "3eb5ee27991b322aa3cd9f1039aa18d543842009d39d2ce1b112cb96a84ffa9c",
   "tests/data/mark_rework_rows.jsonl": "a6d9399da7a33939d5906d25d87cb06cf4225f4d5b768c0713ee7d8f9019e64c",
   "tests/data/mathread_corpus.json": "6a9f2b9bae6b7d3e933d0f1d1412ca86707d179351bd70a78d7e5868aeb017c0",
-  "tests/data/mathread_golden.json": "a2a97dc5818f5ece33eeacc09e107b03df0f2e53cbec846e4755a7af102a8d34",
+  "tests/data/mathread_golden.json": "ee3cfcf1c1afb87fb23b2deb2ee12e23995b58a51c962b4d21e2a03d13b4642a",
   "tests/data/reflexive_rows.jsonl": "a54527c2dd8551dba197eedf837489332fbf23222ccc3c790d346555fa27e7e8",
   "tests/data/tbl_whatwg_education.html": "157b1e28bd99d8253c7ccb40723a377237c978ce175bcbd9080860125f5e2c16",
   "tests/data/tbl_whatwg_surya_pm10.html": "127caaec77913a38d6060602b8774a4104de5f2558b051beb12e852cfa3415de",

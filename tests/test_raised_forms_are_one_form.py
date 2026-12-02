@@ -43,3 +43,13 @@ def test_a_math_span_of_only_an_exponent_after_a_unit_is_its_exponent(page):
 def test_the_one_form_does_not_widen(page):
     gold = "area, m²" if page.startswith("area") else "BMI (kg/m²), M ± SD"
     assert not present(gold, page)
+
+
+@pytest.mark.parametrize("gold,page", [
+    ("Post-accl5", "$ Post-accl^{{5}} $"),
+    ("Model (R2adj)", "Model  $ (R^{{2}}_{adj}) $"),
+    ("Model (R2adj)", "Model $\\left( R ^ { 2 } { } _ { \\mathrm { a d j } } \\right)$"),
+])
+def test_a_script_inside_a_longer_span_keeps_reading_as_a_plain_digit(gold, page):
+    # only a span that is just an exponent reads as the glyph; a longer span reads as before
+    assert present(gold, page)
