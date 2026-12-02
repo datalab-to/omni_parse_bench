@@ -1056,7 +1056,7 @@
 "ZMW",
 "ZWG"
 ],
-"units_note": "mM, uM, nM added by spec v1.5 D16 (molar); sr (steradian, SI derived like rad) added by 1117; compounds: signed compound_units_v11.json (23, sha256 d71723f1...); iso4217: signed iso4217_v15.json (155, sha256 54838f28...); see quantity_spec_v1.5f.md wrap_closed: the 43 words of signed spec_tables/wrap_closed_class.json v2.0.0 (sha256 4d8927be...).",
+"units_note": "mM, uM, nM (molar) and sr (steradian, an SI derived unit like rad) are listed; compounds: 23 compound units; iso4217: 155 currency codes; wrap_closed: the 43 closed-class words that a line-end wrap is not joined across.",
 "wrap_closed": [
 "a",
 "albo",

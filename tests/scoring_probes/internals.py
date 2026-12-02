@@ -107,7 +107,7 @@ TABLES = [
         folds("view-sub", "`<sub>` text joins its word", "<p>H<sub>2</sub>O</p>", "h2o"),
         folds("view-sup", "`<sup>` is set apart by a space", "<p>1,240<sup>1</sup></p>", "1,240 1"),
         folds("view-sup-before", "so is `</sup>` before a number", "<p><sup>1</sup>-4.8 and x<sup>2</sup>y</p>", "1 -4.8 and x 2y"),
-        folds("view-ol", "an ordered list item gets no number (law: 11:25(4))", "<ol start='3'><li>Item</li></ol>", "item"),
+        folds("view-ol", "an ordered list item gets no number", "<ol start='3'><li>Item</li></ol>", "item"),
         folds("view-input", "an input shows its value", "<p>Name: <input value='Bob'></p>", "name: bob"),
         folds("view-checkbox", "a checkbox is a box glyph", "<p><input type=checkbox checked> Yes</p>", "☒ yes"),
         folds("view-hidden", "scripts, styles, comments and `<head>` are not text", "<head><title>T</title></head><script>x</script><!-- c --><p>Body</p>", "body"),

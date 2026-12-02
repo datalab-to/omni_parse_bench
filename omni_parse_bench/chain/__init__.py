@@ -126,7 +126,7 @@ class _Reading(list):
 
     literal: list | None = None
     folded: list | None = None
-    # the document text the tokens' offsets point into (grid2/03:10: the cut readings re-read it)
+    # the document text the tokens' offsets point into (the cut readings re-read it)
     text: str = ""
     cuts: list | None = None  # the cut parts of its Codes, read once (`_cut_parts`)
 

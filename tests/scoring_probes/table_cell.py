@@ -99,7 +99,7 @@ TABLES = [
         cell("cell-alt-only", "P", "an image alone is an empty cell: alt text is not page text (law: alt_text_out)", "chart", a("1,240", "<img alt='chart'>"), show=show("A", "1,240", "<img alt='chart'>")),
         cell("cell-insertions", "P", "each extra character costs a whole edit (law: N1)", "abcdefghij", "<table><tr><td>abcdefghijkl</td></tr></table>", md=1),
         cell("cell-short", "P", "a short gold: two extra characters are two edits (law: N1)", "ab", "<table><tr><td>abcd</td></tr></table>", md=1),
-        cell("cell-spacing", "P", "a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs, 16:28)", "1: 1", "<table><tr><td>1:1</td></tr></table>"),
+        cell("cell-spacing", "P", "a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs)", "1: 1", "<table><tr><td>1:1</td></tr></table>"),
     ),
 ]
 

@@ -157,7 +157,7 @@ What it penalizes:
 | P | an image alone is an empty cell: alt text is not page text (law: alt_text_out) | `chart` | A[`1,240` → `<img alt='chart'>`] | fail | `cell-alt-only` |
 | P | each extra character costs a whole edit (law: N1) | `abcdefghij` (md 1) | `<table><tr><td>abcdefghijkl</td></tr></table>` | fail | `cell-insertions` |
 | P | a short gold: two extra characters are two edits (law: N1) | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | fail | `cell-short` |
-| P | a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs, 16:28) | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | fail | `cell-spacing` |
+| P | a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs) | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | fail | `cell-spacing` |
 <!-- /cases -->
 
 ## Empty cells and the end of a table

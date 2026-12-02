@@ -28,7 +28,7 @@ It does not fold: case, punctuation and symbols all count.
 | I | an empty math element | at most 0 | `<math></math>` | pass | `ne-empty-math` |
 | I | an `<li>` whose source holds only white-space characters (an entity, a `<br>` or a comment inside it still counts its number) | at most 0 | `<ol><li></li></ol>` | pass | `ne-empty-item` |
 | I | a hidden input | at most 0 | `<input type=hidden value=v>` | pass | `ne-hidden-input` |
-| P | an ordered list item is text, without its number (law: 11:25(4)) | at most 0 | `<ol><li>x</li></ol>` | fail: `1 non-space characters (limit 0)` | `ne-item-number` |
+| P | an ordered list item is text, without its number | at most 0 | `<ol><li>x</li></ol>` | fail: `1 non-space characters (limit 0)` | `ne-item-number` |
 | P | a transcribed line | at most 0 | `Total due` | fail: `8 non-space characters (limit 0)` | `ne-text` |
 | P | text in a table cell | at most 0 | `<table><tr><td>5</td></tr></table>` | fail: `1 non-space characters (limit 0)` | `ne-cell` |
 <!-- /cases -->

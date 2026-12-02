@@ -49,7 +49,7 @@ environments from the html. The text view is the html with these rewrites, in or
 | `<sub>` text joins its word | `<p>H<sub>2</sub>O</p>` | `h2o` | `view-sub` |
 | `<sup>` is set apart by a space | `<p>1,240<sup>1</sup></p>` | `1,240 1` | `view-sup` |
 | so is `</sup>` before a number | `<p><sup>1</sup>-4.8 and x<sup>2</sup>y</p>` | `1 -4.8 and x 2y` | `view-sup-before` |
-| an ordered list item gets no number (law: 11:25(4)) | `<ol start='3'><li>Item</li></ol>` | `item` | `view-ol` |
+| an ordered list item gets no number | `<ol start='3'><li>Item</li></ol>` | `item` | `view-ol` |
 | an input shows its value | `<p>Name: <input value='Bob'></p>` | `name: bob` | `view-input` |
 | a checkbox is a box glyph | `<p><input type=checkbox checked> Yes</p>` | `☒ yes` | `view-checkbox` |
 | scripts, styles, comments and `<head>` are not text | `<head><title>T</title></head><script>x</script><!-- c --><p>Body</p>` | `body` | `view-hidden` |

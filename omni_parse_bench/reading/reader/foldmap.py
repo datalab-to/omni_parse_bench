@@ -45,7 +45,7 @@ def _held(raw: str, k: int, before: str = "", frac: bool = False, run: bool = Fa
             # `<sup>24</sup>` is one Mark
             return True
     if frac and prev.isalpha() and unicodedata.name(c, "").startswith("VULGAR FRACTION"):
-        # grid2/03:10: a fraction glyph glued to a letter keeps its glyph (the fold's `3/4` would leak its `3`
+        # a fraction glyph glued to a letter keeps its glyph (the fold's `3/4` would leak its `3`
         # into the word)
         return True
     # `m²` is not `m2`; a minus sign is a dash variant that folds only at Cased/Words
