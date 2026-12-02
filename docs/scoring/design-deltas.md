@@ -1,7 +1,7 @@
 # Where the scorer departs from the formal specification
 
 Each line is a rule the 1.10.0 formal specification (kept outside this repository) states and the scorer reads differently, with the reason. The relations of
-`tests/metamorphic/test_redteam_rules.py` (M226 on) are the specification of the behaviour below.
+`tests/metamorphic/test_adversarial_rules.py` (M226 on) are the specification of the behaviour below.
 
 - **Digits of a word are exact (`digit_exact`).** The design (sections 5 and 8, rule 5) makes a run of letters and digits
   (`FY2023`, `CO₂`, `INDB0000161`) an ordinary `Word`, whose letters an edit budget may change. The scorer keeps every

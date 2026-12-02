@@ -31,7 +31,7 @@ OSA (Damerau-Levenshtein without repeated edits of one stretch) over grapheme cl
 | `cjk_latin_space` | from Cased on a space of the output between a Han, kana or Hangul character and a Latin letter or a digit (by the Unicode script of the character on each side of the space, so Arabic, Hebrew, Cyrillic, Greek, Indic or Thai text next to CJK keeps its space as a difference) is free, as the gold's spaces are (`5个 Inception 块` is `5个Inception块`); Text keeps it, so a verbatim claim can still hold the printed spacing; two Latin words keep the one-sided space |
 | `glue_edges` | with `word_edges`: a match may also start or end inside an output word at the seam of two glued words, a lower-case letter then an upper-case one of a cased script that is not Latin (`ПостачальникТовариство`, `ΕλλάδαΓρεκία`); Latin camel case and a letter next to a digit are identifiers and are never cut (`Total` is not found in `TotalDue` or `Total2`, `cat` not in `catDog` or `concatenate`); the two halves of one word are ordered by where they sit in it |
 | `space_one_sided` | a space of the output between two letters or digits is not free: `therapist` does not match `the rapist` |
-| `space_charged`, `space_charged_words` | a space of the gold is charged as one of the output is, but only at a seam whose two sides are letters or digits of any script: `Total Due` against `TotalDue`, and `30 price` against `30price`, cost one at k0, either direction; a space beside punctuation, a bracket or a symbol (`M (SD)` and `M(SD)`, `8.8 ± 9.7`, `( n = 2878)`) is free both ways at every point |
+| `space_charged`, `space_charged_words` | a space of the gold is charged as one of the output is, but only at a seam whose two sides are letters or digits of any script: `Total Due` against `TotalDue`, and `30 price` against `30price`, cost one at k0, either direction; a space beside punctuation, a bracket or a symbol (`M (SD)` and `M(SD)`, `8.8 ± 9.7`, `( n = 2878)`) is free both ways at every point (the law the scoring pages call SP-W) |
 | `osa` | a swap of two neighbouring characters is one edit |
 | `qty_atomic` | a quantity matches its own spelling for nothing and any other edit touching one costs more than any budget: `10kg` never matches `10mg`, `45` does not match `45%` |
 | `marks_free` | from Cased on a footnote mark is deleted from the gold and the output (a gold that is only marks keeps them) |
@@ -66,17 +66,17 @@ A run of three or more underscores folds to a space at Text, except underscores 
 
 Dots, dashes and equals signs are leaders only where a leader stands: four or more dots (`…` counts three), or a run of dashes or equals signs, at the end of a line or cell or between text and a number on the same line (`Total........40` is `Total 40`, `Total....` is `Total`). Elsewhere, as between two words, the run is content (`Small....SOT` is not `Small SOT`, `Total ---- x` is not `Total x`), and a run of asterisks is always content.
 
-## Digit runs (rule `digit_runs`, Gate 1 row B5)
+## Digit runs (rule `digit_runs`)
 
 The digits of a whole number (plain digits, with or without a unit after it) are cells of their own, exact like the digits of a word, so `12` and the digits of `A12` compare cell by cell: a gold `A-12` is found in `A12` at a budget of one (the dropped hyphen), a gold `12` is found in `A-12`, never inside `A123` or `312` (a window starts and ends at the edges of the number or word). What stands between two digits splits the number and is exact: a space or a break (`1 2`), or two or more spaces, breaks and separators (`-`, `,`, `.`, `:`, `;`, `、`: `4- 2`, `1, 240`, so `0: 0` is not `00: 0` at a budget of one); one separator alone (`1-2`, `1,240`) is an ordinary cell, and a hyphen and a space replace each other at one edit (`1-2` for `1 2`).
 
-## A letter glued to a digit (rule `quantity_spec`, spec section 4, Q37-Q38)
+## A letter glued to a digit (rule `quantity_spec`)
 
 A letter cell directly next to a digit cell of a number or a word is glued to it, and inserting, deleting or
 substituting it costs infinity: `40` is not found in `40a`, `2023` not in `FY2023` or `2023b`. A letter of an
 unspaced script is exempt, and so is one a space or mark separates from the digit.
 
-## A list comma inside brackets (rule `quantity_spec`, spec section 2.2)
+## A list comma inside brackets (rule `quantity_spec`)
 
 At Cased and Words, a quantity written `a,b` with no space inside an open bracket of its line is also read as
 the list `a`, `,`, `b` (a comma before exactly three digits after a group of one to three stays a grouping
@@ -84,19 +84,19 @@ comma). A comma between numbers inside a bracket does not split the digits aroun
 finds `(1.13,3.99)` (its space is free), while a space the output adds costs one edit. At Text the spelling is one
 protected span.
 
-## The marker of a scientific exponent (rule `quantity_spec`, spec section 2.2)
+## The marker of a scientific exponent (rule `quantity_spec`)
 
 At Words the `e` or `E` between a number and its exponent is one marker (`1.2E-5` is `1.2e-5`); at Text and Cased
 the case is kept. The sign and the digits of the exponent are exact at every point.
 
-## A mixed number with a fraction glyph (rule `quantity_spec`, spec section 2.3)
+## A mixed number with a fraction glyph (rule `quantity_spec`)
 
 A fraction glyph directly after an integer (`1½`, `2¾ cups`) is a mixed number with an implied zero-width boundary:
 the chain reads a free blank between the integer and the fraction, so it is `1 1/2`, and no window starts or ends at
 the seam (the mixed number is one protected value). `11/2` stays a different number. A fraction written with the
 fraction slash U+2044 (`1⁄2`) is the same fraction as `1/2`.
 
-## Units are exact, letter by letter (rule `quantity_spec`, spec section 2.5)
+## Units are exact, letter by letter (rule `quantity_spec`)
 
 A unit is a run of exact cells, one per letter, and a word written after a number across one plain space that names
 a unit (an exact member of U; at Words a unique case-fold of one, for a spelling that is no member) is also read as
@@ -106,7 +106,7 @@ not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare
 `4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `math/quantity_tables.json`: the signed U (778
 spellings) and P v2 (92 forms).
 
-## A decade adds an edge (rule `quantity_spec`, spec section 2.2, v1.2)
+## A decade adds an edge (rule `quantity_spec`)
 
 A number of four digits from 1000 to 2099 ending in 0 with a glued `s` (`1990s`), or a two-digit tens number with
 a glued `s` after an apostrophe (`'80s`), is also a decade candidate: the number is a witness of its own, and the
