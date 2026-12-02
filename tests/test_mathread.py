@@ -7,7 +7,8 @@ and chain's helpers (`_math_reading`, `_escaped_math_plain`, `_math_segments`, `
 literal of the suite at base 1bc3384). A change to any output here is a behaviour change.
 One is recorded: a `\\(..\\)`, `\\[..\\]` or `$$..$$` span padded with blanks around plain words reads as
 the words (`\\( math \\)` as `math`; 7 corpus strings; tests/test_math_padded_delimiters.py), so `reading`,
-`exponents` and `project` changed.
+`exponents` and `project` changed. A second: an output span of only operators and numbers (`$\\pm$`,
+`$\\ge0.30$`) is read as the text it renders, so `project` changed (tests/test_math_operator_span.py).
 """
 from __future__ import annotations
 

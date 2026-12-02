@@ -297,7 +297,8 @@ def project_math(
         segs = scripts(segs)
     across_markup = "math_across_markup" in rules
     if "math_spans" in rules and (output or "quantity_spec" not in rules):
-        return segments(segs, across_markup, escaped)
+        placed, found = segments(segs, across_markup, escaped)
+        return _inline_plain(placed, found) if "quantity_spec" in rules else (placed, found)
     if "quantity_spec" in rules and ("math_fold" in rules or (not output and "math_spans" in rules)):
         segs, found = segments(segs, across_markup, escaped)
         found = list(found)
@@ -307,6 +308,38 @@ def project_math(
             for t, m in segs
         ], []
     return segs, []
+
+
+# a span that holds operators and numbers only (`$\pm$`, `$\ge0.30$`): its glyphs are what the same
+# characters written inline are, whatever blank stands around the delimiters
+_PLAIN_MATH = regex.compile(r"[\d.,\s]*[±∓×÷≤≥≠≈<>=+\u2212-][\d.,\s±∓×÷≤≥≠≈<>=+\u2212-]*")
+
+
+def _inline_plain(segs: list, found: list[str]) -> tuple[list, list[str]]:
+    """The segments of a line with each span of only operators and numbers read as the text it renders, as
+    written inline: the same sign, spacing and unit rules meet it (`1.46$\\pm$0.28` is `1.46±0.28`)."""
+    from ..reading.reader import builder
+
+    if not found:
+        return segs, found
+    rest = list(found)
+    out: list = []
+    kept: list[str] = []
+    for x, (text, markup) in enumerate(segs):
+        if builder._MATH_SEG in markup:
+            src = rest.pop(0)
+            read = reading(src).strip()
+            if _PLAIN_MATH.fullmatch(read) and not any(c in src for c in "^_{}"):
+                before = "".join(t for t, _ in out)
+                after = segs[x + 1][0] if x + 1 < len(segs) else ""
+                between = before[-1:].isspace() and before.rstrip()[-1:].isdigit() and after[:1].isdigit()
+                if len(read) == 1 and between:
+                    read += " "  # between two numbers it is the binary operator, no sign of the second
+                out.append((read, markup - {builder._MATH_SEG}))
+                continue
+            kept.append(src)
+        out.append((text, markup))
+    return out, kept
 
 
 def project(segs: list, rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
