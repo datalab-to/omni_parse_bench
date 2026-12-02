@@ -54,9 +54,9 @@ def test_case_with_a_budget_is_refused_at_cased():
         ("10-12", "<p>10-12</p>", True),
         ("-5", "<p>x-5</p>", False),
         ("5", "<p>x-5</p>", True),
-        # c3.4-I revised (was False): a raised digit after a number is set apart, the bare number is found
+        # (was False): a raised digit after a number is set apart, the bare number is found
         ("10", "<p>10<sup>2</sup></p>", True),
-        ("4.2", "<p>4.2<sup>1</sup></p>", True),  # c3.4-I revised (was False)
+        ("4.2", "<p>4.2<sup>1</sup></p>", True),  # (was False)
         ("10²", "<p>10<sup>2</sup></p>", True),
         ("1M", "<p>1m</p>", False),
         ("123", "<p>x123y</p>", False),
@@ -298,7 +298,7 @@ def test_order_claims_keep_their_own_budgets():
 
 
 def test_a_quantity_matches_only_a_quantity_and_a_mark_never_stands_for_one():
-    # c3.4-Y: a line wholly inside `<sup>` reads as baseline text, so a lone raised `1` is the digit (this row
+    # a line wholly inside `<sup>` reads as baseline text, so a lone raised `1` is the digit (this row
     # read: a raised `1` is never equal to the quantity `1`)
     sup = chain.tokens_of_output("<sup>1</sup>")
     assert chain.equal(tok_("1"), sup, "Text") and chain.equal(tok_("1"), sup, "Words")

@@ -1,4 +1,4 @@
-"""08:00 B (Hunter) + 08:10 rulings: a present or order window may run across adjacent cells of ONE table row,
+"""A present or order window may run across adjacent cells of ONE table row,
 the seam read as one blank (an empty cell between is one more blank). It never crosses rows and never skips a
 cell; no token or Number forms across a seam; table_cell is unchanged."""
 
@@ -48,7 +48,7 @@ def test_no_number_forms_across_a_seam():
 
 
 def test_a_colspan_cell_is_one_cell_so_the_seam_after_it_is_one_blank():
-    """1117 12:00 fix list (1): 'Part B Totals' across `<td colspan=2>Part B</td><td>Totals</td>` passes as it
+    """'Part B Totals' across `<td colspan=2>Part B</td><td>Totals</td>` passes as it
     does without the colspan; an empty cell between still adds a blank."""
     spanning = "<table><tr><td colspan=2>Part B</td><td>Totals</td></tr></table>"
     assert least("Part B Totals", spanning) == 0

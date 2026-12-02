@@ -1,6 +1,6 @@
-"""Ruling 18:25 (oracle d237275): a literal `$` span that holds a TeX command is atomic for window edges
+"""A literal `$` span that holds a TeX command is atomic for window edges
 (windows only at its `$` edges): gold `alpha` on `$\\alpha$` fails at k0-2 and passes at k3 (Text and Words).
-A span without a TeX command (`$p = 5.44x10^{-4}$`) still allows a window inside it (v1.5m M1)."""
+A span without a TeX command (`$p = 5.44x10^{-4}$`) still allows a window inside it."""
 
 import pytest
 

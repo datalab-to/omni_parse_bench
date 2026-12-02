@@ -1,4 +1,4 @@
-"""1117 (7) on combined 1bc3384, ruling 12:10 C ('every form'): a blank before a raised non-digit glyph (‡ † §
+"""A blank (in every form) before a raised non-digit glyph (‡ † §
 ¶) is free at Cased/Words and 1 at Text in the sup, the math and the plain-glyph form, after a word or a
 closing bracket, in a sentence and in a cell. space_charged."""
 

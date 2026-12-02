@@ -1,4 +1,4 @@
-"""Spec v1.5m-B/C: pairing a gold Mark with an output Mark has no cap on the candidates (a search bound that
+"""Pairing a gold Mark with an output Mark has no cap on the candidates (a search bound that
 can give a wrong fail is not allowed): the verdict does not depend on how many marks precede."""
 from __future__ import annotations
 

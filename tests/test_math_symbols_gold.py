@@ -1,4 +1,4 @@
-"""1117 10:30 (c): the command -> symbol resolution applies to the gold's math as to the page's, and the
+"""The command -> symbol resolution applies to the gold's math as to the page's, and the
 blanks of a math span are free on both sides, so a TeX gold and a Unicode page (and the reverse) are equal at
 every point, in `present` and in a table cell."""
 

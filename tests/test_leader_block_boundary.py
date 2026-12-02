@@ -1,6 +1,6 @@
 """A leader run is read where its line ends: a number that starts the next block is not on the run's line
 (`$5.00 ...` then a paragraph `1,000` is a three-dot ellipsis, content, as `$5.00 ...` alone is;
-spec_decisions_v15.md:467, 09:25: a leader is before a number on the same line)."""
+a leader is before a number on the same line)."""
 
 import pytest
 

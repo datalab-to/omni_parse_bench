@@ -1,4 +1,4 @@
-"""Spec v1.5f regressions from the Terra review of 9462fea (signed/quantity_spec_v1.5f.md): ISO currency
+"""Scanner regressions: ISO currency
 codes before a leading-dot decimal, the source order of a currency sign at Text, and the enclosed
 alphanumerics the text fold leaves alone (no placeholder character can be swapped with a real one)."""
 
@@ -88,9 +88,9 @@ def test_a_number_after_a_spaced_currency_sign_keeps_the_sign_out_of_the_first_n
 @pytest.mark.parametrize(
     "gold, out, point, k",
     [
-        # F2 / v1.5f
+        # bracketed number lists
         ("[17, 18]", "[17,18]", "Cased", 0), ("[17,18]", "[17, 18]", "Words", 0),
-        # v1.5g NBSP = space
+        # NBSP = space
         ("Smith [17, 18] and", "Smith [17, 18] and", "Words", 0),
         # F3
         ("5 nM", "5nM", "Words", 0), (".5 mM", ".5mM", "Cased", 0), ("5nM", "5 nM", "Words", 0),
@@ -107,7 +107,7 @@ def test_a_number_after_a_spaced_currency_sign_keeps_the_sign_out_of_the_first_n
     ],
 )
 def test_red_team_rows_found(gold, out, point, k):
-    # SP (1117 03:45): the gold space before `price` / `item` is in no quantity: cost 1 (Cased, budget 0,
+    # a deleted gold space: the gold space before `price` / `item` is in no quantity: cost 1 (Cased, budget 0,
     # fails; Words passes at k1)
     if (gold, out) in (("$30 price", "$30price"), ("US$5 item", "US$5item")):
         assert not chain.match(
@@ -146,12 +146,12 @@ def test_a_hyphen_space_before_an_ordinary_word_is_still_a_wrap():
 
 @pytest.mark.parametrize("gold, out, expect", [("30·K-1", "30·K−1", True), ("A-12b", "A−12b", True)])
 @pytest.mark.parametrize("point", ["Cased", "Words"])
-def test_dash_variants_fold_at_cased_and_words(point, gold, out, expect):  # v1.5g
+def test_dash_variants_fold_at_cased_and_words(point, gold, out, expect):
     assert found(gold, out, point) is expect
 
 
 @pytest.mark.parametrize("gold, out", [("A-12b", "A−12b"), ("pre-", "see pre− here")])
-def test_a_minus_sign_is_not_a_hyphen_at_text(gold, out):  # v1.5g
+def test_a_minus_sign_is_not_a_hyphen_at_text(gold, out):
     assert not found(gold, out, "Text")
 
 
@@ -173,7 +173,7 @@ def test_a_changed_han_sign_still_fails():
 
 @pytest.mark.parametrize("gold, out", [("5 Ω", "5 Ωm"), ("5 Ωm", "5 Ω")])
 @pytest.mark.parametrize("point, k", [("Text", 0), ("Text", 3), ("Words", 3)])
-def test_a_unit_character_is_not_the_start_of_a_longer_word(gold, out, point, k):  # v1.5h Q4 guard
+def test_a_unit_character_is_not_the_start_of_a_longer_word(gold, out, point, k):
     assert not found(gold, out, point, k)
 
 
@@ -228,7 +228,7 @@ def test_a_case_edit_of_a_letter_touching_a_digit_fails_at_text(gold, out):
 
 
 @pytest.mark.parametrize("gold, out", [("fooBar", "foo- Bar"), ("foo\u03b2", "foo- \u03b2")])
-def test_an_uppercase_or_other_script_word_after_hyphen_space_is_no_flat_wrap(gold, out):  # Terra at 72dc2ce
+def test_an_uppercase_or_other_script_word_after_hyphen_space_is_no_flat_wrap(gold, out):
     assert not found(gold, out, "Words", 0)
 
 
@@ -241,7 +241,7 @@ def test_a_double_space_hyphen_wrap_is_still_a_wrap():
     [("$5", "$\\$5$"), ("50%", "$50\\%$"), ("costs $5", "costs $\\$5$ today"), ("1½%", "$1½\\% $−3/s")],
 )
 @pytest.mark.parametrize("point", ["Cased", "Words"])
-def test_an_escaped_currency_or_percent_in_math_reads_like_html(gold, out, point):  # v1.5h
+def test_an_escaped_currency_or_percent_in_math_reads_like_html(gold, out, point):
     assert found(gold.replace(" today", ""), out, point)
 
 
@@ -268,7 +268,7 @@ def test_a_hyphen_before_a_non_breaking_space_at_the_end_of_a_stretch_does_not_c
         ("foo- β", False),
     ],
 )
-def test_a_flat_wrap_needs_the_same_case_and_script_either_side_of_the_hyphen(out, wrap):  # v1.5j
+def test_a_flat_wrap_needs_the_same_case_and_script_either_side_of_the_hyphen(out, wrap):
     gold = out.replace("- ", "")
     assert found(gold, out, "Words", 0) is wrap
 
@@ -287,12 +287,12 @@ def _cell(gold, text, k=0):
     ("5%", "5 %", True),
     ("5cats", "5 cats", False),
                                             ("12foo", "12 foo", False), ("T3", "T 3", False)])
-def test_a_whole_cell_space_is_free_only_next_to_a_listed_unit(gold, text, ok):  # E4b, Terra at f0d140d
+def test_a_whole_cell_space_is_free_only_next_to_a_listed_unit(gold, text, ok):  # E4b
     assert _cell(gold, text) is ok
 
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])
-def test_a_glyph_exponent_equals_its_ascii_form_from_cased_on(point):  # v1.5j ruling
+def test_a_glyph_exponent_equals_its_ascii_form_from_cased_on(point):
     assert found("x⁻¹", "x-1", point) and found("x-1", "x⁻¹", point)
 
 
@@ -333,11 +333,11 @@ def test_an_escaped_dollar_is_never_a_math_delimiter():
     ("5 €", "5€", 1, True),
     ("10⁵ €", "10⁵€", 0, False),
                                               ("12m²", "12m2", 0, False), ("12m²", "12m2", 1, True),  # Q2
-                                              # Q3, restated 02:20: a digit-group space of another width is
+                                              # a digit-group space of another width is
                                               # free at Text
                                               ("1 000 kg", "1 000 kg", 0, True),
                                               ("1 000 kg", "1 000 kg", 1, True)])
-def test_printed_form_costs_at_text(gold, out, k, ok):  # v1.5k
+def test_printed_form_costs_at_text(gold, out, k, ok):
     assert found(gold, out, "Text", k) is ok
     assert found(gold, out, "Words", 0)
 
@@ -345,7 +345,7 @@ def test_printed_form_costs_at_text(gold, out, k, ok):  # v1.5k
 @pytest.mark.parametrize(
     "point, k, ok", [("Words", 0, True), ("Cased", 0, False), ("Text", 2, False), ("Text", 3, True)],
 )
-def test_a_lowercase_iso_code_binds_at_words_only(point, k, ok):  # v1.5k Q1
+def test_a_lowercase_iso_code_binds_at_words_only(point, k, ok):
     assert found("pay USD .5 now", "pay usd .5 now", point, k) is ok
 
 
@@ -353,7 +353,7 @@ def test_a_lowercase_iso_code_binds_at_words_only(point, k, ok):  # v1.5k Q1
     ("<p>NON-<br>TOXIC</p>", True),
     ("<p>occa-<br>So</p>", False),
                                        ("<p>OCCA-<br>so</p>", False), ("<p>occa-</p><p>So</p>", False)])
-def test_a_line_wrap_needs_the_same_case_either_side_of_the_break(page, wrap):  # v1.5l
+def test_a_line_wrap_needs_the_same_case_either_side_of_the_break(page, wrap):
     toks = chain.tokens_of_output(page)
     assert any(t.cls == chain.WRAP for t in toks) is wrap
 
@@ -495,7 +495,7 @@ def test_every_token_gets_its_original_characters_back(parts, with_sup):
     ("a[1] bc", "a bc[1]"),
                                        ("alpha beta [1] gamma delta", "alpha beta gamma [1] delta")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3, 4])
-# v1.5m-B: only minimum-cost alignments count, k never pays for a move
+# only minimum-cost alignments count, k never pays for a move
 def test_a_moved_gold_mark_fails_at_every_budget(gold, out, k):
     assert not found(gold, out, "Words", k)
 
@@ -518,7 +518,7 @@ def test_a_spelling_edit_beside_a_gold_mark_is_paid_by_the_budget(gold, out, k):
                                               ("a [1] b", "a[1]b", "Words")])
 # the Mark's neighbours are compared after free folds (O8)
 def test_a_free_edit_beside_a_gold_mark_does_not_move_it(gold, out, point):
-    # SP (1117 03:45): `a b [1]` ~ `ab [1]` deletes a gold space that is beside no Mark (and in no quantity):
+    # `a b [1]` ~ `ab [1]` deletes a gold space that is beside no Mark (and in no quantity):
     # cost 1, so Cased (budget 0) fails and Words passes at k1
     if (gold, out, point) == ("a b [1]", "ab [1]", "Cased"):
         assert (
@@ -545,7 +545,7 @@ def test_a_gold_with_marks_still_passes_a_free_or_budgeted_edit_elsewhere(gold, 
     assert found(gold, out, point, k)
 
 
-# Spec v1.5m-B/C (the Mark law): strip the marks from the gold and from the window; each gold mark must pair,
+# The Mark law: strip the marks from the gold and from the window; each gold mark must pair,
 # in order, with an output mark of the same text, and ONE minimum-cost alignment of the stripped texts must
 # map its gap to a range of output gaps that holds the paired mark, with the gold's two cells beside the gap
 # aligned (never deleted); insertions there widen the range.
@@ -565,7 +565,7 @@ def test_a_gold_mark_not_in_its_gap_or_unpaired_fails_at_every_budget(gold, out,
 @pytest.mark.parametrize("gold, out, cost", [("cat [1] dog", "dog [1] cat", 6),
     ("alpha [1] beta", "alpha gamma [1] beta", 4),
     ("alpha [1] beta", "alpha [1] gamma beta", 4),
-                                             # SP (1117 03:45): the last cost is 2: the word a and its gold
+                                             # the last cost is 2: the word a and its gold
                                              # space (W4; the space beside the Mark is free)
                                              ("a b [1] c d", "b [1] c d", 2)])
 def test_a_gold_mark_in_its_gap_passes_at_the_cost_of_the_edits_around_it(gold, out, cost):
@@ -631,7 +631,7 @@ def test_a_space_before_an_unpaired_output_mark_is_free_to_insert():
     ],
 )
 def test_spaces_beside_a_mark_are_priced_cell_by_cell(gold, out, cost):
-    # v1.5n-S1: edit distance over cells; a space matches a space at 0; an inserted or deleted space is free
+    # edit distance over cells; a space matches a space at 0; an inserted or deleted space is free
     # beside a Mark, else 1; the Marks are stripped and checked on one minimum-cost alignment
     assert found(gold, out, "Words", cost)
     assert not found(gold, out, "Words", cost - 1)
@@ -680,7 +680,7 @@ def test_the_marks_beside_a_window_are_still_read_through_spaces_and_marks(gold,
     assert found(gold, out, "Words", 0)
 
 
-# v1.5m M3: unit symbols are case-exact at every level; a unit that carries an exponent (`m²`, `·K-1`) is a
+# unit symbols are case-exact at every level; a unit that carries an exponent (`m²`, `·K-1`) is a
 # unit
 @pytest.mark.parametrize("point, k", [("Cased", 0), ("Words", 0), ("Words", 1), ("Words", 3)])
 @pytest.mark.parametrize(
@@ -705,7 +705,7 @@ def test_a_unit_exponent_written_as_a_glyph_or_a_dash_is_the_same_unit():
     assert found("kg−1", "kg⁻¹", "Words") and found("m²", "m<sup>2</sup>", "Words")
 
 
-# v1.5k Q4: deleting the gold space that merges a word into a Currency or a Code is a role change, at every
+# deleting the gold space that merges a word into a Currency or a Code is a role change, at every
 # budget
 @pytest.mark.parametrize("point, k", [("Text", 3), ("Cased", 0), ("Words", 0), ("Words", 2), ("Words", 4)])
 @pytest.mark.parametrize(
@@ -733,13 +733,13 @@ def test_deleting_the_space_that_merges_a_word_into_a_currency_or_code_fails(gol
     ],
 )
 def test_a_space_beside_no_currency_or_code_is_still_free_to_delete(gold, out):
-    # SP (1117 03:45): no space is free there any more: `the cat` ~ `thecat` and `a Total 40` ~ `a Total40`
+    # no space is free there any more: `the cat` ~ `thecat` and `a Total 40` ~ `a Total40`
     # cost 1 (the others delete nothing)
     k = 1 if gold in ("the cat", "a Total 40") else 0
     assert found(gold, out, "Words", k) and (k == 0 or not found(gold, out, "Words", 0))
 
 
-# v1.5m M1/M5: gold is plain text (never math-paired); output pairing is add-only (the literal `$` stays
+# gold is plain text (never math-paired); output pairing is add-only (the literal `$` stays
 # beside it); an escaped `\$` is never a delimiter and never consumes a later `$`
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 @pytest.mark.parametrize(
@@ -763,7 +763,7 @@ def test_the_literal_reading_never_pays_for_an_edit_inside_a_math_span(k):
     assert not found("$x^2$", "$x^3$", "Words", k)
 
 
-# v1.5n-R (H7/Q31 + M1): the gold has ONE reading, plain literal; the verdict is a minimum over OUTPUT
+# the gold has ONE reading, plain literal; the verdict is a minimum over OUTPUT
 # readings only
 # am.2 WITHDREW '$x$'~'x' FAIL: it PASSES (my own test, flipped)
 def test_a_gold_with_dollars_reads_as_the_text_view_reads_it():
@@ -812,7 +812,7 @@ def test_n3_a_space_beside_an_unspaced_script_letter_is_free_to_delete():
 
 
 
-# v1.5n G8: deleting the gold space between a number and a letter-initial chain that is no listed unit is a
+# deleting the gold space between a number and a letter-initial chain that is no listed unit is a
 # role change
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 def test_g8_deleting_the_space_before_an_unlisted_chain_fails(point):
@@ -824,7 +824,7 @@ def test_g8_a_listed_unit_after_a_number_stays_free_to_glue(gold, out):
     assert found(gold, out, "Words", 0)
 
 
-# v1.5k Q5: a structured quantity (exponent, currency sign) and a Code are two roles; the space between is
+# a structured quantity (exponent, currency sign) and a Code are two roles; the space between is
 # exact
 @pytest.mark.parametrize(
     "gold, out, point, k", [("10⁵ A-12b", "10⁵A-12b", "Words", 1), ("€0x1F m2", "€0x1Fm2", "Text", 1)],
@@ -833,7 +833,7 @@ def test_q5_deleting_the_space_between_a_structured_quantity_and_a_code_fails(go
     assert not found(gold, out, point, k)
 
 
-# v1.5k Q8: an unclosed `(` is no list context: a comma inside a currency number keeps its role
+# an unclosed `(` is no list context: a comma inside a currency number keeps its role
 @pytest.mark.parametrize(
     "gold, out", [("x ( $7,2016", "x ( $7, 2016"), ("( 年 1,000 V", "see ( 年 1, 000 V here")],
 )
@@ -845,19 +845,19 @@ def test_q8_a_closed_bracket_is_still_a_list_context():
     assert found("x ($7,2016)", "x ($7, 2016)", "Words", 1)
 
 
-# v1.5k Q6: a currency sign between two numbers after a deletion is the prefix of the following number
+# a currency sign between two numbers after a deletion is the prefix of the following number
 def test_q6_a_currency_between_two_numbers_is_the_prefix_of_the_second():
     assert found("100 $12", "100$12", "Words", 1)
 
 
-# v1.5k Q7: the `]` that closes a citation Mark is punctuation, a dash after it is a sign (a numeric `(3)-5`
+# the `]` that closes a citation Mark is punctuation, a dash after it is a sign (a numeric `(3)-5`
 # stays binary)
 def test_q7_a_dash_after_a_citation_mark_is_a_sign():
     assert found("[1] -3 %", "[1]-3 %", "Text", 2)
     assert not found("(3) -5", "(3)-5", "Words", 3)
 
 
-# v1.5n G7: the unit after a fraction glyph reads like the unit after any number (the blank is U6: free at
+# the unit after a fraction glyph reads like the unit after any number (the blank is U6: free at
 # Words, 1 at Text)
 @pytest.mark.parametrize("gold, out, point, k", [("1½ nM", "1½nM", "Words", 0), ("1½ 万", "1½万", "Text", 1)])
 def test_g7_the_blank_between_a_fraction_glyph_and_its_unit_is_the_ordinary_blank(gold, out, point, k):
@@ -874,7 +874,7 @@ def test_e11_a_gold_with_a_leading_mark_beside_an_unrelated_cell_passes(gold, po
     assert chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, 0)
 
 
-# v1.5n-J supersedes v1.5k Q5/A3 (G10, c742d69): the number would re-read as the unit's first digits, so the
+# The number would re-read as the unit's first digits, so the
 # deletion is a role change
 # (INTENDED FLIP: '.5m 1 000'~'.5m1 000' passed under G10, now FAILS)
 def test_g10_is_superseded_by_the_glue_law():
@@ -882,13 +882,13 @@ def test_g10_is_superseded_by_the_glue_law():
     assert not found(".5m 1 000", ".5m1 000", "Words", 0)
 
 
-# v1.5n G6 (U6): a no-break space beside a plain space between a number and its unit is the one internal blank
+# a no-break space beside a plain space between a number and its unit is the one internal blank
 def test_g6_a_nbsp_and_a_space_between_a_number_and_its_unit_are_one_blank():
     assert found("$12.5 W·K-1", "$12.5  W·K-1", "Words", 0)
     assert found("12 kg", "12  kg", "Words", 0)
 
 
-# v1.5k Q8 (Terra): a bracket-list context needs a MATCHED pair of the same kind
+# a bracket-list context needs a MATCHED pair of the same kind
 @pytest.mark.parametrize(
     "gold, out", [("(1, 2]", "(1,2]"), ("[1, 2)", "[1,2)"), ("{1, 2)", "{1,2)"), ("(1, 2]", "(1, 2)")],
 )
@@ -896,7 +896,7 @@ def test_q8_mismatched_brackets_are_no_list_context(gold, out):
     assert not found(gold, out, "Words", 0)
 
 
-# v1.5n-R addendum: inside a math span read literally cells cost what they cost elsewhere (no blanket exact
+# inside a math span read literally cells cost what they cost elsewhere (no blanket exact
 # interior)
 def test_a_letter_substitution_inside_math_costs_one():
     assert not found("$cat$", "$bat$", "Words", 0) and found("$cat$", "$bat$", "Words", 1)
@@ -914,7 +914,7 @@ def test_math_delimiters_are_the_text_views_not_cells():
     assert found("$x$", "x", "Words", 0)
 
 
-# v1.5n-F: a fraction glyph is one cell; it never equals the spelled fraction at Text (gate1 B8 keeps Cased
+# a fraction glyph is one cell; it never equals the spelled fraction at Text (gate1 B8 keeps Cased
 # equal)
 @pytest.mark.parametrize(
     "gold, out, point, k",
@@ -938,7 +938,7 @@ def test_a_fraction_glyph_still_equals_itself(gold, out):
     assert found(gold, out, "Text", 1)
 
 
-# v1.5n-J: a free gold-space deletion must leave the same tokens, roles and values when the glued text is
+# a free gold-space deletion must leave the same tokens, roles and values when the glued text is
 # re-read
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 @pytest.mark.parametrize(
@@ -968,14 +968,14 @@ def test_a_fraction_glyph_still_equals_itself(gold, out):
         ("€0x1F m2", "€0x1Fm2"),
     ],
 )
-# INTENDED FLIPS: '30 price', '220 qq' (F4) and '.5m 1 000' (G10) passed before v1.5n-J
+# INTENDED FLIPS: '30 price', '220 qq' (F4) and '.5m 1 000' (G10) passed before the glued-text re-read check
 def test_a_gold_space_deletion_that_re_reads_as_another_token_is_a_role_change(
 gold, out, point):
     assert not found(gold, out, point, 0)
 
 
 def test_a_word_then_a_number_is_still_free_to_glue():  # C12: 'Total40' re-reads as a Word and a Number
-    # SP (1117 03:45): the deleted gold space costs 1: Cased (budget 0) fails, Words passes at k1
+    # the deleted gold space costs 1: Cased (budget 0) fails, Words passes at k1
     assert (
         not found("Total 40", "Total40", "Cased", 0) and found("Total 40", "Total40", "Words", 1)
         and not found("Total 40", "Total40", "Words", 0)
@@ -1059,7 +1059,7 @@ def test_am3_empty_or_unclosed_delimiters_are_literal_text(text):
     assert all(t.cls != "Unsupported" for t in chain.tokens_of_gold(text))
 
 
-# Terra: k >= the 4-char gold's length is trivial, so the long case
+# k >= the 4-char gold's length is trivial, so the long case
 def test_a_sign_after_an_underscore_in_a_longer_context_fails_at_k5():
     assert not found("the value x_-1 is stored", "the value x_1 is stored", "Words", 5)
 
@@ -1078,7 +1078,7 @@ def test_a_sign_after_an_underscore_in_a_longer_context_fails_at_k5():
         ("$\\mathrm{m}^2$", "m2", "Cased"),
         ("$\\mathrm{m}^2$", "m2", "Words"),
         ("$\\text{kg}^{-1}$", "kg-1", "Text"),
-        ("m²", "m2", "Cased"), ("m²", "m2", "Words"),  # v1.5b: a standalone m2 is a Code, not m²
+        ("m²", "m2", "Cased"), ("m²", "m2", "Words"),  # a standalone m2 is a Code, not m²
     ],
 )
 def test_am3_a_script_or_subscript_is_not_the_flat_text(gold, out, point):
@@ -1096,7 +1096,7 @@ def test_am3_a_subscript_digit_after_a_unit_is_no_exponent():
 
 # full21 classes of the first am.2+3 (a38fbf1, reverted in b75df9f): these rows are the guard of the redo
 @pytest.mark.parametrize("k", [0, 1])
-# 1117: am.2 pairs '$10$', the first '$' is stray; released 1.9.0 passes (EXPECTED_FLIP vs 35d668c)
+# the math pairing reads '$10$'; the first '$' is stray; the released 1.9.0 passes
 def test_full21_an_inserted_dollar_before_a_number_in_math_gold_passes_by_the_pinned_pairing(k):
     assert found("$n = 10$ revenue", "$n = $10$ revenue", "Words", k)
 
@@ -1125,14 +1125,14 @@ def test_full21_a_sup_after_a_letter_before_a_number_is_the_glyph(gold, out):
         ("價格 m³ κοσμος $0.05$ $0.05$ ID", "價格 m³ κοσμος $0.05$ $ 0.05$ ID"),
     ],
 )
-# 1117: am.2, same class as H7; 381 rows are EXPECTED_FLIPS vs 35d668c
+# same class as the stray-dollar pairing above
 def test_full21_a_space_after_the_dollar_of_a_math_gold_span_is_no_span(gold, out, k):
     assert not found(gold, out, "Words", k)
 
 
 
 
-# 1117: ACCEPT PASS (am.2 pairing; EXPECTED_FLIP vs 1f8dd45, no number precedes the stray '$')
+# passes: the math pairing, no number precedes the stray '$'
 def test_d17_fz1064k1p_the_first_stray_dollar_before_x_is_outside_the_window():
     assert chain.match(
         chain.tokens_of_gold("$x + y$ H₂O $n = 10$ [12] мир H₂O"),
@@ -1140,7 +1140,7 @@ def test_d17_fz1064k1p_the_first_stray_dollar_before_x_is_outside_the_window():
         "Words",
         2,
     )
-        # SP (1117 03:45): the output's `$ H₂O $` pair swallows the blanks around H₂O: two gold spaces are
+        # the output's `$ H₂O $` pair swallows the blanks around H₂O: two gold spaces are
         # deleted (1 each), k2 not k1
 
 
@@ -1165,7 +1165,7 @@ def test_m2_a_text_with_a_superscript_digit_mark_equals_itself(text, point):
     assert found(text, text, point, 0)
 
 
-# D17 (1117/Terra): ONE Quantity binding law for every Number, whatever its source (text or a math span's
+# ONE Quantity binding law for every Number, whatever its source (text or a math span's
 # reading), on H-normalised space (NBSP included): a currency one blank after a Number binds as its suffix
 # unless a digit, dot or sign follows; a letter does not stop it
 @pytest.mark.parametrize(
@@ -1194,7 +1194,7 @@ def test_d17_a_currency_before_a_digit_dot_or_sign_is_the_prefix_of_what_follows
         ),
         ("45 kg $n = 10$ $n = 10$ не x⁻¹ $n = 10$", "<p>45 kg $n = 10$ $n = $10$ не x⁻¹ $n = 10$</p>", 1),
         ("Итого 7% $0.05$ $n = 10$ Итого 7%", "<p>Итого 7% $0.05$ $n = $10$ Итого 7%</p>", 1),
-        ("$n = 10$ n", "<p>$n = 10$ $n</p>", 1),  # Terra's counterexample: the '$' binds as the suffix of 10
+        ("$n = 10$ n", "<p>$n = 10$ $n</p>", 1),  # counterexample: the '$' binds as the suffix of 10
         ("$n = 10$ n", "<p>$n = 10$\u00a0$n</p>", 1),  # NBSP twin
         ("$n = 10$ n", "<p>$n = 10$\u202f$n</p>", 1),
         ("the value 10 n", "<p>the value 10 $n</p>", 1),  # the same law on a text number
@@ -1209,7 +1209,7 @@ def test_d17_a_currency_before_a_digit_dot_or_sign_after_math_does_not_bind(html
     assert chain.match(chain.tokens_of_gold("$n = 10$"), chain.tokens_of_output(html), "Words", 0)
 
 
-# Exponent flattening law (1117, red team A/B/C, 2026-11-29): a raised exponent or a lowered index (Unicode
+# Exponent flattening law: a raised exponent or a lowered index (Unicode
 # glyph, <sup>/<sub>, or a math ^/_ group, which reads as the glyph, am.3) may flatten at Cased/Words ONLY on
 # a letter or unit base. On a Number, a symbol or a closing bracket/group, flattening makes or changes a
 # Number: FAIL at every level and k. One base-class rule, from the grammar.
@@ -1271,7 +1271,7 @@ def test_a_flattened_index_on_a_letter_base_costs_one_at_text_and_is_free_at_cas
 @pytest.mark.parametrize(
     "gold, out", [("$x^{-1}$", "x-1"), ("$x^{-2}$", "x-2"), ("x⁻¹", "x-1"), ("x⁻²", "x-2")],
 )
-# 1117 ruling: v1.5j / Q2, math = Unicode
+# a math exponent reads like its Unicode form
 def test_a_letter_base_negative_exponent_splits_by_level_math_equal_to_its_unicode_form(gold, out):
     assert not found(gold, out, "Text", 0) and not found(gold, out, "Text", 1) and found(gold, out, "Text", 2)
     assert found(gold, out, "Cased", 0) and found(gold, out, "Words", 0)
@@ -1284,7 +1284,7 @@ def test_a_sign_added_deleted_or_changed_in_an_exponent_is_exact_in_both_forms(g
     assert [(p, k) for p, k in _EVERY if found(gold, out, p, k)] == []
 
 
-# D17 completion (1117/Terra, review of 1f51d55): the one Quantity binding law, through the shared scanner,
+# The one Quantity binding law, through the shared scanner,
 # for a Number whatever its source: a currency one blank (NBSP, NNBSP) or none after a math span that reads to
 # a Number binds as its suffix; a Code ending in a digit is no Number.
 _BLANKS = ["", " ", " ", " "]
@@ -1346,7 +1346,7 @@ def test_blame_does_not_crash_on_a_math_quantity_with_a_rule_off():
     assert chain.blame(gold, out, "Words", 6) is not None
 
 
-# Terra on c6fd90a: a source line break binds nothing (§2.5/Q14), for a math-ended Number as for a text Number
+# a source line break binds nothing, for a math-ended Number as for a text Number
 def _page(h: str) -> list:
     return chain.tokens_of_output(h)
 
@@ -1358,7 +1358,7 @@ def test_d17_a_br_between_a_number_and_a_currency_binds_nothing(num):
     assert not chain.match(chain.tokens_of_gold("10 €"), _page(h), "Words", 0)
 
 
-# W2a (1117): Q14 is <br> only; a source newline is a Space and binds the currency as a blank does
+# only <br> is a line break; a source newline is a Space and binds the currency as a blank does
 @pytest.mark.parametrize("sep", ["\n", "\r"])
 @pytest.mark.parametrize("num", ["$10$", "10"])
 def test_d17_a_source_newline_between_a_number_and_a_currency_binds_like_a_blank(num, sep):
@@ -1386,7 +1386,7 @@ def test_d17_an_ordinary_blank_still_binds(num, blank):
     assert chain.match(chain.tokens_of_gold("10 €"), page, "Words", 0)
 
 
-# N3 (1117, spec §9.3): the enclosed alphanumerics U+2460-24FF stay out of NFKC, one reading everywhere
+# the enclosed alphanumerics U+2460-24FF stay out of NFKC, one reading everywhere
 # (present, absent, order, table_cell)
 @pytest.mark.parametrize(
     "point, k",
@@ -1414,7 +1414,7 @@ def test_n3_the_shared_fold_keeps_the_enclosed_glyph_with_quantity_spec_on_and_f
     assert normalize.fold("⑴ ①") == "⑴ ①"
 
 
-# N2 (1117, spec §9.3): a squared or cubed unit symbol reads as unit + Exponent (㎡ is m²), not as NFKC's m2
+# a squared or cubed unit symbol reads as unit + Exponent (㎡ is m²), not as NFKC's m2
 @pytest.mark.parametrize(
     "gold, out",
     [
@@ -1443,7 +1443,7 @@ def test_n2_a_squared_unit_symbol_flattens_like_12m2_at_words_only():
     assert found("10 ㎡", "10 m2", "Words", 0) and not found("10 ㎡", "10 m2", "Text", 0)
 
 
-# N3 boundaries (Terra, oracle 5821a01): the NFKC exclusion is U+2460-24FF, U+2776-2793 and U+3251-32BF, not
+# N3 boundaries: the NFKC exclusion is U+2460-24FF, U+2776-2793 and U+3251-32BF, not
 # the whole U+3200 block
 @pytest.mark.parametrize(
     "ch, kept",
@@ -1503,7 +1503,7 @@ def test_a_signed_or_group_based_exponent_never_crashes_the_cell_cost(gold, out)
             found(gold, out + " <sup>2</sup>", point, k if point != "Cased" else 0)
 
 
-# W1 (1117 18:00): a window never spans table cells; edits inside one cell cost as usual (R9)
+# a window never spans table cells; edits inside one cell cost as usual (R9)
 def _row(gold: str, *cells: str, k: int = 0) -> bool:
     from omni_parse_bench.reading import views
 
@@ -1514,7 +1514,7 @@ def _row(gold: str, *cells: str, k: int = 0) -> bool:
     )[0]
 
 
-# W3 (1117 18:00, D17): an ISO 4217 code after a number binds like a currency symbol, whole-word only
+# an ISO 4217 code after a number binds like a currency symbol, whole-word only
 def _w3(gold: str, out: str, k: int) -> bool:
     from omni_parse_bench.reading import views
 
@@ -1537,7 +1537,7 @@ def test_w3_a_code_stays_a_word_when_it_is_not_bound():
     assert not _w3("10 USD", "10 USDx", 0)
 
 
-# W3, 1117's symbol law both ways: a code gets a symbol's position freedom and glue rule; each symbol case is
+# a code gets a symbol's position freedom and glue rule; each symbol case is
 # mirrored for USD/EUR
 _SYMBOL_CASES = [
     ("$10", "10$"),
@@ -1603,7 +1603,7 @@ def test_w3_anchors(gold, out, ok, k):
     assert _w3(gold, out, k) == ok
 
 
-# W4 (1117): deleting a gold word costs its letters and its gold space is free at Cased/Words, also the exact
+# deleting a gold word costs its letters and its gold space is free at Cased/Words, also the exact
 # blank after a number
 def _p(gold: str, page: str, k: int, cell: bool = False, raw: bool = False) -> bool:
     from omni_parse_bench.reading import views
@@ -1622,7 +1622,7 @@ def _p(gold: str, page: str, k: int, cell: bool = False, raw: bool = False) -> b
 @pytest.mark.parametrize("cell", [False, True])
 @pytest.mark.parametrize(
     "gold, page, k_min",
-    # SP (1117 03:45): + the deleted word's gold space (W4)
+    # + the deleted word's gold space
     [("pay 10 now", "pay 10", 4),
         ("now pay 10", "pay 10", 4),
         ("pay 10 now", "10", 8),
@@ -1640,7 +1640,7 @@ def test_w4_the_blank_after_a_number_stays_exact_when_the_word_stays(k):
     assert not _p("pay 10 now", "pay 10now", k)
 
 
-# W1 (1117 ruling, present): no window crosses a cell or a row; the other cell supplies nothing at any budget
+# no window crosses a cell or a row; the other cell supplies nothing at any budget
 def _grid(gold: str, rows: list[list[str]], k: int) -> bool:
     from omni_parse_bench.reading import views
 
@@ -1651,7 +1651,7 @@ def _grid(gold: str, rows: list[list[str]], k: int) -> bool:
     return text_claims.found(text_claims.Text(gold, k), views.html(page))[0]
 
 
-# Unit case (1117, spec 2.5 as ruled): a glued number+unit at Words. A non-exact spelling folds to a unit only
+# Unit case: a glued number+unit at Words. A non-exact spelling folds to a unit only
 # when it is no reserved word
 # (P) and exactly one unit identity has its case fold; otherwise it is a plain word, and never the unit's
 # letters. unitfold.py's model, a vendored sample of its 1901 pairs (seeded draw of 70 + 70), both forms
@@ -1813,7 +1813,7 @@ def test_unit_case_b_a_glued_spelling_with_one_unit_identity_is_that_unit(gold, 
     assert _p(f"30{gold}", f"30{out}", 0)
 
 
-# W6 (1117 rulings 23:30): a separator (/ _ · -) inside a code is an edge (U8); the digit run after it is an
+# a separator (/ _ · -) inside a code is an edge (U8); the digit run after it is an
 # exposed Number (Q37) and binds the unit that follows (glued, or after the one free Space of R19) by the
 # ordinary Quantity law, so both spellings are one reading, both ways.
 @pytest.mark.parametrize("sep", ["/", "_", "·", "-"])
@@ -1841,7 +1841,7 @@ def test_w6_controls_that_stay_failing(gold, out):
     assert not _p(gold, out, 0) and (gold not in ("250X110X0.06mm",) or not _p(gold, out, 5))
 
 
-# W6 addendum (1117, Opus U8 rows): '_' is a separator too, for exposure and for glue; an identifier without a
+# '_' is a separator too, for exposure and for glue; an identifier without a
 # separator stays protected
 @pytest.mark.parametrize(
     "gold, page",
@@ -1867,15 +1867,15 @@ def test_w6_an_identifier_without_a_separator_stays_protected_and_digits_still_d
 
 
 @pytest.mark.parametrize("k", [0, 1, 2])
-# Terra: x⁻¹ m² ~ x⁻¹ m<sup>2</sup>, the digit printed as a glyph is the exponent's
+# x⁻¹ m² ~ x⁻¹ m<sup>2</sup>, the digit printed as a glyph is the exponent's
 def test_w6_a_superscript_exponent_is_never_a_number_that_binds_a_unit(k):
     for gold in ("x⁻¹ m²", "x⁻² m³", "x⁻¹ kg m²"):
         page = gold.replace("m²", "m<sup>2</sup>").replace("m³", "m<sup>3</sup>")
         assert _p(gold, page, k)
 
 
-# W3m (1117): an ISO code is a currency symbol in every position and spacing: for each template (C = the code
-# or the symbol) the verdict with the code equals the verdict with the symbol, Words k0..2. Terra's class (a
+# an ISO code is a currency symbol in every position and spacing: for each template (C = the code
+# or the symbol) the verdict with the code equals the verdict with the symbol, Words k0..2. The class (a
 # code between two numbers, glued) and the signed forms are in it.
 ISO_MIRROR = [
     ('100 C.5', '100C.5'), ('100 C .5', '100 C.5'),
@@ -1920,13 +1920,12 @@ ISO_PAIRS = [("$", "USD"), ("€", "EUR"), ("£", "GBP")]
 def test_w3m_a_sign_after_a_code_before_digits_is_a_sign_not_a_separator(sym, code, k):
     assert not _p(f"{code}-5", f"{code} 5", k) and not _p(f"{sym}-5", f"{sym} 5", k)
     assert _p(f"-{code}5", f"{code}-5", 0) and _p(f"{code}-5", f"-{code}5", 0)
-# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
-    # SP-W (SD:658-662) with W3m (SD:311): the blank before a currency sign or code is not a
+    # the blank before a currency sign or code is not a
     # letter or digit seam, so it is free for the sign and for the code alike
     assert _p(f"100 {code}12", f"100{code}12", 0) and _p(f"100 {sym}12", f"100{sym}12", 0)
 
 
-# W8 / W8a (1117): Q6 is positional. A currency (symbol or ISO code) with a number on each side prefixes the
+# A currency binding is positional. A currency (symbol or ISO code) with a number on each side prefixes the
 # FOLLOWING number whatever the spacing on either side; the blank between the currency and its number costs
 # nothing; deleting both blanks is no role change.
 W8_PASS = [
@@ -1946,7 +1945,7 @@ W8_PASS = [
 ]
 
 
-# Terra on e57c6fe: digit script never changes a role (any Nd digit): the reserved-unit guard of a code reads
+# digit script never changes a role (any Nd digit): the reserved-unit guard of a code reads
 # Arabic-Indic and full-width digits as ASCII ones
 _DIGIT_SCRIPTS = {"ascii": "0123456789", "arabic-indic": "٠١٢٣٤٥٦٧٨٩", "fullwidth": "０１２３４５６７８９"}
 
@@ -1969,7 +1968,7 @@ def test_digit_script_a_non_reserved_unit_after_a_separator_binds(script):
     assert not _p(_digits("RNA/400 mL", script), _digits("RNA/500mL", script), 0)
 
 
-# W3m/W8a (Terra on eff23b3): a currency between two numbers with a signed second number: the ISO code takes
+# a currency between two numbers with a signed second number: the ISO code takes
 # the symbol's route ('1USD -5' ~ '1USD-5' as '1$ -5' ~ '1$-5')
 ISO_SIGNED = [
     ("1C -5", "1C-5"),
@@ -2036,7 +2035,7 @@ def test_q1_the_blank_between_a_unit_and_a_signed_number_is_never_deleted_with_t
 
 # J1a: the merge needs a number before the unit letter; `x/s price` ~ `x/sprice` has none, so it passes at k0
 def test_j1a_a_slash_letter_after_no_number_is_no_unit():
-    # SP (1117 03:45): the deleted gold space is in no quantity: cost 1
+    # the deleted gold space is in no quantity: cost 1
     assert _p("x/s price", "x/sprice", 1) and not _p("x/s price", "x/sprice", 0)
     assert not any(_p("€2x2/s price", "€2x2/sprice", k) for k in range(6))
 
@@ -2049,9 +2048,9 @@ def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
     assert not _p("5 kg", "5<br>kg", 0, cell=True)
 
 
-# N3b (1117): 'see ① here' ~ 'see 1 here' fails k0-3 and passes k4: the window 'here' after deleting 'see' and
+# 'see ① here' ~ 'see 1 here' fails k0-3 and passes k4: the window 'here' after deleting 'see' and
 # '①' (W4 partial deletion)
-# SP (1117 03:45): + the gold spaces (see|①|here: 3+1+1+1; A①: 3+1+2+1; ⑴ reads against the `)` of `(1)`: see,
+# + the gold spaces (see|①|here: 3+1+1+1; A①: 3+1+2+1; ⑴ reads against the `)` of `(1)`: see,
 # its space, the glyph = 5)
 @pytest.mark.parametrize(
     "gold, out, cost",
@@ -2112,7 +2111,7 @@ def test_s4_a_no_break_space_after_a_decimal_is_a_plain_space_at_text(gold, out)
 def test_s4_a_no_break_space_inside_a_digit_group_is_free_at_text():
     from omni_parse_bench import chain
 
-    # restated 02:20: free
+    # free
     assert chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 0)
     # (still passes: free)
     assert chain.match(chain.tokens_of_gold("1 000"), chain.tokens_of_output("<p>1 000</p>"), "Text", 1)
@@ -2171,7 +2170,7 @@ def test_u2_the_same_unit_after_the_same_number_matches_itself_and_the_ascii_cha
     assert _p("10⁵·K-1", "10⁵·K-1", 0) and not _p("5·K-1", "5·k-1", 1)
 
 
-# U1 (1117 ruling, Q9 stands): a spaced P member is a Word with a unit candidate: its case costs 1 at Text, is
+# a spaced P member is a Word with a unit candidate: its case costs 1 at Text, is
 # free at Words, an edit at Cased
 def test_u1_the_case_of_a_spaced_p_unit_is_a_word_case():
     from omni_parse_bench import chain
@@ -2185,7 +2184,7 @@ def test_u1_the_case_of_a_spaced_p_unit_is_a_word_case():
     assert not any(m("30 V", "30 W", "Text", k) for k in range(2)) and not m("30 V", "30 W", "Words", 1)
 
 
-# SS1/SS2 (1117 + Hunter, 04:10). SS1: a sign + exactly one blank + a Number with no left operand (start, an
+# Sign rules. 1: a sign + exactly one blank + a Number with no left operand (start, an
 # opening bracket, `,` `;` `:` `=`, a Word) is a Sign and its blank costs 1 each way; a lost sign fails at
 # every k. SS2: with a left operand, spaced both sides (binary) and glued (Sign) differ at every k.
 SS1_PAIRS = [
@@ -2236,7 +2235,7 @@ def test_ss2_with_a_left_operand_spaced_and_glued_signs_differ_at_every_budget_b
         assert not any(_p(a, b, k, cell=True) for k in range(5)), (a, b)
 
 
-# (b) (1117): a '- ' at the start of a block is a list marker (C10, accepted); inside a table cell SS1
+# a '- ' at the start of a block is a list marker (C10, accepted); inside a table cell SS1
 # applies: '- 12' there is a Sign
 @pytest.mark.parametrize("gold, out", [("12", "- 12"), ("12 kg", "- 12 kg")])
 def test_ss1_a_hyphen_and_a_blank_at_the_start_of_a_block_is_a_list_marker(gold, out):
@@ -2253,7 +2252,7 @@ def test_ss1_a_sign_at_the_start_of_a_cell_is_not_lost_or_added(gold, out):
     assert not any(_p(gold, out, k, cell=True) for k in range(5)), (gold, out)
 
 
-# SS1b + SS1c (1117): a currency symbol or an ISO code is no left operand ('$ − 5' is a Sign, as '− 0.756'); a
+# a currency symbol or an ISO code is no left operand ('$ − 5' is a Sign, as '− 0.756'); a
 # Quantity that starts with a currency sign
 # ('−$5.5 total') takes the spaced sign too; '-5' ~ '- 5' in a cell is a Sign pair (k0 fails, k1 passes)
 SS1B_PAIRS = [
@@ -2285,7 +2284,7 @@ def test_ss1bc_a_lost_or_added_sign_fails_at_every_budget(gold, lost, cell):
         assert not any(_p(a, b, k, cell=cell) for k in range(6)), (a, b, cell)
 
 
-# Mutation triage (1117, 1128 red team; classes 1-4). An uppercase final letter of a letter-digit code is no
+# An uppercase final letter of a letter-digit code is no
 # unit's letter: the code is a word whose case folds as a word's at Words, an inserted hyphen or space beside
 # it is an ordinary edit (k1), and no invisible character inside a word lets an ISO code bind its number.
 CODE_HYPHEN = [("XR1020V", "XR-1020V"),
@@ -2351,7 +2350,7 @@ def test_class4_the_case_fold_at_words_reaches_a_code_that_holds_unit_letters(go
     assert _p(gold, page, 0), (gold, page)
 
 
-# Role-law pins (Hunter, via 1117): the two counterexamples the generators of #121 and #64 are narrowed
+# Role-law pins: the two counterexamples the generators of #121 and #64 are narrowed
 # against
 @pytest.mark.parametrize("gold, out", [("½0", "1/20"), ("A7 lorem", "#7 lorem")])
 def test_a_change_of_role_is_no_edit_at_any_budget_both_ways(gold, out):
@@ -2359,7 +2358,7 @@ def test_a_change_of_role_is_no_edit_at_any_budget_both_ways(gold, out):
         assert not any(_p(a, b, k) for k in range(4)), (a, b)
 
 
-# Rule D (1117): the unit-exponent dash law needs the exponent digits to END the token (white space,
+# Rule D: the unit-exponent dash law needs the exponent digits to END the token (white space,
 # punctuation, the end, a unit separator, or a unit with an exponent of its own: `M-1s-1`); a letter after
 # them makes the hyphen an ordinary edit of a code.
 def _first_qty(s: str):
@@ -2393,7 +2392,7 @@ def test_ruleD_a_number_before_a_one_letter_unit_keeps_its_exponent():
     assert _first_qty("5 m-2.").text == "5 m-2"
 
 
-# Rule D, refined (1117, oracle 2688960): the unit-exponent law needs EXACTLY ONE digit that ENDS the token,
+# Rule D, refined: the unit-exponent law needs EXACTLY ONE digit that ENDS the token,
 # on a listed unit in exact spelling: the sign of such an exponent is protected (losing or adding it changes
 # the value); two digits or a letter after them make a code, and a hyphen in a code is an ordinary edit
 @pytest.mark.parametrize("gold, out", [("kg m-2", "kg m2"),
@@ -2403,13 +2402,13 @@ def test_ruleD_a_number_before_a_one_letter_unit_keeps_its_exponent():
     ("5 m-2", "5 m2"),
     ("5 kg-1", "5 kg1"),
                                                  ("5 cm-3", "5 cm3"), ("m-2·s", "m2·s"), ("kg/m-2", "kg/m2")])
-# 02:20: in a Quantity or a run of 2+ units
+# in a Quantity or a run of 2+ units
 def test_ruleD_the_sign_of_a_unit_exponent_is_protected_in_unit_context_both_ways(gold, out):
     for a, b in ((gold, out), (out, gold)):
         assert not any(_p(a, b, k) for k in range(4)), (a, b)
 
 
-# 02:20 (Q9): outside unit context (not after a Number, no second unit beside it) `X-d` is a code: the hyphen
+# outside unit context (not after a Number, no second unit beside it) `X-d` is a code: the hyphen
 # costs one (this REVERSES "standalone m-2 fails every k")
 @pytest.mark.parametrize("gold, out", [("pL-8", "pL8"),
     ("PL-8", "PL8"),
@@ -2436,7 +2435,7 @@ def test_ruleD_a_hyphen_in_a_code_is_one_edit(gold, out):
     assert not _p(gold, out, 0) and _p(gold, out, 1), (gold, out)
 
 
-# K (1117, Hunter's #136 test_a_nul_is_refused...): in a verbatim region a NUL on the page is U+FFFD, as an
+# K: in a verbatim region a NUL on the page is U+FFFD, as an
 # HTML parser reads it; elsewhere (present, order: R11) it is no separator
 def test_k_a_nul_on_the_page_is_a_replacement_character_in_a_verbatim_region():
     from omni_parse_bench.scorers.unit_tests import verbatim
@@ -2451,7 +2450,7 @@ def test_k_a_nul_on_the_page_is_no_separator_for_present_r11():
 
 
 
-# 1117: the steradian and the radian are listed units (one source of truth: quantity.UNITS; the reader's table
+# the steradian and the radian are listed units (one source of truth: quantity.UNITS; the reader's table
 # agrees)
 @pytest.mark.parametrize("unit", ["sr", "rad"])
 def test_sr_and_rad_are_listed_units(unit):
@@ -2475,7 +2474,7 @@ def test_ruleD_kg_1st_is_a_word_with_no_exponent():
     assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]
 
 
-# G (1117, B12): an unclosed <title> hides nothing (the text is read as the text view reads it); CDATA reads
+# G: an unclosed <title> hides nothing (the text is read as the text view reads it); CDATA reads
 # the same in the format reader and the text view
 @pytest.mark.parametrize(
     "start", ["<html><head><title>t", "<title>t<body>", "<html><head><title>t<meta>", "<TITLE>t"],
@@ -2503,10 +2502,10 @@ def test_ruleD_kg_1st_has_no_exponent_so_a_hyphen_is_one_edit_both_ways(gold, ou
         assert not _p(a, b, 0) and _p(a, b, 1), (a, b)
 
 
-# D (1117): a digit group in another width of space is the NBSP case: one edit at Text, equal at Cased and
+# D: a digit group in another width of space is the NBSP case: one edit at Text, equal at Cased and
 # Words; a digit or the grouping itself still counts
 @pytest.mark.parametrize("sep", [" ", " ", " "])
-# restated 02:20: the Text price of 1 is withdrawn (one Space class, D/S4)
+# one Space class: no Text price
 def test_d_a_digit_group_space_of_another_width_is_free_at_every_point(sep):
     for gold, out in (("1 240", f"1{sep}240"), (f"1{sep}240", "1 240")):
         assert all(found(gold, out, pt, 0) for pt in ("Text", "Cased", "Words")), (gold, out)
@@ -2520,7 +2519,7 @@ def test_d_a_changed_digit_or_a_dropped_group_space_still_fails(sep):
         assert not any(found(gold, out, "Text", k) for k in range(3)), (gold, out)
 
 
-# F (1117): a footnote mark (a superscript digit run that starts a line or follows a space) is a Mark, never a
+# F: a footnote mark (a superscript digit run that starts a line or follows a space) is a Mark, never a
 # digit of the number or the sign glued after it
 @pytest.mark.parametrize(
     "h",
@@ -2550,7 +2549,7 @@ def test_f_a_sign_glued_after_a_footnote_mark_is_a_sign(h):
     assert not R.present(text_claims.Present(text_claims.Number("4.8%")), views.html(h))[0], h
 
 
-# H2 (1117, 1128 mutation full28; R3: a hyphen after a letter is no Sign): the digits after the hyphen of a
+# H2: a hyphen after a letter is no Sign; the digits after the hyphen of a
 # code are the code's tail, so an inserted code hyphen is one edit
 H2_ROWS = [("T1/E", "T-1/E"),
     ("T1/E1", "T-1/E1"),
@@ -2582,7 +2581,7 @@ def test_h2_a_slash_after_the_exponent_digit_before_a_listed_unit_keeps_the_expo
         assert not any(_p(a, b, k) for k in range(4)), (a, b)
 
 
-# W6 (Terra): a multi-letter unit binds to the digits after a code separator, spaced or glued: the H2
+# W6: a multi-letter unit binds to the digits after a code separator, spaced or glued: the H2
 # code-tail law must not disturb it
 @pytest.mark.parametrize(
     "gold, out",
@@ -2598,7 +2597,7 @@ def test_w6_a_multi_letter_unit_after_a_code_separator_binds_spaced_or_glued(gol
     ), (gold, out)
 
 
-# C (1117, Hunter's test_a_gold_that_stops_inside_a_list_of_numbers_passes): a gold that ends at the comma of
+# C: a gold that ends at the comma of
 # a list of numbers is found in the list, at k0
 @pytest.mark.parametrize("gold, out", [("Total 5,", "Total 5, 6"),
     ("meet C&MS Items 630,", "meet C&MS Items 630, 632, 633 and"),
@@ -2615,7 +2614,7 @@ def test_c_a_dropped_comma_or_a_changed_digit_still_fails(gold, out):
     assert not _p(gold, out, 0), (gold, out)
 
 
-# D follow-up (1117 rulings a-d): a thin space is a digit-group separator like the NBSP and the NNBSP; one
+# D follow-up: a thin space is a digit-group separator like the NBSP and the NNBSP; one
 # Text price for all of them, integers and decimals alike; every string matches itself at k0 at every point
 # (the Text reflexivity of '12<NBSP>345,5')
 GROUP_SPACES = [" ", " ", " "]
@@ -2631,7 +2630,7 @@ def test_d2_a_grouped_number_matches_itself_at_every_point(sep, tail, point):
 
 @pytest.mark.parametrize("sep", GROUP_SPACES)
 @pytest.mark.parametrize("tail", ["", ",5", ".5", ".50"])
-def test_d2_a_group_space_against_a_plain_space_is_free_at_every_point(sep, tail):  # restated 02:20
+def test_d2_a_group_space_against_a_plain_space_is_free_at_every_point(sep, tail):
     for gold, out in ((f"12 345{tail}", f"12{sep}345{tail}"), (f"12{sep}345{tail}", f"12 345{tail}")):
         assert all(found(gold, out, pt, 0) for pt in ("Text", "Cased", "Words")), (gold, out)
 
@@ -2641,7 +2640,7 @@ def test_d2_a_group_space_against_a_plain_space_is_free_at_every_point(sep, tail
 @pytest.mark.parametrize("b", [" "] + GROUP_SPACES)
 def test_d2_all_group_separators_are_one_class(a, b, tail):
     gold, out = f"12{a}345{tail}", f"12{b}345{tail}"
-    # restated 02:20: one Space class, free at every point
+    # one Space class, free at every point
     assert all(found(gold, out, pt, 0) for pt in ("Text", "Cased", "Words")), (gold, out)
 
 
@@ -2657,13 +2656,13 @@ def test_d2_the_decimal_mark_stays_protected_beside_a_group_separator(sep):
     )
 
 
-def test_d3_a_nbsp_between_two_numbers_is_free_at_text():  # 02:20 (3)
+def test_d3_a_nbsp_between_two_numbers_is_free_at_text():
     for gold, out in (("12 34", "12\u00a034"), ("12\u00a034", "12 34")):
         assert found(gold, out, "Text", 0), (gold, out)
 
 
 
-# RC flip (red team, lead 02:01 (5)): a claim ending in digit + '.' is found in an output that continues after
+# A claim ending in digit + '.' is found in an output that continues after
 # the period with a blank and digits: the period ends a sentence, it is no digit gap
 @pytest.mark.parametrize(
     "gold, out", [("863.", "863. 18"), ("item 5.", "item 5. 6 more"), ("12.", "12. 3"), ("863.", "863. x")],
@@ -2672,7 +2671,7 @@ def test_rc_a_gold_ending_in_a_period_is_found_before_a_blank_and_digits(gold, o
     assert all(found(gold, out, pt, 0) for pt in ("Text", "Words")), (gold, out)
 
 
-# Rule D token end (1117 02:10 rule 3): the exponent digit ends the token at a blank, punctuation other than
+# Rule D token end: the exponent digit ends the token at a blank, punctuation other than
 # '-' or '/', or the end of text; '-' followed by a digit continues a code
 @pytest.mark.parametrize("page", ["Box 111 C-7-30", "Box 111 B-7-30", "Box 111 m-7-30"])
 def test_ruleD_a_hyphen_and_a_digit_after_the_exponent_digit_continue_a_code(page):
@@ -2694,7 +2693,7 @@ def test_ruleD_a_real_exponent_before_a_blank_or_punctuation_stays_protected(gol
     [("(1, 2)", "(1,2)"), ("([1, 2])", "([1,2])"), ("([1, 2])", "([1, 2])"), ("{1, 2}", "{1,2}")],
 )
 def test_q8_a_matched_pair_is_a_list_context_gold_space_free(gold, out):
-    # SP-W (SD:658-662): the space after the list comma is next to punctuation: free
+    # SP-W: the space after the list comma is next to punctuation: free
     assert found(gold, out, "Words", 0)
 
 
@@ -2709,11 +2708,11 @@ def test_q8_a_matched_pair_is_a_list_context_gold_space_free(gold, out):
     ],
 )
 def test_a_gold_space_deletion_that_re_reads_the_same_is_free(gold, out):
-    # SP-W (SD:658-662): the blank before a currency sign is not a letter or digit seam: free
+    # SP-W: the blank before a currency sign is not a letter or digit seam: free
     assert found(gold, out, "Words", 0)
 
 
-# 08:00 B (Hunter, SD:430): a present window may run across adjacent cells of one table row,
+# a present window may run across adjacent cells of one table row,
 # the seam reads as one blank; it never crosses rows and never skips a cell
 @pytest.mark.parametrize(
     "gold, cells", [("pay 10 now", ("pay 10", "now")), ("pay 10 now", ("pay", "10 now"))],
@@ -2739,7 +2738,7 @@ def test_w1_a_window_never_crosses_rows(gold, rows):
 )
 def test_w1_a_window_crosses_neither_a_cell_nor_a_row(gold, rows, alone, k):
     # across rows and across a word glued over cells, what a cell holds is the whole of what it can give (the
-    # adjacent cells of one row: SD:430, above)
+    # adjacent cells of one row)
     best = max((_p(gold, c, k) for r in rows for c in r), default=False)
     assert _grid(gold, rows, k) == best, (gold, rows, k)
 
@@ -2759,7 +2758,7 @@ def test_w3m_an_iso_code_has_the_verdict_of_the_currency_symbol(gold, out, sym, 
 def test_w8_a_currency_between_two_numbers_prefixes_the_following_one(gold, out, sym, code, point):
     from omni_parse_bench import chain
 
-    # SP-W (SD:658-662) with W3m (SD:311): the blank before a currency sign or code is not a
+    # the blank before a currency sign or code is not a
     # letter or digit seam: deleting it is free, for the sign and the code alike
     for c in (sym, code):
         g, o = chain.tokens_of_gold(gold.replace("C", c)), chain.tokens_of_output(

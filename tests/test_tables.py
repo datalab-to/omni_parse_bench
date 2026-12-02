@@ -2,7 +2,7 @@
 from omni_parse_bench.tables import _grid
 
 # A rowspan that a later colspan overlaps: e and h each declare 4 rows. Under the old reading the later colspan
-# cut their rowspan to one row; since 09:35 (spec_decisions_v15.md:470) a cell goes to the first free slot of its
+# cut their rowspan to one row; now a cell goes to the first free slot of its
 # row, the earlier cell keeps the slot it covers and "its rowspan is never cut short", so e and h keep 4 rows.
 SPECS = [
     [("a", 4, 2, False), ("b", 4, 3, False), ("c", 4, 2, False)],
@@ -24,6 +24,6 @@ def test_a_malformed_span_grid_builds_instead_of_raising():
 
 
 def test_a_span_a_later_colspan_overlaps_keeps_its_rows_and_has_the_grids_neighbours():
-    # 09:35, spec_decisions_v15.md:470: "its rowspan is never cut short; 'colspan cuts rowspan short' is a defect"
+    # "its rowspan is never cut short; 'colspan cuts rowspan short' is a defect"
     assert _neighbours("e") == {"up": [], "down": [], "left": ["d", "f"], "right": ["g", "i"]}
     assert _neighbours("h") == {"up": [], "down": [], "left": ["g", "i"], "right": ["i"]}

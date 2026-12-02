@@ -332,8 +332,8 @@ def test_why_a_hyphen_after_a_letter_cannot_be_an_anchor():
     # Note: the loader refuses it, since a faithful page may write the word joined (`Selfaware`, found as well)
     t = verbatim.Verbatim("Self-aware systems", None, "Learn.", 0)
     assert verbatim.verbatim(t, views.html("<h1>Self-aware systems</h1><p>Learn.</p>"))[0]
-    # a Wrap aligns at zero cost with a hyphen, nothing or a space, in either direction (quantity_spec_v1.5m.md:94, :113;
-    # anchors are located, not scored: spec_decisions_v15.md:411), so the anchor is found across the line break; the
+    # a Wrap aligns at zero cost with a hyphen, nothing or a space, in either direction (anchors are located, not
+    # scored: docs/scoring/verbatim.md), so the anchor is found across the line break; the
     # loader still refuses the hyphen, as the next tests pin
     assert verbatim.verbatim(t, views.html("<h1>Self-<br>aware systems</h1><p>Learn.</p>"))[0]
 

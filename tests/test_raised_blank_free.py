@@ -1,11 +1,11 @@
-"""1117 rulings 11:50 and 12:40 (c3.3): a blank beside a raised or lowered NON-digit run (`<sup>‡</sup>`,
+"""A blank beside a raised or lowered NON-digit run (`<sup>‡</sup>`,
 `<sup>b</sup>`, `<sub>x</sub>`, `<sub>merge</sub>`, math `$_{x}$`, `$^{x}$`) is free at Cased and Words
 (either side, gold or output) and costs one edit at Text; a blank beside a raised or lowered DIGIT run keeps
 the ordinary rule (costs at Words). Math `_{2}` glued after a letter reads as the subscript digit, as
 `<sub>2</sub>` does. space_charged (the raised-Mark rule).
 
-Tags: H = the rows Hunter ruled by number; A = the oracle grid (~/git/.hv/1128-sonnet-spec-ref/reference,
-`claims.present`), frozen: minimal budget at (Text, Words, Cased k0 pass)."""
+Tags: H = the hand-ruled rows; A = the oracle grid (`claims.present`), frozen:
+minimal budget at (Text, Words, Cased k0 pass)."""
 
 
 import pytest
@@ -22,28 +22,27 @@ def min_k(gold, out, point):
 
 
 H_ROWS = [  # tag H: (gold, output, min k at Text, min k at Words)
-# SD = ~/git/.hv/1117-opus-opb-overseer/rewrite/spec_decisions_v15.md (line numbers of the 1.10.0 rulings)
-    ("Name‡", "Name <sup>‡</sup>", 0, 0),  # SP-W (SD:658-662): a blank beside a dagger is free at Text too
+    ("Name‡", "Name <sup>‡</sup>", 0, 0),  # SP-W: a blank beside a dagger is free at Text too
     ("Non-responders b", "Non-responders<sup>b</sup>", 1, 0),
     ("p x", "p<sub>x</sub>", 1, 0),
     ("p x", "p$_{x}$", 1, 0),
     ("R merge", "R<sub>merge</sub>", 1, 0),
     ("H₂O", "H$_{2}$O", 0, 0),
     ("p 1", "p$_{1}$", 2, 1),  # a blank beside a lowered DIGIT run keeps today's rule
-    ("Name ‡", "Name<sup>‡</sup>", 0, 0),  # SP-W (SD:658-662): free at Text too
+    ("Name ‡", "Name<sup>‡</sup>", 0, 0),  # SP-W: free at Text too
     ("Name 1", "Name<sup>1</sup>", 2, 1),  # unchanged
 ]
 
 
 A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: None = fails))
-    ('Name‡', 'Name <sup>‡</sup>', 0, 0, 0),  # SP-W (SD:658-662)
+    ('Name‡', 'Name <sup>‡</sup>', 0, 0, 0),  # SP-W
     ('Non-responders b', 'Non-responders<sup>b</sup>', 1, 0, 0),
     ('p x', 'p<sub>x</sub>', 1, 0, 0),
     ('p x', 'p$_{x}$', 1, 0, 0),
     ('R merge', 'R<sub>merge</sub>', 1, 0, 0),
     ('H₂O', 'H$_{2}$O', 0, 0, 0),
     ('p 1', 'p$_{1}$', 2, 1, None),
-    ('Name ‡', 'Name<sup>‡</sup>', 0, 0, 0),  # SP-W (SD:658-662)
+    ('Name ‡', 'Name<sup>‡</sup>', 0, 0, 0),  # SP-W
     ('Name 1', 'Name<sup>1</sup>', 2, 1, None),
     ('Name <sup>‡</sup>', 'Name‡', None, None, None),
     ('Name‡', 'Name<sup>‡</sup>', 0, 0, 0),
@@ -60,8 +59,8 @@ A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: 
     ('p 1', 'p <sub>1</sub>', None, None, None),
     ('p1', 'p <sub>1</sub>', None, None, None),
     ('p x', 'p x', 0, 0, 0),
-    ('p ***', 'p<sup>***</sup>', 0, 0, 0),  # SP-W (SD:658-662)
-    ('p***', 'p <sup>***</sup>', 0, 0, 0),  # SP-W (SD:658-662)
+    ('p ***', 'p<sup>***</sup>', 0, 0, 0),  # SP-W
+    ('p***', 'p <sup>***</sup>', 0, 0, 0),  # SP-W
     ('p_x', 'p<sub>x</sub>', 1, 1, None),
 ]
 
@@ -95,5 +94,5 @@ def test_a_oracle_grid(gold, out, text_k, words_k, cased_k):
 
 
 def test_a_blank_beside_a_dagger_is_free_at_every_point():
-    # SP-W (SD:658-662): a space next to punctuation or a symbol is free both ways
+    # SP-W: a space next to punctuation or a symbol is free both ways
     assert at("Name‡", "Name <sup>‡</sup>", "Text", 0)

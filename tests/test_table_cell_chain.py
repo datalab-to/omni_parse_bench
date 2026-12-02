@@ -1,4 +1,4 @@
-"""N1-N3 (1117, spec §9.3): `table_cell` reads a cell through the chain and the shared laws when
+"""N1-N3: `table_cell` reads a cell through the chain and the shared laws when
 `quantity_spec` is on (k = max_diffs, point Words, Cased with exact_case), not through the legacy fuzzy ratio
 on `normalize.fold`; and the enclosed alphanumerics U+2460-24FF stay out of NFKC, one reading everywhere."""
 
@@ -92,7 +92,7 @@ def test_n1_a_line_broken_hyphen_is_not_read_by_a_table_fallback(gold, text):
     assert not cell(gold, text, 0)
 
 
-# 1117 on 8448052: a cell is read with its markup (`<sup>`, `<sub>`), as `present` reads a `<p>`, not as
+# A cell is read with its markup (`<sup>`, `<sub>`), as `present` reads a `<p>`, not as
 # flattened text
 def _markup(gold: str, inner: str, k: int = 0) -> tuple[bool, bool]:
     cell_ok = table_cells.table_cell(
@@ -136,7 +136,7 @@ def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent(gold, inn
 
 
 def test_n1_c34i_revised_a_digit_set_apart_from_the_number_is_the_raised_digit():
-    """c3.4-I revised (Hunter's M126, was `10⁵` vs `10 5` False): a raised digit after a number is read set
+    """Metamorphic rule (was `10⁵` vs `10 5` False): a raised digit after a number is read set
     apart from it."""
     cell_ok, para_ok = _markup("10⁵", "10 5", 0)
     assert cell_ok == para_ok == True  # noqa: E712

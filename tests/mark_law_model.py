@@ -1,14 +1,14 @@
-"""Mark law v1.5m-B/C + v1.5n-M + v1.5n-S/S1 (exact cell pricing; a space matches any space at 0), brute-force
+"""Mark law (rules B/C, M, S/S1; exact cell pricing; a space matches any space at 0), brute-force
 model.
 Tokens: words (strings of EGCs, here ASCII letters) and marks '[n]'. Sequences are joined with single spaces.
 Cells: each EGC, each space, each Mark. Marks are stripped for alignment; a space keeps a 'free' flag if
 either neighbour in its own UNSTRIPPED string is a Mark (free to insert/delete), else ins/del costs 1. EGC
 ins/del 1, EGC sub 1 (0 if equal); space<->EGC substitution not allowed. (b)/(c) checked on min-cost
-alignments (v1.5n-M, 02:20); a wholly deleted gold word pays one blank (02:20): each gold Mark's nearest
+alignments; a wholly deleted gold word pays one blank: each gold Mark's nearest
 non-space neighbours (or scope edge) are aligned by match/sub and bracket its paired output Mark.
 law_cost(gold_tokens, out_tokens) -> min over windows (token boundaries) of C(W), or None."""
 import functools
-COLLAPSE = [False]  # lead 02:45 collapse; OFF pending lead: True turns S1 rows 2 -> 3
+COLLAPSE = [False]  # blank-run collapse, OFF by default: True turns S1 rows 2 -> 3
 def is_mark(t): return t.startswith('[')
 def cells(ts):
     """-> list of (char, free) for stripped cells, and marks [(stripped_pos, label)]"""
@@ -22,7 +22,7 @@ def cells(ts):
             marks.append((len(out), c))
             continue
         free = c == ' ' and ((i > 0 and is_mark(raw[i-1])) or (i + 1 < len(raw) and is_mark(raw[i+1])))
-        # 02:45: the blank run a stripped Mark leaves is one blank
+        # the blank run a stripped Mark leaves is one blank
         if COLLAPSE[0] and c == ' ' and out and out[-1][0] == ' ':
             out[-1] = (' ', out[-1][1] or free)
             continue
@@ -39,7 +39,7 @@ def pairings(gm, om):
     rec(0, 0, [])
     return res
 INF = float('inf')
-# (the property test sets False = SP; law.py defaults to False) SP (lead 01:40, 1.10.0): a missing gold space
+# (the property test sets False = SP; law.py defaults to False) SP (1.10.0): a missing gold space
 # costs 1, as an inserted one does; Mark-adjacent spaces stay free (flag)
 GOLD_SPACE_DEL_FREE = [True]
 def gdc(c): return 0 if (c[0] == " " and GOLD_SPACE_DEL_FREE[0]) else dc(c)
@@ -48,9 +48,9 @@ def sc(a, b):
     if (a[0] == ' ') != (b[0] == ' '): return INF
     return 0 if a[0] == b[0] else 1
 def C_and_check(G, gm, OC, om):
-    """02:20 (lead): checked on min-cost alignments (pass iff some min-cost alignment is Mark-valid). Deletion
+    """Checked on min-cost alignments (pass iff some min-cost alignment is Mark-valid). Deletion
     price: a wholly deleted gold word pays exactly one blank (cost 1 even for the free blank beside a Mark);
-    02:30: a Mark-adjacent blank is free only when no gold word is deleted next to it (a deleted free blank on
+    A Mark-adjacent blank is free only when no gold word is deleted next to it (a deleted free blank on
     either side of a wholly deleted word costs 1)."""
     n, m = len(G), len(OC)
     sp = lambda i: G[i][0] == ' '
@@ -74,7 +74,7 @@ def C_and_check(G, gm, OC, om):
                     )
                     if i not in allow:   # delete a blank
                         # a free blank, priced 1 later if the next word is wholly deleted (via pd)
-                        # 02:30: free only when no gold word is deleted next to it
+                        # free only when no gold word is deleted next to it
                         c = 0 if credit else (1 if prevdel else gdc(G[i]))
                         r = min(r, c + V(i + 1, j, None if credit else c, True, False))
                 else:

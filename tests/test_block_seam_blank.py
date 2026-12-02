@@ -1,5 +1,5 @@
-"""Ruling 14:55: a block seam after a hyphen (`hydro-</p><p>gen`) is a BLANK, not a Wrap: it costs what the
-table-cell seam costs. A <br> and a newline wrap stay free (13:10 (3)). space_charged."""
+"""A block seam after a hyphen (`hydro-</p><p>gen`) is a BLANK, not a Wrap: it costs what the
+table-cell seam costs. A <br> and a newline wrap stay free. space_charged."""
 
 import pytest
 

@@ -1,4 +1,4 @@
-"""08:00 A (Hunter, amends SS1): '-', U+2010 or U+2011 with a blank on both sides, after a Word or a Number,
+"""'-', U+2010 or U+2011 with a blank on both sides, after a Word or a Number,
 is a separator, not a Sign. Its blanks are priced by the separator law and SP; a dash glued to its Number on
 the right (blank only on the left) is still a Sign."""
 

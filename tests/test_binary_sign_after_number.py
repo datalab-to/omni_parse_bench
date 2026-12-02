@@ -14,8 +14,8 @@ POINTS = ["Text", "Cased", "Words"]
 
 
 @pytest.mark.xfail(
-    reason="known deviation (spec_decisions_v15.md:599-600, 15:30, Hunter's deferral to after 1.10.0): the "
-           "14:30 binary-sign law stands as spec; the oracle exposes the bare number via a chain start edge, "
+    reason="known deviation (deferred past 1.10.0): the "
+           "binary-sign law stands as spec; the oracle exposes the bare number via a chain start edge, "
            "not implemented",
     strict=True,
 )
@@ -57,8 +57,8 @@ def test_code_before_the_sign_is_no_number(point):
 
 
 @pytest.mark.xfail(
-    reason="known deviation (spec_decisions_v15.md:599-600, 15:30, Hunter's deferral to after 1.10.0): the "
-           "14:30 binary-sign law stands as spec; the oracle exposes the bare number via a chain start edge, "
+    reason="known deviation (deferred past 1.10.0): the "
+           "binary-sign law stands as spec; the oracle exposes the bare number via a chain start edge, "
            "not implemented",
     strict=True,
 )
@@ -69,5 +69,5 @@ def test_signed_left_number_is_still_a_number(point):
 
 @pytest.mark.parametrize("point", POINTS)
 def test_plus_minus_glued_after_a_number_stays_a_sign(point):
-    # Known deviation from the 13:45(1) ask: Gate 1 C10/SS2 and test_reader hold `0.2 \u00b10.1` as a Sign
+    # Known deviation from the binary-sign ask: Gate 1 C10/SS2 and test_reader hold `0.2 \u00b10.1` as a Sign
     assert not _hit("0.1", "<p>a 0.2 \u00b10.1 b</p>", point)

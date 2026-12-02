@@ -1,5 +1,5 @@
-"""09:10 (c)/(d), 09:15 (3) (1117): the text reading of a math span resolves symbol commands (\\alpha, \\leq)
-and a MathML <msup> reads like $x^2$ (08:37: a <math> with MathML children reads as that MathML); a blank
+"""The text reading of a math span resolves symbol commands (\\alpha, \\leq)
+and a MathML <msup> reads like $x^2$ (a <math> with MathML children reads as that MathML); a blank
 aligned against, or inside, a math span's text reading is not content: it costs 0 at every point, both
 ways."""
 
@@ -47,6 +47,6 @@ FORMS = ["x²", "x<sup>2</sup>", "$x^2$", "<math><msup><mi>x</mi><mn>2</mn></msu
 @pytest.mark.parametrize("out", FORMS)
 @pytest.mark.parametrize("gold", ["x²", "$x^2$"])
 def test_a_glyph_a_sup_and_a_math_exponent_are_one_form_at_every_point(gold, out, point):
-    """1117 10:14 / 09:15 (a): k0 at every point incl. Text, the gold a glyph or a math span, the page in any
+    """k0 at every point incl. Text, the gold a glyph or a math span, the page in any
     of the three forms."""
     assert least(gold, out, point, top=0) == 0

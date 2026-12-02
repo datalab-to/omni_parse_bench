@@ -1,4 +1,4 @@
-"""Tables are read as a browser reads them (1117 rulings): the WHATWG table model for the grid, and the one
+"""Tables are read as a browser reads them: the WHATWG table model for the grid, and the one
 WHATWG (html5lib) parse the reader uses for the markup."""
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ _SECTION = (
     "<tr><td>Edu</td><td><br></td><td><span></span></td></tr>",
     "<tr><td><b>Edu</b></td><td></td><td></td></tr>",
     "<tr><td>Edu</td><td colspan=2></td></tr>",
-    "<tr><td>Edu</td></tr>",   # one cell: unchanged (1117 ruling 3)
+    "<tr><td>Edu</td></tr>",   # one cell: unchanged
 ])
 def test_a_row_of_one_label_and_empty_cells_is_a_section_row(row):
     t = tables.parse(_SECTION.format(row=row))[0]
@@ -165,7 +165,7 @@ def test_red_team_a_label_over_the_columns_beside_a_carried_cell_is_the_section(
 
 
 def test_a_cell_that_runs_down_beside_a_section_row_still_reads_as_the_section_of_its_own_row():
-    # 1117 10:20 ruling: section "X" (the rowspan cell, a heading of its own row) passes on T beside "Loss"
+    # section "X" (the rowspan cell, a heading of its own row) passes on T beside "Loss"
     assert _under(_T, "9", section="X")
 
 

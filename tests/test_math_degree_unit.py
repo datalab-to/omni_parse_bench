@@ -1,6 +1,6 @@
 """A math span that ends in a degree sign with a unit letter glued after it reads as the plain `40°C`
-(SD:457: a math exponent, a glyph and `<sup>` are one form); a blank between them splits the unit, as it does
-in plain text (`40° C` fails: Q:92)."""
+(a math exponent, a glyph and `<sup>` are one form); a blank between them splits the unit, as it does
+in plain text (`40° C` fails)."""
 
 import pytest
 

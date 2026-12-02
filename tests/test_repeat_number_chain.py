@@ -1,4 +1,4 @@
-"""1117 real1 ruling (spec v1.5i R12/R19(a), R17; no new law): a repeat NUMBER counts the same windows
+"""A repeat NUMBER counts the same windows
 `present` finds for that Number (the chain's, non-overlapping), so a bare-number claim never counts a
 qualified quantity ('$1,500', '100%', '100 kg')."""
 
@@ -56,7 +56,7 @@ def test_a_repeat_number_counts_what_present_finds(number, page, expected, ok):
     ],
 )
 def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, page, expected, ok):
-    """1117 red team (186e59c): a gold `$1` counts the qualified copies of itself; a bare `100` still counts
+    """A gold `$1` counts the qualified copies of itself; a bare `100` still counts
     no `$100`."""
     assert repeats(number, page, expected) is ok
 
@@ -66,13 +66,13 @@ def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, p
     [
         ("123", "fig. 123 et suiv.", 1, True),
         ("123", "fig. 123 et suiv.", 2, False),
-        ("123", "fig. 123 ET suiv.", 1, True),  # 1117: ET is not a unit; repeat follows present
+        ("123", "fig. 123 ET suiv.", 1, True),  # ET is not a unit; repeat follows present
         ("123", "fig. 123 mm", 1, False),
         ("123", "fig. 123 ft", 1, False),
     ],
 )
 def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page, expected, ok):
-    """1117 fix list (2): 'et' is no unit ET; case folding is add-only (v1.2 A1)."""
+    """'et' is no unit ET; case folding is add-only (rule A1)."""
     assert repeats(number, page, expected) is ok
 
 
@@ -89,7 +89,7 @@ def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page
     ],
 )
 def test_digits_glued_to_letters_are_no_copy(number, page, expected, ok):
-    """1117 fix list (4): a code (`SNUVR220803`) and a glued quantity (`75亿`) hold no copy of their digits; a
+    """A code (`SNUVR220803`) and a glued quantity (`75亿`) hold no copy of their digits; a
     spaced `75 亿` and `No.12345` do."""
     assert repeats(number, page, expected) is ok
 
@@ -99,10 +99,10 @@ def test_digits_glued_to_letters_are_no_copy(number, page, expected, ok):
     [
         ("102 and (102/635) and 102", 2, True),
         ("102 and (102/635) and 102", 3, False),
-        ("(1/102) and 102", 1, True),  # QS:75: a fraction's denominator is not a Number copy
+        ("(1/102) and 102", 1, True),  # a fraction's denominator is not a Number copy
     ],
 )
 def test_the_numerator_of_a_fraction_is_no_copy_of_a_repeat_number(page, expected, ok):
-    """QS:75: neither part of a Fraction is a copy of a standalone Number."""
+    """Neither part of a Fraction is a copy of a standalone Number."""
     number = "102" if "102" in page else "2"
     assert repeats(number, page, expected) is ok

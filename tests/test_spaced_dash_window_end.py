@@ -1,4 +1,4 @@
-"""1117 13:10(6) U2 (check 4): a gold that ends in a spaced dash ('Fax: +91-22 -') is found where the page
+"""A gold that ends in a spaced dash ('Fax: +91-22 -') is found where the page
 continues '- 6902 4019': the window ends at the dash. space_charged."""
 
 import pytest

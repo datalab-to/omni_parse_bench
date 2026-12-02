@@ -1,4 +1,4 @@
-"""1117 11:23 (7): the number a browser draws for an <ol> item is not text the page printed: the view does not
+"""The number a browser draws for an <ol> item is not text the page printed: the view does not
 synthesize "3. " before an item, so a gold "3. X" fails on a page that prints no "3."; a page that prints it
 still passes."""
 
@@ -16,7 +16,7 @@ def test_a_printed_number_stays_text():
 
 
 def test_the_chain_reads_no_browser_number_before_an_ol_item():
-    """1117 (1) on combined 1bc3384: the reader writes no `3. ` into the chain's text:
+    """The reader writes no `3. ` into the chain's text:
     gold '3. X' fails on a page that prints no number; '<ul>' as before."""
     from omni_parse_bench import chain
 

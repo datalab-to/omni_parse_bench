@@ -1,4 +1,4 @@
-"""08:30 (Hunter) amends L6, 08:32 and 08:35 (1117): a raised digit run on a Word that is an OPERAND of an
+"""Amends L6: a raised digit run on a Word that is an OPERAND of an
 operator is an exponent (a protected cell, never a free Mark); operand = the Word before or after the
 operator, glued or one blank away (ASCII '-' needs a blank on both sides); in math a raised digit is never a
 Mark; an operand and its exponent are one unit for window edges. Any other raised digit run stays a Mark

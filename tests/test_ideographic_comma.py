@@ -1,4 +1,4 @@
-"""09:05 (2) (1117, spec v1.5 08:55): U+3001 '、' equals ',' at EVERY point, like the U+FF0C fold (and U+3002
+"""U+3001 '、' equals ',' at EVERY point, like the U+FF0C fold (and U+3002
 '。' = '.' already); the roles are unchanged: '、' never joins digits."""
 
 import pytest

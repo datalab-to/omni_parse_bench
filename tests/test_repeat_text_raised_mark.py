@@ -1,4 +1,4 @@
-"""1117 (3) on combined 1bc3384 (12:10 C, 11:50(1)): the raised '02' glued after an unlisted word is a Mark in
+"""The raised '02' glued after an unlisted word is a Mark in
 every form (sup, glyph, math): a repeat Text 'Cardiac' still counts it once. A listed unit keeps its exponent
 ('m²' is not 'm'). space_charged."""
 

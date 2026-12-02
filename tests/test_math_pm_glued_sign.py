@@ -1,5 +1,5 @@
 """Row 12 (synth2_sva1a4f5e5_scan_p2): a plus-minus written as the math command `\\pm` and glued to the digit
-after it is the Sign of that number, as the literal `±7` is (14:45; spec 09:15: a math command is its
+after it is the Sign of that number, as the literal `±7` is (a math command is its
 glyph)."""
 
 import pytest
