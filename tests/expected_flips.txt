@@ -9,3 +9,9 @@
 
 
 
+tests/test_cell_seam_beside_punctuation.py::test_a_cell_seam_beside_punctuation_is_free[0-Total (40)-cells0] # fix-audit-num B1: a cell seam beside punctuation is a blank beside punctuation, free (SP-W)
+tests/test_cell_seam_beside_punctuation.py::test_a_cell_seam_beside_punctuation_is_free[0-Total (x)-cells1] # fix-audit-num B1: a cell seam beside punctuation is a blank beside punctuation, free (SP-W)
+tests/test_cell_seam_beside_punctuation.py::test_a_cell_seam_beside_punctuation_is_free[0-a (b) c-cells2] # fix-audit-num B1: a cell seam beside punctuation is a blank beside punctuation, free (SP-W)
+tests/test_cell_seam_beside_punctuation.py::test_a_cell_seam_beside_punctuation_is_free[0-Total 40.-cells3] # fix-audit-num B1: a cell seam beside punctuation is a blank beside punctuation, free (SP-W)
+tests/test_cell_seam_beside_punctuation.py::test_a_cell_seam_beside_punctuation_is_free[0-a, b-cells4] # fix-audit-num B1: a cell seam beside punctuation is a blank beside punctuation, free (SP-W)
+tests/test_cell_seam_beside_punctuation.py::test_a_cell_seam_beside_punctuation_is_free[0-M (SD)-cells6] # fix-audit-num B1: a cell seam beside punctuation is a blank beside punctuation, free (SP-W)
