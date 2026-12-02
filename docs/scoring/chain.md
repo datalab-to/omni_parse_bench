@@ -1,17 +1,17 @@
 # The chain and the distance
 
-A text claim is read at one point of a chain, and matched by one distance. The code is `omni_parse_bench/chain/__init__.py`
+A text claim is read at one scoring point of the chain (see [Terms](README.md#terms)), and matched by one distance. The code is `omni_parse_bench/chain/__init__.py`
 (the points and the entry points), with `chain/core.py` (the shared vocabulary), `chain/cell_build/` (the cells),
 `chain/cost.py` (the substitution cost), `chain/search.py` (the window search) and `math/mark_lattice.py` (footnote
 marks in a window); the tokens come from `reading/reader/`, and `reading/fold.py` is the Id to Text fold, as a table of
 operations. Every rule below is named, and every rule is always applied. `present`, `order`, `table_cell` and
 `verbatim` text claims are matched this way.
 
-## The points
+## The scoring points
 
-The gold and the output are read at the same point, and the point fixes which edits are free.
+The gold and the output are read at the same scoring point, and the point fixes which edits are free.
 
-| point | what it adds to the one before | free in the distance |
+| scoring point | what it adds to the one before | free in the distance |
 |---|---|---|
 | Id | every character the reader holds | nothing |
 | Text | typography folded (the reader's fold); footnote marks kept | a wrapped hyphen of the output |
@@ -49,18 +49,18 @@ Tokens are fixed per output, so a window at one point is a window at every coars
 grow along the chain). Each law is a test: inclusion of windows across Text, Cased and Words; the fold applied
 twice is the fold applied once; a swap of gold and output gives the same whole-string verdict at Text.
 
-## Circled digits, whole units and fold spans
+## Enclosed digits, whole mode and fold spans
 
 - A circled or parenthesized digit (`①`, `⑩`, `⑴`) is a symbol of its own: NFKC is skipped for enclosed alphanumerics (`normalize.enclosed`), so `①` does not match `1`, `⑴` does not match `(1)`, and `①` against `②` is no substitution at any budget (an enclosed numeral is never replaced by another character; only deleting it is an edit, spec N3).
 - Whole mode (`equal`) compares the entire supplied unit. An empty gold equals an empty unit (free spaces and breaks aside); a unit whose content spans more than one table cell is refused, not narrowed to one cell.
 - A token the fold rewrites keeps the markup and source span of the characters it came from, not of the run it sat in: `<p>ﬁ <b>X</b></p>` still reads `X` as bold.
 
-## Scope of this step, and one choice
+## What the chain reads
 
 - The chain is the reading of the rows of `schema.md` whose point is Id, Text, Cased or Words: `present` (text and number content, `absent` included), `order`, the `verbatim` region and the other text rows. `present.latex`, `layout_kind` and `layout_absent` are off the chain.
 - A gold that is nothing but footnote marks (`[25]`) keeps them at Cased, and so does the output it is read against: with the marks free the gold would be empty and unmatchable. A gold with any other content treats marks as free from Cased on.
 
-## Underscores
+## Underscores and leaders
 
 A run of three or more underscores folds to a space at Text, except underscores alone that touch a letter or a digit on either side (`token____`, `foo___bar`, `____init`): part of an identifier, which Text keeps.
 
