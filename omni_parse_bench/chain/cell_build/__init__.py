@@ -334,6 +334,21 @@ def cells(
             grown: list[Cell] = []
             for c in out:
                 if (
+                    c.kind == "q" and not gold and tokens[c.tok].cls == MATH
+                    and c.sym[:1] == "-" and c.sym[1:].isdigit()
+                ):
+                    # a math span's signed exponent (`$s^{-1}$`, `s$^{-1}$`) is the plain sign and digits
+                    while grown and grown[-1].tok == c.tok and (
+                        grown[-1].kind == "s" or (grown[-1].kind == "c" and grown[-1].sym == "\u207b")
+                    ):
+                        grown.pop()
+                    grown.append(c._replace(sym="-", kind="c", start=False, end=False, free=False))
+                    for j, ch in enumerate(c.sym[1:]):
+                        grown.append(c._replace(
+                            sym=ch, kind="n", start=False, end=j == len(c.sym) - 2, up=True,
+                        ))
+                    continue
+                if (
                     c.kind == "q" and c.sym[:1] == "-" and c.sym[1:].isdigit()
                     and ("sup" in tokens[c.tok].markup
                          or any(ch in _SUPERSCRIPTS for ch in tokens[c.tok].text))
@@ -361,7 +376,7 @@ def cells(
                     ))
             out[:] = grown
             for x, c in enumerate(out):
-                if c.kind == "m" and not gold and c.sym in _SUPERSCRIPTS and x and out[x - 1].kind in "cd":
+                if c.kind == "m" and not gold and c.sym in _SUPERSCRIPTS and x and out[x - 1].kind in "cdu":
                     out[x] = c._replace(cont=True)  # a plain digit of the gold costs nothing at Cased on
                     continue
                 if c.kind == "d" and not c.up and (
