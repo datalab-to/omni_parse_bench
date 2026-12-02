@@ -123,26 +123,10 @@ CONCEPTS = {
     }),
 }
 
-# (concept, gold, page form): not yet one form (roots, accents, fractions in MathML, TeX unit chains, a number with a raised sign, a spaced subscript)
+# (concept, gold, page form): not yet one form (a number with a raised sign, a spaced subscript)
 KNOWN_GAPS = {
-    ('bar', 'x̄', 'hat'),
-    ('bar', 'x̄', 'tex'),
-    ('cuberoot', '∛x', 'tex'),
-    ('frac', 'a/b', 'mathml'),
-    ('kg_m-3', 'kg·m-3', 'mathml'),
-    ('kg_m-3', 'kg·m-3', 'mathrm'),
-    ('kg_m-3', 'kg·m-3', 'spaced'),
-    ('kg_m-3', 'kg·m-3', 'tex'),
-    ('kg_m-3', 'kg·m⁻³', 'mathml'),
-    ('kg_m-3', 'kg·m⁻³', 'mathrm'),
-    ('kg_m-3', 'kg·m⁻³', 'spaced'),
-    ('kg_m-3', 'kg·m⁻³', 'tex'),
     ('omega_sub', 'Ω Eff., ε', 'mathrm'),
     ('omega_sub', 'Ω Eff., ε', 'tex'),
-    ('root', '√x', 'mathml'),
-    ('root', '√x', 'tex'),
-    ('root2', '√2', 'mathml'),
-    ('root2', '√2', 'tex'),
     ('sci', '1.5 × 10-3', 'glyph'),
     ('sci', '1.5 × 10-3', 'mathml'),
     ('sci', '1.5 × 10-3', 'sup'),

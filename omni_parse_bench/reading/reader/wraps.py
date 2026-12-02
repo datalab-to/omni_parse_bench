@@ -126,12 +126,15 @@ def _math_source(el) -> str:
     return "".join(el.itertext()).strip()
 
 
-_MATHML_SCRIPTS = ("msup", "msub", "msubsup")
+_MATHML_SCRIPTS = ("msup", "msub", "msubsup", "msqrt", "mroot", "mfrac", "mover")
+_MATHML_BARS = "¯‾\u0305\u02c9\u0304"
+_MATHML_HATS = "^\u02c6\u0302"
 
 
 def _mathml_tex(el) -> str:
-    """The TeX of MathML script elements (`msup`, `msub`, `msubsup`) and what they hold; any other element is
-    its text."""
+    """The TeX of MathML script, root, fraction and accent elements (`msup`, `msub`, `msubsup`, `msqrt`,
+    `mroot`,
+    `mfrac`, `mover` over a bar or hat) and what they hold; any other element is its text."""
     kids = [_mathml_tex(k) for k in el]
     own = (el.text or "") + "".join(k + (c.tail or "") for k, c in zip(kids, el, strict=True))
     tag = el.tag
@@ -141,4 +144,16 @@ def _mathml_tex(el) -> str:
         return f"{kids[0]}_{{{kids[1]}}}"
     if tag == "msubsup" and len(kids) == 3:
         return f"{kids[0]}_{{{kids[1]}}}^{{{kids[2]}}}"
+    if tag == "msqrt":
+        return f"\\sqrt{{{own}}}"
+    if tag == "mroot" and len(kids) == 2:
+        return f"\\sqrt[{kids[1]}]{{{kids[0]}}}"
+    if tag == "mfrac" and len(kids) == 2:
+        return f"\\frac{{{kids[0]}}}{{{kids[1]}}}"
+    if tag == "mover" and len(kids) == 2 and el[1].tag == "mo":
+        accent = kids[1].strip()
+        if accent and accent in _MATHML_BARS:
+            return f"\\bar{{{kids[0]}}}"
+        if accent and accent in _MATHML_HATS:
+            return f"\\hat{{{kids[0]}}}"
     return own

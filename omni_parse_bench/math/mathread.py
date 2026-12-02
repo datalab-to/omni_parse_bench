@@ -340,6 +340,27 @@ def project_math(
 _PLAIN_MATH = regex.compile(r"[\d.,\s]*[±∓×÷≤≥≠≈<>=+\u2212-][\d.,\s±∓×÷≤≥≠≈<>=+\u2212-]*")
 
 
+# a span that is a chain of units with exponents (`$\mathrm{kg}\cdot\mathrm{m}^{-3}$`): its glyph reading is
+# the chain a gold writes (`kg·m⁻³`), so the same unit rules meet it as the plain text
+_SUPS = "⁻" + quantity.SUP_DIGITS
+_UNIT_FACTOR = rf"\p{{L}}{{1,3}}[{_SUPS}]*"
+_UNIT_CHAIN = regex.compile(rf"{_UNIT_FACTOR}(?:[ ·/]{_UNIT_FACTOR})+")
+_UNIT_SRC = regex.compile(r"[\p{L}\d\s\\{}^_\-\u2212·/]*")
+
+
+def _unit_chain(src: str) -> str | None:
+    """The glyph reading of a span that is only a chain of units and their exponents, else None."""
+    src = regex.sub(r"^\s*(?:\$|\\\()|(?:\$|\\\))\s*$", "", src)
+    if not _UNIT_SRC.fullmatch(src) or "^" not in src:
+        return None
+    body = regex.sub(r"\\(?:cdot|mathrm|text|rm)\b\s*", lambda m: "·" if "cdot" in m[0] else "", src)
+    body = regex.sub(r"\{\s*((?:\p{L}\s*){1,3})\}", lambda m: regex.sub(r"\s+", "", m[1]), body)
+    body = regex.sub(r"([\^_])\s*\{\s*(-?)\s*(\d{1,2})\s*\}", r"\1{\2\3}", body)
+    glyph = exponents(body, body.replace("{", "").replace("}", ""))
+    glyph = regex.sub(r"\s*([·/])\s*", r"\1", regex.sub(r"\s+", " ", glyph.strip()))
+    return glyph if _UNIT_CHAIN.fullmatch(glyph) and any(c in _SUPS for c in glyph) else None
+
+
 def _inline_plain(segs: list, found: list[str]) -> tuple[list, list[str]]:
     """The segments of a line with each span of only operators and numbers read as the text it renders, as
     written inline: the same sign, spacing and unit rules meet it (`1.46$\\pm$0.28` is `1.46±0.28`)."""
@@ -361,6 +382,9 @@ def _inline_plain(segs: list, found: list[str]) -> tuple[list, list[str]]:
                 if len(read) == 1 and between:
                     read += " "  # between two numbers it is the binary operator, no sign of the second
                 out.append((read, markup - {builder._MATH_SEG}))
+                continue
+            if (chain_read := _unit_chain(src)) is not None:
+                out.append((chain_read, markup - {builder._MATH_SEG}))
                 continue
             kept.append(src)
         out.append((text, markup))

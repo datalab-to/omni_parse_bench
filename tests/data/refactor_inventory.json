@@ -42,7 +42,7 @@
   "pyproject.toml": "3eb5ee27991b322aa3cd9f1039aa18d543842009d39d2ce1b112cb96a84ffa9c",
   "tests/data/mark_rework_rows.jsonl": "a6d9399da7a33939d5906d25d87cb06cf4225f4d5b768c0713ee7d8f9019e64c",
   "tests/data/mathread_corpus.json": "6a9f2b9bae6b7d3e933d0f1d1412ca86707d179351bd70a78d7e5868aeb017c0",
-  "tests/data/mathread_golden.json": "5c92d981c068d089a52483898309990ba296f7661b0ce6e5ac4d5e926d21dd4c",
+  "tests/data/mathread_golden.json": "63205e56b02da663a418e578c9d293d32bf4ed64f33c35ccc8dc4b6646741a61",
   "tests/data/reflexive_rows.jsonl": "a54527c2dd8551dba197eedf837489332fbf23222ccc3c790d346555fa27e7e8",
   "tests/data/tbl_whatwg_education.html": "157b1e28bd99d8253c7ccb40723a377237c978ce175bcbd9080860125f5e2c16",
   "tests/data/tbl_whatwg_surya_pm10.html": "127caaec77913a38d6060602b8774a4104de5f2558b051beb12e852cfa3415de",
@@ -658,7 +658,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 88,
+    "chain": 89,
     "cli": 4,
     "data": 7,
     "harness": 10,
@@ -690,7 +690,7 @@
     "markdown": 13,
     "normalize": 18,
     "reader": 12,
-    "views": 106
+    "views": 107
    },
    "omni_parse_bench.reading.normalize": {
     "boxes": 1,
@@ -725,7 +725,7 @@
     "runners": 52,
     "schema": 2,
     "score": 3,
-    "table_cells": 31,
+    "table_cells": 32,
     "table_shape": 3,
     "tests": 38,
     "text_claims": 94,

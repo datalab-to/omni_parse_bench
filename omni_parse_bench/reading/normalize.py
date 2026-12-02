@@ -640,6 +640,22 @@ _BARE_PERCENT = re.compile(r"(?<!\\)%")
 _BOXED_CROSS = re.compile(r"\\boxed\s*\{\s*\\times\s*\}")
 
 
+# a root or a bar over one letter or digit is its glyph: `\\sqrt{x}` `√x`, `\\sqrt[3]{x}` `∛x`, `\\bar{x}` `x̄`
+# (U+0304), as a gold writes it; a root of more than one symbol
+# keeps its brackets (`√(x+1)`), a bar over more is a bar
+_ROOT_OR_BAR = re.compile(
+    r"\\sqrt\s*(?:\[\s*([34])\s*\])?\s*(?:\{\s*([^\W_])\s*\}|([^\W_]))(?![^\W_])"
+    r"|\\(?:bar|overline)\s*(?:\{\s*([^\W_\d])\s*\}|([^\W_\d]))(?![^\W_])"
+)
+_ROOTS = {None: "√", "3": "∛", "4": "∜"}
+
+
+def _root_or_bar(m) -> str:
+    if m.group(4) or m.group(5):
+        return (m.group(4) or m.group(5)) + "\u0304"
+    return _ROOTS[m.group(1)] + (m.group(2) or m.group(3))
+
+
 def _read(body: str) -> str:
     """A math span's body as the text it renders: letters and plain symbols as written, LaTeX converted."""
     inner = body.strip()
@@ -651,6 +667,7 @@ def _read(body: str) -> str:
     # not the start of a TeX comment that would drop the rest of the span
     dense = _BARE_PERCENT.sub(r"\\%", dense)
     dense = _BOXED_CROSS.sub(r"\\boxtimes ", dense)
+    dense = _ROOT_OR_BAR.sub(_root_or_bar, dense)
     try:
         t = _latex_converter().latex_to_text(dense, latex_context=_walker_context())
     except Exception:

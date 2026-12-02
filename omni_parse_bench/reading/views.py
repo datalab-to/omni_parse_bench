@@ -18,7 +18,7 @@ CHECKED, UNCHECKED = "☒", "☐"
 _HELD = re.compile(HOLD_OPEN + r"(\d+)" + HOLD_CLOSE)
 _NO_MARKERS = {ord(HOLD_OPEN): None, ord(HOLD_CLOSE): None}
 _MATH = re.compile(r"<math\b([^<>]*)>(.*?)</math>", re.I | re.S)
-_MATHML_SCRIPT = re.compile(r"<m(?:sup|sub|subsup)[\s>]", re.I)
+_MATHML_SCRIPT = re.compile(r"<m(?:sup|sub|subsup|sqrt|root|frac|over)[\s>]", re.I)
 _TEX_ANNOTATION = re.compile(
     r"<annotation\b[^<>]*encoding=[\"']application/x-tex[\"'][^<>]*>(.*?)</annotation>", re.I | re.S)
 _CONTROL = re.compile(r"<input\b[^<>]*\btype=[\"']?(?:checkbox|radio)[\"']?[^<>]*>", re.I)

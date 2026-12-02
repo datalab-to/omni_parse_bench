@@ -281,7 +281,11 @@ class _Builder:
         cell, index, first = self._block_cell, len(self.doc.blocks), len(self.doc.tokens)
         if self._last_block is not None:
             self._add(BREAK, "\n", "\n", index, self._line, frozenset(), None)
-        self._add(MATH, tex, tex, index, self._line, markup | ({"display"} if display else frozenset()), cell)
+        read = tex
+        if "quantity_spec" in self.rules:
+            read = mathread.reading(f"${tex}$", "space_charged" in self.rules)
+        shown = markup | ({"display"} if display else frozenset())
+        self._add(MATH, tex, read, index, self._line, shown, cell)
         self._line += 1
         self.doc.blocks.append(Block("math", cell, first, len(self.doc.tokens)))
         self._last_block = index
