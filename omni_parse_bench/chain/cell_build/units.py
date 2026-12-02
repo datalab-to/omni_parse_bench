@@ -227,6 +227,11 @@ def _glyph_after_integer(tokens: list[Token], i: int, t: Token, rules: frozenset
 _UNIT_DOTS = "\u00b7\u2219\u22c5"
 
 
+_MATH_RAISED_DIGITS = regex.compile(
+    r"\$\s*\^\s*\{?\s*\d{1,2}\s*\}?\s*\$|\\\(\s*\^\s*\{?\s*\d{1,2}\s*\}?\s*\\\)"
+)
+
+
 def _exp_unit(tokens: list[Token], i: int) -> bool:
     """ a word that is an exact unit spelling and carries its exponent (`m²`, or after a unit
     operator `K-1`, `K⁻¹`) is that unit: its letters are exact at every level, a case change is no edit."""
@@ -236,6 +241,8 @@ def _exp_unit(tokens: list[Token], i: int) -> bool:
     nxt = tokens[i + 1] if i + 1 < len(tokens) and tokens[i + 1].start == t.end else None
     if nxt is not None and nxt.cls == MARK and nxt.text.isdigit() and len(nxt.text) <= 2:
         return True  # `m<sup>2</sup>`: the exponent as markup is the exponent of `m²`
+    if nxt is not None and nxt.cls == MATH and _MATH_RAISED_DIGITS.fullmatch(nxt.text):
+        return True  # `m$^2$`: the exponent in math is the exponent of `m²`
     if nxt is None or nxt.cls != SYM:
         return False
     if nxt.text in quantity._SUP_GLYPHS:
@@ -248,6 +255,18 @@ def _exp_unit(tokens: list[Token], i: int) -> bool:
     prev = tokens[i - 1] if i > 0 and tokens[i - 1].end == t.start else None
     # `·K-1`, `·K⁻¹`
     return bool(negative and prev is not None and prev.cls == SYM and prev.text in _UNIT_DOTS)
+
+
+def _math_exp_unit(pieces, x: int, tokens: list[Token]) -> bool:
+    """`_exp_unit` for a word inside a math span (`$\\text{m}^2$`, `$W/m^2$`): an exact unit spelling whose
+    raised digits follow it in the span is that unit, as `m²` is."""
+    i, t = pieces[x]
+    if t.cls != WORD or tokens[i].cls != MATH or quantity.identity(t.text, fold=False) is None:
+        return False
+    if x + 1 >= len(pieces):
+        return False
+    j, nxt = pieces[x + 1]
+    return j == i and nxt.start == t.end and nxt.cls == SYM and nxt.text in quantity._SUP_GLYPHS
 
 
 def _unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:

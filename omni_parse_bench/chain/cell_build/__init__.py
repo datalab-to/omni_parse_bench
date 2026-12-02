@@ -26,6 +26,7 @@ from .units import (
     _decade,
     _digit_run_cells,
     _exp_unit,
+    _math_exp_unit,
     _expanded,
     _glyph_after_integer,
     _math_pm,
@@ -254,7 +255,7 @@ def cells(
             # a page's run with no gold counterpart is layout, free from Cased on (1 at Text);
             # a run of underscores is ONE cell, equal only to another run
             out.append(Cell("___", "c", i, True, True, cased and not gold, group))
-        elif "quantity_spec" in rules and _exp_unit(tokens, i):
+        elif "quantity_spec" in rules and (_exp_unit(tokens, i) or _math_exp_unit(pieces, x, tokens)):
             # the unit's letters are exact cells, equal only to the same spelling
             last = len(t.text) - 1
             for j, ch in enumerate(t.text):
