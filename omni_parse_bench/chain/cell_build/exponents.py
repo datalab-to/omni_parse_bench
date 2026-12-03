@@ -162,11 +162,26 @@ def protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
         out[x] = c._replace(kind="n")
 
 
-def _exact_exponents(tokens: list[Token], sup: str) -> dict[int, tuple[str, dict[str, str]]]:
+# the symbols a raised or lowered digit after them has no operand to stand on: a hyphen, a slash, a point,
+# a comma, a colon, a semicolon or an underscore is a separator (`iMyc-₂`), not a base (Option 1)
+_SEPARATORS = frozenset("-/.,:;_\u2010\u2011")
+
+
+def _separator(t: Token) -> bool:
+    """Whether `t` is a separator written as such: a hyphen the page folded from a lowered or raised minus
+    (`x₋₁`) or from a dash is no separator, and a raised or lowered symbol has no run to stand on."""
+    folded = {"sup", "sub", "folded_dash", "typo_dash"}
+    return t.cls == SYM and t.text in _SEPARATORS and not t.markup & folded
+
+
+def _exact_exponents(
+    tokens: list[Token], sup: str, flat: bool = False,
+) -> dict[int, tuple[str, dict[str, str]]]:
     """Map the token index of each raised or lowered exponent on a number, symbol or closing bracket to its
     printed text and digit table. Such an exponent is printed exactly, never flattened, so its sign and
     digits stay exact cells. After a letter the exponent may flatten (`x⁻¹` reads as `x-1` at Cased and
-    Words), which `glyph_exponents` handles."""
+    Words), which `glyph_exponents` handles. With `flat` (Cased and Words, either side), a run on a
+    separator has no base and is left out: Option 1 reads its digits as plain ones."""
     subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
     tables = {"sup": {str(d): g for d, g in enumerate(sup)}, "sub": {str(d): g for d, g in enumerate(subs)}}
     signs = {"sup": "\u207b", "sub": "\u208b"}
@@ -193,6 +208,8 @@ def _exact_exponents(tokens: list[Token], sup: str) -> dict[int, tuple[str, dict
         base[i] = root
         if root.cls == WORD:
             continue
+        if flat and _separator(root):
+            continue
         if root.cls == SPACE and not glyph:
             # after a blank a raised run has no base, so it is a call mark: `pas <sup>(2)</sup>` reads
             # like the inline `pas<sup>(2)</sup>`, and a gold's `(2)` meets it
@@ -218,6 +235,40 @@ def _printed_cell(c: Cell, printed: str, table: dict[str, str]) -> str:
     return table.get(c.sym, c.sym)
 
 
+def _plain_after_separator(tokens: list[Token], out: list[Cell], sup: str, exact: dict) -> None:
+    """Option 1 after a separator (`iMyc-₂`, `x/<sup>2</sup>`): the raised or lowered digits that
+    `_exact_exponents` left out read as the plain digits they stand for, as after a letter. A run with a sign
+    keeps its cells."""
+    subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
+    flat: set[int] = set()  # the tokens of the runs on a separator
+    for i in range(1, len(tokens)):
+        t = tokens[i]
+        if i in exact or tokens[i - 1].end != t.start or not t.text:
+            continue
+        form = "sup" if "sup" in t.markup else "sub" if "sub" in t.markup else ""
+        if t.cls == MATH:
+            run = _LOWERED_MATH.fullmatch(t.text) is not None
+        else:
+            run = t.cls in (SYM, QTY) and (
+                all(ch in sup or ch in subs for ch in t.text) or bool(form and t.canon.isdecimal())
+            )
+            # (the reader keeps one glyph of a raised run that is a word of its own: `x-¹²` is `¹2`)
+            run = run or (t.cls == WORD and any(ch in sup for ch in t.text) and all(
+                ch in sup or ch.isdecimal() for ch in t.text))
+        root = tokens[i - 1]
+        if run and (i - 1 in flat or _separator(root)):
+            flat.add(i)
+    for x, c in enumerate(out):
+        if c.tok in flat and c.kind in ("c", "n", "q", "z", "d") and len(c.sym) == 1:
+            glyphs = sup if c.sym in sup else subs
+            digit = str(glyphs.index(c.sym)) if c.sym in glyphs else c.sym
+            if digit.isdecimal():
+                out[x] = c._replace(sym=digit, kind="n", up=True, free=False)
+
+
+_LOWERED_MATH = regex.compile(r"(?:\$|\\\()_(?:\d+|\{\d+\})(?:\$|\\\))")
+
+
 def glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None:
     """Turn the printed glyphs of raised or lowered exponents into glyph cells. At Text, the printed form of
     a letter's negative exponent counts (`x⁻¹` is not `x-1`, and `<sup>-1</sup>` is the glyph form). At
@@ -237,7 +288,9 @@ def glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None
         if glyph:
             marked[i] = "\u207b"
             marked[i + 1] = d.canon
-    exponent = _exact_exponents(tokens, sup)
+    exponent = _exact_exponents(tokens, sup, not at_text)
+    if not at_text:
+        _plain_after_separator(tokens, out, sup, exponent)
     if exponent:
         for x, c in enumerate(out):
             if c.tok in exponent and c.kind in ("c", "n", "q", "z"):

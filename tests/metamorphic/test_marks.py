@@ -21,7 +21,7 @@ from metamorphic.common import (HOLDS, TEXT, escaped, every_real_test, is_exact,
 from omni_parse_bench.reading import markdown, views
 from omni_parse_bench.math import marks
 
-from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.scorers.unit_tests import table_cells, text_claims
 KINDS = marks.KINDS
 # The elements and styles that make each mark, as the page writes them
 SPELLINGS = {
@@ -786,3 +786,32 @@ def test_an_insertion_is_no_evidence_for_the_absent_tests_of_the_older_marks(phr
     # When the tests for the older mark run on both; Then they agree
     for t in (fmt(*phrase, kind=kind), fmt(*phrase, absent=kind)):
         assert passes(t, ins) == passes(t, plain)
+
+
+# Option 1 (Hunter 2026-12-02): a raised or lowered digit is the plain digit in a text-family test, after a
+# letter and after a separator alike.
+SEPARATED_BASES = st.sampled_from(["iMyc-", "x/", "x.", "x_", "A-", "pre-"])
+
+
+@relation(HOLDS, domain="digit strings x lowered x 4 spellings (glyph, `<sub>`, `$_{}$`, `\\(_{}\\)`) x 6 separators "
+                        "x a text test and a table_cell test, plus the sign of a raised exponent")
+@given(DIGITS, SEPARATED_BASES, st.integers(0, 3))
+def test_a_lowered_digit_after_a_separator_is_the_plain_digit_and_a_raised_sign_is_not_a_separator(digits, base, form):
+    """A text test for a base with a separator and plain digits (`iMyc-2`) passes on a page that writes the digits
+    lowered, as a glyph, `<sub>` or maths, exactly as it does after a letter (`H2O`, `H₂O`); a changed digit fails;
+    and the sign of a raised exponent keeps its verdict (`x-2` against `x⁻²` passes, against `x⁻³` fails). [M280]
+    Why it matters for a score: an OCR page that sets `iMyc-2` as `iMyc-₂` must not fail the heading it heads."""
+    # Given the gold with plain digits and the page with them lowered in one spelling
+    spelled = [lambda: base + digits.translate(LOWERED), lambda: f"{base}<sub>{digits}</sub>",
+               lambda: f"{base}$_{{{digits}}}$", lambda: f"{base}\\(_{{{digits}}}\\)"][form]()
+    wrong = str((int(digits[0]) + 1) % 10) + digits[1:]
+    # When the text test and the table_cell test run on it
+    for page in (f"<p>{spelled}</p>", f"<table><tr><td>{spelled}</td></tr></table>"):
+        make = (lambda g: text_claims.Present(text_claims.Text(g, 0))) if page.startswith("<p>") else \
+               (lambda g: table_cells.TableCell(g, {}, 0))
+        # Then it passes, and a changed digit does not
+        assert passes(make(base + digits), page), (base, digits, page)
+        assert not passes(make(base + wrong), page), (base, wrong, page)
+    # And the sign of a raised exponent is no hyphen before a subscript
+    assert passes(text_claims.Present(text_claims.Text("x-2", 0)), "<p>x⁻²</p>")
+    assert not passes(text_claims.Present(text_claims.Text("x-2", 0)), "<p>x⁻³</p>")
