@@ -36,6 +36,7 @@ from . import search as chain_search
 from ..math import mark_lattice, quantity
 from ..reading import reader
 from ..reading.reader import qtyscan
+from ..reading.reader.htmltree import struck_run_dropped
 from .cell_build.roles import merge_role, role_change
 from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
@@ -272,6 +273,34 @@ def _struck(t: Token) -> bool:
     return "s" in t.markup and t.cls in (WORD, QTY, SYM, SPACE, MATH)
 
 
+def _dropped_struck(tokens: list[Token]) -> set[int]:
+    """The indices of the struck tokens that the page read without its struck text drops: the runs of
+    struck tokens (blanks between two struck tokens belong to the run) of at most two words and 20
+    characters; a longer run stays text (Hunter 2026-12-03)."""
+    text = getattr(tokens, "text", "")
+    dropped: set[int] = set()
+    i, n = 0, len(tokens)
+    while i < n:
+        if not _struck(tokens[i]) or tokens[i].cls == SPACE:
+            i += 1
+            continue
+        j = last = i
+        while j < n:
+            if _struck(tokens[j]) and tokens[j].cls != SPACE:
+                last = j
+            elif not (tokens[j].cls in (SPACE, BREAK) or _struck(tokens[j])):
+                break
+            j += 1
+        if text:
+            run = text[tokens[i].start:tokens[last].end]
+        else:
+            run = " ".join(t.text for t in tokens[i:last + 1])
+        if struck_run_dropped(run):
+            dropped.update(k for k in range(i, last + 1) if _struck(tokens[k]))
+        i = last + 1
+    return dropped
+
+
 def unstruck(tokens: list[Token]) -> list[Token] | None:
     """The page read without its struck-through text (`<s>`, `<strike>`, `<del>`, a strike overlay), as if it
     had never been written: its neighbours' blank one blank, a quantity and its unit across the gap one
@@ -282,9 +311,12 @@ def unstruck(tokens: list[Token]) -> list[Token] | None:
         return bare
     if not any(_struck(t) for t in tokens):
         return None
+    dropped = _dropped_struck(tokens)
+    if not dropped:
+        return None
     kept: list[Token] = []
-    for t in tokens:
-        if _struck(t):
+    for i, t in enumerate(tokens):
+        if i in dropped:
             continue
         if t.cls in (SPACE, BREAK) and kept and kept[-1].cls in (SPACE, BREAK):
             if t.cls == BREAK and kept[-1].cls == SPACE:
@@ -330,7 +362,8 @@ def _with_unstruck(
     starts = [t.start for t in out]
     if getattr(bare, "text", ""):
         origin = _bare_origin(
-            getattr(out, "text", ""), bare.text, [(t.start, t.end) for t in out if _struck(t)],
+            getattr(out, "text", ""), bare.text,
+            [(t.start, t.end) for i, t in enumerate(out) if i in _dropped_struck(out)],
         )
     else:
         origin = None

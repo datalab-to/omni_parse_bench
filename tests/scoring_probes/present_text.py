@@ -89,6 +89,7 @@ TABLES = [
     table(
         "text-blind",
         text("text-exact-case-css-lower", "B", "with `exact_case`, text styled to look uppercase counts as the case it is written in", "nasa", "<p><span style='text-transform:uppercase'>nasa</span></p>", exact=True),
+        text("text-strike-short", "I", "a struck run of at most two words and 20 characters is optional: the page read without it holds the gold", "Smith and Jones", "<p>Smith <del>wrong</del> and Jones</p>"),
         text("text-strike", "B", "struck-through text still counts", "Total Due", "<p><s>Total Due</s></p>"),
         text("text-loop", "B", "the string repeated in a loop", "Total Due", "Total Due Total Due Total Due"),
         text("text-table-flat", "B", "two adjacent cells read as one string", "1 2", "<table><tr><td>1</td><td>2</td></tr></table>"),
@@ -134,6 +135,7 @@ TABLES = [
         text("text-homoglyph", "P", "a look-alike character", "l", "1"),
         text("text-literal-stars", "P", "markdown stars printed in html inside a word (glued to its end they are a footnote mark)", "Total Due", "To**tal** Due"),
         text("text-caret", "P", "a `^` the gold writes as text", "x^2", "$x^2$"),
+        text("text-strike-long", "P", "a struck run longer than two words or 20 characters stays text, so it is not left out (law: struck text is optional only when short)", "Smith and Jones", "<p>Smith <del>wrong text that is long here</del> and Jones</p>"),
         text("text-sup-long-run", "P", "a raised run of more than 3 characters is page text, not a free mark (law: affiliation marks)", "Smith and Jones", "<p>Smith <sup>wrong text</sup> and Jones</p>"),
         text("text-sup-not-after-strike", "P", "a raised word of 4 to 12 characters not after a struck run is page text", "this little entry", "<p>this little <sup>tiny</sup> entry</p>"),
         text("text-sup-exponent", "P", "a superscript after a digit is an exponent, not a marker", "10 cells", "<p>10<sup>5</sup> cells</p>"),

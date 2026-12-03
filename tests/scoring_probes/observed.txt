@@ -83,6 +83,7 @@ text-sup-unwritten-mark	pass
 text-transposition	pass
 ## text-blind
 text-exact-case-css-lower	pass
+text-strike-short	pass
 text-strike	pass
 text-loop	pass
 text-table-flat	pass
@@ -126,6 +127,7 @@ text-checkbox-product	fail	[chain] '2 × 3' not found within 0 edits at Words
 text-homoglyph	fail	[chain] 'l' not found within 0 edits at Words
 text-literal-stars	fail	[chain] 'Total Due' not found within 0 edits at Words
 text-caret	fail	[chain] 'x^2' not found within 0 edits at Words
+text-strike-long	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-sup-long-run	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
 text-sup-not-after-strike	fail	[chain] 'this little entry' not found within 0 edits at Words
 text-sup-exponent	fail	[chain] '10 cells' not found within 0 edits at Words

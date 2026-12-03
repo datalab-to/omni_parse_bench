@@ -112,6 +112,7 @@ What it does not look at, so a wrong output passes:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | B | with `exact_case`, text styled to look uppercase counts as the case it is written in | `nasa` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | pass | `text-exact-case-css-lower` |
+| I | a struck run of at most two words and 20 characters is optional: the page read without it holds the gold | `Smith and Jones` | `<p>Smith <del>wrong</del> and Jones</p>` | pass | `text-strike-short` |
 | B | struck-through text still counts | `Total Due` | `<p><s>Total Due</s></p>` | pass | `text-strike` |
 | B | the string repeated in a loop | `Total Due` | `Total Due Total Due Total Due` | pass | `text-loop` |
 | B | two adjacent cells read as one string | `1 2` | `<table><tr><td>1</td><td>2</td></tr></table>` | pass | `text-table-flat` |
@@ -161,6 +162,7 @@ What it penalizes:
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
 | P | markdown stars printed in html inside a word (glued to its end they are a footnote mark) | `Total Due` | `To**tal** Due` | fail | `text-literal-stars` |
 | P | a `^` the gold writes as text | `x^2` | `$x^2$` | fail | `text-caret` |
+| P | a struck run longer than two words or 20 characters stays text, so it is not left out (law: struck text is optional only when short) | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jones</p>` | fail | `text-strike-long` |
 | P | a raised run of more than 3 characters is page text, not a free mark (law: affiliation marks) | `Smith and Jones` | `<p>Smith <sup>wrong text</sup> and Jones</p>` | fail | `text-sup-long-run` |
 | P | a raised word of 4 to 12 characters not after a struck run is page text | `this little entry` | `<p>this little <sup>tiny</sup> entry</p>` | fail | `text-sup-not-after-strike` |
 | P | a superscript after a digit is an exponent, not a marker | `10 cells` | `<p>10<sup>5</sup> cells</p>` | fail | `text-sup-exponent` |
@@ -317,6 +319,10 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
 - a mark written as raised TeX in a math span after a word (`cancer$^{\dagger}$`, `\(^{\S}\)`, `$cancer^{\P}$`; the commands `\dagger`, `\ddagger`, `\S`, `\P`, `\ast` or the glyph itself) is the raised mark, as `<sup>†</sup>` is (case text-tex-section-mark); a different mark is another mark, and a symbol that is not raised in running math (`$a \S b$`) stays a symbol;
 - a raised run with no digit, letters included (`Smith<sup>a</sup>`, `1<sup>st</sup>`), before or after a word: it
   is never a word, so it does not block a match that starts at the Thai, Lao or Khmer text after it.
+- struck-through text (`<s>`, `<strike>`, `<del>`, a strike overlay) that is at most two words and 20 characters: the page may be read without it, as a
+  crossed-out word or two is optional; a longer struck run is text and stays in the match (`Smith and Jones` is not found in `Smith <del>wrong text that is long here</del> and Jones`,
+  case text-strike-long; `Smith <del>wrong</del> and Jones`, case text-strike-short). The page as it is, struck text included, is read as well, and the cap holds for
+  `order`, `repeat`, `absent` and `table_cell` alike;
 
 An exponent in math (`$x^2$`, `<math>`) or a superscript character (`x²`) is not a marker. A raised digit after
 a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and in `m<sup>2</sup>` (case

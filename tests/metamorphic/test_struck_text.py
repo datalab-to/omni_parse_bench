@@ -1,4 +1,5 @@
-"""Relations of struck-through text (M265): it is optional in every text-family test."""
+"""Relations of struck-through text (M265): it is optional in every text-family test, up to two words and 20
+characters of a struck run (M313)."""
 # ruff: noqa: E501
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from omni_parse_bench.scorers.unit_tests import repeat, table_cells, text_claims
 STRIKES = ["<s>{}</s>", "<strike>{}</strike>", "<del>{}</del>"]
 WORDS = st.lists(st.sampled_from(["total", "due", "Ann", "Lee", "40", "12.5", "USD", "by", "Monday", "kg"]),
                  min_size=2, max_size=6)
-JUNK = st.sampled_from(["extra words", "40", "Ann Lee", "1 2", "x y z 9"])
+JUNK = st.sampled_from(["extra words", "40", "Ann Lee", "1 2", "x y9"])
 
 
 def struck_at(words: list[str], at: int, junk: str, tag: str) -> str:
@@ -27,8 +28,9 @@ def struck_at(words: list[str], at: int, junk: str, tag: str) -> str:
           pool=None)
 @given(WORDS, JUNK, st.integers(0, 6), st.sampled_from(STRIKES))
 def test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail(words, junk, at, tag):
-    """A text, order, repeat and table_cell test passes on a page after struck-through text is written at any
-    place in it (`<s>`, `<strike>`, `<del>`), whenever it passed before; an absent test too. [M265]
+    """A text, order, repeat and table_cell test passes on a page after struck-through text of at most two words
+    and 20 characters is written at any place in it (`<s>`, `<strike>`, `<del>`), whenever it passed before; an
+    absent test too. A longer struck run stays text (M313). [M265]
     Why it matters for a score: text a page crosses out is a correction, not content; a system that keeps it
     is not told it invented the words."""
     text = " ".join(words)
@@ -43,10 +45,11 @@ def test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail(word
     first, second = " ".join(words[:half]), " ".join(words[half:])
     if first != second:
         assert passes(text_claims.Order(first, second, 0), f"<p>{first}</p><p>{struck_at(words[half:], 0, junk, tag)}</p>")
-    absent = text_claims.Present(text_claims.Text("zz qq " + text + " ww", 0), absent=True)
-    assert passes(absent, f"<p>{tag.format('zz qq ' + text + ' ww')} {text}</p>")
-    once = repeat.Repeat(text_claims.Text(text, 0), 1)
-    assert passes(once, f"<p>{text}</p><p>{tag.format(text)}</p>")
+    absent = text_claims.Present(text_claims.Text("zz qq " + text, 0), absent=True)
+    assert passes(absent, f"<p>{tag.format('zz qq')} {text}</p>")
+    if len(words) == 2 and len(text) <= 20:  # a struck copy is no copy only within the cap (M313)
+        once = repeat.Repeat(text_claims.Text(text, 0), 1)
+        assert passes(once, f"<p>{text}</p><p>{tag.format(text)}</p>")
 
 
 @every_real_test({"M265": "present tests"}, note="every real text test also passes a page that writes its answer with struck words")

@@ -50,7 +50,9 @@ def test_a_page_that_only_strikes_the_claim_does_not_hold_it_unless_the_gold_wri
 def test_absent_does_not_see_a_struck_copy():
     t = text_claims.Present(text_claims.Text("Ann Lee at 12 Main Street", 0), absent=True)
     assert runners.present(t, views.html("<p>Ann Lee at 12 Main Street</p>"))[0] is False
-    assert runners.present(t, views.html("<p><s>Ann Lee at 12 Main Street</s> Bob</p>"))[0] is True
+    # a struck run of at most two words and 20 characters is no copy (Hunter 2026-12-03); a longer one is text
+    assert runners.present(t, views.html("<p>Ann Lee at 12 <s>Main Street</s> Bob</p>"))[0] is True
+    assert runners.present(t, views.html("<p><s>Ann Lee at 12 Main Street</s> Bob</p>"))[0] is False
     assert runners.present(t, views.html("<p>A̶n̶n̶ Lee at 12 Main Street</p>"))[0] is True
 
 
@@ -83,7 +85,7 @@ def test_inserting_struck_text_anywhere_keeps_a_passing_text_claim_passing():
     base = "Total due: 40 USD by Monday"
     words = base.split(" ")
     for i in range(len(words) + 1):
-        for struck in ("<s>extra words 9</s>", "<del>40</del>", "<strike>Total due</strike>"):
+        for struck in ("<s>extra 9</s>", "<del>40</del>", "<strike>Total due</strike>"):
             page = " ".join(words[:i] + [struck] + words[i:])
             assert present(gold, f"<p>{page}</p>"), page
             assert present(gold, f"<table><tr><td>{page}</td></tr></table>"), page
