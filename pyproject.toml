@@ -64,6 +64,7 @@ dev = [
     "hypothesis>=6.100",
     "img2pdf==0.6.3",  # tests the optional adapter's lossless image-to-PDF conversion
     "pytest>=8.0",
+    "pytest-xdist>=3.6",  # `pytest -n auto`: the suite on every core
     "ruff>=0.6",
 ]
 
