@@ -1424,10 +1424,10 @@ def test_d17_an_ordinary_blank_still_binds(num, blank):
 )
 @pytest.mark.parametrize(
     "gold, out",
-    [("item ⑴ text", "item (1) text"),
-        ("item (1) text", "item ⑴ text"),
-        ("item ⒈ text", "item 1. text"),
-        ("item 1. text", "item ⒈ text"),
+    [("item ⑴ text", "item 1 text"),
+        ("item 1 text", "item ⑴ text"),
+        ("item ⒈ text", "item 1 text"),
+        ("item 1 text", "item ⒈ text"),
      ("see ①② here", "see 12 here"),
      ("see 12 here", "see ①② here"),
      ("A1 here", "A① here"),
@@ -1443,7 +1443,8 @@ def test_n3_an_enclosed_alphanumeric_is_not_nfkc_folded(gold, out, point, k):
 @pytest.mark.parametrize(
     "gold, out",
     [("item ① text", "item 1 text"), ("item 1 text", "item ① text"), ("item ⑩ text", "item 10 text"),
-     ("see ①② here", "see 1 2 here"), ("item ⑴ text", "item 1 text"), ("item ⒈ text", "item 1 text"),
+     ("see ①② here", "see 1 2 here"), ("item ⑴ text", "item (1) text"), ("item ⒈ text", "item 1. text"),
+     ("item (1) text", "item ⑴ text"), ("item 1. text", "item ⒈ text"),
      ("item ㉑ text", "item 21 text"), ("item 3 text", "item ❸ text")],
 )
 def test_p3_an_enclosed_numeral_is_its_plain_number(gold, out, point, k):
@@ -1453,7 +1454,7 @@ def test_p3_an_enclosed_numeral_is_its_plain_number(gold, out, point, k):
 def test_n3_the_shared_fold_keeps_the_enclosed_glyph_with_quantity_spec_on_and_folds_it_off():
     from omni_parse_bench.reading import normalize
 
-    assert normalize.fold("⑴ ①") == "1 1"  # P3: an enclosed numeral is its plain number
+    assert normalize.fold("⑴ ①") == "(1) 1"  # P3: ① is its plain number, ⑴ folds as NFKC folds it
     assert normalize.nfkc("Ⓐ") == "Ⓐ"
 
 
@@ -2107,7 +2108,7 @@ def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
     [
         ("see ① here", "see 1 here", 0),
         ("see ⑩ here", "see 10 here", 0),
-        ("see ⑴ here", "see (1) here", 2),
+        ("see ⑴ here", "see 1 here", 2),
     ],
 )
 def test_n3b_an_enclosed_number_is_never_matched_by_an_inserted_number_only_the_window_after_its_deletion_passes(gold, out, cost):  # noqa: E501

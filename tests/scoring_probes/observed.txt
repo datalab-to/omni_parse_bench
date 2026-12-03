@@ -73,6 +73,7 @@ text-colon-edge	pass
 text-wrap-edge	pass
 text-enclosed-numeral	pass
 text-enclosed-numeral-output	pass
+text-enclosed-parenthesized	pass
 text-enclosed-numeral-in-brackets	pass
 text-sup-after-hyphen	pass
 text-sup-other-digit	fail	[chain] 'a. 2 Au' not found within 0 edits at Words
@@ -137,6 +138,7 @@ text-math-plain-wrong-digit	fail	[chain] '(n = 15)' not found within 0 edits at 
 text-hyphen-edge-other-side	fail	[word_edges] 'Surgeon' not found within 0 edits at Words
 text-hyphen-dropped	fail	[word_edges] 'Surgeon was' not found within 0 edits at Words
 text-enclosed-other-number	fail	[chain] '② Further Growth' not found within 0 edits at Words
+text-enclosed-parenthesized-bare	fail	[chain] 'see 1' not found within 0 edits at Words
 text-longer-word	fail	[word_edges] 'Total' not found within 0 edits at Words
 text-letter-beside	fail	[word_edges] '4.8' not found within 0 edits at Words
 text-currency-extra	pass

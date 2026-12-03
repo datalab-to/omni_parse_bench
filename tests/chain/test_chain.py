@@ -183,9 +183,9 @@ def test_a_bracketed_raised_run_after_a_word_is_read_as_the_text_it_is(gold, poi
     assert not ok(gold.replace(run, "(11)"), f"<p>{out}</p>", point), (word, point)
 
 
-def test_a_parenthesized_digit_is_its_plain_number():
-    assert ok("1", "<p>⑴</p>") and ok("⑴", "<p>1</p>")  # P3 (was spec v1.5 D5: read with its parentheses)
-    assert not ok("(1)", "<p>⑴</p>")
+def test_a_parenthesized_digit_reads_with_its_parentheses():
+    assert not ok("⑴", "<p>1</p>")  # the bare digit costs the brackets; the digit alone is found inside `(1)`
+    assert ok("(1)", "<p>⑴</p>") and ok("1.", "<p>⒈</p>")  # P3: folded as NFKC folds them
 
 
 def test_a_fold_keeps_the_markup_of_the_words_it_did_not_touch():

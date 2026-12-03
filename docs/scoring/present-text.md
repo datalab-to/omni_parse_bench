@@ -96,6 +96,7 @@ What the test ignores:
 | I | a word before a line-end hyphen is found alone | `compose peace` | `to compose peace- makers` | pass | `text-wrap-edge` |
 | I | an enclosed numeral is its plain number | `② Further Growth` | `2 Further Growth` | pass | `text-enclosed-numeral` |
 | I | an enclosed numeral of the output is the gold's plain number | `11 items` | `⑪ items` | pass | `text-enclosed-numeral-output` |
+| I | a parenthesized numeral folds as NFKC folds it, to what it prints | `see (1)` | `<p>see ⑴</p>` | pass | `text-enclosed-parenthesized` |
 | I | a bracketed enclosed numeral is the number between its brackets | `事項（⑪）` | `事項（11）` | pass | `text-enclosed-numeral-in-brackets` |
 | I | a raised digit after a hyphen is the gold's digit | `iMyc-2` | `<p>iMyc-<sup>2</sup></p>` | pass | `text-sup-after-hyphen` |
 | P | a raised digit that is another digit than the gold's fails | `a. 2 Au` | `<p>a. <sup>3</sup> Au</p>` | fail | `text-sup-other-digit` |
@@ -172,6 +173,7 @@ What it penalizes:
 | P | a hyphen is an edge on its own side only: a letter glued on the other side holds the word (law: word_edges) | `Surgeon` | `Art-Surgeons` | fail | `text-hyphen-edge-other-side` |
 | P | the word before a dropped hyphen is not an edge (law: word_edges) | `Surgeon was` | `ArtSurgeon was` | fail | `text-hyphen-dropped` |
 | P | an enclosed numeral is not another number | `② Further Growth` | `3 Further Growth` | fail | `text-enclosed-other-number` |
+| P | the bare digit for a parenthesized numeral costs its brackets | `see 1` | `<p>see ⑴</p>` | fail | `text-enclosed-parenthesized-bare` |
 | P | a longer word holds the string: a word is matched whole (law: word_edges) | `Total` | `Totally` | fail | `text-longer-word` |
 | P | a letter glued to a number makes one word (law: glue_edges) | `4.8` | `a4.8` | fail | `text-letter-beside` |
 | I | a gold that is a bare number is found in the number part of a quantity (law: number_in_qty) | `5.00` | `$5.00` | pass | `text-currency-extra` |

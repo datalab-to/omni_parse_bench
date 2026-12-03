@@ -778,16 +778,15 @@ def test_a_hyphen_or_a_colon_is_a_word_edge():
         assert reads(f"{left}-{right} was", f"the {left}-{right} was here")
 
 
-@relation(HOLDS, domain="numbers 1 to 50 in the circled, parenthesized, full-stop and dingbat forms where they exist, "
+@relation(HOLDS, domain="numbers 1 to 50 in the circled and dingbat forms where they exist, the parenthesized and full-stop forms, "
                         "a text test and a table cell, the numeral in the gold and in the output, another number")
 def test_an_enclosed_numeral_is_its_plain_number():
     """`⑪` is `11` and `③` is `3`, whichever side writes the numeral, in a paragraph and in a table cell; another
-    number still fails, and `Page⑪` is `Page 11` (a blank on each side of the numeral). [M308]
+    number still fails, and `Page⑪` is `Page 11` (a blank on each side of the numeral). The parenthesized and
+    full-stop forms fold as NFKC folds them: `⑴` is `(1)` and `⒈` is `1.`, so the bare digit costs the brackets. [M308]
     Why it matters for a score: a printed list number in a circle is the number; an output that writes it plain
     (or a gold that does) read the same page."""
     forms = {n: [chr(0x2460 + n - 1)] for n in range(1, 21)}
-    for n in range(1, 21):
-        forms[n] += [chr(0x2474 + n - 1), chr(0x2488 + n - 1)]
     for n in range(1, 11):
         forms[n] += [chr(0x2776 + n - 1)]
     for n in range(21, 36):
@@ -839,3 +838,8 @@ def test_plain_text_written_as_inline_latex_is_the_text_it_renders():
         assert not passes(repeat_runner.Repeat(text_claims.Text(gold, 0), 1), bad), (gold, wrong)
         assert cell_passes(cell_test(gold), rows_html([[td(math)]])), (gold, math)
         assert not cell_passes(cell_test(gold), rows_html([[td(wrong)]])), (gold, wrong)
+    for n in range(1, 21):
+        paren, stop = chr(0x2474 + n - 1), chr(0x2488 + n - 1)
+        assert reads(f"see ({n})", f"see {paren}") and reads(f"see {paren}", f"see ({n})"), n
+        assert reads(f"see {n}.", f"see {stop}") and reads(f"see {stop}", f"see {n}."), n
+        assert not reads(f"see {n}", f"see {paren}") and not reads(f"see {paren}", f"see {n}"), n

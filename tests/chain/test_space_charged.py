@@ -78,20 +78,18 @@ def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_spa
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
 
 
-# N3 / P3 (Hunter 2026-12-03): an enclosed numeral is its plain number, so a printed bracket that the numeral
-# does not write is an edit
+# N3 / P3 (Hunter 2026-12-03): a circled numeral is its plain number; a parenthesized or full-stop one folds
+# as NFKC folds it, to what it prints (`⑴` is `(1)`, `⒈` is `1.`), so the plain digit costs the brackets
 @pytest.mark.parametrize(
-    "gold, out", [("see ⑴", "see (1)"), ("⑴ here", "(1) here")],
+    "gold, out", [("see ⑴", "see (1)"), ("⑴ here", "(1) here"), ("see ⒈", "see 1."), ("see ①", "see 1")],
 )
-def test_n3_an_enclosed_numeral_glyph_is_never_substituted(gold, out):
-    assert not ok(gold, f"<p>{out}</p>", "Words", 0), (gold, out)
-
-
-@pytest.mark.parametrize(
-    "gold, out", [("see ⑴", "see 1"), ("⑴ here", "1 here"), ("see ①", "see 1"), ("see ⒈", "see 1")],
-)
-def test_p3_an_enclosed_numeral_is_its_plain_number(gold, out):
+def test_p3_an_enclosed_numeral_is_what_it_prints(gold, out):
     assert ok(gold, f"<p>{out}</p>", "Words", 0) and ok(out, f"<p>{gold}</p>", "Words", 0), (gold, out)
+
+
+@pytest.mark.parametrize("gold, out", [("see ⑴", "see 1"), ("⑴ here", "1 here"), ("see ①", "see ②")])
+def test_n3_a_different_number_or_the_bare_digit_for_brackets_is_an_edit(gold, out):
+    assert not ok(gold, f"<p>{out}</p>", "Words", 0), (gold, out)
 
 
 # A Mark-adjacent blank is free only when no gold word is deleted next to it; a deleted gold

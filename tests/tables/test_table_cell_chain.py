@@ -25,8 +25,8 @@ def cell(gold: str, page_text: str, k: int = 0) -> bool:
         ("$12", "12"),
         ("5 kg", "5 mg"),
         ("①②", "12"),
-        ("⑴", "(1)"),
-        ("(1)", "⑴"),
+        ("⑴", "1"),
+        ("1", "⑴"),
         ("①", "②"),
     ],
 )
@@ -40,7 +40,7 @@ def test_n1_a_table_cell_is_not_the_cell_the_fuzzy_ratio_would_accept_superseded
     assert cell("x²", "x2", k)
 
 
-@pytest.mark.parametrize("gold, out", [("①", "1"), ("1", "①"), ("⑪", "11"), ("11", "⑪"), ("⒈", "1"), ("A ①", "A 1")])
+@pytest.mark.parametrize("gold, out", [("①", "1"), ("1", "①"), ("⑪", "11"), ("11", "⑪"), ("⒈", "1."), ("⑴", "(1)"), ("A ①", "A 1")])
 def test_p3_a_table_cell_with_an_enclosed_numeral_is_its_plain_number(gold, out):
     assert cell(gold, out, 0)
 
