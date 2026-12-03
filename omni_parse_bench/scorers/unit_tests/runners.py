@@ -34,11 +34,13 @@ def present(t: text_claims.Present, v: views.Html) -> Mark:
 def negative(params: Any) -> bool:
     """Whether a test only says what the output must not hold, so that an empty output passes it by writing
     nothing: the rows of `schema` whose gate is `blank` (`present` with `{"absent": true}`,
-    `no_excess_repeats`, `layout_absent`, `table_shape`). Every other type needs a positive reading (its text,
-    cell, anchor or kind) and fails an empty output already."""
+    `no_excess_repeats`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`). Every other
+    type needs a positive reading (its text, cell, anchor or kind) and fails an empty output already."""
     kinds = {text_claims.Present: "present", no_excess.NoExcessRepeats: "no_excess_repeats",
              layout_format.LayoutAbsent: "layout_absent"}
-    kinds[table_shape.TableShape] = "table_shape"
+    kinds[table_shape.MaxTables] = "max_tables"
+    kinds[table_shape.EmptyCellRatio] = "empty_cell_ratio"
+    kinds[table_shape.NoBlockInCell] = "no_block_in_cell"
     name = kinds.get(type(params))
     return name is not None and schema.variant(name, params).gate == schema.BLANK
 
@@ -77,7 +79,9 @@ TYPES: dict[str, tuple[type, Runner]] = {
     "layout_kind": (layout_format.LayoutKind, layout_format.layout_kind),
     "layout_absent": (layout_format.LayoutAbsent, layout_format.layout_absent),
     "format": (layout_format.Format, layout_format.format_mark),
-    "table_shape": (table_shape.TableShape, table_shape.table_shape),
+    "max_tables": (table_shape.MaxTables, table_shape.max_tables),
+    "empty_cell_ratio": (table_shape.EmptyCellRatio, table_shape.empty_cell_ratio),
+    "no_block_in_cell": (table_shape.NoBlockInCell, table_shape.no_block_in_cell),
     "list_markers": (format_structure.ListMarkers, format_structure.list_markers),
     "code_block": (format_structure.CodeBlock, format_structure.code_block),
 }

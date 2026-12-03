@@ -734,32 +734,43 @@ fm-a-copy	pass
 fm-spacing-edge	pass
 fm-case-blind	pass
 fm-neg-all-copies	fail	the span carries ['bold']
-## table-shape-ignored
-ts-few-cells	pass
-ts-at-ratio	pass
-ts-small-tables	pass
-ts-image-cell	pass
-ts-inline	pass
-ts-block-outside	pass
-ts-two-tables	pass
-ts-no-table	pass
-ts-blank-page	pass
-## table-shape-blind
-ts-filler-cells	pass
-ts-split-cells	pass
-## table-shape-penalized
-ts-bloat	fail	table 1: 36 of 40 cells are empty (90%), more than 50%
-ts-per-table	fail	table 2: 36 of 40 cells are empty (90%), more than 50%
-ts-no-visible-text	fail	table 1: 20 of 20 cells are empty (100%), more than 50%
-ts-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
-ts-p-in-cell	fail	a <p> in a cell: 'a b'
-ts-list-in-cell	fail	a <ul> in a cell: 'a' (and 1 more)
-ts-table-in-cell	fail	a <table> in a cell: 'a'
-ts-br-run	fail	a <br><br> in a cell: 'a b'
-ts-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
-ts-too-many-tables	fail	3 tables, more than 2
-ts-nested-table	fail	2 tables, more than 1
-ts-each-setting	fail	table 1: 25 of 25 cells are empty (100%), more than 10%; a <p> in a cell: '' (and 24 more); 2 tables, more than 1
+## max-tables-ignored
+mt-two-tables	pass
+mt-no-table	pass
+mt-blank-page	pass
+## max-tables-blind
+mt-div-grid	pass
+## max-tables-penalized
+mt-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
+mt-too-many-tables	fail	3 tables, more than 2
+mt-nested-table	fail	2 tables, more than 1
+## empty-cell-ratio-ignored
+ec-few-cells	pass
+ec-at-ratio	pass
+ec-small-tables	pass
+ec-image-cell	pass
+ec-blank-page	pass
+## empty-cell-ratio-blind
+ec-filler-cells	pass
+ec-split-cells	pass
+## empty-cell-ratio-penalized
+ec-bloat	fail	table 1: 36 of 40 cells are empty (90%), more than 50%
+ec-per-table	fail	table 2: 36 of 40 cells are empty (90%), more than 50%
+ec-no-visible-text	fail	table 1: 20 of 20 cells are empty (100%), more than 50%
+ec-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
+## no-block-in-cell-ignored
+nb-inline	pass
+nb-block-outside	pass
+nb-blank-page	pass
+## no-block-in-cell-blind
+nb-split-cells	pass
+## no-block-in-cell-penalized
+nb-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
+nb-p-in-cell	fail	a <p> in a cell: 'a b'
+nb-list-in-cell	fail	a <ul> in a cell: 'a' (and 1 more)
+nb-table-in-cell	fail	a <table> in a cell: 'a'
+nb-br-run	fail	a <br><br> in a cell: 'a b'
+nb-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
 ## list-markers-ignored
 lm-ol	pass
 lm-dot	pass

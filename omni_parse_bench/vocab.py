@@ -27,7 +27,9 @@ READS = {
     "layout_kind": "blocks",
     "layout_absent": "blocks",
     "format": "html",
-    "table_shape": "html",
+    "max_tables": "html",
+    "empty_cell_ratio": "html",
+    "no_block_in_cell": "html",
     "list_markers": "html",
     "code_block": "html",
 }
@@ -36,7 +38,8 @@ READS = {
 # family's flat over its tests), so how many tests a family has never sets its weight (docs/design.md).
 FAMILIES = {
     "present": "text", "order": "text", "repeat": "text", "page_near_empty": "text", "verbatim": "text",
-    "no_excess_repeats": "text", "table_cell": "tables", "table_shape": "tables",
+    "no_excess_repeats": "text", "table_cell": "tables", "max_tables": "tables",
+    "empty_cell_ratio": "tables", "no_block_in_cell": "tables",
     "layout_kind": "layout", "layout_absent": "layout",
     "format": "format", "list_markers": "format", "code_block": "format",
 }

@@ -446,26 +446,36 @@ def _int(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
-def _table_shape(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> table_shape.TableShape:
-    """A table_shape test's parameters, checked (its args are none): settings a non-empty subset of
-    `max_empty_cell_ratio` (a number from 0 up to, not including, 1), `no_block_in_cell` (true) and
-    `max_tables` (a whole number, 0 or more)."""
-    known = {"max_empty_cell_ratio", "no_block_in_cell", "max_tables"}
-    if not settings or set(settings) - known:
-        raise ValueError(f"{where}: table_shape's settings are one or more of {sorted(known)}, not "
-                         f"{sorted(settings)}")
-    ratio = settings.get("max_empty_cell_ratio")
-    if "max_empty_cell_ratio" in settings and not (
-            isinstance(ratio, (int, float)) and not isinstance(ratio, bool) and 0 <= ratio < 1):
-        raise ValueError(f"{where}: table_shape's max_empty_cell_ratio is a number from 0 up to 1, "
-                         f"not {ratio!r:.80}")
-    if "no_block_in_cell" in settings and settings["no_block_in_cell"] is not True:
-        raise ValueError(f"{where}: table_shape's no_block_in_cell is true, or left out")
-    if "max_tables" in settings and not (_int(settings["max_tables"]) and settings["max_tables"] >= 0):
-        raise ValueError(f"{where}: table_shape's max_tables is a whole number, 0 or more, "
+def _max_tables(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> table_shape.MaxTables:
+    """A max_tables test's parameters, checked (its args are none): settings exactly `max_tables`, a whole
+    number, 0 or more."""
+    if set(settings) != {"max_tables"}:
+        raise ValueError(f"{where}: max_tables' settings are exactly {{max_tables}}, not {sorted(settings)}")
+    if not (_int(settings["max_tables"]) and settings["max_tables"] >= 0):
+        raise ValueError(f"{where}: max_tables' max_tables is a whole number, 0 or more, "
                          f"not {settings['max_tables']!r:.80}")
-    return table_shape.TableShape(None if ratio is None else float(ratio), "no_block_in_cell" in settings,
-                                  settings.get("max_tables"))
+    return table_shape.MaxTables(settings["max_tables"])
+
+
+def _empty_cell_ratio(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]
+                      ) -> table_shape.EmptyCellRatio:
+    """An empty_cell_ratio test's parameters, checked (its args are none): settings exactly
+    `max_empty_cell_ratio`, a number from 0 up to, not including, 1."""
+    if set(settings) != {"max_empty_cell_ratio"}:
+        raise ValueError(f"{where}: empty_cell_ratio's settings are exactly {{max_empty_cell_ratio}}, not "
+                         f"{sorted(settings)}")
+    ratio = settings["max_empty_cell_ratio"]
+    if not (isinstance(ratio, (int, float)) and not isinstance(ratio, bool) and 0 <= ratio < 1):
+        raise ValueError(f"{where}: empty_cell_ratio's max_empty_cell_ratio is a number from 0 up to 1, "
+                         f"not {ratio!r:.80}")
+    return table_shape.EmptyCellRatio(float(ratio))
+
+
+def _no_block_in_cell(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]
+                      ) -> table_shape.NoBlockInCell:
+    """A no_block_in_cell test's parameters: no args and no settings."""
+    _no(where, settings)
+    return table_shape.NoBlockInCell()
 
 
 def _list_markers(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]
@@ -491,7 +501,8 @@ def _code_block(
     return format_structure.CodeBlock(first, last, settings["min_lines"], settings["max_lines"])
 
 
-_BUILDERS = {"table_shape": _table_shape, "list_markers": _list_markers, "code_block": _code_block,
+_BUILDERS = {"max_tables": _max_tables, "empty_cell_ratio": _empty_cell_ratio,
+             "no_block_in_cell": _no_block_in_cell, "list_markers": _list_markers, "code_block": _code_block,
              "present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,
              "verbatim": _verbatim,
              "no_excess_repeats": _no_excess_repeats, "layout_kind": _layout_kind,

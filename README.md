@@ -118,7 +118,9 @@ A test belongs to one of four families; the first three make the headline, their
 | `no_excess_repeats` | no passage of 16 words is repeated more often than the page prints its words | text |
 | `present` with `{"absent": true}` | a known wrong reading (text under a redaction, the next page's first line) is not in the output | text |
 | `table_cell` | this cell sits under these headings and beside these neighbors | tables |
-| `table_shape` | the page's tables are not mostly empty cells, hold no block markup in a cell, and are no more than N | tables |
+| `max_tables` | the page's tables number no more than N | tables |
+| `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables |
+| `no_block_in_cell` | no cell of the page's tables holds block markup | tables |
 | `layout_kind` | the block holding this line is a heading, text or table | layout |
 | `layout_absent` | no block on the page is a heading, table or another listed kind (a blank page) | layout |
 | `list_markers` | a numbered list keeps its numbers, not collapsed into bullets (reported beside the headline) | format |

@@ -38,7 +38,9 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 | `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | 0 | [no_excess_repeats.md](no_excess_repeats.md) |
 | `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | 0 | [present-absent.md](present-absent.md) |
 | `table_cell` | a table has this cell, with these neighbours and headings | tables | 5,386 | [table_cell.md](table_cell.md) |
-| `table_shape` | the output's tables are not mostly empty cells, hold no block markup in a cell, and are no more than N | tables | 0 | [table_shape.md](table_shape.md) |
+| `max_tables` | the output holds no more than N tables | tables | 0 | [max_tables.md](max_tables.md) |
+| `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | 0 | [empty_cell_ratio.md](empty_cell_ratio.md) |
+| `no_block_in_cell` | no cell holds block markup | tables | 0 | [no_block_in_cell.md](no_block_in_cell.md) |
 | `layout_kind` | the layout block on this line has this label | layout | 2,403 | [layout_kind.md](layout_kind.md) |
 | `layout_absent` | no layout block on the page has one of these labels | layout | 0 | [layout_absent.md](layout_absent.md) |
 | `format` | this span carries (or lacks) these marks | format | 0 | [format.md](format.md) |
@@ -126,12 +128,12 @@ and in the case files under [tests/scoring_probes](../../tests/scoring_probes/).
 ## Empty output
 
 A test that only says what the output must not hold (`present` with `{"absent": true}`, `no_excess_repeats`,
-`layout_absent`, `table_shape`) fails an output with nothing in it: html with no character a reader sees outside image
+`layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) fails an output with nothing in it: html with no character a reader sees outside image
 descriptions (as `page_near_empty` counts), or no block at all. It is a floor, not a guard: one stray character, or
 one block with no text, is an output, and passes. A page with a `layout_absent` test needs no `page_near_empty`
 test, but without one its empty answer fails. Every other test
 type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: when
-the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes these four. So an
+the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes all of these. So an
 empty output, on a page that is not blank, passes no test but `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks
 the page to be blank). Each type's page gives its cases.
 
@@ -143,7 +145,8 @@ Test types (each page follows the template above):
   [present-latex.md](present-latex.md), [present-absent.md](present-absent.md), [order.md](order.md),
   [repeat.md](repeat.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
   [page_near_empty.md](page_near_empty.md).
-- Tables family: [table_cell.md](table_cell.md), [table_shape.md](table_shape.md).
+- Tables family: [table_cell.md](table_cell.md), [max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
+  [no_block_in_cell.md](no_block_in_cell.md).
 - Layout family: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md).
 - Format family: [format.md](format.md), [list_markers.md](list_markers.md), [code_block.md](code_block.md).
 

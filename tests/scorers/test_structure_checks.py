@@ -1,6 +1,6 @@
 # ruff: noqa: E501
-"""`table_shape`, `list_markers` and `code_block`: what a gold file may say, and the verdicts they give, each rule
-in both directions (docs/scoring/table_shape.md, list_markers.md, code_block.md)."""
+"""`max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `list_markers` and `code_block`: what a gold file may say, and the verdicts they give, each rule
+in both directions (docs/scoring/max_tables.md, empty_cell_ratio.md, no_block_in_cell.md, list_markers.md, code_block.md)."""
 from __future__ import annotations
 
 import pytest
@@ -38,41 +38,66 @@ def grid(rows, cols, filled=0, cell="<td>{}</td>"):
     return "<table>" + "".join(out) + "</table>"
 
 
-# ------------------------------------------------------------------------------------------- table_shape
+# ------------------------------------------------------------------------------------------- the table tests
 
 
 def shape(html, **settings):
-    return verdict(html, "table_shape", {}, settings)
+    """The verdict of the table test the setting names: `max_empty_cell_ratio`, `no_block_in_cell` or
+    `max_tables`; the first that fails gives the verdict."""
+    out = (True, "")
+    for name, value in settings.items():
+        if name == "no_block_in_cell":
+            ok, why = verdict(html, name, {}, {})
+        else:
+            ok, why = verdict(html, {"max_empty_cell_ratio": "empty_cell_ratio"}.get(name, name), {}, {name: value})
+        if not ok:
+            return ok, why
+    return out
 
 
-def test_the_loader_takes_table_shape_settings():
-    [t] = gold_of("table_shape", {}, {"max_empty_cell_ratio": 0.5, "no_block_in_cell": True, "max_tables": 2})
-    assert t.params == table_shape.TableShape(0.5, True, 2)
-    [t] = gold_of("table_shape", {}, {"max_tables": 0})
-    assert t.params == table_shape.TableShape(None, False, 0)
+def test_the_loader_takes_the_table_test_settings():
+    [t] = gold_of("max_tables", {}, {"max_tables": 2})
+    assert t.params == table_shape.MaxTables(2)
+    [t] = gold_of("max_tables", {}, {"max_tables": 0})
+    assert t.params == table_shape.MaxTables(0)
+    [t] = gold_of("empty_cell_ratio", {}, {"max_empty_cell_ratio": 0.5})
+    assert t.params == table_shape.EmptyCellRatio(0.5)
+    [t] = gold_of("no_block_in_cell", {}, {})
+    assert t.params == table_shape.NoBlockInCell()
 
 
-@pytest.mark.parametrize("settings, why", [
-    ({}, "one or more"),
-    ({"other": 1}, "one or more"),
-    ({"max_empty_cell_ratio": 1}, "from 0 up to 1"),
-    ({"max_empty_cell_ratio": -0.1}, "from 0 up to 1"),
-    ({"max_empty_cell_ratio": True}, "from 0 up to 1"),
-    ({"max_empty_cell_ratio": "0.5"}, "from 0 up to 1"),
-    ({"no_block_in_cell": False}, "true"),
-    ({"no_block_in_cell": 1}, "true"),
-    ({"max_tables": -1}, "whole number"),
-    ({"max_tables": 1.5}, "whole number"),
-    ({"max_tables": True}, "whole number"),
+@pytest.mark.parametrize("test_type, settings, why", [
+    ("max_tables", {}, "exactly"),
+    ("max_tables", {"other": 1}, "exactly"),
+    ("max_tables", {"max_tables": 1, "other": 1}, "exactly"),
+    ("max_tables", {"max_tables": -1}, "whole number"),
+    ("max_tables", {"max_tables": 1.5}, "whole number"),
+    ("max_tables", {"max_tables": True}, "whole number"),
+    ("empty_cell_ratio", {}, "exactly"),
+    ("empty_cell_ratio", {"max_tables": 1}, "exactly"),
+    ("empty_cell_ratio", {"max_empty_cell_ratio": 1}, "from 0 up to 1"),
+    ("empty_cell_ratio", {"max_empty_cell_ratio": -0.1}, "from 0 up to 1"),
+    ("empty_cell_ratio", {"max_empty_cell_ratio": True}, "from 0 up to 1"),
+    ("empty_cell_ratio", {"max_empty_cell_ratio": "0.5"}, "from 0 up to 1"),
+    ("no_block_in_cell", {"no_block_in_cell": True}, "no settings"),
+    ("no_block_in_cell", {"max_tables": 1}, "no settings"),
 ])
-def test_the_loader_refuses_bad_table_shape_settings(settings, why):
+def test_the_loader_refuses_bad_table_test_settings(test_type, settings, why):
     with pytest.raises(ValueError, match=why):
-        gold_of("table_shape", {}, settings)
+        gold_of(test_type, {}, settings)
 
 
-def test_table_shape_takes_no_args():
+@pytest.mark.parametrize("test_type, settings", [
+    ("max_tables", {"max_tables": 1}), ("empty_cell_ratio", {"max_empty_cell_ratio": 0.5}),
+    ("no_block_in_cell", {})])
+def test_the_table_tests_take_no_args(test_type, settings):
     with pytest.raises(ValueError, match="has no role"):
-        gold_of("table_shape", {"cell": text("x")}, {"max_tables": 1})
+        gold_of(test_type, {"cell": text("x")}, settings)
+
+
+def test_table_shape_is_no_test_type_any_more():
+    with pytest.raises(ValueError):
+        gold_of("table_shape", {}, {"max_tables": 1})
 
 
 def test_a_bloated_grid_fails_and_a_filled_one_passes():
@@ -149,17 +174,20 @@ def test_max_tables_counts_every_table_element():
     assert not shape("<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>", max_tables=1)[0]
 
 
-def test_each_failing_setting_is_named():
+def test_each_table_test_gives_its_own_reason():
     html = "<p>x</p>" + grid(5, 5, cell="<td><p></p></td>") + grid(1, 1)
-    ok, why = shape(html, max_empty_cell_ratio=0.1, no_block_in_cell=True, max_tables=1)
-    assert not ok and why.count(";") == 2
+    assert shape(html, max_empty_cell_ratio=0.1)[1].startswith("table 1: 25 of 25 cells are empty")
+    assert shape(html, no_block_in_cell=True)[1].startswith("a <p> in a cell")
+    assert shape(html, max_tables=1)[1] == "2 tables, more than 1"
 
 
-def test_table_shape_is_a_negative_test_that_needs_an_output():
-    t = table_shape.TableShape(None, False, 0)
-    assert runners.negative(t)
-    assert runners.run("table_shape", t, runners.views.html("")) == (False, runners.SILENT)
-    assert runners.run("table_shape", t, runners.views.html(""), blank=True) == (True, "")
+@pytest.mark.parametrize("test_type, params", [
+    ("max_tables", table_shape.MaxTables(0)), ("empty_cell_ratio", table_shape.EmptyCellRatio(0.5)),
+    ("no_block_in_cell", table_shape.NoBlockInCell())])
+def test_the_table_tests_are_negative_tests_that_need_an_output(test_type, params):
+    assert runners.negative(params)
+    assert runners.run(test_type, params, runners.views.html("")) == (False, runners.SILENT)
+    assert runners.run(test_type, params, runners.views.html(""), blank=True) == (True, "")
 
 
 # ------------------------------------------------------------------------------------------- list_markers

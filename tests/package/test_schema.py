@@ -36,7 +36,8 @@ def test_the_loader_reads_its_roles_from_the_table():
 
 def test_the_gate_of_an_empty_output_is_the_tables():
     negative = {r.type for r in schema.ROWS if r.gate == schema.BLANK}
-    assert negative == {"present", "no_excess_repeats", "layout_absent", "table_shape"}
+    assert negative == {"present", "no_excess_repeats", "layout_absent", "max_tables", "empty_cell_ratio",
+                        "no_block_in_cell"}
     assert schema.SCHEMA["present.absent"].gate == schema.BLANK and schema.SCHEMA["present"].gate == schema.FAIL
     assert schema.SCHEMA["repeat"].gate == schema.COUNTED == schema.SCHEMA["page_near_empty"].gate
     assert runners.negative(no_excess.NoExcessRepeats(text_claims.Text("x", 0)))

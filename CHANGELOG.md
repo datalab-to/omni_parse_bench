@@ -45,6 +45,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Changed
 
+- `table_shape` is split into three test types of one concern each, in the tables family, reading `html`: `max_tables` (settings `{max_tables}`), `empty_cell_ratio` (settings `{max_empty_cell_ratio}`) and `no_block_in_cell` (no settings). Each keeps the check of its setting unchanged and reports its own failure reason; all three stay negative tests (an empty output fails unless the page holds a `page_near_empty` test). `table_shape` is removed; no published gold used it. Docs: `docs/scoring/max_tables.md`, `empty_cell_ratio.md`, `no_block_in_cell.md`. Relations M275 to M277.
 - `layout_absent` no longer needs a `page_near_empty` test on its page: the loader accepts a page with `layout_absent` alone (for example kinds `[table]` on a text page). The empty-output rule is unchanged: an output with no blocks passes `layout_absent` only where the page's gold holds a `page_near_empty` test. Relations M273 and M274.
 
 ### Added

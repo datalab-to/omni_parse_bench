@@ -280,4 +280,5 @@ followed by each role that failed.
 
 ## See also
 
-[table_shape.md](table_shape.md), [chain.md](chain.md), [reader.md](reader.md).
+[max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
+[no_block_in_cell.md](no_block_in_cell.md), [chain.md](chain.md), [reader.md](reader.md).

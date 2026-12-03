@@ -230,13 +230,27 @@ def cell(label, mark, rule, gold, out, md=0, headings=(), section=None, row_grou
                    lambda: _v(table_cells.table_cell(t, views.html(out))), **kw)
 
 
-def table_shape(label, mark, rule, out, ratio=None, blocks=False, tables=None, blank=False, **kw) -> Case:
-    """`table_shape` with the settings it is given; `out` is html."""
-    given = ([f"`max_empty_cell_ratio` {ratio}"] if ratio is not None else []) + (
-        ["`no_block_in_cell`"] if blocks else []) + ([f"`max_tables` {tables}"] if tables is not None else [])
-    t = shape_runner.TableShape(ratio, blocks, tables)
-    return verdict(label, mark, rule, ", ".join(given) + (BLANK_NOTE if blank else ""), out,
-                   lambda: _v(R.run("table_shape", t, views.html(out), blank)), **kw)
+def _table_test(test_type, params, given, label, mark, rule, out, blank, **kw) -> Case:
+    return verdict(label, mark, rule, given + (BLANK_NOTE if blank else ""), out,
+                   lambda: _v(R.run(test_type, params, views.html(out), blank)), **kw)
+
+
+def max_tables(label, mark, rule, out, tables, blank=False, **kw) -> Case:
+    """`max_tables` at `tables`; `out` is html."""
+    return _table_test("max_tables", shape_runner.MaxTables(tables), f"`max_tables` {tables}", label, mark,
+                       rule, out, blank, **kw)
+
+
+def empty_cell_ratio(label, mark, rule, out, ratio, blank=False, **kw) -> Case:
+    """`empty_cell_ratio` at `ratio`; `out` is html."""
+    return _table_test("empty_cell_ratio", shape_runner.EmptyCellRatio(ratio),
+                       f"`max_empty_cell_ratio` {ratio}", label, mark, rule, out, blank, **kw)
+
+
+def no_block_in_cell(label, mark, rule, out, blank=False, **kw) -> Case:
+    """`no_block_in_cell`; `out` is html."""
+    return _table_test("no_block_in_cell", shape_runner.NoBlockInCell(), "`no_block_in_cell`", label, mark,
+                       rule, out, blank, **kw)
 
 
 def list_markers(label, mark, rule, items, out, **kw) -> Case:

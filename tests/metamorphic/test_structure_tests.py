@@ -1,8 +1,9 @@
 # ruff: noqa: E501
-"""Relations of `table_shape`, `list_markers` and `code_block` (M247 to M251): empty cells only raise the ratio,
+"""Relations of `max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `list_markers` and `code_block` (M247 to M251,
+M275 to M277): empty cells only raise the ratio,
 block markup in a cell never makes a failing test pass, renumbering a list keeps the verdict, a bullet list never
-passes where a numbered one fails, and truncating code never passes (docs/scoring/table_shape.md, list_markers.md,
-code_block.md)."""
+passes where a numbered one fails, and truncating code never passes (docs/scoring/max_tables.md, empty_cell_ratio.md,
+no_block_in_cell.md, list_markers.md, code_block.md)."""
 from __future__ import annotations
 
 from hypothesis import given
@@ -22,8 +23,16 @@ def table(cells: list[str], per_row: int) -> str:
 
 
 def shape_ok(html, **kw) -> bool:
-    t = table_shape.TableShape(kw.get("ratio"), kw.get("blocks", False), kw.get("tables"))
-    return table_shape.table_shape(t, views.html(html))[0]
+    """The verdict of the table tests the keywords name: `ratio`, `blocks` (true), `tables`; all must pass."""
+    v = views.html(html)
+    ok = True
+    if kw.get("ratio") is not None:
+        ok &= table_shape.empty_cell_ratio(table_shape.EmptyCellRatio(kw["ratio"]), v)[0]
+    if kw.get("blocks"):
+        ok &= table_shape.no_block_in_cell(table_shape.NoBlockInCell(), v)[0]
+    if kw.get("tables") is not None:
+        ok &= table_shape.max_tables(table_shape.MaxTables(kw["tables"]), v)[0]
+    return ok
 
 
 @relation(HOLDS, domain="random tables of 20 to 60 cells, each filled or empty x a ratio limit x 1 to 30 empty "
@@ -31,7 +40,7 @@ def shape_ok(html, **kw) -> bool:
 @given(st.lists(st.one_of(st.just(""), WORD), min_size=20, max_size=60), st.integers(2, 10), RATIO,
        st.integers(1, 30))
 def test_adding_empty_cells_never_makes_a_failing_ratio_pass(cells, per_row, ratio, extra):
-    """Adding empty cells to a table that fails `max_empty_cell_ratio` keeps it failing, and a table that passes
+    """Adding empty cells to a table that fails `empty_cell_ratio` keeps it failing, and a table that passes
     it with `k` empty cells passes at the same ratio only while the empty share stays within it. [M247]
     Why it matters for a score: a parser cannot get a bloated grid past the test by padding it, and an empty
     cell never counts for a system."""
@@ -132,3 +141,46 @@ def test_truncated_code_never_passes_and_spacing_and_case_do_not_matter(lines, d
     if lines[:n - cut] and lines[n - cut - 1].strip().lower() != lines[-1].strip().lower():
         assert not code_ok(lines, lines[:n - cut], 1, n)
     assert not code_ok(lines, [*lines, "extra_line_x"], n, n)
+
+
+@relation(HOLDS, domain="a page of n tables x a limit of 0 to 6, n from 0 to 6, plain or nested")
+@given(st.integers(0, 6), st.integers(0, 6), st.booleans())
+def test_max_tables_passes_exactly_up_to_its_limit(n, limit, nested):
+    """The test passes a page of `n` `<table>` elements exactly when `n` is at most the limit, nested tables
+    counted; one table more than the limit fails. [M275]
+    Why it matters for a score: a system that splits a table, or writes one where the page has none, is caught
+    by the count and by nothing else."""
+    one = "<table><tr><td>a</td></tr></table>"
+    page = "<p>x</p>" + (one * n if not nested or n == 0 else
+                         "<table><tr><td>" + one * (n - 1) + "</td></tr></table>")
+    t = table_shape.MaxTables(limit)
+    assert table_shape.max_tables(t, views.html(page))[0] is (n <= limit)
+    assert not table_shape.max_tables(t, views.html(page + one * (limit - n + 1) if n <= limit else page + one))[0]
+
+
+@relation(HOLDS, domain="a table of 20 cells, 0 to 20 empty, x a limit from the ratio list")
+@given(st.integers(0, 20), RATIO)
+def test_empty_cell_ratio_passes_exactly_while_the_empty_share_is_within_it(empty, ratio):
+    """A table of 20 cells, `empty` of them without text, passes exactly when `empty / 20` is at most the
+    ratio; a table of 19 cells, however empty, is never judged. [M276]
+    Why it matters for a score: a grid padded with empty cells fails at the limit and not before, and a small
+    table is left alone."""
+    cells = ["w"] * (20 - empty) + [""] * empty
+    t = table_shape.EmptyCellRatio(ratio)
+    assert table_shape.empty_cell_ratio(t, views.html(table(cells, 5)))[0] is (empty <= ratio * 20 + 1e-9)
+    assert table_shape.empty_cell_ratio(t, views.html(table([""] * 19, 5)))[0]
+
+
+@relation(HOLDS, domain="a one-cell table with text, a block element or a run of two line breaks added in the "
+                        "cell, or put outside the table")
+@given(WORD, BLOCK)
+def test_no_block_in_cell_fails_only_block_markup_inside_a_cell(word, tag):
+    """A cell of plain text, or of text and one line break, passes; the same cell with a block element or two
+    line breaks in a row fails; the same block element beside the table, outside every cell, passes. [M277]
+    Why it matters for a score: a parser that puts paragraphs, lists or tables in a cell is caught, and
+    ordinary text around a table is not."""
+    t, v = table_shape.NoBlockInCell(), views.html
+    assert table_shape.no_block_in_cell(t, v(table([word + "<br>" + word], 1)))[0]
+    assert not table_shape.no_block_in_cell(t, v(table([f"<{tag}>{word}</{tag}>"], 1)))[0]
+    assert not table_shape.no_block_in_cell(t, v(table([word + "<br><br>" + word], 1)))[0]
+    assert table_shape.no_block_in_cell(t, v(table([word], 1) + f"<{tag}>{word}</{tag}>"))[0]
