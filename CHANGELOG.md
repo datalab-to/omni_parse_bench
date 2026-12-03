@@ -13,7 +13,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Changed
 
-- The README links to the Datalab Slack community, and the PyPI page lists it under project links.
+- The README links to the Datalab Slack community, and the PyPI page lists it under project links (#152).
 
 ## [1.9.0] - 2026-11-27
 
