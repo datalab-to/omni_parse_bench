@@ -834,6 +834,11 @@ cell-case	pass
 cell-bold	pass
 cell-alt-beside	pass
 cell-line	pass
+cell-paragraphs	pass
+cell-list-line	pass
+cell-div-line	pass
+cell-math-quantity	pass
+cell-math-spaced-digits	pass
 cell-second-table	pass
 cell-line-hyphen	pass
 cell-up	pass
@@ -865,7 +870,8 @@ cell-format	fail	no cell matching '1,240' in any table
 cell-extra-text	fail	no cell matching '1,240' in any table
 cell-extra-decimal	fail	no cell matching '5' in any table
 cell-stars	fail	no cell matching '1,240' in any table
-cell-paragraphs	fail	no cell matching '2024-01' in any table
+cell-math-digit	fail	no cell matching '90.8' in any table
+cell-list-line-other	fail	no cell matching 'Medical (7)' in any table
 cell-right-heading-wrong	fail	cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (0.00)
 cell-rtl-page-order	fail	cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (0.00)
 cell-heading-self	pass

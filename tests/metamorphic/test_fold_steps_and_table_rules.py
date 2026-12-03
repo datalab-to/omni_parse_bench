@@ -545,4 +545,43 @@ def test_a_blank_between_a_number_and_letters_in_a_relation_text_is_free_both_wa
             assert not cell_passes(test, html), kind
             test, html = locator_case(kind, f"{number} {tail}", f"{number}{tail}"[:-1] + "0")
             assert not cell_passes(test, html), kind
+MATH_VALUES = st.lists(st.integers(1, 9), min_size=3, max_size=5)
+
+
+@relation(HOLDS, domain="a number of 3 to 5 digits with a decimal point, written plain, in a math span, and in a "
+                        "math span with a blank between every character; one digit changed")
+def test_a_math_span_of_a_cell_is_read_as_it_renders():
+    """In a `table_cell` test a cell that is a math span (`$..$`, `$$..$$`) passes where its rendered text is the
+    gold, whatever blanks the span writes between its characters (blanks in math do not render); a span with
+    another digit fails at no budget, as does a plain cell with another digit. [M286]
+    Why it matters for a score: a model that writes a value as TeX (`$9 0 . 8$`) has printed the value; the
+    cell was failing though the page shows it."""
+    @given(MATH_VALUES, st.integers(1, 8))
+    def check(digits, bump):
+        text = f"{digits[0]}." + "".join(map(str, digits[1:]))
+        wrong = text[:-1] + str((int(text[-1]) + bump) % 10)        # the last digit changed
+        for written in (f"${text}$", f"$${text}$$", "$" + " ".join(text) + "$", "$$" + " ".join(text) + "$$"):
+            assert cell_passes(cell_test(text), rows_html([[f"<td>{written}</td>"]])), written
+        for written in (f"${wrong}$", "$" + " ".join(wrong) + "$", wrong):
+            assert not cell_passes(cell_test(text), rows_html([[f"<td>{written}</td>"]])), written
+    check()
+
+
+@relation(HOLDS, domain="2 to 4 distinct lowercase words written as the lines of a cell by `<br>`, `<li>`, `<p>` "
+                        "or `<div>`; a text that is none of the lines")
+def test_a_block_element_of_a_cell_makes_a_line_as_a_break_does():
+    """In a `table_cell` test each line of a cell made by `<li>`, `<p>` or `<div>` matches the gold as a line made
+    by `<br>` does; a text that is neither a line nor the whole cell fails at no budget in each form. [M287]
+    Why it matters for a score: a list written inside a cell is read line by line whichever tags the model used for
+    its lines."""
+    @given(st.lists(st.text(string.ascii_lowercase, min_size=3, max_size=6), min_size=2, max_size=4, unique=True))
+    def check(words):
+        forms = ["<br>".join(words),
+                 "<ul>" + "".join(f"<li>{w}</li>" for w in words) + "</ul>",
+                 "".join(f"<p>{w}</p>" for w in words),
+                 "".join(f"<div>{w}</div>" for w in words)]
+        for inner in forms:
+            for w in words:
+                assert cell_passes(cell_test(w), rows_html([[f"<td>{inner}</td>"]])), (inner, w)
+            assert not cell_passes(cell_test(words[0] + "q"), rows_html([[f"<td>{inner}</td>"]])), inner
     check()

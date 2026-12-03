@@ -12,7 +12,11 @@ The test reads tables from the markup (`<table>`, `rowspan`, `colspan`, `<th>`),
 aligned text or pipes in a paragraph are not a table. It compares whole cells on the normalizer chain at Words,
 within `max_diffs` edits ([chain.md](chain.md)), with the chain's shared laws: quantities, units, exponents and signs,
 the space charge, and a hyphen a line broke after read by the wrap law, as in `present` (case cell-compound). A cell
-may match by one of its lines (lines are made by `<br>`), and so may a neighbour; a heading is read whole. A
+may match by one of its lines (lines are made by `<br>` and by the block elements `<li>`, `<p>` and `<div>`), and so may a
+neighbour; a heading is read whole. A math span in a cell (`$..$`, `$$..$$`) is read as it renders, as the text view writes
+it (`$Y = 0.26x + 84.30$` is `Y = 0.26x + 84.30`; in math the blanks between digits do not render, so `$9 0 . 8$` is `90.8`);
+a different digit still fails, and outside math a blank between digits is read as the chain reads it (cases cell-math-quantity,
+cell-math-spaced-digits, cell-math-digit, cell-list-line, cell-paragraphs, cell-div-line). A
 footnote letter or symbol written as the cell's last superscript (`1,240<sup>a</sup>`), or a bracketed marker
 (`1,240 [1]`), is not content, as in `present` (cases cell-sup, cell-bracket). The test passes when one matching cell satisfies every stated role.
 
@@ -95,6 +99,11 @@ What the test ignores:
 | I | bold tags | `1,240` | A[`1,240` → `<b>1,240</b>`] | pass | `cell-bold` |
 | I | an image description beside the text | `1,240` | A[`1,240` → `1,240<img alt='icon'>`] | pass | `cell-alt-beside` |
 | I | one line of a cell (`<br>`) | `2024-01` | `<table><tr><td>2024-01<br>2024-02</td></tr></table>` | pass | `cell-line` |
+| I | one line of a cell made of `<p>` | `2024-01` | `<table><tr><td><p>2024-01</p><p>2024-02</p></td></tr></table>` | pass | `cell-paragraphs` |
+| I | one line of a cell made of `<li>` | `Medical assistant (7)` | `<table><tr><td><ul><li>Medical assistant (7)</li><li>Medical technician (1)</li></ul></td></tr></table>` | pass | `cell-list-line` |
+| I | one line of a cell made of `<div>` | `Medical technician (1)` | `<table><tr><td><div>Medical assistant (7)</div><div>Medical technician (1)</div></td></tr></table>` | pass | `cell-div-line` |
+| I | a math span is read as it renders | `Y = 0.26x + 84.30` | `<table><tr><td>$Y = 0.26x + 84.30$</td></tr></table>` | pass | `cell-math-quantity` |
+| I | in math the blanks between digits do not render | `90.8 ± 2.0 (86.3–93.7)` | `<table><tr><td>$$9 0 . 8 \pm 2 . 0 \left( 8 6 . 3 - 9 3 . 7 \right)$$</td></tr></table>` | pass | `cell-math-spaced-digits` |
 | I | a later table holds it | `1,240` | a one-cell table, then A | pass | `cell-second-table` |
 | I | a word broken at a line end | `developers` | `<table><tr><td>develop- ers</td></tr></table>` | pass | `cell-line-hyphen` |
 | I | the cell above | `1,300`, up `1,240` | A | pass | `cell-up` |
@@ -138,7 +147,8 @@ What it penalizes:
 | P | extra text in the cell | `1,240` | `<table><tr><td>1,240 (3.2)</td></tr></table>` | fail | `cell-extra-text` |
 | P | an extra decimal | `5` | `<table><tr><td>5.0</td></tr></table>` | fail | `cell-extra-decimal` |
 | P | markdown stars printed in html | `1,240` | A[`1,240` → `**1,240**`] | fail | `cell-stars` |
-| P | lines as `<p>`, not `<br>` | `2024-01` | `<table><tr><td><p>2024-01</p><p>2024-02</p></td></tr></table>` | fail | `cell-paragraphs` |
+| P | a different digit in a math span | `90.8` | `<table><tr><td>$9 1 . 8$</td></tr></table>` | fail | `cell-math-digit` |
+| P | a text that is none of the list's lines | `Medical (7)` | `<table><tr><td><ul><li>Medical assistant (7)</li><li>Medical technician (1)</li></ul></td></tr></table>` | fail | `cell-list-line-other` |
 | P | a wrong right heading | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Sum</th></tr></table>` | fail: `cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (0.00)` | `cell-right-heading-wrong` |
 | P | a right-to-left row copied in page order | `1,240`, left_heading `المجموع` | `<table><tr><td>٣</td><td>1,240</td><th>المجموع</th></tr></table>` | fail: `cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (0.00)` | `cell-rtl-page-order` |
 | I | a heading cell with no other heading on its walk reads the cell at the edge | `Male`, right_heading `5` | `<table><tr><th>Male</th><td>5</td></tr></table>` | pass | `cell-heading-self` |

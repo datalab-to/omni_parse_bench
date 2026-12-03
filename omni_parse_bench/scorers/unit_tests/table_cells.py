@@ -139,7 +139,19 @@ def _cell_threshold(cell: str, max_diffs: int) -> float:
 _TRAILING_NOTE = re.compile(r"<sup>\s*[A-Za-z*†‡§¶#]{1,3}\s*</sup>\s*$", re.I)
 
 
-_BR = re.compile(r"<br\s*/?>", re.I)
+# what makes a line in a cell: a `<br>`, and the start or end of a block element (`<li>`, `<p>`, `<div>`),
+# which the cell text writes as a paragraph separator
+_LINE = re.compile(
+    r"<br\s*/?>|</?(?:p|div|li|ul|ol|dl|dt|dd|h[1-6]|blockquote|pre|section|article|figure|figcaption)"
+    r"(?:\s[^<>]*)?/?>", re.I)
+
+
+_LINE_END = re.compile("[\n\u2029]")
+
+
+def _lines_of(text: str) -> list[str]:
+    """The lines of a cell's text: broken by `<br>` (a newline) and by block elements (U+2029)."""
+    return _LINE_END.split(text)
 
 
 def _chain_cell(want: str, got: str, k: int, markup: str = "", locator: bool = False) -> bool:
@@ -199,7 +211,13 @@ def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset
         markup = views._MATH.sub(views._math, markup)
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
     gold = chain.tokens_of_gold(want, in_cell=True)
-    if chain.equal(gold, chain.tokens_of_output(page, in_cell=True), chain.WORDS, k, rules=rules):
+    out = chain.tokens_of_output(page, in_cell=True)
+    if chain.equal(gold, out, chain.WORDS, k, rules=rules):
+        return True
+    # a math span of the cell is read as it renders (`$Y = 0.26x + 84.30$` is `Y = 0.26x + 84.30`, `$9 0 . 8$`
+    # is `90.8`): the reading of the page that folds each span, beside the one that keeps its `$`
+    folded = getattr(out, "folded", None)
+    if folded is not None and chain.equal(gold, folded, chain.WORDS, k, rules=rules):
         return True
     # a footnote letter or symbol written as the cell's last superscript is not content (`2023<sup>a</sup>`),
     # as present's window leaves it
@@ -285,8 +303,8 @@ def _neighbour_ok(want: str, got: str, thr: float, raw: str, kind: str, cell_got
     the neighbour above it."""
     if _one_of(want, got, thr, raw, lines=False, locator=True):
         return True
-    cell_lines = [x for x in cell_got.split("\n") if x.strip()]
-    lines = [x for x in got.split("\n") if x.strip()]
+    cell_lines = [x for x in _lines_of(cell_got) if x.strip()]
+    lines = [x for x in _lines_of(got) if x.strip()]
     if not lines:
         return False
     whole = len(cell_lines) <= 1 or _one_of(cell, cell_got, cell_thr, cell_raw, lines=False)
@@ -403,17 +421,17 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True,
     given `raw` (the gold as written), is it with a hyphen a line broke after read kept or dropped
     (`_hyphenated_cell`, the folded-string reading; the chain's wrap law alone decides). `locator`: `want` is
     a relation's text, read with blanks free (`_chain_cell`)."""
-    parts = [x for x in {got, *(got.split("\n") if lines else ())} if x.strip()]
+    parts = [x for x in {got, *(_lines_of(got) if lines else ())} if x.strip()]
     # a line-broken hyphen is read by the chain's signed wrap law only, as `present` reads it:
     # no fallback of its own
     k = getattr(thr, "k", 0)
     # a cell with <sup>/<sub>/<br> is read with its markup, as present reads a paragraph
     markup = getattr(got, "html", "")
     if markup:
-        pieces = [markup, *(_BR.split(markup) if lines else ())]   # a line (<br>) is a reading of its own
+        pieces = [markup, *(_LINE.split(markup) if lines else ())]   # a line (<br>, <li>, <p>) reads alone
         return any(
             _chain_cell(raw or want, got, k, h, locator)
-            for h in dict.fromkeys(pieces) if _BR.sub("", h).strip()
+            for h in dict.fromkeys(pieces) if _LINE.sub("", h).strip()
         )
     return any(_chain_cell(raw or want, f, k, "", locator) for f in parts)
 
