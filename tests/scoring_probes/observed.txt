@@ -70,7 +70,8 @@ text-math-plain-raised	pass
 text-hyphen-edge	pass
 text-hyphen-edge-start	pass
 text-colon-edge	pass
-text-wrap-edge	pass
+text-hyphen-initial-edge	pass
+text-hyphen-allcaps-edge	pass
 text-enclosed-numeral	pass
 text-enclosed-numeral-output	pass
 text-enclosed-parenthesized	pass
@@ -136,6 +137,8 @@ text-spacing	fail	[chain] 'Total Due' not found within 0 edits at Words
 text-exact-case-alt	fail	[chain] 'Total' not found within 0 edits at Cased
 text-math-plain-wrong-digit	fail	[chain] '(n = 15)' not found within 0 edits at Words
 text-hyphen-edge-other-side	fail	[word_edges] 'Surgeon' not found within 0 edits at Words
+text-hyphen-lower-compound	fail	[word_edges] 'toxic here' not found within 0 edits at Words
+text-hyphen-wrap-joined	fail	[word_edges,wrap_edge] 'compose peace' not found within 0 edits at Words
 text-hyphen-dropped	fail	[word_edges] 'Surgeon was' not found within 0 edits at Words
 text-enclosed-other-number	fail	[chain] '② Further Growth' not found within 0 edits at Words
 text-enclosed-parenthesized-bare	fail	[chain] 'see 1' not found within 0 edits at Words

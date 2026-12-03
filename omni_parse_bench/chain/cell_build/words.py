@@ -23,7 +23,27 @@ from .spacing import BULLETS, block_wrap
 
 
 _EDGE_SIGNS = frozenset("-:‐‑")
-_POINT_OF ={r: p for p, r in RANK.items()}
+def _cap_edge(parts: list[str], s: int) -> bool:
+    """Whether the `-` or `:` at cluster `s` of a word is an edge: the part on each side begins with an
+    upper-case letter, or the part before it is one upper-case letter or an all-caps run."""
+    if parts[s] not in _EDGE_SIGNS or s == 0 or s == len(parts) - 1:
+        return False
+    lo = s
+    while lo > 0 and parts[lo - 1] not in _EDGE_SIGNS:
+        lo -= 1
+    hi = s + 1
+    while hi < len(parts) and parts[hi] not in _EDGE_SIGNS:
+        hi += 1
+    left, right = "".join(parts[lo:s]), "".join(parts[s + 1:hi])
+    if not left or not right:
+        return False
+    if left[0].isupper() and right[0].isupper():
+        return True
+    letters = [c for c in left if c.isalpha()]
+    return bool(letters) and left[0].isupper() and all(c.isupper() for c in letters)
+
+
+_POINT_OF = {r: p for p, r in RANK.items()}
 
 
 def symbol_cells(
@@ -64,15 +84,12 @@ def symbol_cells(
                 first = first and not (j == 0 and block_wrap(tokens, i - 3))
                 last = last and not (j == len(parts) - 1 and block_wrap(tokens, i))
         if edges and word and not gold and "space_charged" in rules:
-            # a hyphen or a colon is a word edge (Hunter 2026-12-03): the word before it ends there, the word
-            # after it starts there (`Art-Surgeon`: `Surgeon` is found; `peace- makers`: `peace` is found)
-            if j + 1 < len(parts) and parts[j + 1] in _EDGE_SIGNS and j + 1 < len(parts) - 1:
+            # an inner hyphen or colon is a word edge only between capitalised parts or after a capital or an
+            # all-caps run (Hunter 2026-12-03, `Art-Surgeon`, `U-Direktur`, `ABC-Report`); a lower-case
+            # compound (`non-toxic`) and a line-end wrap stay joined
+            if j + 1 < len(parts) - 1 and _cap_edge(parts, j + 1):
                 last = True
-            if j > 0 and parts[j - 1] in _EDGE_SIGNS and j - 1 > 0:
-                first = True
-            if j == len(parts) - 1 and i + 1 < len(tokens) and tokens[i + 1].cls == WRAP:
-                last = True
-            if j == 0 and i > 0 and tokens[i - 1].cls == WRAP:
+            if j > 1 and _cap_edge(parts, j - 1):
                 first = True
         if (
             wrap_edge and t.cls == SYM and not gold and "space_charged" in rules

@@ -27,10 +27,10 @@
 "docparsing_images_f77f7f4d_p1_panelq_3#4": "0a021fa1e203",
 "docparsing_images_f77f7f4d_p1_panelq_3~empty#54": "0a021fa1e203",
 "docparsing_images_f77f7f4d_p1_panelq_3~vis#55": "0a021fa1e203",
-"extra#0": "e7fe7f8d8478",
+"extra#0": "69bfcd127470",
 "extra#1": "1ac1cc209a45",
-"extra#2": "9da833f6f823",
-"extra#3": "d74fe81b317b",
+"extra#2": "890ee85e0f42",
+"extra#3": "d2cfa01804e2",
 "extra#4": "8d3a2a559a52",
 "fz1020k0o|E6-markup|after|wrap-a|1#504": "440e415ecf77",
 "fz1020k0o|E6-markup|after|wrap-first-mark|2#505": "f2c544c8935c",
@@ -171,9 +171,9 @@
 "fz138k0o#149": "8dcd621a9a3f",
 "fz138k0p#148": "d64fd4803765",
 "fz138k1p#150": "d64fd4803765",
-"fz139k1p|E5-math-space|content|fffc-before-math|1#492": "8d10816804b9",
-"fz140k1p|E5-math-space|content|fffc-before-math|2#493": "24852e72e948",
-"fz141k1p|E5-math-space|content|fffc-before-math|1#494": "5bb61bb0df50",
+"fz139k1p|E5-math-space|content|fffc-before-math|1#492": "9adb85d87fd4",
+"fz140k1p|E5-math-space|content|fffc-before-math|2#493": "53af663e771d",
+"fz141k1p|E5-math-space|content|fffc-before-math|1#494": "8f5e7f68ed7d",
 "fz142k1p|E5-math-space|content|fffc-before-math|2#495": "f881c4b7d5a1",
 "fz156k0p#151": "d2d75a7763a4",
 "fz156k1p#152": "d2d75a7763a4",
@@ -555,7 +555,7 @@
 },
 "costs": {
 "gone": "60351c8ada1c",
-"insert": "3a140ed44c34",
+"insert": "7c1562ec418b",
 "pair_coverage": {
 "gold": {
 "b": 180,
@@ -578,7 +578,7 @@
 },
 "out": {
 "b": 300,
-"c": 1267,
+"c": 1272,
 "d": 616,
 "e": 130,
 "g": 200,
@@ -592,7 +592,7 @@
 "u": 295,
 "w": 122,
 "x": 202,
-"y": 362,
+"y": 357,
 "z": 185
 }
 },
@@ -619,7 +619,7 @@
 },
 "out": {
 "b": 5,
-"c": 319,
+"c": 320,
 "d": 35,
 "e": 1,
 "g": 6,
@@ -639,7 +639,7 @@
 },
 "shapes": {
 "gold": 524,
-"out": 618
+"out": 619
 },
 "sub_buckets_none": {
 "bb": "b80677e1ad53",
@@ -660,7 +660,7 @@
 "by": "a0ce1b588feb",
 "bz": "0a56c6a006fb",
 "cb": "bceabb7b46de",
-"cc": "cf7482129c97",
+"cc": "aa390e8d2cbb",
 "cd": "0f3b52fac231",
 "ce": "0a56c6a006fb",
 "cg": "1fb8f02300f8",
@@ -674,7 +674,7 @@
 "cu": "9b1226cff3e6",
 "cw": "bceabb7b46de",
 "cx": "01bbe1c6e0a4",
-"cy": "015dbddd7262",
+"cy": "8635ba6afc23",
 "cz": "0a56c6a006fb",
 "db": "0a56c6a006fb",
 "dc": "0a56c6a006fb",
@@ -951,7 +951,7 @@
 "by": "a0ce1b588feb",
 "bz": "0a56c6a006fb",
 "cb": "bceabb7b46de",
-"cc": "cf7482129c97",
+"cc": "aa390e8d2cbb",
 "cd": "0f3b52fac231",
 "ce": "0a56c6a006fb",
 "cg": "1fb8f02300f8",
@@ -965,7 +965,7 @@
 "cu": "3bc4c33f3689",
 "cw": "bceabb7b46de",
 "cx": "01bbe1c6e0a4",
-"cy": "015dbddd7262",
+"cy": "8635ba6afc23",
 "cz": "0a56c6a006fb",
 "db": "0a56c6a006fb",
 "dc": "0a56c6a006fb",
@@ -1223,8 +1223,8 @@
 "zy": "0a56c6a006fb",
 "zz": "fba0d57e129b"
 },
-"sub_none": "8b49e0990043",
-"sub_now": "00ff785ceb92"
+"sub_none": "064e43928bdd",
+"sub_now": "c3d67f7ba1ac"
 },
 "fields": [
 "sym",

@@ -757,25 +757,40 @@ def test_a_leader_run_between_two_words_is_the_gold_blank():
         page = f"<p>Line {run} Regulation</p>"
         assert not passes(text_test("Line Regulation"), page), run
         assert not cell_passes(cell_test("Line Regulation"), rows_html([[td(f"Line {run} Regulation")]])), run
-@relation(HOLDS, domain="4 word pairs, a hyphen or a colon between them, a text test starting or ending at the sign, "
-                        "the sign dropped, a letter glued on the other side")
+@relation(HOLDS, domain="4 capitalised word pairs, 3 single-capital or all-caps left parts, 4 lower-case compounds, "
+                        "a hyphen or a colon between them, a text test starting or ending at the sign, the sign dropped, "
+                        "a letter glued on the other side, a line-end wrap")
 def test_a_hyphen_or_a_colon_is_a_word_edge():
-    """A gold word may begin or end at a `-` or `:` of the output: `Surgeon was` is found in `Art-Surgeon was`,
-    `Art` in `Art:Surgeon`, `peace` in `peace- makers`. The match must still be a whole word on its other side
-    (`Surgeon` is not found in `Art-Surgeons`, `Art` not in `xArt-Surgeon`), and a sign dropped from the output
-    (`ArtSurgeon`) leaves the word whole. [M307]
-    Why it matters for a score: a hyphen or a colon is the page's punctuation, not a letter of the word it
-    touches; a gold that quotes one side of it is found."""
-    for left, right in (("Art", "Surgeon"), ("Dr", "Direktur"), ("peace", "makers"), ("pre", "Fix")):
+    """An inner `-` or `:` of the output is a word edge only when the part on each side of it begins with an
+    upper-case letter, or the part before it is one upper-case letter or an all-caps run: `Surgeon was` is found
+    in `Art-Surgeon was`, `Art` in `Art:Surgeon`, `Direktur Politeknik` in `U-Direktur Politeknik`, `Report` in
+    `ABC-Report`. A lower-case compound (`non-toxic`, `un-likely`, `foo-Bar`) and a line-end wrap (`peace- makers`)
+    stay joined, so `toxic here` is not found in `non-toxic here`. The match must still be a whole word on its
+    other side (`Surgeon` is not found in `Art-Surgeons`, `Art` not in `xArt-Surgeon`), and a sign dropped from the
+    output (`ArtSurgeon`) leaves the word whole. [M307]
+    Why it matters for a score: a hyphen between capitalised words, or after an initial, is a seam of two names or
+    labels; a hyphen inside a lower-case word is part of the word, and a gold that quotes its second half is not
+    found."""
+    for left, right in (("Art", "Surgeon"), ("Dr", "Direktur"), ("North", "Fix"), ("Pre", "Fix")):
         for sign in ("-", ":", "\u2010"):
             assert reads(f"{right} was", f"the {left}{sign}{right} was here"), (left, sign)
             assert reads(f"the {left}", f"the {left}{sign}{right} was here"), (left, sign)
             assert not reads(f"{right}", f"the {left}{sign}{right}s was here"), (left, sign)
             assert not reads(f"{left}", f"the x{left}{sign}{right} was here"), (left, sign)
             assert not reads(f"{right} was", f"the {left}{right} was here"), (left, sign)
-        assert reads(f"{left}", f"the {left}- {right} was here")
-        assert reads(f"the {left}", f"the {left}- {right} was here")
-        assert reads(f"{left}-{right} was", f"the {left}-{right} was here")
+    for left, right in (("U", "direktur"), ("ABC", "report"), ("NASA", "Report")):
+        for sign in ("-", ":"):
+            assert reads(f"{right} was", f"the {left}{sign}{right} was here"), (left, sign)
+            assert reads(f"the {left}", f"the {left}{sign}{right} was here"), (left, sign)
+            assert not reads(f"{right} was", f"the {left}{right} was here"), (left, sign)
+    for left, right in (("non", "toxic"), ("un", "likely"), ("foo", "bar"), ("foo", "Bar")):
+        # (a colon is a token of its own and was always an edge; the narrowing concerns the hyphen)
+        assert not reads(f"{right} here", f"it is {left}-{right} here"), (left, right)
+        assert not reads(f"{left}", f"it is {left}-{right} here"), (left, right)
+        assert reads(f"{left}-{right} here", f"it is {left}-{right} here"), (left, right)
+    assert not reads("peace", "to compose peace- makers here")
+    assert not reads("toxic here", "it is non-\ntoxic here")
+    assert reads("Art-Surgeon was", "the Art-Surgeon was here")
 
 
 @relation(HOLDS, domain="numbers 1 to 50 in the circled and dingbat forms where they exist, the parenthesized and full-stop forms, "
