@@ -423,8 +423,9 @@ def test_a_bullet_starting_a_paragraph_reads_as_it_does_inline():
 def test_a_table_cell_is_matched_by_one_of_its_paragraphs():
     # a block element in a cell makes a line, as `<br>` does (owner-approved)
     html = "<table><tr><td><p>2024</p><p>2025</p></td><td>1,240</td></tr></table>"
-    assert table_cells.table_cell(table_cells.TableCell("2024", {"right": "1,240"}, 0), views.html(html))[0]
-    assert not table_cells.table_cell(table_cells.TableCell("2026", {"right": "1,240"}, 0), views.html(html))[0]
+    page = views.html(html)
+    assert table_cells.table_cell(table_cells.TableCell("2024", {"right": "1,240"}, 0), page)[0]
+    assert not table_cells.table_cell(table_cells.TableCell("2026", {"right": "1,240"}, 0), page)[0]
 
 
 @pytest.mark.parametrize("html, number", [
