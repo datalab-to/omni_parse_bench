@@ -843,6 +843,8 @@ cell-top-heading	pass
 cell-top-heading-outer	pass
 cell-headings-merged	pass
 cell-headings-beside	pass
+cell-locator-blanks	pass
+cell-locator-blanks-added	pass
 cell-section	pass
 cell-section-then-data	pass
 cell-letter-with-number	pass
@@ -895,6 +897,9 @@ cell-compound	pass
 cell-alt-only	fail	no cell matching 'chart' in any table
 cell-insertions	fail	no cell matching 'abcdefghij' in any table
 cell-short	fail	no cell matching 'ab' in any table
+cell-locator-letter	fail	cells matching '5' found, but: not under the headings 'P value'
+cell-locator-digit-gap	fail	cells matching '5' found, but: not under the headings '10 20'
+cell-pivot-blank	fail	no cell matching 'Sample size b' in any table
 cell-spacing	fail	no cell matching '1: 1' in any table
 ## cell-empty-end
 cell-empty-blank	pass

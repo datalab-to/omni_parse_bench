@@ -43,6 +43,8 @@ TABLES = [
         cell("cell-top-heading-outer", "I", "any heading cell above, not only the nearest", "5", "<table><tr><th>Outer</th></tr><tr><th>Inner</th></tr><tr><td>5</td></tr></table>", top_heading="Outer"),
         cell("cell-headings-merged", "I", "a merged heading over the column", "5", B, headings=["Group", "A"], show=show("B")),
         cell("cell-headings-beside", "I", "a heading written once beside an empty cell", "6", B.replace("<th colspan=2>Group</th>", "<th>Group</th><th></th>"), headings=["Group", "B"], show=show("B", "<th colspan=2>Group</th>", "<th>Group</th><th></th>")),
+        cell("cell-locator-blanks", "I", "blanks of a relation text dropped: a heading, section, row group or neighbour only locates the cell", "5", "<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>", headings=["Sample size b"]),
+        cell("cell-locator-blanks-added", "I", "blanks of a relation text added", "5", "<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>", up="Sample sizeb"),
         cell("cell-section", "I", "the section row above", "6", C, section="Cohort 1", show=show("C")),
         cell("cell-section-then-data", "I", "a data row that repeats a value does not hide the section above it", "6", C.replace("<td colspan=2>Cohort 1</td>", "<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>"), section="Cohort 1", show=show("C", "<td colspan=2>Cohort 1</td>", "<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>")),
         cell("cell-letter-with-number", "I", "a letter edit beside a number", "Total 1,240", "<table><tr><td>Totel 1,240</td></tr></table>", md=1),
@@ -99,6 +101,9 @@ TABLES = [
         cell("cell-alt-only", "P", "an image alone is an empty cell: alt text is not page text (law: alt_text_out)", "chart", a("1,240", "<img alt='chart'>"), show=show("A", "1,240", "<img alt='chart'>")),
         cell("cell-insertions", "P", "each extra character costs a whole edit (law: N1)", "abcdefghij", "<table><tr><td>abcdefghijkl</td></tr></table>", md=1),
         cell("cell-short", "P", "a short gold: two extra characters are two edits (law: N1)", "ab", "<table><tr><td>abcd</td></tr></table>", md=1),
+        cell("cell-locator-letter", "P", "a relation text with a changed letter: only blanks are free", "5", "<table><tr><td>R value</td></tr><tr><td>5</td></tr></table>", headings=["P value"], why=True),
+        cell("cell-locator-digit-gap", "P", "a blank between two digits of a relation text stays exact (law: digit_runs)", "5", "<table><tr><td>1020</td></tr><tr><td>5</td></tr></table>", headings=["10 20"], why=True),
+        cell("cell-pivot-blank", "P", "the cell itself keeps its blanks: only relation texts are free", "Sample size b", "<table><tr><td>Sample sizeb</td></tr></table>"),
         cell("cell-spacing", "P", "a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs)", "1: 1", "<table><tr><td>1:1</td></tr></table>"),
     ),
 ]

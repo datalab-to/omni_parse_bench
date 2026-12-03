@@ -477,3 +477,48 @@ def test_a_list_or_form_block_is_text_for_a_text_test_and_nothing_else_is():
             # And it holds when a larger block of another label surrounds it
             big = views.Block("figure" if label != "figure" else "table", (0, 0, 1, 1), "")
             assert layout_format.layout_kind(test, [big, views.Block(label, place, "")])[0] == ok, (label, kind)
+
+
+LOCATORS = ["headings", "section", "row_groups", "top_heading", "left_heading", "right_heading", "up", "down",
+            "left", "right"]
+WORDS = st.lists(st.text(string.ascii_lowercase, min_size=2, max_size=6), min_size=2, max_size=3, unique=True)
+
+
+def locator_case(kind: str, label: str, other: str) -> tuple[table_cells.TableCell, str]:
+    """A test whose `kind` relation is `label`, and a page that writes `other` there for the value `v`."""
+    if kind == "headings":
+        return cell_test("v", headings=[label]), rows_html([[td(other)], [td("v")]])
+    if kind == "section":
+        return cell_test("v", section=label), rows_html([[td(other, colspan=2)], [td("v"), td("w")]])
+    if kind == "row_groups":
+        return cell_test("v", row_groups=[label]), rows_html([[td(other), td("v")]])
+    pages = {"top_heading": [[th(other)], [td("v")]], "left_heading": [[th(other), td("v")]],
+             "right_heading": [[td("v"), th(other)]], "up": [[td(other)], [td("v")]],
+             "down": [[td("v")], [td(other)]], "left": [[td(other), td("v")]], "right": [[td("v"), td(other)]]}
+    return cell_test("v", {kind: label}), rows_html(pages[kind])
+
+
+@relation(HOLDS, domain="10 relation kinds, 2 to 3 distinct lowercase words, a label written with its blanks "
+                        "dropped or added, a letter changed, a blank between two digits")
+def test_a_relation_text_is_a_locator_read_with_blanks_free_except_between_digits():
+    """In a `table_cell` test every relation text (`headings`, `section`, `row_groups`, a heading cell, a
+    neighbour) passes on a page that writes it with a blank dropped or added; a changed letter fails at no
+    budget, and so does a blank dropped from or added to the digits of `10 20`; the pivot cell itself keeps its
+    blanks (`ab cd` is not `abcd` at no budget). [M278]
+    Why it matters for a score: an OCR header written without its spaces (`Sample sizeb`) fails every cell
+    under it; the header only locates the cell, and the cell's own text is still scored."""
+    @given(WORDS)
+    def check(words):
+        spaced, glued = " ".join(words), "".join(words)
+        for kind in LOCATORS:
+            for gold, page in [(spaced, glued), (glued, spaced), (spaced, spaced)]:
+                test, html = locator_case(kind, gold, page)
+                assert cell_passes(test, html), (kind, gold, page)
+            test, html = locator_case(kind, spaced, glued[:-1] + ("z" if glued[-1] != "z" else "y"))
+            assert not cell_passes(test, html), kind
+            for gold, page in [("10 20", "1020"), ("1020", "10 20")]:
+                test, html = locator_case(kind, gold, page)
+                assert not cell_passes(test, html), (kind, gold, page)
+        # And the pivot cell keeps its blanks
+        assert not cell_passes(cell_test(spaced), rows_html([[td(glued)]]))
+    check()

@@ -1,0 +1,111 @@
+"""table_cell relations are locators: the text of `headings`, `section`, `row_groups`, a heading cell or a
+neighbour is read with blanks free (a blank the gold has and the page lacks, or the reverse), except between
+digits. The pivot cell (`cell`) is content and keeps every rule."""
+from __future__ import annotations
+
+import pytest
+
+from omni_parse_bench.reading import views
+from omni_parse_bench.scorers.unit_tests import table_cells
+
+TableCell = table_cells.TableCell
+
+
+def run(cell: str, html: str, md: int = 0, relations: dict | None = None, **kw) -> bool:
+    t = TableCell(cell, relations or {}, md, **kw)
+    return table_cells.table_cell(t, views.html(html))[0]
+
+
+def rows(*rs: str) -> str:
+    return "<table>" + "".join(f"<tr>{r}</tr>" for r in rs) + "</table>"
+
+
+def td(*xs: str) -> str:
+    return "".join(f"<td>{x}</td>" for x in xs)
+
+
+def th(x: str) -> str:
+    return f"<th>{x}</th>"
+
+
+# one wording per kind: (gold with blanks, page with them dropped, page with one letter changed)
+# each builder puts `label` in the place the relation reads, and the value `v` as the cell
+KINDS = {
+    "headings": (lambda label: rows(td(label), td("v")), lambda g: {"headings": (g,)}),
+    "section": (lambda label: rows(f"<td colspan=2>{label}</td>", td("v", "w")), lambda g: {"section": g}),
+    "row_groups": (lambda label: rows(td(label, "v")), lambda g: {"row_groups": (g,)}),
+    "top_heading": (lambda label: rows(th(label), td("v")), lambda g: {"relations": {"top_heading": g}}),
+    "left_heading": (lambda label: rows(th(label) + td("v")), lambda g: {"relations": {"left_heading": g}}),
+    "right_heading": (lambda label: rows(td("v") + th(label)),
+                      lambda g: {"relations": {"right_heading": g}}),
+    "up": (lambda label: rows(td(label), td("v")), lambda g: {"relations": {"up": g}}),
+    "down": (lambda label: rows(td("v"), td(label)), lambda g: {"relations": {"down": g}}),
+    "left": (lambda label: rows(td(label, "v")), lambda g: {"relations": {"left": g}}),
+    "right": (lambda label: rows(td("v", label)), lambda g: {"relations": {"right": g}}),
+}
+
+
+def check(kind: str, gold: str, page: str, md: int = 0) -> bool:
+    build, args = KINDS[kind]
+    return run("v", build(page), md, **args(gold))
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_blanks_dropped_or_added_cost_nothing_in_a_relation(kind):
+    assert check(kind, "Sample size b", "Sample sizeb")
+    assert check(kind, "Sample sizeb", "Sample size b")
+    assert check(kind, "Crude GMRs and PValues", "Crude GMRs andPValues")
+    assert check(kind, "Unadjusted HR (95% CI) P value", "Unadjusted HR(95%CI)Pvalue")
+    assert check(kind, "Sample size b", "Sample size b")
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_wrong_letter_in_a_relation_still_fails_at_no_budget(kind):
+    assert not check(kind, "P value", "R value")
+    assert not check(kind, "P value", "R valu")
+    assert not check(kind, "Sample size b", "Sample sizec")
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_blank_between_digits_stays_exact_in_a_relation(kind):
+    assert not check(kind, "10 20", "1020")
+    assert not check(kind, "1020", "10 20")
+    assert check(kind, "10 20", "10 20")
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_budget_of_a_relation_is_unchanged_beside_free_blanks(kind):
+    assert not check(kind, "P value", "R valuee")
+    assert check(kind, "P value", "Pvalue", md=0)
+    assert check(kind, "P value", "R value", md=1)
+
+
+def test_the_pivot_cell_with_a_dropped_blank_still_fails_at_no_budget():
+    page = rows(td("Sample sizeb"))
+    assert not run("Sample size b", page)
+    assert not run("Sample sizeb", rows(td("Sample size b")))
+    assert run("Sample size b", page, md=1)
+
+
+def test_a_dropped_blank_in_the_pivot_stays_a_fail_beside_a_free_locator():
+    page = rows(td("Sample sizeb"), td("v"))
+    assert not run("v", rows(td("Sample sizeb"), td("vv")), relations={"up": "Sample size b"})
+    assert run("v", page, relations={"up": "Sample size b"})
+
+
+def test_free_blanks_hold_through_a_neighbour_line():
+    page = rows(td("a<br>Sample sizeb"), td("v"))
+    assert run("v", page, relations={"up": "Sample size b"})
+
+
+def test_empty_and_end_sides_are_unchanged():
+    page = rows(td("v", ""))
+    t = TableCell("v", {}, 0, shapes={"right": "empty"})
+    assert table_cells.table_cell(t, views.html(page))[0]
+    t = TableCell("v", {}, 0, shapes={"right": "empty"})
+    assert not table_cells.table_cell(t, views.html(rows(td("v", "x"))))[0]
+
+
+def test_a_locator_in_a_math_form_is_still_found_as_before():
+    assert run("7", rows(th("$\\ce{2H2O}$"), td("7")), headings=("2H₂O",))
+    assert run("7", rows(th("$^{14}\\mathrm{C}$"), td("7")), relations={"top_heading": "¹⁴C"})

@@ -142,18 +142,31 @@ _TRAILING_NOTE = re.compile(r"<sup>\s*[A-Za-z*†‡§¶#]{1,3}\s*</sup>\s*$", r
 _BR = re.compile(r"<br\s*/?>", re.I)
 
 
-def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
+def _chain_cell(want: str, got: str, k: int, markup: str = "", locator: bool = False) -> bool:
     """Spec §9.3: the cell text `got` is the gold `want` as a whole within `k` edits at Words, read
     through the chain and its shared laws (quantity roles, units, exponents, signs, enclosed glyphs), not by
     the ratio on the fold. The verdict is a pure function of the three strings, so
     one table's many comparisons (each cell against the anchor, each neighbour, each section run) are computed
-    once per distinct pair."""
+    once per distinct pair. `locator`: the text is a relation's (a heading, a section, a row group, a
+    neighbour), which locates the cell and is not scored as content: a blank is free both ways
+    (`policy.RELATION`), except between digits."""
     # args.equiv: the test's own letters key the cache too
-    return _chain_cell_cached(want, got, k, markup, equiv.key())
+    return _chain_cell_cached(want, got, k, markup, locator, equiv.key())
 
 
 @functools.lru_cache(maxsize=65536)
-def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", declared: tuple | None = None) -> bool:
+def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: bool = False,
+                       declared: tuple | None = None) -> bool:
+    from omni_parse_bench.chain import policy
+
+    if _chain_cell_under(want, got, k, markup, None):
+        return True
+    # a locator is read a second time with blanks free: the first reading stands as it is (the relaxed
+    # rule set reads a math span's cells differently), the second only adds the passes of a free blank
+    return locator and _chain_cell_under(want, got, k, markup, policy.locator_rules(policy.RELATION))
+
+
+def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset[str] | None) -> bool:
     from omni_parse_bench import chain
 
     if markup and "<math" in markup:
@@ -161,14 +174,15 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", declared: 
         markup = views._MATH.sub(views._math, markup)
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
     gold = chain.tokens_of_gold(want, in_cell=True)
-    if chain.equal(gold, chain.tokens_of_output(page, in_cell=True), chain.WORDS, k):
+    if chain.equal(gold, chain.tokens_of_output(page, in_cell=True), chain.WORDS, k, rules=rules):
         return True
     # a footnote letter or symbol written as the cell's last superscript is not content (`2023<sup>a</sup>`),
     # as present's window leaves it
     bare = _TRAILING_NOTE.sub("", markup) if markup else markup
     return (
         bare != markup
-        and chain.equal(gold, chain.tokens_of_output(f"<div>{bare}</div>", in_cell=True), chain.WORDS, k)
+        and chain.equal(gold, chain.tokens_of_output(f"<div>{bare}</div>", in_cell=True), chain.WORDS, k,
+                        rules=rules)
     )
 
 
@@ -220,7 +234,7 @@ def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_di
     # its lines (`<br>`), aligned with the line the cell matched by (`_neighbour_ok`); a heading is read
     # whole.
     if kind.endswith("_heading") or anchor is None:
-        if any(_one_of(want, table.text[c], thr, raw, lines=False) for c in cells):
+        if any(_one_of(want, table.text[c], thr, raw, lines=False, locator=True) for c in cells):
             return ""
     elif any(_neighbour_ok(want, table.text[c], thr, raw, kind, table.text[rc], *anchor) for c in cells):
         return ""
@@ -244,7 +258,7 @@ def _neighbour_ok(want: str, got: str, thr: float, raw: str, kind: str, cell_got
     `5 50` joined by a space is one line. Above and below (`up`, `down`): the lines that touch, the last
     line of the cell and the first of the neighbour below it, the first line of the cell and the last of
     the neighbour above it."""
-    if _one_of(want, got, thr, raw, lines=False):
+    if _one_of(want, got, thr, raw, lines=False, locator=True):
         return True
     cell_lines = [x for x in cell_got.split("\n") if x.strip()]
     lines = [x for x in got.split("\n") if x.strip()]
@@ -257,13 +271,13 @@ def _neighbour_ok(want: str, got: str, thr: float, raw: str, kind: str, cell_got
             mine = len(cell_lines) - 1 if kind == "down" else 0     # the cell's line that touches it
             if not _one_of(cell, cell_lines[mine], cell_thr, cell_raw, lines=False):
                 return False
-        return _one_of(want, lines[edge], thr, raw, lines=False)
+        return _one_of(want, lines[edge], thr, raw, lines=False, locator=True)
     if whole:
-        return _one_of(want, got, thr, raw)
+        return _one_of(want, got, thr, raw, locator=True)
     for i, x in enumerate(cell_lines):
         if _one_of(cell, x, cell_thr, cell_raw, lines=False):
             j = i if len(lines) == len(cell_lines) else 0 if i == 0 else None
-            if j is not None and _one_of(want, lines[j], thr, raw, lines=False):
+            if j is not None and _one_of(want, lines[j], thr, raw, lines=False, locator=True):
                 return True
     return False
 
@@ -358,10 +372,12 @@ def _goes_on(a: tables.Table, b: tables.Table, kind: str) -> bool:
     return same and not b.column_headed
 
 
-def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) -> bool:
+def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True,
+            locator: bool = False) -> bool:
     """Whether cell text `got`, or one of its lines (unless `lines` is False), matches the folded `want`; or,
     given `raw` (the gold as written), is it with a hyphen a line broke after read kept or dropped
-    (`_hyphenated_cell`, the folded-string reading; the chain's wrap law alone decides)."""
+    (`_hyphenated_cell`, the folded-string reading; the chain's wrap law alone decides). `locator`: `want` is
+    a relation's text, read with blanks free (`_chain_cell`)."""
     parts = [x for x in {got, *(got.split("\n") if lines else ())} if x.strip()]
     # a line-broken hyphen is read by the chain's signed wrap law only, as `present` reads it:
     # no fallback of its own
@@ -371,9 +387,15 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True) 
     if markup:
         pieces = [markup, *(_BR.split(markup) if lines else ())]   # a line (<br>) is a reading of its own
         return any(
-            _chain_cell(raw or want, got, k, h) for h in dict.fromkeys(pieces) if _BR.sub("", h).strip()
+            _chain_cell(raw or want, got, k, h, locator)
+            for h in dict.fromkeys(pieces) if _BR.sub("", h).strip()
         )
-    return any(_chain_cell(raw or want, f, k) for f in parts)
+    return any(_chain_cell(raw or want, f, k, "", locator) for f in parts)
+
+
+def _located(want: str, got: str, thr: float, raw: str = "") -> bool:
+    """`_one_of` for a relation's text, which locates the cell: blanks free, except between digits."""
+    return _one_of(want, got, thr, raw, locator=True)
 
 
 def _in_order(want: Sequence[str], got: Sequence[str], max_diffs: int) -> bool:
@@ -390,7 +412,7 @@ def _greedy(want: Sequence[str], got: Sequence[str], max_diffs: int, wrapped: bo
         for n in range(len(want) - i, 0, -1):
             raw = " ".join(want[i:i + n])
             joined = _fold_cell(raw)
-            if _one_of(joined, g, _cell_threshold(joined, max_diffs), raw if wrapped else ""):
+            if _one_of(joined, g, _cell_threshold(joined, max_diffs), raw if wrapped else "", locator=True):
                 i += n
                 break
     return i == len(want)
@@ -414,15 +436,15 @@ def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
         # merge, in a second reading (the first still passes what it passed); another repeated row
         # (`Yes Yes`) is data. So a test that names `Yes` passes on a `Yes | Yes` row, which tests do not:
         # they name section labels.
-        runs = [run, tables.section(table, rc, repeated=lambda x: _one_of(want, x, thr, t.section))]
+        runs = [run, tables.section(table, rc, repeated=lambda x: _located(want, x, thr, t.section))]
         groups = [table.text[c] for c in tables.beside(table, rc) if tables.spanning_rows(table, c)]
         # Note: a section label printed on its own line above its row may fairly be written as that row's
         # first cell instead ("ADH-I intron 5 | 851 (703) | 306"): a long label set on a line of its own
         # still names the row below it.
         first = next((c for c in table.grid[min(table.covers[rc][0])] if c is not None), None)
         groups += [table.text[first]] if first is not None and first != rc else []
-        in_run = any(_one_of(want, " ".join(r[i:]), thr, t.section) for r in runs for i in range(len(r)))
-        if not in_run and not any(_one_of(want, g, thr, t.section) for g in groups):
+        in_run = any(_located(want, " ".join(r[i:]), thr, t.section) for r in runs for i in range(len(r)))
+        if not in_run and not any(_located(want, g, thr, t.section) for g in groups):
             out.append(f"not in the section {t.section!r} (nearest above: {' '.join(run) or 'none'!r})")
     return out
 

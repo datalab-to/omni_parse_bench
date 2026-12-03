@@ -16,6 +16,14 @@ may match by one of its lines (lines are made by `<br>`), and so may a neighbour
 footnote letter or symbol written as the cell's last superscript (`1,240<sup>a</sup>`), or a bracketed marker
 (`1,240 [1]`), is not content, as in `present` (cases cell-sup, cell-bracket). The test passes when one matching cell satisfies every stated role.
 
+The cell (`cell`) is content: it keeps every rule above. Every relation text is a locator, which finds the cell and
+is not scored as content: `headings`, `section`, `row_groups`, `top_heading`, `left_heading`, `right_heading` and the
+neighbours `up`, `down`, `left`, `right`. A blank the gold has and the page lacks, or the reverse, costs nothing in a
+locator (`Sample size b` over a header written `Sample sizeb`), except between two digits (`10 20` is not `1020`).
+Letters, digits, signs, units and marks keep their costs within `max_diffs`, and `{"empty": true}` and
+`{"end": true}` are unchanged (cases cell-locator-blanks, cell-locator-letter, cell-locator-digit-gap,
+cell-pivot-blank).
+
 - `up`, `down`, `left`, `right`: the neighbouring cell, or one of its lines (`5<br>50` is `5` and `50`, not
   `5 50`; case cell-neighbour-line). Beside the cell (`left`, `right`): any line of the neighbour when the cell
   matched whole or is one line; when it matched by line i of several, the neighbour's line i if it has as many
@@ -97,6 +105,8 @@ What the test ignores:
 | I | any heading cell above, not only the nearest | `5`, top_heading `Outer` | `<table><tr><th>Outer</th></tr><tr><th>Inner</th></tr><tr><td>5</td></tr></table>` | pass | `cell-top-heading-outer` |
 | I | a merged heading over the column | `5`, headings `Group` > `A` | B | pass | `cell-headings-merged` |
 | I | a heading written once beside an empty cell | `6`, headings `Group` > `B` | B[`<th colspan=2>Group</th>` → `<th>Group</th><th></th>`] | pass | `cell-headings-beside` |
+| I | blanks of a relation text dropped: a heading, section, row group or neighbour only locates the cell | `5`, headings `Sample size b` | `<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks` |
+| I | blanks of a relation text added | `5`, up `Sample sizeb` | `<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks-added` |
 | I | the section row above | `6`, section `Cohort 1` | C | pass | `cell-section` |
 | I | a data row that repeats a value does not hide the section above it | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>`] | pass | `cell-section-then-data` |
 | I | a letter edit beside a number | `Total 1,240` (md 1) | `<table><tr><td>Totel 1,240</td></tr></table>` | pass | `cell-letter-with-number` |
@@ -161,6 +171,9 @@ What it penalizes:
 | P | an image alone is an empty cell: alt text is not page text (law: alt_text_out) | `chart` | A[`1,240` → `<img alt='chart'>`] | fail | `cell-alt-only` |
 | P | each extra character costs a whole edit (law: N1) | `abcdefghij` (md 1) | `<table><tr><td>abcdefghijkl</td></tr></table>` | fail | `cell-insertions` |
 | P | a short gold: two extra characters are two edits (law: N1) | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | fail | `cell-short` |
+| P | a relation text with a changed letter: only blanks are free | `5`, headings `P value` | `<table><tr><td>R value</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'P value'` | `cell-locator-letter` |
+| P | a blank between two digits of a relation text stays exact (law: digit_runs) | `5`, headings `10 20` | `<table><tr><td>1020</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings '10 20'` | `cell-locator-digit-gap` |
+| P | the cell itself keeps its blanks: only relation texts are free | `Sample size b` | `<table><tr><td>Sample sizeb</td></tr></table>` | fail | `cell-pivot-blank` |
 | P | a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs) | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | fail | `cell-spacing` |
 <!-- /cases -->
 
