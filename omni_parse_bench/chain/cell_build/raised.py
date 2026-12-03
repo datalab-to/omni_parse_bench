@@ -150,31 +150,6 @@ def raised_run_token(t: Token) -> bool:
     )
 
 
-_LONE_RAISED_DIGIT = regex.compile(r"\$?\\?\(?\^\s*\{?\s*(\d)\s*\}?\s*\\?\)?\$?")
-
-
-def _lone_raised_digit(t: Token) -> bool:
-    """Whether `t` is one raised digit: `<sup>2</sup>`, `$^{2}$`, `²`."""
-    if t.cls == MARK and "sup" in t.markup:
-        return len(t.text) == 1 and t.text.isdigit()
-    if t.cls == SYM:
-        return t.text in _SUPERSCRIPTS[:10] and len(t.text) == 1
-    return t.cls == MATH and _LONE_RAISED_DIGIT.fullmatch(t.text) is not None
-
-
-def _raised_digit_after_word(tokens: list[Token], tok: int) -> bool:
-    """Whether the token `tok` is one raised digit glued to a standalone word (`ab²`, `Name<sup>1</sup>`):
-    the digit a gold `ab 2` writes after its blank, which is free beside it (M327)."""
-    from .words import _standalone_word
-
-    after = tokens[tok + 1] if tok + 1 < len(tokens) else None
-    more = after is not None and after.start == tokens[tok].end and _lone_raised_digit(after)
-    return (
-        _lone_raised_digit(tokens[tok]) and not more and tok > 0 and tokens[tok - 1].cls == WORD
-        and tokens[tok - 1].end == tokens[tok].start and _standalone_word(tokens, tok - 1)
-    )
-
-
 def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True) -> list[Cell]:
     """A blank beside a raised or lowered non-digit run (`Name <sup>b</sup>`, `p<sub>x</sub>`,
     `p$_{x}$`) is free from Cased on and one edit at Text, on either side, in gold or output, so
@@ -209,11 +184,6 @@ def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True)
             )
             if glued and not (res and res[-1].kind == "s"):
                 res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))
-        elif (
-            c.kind != "s" and (prev is None or prev.tok != c.tok) and _raised_digit_after_word(tokens, c.tok)
-            and not (res and res[-1].kind == "s")
-        ):
-            res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))
         res.append(c)
         nxt = out[x + 1] if x + 1 < len(out) else None
         if (

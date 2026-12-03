@@ -148,20 +148,3 @@ def test_the_closing_dollar_of_a_math_span_is_never_a_price_sign():
     assert not _agree(_CLOSED, True)
     assert not _agree(_CLOSED_WRONG, False)
     assert not _agree(_PRICES, True)
-
-
-_GLUED = [(f"{w} {d}", f"{w}{form}") for w in ("ab", "Name", "Fe", "x", "kg", "m") for d in "12"
-          for form in (f"<sup>{d}</sup>", f"$^{{{d}}}$", "¹²"[int(d) - 1] if d in "12" else d)]
-_GLUED_WRONG = [("ab 2", "ab$^{3}$"), ("ab 2", "ab³"), ("ab 1", "ab<sup>2</sup>"), ("ab 1", "ab¹²"),
-                ("ab 12", "ab¹²"), ("Name 1", "Name<sup>12</sup>")]
-
-
-@relation(HOLDS, domain=f"{len(_GLUED)} golds with a blank and a digit against the digit raised and glued to "
-                        f"its word, and {len(_GLUED_WRONG)} with another digit or a longer run")
-def test_a_raised_digit_glued_to_a_word_is_the_gold_digit_after_its_blank():
-    """A raised digit (`<sup>2</sup>`, `$^{2}$`, `²`) glued to a standalone word is the digit a gold writes
-    after a blank (`ab 2` meets `ab$^{2}$` and `ab²`, as it meets `ab <sup>2</sup>`), the gold's blank free
-    beside it, in every claim; a different digit and a longer raised run fail. [M327]
-    Why it matters for a score: the page set the digit raised against its word, the gold set it apart."""
-    assert not _agree(_GLUED, True)
-    assert not _agree(_GLUED_WRONG, False)

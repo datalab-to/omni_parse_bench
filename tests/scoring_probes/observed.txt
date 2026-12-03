@@ -73,7 +73,6 @@ text-exponent	pass
 text-superscript	pass
 text-sup-plain-digit	pass
 text-sup-after-word	pass
-text-sup-glued-after-word	pass
 text-math-plain-padded	pass
 text-math-plain-markup	pass
 text-math-plain-padded-word	pass
