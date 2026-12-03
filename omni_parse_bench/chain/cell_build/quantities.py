@@ -14,12 +14,13 @@ this module imports from; `units.py` never imports from this module.
 """
 from __future__ import annotations
 
+import dataclasses
 import unicodedata
 
 import regex
 
 from ...math import quantity
-from ...reading.reader import MATH, QTY, SPACE, SYM, Token
+from ...reading.reader import MATH, QTY, SPACE, SYM, WORD, Token
 from ..core import CASED, RANK, TEXT, WORDS, Cell, CellContext
 from ..cost import _script_glyph
 from .exponents import EXPONENT, glyph_exponents, protect_exponent_sign
@@ -348,3 +349,31 @@ def quantity_protection(
 _CURRENCY_SPACED_SIGN = regex.compile(
     r"(?:\p{Sc}|[A-Z]{3})[ \u00a0\u202f\u2009]?[-\u2212\uff0d\ufe63+\uff0b\u00b1][ \u00a0\u202f\u2009]\S"
 )
+
+
+def lowercase_code_after(tokens: list[Token], i: int) -> tuple[Token, tuple[int, ...]] | None:
+    """Signed v1.5k: at Words the letters of an ISO 4217 code fold with the rest, so a bare number followed by
+    a lowercase code (`30 usd`) is the quantity `30 USD`: the merged token and the indices it takes over."""
+    t = tokens[i]
+    num = t.canon.lstrip("+-\u2212\u00b1")
+    if not num or not num[-1].isdigit():
+        return None
+    if any(c.isalpha() or unicodedata.category(c) == "Sc" for c in t.canon):
+        return None
+    j = i + 1
+    gap = ""
+    if j < len(tokens) and tokens[j].cls == SPACE and tokens[j].text in (" ", "\u00a0"):
+        gap, j = tokens[j].text, j + 1
+    if j >= len(tokens) or tokens[j].cls != WORD:
+        return None
+    w = tokens[j]
+    if len(w.text) != 3 or not w.text.islower() or w.text.upper() not in quantity.ISO4217:
+        return None
+    gap2 = j + 1 < len(tokens) and tokens[j + 1].cls == SPACE and tokens[j + 1].text in (" ", "\u00a0")
+    after = j + 1 + gap2
+    if after < len(tokens) and tokens[after].cls == QTY:
+        return None  # `8386 usd 2`: the code is the prefix of the number after it, as `8386 USD 2` reads
+    code = w.text.upper()
+    sign = t.canon[: len(t.canon) - len(num)]
+    merged = dataclasses.replace(t, text=t.text + gap + code, canon=sign + code + num, end=w.end)
+    return merged, tuple(range(i + 1, j + 1))

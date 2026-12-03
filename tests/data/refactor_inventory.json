@@ -178,6 +178,7 @@
     "split_lists"
    ],
    "omni_parse_bench.chain.cell_build.quantities": [
+    "lowercase_code_after",
     "quantity_cells",
     "quantity_protection",
     "signed_starts"
@@ -212,7 +213,9 @@
    ],
    "omni_parse_bench.chain.cell_build.spacing": [
     "BULLETS",
+    "blank_cells",
     "block_wrap",
+    "break_cells",
     "space_cells"
    ],
    "omni_parse_bench.chain.cell_build.units": [
@@ -231,6 +234,7 @@
    ],
    "omni_parse_bench.chain.cell_build.words": [
     "lower",
+    "mark_cells",
     "symbol_cells"
    ],
    "omni_parse_bench.chain.core": [

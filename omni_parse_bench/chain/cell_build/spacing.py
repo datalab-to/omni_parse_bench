@@ -10,11 +10,11 @@ import unicodedata
 from ...math import quantity
 from ...reading import reader
 from ...reading.reader import wraps
-from ..core import EXACT, Cell, CellContext
+from ..core import EXACT, RANK, TEXT, Cell, CellContext
 from ..cost import _script_glyph
-from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token
+from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .raised import raised_run_token, rejoined_mark
-from .units import binary_pm, unit_word
+from .units import binary_pm, signed_after_unit, unit_word
 from .roles import is_currency, merge_role, role_change
 
 
@@ -623,3 +623,106 @@ _OPENERS, _CLOSERS = "([{", ")]}"
 
 
 _INNER_OPEN, _INNER_CLOSE = frozenset("([{"), frozenset(")]}")
+
+
+def blank_cells(
+    out: list[Cell], ctx: CellContext, x: int, i: int, t: Token, group: int, seen: tuple | None
+) -> bool:
+    """The cells of a blank or a signed number after a unit (a Mathblank, a Mark blank, a space): True when it
+    emitted them, False when it did not."""
+    tokens, rules = ctx.tokens, ctx.rules
+    if t.cls == SPACE and "mathblank" in t.markup:
+        # free to insert, to delete and to match
+        out.append(Cell(" ", "s", i, start=False, end=False, free=True, group=group))
+        return True
+    if t.cls == SPACE and "mark_blank" in t.markup:
+        # a Mark read as the text view writes it: the blank is the Mark's own, never free
+        out.append(Cell(" ", "s", i, start=False, end=False, free=False, group=group))
+        return True
+    if t.cls == SPACE and "quantity_spec" in rules and signed_after_unit(tokens, i):
+        # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
+        out.append(Cell(" ", "e", i, start=True, end=True, free=False, group=group))
+        return True
+    if t.cls == SPACE:
+        space_cells(out, ctx, x, i, group, seen)
+        return True
+    return False
+
+
+def break_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int) -> bool:
+    """The cells of a break or a wrap token (a seam, a line-end hyphen, a block break, a wrap) at token `i`:
+    True when it emitted them, False when it did not."""
+    tokens, gold, rules, cased = ctx.tokens, ctx.gold, ctx.rules, ctx.cased
+    text = ctx.r >= RANK[TEXT]
+    if t.cls == BREAK and "row_windows" in rules and (seams := _seam_break(tokens, i)):
+        # B: one blank per seam; a seam beside punctuation, a bracket or a symbol is a blank beside
+        # punctuation: free (SP-W), as the blank between two blocks is
+        beside_punct = (
+            "space_charged" in rules and not gold
+            and not (
+                (tokens[i - 1].text[-1:].isalnum() or tokens[i - 1].text[-1:] in "-\u2010\u2011")
+                and tokens[i + 1].text[:1].isalnum()
+            )  # (a hyphen before the seam is a broken word, not punctuation: the seam is charged)
+        )
+        out.extend(
+            Cell(" ", "s", i, start=False, end=False, free=beside_punct, group=group, seam=True)
+            for _ in range(seams)
+        )
+        return True
+    elif (
+        t.cls == BREAK and not gold and "space_charged" in rules and "wrap_edge" in rules
+        and _hyphen_seam(tokens, i)
+    ):
+        # the seam of two blocks after a hyphen is a blank, no Wrap: it costs what a table-cell
+        # seam costs
+        out.append(Cell(" ", "s", i, start=False, end=False, free=False, group=group, seam=True))
+        return True
+    elif t.cls == BREAK and gold and cased and _gold_wrap_rules(rules) and _gold_line_wrap(tokens, i - 1):
+        # the line break after a gold's line-end hyphen, as the page's Wrap
+        out.append(Cell(" ", "b", i, start=False, end="wrap_edge" not in rules, free=True, group=group))
+        return True
+    elif t.cls == SYM and gold and cased and _gold_wrap_rules(rules) and _gold_line_wrap(tokens, i):
+        # a Wrap is free in either direction: a gold's line-end hyphen is free to keep or
+        # drop
+        edge = "wrap_edge" not in rules
+        if tokens[i - 1].canon[-1:].isdecimal():
+            # O7: between digits the hyphen stays (a range keeps it); only the break is free
+            out.append(Cell("-", "c", i, start=False, end=False, free=False, group=group))
+        else:
+            out.append(Cell("-", "w", i, start=edge, end=edge, free=True, group=group))
+        return True
+    elif t.cls == BREAK:
+        free = cased and "break_free" in rules
+        # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
+        edge = not (not gold and "space_charged" in rules)
+        seam = 0 < i and tokens[i].block != tokens[i - 1].block
+        if (
+            free and seam and not gold and "space_charged" in rules and i + 1 < len(tokens)
+            and tokens[i - 1].text[-1:].isalnum() and tokens[i + 1].text[:1].isalnum()
+        ):
+            # (later than W2,): the seam of two blocks between letters or digits is a
+            # blank the page inserted, charged like a table-cell seam; a line break (`<br>`) stays free
+            free = False
+        out.append(Cell(" ", "b", i, start=edge, end=edge, free=free, group=group, block=seam))
+        return True
+    elif t.cls == WRAP and t.canon.endswith(" "):
+        # a word broken at a hyphen and a space on one line: free from Cased on, an edit at Text
+        if cased and "wrap_free" in rules:
+            edge = "wrap_edge" not in rules
+            out.append(Cell("-", "w", i, start=edge, end=edge, free=True, group=group))
+            out.append(Cell(" ", "b", i, start=False, end=edge, free=True, group=group))
+        else:
+            out.append(
+                Cell("-", "c", i, start=True, end="quantity_spec" in rules, free=False, group=group)
+            )
+            out.append(Cell(" ", "b", i, start=False, end=True, free=False, group=group))
+        return True
+    elif t.cls == WRAP:
+        if text and not gold and "wrap_free" in rules:
+            edge = "wrap_edge" not in rules  # a window neither starts nor ends at the wrap's hyphen
+            out.append(Cell("-", "w", i, start=edge, end=edge, free=True, group=group))
+        else:
+            out.append(Cell("-", "c", i, start=True, end=False, free=False, group=group))
+            out.append(Cell(" ", "b", i, start=False, end=True, free=False, group=group))
+        return True
+    return False

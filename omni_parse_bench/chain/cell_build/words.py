@@ -15,7 +15,8 @@ from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, 
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .exponents import exp_context
 from .lists import in_math_bracket
-from .units import signed_after_unit
+from .raised import no_alnum_or_raised, raised_run, sup_digits
+from .units import between_digits, signed_after_unit
 from .roles import glued, inside_word, sign_of_word
 from .spacing import BULLETS, block_wrap
 
@@ -423,3 +424,90 @@ def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
         prev.cls == WORD or (prev.cls == SYM and (prev.text in glyphs or prev.text in _SUBSCRIPTS))
         or (prev.cls == QTY and prev.canon[-1:].isdigit())
     )
+
+
+def mark_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int) -> bool:
+    """The cells of a Mark token (a raised glyph, a superscript digit run or a glued mark) at token `i`:
+    True when it emitted them, False when it did not."""
+    tokens, gold, rules, cased, keep_marks = ctx.tokens, ctx.gold, ctx.rules, ctx.cased, ctx.keep_marks
+    if (
+        not gold
+        and t.cls == MARK
+        and "space_charged" in rules
+        and "quantity_spec" in rules
+        and not keep_marks
+        and t.text
+        and no_alnum_or_raised(t.text)
+        and i > 0
+        and ((tokens[i - 1].end == tokens[i].start and tokens[i - 1].cls not in (SPACE, BREAK))
+             or (i > 1 and tokens[i - 1].cls == SPACE and tokens[i - 2].cls not in (SPACE, BREAK)))
+    ):
+        # a raised non-digit glyph (`<sup>‡</sup>`) glued to the token before it
+        # is a Mark with a free blank before it: a gold `Name ‡` meets it at
+        # Cased/Words k0 and for one edit at Text (the glyph's Mark and the gold's plain symbol)
+        # at Text the run is the plain run of the same glyphs, glued as written
+        # (`2.61***` against `2.61$^{***}$`: no blank, equal cells); from Cased on the free blank and the
+        # free Mark cells stay (`Name ***`, `1.57<sup>***</sup> (0.83-2.98)`)
+        if cased and tokens[i - 1].cls != SPACE:
+            out.append(Cell(" ", "s", i, start=False, end=False, free=True, group=group))
+        for j, ch in enumerate(t.text):
+            out.append(
+                Cell(
+                    ch, "m" if cased else "c", i,
+                    start=j == 0, end=j == len(t.text) - 1, free=cased, group=group,
+                    touch=True,
+                )
+            )
+        return True
+    if (
+        t.cls == MARK
+        and cased
+        and "marks_free" in rules
+        and not keep_marks
+        # B20: a mark between digits is no space
+        and not (not gold and "quantity_spec" in rules and between_digits(tokens, i))
+        and not (
+            gold and "quantity_spec" in rules and raised_run(t.text)
+        )
+        and not ("quantity_spec" in rules and _isotope_mass(tokens, i))  # `<sup>14</sup>C`: exact digits
+    ):
+        if not gold and "sup_digits" in rules and sup_digits(tokens, i):
+            # a superscript digit after a letter may be a footnote mark (free to leave out) or the digit
+            # of a glued `m²` or `Leng¹`, which the gold reads as a digit: a free digit cell serves both
+            # a Mark inside a word costs one at every point
+            in_word = "space_charged" in rules and inside_word(tokens, i)
+            for x, d in enumerate(t.text):
+                out.append(
+                    Cell(
+                        _SUPERSCRIPTS[int(d)], "m", i,
+                        start=False, end=x == len(t.text) - 1, free=False, group=group,
+                    )
+                    if in_word else Cell(
+                        d, "d", i,
+                        start=False, end=x == len(t.text) - 1, free=True, group=group,
+                    )
+                )
+        elif (
+            not gold and "quantity_spec" in rules and raised_run(t.text)
+        ):
+            # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own
+            # reading): the page's, free to leave out
+            for x, d in enumerate(t.text):
+                out.append(
+                    Cell(d, "m", i, start=x == 0, end=x == len(t.text) - 1, free=True, group=group)
+                )
+        elif (
+            not gold and "quantity_spec" in rules and t.text.isdecimal() and len(t.text) <= 2
+            and (i == 0 or tokens[i - 1].cls in (SPACE, BREAK))
+        ):
+            # a raised digit that opens its text (`<sup>2</sup> Contact us`) is the glyph `²` the gold
+            # writes, free to leave out as a page's footnote mark is
+            for x, d in enumerate(t.text):
+                out.append(
+                    Cell(
+                        _SUPERSCRIPTS[int(d)], "m", i,
+                        start=x == 0, end=x == len(t.text) - 1, free=True, group=group,
+                    )
+                )
+        return True
+    return False
