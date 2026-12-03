@@ -17,7 +17,7 @@ import unicodedata
 import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
-from test_properties import TESTS
+from support.answers import TESTS
 
 from metamorphic.common import HOLDS, escaped, every_real_test, passes, relation
 from omni_parse_bench.reading.normalize import fold

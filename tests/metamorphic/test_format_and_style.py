@@ -7,7 +7,7 @@ from itertools import zip_longest
 
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
-from test_properties import MARK, WORD
+from support.strategies import MARK, WORD
 
 from metamorphic.common import (HOLDS, NUMBER, TEXT, escaped, more_evidence, passes,
                                 relation)

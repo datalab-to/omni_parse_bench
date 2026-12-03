@@ -12,8 +12,9 @@ import unicodedata
 
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
-from test_invariants import answer, fixture_tests
-from test_properties import MARK, TESTS, WORD
+from support.answers import answer, fixture_tests
+from support.answers import TESTS
+from support.strategies import MARK, WORD
 
 from metamorphic.common import (HOLDS, TEXT, escaped, every_real_test, is_exact, passes, relation,
                                 text_strings)

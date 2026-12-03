@@ -6,10 +6,7 @@ alphanumerics the text fold leaves alone (no placeholder character can be swappe
 import pytest
 
 from omni_parse_bench import chain
-
-
-def found(gold: str, out: str, point: str, k: int = 0) -> bool:
-    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
+from support.matching import found
 
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])

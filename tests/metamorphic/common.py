@@ -14,8 +14,8 @@ import types
 from pathlib import Path
 
 import pytest
-from test_invariants import answer
-from test_properties import LIVE, TESTS
+from support.answers import answer
+from support.answers import LIVE, TESTS
 
 from omni_parse_bench import data
 from omni_parse_bench.reading import views

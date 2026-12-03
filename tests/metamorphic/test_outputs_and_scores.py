@@ -9,8 +9,8 @@ import types
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from test_invariants import answer
-from test_properties import TESTS
+from support.answers import answer
+from support.answers import TESTS
 
 from metamorphic.common import HOLDS, relation
 from omni_bench_core.errors import SystemFailed

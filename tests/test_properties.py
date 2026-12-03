@@ -17,15 +17,14 @@ from __future__ import annotations
 
 import html as _html
 import itertools
-import os
 import re
 
 import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
-from test_invariants import DATASET, answer, fixture_tests
+from support.answers import LIVE, TESTS, answer
+from support.strategies import MARK, MARKS, WORD
 
-from omni_parse_bench import data
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.scorers import unit_tests as scorer
@@ -35,8 +34,6 @@ from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import numbers
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
-LIVE = bool(os.environ.get("OPB_DATASET")) and (DATASET / data.MANIFEST).exists()
-TESTS = scorer.check(data.read_manifest(DATASET)[1]) if LIVE else fixture_tests()
 HTML_TESTS = [t for t in TESTS if "html" in answer(t)]
 # A page_near_empty test's answer is a page with at most its limit of characters, which text around it would
 # spoil: the properties that add text around an answer leave it out.
@@ -44,12 +41,6 @@ SURROUNDABLE = [t for t in HTML_TESTS if not isinstance(t.params, empty_page.Pag
 INLINE_TESTS = [t for t in SURROUNDABLE if answer(t)["html"].startswith("<p>")]
 assert HTML_TESTS and INLINE_TESTS, "no html tests found: check tests/fixtures/invariants/ or OPB_DATASET"
 
-# Filler no test asks for, and the marks a page prints around its text. Note: no bare "$": two of them
-# around LaTeX-like text ("$ _ P < 0.05 $") read as math, as an OCR model's spaced "$ x_1 $" must.
-WORD = st.sampled_from(["lorem", "ipsum", "dolor", "amet", "sed", "ut", "Vel", "QUIS", "A7", "x9"])
-MARKS = ["$5.00", "$1,000", "US$5", "%", "____", "_", "x_1", "[1]", "...", "•", "—", "-",
-         "(", ")", "e.g.", "1,000", "12", "0.5", "&", "<", "¹", "ﬁ", " "]
-MARK = st.sampled_from(MARKS)
 TOKENS = st.lists(st.one_of(WORD, MARK), max_size=12)
 PARAGRAPH = TOKENS.map(" ".join)
 # Note: text in the same block as an answer is read with it, and three of the fold's documented rules read

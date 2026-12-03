@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from test_spec_scanner_regressions import found
+from support.matching import found
 
 
 @pytest.mark.parametrize("count", [199, 200, 201, 400])

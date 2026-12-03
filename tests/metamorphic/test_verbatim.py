@@ -413,7 +413,7 @@ def old_package(tmp_path_factory):
 def _cases(tests) -> list[tuple[dict, str]]:
     """Each loaded html test as its gold dict, on its own answer, the answer with its last character dropped,
     the answer with a word after it, and an empty page."""
-    from test_invariants import answer
+    from support.answers import answer
     out = []
     for t in tests:
         got = answer(t)

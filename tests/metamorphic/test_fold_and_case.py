@@ -9,7 +9,7 @@ import unicodedata
 
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
-from test_properties import TESTS
+from support.answers import TESTS
 
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, exact_case_tests,

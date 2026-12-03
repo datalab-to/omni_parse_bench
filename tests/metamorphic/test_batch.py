@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from hypothesis import assume, given
 from hypothesis import strategies as st
-from test_invariants import answer
+from support.answers import answer
 
 from metamorphic.common import CELL, HOLDS, NUMBER, ORDER, REPEAT, REPEAT_NUMBER, TEXT, relation
 from omni_parse_bench.reading import views
