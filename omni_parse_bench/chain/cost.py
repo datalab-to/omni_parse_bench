@@ -39,6 +39,13 @@ def _digits_agree(g: Cell, o: Cell) -> bool:
     return pair == {"n", "d"} and not (g.free or o.free)
 
 
+def _raised_is_digit(g: Cell, o: Cell) -> bool:
+    """The output's raised digit (a `<sup>` digit, a math script, a glyph; a Mark cell, or the free digit cell
+    a raised run is read as) is the gold's digit `g`."""
+    mark = o.sym.removesuffix(_APART)
+    return mark == g.sym or (mark in _SUPERSCRIPTS and _SUPERSCRIPTS.index(mark) == int(g.sym))
+
+
 def _same_raised(g: Cell, o: Cell) -> bool:
     """A superscript glyph of the gold and the output's raised digit (`<sup>2</sup>`, a Mark) are one
     superscript, at every point (a)."""
@@ -108,6 +115,13 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # a gold plain digit glued after letters may be an output raised digit (one edit at Text for
         # the run, v1.5 l.448; the Cased/Words reading is the same digit)
         return 0 if o.cont else 1
+    if (
+        g.kind == "n" and o.kind in ("m", "d") and g.start and g.end and len(g.sym) == 1 and g.sym.isdigit()
+        and "space_charged" in rules and not g.touch and (o.kind == "m" or o.free) and _raised_is_digit(g, o)
+    ):
+        # a gold that is one plain digit by itself (`a. 2 Au`, `1 Surat`) is the page's raised digit in that
+        # place, not a free footnote mark: the same digit, no edit
+        return 0
     if (
         g.kind == "n" and o.kind in ("d", "m") and (o.free or o.kind == "m") and g.touch and g.sym == o.sym
         and g.sym.isdigit() and "space_charged" in rules

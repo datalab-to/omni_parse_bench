@@ -80,6 +80,10 @@ What the test ignores:
 | I | with `exact_case`, an unchecked word in capitals is still the one mark | `[unchecked] No` (exact case) | `[UNCHECKED] No` | pass | `text-exact-case-unchecked` |
 | I | a raised digit is the plain digit (at Cased and Words) | `12` | `<p>1<sup>2</sup></p>` | pass | `text-exponent` |
 | I | a raised digit after a letter is the plain digit | `m2` | `m²` | pass | `text-superscript` |
+| I | a raised digit is the gold's plain digit in that place, not a free footnote mark | `a. 2 Au` | `<p>a. <sup>2</sup> Au</p>` | pass | `text-sup-plain-digit` |
+| I | a raised digit after a hyphen is the gold's digit | `iMyc-2` | `<p>iMyc-<sup>2</sup></p>` | pass | `text-sup-after-hyphen` |
+| P | a raised digit that is another digit than the gold's fails | `a. 2 Au` | `<p>a. <sup>3</sup> Au</p>` | fail | `text-sup-other-digit` |
+| I | a footnote mark the gold does not write stays free | `a. Au` | `<p>a. <sup>2</sup> Au</p>` | pass | `text-sup-unwritten-mark` |
 | I | two letters swapped, within 1 edit | `Total` (md 1) | `Toatl` | pass | `text-transposition` |
 <!-- /cases -->
 
@@ -280,6 +284,12 @@ a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and
 text-superscript). After a listed unit it is the unit's exponent, so a gold that leaves the exponent out is not found
 (`m` in `m<sup>2</sup>`; case text-sup-unit). A raised run of letters after a word (`Smith<sup>a</sup>`) is free as
 a footnote mark from Cased on, and a raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
+
+When the gold writes a plain digit by itself (one digit, not part of a longer number, `a. 2 Au`, `1 Surat`, `iMyc-2`), the page's raised digit in that place
+(`<sup>2</sup>`, `$^{2}$`, `\( ^{2} \)`, `²`) reads as that digit, not as a footnote mark to delete: it passes, and
+a raised digit that is another digit fails (case text-sup-plain-digit, text-sup-other-digit). A footnote mark the gold
+does not write is still free (case text-sup-unwritten-mark). A digit set after a standalone word (`Name 1`) keeps its
+own rule above.
 
 ## Comb fields
 

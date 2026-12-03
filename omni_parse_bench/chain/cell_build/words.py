@@ -506,10 +506,14 @@ def mark_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int) 
                 )
         elif (
             not gold and "quantity_spec" in rules and t.text.isdecimal() and len(t.text) <= 2
-            and (i == 0 or tokens[i - 1].cls in (SPACE, BREAK))
+            and (
+                i == 0 or tokens[i - 1].cls in (SPACE, BREAK)
+                or (tokens[i - 1].cls == SYM and tokens[i - 1].text == "-" and tokens[i - 1].end == t.start)
+            )
         ):
-            # a raised digit that opens its text (`<sup>2</sup> Contact us`) is the glyph `²` the gold
-            # writes, free to leave out as a page's footnote mark is
+            # a raised digit that opens its text (`<sup>2</sup> Contact us`) or follows a hyphen
+            # (`iMyc-<sup>2</sup>`) is the glyph `²` the gold writes,
+            # free to leave out as a page's footnote mark is
             for x, d in enumerate(t.text):
                 out.append(
                     Cell(

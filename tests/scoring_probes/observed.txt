@@ -57,6 +57,10 @@ text-exact-case-checkbox	pass
 text-exact-case-unchecked	pass
 text-exponent	pass
 text-superscript	pass
+text-sup-plain-digit	pass
+text-sup-after-hyphen	pass
+text-sup-other-digit	fail	[chain] 'a. 2 Au' not found within 0 edits at Words
+text-sup-unwritten-mark	pass
 text-transposition	pass
 ## text-blind
 text-exact-case-css-lower	pass
