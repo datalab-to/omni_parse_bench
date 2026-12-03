@@ -516,7 +516,7 @@ def mark_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int) 
             for x, d in enumerate(t.text):
                 out.append(
                     Cell(
-                        _SUPERSCRIPTS[int(d)], "m", i,
+                        (d if d in _SUPERSCRIPTS else _SUPERSCRIPTS[int(d)]), "m", i,
                         start=False, end=x == len(t.text) - 1, free=False, group=group,
                     )
                     if in_word else Cell(
