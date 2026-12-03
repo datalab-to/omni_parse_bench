@@ -13,6 +13,10 @@ FIXTURES = {
     "table-c": "<table><tr><th>A</th><th>B</th></tr><tr><td colspan=2>Cohort 1</td></tr>\n"
                "<tr><td rowspan=2>Male</td><td>5</td></tr><tr><td>6</td></tr></table>",
 }
+SPAN3 = ('<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr>'
+         '<tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>')
+SPAN4 = ('<table><tr><th></th><th>Male</th><th colspan="3">Analysis</th></tr><tr><th></th><th></th><th>chi2</th><th>df</th>'
+         '<th>P-value</th></tr><tr><td>Living status</td><td colspan="4">13.9<br>1<br>&lt; 0.001</td></tr></table>')
 A, B, C = (FIXTURES[k].replace("\n", "") for k in ("table-a", "table-b", "table-c"))
 
 
@@ -48,6 +52,10 @@ TABLES = [
         cell("cell-top-heading-outer", "I", "any heading cell above, not only the nearest", "5", "<table><tr><th>Outer</th></tr><tr><th>Inner</th></tr><tr><td>5</td></tr></table>", top_heading="Outer"),
         cell("cell-headings-merged", "I", "a merged heading over the column", "5", B, headings=["Group", "A"], show=show("B")),
         cell("cell-headings-beside", "I", "a heading written once beside an empty cell", "6", B.replace("<th colspan=2>Group</th>", "<th>Group</th><th></th>"), headings=["Group", "B"], show=show("B", "<th colspan=2>Group</th>", "<th>Group</th><th></th>")),
+        cell("cell-span-lines-per-column", "I", "a cell of k lines spanning k columns has line i under column i", "1", SPAN3, headings=["Analysis", "df"]),
+        cell("cell-span-lines-whole-span", "I", "a line of a spanning cell is under the heading that covers the whole span", "13.9", SPAN3, headings=["Analysis"]),
+        cell("cell-span-lines-other-column", "P", "a line of a spanning cell under another column than its own", "13.9", SPAN3, headings=["Analysis", "df"]),
+        cell("cell-span-lines-too-many", "P", "a spanning cell with more lines than columns is under no single column", "13.9", SPAN4, headings=["Analysis", "P-value"]),
         cell("cell-locator-blanks", "I", "blanks of a relation text dropped: a heading, section, row group or neighbour only locates the cell", "5", "<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>", headings=["Sample size b"]),
         cell("cell-locator-blanks-added", "I", "blanks of a relation text added", "5", "<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>", up="Sample sizeb"),
         cell("cell-locator-raised-digit", "I", "a raised digit glued to a heading word is the gold's digit there", "5", "<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>", headings=["Alleles (bp) 1"]),

@@ -8,7 +8,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
-from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.scorers.unit_tests import table_cells, text_claims
 
 
 def reads(gold: str, page: str) -> bool:
@@ -160,4 +160,36 @@ def test_a_break_between_two_numbers_is_the_gold_blank():
             assert not reads(f"AB {a}{b} CD", page), (gold, page)
             changed = page.replace(f"{b} CD", f"{b + 1} CD")
             assert not reads(gold, changed), (gold, changed)
+    check()
+
+
+@relation(HOLDS, domain="a cell spanning 2 to 5 columns with k lines of distinct numbers, k equal to, below and "
+                        "above the span, each line under every heading of the span, in the span's own column "
+                        "and in another one")
+def test_a_line_of_a_cell_spanning_columns_is_under_its_own_column_only():
+    """A cell that spans k > 1 columns and holds k lines has line i under column i only; with any other number
+    of lines, each line is under the heading that covers the whole span and under no single spanned column;
+    the whole text of a colspan cell stays under every spanned heading. [M310]
+    Why it matters for a score: a model that merges a table's columns into one cell cannot pass every column
+    of a gold by writing the lines of all of them in it, but a page that writes one value per column does."""
+    @given(st.integers(2, 5), st.integers(-1, 1), st.integers(100, 999))
+    def check(k, extra, base):
+        n = max(1, k + extra)
+        values = [str(base + 7 * i) for i in range(n)]
+        heads = [f"H{i}" for i in range(k)]
+        page = ("<table><tr><th></th>" + f'<th colspan="{k}">TOP</th></tr><tr><th></th>'
+                + "".join(f"<th>{h}</th>" for h in heads) + f'</tr><tr><td>r</td><td colspan="{k}">'
+                + "<br>".join(values) + "</td></tr></table>")
+
+        def holds(cell, headings):
+            return passes(table_cells.TableCell(cell, {}, 0, tuple(headings)), page)
+
+        for i, v in enumerate(values):
+            assert holds(v, ["TOP"]), (page, v)
+            for j, h in enumerate(heads):
+                if n == 1:
+                    assert holds(v, ["TOP", h]), (page, v, h)     # a single line is the whole cell
+                else:
+                    assert holds(v, ["TOP", h]) == (n == k and i == j), (page, v, h)
+        assert not holds(str(base + 7 * n), ["TOP"]), page
     check()

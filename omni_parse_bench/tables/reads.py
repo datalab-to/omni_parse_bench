@@ -35,13 +35,14 @@ def heading(table: Table, cell: Cell, direction: Direction) -> frozenset[Cell]:
     return frozenset((headings or ends) - {cell})
 
 
-def above(table: Table, cell: Cell) -> list[Cell]:
-    """The cells over `cell`'s columns, top to bottom. An empty slot in a section row (`label_rows`)
-    reads as the row's label: a section header written as its label and empty cells. Any other empty
-    slot reads as the nearest non-empty cell to its left in its row: a heading over several columns
-    written once, beside empty cells, as a printed table shows a merged heading."""
+def above(table: Table, cell: Cell, cols: tuple[int, ...] | None = None) -> list[Cell]:
+    """The cells over `cell`'s columns (or over `cols`, some of them), top to bottom. An empty slot in a
+    section row (`label_rows`) reads as the row's label: a section header written as its label and empty
+    cells. Any other empty slot reads as the nearest non-empty cell to its left in its row: a heading over
+    several columns written once, beside empty cells, as a printed table shows a merged heading."""
     labels = table.labels
-    rows, cols = table.covers[cell]
+    rows, own = table.covers[cell]
+    cols = own if cols is None else cols
     out: list[Cell] = []
     for r in range(min(rows)):
         for c in cols:
@@ -50,6 +51,14 @@ def above(table: Table, cell: Cell) -> list[Cell]:
                 x = labels[r] if r in labels else _filled(table, ((r, j) for j in range(c - 1, -1, -1)))
             if x is not None and x != cell and x not in out: out.append(x)
     return out
+
+
+def above_all(table: Table, cell: Cell) -> list[Cell]:
+    """The cells over every column `cell` covers (the headings that cover its whole span), top to bottom."""
+    cols = table.covers[cell][1]
+    first = above(table, cell, cols[:1])
+    rest = [set(above(table, cell, cols[i:i + 1])) for i in range(1, len(cols))]
+    return [x for x in first if all(x in r for r in rest)]
 
 
 def beside(table: Table, cell: Cell) -> list[Cell]:

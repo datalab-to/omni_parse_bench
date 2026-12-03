@@ -477,13 +477,48 @@ def _greedy(want: Sequence[str], got: Sequence[str], max_diffs: int, wrapped: bo
     return i == len(want)
 
 
+def _line_pieces(text: str) -> list[str]:
+    """The non-blank lines of a cell as `_one_of` reads them (each a string that carries its markup when the
+    cell has any): by the cell's markup when it has any, else by its text."""
+    markup = getattr(text, "html", "")
+    if not markup:
+        return [x for x in _lines_of(text) if x.strip()]
+    out = []
+    for h in _LINE.split(markup):
+        if _LINE.sub("", h).strip():
+            line = tables.CellText(re.sub(r"<[^>]*>", "", h))
+            line.html = h
+            out.append(line)
+    return out
+
+
+def _heading_cells(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[list[tables.Cell]]:
+    """The readings of the cells over `rc`, any one of which may hold the test's headings. A cell that
+    spans k > 1 columns and matches by one line of several (not as a whole) has its lines mapped to columns
+    by position when it has exactly k lines (line i is under column start + i); with any other count of lines
+    its lines sit only under the headings that cover its whole span, not under one spanned column."""
+    cols = table.covers[rc][1]
+    if len(cols) < 2:
+        return [tables.above(table, rc)]
+    cell = _fold_cell(t.cell)
+    thr = _cell_threshold(cell, t.max_diffs)
+    text = table.text[rc]
+    lines = _line_pieces(text)
+    if len(lines) < 2 or _one_of(cell, text, thr, t.cell, lines=False):
+        return [tables.above(table, rc)]
+    if len(lines) != len(cols):
+        return [tables.above_all(table, rc)]
+    return [tables.above(table, rc, cols[i:i + 1]) for i, x in enumerate(lines)
+            if _one_of(cell, x, thr, t.cell, lines=False)]
+
+
 def _structure(t: TableCell, table: tables.Table, rc: tables.Cell) -> list[str]:
     """Why the cell at `rc` isn't under `headings`, in `section` or in `row_groups`."""
     if not (t.headings or t.section or t.row_groups): return []
     out = []
-    over = [table.text[c] for c in tables.above(table, rc)]
     left = [table.text[c] for c in tables.beside(table, rc)]
-    if t.headings and not _in_order(t.headings, over, t.max_diffs):
+    if t.headings and not any(_in_order(t.headings, [table.text[c] for c in cells], t.max_diffs)
+                              for cells in _heading_cells(t, table, rc)):
         out.append(f"not under the headings {' > '.join(t.headings)!r}")
     if t.row_groups and not _in_order(t.row_groups, left, t.max_diffs):
         out.append(f"not in the row groups {' > '.join(t.row_groups)!r}")

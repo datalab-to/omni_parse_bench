@@ -183,6 +183,7 @@ def _text(td, markup: str | None = None) -> str:
 
 heading = tablereads.heading
 above = tablereads.above
+above_all = tablereads.above_all
 beside = tablereads.beside
 
 

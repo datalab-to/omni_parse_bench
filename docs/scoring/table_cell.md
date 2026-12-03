@@ -61,6 +61,10 @@ cell-locator-digit-letter, cell-pivot-blank).
   right edge, so its `left_heading` is the label at the right edge (cases cell-rtl-reading-order, cell-dir-rtl).
 - `headings`: these texts, in order, among the cells above the cell's column (any cell, `<td>` too). A merged
   heading, a repeated one, or one written once beside empty cells all count.
+  A cell that spans several columns and matches by one line of several (not by its whole text) has its lines
+  placed by position when it has exactly as many lines as columns (line i under column i); with any other number
+  of lines each line is under the headings that cover the whole span only, never under one spanned column (cases
+  cell-span-lines-per-column, cell-span-lines-whole-span, cell-span-lines-other-column, cell-span-lines-too-many).
 - `section`: the nearest section row above (a row of one label; one written in every cell counts when the gold names it, a row repeating another value is data), a row-spanning cell to the left, or the first
   cell of the row.
 - `row_groups`: these texts, in order, among the cells to the left in the cell's rows.
@@ -122,6 +126,10 @@ What the test ignores:
 | I | any heading cell above, not only the nearest | `5`, top_heading `Outer` | `<table><tr><th>Outer</th></tr><tr><th>Inner</th></tr><tr><td>5</td></tr></table>` | pass | `cell-top-heading-outer` |
 | I | a merged heading over the column | `5`, headings `Group` > `A` | B | pass | `cell-headings-merged` |
 | I | a heading written once beside an empty cell | `6`, headings `Group` > `B` | B[`<th colspan=2>Group</th>` → `<th>Group</th><th></th>`] | pass | `cell-headings-beside` |
+| I | a cell of k lines spanning k columns has line i under column i | `1`, headings `Analysis` > `df` | `<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>` | pass | `cell-span-lines-per-column` |
+| I | a line of a spanning cell is under the heading that covers the whole span | `13.9`, headings `Analysis` | `<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>` | pass | `cell-span-lines-whole-span` |
+| P | a line of a spanning cell under another column than its own | `13.9`, headings `Analysis` > `df` | `<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>` | fail | `cell-span-lines-other-column` |
+| P | a spanning cell with more lines than columns is under no single column | `13.9`, headings `Analysis` > `P-value` | `<table><tr><th></th><th>Male</th><th colspan="3">Analysis</th></tr><tr><th></th><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="4">13.9<br>1<br>&lt; 0.001</td></tr></table>` | fail | `cell-span-lines-too-many` |
 | I | blanks of a relation text dropped: a heading, section, row group or neighbour only locates the cell | `5`, headings `Sample size b` | `<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks` |
 | I | blanks of a relation text added | `5`, up `Sample sizeb` | `<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks-added` |
 | I | a raised digit glued to a heading word is the gold's digit there | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-raised-digit` |

@@ -915,6 +915,10 @@ cell-top-heading	pass
 cell-top-heading-outer	pass
 cell-headings-merged	pass
 cell-headings-beside	pass
+cell-span-lines-per-column	pass
+cell-span-lines-whole-span	pass
+cell-span-lines-other-column	fail	cells matching '13.9' found, but: not under the headings 'Analysis > df'
+cell-span-lines-too-many	fail	cells matching '13.9' found, but: not under the headings 'Analysis > P-value'
 cell-locator-blanks	pass
 cell-locator-blanks-added	pass
 cell-locator-raised-digit	pass
