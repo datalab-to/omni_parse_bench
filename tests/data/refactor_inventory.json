@@ -162,7 +162,14 @@
    "omni_parse_bench.chain.cell_build": [
     "cells"
    ],
-   "omni_parse_bench.chain.cell_build.exponents": [],
+   "omni_parse_bench.chain.cell_build.exponents": [
+    "EXPONENT",
+    "exp_context",
+    "glyph_exponents",
+    "glyph_marks",
+    "protect_exponent_sign",
+    "raised_exponent_pass"
+   ],
    "omni_parse_bench.chain.cell_build.forms": [],
    "omni_parse_bench.chain.cell_build.lists": [],
    "omni_parse_bench.chain.cell_build.quantity_cells": [],

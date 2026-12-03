@@ -13,7 +13,7 @@ from ...math import quantity
 from ...reading import normalize, reader
 from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
-from .exponents import _exp_context
+from .exponents import exp_context
 from .lists import _in_math_bracket
 from .units import _signed_after_unit
 from .roles import _glued, _inside_word, _sign_of_word
@@ -120,7 +120,7 @@ def _symbol_cells(
         ):
             if (
                 i == 0 or tokens[i - 1].cls != WORD or tokens[i - 1].end != t.start
-                or tokens[i - 1].text not in quantity.UNITS or _exp_context(tokens, i)
+                or tokens[i - 1].text not in quantity.UNITS or exp_context(tokens, i)
             ):
                 kind = "n"
         # a subscript digit after a letter is a digit of the word, `CO₂` is `CO2` from Cased

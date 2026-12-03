@@ -14,7 +14,7 @@ import regex
 from ...math import quantity
 from ...reading.reader import Token
 from ..core import CASED, RANK, WORDS, Cell
-from .exponents import _EXPONENT
+from .exponents import EXPONENT
 from .units import (
     _after_glued_pm,
     _decade,
@@ -54,7 +54,7 @@ def _quantity_cells(
         else (canon, "", "")
     )
     if r >= RANK[WORDS] and "quantity_spec" in rules:
-        head = _EXPONENT.sub(lambda m: "e", head)
+        head = EXPONENT.sub(lambda m: "e", head)
     if (
         "quantity_spec" in rules and r < RANK[CASED] and "/" in head
         and _glyph_after_integer(tokens, i, t, rules)

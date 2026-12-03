@@ -14,7 +14,7 @@ from ...reading.reader import MARK, MATH, QTY, SPACE, SYM, WORD, Token
 from .raised import _MATH_LETTER_EXPONENT, _raised_glyph_run, _raised_run
 
 
-def _raised_exponent_pass(
+def raised_exponent_pass(
     out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], pieces: list,
 ) -> None:
     """an output operand's raised digits are an exponent: one unit with the operand, never a free
@@ -95,10 +95,10 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
 
 
 # the marker of a scientific exponent (spec section 2.2)
-_EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")
+EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")
 
 
-def _exp_context(tokens: list[Token], i: int) -> bool:
+def exp_context(tokens: list[Token], i: int) -> bool:
     """the unit-exponent reading of a hyphen (token `i`) after a unit needs unit context: the unit
     is in a Quantity (after a Number) or in a run of 2+ units joined by a space, `\u00b7` or `/`. Elsewhere
     `X-d` is a code (`Room B-7`, standalone `m-2`) and its hyphen an ordinary edit."""
@@ -123,7 +123,7 @@ def _exp_context(tokens: list[Token], i: int) -> bool:
     return in_context
 
 
-def _protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
+def protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
     """Rule D: the hyphen between a listed unit, in its exact spelling, and ONE digit that ends the
     token is the sign of an exponent (`m-2`, `A-2`, `pL-8`), read as a Code or as an exponent: losing or
     adding it changes the value, so no edit touches it. Two digits (`A-12`), a letter after the digit
@@ -156,7 +156,7 @@ def _protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
             # a `/` after the digit is a unit separator only when a listed unit follows it (`m-2/s`); `T-1/E`
             # is a code
             continue
-        if not _exp_context(tokens, i):
+        if not exp_context(tokens, i):
             continue
         if (
             prev.text in quantity.RESERVED and i >= 3 and tokens[i - 2].cls == SPACE
@@ -170,7 +170,7 @@ def _exact_exponents(tokens: list[Token], sup: str) -> dict[int, tuple[str, dict
     """Spec exponent flattening law: a raised exponent (superscript glyphs, or a `<sup>` element) whose base
     is a number, a symbol or a closing bracket is printed, never flattened: its sign and digits are exact
     cells (token index -> (the printed text, digit -> printed digit)), at every level and k. After a letter
-    the exponent may flatten (`x⁻¹` is `x-1` at Cased and Words), and `_glyph_exponents` reads that case."""
+    the exponent may flatten (`x⁻¹` is `x-1` at Cased and Words), and `glyph_exponents` reads that case."""
     subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
     tables = {"sup": {str(d): g for d, g in enumerate(sup)}, "sub": {str(d): g for d, g in enumerate(subs)}}
     signs = {"sup": "\u207b", "sub": "\u208b"}
@@ -222,7 +222,7 @@ def _printed_cell(c: Cell, printed: str, table: dict[str, str]) -> str:
     return table.get(c.sym, c.sym)
 
 
-def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None:
+def glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None:
     """ at Text the printed form of a letter's negative exponent counts (`x⁻¹` is not `x-1`;
     a `<sup>-1</sup>` is the glyph form). The sign and digits of one are glyph cells here; at Cased and Words
     the folded reading is read, where the forms are equal."""
@@ -274,7 +274,7 @@ def _glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> Non
             out[x] = c._replace(sym=sup[int(c.sym)], kind="g", between=True, start=False)
 
 
-def _glyph_marks(pieces, tokens):
+def glyph_marks(pieces, tokens):
     """the page's raised digit written as glyphs (`Cases¹`) after a word that is no
     operand is a Mark, as `Cases<sup>1</sup>` is: the gold's plain digit meets it at the same price (one edit
     at Text, free from Cased on). An operand's exponent (`x² + y²`) stays what it is."""

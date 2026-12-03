@@ -16,7 +16,7 @@ from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, RANK, TEXT, WORDS, Cell, reader_r
 from ..cost import _script_glyph
 from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, Token
 from .raised import _raised_pair
-from .exponents import _glyph_exponents, _protect_exponent_sign
+from .exponents import glyph_exponents, protect_exponent_sign
 
 
 # `_mark_glue` only needs to try prefixes up to the longest known unit. Longer
@@ -73,8 +73,8 @@ def _quantity_protection(
                     and _signed_after_unit(tokens, c.tok - 1)
                 ):
                     out[x] = c._replace(between=True)
-        _protect_exponent_sign(tokens, out)
-        _glyph_exponents(tokens, out, r == RANK[TEXT])
+        protect_exponent_sign(tokens, out)
+        glyph_exponents(tokens, out, r == RANK[TEXT])
         _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
         _unit_character_words(tokens, out)
         # the tokens of a literal span that holds a TeX command (`\\alpha`): it is atomic, windows only at its
@@ -117,7 +117,7 @@ def _quantity_protection(
                     )
                     last = c.tok
                     while last + 1 < len(tokens) and _raised_pair(tokens[last], tokens[last + 1]):
-                        # the glyphs of one raised run (`m¹⁰`) are one token after `_glyph_marks`: the edge is
+                        # the glyphs of one raised run (`m¹⁰`) are one token after `glyph_marks`: the edge is
                         # after the run's last glyph
                         last += 1
                     # nor at the caret or brace that opens an exponent

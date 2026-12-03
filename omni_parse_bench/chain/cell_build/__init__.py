@@ -22,7 +22,7 @@ from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP,
 from .quantity_cells import _quantity_cells
 from .forms import _mark_runs, _raised_digits, _raised_numbers, _unit_exponent_letters, _word_glyph_digits
 from .raised import _free_raised_blanks, _no_alnum_or_raised, _raised_mark_touch, _raised_run, _sup_digits
-from .exponents import _glyph_marks, _raised_exponent_pass
+from .exponents import glyph_marks, raised_exponent_pass
 from .units import (
     _between_digits,
     _digit_run_cells,
@@ -116,7 +116,7 @@ def cells(
             # (at Text the blank is a counted edit and the pieces stay apart)
             pieces = _combining_blanks(pieces)
     if not gold and "space_charged" in rules and "quantity_spec" in rules and not keep_marks:
-        pieces = _glyph_marks(pieces, tokens)
+        pieces = glyph_marks(pieces, tokens)
     inside = _bracket_context(tokens) if "quantity_spec" in rules else None
     if inside is not None:
         inside = _math_brackets(inside, pieces)
@@ -330,7 +330,7 @@ def cells(
                 signed,
             )
     # The order of the post-passes is the contract; the dependencies that are known:
-    _raised_exponent_pass(out, tokens, gold, rules, pieces)
+    raised_exponent_pass(out, tokens, gold, rules, pieces)
     # `signed` and `mixed` hold integer offsets saved at emission: both passes run before any pass that
     # inserts or removes a cell ahead of them, first `_quantity_protection` (it inserts a spaced sign's
     # blank; tests/test_cell_offsets_after_insertion.py)
