@@ -656,6 +656,19 @@ fm-whole-paragraph	fail	['bold'] runs onto the text around the span
 fm-neighbour	fail	['bold'] runs onto the text around the span
 fm-neg-no-marks	fail	the output has no marks at all, so it cannot show that a mark is absent
 fm-ins	pass
+fm-inserted	pass
+fm-ins-both	pass
+fm-ins-none	pass
+fm-inserted-u	fail	the span lacks ['inserted']
+fm-inserted-sup	fail	the span lacks ['inserted']
+fm-inserted-caret	fail	the span lacks ['inserted']
+fm-inserted-del	fail	the span lacks ['inserted']
+fm-inserted-style	fail	the span lacks ['inserted']
+fm-neg-inserted-u	pass
+fm-neg-inserted	fail	the span carries ['inserted']
+fm-neg-ins-none-bold	fail	the output has no marks at all, so it cannot show that a mark is absent
+fm-neg-ins-none-underline	fail	the output has no marks at all, so it cannot show that a mark is absent
+fm-neg-inserted-evidence	pass
 fm-punct-inside	pass
 fm-punct-outside	pass
 fm-far-neighbour	pass

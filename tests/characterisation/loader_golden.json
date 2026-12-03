@@ -52,7 +52,7 @@
    "error": "ValueError: pg: test 'x': format's args are text and max_diffs only (no place, no exact_case): ['span']"
   },
   "fmt_settings/all": {
-   "error": "ValueError: pg: test 'x': format's settings are exactly {marks} (what the span carries) or {absent} (what it must not carry), a list of ('bold', 'italic', 'underline', 'strike', 'sup', 'sub'), not ['zz']"
+   "error": "ValueError: pg: test 'x': format's settings are exactly {marks} (what the span carries) or {absent} (what it must not carry), a list of ('bold', 'italic', 'underline', 'strike', 'sup', 'sub', 'inserted'), not ['zz']"
   },
   "la_dup/all": {
    "error": "ValueError: pg: test 'x': layout_absent's kinds repeat a label"
@@ -372,7 +372,7 @@
    "error": "ValueError: pg: test 'x': format's args are text and max_diffs only (no place, no exact_case): ['span']"
   },
   "fmt_settings/all": {
-   "error": "ValueError: pg: test 'x': format's settings are exactly {marks} (what the span carries) or {absent} (what it must not carry), a list of ('bold', 'italic', 'underline', 'strike', 'sup', 'sub'), not ['zz']"
+   "error": "ValueError: pg: test 'x': format's settings are exactly {marks} (what the span carries) or {absent} (what it must not carry), a list of ('bold', 'italic', 'underline', 'strike', 'sup', 'sub', 'inserted'), not ['zz']"
   },
   "la_dup/all": {
    "error": "ValueError: pg: test 'x': layout_absent's kinds repeat a label"

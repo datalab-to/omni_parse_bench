@@ -205,3 +205,69 @@ def test_unclosed_maths_openers_are_read_in_one_pass(opener):
 
 def test_an_unclosed_opener_before_a_closed_span_does_not_hide_it():
     assert "<sub" in marks.with_scripts("\\( stray and $V_1$")
+
+
+# --- `inserted`: read from `<ins>` only; `<ins>` is also underlined
+
+def _on(html: str, span: str = "total") -> frozenset[str]:
+    out = marks.read(html)
+    i = out.text.index(span)
+    return out.marks[i]
+
+
+def test_ins_is_inserted_and_still_underlined():
+    assert _on("the <ins>total</ins> due") == {"inserted", "underline"}
+
+
+@pytest.mark.parametrize("html", [
+    "the <u>total</u> due", "the <sup>total</sup> due", "the ^total due", "the <del>total</del> due",
+    'the <span style="text-decoration:underline">total</span> due', "the <mark>total</mark> due",
+])
+def test_nothing_but_ins_is_inserted(html):
+    assert "inserted" not in _on(html)
+
+
+def test_text_decoration_none_takes_off_the_underline_of_ins_not_the_insertion():
+    assert _on('the <ins style="text-decoration:none">total</ins> due') == {"inserted"}
+
+
+def test_inserted_runs_across_nested_and_crossed_marks():
+    assert _on("the <ins><b>total</b></ins> due") == {"inserted", "underline", "bold"}
+    # an end tag that crosses `<i>` closes the `<ins>` and puts the `<i>` back on
+    assert _on("the <i><ins>big</i> total</ins> due", "big") == {"italic", "inserted", "underline"}
+    assert _on("the <i><ins>big</i> total</ins> due", "total") == {"inserted", "underline"}
+
+
+def test_inserted_is_a_kind():
+    assert "inserted" in marks.KINDS
+
+
+# --- `inserted` is no evidence for the absent tests of the other kinds (ruling I1): their verdicts are the
+# parent's (c6fd90a) on every page
+
+OLD_KINDS = ("bold", "italic", "underline", "strike", "sup", "sub")
+
+
+@pytest.mark.parametrize("kind", OLD_KINDS)
+@pytest.mark.parametrize("html", [
+    '<p>the <ins style="text-decoration:none">total</ins> due</p>',                         # on the span
+    '<p>the total due</p><p><ins style="text-decoration:none">x</ins></p>',                 # elsewhere
+])
+def test_an_ins_with_no_underline_is_no_evidence_for_an_absent_test_of_an_old_kind(kind, html):
+    ok, why = marks.check(marks.read(html), "the ", "total", " due", (), (kind,))
+    assert not ok and "no marks at all" in why
+
+
+@pytest.mark.parametrize("kind", ["bold", "italic", "strike", "sup", "sub"])
+def test_a_plain_ins_is_evidence_as_the_underline_it_was(kind):
+    # as on the parent: `<ins>` elsewhere is an underline, and an underline is evidence
+    assert marks.check(marks.read("<p>the total due</p><p><ins>x</ins></p>"), "the ", "total", " due",
+                       (), (kind,))[0]
+
+
+def test_any_mark_is_evidence_for_an_absent_inserted_test():
+    for html in ("<p>the total due</p><p><b>x</b></p>",
+                 '<p>the total due</p><p><ins style="text-decoration:none">x</ins></p>'):
+        assert marks.check(marks.read(html), "the ", "total", " due", (), ("inserted",))[0]
+    ok, why = marks.check(marks.read("<p>the total due</p>"), "the ", "total", " due", (), ("inserted",))
+    assert not ok and "no marks at all" in why

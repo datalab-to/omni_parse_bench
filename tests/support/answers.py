@@ -18,7 +18,8 @@ from omni_parse_bench.scorers.unit_tests import verbatim
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "invariants"
 DATASET = Path(os.environ.get("OPB_DATASET", "")).expanduser()
-TAG = {"bold": "b", "italic": "i", "underline": "u", "strike": "s", "sup": "sup", "sub": "sub"}
+TAG = {"bold": "b", "italic": "i", "underline": "u", "strike": "s", "sup": "sup", "sub": "sub",
+       "inserted": "ins"}
 
 
 def fixture_tests() -> tuple[gold.Test, ...]:
