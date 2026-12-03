@@ -511,6 +511,10 @@ def _one_of(want: str, got: str, thr: float, raw: str = "", lines: bool = True,
     (`_hyphenated_cell`, the folded-string reading; the chain's wrap law alone decides). `locator`: `want` is
     a relation's text, read with blanks free (`_chain_cell`)."""
     parts = [x for x in {got, *(_lines_of(got) if lines else ())} if x.strip()]
+    k = getattr(thr, "k", 0)
+    # a hyphen that ends a source line of the cell is read as the page reads a wrap (`Me-\net`), as well
+    if (wrapped := getattr(got, "wrapped", "")) and _chain_cell(raw or want, got, k, wrapped, locator):
+        return True
     # a line-broken hyphen is read by the chain's signed wrap law only, as `present` reads it:
     # no fallback of its own
     k = getattr(thr, "k", 0)

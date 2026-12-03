@@ -63,6 +63,7 @@ TABLES = [
         text("text-currency-block-break", "I", "a paragraph break between a currency sign and its number is the gold's blank", "$ 422,091", "<p>$</p><p>422,091</p>"),
         text("text-leader-between-words", "I", "a leader run between two words is the gold's blank (M306)", "Excellent Line Regulation Typ. 0.02%/V", "<p>Excellent Line Regulation ..... Typ. 0.02%/V</p>"),
         text("text-leader-gold-dots", "I", "a gold that writes a dot run meets the page's, and the page's other interior run is its blank", "x... a b", "<p>x... a ... b</p>"),
+        text("text-wrap-cell-short-part", "I", "a hyphen at a line end of a table cell joins its word, a short second part too", "Meet", "<table><tr><td>Me-\net</td></tr></table>"),
         text("text-middot", "I", "middle dot as a decimal point", "2.3", "2·3"),
         text("text-leading-middot", "I", "a raised decimal point without a leading zero", "·2480550383", ".2480550383"),
         text("text-glued-dash", "I", "dashes glued to a number are a leader", "Revenue 5", "Revenue -----5"),

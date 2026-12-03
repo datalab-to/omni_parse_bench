@@ -82,6 +82,7 @@ What the test ignores:
 | I | a paragraph break between a currency sign and its number is the gold's blank | `$ 422,091` | `<p>$</p><p>422,091</p>` | pass | `text-currency-block-break` |
 | I | a leader run between two words is the gold's blank (M306) | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation ..... Typ. 0.02%/V</p>` | pass | `text-leader-between-words` |
 | I | a gold that writes a dot run meets the page's, and the page's other interior run is its blank | `x... a b` | `<p>x... a ... b</p>` | pass | `text-leader-gold-dots` |
+| I | a hyphen at a line end of a table cell joins its word, a short second part too | `Meet` | `<table><tr><td>Me-\net</td></tr></table>` | pass | `text-wrap-cell-short-part` |
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |
 | I | a raised decimal point without a leading zero | `·2480550383` | `.2480550383` | pass | `text-leading-middot` |
 | I | dashes glued to a number are a leader | `Revenue 5` | `Revenue -----5` | pass | `text-glued-dash` |

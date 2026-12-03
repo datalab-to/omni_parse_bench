@@ -71,6 +71,7 @@ def _parse(html: str) -> tuple[Table, ...]:
             in_thead = tr.find_parent("thead") is not None
             row = []
             for td in tr.find_all(["th", "td"], recursive=False):
+                wrapped = _wrapped_text(td)
                 _newlines_to_spaces(td)
                 # before the <br> tags below are read as newlines: the shared reader tells a line break from a
                 # newline
@@ -81,7 +82,8 @@ def _parse(html: str) -> tuple[Table, ...]:
                 # Note: rowspan="0" means "to the end of the table section".
                 to_end = isinstance(raw_rowspan, str) and raw_rowspan.strip() == "0"
                 rowspan = max(1, len(rows) - r) if to_end else _span(raw_rowspan)
-                row.append((_text(td, markup), rowspan, _span(td.get("colspan")), td.name == "th" or in_thead,
+                row.append((_text(td, markup, wrapped), rowspan, _span(td.get("colspan")),
+                            td.name == "th" or in_thead,
                             td.find(FIGURES) is not None))
             specs.append(row)
         if specs and (table := _grid(specs)):
@@ -106,6 +108,22 @@ def _newlines_to_spaces(td) -> None:
         if "\n" in node and not isinstance(node, Comment | Doctype | ProcessingInstruction | Declaration) \
                 and node.find_parent(["pre", "textarea"]) is None:
             node.replace_with(_NEWLINE.sub(" ", str(node)))
+
+
+_HYPHEN_NEWLINE = re.compile(r"(?<=[^\W\d_])[-\u2010\u00ad][ \t\r\f]*\n[ \t\r\n\f]*(?=[^\W\d_])")
+
+
+def _wrapped_text(td) -> str:
+    """The cell's markup with each hyphen that ends a source line kept as a hyphen and a newline, as the page
+    reads a line-end wrap (`Me-\net`), and every other raw newline a space; "" when the cell has no such
+    hyphen. `_newlines_to_spaces` reads that newline as a blank, which the wrap law of a flat `Me- et` does
+    not meet as it meets the wrap."""
+    html = td.decode_contents()
+    if not _HYPHEN_NEWLINE.search(html):
+        return ""
+    keep = "\ue000"
+    html = _HYPHEN_NEWLINE.sub(lambda m: m[0][0] + keep, html)
+    return _NEWLINE.sub(" ", html).replace(keep, "\n")
 
 
 def _column_headed(tag) -> bool:
@@ -167,6 +185,7 @@ class CellText(str):
     break the flattened text loses (`10<sup>5</sup>` is `10⁵`, not `105`; `<p>10</p><p>kg</p>` breaks between
     the number and its unit, as the page does)."""
     html: str = ""
+    wrapped: str = ""   # the markup with a line-end hyphen's raw newline kept (`Me-\net`), if any
 
 
 _SCRIPTS = re.compile(
@@ -174,13 +193,14 @@ _SCRIPTS = re.compile(
     re.I)
 
 
-def _text(td, markup: str | None = None) -> str:
+def _text(td, markup: str | None = None, wrapped: str = "") -> str:
     """A cell's text, read the way the page's text is (`views.text`): inputs, alt text and math. `markup`: the
     cell's inner HTML as written, when `td` has been changed since (its `<br>` tags read as newlines)."""
     s = td.decode_contents()
     out = CellText(views.text(s, alt=False).strip() or views.text(s).strip())
     if _SCRIPTS.search(markup if markup is not None else s):
         out.html = markup if markup is not None else s
+    out.wrapped = wrapped
     return out
 
 

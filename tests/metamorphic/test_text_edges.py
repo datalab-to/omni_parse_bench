@@ -112,3 +112,20 @@ def test_a_gold_with_its_own_dot_run_meets_the_page_leaders():
     to meet."""
     assert not _agree(_LEADERS, True)
     assert not _agree(_LEADERS_WRONG, False)
+
+
+_WRAPPED = [("Meet", "Me-\net"), ("Meet", "me-\net"), ("Moet", "Mo-\net"), ("Develop", "Deve-\nlop"),
+            ("develop", "de-\nvelop"), ("Developers", "Develop-\ners"), ("Meeting", "Meet-\ning"),
+            ("Mee", "Me-\ne"), ("Meet", "Me-\n et")]
+_WRAPPED_WRONG = [("Meat", "Me-\net"), ("Meet", "Me-\nat"), ("Me et", "Me-\net")]
+
+
+@relation(HOLDS, domain=f"{len(_WRAPPED)} words wrapped at a hyphen before a line end, capitalised or not, and "
+                        f"{len(_WRAPPED_WRONG)} with another letter or a blank")
+def test_a_table_cell_reads_a_line_end_wrap_as_the_page_reads_it():
+    """A hyphen that ends a source line of a cell (`<td>Me-\\net</td>`) joins its word as it does in the text
+    (`<p>Me-\\net</p>`): `Meet` is found by `present`, `order`, `repeat` and `table_cell` alike, with a
+    capitalised first part and a short second part (`et`); another letter or more text fails. [M325]
+    Why it matters for a score: the cell read the raw newline as a blank, and a flat `Me- et` is no wrap."""
+    assert not _agree([(g, f"<p>{p}</p>") for g, p in _WRAPPED], True)
+    assert not _agree([(g, f"<p>{p}</p>") for g, p in _WRAPPED_WRONG], False)
