@@ -83,6 +83,8 @@ The digits of a whole number (plain digits, with or without a unit after it) are
 
 A currency sign and its number split by a cell boundary or a block break (`<td>$</td><td>422,091</td>`, `<p>$</p><p>422,091</p>`) are the quantity the gold writes with a blank (`$ 422,091`), for every claim: the break is that blank, and it is not free, so a gold with no blank there (`$422,091`) still fails, as do another number and another currency sign. A `<br>` between them is no such break.
 
+A sign and its plain number split by a `<br>`, a paragraph, a div or a list item (`−<br>0.687`, `<p>+</p><p>5</p>`) are the signed number the gold writes with one blank (`− 0.687`, `+ 5`), for every claim and in a table cell, where a hyphen or an en dash is a sign as the reader reads it (T7). The break is that blank, and the blank of a sign costs one (SS1): a gold with no blank (`−0.687`) fails against the split at budget 0, as it does against `− 0.687`.
+
 ## Number notation: three spacing laws (rules `quantity_spec`, `digit_runs`)
 
 Spacing in the notation of a number is typography, free both ways, when it cannot change what a digit or a sign

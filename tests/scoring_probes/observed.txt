@@ -54,6 +54,7 @@ text-math-delimiters	pass
 text-unit-line-break	pass
 text-block-break-between-numbers	pass
 text-block-break-after-list-comma	pass
+text-break-after-sign	pass
 text-currency-cell-break	pass
 text-currency-block-break	pass
 text-leader-between-words	pass
@@ -107,6 +108,7 @@ text-currency-break-other-number	fail	[chain] '$ 422,091' not found within 0 edi
 text-block-break-numbers-glued	fail	[chain] 'AB 1214 CD' not found within 0 edits at Words
 text-block-break-numbers-changed	fail	[chain] 'AB 12 14 CD' not found within 0 edits at Words
 text-block-break-list-comma-glued	fail	[qty_atomic] '1,2' not found within 0 edits at Words
+text-break-after-sign-glued	fail	[qty_atomic] '−0.687' not found within 0 edits at Words
 text-leader-two-dots-between-words	fail	[chain] 'Excellent Line Regulation Typ. 0.02%/V' not found within 0 edits at Words
 text-leader-glued-no-blank	fail	[chain] 'ab' not found within 0 edits at Words
 text-leader-other-character	fail	[chain] 'a-b' not found within 0 edits at Words

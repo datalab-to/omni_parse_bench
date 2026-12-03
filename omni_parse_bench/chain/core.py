@@ -57,6 +57,7 @@ CHAIN_RULES = (
     "group_seam",
     "number_in_qty",
     "currency_join",
+    "sign_join",
 )
 
 

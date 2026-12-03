@@ -77,6 +77,7 @@ What the test ignores:
 | I | a source line break between a number and its unit matches the gold's blank | `50 W/kg` | `<p>50\nW/kg</p>` | pass | `text-unit-line-break` |
 | I | a paragraph break between two numbers is the gold's blank | `AB 12 14 CD` | `<p>AB 12</p><p>14 CD</p>` | pass | `text-block-break-between-numbers` |
 | I | a paragraph break after a list comma between numbers is the gold's blank | `1, 2` | `<p>1,</p><p>2</p>` | pass | `text-block-break-after-list-comma` |
+| I | a break between a sign and its number is the gold's blank (T7) | `− 0.687` | `<p>−<br>0.687</p>` | pass | `text-break-after-sign` |
 | I | a cell boundary between a currency sign and its number is the gold's blank | `$ 422,091` | `<table><tr><td>$</td><td>422,091</td></tr></table>` | pass | `text-currency-cell-break` |
 | I | a paragraph break between a currency sign and its number is the gold's blank | `$ 422,091` | `<p>$</p><p>422,091</p>` | pass | `text-currency-block-break` |
 | I | a leader run between two words is the gold's blank (M306) | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation ..... Typ. 0.02%/V</p>` | pass | `text-leader-between-words` |
@@ -142,6 +143,7 @@ What it penalizes:
 | P | a break is a blank: a gold with none between its digits fails | `AB 1214 CD` | `<p>AB 12</p><p>14 CD</p>` | fail | `text-block-break-numbers-glued` |
 | P | a changed digit across a paragraph break still fails | `AB 12 14 CD` | `<p>AB 12</p><p>15 CD</p>` | fail | `text-block-break-numbers-changed` |
 | P | a gold with no blank after its comma fails against the split | `1,2` | `<p>1,</p><p>2</p>` | fail | `text-block-break-list-comma-glued` |
+| P | a gold with no blank after its sign fails against the split (SS1) | `−0.687` | `<p>−</p><p>0.687</p>` | fail | `text-break-after-sign-glued` |
 | P | two dots between two words are no leader | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation .. Typ. 0.02%/V</p>` | fail | `text-leader-two-dots-between-words` |
 | P | a leader is a blank: a gold with none between its letters fails | `ab` | `<p>a.....b</p>` | fail | `text-leader-glued-no-blank` |
 | P | a leader where the gold has another character fails | `a-b` | `<p>a ..... b</p>` | fail | `text-leader-other-character` |

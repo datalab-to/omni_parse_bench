@@ -117,20 +117,25 @@ def _windows_read(
     whole: bool = False,
     rules: Iterable[str] | None = None,
 ) -> list[Window]:
-    """`_windows_read_base` with the currency join (`currency_break_number`) as an add-only reading: the
-    plain reading, a currency sign and its number apart, is always read; the windows of the joined reading
-    are added to it, so the join only turns a fail into a pass."""
+    """`_windows_read_base` with the currency join (`currency_break_number`) and the sign join
+    (`sign_break_number`) as add-only readings: the plain reading, a sign and its number apart, is always
+    read; the windows of the joined reading are added to it, so a join only turns a fail into a pass."""
     rules = rules_now() if rules is None else frozenset(rules)
-    found = _windows_read_base(gold, out, point, k, whole=whole, rules=rules - {"currency_join"})
-    has_sign = any(t.cls == SYM and len(t.text) == 1 and unicodedata.category(t.text) == "Sc" for t in out)
-    if "currency_join" not in rules or not has_sign:
-        return found
-    more = _windows_read_base(gold, out, point, k, whole=whole, rules=rules)
-    if whole:
-        return found or more
-    have = {(w.first, w.last, w.lo) for w in found}
-    extra = [w for w in more if (w.first, w.last, w.lo) not in have]
-    return sorted(found + extra, key=lambda w: (w.first, -w.last)) if extra else found
+    joins = frozenset({"currency_join", "sign_join"})
+    found = _windows_read_base(gold, out, point, k, whole=whole, rules=rules - joins)
+    has_sign = any(t.cls == SYM and len(t.text) == 1 for t in out)
+    for join in ("currency_join", "sign_join"):
+        if join not in rules or not has_sign:
+            continue
+        more = _windows_read_base(gold, out, point, k, whole=whole, rules=(rules - joins) | {join})
+        if whole:
+            found = found or more
+            continue
+        have = {(w.first, w.last, w.lo) for w in found}
+        extra = [w for w in more if (w.first, w.last, w.lo) not in have]
+        if extra:
+            found = sorted(found + extra, key=lambda w: (w.first, -w.last))
+    return found
 
 
 def _windows_read_base(
@@ -178,6 +183,7 @@ class _Reading(list):
     reading)."""
 
     literal: list | None = None
+    in_cell: bool = False  # the page is read as a table cell's text
     spaced: list | None = None  # a gold read with its spaced decimal separators kept (`tokens_of_gold`)
     folded: list | None = None
     folded_blanks: list | None = None  # the same, with the blanks of each span kept (plain text as math)
@@ -1145,6 +1151,7 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     read = _read_output(html, rules)
     tokens = _Reading(read)
     tokens.text = read.text
+    tokens.in_cell = in_cell
     if _STRIKE_HTML.search(html):
         bare_read = _read_output(html, rules | {"strike_free"})
         if bare_read.text != read.text:

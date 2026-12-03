@@ -1016,6 +1016,9 @@ _ALIKE += [("(n = 15)", "($ n=15 $)"), ("(n = 15)", "($ n=16 $)"), ("p < 0.05", 
            ("AB 12 14 CD", "AB 12<br>14 CD"), ("10 kg", "<p>10</p><p>kg</p>"),
            ("1, 2", "<p>1,</p><p>2</p>"), ("1; 2", "<p>1;</p><p>2</p>"), ("1: 2", "<p>1:</p><p>2</p>"),
            ("1.5, 2.5", "<p>1.5,</p><p>2.5</p>"), ("1,2", "<p>1,</p><p>2</p>"), ("1, 2", "<p>1,</p><p>3</p>"),
+           ("\u2212 0.687", "<p>\u2212<br>0.687</p>"), ("\u2212 0.687", "<p>\u2212</p><p>0.687</p>"),
+           ("+ 5", "<p>+<br>5</p>"), ("- 5", "<p>-</p><p>5</p>"), ("\u2013 0.40", "<div>\u2013</div><div>0.40</div>"),
+           ("\u22120.687", "<p>\u2212</p><p>0.687</p>"), ("\u2212 0.687", "<p>\u2212</p><p>0.688</p>"),
            ("$ 422,091", "<table><tr><td>$</td><td>422,091</td></tr></table>"),
            ("$422,091", "<table><tr><td>$</td><td>422,091</td></tr></table>"),
            ("$ 422,091", "<p>$</p><p>422,091</p>"), ("$ 422,091", "<p>$<br>422,091</p>"),
@@ -1043,6 +1046,7 @@ _ALIKE = [(g, f"<p>{p}</p>" if not p.startswith("<") else p) for g, p in _ALIKE]
                         "enclosed numerals, hyphen edges, a number inside a quantity, a raised digit inside a digit run, a "
                         "trailing currency after a grouped number, a signed exponent after a one-letter unit")
                         "trailing leaders, block breaks between numbers and after a list separator, a currency sign split from its number, "
+                        "trailing leaders, block breaks between numbers, after a list separator and after a sign, a currency sign split from its number, "
                         "enclosed numerals, hyphen edges, a number inside a quantity")
 def test_every_claim_reads_the_page_alike():
     """For a gold text and a page, `present` finds the text if and only if `repeat` counts at least one copy and

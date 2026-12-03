@@ -430,6 +430,58 @@ def currency_break_number(
         out[end] = out[end]._replace(num_edge=out[end].num_edge | 2)
 
 
+_SIGN_ALWAYS = {"\u2212": "-", "+": "+", "\uff0b": "+", "\u00b1": "\u00b1", "\u2213": "\u2213"}
+_SIGN_IN_CELL = {"-": "-", "\uff0d": "-", "\ufe63": "-"}
+_SIGN_OPENERS = frozenset("([{,;:=\uff08\uff1a\uff1b\uff0c")
+
+
+def sign_break_number(
+    out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str],
+) -> None:
+    """A sign and its plain number split by a break (`<br>`, a block break) is the signed number the gold
+    writes with one blank (`- 0.687` with a minus sign): the same cells as the gold's, a signed quantity and
+    the blank of SS1, which costs one and which no break between a sign and a number is free of (T7). The
+    signs are the ones the reader reads as a sign with a blank after them (minus, plus, plus-minus), and a
+    hyphen or an en dash only in a table cell. The gold with no blank (`-0.687`) still fails, as it does
+    against `- 0.687`."""
+    if gold or "sign_join" not in rules or "quantity_spec" not in rules or "qty_atomic" not in rules:
+        return
+    in_cell = getattr(tokens, "in_cell", False)
+    a = 0
+    while a < len(out) - 2:
+        sign, gap, first = out[a], out[a + 1], out[a + 2]
+        t0 = sign.tok
+        if not (
+            sign.kind == "c" and sign.start and sign.end and gap.kind == "b" and first.kind == "n"
+            and first.start and gap.tok == t0 + 1 == first.tok - 1
+            and tokens[t0].cls == SYM and tokens[gap.tok].cls == BREAK and tokens[first.tok].cls == QTY
+            and tokens[t0].cell == tokens[first.tok].cell
+        ):
+            a += 1
+            continue
+        ch = tokens[t0].text
+        canon = _SIGN_ALWAYS.get(ch) or (_SIGN_IN_CELL.get(ch) if in_cell else None)
+        num = tokens[first.tok].canon
+        before = out[a - 1] if a else None
+        if (
+            canon is None or not regex.fullmatch(r"\d+(?:[.,]\d+)*", num)
+            or not (before is None or before.kind == "b" or before.sym in _SIGN_OPENERS)
+        ):
+            a += 1
+            continue
+        end = a + 2
+        while end + 1 < len(out) and out[end + 1].tok == first.tok:
+            end += 1
+        if not out[end].end:
+            a += 1
+            continue
+        out[a:end + 1] = [
+            sign._replace(sym=canon + num, kind="q", start=True, end=False),
+            Cell("\u2423", "s", first.tok, False, True, False, sign.group),
+        ]
+        a += 2
+
+
 _CURRENCY_SPACED_SIGN = regex.compile(
     r"(?:\p{Sc}|[A-Z]{3})[ \u00a0\u202f\u2009]?[-\u2212\uff0d\ufe63+\uff0b\u00b1][ \u00a0\u202f\u2009]\S"
 )

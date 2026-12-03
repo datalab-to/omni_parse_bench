@@ -8,6 +8,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import repeat, table_cells, text_claims
 
 
@@ -256,4 +257,39 @@ def test_a_break_after_a_list_separator_between_numbers_is_the_gold_blank():
             assert not reads(gold, shape.format(a=a, s=sep, b=f"{b}1")), (gold, page)
             if sep != ";":  # the blank after a `;` is free (N3)
                 assert not reads(f"{a}{sep}{b}", page), (gold, page)
+    check()
+
+
+@relation(HOLDS, domain="signs minus (U+2212), plus and plus-minus, and the hyphen and en dash for a table cell, "
+                        "numbers of 1 to 4 digits with and without a decimal part, a `<br>`, `<p>`, `<div>` and "
+                        "`<li>` after the sign, in text and in a cell; a glued gold, another digit, another sign")
+def test_a_break_after_a_sign_is_the_gold_blank():
+    """A gold that writes a sign, one blank and a number (`− 0.687`, `+ 5`) passes on a page that puts a `<br>`, a
+    paragraph, a div or a list item between the sign and the number, for a present claim, in an order claim and
+    for a table cell (where a hyphen or an en dash is a sign too); a gold that writes no blank (`−0.687`) fails
+    at budget 0 and meets the page at budget 1, as it meets `− 0.687`; another digit and another sign fail. [M319]
+    Why it matters for a score: a page that breaks the line after a sign reads as the gold reads; a break is a
+    blank, and the blank of a sign still costs one when the gold has none."""
+    shapes = ("<p>{s}<br>{n}</p>", "<p>{s}</p><p>{n}</p>", "<div>{s}</div><div>{n}</div>",
+              "<ul><li>{s}</li><li>{n}</li></ul>")
+
+    def cell_reads(gold, page, k=0):
+        return table_cells.table_cell(table_cells.TableCell(gold, {}, k), views.html(f"<table><tr><td>{page}</td></tr></table>"))[0]
+
+    @given(st.sampled_from("−+±-–"), st.integers(1, 9999), st.booleans())
+    def check(sign, n, decimal):
+        num = f"{n}.5" if decimal else str(n)
+        gold = f"{sign} {num}"
+        for shape in shapes:
+            page = shape.format(s=sign, n=num)
+            if sign not in "-–":
+                assert reads(gold, page), (gold, page)
+                assert passes(text_claims.Order(gold, "x", 0), page + "<p>x</p>"), (gold, page)
+                assert not reads(f"{sign}{num}", page), (gold, page)
+                assert not reads(gold, shape.format(s=sign, n=f"{num}1")), (gold, page)
+            assert cell_reads(gold, page), (gold, page)
+            assert not cell_reads(f"{sign}{num}", page), (gold, page)
+            assert cell_reads(f"{sign}{num}", page, 1), (gold, page)
+            assert not cell_reads(gold, shape.format(s=sign, n=f"{num}1")), (gold, page)
+            assert not cell_reads(gold, shape.format(s="±" if sign != "±" else "+", n=num)), (gold, page)
     check()

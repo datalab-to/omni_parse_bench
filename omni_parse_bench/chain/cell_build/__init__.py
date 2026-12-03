@@ -5,7 +5,8 @@ import regex
 from ..core import CASED, POINTS, RANK, TEXT, WORDS, Cell, CellContext, rules_now
 from ...reading.reader import CONTENT, QTY, SYM, WORD, Token
 from .quantities import (
-    currency_break_number, lowercase_code_after, quantity_cells, quantity_protection, signed_starts,
+    currency_break_number, lowercase_code_after, quantity_cells, quantity_protection, sign_break_number,
+    signed_starts,
 )
 from .raised import free_raised_blanks, mark_runs, raised_mark_touch, word_glyph_digits
 from .raised_plain import raised_digits, raised_numbers
@@ -156,6 +157,8 @@ def cells(
     _mixed_seams(out, mixed)
     quantity_protection(out, tokens, gold, rules, r)
     currency_break_number(out, tokens, gold, rules)
+    if r >= RANK[CASED]:
+        sign_break_number(out, tokens, gold, rules)
     raised_mark_touch(out, tokens, gold, rules)
     _dash_and_code_flags(out, tokens, gold, rules)
     _phrase_script_starts(out, tokens, gold, rules)
