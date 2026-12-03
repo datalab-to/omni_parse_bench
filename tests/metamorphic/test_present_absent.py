@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -23,6 +25,13 @@ def strings() -> list[str]:
 
 def budget(x: str) -> int:
     return int(len(normalize.fold(x)) * text_claims.ABSENT_MAX_DIFFS_SHARE)
+
+
+@pytest.fixture(autouse=True)
+def _verdicts_only(monkeypatch):
+    """These relations read only verdicts: no failure here needs its `[rule]` named, which re-runs the match
+    once per rule (`text_claims._blame`) and took an hour on a few mark-heavy strings."""
+    monkeypatch.setenv("OPB_EXPLAIN", "0")
 
 
 def absent(x: str, md: int, page: str) -> bool:
