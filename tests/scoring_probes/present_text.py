@@ -63,6 +63,7 @@ TABLES = [
         text("text-exponent", "I", "a raised digit is the plain digit (at Cased and Words)", "12", "<p>1<sup>2</sup></p>"),
         text("text-superscript", "I", "a raised digit after a letter is the plain digit", "m2", "m²"),
         text("text-sup-plain-digit", "I", "a raised digit is the gold's plain digit in that place, not a free footnote mark", "a. 2 Au", "<p>a. <sup>2</sup> Au</p>"),
+        text("text-sup-after-word", "I", "a raised digit after a standalone word is the gold's digit there", "Name 1", "<p>Name <sup>1</sup></p>"),
         text("text-sup-after-hyphen", "I", "a raised digit after a hyphen is the gold's digit", "iMyc-2", "<p>iMyc-<sup>2</sup></p>"),
         text("text-sup-other-digit", "P", "a raised digit that is another digit than the gold's fails", "a. 2 Au", "<p>a. <sup>3</sup> Au</p>"),
         text("text-sup-unwritten-mark", "I", "a footnote mark the gold does not write stays free", "a. Au", "<p>a. <sup>2</sup> Au</p>"),

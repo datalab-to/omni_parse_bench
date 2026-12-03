@@ -666,7 +666,8 @@ def test_a_blank_after_a_semicolon_or_before_a_bracket_between_numbers_is_free(a
 def test_a_raised_digit_is_the_gold_plain_digit_in_that_place():
     """When the gold has a plain digit by itself (`a. 2 Au`, `1 Surat`), the output's raised digit in that place
     reads as that digit: it passes on `<sup>2</sup>`, `$^{2}$` and `²`, a raised digit that is another digit
-    fails, and a footnote mark the gold does not write (`a. Au` with `<sup>2</sup>`) is still free. [M301]
+    fails, and a footnote mark the gold does not write (`a. Au` with `<sup>2</sup>`) is still free; the same after a
+    standalone word and a blank (`Name 1` meets `Name <sup>1</sup>`; `Name 12` does not). [M301]
     Why it matters for a score: a verse or note number the page prints raised (`<sup>1</sup> Surat`) is the
     number the gold writes; deleting it as a footnote mark made the line fail on every system."""
     for d in string.digits:
@@ -680,3 +681,9 @@ def test_a_raised_digit_is_the_gold_plain_digit_in_that_place():
         # And after a hyphen (`iMyc-2`)
         assert passes(text_test(f"iMyc-{d}"), f"<p>iMyc-<sup>{d}</sup></p>"), d
         assert not passes(text_test(f"iMyc-{d}"), f"<p>iMyc-<sup>{other}</sup></p>"), d
+        # And after a standalone word and a blank (`Name 1`)
+        for form in (f"<sup>{d}</sup>", f"$^{{{d}}}$", SUPERSCRIPTS[int(d)]):
+            assert passes(text_test(f"Name {d}"), f"<p>Name {form}</p>"), (d, form)
+        assert not passes(text_test(f"Name {d}"), f"<p>Name <sup>{other}</sup></p>"), d
+        assert not passes(text_test(f"Name {d}2"), f"<p>Name <sup>{d}</sup></p>"), d
+        assert passes(text_test("Name"), f"<p>Name <sup>{d}</sup></p>"), d

@@ -30,7 +30,7 @@ H_ROWS = [  # tag H: (gold, output, min k at Text, min k at Words)
     ("H₂O", "H$_{2}$O", 0, 0),
     ("p 1", "p$_{1}$", 2, 1),  # a blank beside a lowered DIGIT run keeps today's rule
     ("Name ‡", "Name<sup>‡</sup>", 0, 0),  # SP-W: free at Text too
-    ("Name 1", "Name<sup>1</sup>", 2, 1),  # unchanged
+    ("Name 1", "Name<sup>1</sup>", 1, 1),  # the raised digit is the gold digit; the blank costs one
 ]
 
 
@@ -43,7 +43,7 @@ A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: 
     ('H₂O', 'H$_{2}$O', 0, 0, 0),
     ('p 1', 'p$_{1}$', 2, 1, None),
     ('Name ‡', 'Name<sup>‡</sup>', 0, 0, 0),  # SP-W
-    ('Name 1', 'Name<sup>1</sup>', 2, 1, None),
+    ('Name 1', 'Name<sup>1</sup>', 1, 1, None),
     ('Name <sup>‡</sup>', 'Name‡', None, None, None),
     ('Name‡', 'Name<sup>‡</sup>', 0, 0, 0),
     ('Name b', 'Name<sup>b</sup>', 1, 0, 0),

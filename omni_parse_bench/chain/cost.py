@@ -117,10 +117,12 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         return 0 if o.cont else 1
     if (
         g.kind == "n" and o.kind in ("m", "d") and g.start and g.end and len(g.sym) == 1 and g.sym.isdigit()
-        and "space_charged" in rules and not g.touch and (o.kind == "m" or o.free) and _raised_is_digit(g, o)
+        and "space_charged" in rules and (o.kind == "m" or o.free) and o.start and o.end
+        and _raised_is_digit(g, o)
     ):
         # a gold that is one plain digit by itself (`a. 2 Au`, `1 Surat`) is the page's raised digit in that
-        # place, not a free footnote mark: the same digit, no edit
+        # place, not a free footnote mark: the same digit, no edit (a run of
+        # several raised digits is not one digit)
         return 0
     if (
         g.kind == "n" and o.kind in ("d", "m") and (o.free or o.kind == "m") and g.touch and g.sym == o.sym
