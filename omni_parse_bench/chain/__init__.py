@@ -139,13 +139,14 @@ class _Reading(list):
     literal: list | None = None
     spaced: list | None = None  # a gold read with its spaced decimal separators kept (`tokens_of_gold`)
     folded: list | None = None
+    folded_blanks: list | None = None  # the same, with the blanks of each span kept (plain text as math)
     bare: list | None = None  # the page read without its struck-through text, when it has any
     # the document text the tokens' offsets point into (the cut readings re-read it)
     text: str = ""
     cuts: list | None = None  # the cut parts of its Codes, read once (`_cut_parts`)
 
 
-def windows(
+def _windows_paired(
     gold: list[Token],
     out: list[Token],
     point: str,
@@ -190,6 +191,77 @@ def windows(
             have.add((a, b))
             mapped.append(Window(a, b, w.cost, w.lo, w.hi))
     return sorted(found + mapped, key=lambda w: (w.first, -w.last))
+
+
+def windows(
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    k: int = 0,
+    *,
+    whole: bool = False,
+    rules: Iterable[str] | None = None,
+) -> list[Window]:
+    """Every window of `out` within `k` edits of `gold`, read at `point`: the paired and literal readings
+    (`_windows_paired`), and for a gold with no math the output's math spans read as they render too."""
+    found = _windows_paired(gold, out, point, k, whole=whole, rules=rules)
+    return _with_rendered_math(found, gold, out, point, k, whole, rules_now() if rules is None else rules)
+
+
+_RAISED = frozenset("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207a\u207b")
+
+
+def _same_span(folded: list[Token], starts: list[int], n: int) -> bool:
+    """Whether tokens n and n + 1 of a rendered reading are two tokens of one math span."""
+    if not 0 <= n < len(folded) - 1 or not (folded[n].math and folded[n + 1].math):
+        return False
+    return bisect.bisect_right(starts, folded[n].start) == bisect.bisect_right(starts, folded[n + 1].start)
+
+
+def _rendered_windows(
+    gold: list[Token], folded: list[Token], starts: list[int], point: str, k: int, whole: bool, rules,
+) -> list[tuple[int, int, Window]]:
+    """The windows of one rendered reading, as (first, last, window) placed on the paired tokens: a window
+    that ends inside a span, or on a math exponent the gold does not write, is left out."""
+    placed = []
+    for w in _windows_read(gold, folded, point, k, whole=whole, rules=rules):
+        if _same_span(folded, starts, w.first - 1) or _same_span(folded, starts, w.last):
+            continue  # a span is read whole or not at all
+        end = folded[w.last]
+        raised = end.text in _RAISED
+        written = gold[-1].text[-1:]
+        if end.math and end.cls == SYM and raised and not (written.isdigit() or written in _RAISED):
+            continue  # a math exponent the gold does not write is exact, not a free mark
+        a = max(bisect.bisect_right(starts, folded[w.first].start) - 1, 0)
+        b = max(bisect.bisect_right(starts, folded[w.last].end - 1) - 1, 0)
+        placed.append((a, b, Window(a, b, w.cost, w.lo, w.hi)))
+    return placed
+
+
+def _with_rendered_math(
+    found: list[Window], gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules,
+) -> list[Window]:
+    """Add-only: a gold with no math is also read against the output with each math span read as it renders
+    (`($ n=15 $)` is `(n=15)`, as `table_cell` reads a cell, Hunter 2026-12-03), once with the blanks TeX
+    drops
+    and once with the blanks the span's author wrote; the windows of those readings are placed on the paired
+    tokens by their offsets. A gold that holds math keeps its own reading (`_literal_for`)."""
+    if any(t.math for t in gold):
+        return found
+    starts = [t.start for t in out]
+    have = {(w.first, w.last) for w in found}
+    mapped = []
+    for folded in (getattr(out, "folded", None), getattr(out, "folded_blanks", None)):
+        if folded is None:
+            continue
+        placed = _rendered_windows(gold, folded, starts, point, k, whole, rules)
+        if whole and placed:
+            return found or [w for _, _, w in placed]
+        for a, b, w in placed:
+            if (a, b) not in have:
+                have.add((a, b))
+                mapped.append(w)
+    return sorted(found + mapped, key=lambda w: (w.first, -w.last)) if mapped else found
 
 
 # a page that may hold struck-through text: its tags, a strike overlay, a line-through style
@@ -831,7 +903,11 @@ def _literal_fold(tokens: list[Token], read) -> list[Token]:
     spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
     runs: list[list[int]] = []  # the literal tokens of each span (consecutive, math)
     for n, t in enumerate(read):
-        if t.math:
+        # a blank the span kept between two of its tokens belongs to it
+        if t.math or (
+            t.cls == SPACE and 0 < n < len(read) - 1 and read[n - 1].math and read[n + 1].math
+            and read[n - 1].start != read[n + 1].start
+        ):
             if runs and runs[-1][-1] == n - 1:
                 runs[-1].append(n)
             else:
@@ -888,6 +964,8 @@ def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     if "quantity_spec" in rules and "math_spans" in rules and any(t.cls == MATH for t in tokens):
         tokens.literal = _literal(tokens, _read_output(html, rules - {"math_spans"}))
         tokens.folded = _literal_fold(tokens, _read_output(html, (rules - {"math_spans"}) | {"math_fold"}))
+        blanked = _read_output(html, (rules - {"math_spans"}) | {"math_fold", "math_blanks"})
+        tokens.folded_blanks = _literal_fold(tokens, blanked)
     if page is not None:
         page[key] = tokens
     return tokens

@@ -158,7 +158,7 @@ TABLES = [
         folds("dollar-block", "a single-dollar span stops at a block", "<p>$a</p><p>b$</p>", "$a b$"),
         folds("dollar-br", "a `<br>` does not stop it", "<p>$x<br>_1$</p>", "x1"),
         folds("dollar-hug", "plain symbols hugging their dollars are math", "$p < 0.05$", "p < 0.05"),
-        folds("dollar-padded", "padded symbols are not", "$p < 0.05 $", "$p < 0.05 $"),
+        folds("dollar-padded", "padded symbols that are no formula are not", "$ 5 - 3 $", "$ 5 - 3 $"),
         folds("dollar-pad-page", "a padded word is math on a page that pads its math", "$ ab $ and $ x_1 $", "ab and x1"),
         folds("dollar-pad-alone", "but not on its own", "$ ab $", "$ ab $"),
         folds("dollar-prose", "three bare words are prose, not math", "$the quick brown fox$", "$the quick brown fox$"),

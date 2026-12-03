@@ -70,6 +70,18 @@ _CURRENCY_CODE = re.compile(r"(?:^|\s)[A-Z]{1,3}$")    # US$5, CA$5, R$5
 _LINE_END = re.compile(r"[\n\u2029]")
 
 
+# Note: a padded span of plain text that is a formula, operands around an operator and nothing else (`n=15`,
+# `256+320=576`, `p<0.05`): it renders as the text it is, with or without LaTeX markup (Hunter 2026-12-03).
+_OPERAND = r"[\w.,%()\[\]]+"
+_FORMULA = re.compile(rf"{_OPERAND}(?:\s*[=<>≤≥≠≈±+\u2212×÷/-]\s*{_OPERAND})+")
+_FORMULA_OPERATOR = re.compile(r"[=<>≤≥≠≈±]|\d\s*[+×÷]\s*\d")
+
+
+def _stray_currency(inner: str) -> bool:
+    """A body with no relation or sum of its own, which two prices could also write (`5 - 3`, `1,000 / 2`)."""
+    return _FORMULA_OPERATOR.search(inner) is None
+
+
 class Span(NamedTuple):
     start: int
     end: int
@@ -337,4 +349,6 @@ def _score(body: str, s: str, closer: int, pads: bool) -> tuple[float, bool]:
         return -3.0, False
     if hugs:
         return 2.0, True
+    if _FORMULA.fullmatch(inner) and not _stray_currency(inner):
+        return 1.0, True    # padded plain text that is a formula (`$ n=15 $`): math, as it renders (P4)
     return (1.0 if pads else -1.0), pads

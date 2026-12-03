@@ -49,7 +49,7 @@ def left(gold, page):
 
 ROLES = {"text": text, "cell": cell, "top_heading": top, "left_heading": left}
 # a raised charge after a closing bracket written in math keeps the bracket's printed-exponent cells: not yet one form
-KNOWN_GAPS = {("ferricyanide", "$[\\mathrm{Fe(CN)_6}]^{3-}$"), ("ferricyanide", "$\\ce{[Fe(CN)6]^3-}$")}
+KNOWN_GAPS: set = set()  # the two ferricyanide gaps closed with the rendered reading of math (P4)
 CASES = [
     pytest.param(name, gold, page, id=f"{name}|{page}",
                  marks=[pytest.mark.xfail(strict=True, reason="known gap")] if (name, page) in KNOWN_GAPS else [])

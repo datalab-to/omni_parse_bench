@@ -87,6 +87,9 @@ What the test ignores:
 | I | a raised digit after a letter is the plain digit | `m2` | `m²` | pass | `text-superscript` |
 | I | a raised digit is the gold's plain digit in that place, not a free footnote mark | `a. 2 Au` | `<p>a. <sup>2</sup> Au</p>` | pass | `text-sup-plain-digit` |
 | I | a raised digit after a standalone word is the gold's digit there | `Name 1` | `<p>Name <sup>1</sup></p>` | pass | `text-sup-after-word` |
+| I | plain text written as inline LaTeX, padded, is the text it renders | `(n = 15)` | `<p>($ n=15 $)</p>` | pass | `text-math-plain-padded` |
+| I | plain text with a TeX symbol written as inline LaTeX is the text it renders | `<0.40 to ≥0.30 g/L` | `<p>$ <0.40 to \ge0.30 g/L $</p>` | pass | `text-math-plain-markup` |
+| I | a raised `th` written in math is the text it renders | `on 15th June` | `<p>on 15$ ^{th} $ June</p>` | pass | `text-math-plain-raised` |
 | I | a hyphen is a word edge: the word after it is found alone | `Surgeon was killed` | `The Art-Surgeon was killed` | pass | `text-hyphen-edge` |
 | I | a hyphen is a word edge: the word before it is found alone | `Art` | `Art-Surgeon was killed` | pass | `text-hyphen-edge-start` |
 | I | a colon is a word edge too | `Surgeon was` | `Art:Surgeon was` | pass | `text-colon-edge` |
@@ -165,6 +168,7 @@ What it penalizes:
 | P | a case change that changes letters | `straße` | `STRASSE` | fail | `text-case-mapping` |
 | P | a space dropped between two letters costs an edit (law: SP-W) | `Total Due` | `TotalDue` | fail | `text-spacing` |
 | P | with `exact_case`, the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` (exact case) | `<img alt='Total'>` | fail | `text-exact-case-alt` |
+| P | a wrong digit inside the math fails | `(n = 15)` | `<p>($ n=16 $)</p>` | fail | `text-math-plain-wrong-digit` |
 | P | a hyphen is an edge on its own side only: a letter glued on the other side holds the word (law: word_edges) | `Surgeon` | `Art-Surgeons` | fail | `text-hyphen-edge-other-side` |
 | P | the word before a dropped hyphen is not an edge (law: word_edges) | `Surgeon was` | `ArtSurgeon was` | fail | `text-hyphen-dropped` |
 | P | an enclosed numeral is not another number | `② Further Growth` | `3 Further Growth` | fail | `text-enclosed-other-number` |
@@ -301,6 +305,7 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
 - one to three of `†`, `‡`, `*`, `§`, `¶` glued to the end of a word or number on the page (`Total†`, `5*`, case text-glued-footnote),
   free like a raised one (a symbol the gold writes stays text); between operands (`5*3`, case text-glued-footnote-between), alone, or opening a list item the
   symbol is text, and at Text it is kept;
+- plain text written as inline LaTeX is the text it renders, for `present` and every claim that finds text (`order`, `repeat`, `table_cell` alike): `($ n=15 $)` is `(n = 15)`, `$ <0.40 to \ge0.30 g/L $` is `<0.40 to ≥0.30 g/L`, `15$ ^{th} $` is `15th`. The span is read twice, with its blanks dropped as TeX does and with the blanks its author wrote, and either reading may match; a span padded inside its dollars whose body is a formula (a relation, or a sum of numbers) is math, where a padded body that two prices could write (`$ 5 - 3 $`) stays text. A wrong digit or letter inside the math fails, a math exponent the gold does not write is exact, and a gold that is itself math keeps the reading of [present-latex.md](present-latex.md) (cases text-math-plain-padded, text-math-plain-markup, text-math-plain-raised, text-math-plain-wrong-digit);
 - a mark written as raised TeX in a math span after a word (`cancer$^{\dagger}$`, `\(^{\S}\)`, `$cancer^{\P}$`; the commands `\dagger`, `\ddagger`, `\S`, `\P`, `\ast` or the glyph itself) is the raised mark, as `<sup>†</sup>` is (case text-tex-section-mark); a different mark is another mark, and a symbol that is not raised in running math (`$a \S b$`) stays a symbol;
 - a raised run with no digit, letters included (`Smith<sup>a</sup>`, `1<sup>st</sup>`), before or after a word: it
   is never a word, so it does not block a match that starts at the Thai, Lao or Khmer text after it.

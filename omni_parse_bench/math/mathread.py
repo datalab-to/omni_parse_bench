@@ -102,11 +102,12 @@ def _group_blanks(src: str) -> str:
     return "".join(out)
 
 
-def reading(src: str, group_blanks: bool = False) -> str:
+def reading(src: str, group_blanks: bool = False, keep_blanks: bool = False) -> str:
     """Port of `reader._math_reading`: the gold fold of one span. `group_blanks`: a blank inside
     a brace group is an ordinary blank the reading keeps (`\\underline{Global Agricultural}`)."""
     from ..reading import normalize
 
+    token = normalize.KEEP_BLANKS.set(keep_blanks)
     try:
         read = normalize._math_to_text(src)
         if group_blanks and read != src and (marked := _group_blanks(src)) != src:
@@ -115,6 +116,8 @@ def reading(src: str, group_blanks: bool = False) -> str:
                 read = with_blanks.replace(_GROUP_BLANK, " ")
     except Exception:
         return src
+    finally:
+        normalize.KEEP_BLANKS.reset(token)
     return read if read and read != src else src
 
 
@@ -331,7 +334,10 @@ def project_math(
         segs, found = segments(segs, across_markup, escaped)
         found = list(found)
         return [
-            (exponents(src := found.pop(0), reading(src)), (m - {builder._MATH_SEG}) | {builder._MATH_FOLD})
+            (
+                exponents(src := found.pop(0), reading(src, keep_blanks="math_blanks" in rules)),
+                (m - {builder._MATH_SEG}) | {builder._MATH_FOLD},
+            )
             if builder._MATH_SEG in m else (t, m)
             for t, m in segs
         ], []

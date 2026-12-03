@@ -115,7 +115,7 @@ def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     rules = frozenset(rules)
     # `math_fold`, `in_cell`, `math_reading`, `strike_free` and `spaced_separators` are reading markers, not
     # rules
-    markers = {"math_fold", "in_cell", "math_reading", "strike_free", "spaced_separators"}
+    markers = {"math_fold", "math_blanks", "in_cell", "math_reading", "strike_free", "spaced_separators"}
     if unknown := rules - set(RULES) - markers:
         raise KeyError(f"unknown rule {sorted(unknown)}; known: {RULES}")
     return rules

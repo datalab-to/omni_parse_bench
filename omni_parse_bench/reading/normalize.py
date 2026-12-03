@@ -8,6 +8,7 @@ and `read_math` (a text view's math spans, projected).
 """
 from __future__ import annotations
 
+import contextvars
 import functools
 import re
 import sys
@@ -685,11 +686,15 @@ def _root_or_bar(m) -> str:
     return _ROOTS[m.group(1)] + (m.group(2) or m.group(3))
 
 
+# the blanks a span's author wrote are kept: a reading of plain text written as math
+KEEP_BLANKS: contextvars.ContextVar[bool] = contextvars.ContextVar("math_keep_blanks", default=False)
+
+
 def _read(body: str) -> str:
     """A math span's body as the text it renders: letters and plain symbols as written, LaTeX converted."""
     inner = body.strip()
     if mathspans.LETTERS.fullmatch(inner): return inner
-    dense = mathspans.dense(body)
+    dense = re.sub(r"\s+", " ", inner) if KEEP_BLANKS.get() else mathspans.dense(body)
     if mathspans.SPACED_DIGITS.fullmatch(body): return dense
     if not mathspans.has_markup(body): return inner
     # a percent sign in a span is a percent sign (the page's `\%` was read plain before the span was found),

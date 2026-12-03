@@ -165,7 +165,7 @@ for both the text tests and the equation test. Its rules:
 | a single-dollar span stops at a block | `<p>$a</p><p>b$</p>` | `$a b$` | `dollar-block` |
 | a `<br>` does not stop it | `<p>$x<br>_1$</p>` | `x1` | `dollar-br` |
 | plain symbols hugging their dollars are math | `$p < 0.05$` | `p < 0.05` | `dollar-hug` |
-| padded symbols are not | `$p < 0.05 $` | `$p < 0.05 $` | `dollar-padded` |
+| padded symbols that are no formula are not | `$ 5 - 3 $` | `$ 5 - 3 $` | `dollar-padded` |
 | a padded word is math on a page that pads its math | `$ ab $ and $ x_1 $` | `ab and x1` | `dollar-pad-page` |
 | but not on its own | `$ ab $` | `$ ab $` | `dollar-pad-alone` |
 | three bare words are prose, not math | `$the quick brown fox$` | `$the quick brown fox$` | `dollar-prose` |

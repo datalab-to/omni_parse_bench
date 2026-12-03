@@ -14,6 +14,7 @@ from metamorphic.common import HOLDS, escaped, passes, relation
 from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import table_cells
+from omni_parse_bench.scorers.unit_tests import repeat as repeat_runner
 from omni_parse_bench.scorers.unit_tests import text_claims
 # ------------------------------------------------------------------------------------- fold steps
 
@@ -806,3 +807,35 @@ def test_an_enclosed_numeral_is_its_plain_number():
             assert cell_passes(cell_test(str(n)), rows_html([[td(g)]])), (n, g)
             assert cell_passes(cell_test(g), rows_html([[td(str(n))]])), (n, g)
             assert not cell_passes(cell_test(g), rows_html([[td(str(other))]])), (n, g)
+
+
+PLAIN_AS_MATH = [   # (the text the gold writes, its inline LaTeX, the same with a wrong digit or letter)
+    ("(n = 15)", "($ n=15 $)", "($ n=16 $)"),
+    ("(n = 15)", "($n=15$)", "($n=51$)"),
+    ("(n = 15)", "(\\( n=15 \\))", "(\\( m=15 \\))"),
+    ("<0.40 to ≥0.30 g/L", "$ <0.40 to \\ge0.30 g/L $", "$ <0.40 to \\ge0.31 g/L $"),
+    ("p < 0.05", "$p < 0.05 $", "$p < 0.06 $"),
+    ("channels 256 + 320 = 576 ok", "channels $ 256+320=576 $ ok", "channels $ 256+320=577 $ ok"),
+    ("on 15th June", "on 15$ ^{th} $ June", "on 15$ ^{st} $ June"),
+]
+
+
+@relation(HOLDS, domain="7 plain-text formulas written as `$ .. $`, `$..$`, `\\( .. \\)` or with a raised `th`, in present, "
+                        "order, repeat and a table cell, a wrong digit or letter inside the math")
+def test_plain_text_written_as_inline_latex_is_the_text_it_renders():
+    """A gold written as plain text (`(n = 15)`, `<0.40 to ≥0.30 g/L`, `15th`) is found in an output that writes the
+    same text as inline LaTeX (`($ n=15 $)`, `$ <0.40 to \\ge0.30 g/L $`), for `present`, `order`, `repeat` and a
+    `table_cell` cell alike; a wrong digit or letter inside the math still fails. [M309]
+    Why it matters for a score: a model that sets plain text in a math span has read the page; the page's text is
+    what the span renders."""
+    for gold, math, wrong in PLAIN_AS_MATH:
+        page, bad = f"<p>{math}</p>", f"<p>{wrong}</p>"
+        assert passes(text_test(gold), page), (gold, math)
+        assert not passes(text_test(gold), bad), (gold, wrong)
+        order = text_claims.Order("zzz", gold, 0)
+        assert passes(order, f"<p>zzz</p>{page}"), (gold, math)
+        assert not passes(order, f"<p>zzz</p>{bad}"), (gold, wrong)
+        assert passes(repeat_runner.Repeat(text_claims.Text(gold, 0), 1), page), (gold, math)
+        assert not passes(repeat_runner.Repeat(text_claims.Text(gold, 0), 1), bad), (gold, wrong)
+        assert cell_passes(cell_test(gold), rows_html([[td(math)]])), (gold, math)
+        assert not cell_passes(cell_test(gold), rows_html([[td(wrong)]])), (gold, wrong)
