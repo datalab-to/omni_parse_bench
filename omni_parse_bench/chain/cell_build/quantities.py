@@ -20,7 +20,7 @@ import regex
 
 from ...math import quantity
 from ...reading.reader import MATH, QTY, SPACE, SYM, Token
-from ..core import CASED, RANK, TEXT, WORDS, Cell
+from ..core import CASED, RANK, TEXT, WORDS, Cell, CellContext
 from ..cost import _script_glyph
 from .exponents import EXPONENT, glyph_exponents, protect_exponent_sign
 from .raised import raised_pair
@@ -30,17 +30,14 @@ from .words import lower
 
 def quantity_cells(
     out: list[Cell],
+    ctx: CellContext,
     i: int,
     t: Token,
-    tokens: list[Token],
-    rules: frozenset[str],
-    r: int,
-    cased: bool,
-    gold: bool,
     group: int,
     mixed: list[int],
 ) -> None:
     """The cells of an atomic quantity: sign or currency, number, blank and unit."""
+    tokens, rules, r, cased, gold = ctx.tokens, ctx.rules, ctx.r, ctx.cased, ctx.gold
     if _glyph_after_integer(tokens, i, t, rules):
         mixed.append(len(out))
         out.append(Cell(" ", "s", i, False, False, True, group))  # the implied boundary: a free blank

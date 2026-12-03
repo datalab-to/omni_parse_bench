@@ -10,7 +10,7 @@ import unicodedata
 from ...math import quantity
 from ...reading import reader
 from ...reading.reader import wraps
-from ..core import EXACT, Cell
+from ..core import EXACT, Cell, CellContext
 from ..cost import _script_glyph
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token
 from .raised import raised_run_token, rejoined_mark
@@ -66,21 +66,19 @@ def _wrap_closed(tokens: list[Token], i: int) -> bool:
     return unicodedata.normalize("NFC", tokens[i + 1].text).lower() in quantity.WRAP_CLOSED
 
 
-def _space_cells(
+def space_cells(
     out: list[Cell],
+    ctx: CellContext,
     x: int,
     i: int,
-    pieces: list,
-    tokens: list[Token],
-    gold: bool,
-    rules: frozenset[str],
-    cased: bool,
-    keep_marks: bool,
     group: int,
     seen: tuple | None,
 ) -> None:
     """The cell of a space token under the rule state: free or charged, exact in a role change, with its
     window edges."""
+    pieces, tokens, gold, rules, cased, keep_marks = (
+        ctx.pieces, ctx.tokens, ctx.gold, ctx.rules, ctx.cased, ctx.keep_marks
+    )
     # measurement: the space charge reads only at a seam of letters or digits; narrower than `space_charged`,
     # it wins
     letters_only = "space_charged_words" in rules

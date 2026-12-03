@@ -212,7 +212,8 @@
    ],
    "omni_parse_bench.chain.cell_build.spacing": [
     "BULLETS",
-    "block_wrap"
+    "block_wrap",
+    "space_cells"
    ],
    "omni_parse_bench.chain.cell_build.units": [
     "between_digits",
@@ -229,11 +230,13 @@
     "unit_word"
    ],
    "omni_parse_bench.chain.cell_build.words": [
-    "lower"
+    "lower",
+    "symbol_cells"
    ],
    "omni_parse_bench.chain.core": [
     "CHAIN_RULES",
     "Cell",
+    "CellContext",
     "EXACT",
     "INF",
     "POINTS",

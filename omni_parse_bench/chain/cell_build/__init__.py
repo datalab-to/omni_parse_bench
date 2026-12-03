@@ -18,7 +18,7 @@ import unicodedata
 import regex
 
 from ...math import quantity
-from ..core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
+from ..core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, CellContext, rules_now
 from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
 from .quantities import quantity_cells, quantity_protection, signed_starts
 from .raised import (
@@ -56,15 +56,15 @@ from .spacing import (
     _rejoin_combining_marks,
     _seam_break,
     _seams,
-    _space_cells,
     _underscore_runs,
+    space_cells,
 )
 from .words import (
     _dash_and_code_flags,
     _gold_word_bundles,
     _isotope_mass,
     _phrase_script_starts,
-    _symbol_cells,
+    symbol_cells,
 )
 from .lists import bracket_context, math_brackets, split_lists
 
@@ -128,6 +128,7 @@ def cells(
     if inside is not None:
         inside = math_brackets(inside, pieces)
         pieces = list(split_lists(tokens, pieces, inside))
+    ctx = CellContext(tokens, pieces, gold, rules, r, cased, keep_marks, free_marks)
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
     mixed: list[int] = []  # the implied boundary cells of a mixed number written with a fraction glyph
     skip: set[int] = set()  # tokens a lowercase ISO code merged into the quantity before them
@@ -221,7 +222,7 @@ def cells(
             out.append(Cell(" ", "e", i, True, True, False, group))
             continue
         if t.cls == SPACE:
-            _space_cells(out, x, i, pieces, tokens, gold, rules, cased, keep_marks, group, seen)
+            space_cells(out, ctx, x, i, group, seen)
         elif t.cls == BREAK and "row_windows" in rules and (seams := _seam_break(tokens, i)):
             # B: one blank per seam; a seam beside punctuation, a bracket or a symbol is a blank beside
             # punctuation: free (SP-W), as the blank between two blocks is
@@ -300,7 +301,7 @@ def cells(
             # row 12: the Sign of the number glued after it, read with that number (its cells carry the glyph)
             pass
         elif t.cls == QTY and "qty_atomic" in rules:
-            quantity_cells(out, i, t, tokens, rules, r, cased, gold, group, mixed)
+            quantity_cells(out, ctx, i, t, group, mixed)
         elif (
             t.cls == WORD and text and "quantity_spec" in rules
             and (cand := unit_word(pieces, x, r >= RANK[WORDS]))
@@ -319,20 +320,13 @@ def cells(
             for j, ch in enumerate(t.text):
                 out.append(Cell(ch, "u", i, j == 0, j == last, False, group, exp=True))
         else:
-            _symbol_cells(
+            symbol_cells(
                 out,
+                ctx,
                 x,
                 i,
                 t,
-                pieces,
-                tokens,
                 inside,
-                gold,
-                rules,
-                r,
-                cased,
-                keep_marks,
-                free_marks,
                 group,
                 signed,
             )

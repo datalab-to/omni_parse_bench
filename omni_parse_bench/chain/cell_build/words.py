@@ -11,7 +11,7 @@ import regex
 
 from ...math import quantity
 from ...reading import normalize, reader
-from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell
+from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell, CellContext
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .exponents import exp_context
 from .lists import in_math_bracket
@@ -20,25 +20,21 @@ from .roles import glued, inside_word, sign_of_word
 from .spacing import BULLETS, block_wrap
 
 
-def _symbol_cells(
+def symbol_cells(
     out: list[Cell],
+    ctx: CellContext,
     x: int,
     i: int,
     t: Token,
-    pieces: list,
-    tokens: list[Token],
     inside: list[bool] | None,
-    gold: bool,
-    rules: frozenset[str],
-    r: int,
-    cased: bool,
-    keep_marks: bool,
-    free_marks: bool,
     group: int,
     signed: list[int],
 ) -> None:
     """The cells of an ordinary token (a word, symbol, mark or math span): one per grapheme cluster, with the
     case, dash, digit, script and bullet rules."""
+    tokens, pieces, gold, rules, r, cased, free_marks = (
+        ctx.tokens, ctx.pieces, ctx.gold, ctx.rules, ctx.r, ctx.cased, ctx.free_marks
+    )
     word = t.cls == WORD
     body = t.canon if t.cls in (QTY, MATH) else t.text
     parts = _CLUSTER.findall(body)

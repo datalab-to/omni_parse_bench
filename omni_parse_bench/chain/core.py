@@ -89,7 +89,7 @@ class Cell(NamedTuple):
     about deletion and insertion first.
 
     * `c`  an ordinary grapheme cluster; also some synthetic cells (the currency-order marker `after:glued` /
-      `after:spaced`, a run of underscores `___`). Made by `words._symbol_cells` and the emitters in
+      `after:spaced`, a run of underscores `___`). Made by `words.symbol_cells` and the emitters in
       `cell_build/__init__`.
     * `q`  an atomic quantity piece: a number, a sign or currency, a unit, or a signed exponent (`-3`)
       (spec §2.5, §2.6). Made by `quantity_cells`, `_unit_cells`.
@@ -175,6 +175,20 @@ class Cell(NamedTuple):
     # a raised digit the page sets apart from a plain digit: after a blank (`Name <sup>1</sup>`) or touching a
     # Mark. It never equals a plain digit; `cost` lets it meet only the same raised digit or a gold's glyph
     apart: bool = False
+
+
+class CellContext(NamedTuple):
+    """What one `cells` call reads and never changes: its tokens, its pieces (the tokens as the emitters walk
+    them), the side (`gold`), the rules, the point's rank `r`, whether the point is Cased or above, and the
+    two mark switches of the call."""
+    tokens: list[Token]
+    pieces: list
+    gold: bool
+    rules: frozenset[str]
+    r: int
+    cased: bool
+    keep_marks: bool
+    free_marks: bool
 
 
 class Window(NamedTuple):
