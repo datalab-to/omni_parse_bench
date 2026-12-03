@@ -49,6 +49,8 @@ text-math-unit-exponent-run	pass
 text-math-delimiters	pass
 text-unit-line-break	pass
 text-block-break-between-numbers	pass
+text-currency-cell-break	pass
+text-currency-block-break	pass
 text-leader-between-words	pass
 text-middot	pass
 text-leading-middot	pass
@@ -80,6 +82,9 @@ text-math-negation-dropped	fail	[chain] '¬p' not found within 0 edits at Words
 text-math-colon-changed	fail	[chain] '1:22' not found within 0 edits at Words
 text-math-unit-exponent-changed	fail	[chain] '24 h−2' not found within 0 edits at Words
 text-unit-br	fail	[qty_atomic] '10 kg' not found within 0 edits at Words
+text-currency-break-glued	fail	[qty_atomic] '$422,091' not found within 0 edits at Words
+text-currency-break-other-sign	fail	[chain] '€ 422,091' not found within 0 edits at Words
+text-currency-break-other-number	fail	[chain] '$ 422,091' not found within 0 edits at Words
 text-block-break-numbers-glued	fail	[chain] 'AB 1214 CD' not found within 0 edits at Words
 text-block-break-numbers-changed	fail	[chain] 'AB 12 14 CD' not found within 0 edits at Words
 text-leader-two-dots-between-words	fail	[chain] 'Excellent Line Regulation Typ. 0.02%/V' not found within 0 edits at Words
@@ -490,6 +495,7 @@ rep-spacing	fail	'Total Due' appears 0x, not 1x
 rep-cell	pass
 rep-alt-ignored	pass
 rep-line-hyphen	pass
+rep-currency-cell-break	pass
 rep-blocks-glue	pass
 rep-underscore	pass
 rep-sign	fail	'4.8' appears 0x, not 1x

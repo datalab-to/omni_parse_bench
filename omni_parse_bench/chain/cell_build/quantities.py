@@ -20,7 +20,7 @@ import unicodedata
 import regex
 
 from ...math import quantity
-from ...reading.reader import MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from ...reading.reader import BREAK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from ..core import CASED, RANK, TEXT, WORDS, Cell, CellContext
 from ..cost import _script_glyph
 from .exponents import EXPONENT, glyph_exponents, protect_exponent_sign
@@ -381,6 +381,40 @@ def quantity_protection(
         _literal_math_edges(out, tokens, gold, rules)
     if not gold and "space_charged" in rules and "quantity_spec" in rules:
         _math_unit_exponent_edge(out, tokens)
+
+
+def currency_break_number(
+    out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str],
+) -> None:
+    """A currency sign split from its plain number by a cell boundary or a block break is the quantity the
+    gold writes with a blank (`$ 422,091` over `<td>$</td><td>422,091</td>` or
+    `<p>$</p><p>422,091</p>`): the same
+    cells as `$ 422,091`, as the break between two numbers is the gold's blank. A `<br>` is no such break, and
+    the gold with no blank (`$422,091`) still fails, since the quantity then has a blank the gold does not."""
+    if gold or "quantity_spec" not in rules or "qty_atomic" not in rules:
+        return
+    for a in range(len(out) - 2):
+        sign, gap, first = out[a], out[a + 1], out[a + 2]
+        if not (
+            sign.kind == "c" and sign.start and sign.end and gap.tok == sign.tok + 1 == first.tok - 1
+            and (gap.kind == "s" or (gap.kind == "b" and gap.block))
+            and first.kind in ("n", "q") and first.start
+            and tokens[sign.tok].cls == SYM and len(sign.sym) == 1 and unicodedata.category(sign.sym) == "Sc"
+            and tokens[gap.tok].cls == BREAK and tokens[first.tok].cls == QTY
+        ):
+            continue
+        end = a + 2
+        while end + 1 < len(out) and out[end + 1].tok == first.tok:
+            end += 1
+        # a plain number: digits and their separators, no unit, sign or percent sign
+        if not (regex.fullmatch(r"\d[\d.,\u2019\u2009\u202f]*", tokens[first.tok].canon) and out[end].end):
+            continue
+        # the break is a blank that is not free, as the gap of two numbers is: a gold with no blank there
+        # (`$422,091`) does not meet it, unlike the typographic blank of `$ 422,091` in one string
+        out[a] = sign._replace(kind="q", end=False)
+        out[a + 1] = gap._replace(sym=" ", kind="s", free=False, block=False, seam=False)
+        out[a + 2] = first._replace(start=False, num_edge=first.num_edge | 1)
+        out[end] = out[end]._replace(num_edge=out[end].num_edge | 2)
 
 
 _CURRENCY_SPACED_SIGN = regex.compile(

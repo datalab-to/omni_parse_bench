@@ -45,6 +45,7 @@ is always one `present` finds, and so is the number part of a quantity with a cu
 | I | a copy in a table cell | `Total` ×1 | `<table><tr><td>Total</td></tr></table>` | pass | `rep-cell` |
 | I | an image description is not a copy | `Total` ×1 | `<p>Total</p><img alt='Total'>` | pass | `rep-alt-ignored` |
 | I | a word broken at a line end | `developers` ×1 | `develop- ers` | pass | `rep-line-hyphen` |
+| I | a currency sign split from its number by a cell boundary is the gold's blank | `$ 422,091 $ 413,590` ×2 | `<table><tr><td>$</td><td>422,091</td><td>$</td><td>413,590</td></tr><tr><td>$</td><td>422,091</td><td>$</td><td>413,590</td></tr></table>` | pass | `rep-currency-cell-break` |
 | B | two blocks read as one line | `Total Due` ×1 | `<p>Total</p><p>Due</p>` | pass | `rep-blocks-glue` |
 | B | an underscore, hyphen or full stop is an edge | `Total` ×1 | `Total_x` | pass | `rep-underscore` |
 | P | an added sign: a signed number is another Quantity (law: qty_atomic, R17) | `4.8` ×1 | `-4.8` | fail | `rep-sign` |

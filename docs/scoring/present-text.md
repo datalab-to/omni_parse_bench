@@ -72,6 +72,8 @@ What the test ignores:
 | I | a number inside `\( \)` is found as inside `$` | `r = −0.23` | `\( r = -0.23^b \)` | pass | `text-math-delimiters` |
 | I | a source line break between a number and its unit matches the gold's blank | `50 W/kg` | `<p>50\nW/kg</p>` | pass | `text-unit-line-break` |
 | I | a paragraph break between two numbers is the gold's blank | `AB 12 14 CD` | `<p>AB 12</p><p>14 CD</p>` | pass | `text-block-break-between-numbers` |
+| I | a cell boundary between a currency sign and its number is the gold's blank | `$ 422,091` | `<table><tr><td>$</td><td>422,091</td></tr></table>` | pass | `text-currency-cell-break` |
+| I | a paragraph break between a currency sign and its number is the gold's blank | `$ 422,091` | `<p>$</p><p>422,091</p>` | pass | `text-currency-block-break` |
 | I | a leader run between two words is the gold's blank (M306) | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation ..... Typ. 0.02%/V</p>` | pass | `text-leader-between-words` |
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |
 | I | a raised decimal point without a leading zero | `·2480550383` | `.2480550383` | pass | `text-leading-middot` |
@@ -115,6 +117,9 @@ What it penalizes:
 | P | a changed digit in a math span's time | `1:22` | `$1:23$` | fail | `text-math-colon-changed` |
 | P | a changed exponent on a unit in math | `24 h−2` | `24 $h^{-1}$` | fail | `text-math-unit-exponent-changed` |
 | P | a `<br>` is a break, not the blank a unit binds across (W2a) | `10 kg` | `<p>10<br>kg</p>` | fail | `text-unit-br` |
+| P | a break is a blank: a gold with none between its currency sign and number fails | `$422,091` | `<p>$</p><p>422,091</p>` | fail | `text-currency-break-glued` |
+| P | another currency sign across a break still fails | `€ 422,091` | `<p>$</p><p>422,091</p>` | fail | `text-currency-break-other-sign` |
+| P | another number across a break still fails | `$ 422,091` | `<p>$</p><p>422,092</p>` | fail | `text-currency-break-other-number` |
 | P | a break is a blank: a gold with none between its digits fails | `AB 1214 CD` | `<p>AB 12</p><p>14 CD</p>` | fail | `text-block-break-numbers-glued` |
 | P | a changed digit across a paragraph break still fails | `AB 12 14 CD` | `<p>AB 12</p><p>15 CD</p>` | fail | `text-block-break-numbers-changed` |
 | P | two dots between two words are no leader | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation .. Typ. 0.02%/V</p>` | fail | `text-leader-two-dots-between-words` |

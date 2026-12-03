@@ -8,7 +8,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
-from omni_parse_bench.scorers.unit_tests import table_cells, text_claims
+from omni_parse_bench.scorers.unit_tests import repeat, table_cells, text_claims
 
 
 def reads(gold: str, page: str) -> bool:
@@ -192,4 +192,36 @@ def test_a_line_of_a_cell_spanning_columns_is_under_its_own_column_only():
                 else:
                     assert holds(v, ["TOP", h]) == (n == k and i == j), (page, v, h)
         assert not holds(str(base + 7 * n), ["TOP"]), page
+    check()
+
+
+@relation(HOLDS, domain="4 currency signs, amounts of 1 to 7 digits with and without a group comma, a cell "
+                        "boundary, `<p>`, `<div>` and `<li>` between the sign and the number, bare and with words "
+                        "around; a glued gold, another amount, another sign, a `<br>`")
+def test_a_break_between_a_currency_sign_and_its_number_is_the_gold_blank():
+    """A gold that writes a currency sign, a blank and a number (`$ 422,091`) passes on a page that puts a cell
+    boundary, a paragraph, a div or a list item between the sign and the number, for a present claim, for a
+    repeat claim counting every copy, and in an order claim; a gold that writes them glued (`$422,091`), a page
+    with another amount or another currency sign, and a `<br>` between them fail. [M311]
+    Why it matters for a score: a table that sets the sign and the amount in two cells is the amount the gold
+    reads; a break is a blank, as it is between two numbers."""
+    shapes = ("<table><tr><td>{s}</td><td>{n}</td></tr></table>", "<p>{s}</p><p>{n}</p>",
+              "<div>{s}</div><div>{n}</div>", "<ul><li>{s}</li><li>{n}</li></ul>")
+
+    @given(st.sampled_from("$€£¥"), st.integers(1, 9999999), st.booleans())
+    def check(sign, amount, grouped):
+        n = f"{amount:,}" if grouped else str(amount)
+        other = "€" if sign != "€" else "$"
+        gold = f"{sign} {n}"
+        for shape in shapes:
+            page = shape.format(s=sign, n=n)
+            assert reads(gold, page), (gold, page)
+            assert passes(text_claims.Order(f"{sign} {n}", "x", 0), page + "<p>x</p>"), (gold, page)
+            copies = repeat.Repeat(text_claims.Text(gold, 0), 2)
+            assert passes(copies, page + page), (gold, page)
+            assert not passes(copies, page + page + page), (gold, page)
+            assert not reads(f"{sign}{n}", page), (gold, page)
+            assert not reads(gold, shape.format(s=sign, n=f"{amount + 1:,}" if grouped else str(amount + 1)))
+            assert not reads(gold, shape.format(s=other, n=n)), (gold, page)
+        assert not reads(gold, f"<p>{sign}<br>{n}</p>")
     check()

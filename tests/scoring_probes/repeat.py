@@ -11,6 +11,7 @@ TABLES = [
         repeat("rep-cell", "I", "a copy in a table cell", "Total", 1, "<table><tr><td>Total</td></tr></table>"),
         repeat("rep-alt-ignored", "I", "an image description is not a copy", "Total", 1, "<p>Total</p><img alt='Total'>"),
         repeat("rep-line-hyphen", "I", "a word broken at a line end", "developers", 1, "develop- ers"),
+        repeat("rep-currency-cell-break", "I", "a currency sign split from its number by a cell boundary is the gold's blank", "$ 422,091 $ 413,590", 2, "<table><tr><td>$</td><td>422,091</td><td>$</td><td>413,590</td></tr><tr><td>$</td><td>422,091</td><td>$</td><td>413,590</td></tr></table>"),
         repeat("rep-blocks-glue", "B", "two blocks read as one line", "Total Due", 1, "<p>Total</p><p>Due</p>"),
         repeat("rep-underscore", "B", "an underscore, hyphen or full stop is an edge", "Total", 1, "Total_x"),
         repeat("rep-sign", "P", "an added sign: a signed number is another Quantity (law: qty_atomic, R17)", "4.8", 1, "-4.8"),
