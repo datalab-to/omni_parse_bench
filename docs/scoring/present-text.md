@@ -47,6 +47,8 @@ What the test ignores:
 | I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
 | P | a space grouping is another spelling | `CHF 1'250.00` | `CHF 1 250.00` | fail | `text-number-space-grouping` |
 | I | leader dots | `Name 5` | `Name ........ 5` | pass | `text-leaders` |
+| I | a run of three dots (or `…`) glued before a number is layout, not a leading decimal point; letters glued to the text still fail | `2 000` | `<p>Recettes ...2 000 ........</p>` | pass | `text-ellipsis-before-number` |
+| I | a footnote mark written as raised TeX (`$^{\S}$`, `\(^{\dagger}\)`) is the raised mark, as `<sup>§</sup>` is | `History of cancer§` | `<p>History of cancer$^{\S}$ next</p>` | pass | `text-tex-section-mark` |
 | I | bullet at the start of a line | `Item one` | `• Item one` | pass | `text-bullet` |
 | I | word broken at a line end | `developers` | `develop- ers` | pass | `text-line-hyphen` |
 | I | hyphenated compound broken at a line end | `self-aware` | `self- aware` | pass | `text-compound` |
@@ -250,6 +252,7 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
 - one to three of `†`, `‡`, `*`, `§`, `¶` glued to the end of a word or number on the page (`Total†`, `5*`, case text-glued-footnote),
   free like a raised one (a symbol the gold writes stays text); between operands (`5*3`, case text-glued-footnote-between), alone, or opening a list item the
   symbol is text, and at Text it is kept;
+- a mark written as raised TeX in a math span after a word (`cancer$^{\dagger}$`, `\(^{\S}\)`, `$cancer^{\P}$`; the commands `\dagger`, `\ddagger`, `\S`, `\P`, `\ast` or the glyph itself) is the raised mark, as `<sup>†</sup>` is (case text-tex-section-mark); a different mark is another mark, and a symbol that is not raised in running math (`$a \S b$`) stays a symbol;
 - a raised run with no digit, letters included (`Smith<sup>a</sup>`, `1<sup>st</sup>`), before or after a word: it
   is never a word, so it does not block a match that starts at the Thai, Lao or Khmer text after it.
 

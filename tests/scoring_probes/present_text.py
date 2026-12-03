@@ -27,6 +27,8 @@ TABLES = [
         text("text-number-apostrophe", "I", "inside a number `’` and `'` are one grouping separator", "CHF 1'250.00", "CHF 1’250.00"),
         text("text-number-space-grouping", "P", "a space grouping is another spelling", "CHF 1'250.00", "CHF 1 250.00"),
         text("text-leaders", "I", "leader dots", "Name 5", "Name ........ 5"),
+        text("text-ellipsis-before-number", "I", "a run of three dots (or `…`) glued before a number is layout, not a leading decimal point; letters glued to the text still fail", "2 000", "<p>Recettes ...2 000 ........</p>"),
+        text("text-tex-section-mark", "I", "a footnote mark written as raised TeX (`$^{\\S}$`, `\\(^{\\dagger}\\)`) is the raised mark, as `<sup>§</sup>` is", "History of cancer§", "<p>History of cancer$^{\\S}$ next</p>"),
         text("text-bullet", "I", "bullet at the start of a line", "Item one", "• Item one"),
         text("text-line-hyphen", "I", "word broken at a line end", "developers", "develop- ers"),
         text("text-compound", "I", "hyphenated compound broken at a line end", "self-aware", "self- aware"),

@@ -49,6 +49,7 @@ SYMBOLS = {
     # marks and shapes
     "Box": "□", "boxtimes": "☒", "blacksquare": "☒",
     "Dagger": "‡", "ddag": "‡", "ddagger": "‡", "circledR": "®", "copyright": "©",
+    "S": "§", "P": "¶",
     "degree": "°", "sect": "§", "yen": "¥", "pounds": "£", "mathsterling": "£", "checkmark": "✓",
     "triangle": "△", "bigstar": "★", "clubs": "♣", "clubsuit": "♣", "spades": "♠", "spadesuit": "♠",
     "hearts": "♡", "heartsuit": "♡", "diamonds": "♢", "diamondsuit": "♢", "Diamond": "◊", "Join": "⋈",

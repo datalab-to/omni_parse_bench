@@ -66,6 +66,8 @@ A run of three or more underscores folds to a space at Text, except underscores 
 
 Dots, dashes and equals signs are leaders only where a leader stands. A leader is a run of four or more dots (`…` counts three), or of three or more dashes or equals signs (`Total---40`, `Total===40` are `Total 40`; `Total--40` is not), at the end of a line or cell or between text and a number on the same line (`Total........40` is `Total 40`, `Total....` is `Total`). Elsewhere, as between two words, the run is content (`Small....SOT` is not `Small SOT`, `Total ---- x` is not `Total x`), and a run of asterisks is always content.
 
+A run of three dots or an ellipsis (`…`) glued directly before a number is layout too: it is a word edge, and it is never the leading point of a decimal (`...2 000` holds the number `2 000`, as `....2 000` and `... 2 000` do; a run of one or two dots stays a decimal point, `.2`). A leader after the text (`2 000 ......`, `2 000.`) is a word edge as before; a letter glued to the text still is not (`n2 000`, `2 000x`).
+
 ## Combs read joined (reader rule `comb_runs`)
 
 The reader joins a filled comb before the chain sees it ([reader.md](reader.md#a-filled-comb-rule-comb_runs)), in

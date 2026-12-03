@@ -24,6 +24,8 @@ text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass
 text-number-space-grouping	fail	[chain] "CHF 1'250.00" not found within 0 edits at Words
 text-leaders	pass
+text-ellipsis-before-number	pass
+text-tex-section-mark	pass
 text-bullet	pass
 text-line-hyphen	pass
 text-compound	pass

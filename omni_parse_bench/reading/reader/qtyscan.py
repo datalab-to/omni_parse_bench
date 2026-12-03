@@ -666,9 +666,10 @@ _LEADER_DOTS = frozenset(".\u2026\u00b7\u3002")
 
 
 def _ends_leader_run(u: str, i: int) -> bool:
-    """Whether the dash or dot at `u[i]` is the last character of a glued run that folds as a leader: three
-    dashes, or dots that weigh four (an ellipsis weighs three). Such a run is layout; no sign or decimal point
-    is taken from it (`normalize._leader_run_sp`)."""
+    """Whether the dash or dot at `u[i]` is the last character of a glued run that is layout before a number:
+    three dashes, or dots that weigh three (an ellipsis weighs three; a leader folds from four, but a run of
+    three dots is no more a decimal point than a longer one: `...2 000` is the number `2 000` after dots, not
+    `.2 000`). No sign or decimal point is taken from it (`normalize._leader_run_sp`)."""
     c = u[i]
     if i + 1 >= len(u) or not _is_digit(u[i + 1]):
         return False  # only the last character of a run, before a digit, can end one: no scan back otherwise
@@ -682,7 +683,7 @@ def _ends_leader_run(u: str, i: int) -> bool:
     while k >= 0 and (u[k] in family or (family is _LEADER_DOTS and u[k] in _LEAD_DOTS)):
         run += 3 if u[k] == "\u2026" else 1
         k -= 1
-    return run >= (3 if family is _LEADER_DASHES else 4)
+    return run >= 3
 
 
 def _spec_sign_ok(u: str, j: int) -> bool:
