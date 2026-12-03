@@ -310,15 +310,18 @@ ANCHORS = ("§ region start §", "§ region end §")
 
 LEADING_SIGN = re.compile(r"[+\-\u2212\u2013\u00b1]\s\d")
 TRAILING_LEADER = re.compile(r"(?:[.\u2026\u00b7\u3002]\s*){4,}$")
+LEADING_BOX = re.compile(r"[ \t]*[■◼●]")
 
 
 def layout_changes_the_reading(layout: str, x: str) -> bool:
     """Whether the layout makes the string read other than alone, by a signed law: a spaced sign has no left
     operand only at a line start (the inline layout puts the anchor's `§` before it: SS1, qtyscan `_spaced_sign`),
     and a bare dash before a number is a list marker alone but a sign in a table cell (the same function); a
-    run of dots is a leader only at a line end, and inline the end anchor follows it (normalize `_LEADERS`)."""
+    run of dots is a leader only at a line end, and inline the end anchor follows it (normalize `_LEADERS`); a
+    ■ ◼ ● is a bullet only where it opens a line, and inline the start anchor comes before it (normalize
+    `_bullet_boxes`)."""
     return (layout in ("inline", "table cell") and bool(LEADING_SIGN.match(x))) or (
-        layout == "inline" and bool(TRAILING_LEADER.search(x)))
+        layout == "inline" and bool(TRAILING_LEADER.search(x) or LEADING_BOX.match(x)))
 
 
 @relation(HOLDS, domain="every text string of the loaded tests x 4 layouts x 5 pages (as written, a word "

@@ -349,7 +349,8 @@ def deletions(t) -> tuple[collections.Counter, list[tuple[int, str]]]:
 REAL_DELETIONS_TRIED = 86_347
 REAL_DELETIONS_SKIPPED = {"white space": 12_243, "part of a leader run": 48, "a bullet opening the text": 9,
                           "a bracket of a footnote mark": 6, "a hyphen at a line end": 6,
-                          "an invisible or private-use character": 4}
+                          "an invisible or private-use character": 4,
+                          "a box glyph opening the text as a bullet (normalize `_bullet_boxes`)": 3}
 _SKIPPED = sum(REAL_DELETIONS_SKIPPED.values())
 SKIPPED_NOTE = (f"{REAL_DELETIONS_TRIED:,} deletions tried; {_SKIPPED:,} skipped ("
                 + ", ".join(f"{n:,} {why}" for why, n in REAL_DELETIONS_SKIPPED.items())

@@ -85,7 +85,7 @@ def test_anchor_copies_are_counted_under_the_folded_reading():
     assert count("Call ____init now", "____init") == 1
 
 
-@relation(HOLDS, domain="4 texts x 3 bullets (•, ■ glued, ■ spaced) x 2 sides (bullet in the content, on the page)")
+@relation(HOLDS, domain="4 texts x 3 bullets (•, ■ glued, ■ spaced) x 2 sides (content, page)")
 def test_a_bullet_opening_the_region_is_a_lists_mark_spaced_or_glued():
     """A bullet that opens the region, glued to its word (`•Measurement`) or spaced, is the list's mark: the
     region passes whichever side writes it, and a bullet inside a line stays content. [M272]
