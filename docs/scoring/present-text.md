@@ -342,7 +342,7 @@ text-superscript). After a listed unit it is the unit's exponent, so a gold that
 (`m` in `m<sup>2</sup>`; case text-sup-unit). A raised run of at most three characters after a word (`Smith<sup>a</sup>`) is free as
 a footnote mark from Cased on, as is one raised word of at most twelve characters directly after a struck run
 (`this <del>little</del><sup>tiny</sup> entry`, an interlined correction; case text-sup-interlined); any longer raised run is
-page text (`Smith <sup>wrong text</sup> and Jones` does not hold `Smith and Jones`; case text-sup-long-run). A raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
+page text (`Smith <sup>wrong text</sup> and Jones` does not hold `Smith and Jones`; case text-sup-long-run). A raised word that is also a unit (`<sup>ab</sup>`) is a mark, never the unit of the signed number after it (`<del>x</del><sup>ab</sup> −1.61` holds `−1.61`, a different number does not); a raised letter run glued after a quote (`”<sup>a</sup>a`) is a free mark, as before a closing quote (M323). A raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
 
 When the gold writes a plain digit by itself (one digit, not part of a longer number, `a. 2 Au`, `1 Surat`, `iMyc-2`), the page's raised digit in that place
 (`<sup>2</sup>`, `$^{2}$`, `\( ^{2} \)`, `²`) reads as that digit, not as a footnote mark to delete: it passes, and

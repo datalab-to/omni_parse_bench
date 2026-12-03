@@ -185,6 +185,16 @@ def _collect_windows(
         for s, e, cost in _search(a, b[lo:hi], k, whole=whole, osa=osa, rules=rules):
             toks = [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls in CONTENT]
             toks = toks or [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls == MARK]
+            if toks and all(b[x].free for x in range(lo + s, lo + e) if b[x].tok in toks):
+                # the content of the window is free marks alone (a raised run) and it matches a Mark (a gold
+                # `[25]`): the Mark is a token of it, else the run is counted beside the Mark
+                marks = [
+                    b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls == MARK and not b[x].free
+                ]
+                if marks and marks[-1] > toks[-1]:
+                    toks = [*toks, marks[-1]]
+                if marks and marks[0] < toks[0]:
+                    toks = [marks[0], *toks]
             if not toks:
                 continue
             w = Window(toks[0], toks[-1], cost, lo + s, lo + e)

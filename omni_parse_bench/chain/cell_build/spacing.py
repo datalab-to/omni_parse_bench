@@ -285,6 +285,7 @@ def _fullwidth_blanks(out: list[Cell], tokens: list[Token], rules: frozenset[str
     return out
 
 
+_CLOSING_QUOTES = frozenset('"\'\u201d\u2019\u00bb\u203a\u201c')  # quotes as folded, curly closers
 _MARK_CHARS = 3  # a raised run of at most this many characters is a footnote or affiliation mark
 _INTERLINE_CHARS = 12  # one raised word of at most this many after a struck run: an interlined correction
 
@@ -324,6 +325,10 @@ def _affiliation_marks_free(
                 glued = (
                     x > 0 and tokens[x - 1].cls == WORD and tokens[x - 1].end == tokens[x].start
                     and "sup" not in tokens[x - 1].markup
+                ) or (
+                    # a closing quote glued before the run (`”<sup>a</sup>a`): the mark of the quoted words
+                    x > 0 and tokens[x - 1].cls == SYM and tokens[x - 1].text in _CLOSING_QUOTES
+                    and tokens[x - 1].end == tokens[x].start and "sup" not in tokens[x - 1].markup
                 )
                 # (2): blank-separated
                 apart = (

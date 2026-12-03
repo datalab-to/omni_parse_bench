@@ -188,7 +188,11 @@ def signed_after_unit(tokens: list[Token], i: int) -> bool:
     if not (t.cls == SPACE and len(t.text) == 1 and t.text.isspace()) or i == 0 or i + 1 >= len(tokens):
         return False
     a, b = tokens[i - 1], tokens[i + 1]
-    unit = (a.cls == WORD and a.text in quantity.UNITS) or (a.cls == QTY and a.canon[-1:].isalpha())
+    # a raised or lowered word (`<sup>ab</sup>`) is a mark, never the unit of the number after it
+    raised = bool(a.markup & {"sup", "sub"})
+    unit = (a.cls == WORD and a.text in quantity.UNITS and not raised) or (
+        a.cls == QTY and a.canon[-1:].isalpha()
+    )
     return unit and b.cls == QTY and b.canon[:1] in ("-", "\u2212")
 
 

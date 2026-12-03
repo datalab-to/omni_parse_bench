@@ -74,3 +74,23 @@ def test_a_raised_letter_run_before_a_closing_quote_is_a_free_mark():
     Why it matters for a score: the closing quote folded the raised letters into the word."""
     assert not _agree(_QUOTED, True)
     assert not _agree(_QUOTED_WRONG, False)
+
+
+_INTERLINED = [("−1.61", "<p><del>x</del><sup>ab</sup> −1.61</p>"), ("-1.61", "<p><del>x</del><sup>ab</sup> -1.61</p>"),
+               ("–5", "<p><del>x</del><sup>ab</sup> –5</p>"), ("+5", "<p><del>x</del><sup>ab</sup> +5</p>"),
+               ("[25]", "<p><del>x</del><sup>ab</sup> [25]</p>"), ("[25]", "<p>foo<sup>ab</sup> [25]</p>"),
+               ("”a", "”<sup>a</sup>a"), ("“a", "“<sup>a</sup>a"), ("”a", "”<sup>ab</sup>a")]
+_INTERLINED_WRONG = [("−1.62", "<p><del>x</del><sup>ab</sup> −1.61</p>"), ("[26]", "<p><del>x</del><sup>ab</sup> [25]</p>"),
+                     ("”b", "”<sup>a</sup>a")]
+
+
+@relation(HOLDS, domain=f"{len(_INTERLINED)} interlined or quoted pages and "
+                        f"{len(_INTERLINED_WRONG)} wrong golds")
+def test_an_interlined_raised_word_is_a_free_mark_before_a_signed_number_in_every_claim():
+    """A raised word that is also a unit (`<sup>ab</sup>`) after a struck run is a mark, not the unit of the signed
+    number after it, so `−1.61`, `-1.61`, `–5` and `[25]` are found, ordered and counted as `+5` is; a
+    cell counts as `present` does; a raised letter run glued after a quote
+    (`”<sup>a</sup>a`) is a free mark in a cell as in `present`; a different number or letter still fails. [M323]
+    Why it matters for a score: the blank before the sign was charged as the blank before a minus."""
+    assert not _agree(_INTERLINED, True)
+    assert not _agree(_INTERLINED_WRONG, False)
