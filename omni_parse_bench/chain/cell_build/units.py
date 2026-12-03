@@ -1,20 +1,18 @@
-"""Units in the chain's cells: unit candidates and unit words, signs and currency, and the math-piece
-expansion. Quantity emission and quantity protection live in `quantities.py`, which imports from this
-module.
+"""Units in the chain's cells: unit candidates and unit words, signs and currency. Quantity emission and
+quantity protection live in `quantities.py`, which imports from this module.
 """
 
 from __future__ import annotations
 
-import dataclasses
 import unicodedata
 
 import regex
 
-from ...math import mathread, quantity
+from ...math import quantity
 from ...reading import reader
 from ...reading.reader import linescan
-from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, Cell, reader_rules
-from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, Token
+from ..core import Cell
+from ...reading.reader import MARK, MATH, QTY, SPACE, SYM, WORD, Token
 
 
 _UNIT_DOTS = "\u00b7\u2219\u22c5"
@@ -23,7 +21,7 @@ _UNIT_DOTS = "\u00b7\u2219\u22c5"
 _UNIT_OPERATORS = "/" + _UNIT_DOTS
 
 
-_MATH_RAISED_DIGITS = regex.compile(
+MATH_RAISED_DIGITS = regex.compile(
     r"(?:\$|\\\()\s*\^\s*(?:\{\s*\{?\s*\d{1,2}\s*\}?\s*\}|\d{1,2})\s*(?:\$|\\\))"
 )
 
@@ -55,7 +53,7 @@ def exp_unit(tokens: list[Token], i: int) -> bool:
     if (
         nxt is not None and nxt.cls == SPACE and i + 2 < len(tokens)
         and tokens[i + 2].cls == MATH and tokens[i + 2].start == nxt.end
-        and _MATH_RAISED_DIGITS.fullmatch(tokens[i + 2].text)
+        and MATH_RAISED_DIGITS.fullmatch(tokens[i + 2].text)
     ):
         nxt = tokens[i + 2]  # `kg/m $^{2}$`: a span of only the exponent, a blank after the unit
     # a reserved word of two letters or more (`MA<sup>6</sup>`, `MA⁶`, `MA$^{6}$`) is a unit only after a unit
@@ -63,7 +61,7 @@ def exp_unit(tokens: list[Token], i: int) -> bool:
     bound = not _multi_reserved(t.text) or _unit_context(tokens, i)
     if nxt is not None and nxt.cls == MARK and nxt.text.isdigit() and len(nxt.text) <= 2:
         return bound  # `m<sup>2</sup>`: the exponent as markup is the exponent of `m²`
-    if nxt is not None and nxt.cls == MATH and _MATH_RAISED_DIGITS.fullmatch(nxt.text):
+    if nxt is not None and nxt.cls == MATH and MATH_RAISED_DIGITS.fullmatch(nxt.text):
         return bound  # `m$^2$`: the exponent in math is the exponent of `m²`
     if nxt is None or nxt.cls != SYM:
         return False
@@ -115,7 +113,7 @@ def math_exp_unit(pieces, x: int, tokens: list[Token]) -> bool:
     )
 
 
-def _raised_after_unit(tokens: list[Token], i: int) -> bool:
+def raised_after_unit(tokens: list[Token], i: int) -> bool:
     """Whether the math span `i` follows (glued or across one blank) a word that binds its exponent."""
     j = i - 1
     if j >= 0 and tokens[j].cls == SPACE:
@@ -209,113 +207,6 @@ def split_currency(num: str) -> tuple[str, str, str] | None:
         # (spec v1.5 D13: an ISO 4217 code is a currency sign too, a sign beside it as for a symbol, W3m)
         return None
     return sign, " " if len(sign) < len(lead) else "", num[k:]
-
-
-def _math_quantity(tokens: list[Token], i: int, reading: str):
-    """Spec v1.5 D17, the one Quantity binding law (`reader._spec_spaced_end`, through the shared scanner) for
-    a Number whatever
-    its source: when the reading of the math span at `i` ends in a Number and a currency sign follows it after
-    one blank (NBSP included) or none, the scanner reads the two as one Quantity. Returns (the tokens of the
-    reading with that Quantity, the count of source tokens consumed), or None. A Code that ends in a digit is
-    no Number: the scanner does not bind it."""
-    j = i + 1
-    # W2a: a source newline is a Space here too (a <br> is a Break token)
-    blank = tokens[j].text if j < len(tokens) and tokens[j].cls == SPACE and len(tokens[j].text) == 1 else ""
-    j += bool(blank)
-    # W3: a code binds as a sign does
-    code = (
-        j < len(tokens) and tokens[j].cls == WORD and tokens[j].text in quantity.ISO4217
-        and tokens[j].text.isupper()
-    )
-    if not (
-        code or (
-            j < len(tokens) and tokens[j].cls == SYM and len(tokens[j].text) == 1
-            and unicodedata.category(tokens[j].text) == "Sc"
-        )
-    ):
-        return None
-    follow = "".join(u.text for u in tokens[j + 1 : j + 3])[:2]
-    line = reading + blank + tokens[j].text + follow
-    read = list(reader.tokenize(line, rules=reader_rules()))
-    stop = len(reading) + len(blank) + len(tokens[j].text)
-    for n, u in enumerate(read):
-        if u.cls == QTY and u.start < len(reading) <= stop <= u.end:
-            return read[: n + 1], j + 1 - i
-    return None
-
-
-def expanded(tokens: list[Token]):
-    """(index, token) pairs, a `Math` token replaced by the tokens of its text reading, each with the math
-    token's index: math reads as words, quantities and symbols as the text around it does."""
-    i = 0
-    while i < len(tokens):
-        t = tokens[i]
-        if t.cls == MATH:
-            reading = mathread.exponents(t.text, t.canon)
-            if _MATH_RAISED_DIGITS.fullmatch(t.text) and _raised_after_unit(tokens, i):
-                # a span that is only an exponent (`$ ^{{2}} $`) right after a unit is that unit's exponent
-                reading = "".join(_SUPERSCRIPTS[int(d)] for d in regex.findall(r"\d", t.text))
-            read, used = list(reader.tokenize(reading, rules=reader_rules() | {"math_reading"})), 1
-            if (bound := _math_quantity(tokens, i, reading)) is not None:
-                read, used = bound
-            if (used == 1 and len(read) == 1 and read[0].cls == SYM and read[0].canon in ("-", "+")
-                    and i + 1 < len(tokens)
-                    and tokens[i + 1].cls == QTY and tokens[i + 1].start == t.end
-                    and tokens[i + 1].canon[:1].isdigit()):
-                # (8): a math span that is only a sign, glued to a number, is that number's sign (`$-$11`
-                # is `-11`)
-                q = tokens[i + 1]
-                yield i, dataclasses.replace(
-                    q, text=read[0].canon + q.text, canon=read[0].canon + q.canon, start=t.start, cell=t.cell,
-                )
-                i += 2
-                continue
-            if (
-                used == 1 and len(read) == 1 and read[0].cls == WORD and i + 1 < len(tokens)
-                and tokens[i + 1].cls == WORD and tokens[i + 1].start == t.end
-                and not tokens[i + 1].math
-            ):
-                # a math symbol glued to the letters after it is one word, as `$\mu L$` is (`200 $\mu$L` is
-                # `200 μL`)
-                w = tokens[i + 1]
-                yield i, dataclasses.replace(
-                    read[0], text=read[0].text + w.text, canon=read[0].canon + w.canon, start=t.start,
-                    end=w.end, cell=t.cell,
-                )
-                i += 2
-                continue
-            prev = None
-            anchor = (
-                tokens[i - 1].end if i > 0 and tokens[i - 1].end == t.start
-                and tokens[i - 1].cls in (WORD, QTY) else None
-            )
-            for u in read:
-                if anchor is not None:
-                    if u.cls == SYM and u.text and all(ch in _SUBSCRIPTS for ch in u.text):
-                        # `_{2}` glued after a letter is the subscript digit ₂, as `<sub>2</sub>`
-                        # is (`H$_{2}$O` is `H₂O`)
-                        u = dataclasses.replace(u, start=anchor, end=anchor + len(u.text))
-                        anchor = u.end
-                    else:
-                        anchor = None
-                if (
-                    prev is not None and prev.cls not in (SPACE, BREAK)
-                    and u.cls not in (SPACE, BREAK)
-                    and not (set(prev.text[-1:] + u.text[:1]) & set(_SUPERSCRIPTS + _SUBSCRIPTS))
-                ):
-                    # a blank in a math span's reading is no content: a free blank between its
-                    # tokens
-                    yield i, dataclasses.replace(
-                        u, cls=SPACE, text=" ", canon=" ", markup=frozenset({"mathblank"}), cell=t.cell,
-                    )
-                yield i, dataclasses.replace(
-                    u, cell=t.cell, markup=u.markup | {"mathblank"} if u.cls == SPACE else u.markup,
-                )
-                prev = u
-            i += used
-        else:
-            yield i, t
-            i += 1
 
 
 def binary_pm(tokens: list[Token], j: int) -> bool:
