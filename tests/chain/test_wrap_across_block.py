@@ -41,13 +41,14 @@ def test_windows_around_the_wrapped_word_still_match(rules_on, point, page):
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 def test_line_wrap_unchanged(rules_on, point):
     p = "<p>the hydro-\ngen mass transfer</p>"
-    assert not _hit("gen mass", p, point)
+    assert _hit("gen mass", p, point)  # P1: a hyphen is a word edge
     assert _hit("hydrogen mass", p, point)
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 def test_a_real_compound_keeps_its_verdict(rules_on, point):
-    assert not _hit("bar baz", "<p>foo-bar baz</p>", point)
+    assert _hit("bar baz", "<p>foo-bar baz</p>", point)  # P1: a hyphen is a word edge
+    assert not _hit("bar baz", "<p>foobar baz</p>", point)
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])

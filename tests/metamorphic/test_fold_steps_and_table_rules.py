@@ -756,3 +756,22 @@ def test_a_leader_run_between_two_words_is_the_gold_blank():
         page = f"<p>Line {run} Regulation</p>"
         assert not passes(text_test("Line Regulation"), page), run
         assert not cell_passes(cell_test("Line Regulation"), rows_html([[td(f"Line {run} Regulation")]])), run
+@relation(HOLDS, domain="4 word pairs, a hyphen or a colon between them, a text test starting or ending at the sign, "
+                        "the sign dropped, a letter glued on the other side")
+def test_a_hyphen_or_a_colon_is_a_word_edge():
+    """A gold word may begin or end at a `-` or `:` of the output: `Surgeon was` is found in `Art-Surgeon was`,
+    `Art` in `Art:Surgeon`, `peace` in `peace- makers`. The match must still be a whole word on its other side
+    (`Surgeon` is not found in `Art-Surgeons`, `Art` not in `xArt-Surgeon`), and a sign dropped from the output
+    (`ArtSurgeon`) leaves the word whole. [M307]
+    Why it matters for a score: a hyphen or a colon is the page's punctuation, not a letter of the word it
+    touches; a gold that quotes one side of it is found."""
+    for left, right in (("Art", "Surgeon"), ("Dr", "Direktur"), ("peace", "makers"), ("pre", "Fix")):
+        for sign in ("-", ":", "\u2010"):
+            assert reads(f"{right} was", f"the {left}{sign}{right} was here"), (left, sign)
+            assert reads(f"the {left}", f"the {left}{sign}{right} was here"), (left, sign)
+            assert not reads(f"{right}", f"the {left}{sign}{right}s was here"), (left, sign)
+            assert not reads(f"{left}", f"the x{left}{sign}{right} was here"), (left, sign)
+            assert not reads(f"{right} was", f"the {left}{right} was here"), (left, sign)
+        assert reads(f"{left}", f"the {left}- {right} was here")
+        assert reads(f"the {left}", f"the {left}- {right} was here")
+        assert reads(f"{left}-{right} was", f"the {left}-{right} was here")

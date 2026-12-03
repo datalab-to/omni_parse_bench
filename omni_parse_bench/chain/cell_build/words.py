@@ -22,7 +22,8 @@ from .roles import glued, inside_word, sign_of_word
 from .spacing import BULLETS, block_wrap
 
 
-_POINT_OF = {r: p for p, r in RANK.items()}
+_EDGE_SIGNS = frozenset("-:‐‑")
+_POINT_OF ={r: p for p, r in RANK.items()}
 
 
 def symbol_cells(
@@ -62,6 +63,17 @@ def symbol_cells(
             if "space_charged" in rules:
                 first = first and not (j == 0 and block_wrap(tokens, i - 3))
                 last = last and not (j == len(parts) - 1 and block_wrap(tokens, i))
+        if edges and word and not gold and "space_charged" in rules:
+            # a hyphen or a colon is a word edge (Hunter 2026-12-03): the word before it ends there, the word
+            # after it starts there (`Art-Surgeon`: `Surgeon` is found; `peace- makers`: `peace` is found)
+            if j + 1 < len(parts) and parts[j + 1] in _EDGE_SIGNS and j + 1 < len(parts) - 1:
+                last = True
+            if j > 0 and parts[j - 1] in _EDGE_SIGNS and j - 1 > 0:
+                first = True
+            if j == len(parts) - 1 and i + 1 < len(tokens) and tokens[i + 1].cls == WRAP:
+                last = True
+            if j == 0 and i > 0 and tokens[i - 1].cls == WRAP:
+                first = True
         if (
             wrap_edge and t.cls == SYM and not gold and "space_charged" in rules
             and block_wrap(tokens, i - 1)

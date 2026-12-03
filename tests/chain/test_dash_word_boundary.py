@@ -1,5 +1,5 @@
 """1350 item J: an em or en dash glued between two words is a word boundary: a window may start or end at it
-('Bar baz' in 'foo—Bar baz'). A glued ASCII hyphen joins words and keeps failing. space_charged."""
+('Bar baz' in 'foo—Bar baz'). A glued ASCII hyphen is a word edge as well (P1). space_charged."""
 
 import pytest
 
@@ -35,8 +35,10 @@ def test_spaced_dash_still_passes(rules_on, point, page):
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 def test_glued_ascii_hyphen_joins_words(rules_on, point):
-    assert not _hit("Bar baz", "<p>x foo-Bar baz y</p>", point)
-    assert not _hit("baz foo", "<p>x baz foo-Bar y</p>", point)
+    # Hunter 2026-12-03 (P1): a hyphen is a word edge too, a window may start or end at it
+    assert _hit("Bar baz", "<p>x foo-Bar baz y</p>", point)
+    assert _hit("baz foo", "<p>x baz foo-Bar y</p>", point)
+    assert not _hit("Bar baz", "<p>x fooBar baz y</p>", point)
 
 
 def test_gold_and_page_with_the_same_dash_word_still_agree(rules_on):
