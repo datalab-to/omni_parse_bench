@@ -4,7 +4,7 @@ the blanks beside a gold's spaced comma, a math span read as plain text, a unit 
 exponent in math, and the `\\( \\)` delimiters (M293 to M297)."""
 from __future__ import annotations
 
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
@@ -150,6 +150,8 @@ def test_a_break_between_two_numbers_is_the_gold_blank():
 
     @given(st.integers(1, 999999), st.integers(1, 999999))
     def check(a, b):
+        # `12 500` is one grouped number, which a paragraph break must not join: not a group-shaped pair
+        assume(not (len(str(a)) <= 3 and len(str(b)) == 3))
         gold = f"AB {a} {b} CD"
         for sep in seps:
             page = f"<p>AB {a}{sep}{b} CD</p>" if sep not in ("</p><p>", "</div><div>", "</li><li>") else (

@@ -47,3 +47,13 @@ def test_a_changed_digit_still_fails(page):
 def test_a_break_before_a_unit_stays_as_pinned():
     assert not found("10 kg", "<p>10</p><p>kg</p>")
     assert not found("10 kg", "<p>10<br>kg</p>")
+
+
+@pytest.mark.parametrize("page", ["<p>12</p><p>500</p>", "<p>Page 12</p><p>500 items</p>"])
+def test_a_break_does_not_join_one_grouped_number(page):
+    assert not found("12 500", page)
+
+
+@pytest.mark.parametrize("page", ["<p>12<br>500</p>", "<p>12\n500</p>"])
+def test_a_line_break_still_does(page):
+    assert found("12 500", page)
