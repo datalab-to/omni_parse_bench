@@ -34,15 +34,37 @@ def raised_exponent_pass(
 def math_unit_exponents(out: list[Cell], tokens: list[Token]) -> None:
     """A listed unit with a signed one-digit exponent in a math span (`$kg^{-1}$`, `24 $h^{-1}$`) reads as the
     unit and exponent of the text `kg-1`, `24 h-1` and of `kg<sup>-1</sup>`: after a number the sign and the
-    digit are the one exposed cell of the unit's exponent, alone the digit touches the code it follows."""
-    x = 1
-    while x + 1 < len(out):
+    digit are the one exposed cell of the unit's exponent, alone the digit touches the code it follows. A run
+    of two such units glued (`$M^{-1}s^{-1}$`, `M$^{-1}$s$^{-1}$`) reads as the run the gold writes
+    (`M-1s-1`): each exponent is the signed cell the gold's reader makes of it."""
+    found = _unit_exponents(out, tokens)
+    for n, (w, x, _) in enumerate(found):
+        in_run = (n > 0 and found[n - 1][1] + 2 == w) or (n + 1 < len(found) and found[n + 1][0] == x + 2)
+        b, d = out[x], out[x + 1]
+        if in_run:
+            out[x + 1] = Cell("-" + d.sym, "q", d.tok, False, True, False, d.group)
+        elif w < x and out[w].tok == b.tok:
+            after_number = (
+                w >= 2 and out[w - 1].sym == " " and out[w - 1].kind == "s" and out[w - 2].kind in ("n", "d")
+                and all(c.kind in ("u", "p", "x") for c in out[w:x])
+            )
+            if after_number:
+                out[x:x + 2] = [Cell("-" + d.sym, "q", b.tok, False, True, False, b.group)]
+                return math_unit_exponents(out, tokens)
+            out[x + 1] = d._replace(touch=True)
+
+
+def _unit_exponents(out: list[Cell], tokens: list[Token]) -> list[tuple[int, int, str]]:
+    """Find the signed one-digit exponents of a listed unit in a math span, as (start of the unit's letters,
+    index of the sign, the unit). The letters stand in the span, or before a span that is only the raised
+    exponent (`M$^{-1}$`), glued to it."""
+    found = []
+    for x in range(1, len(out) - 1):
         b, d = out[x], out[x + 1]
         if not (
             b.kind == "c" and b.sym in ("-", "\u2212") and d.kind == "n" and len(d.sym) == 1
             and d.sym.isdigit() and b.tok == d.tok and tokens[b.tok].cls == MATH and d.end
         ):
-            x += 1
             continue
         w = x
         while (
@@ -50,19 +72,16 @@ def math_unit_exponents(out: list[Cell], tokens: list[Token]) -> None:
             and out[w - 1].sym.isalpha()
         ):
             w -= 1
+        if w == x and tokens[b.tok].text.lstrip("$ \\()").startswith("^"):
+            while (
+                w > 0 and out[w - 1].tok != b.tok and out[w - 1].kind in ("c", "u", "p", "x")
+                and out[w - 1].sym.isalpha() and tokens[out[w - 1].tok].end == tokens[b.tok].start
+            ):
+                w -= 1
         word = "".join(c.sym for c in out[w:x])
-        if not word or word == "in" or word not in quantity.UNITS:
-            x += 1
-            continue
-        after_number = (
-            w >= 2 and out[w - 1].sym == " " and out[w - 1].kind == "s" and out[w - 2].kind in ("n", "d")
-            and all(c.kind in ("u", "p", "x") for c in out[w:x])
-        )
-        if after_number:
-            out[x:x + 2] = [Cell("-" + d.sym, "q", b.tok, False, True, False, b.group)]
-        else:
-            out[x + 1] = d._replace(touch=True)
-        x += 1
+        if word and word != "in" and word in quantity.UNITS:
+            found.append((w, x, word))
+    return found
 
 
 def _bare_math_exponents(out: list[Cell], tokens: list[Token], pieces: list) -> None:
@@ -154,6 +173,23 @@ def exp_context(tokens: list[Token], i: int) -> bool:
     return in_context
 
 
+def _exponent_run_follows(tokens: list[Token], j: int) -> bool:
+    """Whether `tokens[j:]` is the next unit and its signed one-digit exponent of a run glued to the one
+    before (`s-1` in `M-1s-1`): a listed unit, a hyphen and one digit, glued, so the exponent before it is
+    no code."""
+    if j + 2 >= len(tokens):
+        return False
+    u, s, d = tokens[j], tokens[j + 1], tokens[j + 2]
+    if not (u.cls == WORD and u.text in quantity.UNITS and u.text != "in"):
+        return False
+    digit = d.canon.lstrip("-\u2212")
+    return (
+        s.cls == SYM and s.text in ("-", "\u2212") and s.start == u.end and d.cls == QTY and d.start == s.end
+        and len(digit) == 1 and digit.isdigit()
+        and not (j + 3 < len(tokens) and tokens[j + 3].start == d.end and tokens[j + 3].cls in (WORD, QTY))
+    )
+
+
 def protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
     """Protect the hyphen of a unit exponent sign, so no edit touches it. The sign is a listed unit in its
     exact spelling, then a hyphen and ONE digit ending the token (`m-2`, `A-2`, `pL-8`), since losing or
@@ -177,7 +213,8 @@ def protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
         ):
             continue
         if i + 2 < len(tokens) and tokens[i + 2].start == nxt.end and tokens[i + 2].cls in (WORD, QTY):
-            continue
+            if not _exponent_run_follows(tokens, i + 2):
+                continue
         if i + 3 < len(tokens) and tokens[i + 2].cls == SYM and tokens[i + 2].text == "/" and tokens[
             i + 2
         ].start == nxt.end and not (

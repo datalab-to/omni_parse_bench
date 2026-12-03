@@ -45,6 +45,7 @@ text-math-colon	pass
 text-math-degree	pass
 text-math-text-range	pass
 text-math-unit-exponent	pass
+text-math-unit-exponent-run	pass
 text-math-delimiters	pass
 text-unit-line-break	pass
 text-middot	pass

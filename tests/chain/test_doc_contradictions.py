@@ -112,3 +112,21 @@ def test_a_number_inside_math_delimiters_is_found_whatever_the_delimiter(html):
 ])
 def test_a_number_inside_math_delimiters_keeps_its_digits_exact(html):
     assert not passes("r = −0.23", html)
+
+
+# A run of two glued units, each with its exponent, reads as the text run `M−1s−1`
+@pytest.mark.parametrize("gold, html", [
+    ("M−1s−1", "<p>$M^{-1}s^{-1}$</p>"), ("M−1s−1", "<p>M<sup>−1</sup>s<sup>−1</sup></p>"),
+    ("(M−1s−1)", "<p>(M$^{-1}$s$^{-1}$)</p>"), ("(M−1s−1)", "<p>$(M^{-1}s^{-1})$</p>"),
+    ("kon (M−1s−1)", "<p>$k_{on} (M^{-1}s^{-1})$</p>"), ("g−1h−2", "<p>$g^{-1}h^{-2}$</p>"),
+])
+def test_a_run_of_math_unit_exponents_is_the_run_of_the_text_form(gold, html):
+    assert passes(gold, html)
+
+
+@pytest.mark.parametrize("gold, html", [
+    ("M−1s−2", "<p>$M^{-1}s^{-1}$</p>"), ("M−1s−1", "<p>$M^{-1}$</p>"), ("M−2s−1", "<p>$M^{-1}s^{-1}$</p>"),
+    ("(M−1s−1)", "<p>(M$^{-1}$s$^{-2}$)</p>"), ("M−1s−1", "<p>$M^{-1}s^{-1}x$</p>"), ("M−1s−1", "<p>$M^{-1}$ s</p>"),
+])
+def test_a_run_of_math_unit_exponents_with_another_digit_or_a_missing_unit_fails(gold, html):
+    assert not passes(gold, html)

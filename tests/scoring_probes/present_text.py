@@ -49,6 +49,7 @@ TABLES = [
         text("text-math-degree", "I", "a degree sign written `^\\circ`, a number after it", "09° 15", r"$09^\circ 15$"),
         text("text-math-text-range", "I", "a range of digits inside `\\text` in math", "x 12-34", r"$\text{x 12-34}$"),
         text("text-math-unit-exponent", "I", "a unit's exponent in math is the one the text writes", "24 h−1", "24 $h^{-1}$"),
+        text("text-math-unit-exponent-run", "I", "a run of two units with their exponents in math is the run the text writes", "kon (M−1s−1)", "<p>$k_{on} (M^{-1}s^{-1})$</p>"),
         text("text-math-delimiters", "I", "a number inside `\\( \\)` is found as inside `$`", "r = −0.23", r"\( r = -0.23^b \)"),
         text("text-unit-line-break", "I", "a source line break between a number and its unit matches the gold's blank", "50 W/kg", "<p>50\nW/kg</p>"),
         text("text-middot", "I", "middle dot as a decimal point", "2.3", "2·3"),

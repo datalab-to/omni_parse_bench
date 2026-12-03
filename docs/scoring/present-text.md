@@ -68,6 +68,7 @@ What the test ignores:
 | I | a degree sign written `^\circ`, a number after it | `09° 15` | `$09^\circ 15$` | pass | `text-math-degree` |
 | I | a range of digits inside `\text` in math | `x 12-34` | `$\text{x 12-34}$` | pass | `text-math-text-range` |
 | I | a unit's exponent in math is the one the text writes | `24 h−1` | `24 $h^{-1}$` | pass | `text-math-unit-exponent` |
+| I | a run of two units with their exponents in math is the run the text writes | `kon (M−1s−1)` | `<p>$k_{on} (M^{-1}s^{-1})$</p>` | pass | `text-math-unit-exponent-run` |
 | I | a number inside `\( \)` is found as inside `$` | `r = −0.23` | `\( r = -0.23^b \)` | pass | `text-math-delimiters` |
 | I | a source line break between a number and its unit matches the gold's blank | `50 W/kg` | `<p>50\nW/kg</p>` | pass | `text-unit-line-break` |
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |

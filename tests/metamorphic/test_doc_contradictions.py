@@ -107,3 +107,31 @@ def test_a_number_in_math_is_found_whatever_the_delimiter():
             assert reads(f"r = −0.{d}", f"<p>{left} r = -0.{d}^{mark} {right}</p>"), (left, d)
             assert not reads(f"r = −0.{d}", f"<p>{left} r = -0.{d + 1}^{mark} {right}</p>"), (left, d)
     check()
+
+
+@relation(HOLDS, domain="3 pairs of listed units, a digit 1 to 3 each, the math, split-math and `<sup>` spellings, bare, in "
+                        "brackets and after a word; another digit, a missing second unit")
+def test_a_run_of_unit_exponents_in_math_is_the_run_the_text_writes():
+    """A gold that writes two listed units glued, each with a negative exponent (`M−1s−1`, `(M−1s−1)`,
+    `kon (M−1s−1)`), passes on a page that writes the run in one math span, in one span per exponent and as
+    `<sup>`; the run with another digit, or with only the first unit, fails. [M303]
+    Why it matters for a score: a rate constant (`M−1s−1`) set in math is the text the gold writes; the single
+    exponent already read so, the run of two did not."""
+    @given(st.sampled_from([("M", "s"), ("g", "h"), ("kg", "s")]), st.integers(1, 3), st.integers(1, 3))
+    def check(units, e, f):
+        a, b = units
+        gold = f"{a}−{e}{b}−{f}"
+        pages = (
+            f"<p>${a}^{{-{e}}}{b}^{{-{f}}}$</p>", f"<p>{a}<sup>−{e}</sup>{b}<sup>−{f}</sup></p>",
+            f"<p>({a}$^{{-{e}}}${b}$^{{-{f}}}$)</p>",
+            f"<p>$({a}^{{-{e}}}{b}^{{-{f}}})$</p>", f"<p>$k_{{on}} ({a}^{{-{e}}}{b}^{{-{f}}})$</p>",
+        )
+        for page in pages:
+            wrapped = f"({gold})" if "(" in page else gold
+            wrapped = f"kon {wrapped}" if "k_{on}" in page else wrapped
+            assert reads(wrapped, page), (wrapped, page)
+            other = page.replace(f"{b}^{{-{f}}}", f"{b}^{{-{f + 1}}}")
+            if other != page:
+                assert not reads(wrapped, other), (wrapped, other)
+        assert not reads(gold, f"<p>${a}^{{-{e}}}$</p>"), gold
+    check()
