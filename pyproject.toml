@@ -72,6 +72,7 @@ omni-parse-bench = "omni_parse_bench.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/datalab-to/omni_parse_bench"
+Community = "https://www.datalab.to/community?utm_source=pypi-omni-parse-bench&utm_medium=project-urls"
 
 [build-system]
 requires = ["hatchling"]

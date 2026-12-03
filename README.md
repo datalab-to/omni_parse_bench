@@ -179,4 +179,6 @@ A verdict is `pass` or `fail`, with `why` saying what went wrong. The API refere
 
 To add a system, fix a test or dispute a verdict, open an issue or a pull request; [CONTRIBUTING.md](https://github.com/datalab-to/omni_parse_bench/blob/main/CONTRIBUTING.md) says how. A dispute names the test id and the release.
 
+## Community
 
+Join the [Datalab Slack community](https://www.datalab.to/community?utm_source=gh-omni_parse_bench&utm_medium=readme) to ask questions, share what you're building and hear about new releases. Report bugs and request features in [GitHub issues](https://github.com/datalab-to/omni_parse_bench/issues).
