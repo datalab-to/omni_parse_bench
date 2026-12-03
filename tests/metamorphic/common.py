@@ -189,7 +189,7 @@ REAL = {
     "text tests": ("real text, order, repeat and table_cell tests", 10_294),
     "latex tests": ("real equation tests (present with a latex arg)", 3_268),
     "fuzzy numbered text": ("real text tests with edits to spend and a digit", 467),
-    "numbered text": ("real text tests with a digit", 1_372),
+    "numbered text": ("real text tests with a digit", 1_375),
     "table sides": ("real table_cell tests with an up, down, left or right neighbour unlike the cell", 307),
     "table tests": ("real table_cell tests", 5_386),
     "present tests": ("real present tests (text, number and equation)", 7_275),
