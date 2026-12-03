@@ -2808,3 +2808,10 @@ def test_w3m_a_code_before_a_signed_number_has_the_verdict_of_the_symbol(gold, o
     assert _p(gold.replace("C", code), out.replace("C", code), k) == _p(
         gold.replace("C", sym), out.replace("C", sym), k,
     )
+
+
+@pytest.mark.parametrize("out", ["1 cop- aa", "1 cop-<br>aa"])
+def test_a_lowercase_code_that_runs_on_past_a_line_end_hyphen_is_a_word(out):
+    """`cop` is an ISO code, but in `1 cop-` then `aa` its letters run on past the line-end hyphen: a word, not
+    `1 COP`, so the gold `1 cop-aa` is found."""
+    assert found("1 cop-aa", out, "Words")

@@ -20,7 +20,7 @@ import unicodedata
 import regex
 
 from ...math import quantity
-from ...reading.reader import MATH, QTY, SPACE, SYM, WORD, Token
+from ...reading.reader import MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from ..core import CASED, RANK, TEXT, WORDS, Cell, CellContext
 from ..cost import _script_glyph
 from .exponents import EXPONENT, glyph_exponents, protect_exponent_sign
@@ -388,6 +388,8 @@ def lowercase_code_after(tokens: list[Token], i: int) -> tuple[Token, tuple[int,
     w = tokens[j]
     if len(w.text) != 3 or not w.text.islower() or w.text.upper() not in quantity.ISO4217:
         return None
+    if j + 1 < len(tokens) and tokens[j + 1].cls == WRAP and tokens[j + 1].start == w.end:
+        return None  # `1 cop-` then `aa`: the letters run on past a line-end hyphen, a word and no code
     gap2 = j + 1 < len(tokens) and tokens[j + 1].cls == SPACE and tokens[j + 1].text in (" ", "\u00a0")
     after = j + 1 + gap2
     if after < len(tokens) and tokens[after].cls == QTY:
