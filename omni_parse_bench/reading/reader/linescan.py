@@ -90,6 +90,17 @@ class _LineScan:
     def __init__(self, u, emit, output, rules, cut, printed, no_wrap) -> None:
         # (reference 12be689: the dash variants, em dash too, are Code separators again)
         self.em: frozenset[int] = frozenset()
+        # an enclosed numeral is the plain number it writes to the scan (`58 ± ③` reads as `58 ± 3`): the line
+        # is scanned with each numeral folded, and a token's stretch is mapped back to the raw line
+        self.src: list[int] | None = None
+        self.pad: list[int] = []
+        from ..normalize import fold_numerals_mapped, has_numeral
+
+        if has_numeral(u, forms=True):
+            u, self.src, self.pad = fold_numerals_mapped(u, signs=False, forms=True)
+            if printed or no_wrap:
+                printed = frozenset(e for e, r in enumerate(self.src) if r in printed)
+                no_wrap = frozenset(e for e, r in enumerate(self.src) if r in no_wrap)
         # as written: the dash fold below makes an em dash a `-`, but it never was a line-break hyphen 
         self.u0 = u
         if "dash_signs" in rules:
@@ -172,6 +183,15 @@ class _LineScan:
         text = raw if raw is not None else self.u[lo:hi].replace(SUP_OPEN, "").replace(SUP_CLOSE, "")
         text = text.replace(SOFT_BREAK, " ")  # W2a: a source newline inside a token is the Space it reads as
         canon = text if canon is None else canon.replace(SOFT_BREAK, " ")
+        if self.src is not None:
+            whole = hi > lo and len(set(self.pad[lo:hi])) == 1
+            side = self.pad[lo] if whole else 0
+            if side:
+                # what the fold adds beside a numeral (a blank, the dot or brackets of a form) is no
+                # part of the line: it stands at the numeral's edge
+                lo = hi = self.src[lo] + (side > 0)
+            else:
+                lo, hi = self.src[lo], self.src[hi - 1] + 1 if hi > lo else self.src[lo]
         self.emit(cls, text, canon, lo, hi, script)
         if cls not in (SPACE, MARK):
             self.last = cls

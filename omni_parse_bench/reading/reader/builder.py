@@ -15,6 +15,7 @@ from .charscripts import _is_digit
 from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _UNIT_CHARACTERS
 from .wraps import _join_wraps  # noqa: F401
 from .combs import join_combs
+from ..normalize import fold_numerals_mapped, has_numeral
 from .linescan import GLUED_MARKS, _tokenize_line  # noqa: F401
 from .foldmap import _fold_records  # noqa: F401
 
@@ -165,7 +166,16 @@ class _Builder:
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
             if "comb_runs" in self.rules:
                 # one box per character: the characters joined
-                s = join_combs(s, "spaced_separators" not in self.rules)
+                if has_numeral(s, forms=True):
+                    # an enclosed numeral is a box of its number (`8 A ②` is `8 A 2`): the comb is read on
+                    # the folded text, and kept only when it joins something
+                    folded = fold_numerals_mapped(s, signs=False, forms=True)[0]
+                    if (joined := join_combs(folded, "spaced_separators" not in self.rules)) != folded:
+                        s = joined
+                    else:
+                        s = join_combs(s, "spaced_separators" not in self.rules)
+                else:
+                    s = join_combs(s, "spaced_separators" not in self.rules)
             if "sub" in markup:
                 # the digits of a `<sub>` are subscript digits, protected indices
                 s = s.translate(_SUB_DIGITS)

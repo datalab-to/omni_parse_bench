@@ -10,7 +10,7 @@ import re
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, relation, text_strings
+from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, more_evidence, relation, text_strings
 from omni_parse_bench import chain
 from omni_parse_bench.math import quantity
 from omni_parse_bench.reading import reader
@@ -221,6 +221,45 @@ def test_a_circled_digit_is_the_digit(x, in_gold):
     gold, out = (circled, x) if in_gold else (x, circled)
     for p in (chain.TEXT, chain.CASED, chain.WORDS):  # P3: an enclosed numeral is its plain number
         assert found(gold, page(out), p, 0), (gold, out, p)
+
+
+@more_evidence()
+@given(st.sampled_from(["-", "\u2212", "+", "±", ""]), st.sampled_from(["", " "]), st.sampled_from(["③", "⑪"]), st.booleans())
+def test_a_signed_circled_digit_reads_as_the_signed_digit(sign, gap, numeral, in_gold):
+    """A circled numeral after a sign reads as the plain number does, through the quantity scan (the same
+    tokens) and through the text fold (the same claim passes): `-③` is `-3`, `± ⑪` is `± 11`. [M215]
+    Why it matters for a score: the scan and the fold pad a numeral by one rule, so a sign never makes them differ."""
+    plain = {"③": "3", "⑪": "11"}[numeral]
+    a, b = f"58 {sign}{gap}{numeral}", f"58 {sign}{gap}{plain}"
+    sig = lambda t: [(x.cls, x.text, x.canon) for x in chain.tokens_of_output(f"<p>{t}</p>")]  # noqa: E731
+    assert sig(a) == sig(b), (a, b)
+    gold, out = (a, b) if in_gold else (b, a)
+    for p in (chain.TEXT, chain.CASED, chain.WORDS):
+        assert found(gold, page(out), p, 0), (gold, out, p)
+
+
+ENCLOSED_PAIRS = [
+    ("3 + 4", "3 + ④"), ("3 ± 4", "3 ± ④"), ("1 + 2", "1 + ②"), ("12/5", "12/⑤"), ("2020-5-3", "2020-⑤-3"),
+    ("1.5.1", "1.⑤.1"), ("[1, 2]", "[1, ②]"), ("t ∈[0, 1]", "t ∈[0, ①]"), ("8 A 2", "8 A ②"),
+    ("8 XAF 2", "8 XAF ②"), ("17: 723-8.", "17: 723-⒏"), ("58 ± 3", "58 ± ③"),
+]
+
+
+@more_evidence()
+@given(st.sampled_from(ENCLOSED_PAIRS), st.booleans())
+def test_an_enclosed_numeral_beside_any_context_reads_as_its_plain_digits(pair, in_gold):
+    """An enclosed numeral reads, in the quantity scan and the comb rule, as the plain digits it stands for: the
+    same tokens, so present, repeat, order and number all agree. [M215]
+    Why it matters for a score: a model that writes `②` for `2` is not charged for the context around it."""
+    plain, enclosed = pair
+    sig = lambda t: [(x.cls, x.text, x.canon) for x in chain.tokens_of_output(f"<p>{t}</p>")]  # noqa: E731
+    assert sig(plain) == sig(enclosed), pair
+    gold, out = (enclosed, plain) if in_gold else (plain, enclosed)
+    for p in (chain.TEXT, chain.CASED, chain.WORDS):
+        assert found(gold, page(out), p, 0), (gold, out, p)
+    wrong = re.sub("[①-⑳⒈-⒛]", lambda m: "⒐" if m[0] == "⒏" else "⑨", enclosed)
+    for p in (chain.TEXT, chain.WORDS):  # a different digit is a different number
+        assert not found(plain, page(wrong), p, 0), (plain, wrong, p)
 
 
 @relation(HOLDS, domain="pairs of different circled digits x a claim and a page that differ in them", pool="text, order, repeat, table_cell")

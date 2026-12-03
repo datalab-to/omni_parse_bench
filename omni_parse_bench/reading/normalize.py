@@ -219,25 +219,60 @@ def _numerals() -> dict[int, str]:
 _NUMERALS = _numerals()
 
 
-def _fold_numerals(s: str) -> str:
+def fold_numerals_mapped(s: str, signs: bool = True, forms: bool = False) -> tuple[str, list[int], list[int]]:
     """Each enclosed numeral as its plain number, a number of its own: `Page⑪` is `Page 11`. The blank that
     sets it apart is added only where it touches a letter, a digit, another numeral or a sign (`-①` is not
     a negative number); beside other punctuation or a blank nothing is added
-    (`①,` is `1,`), so the fold adds no text."""
-    if not any(ord(c) in _NUMERALS for c in s):
-        return s
+    (`①,` is `1,`), so the fold adds no text. Also, for each character of the result, the index in `s` it
+    comes from (a number and its blanks all come from the numeral), and whether it is a blank added
+    before (-1) or after (1) the number, or none of these (0). With `signs` false a sign sets nothing
+    apart: the reader that takes the number as it stands decides whether the sign is its own (`-①`
+    reads as `-1` does). With `forms` the parenthesized and full-stop forms (`⑴`, `⒏`) are
+    folded as NFKC folds them, with no blank added (`(1)`, `8.`)."""
     out: list[str] = []
+    src: list[int] = []
+    pad: list[int] = []
     for i, c in enumerate(s):
         n = _NUMERALS.get(ord(c))
+        if n is None and forms and _FORMS[0] <= ord(c) <= _FORMS[1]:
+            n = unicodedata.normalize("NFKC", c)
+            out.append(n)
+            src.extend([i] * len(n))
+            seen = False
+            for ch in n:
+                seen = seen or ch.isdigit()
+                pad.append(0 if ch.isdigit() else 1 if seen else -1)
+            continue
         if n is None:
             out.append(c)
+            src.append(i)
+            pad.append(0)
             continue
         before = s[i - 1] if i else ""
         after = s[i + 1] if i + 1 < len(s) else ""
-        pad_l = (before.isalnum() and ord(before) not in _NUMERALS) or (before != "" and before in "-−+")
+        pad_l = (before.isalnum() and ord(before) not in _NUMERALS) or (
+            signs and before != "" and before in "-−+"
+        )
         pad_r = after != "" and (after.isalnum() or ord(after) in _NUMERALS)
-        out.append((" " if pad_l else "") + n + (" " if pad_r else ""))
-    return "".join(out)
+        piece = (" " if pad_l else "") + n + (" " if pad_r else "")
+        out.append(piece)
+        src.extend([i] * len(piece))
+        pad.extend([-1] * pad_l + [0] * len(n) + [1] * pad_r)
+    return "".join(out), src, pad
+
+
+_FORMS = (0x2474, 0x249B)  # the parenthesized and full-stop numerals, which NFKC folds
+
+
+def has_numeral(s: str, forms: bool = False) -> bool:
+    return any(ord(c) in _NUMERALS or (forms and _FORMS[0] <= ord(c) <= _FORMS[1]) for c in s)
+
+
+def _fold_numerals(s: str) -> str:
+    """`fold_numerals_mapped` without the map."""
+    if not has_numeral(s):
+        return s
+    return fold_numerals_mapped(s)[0]
 
 
 def enclosed(c: str) -> bool:
