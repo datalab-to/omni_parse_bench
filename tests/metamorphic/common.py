@@ -248,6 +248,15 @@ def unit_case_is_exact(x: str) -> bool:
     return False
 
 
+def comb_case_is_open(x: str) -> bool:
+    """Whether a string holds three or more single letters one space apart that read as a comb field in
+    capitals and as words otherwise (`A x E`): the comb rule (`comb_runs`) reads a box as a capital or a
+    digit, so upper-casing them joins them into one word (`AXE`)."""
+    from omni_parse_bench.reading.reader import combs
+
+    return bool(combs._RUN.search(x.upper())) != bool(combs._RUN.search(x.lower()))
+
+
 def iso_suffix_case_is_open(x: str) -> bool:
     """Whether a string holds three letters after a number that spell a currency code in MIXED case (`7 All`,
     `3 uSd`). A code is all uppercase, or all lowercase at Words (quantity_spec v1.5k): `7 ALL`, `7 all`: a

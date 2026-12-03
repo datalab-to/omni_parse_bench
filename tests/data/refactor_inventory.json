@@ -788,6 +788,7 @@
    },
    "omni_parse_bench.reading.reader": {
     "builder": 1,
+    "combs": 1,
     "linescan": 1,
     "qtyscan": 1
    },

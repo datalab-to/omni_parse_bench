@@ -14,7 +14,7 @@ from test_properties import TESTS
 from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 escaped, every_real_test, exact_case_tests,
                                 more_evidence, passes,
-                                iso_suffix_case_is_open, relation, text_strings,
+                                comb_case_is_open, iso_suffix_case_is_open, relation, text_strings,
                                 greek_lookalike_case_is_open, unit_case_is_exact)
 from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.reading.normalize import fold, fold_cased
@@ -489,6 +489,9 @@ def test_every_real_text_test_passes_on_its_answer_in_another_case():
     # a currency code after a number is all uppercase, or all lowercase at Words (quantity_spec v1.5k): `7 ALL` and
     # `7 all` are a number and a currency, `7 All` a number and a word
     changed |= {t.id for t in tests if any(map(iso_suffix_case_is_open, text_strings(t.params)))}
+    # three or more single letters one space apart are a comb field in capitals and words otherwise (`A x E`,
+    # `comb_runs`)
+    changed |= {t.id for t in tests if any(map(comb_case_is_open, text_strings(t.params)))}
     upper, swapped, lower = ({t.id for t in tests
                               if passes(t.params, answer_page(with_strings_changed(t.params, f)))}
                              for f in (str.upper, str.swapcase, str.lower))
