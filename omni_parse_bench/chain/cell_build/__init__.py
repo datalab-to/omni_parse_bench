@@ -8,7 +8,8 @@ from .quantities import lowercase_code_after, quantity_cells, quantity_protectio
 from .raised import free_raised_blanks, mark_runs, raised_mark_touch, word_glyph_digits
 from .raised_plain import raised_digits, raised_numbers
 from .exponents import glyph_marks, raised_exponent_pass, unit_exponent_letters
-from .units import digit_run_cells, exp_unit, expanded, math_exp_unit, math_pm, unit_word
+from .units import exp_unit, expanded, math_exp_unit, math_pm, unit_word
+from .digit_runs import digit_run_cells
 from .spacing import (
     _affiliation_marks_free,
     _colspan,

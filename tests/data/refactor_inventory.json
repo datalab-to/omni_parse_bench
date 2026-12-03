@@ -162,6 +162,9 @@
    "omni_parse_bench.chain.cell_build": [
     "cells"
    ],
+   "omni_parse_bench.chain.cell_build.digit_runs": [
+    "digit_run_cells"
+   ],
    "omni_parse_bench.chain.cell_build.exponents": [
     "EXPONENT",
     "exp_context",
@@ -221,7 +224,6 @@
    "omni_parse_bench.chain.cell_build.units": [
     "between_digits",
     "binary_pm",
-    "digit_run_cells",
     "exp_unit",
     "expanded",
     "mark_glue",
