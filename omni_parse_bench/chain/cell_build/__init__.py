@@ -9,7 +9,7 @@ from .raised import free_raised_blanks, mark_runs, raised_mark_touch, word_glyph
 from .raised_plain import raised_digits, raised_numbers
 from .exponents import glyph_marks, raised_exponent_pass, unit_exponent_letters
 from .units import exp_unit, math_exp_unit, math_pm, unit_word
-from .digit_runs import digit_run_cells
+from .digit_runs import digit_run_cells, fix_digit_gaps
 from .math_pieces import expanded
 from .spacing import (
     _affiliation_marks_free,
@@ -175,4 +175,7 @@ def cells(
         if cased:
             out[:] = raised_numbers(out, tokens, gold)
             raised_digits(out, tokens, gold)
+            if "digit_runs" in rules:
+                # the rebuilt digits (`1 0²` read as `1 02`) meet the digit-gap law as written digits do
+                fix_digit_gaps(out)
     return out

@@ -160,7 +160,8 @@
     "cells"
    ],
    "omni_parse_bench.chain.cell_build.digit_runs": [
-    "digit_run_cells"
+    "digit_run_cells",
+    "fix_digit_gaps"
    ],
    "omni_parse_bench.chain.cell_build.exponents": [
     "EXPONENT",

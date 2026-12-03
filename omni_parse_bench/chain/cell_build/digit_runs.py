@@ -13,7 +13,7 @@ def digit_run_cells(out: list[Cell], tokens: list[Token], rules: frozenset[str])
     """digit_runs: the blank of a digit group is one cell on both sides and its separators are one Space
     class; no Number forms across a seam."""
     if "digit_runs" in rules:
-        _fix_digit_gaps(out)
+        fix_digit_gaps(out)
         # B: no Number forms across a seam: the seam that would be a group's blank (`1`|`000`) is no
         # blank of a gold group (`group_seam`: a Number claim, or a gold grouped by a no-break or thin space;
         # a Text claim's ASCII space never groups, so a cell seam is its blank, O3/R2 item 6)
@@ -53,7 +53,7 @@ def _group_seam(tokens: list[Token], i: int) -> bool:
 _SEPARATORS = frozenset("-,.:;\u2010\u2011\u3001")
 
 
-def _fix_digit_gaps(out: list[Cell]) -> None:
+def fix_digit_gaps(out: list[Cell]) -> None:
     """What stands between two digit cells splits the digits of a number (`1 2`, `4- 2`, `1, 240`): a space, a
     break, or two or more of those and separators are exact, neither inserted nor deleted for free. One
     separator alone (`1-2`, `1,240`) stays an ordinary cell, so a hyphen and a space still replace each

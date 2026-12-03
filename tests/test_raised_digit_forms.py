@@ -78,3 +78,18 @@ def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):  # 
     assert chain.match(
         chain.tokens_of_gold("Cases¹"), chain.tokens_of_output("<p>Cases1</p>"), "Words", 0,
     )
+
+
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("a 10² b", "a 1 0² b"),
+        ("8.238×10⁻²", "8.238×1 0⁻²"),
+        ("a 10² b", "a 1 0<sup>2</sup> b"),
+    ],
+)
+def test_a_raised_number_split_by_a_space_is_another_number(gold, out):
+    """A blank between two digits is exact also where the digits are rebuilt from a raised number at Cased and
+    Words (`1 0²` read as `1 02`): the split number fails at every budget, as `1 0` does for `10`."""
+    assert least(gold, out, "Words") is None
+    assert least(gold, out, "Text") is None
