@@ -67,6 +67,7 @@ SUP_OPEN, SUP_CLOSE = "﷐", "﷑"  # the reader's own sentinels (checked equal 
 UNIT_JOIN = "·⋅×/"  # O6: `·`, `⋅`, `×` and `/`
 LENGTH_UNITS = frozenset({"m", "cm", "mm", "km", "dm", "μm", "nm", "ft", "in", "yd", "mi"})
 SUP_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹"  # the one superscript digit table
+SUB_DIGITS = "₀₁₂₃₄₅₆₇₈₉"  # the one subscript digit table
 _SUP_GLYPHS = {c: str(i) for i, c in enumerate(SUP_DIGITS)}
 _MINUS = "-−－﹣"
 

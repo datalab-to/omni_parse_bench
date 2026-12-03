@@ -156,9 +156,6 @@
     "windows",
     "with_literal"
    ],
-   "omni_parse_bench.chain.casefrac": [
-    "case_fractions"
-   ],
    "omni_parse_bench.chain.cell_build": [
     "cells"
    ],
@@ -373,6 +370,7 @@
     "ISO4217",
     "LENGTH_UNITS",
     "RESERVED",
+    "SUB_DIGITS",
     "SUP_DIGITS",
     "UNITS",
     "UNIT_JOIN",
@@ -428,6 +426,9 @@
     "tokenize"
    ],
    "omni_parse_bench.reading.reader.builder": [],
+   "omni_parse_bench.reading.reader.case_fractions": [
+    "case_fractions"
+   ],
    "omni_parse_bench.reading.reader.charscripts": [
     "script_class"
    ],

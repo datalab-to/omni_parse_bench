@@ -35,7 +35,7 @@ from ..math import mark_lattice, quantity
 from ..reading import reader
 from ..reading.reader import qtyscan
 from .cell_build.roles import merge_role, role_change
-from .casefrac import case_fractions
+from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
 from .cell_build import cells as _cells
 # test-facing names: caches cleared and seams priced by name

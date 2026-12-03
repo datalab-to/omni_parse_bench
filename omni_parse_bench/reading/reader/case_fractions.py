@@ -9,10 +9,9 @@ import dataclasses
 
 import regex
 
-from ..reading.reader import MARK, QTY, SYM, WORD, Token
+from ...math import quantity
+from .records import MARK, QTY, SYM, WORD, Token
 
-_SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹"
-_SUB = "₀₁₂₃₄₅₆₇₈₉"
 _RAISED_BASE = regex.compile(r"(\d+)\^(\d+)")
 
 
@@ -20,14 +19,14 @@ def _raised(t: Token) -> str:
     """The digits of a raised numerator token (a `<sup>` Mark, a run of superscript glyphs), else ''."""
     if t.cls == MARK and t.text.isascii() and t.text.isdigit():
         return t.text
-    if t.cls in (MARK, SYM) and t.text and all(ch in _SUP for ch in t.text):
-        return "".join(str(_SUP.index(ch)) for ch in t.text)
+    if t.cls in (MARK, SYM) and t.text and all(ch in quantity.SUP_DIGITS for ch in t.text):
+        return "".join(str(quantity.SUP_DIGITS.index(ch)) for ch in t.text)
     return ""
 
 
 def _lowered(t: Token) -> str:
-    if t.cls == SYM and t.text and all(ch in _SUB for ch in t.text):
-        return "".join(str(_SUB.index(ch)) for ch in t.text)
+    if t.cls == SYM and t.text and all(ch in quantity.SUB_DIGITS for ch in t.text):
+        return "".join(str(quantity.SUB_DIGITS.index(ch)) for ch in t.text)
     return ""
 
 

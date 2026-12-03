@@ -17,7 +17,7 @@ from typing import NamedTuple
 
 from ..math import quantity
 from ..reading import reader
-from .casefrac import case_fractions
+from ..reading.reader.case_fractions import case_fractions
 from ..reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
@@ -208,7 +208,7 @@ def _mark_text(t: Token) -> str:
     return "".join(t.text.split())
 
 
-_SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
+_SUBSCRIPTS = quantity.SUB_DIGITS
 
 
 _SUPERSCRIPTS = quantity.SUP_DIGITS
