@@ -1,7 +1,7 @@
 """The form passes that close `cells`: how a mark run, a lowered or raised digit and a raised number read
 once the emitters and the earlier post-passes are done. `cells` calls them in this order, after
 `_affiliation_marks_free`: `_mark_runs` (a run of raised mark digits is one form change; a raised digit set
-after a blank is no plain digit), then the page's blank beside a raised run (`raised._free_raised_blanks`),
+after a blank is no plain digit), then the page's blank beside a raised run (`raised.free_raised_blanks`),
 `_word_glyph_digits` (a glyph digit inside a word is the word's digit), `_unit_exponent_letters` (the
 letters of a unit that carries an exponent), and at Cased and Words (Option 1: a raised digit is the plain
 digit) `_raised_numbers` then `_raised_digits`. Each reads what the one before set; the order is part of

@@ -11,7 +11,7 @@ import regex
 from ...math import quantity
 from ..core import _SUPERSCRIPTS, Cell
 from ...reading.reader import MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from .raised import _MATH_LETTER_EXPONENT, _raised_glyph_run, _raised_run
+from .raised import MATH_LETTER_EXPONENT, raised_glyph_run, raised_run
 
 
 def raised_exponent_pass(
@@ -36,7 +36,7 @@ def _bare_math_exponents(out: list[Cell], tokens: list[Token], pieces: list) -> 
     as in `x<sup>2</sup>`. An operator beside the operand keeps it an exponent."""
     for tok in {c.tok for c in out if c.kind == "m"}:
         t = tokens[tok]
-        if t.cls != MATH or not _MATH_LETTER_EXPONENT.fullmatch(t.text):
+        if t.cls != MATH or not MATH_LETTER_EXPONENT.fullmatch(t.text):
             continue
         at = [x for x, (i, _) in enumerate(pieces) if i == tok]
         if not at:
@@ -76,7 +76,7 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
     found: set[tuple[int, str]] = set()
     for x, (i, t) in enumerate(pieces):
         raised = (
-            (t.cls == SYM and _raised_run(t.text))
+            (t.cls == SYM and raised_run(t.text))
             or (t.cls == MARK and ("sup" in t.markup or t.text.isdigit()))
         )
         if not raised or x == 0 or pieces[x - 1][1].cls != WORD:
@@ -278,7 +278,7 @@ def glyph_marks(pieces, tokens):
     # the glyphs of one raised run (`Browser²⁴`, held whole by the reader) form one token, as
     # `<sup>24</sup>` does
     for i, t in pieces:
-        if (joined and t.cls == SYM and _raised_run(t.text)
+        if (joined and t.cls == SYM and raised_run(t.text)
                 and joined[-1][1].cls == SYM
                 and joined[-1][1].end == t.start and all(ch in _SUPERSCRIPTS for ch in joined[-1][1].text)):
             joined[-1] = (
@@ -297,14 +297,14 @@ def glyph_marks(pieces, tokens):
     raised = _exponents(pieces, tokens, strict=True)
     out = []
     for x, (i, t) in enumerate(pieces):
-        if (t.cls in (SYM, MARK) and _raised_run(t.text) and x > 0
+        if (t.cls in (SYM, MARK) and raised_run(t.text) and x > 0
                 and pieces[x - 1][1].cls == WORD
                 and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
             digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
             t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
         elif (
             t.cls in (SYM, SPACE) and tokens[i].cls == MATH and tokens[i].text.startswith(("$^", "\\(^"))
-            and _raised_glyph_run(pieces, x, i)
+            and raised_glyph_run(pieces, x, i)
         ):
             # a math span that is only a raised glyph (`$^{\\ddagger}$`, or a run such as `$^{***}$`)
             # is a mark like `<sup>‡</sup>`, after a number too

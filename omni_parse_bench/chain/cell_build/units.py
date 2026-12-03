@@ -15,7 +15,7 @@ from ...reading.reader import linescan
 from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, RANK, TEXT, WORDS, Cell, reader_rules
 from ..cost import _script_glyph
 from ...reading.reader import BREAK, MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from .raised import _raised_pair
+from .raised import raised_pair
 from .exponents import glyph_exponents, protect_exponent_sign
 
 
@@ -116,7 +116,7 @@ def _quantity_protection(
                         )
                     )
                     last = c.tok
-                    while last + 1 < len(tokens) and _raised_pair(tokens[last], tokens[last + 1]):
+                    while last + 1 < len(tokens) and raised_pair(tokens[last], tokens[last + 1]):
                         # the glyphs of one raised run (`m¹⁰`) are one token after `glyph_marks`: the edge is
                         # after the run's last glyph
                         last += 1

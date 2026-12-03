@@ -117,12 +117,12 @@ def wholly_raised_as_baseline(tokens: list[Token]) -> list[Token]:
     return tokens if out is None else out
 
 
-def _raised_run(text: str) -> bool:
+def raised_run(text: str) -> bool:
     """A non-empty run of superscript digit glyphs."""
     return bool(text) and all(ch in _SUPERSCRIPTS for ch in text)
 
 
-def _no_alnum_or_raised(text: str) -> bool:
+def no_alnum_or_raised(text: str) -> bool:
     """Whether `text` holds no letter, digit or superscript digit glyph."""
     return not any(ch.isalnum() or ch in _SUPERSCRIPTS for ch in text)
 
@@ -134,7 +134,7 @@ _RAISED_MATH = regex.compile(r"\$[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
 _RAISED_MATH_TAIL = regex.compile(r"\$([^\s_^{}$\\]+|\\[A-Za-z]+)[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
 
 
-def _raised_run_token(t: Token) -> bool:
+def raised_run_token(t: Token) -> bool:
     """A token that is a raised or lowered run of NON-digit characters (`<sup>b</sup>`, `<sub>merge</sub>`,
     `$_{x}$`, `$^{x}$`)."""
     if t.cls == MATH:
@@ -151,7 +151,7 @@ def _raised_run_token(t: Token) -> bool:
     )
 
 
-def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True) -> list[Cell]:
+def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True) -> list[Cell]:
     """a blank beside a raised or lowered NON-digit run (`Name <sup>b</sup>`,
     `p<sub>x</sub>`, `p$_{x}$`) is free from Cased on, one edit at Text, either side, gold or
     output: the gold's `Name b` and the page's glued run meet. The cell for the blank the page leaves out is
@@ -171,13 +171,13 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True
                 # (nested runs): the blank before the run inside a math span, as before `<sub>H</sub>`
                 res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))
         prev = out[x - 1] if x else None
-        if _raised_run_token(t) and c.kind != "s" and (prev is None or prev.tok != c.tok):
+        if raised_run_token(t) and c.kind != "s" and (prev is None or prev.tok != c.tok):
             j = c.tok - 1
             # a run of the same form just before reads as one word; one of the other form (raised to lowered)
             # is a form boundary, a token boundary like plain to raised
             form = t.markup & {"sup", "sub"}
             run_before = (
-                j >= 0 and _raised_run_token(tokens[j]) and tokens[j].end == t.start
+                j >= 0 and raised_run_token(tokens[j]) and tokens[j].end == t.start
                 and tokens[j].markup & {"sup", "sub"} == form
             )
             glued = (
@@ -188,20 +188,20 @@ def _free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True
         res.append(c)
         nxt = out[x + 1] if x + 1 < len(out) else None
         if (
-            _raised_run_token(t) and c.kind != "s" and nxt is not None and nxt.tok != c.tok
+            raised_run_token(t) and c.kind != "s" and nxt is not None and nxt.tok != c.tok
             and nxt.kind != "s"
         ):
             nt = tokens[nxt.tok]
             # a lowered digit after the run joins it
             if (
-                nt.start == t.end and nt.cls not in (SPACE, BREAK) and not _raised_run_token(nt)
+                nt.start == t.end and nt.cls not in (SPACE, BREAK) and not raised_run_token(nt)
                 and not ("sub" in nt.markup or "sup" in nt.markup)
             ):
                 res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))
     return res
 
 
-def _raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
+def raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
     """grid1 L4: an output-only Mark may not touch a superscript digit."""
     if not gold and "space_charged" in rules and "quantity_spec" in rules:
         # grid1 L4: an output-only Mark may not touch a superscript digit (`⁵<sup>1</sup>`): no free insertion
@@ -234,13 +234,13 @@ def _raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: 
                 out[x] = c._replace(apart=True)
 
 
-_MATH_LETTER_EXPONENT = regex.compile(
+MATH_LETTER_EXPONENT = regex.compile(
     r"(?:\$\s*(?:\\[A-Za-z]+|\p{L})\s*\^\s*\{?\s*\d{1,3}\s*\}?\s*\$"
     r"|\\\(\s*(?:\\[A-Za-z]+|\p{L})\s*\^\s*\{?\s*\d{1,3}\s*\}?\s*\\\))"
 )
 
 
-def _sup_digits(tokens: list[Token], i: int) -> bool:
+def sup_digits(tokens: list[Token], i: int) -> bool:
     """A mark of one to three digits written right after a letter (`m<sup>2</sup>`, `Leng<sup>1</sup>`)."""
     t = tokens[i]
     prev = tokens[i - 1] if i else None
@@ -262,14 +262,14 @@ def _sup_digits(tokens: list[Token], i: int) -> bool:
     )
 
 
-def _raised_pair(a: Token, b: Token) -> bool:
+def raised_pair(a: Token, b: Token) -> bool:
     """Whether two touching symbol tokens are glyphs of one raised digit run (`m¹⁰`), which `_glyph_marks`
     reads as one token."""
     return (a.cls == SYM and b.cls == SYM and a.end == b.start and bool(a.text) and bool(b.text)
             and all(ch in _SUPERSCRIPTS for ch in a.text + b.text))
 
 
-def _raised_glyph_run(pieces, x: int, i: int) -> bool:
+def raised_glyph_run(pieces, x: int, i: int) -> bool:
     """Whether piece `x` is within the reading of math span `i` that is only raised non-alphanumeric glyphs,
     set after a word, a symbol or a number."""
     a = x
@@ -280,11 +280,11 @@ def _raised_glyph_run(pieces, x: int, i: int) -> bool:
         b += 1
     return a > 0 and pieces[a - 1][1].cls in (WORD, SYM, QTY) and all(
         p.cls == SPACE
-        or (p.cls == SYM and p.text and _no_alnum_or_raised(p.text)) for _,
+        or (p.cls == SYM and p.text and no_alnum_or_raised(p.text)) for _,
         p in pieces[a : b + 1])
 
 
-def _rejoined_mark(tokens: list[Token], m: int) -> bool:
+def rejoined_mark(tokens: list[Token], m: int) -> bool:
     """a lone mark that the page writes after a blank behind its base (`ข ้ า`) rejoins that base
     (`_combining_blanks`), so the blank after the joined cluster is an ordinary blank beside an unspaced
     script; a mark with no base before it (`ី ម`) keeps its charge."""

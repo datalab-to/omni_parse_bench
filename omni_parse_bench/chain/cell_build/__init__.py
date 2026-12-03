@@ -21,7 +21,7 @@ from ..core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_
 from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
 from .quantity_cells import _quantity_cells
 from .forms import _mark_runs, _raised_digits, _raised_numbers, _unit_exponent_letters, _word_glyph_digits
-from .raised import _free_raised_blanks, _no_alnum_or_raised, _raised_mark_touch, _raised_run, _sup_digits
+from .raised import free_raised_blanks, no_alnum_or_raised, raised_mark_touch, raised_run, sup_digits
 from .exponents import glyph_marks, raised_exponent_pass
 from .units import (
     _between_digits,
@@ -145,7 +145,7 @@ def cells(
             and "quantity_spec" in rules
             and not keep_marks
             and t.text
-            and _no_alnum_or_raised(t.text)
+            and no_alnum_or_raised(t.text)
             and i > 0
             and ((tokens[i - 1].end == tokens[i].start and tokens[i - 1].cls not in (SPACE, BREAK))
                  or (i > 1 and tokens[i - 1].cls == SPACE and tokens[i - 2].cls not in (SPACE, BREAK)))
@@ -171,11 +171,11 @@ def cells(
             # B20: a mark between digits is no space
             and not (not gold and "quantity_spec" in rules and _between_digits(tokens, i))
             and not (
-                gold and "quantity_spec" in rules and _raised_run(t.text)
+                gold and "quantity_spec" in rules and raised_run(t.text)
             )
             and not ("quantity_spec" in rules and _isotope_mass(tokens, i))  # `<sup>14</sup>C`: exact digits
         ):
-            if not gold and "sup_digits" in rules and _sup_digits(tokens, i):
+            if not gold and "sup_digits" in rules and sup_digits(tokens, i):
                 # a superscript digit after a letter may be a footnote mark (free to leave out) or the digit
                 # of a glued `m²` or `Leng¹`, which the gold reads as a digit: a free digit cell serves both
                 # a Mark inside a word costs one at every point
@@ -186,7 +186,7 @@ def cells(
                         if in_word else Cell(d, "d", i, False, x == len(t.text) - 1, True, group)
                     )
             elif (
-                not gold and "quantity_spec" in rules and _raised_run(t.text)
+                not gold and "quantity_spec" in rules and raised_run(t.text)
             ):
                 # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own
                 # reading): the page's, free to leave out
@@ -337,7 +337,7 @@ def cells(
     _signed_starts(out, signed)
     _mixed_seams(out, mixed)
     _quantity_protection(out, tokens, gold, rules, r)
-    _raised_mark_touch(out, tokens, gold, rules)
+    raised_mark_touch(out, tokens, gold, rules)
     _dash_and_code_flags(out, tokens, gold, rules)
     _phrase_script_starts(out, tokens, gold, rules)
     _digit_run_cells(out, tokens, rules)
@@ -352,7 +352,7 @@ def cells(
     if not gold and "quantity_spec" in rules and "space_charged" in rules:
         _mark_runs(out, tokens)
     if not gold and text and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:
-        out = _free_raised_blanks(out, tokens, cased)
+        out = free_raised_blanks(out, tokens, cased)
     if "quantity_spec" in rules:
         _word_glyph_digits(out, tokens, gold, cased)
         _unit_exponent_letters(out)

@@ -13,7 +13,7 @@ from ...reading.reader import wraps
 from ..core import EXACT, Cell
 from ..cost import _script_glyph
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from .raised import _raised_run_token, _rejoined_mark
+from .raised import raised_run_token, rejoined_mark
 from .units import _binary_pm, _unit_word
 from .roles import _is_currency, _merge_role, _role_change
 
@@ -566,7 +566,7 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return True
     if (
         "space_charged" in rules and "quantity_spec" in rules
-        and (_raised_run_token(prev) or _raised_run_token(nxt))
+        and (raised_run_token(prev) or raised_run_token(nxt))
     ):
         # the page's own blank beside a raised or lowered non-digit run (`a <sub>x</sub> b`) is
         # free from Cased on, one edit at Text
@@ -604,7 +604,7 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
     if (
         "space_charged" in rules and prev.text
         and all(unicodedata.category(ch) in ("Mn", "Mc") for ch in prev.text)
-        and not _rejoined_mark(tokens, i - 1)
+        and not rejoined_mark(tokens, i - 1)
     ):
         # grid1 L2: only a blank BEFORE a combining mark is an artefact; one after a dependent sign, before a
         # letter, costs

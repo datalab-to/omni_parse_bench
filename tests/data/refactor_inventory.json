@@ -174,7 +174,17 @@
    "omni_parse_bench.chain.cell_build.lists": [],
    "omni_parse_bench.chain.cell_build.quantity_cells": [],
    "omni_parse_bench.chain.cell_build.raised": [
+    "MATH_LETTER_EXPONENT",
+    "free_raised_blanks",
     "math_degree_with_unit",
+    "no_alnum_or_raised",
+    "raised_glyph_run",
+    "raised_mark_touch",
+    "raised_pair",
+    "raised_run",
+    "raised_run_token",
+    "rejoined_mark",
+    "sup_digits",
     "wholly_raised_as_baseline"
    ],
    "omni_parse_bench.chain.cell_build.roles": [],

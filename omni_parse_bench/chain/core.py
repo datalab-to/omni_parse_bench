@@ -135,7 +135,7 @@ class Cell(NamedTuple):
     free: bool  # deleting it (as the gold's cell or as the output's) costs nothing
     group: int  # the cell group of its token: a window stays in one group
     # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38). Set on
-    # c/y/m among others by `units._mark_glue`, `_unit_character_words`, `raised._raised_mark_touch`,
+    # c/y/m among others by `units._mark_glue`, `_unit_character_words`, `raised.raised_mark_touch`,
     # `chain._reglue_quantity_tails`
     glue: bool = False
     # read at Words: the letters of a word are folded. Set by the unit-word emission and
@@ -152,7 +152,7 @@ class Cell(NamedTuple):
     seam: bool = False
     # the cost of deleting this gold blank when it separates a word from a Code (`p H₂`): the merge `pH₂` is a
     # role change (Q4,), not a free blank. An operation cost (`words._gold_word_bundles` sets 3,
-    # `raised._free_raised_blanks` 0 or 1), read by `_gone` and `cost._sub` by side: not a role enum
+    # `raised.free_raised_blanks` 0 or 1), read by `_gone` and `cost._sub` by side: not a role enum
     role: int = 0
     # the second or later digit of an output's raised run: the run's form change is one edit, charged on its
     # first digit. Set by the bare-math-exponent and inline raised-run passes and Option 1'
