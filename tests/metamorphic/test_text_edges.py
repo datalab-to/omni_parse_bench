@@ -57,3 +57,20 @@ def test_a_padded_number_or_value_in_dollars_is_math_as_rendered():
     assert not _agree(_PADDED_VALUE, True)
     assert not _agree(_PADDED_VALUE_WRONG, False)
     assert not _agree(_TWO_PRICES, False)
+
+
+_QUOTES = [("“", "”"), ("‘", "’"), ("«", "»"), ("„", "“"), ("(", ")"), ('"', '"'), ("'", "'")]
+_QUOTED = [(f"{a}{w}{b}", f"{a}{w}<sup>{m}</sup>{b}") for a, b in _QUOTES for w in ("Appearance", "a")
+           for m in ("a", "ab")]
+_QUOTED_WRONG = [("“Appearance”", "“Appearance<sup>abcd</sup>”"), ("“Appearance”", "“Appearance<sup>wrong text</sup>”")]
+
+
+@relation(HOLDS, domain=f"{len(_QUOTES)} closing marks x 2 words x 2 raised letter runs, and "
+                        f"{len(_QUOTED_WRONG)} runs longer than a mark")
+def test_a_raised_letter_run_before_a_closing_quote_is_a_free_mark():
+    """A raised run of letters (up to three characters) glued to a word before a closing curly or angle quote
+    (`“Appearance<sup>a</sup>”`) is a free footnote mark, as it is before `)` and a straight `"`, in every
+    claim; a longer raised run stays text. [M322]
+    Why it matters for a score: the closing quote folded the raised letters into the word."""
+    assert not _agree(_QUOTED, True)
+    assert not _agree(_QUOTED_WRONG, False)

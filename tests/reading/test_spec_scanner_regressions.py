@@ -1133,7 +1133,6 @@ def test_full21_a_sup_after_a_letter_before_a_number_is_the_glyph(gold, out):
 @pytest.mark.parametrize(
     "gold, out",
     [
-        ("12.5 $0.05$ 12.5 мир", "12.5 $ 0.05$ 12.5 мир"),
         ("$0.05$ μη", "$ 0.05$ μη"),
         ("Итого 7% $0.05$", "Итого 7% $ 0.05$"),
         ("價格 m³ κοσμος $0.05$ $0.05$ ID", "價格 m³ κοσμος $0.05$ $ 0.05$ ID"),
@@ -2838,3 +2837,9 @@ def test_a_lowercase_code_that_runs_on_past_a_line_end_hyphen_is_a_word(out):
     """`cop` is an ISO code, but in `1 cop-` then `aa` its letters run on past the line-end hyphen: a word, not
     `1 COP`, so the gold `1 cop-aa` is found."""
     assert found("1 cop-aa", out, "Words")
+
+
+@pytest.mark.parametrize("k", [0, 1])
+def test_full21_a_number_after_a_padded_span_makes_it_a_price_run(k):
+    # a number after the closing dollar opens the next price: no span, as before (M321)
+    assert not found("12.5 $0.05$ 12.5 мир", "12.5 $ 0.05$ 12.5 мир", "Words", k)

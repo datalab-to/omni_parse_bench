@@ -111,6 +111,12 @@ def _fold_records(
         j = i
         while j < n and recs[j][0] in (WORD, SYM, SPACE):
             j += 1
+            # a raised run is a run of its own: the fold of the text around it (a curly closing quote) must
+            # not read it into the word before it (`Appearance<sup>a</sup>”`)
+            if j < n and recs[j][0] in (WORD, SYM, SPACE) and any(
+                u[x] in (SUP_OPEN, SUP_CLOSE) for x in range(recs[j - 1][4], recs[j][3])
+            ):
+                break
         lo, hi = recs[i][3], recs[j - 1][4]
         at = [x for x in range(lo, hi) if u[x] not in (SUP_OPEN, SUP_CLOSE)]  # raw position -> offset in u
         # a source line end keeps its newline for the fold, which a leader run never crosses (`funny
