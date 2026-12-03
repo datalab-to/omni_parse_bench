@@ -22,6 +22,7 @@ raw candidates only grow along the chain (law L1). A candidate is identified by 
 from __future__ import annotations
 
 import bisect
+import collections
 import contextlib
 import contextvars
 import dataclasses
@@ -30,6 +31,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
+from . import equiv
 from . import search as chain_search
 from ..math import mark_lattice, quantity
 from ..reading import reader
@@ -79,7 +81,7 @@ def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False
     if page is None:
         return _cells(tokens, point, gold=gold, rules=rules, keep_marks=keep_marks, free_marks=free_marks)
     effective_rules = rules_now() if rules is None else frozenset(rules)
-    key = ("cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks)
+    key = ("cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key())
     cached = page.get(key)
     if cached is not None and cached[0] is tokens:
         return list(cached[1])
@@ -555,6 +557,35 @@ def _reglue_quantity_tails(
 
 
 def _windows(
+    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
+) -> list[Window]:
+    found = _windows_under(gold, out, point, k, whole, rules)
+    if whole or equiv.current() is None or not found:
+        return found
+    # args.equiv never moves an existing window: a window is identified by its content tokens, and where
+    # the page would give it without the declaration, its cell bounds are those (the declaration may make
+    # another alignment of the same tokens cheaper, which must not change the bounds the verdict reports and a
+    # selection reads)
+    with equiv.using(None):
+        base = _windows_under(gold, out, point, k, whole, rules)
+    by_tokens: dict[tuple[int, int], list[Window]] = collections.defaultdict(list)
+    for w in base:
+        by_tokens[w.first, w.last].append(w)
+    now: dict[tuple[int, int], list[Window]] = collections.defaultdict(list)
+    for w in found:
+        now[w.first, w.last].append(w)
+    out_w = []
+    for w in found:
+        same = sorted(now[w.first, w.last], key=lambda b: (b.lo, b.hi))
+        was = sorted(by_tokens.get((w.first, w.last), []), key=lambda b: (b.lo, b.hi))
+        if len(same) == len(was):  # one window per identity, or as many readings of it: pair them in order
+            b = was[same.index(w)]
+            w = w._replace(lo=b.lo, hi=b.hi)
+        out_w.append(w)
+    return out_w
+
+
+def _windows_under(
     gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
 ) -> list[Window]:
     if point == CASED and k:

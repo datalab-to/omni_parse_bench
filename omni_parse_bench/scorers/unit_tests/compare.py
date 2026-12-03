@@ -12,6 +12,7 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, NamedTuple
 
 from omni_parse_bench import chain
+from omni_parse_bench.chain import equiv
 from omni_parse_bench.reading import views
 
 from . import runners
@@ -57,7 +58,8 @@ def _score_page(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Ve
         if blank is None:
             blank = any(g.test_type == "page_near_empty" for g in gold)
         try:
-            passed, why = runners.run(t.test_type, t.params, v, blank)
+            with equiv.using(t.equiv):  # the test's own letters, for this test only
+                passed, why = runners.run(t.test_type, t.params, v, blank)
         except Exception as e:
             e.add_note(f"while running test {t.id} ({t.test_type}) of page {t.page_id}")
             if os.environ.get("OPB_RAISE_SCORER_ERRORS"):

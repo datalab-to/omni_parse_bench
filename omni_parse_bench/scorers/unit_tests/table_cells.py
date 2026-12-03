@@ -13,6 +13,7 @@ from rapidfuzz import fuzz
 
 from omni_parse_bench.reading import normalize, views
 from omni_parse_bench import tables
+from omni_parse_bench.chain import equiv
 
 Mark = tuple[bool, str]
 
@@ -147,11 +148,12 @@ def _chain_cell(want: str, got: str, k: int, markup: str = "") -> bool:
     the ratio on the fold. The verdict is a pure function of the three strings, so
     one table's many comparisons (each cell against the anchor, each neighbour, each section run) are computed
     once per distinct pair."""
-    return _chain_cell_cached(want, got, k, markup)
+    # args.equiv: the test's own letters key the cache too
+    return _chain_cell_cached(want, got, k, markup, equiv.key())
 
 
 @functools.lru_cache(maxsize=65536)
-def _chain_cell_cached(want: str, got: str, k: int, markup: str = "") -> bool:
+def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", declared: tuple | None = None) -> bool:
     from omni_parse_bench import chain
 
     if markup and "<math" in markup:

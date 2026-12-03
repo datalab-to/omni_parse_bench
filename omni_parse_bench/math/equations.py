@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import atexit
 import bisect
+import contextvars
 import functools
 import html as _html
 import json
@@ -15,6 +16,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from omni_parse_bench.chain import equiv
 from omni_parse_bench.reading import normalize, views
 
 KATEX = Path(__file__).parent / "katex" / "katex.js"   # KaTeX 0.16.22, MIT (LICENSE beside it)
@@ -148,8 +150,25 @@ def _katex() -> _KaTeX:
     return katex
 
 
-@functools.lru_cache(maxsize=200_000)
 def symbols(tex: str, display: bool = False) -> tuple[str, ...] | None:
+    """`_symbols` for the declaration in force: with `args.equiv` in force a letter written as a unit after
+    a Number carries its role (`_Unit`, a `str` equal to its letter), which the rest of the pipeline
+    ignores."""
+    return _symbols(tex, display, equiv.current() is not None)
+
+
+class _Unit(str):
+    """A letter set as a unit (`\\mathrm`, `\\text`, `\\operatorname`) right after a Number: an ordinary
+    string to every comparison, marked for `_search`, where `args.equiv` never maps it (spec E1m)."""
+
+    __slots__ = ()
+
+
+_UNIT_ROLES: contextvars.ContextVar[bool] = contextvars.ContextVar("opb_unit_roles", default=False)
+
+
+@functools.lru_cache(maxsize=200_000)
+def _symbols(tex: str, display: bool, roles: bool) -> tuple[str, ...] | None:
     r"""What `tex` renders to, as a flat sequence of symbols and structure; None if it doesn't parse.
 
     KaTeX (one embedded V8 per process) turns the LaTeX into MathML, where every symbol is its final character
@@ -177,7 +196,11 @@ def symbols(tex: str, display: bool = False) -> tuple[str, ...] | None:
     These stay differences: \setminus and a minus, one letter font for another, and a dropped blackboard
     font."""
     mathml = _katex().mathml(_unitex(tex), display)
-    return None if mathml is None else _from_mathml(mathml)
+    return None if mathml is None else _from_mathml(mathml, roles)
+
+
+# the wrapper is the public cache
+symbols.cache_clear, symbols.cache_info = _symbols.cache_clear, _symbols.cache_info
 
 
 # Unicode math written as plain text: root and operator signs, and runs of raised or lowered characters.
@@ -207,12 +230,27 @@ def _unitex(tex: str) -> str:
     return "".join(out)
 
 
-def _from_mathml(mathml: str) -> tuple[str, ...] | None:
+def _from_mathml(mathml: str, roles: bool | None = None) -> tuple[str, ...] | None:
+    roles = equiv.current() is not None if roles is None else roles
+    token = _UNIT_ROLES.set(roles)
     try:
         root = ET.fromstring(re.sub(r"^<span[^>]*>|</span>$", "", mathml.strip()))
-        return _flatten(root)
+        got = _flatten(root)
+        return _unit_roles(got) if roles else got
     except (ET.ParseError, RecursionError):    # Note: or MathML nested past Python's own limit
         return None
+    finally:
+        _UNIT_ROLES.reset(token)
+
+
+def _unit_roles(xs: tuple[str, ...]) -> tuple[str, ...]:
+    """Keeps the unit role only of a unit-styled letter whose nearest token before it (spacing aside) ends a
+    number."""
+    out: list[str] = []
+    for x in xs:
+        before = next((t for t in reversed(out) if t != _SPACE), "")
+        out.append(x if not isinstance(x, _Unit) or before[-1:].isdigit() else str(x))
+    return tuple(out)
 
 
 def _flatten(root: ET.Element) -> tuple[str, ...]:
@@ -402,7 +440,8 @@ def _leaf(tag: str, text: str, e: ET.Element) -> list[str]:
                                       ("FRAKTUR", "fraktur")) if k in name), None)
         normalized = unicodedata.normalize("NFKC", ch) if name.startswith("MATHEMATICAL ") else ch
         kept = _KEPT_FONTS.get(font) or style
-        out += [f"{kept}:{c}" if kept else c for c in normalized]
+        unit = _UNIT_ROLES.get() and not kept and (tag == "mtext" or font == "normal")
+        out += [f"{kept}:{c}" if kept else _Unit(c) if unit and c.isalpha() else c for c in normalized]
     return out
 
 
@@ -565,12 +604,27 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
 def _search(want: tuple[str, ...], hay: list[str], words: bool = False) -> bool:
     """Whether `hay` holds `want` as a whole expression, across soft gaps; with `words`, also not inside
     a word."""
+    eq = equiv.current()
+    if eq is not None:
+        # the test's own equivalent letters (one law on single letter atoms): a token is equal to the
+        # tokens of its own spelling, as without the declaration, and to those of its class, unless either
+        # is a unit set after a Number
+        mark = lambda t: "\x02" + t if isinstance(t, _Unit) else str(t)  # noqa: E731
+        want, hay = tuple(map(mark, want)), [mark(t) for t in hay]
+    seen_hay = set(hay)
+
+    def same(w: str, h: str) -> bool:
+        return w.lstrip("\x02") == h.lstrip("\x02") or (
+            eq is not None and not w.startswith("\x02") and not h.startswith("\x02")
+            and eq.math(w) == eq.math(h))
     # Note: tokens are coded as one character each, so the match is a regex over strings.
     code: dict[str, str] = {}
     enc = lambda t: re.escape(code.setdefault(t, chr(0xE000 + len(code))))  # noqa: E731
 
     def one(t: str, last: bool) -> str:
         alts = [enc(t)]
+        if eq is not None and t[-1:].isalpha():
+            alts += [enc(h) for h in sorted(seen_hay) if h != t and same(t, h)]
         # Note: a full stop outside math ends the test's equation; it never multiplies.
         if t in _PUNCT.values() and (t != "·" or last): alts.append(enc(_GAP + t))
         # Note: a display formula may leave out the sentence's punctuation that ends it.

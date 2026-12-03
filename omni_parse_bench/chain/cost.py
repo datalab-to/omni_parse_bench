@@ -13,6 +13,7 @@ from __future__ import annotations
 import functools
 import unicodedata
 
+from . import equiv
 from .core import _COMPOUND_SEPARATORS, _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, INF, Cell
 
 
@@ -75,6 +76,11 @@ _APART = "\u0000"  # the comparison key of an `apart` cell: equal only to anothe
 
 
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
+    if g.kind != o.kind and (isinstance(g.sym, equiv.Mapped) or isinstance(o.sym, equiv.Mapped)):
+        # a letter args.equiv mapped is an ordinary letter: against a cell of any other role (a unit's
+        # letter, a digit, a glued code) it is compared as it was spelled, so a class never reaches into a
+        # protected role
+        g, o = g._replace(sym=equiv.spelled(g.sym)), o._replace(sym=equiv.spelled(o.sym))
     if g.apart or o.apart:
         # a raised digit set apart (`Cell.apart`) compares as a symbol of its own: it meets the same apart
         # digit and a gold's glyph of it (`_same_raised`), never a plain digit

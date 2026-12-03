@@ -91,6 +91,8 @@ These terms mean one thing on every page.
   - Words also folds case. An arg with `exact_case` is read at Cased instead.
   - Diacritics, punctuation and digits are kept at every point.
   - A quantity (`$5.00`, `4.8%`, `10kg`) matches only its own spelling.
+- **equiv**: a test's own equivalent characters, an optional arg of `present`, `order`, `repeat` and `table_cell`
+  that makes the letters of a class equal for that test only ([equiv.md](equiv.md)).
 - **the space charge**: a space between two letters or digits costs one edit, whichever side lacks it
   (`TotalDue` against `Total Due`). A space beside punctuation or a symbol is free both ways.
 - **the why**: the short reason a failed test records.

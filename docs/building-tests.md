@@ -47,7 +47,9 @@ first.
 - arg kind: how an arg is compared. An arg holds exactly one of three keys, `text`, `number` or
   `latex`, and the key is the kind. A `text` arg may also hold `place`, a box per line on the page, and `exact_case`
   (true or false, false when omitted), which keeps case in the comparison; for now only on a `present`
-  test's `content`;
+  test's `content`; a `present` (text, absent, latex), `order`, `repeat` (text) or `table_cell` test may also
+  hold the arg `equiv`, a list of classes of letters the page cannot tell apart
+  ([scoring/equiv.md](scoring/equiv.md));
 - settings: values that configure the check as a whole (`expected_count`, or `kind` for a
   block kind). Never content;
 - output type: which output the test reads: `html`, or `blocks` for `layout_kind` and `layout_absent`;

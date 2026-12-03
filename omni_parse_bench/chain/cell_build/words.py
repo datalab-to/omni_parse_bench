@@ -11,14 +11,18 @@ import regex
 
 from ...math import quantity
 from ...reading import normalize, reader
-from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell, CellContext
+from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, TEXT, WORDS, Cell, CellContext
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from .. import equiv
 from .exponents import exp_context
 from .lists import in_math_bracket
 from .raised import no_alnum_or_raised, raised_run, sup_digits
 from .units import between_digits, signed_after_unit
 from .roles import glued, inside_word, sign_of_word
 from .spacing import BULLETS, block_wrap
+
+
+_POINT_OF = {r: p for p, r in RANK.items()}
 
 
 def symbol_cells(
@@ -37,6 +41,8 @@ def symbol_cells(
         ctx.tokens, ctx.pieces, ctx.gold, ctx.rules, ctx.r, ctx.cased, ctx.free_marks
     )
     word = t.cls == WORD
+    # the test's own equivalent letters (args.equiv), read after the point's fold and the role
+    eq = equiv.current() if r >= RANK[TEXT] else None
     body = t.canon if t.cls in (QTY, MATH) else t.text
     parts = _CLUSTER.findall(body)
     edges = "word_edges" in rules
@@ -187,6 +193,8 @@ def symbol_cells(
             c, kind, digit, bullet = box, "k", False, False  # a box: its state is indivisible
         elif not gold and t.cls in (SYM, WORD) and t.text in ("X", "×") and _lone_mark(tokens, i):
             lone = True
+        if eq is not None and word and kind == "c" and not digit and (rep := eq.atom(_POINT_OF[r], c)) != c:
+            c = equiv.Mapped(rep, c)  # an ordinary letter of a Word, after its fold and its role (args.equiv)
         out.append(
             Cell(
                 c,

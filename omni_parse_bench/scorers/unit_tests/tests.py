@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from omni_parse_bench import chain, vocab
+from omni_parse_bench.chain import equiv
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 
@@ -62,6 +63,11 @@ class Test(NamedTuple):
     tags: tuple[str, ...]
     args: Mapping[str, Any]
     settings: Mapping[str, Any]
+
+    @property
+    def equiv(self) -> equiv.Equiv | None:
+        """The test's own equivalent characters (`args.equiv`), or None; `test` has checked them."""
+        return equiv.of(self.args.get(equiv.FIELD))
 
     @property
     def params(self) -> tuple:
@@ -144,6 +150,7 @@ def test(page_id: str, t: Mapping[str, Any]) -> Test:
             raise ValueError(f"{where}: {name}={getattr(params, name)!r:.80} isn't a {hint}")
     if test_type in runners.VALID and not (rule := runners.VALID[test_type])[0](params):
         raise ValueError(f"{where}: {rule[1]}")
+    equiv.load(where, test_type, t["args"], t["settings"])  # the declaration, checked against the test
     return Test(t["id"], page_id, test_type, output_type, t["derivation"], tuple(t["tags"]), t["args"],
                 t["settings"])
 
@@ -155,6 +162,9 @@ def _tag(x: str) -> bool:
 
 def _params(where: str, test_type: str, args: Any, settings: Any) -> Any:
     """The runner's parameters from a test's args and settings."""
+    if isinstance(args, dict):
+        # `equiv` is the test's own, no role (`chain/equiv.py`)
+        args = {r: v for r, v in args.items() if r != equiv.FIELD}
     _check_roles(where, test_type, args, settings)
     return _build(where, test_type, args, settings)
 

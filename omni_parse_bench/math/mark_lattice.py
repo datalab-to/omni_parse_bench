@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import bisect
 
+from ..chain import equiv
 from ..chain.cell_build import cells
 from ..chain.core import CASED, INF, Cell, Window, _mark_text, rules_now
 from ..chain.cost import _sub
@@ -54,6 +55,11 @@ def marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, poin
     # gold against the stripped window must put each gold mark's gap among the window gaps its paired mark
     # sits in. Only minimum-cost alignments count, so no budget pays for moving a mark.
     return _marks_fit(gold, out, lo, hi, k, point, need)
+
+
+def _spelled(c: Cell) -> str:
+    """The cell's symbol as the page wrote it: before args.equiv mapped it, when it did."""
+    return equiv.spelled(c.sym)
 
 
 class _Fit:
@@ -97,10 +103,12 @@ class _Fit:
                         self.edge_right = sid
                 self.spans[sid].append(_mark_text(t))
         # the gold cell pairs `swap` may take, whatever the page: two different letters, no span opening
+        # (read as spelled: the alignments that count are those without args.equiv, see `_fit_search`)
         gc = self.g
         self.swappable = {
             i for i in range(len(gc) - 1)
-            if gc[i].kind == gc[i + 1].kind == "c" and gc[i].sym != gc[i + 1].sym and i not in self.opens
+            if gc[i].kind == gc[i + 1].kind == "c" and _spelled(gc[i]) != _spelled(gc[i + 1])
+            and i not in self.opens
         }
         self.anchors = set(self.opens) | set(self.closes)  # the gold cells no alignment may delete
         self.dg = [0 if c.free else 1 for c in self.g]
@@ -115,6 +123,7 @@ class _Fit:
         self.all_w = cells(out, point, gold=False)
         self.groups: dict[int | None, tuple] = {}
         self.sub: dict[tuple[int, int], int] = {}
+        self.base: dict[tuple[int, int], int] = {}
         self.results: dict[tuple, bool] = {}
         # per (cell group, start column, budget): the forward table; per (.., end column): whether a
         # minimum-cost path keeps the Marks. Both read only the lattice, not the supplied window.
@@ -154,8 +163,19 @@ class _Fit:
         g = self.g
         return (
             j + 1 < len(wc) and wc[j].kind == wc[j + 1].kind == "c"
-            and wc[j].sym == g[i + 1].sym and wc[j + 1].sym == g[i].sym
+            and _spelled(wc[j]) == _spelled(g[i + 1]) and _spelled(wc[j + 1]) == _spelled(g[i])
         )
+
+    def base_cost(self, i: int, j: int, wc: list[Cell], key: int | None) -> int:
+        """`cost` with every letter args.equiv mapped read as it was spelled: the cost without the
+        declaration."""
+        k = (i, j) if key is None else (i, j, key)
+        v = self.base.get(k)  # type: ignore[call-overload]
+        if v is None:
+            g, o = self.g[i], wc[j]  # type: ignore[index]
+            g, o = g._replace(sym=equiv.spelled(g.sym)), o._replace(sym=equiv.spelled(o.sym))
+            v = self.base[k] = INF if g.sym.isspace() != o.sym.isspace() else _sub(g, o, self.rules)
+        return v
 
     def cost(self, i: int, j: int, wc: list[Cell], key: int | None) -> int:
         k = (i, j) if key is None else (i, j, key)
@@ -171,7 +191,7 @@ _FITS: dict[tuple, _Fit] = {}
 
 
 def _fit_for(gold: list[Token], out: list[Token], point: str) -> _Fit:
-    key = (tuple(map(id, gold)), tuple(map(id, out)), point, rules_now())
+    key = (tuple(map(id, gold)), tuple(map(id, out)), point, rules_now(), equiv.key())
     fit = _FITS.get(key)
     if fit is None:
         if len(_FITS) >= 8:
@@ -281,6 +301,14 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
     out, toks = fit.out, fit.group(gkey)[3]
     sub = lambda i, j: fit.cost(i, j, wc, gkey)  # noqa: E731
     swap = lambda i, j: fit.swap(i, j, wc)  # noqa: E731
+    # args.equiv may only add witnesses (law L1): the law's "minimum-cost alignment" is the minimum under
+    # the costs WITHOUT the declaration, which fixes the alignments that count; the declaration only makes
+    # such an alignment cheaper to pay, so a window the page passed before is still passed. Without a
+    # declaration the two costs agree.
+    declared = equiv.current() is not None
+    base = (lambda i, j: fit.base_cost(i, j, wc, gkey)) if declared else sub  # noqa: E731
+    # a window's base cost may exceed k when the declaration pays for part of it
+    bound = k + n if declared else k
 
     memo: dict[tuple[int, int, int, int, int], bool] = {}
     # the only spaces that carry an edge flag are the ones beside a Mark
@@ -353,7 +381,7 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         fkey = (gkey, c0, k)
         got = fit.forwards.get(fkey)
         if got is None:
-            f = _forward(n, c0, m, k, ins, sub, fit, swap)
+            f = _forward(n, c0, m, bound, ins, base, fit, swap)
             last: dict[int, int] = {}
             for (j, _fl), v in f[n].items():
                 if v < last.get(j, INF):
@@ -366,7 +394,9 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
                 pkey = (gkey, c0, c1, k)
                 ok = fit.paths.get(pkey)
                 if ok is None:
-                    ok = fit.paths[pkey] = _fit_path(fit, n, c0, c1, f, last[c1], ins, sub, run_ok, swap)
+                    ok = fit.paths[pkey] = _fit_path(
+                        fit, n, c0, c1, f, last[c1], ins, base, run_ok, swap, sub, k,
+                    )
                 if ok:
                     fit.good.add(pkey)
                     return True
@@ -425,9 +455,10 @@ def _forward(n: int, c0: int, top: int, bound: int, ins, sub, fit, swap) -> list
     return f
 
 
-def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap) -> bool:
-    """Whether a minimum-cost path from (0, c0) to (n, c1) keeps the Mark spans of `fit` (see
-    `_marks_fit`)."""
+def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap, paid, k) -> bool:
+    """Whether a minimum-cost path (by `sub`) from (0, c0) to (n, c1) keeps the Mark spans of `fit` (see
+    `_marks_fit`), and costs at most `k` as `paid` prices its substitutions (`paid` is `sub` unless a
+    declaration cheapens some)."""
     inf = best + 1
     dtab, atab, ns = fit.dtab, fit.atab, fit.nstates
     # The backward table is read only where the forward table `f` holds a cell (a cell on a minimum-cost path
@@ -464,14 +495,16 @@ def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap) -> bool:
             if v < inf:
                 bi[(j, fl)] = v
     opens, closes, anchors = fit.opens, fit.closes, fit.anchors
-    seen: set[tuple[int, int, int, int]] = set()
-    # s: where the open span's run starts (-1: none open)
-    stack = [(0, c0, _WORD_INIT if ns > 1 else 0, c0 if fit.edge_left is not None else -1)]
+    seen: set[tuple[int, int, int, int, int]] = set()
+    # s: where the open span's run starts (-1: none open); e: the cost paid so far
+    stack = [(0, c0, _WORD_INIT if ns > 1 else 0, c0 if fit.edge_left is not None else -1, 0)]
     while stack:
-        i, j, fl, s = stack.pop()
-        if (i, j, fl, s) in seen:
+        i, j, fl, s, e = stack.pop()
+        if (i, j, fl, s, e) in seen:
             continue
-        seen.add((i, j, fl, s))
+        seen.add((i, j, fl, s, e))
+        if e > k:
+            continue
         if i == n and j == c1:
             if s >= 0 and not run_ok(fit.edge_right, s, j, c0, c1):
                 continue
@@ -481,7 +514,7 @@ def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap) -> bool:
             continue
         # a page cell inserted: the run goes on
         if j < c1 and (j + 1, fl) in b[i] and fij + ins[j] + b[i][(j + 1, fl)] == best:
-            stack.append((i, j + 1, fl, s))
+            stack.append((i, j + 1, fl, s, e + ins[j]))
         # aligned
         if (
             i < n and j < c1 and (j + 1, atab[i][fl]) in b[i + 1]
@@ -491,7 +524,10 @@ def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap) -> bool:
             if i in closes and not run_ok(closes[i], s, j, c0, c1):
                 pass
             else:
-                stack.append((i + 1, j + 1, atab[i][fl], j + 1 if i in opens else (-1 if i in closes else s)))
+                stack.append((
+                    i + 1, j + 1, atab[i][fl], j + 1 if i in opens else (-1 if i in closes else s),
+                    e + paid(i, j),
+                ))
         # an adjacent swap: one edit; a span closing at its first cell ends before the pair, one at its second
         # cell or opening there as with an aligned cell
         if i + 2 <= n and j + 2 <= c1 and swap(i, j):
@@ -501,11 +537,11 @@ def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap) -> bool:
                 or ((i + 1) in closes and not run_ok(closes[i + 1], -1 if i in closes else s, j + 1, c0, c1))
             ):
                 after = j + 2 if (i + 1) in opens else (-1 if (i in closes or (i + 1) in closes) else s)
-                stack.append((i + 2, j + 2, nf2, after))
+                stack.append((i + 2, j + 2, nf2, after, e + 1))
         # a gold cell deleted
         if (
             i < n and i not in anchors and (j, dtab[i][fl][1]) in b[i + 1]
             and fij + dtab[i][fl][0] + b[i + 1][(j, dtab[i][fl][1])] == best
         ):
-            stack.append((i + 1, j, dtab[i][fl][1], s))
+            stack.append((i + 1, j, dtab[i][fl][1], s, e + dtab[i][fl][0]))
     return False
