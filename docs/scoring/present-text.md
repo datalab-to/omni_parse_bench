@@ -101,6 +101,7 @@ What the test ignores:
 | I | a bracketed enclosed numeral is the number between its brackets | `事項（⑪）` | `事項（11）` | pass | `text-enclosed-numeral-in-brackets` |
 | I | a raised digit after a hyphen is the gold's digit | `iMyc-2` | `<p>iMyc-<sup>2</sup></p>` | pass | `text-sup-after-hyphen` |
 | P | a raised digit that is another digit than the gold's fails | `a. 2 Au` | `<p>a. <sup>3</sup> Au</p>` | fail | `text-sup-other-digit` |
+| I | a raised word of at most 12 characters directly after a struck run is an interlined correction, free to leave out | `this little entry` | `<p>this <del>little</del><sup>tiny</sup> entry</p>` | pass | `text-sup-interlined` |
 | I | a footnote mark the gold does not write stays free | `a. Au` | `<p>a. <sup>2</sup> Au</p>` | pass | `text-sup-unwritten-mark` |
 | I | two letters swapped, within 1 edit | `Total` (md 1) | `Toatl` | pass | `text-transposition` |
 <!-- /cases -->
@@ -160,6 +161,8 @@ What it penalizes:
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
 | P | markdown stars printed in html inside a word (glued to its end they are a footnote mark) | `Total Due` | `To**tal** Due` | fail | `text-literal-stars` |
 | P | a `^` the gold writes as text | `x^2` | `$x^2$` | fail | `text-caret` |
+| P | a raised run of more than 3 characters is page text, not a free mark (law: affiliation marks) | `Smith and Jones` | `<p>Smith <sup>wrong text</sup> and Jones</p>` | fail | `text-sup-long-run` |
+| P | a raised word of 4 to 12 characters not after a struck run is page text | `this little entry` | `<p>this little <sup>tiny</sup> entry</p>` | fail | `text-sup-not-after-strike` |
 | P | a superscript after a digit is an exponent, not a marker | `10 cells` | `<p>10<sup>5</sup> cells</p>` | fail | `text-sup-exponent` |
 | P | a sign after leaders | `Revenue 4.8` | `Revenue ....... -4.8` | fail | `text-sign-after-leaders` |
 | P | with `exact_case`, a changed letter case | `iPhone` (exact case) | `I bought an iphone` | fail | `text-exact-case` |
@@ -318,8 +321,10 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
 An exponent in math (`$x^2$`, `<math>`) or a superscript character (`x²`) is not a marker. A raised digit after
 a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and in `m<sup>2</sup>` (case
 text-superscript). After a listed unit it is the unit's exponent, so a gold that leaves the exponent out is not found
-(`m` in `m<sup>2</sup>`; case text-sup-unit). A raised run of letters after a word (`Smith<sup>a</sup>`) is free as
-a footnote mark from Cased on, and a raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
+(`m` in `m<sup>2</sup>`; case text-sup-unit). A raised run of at most three characters after a word (`Smith<sup>a</sup>`) is free as
+a footnote mark from Cased on, as is one raised word of at most twelve characters directly after a struck run
+(`this <del>little</del><sup>tiny</sup> entry`, an interlined correction; case text-sup-interlined); any longer raised run is
+page text (`Smith <sup>wrong text</sup> and Jones` does not hold `Smith and Jones`; case text-sup-long-run). A raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
 
 When the gold writes a plain digit by itself (one digit, not part of a longer number, `a. 2 Au`, `1 Surat`, `iMyc-2`), the page's raised digit in that place
 (`<sup>2</sup>`, `$^{2}$`, `\( ^{2} \)`, `²`) reads as that digit, not as a footnote mark to delete: it passes, and

@@ -858,3 +858,61 @@ def test_plain_text_written_as_inline_latex_is_the_text_it_renders():
         assert reads(f"see ({n})", f"see {paren}") and reads(f"see {paren}", f"see ({n})"), n
         assert reads(f"see {n}.", f"see {stop}") and reads(f"see {stop}", f"see {n}."), n
         assert not reads(f"see {n}", f"see {paren}") and not reads(f"see {paren}", f"see {n}"), n
+
+
+def _on_every_claim(gold: str, inner: str, repeated: bool = True) -> bool | None:
+    """The verdict of `gold` on a page that holds `inner`, for a present claim, an order claim (`gold`, then a
+    word that follows it), a repeat claim of one copy and a table cell: True when all four pass, False when all
+    four fail, None when they disagree (the relation then fails: present, order, repeat and table_cell read one
+    page the same way). `repeated=False` leaves the repeat claim out: it counts a page without its struck text
+    (a struck copy is no place of the claim), so it never counts a copy that only the struck word completes."""
+    verdicts = [
+        passes(text_test(gold), f"<p>{inner}</p>"),
+        passes(text_claims.Order(gold, "Zed", 0), f"<p>{inner}</p><p>Zed</p>"),
+        passes(repeat_runner.Repeat(text_claims.Text(gold, 0), 1), f"<p>{inner}</p>"),
+        cell_passes(cell_test(gold), f"<table><tr><td>{inner}</td></tr></table>"),
+    ]
+    if not repeated:
+        del verdicts[2]
+    return verdicts[0] if len(set(verdicts)) == 1 else None
+
+
+@relation(HOLDS, domain="12 short raised marks and 12 longer raised runs, glued and set apart, in a gold's words; "
+                        "a raised word of 1 to 14 characters after a struck word, glued and set apart, and not "
+                        "after one; present, order, repeat and table_cell")
+def test_a_raised_run_is_free_only_as_a_short_mark_or_an_interlined_correction():
+    """A raised run (`<sup>`) between the words of a gold is free to leave out only when it is at most 3
+    characters (a footnote or affiliation mark: `Smith<sup>abc</sup> and Jones`), or one word of at most 12
+    characters directly after a struck run (`this <del>little</del><sup>tiny</sup> entry` for `this little
+    entry`, an interlined correction); any other raised run is page text, so `Smith and Jones` is not found in
+    `Smith <sup>wrong text</sup> and Jones` or in `apples on the <sup>Dr Ju</sup> ninth of`, nor when the raised
+    word is 13 characters, is two words, or does not follow a struck run. Present, order, repeat and table_cell
+    read it the same, but for a repeat claim, which counts the page without its struck text. [M312]
+    Why it matters for a score: a long raised phrase is text the page wrote, not a mark; leaving it out of the
+    match let a misread salutation stand inside a sentence, and an interlined correction is the one raised word
+    the page prints beside the word it replaces."""
+    gold = "Smith and Jones"
+    for mark in ["1", "a", "12", "ab", "abc", "*", "\u2020", "\u2020\u2020", "\u2020\u2020\u2020", "A.B", "iv", "a b"]:
+        for page in (f"Smith<sup>{mark}</sup> and Jones", f"Smith <sup>{mark}</sup> and Jones",
+                     f"Smith and<sup>{mark}</sup> Jones"):
+            assert _on_every_claim(gold, page) is True, (mark, page)
+    long_runs = ["wrong text", "Dr Ju", "abcd", "wordy", "abcdefghij", "two words", "Dr. Ju", "wrong",
+                 "abcdefghijklm", "ABCD", "note one"]
+    for run in long_runs:
+        for page in (f"Smith <sup>{run}</sup> and Jones", f"Smith<sup>{run}</sup> and Jones",
+                     f"Smith and <sup>{run}</sup>Jones"):
+            assert _on_every_claim(gold, page) is False, (run, page)
+    assert _on_every_claim("apples on the ninth of", "crates of apples on the <sup>Dr Ju</sup> ninth of March") is False
+    # an interlined correction: one raised word of at most 12 characters directly after a struck run
+    gold = "this little entry"
+    for word in ("tiny", "t", "smaller", "abcdefghijkl", "x" * 12, "Tiny"):
+        for page in (f"this <del>little</del><sup>{word}</sup> entry", f"this <s>little</s> <sup>{word}</sup> entry",
+                     f"this <strike>little</strike><sup>{word}</sup> entry"):
+            assert _on_every_claim(gold, page, repeated=False) is True, (word, page)
+    for word in ("a" * 13, "two words", "tiny one", "abcdefghijklmn"):
+        for page in (f"this <del>little</del><sup>{word}</sup> entry", f"this <s>little</s> <sup>{word}</sup> entry"):
+            assert _on_every_claim(gold, page, repeated=False) is False, (word, page)
+    # not after a struck run, the same word of 4 to 12 characters is text
+    for word in ("tiny", "smaller", "abcdefghijkl"):
+        assert _on_every_claim(gold, f"this little <sup>{word}</sup> entry") is False, word
+        assert _on_every_claim(gold, f"this <del>little</del> and <sup>{word}</sup> entry") is False, word

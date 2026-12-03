@@ -78,6 +78,7 @@ text-enclosed-parenthesized	pass
 text-enclosed-numeral-in-brackets	pass
 text-sup-after-hyphen	pass
 text-sup-other-digit	fail	[chain] 'a. 2 Au' not found within 0 edits at Words
+text-sup-interlined	pass
 text-sup-unwritten-mark	pass
 text-transposition	pass
 ## text-blind
@@ -125,6 +126,8 @@ text-checkbox-product	fail	[chain] '2 × 3' not found within 0 edits at Words
 text-homoglyph	fail	[chain] 'l' not found within 0 edits at Words
 text-literal-stars	fail	[chain] 'Total Due' not found within 0 edits at Words
 text-caret	fail	[chain] 'x^2' not found within 0 edits at Words
+text-sup-long-run	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
+text-sup-not-after-strike	fail	[chain] 'this little entry' not found within 0 edits at Words
 text-sup-exponent	fail	[chain] '10 cells' not found within 0 edits at Words
 text-sign-after-leaders	fail	[chain] 'Revenue 4.8' not found within 0 edits at Words
 text-exact-case	fail	[chain] 'iPhone' not found within 0 edits at Cased

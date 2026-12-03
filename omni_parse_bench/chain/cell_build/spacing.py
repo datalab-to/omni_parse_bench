@@ -285,11 +285,30 @@ def _fullwidth_blanks(out: list[Cell], tokens: list[Token], rules: frozenset[str
     return out
 
 
+_MARK_CHARS = 3  # a raised run of at most this many characters is a footnote or affiliation mark
+_INTERLINE_CHARS = 12  # one raised word of at most this many after a struck run: an interlined correction
+
+
+def _free_raised_run(tokens: list[Token], first: int, last: int) -> bool:
+    """Whether the raised run of tokens `first`..`last` may be left out: it is at most `_MARK_CHARS`
+    characters, or one word of at most `_INTERLINE_CHARS` characters directly after a struck run
+    (`<del>x</del><sup>y</sup>`, an interlined correction). A longer one is page text (Hunter 2026-12-03)."""
+    text = "".join(tokens[k].text for k in range(first, last + 1)).strip()
+    if len(text) <= _MARK_CHARS:
+        return True
+    if len(text) > _INTERLINE_CHARS or any(ch.isspace() for ch in text):
+        return False
+    k = first - 1
+    while k >= 0 and tokens[k].cls == SPACE:
+        k -= 1
+    return k >= 0 and "s" in tokens[k].markup
+
+
 def _affiliation_marks_free(
     out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], cased: bool,
 ) -> list[Cell]:
-    """(d): a run of raised letters the page glues after a word (an affiliation or footnote mark) is free
-    to leave out from Cased on."""
+    """(d): a raised run of at most three characters the page glues after a word (an affiliation or footnote
+    mark), or one word of at most twelve right after a struck run, is free to leave out from Cased on."""
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
         # (d): a run of raised letters the page glues after a word (`Smith<sup>D.J.u</sup>`,
         # `<sup>abc</sup>`) is an affiliation or footnote mark: free to leave out from Cased on
@@ -311,7 +330,13 @@ def _affiliation_marks_free(
                     x > 1 and tokens[x - 1].cls == SPACE and tokens[x - 2].cls in (WORD, SYM, QTY)
                     and "sup" not in tokens[x - 2].markup
                 )
-                lead[c.tok] = glued or apart
+                y = c.tok
+                while y + 1 < len(tokens) and (
+                    ("sup" in tokens[y + 1].markup and tokens[y + 1].start == tokens[y].end)
+                    or (tokens[y + 1].cls == SPACE and y + 2 < len(tokens) and "sup" in tokens[y + 2].markup)
+                ):
+                    y += 1
+                lead[c.tok] = (glued or apart) and _free_raised_run(tokens, x, y)
                 if apart:
                     free_tok.add(x - 1)  # the blank before the run goes with it
                 if lead[c.tok]:
