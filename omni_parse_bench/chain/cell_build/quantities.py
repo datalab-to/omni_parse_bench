@@ -25,7 +25,7 @@ from ..cost import _script_glyph
 from .exponents import EXPONENT, glyph_exponents, protect_exponent_sign
 from .raised import raised_pair
 from .units import mark_glue, math_pm, signed_after_unit, split_currency, unit_character_words
-from .words import _lower
+from .words import lower
 
 
 def quantity_cells(
@@ -85,7 +85,7 @@ def quantity_cells(
                 low = r >= RANK[WORDS]
                 out.append(
                     Cell(
-                        _lower(ch) if low else ch, "c", i, (not suffix) and j == 0, False, False, group, True,
+                        lower(ch) if low else ch, "c", i, (not suffix) and j == 0, False, False, group, True,
                     )
                 )
         else:

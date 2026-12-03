@@ -15,7 +15,7 @@ from ..cost import _script_glyph
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token
 from .raised import raised_run_token, rejoined_mark
 from .units import binary_pm, unit_word
-from .roles import _is_currency, _merge_role, _role_change
+from .roles import is_currency, merge_role, role_change
 
 
 def _word_seam(tokens: list[Token], i: int) -> bool:
@@ -38,7 +38,7 @@ def _word_seam(tokens: list[Token], i: int) -> bool:
         prev.text[-1],
     )
     first = nxt.text[0]
-    if _is_currency(nxt) and nxt.canon[:1] == first:
+    if is_currency(nxt) and nxt.canon[:1] == first:
         # spec v1.5 D13, W3m: an ISO code before a number is a currency sign, a sign beside it as for a
         # symbol: the blank before it is no letter seam
         return False
@@ -106,7 +106,7 @@ def _space_cells(
             and tokens[i].soft
             and i + 1 < len(tokens)
             and tokens[i + 1].cls == SYM
-            and tokens[i + 1].text in _BULLETS
+            and tokens[i + 1].text in BULLETS
         )
         free = cased and (
             unit_gap or run_gap or newline_bullet or _space_free_context(tokens, i, rules, keep_marks)
@@ -184,7 +184,7 @@ def _space_cells(
         out.append(Cell(" ", "e", i, True, True, False, group))
     elif (
         gold and "quantity_spec" in rules and prev is not None and nxt is not None
-        and (_merge_role(tokens, i) or _role_change(tokens, i))
+        and (merge_role(tokens, i) or role_change(tokens, i))
     ):
         # the space between a word and a Currency or a Code is exact (deleting it merges two
         # roles)
@@ -329,7 +329,7 @@ def _affiliation_marks_free(
     return out
 
 
-_BULLETS = frozenset("•‣◦▪▶∙●")
+BULLETS = frozenset("•‣◦▪▶∙●")
 
 
 def _colspan(markup) -> int:
@@ -393,7 +393,7 @@ def _hyphen_seam(tokens: list[Token], i: int) -> bool:
     )
 
 
-def _block_wrap(tokens: list[Token], k: int) -> bool:
+def block_wrap(tokens: list[Token], k: int) -> bool:
     """A word, a hyphen and a break, then a lower-case word, from token `k` on: a word wrapped at the end of a
     block."""
     if k < 0 or k + 3 >= len(tokens):

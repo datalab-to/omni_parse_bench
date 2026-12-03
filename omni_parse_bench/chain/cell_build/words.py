@@ -14,10 +14,10 @@ from ...reading import normalize, reader
 from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, Cell
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .exponents import exp_context
-from .lists import _in_math_bracket
+from .lists import in_math_bracket
 from .units import signed_after_unit
-from .roles import _glued, _inside_word, _sign_of_word
-from .spacing import _BULLETS, _block_wrap
+from .roles import glued, inside_word, sign_of_word
+from .spacing import BULLETS, block_wrap
 
 
 def _symbol_cells(
@@ -46,28 +46,28 @@ def _symbol_cells(
     glue = "glue_edges" in rules and word
     wrap_edge = "wrap_edge" in rules and edges
     kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
-    if inside is not None and t.cls == SYM and body == "," and (inside[i] or _in_math_bracket(inside, i, t)):
+    if inside is not None and t.cls == SYM and body == "," and (inside[i] or in_math_bracket(inside, i, t)):
         kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
     for j, c in enumerate(parts):
-        first = j == 0 or not edges or (glue and _glued(parts[j - 1], parts[j]))
-        last = j == len(parts) - 1 or not edges or (glue and _glued(parts[j], parts[j + 1]))
+        first = j == 0 or not edges or (glue and glued(parts[j - 1], parts[j]))
+        last = j == len(parts) - 1 or not edges or (glue and glued(parts[j], parts[j + 1]))
         if wrap_edge and word:  # a word wrapped at a hyphen is inside its word: no edge at the wrap
             first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
             nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
             last = last and not (j == len(parts) - 1 and nxt == WRAP)
             # a word wrapped at a block end (`hydro-</p><p>gen`) is as inside its word
             if "space_charged" in rules:
-                first = first and not (j == 0 and _block_wrap(tokens, i - 3))
-                last = last and not (j == len(parts) - 1 and _block_wrap(tokens, i))
+                first = first and not (j == 0 and block_wrap(tokens, i - 3))
+                last = last and not (j == len(parts) - 1 and block_wrap(tokens, i))
         if (
             wrap_edge and t.cls == SYM and not gold and "space_charged" in rules
-            and _block_wrap(tokens, i - 1)
+            and block_wrap(tokens, i - 1)
         ):
             # no window starts at the hyphen of that wrap; one may end after it (M22b: a gold that ends in the
             # hyphen)
             first = False
         if r >= RANK[WORDS] and word:
-            c = "".join(_lower(x) for x in c) if len(c) > 1 else _lower(c)
+            c = "".join(lower(x) for x in c) if len(c) > 1 else lower(c)
             if "final_sigma" in rules and c == "ς":
                 c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
         if (
@@ -80,7 +80,7 @@ def _symbol_cells(
         if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
             # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
             c = "x"
-        digit = word and "digit_exact" in rules and (c[:1].isdigit() or _sign_of_word(parts, j))
+        digit = word and "digit_exact" in rules and (c[:1].isdigit() or sign_of_word(parts, j))
         if (  # the decimal point inside a word between digits is one of the word's digits (`Summe1.240`)
             word
             and "quantity_spec" in rules
@@ -164,7 +164,7 @@ def _symbol_cells(
         bullet = (
             cased
             and t.cls == SYM
-            and c in _BULLETS
+            and c in BULLETS
             and "bullet_free" in rules
             and (
                 i == 0
@@ -179,7 +179,7 @@ def _symbol_cells(
         # an output-only Mark at a token edge is free at every point
         edge_mark = (
             not gold and kind == "m" and {"marks_free", "space_charged", "quantity_spec"} <= rules
-            and ("sup" in t.markup or t.text.isdigit()) and not _inside_word(tokens, i)
+            and ("sup" in t.markup or t.text.isdigit()) and not inside_word(tokens, i)
         )
         if t.cls == MARK and "quantity_spec" in rules and _isotope_mass(tokens, i):
             # the mass number of an isotope (`¹⁴C`, `<sup>14</sup>C`) is part of the formula, one form in
@@ -391,7 +391,7 @@ def _gold_word_bundles(
 _CLUSTER = regex.compile(r"\X")
 
 
-def _lower(c: str) -> str:
+def lower(c: str) -> str:
     if c == "İ":
         return "i"
     low = c.lower()

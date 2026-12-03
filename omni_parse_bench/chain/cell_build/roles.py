@@ -56,7 +56,7 @@ def _is_code_text(text: str, rules: frozenset[str]) -> bool:
     )  # `Figure 2b` is no Code: a Code has a separator or is a pinned identifier
 
 
-def _is_currency(t: Token) -> bool:
+def is_currency(t: Token) -> bool:
     if t.cls != QTY:
         return False
     lead = split_currency(t.canon)
@@ -93,7 +93,7 @@ def _norm_read(text: str, rules: frozenset[str] | None = None) -> list[tuple[str
     return out
 
 
-def _role_change(tokens: list[Token], i: int) -> bool:
+def role_change(tokens: list[Token], i: int) -> bool:
     """ deleting the gold space at `i` is free only if re-reading the glued text gives the same
     tokens with the same roles (`5m 2` glued is a unit with an exponent, `0x1F 2` a longer Code, `5 xy` a
     Word). Checked for a space after a token that holds a digit; a number glued to a listed unit, the blank of
@@ -122,7 +122,7 @@ def _roles_differ(left: str, right: str, rules: frozenset[str]) -> bool:
     return _norm_read(left + " " + right, rules) != _norm_read(left + right, rules)
 
 
-def _merge_role(tokens: list[Token], i: int) -> bool:
+def merge_role(tokens: list[Token], i: int) -> bool:
     """ whether deleting the space between `prev` and `nxt` merges a word into a Currency or a
     Code (or a Code into a word): `the USD .5` / `theUSD .5`, `4K USD` / `4KUSD`, `A-12b price` /
     `A-12bprice`."""
@@ -139,18 +139,18 @@ def _merge_role(tokens: list[Token], i: int) -> bool:
             return True
     if prev.cls == QTY and "^" in prev.canon and _is_code_at(tokens, i + 1, 1):
         return True  # a quantity with an exponent and the Code after it are two roles (`10⁵ A-12b`)
-    return (word_before and (_is_currency(nxt) or _is_code_at(tokens, i + 1, 1))) or (
-        code_before and (word_after or _is_currency(nxt))
+    return (word_before and (is_currency(nxt) or _is_code_at(tokens, i + 1, 1))) or (
+        code_before and (word_after or is_currency(nxt))
     )
 
 
-def _sign_of_word(parts: list[str], j: int) -> bool:
+def sign_of_word(parts: list[str], j: int) -> bool:
     """Whether cluster `j` is the sign that starts a word of digits and letters (`-3.2x1.5`): exact."""
     signs = ("-", "−", "－", "﹣", "+", "＋", "±")
     return j == 0 and len(parts) > 1 and parts[0] in signs and parts[1][:1].isdigit()
 
 
-def _inside_word(tokens: list[Token], i: int) -> bool:
+def inside_word(tokens: list[Token], i: int) -> bool:
     """A Mark between two glued letters or digits (`a<sup>1</sup>s`, `a<sup>1</sup>7`): it sits inside its
     word."""
     t = tokens[i]
@@ -162,7 +162,7 @@ def _inside_word(tokens: list[Token], i: int) -> bool:
     )
 
 
-def _glued(a: str, b: str) -> bool:
+def glued(a: str, b: str) -> bool:
     """Whether two neighbouring clusters of one Word sit at the seam of two glued words: a lower-case letter
     then an upper-case one of a script that has no identifiers of its own (`ПостачальникТовариство`). Latin
     camel case (`catDog`) and a letter next to a digit (`Total2`) are identifiers: no claim ends in one."""

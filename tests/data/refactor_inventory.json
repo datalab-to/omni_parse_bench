@@ -171,7 +171,12 @@
     "raised_exponent_pass",
     "unit_exponent_letters"
    ],
-   "omni_parse_bench.chain.cell_build.lists": [],
+   "omni_parse_bench.chain.cell_build.lists": [
+    "bracket_context",
+    "in_math_bracket",
+    "math_brackets",
+    "split_lists"
+   ],
    "omni_parse_bench.chain.cell_build.quantities": [
     "quantity_cells",
     "quantity_protection",
@@ -197,8 +202,18 @@
     "raised_digits",
     "raised_numbers"
    ],
-   "omni_parse_bench.chain.cell_build.roles": [],
-   "omni_parse_bench.chain.cell_build.spacing": [],
+   "omni_parse_bench.chain.cell_build.roles": [
+    "glued",
+    "inside_word",
+    "is_currency",
+    "merge_role",
+    "role_change",
+    "sign_of_word"
+   ],
+   "omni_parse_bench.chain.cell_build.spacing": [
+    "BULLETS",
+    "block_wrap"
+   ],
    "omni_parse_bench.chain.cell_build.units": [
     "between_digits",
     "binary_pm",
@@ -213,7 +228,9 @@
     "unit_character_words",
     "unit_word"
    ],
-   "omni_parse_bench.chain.cell_build.words": [],
+   "omni_parse_bench.chain.cell_build.words": [
+    "lower"
+   ],
    "omni_parse_bench.chain.core": [
     "CHAIN_RULES",
     "Cell",

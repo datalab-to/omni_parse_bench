@@ -34,7 +34,7 @@ from . import search as chain_search
 from ..math import mark_lattice, quantity
 from ..reading import reader
 from ..reading.reader import qtyscan
-from .cell_build.roles import _merge_role, _role_change
+from .cell_build.roles import merge_role, role_change
 from .casefrac import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
 from .cell_build import cells as _cells
@@ -508,7 +508,7 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
                 (
                     a.cls == QTY and _unit_like(b)
                     and not (
-                        _merge_role(gold, i) or _role_change(gold, i)
+                        merge_role(gold, i) or role_change(gold, i)
                     )
                 ) or (_currency(a) and b.cls == QTY)
             ):

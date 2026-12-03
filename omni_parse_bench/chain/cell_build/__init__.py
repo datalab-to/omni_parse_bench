@@ -42,7 +42,7 @@ from .units import (
     signed_after_unit,
     unit_word,
 )
-from .roles import _inside_word
+from .roles import inside_word
 from .spacing import (
     _affiliation_marks_free,
     _colspan,
@@ -66,7 +66,7 @@ from .words import (
     _phrase_script_starts,
     _symbol_cells,
 )
-from .lists import _bracket_context, _math_brackets, _split_lists
+from .lists import bracket_context, math_brackets, split_lists
 
 
 def _lowercase_code_after(tokens: list[Token], i: int) -> tuple[Token, tuple[int, ...]] | None:
@@ -124,10 +124,10 @@ def cells(
             pieces = _combining_blanks(pieces)
     if not gold and "space_charged" in rules and "quantity_spec" in rules and not keep_marks:
         pieces = glyph_marks(pieces, tokens)
-    inside = _bracket_context(tokens) if "quantity_spec" in rules else None
+    inside = bracket_context(tokens) if "quantity_spec" in rules else None
     if inside is not None:
-        inside = _math_brackets(inside, pieces)
-        pieces = list(_split_lists(tokens, pieces, inside))
+        inside = math_brackets(inside, pieces)
+        pieces = list(split_lists(tokens, pieces, inside))
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
     mixed: list[int] = []  # the implied boundary cells of a mixed number written with a fraction glyph
     skip: set[int] = set()  # tokens a lowercase ISO code merged into the quantity before them
@@ -186,7 +186,7 @@ def cells(
                 # a superscript digit after a letter may be a footnote mark (free to leave out) or the digit
                 # of a glued `m²` or `Leng¹`, which the gold reads as a digit: a free digit cell serves both
                 # a Mark inside a word costs one at every point
-                in_word = "space_charged" in rules and _inside_word(tokens, i)
+                in_word = "space_charged" in rules and inside_word(tokens, i)
                 for x, d in enumerate(t.text):
                     out.append(
                         Cell(_SUPERSCRIPTS[int(d)], "m", i, False, x == len(t.text) - 1, False, group)

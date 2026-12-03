@@ -16,17 +16,17 @@ _GROUPED = regex.compile(r"\d{3}(?!\d)")
 
 
 class _Inside(list):
-    """`_bracket_context`'s flags by token, and `math`: the pieces of a math span that stand inside a closed
+    """`bracket_context`'s flags by token, and `math`: the pieces of a math span that stand inside a closed
     bracket of that span, as `(token index, start, text)`."""
 
     math: set
 
 
-def _in_math_bracket(inside, i: int, t: Token) -> bool:
+def in_math_bracket(inside, i: int, t: Token) -> bool:
     return (i, t.start, t.text) in getattr(inside, "math", ())
 
 
-def _math_brackets(inside: list[bool], pieces) -> list[bool]:
+def math_brackets(inside: list[bool], pieces) -> list[bool]:
     """`inside` with the pieces of each math span read for their own closed brackets: `$(1,1) = 2$` is a list
     in a tuple as `(1,1) = 2` is."""
     out = _Inside(inside)
@@ -38,13 +38,13 @@ def _math_brackets(inside: list[bool], pieces) -> list[bool]:
         while end < len(pieces) and pieces[end][0] == i:
             end += 1
         if i < len(out) and any(p.cls == SYM and p.text in _OPENERS for _, p in pieces[at:end]):
-            flags = _bracket_context([p for _, p in pieces[at:end]])
+            flags = bracket_context([p for _, p in pieces[at:end]])
             out.math |= {(i, p.start, p.text) for (_, p), f in zip(pieces[at:end], flags, strict=True) if f}
         at = end
     return out
 
 
-def _bracket_context(tokens: list[Token]) -> list[bool]:
+def bracket_context(tokens: list[Token]) -> list[bool]:
     """For each token, whether it stands inside a CLOSED bracket of its own line and cell (spec section 2.2:
     an explicit bracket or tuple context; an unclosed `(` is no list context). One pass; a line or
     cell boundary leaves every open bracket unclosed."""
@@ -84,12 +84,12 @@ def _list_parts(canon: str) -> list[str]:
     return out
 
 
-def _split_lists(tokens: list[Token], pieces, inside: list[bool]):
+def split_lists(tokens: list[Token], pieces, inside: list[bool]):
     """(R2-2): inside a bracket or tuple a number written `a,b` with no space may also be
     read as the list `a`, `,`, `b`, so a gold that writes the list with a space aligns with it at Cased and
     Words. The spelling as one protected span stays the reading at Text."""
     for i, t in pieces:
-        in_math = _in_math_bracket(inside, i, t)
+        in_math = in_math_bracket(inside, i, t)
         if t.cls == QTY and "," in t.canon and (inside[i] or in_math):
             parts = _list_parts(t.canon)
             if len(parts) > 1:
