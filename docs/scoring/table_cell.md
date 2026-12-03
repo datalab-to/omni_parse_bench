@@ -31,6 +31,7 @@ cell-locator-raised-digit); another digit fails (case cell-locator-raised-other-
 free of it. A run of three or more dots, or `…`, with or without blanks between, ending the page's text is layout, as
 a leader run is a word edge in `present`: `Hettinger` over `Hettinger...` (case cell-locator-leader); one or two dots
 cost an edit (case cell-locator-two-dots).
+A run of three or more dots, or `…`, between two words of a cell or of a relation text is the blank the gold writes there, as in `present` (case cell-interior-leader).
 Letters, digits, signs, units and marks keep their costs within `max_diffs`, and `{"empty": true}` and
 `{"end": true}` are unchanged (cases cell-locator-blanks, cell-locator-letter, cell-locator-digit-gap,
 cell-locator-digit-letter, cell-pivot-blank).
@@ -125,6 +126,7 @@ What the test ignores:
 | I | blanks of a relation text added | `5`, up `Sample sizeb` | `<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks-added` |
 | I | a raised digit glued to a heading word is the gold's digit there | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-raised-digit` |
 | I | a leader run of three dots ending a relation text is layout | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | pass | `cell-locator-leader` |
+| I | a leader run between two words of a cell is the gold's blank | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-interior-leader` |
 | I | the section row above | `6`, section `Cohort 1` | C | pass | `cell-section` |
 | I | a data row that repeats a value does not hide the section above it | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>`] | pass | `cell-section-then-data` |
 | I | a letter edit beside a number | `Total 1,240` (md 1) | `<table><tr><td>Totel 1,240</td></tr></table>` | pass | `cell-letter-with-number` |

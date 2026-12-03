@@ -11,7 +11,7 @@ The test reads the gold and the page on the chain at Words ([README](README.md#t
 cluster substituted, inserted or deleted, or two adjacent ones swapped, is one edit). A window starts and ends at
 word edges; a space between two letters or digits costs one edit, whichever side lacks it; a quantity (`$5.00`,
 `4.8%`, `10kg`) matches only its own spelling; a hyphen at a line end may be read kept or dropped. A leader (a run of dots, dashes or equals signs at a line or cell end or before a number) is layout; a
-shorter run, or one between two words, is content ([chain.md](chain.md#underscores-and-leaders)). The test does not ask where the string is or what element
+shorter run is content; between two words a run of three or more dots is the gold's blank ([chain.md](chain.md#underscores-and-leaders)). The test does not ask where the string is or what element
 holds it. Image descriptions (`alt`) are not page text, and a window may run across adjacent cells of one table
 row ([internals.md](internals.md#the-text-view)).
 
@@ -72,6 +72,7 @@ What the test ignores:
 | I | a number inside `\( \)` is found as inside `$` | `r = −0.23` | `\( r = -0.23^b \)` | pass | `text-math-delimiters` |
 | I | a source line break between a number and its unit matches the gold's blank | `50 W/kg` | `<p>50\nW/kg</p>` | pass | `text-unit-line-break` |
 | I | a paragraph break between two numbers is the gold's blank | `AB 12 14 CD` | `<p>AB 12</p><p>14 CD</p>` | pass | `text-block-break-between-numbers` |
+| I | a leader run between two words is the gold's blank (M306) | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation ..... Typ. 0.02%/V</p>` | pass | `text-leader-between-words` |
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |
 | I | a raised decimal point without a leading zero | `·2480550383` | `.2480550383` | pass | `text-leading-middot` |
 | I | dashes glued to a number are a leader | `Revenue 5` | `Revenue -----5` | pass | `text-glued-dash` |
@@ -116,6 +117,9 @@ What it penalizes:
 | P | a `<br>` is a break, not the blank a unit binds across (W2a) | `10 kg` | `<p>10<br>kg</p>` | fail | `text-unit-br` |
 | P | a break is a blank: a gold with none between its digits fails | `AB 1214 CD` | `<p>AB 12</p><p>14 CD</p>` | fail | `text-block-break-numbers-glued` |
 | P | a changed digit across a paragraph break still fails | `AB 12 14 CD` | `<p>AB 12</p><p>15 CD</p>` | fail | `text-block-break-numbers-changed` |
+| P | two dots between two words are no leader | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation .. Typ. 0.02%/V</p>` | fail | `text-leader-two-dots-between-words` |
+| P | a leader is a blank: a gold with none between its letters fails | `ab` | `<p>a.....b</p>` | fail | `text-leader-glued-no-blank` |
+| P | a leader where the gold has another character fails | `a-b` | `<p>a ..... b</p>` | fail | `text-leader-other-character` |
 | P | a unit in the next block is no unit of the number | `10 kg` | `<p>10</p><p>kg</p>` | fail | `text-unit-block-break` |
 | P | more edits than `max_diffs` | `Total` (md 1) | `Tutel` | fail | `text-over-budget` |
 | P | each inserted letter is an edit | `lorem ipsum dolor sit amet` (md 2) | `lorem izpsum dolqor sit amjet` | fail | `text-inserted` |

@@ -197,10 +197,12 @@ LEADER_ITEMS = [".", "-", "=", "*"]
 @relation(HOLDS, domain="4 characters (`.`, `-`, `=`, `*`) x runs of 1 to 5, written solid or with spaces "
                         "between, between two words")
 def test_between_two_words_only_a_run_of_three_or_more_equals_reads_as_a_space():
-    """Between two words, a run of dots, dashes or `*` of any length is text (a leader is layout only at a line or
-    cell end or before a number, so one before a word is content, and an asterisk run is content), so a text
-    test for the two words alone fails and the test that writes the run passes. A run of three or more `=` still
-    reads as one space (docs/scoring/chain.md:62: `_`, `=` runs fold away), a run of one or two is text. [M132]
+    """Between two words, a run of dashes or `*` of any length, and a run of one or two dots, is text (a leader
+    is layout only at a line or cell end or before a number, so one before a word is content, and an asterisk
+    run is content), so a text test for the two words alone fails and the test that writes the run passes. A run
+    of three or more `=` still reads as one space (docs/scoring/chain.md:62: `_`, `=` runs fold away), a run of
+    one or two is text; a run of three or more dots on the page is the gold's blank, and a gold that writes the
+    run is not met by a space (M306 changed this from text; M132 stands for dashes, `*` and short dot runs). [M132]
     Why it matters for a score: a table of contents or a form is ruled with leaders that end a line or precede a
     number, and the same glyphs between two words are punctuation."""
     for item in LEADER_ITEMS:
@@ -213,6 +215,12 @@ def test_between_two_words_only_a_run_of_three_or_more_equals_reads_as_a_space()
                     # Then three or more `=` read as one space
                     assert reads("a b", page), (item, n, joiner)
                     assert reads(page, "a b"), (item, n, joiner)    # and a gold with the run, on a space
+                elif item == "." and n >= 3:
+                    # And three or more dots are the page's leader, the gold's blank (M306): one way only,
+                    # a gold that writes the run is not met by a space
+                    assert reads("a b", page), (item, n, joiner)
+                    assert not reads(page, "a b"), (item, n, joiner)
+                    assert reads(page, page), (item, n, joiner)
                 else:
                     # But any other run stays text: the two words alone fail, the run as written passes
                     assert not reads("a b", page), (item, n, joiner)
@@ -719,3 +727,32 @@ def test_a_relation_text_meets_a_raised_digit_and_a_trailing_leader():
         assert cell_passes(cell_test("v", {"down": "1 qualifying child"}), rows_html([[td("v")], [td(f"1 qualifying child {run}")]])), run
     for run in (".", ".."):
         assert not cell_passes(cell_test("v", {"left_heading": "Hettinger"}), rows_html([[th(f"Hettinger{run}"), td("v")]])), run
+
+
+@relation(HOLDS, domain="a leader run of 3 to 9 dots, `…`, or a mix, glued or set apart by one blank each side, between two "
+                        "words of a paragraph, a cell and a relation text; two dots, a gold with no blank, another character")
+def test_a_leader_run_between_two_words_is_the_gold_blank():
+    """A gold that writes a blank between two words (`Line Regulation`) passes on a page that has a run of three
+    or more dots, or `…`, there, glued or with a blank on each side, for a present claim, the `before` and
+    `after` texts of an order claim, a table cell and a relation text; one or two dots, a gold with no blank
+    (`LineRegulation`) and a gold with another character (`Line-Regulation`) fail. [M306]
+    Why it matters for a score: a page's dot leader between two phrases is layout, as a trailing leader is
+    (M304); the gold joins the phrases with the blank."""
+    runs = ["." * n for n in range(3, 10)] + ["…", "……", "… ...", ". . .", "…."]
+    for run in runs:
+        for sep in ("", " "):
+            page_text = f"Line{sep}{run}{sep}Regulation"
+            page = f"<p>{page_text}</p>"
+            assert passes(text_test("Line Regulation"), page), page_text
+            assert passes(text_claims.Order("Line", "Regulation", 0), page), page_text
+            assert not passes(text_test("LineRegulation"), page), page_text
+            assert not passes(text_test("Line-Regulation"), page), page_text
+            assert not passes(text_test("Line Regulations"), page), page_text
+            assert cell_passes(cell_test("Line Regulation"), rows_html([[td(page_text)]])), page_text
+            assert not cell_passes(cell_test("LineRegulation"), rows_html([[td(page_text)]])), page_text
+            assert cell_passes(cell_test("v", {"left_heading": "Line Regulation"}), rows_html([[td(page_text), td("v")]])), page_text
+            assert not cell_passes(cell_test("v", {"left_heading": "Line-Regulation"}), rows_html([[td(page_text), td("v")]])), page_text
+    for run in (".", "..", ". .", "·"):
+        page = f"<p>Line {run} Regulation</p>"
+        assert not passes(text_test("Line Regulation"), page), run
+        assert not cell_passes(cell_test("Line Regulation"), rows_html([[td(f"Line {run} Regulation")]])), run

@@ -1,6 +1,7 @@
-"""Under space_charged: '...' is content; a leader (4+ dots, '…' counts 3) is layout only at the
-end of a line or cell, or between text and a following number on that line; mid-text '....' is content; a run
-of asterisks glued to a word is content ('***' vs '**' costs); a spaced fill line stays a leader."""
+"""Under space_charged: a leader (4+ dots, '…' counts 3) is layout at the end of a line or cell, or between
+text and a following number on that line; between two words a run of 3+ dots (or '…') is the blank the gold
+writes there (M306), and a shorter run is content; a run of asterisks glued to a word is content ('***' vs
+'**' costs); a spaced fill line stays a leader."""
 
 import pytest
 
@@ -33,14 +34,20 @@ def test_a_leader_at_a_line_end_or_before_a_number_is_layout(gold, out, point):
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
-def test_three_dots_stay_content(point):
-    assert least("Hettinger Smith", "Hettinger... Smith", point) == 3
+def test_three_dots_ending_the_gold_stay_content(point):
+    # was: `Hettinger Smith` over `Hettinger... Smith` cost 3; a run between two words is now the blank (M306)
+    assert least("Hettinger Smith", "Hettinger... Smith", point) == 0
     assert least("Hettinger...", "Hettinger", point) == 3
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-def test_a_mid_text_run_of_dots_is_content(point):
-    assert least("a b c", "a .... b c", point, top=0) is None
+def test_a_mid_text_run_of_three_dots_is_the_gold_blank_but_two_are_content(point):
+    # was: `a b c` over `a .... b c` failed (a mid-text run was content); now it is layout (M306)
+    assert least("a b c", "a .... b c", point, top=0) == 0
+    assert least("a b c", "a ... b c", point, top=0) == 0
+    assert least("a b c", "a .. b c", point, top=0) is None
+    assert least("a b c", "a . b c", point, top=0) is None
+    assert least("a bc", "a .... b c", point, top=0) is None
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])

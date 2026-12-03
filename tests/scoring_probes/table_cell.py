@@ -52,6 +52,7 @@ TABLES = [
         cell("cell-locator-blanks-added", "I", "blanks of a relation text added", "5", "<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>", up="Sample sizeb"),
         cell("cell-locator-raised-digit", "I", "a raised digit glued to a heading word is the gold's digit there", "5", "<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>", headings=["Alleles (bp) 1"]),
         cell("cell-locator-leader", "I", "a leader run of three dots ending a relation text is layout", "5", "<table><tr><td>Hettinger...</td><td>5</td></tr></table>", left_heading="Hettinger"),
+        cell("cell-interior-leader", "I", "a leader run between two words of a cell is the gold's blank", "Line Regulation", "<table><tr><td>Line ..... Regulation</td></tr></table>"),
         cell("cell-section", "I", "the section row above", "6", C, section="Cohort 1", show=show("C")),
         cell("cell-section-then-data", "I", "a data row that repeats a value does not hide the section above it", "6", C.replace("<td colspan=2>Cohort 1</td>", "<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>"), section="Cohort 1", show=show("C", "<td colspan=2>Cohort 1</td>", "<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>")),
         cell("cell-letter-with-number", "I", "a letter edit beside a number", "Total 1,240", "<table><tr><td>Totel 1,240</td></tr></table>", md=1),

@@ -161,6 +161,7 @@ def windows(
         found = _with_cuts(found, gold, out, point, k, rules)
     found = _with_set_apart(found, gold, out, point, k, whole, rules)
     found = _with_unstruck(found, gold, out, point, k, whole, rules)
+    found = _with_leader_blank(found, gold, out, point, k, whole, rules)
     literal = _literal_for(out, gold)
     gold_literal = getattr(gold, "literal", None)
     if literal is None and gold_literal is None:
@@ -350,6 +351,98 @@ def _with_set_apart(
     for w in more:
         a = max(bisect.bisect_right(starts, alt[w.first].start) - 1, 0)
         b = max(bisect.bisect_right(starts, alt[w.last].end - 1) - 1, 0)
+        if (a, b) not in have:
+            have.add((a, b))
+            placed.append(Window(a, b, w.cost, w.lo, w.hi))
+    return sorted(found + placed, key=lambda w: (w.first, -w.last)) if placed else found
+
+
+_NUMBER_AHEAD = re.compile(r"[-+\u2212(]?\s?\d")
+_LEADER_CHARS = {".": 1, "\u2026": 3}
+
+
+def _leader_weight(t: Token) -> int:
+    """What a dot or an ellipsis token counts towards a leader run (a dot 1, `…` 3), 0 for any other token."""
+    return _LEADER_CHARS.get(t.text, 0) if t.cls == SYM else 0
+
+
+def _leader_blanked(tokens: list[Token]) -> list[Token] | None:
+    """The tokens with every interior leader run (three or more dots, `…` counting three, with or without
+    blanks between) read as one blank, where the page has a leader between two words (`Regulation ..... Typ.`,
+    `a.....b`); None when there is none. A run at the start or end of a line is not interior, and the dots of
+    a full stop glued to the word before a blank that a longer run follows stay what they are (`End. ...`)."""
+    out: list[Token] = []
+    changed = False
+    i, n = 0, len(tokens)
+    while i < n:
+        if _leader_weight(tokens[i]) == 0:
+            out.append(tokens[i])
+            i += 1
+            continue
+        j = i
+        while j < n and (_leader_weight(tokens[j]) or tokens[j].cls == SPACE):
+            j += 1
+        # tokens[i:j] is a run of dots and blanks
+        run_start = i
+        if (
+            i > 0 and tokens[i - 1].cls not in (SPACE, BREAK) and tokens[i - 1].end == tokens[i].start
+        ):
+            # one or two dots glued to the word before, a blank, then a run of three: a full stop and the run
+            k = i
+            while k < j and tokens[k].cls != SPACE:
+                k += 1
+            if (
+                k < j and sum(_leader_weight(t) for t in tokens[i:k]) < 3
+                and sum(_leader_weight(t) for t in tokens[k:j]) >= 3
+            ):
+                run_start = k
+        before = [t for t in tokens[:run_start] if t.cls != SPACE]
+        interior = (
+            j < n and tokens[j].cls != BREAK and bool(before) and tokens[run_start - 1].cls != BREAK
+            if run_start > 0 else False
+        )
+        # a run beginning at a blank that follows a break, or ending before one, is no interior run; one that
+        # a number follows has its own law (`Total........40`, `Revenue ...5`)
+        weight = sum(_leader_weight(t) for t in tokens[run_start:j])
+        if interior and weight >= 3 and not _NUMBER_AHEAD.match("".join(t.text for t in tokens[j:j + 3])):
+            first = tokens[run_start]
+            out.extend(tokens[i:run_start])
+            while out and out[-1].cls == SPACE and out[-1].end == first.start and run_start == i:
+                first = out.pop()  # the blanks before the run are the run's
+            out.append(dataclasses.replace(
+                first, cls=SPACE, text=" ", canon=" ", end=tokens[j - 1].end, markup=frozenset(),
+            ))
+            changed = True
+        else:
+            out.extend(tokens[i:j])
+        i = j
+    return out if changed else None
+
+
+def _with_leader_blank(
+    found: list[Window],
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    k: int,
+    whole: bool,
+    rules: Iterable[str] | None,
+) -> list[Window]:
+    """An interior leader run of the page is also read as the blank the gold writes
+    there (add-only, as the set-apart reading is): the windows of that reading, placed on the page's tokens by
+    their offsets. A gold that has no blank there, or another character, is not met by it."""
+    blank = _leader_blanked(out)
+    if blank is None:
+        return found
+    more = _windows_read(gold, blank, point, k, whole=whole, rules=rules)
+    if whole:
+        return found or more
+    starts = [t.start for t in out]
+    have = {(w.first, w.last) for w in found}
+    placed = []
+    for w in more:
+        a = max(bisect.bisect_right(starts, blank[w.first].start) - 1, 0)
+        b = max(bisect.bisect_right(starts, blank[w.last].end - 1) - 1, 0)
         if (a, b) not in have:
             have.add((a, b))
             placed.append(Window(a, b, w.cost, w.lo, w.hi))
