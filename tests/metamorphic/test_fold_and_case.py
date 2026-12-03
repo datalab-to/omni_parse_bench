@@ -16,7 +16,7 @@ from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
                                 more_evidence, passes,
                                 iso_suffix_case_is_open, relation, text_strings,
                                 greek_lookalike_case_is_open, unit_case_is_exact)
-from omni_parse_bench.reading import views
+from omni_parse_bench.reading import normalize, views
 from omni_parse_bench.reading.normalize import fold, fold_cased
 
 from omni_parse_bench.scorers.unit_tests import repeat
@@ -325,6 +325,8 @@ def why_a_deletion_cannot_count(text: str, i: int) -> str | None:
     if unicodedata.category(c) in ("Cc", "Cf", "Co"): return "an invisible or private-use character"
     if any(m.start() <= i < m.end() for m in leaders): return "part of a leader run"
     if c in "•‣◦▪▶∙●" and not text[:i].strip(): return "a bullet opening the text"
+    if c in "■◼" and not text[:i].strip() and normalize._bullet_boxes(text, True)[i] == "•":
+        return "a box glyph opening the text as a bullet (normalize `_bullet_boxes`)"
     if c in "[]^" and any(m.start() <= i < m.end() for m in FOOTNOTE.finditer(text)):
         return "a bracket of a footnote mark"
     if c in "-‐‑" and 0 < i < len(text) - 1 and text[i - 1].isalpha() and text[i + 1].isspace():

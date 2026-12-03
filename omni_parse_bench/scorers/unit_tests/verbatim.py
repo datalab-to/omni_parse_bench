@@ -189,9 +189,9 @@ def _dots_blank(tokens: list, anchored: bool = True) -> list:
 def _uncompared(tokens: list) -> list:
     """What the region relation leaves out of both the region and the content, as `verbatim` always has: a run
     of underscores that touches no word or number (a line printed to write on) and a bullet glyph before a
-    space (a list's mark). A parameter of the relation (`schema.py`, row `verbatim`), applied to the tokens of
-    both sides. A footnote mark is not
-    touched: it is a kept `Mark` at Text, never equal to a quantity."""
+    space or opening a line (a list's mark). A parameter of the relation (`schema.py`, row `verbatim`),
+    applied to the tokens of both sides. A footnote mark is not touched: it is a kept `Mark` at Text, never
+    equal to a quantity."""
     from omni_parse_bench import chain
     keep: list = []
     n = len(tokens)
@@ -207,7 +207,9 @@ def _uncompared(tokens: list) -> list:
             if before not in (chain.WORD, chain.QTY) and after not in (chain.WORD, chain.QTY):
                 continue
         if tok.cls == chain.SYM and tok.text in _BULLETS and (
-                i + 1 == n or tokens[i + 1].cls in (chain.SPACE, chain.BREAK)):
+                i + 1 == n or tokens[i + 1].cls in (chain.SPACE, chain.BREAK)
+                or not keep or keep[-1].cls == chain.BREAK):
+            # a bullet opening a line is one spaced or glued (`•Measurement`, normalize `_bullet_boxes`)
             continue
         if tok.cls in (chain.SPACE, chain.BREAK) and keep and keep[-1].cls in (chain.SPACE, chain.BREAK):
             continue    # a dropped glyph leaves one space, as a run of white space is one

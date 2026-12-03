@@ -83,3 +83,17 @@ def test_anchor_copies_are_counted_under_the_folded_reading():
     assert count("a foo___bar b", "foo___bar") == 1
     assert count("a foo bar b", "foo___bar") == 0
     assert count("Call ____init now", "____init") == 1
+
+
+@relation(HOLDS, domain="4 texts x 3 bullets (•, ■ glued, ■ spaced) x 2 sides (bullet in the content, on the page)")
+def test_a_bullet_opening_the_region_is_a_lists_mark_spaced_or_glued():
+    """A bullet that opens the region, glued to its word (`•Measurement`) or spaced, is the list's mark: the
+    region passes whichever side writes it, and a bullet inside a line stays content. [M272]
+    Why it matters for a score: a gold that copies a printed bullet passes the page that prints it, as a gold
+    without it does."""
+    for text in ("Measurement Using the Model", "Optional filters", "Rent paid", "Net units"):
+        for bullet in ("•", "■", "■ "):
+            assert region(bullet + text, bullet + text), (bullet, text)
+            assert region(text, bullet + text), (bullet, text)
+            assert region(bullet + text, text), (bullet, text)
+        assert not region(text.replace(" ", " ", 1), text.replace(" ", " •", 1)), text
