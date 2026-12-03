@@ -368,6 +368,8 @@ num-qty-currency-decimals	pass
 num-qty-currency-space	pass
 num-qty-currency-code	pass
 num-qty-currency-after	pass
+num-qty-grouped-currency-after	pass
+num-qty-grouped-code-after	pass
 num-qty-euro	pass
 num-qty-percent	pass
 num-qty-unit	pass
@@ -375,6 +377,7 @@ num-qty-unit-after-pm	pass
 num-qty-cell	pass
 num-qty-comma-lost	fail	[chain] '5.477.500,' not found within 0 edits at Words
 num-qty-longer-after	fail	[chain] '677' not found within 0 edits at Words
+num-qty-grouped-currency-longer	fail	[chain] '12 345' not found within 0 edits at Words
 num-qty-longer-before	fail	[chain] '677' not found within 0 edits at Words
 num-qty-fraction	fail	[chain] '677' not found within 0 edits at Words
 num-qty-fraction-before	fail	[chain] '677' not found within 0 edits at Words

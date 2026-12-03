@@ -843,7 +843,7 @@ def _windows(
 _BARE_NUMBER = re.compile(r"\d+(?:[.,\u2009\u202f]\d+)*[,.;:]?")
 
 
-def _open_number_edges(gold: list[Token], b: list[Cell]) -> list[Cell]:
+def _open_number_edges(gold: list[Token], b: list[Cell], out: list[Token]) -> list[Cell]:
     """Rule `number_in_qty`: a gold that is a bare number (digits and separators, at most a `,` `.` `;` or `:`
     after them, however the reader cuts it into Quantities and Syms) may start at the first cell and, when its
     last token is a Quantity, end at the last cell of the number part of an output quantity that carries a
@@ -856,11 +856,41 @@ def _open_number_edges(gold: list[Token], b: list[Cell]) -> list[Cell]:
     ):
         return b
     last = content[-1].cls == QTY
+    if len(content) > 1:
+        b = _drop_trailing_currency_lead(b, out)
     return [
         c._replace(start=c.start or bool(c.num_edge & 1), end=c.end or (last and bool(c.num_edge & 2)))
         if c.num_edge else c
         for c in b
     ]
+
+_BARE_GROUPED = re.compile(r"\d+(?:[.,\u2009\u202f]\d+)*")
+
+
+def _drop_trailing_currency_lead(b: list[Cell], out: list[Token]) -> list[Cell]:
+    """Rule `number_in_qty`, a grouped gold number (`12 345`, `1.234,5`: more than one token) against a
+    grouped number whose last group carries a trailing currency (`12 345 EUR`, `10 000 EUR`,
+    `1.234,5 USD`). The reader cuts the page there into `12`, a blank and `EUR345` (the currency read
+    before the digits, the cells of the currency written after in front of the digits), so those cells
+    would sit inside the number. They are left out of the window and the currency stays the quantity's, as
+    a unit after the number does. Only a last group that follows a plain number (a blank or a `,` `.`
+    between) reads so: a number is never found inside a longer one."""
+    drop: set[int] = set()
+    done: set[int] = set()
+    for x, c in enumerate(b):
+        j = c.tok
+        if j in done or out[j].cls != QTY or not c.num_edge & 1 or x == 0 or b[x - 1].tok != j:
+            continue
+        done.add(j)
+        before = [k for k in range(j - 1, -1, -1) if out[k].cls != SPACE][:2]
+        if before and out[before[0]].cls == SYM and out[before[0]].text in ",." and len(before) > 1:
+            before = before[1:]
+        if not before or out[before[0]].cls != QTY or not _BARE_GROUPED.fullmatch(out[before[0]].canon):
+            continue
+        lead = [y for y in range(x) if b[y].tok == j]
+        if lead and all(b[y].kind in ("c", "q", "s") for y in lead):
+            drop.update(lead)
+    return [c for y, c in enumerate(b) if y not in drop]
 
 
 def _windows_under(
@@ -877,7 +907,7 @@ def _windows_under(
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
     a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
     if not whole and "number_in_qty" in rules:
-        b = _open_number_edges(gold, b)
+        b = _open_number_edges(gold, b, out)
     if whole:
         # the whole supplied unit: one cell group (a unit across table cells is refused), and an empty gold
         # equals an empty unit (free spaces and breaks aside)

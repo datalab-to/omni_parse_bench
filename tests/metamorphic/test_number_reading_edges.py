@@ -6,6 +6,7 @@ from __future__ import annotations
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
+from metamorphic.test_fold_steps_and_table_rules import claim_verdicts
 from metamorphic.common import HOLDS, more_evidence, passes, relation
 
 from omni_parse_bench.scorers.unit_tests import repeat, text_claims
@@ -54,3 +55,22 @@ def test_the_raised_zero_in_a_digit_run_is_the_plain_zero():
                        (": Matulya Centre - KKBK0000638", ": Matulya Centre - KKBK$^{0}$000638")):
         assert passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{page}</p>")
         assert not passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{page.replace('^{0}', '^{1}')}</p>")
+
+
+_CURRENCY = ["€", "$", "£", "USD", "EUR"]
+GROUPED = ["12 345", "10 000", "1 132 650", "106 000", "1.234,5", "1.234.567,8", "12.480.000,0"]
+
+
+@relation(HOLDS, domain="7 grouped numbers, 5 trailing currencies, with a blank or glued; the same page with a "
+                        "longer last group or another number; present, repeat, order, number, table cell")
+@given(st.sampled_from(GROUPED), st.sampled_from(_CURRENCY), st.sampled_from([" ", ""]))
+def test_a_grouped_number_is_found_before_a_trailing_currency(gold, cur, blank):
+    """A gold number grouped by blanks (`12 345`) or by dots and a comma (`1.234,5`) is found in the same
+    number written before a currency sign or code (`12 345 €`, `10 000€`, `1.234,5 USD`), by `present`,
+    `repeat`, `order`, a number claim and `table_cell` alike; the number is matched whole: a longer last group
+    (`12 3456 €`, `1.234,56 €`) is another number. [M316]
+    Why it matters for a score: `12 345` before `€` is the number the gold names, as before `kg` or `%`."""
+    page = f"<p>{gold}{blank}{cur}</p>"
+    assert set(claim_verdicts(gold, page).values()) == {True}, page
+    longer = f"<p>{gold}6{blank}{cur}</p>"
+    assert set(claim_verdicts(gold, longer).values()) == {False}, longer

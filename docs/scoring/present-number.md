@@ -27,6 +27,7 @@ makes one word (`x12kg`). A gold that itself carries a sign, a currency sign, a 
 after the number is read on the page too (`5.477.500,` is found in `$ 5.477.500,` and not in `$ 5.477.500`). Every
 claim that finds text reads this law the same way (`present`, `repeat` with a text or a number, `order`,
 `table_cell`, `verbatim` and the locators), so none counts a quantity differently from `present`.
+A gold number grouped by blanks or by dots and a comma (`12 345`, `1.234,5`) is found before a currency sign or code written after it too (`12 345 €`, `10 000€`, `1.234,5 USD`), as before a unit or `%`; the last group must be the whole of the page's (`12 3456 €` and `1.234,56 €` hold other numbers) (relation M316).
 
 <!-- cases:number-in-quantity -->
 | | difference | gold | output | verdict | case |
@@ -37,6 +38,8 @@ claim that finds text reads this law the same way (`present`, `repeat` with a te
 | I | a currency sign and a space before it, the gold's comma after the number (law: number_in_qty) | `5.477.500,` | `$ 5.477.500,` | pass | `num-qty-currency-space` |
 | I | an ISO currency code before it, a word after (law: number_in_qty) | `150` | `USD 150 billion` | pass | `num-qty-currency-code` |
 | I | a currency sign after it (law: number_in_qty) | `12` | `12 €` | pass | `num-qty-currency-after` |
+| I | a currency sign after a number grouped by blanks (law: number_in_qty) | `12 345` | `12 345 €` | pass | `num-qty-grouped-currency-after` |
+| I | an ISO code after a number grouped by dots and a comma (law: number_in_qty) | `1.234,5` | `1.234,5 USD` | pass | `num-qty-grouped-code-after` |
 | I | a currency sign glued before it (law: number_in_qty) | `12` | `€12` | pass | `num-qty-euro` |
 | I | a percent sign after it (law: number_in_qty) | `4.8` | `4.8%` | pass | `num-qty-percent` |
 | I | a unit after it (law: number_in_qty) | `12` | `12 kg` | pass | `num-qty-unit` |
@@ -44,6 +47,7 @@ claim that finds text reads this law the same way (`present`, `repeat` with a te
 | I | a quantity alone in a table cell (law: number_in_qty) | `12` | `<table><tr><td>$12</td></tr></table>` | pass | `num-qty-cell` |
 | P | the gold's comma after the number is not on the page (law: number_in_qty) | `5.477.500,` | `$ 5.477.500` | fail | `num-qty-comma-lost` |
 | P | a digit continues it (a number is matched whole) | `677` | `6770` | fail | `num-qty-longer-after` |
+| P | a digit continues the last group before the currency sign (a number is matched whole) | `12 345` | `12 3456 €` | fail | `num-qty-grouped-currency-longer` |
 | P | a digit before it | `677` | `1677` | fail | `num-qty-longer-before` |
 | P | a fraction after it | `677` | `677.5` | fail | `num-qty-fraction` |
 | P | the same digits with the point inside | `677` | `67.7` | fail | `num-qty-fraction-before` |
