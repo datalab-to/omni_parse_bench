@@ -162,7 +162,7 @@ def test_a_count_with_a_test_without_an_id_has_no_digests():
 
 
 def test_a_failed_page_keeps_a_twin_pair_a_twin_pair():
-    from tests.test_scorer import on_one_page, text
+    from tests.package.test_scorer import on_one_page, text
     tests = on_one_page({"id": "a", "test_type": "present", "tags": ["rus", "Cyrl"], "args": text("x")},
                         {"id": "b", "test_type": "present", "tags": ["rus", "Cyrl"], "args": text("y")})
     ok = scorer.UnitTests().score({"html": "<p>x y</p>"}, tests)
@@ -215,7 +215,7 @@ def test_the_digest_does_not_depend_on_the_order_of_tests_or_pages_and_is_stable
 
 
 def test_a_scored_page_carries_digests_that_summarize_reads_alike(tmp_path):
-    from tests.test_scorer import PAGE, TESTS   # the scorer tests' own page
+    from tests.package.test_scorer import PAGE, TESTS   # the scorer tests' own page
     sc = scorer.UnitTests().score({"html": "<p>alpha beta</p>"}, TESTS)
     ln = {"id": "p", "row": scorer.UnitTests().row_fields(PAGE), **sc.result}
     via_scores = scorer.UnitTests().summarize([ln])

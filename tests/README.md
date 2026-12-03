@@ -15,8 +15,9 @@ Each folder holds the tests of one part of the scorer, named for what they exerc
 | `metamorphic/` | the metamorphic relations, their certificate (`CERTIFICATE.md`) and the mutation checks |
 | `scoring_probes/` | the executable examples of `docs/scoring` |
 
-Shared code lives in `support/` (the gold tests and their answers, Hypothesis strategies, path roots); test
-files never import one another. Data lives in `fixtures/`, `data/` and `characterisation/`.
+Shared code lives in `support/` (the gold tests and their answers, Hypothesis strategies, path roots). Two
+tests reuse a sibling's page builders by package path (`tests.scorers.test_verbatim`,
+`tests.package.test_scorer`). Data lives in `fixtures/`, `data/` and `characterisation/`.
 
     PYTHONPATH=. pytest -q                                  # fixture mode
     OPB_DATASET=path/to/omni_parse_bench PYTHONPATH=. pytest -q   # dataset mode: the published tests too

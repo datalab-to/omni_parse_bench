@@ -4,7 +4,7 @@ from the leader law: three dots in a sentence are still content)."""
 
 import pytest
 
-from tests.test_verbatim import form, verdict
+from tests.scorers.test_verbatim import form, verdict
 
 
 @pytest.mark.parametrize(
