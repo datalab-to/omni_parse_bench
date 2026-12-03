@@ -71,6 +71,7 @@ What the test ignores:
 | I | a run of two units with their exponents in math is the run the text writes | `kon (M−1s−1)` | `<p>$k_{on} (M^{-1}s^{-1})$</p>` | pass | `text-math-unit-exponent-run` |
 | I | a number inside `\( \)` is found as inside `$` | `r = −0.23` | `\( r = -0.23^b \)` | pass | `text-math-delimiters` |
 | I | a source line break between a number and its unit matches the gold's blank | `50 W/kg` | `<p>50\nW/kg</p>` | pass | `text-unit-line-break` |
+| I | a paragraph break between two numbers is the gold's blank | `AB 12 14 CD` | `<p>AB 12</p><p>14 CD</p>` | pass | `text-block-break-between-numbers` |
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |
 | I | a raised decimal point without a leading zero | `·2480550383` | `.2480550383` | pass | `text-leading-middot` |
 | I | dashes glued to a number are a leader | `Revenue 5` | `Revenue -----5` | pass | `text-glued-dash` |
@@ -113,6 +114,8 @@ What it penalizes:
 | P | a changed digit in a math span's time | `1:22` | `$1:23$` | fail | `text-math-colon-changed` |
 | P | a changed exponent on a unit in math | `24 h−2` | `24 $h^{-1}$` | fail | `text-math-unit-exponent-changed` |
 | P | a `<br>` is a break, not the blank a unit binds across (W2a) | `10 kg` | `<p>10<br>kg</p>` | fail | `text-unit-br` |
+| P | a break is a blank: a gold with none between its digits fails | `AB 1214 CD` | `<p>AB 12</p><p>14 CD</p>` | fail | `text-block-break-numbers-glued` |
+| P | a changed digit across a paragraph break still fails | `AB 12 14 CD` | `<p>AB 12</p><p>15 CD</p>` | fail | `text-block-break-numbers-changed` |
 | P | a unit in the next block is no unit of the number | `10 kg` | `<p>10</p><p>kg</p>` | fail | `text-unit-block-break` |
 | P | more edits than `max_diffs` | `Total` (md 1) | `Tutel` | fail | `text-over-budget` |
 | P | each inserted letter is an edit | `lorem ipsum dolor sit amet` (md 2) | `lorem izpsum dolqor sit amjet` | fail | `text-inserted` |

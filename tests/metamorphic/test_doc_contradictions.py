@@ -135,3 +135,29 @@ def test_a_run_of_unit_exponents_in_math_is_the_run_the_text_writes():
                 assert not reads(wrapped, other), (wrapped, other)
         assert not reads(gold, f"<p>${a}^{{-{e}}}$</p>"), gold
     check()
+
+
+@relation(HOLDS, domain="pairs of numbers of 1 to 6 digits, a `<p>`, `<br>`, `<li>`, `<div>` and a source newline "
+                        "between them, with and without words around; a glued gold, a changed digit")
+def test_a_break_between_two_numbers_is_the_gold_blank():
+    """A gold that writes two numbers with a blank (`AB 12 14 CD`) passes on a page that puts a paragraph, a list
+    item, a div, a `<br>` or a source newline between them, for a present claim and for the `before` and `after`
+    texts of an order claim; a gold that writes them glued (`AB 1214 CD`) and a page whose second number has
+    another digit fail. [M305]
+    Why it matters for a score: a page that sets two numbers of one line in separate paragraphs reads as the
+    gold reads; a break is a blank, as it is for any other neighbour."""
+    seps = ("</p><p>", "<br>", "\n", "</div><div>", "</li><li>")
+
+    @given(st.integers(1, 999999), st.integers(1, 999999))
+    def check(a, b):
+        gold = f"AB {a} {b} CD"
+        for sep in seps:
+            page = f"<p>AB {a}{sep}{b} CD</p>" if sep not in ("</p><p>", "</div><div>", "</li><li>") else (
+                {"</p><p>": f"<p>AB {a}</p><p>{b} CD</p>", "</div><div>": f"<div>AB {a}</div><div>{b} CD</div>",
+                 "</li><li>": f"<ul><li>AB {a}</li><li>{b} CD</li></ul>"}[sep])
+            assert reads(gold, page), (gold, page)
+            assert passes(text_claims.Order(f"AB {a} {b}", "CD", 0), page), (gold, page)
+            assert not reads(f"AB {a}{b} CD", page), (gold, page)
+            changed = page.replace(f"{b} CD", f"{b + 1} CD")
+            assert not reads(gold, changed), (gold, changed)
+    check()

@@ -48,6 +48,7 @@ text-math-unit-exponent	pass
 text-math-unit-exponent-run	pass
 text-math-delimiters	pass
 text-unit-line-break	pass
+text-block-break-between-numbers	pass
 text-middot	pass
 text-leading-middot	pass
 text-glued-dash	pass
@@ -78,6 +79,8 @@ text-math-negation-dropped	fail	[chain] '¬p' not found within 0 edits at Words
 text-math-colon-changed	fail	[chain] '1:22' not found within 0 edits at Words
 text-math-unit-exponent-changed	fail	[chain] '24 h−2' not found within 0 edits at Words
 text-unit-br	fail	[qty_atomic] '10 kg' not found within 0 edits at Words
+text-block-break-numbers-glued	fail	[chain] 'AB 1214 CD' not found within 0 edits at Words
+text-block-break-numbers-changed	fail	[chain] 'AB 12 14 CD' not found within 0 edits at Words
 text-unit-block-break	fail	[qty_atomic] '10 kg' not found within 0 edits at Words
 text-over-budget	fail	[chain] 'Total' not found within 1 edits at Words
 text-inserted	fail	[chain] 'lorem ipsum dolor sit amet' not found within 2 edits at Words

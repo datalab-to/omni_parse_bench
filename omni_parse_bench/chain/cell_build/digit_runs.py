@@ -122,7 +122,11 @@ def fix_digit_gaps(
             if any(out[z].kind == "b" and out[z].block for z in gap):
                 # a block break (not a <br> or a line of one block) ends a number's context:
                 # the symbols before it are not the gap of digits that open the next block
-                # (`$5.00 ...` then a paragraph `1,000`)
+                # (`$5.00 ...` then a paragraph `1,000`); but a lone block break between two numbers is the
+                # blank the gold writes there (`12 14` over `<p>12</p><p>14</p>`): present, order, number and
+                # repeat read it as the `<br>` and the source newline are read
+                if len(gap) == 1 and out[x + 1].kind == "b" and out[x].tok != out[y].tok:
+                    out[x + 1] = out[x + 1]._replace(sym=" ", kind="n", free=False)
                 x = max(y, x + 1)
                 continue
             if _symmetric_range_dash(out, x, y):
