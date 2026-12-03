@@ -117,7 +117,7 @@ class Cell(NamedTuple):
 
     FIELDS. `sym` is the cell's symbol, not always the literal text: `after:spaced`/`after:glued` the order of
     a currency sign, U+2423 a spaced digit run's blank, `___` a run of underscores, `^n` a unit's
-    exponent. `kind` is changed by later passes (`quantities._mark_glue`, `glyph_exponents`, the digit-gap
+    exponent. `kind` is changed by later passes (`units.mark_glue`, `glyph_exponents`, the digit-gap
     and raised passes). `tok` is the token the cell came from (derived cells point back to it); `group`
     the cell group of its table cell or block: a window stays in one group. `start` and `end` are per
     cell: a window may start before / end after it (not simply token boundaries).
@@ -135,11 +135,11 @@ class Cell(NamedTuple):
     free: bool  # deleting it (as the gold's cell or as the output's) costs nothing
     group: int  # the cell group of its token: a window stays in one group
     # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38). Set on
-    # c/y/m among others by `quantities._mark_glue`, `quantities._unit_character_words`,
+    # c/y/m among others by `units.mark_glue`, `units.unit_character_words`,
     # `raised.raised_mark_touch`, `chain._reglue_quantity_tails`
     glue: bool = False
     # read at Words: the letters of a word are folded. Set by the unit-word emission and
-    # `quantities._fold_unit_case`; `cost._sub` reads it for p/x/y. Not a record of the scoring point
+    # `units._fold_unit_case`; `cost._sub` reads it for p/x/y. Not a record of the scoring point
     words: bool = False
     # a glued letter directly beside a digit (a case edit of one is never ordinary). Also: a dash, the code
     # matching, a raised glyph; `cost` reads it for those four situations

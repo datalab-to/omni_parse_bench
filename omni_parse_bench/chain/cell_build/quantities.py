@@ -19,14 +19,12 @@ import unicodedata
 import regex
 
 from ...math import quantity
-from ...reading import reader
-from ...reading.reader import linescan
-from ...reading.reader import MATH, QTY, SPACE, SYM, WORD, Token
+from ...reading.reader import MATH, QTY, SPACE, SYM, Token
 from ..core import CASED, RANK, TEXT, WORDS, Cell
 from ..cost import _script_glyph
 from .exponents import EXPONENT, glyph_exponents, protect_exponent_sign
 from .raised import raised_pair
-from .units import math_pm, signed_after_unit, split_currency
+from .units import mark_glue, math_pm, signed_after_unit, split_currency, unit_character_words
 from .words import _lower
 
 
@@ -228,11 +226,6 @@ def _split_unit(canon: str) -> tuple[str, str, str]:
     return head, "", tail
 
 
-# `_mark_glue` only needs to try prefixes up to the longest known unit. Longer
-# prefixes cannot equal any member of `quantity.UNITS`.
-_MAX_UNIT_LENGTH = max(map(len, quantity.UNITS), default=0)
-
-
 def signed_starts(out: list[Cell], signed: list[int]) -> None:
     """A window does not start at a cell that follows a formula's sign."""
     for p in signed:
@@ -284,8 +277,8 @@ def quantity_protection(
                     out[x] = c._replace(between=True)
         protect_exponent_sign(tokens, out)
         glyph_exponents(tokens, out, r == RANK[TEXT])
-        _mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
-        _unit_character_words(tokens, out)
+        mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
+        unit_character_words(tokens, out)
         # the tokens of a literal span that holds a TeX command (`\\alpha`): it is atomic, windows only at its
         # `$` edges (; allows inside only for a span without one)
         tex_span = set()
@@ -358,141 +351,3 @@ def quantity_protection(
 _CURRENCY_SPACED_SIGN = regex.compile(
     r"(?:\p{Sc}|[A-Z]{3})[ \u00a0\u202f\u2009]?[-\u2212\uff0d\ufe63+\uff0b\u00b1][ \u00a0\u202f\u2009]\S"
 )
-
-
-def _unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
-    """Spec (guard): a word after a number that starts with a reserved unit character is that word,
-    not the unit plus letters (`5 Ωm` is not `5 Ω`): its letters are never inserted or deleted."""
-    for x, c in enumerate(out):
-        t = tokens[c.tok]
-        if (
-            c.kind != "c" or t.cls != WORD or len(t.text) < 2 or t.text[0].isascii()
-            or not quantity.reserved(t.text[0])
-        ):
-            continue
-        j = c.tok - 1
-        if j >= 0 and tokens[j].cls == SPACE:
-            j -= 1
-        if j >= 0 and tokens[j].cls == QTY and tokens[j].canon[-1:].isdecimal():
-            out[x] = c._replace(glue=True)
-
-
-def _mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = False) -> None:
-    """Spec §4 (Q37-Q38): a letter cell directly next to a digit cell of a number or word is glued to it, and
-    an edit of it (insertion, deletion, substitution) costs infinity, so `40` is not `40a` nor `Total40`'s
-    digits and `2023` is not `FY2023`. A cell of an unspaced script is exempt, and so is any cell not directly
-    adjacent: a space or a mark between them keeps the ordinary cost."""
-    digits = ("d", "n")
-    for x, c in enumerate(out):
-        if c.kind != "c" or not c.sym.isalpha() or reader.script_class(c.sym[0]) != reader.SPACED:
-            continue
-        before = x > 0 and out[x - 1].kind in digits
-        after = x + 1 < len(out) and out[x + 1].kind in digits
-        if before or after:
-            op = before and after
-            if op and c.sym in "xX" and out[x - 1].sym == "0" and (x < 2 or out[x - 2].kind not in digits):
-                tail = ""  # `0x1F` is a hex number, one value: its x is no operator
-                for d in out[x + 1 :]:
-                    if d.kind not in ("d", "y", "n", "c") or len(d.sym) != 1 or not d.sym.isalnum():
-                        break
-                    tail += d.sym
-                op = not (tail and all(ch in "0123456789abcdefABCDEF" for ch in tail))
-            out[x] = c._replace(glue=True, touch=True, between=op)
-    # the letters of a word after its digits are a unit candidate's letters: kind `y`. `run` is the `y` cells
-    # directly before x in one token, grown one cell at a time (a long glued word stays linear); past the
-    # longest unit it is no unit, so only its length and first letters are kept
-    tails: dict[int, str] = {}
-    run, run_len, run_tok = "", 0, -1
-    for x in range(1, len(out)):
-        c, p = out[x], out[x - 1]
-        if p.kind == "y":
-            if run_len == 0 or p.tok != run_tok:
-                run, run_len, run_tok = "", 0, p.tok
-            run_len += 1
-            if run_len <= _MAX_UNIT_LENGTH:
-                run += p.sym
-        else:
-            run, run_len = "", 0
-        if (
-            tokens is not None and tokens[c.tok].cls == WORD
-            and linescan._IDENTIFIER.fullmatch(tokens[c.tok].canon)
-        ):
-            # spec C4: `4K` and `0x1F` are Codes, their letters no unit candidate (roles are classified before
-            # the fold)
-            continue
-        if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):
-            mine = run_len > 0 and run_tok == c.tok
-            n_run, run_mine = (run_len, run) if mine else (0, "")
-            if c.tok not in tails:
-                tails[c.tok] = _letter_tail(tokens, c)
-            tail = tails[c.tok]
-            # (a letter glued after a Quantity's multi-letter unit spelling, `1990kgx`, stays glued: F8;
-            # `7CD`/`7KG` are Code letters: a one-letter unit before more letters is no Quantity,)
-            # #: only the digit run and the letter touching it are protected; a
-            # later letter of a word that is no unit is an ordinary edit
-            later = (
-                p.kind == "y" and tail not in quantity.UNITS
-                and not any(
-                    tail[:n] in quantity.UNITS for n in range(2, min(n_run, _MAX_UNIT_LENGTH) + 1)
-                )
-            )
-            # a letter glued to a number's digits is never edited;: a later letter glued
-            # to letters that are no listed unit is the word's, `between` marks it insertable
-            out[x] = c._replace(
-                kind="y",
-                glue=not later,
-                touch=p.kind == "d" or p.kind == "n",
-                between=(p.kind == "y" and (n_run > _MAX_UNIT_LENGTH or run_mine not in quantity.UNITS))
-                or (p.kind in ("d", "n") and len(tail) == 1 and tail not in quantity.UNITS),
-            )
-    if fold and tokens is not None:
-        _fold_unit_case(out, tokens)
-
-
-def _letter_tail(tokens: list[Token] | None, c: Cell) -> str:
-    """The letters of c's token after its digits (`P` of `0P`): what the Number would be read as a unit of."""
-    if tokens is None:
-        return ""
-    m = regex.search(r"\p{L}+$", tokens[c.tok].text)
-    # (no letters, or the operator `x`: read as a role, never as a plain letter)
-    return "m" if m is None or m.group().lower() == "x" else m.group()
-
-
-def _fold_unit_case(out: list[Cell], tokens: list[Token]) -> None:
-    """at Words, a number glued to letters that are no exact unit (`30BQ`): the letters fold
-    to the unit identity when exactly one member of U has their case fold and no reserved form does
-    (`quantity.identity`), so they are that unit's letters (`30Bq`); otherwise they are a plain word's, which
-    is never a unit's letters (`30AB` is not `30ab`, whose fold is ambiguous). The cells of such a word keep
-    `words` set: the flag of letters read as a word."""
-    x = 0
-    while x < len(out):
-        if out[x].kind != "y":
-            x += 1
-            continue
-        y = x
-        while y < len(out) and out[y].kind == "y" and out[y].tok == out[x].tok:
-            y += 1
-        t = tokens[out[x].tok]
-        tail = regex.search(r"[^\W\d_]+$", t.text) if t.cls == WORD else None
-        k = out[x].tok
-        if (
-            tail is not None and k + 2 < len(tokens) and tokens[k + 1].cls == SYM
-            and tokens[k + 1].text in ("-", "\u2212") and tokens[k + 1].start == t.end
-            and tokens[k + 2].cls == QTY and tokens[k + 2].start == tokens[k + 1].end
-        ):
-            # H2: the letters of a word whose code goes on after a hyphen and digits (`5DAC-5618`) are no
-            # unit's letters, as in `5DAC5618`
-            tail = None
-        if tail is not None and len(tail.group()) == y - x and t.text[:1].isalpha():
-            # a code (`SI2C`, `AB4F8`, `H2a`) has no unit's letters to fold: its letters keep the case fold of
-            # a word's
-            pass
-        elif tail is not None and len(tail.group()) == y - x:
-            ident = quantity.identity(tail.group(), fold=True)
-            if ident is not None and len(ident) == y - x:
-                for j in range(x, y):
-                    out[j] = out[j]._replace(sym=ident[j - x])
-            else:
-                for j in range(x, y):
-                    out[j] = out[j]._replace(words=True)
-        x = y

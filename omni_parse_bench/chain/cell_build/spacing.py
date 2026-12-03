@@ -14,7 +14,7 @@ from ..core import EXACT, Cell
 from ..cost import _script_glyph
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token
 from .raised import raised_run_token, rejoined_mark
-from .units import _binary_pm, _unit_word
+from .units import binary_pm, unit_word
 from .roles import _is_currency, _merge_role, _role_change
 
 
@@ -93,7 +93,7 @@ def _space_cells(
             "quantity_spec" in rules
             and x + 1 < len(pieces)
             and pieces[x + 1][1].cls == WORD
-            and _unit_word(pieces, x + 1, True) is not None
+            and unit_word(pieces, x + 1, True) is not None
         )
         # the blank beside a page's blank-field run goes with it
         run_gap = (
@@ -158,7 +158,7 @@ def _space_cells(
             "quantity_spec" in rules
             and x + 1 < len(pieces)
             and pieces[x + 1][1].cls == WORD
-            and _unit_word(pieces, x + 1, True) is not None
+            and unit_word(pieces, x + 1, True) is not None
         )
         free = (cased and (joined or after_mark or unit_gap or "space_one_sided" not in rules)) or (
             # S1: an output space beside a Mark (read or left out) is free from Text on
@@ -582,7 +582,7 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         # every form: a blank before a dagger-class glyph (the plain form of a raised mark) is
         # free from Cased on, one edit at Text
         return True
-    if "quantity_spec" in rules and (_binary_pm(tokens, i - 1) or _binary_pm(tokens, i + 1)):
+    if "quantity_spec" in rules and (binary_pm(tokens, i - 1) or binary_pm(tokens, i + 1)):
         return True  # the blanks of a binary ± or ∓ between two Numbers are typographic
     if (
         "space_charged" in rules

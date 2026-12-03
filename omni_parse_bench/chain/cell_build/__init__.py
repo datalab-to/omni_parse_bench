@@ -24,14 +24,14 @@ from .forms import mark_runs, raised_digits, raised_numbers, unit_exponent_lette
 from .raised import free_raised_blanks, no_alnum_or_raised, raised_mark_touch, raised_run, sup_digits
 from .exponents import glyph_marks, raised_exponent_pass
 from .units import (
-    _between_digits,
-    _digit_run_cells,
-    _exp_unit,
-    _math_exp_unit,
-    _expanded,
+    between_digits,
+    digit_run_cells,
+    exp_unit,
+    expanded,
+    math_exp_unit,
     math_pm,
     signed_after_unit,
-    _unit_word,
+    unit_word,
 )
 from .roles import _inside_word
 from .spacing import (
@@ -105,7 +105,7 @@ def cells(
     cased, text = r >= RANK[CASED], r >= RANK[TEXT]
     out: list[Cell] = []
     group, seen = 0, None  # the cell group changes where content moves from one table cell to another
-    pieces = list(_expanded(tokens))
+    pieces = list(expanded(tokens))
     if gold and "space_charged" in rules and "quantity_spec" in rules:
         pieces = _gold_math_blanks(pieces)
     if "space_charged" in rules:
@@ -167,7 +167,7 @@ def cells(
             and "marks_free" in rules
             and not keep_marks
             # B20: a mark between digits is no space
-            and not (not gold and "quantity_spec" in rules and _between_digits(tokens, i))
+            and not (not gold and "quantity_spec" in rules and between_digits(tokens, i))
             and not (
                 gold and "quantity_spec" in rules and raised_run(t.text)
             )
@@ -294,7 +294,7 @@ def cells(
             quantity_cells(out, i, t, tokens, rules, r, cased, gold, group, mixed)
         elif (
             t.cls == WORD and text and "quantity_spec" in rules
-            and (cand := _unit_word(pieces, x, r >= RANK[WORDS]))
+            and (cand := unit_word(pieces, x, r >= RANK[WORDS]))
         ):
             ident, kind = cand
             last = len(ident) - 1
@@ -304,7 +304,7 @@ def cells(
             # a page's run with no gold counterpart is layout, free from Cased on (1 at Text);
             # a run of underscores is ONE cell, equal only to another run
             out.append(Cell("___", "c", i, True, True, cased and not gold, group))
-        elif "quantity_spec" in rules and (_exp_unit(tokens, i) or _math_exp_unit(pieces, x, tokens)):
+        elif "quantity_spec" in rules and (exp_unit(tokens, i) or math_exp_unit(pieces, x, tokens)):
             # the unit's letters are exact cells, equal only to the same spelling
             last = len(t.text) - 1
             for j, ch in enumerate(t.text):
@@ -338,7 +338,7 @@ def cells(
     raised_mark_touch(out, tokens, gold, rules)
     _dash_and_code_flags(out, tokens, gold, rules)
     _phrase_script_starts(out, tokens, gold, rules)
-    _digit_run_cells(out, tokens, rules)
+    digit_run_cells(out, tokens, rules)
     out = _rejoin_combining_marks(out, tokens, rules, cased)
     out = _fullwidth_blanks(out, tokens, rules, cased)
     # the bundles count the cells on each side of a blank: after the rejoin and the fullwidth blanks

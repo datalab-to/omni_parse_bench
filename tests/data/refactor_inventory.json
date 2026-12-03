@@ -200,9 +200,18 @@
    "omni_parse_bench.chain.cell_build.roles": [],
    "omni_parse_bench.chain.cell_build.spacing": [],
    "omni_parse_bench.chain.cell_build.units": [
+    "between_digits",
+    "binary_pm",
+    "digit_run_cells",
+    "exp_unit",
+    "expanded",
+    "mark_glue",
+    "math_exp_unit",
     "math_pm",
     "signed_after_unit",
-    "split_currency"
+    "split_currency",
+    "unit_character_words",
+    "unit_word"
    ],
    "omni_parse_bench.chain.cell_build.words": [],
    "omni_parse_bench.chain.core": [
