@@ -96,6 +96,12 @@ class _Fit:
                     else:
                         self.edge_right = sid
                 self.spans[sid].append(_mark_text(t))
+        # the gold cell pairs `swap` may take, whatever the page: two different letters, no span opening
+        gc = self.g
+        self.swappable = {
+            i for i in range(len(gc) - 1)
+            if gc[i].kind == gc[i + 1].kind == "c" and gc[i].sym != gc[i + 1].sym and i not in self.opens
+        }
         self.anchors = set(self.opens) | set(self.closes)  # the gold cells no alignment may delete
         self.dg = [0 if c.free else 1 for c in self.g]
         # the red team law (1128): a wholly deleted gold word pays exactly one blank; a free blank is free
@@ -110,6 +116,11 @@ class _Fit:
         self.groups: dict[int | None, tuple] = {}
         self.sub: dict[tuple[int, int], int] = {}
         self.results: dict[tuple, bool] = {}
+        # per (cell group, start column, budget): the forward table; per (.., end column): whether a
+        # minimum-cost path keeps the Marks. Both read only the lattice, not the supplied window.
+        self.forwards: dict[tuple, tuple] = {}
+        self.paths: dict[tuple, bool] = {}
+        self.good: set[tuple] = set()
 
     def group(self, key: int | None) -> tuple:
         got = self.groups.get(key)
@@ -138,12 +149,12 @@ class _Fit:
     def swap(self, i: int, j: int, wc: list[Cell]) -> bool:
         """Whether the gold cells `i`, `i + 1` are an adjacent swap of the page cells `j`, `j + 1` (OSA: one
         edit, /), no Mark span opening between them."""
+        if "osa" not in self.rules or i not in self.swappable:
+            return False
         g = self.g
         return (
-            "osa" in self.rules and i + 1 < len(g) and j + 1 < len(wc)
-            and g[i].kind == g[i + 1].kind == wc[j].kind == wc[j + 1].kind == "c"
-            and g[i].sym != g[i + 1].sym and wc[j].sym == g[i + 1].sym and wc[j + 1].sym == g[i].sym
-            and i not in self.opens
+            j + 1 < len(wc) and wc[j].kind == wc[j + 1].kind == "c"
+            and wc[j].sym == g[i + 1].sym and wc[j + 1].sym == g[i].sym
         )
 
     def cost(self, i: int, j: int, wc: list[Cell], key: int | None) -> int:
@@ -330,18 +341,35 @@ def _fit_search(fit: _Fit, gkey, wc, ins, o_marks, first: int, end: int, k: int)
         return out_c
 
     cand_ends = ends()
-    top = max(cand_ends)
     ends_set = set(cand_ends)
-    for c0 in starts():
-        # the law's cost is the window's own: at most `k`, for every window
-        f = _forward(n, c0, top, k, ins, sub, fit, swap)
-        last: dict[int, int] = {}
-        for (j, _fl), v in f[n].items():
-            if v < last.get(j, INF):
-                last[j] = v
-        for c1 in sorted(last):
-            if c1 in ends_set and _fit_path(fit, n, c0, c1, f, last[c1], ins, sub, run_ok, swap):
-                return True
+    cand_starts = starts()
+    # a (start, end) pair that kept the Marks for another window settles this one too, if both are candidates
+    starts_set = set(cand_starts)
+    if any(c0 in starts_set and c1 in ends_set for (g_, c0, c1, k_) in fit.good if g_ == gkey and k_ == k):
+        return True
+    for c0 in cand_starts:
+        # the law's cost is the window's own: at most `k`, for every window. The table runs to the end of the
+        # group: a cell inside the bound is the same whatever column the supplied window ends at
+        fkey = (gkey, c0, k)
+        got = fit.forwards.get(fkey)
+        if got is None:
+            f = _forward(n, c0, m, k, ins, sub, fit, swap)
+            last: dict[int, int] = {}
+            for (j, _fl), v in f[n].items():
+                if v < last.get(j, INF):
+                    last[j] = v
+            got = fit.forwards[fkey] = (f, last)
+        f, last = got
+        # (the answer is an `any`: the end nearest the supplied window's own is tried first)
+        for c1 in sorted(last, key=lambda c: (abs(c - end), c)):
+            if c1 in ends_set:
+                pkey = (gkey, c0, c1, k)
+                ok = fit.paths.get(pkey)
+                if ok is None:
+                    ok = fit.paths[pkey] = _fit_path(fit, n, c0, c1, f, last[c1], ins, sub, run_ok, swap)
+                if ok:
+                    fit.good.add(pkey)
+                    return True
     return False
 
 
@@ -352,11 +380,22 @@ def _forward(n: int, c0: int, top: int, bound: int, ins, sub, fit, swap) -> list
     dtab, atab, ns = fit.dtab, fit.atab, fit.nstates
 
     def close(row: dict[tuple[int, int], int]) -> None:
-        for j in range(c0, top):
-            for fl in range(ns):
-                v = row.get((j, fl))
-                if v is not None and v + ins[j] <= bound and v + ins[j] < row.get((j + 1, fl), bound + 1):
-                    row[(j + 1, fl)] = v + ins[j]
+        # left to right over the columns that hold a cell (the row is sparse: only cells within the bound)
+        by: dict[int, list[int]] = {}
+        for j, fl in row:
+            by.setdefault(j, []).append(fl)
+        if not by:
+            return
+        j, hi = max(min(by), c0), max(by)
+        while j < top and j <= hi:
+            for fl in by.get(j, ()):
+                v = row[(j, fl)] + ins[j]
+                if v <= bound and v < row.get((j + 1, fl), bound + 1):
+                    if (j + 1, fl) not in row:
+                        by.setdefault(j + 1, []).append(fl)
+                        hi = max(hi, j + 1)
+                    row[(j + 1, fl)] = v
+            j += 1
 
     row: dict[tuple[int, int], int] = {(c0, _WORD_INIT if ns > 1 else 0): 0}
     close(row)
@@ -391,6 +430,9 @@ def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap) -> bool:
     `_marks_fit`)."""
     inf = best + 1
     dtab, atab, ns = fit.dtab, fit.atab, fit.nstates
+    # The backward table is read only where the forward table `f` holds a cell (a cell on a minimum-cost path
+    # has its prefix cost, at most `best`, in `f`) and only below `best`: a cell outside `f`, or a value over
+    # `best`, never meets the equality `f + b == best` below, so the table is computed for those cells alone.
     b: list[dict[tuple[int, int], int]] = [{} for _ in range(n + 1)]
     for fl in range(ns):
         b[n][(c1, fl)] = 0
@@ -400,24 +442,27 @@ def _fit_path(fit, n, c0, c1, f, best, ins, sub, run_ok, swap) -> bool:
                 b[n][(j, fl)] = nxt + ins[j]
     for i in range(n - 1, -1, -1):
         bi, bn = b[i], b[i + 1]
-        for fl in range(ns):
+        keys = sorted(f[i], key=lambda t: -t[0])  # right to left: the inserted-cell step reads (j + 1, fl)
+        fi = f[i]
+        for j, fl in keys:
+            if j > c1 or fi[(j, fl)] > best:
+                continue
             d, nfd = dtab[i][fl]
             nfa = atab[i][fl]
-            for j in range(c1, c0 - 1, -1):
-                v = inf
-                if (j, nfd) in bn:
-                    v = bn[(j, nfd)] + d
-                if j < c1:
-                    if (j + 1, fl) in bi:
-                        v = min(v, bi[(j + 1, fl)] + ins[j])
-                    if (j + 1, nfa) in bn:
-                        v = min(v, bn[(j + 1, nfa)] + sub(i, j))
-                if i + 2 <= n and j + 2 <= c1 and swap(i, j):
-                    nf2 = atab[i + 1][nfa]
-                    if (j + 2, nf2) in b[i + 2]:
-                        v = min(v, b[i + 2][(j + 2, nf2)] + 1)
-                if v < inf:
-                    bi[(j, fl)] = v
+            v = inf
+            if (j, nfd) in bn:
+                v = bn[(j, nfd)] + d
+            if j < c1:
+                if (j + 1, fl) in bi:
+                    v = min(v, bi[(j + 1, fl)] + ins[j])
+                if (j + 1, nfa) in bn:
+                    v = min(v, bn[(j + 1, nfa)] + sub(i, j))
+            if i + 2 <= n and j + 2 <= c1 and swap(i, j):
+                nf2 = atab[i + 1][nfa]
+                if (j + 2, nf2) in b[i + 2]:
+                    v = min(v, b[i + 2][(j + 2, nf2)] + 1)
+            if v < inf:
+                bi[(j, fl)] = v
     opens, closes, anchors = fit.opens, fit.closes, fit.anchors
     seen: set[tuple[int, int, int, int]] = set()
     # s: where the open span's run starts (-1: none open)
