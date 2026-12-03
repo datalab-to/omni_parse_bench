@@ -42,9 +42,9 @@ def _same_raised(g: Cell, o: Cell) -> bool:
     """A superscript glyph of the gold and the output's raised digit (`<sup>2</sup>`, a Mark) are one
     superscript, at every point (a)."""
     gl, mk = (g, o) if g.kind == "g" else (o, g)
-    # the `+` only keeps a spaced raised digit from meeting a PLAIN digit (Name 1 ~ Name <sup>1</sup>): a
+    # `apart` only keeps a spaced raised digit from meeting a PLAIN digit (Name 1 ~ Name <sup>1</sup>): a
     # glyph of the gold is the same superscript
-    mark = mk.sym.rstrip("+")
+    mark = mk.sym.removesuffix(_APART)
     return (
         len(gl.sym) == 1 and gl.sym in _SUPERSCRIPTS
         and (mark == gl.sym or mark == str(_SUPERSCRIPTS.index(gl.sym)))
@@ -71,7 +71,15 @@ def _box_sub(g: Cell, o: Cell) -> int:
     return INF
 
 
+_APART = "\u0000"  # the comparison key of an `apart` cell: equal only to another apart cell of the same digit
+
+
 def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
+    if g.apart or o.apart:
+        # a raised digit set apart (`Cell.apart`) compares as a symbol of its own: it meets the same apart
+        # digit and a gold's glyph of it (`_same_raised`), never a plain digit
+        g = g._replace(sym=g.sym + _APART, apart=False) if g.apart else g
+        o = o._replace(sym=o.sym + _APART, apart=False) if o.apart else o
     if g.kind == "k" or o.kind == "k":
         return _box_sub(g, o)
     if {g.kind, o.kind} == {"z", "d"} and g.sym == o.sym and (g if g.kind == "d" else o).up:

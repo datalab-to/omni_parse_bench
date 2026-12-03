@@ -219,7 +219,7 @@ def _raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: 
                     )
                 ):
                     out[x] = c._replace(free=False, glue=True)
-            elif c.kind == "m" and c.sym in _SUPERSCRIPTS and (
+            elif c.kind == "m" and not c.apart and c.sym in _SUPERSCRIPTS and (
                 (
                     c.tok + 1 < len(tokens) and tokens[c.tok + 1].cls == MARK
                     and tokens[c.tok + 1].start == tokens[c.tok].end
@@ -231,7 +231,7 @@ def _raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: 
             ):
                 # a superscript digit with a Mark touching it is no gold's superscript digit: it never matches
                 # one
-                out[x] = c._replace(sym=c.sym + "+")
+                out[x] = c._replace(apart=True)
 
 
 _MATH_LETTER_EXPONENT = regex.compile(

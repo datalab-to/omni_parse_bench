@@ -163,7 +163,9 @@
     "cells"
    ],
    "omni_parse_bench.chain.cell_build.exponents": [],
+   "omni_parse_bench.chain.cell_build.forms": [],
    "omni_parse_bench.chain.cell_build.lists": [],
+   "omni_parse_bench.chain.cell_build.quantity_cells": [],
    "omni_parse_bench.chain.cell_build.raised": [
     "math_degree_with_unit",
     "wholly_raised_as_baseline"
@@ -661,7 +663,7 @@
   "names_imported_by_tests_and_scripts": {
    "omni_parse_bench": {
     "benchmark": 1,
-    "chain": 90,
+    "chain": 91,
     "cli": 4,
     "data": 7,
     "harness": 10,
@@ -703,7 +705,7 @@
     "fold": 1,
     "markdown": 13,
     "normalize": 18,
-    "reader": 12,
+    "reader": 13,
     "views": 110
    },
    "omni_parse_bench.reading.normalize": {
@@ -730,7 +732,7 @@
     "UnitTests": 1,
     "blank_fields": 1,
     "check": 1,
-    "compare": 3,
+    "compare": 4,
     "empty_page": 5,
     "format_structure": 3,
     "layout_format": 16,
@@ -744,7 +746,7 @@
     "score": 3,
     "table_cells": 34,
     "table_shape": 3,
-    "tests": 40,
+    "tests": 41,
     "text_claims": 96,
     "unit_tests": 3,
     "verbatim": 12

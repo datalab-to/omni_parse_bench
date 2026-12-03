@@ -10,9 +10,10 @@ It sits beside `chain_characterisation.py` (which stays as it is: it leaves out 
 * records operation costs on a deterministic sample of cell pairs, calling the chain's own functions as the
   search does: substitution `cost._sub(g, o, rules)` (which routes to `_box_sub`), gold deletion
   `search._gone(spec, g)`, and output insertion through `search._Rows.close` (insertion is inline there, so
-  the real code is run on a one-cell row). Every distinct cell shape (all fields but `tok`/`start`/`end`/
-  `group`, which no cost reads) is priced for deletion and insertion; substitutions cover each (gold kind,
-  output kind) bucket plus same-symbol pairs, chosen by a fixed stride over the sorted shapes.
+  the real code is run on a one-cell row). Every distinct cell shape (all fields but `tok` and `group`,
+  which no cost reads; `start` and `end` are kept, `cost._sub` reads them in its q/n and q/d cases) is priced
+  for deletion and insertion; substitutions cover each (gold kind, output kind) bucket plus same-symbol pairs,
+  chosen by a fixed stride over the sorted shapes.
 
 Everything is sorted: nothing depends on the hash seed or on dict order. Per-kind coverage counts are pinned
 too, so a refactor cannot silently lose a kind.
@@ -35,7 +36,7 @@ from omni_parse_bench.chain.search import _gone, _Rows
 
 PINS = Path(__file__).resolve().parent / "chain_characterisation_full_pins.json"
 KINDS = "cqdnesbwmluyxpzgk"
-_COSTLESS = ("tok", "start", "end", "group")  # no cost function reads these
+_COSTLESS = ("tok", "group")  # no cost function reads these
 _SIDE_CAP = 12  # substitutions kept per (gold kind, output kind) bucket
 _SAME_SYM_CAP = 6  # same-symbol output shapes priced against each gold shape
 
@@ -83,7 +84,7 @@ def _row_cells(texts: list[str], html_in: str, shapes: dict[str, set]) -> str:
 
 
 _KEPT = [f for f in Cell._fields if f not in _COSTLESS]
-_FILL = {"tok": 0, "group": 0, "start": True, "end": True}
+_FILL = {"tok": 0, "group": 0}
 
 
 def _cell(shape: tuple) -> Cell:
@@ -112,6 +113,17 @@ def _pairs(gold: list[tuple], out: list[tuple]) -> list[tuple[tuple, tuple]]:
     for g in gold:
         for o in by_sym.get(g[sym], [])[:_SAME_SYM_CAP]:
             pairs[(g, o)] = None
+    # a signed digit `-1` against the bare digit `1` (cost's q/n and q/d cases read the q's edges): every such
+    # pair, in both directions, with each edge variant the data has
+    for a, b in ((gold, out), (out, gold)):
+        bare: dict[str, list] = {}
+        for c in b:
+            if _kind(c) in "nd":
+                bare.setdefault(c[sym], []).append(c)
+        for q in a:
+            if _kind(q) == "q" and len(q[sym]) == 2 and q[sym][0] in "-\u2212":
+                for c in bare.get(q[sym][1:], []):
+                    pairs[(q, c) if a is gold else (c, q)] = None
     gk: dict[str, list] = {}
     ok: dict[str, list] = {}
     for g in gold:
@@ -128,9 +140,27 @@ def _pairs(gold: list[tuple], out: list[tuple]) -> list[tuple[tuple, tuple]]:
     return sorted(pairs, key=repr)
 
 
+def _synthetic() -> tuple[set, set]:
+    """Cells the data rows may not reach but `cost._sub` reads edges and touch on: a signed digit `-1` (q) and
+    the bare digit `1` (n or d), glued (`touch`) or not, each with every combination of `start` and `end`."""
+    gold: set = set()
+    out: set = set()
+    base = {f: getattr(Cell("", "c", 0, True, True, False, 0), f) for f in Cell._fields}
+    for start in (True, False):
+        for end in (True, False):
+            for touch in (True, False):
+                q = Cell(**{**base, "sym": "-1", "kind": "q", "start": start, "end": end, "touch": touch})
+                for kind in "nd":
+                    d = Cell(**{**base, "sym": "1", "kind": kind, "start": start, "end": end, "touch": touch})
+                    for side in (gold, out):
+                        side.update((_shape(q), _shape(d)))
+    return gold, out
+
+
 def costs(shapes: dict[str, set]) -> dict:
-    gold = sorted(shapes["gold"], key=repr)
-    out = sorted(shapes["out"], key=repr)
+    sg, so = _synthetic()
+    gold = sorted(shapes["gold"] | sg, key=repr)
+    out = sorted(shapes["out"] | so, key=repr)
     rule_sets = {"now": chain.rules_now(), "none": frozenset()}
     rec: dict = {"shapes": {"gold": len(gold), "out": len(out)}}
     rec["gone"] = _h([[_gone(spec, _cell(g)) for g in gold] for spec in (False, True)])
