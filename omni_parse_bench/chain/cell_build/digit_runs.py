@@ -132,6 +132,21 @@ def fix_digit_gaps(
                     and tokens is not None and not _group_seam(tokens, out[x + 1].tok)
                 ):
                     out[x + 1] = out[x + 1]._replace(sym=" ", kind="n", free=False)
+                # and after a list comma, semicolon or colon between two numbers (`1, 2` over
+                # `<p>1,</p><p>2</p>`):
+                # the separator and the blank are what the gold's `1, 2` reads as, as with a `<br>` (N4)
+                elif (
+                    len(gap) == 2 and out[x + 1].kind == "c" and out[x + 1].sym in (",", ":", ";", "\u3001")
+                    and out[x + 2].kind == "b" and out[x + 2].block and out[x].kind == out[y].kind == "n"
+                    and out[x].tok != out[y].tok and tokens is not None
+                    and not _group_seam(tokens, out[x + 2].tok)
+                ):
+                    out[x + 1] = out[x + 1]._replace(kind="n", free=False)
+                    if out[x + 1].sym == ";":
+                        # N3: the blank after a `;` is free, as the `<br>` there is
+                        out[x + 2] = out[x + 2]._replace(block=False, seam=False)
+                    else:
+                        out[x + 2] = out[x + 2]._replace(sym=" ", kind="n", free=False)
                 x = max(y, x + 1)
                 continue
             if _symmetric_range_dash(out, x, y):

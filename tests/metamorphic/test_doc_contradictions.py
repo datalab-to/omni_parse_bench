@@ -227,3 +227,33 @@ def test_a_break_between_a_currency_sign_and_its_number_is_the_gold_blank():
             assert not reads(gold, shape.format(s=other, n=n)), (gold, page)
         assert not reads(gold, f"<p>{sign}<br>{n}</p>")
     check()
+
+
+@relation(HOLDS, domain="pairs of numbers of 1 to 4 digits, with and without a decimal part, a `,` `;` or `:` "
+                        "between them, a `<p>`, `<div>`, `<li>` and `<br>` after the separator; a glued gold, a "
+                        "changed digit")
+def test_a_break_after_a_list_separator_between_numbers_is_the_gold_blank():
+    """A gold that writes two numbers with a comma, a semicolon or a colon and a blank (`1, 2`, `1.5; 2.5`)
+    passes on a page that puts a paragraph, a div, a list item or a `<br>` after the separator, for a present
+    claim, for a repeat claim counting every copy, and in an order claim; a gold with no blank after a comma or
+    a colon (`1,2`) and a page with another digit fail. [M318]
+    Why it matters for a score: a page that sets the items of a list of numbers one to a paragraph reads as the
+    gold reads; a break is a blank, as it is between two numbers with no separator."""
+    shapes = ("<p>{a}{s}</p><p>{b}</p>", "<div>{a}{s}</div><div>{b}</div>", "<ul><li>{a}{s}</li><li>{b}</li></ul>",
+              "<p>{a}{s}<br>{b}</p>")
+
+    @given(st.sampled_from(",;:"), st.integers(1, 9999), st.integers(1, 9999), st.booleans())
+    def check(sep, a, b, decimal):
+        a, b = (f"{a}.5", f"{b}.5") if decimal else (str(a), str(b))
+        gold = f"{a}{sep} {b}"
+        for shape in shapes:
+            page = shape.format(a=a, s=sep, b=b)
+            assert reads(gold, page), (gold, page)
+            assert passes(text_claims.Order(gold, "x", 0), page + "<p>x</p>"), (gold, page)
+            copies = repeat.Repeat(text_claims.Text(gold, 0), 2)
+            assert passes(copies, page + page), (gold, page)
+            assert not passes(copies, page + page + page), (gold, page)
+            assert not reads(gold, shape.format(a=a, s=sep, b=f"{b}1")), (gold, page)
+            if sep != ";":  # the blank after a `;` is free (N3)
+                assert not reads(f"{a}{sep}{b}", page), (gold, page)
+    check()
