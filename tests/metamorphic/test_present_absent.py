@@ -35,6 +35,9 @@ def present(x: str, md: int, page: str) -> bool:
 
 # Places a reader sees; the reading is written between two words of other text, set apart by ";" so that no
 # punctuation of the string runs into theirs.
+# a spaced sign before a number: a list marker at a line start, a sign inline and in a table cell (SS1, qtyscan
+# `_spaced_sign`), as `test_verbatim.layout_changes_the_reading` reads it
+LEADING_SIGN = re.compile(r"[+\-\u2212\u2013\u00b1]\s\d")
 PLACES = {
     "paragraph": lambda x: f"<p>Before.</p><p>{x}</p><p>After.</p>",
     "inline": lambda x: f"<p>Before; {x}; after</p>",
@@ -109,6 +112,8 @@ def test_a_reading_written_anywhere_visible_fails_and_left_out_passes():
     xs, bad, unfaithful = strings(), [], []
     for x in xs:
         for place in PLACES:
+            if place in ("inline", "table cell") and LEADING_SIGN.match(x):
+                continue    # a spaced sign before a number opens a list item alone but is a sign there (SS1)
             page = page_of(place, x)
             if not present(x, 0, page):
                 unfaithful.append((x[:40], place))

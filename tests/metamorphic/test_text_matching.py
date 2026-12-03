@@ -578,7 +578,8 @@ def glued_to_a_digit(s: str, i: int) -> bool:
 
 def letters_changed(s: str, k: int) -> str | None:
     """`s` with up to k of its letters, spread through it, each replaced by another letter of its case (`q`,
-    or `z` for a `q`); None when it has no letter that folds to one character."""
+    or `z` for a `q`; in Greek `ψ`, or `ξ` for a `ψ`); None when it has no letter that folds to one
+    character."""
     # a word a digit touches is an identifier's (`2011թ`, `C3`, `코로나19`: never cut, glue_edges, docs/scoring/chain.md);
     # a letter inside a quantity is its unit (`kV`, `ppm`, `S·m²`: another unit is another quantity); a letter with a
     # mark after it (a Khmer subscript sign) is one cluster, and `q` + the sign is no letter of that script
@@ -590,7 +591,11 @@ def letters_changed(s: str, k: int) -> str | None:
         return None
     out = list(s)
     for i in at[::max(1, len(at) // k)][:k]:
-        q = "z" if s[i] in "qQ" else "q"
+        if unicodedata.name(s[i], "").startswith("GREEK"):
+            # a Latin letter inside a Greek word reads that word's look-alikes as Latin (M268): one of its own
+            q = "ξ" if s[i] in "ψΨ" else "ψ"
+        else:
+            q = "z" if s[i] in "qQ" else "q"
         out[i] = q.upper() if s[i].isupper() else q
     return "".join(out)
 
