@@ -502,7 +502,10 @@ def _with_leader_blank(
 ) -> list[Window]:
     """An interior leader run of the page is also read as the blank the gold writes
     there (add-only, as the set-apart reading is): the windows of that reading, placed on the page's tokens by
-    their offsets. A gold that has no blank there, or another character, is not met by it."""
+    their offsets. A gold that has no blank there, or another character, is not met by it. Not read under
+    exact_case (the Cased point)."""
+    if point == CASED:  # exact_case keeps the page's characters: no interior-leader reading
+        return found
     blank = _leader_blanked(out)
     if blank is None:
         return found

@@ -40,7 +40,7 @@ def test_three_dots_ending_the_gold_stay_content(point):
     assert least("Hettinger...", "Hettinger", point) == 3
 
 
-@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize("point", ["Text", "Words"])
 def test_a_mid_text_run_of_three_dots_is_the_gold_blank_but_two_are_content(point):
     # was: `a b c` over `a .... b c` failed (a mid-text run was content); now it is layout (M306)
     assert least("a b c", "a .... b c", point, top=0) == 0
@@ -48,6 +48,11 @@ def test_a_mid_text_run_of_three_dots_is_the_gold_blank_but_two_are_content(poin
     assert least("a b c", "a .. b c", point, top=0) is None
     assert least("a b c", "a . b c", point, top=0) is None
     assert least("a bc", "a .... b c", point, top=0) is None
+
+
+def test_a_mid_text_leader_run_is_content_under_exact_case():
+    assert least("a b c", "a .... b c", "Cased", top=0) is None
+    assert least("a b c", "a ... b c", "Cased", top=0) is None
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
