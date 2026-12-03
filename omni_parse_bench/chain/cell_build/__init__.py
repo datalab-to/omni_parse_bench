@@ -128,7 +128,7 @@ def cells(
     if inside is not None:
         inside = math_brackets(inside, pieces)
         pieces = list(split_lists(tokens, pieces, inside))
-    ctx = CellContext(tokens, pieces, gold, rules, r, cased, keep_marks, free_marks)
+    ctx = CellContext(tokens, pieces, gold, rules, r, keep_marks, free_marks)
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
     mixed: list[int] = []  # the implied boundary cells of a mixed number written with a fraction glyph
     skip: set[int] = set()  # tokens a lowercase ISO code merged into the quantity before them

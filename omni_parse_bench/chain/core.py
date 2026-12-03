@@ -12,6 +12,7 @@ record, and the imports form no cycle.
 from __future__ import annotations
 
 import functools
+from collections.abc import Sequence
 from typing import NamedTuple
 
 from ..math import quantity
@@ -178,17 +179,21 @@ class Cell(NamedTuple):
 
 
 class CellContext(NamedTuple):
-    """What one `cells` call reads and never changes: its tokens, its pieces (the tokens as the emitters walk
-    them), the side (`gold`), the rules, the point's rank `r`, whether the point is Cased or above, and the
-    two mark switches of the call."""
-    tokens: list[Token]
-    pieces: list
+    """What one `cells` call reads: its tokens, its pieces (the tokens as the emitters walk them), the side
+    (`gold`), the rules, the point's rank `r` (`cased` is derived from `r`), and the two mark switches of the
+    call. The sequences are read, never changed."""
+    tokens: Sequence[Token]
+    pieces: Sequence
     gold: bool
     rules: frozenset[str]
     r: int
-    cased: bool
     keep_marks: bool
     free_marks: bool
+
+    @property
+    def cased(self) -> bool:
+        """Whether the point is Cased or above, derived from `r`."""
+        return self.r >= RANK[CASED]
 
 
 class Window(NamedTuple):
