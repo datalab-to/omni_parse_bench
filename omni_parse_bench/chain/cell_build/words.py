@@ -15,7 +15,7 @@ from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, WORDS, 
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .exponents import exp_context
 from .lists import _in_math_bracket
-from .units import _signed_after_unit
+from .units import signed_after_unit
 from .roles import _glued, _inside_word, _sign_of_word
 from .spacing import _BULLETS, _block_wrap
 
@@ -350,7 +350,7 @@ def _gold_word_bundles(
         for x, c in enumerate(out):
             # Q1: the blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1`
             # standing as a number)
-            if c.kind == "e" and tokens[c.tok].cls == SPACE and not _signed_after_unit(tokens, c.tok):
+            if c.kind == "e" and tokens[c.tok].cls == SPACE and not signed_after_unit(tokens, c.tok):
                 before = after = 0
                 if x and tokens[out[x - 1].tok].cls == WORD:
                     before = per_tok[out[x - 1].tok]

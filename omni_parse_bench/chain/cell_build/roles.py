@@ -16,7 +16,7 @@ from ...reading.reader import qtyscan
 from ...reading.reader import charscripts
 from ..core import _read_gold, reader_rules
 from ...reading.reader import BREAK, QTY, SPACE, SYM, WORD, Token
-from .units import _split_currency
+from .units import split_currency
 
 
 def _glued_text(tokens: list[Token], i: int, step: int) -> str:
@@ -59,7 +59,7 @@ def _is_code_text(text: str, rules: frozenset[str]) -> bool:
 def _is_currency(t: Token) -> bool:
     if t.cls != QTY:
         return False
-    lead = _split_currency(t.canon)
+    lead = split_currency(t.canon)
     return lead is not None and lead[0].strip("+-\u2212\u00b1") in quantity.ISO4217
 
 

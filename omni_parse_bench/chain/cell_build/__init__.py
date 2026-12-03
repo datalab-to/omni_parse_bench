@@ -19,7 +19,7 @@ import regex
 from ...math import quantity
 from ..core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
 from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
-from .quantity_cells import _quantity_cells
+from .quantities import quantity_cells, quantity_protection, signed_starts
 from .forms import mark_runs, raised_digits, raised_numbers, unit_exponent_letters, word_glyph_digits
 from .raised import free_raised_blanks, no_alnum_or_raised, raised_mark_touch, raised_run, sup_digits
 from .exponents import glyph_marks, raised_exponent_pass
@@ -29,10 +29,8 @@ from .units import (
     _exp_unit,
     _math_exp_unit,
     _expanded,
-    _math_pm,
-    _quantity_protection,
-    _signed_after_unit,
-    _signed_starts,
+    math_pm,
+    signed_after_unit,
     _unit_word,
 )
 from .roles import _inside_word
@@ -209,7 +207,7 @@ def cells(
             # a Mark read as the text view writes it: the blank is the Mark's own, never free
             out.append(Cell(" ", "s", i, False, False, False, group))
             continue
-        if t.cls == SPACE and "quantity_spec" in rules and _signed_after_unit(tokens, i):
+        if t.cls == SPACE and "quantity_spec" in rules and signed_after_unit(tokens, i):
             # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
             out.append(Cell(" ", "e", i, True, True, False, group))
             continue
@@ -289,11 +287,11 @@ def cells(
             out.append(Cell("-", "c", i, True, False, False, group))
             out.extend(Cell(ch, "n", i, False, False, False, group) for ch in t.canon[1:])
             out[-1] = out[-1]._replace(end=True)
-        elif not gold and _math_pm(tokens, i):
+        elif not gold and math_pm(tokens, i):
             # row 12: the Sign of the number glued after it, read with that number (its cells carry the glyph)
             pass
         elif t.cls == QTY and "qty_atomic" in rules:
-            _quantity_cells(out, i, t, tokens, rules, r, cased, gold, group, mixed)
+            quantity_cells(out, i, t, tokens, rules, r, cased, gold, group, mixed)
         elif (
             t.cls == WORD and text and "quantity_spec" in rules
             and (cand := _unit_word(pieces, x, r >= RANK[WORDS]))
@@ -332,11 +330,11 @@ def cells(
     # The order of the post-passes is the contract; the dependencies that are known:
     raised_exponent_pass(out, tokens, gold, rules, pieces)
     # `signed` and `mixed` hold integer offsets saved at emission: both passes run before any pass that
-    # inserts or removes a cell ahead of them, first `_quantity_protection` (it inserts a spaced sign's
+    # inserts or removes a cell ahead of them, first `quantity_protection` (it inserts a spaced sign's
     # blank; tests/test_cell_offsets_after_insertion.py)
-    _signed_starts(out, signed)
+    signed_starts(out, signed)
     _mixed_seams(out, mixed)
-    _quantity_protection(out, tokens, gold, rules, r)
+    quantity_protection(out, tokens, gold, rules, r)
     raised_mark_touch(out, tokens, gold, rules)
     _dash_and_code_flags(out, tokens, gold, rules)
     _phrase_script_starts(out, tokens, gold, rules)

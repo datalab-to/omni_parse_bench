@@ -1,6 +1,6 @@
-"""The offsets the emitters save (`signed`, `mixed`) are indexes into the cell list; `_quantity_protection`
+"""The offsets the emitters save (`signed`, `mixed`) are indexes into the cell list; `quantity_protection`
 INSERTS a cell (the blank of a spaced sign, `\u2423`), so the passes that read the offsets
-(`_signed_starts`, `_mixed_seams`) must run before it. A spaced signed quantity before a glued mixed number
+(`signed_starts`, `_mixed_seams`) must run before it. A spaced signed quantity before a glued mixed number
 in one reading puts the insertion before the mixed seam: if the offsets were applied after it the seam's
 protection would land one cell early. The order is pinned here end to end (the cells' window edges) and by
 verdicts (a bare fraction is not found inside the mixed number, in both directions, at every point)."""

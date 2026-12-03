@@ -178,7 +178,11 @@
     "word_glyph_digits"
    ],
    "omni_parse_bench.chain.cell_build.lists": [],
-   "omni_parse_bench.chain.cell_build.quantity_cells": [],
+   "omni_parse_bench.chain.cell_build.quantities": [
+    "quantity_cells",
+    "quantity_protection",
+    "signed_starts"
+   ],
    "omni_parse_bench.chain.cell_build.raised": [
     "MATH_LETTER_EXPONENT",
     "free_raised_blanks",
@@ -195,7 +199,11 @@
    ],
    "omni_parse_bench.chain.cell_build.roles": [],
    "omni_parse_bench.chain.cell_build.spacing": [],
-   "omni_parse_bench.chain.cell_build.units": [],
+   "omni_parse_bench.chain.cell_build.units": [
+    "math_pm",
+    "signed_after_unit",
+    "split_currency"
+   ],
    "omni_parse_bench.chain.cell_build.words": [],
    "omni_parse_bench.chain.core": [
     "CHAIN_RULES",
