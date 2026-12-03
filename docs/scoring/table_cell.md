@@ -25,6 +25,12 @@ is not scored as content: `headings`, `section`, `row_groups`, `top_heading`, `l
 neighbours `up`, `down`, `left`, `right`. A blank the gold has and the page lacks, or the reverse, costs nothing in a
 locator (`Sample size b` over a header written `Sample sizeb`, `10 y` over `10y`, `Stage 1 Pre-Op` over `Stage 1Pre-Op`),
 except between two digits (`10 20` is not `1020`).
+A raised digit the page sets after a relation text is the gold's plain digit there, glued to its word or after a blank
+(`Alleles (bp) 1` over `Alleles (bp)<sup>1</sup>`, `Bi et al. 16` over `Bi et al.<sup>16</sup>`; case
+cell-locator-raised-digit); another digit fails (case cell-locator-raised-other-digit), and a gold without the mark is
+free of it. A run of three or more dots, or `…`, with or without blanks between, ending the page's text is layout, as
+a leader run is a word edge in `present`: `Hettinger` over `Hettinger...` (case cell-locator-leader); one or two dots
+cost an edit (case cell-locator-two-dots).
 Letters, digits, signs, units and marks keep their costs within `max_diffs`, and `{"empty": true}` and
 `{"end": true}` are unchanged (cases cell-locator-blanks, cell-locator-letter, cell-locator-digit-gap,
 cell-locator-digit-letter, cell-pivot-blank).
@@ -117,6 +123,8 @@ What the test ignores:
 | I | a heading written once beside an empty cell | `6`, headings `Group` > `B` | B[`<th colspan=2>Group</th>` → `<th>Group</th><th></th>`] | pass | `cell-headings-beside` |
 | I | blanks of a relation text dropped: a heading, section, row group or neighbour only locates the cell | `5`, headings `Sample size b` | `<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks` |
 | I | blanks of a relation text added | `5`, up `Sample sizeb` | `<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks-added` |
+| I | a raised digit glued to a heading word is the gold's digit there | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-raised-digit` |
+| I | a leader run of three dots ending a relation text is layout | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | pass | `cell-locator-leader` |
 | I | the section row above | `6`, section `Cohort 1` | C | pass | `cell-section` |
 | I | a data row that repeats a value does not hide the section above it | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>`] | pass | `cell-section-then-data` |
 | I | a letter edit beside a number | `Total 1,240` (md 1) | `<table><tr><td>Totel 1,240</td></tr></table>` | pass | `cell-letter-with-number` |
@@ -183,6 +191,8 @@ What it penalizes:
 | P | each extra character costs a whole edit (law: N1) | `abcdefghij` (md 1) | `<table><tr><td>abcdefghijkl</td></tr></table>` | fail | `cell-insertions` |
 | P | a short gold: two extra characters are two edits (law: N1) | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | fail | `cell-short` |
 | P | a relation text with a changed letter: only blanks are free | `5`, headings `P value` | `<table><tr><td>R value</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'P value'` | `cell-locator-letter` |
+| P | a raised digit that is another digit than the gold's heading digit fails | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>2</sup></th></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'Alleles (bp) 1'` | `cell-locator-raised-other-digit` |
+| P | two dots ending a relation text still cost an edit | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger..</td><td>5</td></tr></table>` | fail: `cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (0.90)` | `cell-locator-two-dots` |
 | P | a blank between two digits of a relation text stays exact (law: digit_runs) | `5`, headings `10 20` | `<table><tr><td>1020</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings '10 20'` | `cell-locator-digit-gap` |
 | I | a blank between a number and its letters of a relation text is free too: `10 y` is `10y` | `5`, headings `Stage 1 Pre-Op` | `<table><tr><td>Stage 1Pre-Op</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter` |
 | I | a blank between a number and its letters added to a relation text | `5`, up `10y` | `<table><tr><td>10 y</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter-added` |

@@ -687,3 +687,35 @@ def test_a_raised_digit_is_the_gold_plain_digit_in_that_place():
         assert not passes(text_test(f"Name {d}"), f"<p>Name <sup>{other}</sup></p>"), d
         assert not passes(text_test(f"Name {d}2"), f"<p>Name <sup>{d}</sup></p>"), d
         assert passes(text_test("Name"), f"<p>Name <sup>{d}</sup></p>"), d
+
+
+@relation(HOLDS, domain="relation kinds headings, row_groups, left_heading and down, a label word and a digit 1 to 9, "
+                        "the mark glued, set apart or a different digit; a trailing run of dots or `…`")
+def test_a_relation_text_meets_a_raised_digit_and_a_trailing_leader():
+    """A relation text of the gold that ends in a plain digit (`Alleles (bp) 1`, `Bi et al. 16`) is found in an
+    output that sets that digit raised, glued to its word or after a blank (`Alleles (bp)<sup>1</sup>`); another
+    digit fails, and a gold without the mark is free of it. A run of three or more dots, or `…`, with or without
+    blanks between, ending the output's text is layout and free (`Hettinger...` for `Hettinger`); one or two dots
+    cost an edit. [M304]
+    Why it matters for a score: a heading or a row group is a locator; the footnote digit a table prints after
+    it is the digit the gold writes, and a row of leader dots is the page's layout, not its text."""
+    for d in "123456789":
+        other = str((int(d) + 1) % 10)
+        for lead in ("Alleles (bp)", "Bi et al.", "Control sample"):
+            gold = f"{lead} {d}"
+            for mark in (f"<sup>{d}</sup>", f"$^{{{d}}}$"):
+                for sep in ("", " "):
+                    head = cell_test("v", headings=[gold])
+                    assert cell_passes(head, rows_html([[f"<th>{lead}{sep}{mark}</th>"], [td("v")]])), (gold, sep, mark)
+                    group = cell_test("v", row_groups=[gold])
+                    assert cell_passes(group, rows_html([[f"<td>{lead}{sep}{mark}</td>", td("v")]])), (gold, sep, mark)
+            wrong = f"<sup>{other}</sup>"
+            assert not cell_passes(cell_test("v", headings=[gold]), rows_html([[f"<th>{lead}{wrong}</th>"], [td("v")]]))
+            assert not cell_passes(cell_test("v", row_groups=[gold]), rows_html([[f"<td>{lead}{wrong}</td>", td("v")]]))
+            bare = cell_test("v", headings=[lead])
+            assert cell_passes(bare, rows_html([[f"<th>{lead}<sup>{d}</sup></th>"], [td("v")]])), lead
+    for run in ("...", ". . .", "\u2026", "....", "\u2026 ..."):
+        assert cell_passes(cell_test("v", {"left_heading": "Hettinger"}), rows_html([[th(f"Hettinger{run}"), td("v")]])), run
+        assert cell_passes(cell_test("v", {"down": "1 qualifying child"}), rows_html([[td("v")], [td(f"1 qualifying child {run}")]])), run
+    for run in (".", ".."):
+        assert not cell_passes(cell_test("v", {"left_heading": "Hettinger"}), rows_html([[th(f"Hettinger{run}"), td("v")]])), run

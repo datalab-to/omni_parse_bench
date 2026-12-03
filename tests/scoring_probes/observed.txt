@@ -904,6 +904,8 @@ cell-headings-merged	pass
 cell-headings-beside	pass
 cell-locator-blanks	pass
 cell-locator-blanks-added	pass
+cell-locator-raised-digit	pass
+cell-locator-leader	pass
 cell-section	pass
 cell-section-then-data	pass
 cell-letter-with-number	pass
@@ -958,6 +960,8 @@ cell-alt-only	fail	no cell matching 'chart' in any table
 cell-insertions	fail	no cell matching 'abcdefghij' in any table
 cell-short	fail	no cell matching 'ab' in any table
 cell-locator-letter	fail	cells matching '5' found, but: not under the headings 'P value'
+cell-locator-raised-other-digit	fail	cells matching '5' found, but: not under the headings 'Alleles (bp) 1'
+cell-locator-two-dots	fail	cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (0.90)
 cell-locator-digit-gap	fail	cells matching '5' found, but: not under the headings '10 20'
 cell-locator-digit-letter	pass
 cell-locator-digit-letter-added	pass

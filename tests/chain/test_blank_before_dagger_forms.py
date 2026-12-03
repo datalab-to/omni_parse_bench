@@ -14,5 +14,7 @@ def test_the_glyph_alone_still_matches_exactly():
     assert at("A (b)‡", "<p>A (b)‡</p>", "Text", 0)
 
 
-def test_a_raised_digit_blank_stays_ordinary():
-    assert not at("A (b) 1", "<p>A (b)<sup>1</sup></p>", "Words")
+def test_a_raised_digit_after_a_bracket_is_the_gold_digit():
+    # Hunter 2026-12-03: a raised digit where the gold has that digit reads as the digit
+    assert at("A (b) 1", "<p>A (b)<sup>1</sup></p>", "Words")
+    assert not at("A (b) 1", "<p>A (b)<sup>2</sup></p>", "Words")

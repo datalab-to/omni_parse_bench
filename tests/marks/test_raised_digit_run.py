@@ -20,9 +20,9 @@ def min_k(gold, out, point):
 
 ROWS = [  # (tag, gold, output, min k at Text, min k at Words)
     ("H", "p12", "p<sup>12</sup>", 1, 0),
-    ("H", "p 12", "p<sup>12</sup>", 2, 1),
+    ("H", "p 12", "p<sup>12</sup>", 1, 1),
     ("H", "Name 1", "Name <sup>1</sup>", 0, 0),  # Hunter 2026-12-03: a raised digit is the gold digit there
-    ("H", "p 12", "p <sup>12</sup>", None, None),
+    ("H", "p 12", "p <sup>12</sup>", 0, 0),
     ("K", "p 1", "p$^{1}$", 2, 1),
     ("K", "p 1", "p$_{1}$", 2, 1),
     ("K", "a x b", "a<sub>x</sub>b", 2, 0),

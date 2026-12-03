@@ -97,18 +97,30 @@ def test_a_gold_plain_digit_against_a_raised_digit_costs_one_at_text_only(point,
     assert least("Smith1", "Smith<sup>1</sup>", point) == cost
 
 
-@pytest.mark.parametrize(
-    "gold, cell", [("Hettinger", "Hettinger..."), ("Hettinger...", "Hettinger"), ("Hettinger", "Hettinger…")],
-)
-def test_a_whole_cell_left_heading_pays_for_three_dots(gold, cell):
-    """Three dots are content, a leader needs 4+."""
+def _left_heading(gold, cell):
     from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import table_cells
     page = views.html(
         f"<table><tr><th>Station</th><th>P</th></tr><tr><td>{cell}</td><td>3.12</td></tr><tr><td>Other</td><td>1</td></tr></table>"
     )
-    assert not table_cells.table_cell(table_cells.TableCell("3.12", {"left_heading": gold}, 0), page)[0]
+    return table_cells.table_cell(table_cells.TableCell("3.12", {"left_heading": gold}, 0), page)[0]
+
+
+def test_a_whole_cell_left_heading_pays_for_the_gold_three_dots():
+    """Three dots the gold writes are content; the output's own run of three dots at the end is layout."""
+    assert not _left_heading("Hettinger...", "Hettinger")
+
+
+@pytest.mark.parametrize("cell", ["Hettinger...", "Hettinger\u2026", "Hettinger . . .", "Hettinger ..."])
+def test_a_run_of_three_dots_ending_the_output_left_heading_is_free(cell):
+    """Hunter 2026-12-03: a leader run at the end of a relation text of the output is layout."""
+    assert _left_heading("Hettinger", cell)
+
+
+@pytest.mark.parametrize("cell", ["Hettinger.", "Hettinger.."])
+def test_one_or_two_dots_ending_the_output_left_heading_cost_an_edit(cell):
+    assert not _left_heading("Hettinger", cell)
 
 
 def test_a_four_dot_leader_in_a_left_heading_is_free():

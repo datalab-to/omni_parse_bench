@@ -509,11 +509,13 @@ def mark_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int) 
             and (
                 i == 0 or tokens[i - 1].cls in (SPACE, BREAK)
                 or (tokens[i - 1].cls == SYM and tokens[i - 1].text == "-" and tokens[i - 1].end == t.start)
+                or (tokens[i - 1].cls == SYM and tokens[i - 1].text in ").]" and tokens[i - 1].end == t.start)
             )
         ):
             # a raised digit that opens its text (`<sup>2</sup> Contact us`) or follows a hyphen
-            # (`iMyc-<sup>2</sup>`) is the glyph `²` the gold writes,
-            # free to leave out as a page's footnote mark is
+            # (`iMyc-<sup>2</sup>`) or a closing bracket or a full stop (`(bp)<sup>1</sup>`,
+            # `et al.<sup>16</sup>`) is the glyph `²` the gold writes, free to leave out as a page's
+            # footnote mark is
             for x, d in enumerate(t.text):
                 out.append(
                     Cell(

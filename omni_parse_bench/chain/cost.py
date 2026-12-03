@@ -116,13 +116,13 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # the run, v1.5 l.448; the Cased/Words reading is the same digit)
         return 0 if o.cont else 1
     if (
-        g.kind == "n" and o.kind in ("m", "d") and g.start and g.end and len(g.sym) == 1 and g.sym.isdigit()
-        and "space_charged" in rules and (o.kind == "m" or o.free) and o.start and o.end
-        and _raised_is_digit(g, o)
+        g.kind == "n" and o.kind in ("m", "d") and len(g.sym) == 1 and g.sym.isdigit()
+        and "space_charged" in rules and (o.kind == "m" or o.free) and _raised_is_digit(g, o)
+        and ((g.start and g.end) if o.kind == "d" else (g.start, g.end) == (o.start, o.end))
     ):
-        # a gold that is one plain digit by itself (`a. 2 Au`, `1 Surat`) is the page's raised digit in that
-        # place, not a free footnote mark: the same digit, no edit (a run of
-        # several raised digits is not one digit)
+        # a gold that is one plain digit by itself (`a. 2 Au`, `1 Surat`), or a digit of a run that the raised
+        # run covers cell by cell (`et al. 16`), is the page's raised digit in that place, not a free
+        # footnote mark: the same digit, no edit (a raised run of another length is not the number)
         return 0
     if (
         g.kind == "n" and o.kind in ("d", "m") and (o.free or o.kind == "m") and g.touch and g.sym == o.sym

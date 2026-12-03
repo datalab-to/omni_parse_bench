@@ -179,6 +179,11 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
         return False
     if _chain_cell_under(want, got, k, markup, policy.locator_rules(policy.RELATION)):
         return True
+    # a leader run (three dots, `…`, with or without blanks between) ending the output's text is layout: a
+    # word edge, as the chain's leader law has it, and free in a locator
+    if (bare := _leader_gone(got)) != got:
+        if _chain_cell_cached(want, bare, k, _leader_gone(markup) if markup else markup, True, declared):
+            return True
     # a third reading: the quantity rules bind a number to its letters (`10 y`, `Stage 1 Pre-Op`, `300 m g`),
     # so a blank beside them is still charged under the relaxed rules. Every blank but the one between two
     # digits is dropped from both texts (the law: a blank is free, except between digits), and the two are
@@ -189,6 +194,17 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
         _chain_cell_under(bare_want, bare_got, k, bare_markup, rules)
         for rules in (None, policy.locator_rules(policy.RELATION))
     )
+
+
+_TRAILING_LEADER = re.compile(r"(?:\s*(?:\.|\u2026))+(?=\s*(?:</[^>]+>\s*)*\Z)")
+
+
+def _leader_gone(text: str) -> str:
+    """`text` without a run of three or more dots (`…` counts three) that ends it, before any closing tags."""
+    m = _TRAILING_LEADER.search(text)
+    if m is None or sum(3 if ch == "\u2026" else 1 for ch in m[0] if not ch.isspace()) < 3:
+        return text
+    return text[:m.start()] + text[m.end():]
 
 
 _BLANKS = re.compile(r"(?<![0-9]) +| +(?![0-9])")
