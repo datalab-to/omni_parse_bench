@@ -786,12 +786,20 @@ def pages_around(p: table_cells.TableCell) -> list[str]:
             base.replace("</tr>", "<td>zz</td></tr>"), *blanked, *changed]
 
 
+# a letter appended to a cell whose last word holds a digit (`20.0x`, `370Ax`, `0.06mmx`): since 416c17b a
+# letter glued to a number is never an ordinary edit (spec Q37-Q38, units exact): its verdict may change
+_GLUED_TO_A_NUMBER = re.compile(r"<td>(?:[^<]*\s)?[^<\s]*\d[^<\s]*x</td>")
+
+
 def same_as_before(old_package, tests) -> tuple[int, int, list]:
-    """(pages compared, pages the new code passes, the (id, page) pairs where old and new differ)."""
-    cases = [(t.params, page) for t in tests for page in pages_around(t.params)]
+    """(pages compared, pages the new code passes, the (id, page) pairs where old and new differ), but for the
+    pages whose changed cell glues its letter to a number (`_GLUED_TO_A_NUMBER`)."""
+    cases = [(t.params, page, t.id) for t in tests for page in pages_around(t.params)
+             if not (_GLUED_TO_A_NUMBER.search(page) and not _GLUED_TO_A_NUMBER.search(page_for(t.params)))]
+    names = [i for _, _, i in cases]
+    cases = [(c, page) for c, page, _ in cases]
     old = old_verdicts(old_package, cases)
     new = [table_cells.table_cell(c, views.html(page)) for c, page in cases]
-    names = [t.id for t in tests for _ in pages_around(t.params)]
     return (len(cases), sum(n[0] for n in new),
             [(i, page[:80]) for i, (_, page), o, n in zip(names, cases, old, new, strict=True)
              if tuple(n) != o])
