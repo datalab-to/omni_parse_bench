@@ -22,7 +22,7 @@ EQUAL_K0 = [
     ("mean 4.81±0.26 SD", "mean 4.81 ± 0.26 SD", "A"), ("3∓1", "3 ∓ 1", "A"),
     ("34.8± 2.6", "34.8±2.6", "H"), ("34.8±2.6", "34.8± 2.6", "H"),
 ]
-UNEQUAL_EVERY_K = [  # operator versus Sign (SS2); a ± after a number is the operator however it is spaced (N1)
+UNEQUAL_EVERY_K = [  # operator versus Sign (SS2); a ± after a number is the operator at any spacing (N1)
     ("3∓1", "3 ∓1", "H"),
 ]
 PM_BLANKS_FREE = [("34.8±2.6", "34.8 ±2.6"), ("34.8 ±2.6", "34.8±2.6"), ("34.8 ±2.6", "34.8 ± 2.6")]
