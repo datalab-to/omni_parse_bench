@@ -42,6 +42,13 @@ def load_every_test_file() -> None:
         importlib.import_module(f"metamorphic.{name}")
 
 
+def checks_of(label: str) -> list:
+    """The checks of a relation in file and name order, not import order: a run that imported the test files
+    in another order renders the same certificate."""
+    return sorted((c for c in CHECKS if label in c["labels"]),
+                  key=lambda c: (c["fn"].__module__.split(".")[-1], c["fn"].__name__))
+
+
 def in_label_order(labels):
     return sorted(labels, key=lambda label: (int(label[1:].rstrip("abcdefg")), label))
 
@@ -88,7 +95,7 @@ def examples_drawn(fn) -> list[int]:
 
 def evidence(label: str) -> str:
     ci = settings.get_profile("ci").max_examples
-    checks = [c for c in CHECKS if label in c["labels"]]
+    checks = checks_of(label)
     deviates = RELATIONS[label]["status"] != HOLDS
     counted = [c for c in checks
                if hasattr(c["fn"], "hypothesis") and not (deviates and c["role"] == "relation")]
@@ -144,7 +151,7 @@ def render() -> str:
     load_every_test_file()
     rows = []
     for label in in_label_order(RELATIONS):
-        fns = [c["fn"] for c in CHECKS if label in c["labels"]]
+        fns = [c["fn"] for c in checks_of(label)]
         tests = ", ".join(f"[`{f.__name__}`]({f.__module__.split('.')[-1]}.py)" for f in fns)
         promise = RELATIONS[label]["promise"]
         rows.append(f"| {label} | {promise} | {status(label)} | {evidence(label)} | {tests} |")
@@ -215,7 +222,7 @@ def compare(junit: Path) -> tuple[list[tuple[str, str, str, bool]], bool]:
         r = RELATIONS[label]
         want = "passed" if r["status"] == HOLDS else "expected failure"
         main = got.get(r["fn"].__name__, [])
-        others = [o for c in CHECKS if label in c["labels"] and c["fn"] is not r["fn"]
+        others = [o for c in checks_of(label) if c["fn"] is not r["fn"]
                   for o in got.get(c["fn"].__name__, [])]
         result = ("not run" if not main else "FAILED" if "FAILED" in main + others else
                   want if set(main) == {want} else " / ".join(sorted(set(main))))
