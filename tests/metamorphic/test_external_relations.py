@@ -286,9 +286,16 @@ def test_a_bare_number_is_found_in_the_number_part_of_a_quantity_never_in_a_long
                        ("150", "1,150"), ("150", "150,000"), ("150", "$150,000"), ("0.178", "0.1785"),
                        ("0.178", "0.1785 mg/mL"), ("12", "12.5 kg"), ("12", "$12.5"), ("12", "12.5%"),
                        ("12", "-12 kg"), ("12", "+$12"), ("12", "x12kg"), ("12", "A12%"),
-                       ("-4.8", "4.8 kg"), ("12%", "12"), ("4.8 kg", "4.8")]:
+                       ("-4.8", "4.8 kg"), ("12%", "12"), ("4.8 kg", "4.8"), ("12", "\u221212"), ("12", "\u00b112"),
+                       ("5", "5m"), ("2023", "2023b"), ("12", "12s")]:
         for test in (number_test, text_test):
             assert not passes(test(gold), f"<p>{escaped(page)}</p>"), (gold, page)
+    # A single letter after a blank is a unit; every claim that finds text reads the law as `present` does
+    assert passes(number_test("5"), "<p>5 m</p>")
+    for gold, page in [("677", "$677"), ("12", "12 kg"), ("150", "USD 150 billion")]:
+        assert passes(repeat.Repeat(text_claims.Number(gold), 1), f"<p>{page}</p>"), (gold, page)
+        assert passes(repeat.Repeat(text_claims.Text(gold, 0), 1), f"<p>{page}</p>"), (gold, page)
+        assert passes(text_claims.Order(gold, "zzzz", 0), f"<p>{page}</p><p>zzzz</p>"), (gold, page)
     # The comma after a gold number is the gold's: it is read on the page too
     assert passes(number_test("5.477.500,"), "<p>$ 5.477.500,</p>")
     assert not passes(number_test("5.477.500,"), "<p>$ 5.477.500</p>")

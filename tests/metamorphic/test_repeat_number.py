@@ -7,6 +7,7 @@ counts is one `present` finds (M35), and the same holds for the loaded tests (M3
 from __future__ import annotations
 
 import random
+import re
 
 import pytest
 from hypothesis import assume, example, given
@@ -133,17 +134,16 @@ def test_what_present_ignores_around_a_number_leaves_the_count_alone(gold, wraps
 
 @relation(HOLDS)
 @given(numbers(), st.sampled_from(["${}", "€{}"]), st.randoms(use_true_random=False))
-def test_a_number_after_a_currency_sign_is_one_quantity_and_no_copy_of_the_number(gold, wrap, rnd):
-    """A repeat test of a number with no currency sign of its own does not count a copy written after one (`$1` is
-    one Quantity, not the Number `1`), and counts the plain copies beside it. [M240]
-    Why it matters for a score: as for M34d, with the Quantity precedence (currency binds in:
-    docs/scoring/chain.md:33). A gold in parentheses (`(1)`) is the exception the
-    chain makes: the currency sign stays a symbol before `(`, so `$(1)` holds the Quantity 1 in parentheses and
-    `present` finds `(1)` there, and repeat counts it."""
+def test_a_number_after_a_currency_sign_is_one_quantity_and_its_number_part_is_a_copy(gold, wrap, rnd):
+    """A repeat test of a number with no currency sign of its own counts a copy written after one (`$1` is one
+    Quantity whose number part is the Number `1`, rule `number_in_qty`), as `present` finds it, and counts the
+    plain copies beside it. [M240]
+    Why it matters for a score: as for M34d, repeat counts the places `present` finds, so a figure printed with
+    its currency sign is a copy of the figure (docs/scoring/present-number.md)."""
     assume(not any(c in gold for c in "$€"))
-    # Given a number written plain once and after a currency sign once; Then only the plain copy counts, but
-    # for a gold in parentheses (where the sign does not bind) both
-    counted = 2 if gold.startswith("(") else 1
+    # Given a number written plain once and after a currency sign once; Then both copies count for a bare number
+    # (or one in parentheses), only the plain one for a gold with a sign, a percent sign or a unit
+    counted = 2 if gold.startswith("(") or re.fullmatch(r"\(?\d[\d.,\s\u202f\u2009]*", gold) else 1
     pg = page([gold, wrap.format(gold)], rnd)
     assert passes(repeat.Repeat(text_claims.Number(gold), counted), pg), gold
     assert not passes(repeat.Repeat(text_claims.Number(gold), counted + 1), pg), gold

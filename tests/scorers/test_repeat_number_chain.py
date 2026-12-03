@@ -1,6 +1,6 @@
 """A repeat NUMBER counts the same windows
-`present` finds for that Number (the chain's, non-overlapping), so a bare-number claim never counts a
-qualified quantity ('$1,500', '100%', '100 kg')."""
+`present` finds for that Number (the chain's, non-overlapping), so a bare-number claim counts the number part
+of a qualified quantity ('$1,500', '100%', '100 kg'; rule number_in_qty)."""
 
 import pytest
 
@@ -22,18 +22,19 @@ def test_fraction_parts_are_not_number_copies(fraction):
 @pytest.mark.parametrize(
     "number, page, expected, ok",
     [
-        ("1,500", "$1,500 and later $1,500", 2, False),
+        ("1,500", "$1,500 and later $1,500", 2, True),
         ("1,500", "1,500 and later 1,500", 2, True),
-        ("100", "100% and 100%", 2, False),
-        ("100", "100 kg and 100 m", 2, False),
+        ("100", "100% and 100%", 2, True),
+        ("100", "100 kg and 100 m", 2, True),
         ("100%", "100% and 100%", 2, True),
         ("100%", "100 and 100", 2, False),
-        ("1,500", "$1,500 and later 1,500", 1, True),
-        ("100", "USD100 and USD100", 2, False),
-        ("100", "100 USD and 100 USD", 2, False),
-        ("100", "100USD and 100 EUR", 2, False),
-        ("100", "₹100 and ₹100", 2, False),
-        ("100", "100€ and 100 €", 2, False),
+        ("1,500", "$1,500 and later 1,500", 2, True),
+        ("1,500", "$1,500 and later 1,500", 1, False),
+        ("100", "USD100 and USD100", 2, True),
+        ("100", "100 USD and 100 USD", 2, True),
+        ("100", "100USD and 100 EUR", 2, True),
+        ("100", "₹100 and ₹100", 2, True),
+        ("100", "100€ and 100 €", 2, True),
         ("100", "100 and later 100", 2, True),
     ],
 )
@@ -52,12 +53,12 @@ def test_a_repeat_number_counts_what_present_finds(number, page, expected, ok):
         ("$1", "1 and $1", 1, True),
         ("$100", "100 and 100", 1, False),
         ("€5", "€5 and €5", 2, True),
-        ("100", "$100 and 100", 1, True),
+        ("100", "$100 and 100", 2, True),
+        ("100", "$100 and 100", 1, False),
     ],
 )
 def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, page, expected, ok):
-    """A gold `$1` counts the qualified copies of itself; a bare `100` still counts
-    no `$100`."""
+    """A gold `$1` counts the qualified copies of itself; a bare `100` counts `$100` too (number_in_qty)."""
     assert repeats(number, page, expected) is ok
 
 
@@ -67,8 +68,8 @@ def test_a_gold_number_that_carries_its_currency_counts_its_own_copies(number, p
         ("123", "fig. 123 et suiv.", 1, True),
         ("123", "fig. 123 et suiv.", 2, False),
         ("123", "fig. 123 ET suiv.", 1, True),  # ET is not a unit; repeat follows present
-        ("123", "fig. 123 mm", 1, False),
-        ("123", "fig. 123 ft", 1, False),
+        ("123", "fig. 123 mm", 1, True),
+        ("123", "fig. 123 ft", 1, True),
     ],
 )
 def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page, expected, ok):

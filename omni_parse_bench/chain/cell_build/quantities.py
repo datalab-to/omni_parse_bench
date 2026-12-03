@@ -104,7 +104,7 @@ def quantity_cells(
         # the gold from Cased on and costs an edit in the output
         decade = unit == "s" and "quantity_spec" in rules and _decade(tokens, i, head)
         glued = not _after_glued_pm(tokens, i, gold, rules)
-        out.extend(_number_edges(_number_cells(head, i, glued, decade, group, rules), "", unit))
+        out.extend(_number_edges(_number_cells(head, i, glued, decade, group, rules), "", unit, blank))
         if blank:
             free = cased and (gold or "qty_space_free" in rules)
             out.append(Cell(" ", "s", i, False, False, free, group))
@@ -185,10 +185,13 @@ _THIN_GROUPED = regex.compile(r"\d{1,3}(?:[\u2009\u202f]\d{3})+(?:[.,]\d+)?")
 _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")
 
 
-def _number_edges(cells: list[Cell], sign: str, unit: str) -> list[Cell]:
+def _number_edges(cells: list[Cell], sign: str, unit: str, blank: str = " ") -> list[Cell]:
     """Mark the first and last cell of the number part of a quantity that carries a currency sign (`sign`) or
     a unit or percent sign (`unit`) with `num_edge` (rule `number_in_qty`). A number that carries a sign
-    (`-12`, `+12`) is not marked: its cells hold the sign, a different number."""
+    (`-12`, `+12`) is not marked: its cells hold the sign, a different number. Nor is a single letter glued to
+    the number (`5m`, `2023b`: `blank` is empty): a letter after digits is not read as a unit here."""
+    if unit and not blank and len(unit) == 1 and unit.isalpha():
+        return cells
     if not (sign or unit) or "+" in sign or "-" in sign or "\u2212" in sign or not cells[0].sym[:1].isdigit():
         return cells
     return [cells[0]._replace(num_edge=1 | (2 * (len(cells) == 1)))] + (

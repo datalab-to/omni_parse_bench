@@ -1,6 +1,6 @@
 """Spec 2.5 item 5: an exact U spelling outside P binds to the number across one blank (`428 ml`). A chain
 that would run into a glued digit (`428 ml min1`) is cut back to the unit before it; the number stays bound,
-so it is no copy of a bare Number. Oracle e93d00a agrees on every row.
+so a bare Number counts as its number part (rule number_in_qty). Oracle e93d00a agrees on every row.
 Real case: olmo_multi_column page_6 / pdftext, repeat-number-0 (428, expected 2) on `a gassing rate (428 ml
 min1 )` ... `at a constant gassing rate of 428 ml min1 with`."""
 
@@ -20,17 +20,17 @@ REAL = ("To test this, the organism was grown at a higher gassing rate (428 ml m
         "with 80% H2")
 
 
-def test_the_real_page_holds_no_bare_428():
-    assert repeats("428", REAL, 2) is False
-    assert repeats("428", REAL, 0) is True
+def test_the_real_page_holds_two_428():
+    assert repeats("428", REAL, 2) is True
+    assert repeats("428", REAL, 0) is False
 
 
 @pytest.mark.parametrize("page, expected, ok", [
-    ("428 ml min1 and 428 ml min1", 2, False),
-    ("428 ml min1 and 428 ml min1", 0, True),
-    ("428 ml and 428 ml", 2, False),
-    ("428 ml with and 428 ml with", 2, False),
-    ("0.05 ml min-1 and 0.05 ml min-1", 2, False),
+    ("428 ml min1 and 428 ml min1", 2, True),
+    ("428 ml min1 and 428 ml min1", 0, False),
+    ("428 ml and 428 ml", 2, True),
+    ("428 ml with and 428 ml with", 2, True),
+    ("0.05 ml min-1 and 0.05 ml min-1", 2, True),
     ("0.05 as compared and 0.05 as compared", 2, True),     # P word: stays bare
     ("0.05 am and 0.05 pm", 2, True),
 ])

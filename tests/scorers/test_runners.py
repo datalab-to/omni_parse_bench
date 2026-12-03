@@ -239,10 +239,9 @@ def test_repeat_does_not_count_a_longer_word():
     # as the Quantity 12.5, a comma and 77, so it holds a third copy; `12.5.7` is one Quantity and holds none
     ("12.5", 3, "<p>12.5, then 12.5. Next, 12.5.7 and 12.5,77</p>", True),
     ("12.5", 2, "<p>12.5, then 12.5. Next, 12.5.7 and 12.5,77</p>", False),
-    # `$12.5` and `12.5%` are other Quantities: only `(12.5)` is a copy of the Number (qty_atomic, chain.md;
-    # currency and percent bind into the Quantity)
-    ("12.5", 1, "<p>(12.5) and $12.5 and 12.5%</p>", True),
-    ("12.5", 3, "<p>(12.5) and $12.5 and 12.5%</p>", False),
+    # `$12.5` and `12.5%` hold the Number as their number part, as `present` finds it (number_in_qty)
+    ("12.5", 1, "<p>(12.5) and $12.5 and 12.5%</p>", False),
+    ("12.5", 3, "<p>(12.5) and $12.5 and 12.5%</p>", True),
     ("-4.8%", 1, "<p>-4.8% and 4.8% and \u20134.8 %</p>", False),
     ("-4.8%", 2, "<p>-4.8% and 4.8% and \u20134.8 %</p>", True),
     ("4.8", 1, "<p>-4.8 and 4.8</p>", True),

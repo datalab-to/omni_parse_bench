@@ -348,6 +348,12 @@ num-qty-decimal-longer	fail	[chain] '0.178' not found within 0 edits at Words
 num-qty-decimal-unit	fail	[chain] '12' not found within 0 edits at Words
 num-qty-letters	fail	[word_edges] '12' not found within 0 edits at Words
 num-qty-minus	fail	[chain] '12' not found within 0 edits at Words
+num-qty-minus-sign	fail	[chain] '12' not found within 0 edits at Words
+num-qty-plus-minus	fail	[chain] '12' not found within 0 edits at Words
+num-qty-letter-glued	fail	[chain] '5' not found within 0 edits at Words
+num-qty-letter-glued-year	fail	[chain] '2023' not found within 0 edits at Words
+num-qty-letter-blank	pass
+num-qty-units-glued	pass
 num-qty-plus	fail	[chain] '12' not found within 0 edits at Words
 num-qty-gold-sign	fail	[chain] '-4.8' not found within 0 edits at Words
 ## latex-ignored
@@ -496,12 +502,12 @@ rep-compound	pass
 repn-pass	pass
 repn-cell	pass
 repn-space	pass
-repn-currency	fail	'1,240.00' appears 0x, not 1x
+repn-currency	pass
 repn-parens	pass
 repn-stop	pass
 repn-minus	pass
 repn-alt-ignored	pass
-repn-percent-extra	fail	'4.8' appears 0x, not 1x
+repn-percent-extra	pass
 repn-context	pass
 repn-lines	pass
 repn-same-line	pass

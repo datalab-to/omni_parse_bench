@@ -65,7 +65,7 @@ def test_gate1_spec_R2_a_space_grouped_number_keeps_the_bare_component_edge(poin
 
 
 # §5 U8 / §4 Q37-38: a letter-digit seam is no claim edge
-@pytest.mark.parametrize("gold, out", [("40", "Total40"), ("2023", "FY2023"), ("40", "40a"), ("2023", "2023bx")])  # (`2023b` read `b` as a unit: its number part is found, M302)
+@pytest.mark.parametrize("gold, out", [("40", "Total40"), ("2023", "FY2023"), ("40", "40a"), ("2023", "2023b")])
 def test_gate1_spec_U8_a_digit_run_fails_inside_a_longer_identifier_at_every_budget(gold, out):
     assert fails_everywhere(gold, out)
 
@@ -145,8 +145,8 @@ def test_gate1_spec_v12_a_two_digit_decade_with_an_apostrophe_exposes_its_number
 
 
 @pytest.mark.parametrize("out, claim", [("timeout 30s", "30"), ("wait 80s then", "80"), ("took 45s", "45")])
-def test_gate1_spec_v12_a_bare_two_digit_s_is_seconds_and_the_bare_number_is_its_number_part(out, claim):
-    assert present(claim, para(out)) and at(claim, para(out), "words")  # (was: fails everywhere, M302)
+def test_gate1_spec_v12_a_bare_two_digit_s_is_seconds_so_the_bare_number_fails(out, claim):
+    assert fails_everywhere(claim, out)
 
 
 @pytest.mark.parametrize("out, claim", [("the 1990s", "1990"), ("timeout 1200s", "1200"), ("in the 2000s", "2000")])

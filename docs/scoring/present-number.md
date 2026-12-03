@@ -18,13 +18,15 @@ A number claim, or a text claim that is just a bare number (digits and separator
 after it), is found in the number part of a quantity that carries a currency sign or code, a percent sign or a
 unit, on either side of it: `677` in `$677`, `150` in `USD 150 billion`, `12` in `12 kg`, `12%`, `€12` and `12 €`,
 `0.178` in `1.72 ± 0.178 mg/mL`. The number is matched whole: it is never found inside a longer number, so the
-digits of `6770`, `1677`, `677.5`, `67.7`, `1,150`, `150,000`, `0.1785` or `12.5 kg` are another number. A quantity
-that carries a sign (`-12`, `+$12`) holds a different number, and a letter glued before it makes one word
-(`x12kg`). A gold that itself carries a sign, a currency sign, a percent sign or a unit is read whole, as before
+digits of `6770`, `1677`, `677.5`, `67.7`, `1,150`, `150,000`, `0.1785` or `12.5 kg` are another number. A sign
+stays part of the number: `12` is not found in `-12`, `−12`, `+12`, `+$12` or `±12`. A single letter glued to the
+digits is not a unit here (`5m`, `2023b`, `12s` do not hold `5`, `2023`, `12`), but with a blank it is (`5 m`), and a
+unit of more letters (`12kg`), a percent sign and a currency sign count glued. A letter glued before the quantity
+makes one word (`x12kg`). A gold that itself carries a sign, a currency sign, a percent sign or a unit is read whole, as before
 (`12%` is not found in `12`, `-4.8` is not found in `4.8 kg`). The gold's own comma, full stop, semicolon or colon
-after the number is read on the page too (`5.477.500,` is found in `$ 5.477.500,` and not in `$ 5.477.500`). Only
-`present` reads this law: `order`, `repeat`, `verbatim` and the locators (a table relation, a form label) keep the
-quantity whole.
+after the number is read on the page too (`5.477.500,` is found in `$ 5.477.500,` and not in `$ 5.477.500`). Every
+claim that finds text reads this law the same way (`present`, `repeat` with a text or a number, `order`,
+`table_cell`, `verbatim` and the locators), so none counts a quantity differently from `present`.
 
 <!-- cases:number-in-quantity -->
 | | difference | gold | output | verdict | case |
@@ -52,6 +54,12 @@ quantity whole.
 | P | another decimal digit, a unit after it | `12` | `12.5 kg` | fail | `num-qty-decimal-unit` |
 | P | letters glued before the quantity make one word (law: word_edges) | `12` | `x12kg` | fail | `num-qty-letters` |
 | P | a minus sign before it: a negative number is another number (law: qty_atomic) | `12` | `-12 kg` | fail | `num-qty-minus` |
+| P | a minus sign (U+2212) before it (law: qty_atomic) | `12` | `−12` | fail | `num-qty-minus-sign` |
+| P | a plus-minus sign glued before it (law: qty_atomic) | `12` | `±12` | fail | `num-qty-plus-minus` |
+| P | a single letter glued after it is not a unit (law: number_in_qty) | `5` | `5m` | fail | `num-qty-letter-glued` |
+| P | a single letter glued after a year (law: number_in_qty) | `2023` | `2023b` | fail | `num-qty-letter-glued-year` |
+| I | the same letter after a blank is a unit (law: number_in_qty) | `5` | `5 m` | pass | `num-qty-letter-blank` |
+| I | a unit of several letters glued after it (law: number_in_qty) | `12` | `12kg` | pass | `num-qty-units-glued` |
 | P | a plus sign before it: a signed number is another number (law: qty_atomic) | `12` | `+$12` | fail | `num-qty-plus` |
 | P | a gold with a sign is read whole: its number alone is not enough (law: qty_atomic) | `-4.8` | `4.8 kg` | fail | `num-qty-gold-sign` |
 <!-- /cases -->

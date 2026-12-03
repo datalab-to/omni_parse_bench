@@ -31,7 +31,8 @@ number on its line (`500` in `12 500`, `12` in `12 500`: a space between digit r
 `present` finds either; cases repn-group-continued, repn-group-before), but not across a block break. Each
 match counts once and matches never overlap; the hyphen reading below does not apply to it. `1,240` and `1240`
 are two numbers, so a page that writes a figure both ways holds one copy of each. A copy that `repeat` counts
-is always one `present` finds.
+is always one `present` finds, and so is the number part of a quantity with a currency sign, a percent sign or a unit
+(rule `number_in_qty`, [present-number.md](present-number.md#a-number-inside-a-quantity-rule-number_in_qty)).
 
 ## Rules
 
@@ -69,12 +70,12 @@ is always one `present` finds.
 | I | two copies, two expected | `1,240` ×2 | `<p>1,240</p><p>1,240</p>` | pass | `repn-pass` |
 | I | a copy in a table cell | `1,240` ×1 | `<table><tr><td>1,240</td></tr></table>` | pass | `repn-cell` |
 | I | a no-break space for the gold's space | `12 500` ×1 | `12&nbsp;500` | pass | `repn-space` |
-| P | a currency sign: a quantity is matched whole (law: qty_atomic) | `1,240.00` ×1 | `$1,240.00` | fail | `repn-currency` |
+| I | a currency sign before the number: a bare number is found in the number part of a quantity (law: number_in_qty) | `1,240.00` ×1 | `$1,240.00` | pass | `repn-currency` |
 | I | parentheses around a copy | `4.8` ×1 | `(4.8)` | pass | `repn-parens` |
 | I | a full stop after a copy | `5` ×1 | `5.` | pass | `repn-stop` |
 | I | an en dash for the minus sign | `-4.8%` ×1 | `–4.8%` | pass | `repn-minus` |
 | I | an image description is not a copy | `1,240` ×1 | `<p>1,240</p><img alt='1,240'>` | pass | `repn-alt-ignored` |
-| P | a percent sign the gold lacks: a quantity is matched whole (law: qty_atomic) | `4.8` ×1 | `4.8%` | fail | `repn-percent-extra` |
+| I | a percent sign after the number (law: number_in_qty) | `4.8` ×1 | `4.8%` | pass | `repn-percent-extra` |
 | B | any place on the page, a page number too | `42` ×1 | `Page 42 of 100` | pass | `repn-context` |
 | I | two copies in two cells | `1,240` ×2 | `<table><tr><td>1,240</td><td>1,240</td></tr></table>` | pass | `repn-lines` |
 | I | two copies on one line | `1,240` ×2 | `<p>1,240 1,240</p>` | pass | `repn-same-line` |

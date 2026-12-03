@@ -37,8 +37,6 @@ ANCHORED = "anchored"
 RELATION = "relation"
 # the content of a verbatim region: SCOPED, and a footnote mark is content there, never free
 CONTENT = "content"
-# rules only a `present` claim reads (`text_claims.claim_rules`): the others match a quantity whole
-PRESENT_ONLY = frozenset({"number_in_qty"})
 LOCATOR_OPTIONS: Mapping[str, frozenset[str]] = {
     SCOPED: frozenset({"cell_windows", "glue_edges"}),
     LOCATED: frozenset({"cell_windows", "glue_edges", "space_charged", "space_charged_words"}),
@@ -53,4 +51,4 @@ def locator_rules(option: str, policy: Policy | None = None) -> frozenset[str]:
     rules the option leaves out. Identical to the set expression it replaces."""
     if option not in LOCATOR_OPTIONS:
         raise KeyError(f"unknown locator option {option!r}; known: {sorted(LOCATOR_OPTIONS)}")
-    return (current() if policy is None else policy).rules - LOCATOR_OPTIONS[option] - PRESENT_ONLY
+    return (current() if policy is None else policy).rules - LOCATOR_OPTIONS[option]

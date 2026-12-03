@@ -9,7 +9,7 @@ from omni_parse_bench.chain import policy
 
 
 def test_scoped_locator_options_equal_the_set_expressions_they_replace():
-    now = chain.rules_now() - policy.PRESENT_ONLY  # a locator never reads a rule only `present` reads
+    now = chain.rules_now()
     assert policy.locator_rules(policy.SCOPED) == now - {"cell_windows", "glue_edges"}
     words = {"space_charged", "space_charged_words"}
     assert policy.locator_rules(policy.LOCATED) == now - ({"cell_windows", "glue_edges"} | words)

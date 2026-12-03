@@ -55,16 +55,13 @@ def found(a: Arg, v: views.Html, bare: bool = False) -> Mark:
 _BLANK_GROUP = re.compile(r"\d[\u00a0\u202f\u2009]\d")
 
 
-def claim_rules(text: str, number: bool = False, present: bool = False) -> frozenset[str]:
+def claim_rules(text: str, number: bool = False) -> frozenset[str]:
     """The chain rules for a claim: a Number claim, or a text whose gold groups digits with a no-break or thin
     space, keeps `group_seam` (the seam of two cells is no group's blank, `1`|`000`); a text whose digits an
     ASCII space separates does not (O3: an ASCII space never groups; R2 item 6: nothing binds across cells),
-    so `123 456` is found in `<td>123</td><td>456</td>` as `12 34` is. Only a `present` claim keeps
-    `number_in_qty` (a bare number is found in the number part of a quantity)."""
+    so `123 456` is found in `<td>123</td><td>456</td>` as `12 34` is."""
     from omni_parse_bench import chain
     on = chain.rules_now()
-    if not present:
-        on = on - {"number_in_qty"}
     return on if number or _BLANK_GROUP.search(text) else on - {"group_seam"}
 
 
@@ -86,7 +83,7 @@ def _chain_found(a: Text, v: views.Html, number: bool = False, bare: bool = Fals
     gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
     if bare:
         out = chain.unstruck(out) or out
-    rules = claim_rules(a.text, number, present=True)
+    rules = claim_rules(a.text, number)
     if chain.match(gold, out, point, a.max_diffs, rules=rules):
         return True, ""
     code = _blame(gold, out, point, a.max_diffs, rules)

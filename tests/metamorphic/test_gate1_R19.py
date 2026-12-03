@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Gate 1, row R19: (a) a bare gold `4.8` or `1,240` fails on `$4.8` / `$1,240` (also €, £, ¥), on both paths; (b) a
 quantity's unit may be spaced or glued, either way: gold `-4.8%` passes `-4.8 %` and `-4.8<NBSP>%` at budget 0, gold `4.8 kg`
-passes `4.8kg` and the reverse, in present and order (the number arg for the percent forms); (c) a bare `4.8` fails on `(4.8%)`."""
+passes `4.8kg` and the reverse, in present and order (the number arg for the percent forms); (c) a bare `4.8` is found in `(4.8%)` (number_in_qty, M302)."""
 import pytest
 
 from metamorphic.gate1 import at, number, order, para, present
@@ -16,8 +16,8 @@ CURRENCY = ["$", "€", "£", "¥"]
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_R19_a_bare_number_is_found_in_the_same_number_with_a_currency_symbol(c, n, k):
     page = para(f"{c}{n}")
-    assert present(n, page, k)  # (was: fails, superseded by number_in_qty, M302; order keeps the quantity whole)
-    assert not order(n, "zzzz", f"{page}<p>zzzz</p>", k) and not order("zzzz", n, f"<p>zzzz</p>{page}", k)
+    assert present(n, page, k)  # (was: fails, superseded by number_in_qty, M302)
+    assert order(n, "zzzz", f"{page}<p>zzzz</p>", k) and order("zzzz", n, f"<p>zzzz</p>{page}", k)
 
 
 @pytest.mark.parametrize("c", CURRENCY)
@@ -61,4 +61,4 @@ def test_gate1_R19_guard_a_sign_digit_or_unit_change_still_fails_at_every_budget
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_R19_a_bare_number_is_found_in_a_bracketed_percent(k):
     assert present("4.8", para("(4.8%)"), k) and number("4.8", para("(4.8%)"))
-    assert not order("4.8", "zzzz", "<p>(4.8%)</p><p>zzzz</p>", k)
+    assert order("4.8", "zzzz", "<p>(4.8%)</p><p>zzzz</p>", k)

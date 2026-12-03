@@ -182,8 +182,8 @@ def test_gate1_B20_NO_RULING_a_mark_between_digits_is_not_a_space(k):
 @pytest.mark.parametrize("gold, out", [("4.8", "4.8%"), ("4.8", "(4.8%)"), ("4.8", "$4.8")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_M1_a_bare_gold_number_is_found_when_the_page_adds_a_unit_percent_or_currency(gold, out, k):
-    assert present(gold, para(out), k)  # (was: fails, superseded by number_in_qty, M302; order keeps it whole)
-    assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+    assert present(gold, para(out), k)  # (was: fails, superseded by number_in_qty, M302)
+    assert order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
 
 
 # ---- M2 / U1 (spec v1): exact distinct unit IDs never merge, at any point; Words folds a spelling only when it is
