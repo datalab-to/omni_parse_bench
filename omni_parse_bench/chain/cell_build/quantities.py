@@ -231,119 +231,138 @@ def signed_starts(out: list[Cell], signed: list[int]) -> None:
             out[p] = out[p]._replace(start=False)
 
 
+def _sign_blanks(out: list[Cell], tokens: list[Token]) -> None:
+    """The one blank between a sign and its number is a cell of its own (SS1, SS1b)."""
+    x = 0
+    # SS1: the one blank between a sign and its number costs 1 (a cell of its own), in both directions
+    while x < len(out):
+        t = tokens[out[x].tok]
+        if (
+            t.cls == QTY and len(t.text) > 2 and t.text[0] in "-\u2212\uff0d\ufe63+\uff0b\u00b1"
+            and t.text[1] in " \u00a0\u202f\u2009" and t.text[2].strip()
+            and (x == 0 or out[x - 1].tok != out[x].tok)
+        ):
+            last = x + 1 == len(out) or out[x + 1].tok != out[x].tok
+            out[x] = out[x]._replace(end=False)
+            # its own symbol: no page blank is this one
+            out.insert(x + 1, Cell("\u2423", "s", out[x].tok, False, last, False, out[x].group))
+            x += 1
+        elif (
+            t.cls == QTY and _CURRENCY_SPACED_SIGN.match(t.text)
+            and (x == 0 or out[x - 1].tok != out[x].tok)
+        ):
+            # SS1b: `$ − 5`, `USD − 5`: the blank after the sign, before the number, is the same cell
+            y = x
+            while y < len(out) and out[y].tok == out[x].tok and out[y].kind not in ("n", "d"):
+                y += 1
+            if y < len(out) and out[y].tok == out[x].tok:
+                out[y - 1] = out[y - 1]._replace(end=False) if y - 1 >= x else out[y - 1]
+                out.insert(y, Cell("\u2423", "s", out[x].tok, False, False, False, out[x].group))
+                x = y
+        x += 1
+
+
+def _unit_sign_roles(out: list[Cell], tokens: list[Token]) -> None:
+    """A sign after a blank behind a unit (`kg -1`) is a Sign, never a unit's exponent (U2, SS1)."""
+    # U2/SS1: the sign after a blank behind a unit (`kg -1`) is a Sign, never the exponent of
+    # a unit (`kg-1`): a role change fails at every budget
+    for x, c in enumerate(out):
+        if (
+            c.kind == "q" and tokens[c.tok].text[:1] in ("-", "\u2212") and c.tok >= 2
+            and signed_after_unit(tokens, c.tok - 1)
+        ):
+            out[x] = c._replace(between=True)
+
+
+def _literal_math_edges(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
+    """In the literal reading a window opens or closes inside a math span only where its characters allow."""
+    # the tokens of a literal span that holds a TeX command (`\\alpha`): it is atomic, windows only at its
+    # `$` edges (; allows inside only for a span without one)
+    tex_span = set()
+    if not gold and "space_charged" in rules:
+        i = 0
+        while i < len(tokens):
+            if not tokens[i].math:
+                i += 1
+                continue
+            j = i
+            while j < len(tokens) and tokens[j].math:
+                j += 1
+            if any(
+                tokens[y].text[-1:] == "\\" and y + 1 < j
+                and tokens[y].end == tokens[y + 1].start for y in range(i, j)
+            ):
+                tex_span.update(range(i, j))
+            i = j
+    # in the literal reading no window opens inside a math span (its cells cost what they
+    # cost elsewhere)
+    for x, c in enumerate(out):
+        if tokens[c.tok].math and not gold:
+            # a window neither starts nor ends inside the span: only at its opening and closing `$`
+            edge_l = c.tok == 0 or not tokens[c.tok - 1].math
+            edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
+            # the literal reading is add-only, its characters are text: a window may
+            # open or close inside the span, never at the name of a TeX command (`alpha` after `\`)
+            if "space_charged" in rules and c.tok not in tex_span:
+                # an exponent or index read as glyphs (`m¹⁰`) stays glued to its operand: no window opens
+                # at it or ends before it
+                raised = tokens[c.tok].text[:1] and _script_glyph(tokens[c.tok].text[0])
+                t = tokens[c.tok]
+                edge_l = (
+                    edge_l or not (
+                        raised or t.text in ("^", "_", "{", "}")
+                        or (tokens[c.tok - 1].text[-1:] == "\\" and tokens[c.tok - 1].end == t.start)
+                    )
+                )
+                last = c.tok
+                while last + 1 < len(tokens) and raised_pair(tokens[last], tokens[last + 1]):
+                    # the glyphs of one raised run (`m¹⁰`) are one token after `glyph_marks`: the edge is
+                    # after the run's last glyph
+                    last += 1
+                # nor at the caret or brace that opens an exponent
+                edge_r = (
+                    (
+                        last + 1 == len(tokens)
+                        or not (tokens[last + 1].text[:1] and _script_glyph(tokens[last + 1].text[0]))
+                    ) and not (
+                        last == c.tok and t.text in ("^", "_", "{") and last + 1 < len(tokens)
+                        and tokens[last + 1].math
+                    )
+                )
+            out[x] = c._replace(
+                start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
+                end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
+            )
+
+
+def _math_unit_exponent_edge(out: list[Cell], tokens: list[Token]) -> None:
+    """No window ends at a math span's unit before its raised exponent (`3250 $m^{2}$`)."""
+    # a math span's unit with a raised exponent (`3250 $m^{2}$`), one blank after a
+    # number, is the unit `m²`: no window ends at the unit before its exponent
+    for x, c in enumerate(out[:-1]):
+        n = out[x + 1]
+        if (
+            c.kind == "p" and c.end and n.kind == "g" and n.tok == c.tok and tokens[c.tok].cls == MATH
+            and c.tok >= 2 and tokens[c.tok - 1].cls == SPACE and tokens[c.tok - 2].cls == QTY
+        ):
+            out[x] = c._replace(end=False)
+
+
 def quantity_protection(
     out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], r: int,
 ) -> None:
     """The quantity_spec passes: sign blanks, role-change flags, exponent protection, glue, unit words and the
     literal-reading window edges."""
     if "quantity_spec" in rules:
-        x = 0
-        # SS1: the one blank between a sign and its number costs 1 (a cell of its own), in both directions
-        while x < len(out):
-            t = tokens[out[x].tok]
-            if (
-                t.cls == QTY and len(t.text) > 2 and t.text[0] in "-\u2212\uff0d\ufe63+\uff0b\u00b1"
-                and t.text[1] in " \u00a0\u202f\u2009" and t.text[2].strip()
-                and (x == 0 or out[x - 1].tok != out[x].tok)
-            ):
-                last = x + 1 == len(out) or out[x + 1].tok != out[x].tok
-                out[x] = out[x]._replace(end=False)
-                # its own symbol: no page blank is this one
-                out.insert(x + 1, Cell("\u2423", "s", out[x].tok, False, last, False, out[x].group))
-                x += 1
-            elif (
-                t.cls == QTY and _CURRENCY_SPACED_SIGN.match(t.text)
-                and (x == 0 or out[x - 1].tok != out[x].tok)
-            ):
-                # SS1b: `$ − 5`, `USD − 5`: the blank after the sign, before the number, is the same cell
-                y = x
-                while y < len(out) and out[y].tok == out[x].tok and out[y].kind not in ("n", "d"):
-                    y += 1
-                if y < len(out) and out[y].tok == out[x].tok:
-                    out[y - 1] = out[y - 1]._replace(end=False) if y - 1 >= x else out[y - 1]
-                    out.insert(y, Cell("\u2423", "s", out[x].tok, False, False, False, out[x].group))
-                    x = y
-            x += 1
-        if "quantity_spec" in rules:
-            # U2/SS1: the sign after a blank behind a unit (`kg -1`) is a Sign, never the exponent of
-            # a unit (`kg-1`): a role change fails at every budget
-            for x, c in enumerate(out):
-                if (
-                    c.kind == "q" and tokens[c.tok].text[:1] in ("-", "\u2212") and c.tok >= 2
-                    and signed_after_unit(tokens, c.tok - 1)
-                ):
-                    out[x] = c._replace(between=True)
+        _sign_blanks(out, tokens)
+        _unit_sign_roles(out, tokens)
         protect_exponent_sign(tokens, out)
         glyph_exponents(tokens, out, r == RANK[TEXT])
         mark_glue(out, tokens, r >= RANK[WORDS] and "quantity_spec" in rules)
         unit_character_words(tokens, out)
-        # the tokens of a literal span that holds a TeX command (`\\alpha`): it is atomic, windows only at its
-        # `$` edges (; allows inside only for a span without one)
-        tex_span = set()
-        if not gold and "space_charged" in rules:
-            i = 0
-            while i < len(tokens):
-                if not tokens[i].math:
-                    i += 1
-                    continue
-                j = i
-                while j < len(tokens) and tokens[j].math:
-                    j += 1
-                if any(
-                    tokens[y].text[-1:] == "\\" and y + 1 < j
-                    and tokens[y].end == tokens[y + 1].start for y in range(i, j)
-                ):
-                    tex_span.update(range(i, j))
-                i = j
-        # in the literal reading no window opens inside a math span (its cells cost what they
-        # cost elsewhere)
-        for x, c in enumerate(out):
-            if tokens[c.tok].math and not gold:
-                # a window neither starts nor ends inside the span: only at its opening and closing `$`
-                edge_l = c.tok == 0 or not tokens[c.tok - 1].math
-                edge_r = c.tok + 1 == len(tokens) or not tokens[c.tok + 1].math
-                # the literal reading is add-only, its characters are text: a window may
-                # open or close inside the span, never at the name of a TeX command (`alpha` after `\`)
-                if "space_charged" in rules and c.tok not in tex_span:
-                    # an exponent or index read as glyphs (`m¹⁰`) stays glued to its operand: no window opens
-                    # at it or ends before it
-                    raised = tokens[c.tok].text[:1] and _script_glyph(tokens[c.tok].text[0])
-                    t = tokens[c.tok]
-                    edge_l = (
-                        edge_l or not (
-                            raised or t.text in ("^", "_", "{", "}")
-                            or (tokens[c.tok - 1].text[-1:] == "\\" and tokens[c.tok - 1].end == t.start)
-                        )
-                    )
-                    last = c.tok
-                    while last + 1 < len(tokens) and raised_pair(tokens[last], tokens[last + 1]):
-                        # the glyphs of one raised run (`m¹⁰`) are one token after `glyph_marks`: the edge is
-                        # after the run's last glyph
-                        last += 1
-                    # nor at the caret or brace that opens an exponent
-                    edge_r = (
-                        (
-                            last + 1 == len(tokens)
-                            or not (tokens[last + 1].text[:1] and _script_glyph(tokens[last + 1].text[0]))
-                        ) and not (
-                            last == c.tok and t.text in ("^", "_", "{") and last + 1 < len(tokens)
-                            and tokens[last + 1].math
-                        )
-                    )
-                out[x] = c._replace(
-                    start=c.start and edge_l and (x == 0 or out[x - 1].tok != c.tok),
-                    end=c.end and edge_r and (x + 1 == len(out) or out[x + 1].tok != c.tok),
-                )
+        _literal_math_edges(out, tokens, gold, rules)
     if not gold and "space_charged" in rules and "quantity_spec" in rules:
-        # a math span's unit with a raised exponent (`3250 $m^{2}$`), one blank after a
-        # number, is the unit `m²`: no window ends at the unit before its exponent
-        for x, c in enumerate(out[:-1]):
-            n = out[x + 1]
-            if (
-                c.kind == "p" and c.end and n.kind == "g" and n.tok == c.tok and tokens[c.tok].cls == MATH
-                and c.tok >= 2 and tokens[c.tok - 1].cls == SPACE and tokens[c.tok - 2].cls == QTY
-            ):
-                out[x] = c._replace(end=False)
+        _math_unit_exponent_edge(out, tokens)
 
 
 _CURRENCY_SPACED_SIGN = regex.compile(
