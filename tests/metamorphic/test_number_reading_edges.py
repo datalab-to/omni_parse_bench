@@ -3,6 +3,8 @@ currency after a grouped number (M316) and a signed exponent after a one-letter 
 # ruff: noqa: E501
 from __future__ import annotations
 
+import re
+
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
@@ -100,3 +102,46 @@ def test_a_signed_exponent_after_a_unit_word_reads_alike_plain_and_raised(unit, 
         assert set(claim_verdicts(raised, f"<p>{plain}</p>").values()) == {True}, (raised, plain)
     other = f"{base}\u2212{e % 9 + 1}"
     assert set(claim_verdicts(other, f"<p>{raised}</p>").values()) == {False}, (other, raised)
+
+
+CHAINS = ["M−1 s−1", "J mol−1 K−1", "μmol m−2 s−1", "mol L−1 s−1", "M−1 cm−1",
+          "kg m−1 s−1", "5 mg L−1 h−1", "M−1s−1", "kon (M−1s−1)"]
+CHAIN_FORMS = ["<sup>−{d}</sup>", "<sup>-{d}</sup>", "⁻{g}", "$^{{-{d}}}$", " $^{{-{d}}}$ ", " \\( ^{{-{d}}} \\) "]
+_EXP = re.compile(r"−(\d)")
+
+
+def _raised_chain(chain: str, form: str, mask: tuple[bool, ...]) -> str:
+    """The chain with the exponents the mask selects written in `form`."""
+    it = iter(mask)
+    return _EXP.sub(lambda m: form.format(d=m.group(1), g=SUP[int(m.group(1))]) if next(it) else m.group(0), chain)
+
+
+@relation(HOLDS, domain="9 chains of signed unit exponents (one-letter units, words, a number before, glued and blank-"
+                        "separated), 6 raised spellings applied to every subset of the exponents; the plain chain as "
+                        "gold, the glyph form as gold too; a changed exponent, a changed sign, a dropped unit; present, "
+                        "repeat, order, absent, table cell")
+@given(st.sampled_from(CHAINS), st.sampled_from(CHAIN_FORMS), st.data())
+def test_a_chain_of_signed_unit_exponents_reads_alike_plain_and_raised(chain, form, data):
+    """A chain of units each with a signed exponent (`M−1 s−1`, `J mol−1 K−1`, `5 mg L−1 h−1`) written plain is
+    found in the page that writes any of its exponents raised (`<sup>`, a hyphen or a minus, glyphs, TeX, with
+    blanks inside or around the math), the other exponents plain, in every claim and a table cell; a gold with
+    raised glyphs is found in the plain chain. A changed exponent digit, a lost sign or a dropped unit is not
+    found. [M328]
+    Why it matters for a score: the rate constant `k_on (M−1s−1)` is the same unit however each exponent is
+    typeset; the gold read a chain's later exponents as one quantity and the page did not."""
+    count = len(_EXP.findall(chain))
+    mask = tuple(data.draw(st.booleans()) for _ in range(count))
+    raised = _raised_chain(chain, form, mask)
+    assert set(claim_verdicts(chain, f"<p>{raised}</p>").values()) == {True}, (chain, raised)
+    if "⁻" in form:
+        assert set(claim_verdicts(raised, f"<p>{chain}</p>").values()) == {True}, (raised, chain)
+    last = chain.rindex("\u2212")
+    assert set(claim_verdicts(chain[:last] + "\u22129" + chain[last + 2:], f"<p>{raised}</p>").values()) == {False}, raised
+    if "\\(" not in form:  # a spaced `\( ^{-1} \)` already reads without its sign (a single exponent too)
+        assert set(claim_verdicts(chain[:last] + chain[last + 1:], f"<p>{raised}</p>").values()) == {False}, raised
+    j = last
+    while j > 0 and chain[j - 1].isalpha():
+        j -= 1
+    if j < last and j > 0:  # the last unit dropped from the page, its exponent kept
+        page = _raised_chain(chain[:j] + chain[last:], form, mask)
+        assert set(claim_verdicts(chain, f"<p>{page}</p>").values()) == {False}, (chain, page)

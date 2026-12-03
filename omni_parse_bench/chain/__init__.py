@@ -865,6 +865,119 @@ def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
     return found
 
 
+_SIGNED_Q = re.compile(r"-\d+")
+
+
+def _has_unit_exponent(cs: list[Cell]) -> bool:
+    """A side that holds a chain of signed unit exponents: a unit followed by its exponent cell (`s-1` after
+    another exponent: the gold reads `1 s-1` as one quantity with a unit chain), or two signed exponent cells
+    (`M-1s-1`, `M<sup>-1</sup> s<sup>-1</sup>`)."""
+    signed = 0
+    for x in range(1, len(cs)):
+        c, p = cs[x], cs[x - 1]
+        if c.kind == "q" and _SIGNED_Q.fullmatch(c.sym):
+            if p.kind == "u" and p.tok == c.tok:
+                return True
+            signed += p.sym in _SIGN_CELLS and p.kind in ("n", "c")
+    return signed > 1
+
+
+def _digit_cells(num: Cell, digits: str) -> list[Cell]:
+    return [
+        num._replace(sym=d, kind="n", start=num.start and j == 0, end=num.end and j == len(digits) - 1)
+        for j, d in enumerate(digits)
+    ]
+
+
+def _plain_unit_exponents(cs: list[Cell]) -> list[Cell]:
+    """Read every signed exponent a chain of units carries as the sign cell and plain digits: `M-1 s-1` as
+    the gold reads it holds `-1` after `M` and `s`'s exponent as one cell after the unit, a raised
+    `M<sup>-1</sup>` an exponent cell after a sign, a plain `s-1` a sign and a number. All three are the
+    sign cell and the digit cells."""
+    out: list[Cell] = []
+    raised: set[int] = set()  # ids of the sign cells a raised exponent made (a blank set it apart, or a sign-first cell)
+    folded = all(c.sym == c.sym.lower() for c in cs if c.kind == "c" and c.sym.isalpha())
+    x = 0
+    while x < len(cs):
+        c = cs[x]
+        nxt = cs[x + 1] if x + 1 < len(cs) else None
+        if c.kind in ("u", "p") and c.sym.isalpha():
+            out.append(c._replace(kind="c", sym=c.sym.lower() if folded else c.sym))  # a unit letter is a letter
+        elif c.kind == "u" and c.sym == " ":
+            out.append(c._replace(kind="s"))  # the blank between two units of a unit string
+        elif c.kind == "q" and _SIGNED_Q.fullmatch(c.sym):
+            prev = out[-1] if out else None
+            if prev is not None and prev.kind in ("u", "c") and prev.tok == c.tok:
+                out.append(c._replace(sym="-", kind="n"))  # the unit's own exponent
+                out.extend(_digit_cells(c, c.sym[1:]))
+            elif prev is not None and prev.kind == "s" and len(out) > 1 and out[-2].kind == "c" and out[-2].sym.isalpha():
+                out.pop()  # a signed exponent set apart from its unit by a blank (`M $^{-1}$`)
+                out.append(c._replace(sym="-", kind="n"))
+                raised.add(id(out[-1]))
+                out.extend(_digit_cells(c, c.sym[1:]))
+            elif prev is not None and prev.sym in _SIGN_CELLS and prev.kind in ("n", "c"):
+                if prev.kind == "n" or (x >= 2 and cs[x - 2].kind == "s"):
+                    raised.add(id(out[-1]))
+                out[-1] = prev._replace(kind="n")
+                if id(prev) in raised or (x >= 2 and cs[x - 2].kind == "s") or prev.kind == "n":
+                    raised.add(id(out[-1]))
+                out.extend(_digit_cells(c, c.sym[1:]))
+            else:
+                out.append(c)
+        elif (
+            c.kind in ("n", "c") and c.sym in _SIGN_CELLS and nxt is not None and nxt.kind == "n" and nxt.sym.isdigit()
+            and out and (
+                (out[-1].kind in ("u", "c") and out[-1].sym.isalpha())
+                or (out[-1].kind == "s" and len(out) > 1 and out[-2].kind in ("u", "c") and out[-2].sym.isalpha())
+            )
+        ):
+            out.append(c._replace(kind="n"))
+            if x > 0 and cs[x - 1].kind == "s":
+                raised.add(id(out[-1]))
+        else:
+            out.append(c)
+        x += 1
+    return _drop_chain_blanks(out, raised)
+
+
+def _drop_chain_blanks(cs: list[Cell], raised: set[int]) -> list[Cell]:
+    """In a chain of unit exponents a blank between a unit letter and its sign (`M <sup>-1</sup>`), or between
+    an exponent and the next unit (`M<sup>-1</sup> s`), is the typesetting of a raised exponent: the plain
+    chain `M-1 s-1` and the glued `M-1s-1` stay two chains, so only a blank beside a raised exponent goes."""
+    drop = set()
+    for x, c in enumerate(cs):
+        if c.kind != "s":
+            continue
+        before = cs[x - 1] if x else None
+        after = cs[x + 1] if x + 1 < len(cs) else None
+        if before is None or after is None:
+            continue
+        sign_next = (
+            after.kind == "n" and id(after) in raised and after.sym in _SIGN_CELLS and x + 2 < len(cs) and cs[x + 2].kind == "n"
+            and cs[x + 2].sym.isdigit() and before.kind == "c" and before.sym.isalpha()
+        )
+        digit_before = (
+            before.kind == "n" and before.sym.isdigit() and x >= 2 and after.kind == "c" and after.sym.isalpha()
+        )
+        if digit_before:
+            y = x - 1
+            while y > 0 and cs[y].kind == "n" and cs[y].sym.isdigit():
+                y -= 1
+            digit_before = cs[y].kind == "n" and id(cs[y]) in raised and cs[y].sym in _SIGN_CELLS and y > 0 and cs[y - 1].kind in ("c", "s")
+        if sign_next or digit_before:
+            drop.add(x)
+    return [c for x, c in enumerate(cs) if x not in drop]
+
+
+def _align_unit_chains(a: list[Cell], b: list[Cell]) -> tuple[list[Cell], list[Cell]]:
+    """Where either side holds a unit with its signed exponent after a further one (`M-1 s-1`, `J mol-1 K-1`,
+    `5 mg L-1 h-1`), both sides read each signed exponent alike, so plain, raised and glyph spellings of any
+    of the exponents meet; a changed digit, a lost sign or a dropped unit still differ (M328)."""
+    if not (_has_unit_exponent(a) or _has_unit_exponent(b)):
+        return a, b
+    return _plain_unit_exponents(a), _plain_unit_exponents(b)
+
+
 def _align_signed_exponents(cs: list[Cell], other: list[Cell]) -> list[Cell]:
     """A signed exponent beside a unit the other side reads the sign of as no exponent's. `g L-1` is two
     listed units and a code (`W K-1`, a signed reading), so its sign is an ordinary sign cell and its digit a
@@ -1004,6 +1117,7 @@ def _windows_under(
     a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
     a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
+    a, b = _align_unit_chains(a, b)
     a, b = _align_signed_exponents(a, b), _align_signed_exponents(b, a)
     if not whole and "number_in_qty" in rules:
         b = _open_number_edges(gold, b, out)
