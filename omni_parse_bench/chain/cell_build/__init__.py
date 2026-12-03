@@ -5,9 +5,10 @@ of a token list, read at a point.
 token) puts its cells in reading order. Then the post-passes run in a fixed order, each a function of the
 cells and the tokens: raised exponents, formula signs, mixed numbers, quantity protection, raised-mark
 contact, dash and code flags, phrase-script starts, digit runs, combining-mark rejoin, fullwidth blanks, gold
-word bundles, affiliation marks, then the form passes of `forms.py`. The order is part of the contract (a
-later pass reads what an earlier one set). Every rule read is a named rule of `chain.CHAIN_RULES`, read
-where the rule acts. `chain.cells` is this function.
+word bundles, affiliation marks, then the raised-form passes (`raised.py`, `exponents.py`,
+`raised_plain.py`). The order is part of the contract (a later pass reads what an earlier one set).
+Every rule read is a named rule of `chain.CHAIN_RULES`, read where the rule acts. `chain.cells` is this
+function.
 """
 from __future__ import annotations
 
@@ -20,9 +21,17 @@ from ...math import quantity
 from ..core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
 from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
 from .quantities import quantity_cells, quantity_protection, signed_starts
-from .forms import mark_runs, raised_digits, raised_numbers, unit_exponent_letters, word_glyph_digits
-from .raised import free_raised_blanks, no_alnum_or_raised, raised_mark_touch, raised_run, sup_digits
-from .exponents import glyph_marks, raised_exponent_pass
+from .raised import (
+    free_raised_blanks,
+    mark_runs,
+    no_alnum_or_raised,
+    raised_mark_touch,
+    raised_run,
+    sup_digits,
+    word_glyph_digits,
+)
+from .raised_plain import raised_digits, raised_numbers
+from .exponents import glyph_marks, raised_exponent_pass, unit_exponent_letters
 from .units import (
     between_digits,
     digit_run_cells,
@@ -344,9 +353,9 @@ def cells(
     # the bundles count the cells on each side of a blank: after the rejoin and the fullwidth blanks
     _gold_word_bundles(out, tokens, gold, rules, cased)
     out = _affiliation_marks_free(out, tokens, gold, rules, cased)
-    # the form passes (cell_build/forms.py): the mark runs, then the blank beside a raised run, which inserts
-    # cells, then the digit glyphs and unit letters, then at Cased and Words Option 1 (the raised numbers
-    # rebuild the list; the raised digits read what they grew)
+    # the form passes (raised.py, exponents.py, raised_plain.py): the mark runs, then the blank beside a
+    # raised run, which inserts cells, then the digit glyphs and unit letters, then at Cased and Words
+    # Option 1 (the raised numbers rebuild the list; the raised digits read what they grew)
     if not gold and "quantity_spec" in rules and "space_charged" in rules:
         mark_runs(out, tokens)
     if not gold and text and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:

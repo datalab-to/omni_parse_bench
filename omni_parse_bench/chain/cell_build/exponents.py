@@ -311,3 +311,13 @@ def glyph_marks(pieces, tokens):
             t = dataclasses.replace(t, cls=MARK) if t.cls == SYM else t
         out.append((i, t))
     return out
+
+
+def unit_exponent_letters(out: list[Cell]) -> None:
+    """Marks the unit letters before an exponent's `^` cell (`m²`) as `exp`."""
+    for x in range(1, len(out)):
+        if out[x].kind == "u" and out[x].sym[:1] == "^":
+            y = x - 1
+            while y >= 0 and out[y].kind == "u" and out[y].sym[:1] != "^":
+                out[y] = out[y]._replace(exp=True)
+                y -= 1

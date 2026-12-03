@@ -296,3 +296,34 @@ def rejoined_mark(tokens: list[Token], m: int) -> bool:
             )
         ) and tokens[m - 2].cell == tokens[m].cell
             and tokens[m - 1].start == tokens[m - 2].end and tokens[m].start == tokens[m - 1].end)
+
+
+def mark_runs(out: list[Cell], tokens: list[Token]) -> None:
+    """Marks the raised digits on the page. A digit that continues a run of raised digits in the same token
+    is `cont`. A raised digit set after a blank is `apart`, so it never matches a gold's plain digit."""
+    for x in range(1, len(out)):
+        if (
+            out[x].kind == "m" and out[x].sym.isdigit() and not out[x].apart and out[x - 1].kind == "m"
+            and out[x - 1].sym.isdigit() and not out[x - 1].apart and out[x - 1].tok == out[x].tok
+        ):
+            out[x] = out[x]._replace(cont=True)
+    for x, c in enumerate(out):
+        if (
+            c.kind == "m" and c.sym.isdigit() and not c.apart and c.tok > 0 and tokens[c.tok].cls == MARK
+            and tokens[c.tok].text.isdecimal() and tokens[c.tok - 1].cls == SPACE
+        ):
+            out[x] = c._replace(apart=True)
+
+
+def word_glyph_digits(out: list[Cell], tokens: list[Token], gold: bool, cased: bool) -> None:
+    """Reads a lowered or raised digit glyph inside a word (`2SO₂`, `2SO²`) as the word's digit, as the
+    page's `<sub>` or `<sup>` digit is. A lowered glyph becomes its plain digit at Cased; a raised glyph
+    is a gold's printed form when `gold` is set."""
+    for x, c in enumerate(out):
+        tok = tokens[c.tok]
+        if c.kind != "d" or tok.cls not in (WORD, MATH) or (tok.cls == WORD and tok.math):
+            continue
+        if cased and c.sym in _SUBSCRIPTS:
+            out[x] = c._replace(sym=str(ord(c.sym) - 0x2080), kind="z")
+        elif gold and c.sym in _SUPERSCRIPTS:
+            out[x] = c._replace(kind="g")

@@ -168,14 +168,8 @@
     "glyph_exponents",
     "glyph_marks",
     "protect_exponent_sign",
-    "raised_exponent_pass"
-   ],
-   "omni_parse_bench.chain.cell_build.forms": [
-    "mark_runs",
-    "raised_digits",
-    "raised_numbers",
-    "unit_exponent_letters",
-    "word_glyph_digits"
+    "raised_exponent_pass",
+    "unit_exponent_letters"
    ],
    "omni_parse_bench.chain.cell_build.lists": [],
    "omni_parse_bench.chain.cell_build.quantities": [
@@ -186,6 +180,7 @@
    "omni_parse_bench.chain.cell_build.raised": [
     "MATH_LETTER_EXPONENT",
     "free_raised_blanks",
+    "mark_runs",
     "math_degree_with_unit",
     "no_alnum_or_raised",
     "raised_glyph_run",
@@ -195,7 +190,12 @@
     "raised_run_token",
     "rejoined_mark",
     "sup_digits",
-    "wholly_raised_as_baseline"
+    "wholly_raised_as_baseline",
+    "word_glyph_digits"
+   ],
+   "omni_parse_bench.chain.cell_build.raised_plain": [
+    "raised_digits",
+    "raised_numbers"
    ],
    "omni_parse_bench.chain.cell_build.roles": [],
    "omni_parse_bench.chain.cell_build.spacing": [],

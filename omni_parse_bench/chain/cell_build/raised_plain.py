@@ -1,12 +1,13 @@
-"""Form passes that close the building of cells. They turn raised and lowered forms (glyphs, `<sup>` and
-`<sub>` marks, math scripts) into the cells the comparison reads. `cells` runs them in a fixed order,
-because each pass reads what the one before set."""
+"""Raised forms read as plain digits at Cased and Words: a raised number becomes its plain digits (`m²` reads
+as `m2`), and a raised digit, mark or math exponent reads as the digit it stands for. `cells` runs
+raised_numbers, then raised_digits."""
 from __future__ import annotations
 
 import regex
 
-from ...reading.reader import MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, Cell
+from ...reading.reader import MARK, MATH, QTY, SYM, WORD, Token
+from ..core import _SUPERSCRIPTS, Cell
+
 
 def _unit_chain(tokens: list[Token], i: int) -> bool:
     """Whether the signed number at token `i` is an exponent in a chain of units (`M-1s-1`).
@@ -19,47 +20,6 @@ def _unit_chain(tokens: list[Token], i: int) -> bool:
 
 _BASE_RAISED = regex.compile(r"(\d+)\^(\d+)")
 _BASE_RAISED_NEG = regex.compile(r"(\d+)\^-(\d+)")
-
-
-def mark_runs(out: list[Cell], tokens: list[Token]) -> None:
-    """Marks the raised digits on the page. A digit that continues a run of raised digits in the same token
-    is `cont`. A raised digit set after a blank is `apart`, so it never matches a gold's plain digit."""
-    for x in range(1, len(out)):
-        if (
-            out[x].kind == "m" and out[x].sym.isdigit() and not out[x].apart and out[x - 1].kind == "m"
-            and out[x - 1].sym.isdigit() and not out[x - 1].apart and out[x - 1].tok == out[x].tok
-        ):
-            out[x] = out[x]._replace(cont=True)
-    for x, c in enumerate(out):
-        if (
-            c.kind == "m" and c.sym.isdigit() and not c.apart and c.tok > 0 and tokens[c.tok].cls == MARK
-            and tokens[c.tok].text.isdecimal() and tokens[c.tok - 1].cls == SPACE
-        ):
-            out[x] = c._replace(apart=True)
-
-
-def word_glyph_digits(out: list[Cell], tokens: list[Token], gold: bool, cased: bool) -> None:
-    """Reads a lowered or raised digit glyph inside a word (`2SO₂`, `2SO²`) as the word's digit, as the
-    page's `<sub>` or `<sup>` digit is. A lowered glyph becomes its plain digit at Cased; a raised glyph
-    is a gold's printed form when `gold` is set."""
-    for x, c in enumerate(out):
-        tok = tokens[c.tok]
-        if c.kind != "d" or tok.cls not in (WORD, MATH) or (tok.cls == WORD and tok.math):
-            continue
-        if cased and c.sym in _SUBSCRIPTS:
-            out[x] = c._replace(sym=str(ord(c.sym) - 0x2080), kind="z")
-        elif gold and c.sym in _SUPERSCRIPTS:
-            out[x] = c._replace(kind="g")
-
-
-def unit_exponent_letters(out: list[Cell]) -> None:
-    """Marks the unit letters before an exponent's `^` cell (`m²`) as `exp`."""
-    for x in range(1, len(out)):
-        if out[x].kind == "u" and out[x].sym[:1] == "^":
-            y = x - 1
-            while y >= 0 and out[y].kind == "u" and out[y].sym[:1] != "^":
-                out[y] = out[y]._replace(exp=True)
-                y -= 1
 
 
 def raised_numbers(out: list[Cell], tokens: list[Token], gold: bool) -> list[Cell]:
