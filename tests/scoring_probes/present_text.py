@@ -76,6 +76,8 @@ TABLES = [
         text("text-sup-after-word", "I", "a raised digit after a standalone word is the gold's digit there", "Name 1", "<p>Name <sup>1</sup></p>"),
         text("text-math-plain-padded", "I", "plain text written as inline LaTeX, padded, is the text it renders", "(n = 15)", "<p>($ n=15 $)</p>"),
         text("text-math-plain-markup", "I", "plain text with a TeX symbol written as inline LaTeX is the text it renders", "<0.40 to ≥0.30 g/L", "<p>$ <0.40 to \\ge0.30 g/L $</p>"),
+        text("text-math-plain-padded-word", "I", "a padded word in dollars is the word, in a table cell as in the text", "Total", "<table><tr><td>$ Total $</td></tr></table>"),
+        text("text-math-padded-value", "I", "a padded span around one number or one value is math, as it renders", "5 kg", "<p>$ 5 kg $</p>"),
         text("text-math-plain-raised", "I", "a raised `th` written in math is the text it renders", "on 15th June", "<p>on 15$ ^{th} $ June</p>"),
         text("text-hyphen-edge", "I", "a hyphen between two capitalised parts is a word edge: the word after it is found alone", "Surgeon was killed", "The Art-Surgeon was killed"),
         text("text-hyphen-edge-start", "I", "a hyphen between two capitalised parts is a word edge: the word before it is found alone", "Art", "Art-Surgeon was killed"),

@@ -1,0 +1,59 @@
+# ruff: noqa: E501
+"""Text-reading edges found by an adversarial hunt (M320 to M327): each is one optional reading that every
+claim family (`present`, `repeat`, `order`, `absent`, `table_cell`, and a number claim for a bare number) reads alike."""
+from __future__ import annotations
+
+from metamorphic.common import HOLDS, relation
+from metamorphic.test_fold_steps_and_table_rules import claim_verdicts
+
+
+def _page(p: str) -> str:
+    return p if p.startswith("<") else f"<p>{p}</p>"
+
+
+def _agree(pairs: list[tuple[str, str]], expected: bool) -> list:
+    """The (gold, page, verdicts) of the pairs on which the claims disagree or do not give `expected`."""
+    bad = []
+    for gold, page in pairs:
+        v = claim_verdicts(gold, _page(page))
+        if set(v.values()) != {expected}:
+            bad.append((gold, page, v))
+    return bad
+
+
+_PADDED_TEXT = [("Total", "$ Total $"), ("Total", "$ Total$"), ("Total", "$Total $"), ("kg", "$ kg $"),
+                ("a b", "$ a b $"), ("mg/L", "$ mg/L $"), ("Total due", "$ Total due $"),
+                ("1 000", "\\(1 000\\)"), ("n = 15", "$ n = 15 $"),
+                ("Total", "<table><tr><td>$ Total $</td></tr></table>")]
+_PADDED_TEXT_WRONG = [("Totals", "$ Total $"), ("Total", "$ Totals $"), ("1 001", "\\(1 000\\)"),
+                      ("a c", "$ a b $")]
+
+
+@relation(HOLDS, domain=f"{len(_PADDED_TEXT)} golds against their padded inline LaTeX, and "
+                        f"{len(_PADDED_TEXT_WRONG)} with a wrong word or digit")
+def test_a_table_cell_reads_padded_inline_latex_as_the_text_it_renders():
+    """Plain text written as inline LaTeX, padded inside its dollars (`$ Total $`, `$ kg $`, `$ a b $`) or
+    written `\\(..\\)`, is read as the text by `table_cell` as by `present`, `order` and `repeat`; a wrong
+    word or digit in it fails every claim alike. [M320]
+    Why it matters for a score: a cell read one way by the cell claim and another by the text claims."""
+    assert not _agree(_PADDED_TEXT, True)
+    assert not _agree(_PADDED_TEXT_WRONG, False)
+
+
+_VALUES = [".77", "5 kg", "10 mg", "1 000", "5%", "31.5%", "−0.5", "-0.5", "12", "0.77"]
+_PADS = ["$ {} $", "$ {}$", "${} $", "${}$"]
+_PADDED_VALUE = [(v, p.format(v)) for v in _VALUES for p in _PADS]
+_PADDED_VALUE_WRONG = [("0.78", "$ .77 $"), ("5 g", "$ 5 kg $"), ("6%", "$ 5% $"), ("0.5", "$ −0.5 $")]
+_TWO_PRICES = [("5 - 3", "$ 5 - 3 $")]
+
+
+@relation(HOLDS, domain=f"{len(_VALUES)} numbers and values x {len(_PADS)} paddings, "
+                        f"{len(_PADDED_VALUE_WRONG)} wrong values and two prices")
+def test_a_padded_number_or_value_in_dollars_is_math_as_rendered():
+    """A padded span `$ x $` (also `$ x$` and `$x $`) whose body is one number or one value (`.77`, `5 kg`,
+    `1 000`, `5%`, `−0.5`) is read as math, as the unpadded `$x$` is, by every claim; a different value
+    fails, and two prices (`$ 5 - 3 $`) stay text. [M321]
+    Why it matters for a score: a page that pads its math scored differently from one that does not."""
+    assert not _agree(_PADDED_VALUE, True)
+    assert not _agree(_PADDED_VALUE_WRONG, False)
+    assert not _agree(_TWO_PRICES, False)

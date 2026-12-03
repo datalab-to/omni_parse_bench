@@ -77,6 +77,18 @@ _FORMULA = re.compile(rf"{_OPERAND}(?:\s*[=<>≤≥≠≈±+\u2212×÷/-]\s*{_OP
 _FORMULA_OPERATOR = re.compile(r"[=<>≤≥≠≈±]|\d\s*[+×÷]\s*\d")
 
 
+# Note: a padded body that is one number or one value (a number with a percent sign, a degree or one unit):
+# `$ .77 $`, `$ 5 kg $`, `$ 1 000 $`, `$ \u22120.5 $`. It renders as the value it is, as `$x$` does;
+# two prices could not write it (`5 - 3` has an operator between two numbers, and stays text).
+_NUMBER = r"[-+\u2212\u2013]?(?:\d{1,3}(?:[ ,.]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?|[.,]\d+)"
+_ONE_VALUE = re.compile(
+    rf"{_NUMBER}(?:\s*(?:[%\u2030]|\u00b0\s?[CFK]?|[^\W\d_]{{1,4}}(?:/[^\W\d_]{{1,4}})?))?")
+
+
+# a closing dollar that a number follows (after blanks) opens the next price of a run (`$ 5 $ 6 $ 7`)
+_NEXT_PRICE = re.compile(r"\s*[.,]?\d")
+
+
 def _stray_currency(inner: str) -> bool:
     """A body with no relation or sum of its own, which two prices could also write (`5 - 3`, `1,000 / 2`)."""
     return _FORMULA_OPERATOR.search(inner) is None
@@ -341,6 +353,8 @@ def _score(body: str, s: str, closer: int, pads: bool) -> tuple[float, bool]:
         return (1.0, True) if pads else (-1.0, False)
     if SPACED_DIGITS.fullmatch(body):
         return 3.0, True
+    if not hugs and _ONE_VALUE.fullmatch(inner) and not _NEXT_PRICE.match(s, closer + 1):
+        return 2.0, True    # padded, one number or one value: math, as it renders (not a price run)
     if prose(body):
         return -3.0, False
     if markup:

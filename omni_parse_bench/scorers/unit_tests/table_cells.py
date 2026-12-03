@@ -276,17 +276,46 @@ def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset
         return True
     # a math span of the cell is read as it renders (`$Y = 0.26x + 84.30$` is `Y = 0.26x + 84.30`, `$9 0 . 8$`
     # is `90.8`): the reading of the page that folds each span, beside the one that keeps its `$`
-    folded = getattr(out, "folded", None)
-    if folded is not None and _spans_cell(chain, gold, folded, k, rules, content):
-        return True
+    # (padded: `$ Total $` is `Total`, as present reads it, also with the span's own blanks kept)
+    for folded in (getattr(out, "folded", None), getattr(out, "folded_blanks", None)):
+        if folded is not None and _spans_cell(chain, gold, folded, k, rules, content):
+            return True
     # a footnote letter or symbol written as the cell's last superscript is not content (`2023<sup>a</sup>`),
     # as present's window leaves it
     bare = _TRAILING_NOTE.sub("", markup) if markup else markup
-    return (
+    if (
         bare != markup
         and _spans_cell(chain, gold, chain.tokens_of_output(f"<div>{bare}</div>", in_cell=True), k, rules,
                         content)
-    )
+    ):
+        return True
+    # plain text written as inline LaTeX, padded (`$ Total $`, `\\(1 000\\)`), is the text it renders, as
+    # present reads it: the delimiters of the span are no text beside the gold
+    if content and "$" not in want and "\\(" not in want:
+        plain_page = _unpadded(page)
+        return plain_page != page and _spans_cell(
+            chain, gold, chain.tokens_of_output(plain_page, in_cell=True), k, rules, content)
+    return False
+
+
+_PADDED_SPAN = re.compile(r"(?<![\\$])\$(?!\$)([^$\n<]+?)(?<!\\)\$(?!\$)|\\\(([^\n<]*?)\\\)")
+
+
+_PRICE_EDGE = re.compile(r"^[-+\u2212\u2013]?[.,]?\d|\d$")
+
+
+def _unpadded(page: str) -> str:
+    """`page` without the delimiters of its inline LaTeX spans that are padded (`$ Total $`, `$ Total$`) or
+    written `\\(..\\)`: the body they hold is the text."""
+    def body(m: re.Match) -> str:
+        if m[2] is not None:
+            return m[2]
+        inner = m[1].strip()
+        # a body that opens or ends on a digit could be two prices (`$ 5 - 3 $`): a price, as present reads it
+        if (m[1][0].isspace() or m[1][-1].isspace()) and inner and not _PRICE_EDGE.search(inner):
+            return m[1]
+        return m[0]
+    return _PADDED_SPAN.sub(body, page)
 
 
 _UNIT_SPACE = re.compile(r"(?<=\d) (?=[%\u2030\u00b0$\u20ac\u00a3\u00a5])|(?<=[$\u20ac\u00a3\u00a5]) (?=\d)")

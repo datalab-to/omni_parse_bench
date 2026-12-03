@@ -1140,8 +1140,10 @@ def test_full21_a_sup_after_a_letter_before_a_number_is_the_glyph(gold, out):
     ],
 )
 # same class as the stray-dollar pairing above
-def test_full21_a_space_after_the_dollar_of_a_math_gold_span_is_no_span(gold, out, k):
-    assert not found(gold, out, "Words", k)
+def test_full21_a_space_after_the_dollar_of_a_math_gold_span_is_still_the_span(gold, out, k):
+    # was: no span. A padded span (also half-padded) around one number is math as it renders (M321), so a
+    # math gold `$0.05$` is the output's `$ 0.05$`
+    assert found(gold, out, "Words", k)
 
 
 
