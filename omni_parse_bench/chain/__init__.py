@@ -628,7 +628,7 @@ def _with_leader_blank(
         ]
     more_all = [(b, _windows_read(gold, b, point, k, whole=whole, rules=rules)) for b in blanks]
     if whole:
-        return found or any(m for _, m in more_all)
+        return found or next((m for _, m in more_all if m), [])
     starts = [t.start for t in out]
     have = {(w.first, w.last) for w in found}
     placed = []
