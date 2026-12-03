@@ -103,6 +103,8 @@ TABLES = [
         cell("cell-short", "P", "a short gold: two extra characters are two edits (law: N1)", "ab", "<table><tr><td>abcd</td></tr></table>", md=1),
         cell("cell-locator-letter", "P", "a relation text with a changed letter: only blanks are free", "5", "<table><tr><td>R value</td></tr><tr><td>5</td></tr></table>", headings=["P value"], why=True),
         cell("cell-locator-digit-gap", "P", "a blank between two digits of a relation text stays exact (law: digit_runs)", "5", "<table><tr><td>1020</td></tr><tr><td>5</td></tr></table>", headings=["10 20"], why=True),
+        cell("cell-locator-digit-letter", "I", "a blank between a number and its letters of a relation text is free too: `10 y` is `10y`", "5", "<table><tr><td>Stage 1Pre-Op</td></tr><tr><td>5</td></tr></table>", headings=["Stage 1 Pre-Op"]),
+        cell("cell-locator-digit-letter-added", "I", "a blank between a number and its letters added to a relation text", "5", "<table><tr><td>10 y</td></tr><tr><td>5</td></tr></table>", up="10y"),
         cell("cell-pivot-blank", "P", "the cell itself keeps its blanks: only relation texts are free", "Sample size b", "<table><tr><td>Sample sizeb</td></tr></table>"),
         cell("cell-spacing", "P", "a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs)", "1: 1", "<table><tr><td>1:1</td></tr></table>"),
     ),

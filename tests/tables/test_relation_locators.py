@@ -109,3 +109,37 @@ def test_empty_and_end_sides_are_unchanged():
 def test_a_locator_in_a_math_form_is_still_found_as_before():
     assert run("7", rows(th("$\\ce{2H2O}$"), td("7")), headings=("2H₂O",))
     assert run("7", rows(th("$^{14}\\mathrm{C}$"), td("7")), relations={"top_heading": "¹⁴C"})
+
+
+DIGIT_LETTER = [
+    ("10 y", "10y"), ("55 events", "55events"), ("75\u201384 n (%)", "75\u201384n (%)"),
+    ("35838 MIC", "35838MIC"), ("Stage 1 Pre-Op", "Stage 1Pre-Op"), ("B 2023", "B2023"), ("B 23", "B23"),
+    ("300 m g", "300 mg"), ("300 mg", "300 m g"),
+    ("CATHGEN MI Logistic regression\u2020", "CATHGENMI Logistic regression\u2020"),
+]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize(("spaced", "glued"), DIGIT_LETTER)
+def test_a_blank_between_a_digit_and_a_letter_is_free_both_ways_in_a_relation(kind, spaced, glued):
+    assert check(kind, spaced, glued)
+    assert check(kind, glued, spaced)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_changed_digit_or_letter_beside_a_digit_letter_blank_still_fails(kind):
+    assert not check(kind, "10 y", "11 y")
+    assert not check(kind, "55 events", "56 events")
+    assert not check(kind, "Stage 1", "Stage 7")
+    assert not check(kind, "10 20", "1020")
+    assert not check(kind, "1020", "10 20")
+
+
+def test_the_pivot_cell_digit_letter_blank_keeps_its_verdict():
+    assert not run("10 y", rows(td("10y")))
+    assert not run("10y", rows(td("10 y")))
+
+
+def test_a_math_header_with_blanks_locates_the_cell():
+    page = rows(th("Niraparib 300 $m g + A A P$"), td("v"))
+    assert run("v", page, headings=("Niraparib 300 mg + AAP",))

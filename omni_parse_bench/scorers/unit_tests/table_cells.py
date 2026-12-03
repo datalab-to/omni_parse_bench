@@ -163,7 +163,32 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
         return True
     # a locator is read a second time with blanks free: the first reading stands as it is (the relaxed
     # rule set reads a math span's cells differently), the second only adds the passes of a free blank
-    return locator and _chain_cell_under(want, got, k, markup, policy.locator_rules(policy.RELATION))
+    if not locator:
+        return False
+    if _chain_cell_under(want, got, k, markup, policy.locator_rules(policy.RELATION)):
+        return True
+    # a third reading: the quantity rules bind a number to its letters (`10 y`, `Stage 1 Pre-Op`, `300 m g`),
+    # so a blank beside them is still charged under the relaxed rules. Every blank but the one between two
+    # digits is dropped from both texts (the law: a blank is free, except between digits), and the two are
+    # read as they are
+    bare_want, bare_got = _blanks_free(want), _blanks_free(got)
+    bare_markup = _blanks_free(markup, tags=True) if markup else markup
+    return any(
+        _chain_cell_under(bare_want, bare_got, k, bare_markup, rules)
+        for rules in (None, policy.locator_rules(policy.RELATION))
+    )
+
+
+_BLANKS = re.compile(r"(?<![0-9]) +| +(?![0-9])")
+_TAGS = re.compile(r"(<[^>]*>)")
+
+
+def _blanks_free(text: str, tags: bool = False) -> str:
+    """`text` without its blanks, except those between two digits (a locator's law). With `tags`, `text` is
+    markup: the text between the tags is read, the tags stay as they are."""
+    if not tags:
+        return _BLANKS.sub("", text.strip())
+    return "".join(x if x.startswith("<") else _BLANKS.sub("", x) for x in _TAGS.split(text))
 
 
 def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset[str] | None) -> bool:

@@ -899,6 +899,8 @@ cell-insertions	fail	no cell matching 'abcdefghij' in any table
 cell-short	fail	no cell matching 'ab' in any table
 cell-locator-letter	fail	cells matching '5' found, but: not under the headings 'P value'
 cell-locator-digit-gap	fail	cells matching '5' found, but: not under the headings '10 20'
+cell-locator-digit-letter	pass
+cell-locator-digit-letter-added	pass
 cell-pivot-blank	fail	no cell matching 'Sample size b' in any table
 cell-spacing	fail	no cell matching '1: 1' in any table
 ## cell-empty-end

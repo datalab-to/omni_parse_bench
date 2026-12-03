@@ -19,10 +19,11 @@ footnote letter or symbol written as the cell's last superscript (`1,240<sup>a</
 The cell (`cell`) is content: it keeps every rule above. Every relation text is a locator, which finds the cell and
 is not scored as content: `headings`, `section`, `row_groups`, `top_heading`, `left_heading`, `right_heading` and the
 neighbours `up`, `down`, `left`, `right`. A blank the gold has and the page lacks, or the reverse, costs nothing in a
-locator (`Sample size b` over a header written `Sample sizeb`), except between two digits (`10 20` is not `1020`).
+locator (`Sample size b` over a header written `Sample sizeb`, `10 y` over `10y`, `Stage 1 Pre-Op` over `Stage 1Pre-Op`),
+except between two digits (`10 20` is not `1020`).
 Letters, digits, signs, units and marks keep their costs within `max_diffs`, and `{"empty": true}` and
 `{"end": true}` are unchanged (cases cell-locator-blanks, cell-locator-letter, cell-locator-digit-gap,
-cell-pivot-blank).
+cell-locator-digit-letter, cell-pivot-blank).
 
 - `up`, `down`, `left`, `right`: the neighbouring cell, or one of its lines (`5<br>50` is `5` and `50`, not
   `5 50`; case cell-neighbour-line). Beside the cell (`left`, `right`): any line of the neighbour when the cell
@@ -173,6 +174,8 @@ What it penalizes:
 | P | a short gold: two extra characters are two edits (law: N1) | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | fail | `cell-short` |
 | P | a relation text with a changed letter: only blanks are free | `5`, headings `P value` | `<table><tr><td>R value</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'P value'` | `cell-locator-letter` |
 | P | a blank between two digits of a relation text stays exact (law: digit_runs) | `5`, headings `10 20` | `<table><tr><td>1020</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings '10 20'` | `cell-locator-digit-gap` |
+| I | a blank between a number and its letters of a relation text is free too: `10 y` is `10y` | `5`, headings `Stage 1 Pre-Op` | `<table><tr><td>Stage 1Pre-Op</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter` |
+| I | a blank between a number and its letters added to a relation text | `5`, up `10y` | `<table><tr><td>10 y</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter-added` |
 | P | the cell itself keeps its blanks: only relation texts are free | `Sample size b` | `<table><tr><td>Sample sizeb</td></tr></table>` | fail | `cell-pivot-blank` |
 | P | a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs) | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | fail | `cell-spacing` |
 <!-- /cases -->

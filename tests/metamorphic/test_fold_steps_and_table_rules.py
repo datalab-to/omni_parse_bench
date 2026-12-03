@@ -522,3 +522,27 @@ def test_a_relation_text_is_a_locator_read_with_blanks_free_except_between_digit
         # And the pivot cell keeps its blanks
         assert not cell_passes(cell_test(spaced), rows_html([[td(glued)]]))
     check()
+
+
+@relation(HOLDS, domain="10 relation kinds, a word of 2 to 6 letters and a number, a unit-like letter run, a blank "
+                        "between the number and the letters dropped or added, a digit or letter changed")
+def test_a_blank_between_a_number_and_letters_in_a_relation_text_is_free_both_ways():
+    """In a `table_cell` test a relation text passes on a page that writes it with the blank between a number and
+    its letters (`10 y`, `Stage 1 Pre-Op`, `B 2023`) dropped or added; a changed digit or letter fails at no
+    budget; the blank between two digits stays exact. [M279]
+    Why it matters for a score: a header `10y` or `Stage 1Pre-Op` is the same header as `10 y`; it only locates
+    the cell, and the quantity rules that bind a number to its letters must not charge the blank there."""
+    @given(st.text(string.ascii_uppercase, min_size=1, max_size=4), st.integers(2, 9999),
+           st.text(string.ascii_lowercase, min_size=2, max_size=5))
+    def check(head, number, tail):
+        for kind in LOCATORS:
+            for left, right in [(f"{head} {number}", f"{head}{number}"), (f"{number} {tail}", f"{number}{tail}"),
+                                (f"{head} {number} {tail}", f"{head} {number}{tail}")]:
+                for gold, page in [(left, right), (right, left)]:
+                    test, html = locator_case(kind, gold, page)
+                    assert cell_passes(test, html), (kind, gold, page)
+            test, html = locator_case(kind, f"{number} {tail}", f"{number + 1} {tail}")
+            assert not cell_passes(test, html), kind
+            test, html = locator_case(kind, f"{number} {tail}", f"{number}{tail}"[:-1] + "0")
+            assert not cell_passes(test, html), kind
+    check()
