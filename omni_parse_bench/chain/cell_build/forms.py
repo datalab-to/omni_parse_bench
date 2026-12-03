@@ -11,7 +11,7 @@ from ..core import _SUBSCRIPTS, _SUPERSCRIPTS, Cell
 def _unit_chain(tokens: list[Token], i: int) -> bool:
     """Whether the signed number at token `i` is an exponent in a chain of units (`M-1s-1`).
     That is a unit word and a sign after it, or a number and a unit word before it. Such exponents
-    keep their own cells, so `_raised_numbers` does not rewrite them as plain digits."""
+    keep their own cells, so `raised_numbers` does not rewrite them as plain digits."""
     after = i + 2 < len(tokens) and tokens[i + 1].cls == WORD and tokens[i + 2].canon in ("-", "\u2212")
     before = i >= 3 and tokens[i - 2].cls == WORD and tokens[i - 3].cls == QTY
     return after or before
@@ -21,7 +21,7 @@ _BASE_RAISED = regex.compile(r"(\d+)\^(\d+)")
 _BASE_RAISED_NEG = regex.compile(r"(\d+)\^-(\d+)")
 
 
-def _mark_runs(out: list[Cell], tokens: list[Token]) -> None:
+def mark_runs(out: list[Cell], tokens: list[Token]) -> None:
     """Marks the raised digits on the page. A digit that continues a run of raised digits in the same token
     is `cont`. A raised digit set after a blank is `apart`, so it never matches a gold's plain digit."""
     for x in range(1, len(out)):
@@ -38,7 +38,7 @@ def _mark_runs(out: list[Cell], tokens: list[Token]) -> None:
             out[x] = c._replace(apart=True)
 
 
-def _word_glyph_digits(out: list[Cell], tokens: list[Token], gold: bool, cased: bool) -> None:
+def word_glyph_digits(out: list[Cell], tokens: list[Token], gold: bool, cased: bool) -> None:
     """Reads a lowered or raised digit glyph inside a word (`2SO₂`, `2SO²`) as the word's digit, as the
     page's `<sub>` or `<sup>` digit is. A lowered glyph becomes its plain digit at Cased; a raised glyph
     is a gold's printed form when `gold` is set."""
@@ -52,7 +52,7 @@ def _word_glyph_digits(out: list[Cell], tokens: list[Token], gold: bool, cased: 
             out[x] = c._replace(kind="g")
 
 
-def _unit_exponent_letters(out: list[Cell]) -> None:
+def unit_exponent_letters(out: list[Cell]) -> None:
     """Marks the unit letters before an exponent's `^` cell (`m²`) as `exp`."""
     for x in range(1, len(out)):
         if out[x].kind == "u" and out[x].sym[:1] == "^":
@@ -62,7 +62,7 @@ def _unit_exponent_letters(out: list[Cell]) -> None:
                 y -= 1
 
 
-def _raised_numbers(out: list[Cell], tokens: list[Token], gold: bool) -> list[Cell]:
+def raised_numbers(out: list[Cell], tokens: list[Token], gold: bool) -> list[Cell]:
     """At Cased and Words, a raised number becomes plain digits (`m²` reads as `m2`, `10²` as `102`).
     At Text a raised digit stays a printed form, so this pass does not run there. A raised signed
     exponent keeps its sign (`x⁻²` is not `x²`), and a footnote mark keeps its own cell."""
@@ -138,8 +138,8 @@ def _raised_numbers(out: list[Cell], tokens: list[Token], gold: bool) -> list[Ce
     return grown
 
 
-def _raised_digits(out: list[Cell], tokens: list[Token], gold: bool) -> None:
-    """Runs after `_raised_numbers`, at Cased and Words. A raised digit (a glyph, a mark, a math span's
+def raised_digits(out: list[Cell], tokens: list[Token], gold: bool) -> None:
+    """Runs after `raised_numbers`, at Cased and Words. A raised digit (a glyph, a mark, a math span's
     exponent) is read as the plain digit it stands for. A math span's exponent sign is read as the gold's
     printed sign."""
     for x, c in enumerate(out):

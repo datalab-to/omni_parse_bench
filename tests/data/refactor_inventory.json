@@ -170,7 +170,13 @@
     "protect_exponent_sign",
     "raised_exponent_pass"
    ],
-   "omni_parse_bench.chain.cell_build.forms": [],
+   "omni_parse_bench.chain.cell_build.forms": [
+    "mark_runs",
+    "raised_digits",
+    "raised_numbers",
+    "unit_exponent_letters",
+    "word_glyph_digits"
+   ],
    "omni_parse_bench.chain.cell_build.lists": [],
    "omni_parse_bench.chain.cell_build.quantity_cells": [],
    "omni_parse_bench.chain.cell_build.raised": [

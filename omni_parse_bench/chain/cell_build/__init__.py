@@ -20,7 +20,7 @@ from ...math import quantity
 from ..core import _SUPERSCRIPTS, CASED, POINTS, RANK, TEXT, WORDS, Cell, rules_now
 from ...reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, WRAP, Token
 from .quantity_cells import _quantity_cells
-from .forms import _mark_runs, _raised_digits, _raised_numbers, _unit_exponent_letters, _word_glyph_digits
+from .forms import mark_runs, raised_digits, raised_numbers, unit_exponent_letters, word_glyph_digits
 from .raised import free_raised_blanks, no_alnum_or_raised, raised_mark_touch, raised_run, sup_digits
 from .exponents import glyph_marks, raised_exponent_pass
 from .units import (
@@ -350,13 +350,13 @@ def cells(
     # cells, then the digit glyphs and unit letters, then at Cased and Words Option 1 (the raised numbers
     # rebuild the list; the raised digits read what they grew)
     if not gold and "quantity_spec" in rules and "space_charged" in rules:
-        _mark_runs(out, tokens)
+        mark_runs(out, tokens)
     if not gold and text and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:
         out = free_raised_blanks(out, tokens, cased)
     if "quantity_spec" in rules:
-        _word_glyph_digits(out, tokens, gold, cased)
-        _unit_exponent_letters(out)
+        word_glyph_digits(out, tokens, gold, cased)
+        unit_exponent_letters(out)
         if cased:
-            out[:] = _raised_numbers(out, tokens, gold)
-            _raised_digits(out, tokens, gold)
+            out[:] = raised_numbers(out, tokens, gold)
+            raised_digits(out, tokens, gold)
     return out
