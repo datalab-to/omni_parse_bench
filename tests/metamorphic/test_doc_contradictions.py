@@ -1,0 +1,109 @@
+# ruff: noqa: E501
+"""Relations of the readings that contradicted docs/scoring/chain.md, present-text.md and present-latex.md:
+the blanks beside a gold's spaced comma, a math span read as plain text, a unit across a line break, a unit's
+exponent in math, and the `\\( \\)` delimiters (M293 to M297)."""
+from __future__ import annotations
+
+from hypothesis import given
+from hypothesis import strategies as st
+
+from metamorphic.common import HOLDS, escaped, passes, relation
+from omni_parse_bench.scorers.unit_tests import text_claims
+
+
+def reads(gold: str, page: str) -> bool:
+    return passes(text_claims.Present(text_claims.Text(gold, 0)), page if page.startswith("<") else f"<p>{escaped(page)}</p>")
+
+
+NUM = st.integers(min_value=1000, max_value=999999)
+
+
+@relation(HOLDS, domain="two numbers of 4 to 6 digits, a comma, the page writing no blank, a blank before, "
+                        "after or both, two blanks, or a different digit")
+def test_a_gold_with_a_blank_on_each_side_of_its_separator_meets_any_blanks_there():
+    """A gold that writes a comma between two numbers with a blank on each side (`878519 , 878520`)
+    passes on a page that writes the separator with no blank, one blank before it, one after it, both, or two
+    after it; it fails on a page whose second number has another digit; and a gold with no blank beside its
+    comma (`878519,878520`) keeps meeting only the page that writes the same, or the blanks it is read with.
+    [M293]
+    Why it matters for a score: a page that tightens the typewriter spacing of a list of numbers writes the same
+    numbers; the blank beside a comma costs nothing, as beside any punctuation."""
+    @given(NUM, NUM)
+    def check(a, b):
+        sep = ","
+        gold = f"{a} {sep} {b}"
+        for page in (f"{a}{sep}{b}", f"{a} {sep}{b}", f"{a}{sep} {b}", f"{a} {sep} {b}", f"{a}{sep}&nbsp; {b}", f"{a} {sep}  {b}"):
+            assert reads(gold, f"<p>{page}</p>"), (gold, page)
+        assert not reads(gold, f"<p>{a}{sep} {b + 1}</p>"), gold
+        assert not reads(gold, f"<p>{a}; {b}</p>"), gold
+        # And a gold with no blank beside its comma keeps its digits exact: a blank the page adds is a different number
+        assert not reads(f"{a}{sep}{b}", f"<p>{a}{sep} {b}</p>")
+    check()
+
+
+@relation(HOLDS, domain="a colon, a degree sign with a number after it, a range, the plain gold and the page in math; a "
+                        "changed digit or separator")
+def test_a_math_span_reads_its_colon_degree_and_range_as_plain_text_does():
+    """A gold of plain text passes on a page that writes it inside a math span when the span only holds what the
+    text holds: a time or ratio with a colon (`$1:22$`), a number and a degree sign written `^\\circ` then a
+    number (`$09^\\circ 15$`), a range inside `\\text` (`$\\text{x 12-34}$`); with one digit or the separator
+    changed it fails. [M294]
+    Why it matters for a score: a system that sets a time or an angle in math has transcribed the same text."""
+    @given(st.integers(0, 9), st.integers(10, 59), st.integers(10, 59))
+    def check(h, m, n):
+        for gold, math in ((f"{h}:{m}", f"${h}:{m}$"), (f"0{h}° {m}", f"$0{h}^\\circ {m}$"), (f"x {m}-{m + 1}", f"$\\text{{x {m}-{m + 1}}}$")):
+            assert reads(gold, f"<p>{math}</p>"), (gold, math)
+        assert not reads(f"{h}:{m}", f"<p>${h}:{m + 1}$</p>")
+        assert not reads(f"{h}:{m}", f"<p>${h};{m}$</p>")
+        assert not reads(f"0{h}° {m}", f"<p>$0{h}^\\circ {m + 1}$</p>")
+        assert not reads(f"x {m}-{m + 1}", f"<p>$\\text{{x {m}-{m + 2}}}$</p>")
+    check()
+
+
+@relation(HOLDS, domain="3 units, a number, the gold blank written as a source line break; another unit, a unit in the "
+                        "next block")
+def test_a_line_break_matches_the_blank_between_a_number_and_its_unit():
+    """A gold `N unit` (`10 kg`, `5 m/s`, `50 W/kg`) passes on a page that writes the blank as a source line
+    break; another unit across the break fails, and so does the unit in the next paragraph or after a `<br>`. [M295]
+    Why it matters for a score: a page wrapped between a number and its unit has the same quantity."""
+    @given(st.integers(1, 999), st.sampled_from([("kg", "mg"), ("m/s", "m/h"), ("W/kg", "W/g")]))
+    def check(n, units):
+        unit, other = units
+        gold = f"{n} {unit}"
+        assert reads(gold, f"<p>{n}\n{unit}</p>"), gold
+        assert not reads(gold, f"<p>{n}\n{other}</p>"), gold
+        assert not reads(gold, f"<p>{n}</p><p>{unit}</p>"), gold
+        assert not reads(gold, f"<p>{n}<br>{unit}</p>"), gold
+    check()
+
+
+@relation(HOLDS, domain="3 units, a digit 1 to 3, with and without a number before, the text, the `<sup>` and the math "
+                        "spelling; another digit, another unit")
+def test_a_unit_exponent_in_math_is_the_exponent_the_text_writes():
+    """A gold that writes a listed unit with a negative exponent (`24 h−1`, `kg−1`) passes on a page that writes it
+    as `<sup>` and on one that writes it in math (`24 $h^{-1}$`, `$kg^{-1}$`); the same with another digit or
+    another unit fails. [M296]
+    Why it matters for a score: a unit set in math is the unit of the text; an exponent the gold keeps exact stays
+    exact."""
+    @given(st.integers(2, 99), st.sampled_from(["h", "kg", "m", "g"]), st.integers(1, 3))
+    def check(n, unit, e):
+        for gold, sup, tex in ((f"{n} {unit}−{e}", f"<p>{n} {unit}<sup>−{e}</sup></p>", f"<p>{n} ${unit}^{{-{e}}}$</p>"), (f"{unit}−{e}", f"<p>{unit}<sup>−{e}</sup></p>", f"<p>${unit}^{{-{e}}}$</p>")):
+            assert reads(gold, sup), (gold, sup)
+            assert reads(gold, tex), (gold, tex)
+            assert reads(gold, tex.replace(f"{{-{e}}}", f"{{{{-{e}}}}}")), (gold, tex)
+            assert not reads(gold, tex.replace(f"-{e}", f"-{e + 1}")), (gold, tex)
+        assert not reads(f"{n} {unit}−{e}", f"<p>{n} $x^{{-{e}}}$</p>")
+    check()
+
+
+@relation(HOLDS, domain="a number with a letter exponent in `$`, `\\( \\)` and `\\[ \\]`; a changed digit")
+def test_a_number_in_math_is_found_whatever_the_delimiter():
+    """A gold `r = −0.23` passes on a page whose math holds `r = -0.23^b` in `$ $`, `\\( \\)` or `\\[ \\]`
+    delimiters alike; with another digit it fails in each. [M297]
+    Why it matters for a score: the delimiters are how a system writes math, not what it says."""
+    @given(st.integers(10, 99), st.sampled_from(["b", "a", "*"]))
+    def check(d, mark):
+        for left, right in (("$", "$"), ("\\(", "\\)"), ("\\[", "\\]")):
+            assert reads(f"r = −0.{d}", f"<p>{left} r = -0.{d}^{mark} {right}</p>"), (left, d)
+            assert not reads(f"r = −0.{d}", f"<p>{left} r = -0.{d + 1}^{mark} {right}</p>"), (left, d)
+    check()

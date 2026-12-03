@@ -78,7 +78,7 @@ of two or more characters, or beside two single characters, are unchanged and st
 
 ## Digit runs (rule `digit_runs`)
 
-The digits of a whole number (plain digits, with or without a unit after it) are cells of their own, exact like the digits of a word, so `12` and the digits of `A12` compare cell by cell: a gold `A-12` is found in `A12` at a budget of one (the dropped hyphen), a gold `12` is found in `A-12`, never inside `A123` or `312` (a window starts and ends at the edges of the number or word). What stands between two digits splits the number and is exact: a space or a break (`1 2`), or two or more spaces, breaks and separators (`-`, `,`, `.`, `:`, `;`, `、`: `4- 2`, `1, 240`, so `0: 0` is not `00: 0` at a budget of one); one separator alone (`1-2`, `1,240`) is an ordinary cell, and a hyphen and a space replace each other at one edit (`1-2` for `1 2`).
+The digits of a whole number (plain digits, with or without a unit after it) are cells of their own, exact like the digits of a word, so `12` and the digits of `A12` compare cell by cell: a gold `A-12` is found in `A12` at a budget of one (the dropped hyphen), a gold `12` is found in `A-12`, never inside `A123` or `312` (a window starts and ends at the edges of the number or word). What stands between two digits splits the number and is exact: a space or a break (`1 2`), or two or more spaces, breaks and separators (`-`, `,`, `.`, `:`, `;`, `、`: `4- 2`, `1, 240`, so `0: 0` is not `00: 0` at a budget of one); one separator alone (`1-2`, `1,240`) is an ordinary cell, and a hyphen and a space replace each other at one edit (`1-2` for `1 2`). The blanks a math span's reading puts between its parts are no part of a gap (`$1:22$` is `1:22`). A gold that writes a comma between numbers with a blank on each side (`878519 , 878520`, which the reader reads joined) also meets the separator written with any blank beside it (`878519, 878520`); a gold with no blank there stays exact (`32,24,22` is not `32, 24, 22`).
 
 ## A letter glued to a digit (rule `quantity_spec`)
 
@@ -114,7 +114,7 @@ that unit (`quantity.identity`). A reserved form (`quantity.RESERVED`, set P: `V
 too: its cells equal the letters of the same word and the unit's. So `12 V` is not `12 W` at any budget, `mV` is
 not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare number `775` also passes), and
 `4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `math/quantity_tables.json`: the signed U (778
-spellings) and P v2 (92 forms).
+spellings) and P v2 (92 forms). A source line break between a number and its unit matches the gold's blank, and the unit stays exact letter by letter (`50 W/kg` is found in `50\nW/kg`, not in `50\nW/g`); a `<br>` is a break, and does not bind. A listed unit with a negative exponent written in a math span (`24 $h^{-1}$`, `$kg^{-1}$`) reads as `24 h-1` and `kg-1` do.
 
 ## A decade adds an edge (rule `quantity_spec`)
 

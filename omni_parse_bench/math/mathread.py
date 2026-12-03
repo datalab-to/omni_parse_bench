@@ -213,6 +213,8 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str]]:
 
 # (a charge, digits then a sign in a brace group, is a raised run too: `^{2-}` is `²⁻`)
 _TEX_INDEX = regex.compile(r"([\^_])(?:\{(-?\d{1,3}|\d{1,2}[+-])\}|(\d))")
+# a brace group written twice around an index after a letter (`h^{{-1}}`) is the one group
+_DOUBLE_GROUP = regex.compile(r"(?<=\p{L})([\^_])\{\s*\{\s*(-?\d{1,3}|\d{1,2}[+-])\s*\}\s*\}")
 # a span that is only a letter with its exponent is read as the script glyph with a spaced or doubled brace
 # group (`$\mathrm { m } ^ { 2 }$`)
 _TEX_INDEX_SPACED = regex.compile(r"([\^_])(?:\s*\{\s*\{?\s*(-?\d{1,2})\s*\}?\s*\}|(\d))")
@@ -252,6 +254,7 @@ def exponents(tex: str, read: str) -> str:
     from ..reading import normalize
 
     tex = _EMPTY_BASE.sub(r"\1", tex)
+    tex = _DOUBLE_GROUP.sub(r"\1{\2}", tex)  # `h^{{-1}}` is `h^{-1}`: the one group written twice
     index = _TEX_INDEX_SPACED if _ONLY_EXPONENT.fullmatch(tex.strip()) else _TEX_INDEX
     if _SIGNED_LETTER.fullmatch(tex.strip()):
         tex = regex.sub(r"\^\s*-\s*(\d)", r"^{-\1}", tex)

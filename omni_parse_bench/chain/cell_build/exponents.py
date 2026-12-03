@@ -31,6 +31,40 @@ def raised_exponent_pass(
         _bare_math_exponents(out, tokens, pieces)
 
 
+def math_unit_exponents(out: list[Cell], tokens: list[Token]) -> None:
+    """A listed unit with a signed one-digit exponent in a math span (`$kg^{-1}$`, `24 $h^{-1}$`) reads as the
+    unit and exponent of the text `kg-1`, `24 h-1` and of `kg<sup>-1</sup>`: after a number the sign and the
+    digit are the one exposed cell of the unit's exponent, alone the digit touches the code it follows."""
+    x = 1
+    while x + 1 < len(out):
+        b, d = out[x], out[x + 1]
+        if not (
+            b.kind == "c" and b.sym in ("-", "\u2212") and d.kind == "n" and len(d.sym) == 1
+            and d.sym.isdigit() and b.tok == d.tok and tokens[b.tok].cls == MATH and d.end
+        ):
+            x += 1
+            continue
+        w = x
+        while (
+            w > 0 and out[w - 1].tok == b.tok and out[w - 1].kind in ("c", "u", "p", "x")
+            and out[w - 1].sym.isalpha()
+        ):
+            w -= 1
+        word = "".join(c.sym for c in out[w:x])
+        if not word or word == "in" or word not in quantity.UNITS:
+            x += 1
+            continue
+        after_number = (
+            w >= 2 and out[w - 1].sym == " " and out[w - 1].kind == "s" and out[w - 2].kind in ("n", "d")
+            and all(c.kind in ("u", "p", "x") for c in out[w:x])
+        )
+        if after_number:
+            out[x:x + 2] = [Cell("-" + d.sym, "q", b.tok, False, True, False, b.group)]
+        else:
+            out[x + 1] = d._replace(touch=True)
+        x += 1
+
+
 def _bare_math_exponents(out: list[Cell], tokens: list[Token], pieces: list) -> None:
     """Make the raised digit of a math span that is only a letter with it (`$x^2$`) a digit of the word,
     as in `x<sup>2</sup>`. An operator beside the operand keeps it an exponent."""

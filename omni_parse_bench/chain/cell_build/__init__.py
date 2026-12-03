@@ -7,7 +7,7 @@ from ...reading.reader import CONTENT, QTY, SYM, WORD, Token
 from .quantities import lowercase_code_after, quantity_cells, quantity_protection, signed_starts
 from .raised import free_raised_blanks, mark_runs, raised_mark_touch, word_glyph_digits
 from .raised_plain import raised_digits, raised_numbers
-from .exponents import glyph_marks, raised_exponent_pass, unit_exponent_letters
+from .exponents import glyph_marks, math_unit_exponents, raised_exponent_pass, unit_exponent_letters
 from .units import exp_unit, math_exp_unit, math_pm, unit_word
 from .digit_runs import digit_run_cells, fix_digit_gaps
 from .math_pieces import expanded
@@ -156,7 +156,7 @@ def cells(
     raised_mark_touch(out, tokens, gold, rules)
     _dash_and_code_flags(out, tokens, gold, rules)
     _phrase_script_starts(out, tokens, gold, rules)
-    digit_run_cells(out, tokens, rules)
+    digit_run_cells(out, tokens, rules, gold)
     out = _rejoin_combining_marks(out, tokens, rules, cased)
     out = _fullwidth_blanks(out, tokens, rules, cased)
     # the bundles count the cells on each side of a blank: after the rejoin and the fullwidth blanks
@@ -179,5 +179,7 @@ def cells(
             if "digit_runs" in rules:
                 # the digits rebuilt from a raised number (`1 0²` read as `1 02`) meet the digit-gap law as
                 # written digits do: the gaps beside a rebuilt cell
-                fix_digit_gaps(out, {i for i, c in enumerate(out) if id(c) not in before})
+                fix_digit_gaps(out, {i for i, c in enumerate(out) if id(c) not in before}, tokens=tokens)
+    if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
+        math_unit_exponents(out, tokens)
     return out

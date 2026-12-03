@@ -106,18 +106,27 @@ def _windows_read(
     with the space between a number and its unit, `%` or currency sign taken out (`10 kg` as `10kg`)."""
     rules = rules_now() if rules is None else frozenset(rules)
     found = _windows(gold, out, point, k, whole, rules)
+    alternatives = []
     if "gold_glued_units" in rules and point in (CASED, WORDS):
-        glued = _glued_units(gold)
-        if glued is not None:
-            more = _windows(glued, out, point, k, whole, rules)
-            if whole:
-                found = found or more
-            else:
-                have = {(w.first, w.last, w.lo) for w in found}
-                found = sorted(
-                    found + [w for w in more if (w.first, w.last, w.lo) not in have],
-                    key=lambda w: (w.first, -w.last),
-                )
+        alternatives.append(_glued_units(gold))
+    spaced = getattr(gold, "spaced", None)
+    if point in (CASED, WORDS):
+        # `878519 , 878520` is joined by the reader; the blanks it had are still free beside the comma
+        alternatives.append(spaced)
+    for other in alternatives:
+        if other is None:
+            continue
+        more = _windows(
+            other, out, point, k, whole, rules | {"spaced_separators"} if other is spaced else rules,
+        )
+        if whole:
+            found = found or more
+        else:
+            have = {(w.first, w.last, w.lo) for w in found}
+            found = sorted(
+                found + [w for w in more if (w.first, w.last, w.lo) not in have],
+                key=lambda w: (w.first, -w.last),
+            )
     return found
 
 
@@ -128,6 +137,7 @@ class _Reading(list):
     reading)."""
 
     literal: list | None = None
+    spaced: list | None = None  # a gold read with its spaced decimal separators kept (`tokens_of_gold`)
     folded: list | None = None
     bare: list | None = None  # the page read without its struck-through text, when it has any
     # the document text the tokens' offsets point into (the cut readings re-read it)
@@ -785,8 +795,18 @@ def _claim_cost(text: str) -> int | None:
     return sum(1 for c in cells_ if not c.free)
 
 
+_SPACED_COMMA = re.compile(r"\d , ?\d|\d ?, \d")
+
+
 def tokens_of_gold(text: str, in_cell: bool = False) -> list[Token]:
-    return list(_read_gold(text, reader_rules() | ({"in_cell"} if in_cell else frozenset())))
+    rules = reader_rules() | ({"in_cell"} if in_cell else frozenset())
+    tokens = _Reading(_read_gold(text, rules))
+    if "comb_runs" in rules and _SPACED_COMMA.search(text):
+        # a segmented field with a spaced comma (`35 , 000`) is read joined, and also as written
+        other = _read_gold(text, rules | {"spaced_separators"})
+        if [t.text for t in other] != [t.text for t in tokens]:
+            tokens.spaced = _Reading(other)
+    return tokens
 
 
 def before(x: Window, y: Window) -> bool:

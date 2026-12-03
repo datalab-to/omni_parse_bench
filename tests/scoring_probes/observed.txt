@@ -41,6 +41,12 @@ text-math-symbol	pass
 text-math-negation	pass
 text-math-relation	pass
 text-math-words	pass
+text-math-colon	pass
+text-math-degree	pass
+text-math-text-range	pass
+text-math-unit-exponent	pass
+text-math-delimiters	pass
+text-unit-line-break	pass
 text-middot	pass
 text-leading-middot	pass
 text-glued-dash	pass
@@ -63,6 +69,10 @@ text-budget-negation	pass
 ## text-penalized
 text-changed	fail	[chain] 'Total' not found within 0 edits at Words
 text-math-negation-dropped	fail	[chain] '¬p' not found within 0 edits at Words
+text-math-colon-changed	fail	[chain] '1:22' not found within 0 edits at Words
+text-math-unit-exponent-changed	fail	[chain] '24 h−2' not found within 0 edits at Words
+text-unit-br	fail	[qty_atomic] '10 kg' not found within 0 edits at Words
+text-unit-block-break	fail	[qty_atomic] '10 kg' not found within 0 edits at Words
 text-over-budget	fail	[chain] 'Total' not found within 1 edits at Words
 text-inserted	fail	[chain] 'lorem ipsum dolor sit amet' not found within 2 edits at Words
 text-page-edge	fail	[chain] 'lorem ipsum' not found within 2 edits at Words
@@ -139,8 +149,11 @@ seg-date-boxes	pass
 seg-date-gold	pass
 seg-phone	pass
 seg-amount	pass
+seg-amount-spaced-gold	pass
+seg-amount-spaced-none	pass
 seg-amount-group	pass
 seg-changed	fail	[chain] '12/03/1980' not found within 0 edits at Words
+seg-amount-spaced-changed	fail	[chain] '878519 , 878520' not found within 0 edits at Words
 seg-list	fail	[qty_atomic] '1,2,3' not found within 0 edits at Words
 seg-range	fail	[digit_runs,qty_atomic] '10-20' not found within 0 edits at Words
 comb-words	fail	[chain] 'Total Due' not found within 0 edits at Words

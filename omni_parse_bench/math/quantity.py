@@ -182,7 +182,7 @@ def spaced_end(u: str, j: int) -> int | None:
     m2` but not `5 m away`; a continuation by a unit operator needs the unit after it outside P, or an
     exponent on it, or the whole chain in the pinned list (v1.1). None when the word stays a word."""
     n = len(u)
-    if j + 1 >= n or u[j] not in "    ":
+    if j + 1 >= n or u[j] not in "    \ufdd2":  # (U+FDD2: the reader's mark of a source line break, a blank)
         return None
     at = j + 1
     if at < n and u[at] in "    " and "\u00a0" in (u[j], u[at]):

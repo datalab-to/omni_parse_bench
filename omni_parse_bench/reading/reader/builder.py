@@ -164,7 +164,8 @@ class _Builder:
                 s = mathread.escaped_plain(s)
             s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
             if "comb_runs" in self.rules:
-                s = join_combs(s)  # one box per character: the characters joined
+                # one box per character: the characters joined
+                s = join_combs(s, "spaced_separators" not in self.rules)
             if "sub" in markup:
                 # the digits of a `<sub>` are subscript digits, protected indices
                 s = s.translate(_SUB_DIGITS)

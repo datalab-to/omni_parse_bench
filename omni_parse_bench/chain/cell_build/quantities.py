@@ -290,7 +290,10 @@ def _literal_math_edges(out: list[Cell], tokens: list[Token], gold: bool, rules:
                 j += 1
             if any(
                 tokens[y].text[-1:] == "\\" and y + 1 < j
-                and tokens[y].end == tokens[y + 1].start for y in range(i, j)
+                and tokens[y].end == tokens[y + 1].start
+                # the delimiters `\(` and `\)` that open and close the span are no TeX command
+                and not (tokens[y + 1].text in "()[]" and y in (i, j - 2))
+                for y in range(i, j)
             ):
                 tex_span.update(range(i, j))
             i = j

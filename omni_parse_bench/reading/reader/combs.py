@@ -32,7 +32,7 @@ _PARTS = re.compile(r"( ?[/\-.,] ?)")
 _SINGLES = re.compile(r"(?<!\d)\d(?: \d)+(?!\d)")    # two or more single digits, one space apart
 
 
-def _join_field(m: re.Match) -> str:
+def _join_field(m: re.Match, decimal: bool = True) -> str:
     """A segmented field with the spaces round its printed separators taken out, and the single digits of a
     piece joined, where a separator qualifies: `,` or `.` with a space either side; `/` or `-` with a space
     either side, twice in the field or with a piece of single digits on both sides. A list
@@ -44,7 +44,7 @@ def _join_field(m: re.Match) -> str:
     for k, sep in enumerate(seps):
         spaced = sep.startswith(" ") and sep.endswith(" ")    # `.31` or `- 38` one-sided is no box separator
         if sep.strip() in (",", "."):
-            keep.append(spaced)
+            keep.append(spaced and (decimal or sep.strip() == "."))
         else:
             # a spaced slash or hyphen between two plain numbers is no fraction or range and stays
             # (`6351 / 409`, `10 - 20`); a date has two spaced slashes, a box field a comb on both sides
@@ -60,14 +60,15 @@ def _join_field(m: re.Match) -> str:
     return "".join(out)
 
 
-def join_combs(s: str) -> str:
+def join_combs(s: str, decimal: bool = True) -> str:
     """`s` with every comb (three or more single letters or digits, each one box, separated by one space or
     by `|`) written as its characters joined; a group of two or more characters, a run of two and a word are
-    kept."""
+    kept. With `decimal` false a spaced comma of a segmented field keeps its blanks (the gold's
+    other reading, `chain.tokens_of_gold`)."""
     if len(s) < 5 or (" " not in s and "|" not in s):
         return s
     if _SPACED_SEPARATOR.search(s):
-        s = _FIELD.sub(_join_field, s)
+        s = _FIELD.sub(lambda m: _join_field(m, decimal), s)
 
     def join(m: re.Match) -> str:
         run, tail = m["run"], ""

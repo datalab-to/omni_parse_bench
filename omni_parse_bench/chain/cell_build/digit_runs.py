@@ -6,14 +6,16 @@ from __future__ import annotations
 import regex
 
 from ..core import Cell
-from ...reading.reader import SPACE, Token
+from ...reading.reader import MATH, SPACE, Token
 
 
-def digit_run_cells(out: list[Cell], tokens: list[Token], rules: frozenset[str]) -> None:
+def digit_run_cells(
+    out: list[Cell], tokens: list[Token], rules: frozenset[str], gold: bool = False,
+) -> None:
     """digit_runs: the blank of a digit group is one cell on both sides and its separators are one Space
     class; no Number forms across a seam."""
     if "digit_runs" in rules:
-        fix_digit_gaps(out)
+        fix_digit_gaps(out, tokens=tokens, spaced=gold and "spaced_separators" in rules)
         # B: no Number forms across a seam: the seam that would be a group's blank (`1`|`000`) is no
         # blank of a gold group (`group_seam`: a Number claim, or a gold grouped by a no-break or thin space;
         # a Text claim's ASCII space never groups, so a cell seam is its blank, O3/R2 item 6)
@@ -53,12 +55,17 @@ def _group_seam(tokens: list[Token], i: int) -> bool:
 _SEPARATORS = frozenset("-,.:;\u2010\u2011\u3001")
 
 
-def fix_digit_gaps(out: list[Cell], only: set[int] | None = None) -> None:
+def fix_digit_gaps(
+    out: list[Cell], only: set[int] | None = None, spaced: bool = False, tokens: list[Token] | None = None,
+) -> None:
     """What stands between two digit cells splits the digits of a number (`1 2`, `4- 2`, `1, 240`): a space, a
     break, or two or more of those and separators are exact, neither inserted nor deleted for free. One
     separator alone (`1-2`, `1,240`) stays an ordinary cell, so a hyphen and a space still replace each
     other. With `only`, just the gaps beside one of those cells (a second pass over gaps already read is not
-    idempotent)."""
+    idempotent). With `spaced` (the gold read as written, `chain.tokens_of_gold`) the blanks on both sides of
+    a comma stay the gold's own free blanks (`35 , 000`: any blank beside the comma meets them). The
+    blanks a math span's reading puts between its parts (`1 : 22` for `$1:22$`) are no part of a gap: with
+    them left out, one separator is no gap (`tokens` tells which cells come from a math span)."""
     n, x = len(out), 0
     while x < n:
         # a `<sup>` digit is no digit of a number (`m³ 7`)
@@ -73,6 +80,20 @@ def fix_digit_gaps(out: list[Cell], only: set[int] | None = None) -> None:
                 x = max(y, x + 1)
                 continue
             gap = range(x + 1, y)
+            core = [
+                z for z in gap
+                if not (tokens is not None and out[z].kind == "s" and tokens[out[z].tok].cls == MATH)
+            ]
+            if len(core) < 2 and len(core) < len(gap):
+                # the blanks of a math span's reading: the one separator left is the plain one's cell
+                if (
+                    core and out[x].kind == out[y].kind == "n"
+                    and (out[x].tok != out[y].tok or tokens[out[x].tok].cls == MATH)
+                    and out[core[0]].sym in (",", ":", ";", "\u3001")
+                ):
+                    out[core[0]] = out[core[0]]._replace(kind="n", free=False)
+                x = max(y, x + 1)
+                continue
             if any(out[z].kind == "b" and out[z].block for z in gap):
                 # a block break (not a <br> or a line of one block) ends a number's context:
                 # the symbols before it are not the gap of digits that open the next block
@@ -96,6 +117,13 @@ def fix_digit_gaps(out: list[Cell], only: set[int] | None = None) -> None:
                 out[x + 1] = out[x + 1]._replace(kind="n", free=False)
                 # (the blank that a page keeps for the line break, `90- 95%`, is that break's join)
                 out[x + 2] = out[x + 2]._replace(kind="b")
+                x = max(y, x + 1)
+                continue
+            if (
+                spaced and len(gap) == 3 and out[x + 1].kind == "s" and out[x + 3].kind == "s"
+                and out[x + 2].kind == "c" and out[x + 2].sym == ","
+            ):
+                out[x + 2] = out[x + 2]._replace(kind="n", free=False)
                 x = max(y, x + 1)
                 continue
             if (

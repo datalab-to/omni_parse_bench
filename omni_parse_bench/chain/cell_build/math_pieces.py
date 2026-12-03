@@ -48,6 +48,22 @@ def _math_quantity(tokens: list[Token], i: int, reading: str):
     return None
 
 
+def _degree_quantities(read: list[Token]) -> list[Token]:
+    """A number and the degree sign glued after it in a math span's reading (`09^\\circ 15` reads `09°15`) are
+    one quantity, as the degree sign ends one at the end of a span (`$09^\\circ$`) and in the page's text."""
+    out: list[Token] = []
+    for u in read:
+        p = out[-1] if out else None
+        if (
+            p is not None and p.cls == QTY and p.canon[-1:].isdigit() and u.cls == SYM and u.text == "\u00b0"
+            and u.start == p.end
+        ):
+            out[-1] = dataclasses.replace(p, text=p.text + u.text, canon=p.canon + u.text, end=u.end)
+        else:
+            out.append(u)
+    return out
+
+
 def expanded(tokens: list[Token]):
     """(index, token) pairs, a `Math` token replaced by the tokens of its text reading, each with the math
     token's index: math reads as words, quantities and symbols as the text around it does."""
@@ -60,6 +76,7 @@ def expanded(tokens: list[Token]):
                 # a span that is only an exponent (`$ ^{{2}} $`) right after a unit is that unit's exponent
                 reading = "".join(_SUPERSCRIPTS[int(d)] for d in regex.findall(r"\d", t.text))
             read, used = list(reader.tokenize(reading, rules=reader_rules() | {"math_reading"})), 1
+            read = _degree_quantities(read)
             if (bound := _math_quantity(tokens, i, reading)) is not None:
                 read, used = bound
             if (used == 1 and len(read) == 1 and read[0].cls == SYM and read[0].canon in ("-", "+")

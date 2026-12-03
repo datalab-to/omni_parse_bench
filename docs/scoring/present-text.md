@@ -64,6 +64,12 @@ What the test ignores:
 | I | a symbol written in LaTeX, the gold a character | `¬p` | `$\neg p$` | pass | `text-math-negation` |
 | I | a relation written in LaTeX, the gold a character | `a≠b` | `$a \ne b$` | pass | `text-math-relation` |
 | I | words in `\mbox` in math | `x if y` | `$x\mbox{ if } y$` | pass | `text-math-words` |
+| I | a colon between two numbers in math (a time or a ratio) | `1:22` | `$1:22$` | pass | `text-math-colon` |
+| I | a degree sign written `^\circ`, a number after it | `09° 15` | `$09^\circ 15$` | pass | `text-math-degree` |
+| I | a range of digits inside `\text` in math | `x 12-34` | `$\text{x 12-34}$` | pass | `text-math-text-range` |
+| I | a unit's exponent in math is the one the text writes | `24 h−1` | `24 $h^{-1}$` | pass | `text-math-unit-exponent` |
+| I | a number inside `\( \)` is found as inside `$` | `r = −0.23` | `\( r = -0.23^b \)` | pass | `text-math-delimiters` |
+| I | a source line break between a number and its unit matches the gold's blank | `50 W/kg` | `<p>50\nW/kg</p>` | pass | `text-unit-line-break` |
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |
 | I | a raised decimal point without a leading zero | `·2480550383` | `.2480550383` | pass | `text-leading-middot` |
 | I | dashes glued to a number are a leader | `Revenue 5` | `Revenue -----5` | pass | `text-glued-dash` |
@@ -98,6 +104,10 @@ What it penalizes:
 |---|---|---|---|---|---|
 | P | a changed letter | `Total` | `Totel` | fail: `[chain] 'Total' not found within 0 edits at Words` | `text-changed` |
 | P | a negation left out of a page | `¬p` | `<p>p</p>` | fail | `text-math-negation-dropped` |
+| P | a changed digit in a math span's time | `1:22` | `$1:23$` | fail | `text-math-colon-changed` |
+| P | a changed exponent on a unit in math | `24 h−2` | `24 $h^{-1}$` | fail | `text-math-unit-exponent-changed` |
+| P | a `<br>` is a break, not the blank a unit binds across (W2a) | `10 kg` | `<p>10<br>kg</p>` | fail | `text-unit-br` |
+| P | a unit in the next block is no unit of the number | `10 kg` | `<p>10</p><p>kg</p>` | fail | `text-unit-block-break` |
 | P | more edits than `max_diffs` | `Total` (md 1) | `Tutel` | fail | `text-over-budget` |
 | P | each inserted letter is an edit | `lorem ipsum dolor sit amet` (md 2) | `lorem izpsum dolqor sit amjet` | fail | `text-inserted` |
 | P | a text at the edge of the page gets no extra edits | `lorem ipsum` (md 2) | `abc xxxem ipsum` | fail | `text-page-edge` |
@@ -292,8 +302,11 @@ The full rule is in [reader.md](reader.md#a-filled-comb-rule-comb_runs). The cas
 | I | a gold with the boxes against the joined date | `1 2 / 0 3 / 1 9 8 0` | `12/03/1980` | pass | `seg-date-gold` |
 | I | a phone number in boxes with a printed dash and brackets | `(555) 123-4567` | `(5 5 5) 1 2 3 - 4 5 6 7` | pass | `seg-phone` |
 | I | an amount with a printed comma between its boxes | `35,000` | `35 , 000` | pass | `seg-amount` |
+| I | a gold with a spaced comma meets any blank beside the comma | `878519 , 878520` | `878519, 878520` | pass | `seg-amount-spaced-gold` |
+| I | the same, no blank at all | `878519 , 878520` | `878519,878520` | pass | `seg-amount-spaced-none` |
 | I | a French amount: the thousands group keeps its space, the printed comma takes its own | `1 250,00` | `1 250 , 00` | pass | `seg-amount-group` |
 | P | a changed digit in a segmented field | `12/03/1980` | `12 / 03 / 1981` | fail | `seg-changed` |
+| P | a spaced comma gold still needs its digits | `878519 , 878520` | `878519, 878521` | fail | `seg-amount-spaced-changed` |
 | P | a list keeps its reading: a comma with no space before it is no box separator | `1,2,3` | `1, 2, 3` | fail | `seg-list` |
 | P | a spaced range keeps its reading | `10-20` | `10 - 20` | fail | `seg-range` |
 | P | words keep their spaces | `Total Due` | `TotalDue` | fail | `comb-words` |
