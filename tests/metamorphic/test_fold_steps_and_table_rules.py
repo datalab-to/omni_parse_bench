@@ -5,12 +5,13 @@ from __future__ import annotations
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
+import re
 import string
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from metamorphic.common import HOLDS, escaped, passes, relation
+from metamorphic.common import HOLDS, TEXT, answer_page, escaped, every_real_test, passes, relation
 from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import table_cells
@@ -860,20 +861,17 @@ def test_plain_text_written_as_inline_latex_is_the_text_it_renders():
         assert not reads(f"see {n}", f"see {paren}") and not reads(f"see {paren}", f"see {n}"), n
 
 
-def _on_every_claim(gold: str, inner: str, repeated: bool = True) -> bool | None:
+def _on_every_claim(gold: str, inner: str) -> bool | None:
     """The verdict of `gold` on a page that holds `inner`, for a present claim, an order claim (`gold`, then a
     word that follows it), a repeat claim of one copy and a table cell: True when all four pass, False when all
     four fail, None when they disagree (the relation then fails: present, order, repeat and table_cell read one
-    page the same way). `repeated=False` leaves the repeat claim out: it counts a page without its struck text
-    (a struck copy is no place of the claim), so it never counts a copy that only the struck word completes."""
+    page the same way)."""
     verdicts = [
         passes(text_test(gold), f"<p>{inner}</p>"),
         passes(text_claims.Order(gold, "Zed", 0), f"<p>{inner}</p><p>Zed</p>"),
         passes(repeat_runner.Repeat(text_claims.Text(gold, 0), 1), f"<p>{inner}</p>"),
         cell_passes(cell_test(gold), f"<table><tr><td>{inner}</td></tr></table>"),
     ]
-    if not repeated:
-        del verdicts[2]
     return verdicts[0] if len(set(verdicts)) == 1 else None
 
 
@@ -887,7 +885,7 @@ def test_a_raised_run_is_free_only_as_a_short_mark_or_an_interlined_correction()
     entry`, an interlined correction); any other raised run is page text, so `Smith and Jones` is not found in
     `Smith <sup>wrong text</sup> and Jones` or in `apples on the <sup>Dr Ju</sup> ninth of`, nor when the raised
     word is 13 characters, is two words, or does not follow a struck run. Present, order, repeat and table_cell
-    read it the same, but for a repeat claim, which counts the page without its struck text. [M312]
+    read it the same. [M312]
     Why it matters for a score: a long raised phrase is text the page wrote, not a mark; leaving it out of the
     match let a misread salutation stand inside a sentence, and an interlined correction is the one raised word
     the page prints beside the word it replaces."""
@@ -908,10 +906,10 @@ def test_a_raised_run_is_free_only_as_a_short_mark_or_an_interlined_correction()
     for word in ("tiny", "t", "smaller", "abcdefghijkl", "x" * 12, "Tiny"):
         for page in (f"this <del>little</del><sup>{word}</sup> entry", f"this <s>little</s> <sup>{word}</sup> entry",
                      f"this <strike>little</strike><sup>{word}</sup> entry"):
-            assert _on_every_claim(gold, page, repeated=False) is True, (word, page)
+            assert _on_every_claim(gold, page) is True, (word, page)
     for word in ("a" * 13, "two words", "tiny one", "abcdefghijklmn"):
         for page in (f"this <del>little</del><sup>{word}</sup> entry", f"this <s>little</s> <sup>{word}</sup> entry"):
-            assert _on_every_claim(gold, page, repeated=False) is False, (word, page)
+            assert _on_every_claim(gold, page) is False, (word, page)
     # not after a struck run, the same word of 4 to 12 characters is text
     for word in ("tiny", "smaller", "abcdefghijkl"):
         assert _on_every_claim(gold, f"this little <sup>{word}</sup> entry") is False, word
@@ -945,11 +943,125 @@ def test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters():
     over = lambda s: "".join(ch + "̶" for ch in s)
     assert _on_every_claim(gold, f"Smith {over('wrong')} and Jones") is True
     assert _on_every_claim(gold, f"Smith {over('wrong text that is long here')} and Jones") is False
-    # an absent claim: a long struck run is a reading the page prints, a short one is not
+    # an absent claim is the negation of present: a struck run the page prints is found, short or long
     absent = text_claims.Present(text_claims.Text("Smith wrong text and Jones too", 0), absent=True)
-    assert passes(absent, "<p>Smith <del>wrong text</del> and Jones too</p>")
+    assert not passes(absent, "<p>Smith <del>wrong text</del> and Jones too</p>")  # absent negates present
     long_run = "wrong text that is long here"
     absent_long = text_claims.Present(text_claims.Text(f"Smith {long_run} and Jones too", 0), absent=True)
     assert not passes(absent_long, f"<p>Smith <del>{long_run}</del> and Jones too</p>")
     # the gold may itself be the struck text, whatever its length
     assert passes(text_test(f"Smith {long_run} and Jones"), f"<p>Smith <del>{long_run}</del> and Jones</p>")
+
+
+# ------------------------------------------------------------------------- every claim reads the page alike
+
+# Pairs where the page holds more than the gold (`the Art-Surgeon was here` for `Surgeon was`): a cell is its
+# whole text, so a table cell for the gold is not asked of them. OPEN: pairs where the cell reads differently
+# from present (a block break before a unit passes in a cell, a split currency sign and a number inside a
+# quantity fail in one), reported, not asserted.
+_CELL_FRAGMENTS: set[tuple[str, str]] = set()
+_CELL_OPEN = {("10 kg", "<p>10</p><p>kg</p>"), ("$ 422,091", "<p>$</p><p>422,091</p>")}
+
+
+def claim_verdicts(gold: str, page: str) -> dict[str, bool]:
+    """What each claim family says of `gold` on the page `page` (html): `present` finds it, `repeat` counts at
+    least one copy, `order` finds it as a `before` text before a trivial `after`; for a gold that is a bare
+    number, a number claim too."""
+    out = {
+        "present": passes(text_test(gold), page),
+        "repeat": not passes(repeat_runner.Repeat(text_claims.Text(gold, 0), 0), page),
+        "order": passes(text_claims.Order(gold, "Zed", 0), f"{page}<p>Zed</p>"),
+        # absent is the negation of present
+        "absent": not passes(text_claims.Present(text_claims.Text(gold, 0), absent=True), page),
+    }
+    if (gold, page) not in _CELL_FRAGMENTS:
+        out["table_cell"] = cell_passes(cell_test(gold), f"<table><tr><td>{page}</td></tr></table>")
+    if re.fullmatch(r"[-+]?\d[\d,. ]*\d|\d", gold):
+        out["number"] = passes(text_claims.Present(text_claims.Number(gold)), page)
+        out["repeat_number"] = not passes(repeat_runner.Repeat(text_claims.Number(gold), 0), page)
+    return out
+
+
+def _strike(tag: str, run: str) -> str:
+    return f"<{tag}>{run}</{tag}>"
+
+
+_ALIKE: list[tuple[str, str]] = []
+for _t in ("del", "s", "strike"):
+    for _run in ("wrong", "wrong text", "wrong text that is long here", "x" * 21, "abcdefghij klmnopqrs"):
+        _ALIKE += [("Smith and Jones", f"Smith {_strike(_t, _run)} and Jones"),
+                   (f"Smith {_run} and Jones", f"Smith {_strike(_t, _run)} and Jones"),
+                   ("Smith and Jones", f"Smith{_strike(_t, _run)} and Jones"),
+                   ("Smith and Jones", f"{_strike(_t, _run)}{_strike(_t, 'again')} Smith and Jones")]
+for _w in ("tiny", "t", "abcdefghijkl", "abcdefghijklm", "two words"):
+    for _g in ("this little entry", "this tiny entry", "this entry", f"this {_w} entry"):
+        _ALIKE += [(_g, f"this <del>little</del><sup>{_w}</sup> entry"),
+                   (_g, f"this <s>little</s> <sup>{_w}</sup> entry"),
+                   (_g, f"this little <sup>{_w}</sup> entry"), (_g, f"this little <sub>{_w}</sub> entry")]
+for _m in ("1", "abc", "abcd", "wrong text", "A.B", "12"):
+    for _p in (f"Smith<sup>{_m}</sup> and Jones", f"Smith <sup>{_m}</sup> and Jones",
+               f"Smith<sub>{_m}</sub> and Jones", f"Smith <sub>{_m}</sub> and Jones"):
+        _ALIKE += [("Smith and Jones", _p), (f"Smith{_m} and Jones", _p), (f"Smith {_m} and Jones", _p)]
+_ALIKE += [("(n = 15)", "($ n=15 $)"), ("(n = 15)", "($ n=16 $)"), ("p < 0.05", "$p < 0.05 $"),
+           ("on 15th June", "on 15$ ^{th} $ June"), ("on 15th June", "on 15$ ^{st} $ June"),
+           ("Line Regulation", "Line ..... Regulation"), ("Line Regulation", "Line … Regulation"),
+           ("Line Regulation", "Line .. Regulation"), ("Line Regulation", "Line Regulation ....."),
+           ("Line Regulation", "Line.....Regulation"), ("LineRegulation", "Line ..... Regulation"),
+           ("AB 12 14 CD", "<p>AB 12</p><p>14 CD</p>"), ("AB 1214 CD", "<p>AB 12</p><p>14 CD</p>"),
+           ("AB 12 14 CD", "AB 12<br>14 CD"), ("10 kg", "<p>10</p><p>kg</p>"),
+           ("$ 422,091", "<table><tr><td>$</td><td>422,091</td></tr></table>"),
+           ("$422,091", "<table><tr><td>$</td><td>422,091</td></tr></table>"),
+           ("$ 422,091", "<p>$</p><p>422,091</p>"), ("$ 422,091", "<p>$<br>422,091</p>"),
+           ("11 Further", "⑪ Further"), ("⑪ Further", "11 Further"), ("12 Further", "⑪ Further"),
+           ("Surgeon was", "the Art-Surgeon was here"), ("toxic here", "it is non-toxic here"),
+           ("Direktur Politeknik", "U-Direktur Politeknik"), ("Report was", "ABC-Report was"),
+           ("Surgeon", "Art-Surgeons"), ("compose peace", "to compose peace- makers"),
+           ("677", "$677"), ("150", "USD 150 billion"), ("12", "12 kg"), ("12", "12.5 kg"), ("12", "12%"),
+           ("677", "$6770"), ("677", "x677kg"), ("1,240", "1,240¹"), ("12", "1<sup>2</sup>"),
+           ("Name 1", "Name <sup>1</sup>"), ("Name 1", "Name <sup>2</sup>")]
+_ALIKE = [(g, f"<p>{p}</p>" if not p.startswith("<") else p) for g, p in _ALIKE]
+_CELL_FRAGMENTS.update(
+    (g, p) for g, p in _ALIKE
+    if g in ("Surgeon was", "Direktur Politeknik", "Report was", "677", "150", "12", "1,240", "toxic here")
+    or p.startswith(("<del>", "<s>", "<strike>"))
+    or (g == "$ 422,091" and p.startswith("<table"))
+)
+_CELL_FRAGMENTS.update(_CELL_OPEN)
+
+
+@relation(HOLDS, domain=f"{len(_ALIKE)} (gold, page) pairs drawn from every optional reading: struck runs within and "
+                        "beyond the cap, raised and lowered runs, interlined corrections, inline math, interior and "
+                        "trailing leaders, block breaks between numbers, a currency sign split from its number, "
+                        "enclosed numerals, hyphen edges, a number inside a quantity")
+def test_every_claim_reads_the_page_alike():
+    """For a gold text and a page, `present` finds the text if and only if `repeat` counts at least one copy and
+    `order` finds it as a `before` text with a trivial `after`, an `absent` claim on it fails (absent is the
+    negation of present), and a table cell that is the text holds it; for a gold that is a bare number, a number
+    claim (`present` and `repeat`) agrees too. Relation locators of a cell are not part of it. [M314]
+    Why it matters for a score: one page read one way: a claim family that reads an optional reading (a struck
+    run, a raised run, a leader, a break) differently from the others scores the same output two ways."""
+    bad = []
+    for gold, page in _ALIKE:
+        v = claim_verdicts(gold, page)
+        if len(set(v.values())) != 1:
+            bad.append((gold, page, v))
+    assert not bad, f"{len(bad)} disagreements: {bad[:8]}"
+
+
+@every_real_test({"M314": "present tests"}, note="every real text test's answer page, bare and with struck and raised runs around it")
+def test_every_real_text_test_reads_alike_in_every_claim_family():
+    """On the answer page of every real text test, bare and with a struck run and a raised run written around
+    it, `present`, `repeat` and `order` agree on the test's text, and a number claim agrees for a bare number.
+    [M314]
+    Why it matters for a score: as above, over the dataset's own strings."""
+    bad = []
+    for t in TEXT:
+        if t.params.absent:
+            continue
+        page = answer_page(t.params)
+        for variant in (page, f"<p><s>zz</s></p>{page}<p><del>qq 9</del><sup>x</sup></p>",
+                        f"<p>zz<sup>abcd efg</sup></p>{page}"):
+            v = claim_verdicts(t.params.content.text, variant)
+            if len(set(v.values())) != 1:
+                bad.append((t.id, v))
+    assert not bad, f"{len(bad)} disagreements: {bad[:6]}"

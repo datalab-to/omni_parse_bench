@@ -33,9 +33,20 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
     text = t.content.number if isinstance(t.content, Number) else t.content.text
     point = chain.CASED if isinstance(t.content, Text) and t.content.exact_case else chain.WORDS
     gold, out = chain.tokens_of_gold(text), chain.tokens_of_output(v.html)
-    out = chain.unstruck(out) or out  # a struck copy is no place of the claim: the page without it is counted
     rules = claim_rules(text, isinstance(t.content, Number))
-    windows = sorted(chain.windows(gold, out, point, 0, rules=rules), key=lambda w: (w.first, w.last))
+    # the page is read as `present` reads it (as it is, and without its struck runs within the cap); a copy
+    # written only in struck text is no place of the claim, unless the whole page is struck
+    def struck(t) -> bool:
+        return t.cls in (reader.SPACE, reader.BREAK) or chain._struck(t)
+
+    whole = all(struck(t) for t in out)
+    windows = sorted(
+        (
+            w for w in chain.windows(gold, out, point, 0, rules=rules)
+            if whole or not all(struck(t) for t in out[w.first:w.last + 1])
+        ),
+        key=lambda w: (w.first, w.last),
+    )
     count, end = 0, -1
     for window in windows:
         if window.first > end:

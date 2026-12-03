@@ -1,7 +1,8 @@
 """Struck-through text is optional in every text-family test (Hunter, 2026-12-02): text inside `<s>`,
 `<strike>`, `<del>` or written with a strike overlay (U+0335, U+0336) may be present or absent in the output.
 A gold `Name: Ann Lee` passes `Name: <s>Ann Le</s> Ann Lee` and `Name: Ann Lee`; a gold that holds the
-struck text passes an output with it. A struck copy is no copy for an absent or a repeat test. The format
+struck text passes an output with it. A copy written only in struck text is no copy for a repeat test,
+and absent negates present. The format
 family still tests the strike as a mark."""
 
 import pytest
@@ -47,13 +48,14 @@ def test_a_page_that_only_strikes_the_claim_does_not_hold_it_unless_the_gold_wri
     assert present("Ann Lee", "<p><s>Ann Lee</s></p>")
 
 
-def test_absent_does_not_see_a_struck_copy():
+def test_absent_is_the_negation_of_present_so_it_sees_a_struck_copy():
+    # Hunter 2026-12-03: absent reads the page as present does, so a struck copy the page prints is found
     t = text_claims.Present(text_claims.Text("Ann Lee at 12 Main Street", 0), absent=True)
     assert runners.present(t, views.html("<p>Ann Lee at 12 Main Street</p>"))[0] is False
-    # a struck run of at most two words and 20 characters is no copy (Hunter 2026-12-03); a longer one is text
-    assert runners.present(t, views.html("<p>Ann Lee at 12 <s>Main Street</s> Bob</p>"))[0] is True
+    assert runners.present(t, views.html("<p>Ann Lee at 12 <s>Main Street</s> Bob</p>"))[0] is False
     assert runners.present(t, views.html("<p><s>Ann Lee at 12 Main Street</s> Bob</p>"))[0] is False
-    assert runners.present(t, views.html("<p>A̶n̶n̶ Lee at 12 Main Street</p>"))[0] is True
+    assert runners.present(t, views.html("<p>A̶n̶n̶ Lee at 12 Main Street</p>"))[0] is False
+    assert runners.present(t, views.html("<p>Ann Lee at 12 Main</p>"))[0] is True
 
 
 def test_repeat_counts_the_page_without_its_struck_copies():

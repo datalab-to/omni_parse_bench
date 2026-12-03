@@ -122,8 +122,8 @@ def absent(t: Present, v: views.Html) -> Mark:
     output with its images left out, wherever the output writes it (a duplicate, a table, markdown), within
     its `max_diffs` edits. An image description is not read: a figure's alt may say what it likes. See
     docs/scoring/present-absent.md."""
-    # struck-through text is crossed out: a copy there is not a reading the page prints
-    ok, _ = found(t.content, _visible(v), bare=True)
+    # absent is the negation of present: the page is read as `present` reads it, struck text included
+    ok, _ = found(t.content, _visible(v))
     return _mark(not ok, f"{t.content.text[:60]!r} found, a reading the page does not print")
 
 

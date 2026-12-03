@@ -46,7 +46,7 @@ def test_inserting_struck_text_anywhere_never_turns_a_text_pass_into_a_fail(word
     if first != second:
         assert passes(text_claims.Order(first, second, 0), f"<p>{first}</p><p>{struck_at(words[half:], 0, junk, tag)}</p>")
     absent = text_claims.Present(text_claims.Text("zz qq " + text, 0), absent=True)
-    assert passes(absent, f"<p>{tag.format('zz qq')} {text}</p>")
+    assert not passes(absent, f"<p>{tag.format('zz qq')} {text}</p>")  # absent is the negation of present
     if len(words) == 2 and len(text) <= 20:  # a struck copy is no copy only within the cap (M313)
         once = repeat.Repeat(text_claims.Text(text, 0), 1)
         assert passes(once, f"<p>{text}</p><p>{tag.format(text)}</p>")
