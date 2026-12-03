@@ -145,7 +145,7 @@ TABLES = [
         folds("fold-middot", "a middle dot between digits is a decimal point; `⋅` is not", "2·3 2⋅3", "2.3 2⋅3"),
         folds("fold-middot-leading", "a leading raised decimal folds unless a letter, digit or closing bracket comes before it", "(·5) £·5 p<·05 (a)·1 A·1", "(.5) £.5 p<.05 (a)·1 a·1"),
         folds("fold-case", "case is folded, but no letter is changed into others", "STRASSE straße Α", "strasse straße α"),
-        folds("fold-greek", "a Greek look-alike inside a word with an ASCII Latin letter is that letter; an all-Greek word is kept", "NFκB ΝΟΡ Στρας", "nfkb νορ στρας"),
+        folds("fold-greek", "a Greek look-alike inside a word that is at least half ASCII Latin is that letter; a Greek word is kept", "NFκB ΝΟΡ Στρας", "nfkb νορ στρας"),
         folds("fold-tatweel", "the Arabic tatweel is removed", "كـتـاب", "كتاب"),
         folds("fold-kept", "kept apart: diacritics, punctuation, currency, `**`", "naïve Mr. $5.00 **x**", "naïve mr. $5.00 **x**"),
     ),

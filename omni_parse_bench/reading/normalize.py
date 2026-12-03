@@ -269,7 +269,7 @@ _LATIN_WORD = re.compile(r"[^\W\d_]+")
 
 
 def greek_in_latin(s: str) -> str:
-    """The Greek look-alikes of every word that also holds an ASCII Latin letter read as that letter."""
+    """The Greek look-alikes of every word whose letters are at least half ASCII Latin read as that letter."""
     if s.isascii():
         return s
     return _LATIN_WORD.sub(lambda m: m[0].translate(_GREEK_LOOKALIKE) if _mostly_latin(m[0]) else m[0], s)
