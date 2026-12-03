@@ -50,9 +50,12 @@ def test_case_with_a_budget_is_refused_at_cased():
 @pytest.mark.parametrize(
     "gold, html, want",
     [
-        ("45", "<p>45%</p>", False),
+        ("45", "<p>45%</p>", True),  # (was False): the number part of a quantity (number_in_qty)
+        ("45%", "<p>45</p>", False),
         ("$45", "<p>45</p>", False),
-        ("45", "<p>$45</p>", False),
+        ("45", "<p>$45</p>", True),  # (was False)
+        ("45", "<p>$450</p>", False),
+        ("45", "<p>4.5%</p>", False),
         ("10-12", "<p>10-12</p>", True),
         ("-5", "<p>x-5</p>", False),
         ("5", "<p>x-5</p>", True),

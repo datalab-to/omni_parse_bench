@@ -26,8 +26,10 @@ def test_a_unit_before_a_word_that_is_not_a_unit_chain_still_binds(page, unit):
 
 @pytest.mark.parametrize("page, bare", [("428 ml min1", "428"), ("0.05 ml min1", "0.05"), ("428 kg min1", "428")])
 @pytest.mark.parametrize("k", [0, 1])
-def test_the_number_is_no_bare_witness_inside_a_bound_quantity(page, bare, k):
-    assert not present(bare, page, k)
+def test_the_number_is_a_witness_in_the_number_part_of_a_bound_quantity(page, bare, k):
+    # (was: no witness) a bare number is found in the number part of a quantity with a unit (number_in_qty), never inside a longer number
+    assert present(bare, page, k)
+    assert not present(bare + "0", page, k)
 
 
 @pytest.mark.parametrize("page", ["5 m away", "5 s later", "4.8 at home"])

@@ -583,10 +583,9 @@ def test_a_number_test_reads_a_raised_dot_like_a_full_stop(whole, fraction, open
     # Given a number written with a decimal point and the pages that write the point raised and flat
     # When the tests run; Then the whole number passes on the raised page, and the digits alone agree
     n = text_claims.Present(text_claims.Number(f"{whole}.{fraction}"))
-    # (a currency sign before the number is part of the quantity, which is matched whole: law `qty_atomic`,
-    # present-number.md case num-currency, so `£0·0` fails a test for `0.0` as `£0.0` does)
-    assert passes(n, f"<p>{escaped(opening)}{whole}·{fraction}</p>") == (opening != "£")
-    assert passes(n, f"<p>{escaped(opening)}{whole}.{fraction}</p>") == (opening != "£")
+    # (a currency sign before the number is no matter: law `number_in_qty`, case num-qty-currency)
+    assert passes(n, f"<p>{escaped(opening)}{whole}·{fraction}</p>")
+    assert passes(n, f"<p>{escaped(opening)}{whole}.{fraction}</p>")
     d = text_claims.Present(text_claims.Number(fraction))
     assert passes(d, f"<p>{escaped(opening)}·{fraction}</p>") == passes(
         d, f"<p>{escaped(opening)}.{fraction}</p>"

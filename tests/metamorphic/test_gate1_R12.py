@@ -1,6 +1,6 @@
 # ruff: noqa: E501
 """Gate 1, row R12: a recognized unit or % right after a number, glued or one space/NBSP, is part of the
-quantity: a bare gold `4.8` fails on `4.8%`, `4.8 %`, `4.8kg`, `4.8 kg`, passes before prose or punctuation (`4.8 in stock`).
+quantity: a bare gold `4.8` is the number part of `4.8%`, `4.8 %`, `4.8kg`, `4.8 kg` for `present` (number_in_qty, M302; `order` keeps the quantity whole), and passes before prose or punctuation (`4.8 in stock`).
 Ambiguous unit words (in, s, m) bind only in approved context: not asserted here. The
 cases are built from the rule (both directions, k0/k1, Text/Cased/Words, present/absent/order, the number arg, mixed scripts)."""
 import pytest
@@ -17,21 +17,22 @@ PROSE = ["4.8 in stock", "4.8, then", "4.8.", "4.8 and 5", "4.8 пользова
 
 @pytest.mark.parametrize("out", UNITED)
 @pytest.mark.parametrize("point", ["text", "cased", "words"])
-def test_gate1_R12_a_bare_gold_number_fails_on_a_quantity_with_a_unit(out, point):
-    assert not at("4.8", para(out), point)
+def test_gate1_R12_a_bare_gold_number_is_found_in_the_number_part_of_a_quantity_with_a_unit(out, point):
+    # (was: fails, superseded by number_in_qty, M302)
+    assert at("4.8", para(out), point)
 
 
 @pytest.mark.parametrize("out", UNITED)
 @pytest.mark.parametrize("k", [0, 1])
-def test_gate1_R12_present_and_order_fail_too(out, k):
-    assert not present("4.8", para(out), k)
+def test_gate1_R12_present_finds_it_and_order_keeps_the_quantity_whole(out, k):
+    assert present("4.8", para(out), k)
     assert not order("4.8", "zzzz", f"{para(out)}<p>zzzz</p>", k)
     assert not order("zzzz", "4.8", f"<p>zzzz</p>{para(out)}", k)
 
 
 @pytest.mark.parametrize("out", UNITED)
-def test_gate1_R12_the_number_arg_fails_too(out):
-    assert not number("4.8", para(out))
+def test_gate1_R12_the_number_arg_finds_it_too(out):
+    assert number("4.8", para(out))
 
 
 @pytest.mark.parametrize("out", PROSE)

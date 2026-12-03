@@ -111,7 +111,7 @@ text-spacing	fail	[chain] 'Total Due' not found within 0 edits at Words
 text-exact-case-alt	fail	[chain] 'Total' not found within 0 edits at Cased
 text-longer-word	fail	[word_edges] 'Total' not found within 0 edits at Words
 text-letter-beside	fail	[word_edges] '4.8' not found within 0 edits at Words
-text-currency-extra	fail	[chain] '5.00' not found within 0 edits at Words
+text-currency-extra	pass
 text-alt	fail	[chain] 'Total' not found within 0 edits at Words
 text-sup-unit	fail	[quantity_spec] 'area in m is' not found within 0 edits at Words
 text-budget-unit	fail	[qty_atomic] 'Rate 5%' not found within 1 edits at Words
@@ -123,7 +123,7 @@ edge-plus	fail	[chain] '4.8' not found within 0 edits at Words
 edge-separator	fail	[chain] '4.8' not found within 0 edits at Words
 edge-one-clean	pass
 edge-hyphen	pass
-edge-paren	fail	[chain] '4.8' not found within 0 edits at Words
+edge-paren	pass
 edge-end-digit	fail	[word_edges] 'x1' not found within 0 edits at Words
 edge-end-letter	fail	[word_edges] 'x1' not found within 0 edits at Words
 edge-squeeze-glued	fail	[chain] '1 2' not found within 0 edits at Words
@@ -321,9 +321,33 @@ num-parens-negative	fail	[chain] '-4.8' not found within 0 edits at Words
 num-word-sign	fail	[qty_atomic] '-19' not found within 0 edits at Words
 num-split	fail	[chain] '1,240' not found within 0 edits at Words
 num-script	fail	[chain] '42' not found within 0 edits at Words
-num-currency	fail	[chain] '1,240.00' not found within 0 edits at Words
 num-letters	fail	[word_edges] '123' not found within 0 edits at Words
-num-percent-extra	fail	[chain] '4.8' not found within 0 edits at Words
+## number-in-quantity
+num-qty-currency	pass
+num-qty-currency-grouped	pass
+num-qty-currency-decimals	pass
+num-qty-currency-space	pass
+num-qty-currency-code	pass
+num-qty-currency-after	pass
+num-qty-euro	pass
+num-qty-percent	pass
+num-qty-unit	pass
+num-qty-unit-after-pm	pass
+num-qty-cell	pass
+num-qty-comma-lost	fail	[chain] '5.477.500,' not found within 0 edits at Words
+num-qty-longer-after	fail	[chain] '677' not found within 0 edits at Words
+num-qty-longer-before	fail	[chain] '677' not found within 0 edits at Words
+num-qty-fraction	fail	[chain] '677' not found within 0 edits at Words
+num-qty-fraction-before	fail	[chain] '677' not found within 0 edits at Words
+num-qty-other-currency	fail	[chain] '677' not found within 0 edits at Words
+num-qty-group-before	fail	[chain] '150' not found within 0 edits at Words
+num-qty-group-after	fail	[chain] '150' not found within 0 edits at Words
+num-qty-decimal-longer	fail	[chain] '0.178' not found within 0 edits at Words
+num-qty-decimal-unit	fail	[chain] '12' not found within 0 edits at Words
+num-qty-letters	fail	[word_edges] '12' not found within 0 edits at Words
+num-qty-minus	fail	[chain] '12' not found within 0 edits at Words
+num-qty-plus	fail	[chain] '12' not found within 0 edits at Words
+num-qty-gold-sign	fail	[chain] '-4.8' not found within 0 edits at Words
 ## latex-ignored
 tex-display	pass
 tex-delimiters	pass

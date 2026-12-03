@@ -48,8 +48,10 @@ def test_gate1_v15_D6_a_gold_superscript_mark_is_protected(point, k):
 
 # D13: an ISO 4217 code glued or one space before a number is a Currency; a bare number fails on it
 @pytest.mark.parametrize("out", ["ZAR45,414", "ZAR 45,414", "USD45,414", "EUR 45,414"])
-def test_gate1_v15_D13_a_bare_number_fails_on_an_iso_currency_quantity(out):
-    assert fails_everywhere("45,414", out)
+def test_gate1_v15_D13_a_bare_number_is_found_in_an_iso_currency_quantity(out):
+    # (was: fails everywhere, superseded by number_in_qty, M302)
+    assert present("45,414", para(out)) and at("45,414", para(out), "words")
+    assert not present("45,41", para(out))
 
 
 @pytest.mark.parametrize("gold, out", [("ZAR45,414", "ZAR 45,414"), ("ZAR 45,414", "ZAR45,414")])
@@ -80,9 +82,9 @@ def test_gate1_v15_D16_a_unit_chain_exposes_a_signed_exponent():
 
 # D17: a currency symbol glued or one space after a number also binds; equal to the prefix form at Cased/Words
 @pytest.mark.parametrize("out", ["8€", "8 €", "45 $"])
-def test_gate1_v15_D17_a_bare_number_fails_on_a_suffix_currency(out):
+def test_gate1_v15_D17_a_bare_number_is_found_in_a_suffix_currency_quantity(out):
     claim = out.split()[0].rstrip("€")
-    assert fails_everywhere(claim, out)
+    assert present(claim, para(out)) and at(claim, para(out), "words")  # (was: fails everywhere, M302)
 
 
 @pytest.mark.parametrize("gold, out", [("8€", "8 €"), ("8 €", "8€"), ("8€", "€8"), ("€8", "8€"), ("45 $", "$45"), ("$45", "45 $")])

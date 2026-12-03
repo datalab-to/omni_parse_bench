@@ -36,7 +36,7 @@ from omni_parse_bench.chain.search import _gone, _Rows
 
 PINS = Path(__file__).resolve().parent / "chain_characterisation_full_pins.json"
 KINDS = "cqdnesbwmluyxpzgk"
-_COSTLESS = ("tok", "group")  # no cost function reads these
+_COSTLESS = ("tok", "group", "num_edge")  # no cost function reads these (`num_edge` only moves window edges)
 _SIDE_CAP = 12  # substitutions kept per (gold kind, output kind) bucket
 _SAME_SYM_CAP = 6  # same-symbol output shapes priced against each gold shape
 
@@ -84,7 +84,7 @@ def _row_cells(texts: list[str], html_in: str, shapes: dict[str, set]) -> str:
 
 
 _KEPT = [f for f in Cell._fields if f not in _COSTLESS]
-_FILL = {"tok": 0, "group": 0}
+_FILL = {"tok": 0, "group": 0, "num_edge": 0}
 
 
 def _cell(shape: tuple) -> Cell:

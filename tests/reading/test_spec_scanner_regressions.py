@@ -1321,10 +1321,12 @@ _BLANKS = ["", " ", " ", " "]
 @pytest.mark.parametrize("cur", ["€", "£"])
 @pytest.mark.parametrize("blank", _BLANKS)
 @pytest.mark.parametrize("gold, out", [("10", "$10${b}{c}"), ("$10$", "10{b}{c}"), ("10", "10{b}{c}")])
-def test_d17_a_bare_number_is_not_found_in_a_quantity_whose_currency_binds_after_it(
+def test_d17_a_bare_number_is_found_only_as_the_number_part_of_a_quantity_whose_currency_binds_after_it(
     gold, out, blank, cur, point, k,
 ):
-    assert not found(gold, out.format(b=blank, c=cur), point, k)
+    # a bare number gold is the number part of the quantity (number_in_qty); a math-wrapped gold on a math-wrapped
+    # page keeps the quantity whole
+    assert found(gold, out.format(b=blank, c=cur), point, k) is (gold == "10" or out.startswith("10"))
 
 
 @pytest.mark.parametrize("cur", ["€", "£"])
@@ -1394,7 +1396,7 @@ def test_d17_a_source_newline_between_a_number_and_a_currency_binds_like_a_blank
         assert chain.match(chain.tokens_of_gold(gold), _page(h), "Words", 0) == chain.match(
             chain.tokens_of_gold(gold), _page(blank), "Words", 0,
         )
-    assert not chain.match(chain.tokens_of_gold("10"), _page(h), "Words", 0)
+    assert chain.match(chain.tokens_of_gold("10"), _page(h), "Words", 0)  # the number part (number_in_qty)
     assert chain.match(chain.tokens_of_gold("10 €"), _page(h), "Words", 0)
 
 
@@ -1409,8 +1411,9 @@ def test_d17_a_table_cell_boundary_binds_nothing_for_math_and_text():
 @pytest.mark.parametrize("num", ["$10$", "10"])
 def test_d17_an_ordinary_blank_still_binds(num, blank):
     page = _page(f"<p>{num}{blank}€</p>")
-    assert not chain.match(chain.tokens_of_gold("10"), page, "Words", 0)
+    assert chain.match(chain.tokens_of_gold("10"), page, "Words", 0)  # the number part (number_in_qty)
     assert chain.match(chain.tokens_of_gold("10 €"), page, "Words", 0)
+    assert not chain.match(chain.tokens_of_gold("10 £"), page, "Words", 0)
 
 
 # the enclosed alphanumerics U+2460-24FF stay out of NFKC, one reading everywhere

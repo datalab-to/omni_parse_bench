@@ -55,6 +55,7 @@ CHAIN_RULES = (
     "space_charged_words",
     "window_edges",
     "group_seam",
+    "number_in_qty",
 )
 
 
@@ -176,6 +177,10 @@ class Cell(NamedTuple):
     # a raised digit the page sets apart from a plain digit: after a blank (`Name <sup>1</sup>`) or touching a
     # Mark. It never equals a plain digit; `cost` lets it meet only the same raised digit or a gold's glyph
     apart: bool = False
+    # the number part of a quantity that also carries a currency sign, a unit or a percent sign: bit 1 on its
+    # first cell, bit 2 on its last (`$677`, `12 kg`, `12%`). Only a bare number gold reads it
+    # (`number_in_qty`, `_open_number_edges`); a signed number carries none
+    num_edge: int = 0
 
 
 class CellContext(NamedTuple):

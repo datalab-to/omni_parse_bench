@@ -146,7 +146,7 @@ What it penalizes:
 | P | with `exact_case`, the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` (exact case) | `<img alt='Total'>` | fail | `text-exact-case-alt` |
 | P | a longer word holds the string: a word is matched whole (law: word_edges) | `Total` | `Totally` | fail | `text-longer-word` |
 | P | a letter glued to a number makes one word (law: glue_edges) | `4.8` | `a4.8` | fail | `text-letter-beside` |
-| P | a currency sign the gold lacks: a quantity is matched whole (law: qty_atomic) | `5.00` | `$5.00` | fail | `text-currency-extra` |
+| I | a gold that is a bare number is found in the number part of a quantity (law: number_in_qty) | `5.00` | `$5.00` | pass | `text-currency-extra` |
 | P | the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` | `<img alt='Total'>` | fail | `text-alt` |
 | P | a superscript digit after a unit is its exponent (law: quantity_spec §2.5) | `area in m is` | `<p>area in m<sup>2</sup> is</p>` | fail | `text-sup-unit` |
 | P | a unit changed within the budget: units are exact (law: qty_atomic) | `Rate 5%` (md 1) | `Rate 5‰` | fail | `text-budget-unit` |
@@ -156,7 +156,9 @@ What it penalizes:
 
 A gold that starts (or ends) with a digit is not found inside a longer number: a window starts and ends at token
 edges, and a number with its sign, separators, currency, percent sign or glued unit is one token, so `40` is not
-found in `400`. One clean copy anywhere is enough.
+found in `400`. A gold that is just a bare number is found in the number part of a quantity with a currency sign,
+a percent sign or a unit (`4.8` in `(4.8%).`, `5.00` in `$5.00`; rule `number_in_qty`,
+[present-number.md](present-number.md#a-number-inside-a-quantity-rule-number_in_qty)). One clean copy anywhere is enough.
 
 <!-- cases:text-digit-edge -->
 | | difference | gold | output | verdict | case |
@@ -168,7 +170,7 @@ found in `400`. One clean copy anywhere is enough.
 | P | a separator and a digit after | `4.8` | `4.8.5` | fail | `edge-separator` |
 | I | one clean copy is enough | `4.8` | `-4.8 and 4.8` | pass | `edge-one-clean` |
 | I | a hyphen after a letter or digit is not a sign | `4.8` | `12-4.8` | pass | `edge-hyphen` |
-| P | parentheses and a full stop are free, but a percent sign is part of the quantity (law: qty_atomic) | `4.8` | `(4.8%).` | fail | `edge-paren` |
+| I | parentheses, a percent sign and a full stop around a bare number gold (law: number_in_qty) | `4.8` | `(4.8%).` | pass | `edge-paren` |
 | P | a gold ending in a digit is guarded at that end | `x1` | `x12` | fail | `edge-end-digit` |
 | P | a gold ending in a letter is not either: `x1y` is one word (law: word_edges) | `x1` | `x1y` | fail | `edge-end-letter` |
 | P | spacing removed, then judged on the spaced text | `1 2` | `123` | fail | `edge-squeeze-glued` |

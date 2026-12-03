@@ -238,7 +238,7 @@ def test_a_letter_after_a_units_first_letter_is_an_ordinary_insertion(gold, out)
         assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
 
 
-@pytest.mark.parametrize("gold, out", [("5", "5m"), ("pay 5 now", "pay 5m now")])
+@pytest.mark.parametrize("gold, out", [("5", "x5m"), ("pay 5 now", "pay 5m now")])
 def test_a_letter_glued_to_the_number_still_fails_every_k(gold, out):
     assert not any(ok(gold, f"<p>{out}</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
 

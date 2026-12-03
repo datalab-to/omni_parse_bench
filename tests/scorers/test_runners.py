@@ -146,9 +146,10 @@ def test_a_squeezed_match_is_not_glued_to_the_digits_around_it(needle, text, pas
 
 def test_a_number_is_strict_on_digits_and_separators():
     v = html("<p>total 1 234 567,89 EUR and 1,234,567.89 USD</p>")
-    # An ISO currency code binds to the number as its unit, so `1,234,567.89 USD` is one Quantity and no copy of the
-    # Number (qty_atomic, docs/scoring/chain.md)
-    assert not text_claims.found(text_claims.Number("1,234,567.89"), v)[0]
+    # An ISO currency code binds to the number as its unit, so `1,234,567.89 USD` is one Quantity; a bare number is
+    # found in its number part (number_in_qty, docs/scoring/present-number.md)
+    assert text_claims.found(text_claims.Number("1,234,567.89"), v)[0]
+    assert not text_claims.found(text_claims.Number("1,234,567.89"), html("<p>total 1,234,567.891 USD</p>"))[0]
     assert text_claims.found(text_claims.Number("1,234,567.89"), html("<p>total 1,234,567.89 and more</p>"))[0]
     assert not text_claims.found(text_claims.Number("1,234,567.80"), v)[0]
     assert not text_claims.found(text_claims.Number("1,234,567.89"), html("<p>total 1 234 567,89 EUR</p>"))[0]
@@ -168,8 +169,9 @@ def test_a_number_is_strict_on_digits_and_separators():
     ("8.455", "18.455", False),
     ("8.455", "8.4551", False),
     ("-4.8%", "(\u20134.8 %)", True),
-    # qty_atomic (R17): a currency sign is part of the quantity, so `$1,240.00` is another quantity (docs: num-currency)
-    ("1,240.00", "$1,240.00", False),
+    # number_in_qty: a bare number is found in the number part of a quantity (docs: num-qty-currency-decimals)
+    ("1,240.00", "$1,240.00", True),
+    ("1,240.00", "$1,240.001", False),
 ])
 def test_a_number_matches_separators_as_the_gold_writes_them(gold, text, passes):
     assert R.VALID["present"][0](text_claims.Present(text_claims.Number(gold)))

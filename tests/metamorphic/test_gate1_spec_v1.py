@@ -15,10 +15,16 @@ def fails_everywhere(gold, out):
 
 
 # §5 `4.8` rows (R12/R19/U1/U5): a bare number fails on a qualified or longer quantity, passes before prose and a final dot
-@pytest.mark.parametrize("out", ["4.8 %", "4.8kg", "$4.8", "4.80", "4.8%", "4.80 in stock"])
-def test_gate1_spec_a_bare_number_fails_on_a_longer_or_qualified_quantity(out):
+@pytest.mark.parametrize("out", ["4.80", "4.80 in stock", "14.8 kg", "$4.85"])
+def test_gate1_spec_a_bare_number_fails_on_a_longer_quantity(out):
     assert fails_everywhere("4.8", out)
     assert not number("4.8", para(out))
+
+
+@pytest.mark.parametrize("out", ["4.8 %", "4.8kg", "$4.8", "4.8%"])
+def test_gate1_spec_a_bare_number_is_found_in_a_qualified_quantity(out):
+    # (was: fails, superseded by number_in_qty, M302)
+    assert present("4.8", para(out)) and at("4.8", para(out), "words") and number("4.8", para(out))
 
 
 @pytest.mark.parametrize("out", ["4.8 in stock", "4.8.", "Total is 4.8. Next"])
@@ -59,7 +65,7 @@ def test_gate1_spec_R2_a_space_grouped_number_keeps_the_bare_component_edge(poin
 
 
 # §5 U8 / §4 Q37-38: a letter-digit seam is no claim edge
-@pytest.mark.parametrize("gold, out", [("40", "Total40"), ("2023", "FY2023"), ("40", "40a"), ("2023", "2023b")])
+@pytest.mark.parametrize("gold, out", [("40", "Total40"), ("2023", "FY2023"), ("40", "40a"), ("2023", "2023bx")])  # (`2023b` read `b` as a unit: its number part is found, M302)
 def test_gate1_spec_U8_a_digit_run_fails_inside_a_longer_identifier_at_every_budget(gold, out):
     assert fails_everywhere(gold, out)
 
@@ -120,8 +126,8 @@ def test_gate1_spec_v11_a_bare_number_passes_before_an_a_over_b_prose_pair(out, 
 
 
 @pytest.mark.parametrize("out", ["5 m/s", "5 km/h", "5 m/s2"])
-def test_gate1_spec_v11_a_pinned_compound_unit_binds_so_a_bare_number_fails(out):
-    assert fails_everywhere("5", out)
+def test_gate1_spec_v11_a_pinned_compound_unit_binds_and_a_bare_number_is_its_number_part(out):
+    assert present("5", para(out)) and at("5", para(out), "words")  # (was: fails everywhere, M302)
 
 
 # amendment v1.2 A1: the Words fold on a unit is add-only; a unit-qualified quantity still needs the unit, but a spelling that
@@ -139,8 +145,8 @@ def test_gate1_spec_v12_a_two_digit_decade_with_an_apostrophe_exposes_its_number
 
 
 @pytest.mark.parametrize("out, claim", [("timeout 30s", "30"), ("wait 80s then", "80"), ("took 45s", "45")])
-def test_gate1_spec_v12_a_bare_two_digit_s_is_seconds_so_the_bare_number_fails(out, claim):
-    assert fails_everywhere(claim, out)
+def test_gate1_spec_v12_a_bare_two_digit_s_is_seconds_and_the_bare_number_is_its_number_part(out, claim):
+    assert present(claim, para(out)) and at(claim, para(out), "words")  # (was: fails everywhere, M302)
 
 
 @pytest.mark.parametrize("out, claim", [("the 1990s", "1990"), ("timeout 1200s", "1200"), ("in the 2000s", "2000")])

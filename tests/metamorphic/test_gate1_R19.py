@@ -14,9 +14,9 @@ CURRENCY = ["$", "€", "£", "¥"]
 @pytest.mark.parametrize("c", CURRENCY)
 @pytest.mark.parametrize("n", ["4.8", "1,240"])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
-def test_gate1_R19_a_bare_number_fails_on_the_same_number_with_a_currency_symbol(c, n, k):
+def test_gate1_R19_a_bare_number_is_found_in_the_same_number_with_a_currency_symbol(c, n, k):
     page = para(f"{c}{n}")
-    assert not present(n, page, k)
+    assert present(n, page, k)  # (was: fails, superseded by number_in_qty, M302; order keeps the quantity whole)
     assert not order(n, "zzzz", f"{page}<p>zzzz</p>", k) and not order("zzzz", n, f"<p>zzzz</p>{page}", k)
 
 
@@ -24,8 +24,8 @@ def test_gate1_R19_a_bare_number_fails_on_the_same_number_with_a_currency_symbol
 @pytest.mark.parametrize("n", ["4.8", "1,240"])
 @pytest.mark.parametrize("point", ["text", "cased", "words"])
 def test_gate1_R19_the_same_at_every_point_and_on_the_number_arg(c, n, point):
-    assert not at(n, para(f"{c}{n}"), point)
-    assert not number(n, para(f"{c}{n}"))
+    assert at(n, para(f"{c}{n}"), point)
+    assert number(n, para(f"{c}{n}"))
 
 
 @pytest.mark.parametrize("c", CURRENCY)
@@ -59,6 +59,6 @@ def test_gate1_R19_guard_a_sign_digit_or_unit_change_still_fails_at_every_budget
 
 
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
-def test_gate1_R19_a_bare_number_fails_on_a_bracketed_percent(k):
-    assert not present("4.8", para("(4.8%)"), k) and not number("4.8", para("(4.8%)"))
+def test_gate1_R19_a_bare_number_is_found_in_a_bracketed_percent(k):
+    assert present("4.8", para("(4.8%)"), k) and number("4.8", para("(4.8%)"))
     assert not order("4.8", "zzzz", "<p>(4.8%)</p><p>zzzz</p>", k)

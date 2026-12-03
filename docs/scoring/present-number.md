@@ -9,8 +9,52 @@ Family: text. Reads: `html`. Tests in the dataset: 323.
 
 The number is read as a `text` arg of no budget is: on the chain at Words ([chain.md](chain.md),
 [reader.md](reader.md)), so a quantity, its
-sign, its unit or percent sign and its edges are read one way in both. A space of any width counts as a space.
+sign, its unit or percent sign and its edges are read one way in both, except for the law below. A space of any width counts as a space.
 A number found anywhere counts: its row, label and place are not checked.
+
+## A number inside a quantity (rule `number_in_qty`)
+
+A number claim, or a text claim that is just a bare number (digits and separators, with at most a `,` `.` `;` or `:`
+after it), is found in the number part of a quantity that carries a currency sign or code, a percent sign or a
+unit, on either side of it: `677` in `$677`, `150` in `USD 150 billion`, `12` in `12 kg`, `12%`, `€12` and `12 €`,
+`0.178` in `1.72 ± 0.178 mg/mL`. The number is matched whole: it is never found inside a longer number, so the
+digits of `6770`, `1677`, `677.5`, `67.7`, `1,150`, `150,000`, `0.1785` or `12.5 kg` are another number. A quantity
+that carries a sign (`-12`, `+$12`) holds a different number, and a letter glued before it makes one word
+(`x12kg`). A gold that itself carries a sign, a currency sign, a percent sign or a unit is read whole, as before
+(`12%` is not found in `12`, `-4.8` is not found in `4.8 kg`). The gold's own comma, full stop, semicolon or colon
+after the number is read on the page too (`5.477.500,` is found in `$ 5.477.500,` and not in `$ 5.477.500`). Only
+`present` reads this law: `order`, `repeat`, `verbatim` and the locators (a table relation, a form label) keep the
+quantity whole.
+
+<!-- cases:number-in-quantity -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | a currency sign before it (law: number_in_qty) | `677` | `$677` | pass | `num-qty-currency` |
+| I | a currency sign before a grouped number (law: number_in_qty) | `8,072` | `$8,072` | pass | `num-qty-currency-grouped` |
+| I | a currency sign before a number with decimals (law: number_in_qty) | `1,240.00` | `$1,240.00` | pass | `num-qty-currency-decimals` |
+| I | a currency sign and a space before it, the gold's comma after the number (law: number_in_qty) | `5.477.500,` | `$ 5.477.500,` | pass | `num-qty-currency-space` |
+| I | an ISO currency code before it, a word after (law: number_in_qty) | `150` | `USD 150 billion` | pass | `num-qty-currency-code` |
+| I | a currency sign after it (law: number_in_qty) | `12` | `12 €` | pass | `num-qty-currency-after` |
+| I | a currency sign glued before it (law: number_in_qty) | `12` | `€12` | pass | `num-qty-euro` |
+| I | a percent sign after it (law: number_in_qty) | `4.8` | `4.8%` | pass | `num-qty-percent` |
+| I | a unit after it (law: number_in_qty) | `12` | `12 kg` | pass | `num-qty-unit` |
+| I | a number after a plus-minus sign, with a unit (law: number_in_qty) | `0.178` | `1.72 ± 0.178 mg/mL` | pass | `num-qty-unit-after-pm` |
+| I | a quantity alone in a table cell (law: number_in_qty) | `12` | `<table><tr><td>$12</td></tr></table>` | pass | `num-qty-cell` |
+| P | the gold's comma after the number is not on the page (law: number_in_qty) | `5.477.500,` | `$ 5.477.500` | fail | `num-qty-comma-lost` |
+| P | a digit continues it (a number is matched whole) | `677` | `6770` | fail | `num-qty-longer-after` |
+| P | a digit before it | `677` | `1677` | fail | `num-qty-longer-before` |
+| P | a fraction after it | `677` | `677.5` | fail | `num-qty-fraction` |
+| P | the same digits with the point inside | `677` | `67.7` | fail | `num-qty-fraction-before` |
+| P | another number after a currency sign | `677` | `$678` | fail | `num-qty-other-currency` |
+| P | a thousands group before it | `150` | `1,150` | fail | `num-qty-group-before` |
+| P | a thousands group after it | `150` | `150,000` | fail | `num-qty-group-after` |
+| P | another decimal digit | `0.178` | `0.1785` | fail | `num-qty-decimal-longer` |
+| P | another decimal digit, a unit after it | `12` | `12.5 kg` | fail | `num-qty-decimal-unit` |
+| P | letters glued before the quantity make one word (law: word_edges) | `12` | `x12kg` | fail | `num-qty-letters` |
+| P | a minus sign before it: a negative number is another number (law: qty_atomic) | `12` | `-12 kg` | fail | `num-qty-minus` |
+| P | a plus sign before it: a signed number is another number (law: qty_atomic) | `12` | `+$12` | fail | `num-qty-plus` |
+| P | a gold with a sign is read whole: its number alone is not enough (law: qty_atomic) | `-4.8` | `4.8 kg` | fail | `num-qty-gold-sign` |
+<!-- /cases -->
 
 ## How the gold is read
 
@@ -94,9 +138,7 @@ What it penalizes:
 | P | a minus written as a hyphen after a word | `-19` | `COVID-19` | fail | `num-word-sign` |
 | P | digits split by a space inside a group | `1,240` | `1 2 40` | fail | `num-split` |
 | P | digits of another script | `42` | `٤٢` | fail | `num-script` |
-| P | a currency sign: a quantity is matched whole (law: qty_atomic) | `1,240.00` | `$1,240.00` | fail | `num-currency` |
 | P | letters glued to it make one word (law: word_edges) | `123` | `x123y` | fail | `num-letters` |
-| P | a percent sign the gold lacks: a quantity is matched whole (law: qty_atomic) | `4.8` | `4.8%` | fail | `num-percent-extra` |
 <!-- /cases -->
 
 ## Blind spots
@@ -106,12 +148,13 @@ What it penalizes:
   and `-19` is not found in `COVID-19` (cases num-word-hyphen, num-word-sign).
 - **Separators are strict, not read.** The same number written in another style fails: gold `1,240` fails on
   `1240`, `1 240` or `1.240`, and gold `1240` fails on `1,240` (cases num-thousands-none, num-thousands-added).
-- **A quantity is read whole.** Letters glued to the digits, a unit, a percent sign or a currency sign make a
-  different quantity, so a bare number fails on a page that writes it with one (`4.8` on `4.8%`, `4.8 kg`,
-  `$4.8`, `(4.8%)`; `123` on `x123y`; `1,240.00` on `$1,240.00`). One space or no-break space inside a quantity is
-  no edit either way (`-4.8%` on `-4.8 %`, `$45` on `$ 45`, `4.8 kg` on `4.8kg`).
-- **Percent and parentheses.** A lost or an added percent sign fails. Parentheses around a bare number are free,
-  and never make it negative (cases num-parens, num-percent-lost, num-parens-negative).
+- **A quantity is read whole, for a gold that carries more than its digits.** A gold with a sign, a percent sign,
+  a currency sign or a unit is not found where the page drops them (`4.8%` on `4.8`, `-4.8` on `4.8`). A bare number gold
+  is found in the number part of a quantity (see above), but a letter glued to the digits still makes one word
+  (`123` on `x123y`). One space or no-break space inside a quantity is no edit either way (`-4.8%` on `-4.8 %`,
+  `$45` on `$ 45`, `4.8 kg` on `4.8kg`).
+- **Percent and parentheses.** A lost percent sign fails. Parentheses around a bare number are free, and never make
+  it negative (cases num-parens, num-percent-lost, num-parens-negative).
 
 A text arg that holds a number is a different test: it has a digit edge, and its numbers are exact at any
 budget, signs included, but a budget still pays for a unit such as `%` for `‰`

@@ -595,6 +595,29 @@ def _windows(
     return out_w
 
 
+_BARE_NUMBER = re.compile(r"\d+(?:[.,\u2009\u202f]\d+)*[,.;:]?")
+
+
+def _open_number_edges(gold: list[Token], b: list[Cell]) -> list[Cell]:
+    """Rule `number_in_qty`: a gold that is a bare number (digits and separators, at most a `,` `.` `;` or `:`
+    after them, however the reader cuts it into Quantities and Syms) may start at the first cell and, when its
+    last token is a Quantity, end at the last cell of the number part of an output quantity that carries a
+    currency sign, a unit or a percent sign (`num_edge`). The number is still matched whole: its digit run has
+    no other edge."""
+    content = [t for t in gold if t.cls != SPACE]
+    if (
+        not content or content[0].cls != QTY or any(t.cls not in (QTY, SYM) for t in content)
+        or not _BARE_NUMBER.fullmatch("".join(t.canon for t in content))
+    ):
+        return b
+    last = content[-1].cls == QTY
+    return [
+        c._replace(start=c.start or bool(c.num_edge & 1), end=c.end or (last and bool(c.num_edge & 2)))
+        if c.num_edge else c
+        for c in b
+    ]
+
+
 def _windows_under(
     gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
 ) -> list[Window]:
@@ -608,6 +631,8 @@ def _windows_under(
     a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
     a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
+    if not whole and "number_in_qty" in rules:
+        b = _open_number_edges(gold, b)
     if whole:
         # the whole supplied unit: one cell group (a unit across table cells is refused), and an empty gold
         # equals an empty unit (free spaces and breaks aside)

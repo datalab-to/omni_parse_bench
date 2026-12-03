@@ -207,16 +207,16 @@ def test_look_alikes_that_are_different_characters_fail():
                         "added or a percent lost, and a sign written as a minus sign or an en dash")
 def test_a_number_loses_its_sign_or_percent_only_by_failing():
     """A number test passes on its number, its minus written as `−` or `–`, and a space before `%`, and fails
-    with its sign lost, a sign added, its percent lost, or a percent the gold lacks added: a quantity is matched
-    whole (law `qty_atomic`). [M110]
+    with its sign lost, a sign added or its percent lost; a gold with no sign or percent is also found in a
+    quantity that carries a percent, a currency sign or a unit (law `number_in_qty`, M302). [M110]
     Why it matters for a score: a dropped minus or percent sign is a wrong figure; present-number.md says so
-    (cases num-sign-lost, num-sign-added, num-percent-lost, num-percent-extra, num-currency). Credit: ParseBench-2 (arXiv 2611.17400, A.2,
+    (cases num-sign-lost, num-sign-added, num-percent-lost, num-qty-percent). Credit: ParseBench-2 (arXiv 2611.17400, A.2,
     CC BY 4.0): minus added, % dropped."""
     for gold, passing, failing in [
             ("-4.8%", ["-4.8%", "−4.8%", "–4.8%", "-4.8 %"], ["4.8%", "-4.8", "4.8"]),
             ("4.8%", ["4.8%", "4.8 %"], ["4.8", "-4.8%", "-4.8"]),
             ("-4.8", ["-4.8", "−4.8"], ["4.8", "(4.8)", "4.8%", "-4.8%"]),
-            ("4.8", ["4.8", "(4.8)"], ["-4.8", "−4.8", "-4.8%", "4.8%", "$4.8"])]:
+            ("4.8", ["4.8", "(4.8)", "4.8%", "$4.8", "4.8 kg"], ["-4.8", "−4.8", "-4.8%", "4.8.5", "14.8"])]:
         for page in passing:
             assert passes(number_test(gold), f"<p>{escaped(page)}</p>"), (gold, page)
         for page in failing:
@@ -227,8 +227,7 @@ def test_a_number_loses_its_sign_or_percent_only_by_failing():
 def test_parentheses_never_make_a_number_negative():
     """Parentheses around a number are ignored: a gold `4.8` passes on `(4.8)`, and a gold `-4.8` fails on
     `(4.8)`, `($4.8)` and `(4.8%)`: an accounting negative is not read as one. A percent or a currency sign
-    inside the parentheses the gold lacks still fails a positive gold: a quantity is matched whole (law
-    `qty_atomic`, cases num-percent-extra and num-currency). [M111]
+    inside the parentheses the gold lacks no longer fails a positive gold (law `number_in_qty`, M302). [M111]
     Why it matters for a score: present-number.md (cases num-parens, num-parens-negative); a page that writes
     a loss as (4.8) is not credited for -4.8, and one that writes a gain in parentheses still is.
     Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): accounting negatives."""
@@ -240,27 +239,59 @@ def test_parentheses_never_make_a_number_negative():
     for gold in ["4.8", "1,240.00", "12"]:
         assert passes(number_test(gold), f"<p>({gold})</p>"), gold
         for page in [f"({gold}%)", f"(${gold})"]:
-            assert not passes(number_test(gold), f"<p>{page}</p>"), (gold, page)
+            assert passes(number_test(gold), f"<p>{page}</p>"), (gold, page)
         assert not passes(number_test(gold), f"<p>-{gold}</p>"), gold
 
 
 @relation(HOLDS, domain="5 currency signs and codes x 3 golds, a trailing .00 added or dropped, on number and text tests")
 def test_a_currency_sign_is_free_and_a_changed_decimal_part_fails():
-    """A number test fails with any currency sign before it (`$`, `€`, `£`, `¥`, `₹`): a quantity is matched
-    whole (law `qty_atomic`, case num-currency). It passes on the bare number, and fails when `.00` is added
+    """A number test passes with any currency sign before it (`$`, `€`, `£`, `¥`, `₹`; law `number_in_qty`,
+    case num-qty-currency, M302). It passes on the bare number, and fails when `.00` is added
     to a whole gold or dropped from a gold that has it, and so does a text test of the same digits (their
     digit edge). [M112]
-    Why it matters for a score: the currency is part of the quantity, and so are decimals (cases num-currency,
-    num-decimals-extra, num-decimals-lost). Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): currency
+    Why it matters for a score: a figure with its currency sign is the figure, and a changed decimal part is not
+    (cases num-qty-currency, num-decimals-extra, num-decimals-lost). Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): currency
     moved or added, .00 added."""
     for sign in ["$", "€", "£", "¥", "₹"]:
         for gold in ["1,240.00", "5", "1,240"]:
             assert passes(number_test(gold), f"<p>{gold}</p>"), gold
-            assert not passes(number_test(gold), f"<p>{sign}{gold}</p>"), (sign, gold)
+            assert passes(number_test(gold), f"<p>{sign}{gold}</p>"), (sign, gold)
     for gold, page in [("5", "5.00"), ("1,240", "1,240.00"), ("1,240.00", "1,240"), ("1,240.00", "1,240.0")]:
         assert not passes(number_test(gold), f"<p>{page}</p>"), (gold, page)
         if gold in ("5", "1,240.00"):
             assert not passes(text_test(gold), f"<p>{page}</p>"), (gold, page)
+
+
+@relation(HOLDS, domain="12 numbers x 9 quantity forms (currency sign or code before or after, percent sign, unit, "
+                        "a plus-minus before) x number and text claims, in a paragraph and a table cell; 12 longer "
+                        "numbers, other digits and signed forms")
+def test_a_bare_number_is_found_in_the_number_part_of_a_quantity_never_in_a_longer_number():
+    """A number claim, or a text claim that is just a bare number, is found in the number part of a quantity that
+    carries a currency sign or code, a percent sign or a unit (`$677`, `USD 150 billion`, `12 kg`, `12%`, `€12`,
+    `1.72 ± 0.178 mg/mL`), and never inside a longer number (`6770`, `1677`, `677.5`, `67.7`, `1,150`, `150,000`,
+    `0.1785`, `12.5 kg`), in another number (`$678`), in a signed number (`-12`, `+$12`) or in a word (`x12kg`). A
+    gold that carries a sign, a currency sign, a percent sign or a unit is read whole as before. [M302]
+    Why it matters for a score: a figure printed with its currency sign, unit or percent sign is the figure the
+    gold names; failing it made every system that writes `$677` for `677` lose the test."""
+    forms = ["{}", "${}", "$ {}", "{} $", "\u20ac{}", "{} \u20ac", "USD {} billion", "{}%", "{} %", "{} kg", "{}kg",
+             "1.72 \u00b1 {} mg/mL"]
+    golds = ["677", "8,072", "150", "0.178", "12", "1,240.00", "5.477.500", "13", "4.8", "2650", "1\u202f240", "0,250"]
+    for gold in golds:
+        for form in forms:
+            page = form.format(gold)
+            for test in (number_test, text_test):
+                for markup in ("<p>{}</p>", "<table><tr><td>{}</td></tr></table>"):
+                    assert passes(test(gold), markup.format(escaped(page))), (gold, page)
+    for gold, page in [("677", "6770"), ("677", "1677"), ("677", "677.5"), ("677", "67.7"), ("677", "$678"),
+                       ("150", "1,150"), ("150", "150,000"), ("150", "$150,000"), ("0.178", "0.1785"),
+                       ("0.178", "0.1785 mg/mL"), ("12", "12.5 kg"), ("12", "$12.5"), ("12", "12.5%"),
+                       ("12", "-12 kg"), ("12", "+$12"), ("12", "x12kg"), ("12", "A12%"),
+                       ("-4.8", "4.8 kg"), ("12%", "12"), ("4.8 kg", "4.8")]:
+        for test in (number_test, text_test):
+            assert not passes(test(gold), f"<p>{escaped(page)}</p>"), (gold, page)
+    # The comma after a gold number is the gold's: it is read on the page too
+    assert passes(number_test("5.477.500,"), "<p>$ 5.477.500,</p>")
+    assert not passes(number_test("5.477.500,"), "<p>$ 5.477.500</p>")
 
 
 # ---------------------------------------------------------------------------------- 7b-d. Table transforms

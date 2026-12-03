@@ -91,7 +91,7 @@ def quantity_cells(
         if gap:
             free = cased and (gold or "qty_space_free" in rules)
             out.append(Cell(" ", "s", i, False, False, free, group))
-        out.extend(_number_cells(num, i, False, not unit, group, rules))
+        out.extend(_number_edges(_number_cells(num, i, False, not unit, group, rules), sign, unit))
         if unit:
             if blank:
                 free = cased and (gold or "qty_space_free" in rules)
@@ -103,7 +103,8 @@ def quantity_cells(
         # the number and its unit are two exact cells; the space between them (one at most) is free in
         # the gold from Cased on and costs an edit in the output
         decade = unit == "s" and "quantity_spec" in rules and _decade(tokens, i, head)
-        out.extend(_number_cells(head, i, not _after_glued_pm(tokens, i, gold, rules), decade, group, rules))
+        glued = not _after_glued_pm(tokens, i, gold, rules)
+        out.extend(_number_edges(_number_cells(head, i, glued, decade, group, rules), "", unit))
         if blank:
             free = cased and (gold or "qty_space_free" in rules)
             out.append(Cell(" ", "s", i, False, False, free, group))
@@ -182,6 +183,17 @@ _THIN_GROUPED = regex.compile(r"\d{1,3}(?:[\u2009\u202f]\d{3})+(?:[.,]\d+)?")
 
 # one separator between digit runs: cells too, as a word's digits are
 _PLAIN_DECIMAL = regex.compile(r"\d+[.,]\d+")
+
+
+def _number_edges(cells: list[Cell], sign: str, unit: str) -> list[Cell]:
+    """Mark the first and last cell of the number part of a quantity that carries a currency sign (`sign`) or
+    a unit or percent sign (`unit`) with `num_edge` (rule `number_in_qty`). A number that carries a sign
+    (`-12`, `+12`) is not marked: its cells hold the sign, a different number."""
+    if not (sign or unit) or "+" in sign or "-" in sign or "\u2212" in sign or not cells[0].sym[:1].isdigit():
+        return cells
+    return [cells[0]._replace(num_edge=1 | (2 * (len(cells) == 1)))] + (
+        cells[1:-1] + [cells[-1]._replace(num_edge=2)] if len(cells) > 1 else []
+    )
 
 
 def _number_cells(num: str, i: int, start: bool, end: bool, group: int, rules: frozenset[str]) -> list[Cell]:

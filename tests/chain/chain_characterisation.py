@@ -52,7 +52,7 @@ def _h(parts) -> str:
 
 
 # cost-only fields added after the pins were first recorded: the windows pin their effect
-_NEW_FIELDS = ("cont", "role", "block", "lone")
+_NEW_FIELDS = ("cont", "role", "block", "lone", "num_edge")
 
 
 def _cell(c) -> tuple:

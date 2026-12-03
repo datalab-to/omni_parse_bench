@@ -181,8 +181,8 @@ def test_gate1_B20_NO_RULING_a_mark_between_digits_is_not_a_space(k):
 @pytest.mark.row("M1")
 @pytest.mark.parametrize("gold, out", [("4.8", "4.8%"), ("4.8", "(4.8%)"), ("4.8", "$4.8")])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
-def test_gate1_M1_a_bare_gold_number_fails_when_the_page_adds_a_unit_percent_or_currency(gold, out, k):
-    assert not present(gold, para(out), k)
+def test_gate1_M1_a_bare_gold_number_is_found_when_the_page_adds_a_unit_percent_or_currency(gold, out, k):
+    assert present(gold, para(out), k)  # (was: fails, superseded by number_in_qty, M302; order keeps it whole)
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
 
 
@@ -278,9 +278,9 @@ def test_gate1_M3_guard_a_changed_digit_fails_with_the_sign(k):
 # ---- M1 on the Number arg (where the mutation suite's survivors are): `4.8` as a `number` test (a Words test whose gold is one Qty)
 @pytest.mark.row("M1")
 @pytest.mark.parametrize("out", ["4.8%", "(4.8%)", "4.8‰", "$4.8", "4.8 %"])
-def test_gate1_M1_a_number_arg_without_a_unit_fails_on_a_page_that_adds_one(out):
+def test_gate1_M1_a_number_arg_without_a_unit_is_found_on_a_page_that_adds_one(out):
     from metamorphic.gate1 import number
-    assert not number("4.8", para(out))
+    assert number("4.8", para(out))  # (was: fails, superseded by number_in_qty, M302)
 
 
 @pytest.mark.row("M1")
