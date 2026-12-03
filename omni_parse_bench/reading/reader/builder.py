@@ -10,12 +10,12 @@ import unicodedata
 
 from ... import work
 from ...math import mathread
-from .records import BREAK, Block, Document, MATH, QTY, SPACE, SYM, Token
+from .records import BREAK, MARK, Block, Document, MATH, QTY, SPACE, SYM, Token
 from .charscripts import _is_digit
 from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _UNIT_CHARACTERS
 from .wraps import _join_wraps  # noqa: F401
 from .combs import join_combs
-from .linescan import _tokenize_line  # noqa: F401
+from .linescan import GLUED_MARKS, _tokenize_line  # noqa: F401
 from .foldmap import _fold_records  # noqa: F401
 
 
@@ -350,6 +350,13 @@ class _Builder:
                 # S2 and the fullwidth marks: the fold makes an em dash a `-`; the spacing stays
                 # typographic (chain: free from Cased on)
                 both = both | {"typo_dash"}
+            if (
+                cls == MARK and 0 <= lo < hi <= len(u) and SUP_OPEN not in u[lo:hi] and "sup" not in both
+                and all(ch in GLUED_MARKS for ch in text)
+            ):
+                # a footnote symbol the page prints on the line (`x*`, not `x<sup>*</sup>`): the text view
+                # writes it glued, as the gold does (chain: `_marks_as_text`)
+                both = both | {"inline_mark"}
             folded = hi == lo + 1 and u[lo] != "-" and "typo_dash" not in both
             if cls == SYM and text == "-" and folded:
                 # only the ASCII `-` is an operator; this one was folded (U+2013/14: typo_dash)

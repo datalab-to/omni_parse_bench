@@ -78,7 +78,7 @@ _FULLWIDTH_COMMA = re.compile(r"(?<=\d)，(?=\d)")
 _FULLWIDTH_BETWEEN_DIGITS = re.compile(r"(?<=\d)(?:[。｡](?=\d)|[，､、](?=\d{3}(?!\d)))")
 
 
-_GLUED_MARKS = frozenset("†‡*§¶")
+GLUED_MARKS = frozenset("†‡*§¶")
 
 
 class _LineScan:
@@ -356,14 +356,14 @@ class _LineScan:
         in a page (`Total†`, `5*`) is a Mark; one the gold writes stays text.
         Between operands (`5*3`), alone or opening a list item it stays text."""
         u, n = self.u, self.n
-        if not self.output or u[i] not in _GLUED_MARKS or i == 0:
+        if not self.output or u[i] not in GLUED_MARKS or i == 0:
             return None
         if not (u[i - 1].isalnum() and u[i - 1] != SOFT_BREAK):
             return None
         j = i
-        while j < n and j - i < 3 and u[j] in _GLUED_MARKS:
+        while j < n and j - i < 3 and u[j] in GLUED_MARKS:
             j += 1
-        if j < n and (u[j].isalnum() or u[j] in _GLUED_MARKS):
+        if j < n and (u[j].isalnum() or u[j] in GLUED_MARKS):
             return None
         self.put(MARK, i, j)
         return j

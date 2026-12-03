@@ -441,7 +441,9 @@
     "hide_cdata",
     "visible_html"
    ],
-   "omni_parse_bench.reading.reader.linescan": [],
+   "omni_parse_bench.reading.reader.linescan": [
+    "GLUED_MARKS"
+   ],
    "omni_parse_bench.reading.reader.qtyscan": [
     "QTY_SUFFIX",
     "SOFT_BREAK",
@@ -820,7 +822,7 @@
     "tests": 41,
     "text_claims": 96,
     "unit_tests": 3,
-    "verbatim": 12
+    "verbatim": 13
    },
    "omni_parse_bench.scorers.unit_tests.layout_format": {
     "_area": 2,

@@ -623,7 +623,10 @@ def _marks_as_text(tokens: list[Token]) -> list[Token]:
     when it is digits (`parsing.<sup>1</sup>` reads `parsing. 1`). The blank is the Mark's: never free."""
     out: list[Token] = []
     for t in tokens:
-        if t.cls == MARK:
+        if t.cls == MARK and "inline_mark" in t.markup:
+            # a symbol printed on the line (`x*`): the text view writes it glued, the symbol the gold reads
+            t = dataclasses.replace(t, cls=SYM, canon=t.text)
+        elif t.cls == MARK:
             if out and out[-1].cls not in (SPACE, BREAK):
                 blank = frozenset({"mark_blank"})
                 out.append(dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", markup=blank))
