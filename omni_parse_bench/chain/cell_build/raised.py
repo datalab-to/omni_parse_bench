@@ -18,8 +18,8 @@ _SUB_DIGITS = {ch: str(d) for d, ch in enumerate(_SUBSCRIPTS)} | {"\u208b": "-"}
 
 
 def _raised_token(t: Token) -> bool:
-    """A token written raised or lowered by markup: inside `<sup>`/`<sub>`. A superscript glyph is baseline
-    text here (grid1 L4: a gold `⁵` is not `⁵<sup>1</sup>`)."""
+    """A token written raised or lowered by markup, inside `<sup>` or `<sub>`. A superscript glyph is
+    baseline text here: a gold `⁵` is not `⁵<sup>1</sup>`."""
     return "sup" in t.markup or "sub" in t.markup
 
 
@@ -27,8 +27,8 @@ _RUN = (WORD, QTY, SYM, SPACE)
 
 
 def _reread_runs(line: list[Token]) -> list[Token]:
-    """The digits of a wholly raised line were read one by one (`₁₂%`); read each run of plain tokens of it
-    again as the text it now is (`12%`), keeping the block, line, cell, soft blanks and the other markup."""
+    """Read again each run of plain tokens in a wholly raised line as the text it now is, so the digits
+    `₁₂%` become `12%`. The block, line, cell, soft blanks and other markup are kept."""
     result: list[Token] = []
     k = 0
     while k < len(line):
@@ -57,9 +57,8 @@ def _reread_runs(line: list[Token]) -> list[Token]:
 
 
 def math_degree_with_unit(tokens: list[Token]) -> list[Token]:
-    """A math span that ends in a degree sign (`\\( 40^{\\circ} \\)`) with a unit letter glued after it (`C`,
-    `F`) reads as the one span `40°C` that the plain form reads as (: one form). Returns `tokens` itself
-    when there is none."""
+    """Merge a math span ending in a degree sign with a unit letter glued after it (`C`, `F`, `K`), so
+    `40°` then `C` reads as `40°C`. Returns `tokens` itself when there is no such pair."""
     out: list[Token] | None = None
     x = 0
     n = len(tokens)
@@ -82,10 +81,10 @@ def math_degree_with_unit(tokens: list[Token]) -> list[Token]:
 
 
 def wholly_raised_as_baseline(tokens: list[Token]) -> list[Token]:
-    """a raised or lowered digit counts as raised (an exponent, a subscript, a footnote Mark)
-    only next to baseline text on its line (the tokens between two Breaks). A line wholly inside `<sup>` or
-    `<sub>` reads as baseline text: its tokens lose the markup, its subscript glyphs and lone raised digits
-    read as the digits they are. Returns `tokens` itself when no line is such."""
+    """Read each line wholly inside `<sup>` or `<sub>` as baseline text: its tokens lose the markup, and
+    its subscript glyphs and raised digits become the plain digits they are. A raised digit (an exponent,
+    a subscript, a footnote Mark) counts as raised only beside baseline text on its line, meaning the
+    tokens between two Breaks. Returns `tokens` itself when no line is such."""
     out, a, spans = None, 0, []
     n = len(tokens)
     while a < n:
@@ -130,12 +129,12 @@ def no_alnum_or_raised(text: str) -> bool:
 _RAISED_MATH = regex.compile(r"\$[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
 
 
-# a base then a lowered or raised NON-digit run (`$p_{H_2}$`): the run starts after the base's letters
+# A base, then a raised or lowered non-digit run (`$p_{H_2}$`); the run starts after the base's letters.
 _RAISED_MATH_TAIL = regex.compile(r"\$([^\s_^{}$\\]+|\\[A-Za-z]+)[_^](?:\{(?![\d\s-])[^$]*\}|[^\d{}$\\])\$")
 
 
 def raised_run_token(t: Token) -> bool:
-    """A token that is a raised or lowered run of NON-digit characters (`<sup>b</sup>`, `<sub>merge</sub>`,
+    """A token that is a raised or lowered run of non-digit characters (`<sup>b</sup>`, `<sub>merge</sub>`,
     `$_{x}$`, `$^{x}$`)."""
     if t.cls == MATH:
         return bool(_RAISED_MATH.fullmatch(t.text))
@@ -152,11 +151,11 @@ def raised_run_token(t: Token) -> bool:
 
 
 def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True) -> list[Cell]:
-    """a blank beside a raised or lowered NON-digit run (`Name <sup>b</sup>`,
-    `p<sub>x</sub>`, `p$_{x}$`) is free from Cased on, one edit at Text, either side, gold or
-    output: the gold's `Name b` and the page's glued run meet. The cell for the blank the page leaves out is
-    free to insert; the page's own blank is free by `_space_free_context`. A raised DIGIT run is an exponent
-    whose blank stays ordinary."""
+    """A blank beside a raised or lowered non-digit run (`Name <sup>b</sup>`, `p<sub>x</sub>`,
+    `p$_{x}$`) is free from Cased on and one edit at Text, on either side, in gold or output, so
+    the gold's `Name b` and the page's glued run meet. A blank the page leaves out is free to insert;
+    the page's own blank is free through `_space_free_context`. A raised digit run is an exponent whose
+    blank stays ordinary."""
     res: list[Cell] = []
     seen: dict[int, int] = {}
     for x, c in enumerate(out):
@@ -168,13 +167,13 @@ def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True)
                 and (m := _RAISED_MATH_TAIL.fullmatch(t.text))
                 and seen[c.tok] == (1 if m[1][0] == "\\" else len(m[1])) + 1
             ):
-                # (nested runs): the blank before the run inside a math span, as before `<sub>H</sub>`
+                # A blank before a run nested in a math span, as before `<sub>H</sub>`.
                 res.append(Cell(" ", "s", c.tok, False, False, True, c.group, role=0 if cased else 1))
         prev = out[x - 1] if x else None
         if raised_run_token(t) and c.kind != "s" and (prev is None or prev.tok != c.tok):
             j = c.tok - 1
-            # a run of the same form just before reads as one word; one of the other form (raised to lowered)
-            # is a form boundary, a token boundary like plain to raised
+            # A run of the same form just before reads as one word. A change of form (raised to lowered)
+            # is a token boundary, as plain to raised is.
             form = t.markup & {"sup", "sub"}
             run_before = (
                 j >= 0 and raised_run_token(tokens[j]) and tokens[j].end == t.start
@@ -192,7 +191,7 @@ def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True)
             and nxt.kind != "s"
         ):
             nt = tokens[nxt.tok]
-            # a lowered digit after the run joins it
+            # A lowered digit after the run joins it.
             if (
                 nt.start == t.end and nt.cls not in (SPACE, BREAK) and not raised_run_token(nt)
                 and not ("sub" in nt.markup or "sup" in nt.markup)
@@ -202,10 +201,9 @@ def free_raised_blanks(out: list[Cell], tokens: list[Token], cased: bool = True)
 
 
 def raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
-    """grid1 L4: an output-only Mark may not touch a superscript digit."""
+    """An output-only Mark may not touch a superscript digit, as in `⁵<sup>1</sup>`, so it gets no
+    free insertion beside it."""
     if not gold and "space_charged" in rules and "quantity_spec" in rules:
-        # grid1 L4: an output-only Mark may not touch a superscript digit (`⁵<sup>1</sup>`): no free insertion
-        # beside it
         for x, c in enumerate(out):
             if c.kind == "m" and c.free and c.tok > 0:
                 t = tokens[c.tok]
@@ -229,8 +227,8 @@ def raised_mark_touch(out: list[Cell], tokens: list[Token], gold: bool, rules: f
                     and tokens[c.tok - 1].end == tokens[c.tok].start
                 )
             ):
-                # a superscript digit with a Mark touching it is no gold's superscript digit: it never matches
-                # one
+                # A superscript digit with a Mark touching it is not a gold's superscript digit, so it never
+                # matches one.
                 out[x] = c._replace(apart=True)
 
 
@@ -249,8 +247,8 @@ def sup_digits(tokens: list[Token], i: int) -> bool:
         t.cls == MATH
         and (m := regex.fullmatch(r"\$(?:\{\})?\^\{?(\d{1,3})\}?\$", text))
     ):
-        # (e): a math span that is only a raised digit (`Cases$^1$`) is the digit's Mark like
-        # `<sup>1</sup>`
+        # A math span that is only a raised digit (`Cases$^1$`) counts as the digit's Mark,
+        # like `<sup>1</sup>`.
         text = m.group(1)
     return (
         text.isdigit()
@@ -270,8 +268,8 @@ def raised_pair(a: Token, b: Token) -> bool:
 
 
 def raised_glyph_run(pieces, x: int, i: int) -> bool:
-    """Whether piece `x` is within the reading of math span `i` that is only raised non-alphanumeric glyphs,
-    set after a word, a symbol or a number."""
+    """Whether piece `x` belongs to math span `i`, a run of raised non-alphanumeric glyphs set after a
+    word, a symbol or a number."""
     a = x
     while a > 0 and pieces[a - 1][0] == i:
         a -= 1
@@ -285,9 +283,10 @@ def raised_glyph_run(pieces, x: int, i: int) -> bool:
 
 
 def rejoined_mark(tokens: list[Token], m: int) -> bool:
-    """a lone mark that the page writes after a blank behind its base (`ข ้ า`) rejoins that base
-    (`_combining_blanks`), so the blank after the joined cluster is an ordinary blank beside an unspaced
-    script; a mark with no base before it (`ី ម`) keeps its charge."""
+    """Whether token `m` is a lone combining mark that the page writes after a blank behind its base
+    (`ข ้ า`), so it rejoins that base (see `_combining_blanks`). The blank after the joined cluster is
+    then an ordinary blank beside an unspaced script. A mark with no base before it (`ី ម`) keeps its
+    charge."""
     return (m >= 2 and tokens[m - 1].cls == SPACE and len(tokens[m - 1].text) == 1
         and (
             tokens[m - 2].cls == WORD
