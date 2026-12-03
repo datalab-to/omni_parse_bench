@@ -56,6 +56,7 @@ CHAIN_RULES = (
     "window_edges",
     "group_seam",
     "number_in_qty",
+    "currency_join",
 )
 
 

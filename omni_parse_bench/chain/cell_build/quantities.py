@@ -383,6 +383,19 @@ def quantity_protection(
         _math_unit_exponent_edge(out, tokens)
 
 
+def _display_math_dollar(tokens: list[Token], i: int) -> bool:
+    """A `$` touching another `$` is a math delimiter (`$$`, the close of a display span written over lines),
+    never a currency sign."""
+    t = tokens[i]
+    if t.text != "$":
+        return False
+    return any(
+        0 <= j < len(tokens) and tokens[j].cls == SYM and tokens[j].text == "$"
+        and (tokens[j].end == t.start or tokens[j].start == t.end)
+        for j in (i - 1, i + 1)
+    )
+
+
 def currency_break_number(
     out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str],
 ) -> None:
@@ -391,7 +404,7 @@ def currency_break_number(
     `<p>$</p><p>422,091</p>`): the same
     cells as `$ 422,091`, as the break between two numbers is the gold's blank. A `<br>` is no such break, and
     the gold with no blank (`$422,091`) still fails, since the quantity then has a blank the gold does not."""
-    if gold or "quantity_spec" not in rules or "qty_atomic" not in rules:
+    if gold or "currency_join" not in rules or "quantity_spec" not in rules or "qty_atomic" not in rules:
         return
     for a in range(len(out) - 2):
         sign, gap, first = out[a], out[a + 1], out[a + 2]
@@ -401,7 +414,7 @@ def currency_break_number(
             and first.kind in ("n", "q") and first.start
             and tokens[sign.tok].cls == SYM and len(sign.sym) == 1 and unicodedata.category(sign.sym) == "Sc"
             and tokens[gap.tok].cls == BREAK and tokens[first.tok].cls == QTY
-        ):
+        ) or _display_math_dollar(tokens, sign.tok):
             continue
         end = a + 2
         while end + 1 < len(out) and out[end + 1].tok == first.tok:

@@ -117,6 +117,31 @@ def _windows_read(
     whole: bool = False,
     rules: Iterable[str] | None = None,
 ) -> list[Window]:
+    """`_windows_read_base` with the currency join (`currency_break_number`) as an add-only reading: the
+    plain reading, a currency sign and its number apart, is always read; the windows of the joined reading
+    are added to it, so the join only turns a fail into a pass."""
+    rules = rules_now() if rules is None else frozenset(rules)
+    found = _windows_read_base(gold, out, point, k, whole=whole, rules=rules - {"currency_join"})
+    has_sign = any(t.cls == SYM and len(t.text) == 1 and unicodedata.category(t.text) == "Sc" for t in out)
+    if "currency_join" not in rules or not has_sign:
+        return found
+    more = _windows_read_base(gold, out, point, k, whole=whole, rules=rules)
+    if whole:
+        return found or more
+    have = {(w.first, w.last, w.lo) for w in found}
+    extra = [w for w in more if (w.first, w.last, w.lo) not in have]
+    return sorted(found + extra, key=lambda w: (w.first, -w.last)) if extra else found
+
+
+def _windows_read_base(
+    gold: list[Token],
+    out: list[Token],
+    point: str,
+    k: int = 0,
+    *,
+    whole: bool = False,
+    rules: Iterable[str] | None = None,
+) -> list[Window]:
     """Every window of `out` within `k` edits of `gold`, read at `point`: the raw candidates. Identified by
     the content tokens they cover, the cheapest per identity. With `gold_glued_units` the gold is also read
     with the space between a number and its unit, `%` or currency sign taken out (`10 kg` as `10kg`)."""
