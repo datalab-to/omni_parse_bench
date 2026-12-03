@@ -4,14 +4,14 @@ new rule."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
 from omni_parse_bench import tables
+from support.paths import TESTS_DIR
 
-DATA = Path(__file__).parent / "data"
-GOLDEN = json.loads((Path(__file__).parent / "characterisation" / "tbl_structure_golden.json").read_text())
+DATA = TESTS_DIR / "data"
+GOLDEN = json.loads((TESTS_DIR / "characterisation" / "tbl_structure_golden.json").read_text())
 
 SPECS = {
     "plain": [[("Year", 1, 1, True), ("Total", 1, 1, True)], [("2024", 1, 1, False), ("1,240", 1, 1, False)]],

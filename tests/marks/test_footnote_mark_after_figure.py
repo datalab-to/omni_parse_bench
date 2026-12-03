@@ -7,7 +7,7 @@ gold `1,240` passes `1,240¹` and `1,240<sup>1</sup>`, the digits glued (`1,2401
 an explicit exponent (`5^1`, `5e1`) keeps the exponent reading, so a page `5<sup>2</sup>` fails it. A
 leftover digit costs: gold `10 cells` on `10<sup>5</sup> cells` still fails, and so does gold `1.57
 (0.83-2.98)` on `1.57<sup>2</sup> (...)`. Agent-written tests restated under it:
-tests/test_chain.py::test_quantities_are_atomic (rows `10`/`4.2` on a raised digit, True)."""
+tests/chain/test_chain.py::test_quantities_are_atomic (rows `10`/`4.2` on a raised digit, True)."""
 from __future__ import annotations
 
 import pytest

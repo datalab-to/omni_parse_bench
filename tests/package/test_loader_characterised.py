@@ -4,13 +4,13 @@ is a new rule."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
 from omni_parse_bench.scorers.unit_tests import tests as T
+from support.paths import TESTS_DIR
 
-GOLDEN = json.loads((Path(__file__).parent / "characterisation" / "loader_golden.json").read_text())
+GOLDEN = json.loads((TESTS_DIR / "characterisation" / "loader_golden.json").read_text())
 
 
 def t(text, d=0, **kw):

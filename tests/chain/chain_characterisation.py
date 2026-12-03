@@ -14,7 +14,7 @@ from pathlib import Path
 
 from omni_parse_bench import chain
 
-DATA = Path(__file__).resolve().parent / "data"
+DATA = Path(__file__).resolve().parents[1] / "data"    # also run as a script: no `support` import
 ROW_FILES = ("reflexive_rows", "mark_rework_rows")
 PINS = Path(__file__).resolve().parent / "chain_characterisation_pins.json"
 
@@ -92,7 +92,7 @@ def record_all() -> dict[str, dict[str, str]]:
     return {"all": {r["id"] + "#" + str(i): record(r) for i, r in enumerate(rows())}}
 
 
-if __name__ == "__main__":  # python tests/chain_characterisation.py --write
+if __name__ == "__main__":  # python tests/chain/chain_characterisation.py --write
     import sys
 
     recorded = record_all()

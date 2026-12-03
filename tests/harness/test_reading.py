@@ -16,7 +16,7 @@ The guard walks each provider module, and `harness/http.py`, from the functions 
 
 It is a guard, not a type checker. `parse` isn't walked: it reads the answer throughout, so it states its
 failures itself, by raising `SystemFailed` or reading the system's structures inside `reading`; anything else
-it raises stops the run as a bug, with the answer kept unread (tests/test_flow.py).
+it raises stops the run as a bug, with the answer kept unread (tests/package/test_flow.py).
 """
 from __future__ import annotations
 

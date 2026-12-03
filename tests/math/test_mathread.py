@@ -6,9 +6,10 @@ and chain's helpers (`_math_reading`, `_escaped_math_plain`, `_math_segments`, `
 `tests/data/mathread_corpus.json` (enumerated delimiter/script/escape/KaTeX strings plus every math-bearing
 literal of the suite at base 1bc3384). A change to any output here is a behaviour change.
 One is recorded: a `\\(..\\)`, `\\[..\\]` or `$$..$$` span padded with blanks around plain words reads as
-the words (`\\( math \\)` as `math`; 7 corpus strings; tests/test_math_padded_delimiters.py), so `reading`,
+the words (`\\( math \\)` as `math`; 7 corpus strings; tests/math/test_math_padded_delimiters.py), so
+`reading`,
 `exponents` and `project` changed. A second: an output span of only operators and numbers (`$\\pm$`,
-`$\\ge0.30$`) is read as the text it renders, so `project` changed (tests/test_math_operator_span.py).
+`$\\ge0.30$`) is read as the text it renders, so `project` changed (tests/math/test_math_operator_span.py).
 A third: a letter with an unbraced signed exponent (`x^-2`, one
 corpus string) reads as the signed script glyphs (`x⁻²`), the printed exponent form (Option 1 ruling 2,
 2026-12-02: the sign stays exact), so `exponents` changed.
@@ -17,15 +18,14 @@ from __future__ import annotations
 
 import itertools
 import json
-from pathlib import Path
 
 import hashlib
 
 from omni_parse_bench.math import mathread
 from omni_parse_bench.reading import reader
 from omni_parse_bench.reading.reader import builder
+from support.paths import ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
 
 CORPUS = json.loads((ROOT / "tests" / "data" / "mathread_corpus.json").read_text(encoding="utf-8"))
 MARKUPS = [

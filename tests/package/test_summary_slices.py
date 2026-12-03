@@ -9,6 +9,7 @@ import pytest
 from omni_parse_bench import pooling
 from omni_parse_bench.scorers import unit_tests
 from omni_parse_bench.scorers.unit_tests import unit_tests as scorer
+from support.paths import TESTS_DIR
 
 
 def line(test_id, *, document="d", page=None, suite="s", tags=(), derivation="authored", ok=True,
@@ -265,12 +266,11 @@ def test_adding_format_on_an_existing_page_leaves_headline_slices_byte_identical
 def test_existing_fixture_headline_matches_the_previous_calculation_byte_for_byte():
     import json
     import statistics
-    from pathlib import Path
 
     from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 
     pages = []
-    for path in sorted((Path(__file__).parent / "fixtures/invariants/gold").glob("*.json")):
+    for path in sorted((TESTS_DIR / "fixtures/invariants/gold").glob("*.json")):
         tests = gold_tests.read(path)
         result = scorer.UnitTests().score({"html": "<p>Quarterly revenue rose 12% on the year.</p>"}, tests)
         pages.append({"row": {"document": path.stem, "suite": path.stem}, **result.result})

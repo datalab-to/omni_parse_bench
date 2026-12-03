@@ -11,7 +11,7 @@ tests/fixtures/invariants/, and on the published dataset's when OPB_DATASET is s
                   unless an edit touches one of its numbers
     no error      no HTML built from tags, entities, math, markdown and page marks is graded `error`
 
-    HYPOTHESIS_PROFILE=deep pytest tests/test_properties.py    # 5,000 examples each, not 300
+    HYPOTHESIS_PROFILE=deep pytest tests/package/test_properties.py    # 5,000 examples each, not 300
 """
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Gate 1, row B10: a `√` with an operand (`√2`, `√x`, `√(a+b)`, `√ 2`) is a root, not a checked box, in either
 direction, at Text, Cased and Words and at every budget that is not paid for the sign; a `√` with no operand is a
-tick and equals the checked-box glyphs both ways (normalize Note 25; tests/test_text.py)."""
+tick and equals the checked-box glyphs both ways (normalize Note 25; tests/reading/test_text.py)."""
 import pytest
 
 from metamorphic.gate1 import at, order, para, present

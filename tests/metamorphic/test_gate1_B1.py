@@ -5,7 +5,7 @@ Latin, Indic, Bengali and Korean text. The fix must keep a wrapped digit edge, n
 the break, and never let a hyphen-and-space hide a wrong word.
 
 Expected verdicts come from the old scorer's guarantees (probes `text-line-hyphen`, `text-compound`,
-`text-exact-case-line-hyphen`, `hyph-present`, `hyph-order`, `ord-line-hyphen`, `ord-compound`; tests/test_hyphenation.py)."""
+`text-exact-case-line-hyphen`, `hyph-present`, `hyph-order`, `ord-line-hyphen`, `ord-compound`; tests/chain/test_hyphenation.py)."""
 import pytest
 
 from metamorphic.gate1 import at, order, para, present, repeat

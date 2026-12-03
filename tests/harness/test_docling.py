@@ -13,8 +13,9 @@ import pytest
 from omni_parse_bench.reading import views
 from omni_parse_bench.harness import contract
 from omni_parse_bench.harness.providers import docling
+from support.paths import TESTS_DIR
 
-FIXTURE = Path(__file__).parent / "fixtures" / "open_weights" / "docling.json"
+FIXTURE = TESTS_DIR / "fixtures" / "open_weights" / "docling.json"
 SERVER = Path(docling.__file__).parent / "serve" / "docling" / "server.py"
 
 

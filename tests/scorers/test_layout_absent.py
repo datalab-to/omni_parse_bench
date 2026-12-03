@@ -68,7 +68,7 @@ def test_allowed_blocks_pass(blocks):
 
 def test_no_blocks_is_no_output_and_fails_a_normal_page():
     ok, why = verdict([])
-    assert not ok and why.startswith("no output")    # tests/test_empty_gate.py
+    assert not ok and why.startswith("no output")    # tests/scorers/test_empty_gate.py
 
 
 @pytest.mark.parametrize("kind", BLANK)

@@ -172,7 +172,7 @@ def test_gate1_B19_the_marks_of_the_gold_are_compared_at_every_point(gold, out, 
 @pytest.mark.row("B20")
 @pytest.mark.parametrize("k", [0, 1])
 def test_gate1_B20_NO_RULING_a_mark_between_digits_is_not_a_space(k):
-    # legacy (tests/test_runners.py): gold `12 4` fails on `12[3] 4`, and `124` fails on `12[3]4`. No rule states it yet.
+    # legacy (tests/scorers/test_runners.py): gold `12 4` fails on `12[3] 4`, and `124` fails on `12[3]4`. No rule states it yet.
     assert not present("12 4", para("12[3] 4"), k)
     assert not present("124", para("12[3]4"), k)
 

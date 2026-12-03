@@ -4,16 +4,16 @@ only right if every row here still passes."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
 from omni_parse_bench import score
 from omni_parse_bench.scorers.unit_tests import tests as gold
+from support.paths import TESTS_DIR
 
 ROWS = [
     json.loads(line)
-    for line in (Path(__file__).parent / "data" / "reflexive_rows.jsonl").read_text().splitlines()
+    for line in (TESTS_DIR / "data" / "reflexive_rows.jsonl").read_text().splitlines()
 ]
 
 

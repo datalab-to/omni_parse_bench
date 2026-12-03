@@ -1,7 +1,7 @@
 # ruff: noqa: E501
 """Gate 1, row B5: a hyphen after a letter or between figures is no sign, so dropping it costs one edit
 (`A-12` ~ `A12`, `COVID-19` ~ `COVID19`) at budget 1 and fails at budget 0, in
-present and order. Probe `txt-hyphen`; tests/test_number_guard.py. The digits stay exact at every budget:
+present and order. Probe `txt-hyphen`; tests/chain/test_number_guard.py. The digits stay exact at every budget:
 `A-12` is never `A13` or `A 13`, and never `-12`. Only the gold-to-output direction is tested: adding a
 hyphen the gold lacks is listed as unclear in the report."""
 import pytest

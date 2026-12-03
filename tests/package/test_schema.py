@@ -7,7 +7,6 @@ from omni_parse_bench.scorers.unit_tests import no_excess
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
-from pathlib import Path
 from typing import NamedTuple
 
 import pytest
@@ -15,8 +14,9 @@ import pytest
 from omni_parse_bench import vocab
 from omni_parse_bench.scorers.unit_tests import quantifiers as q
 from omni_parse_bench.scorers.unit_tests import repeat, runners, schema, table_cells, tests, text_claims
+from support.paths import ROOT
 
-DOC = Path(__file__).resolve().parent.parent / "docs" / "scoring" / "schema.md"
+DOC = ROOT / "docs" / "scoring" / "schema.md"
 
 
 class W(NamedTuple):

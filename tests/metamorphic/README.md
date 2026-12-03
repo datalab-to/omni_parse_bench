@@ -218,7 +218,7 @@ Reference only; the sections above do not need it until a term is unfamiliar.
 - **fixtures**: the 17 tests in `tests/fixtures/invariants/`, used when no dataset is set (as in CI).
   They are 3 text, 2 number, 3 equation, 1 order, 1 repeat, 4 table_cell and 3 layout_kind.
 - **loaded tests**: the fixtures, or the real tests when the dataset is set.
-- **answer page**: the page holding exactly a test's own answer (`answer` in `tests/test_invariants.py`).
+- **answer page**: the page holding exactly a test's own answer (`answer` in `tests/package/test_invariants.py`).
 - **test id**: the dataset's own name for a test.
   - It often starts with its source document's name, and its form varies between the dataset's suites.
   - The scorer never reads it.
@@ -227,8 +227,8 @@ Reference only; the sections above do not need it until a term is unfamiliar.
 - **cached runs**: system outputs saved from leaderboard re-runs. They are not in this
   package, so figures measured on them cannot be re-run here.
 - **helpers from sibling files**:
-  - `answer` in `tests/test_invariants.py` writes the page that holds exactly what a test asks for.
-  - `tests/test_properties.py` loads the tests (`TESTS`, and `LIVE` when the dataset is set) and gives the word
+  - `answer` in `tests/package/test_invariants.py` writes the page that holds exactly what a test asks for.
+  - `tests/package/test_properties.py` loads the tests (`TESTS`, and `LIVE` when the dataset is set) and gives the word
     and mark strategies (`WORD`, `MARK`).
   - This package imports both.
 

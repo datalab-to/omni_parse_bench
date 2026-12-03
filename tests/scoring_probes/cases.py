@@ -2,8 +2,8 @@
 
 A case runs one test (or one reading of the text) on a small output and states what it expects. `render.py`
 runs every case, records the results in `observed.txt`, and writes each table into its page between marker
-comments; `tests/test_scoring_reference.py` checks that the claims hold, that the record and the pages are up
-to date, and that every case cited in the pages exists.
+comments; `tests/package/test_scoring_reference.py` checks that the claims hold, that the record and the
+pages are up to date, and that every case cited in the pages exists.
 
 An output with no tag is run as `<p>output</p>`; the page shows it bare.
 """

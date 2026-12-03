@@ -3,7 +3,7 @@
 (spacing, `&nbsp;`, markup, case, a line break) gives the verdict the printed one gives (a blank field passes, a filled
 one fails); and an anchor whose word is broken at a line end is found under the joined
 reading only (`Date of selfaware birth:` in `Date of self-<br>aware birth:`, never `Date of self aware birth:`).
-Cases from tests/test_verbatim.py::test_an_anchor_is_found_under_fold_and_only_there and
+Cases from tests/scorers/test_verbatim.py::test_an_anchor_is_found_under_fold_and_only_there and
 metamorphic/test_verbatim.py::test_an_anchor_is_found_however_it_is_spaced_or_styled."""
 import pytest
 

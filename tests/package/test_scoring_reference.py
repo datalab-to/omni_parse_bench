@@ -12,7 +12,8 @@ and fail when:
 After a deliberate scorer change, update the cases that changed (mark, expectation, rule) and the prose that
 cites them, then rewrite the record and the tables:
 
-    python tests/test_scoring_reference.py --regenerate   # = python tests/scoring_probes/render.py --write
+    python tests/package/test_scoring_reference.py --regenerate
+    # (the same as: python tests/scoring_probes/render.py --write)
 """
 from __future__ import annotations
 
@@ -21,13 +22,13 @@ import functools
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]    # also run as a script, so no `support` import
 sys.path[:0] = [str(ROOT / "tests" / "scoring_probes")]
 
 import render  # noqa: E402
 from cases import cited  # noqa: E402
 
-REGENERATE = "python tests/test_scoring_reference.py --regenerate"
+REGENERATE = "python tests/package/test_scoring_reference.py --regenerate"
 
 
 @functools.cache
@@ -40,7 +41,7 @@ def fresh() -> str:
 def expected_case_flips() -> set[str]:
     """The labels of the cases tests/expected_flips.txt lists (`<this file>::case:<label>`);
     the cases whose recorded result is expected to differ in that run."""
-    prefix = "tests/test_scoring_reference.py::case:"
+    prefix = "tests/package/test_scoring_reference.py::case:"
     lines = (ROOT / "tests" / "expected_flips.txt").read_text().splitlines()
     return {x.split("#")[0].strip().removeprefix(prefix) for x in lines if x.startswith(prefix)}
 

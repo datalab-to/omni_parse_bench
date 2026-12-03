@@ -2,15 +2,15 @@
 import importlib.util
 import json
 import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from support.paths import ROOT
 
 
 @pytest.mark.parametrize("mode", ["plan", "denied", "retry", "no-failures"])
 def test_staged_reproducer_preserves_successes_and_keeps_all_retry_outcomes(tmp_path, monkeypatch, mode):
-    script = Path(__file__).resolve().parents[1] / "scripts/reproduce_gemini4.py"
+    script = ROOT / "scripts/reproduce_gemini4.py"
     spec = importlib.util.spec_from_file_location("gemini4_repro", script)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

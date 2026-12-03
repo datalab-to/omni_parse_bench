@@ -16,8 +16,9 @@ from omni_bench_core import run as runs
 from omni_parse_bench import harness
 from omni_parse_bench.reading import views
 from omni_parse_bench.harness import contract, errors
+from support.paths import TESTS_DIR
 
-HERE = Path(__file__).parent / "fixtures" / "open_weights"
+HERE = TESTS_DIR / "fixtures" / "open_weights"
 FIXTURES = sorted(HERE.glob("*.json"))
 
 

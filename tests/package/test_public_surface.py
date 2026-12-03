@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import tomllib
-from pathlib import Path
 
 import pytest
 
 import omni_parse_bench
 from omni_parse_bench import cli
+from support.paths import ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
 COMMANDS = ("check", "compare", "grade", "init", "intervals", "predict", "reliability", "reread", "resume",
             "run", "score", "systems", "tests")
 

@@ -162,12 +162,12 @@ Concepts:
 ## Keeping the pages true
 
 The tables are written by `tests/scoring_probes/render.py` from the case files, and
-`tests/test_scoring_reference.py` fails in CI when a case no longer gives what it claims, when the recorded
+`tests/package/test_scoring_reference.py` fails in CI when a case no longer gives what it claims, when the recorded
 results change, when a page's tables were edited by hand, or when a page cites a case that does not exist. After
 a deliberate scorer change, update the cases and the text around them, then run:
 
 ```
-python tests/test_scoring_reference.py --regenerate
+python tests/package/test_scoring_reference.py --regenerate
 ```
 
 ## Not covered

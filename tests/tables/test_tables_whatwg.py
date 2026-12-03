@@ -6,6 +6,7 @@ import pytest
 
 from omni_parse_bench import tables
 from omni_parse_bench.tables import _grid
+from support.paths import TESTS_DIR
 
 # surya R31-34: PM2.5 spans 2 rows and "Essential hypertension" 8; two rows below, "PM10" is colspan=2
 # rowspan=2 and starts over the column "Essential hypertension" still holds.
@@ -48,11 +49,10 @@ def test_a_cell_overlapped_by_a_colspan_runs_its_whole_rowspan_in_the_page():
 
 
 def _real(name, cell, **claim):
-    from pathlib import Path
 
     from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import table_cells
-    v = views.html((Path(__file__).parent / "data" / name).read_text())
+    v = views.html((TESTS_DIR / "data" / name).read_text())
     return table_cells.table_cell(table_cells.TableCell(cell, {}, 0, **claim), v)[0]
 
 
