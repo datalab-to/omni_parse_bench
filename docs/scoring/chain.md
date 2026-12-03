@@ -52,7 +52,7 @@ twice is the fold applied once; a swap of gold and output gives the same whole-s
 
 ## Enclosed digits, whole mode and fold spans
 
-- A circled or parenthesized digit (`①`, `⑩`, `⑴`) is a symbol of its own: NFKC is skipped for enclosed alphanumerics (`normalize.enclosed`), so `①` does not match `1`, `⑴` does not match `(1)`, and `①` against `②` is no substitution at any budget (an enclosed numeral is never replaced by another character; only deleting it is an edit, spec N3).
+- An enclosed numeral is its plain number (Hunter 2026-12-03, replacing spec N3): the circled, parenthesized, full-stop, negative and dingbat forms (U+2460 to U+249B, U+24EA to U+24FF, U+2776 to U+2793, U+3251 to U+325F, U+32B1 to U+32BF) read as the digits they number, in the gold and in the output, with a blank on each side (`⑪` is `11`, `③` is `3`, `⑴` is `1`, `Page⑪` is `Page 11`). A different number still fails (`①` against `②`), a printed bracket or full stop the numeral does not write is an ordinary character (`⑴` against `(1)` costs the two brackets), and another enclosed alphanumeric (`Ⓐ`, `⒜`) is still a symbol of its own: NFKC is skipped for it (`normalize.enclosed`).
 - Whole mode (`equal`) compares the entire supplied unit. An empty gold equals an empty unit (free spaces and breaks aside); a unit whose content spans more than one table cell is refused, not narrowed to one cell.
 - A token the fold rewrites keeps the markup and source span of the characters it came from, not of the run it sat in: `<p>ﬁ <b>X</b></p>` still reads `X` as bold.
 

@@ -14,13 +14,13 @@ def load(text: str, k: int) -> tuple[gold.Test, ...]:
                                        "args": {"content": {"text": text, "max_diffs": k}}, "settings": {}}]})
 
 
-@pytest.mark.parametrize("text, k", [("①", 1), ("A①", 2), ("⑴", 1), ("⒈", 1), ("x y", 3), ("a b c", 5), ("ab", 2)])  # SP: deleting the whole claim also costs its gold spaces (W4+SP): x y = 2+1, a b c = 3+2
+@pytest.mark.parametrize("text, k", [("①", 1), ("⑴", 1), ("⒈", 1), ("x y", 3), ("a b c", 5), ("ab", 2)])  # SP: deleting the whole claim also costs its gold spaces (W4+SP): x y = 2+1, a b c = 3+2
 def test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error(text, k):
     with pytest.raises(ValueError, match='max_diffs'):
         load(text, k)
 
 
-@pytest.mark.parametrize("text, k", [("①", 0), ("A①", 1), ("x y", 1), ("a b c", 2), ("ab", 1), ("pay 10 now", 2), ("FY2023", 3), ("USD 5", 4), ("5 mg", 3)])
+@pytest.mark.parametrize("text, k", [("①", 0), ("A①", 1), ("A①", 2), ("x y", 1), ("a b c", 2), ("ab", 1), ("pay 10 now", 2), ("FY2023", 3), ("USD 5", 4), ("5 mg", 3)])
 def test_a_budget_below_the_cost_of_the_claim_or_a_claim_with_a_quantity_loads(text, k):
     assert load(text, k)
 

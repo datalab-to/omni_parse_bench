@@ -1428,20 +1428,33 @@ def test_d17_an_ordinary_blank_still_binds(num, blank):
         ("item (1) text", "item ⑴ text"),
         ("item ⒈ text", "item 1. text"),
         ("item 1. text", "item ⒈ text"),
-     ("item ① text", "item 1 text"),
-     ("item 1 text", "item ① text"),
      ("see ①② here", "see 12 here"),
+     ("see 12 here", "see ①② here"),
      ("A1 here", "A① here"),
-     ("item ⑩ text", "item 10 text")],
+     ("A① here", "A1 here")],
 )
 def test_n3_an_enclosed_alphanumeric_is_not_nfkc_folded(gold, out, point, k):
-    assert not found(gold, out, point, k)
+    # P3: the numeral is its plain number, but the printed bracket, full stop or glued digit is not NFKC's
+    if k == 0:
+        assert not found(gold, out, point, k)
+
+
+@pytest.mark.parametrize("point, k", [("Text", 0), ("Cased", 0), ("Words", 0)])
+@pytest.mark.parametrize(
+    "gold, out",
+    [("item ① text", "item 1 text"), ("item 1 text", "item ① text"), ("item ⑩ text", "item 10 text"),
+     ("see ①② here", "see 1 2 here"), ("item ⑴ text", "item 1 text"), ("item ⒈ text", "item 1 text"),
+     ("item ㉑ text", "item 21 text"), ("item 3 text", "item ❸ text")],
+)
+def test_p3_an_enclosed_numeral_is_its_plain_number(gold, out, point, k):
+    assert found(gold, out, point, k)
 
 
 def test_n3_the_shared_fold_keeps_the_enclosed_glyph_with_quantity_spec_on_and_folds_it_off():
     from omni_parse_bench.reading import normalize
 
-    assert normalize.fold("⑴ ①") == "⑴ ①"
+    assert normalize.fold("⑴ ①") == "1 1"  # P3: an enclosed numeral is its plain number
+    assert normalize.nfkc("Ⓐ") == "Ⓐ"
 
 
 # a squared or cubed unit symbol reads as unit + Exponent (㎡ is m²), not as NFKC's m2
@@ -1484,16 +1497,18 @@ def test_n2_a_squared_unit_symbol_flattens_like_12m2_at_words_only():
     "ch, kept",
     [
         ("㉏", False),
-        ("㉑", True),
-        ("㊿", True),
+        ("㉑", False),
+        ("㊿", False),
         ("㋀", False),
         ("㈀", False),
         ("㋿", False),
-        ("❶", True),
-        ("➓", True),
+        ("❶", False),
+        ("➓", False),
         ("➔", False),
-        ("①", True),
-        ("⓿", True),
+        ("①", False),
+        ("⓿", False),
+        ("Ⓐ", True),
+        ("⒜", True),
     ],
 )
 def test_n3_the_enclosed_exclusion_is_exactly_its_ranges(ch, kept):
@@ -1509,7 +1524,7 @@ def test_n3_the_neighbours_of_the_boundary_still_fold():
     from omni_parse_bench.reading import normalize
 
     assert (
-        normalize.nfkc("㋀") == "1月" and normalize.nfkc("㈀") == "(ᄀ)" and normalize.nfkc("㉑") == "㉑"
+        normalize.nfkc("㋀") == "1月" and normalize.nfkc("㈀") == "(ᄀ)" and normalize.nfkc("Ⓐ") == "Ⓐ"
     )
 
 
@@ -2085,22 +2100,25 @@ def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
     assert not _p("5 kg", "5<br>kg", 0, cell=True)
 
 
-# 'see ① here' ~ 'see 1 here' fails k0-3 and passes k4: the window 'here' after deleting 'see' and
-# '①' (W4 partial deletion)
-# + the gold spaces (see|①|here: 3+1+1+1; A①: 3+1+2+1; ⑴ reads against the `)` of `(1)`: see,
-# its space, the glyph = 5)
+# P3 (Hunter 2026-12-03): 'see ① here' ~ 'see 1 here' passes at once (an enclosed numeral is its plain number); a
+# printed bracket the numeral does not write (`(1)`) is an edit, and `A①` is `A 1` (a blank at the letter-digit seam)
 @pytest.mark.parametrize(
     "gold, out, cost",
     [
-        ("see ① here", "see 1 here", 6),
-        ("see ⑩ here", "see 10 here", 6),
-        ("see ⑴ here", "see (1) here", 5),
-        ("see A① here", "see A1 here", 7),
+        ("see ① here", "see 1 here", 0),
+        ("see ⑩ here", "see 10 here", 0),
+        ("see ⑴ here", "see (1) here", 2),
     ],
 )
 def test_n3b_an_enclosed_number_is_never_matched_by_an_inserted_number_only_the_window_after_its_deletion_passes(gold, out, cost):  # noqa: E501
     assert not any(_p(gold, out, k) for k in range(cost))
     assert _p(gold, out, cost)
+
+
+def test_p3_an_enclosed_numeral_glued_to_a_letter_is_the_number_after_a_blank():
+    # `A①` reads `A 1`: the blank of a letter-digit seam is not free, as `A 1` against `A1` is not
+    assert not any(_p("see A① here", "see A1 here", k) for k in range(3))
+    assert _p("see A① here", "see A 1 here", 0) and _p("see A 1 here", "see A① here", 0)
 
 
 # W4 (all-on triage, test_digits_exact): deleting the word between two numbers with its blanks would join

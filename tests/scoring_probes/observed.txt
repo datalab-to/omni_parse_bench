@@ -68,6 +68,9 @@ text-hyphen-edge	pass
 text-hyphen-edge-start	pass
 text-colon-edge	pass
 text-wrap-edge	pass
+text-enclosed-numeral	pass
+text-enclosed-numeral-output	pass
+text-enclosed-numeral-in-brackets	pass
 text-sup-after-hyphen	pass
 text-sup-other-digit	fail	[chain] 'a. 2 Au' not found within 0 edits at Words
 text-sup-unwritten-mark	pass
@@ -129,6 +132,7 @@ text-spacing	fail	[chain] 'Total Due' not found within 0 edits at Words
 text-exact-case-alt	fail	[chain] 'Total' not found within 0 edits at Cased
 text-hyphen-edge-other-side	fail	[word_edges] 'Surgeon' not found within 0 edits at Words
 text-hyphen-dropped	fail	[word_edges] 'Surgeon was' not found within 0 edits at Words
+text-enclosed-other-number	fail	[chain] '② Further Growth' not found within 0 edits at Words
 text-longer-word	fail	[word_edges] 'Total' not found within 0 edits at Words
 text-letter-beside	fail	[word_edges] '4.8' not found within 0 edits at Words
 text-currency-extra	pass

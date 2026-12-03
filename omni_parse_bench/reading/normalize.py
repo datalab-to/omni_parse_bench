@@ -199,10 +199,33 @@ _MIDDLE_DOT = re.compile(r"[ㆍ・･‧]")
 _PSILI, _KORONIS = "\u1fbf", "\u1fbd"
 
 
+def _numerals() -> dict[int, str]:
+    """The enclosed numerals and the plain number each writes (Hunter 2026-12-03): circled `①` to `⑳`,
+    parenthesized `⑴`, full-stop `⒈`, negative and double circled, dingbat circled digits, `㉑` to `㊿`."""
+    table: dict[int, str] = {}
+    for first, last, start in (
+        (0x2460, 0x2473, 1), (0x2474, 0x2487, 1), (0x2488, 0x249B, 1), (0x24EB, 0x24F4, 11),
+        (0x24F5, 0x24FE, 1), (0x2776, 0x277F, 1), (0x2780, 0x2789, 1), (0x278A, 0x2793, 1),
+        (0x3251, 0x325F, 21), (0x32B1, 0x32BF, 36),
+    ):
+        for o in range(first, last + 1):
+            table[o] = str(start + o - first)
+    table[0x24EA] = table[0x24FF] = "0"
+    return table
+
+
+_NUMERALS = _numerals()
+# a blank on each side: the numeral is a number of its own, `Page⑪` is `Page 11` (the reader trims the blanks)
+_NUMERAL_TEXT = {o: f" {n} " for o, n in _NUMERALS.items()}
+
+
 def enclosed(c: str) -> bool:
     """The enclosed alphanumerics NFKC leaves alone (spec N3, oracle 5821a01): U+2460-24FF, U+2776-2793 and
-    U+3251-32BF. The rest of the U+3200 block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
+    U+3251-32BF, less the numerals, which read as their plain number (`_NUMERALS`). The rest of the U+3200
+    block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
     o = ord(c)
+    if o in _NUMERALS:
+        return False
     return 0x2460 <= o <= 0x24FF or 0x2776 <= o <= 0x2793 or 0x3251 <= o <= 0x32BF
 
 
@@ -244,7 +267,7 @@ def _fold_middle_dot(m: re.Match) -> str:
         return m[0]
     return "·"
 # Note: wave dash and asterisk operator are the tilde and the asterisk, so "∗∗∗" is a leader like "***".
-_PRE_NFKC = str.maketrans({"〜": "~", "∗": "*"})
+_PRE_NFKC = str.maketrans({"〜": "~", "∗": "*", **_NUMERAL_TEXT})
 # Note: Romanian writes ș and ț with a comma below, but a keyboard or font often gives the cedilla forms ş and
 # ţ; gershayim is the Hebrew double quote.
 _POST_NFKC = str.maketrans({"ş": "ș", "ţ": "ț", "Ş": "Ș", "Ţ": "Ț", "״": '"'})

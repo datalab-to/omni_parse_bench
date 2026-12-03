@@ -163,10 +163,10 @@ def test_whole_mode_compares_the_whole_unit_and_refuses_one_across_cells():
 
 
 def test_a_circled_digit_is_the_digit_but_another_circled_digit_is_another_number():
-    # spec v1.5 D5: a circled digit is no number, so it is not the digit
-    assert not ok("1", "<p>①</p>") and not ok("①", "<p>1</p>") and not ok("10", "<p>⑩</p>")
-    assert not ok("①", "<p>②</p>")
-    # N3: no budget substitutes an enclosed numeral by another character (chain.md "Circled digits")
+    # Hunter 2026-12-03 (P3, supersedes spec v1.5 D5): a circled digit is its plain number, both ways
+    assert ok("1", "<p>①</p>") and ok("①", "<p>1</p>") and ok("10", "<p>⑩</p>") and ok("⑩", "<p>10</p>")
+    assert not ok("①", "<p>②</p>") and not ok("11", "<p>⑫</p>")
+    # N3: no budget substitutes an enclosed numeral by another number (chain.md "Circled digits")
     assert not ok("①", "<p>②</p>", "Words", 1) and not ok("x ① y", "<p>x ② y</p>", "Words", 1)
 
 
@@ -183,8 +183,9 @@ def test_a_bracketed_raised_run_after_a_word_is_read_as_the_text_it_is(gold, poi
     assert not ok(gold.replace(run, "(11)"), f"<p>{out}</p>", point), (word, point)
 
 
-def test_a_parenthesized_digit_reads_with_its_parentheses():
-    assert not ok("1", "<p>⑴</p>")  # spec v1.5 D5
+def test_a_parenthesized_digit_is_its_plain_number():
+    assert ok("1", "<p>⑴</p>") and ok("⑴", "<p>1</p>")  # P3 (was spec v1.5 D5: read with its parentheses)
+    assert not ok("(1)", "<p>⑴</p>")
 
 
 def test_a_fold_keeps_the_markup_of_the_words_it_did_not_touch():

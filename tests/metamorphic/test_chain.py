@@ -209,7 +209,7 @@ CIRCLED = ["①", "②", "③", "⑩", "⑪"]
 @relation(HOLDS, domain="every loaded string with a digit x its first digit written as a circled digit, in the gold or in the page",
           pool="text, order, repeat, table_cell")
 @LOOSE
-@given(st.sampled_from([x for x in QTYS if re.search("[1-3]", x)]), st.booleans())
+@given(st.sampled_from([x for x in QTYS if re.search("[1-3]", x)] + ["Total 3 items", "Revenue 1 M", "Item 2 of 5"]), st.booleans())
 def test_a_circled_digit_is_the_digit(x, in_gold):
     """Writing a digit as its circled form, in the gold or in the page, leaves a text claim passing at Text, Cased and Words
     (a circled and a plain digit are the same enumerator). [M215]
@@ -217,10 +217,10 @@ def test_a_circled_digit_is_the_digit(x, in_gold):
     assume("$" not in x and "\\" not in x)   # inside a math span nothing is folded
     m = re.search("[1-3]", x)
     circled = x[: m.start()] + "①②③"[int(m[0]) - 1] + x[m.end():]
-    assume(not re.search("[0-9]", x[m.end():m.end() + 1]) and not re.search("[0-9.,]", x[max(0, m.start() - 1):m.start()]))
+    assume(not re.search(r"\w|[.,]\d", x[m.end():m.end() + 2]) and not re.search(r"[\w.,$]", x[max(0, m.start() - 1):m.start()]))   # the numeral is set apart by blanks: it is no digit of a longer number
     gold, out = (circled, x) if in_gold else (x, circled)
-    for p in (chain.TEXT, chain.CASED, chain.WORDS):  # a circled digit is no number, so it is not the digit
-        assert not found(gold, page(out), p, 0), (gold, out, p)
+    for p in (chain.TEXT, chain.CASED, chain.WORDS):  # P3: an enclosed numeral is its plain number
+        assert found(gold, page(out), p, 0), (gold, out, p)
 
 
 @relation(HOLDS, domain="pairs of different circled digits x a claim and a page that differ in them", pool="text, order, repeat, table_cell")

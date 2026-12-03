@@ -78,14 +78,20 @@ def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_spa
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
 
 
-# N3: an enclosed numeral glyph is never substituted by another character; deleting
-# it and its blank is the only route (k2)
+# N3 / P3 (Hunter 2026-12-03): an enclosed numeral is its plain number, so a printed bracket that the numeral
+# does not write is an edit
 @pytest.mark.parametrize(
-    "gold, out", [("see ⑴", "see (1)"), ("⑴ here", "(1) here"), ("see ①", "see 1"), ("see ⒈", "see 1.")],
+    "gold, out", [("see ⑴", "see (1)"), ("⑴ here", "(1) here")],
 )
 def test_n3_an_enclosed_numeral_glyph_is_never_substituted(gold, out):
-    assert not any(ok(gold, f"<p>{out}</p>", "Words", k) for k in range(2)), (gold, out)
-    assert ok(gold, f"<p>{out}</p>", "Words", 2) or ok(gold, f"<p>{out}</p>", "Words", 4), (gold, out)
+    assert not ok(gold, f"<p>{out}</p>", "Words", 0), (gold, out)
+
+
+@pytest.mark.parametrize(
+    "gold, out", [("see ⑴", "see 1"), ("⑴ here", "1 here"), ("see ①", "see 1"), ("see ⒈", "see 1")],
+)
+def test_p3_an_enclosed_numeral_is_its_plain_number(gold, out):
+    assert ok(gold, f"<p>{out}</p>", "Words", 0) and ok(out, f"<p>{gold}</p>", "Words", 0), (gold, out)
 
 
 # A Mark-adjacent blank is free only when no gold word is deleted next to it; a deleted gold

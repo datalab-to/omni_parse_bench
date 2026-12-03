@@ -775,3 +775,34 @@ def test_a_hyphen_or_a_colon_is_a_word_edge():
         assert reads(f"{left}", f"the {left}- {right} was here")
         assert reads(f"the {left}", f"the {left}- {right} was here")
         assert reads(f"{left}-{right} was", f"the {left}-{right} was here")
+
+
+@relation(HOLDS, domain="numbers 1 to 50 in the circled, parenthesized, full-stop and dingbat forms where they exist, "
+                        "a text test and a table cell, the numeral in the gold and in the output, another number")
+def test_an_enclosed_numeral_is_its_plain_number():
+    """`⑪` is `11` and `③` is `3`, whichever side writes the numeral, in a paragraph and in a table cell; another
+    number still fails, and `Page⑪` is `Page 11` (a blank on each side of the numeral). [M308]
+    Why it matters for a score: a printed list number in a circle is the number; an output that writes it plain
+    (or a gold that does) read the same page."""
+    forms = {n: [chr(0x2460 + n - 1)] for n in range(1, 21)}
+    for n in range(1, 21):
+        forms[n] += [chr(0x2474 + n - 1), chr(0x2488 + n - 1)]
+    for n in range(1, 11):
+        forms[n] += [chr(0x2776 + n - 1)]
+    for n in range(21, 36):
+        forms[n] = [chr(0x3251 + n - 21)]
+    for n in range(36, 51):
+        forms[n] = [chr(0x32B1 + n - 36)]
+    for n, glyphs in forms.items():
+        other = n % 50 + 1
+        for g in glyphs:
+            assert reads(f"{g} Further", f"{n} Further"), (n, g)
+            assert reads(f"{n} Further", f"{g} Further"), (n, g)
+            assert reads(f"Page {g}", f"Page {n}"), (n, g)
+            assert reads(f"Page {n}", f"Page{g}"), (n, g)
+            assert not reads(f"{g} Further", f"{other} Further"), (n, g)
+            assert not reads(f"{other} Further", f"{g} Further"), (n, g)
+            assert not reads(f"Page{n}", f"Page {g}"), (n, g)
+            assert cell_passes(cell_test(str(n)), rows_html([[td(g)]])), (n, g)
+            assert cell_passes(cell_test(g), rows_html([[td(str(n))]])), (n, g)
+            assert not cell_passes(cell_test(g), rows_html([[td(str(other))]])), (n, g)
