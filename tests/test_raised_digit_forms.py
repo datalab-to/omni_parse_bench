@@ -93,3 +93,11 @@ def test_a_raised_number_split_by_a_space_is_another_number(gold, out):
     Words (`1 0²` read as `1 02`): the split number fails at every budget, as `1 0` does for `10`."""
     assert least(gold, out, "Words") is None
     assert least(gold, out, "Text") is None
+
+
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_a_wrapped_range_beside_a_raised_number_still_joins(point):
+    """Only the gaps beside the digits rebuilt from a raised number are read again: a gold's wrapped range
+    elsewhere on the line (`90-` then `95%`) keeps its free break."""
+    g = chain.tokens_of_gold("x 90-\n95% y z²")
+    assert chain.match(g, chain.tokens_of_output("<p>x 90-95% y z²</p>"), point, 0)

@@ -173,9 +173,11 @@ def cells(
         word_glyph_digits(out, tokens, gold, cased)
         unit_exponent_letters(out)
         if cased:
+            before = {id(c) for c in out}
             out[:] = raised_numbers(out, tokens, gold)
             raised_digits(out, tokens, gold)
             if "digit_runs" in rules:
-                # the rebuilt digits (`1 0²` read as `1 02`) meet the digit-gap law as written digits do
-                fix_digit_gaps(out)
+                # the digits rebuilt from a raised number (`1 0²` read as `1 02`) meet the digit-gap law as
+                # written digits do: the gaps beside a rebuilt cell
+                fix_digit_gaps(out, {i for i, c in enumerate(out) if id(c) not in before})
     return out

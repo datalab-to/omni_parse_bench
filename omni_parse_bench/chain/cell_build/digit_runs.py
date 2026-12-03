@@ -53,11 +53,12 @@ def _group_seam(tokens: list[Token], i: int) -> bool:
 _SEPARATORS = frozenset("-,.:;\u2010\u2011\u3001")
 
 
-def fix_digit_gaps(out: list[Cell]) -> None:
+def fix_digit_gaps(out: list[Cell], only: set[int] | None = None) -> None:
     """What stands between two digit cells splits the digits of a number (`1 2`, `4- 2`, `1, 240`): a space, a
     break, or two or more of those and separators are exact, neither inserted nor deleted for free. One
     separator alone (`1-2`, `1,240`) stays an ordinary cell, so a hyphen and a space still replace each
-    other."""
+    other. With `only`, just the gaps beside one of those cells (a second pass over gaps already read is not
+    idempotent)."""
     n, x = len(out), 0
     while x < n:
         # a `<sup>` digit is no digit of a number (`m³ 7`)
@@ -68,6 +69,9 @@ def fix_digit_gaps(out: list[Cell]) -> None:
         while y < n and (out[y].kind in ("s", "b") or (out[y].kind == "c" and out[y].sym in _SEPARATORS)):
             y += 1
         if y < n and out[y].kind in ("d", "n") and y > x + 1:
+            if only is not None and x not in only and y not in only:
+                x = max(y, x + 1)
+                continue
             gap = range(x + 1, y)
             if any(out[z].kind == "b" and out[z].block for z in gap):
                 # a block break (not a <br> or a line of one block) ends a number's context:
