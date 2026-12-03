@@ -304,6 +304,17 @@ def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules
                 and _standalone_word(tokens, c.tok - 2)
             ):
                 out[x] = c._replace(touch=True)
+        for x, c in enumerate(out):
+            if (gold and c.kind == "n" and len(c.sym) == 1 and c.sym.isdigit() and c.tok >= 2
+                    and c.start and c.end and x > 0 and out[x - 1].kind in ("e", "s")
+                    and tokens[c.tok].cls == QTY and tokens[c.tok - 1].cls == SPACE
+                    and _standalone_word(tokens, c.tok - 2)):
+                # the letters of the word before a lone digit and a blank (`ab 2`): the page's unit letters
+                # of `ab<sup>2</sup>` are these letters (M327)
+                y = x - 2
+                while y >= 0 and out[y].tok == c.tok - 2:
+                    out[y] = out[y]._replace(exp=True)
+                    y -= 1
         # the one digit after a standalone word and a blank (`kg 1`): the digit the code `kg-1`
         # can be read as
         for x, c in enumerate(out):

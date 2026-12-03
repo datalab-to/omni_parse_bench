@@ -15,15 +15,17 @@ def test_inside_a_sentence():
     assert at("Name ‡ x", "Name<sup>‡</sup> x", "Words")
 
 
-def test_a_raised_digit_blank_stays_ordinary():
-    assert not at("Name 2", "Name<sup>2</sup>", "Words")
+def test_a_raised_digit_glued_to_its_word_is_the_gold_digit_after_its_blank():
+    """The gold's blank is free beside the glued raised digit at Words (M327); another digit fails."""
+    assert at("Name 2", "Name<sup>2</sup>", "Words")
+    assert not at("Name 2", "Name<sup>3</sup>", "Words", 1)
 
 
 @pytest.mark.parametrize("gold, out", [("Name 1", "Name<sup>1</sup>"), ("Name 2", "Name<sup>2</sup>")])
-def test_a_raised_digit_blank_costs_exactly_one(gold, out):
-    """The blank before a raised digit is one ordinary edit: it fails at k0 and passes at k1 at
-    Words and at Text (the raised digit is the gold's digit, Hunter 2026-12-03)."""
-    assert not at(gold, out, "Words", 0) and at(gold, out, "Words", 1)
+def test_a_raised_digit_blank_is_free_at_words_and_one_edit_at_text(gold, out):
+    """The gold's blank before a glued raised digit is free at Words (M327) and one edit at Text (the raised
+    digit is the gold's digit, Hunter 2026-12-03)."""
+    assert at(gold, out, "Words", 0)
     assert not at(gold, out, "Text", 0) and at(gold, out, "Text", 1)
 
 

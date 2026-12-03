@@ -101,6 +101,16 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     zu = {g.kind, o.kind} == {"z", "u"}
     if zu and (g if g.kind == "u" else o).sym == "^" + (g if g.kind == "z" else o).sym:
         return 1  # the direction edit of a unit's exponent (Option 1')
+    if (
+        g.kind == "e" and o.kind == "s" and g.sym == o.sym == " " and o.free and "space_charged" in rules
+    ):
+        # the exact blank of a gold `ab 2` is met by the blank a raised digit glued to its word leaves out
+        # (`ab<sup>2</sup>`, M327): the blank is free beside the digit
+        return o.role
+    if g.kind == "c" and g.exp and o.kind == "u" and o.exp and g.sym == o.sym and "space_charged" in rules:
+        # the letters of a gold word are the unit letters of the page's word with a raised digit glued to it
+        # (`ab 2` and `ab<sup>2</sup>`): the digit is the gold's own, not an exponent (M327)
+        return 0
     if g.kind == "s" and o.kind == "s" and o.role:
         # at Text the gold's blank met by the blank a raised or lowered run leaves out: the one edit of the
         # blank (Q4: kept apart from the plain merge, which costs three)
