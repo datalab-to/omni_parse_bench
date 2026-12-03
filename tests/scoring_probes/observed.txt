@@ -72,6 +72,8 @@ text-sup-plain-digit	pass
 text-sup-after-word	pass
 text-math-plain-padded	pass
 text-math-plain-markup	pass
+text-math-plain-padded-word	pass
+text-math-padded-value	pass
 text-math-plain-raised	pass
 text-hyphen-edge	pass
 text-hyphen-edge-start	pass
