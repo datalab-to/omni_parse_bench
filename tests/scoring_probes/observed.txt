@@ -127,6 +127,15 @@ edge-squeeze-spaced	fail	[chain] '1 2' not found within 0 edits at Words
 edge-glued-and-spaced	fail	[chain] '40' not found within 0 edits at Words
 edge-squeeze-digits	pass
 edge-squeeze-word	fail	[chain] 'Total 40' not found within 0 edits at Words
+edge-pm-blanks	pass
+edge-pm-digit	fail	[chain] '2.14 ± 0.14' not found within 0 edits at Words
+edge-range-dash-blanks	pass
+edge-range-dash-one-sided	fail	[chain] '36 -50' not found within 0 edits at Words
+edge-sign-blank	fail	[quantity_spec] '−0.018' not found within 0 edits at Words
+edge-semicolon-blank	pass
+edge-bracket-after-number	pass
+edge-comma-blank	fail	[qty_atomic] '32,24,22' not found within 0 edits at Words
+edge-group-blank	fail	[chain] '1 000' not found within 0 edits at Words
 edge-fuzzy	fail	[qty_atomic] 'Total: 40' not found within 1 edits at Words
 ## text-combs
 comb-gold-spaced	pass
@@ -155,7 +164,7 @@ seg-amount-group	pass
 seg-changed	fail	[chain] '12/03/1980' not found within 0 edits at Words
 seg-amount-spaced-changed	fail	[chain] '878519 , 878520' not found within 0 edits at Words
 seg-list	fail	[qty_atomic] '1,2,3' not found within 0 edits at Words
-seg-range	fail	[digit_runs,qty_atomic] '10-20' not found within 0 edits at Words
+seg-range	pass
 comb-words	fail	[chain] 'Total Due' not found within 0 edits at Words
 ## text-numbers
 text-fuzzy-wrong-gold	fail	[chain] 'Total: 41' not found within 1 edits at Words

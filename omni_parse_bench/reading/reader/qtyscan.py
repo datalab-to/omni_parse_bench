@@ -714,6 +714,18 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
 
 
+def _blank_before_binary_pm(u: str, i: int) -> bool:
+    """Number-notation law N1: a `±` whose figure follows glued and whose left operand is a number past a
+    blank (`2.14 ±0.14`) is the binary operator, as with no blank (`2.14±0.14`) or a blank on both sides:
+    the blank before it is typography, never the gap of a signed number."""
+    if u[i] != "±" or i + 1 >= len(u) or not _is_digit(u[i + 1]):
+        return False
+    k = i - 1
+    while k >= 0 and u[k] in _SPACE_BEFORE_UNIT:
+        k -= 1
+    return 0 <= k < i - 1 and (_is_digit(u[k]) or u[k] in _PERCENT)
+
+
 def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bool = False) -> bool:
     """SS1: the sign at `u[i]` is followed by exactly one blank and a number, and has no left operand: the
     nearest non-blank before it is the start of the line, an opening bracket, `,` `;` `:` `=`, or a Word (not

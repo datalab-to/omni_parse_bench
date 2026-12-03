@@ -198,11 +198,17 @@ def test_a_printed_separator_takes_the_spaces_round_it_in_both_directions(a, b):
     assert not present(a, f"<p>No {b[:-1]}9 fin</p>"), (a, b)
 
 
-@pytest.mark.parametrize("g, o", [("1, 2, 3", "1,2,3"), ("1,2,3", "1, 2, 3"), ("10 - 20", "10-20"), ("10-20", "10 - 20"),
-                                  ("12.20 - 13.20", "12.20-13.20"), ("1 250", "1250"), ("1 250,00", "1250,00"),
+@pytest.mark.parametrize("g, o", [("1, 2, 3", "1,2,3"), ("1,2,3", "1, 2, 3"), ("1 250", "1250"), ("1 250,00", "1250,00"),
                                   ("page 3, 4", "page 3,4"), ("6351 / 409", "6351/409"), ("1 1/2", "11/2"), ("1 / 2", "1/2")])
 def test_lists_ranges_and_groups_keep_their_reading(g, o):
     assert not present(g, f"<p>{o}</p>"), (g, o)
+
+
+@pytest.mark.parametrize("g, o", [("10 - 20", "10-20"), ("10-20", "10 - 20"), ("12.20 - 13.20", "12.20-13.20"),
+                                  ("12.20-13.20", "12.20 - 13.20")])
+def test_a_range_spaced_on_both_sides_is_the_tight_range(g, o):
+    """Law N2 (chain.md): the blanks of a range dash between numbers are free; a one-sided blank is not."""
+    assert present(g, f"<p>{o}</p>"), (g, o)
 
 
 # ------------------------------------------------------------------------------------ printed punctuation (B)

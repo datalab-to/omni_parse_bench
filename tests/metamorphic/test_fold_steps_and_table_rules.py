@@ -7,7 +7,7 @@ from omni_parse_bench.scorers.unit_tests import layout_format
 
 import string
 
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, escaped, passes, relation
@@ -585,3 +585,76 @@ def test_a_block_element_of_a_cell_makes_a_line_as_a_break_does():
                 assert cell_passes(cell_test(w), rows_html([[f"<td>{inner}</td>"]])), (inner, w)
             assert not cell_passes(cell_test(words[0] + "q"), rows_html([[f"<td>{inner}</td>"]])), inner
     check()
+# ------------------------------------------------------------------------------ number notation spacing
+
+
+def cell_reads(gold: str, page: str) -> bool:
+    return cell_passes(cell_test(gold), rows_html([[td(page)]]))
+
+
+def both_claims(gold: str, page: str) -> bool:
+    """Whether a text test and a table_cell test of `gold` agree on `page`, and which verdict."""
+    a, b = reads(gold, page), cell_reads(gold, page)
+    assert a is b, (gold, page)
+    return a
+
+
+NUMBER = st.from_regex(r"[1-9][0-9]{0,2}\.[0-9]{2}", fullmatch=True)
+
+
+@relation(HOLDS, domain="two numbers, 2 digits to 5 characters, a blank before, after, around or none at a "
+                        "plus-minus sign on either side, a changed digit")
+@settings(max_examples=12, deadline=None)
+@given(NUMBER, NUMBER)
+def test_blanks_around_a_plus_minus_sign_between_numbers_are_free(a, b):
+    """`a ±b`, `a± b`, `a±b` and `a ± b` pass each other in a text test and in a table_cell test, whichever
+    side is the gold; a changed digit in either number fails. [M290]
+    Why it matters for a score: OCR spaces `2.14 ± 0.14` any way it likes, and the value is the same."""
+    forms = [f"{a} ±{b}", f"{a}± {b}", f"{a}±{b}", f"{a} ± {b}"]
+    for gold in forms:
+        for page in forms:
+            assert both_claims(gold, page), (gold, page)
+        for changed in (f"{a}±{b[:-1]}{'0' if b[-1] != '0' else '1'}",):
+            assert not both_claims(gold, changed), (gold, changed)
+
+
+@relation(HOLDS, domain="two integers, an ASCII, en or em dash, a blank on both sides or none, a blank on one "
+                        "side only, a sign with a blank after it")
+@settings(max_examples=12, deadline=None)
+@given(st.integers(10, 99), st.integers(100, 999), st.sampled_from("-–—"))
+def test_a_range_dash_with_a_blank_on_each_side_is_the_dash_with_none(a, b, dash):
+    """`a - b`, `a – b` and `a-b` pass each other in a text test and in a table_cell test; a dash with a blank on
+    one side only (`a -b`, `a- b`) is not read as the symmetric form, and a minus sign still costs the blank
+    between it and its number (`−0.018` is not `− 0.018`). [M291]
+    Why it matters for a score: a range of figures is the same range spaced or tight, but `a -b` is a
+    negative number."""
+    tight, spaced = f"{a}-{b}", f"{a} {dash} {b}"
+    for gold, page in [(tight, spaced), (spaced, tight), (spaced, f"{a} - {b}")]:
+        assert both_claims(gold, page), (gold, page)
+    assert not both_claims(tight, f"{a} -{b}")
+    assert not both_claims(spaced, f"{a} -{b}")
+    assert not both_claims(f"{a} -{b}", tight)
+    assert not both_claims(f"{a}-{b}", f"{a + 1}-{b}")
+    assert not both_claims("−0.018", "− 0.018")
+    assert not both_claims("− 0.018", "−0.018")
+
+
+@relation(HOLDS, domain="3 integers, a `;` with or without a blank, a `(` with or without a blank after a "
+                        "number, a `,` list, a digit group")
+@settings(max_examples=12, deadline=None)
+@given(st.integers(10, 99), st.integers(100, 999), st.integers(1000, 9999))
+def test_a_blank_after_a_semicolon_or_before_a_bracket_between_numbers_is_free(a, b, c):
+    """`(b;c)` and `(b; c)`, `a(b;c)` and `a (b; c)` pass each other in a text test and in a table_cell test; a
+    changed digit fails; the blank of a `,` list (`a,b,c` and `a, b, c`) and of a digit group (`1 000` and
+    `1000`) is still exact. [M292]
+    Why it matters for a score: a statistic written `37 (30; 44)` is the one written `37(30;44)`, but
+    `1 000` is not `1000`."""
+    forms = [f"({b};{c})", f"({b}; {c})", f"{a}({b};{c})", f"{a} ({b}; {c})", f"{a} ({b};{c})", f"{a}({b}; {c})"]
+    for gold in forms:
+        for page in forms:
+            if gold.startswith("(") == page.startswith("("):
+                assert both_claims(gold, page), (gold, page)
+    assert not both_claims(f"{a}({b};{c})", f"{a} ({b}; {c + 1})")
+    assert not both_claims(f"{a},{b},{c}", f"{a}, {b}, {c}")
+    assert not both_claims(f"{a}, {b}, {c}", f"{a},{b},{c}")
+    assert not both_claims("1 000", "1000") and not both_claims("1000", "1 000")

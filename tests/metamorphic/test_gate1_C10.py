@@ -9,8 +9,10 @@ from metamorphic.gate1 import at, order, para, present
 
 pytestmark = pytest.mark.row("C10")
 
-# with a left operand a sign spaced on both sides is a binary operator and a glued one a Sign: different roles, every point and budget
-SIGNED = [("shall hold 6% ± 2% here", "shall hold 6% ±2% here"), ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"), ("12.20 -13.20 here", "12.20 - 13.20 here")]
+# with a left operand a dash spaced on both sides is a separator and a glued one a Sign: different roles, every point and budget
+# (a plus-minus sign is not in this list: its blanks between two numbers are free, law N1, PM below)
+SIGNED = [("12.20 -13.20 here", "12.20 - 13.20 here")]
+PM = [("shall hold 6% ± 2% here", "shall hold 6% ±2% here"), ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b")]
 # a sign with no left operand (start, an opening bracket, `,` `;` `:` `=`, a Word) is a Sign and the blank before its number costs 1, both ways
 SS1 = [("net −5 total", "net − 5 total"), ("−0.756", "− 0.756"), ("x = −5", "x = − 5"), ("(−5) net", "(− 5) net"),
        ("− 0.756", "-0.756"), ("loss −5%", "loss − 5%"),
@@ -29,6 +31,14 @@ def test_gate1_C10_U2_a_spaced_dash_and_a_glued_sign_differ_at_every_point_and_b
 def test_gate1_C10_U2_present_and_order_agree(gold, out, k):
     assert not present(gold, para(out), k)
     assert not order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+
+
+@pytest.mark.parametrize("gold, out", PM + [(o, g) for g, o in PM])
+@pytest.mark.parametrize("k", [0, 1])
+def test_gate1_C10_N1_the_blanks_of_a_plus_minus_sign_between_numbers_are_free(gold, out, k):
+    assert present(gold, para(out), k) and order("alpha", gold, f"<p>alpha</p>{para(out)}", k)
+    for point in ("text", "cased", "words"):
+        assert at(gold, para(out), point, k)
 
 
 @pytest.mark.parametrize("gold, out", SS1 + [(o, g) for g, o in SS1])

@@ -172,6 +172,15 @@ found in `400`. One clean copy anywhere is enough.
 | P | a spaced copy is two numbers | `40` | `400 4 0` | fail | `edge-glued-and-spaced` |
 | I | digits spaced out, one per box, are the number joined (rule: comb_runs) | `305357` | `3 0 5 3 5 7` | pass | `edge-squeeze-digits` |
 | P | a space dropped between a word and a number costs an edit (law: SP-W) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
+| I | a blank before, after or around a plus-minus sign between numbers (law: N1) | `2.14 ±0.14` | `2.14±0.14` | pass | `edge-pm-blanks` |
+| P | a changed digit beside a plus-minus sign | `2.14 ± 0.14` | `2.14±0.15` | fail | `edge-pm-digit` |
+| I | a blank on both sides of a range dash between numbers (law: N2) | `36 – 50` | `36-50` | pass | `edge-range-dash-blanks` |
+| P | a blank on one side only is a sign or a dangling dash (law: N2) | `36 -50` | `36-50` | fail | `edge-range-dash-one-sided` |
+| P | the blank between a sign and its number costs (SS1) | `−0.018` | `− 0.018` | fail | `edge-sign-blank` |
+| I | a blank after a `;` between numbers (law: N3) | `(3828;10778)` | `(3828; 10778)` | pass | `edge-semicolon-blank` |
+| I | a blank before a `(` after a number (law: N3) | `37(30;44)` | `37 (30; 44)` | pass | `edge-bracket-after-number` |
+| P | a blank after a `,` between numbers may be a grouping or a decimal (law: N3) | `32,24,22` | `32, 24, 22` | fail | `edge-comma-blank` |
+| P | a digit group's blank is exact | `1 000` | `1000` | fail | `edge-group-blank` |
 | P | with `max_diffs` 1, an exact match is still guarded | `Total: 40` (md 1) | `Total: 400` | fail: `[qty_atomic] 'Total: 40' not found within 1 edits at Words` | `edge-fuzzy` |
 <!-- /cases -->
 
@@ -308,7 +317,7 @@ The full rule is in [reader.md](reader.md#a-filled-comb-rule-comb_runs). The cas
 | P | a changed digit in a segmented field | `12/03/1980` | `12 / 03 / 1981` | fail | `seg-changed` |
 | P | a spaced comma gold still needs its digits | `878519 , 878520` | `878519, 878521` | fail | `seg-amount-spaced-changed` |
 | P | a list keeps its reading: a comma with no space before it is no box separator | `1,2,3` | `1, 2, 3` | fail | `seg-list` |
-| P | a spaced range keeps its reading | `10-20` | `10 - 20` | fail | `seg-range` |
+| I | a range spaced on both sides is the tight range (law: N2); a one-sided blank is not (`edge-range-dash-one-sided`) | `10-20` | `10 - 20` | pass | `seg-range` |
 | P | words keep their spaces | `Total Due` | `TotalDue` | fail | `comb-words` |
 <!-- /cases -->
 
@@ -487,7 +496,7 @@ Blind spots of `blank_after`, besides those of `present`:
   `1,2` passes for `1 2` or `1;2` with an edit to spend; `1.2` for `1,2` still fails. A thousands comma against a
   list comma (`80,100` for `80, 100`) is a number change.
 - **A page that tightens a spaced range gains a sign.** A gold `12.20 - 13.20` fails on `12.20 -13.20` (the
-  page's `-13.20` is a signed number); the other way round passes. Rarer than a page that spaces a sign.
+  page's `-13.20` is a signed number); a page that spaces both sides (`12.20 - 13.20` for `12.20-13.20`) passes (law N2, chain.md).
 - **Brackets round a number are not a sign.** An accounting negative `(1,234)` passes for `1,234` and the other
   way round when the budget has 2 edits to spend (case cell-accounting-brackets); keep the budget at 0 for it.
 - **Most budgets are real.** 1,370 of the 3,684 real present text tests allow 1 to 4 edits; the others allow none.

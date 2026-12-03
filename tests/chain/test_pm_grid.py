@@ -22,9 +22,10 @@ EQUAL_K0 = [
     ("mean 4.81±0.26 SD", "mean 4.81 ± 0.26 SD", "A"), ("3∓1", "3 ∓ 1", "A"),
     ("34.8± 2.6", "34.8±2.6", "H"), ("34.8±2.6", "34.8± 2.6", "H"),
 ]
-UNEQUAL_EVERY_K = [  # operator versus Sign (SS2)
-    ("34.8±2.6", "34.8 ±2.6", "H"), ("34.8 ±2.6", "34.8±2.6", "H"), ("3∓1", "3 ∓1", "H"),
+UNEQUAL_EVERY_K = [  # operator versus Sign (SS2); a ± after a number is the operator however it is spaced (N1)
+    ("3∓1", "3 ∓1", "H"),
 ]
+PM_BLANKS_FREE = [("34.8±2.6", "34.8 ±2.6"), ("34.8 ±2.6", "34.8±2.6"), ("34.8 ±2.6", "34.8 ± 2.6")]
 K1 = [("; ± 3", "; ±3", "H"), ("; ±3", "; ± 3", "H"), ("±5", "± 5", "H")]
 BARE = [  # gold 5.88: as the oracle reads it
     ("x ± 5.88 y", True),
@@ -46,6 +47,13 @@ def test_binary_plus_minus_blanks_are_typographic(gold, page, src, point):
     # Words and Cased free (k0); Text pays the blank: 2 for both blanks, 1 for the one-sided pair
     one_sided = "\u00b1 " in gold + page and " \u00b1" not in gold + page
     assert _hit(gold, page, point, 0 if point != "Text" else (1 if one_sided else 2))
+
+
+@pytest.mark.parametrize("gold, page", PM_BLANKS_FREE)
+@pytest.mark.parametrize("point", ["Cased", "Words"])
+def test_a_plus_minus_glued_to_its_figure_after_a_number_is_the_operator(gold, page, point):
+    # law N1: the blank before a glued `±` after a number is typography, as with no blank
+    assert _hit(gold, page, point, 0)
 
 
 @pytest.mark.parametrize("gold, page, src", UNEQUAL_EVERY_K)

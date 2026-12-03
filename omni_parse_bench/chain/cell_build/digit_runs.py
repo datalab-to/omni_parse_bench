@@ -53,6 +53,31 @@ def _group_seam(tokens: list[Token], i: int) -> bool:
 
 
 _SEPARATORS = frozenset("-,.:;\u2010\u2011\u3001")
+_RANGE_DASHES = frozenset("-\u2010\u2011\u2012\u2013\u2014\u2015\u2212")
+
+
+def _blank(c: Cell) -> bool:
+    return c.kind in ("s", "b") and not c.block
+
+
+def _symmetric_range_dash(out: list[Cell], x: int, y: int) -> bool:
+    """Number-notation law N2: a range dash with one blank on each side (`36 - 50`) between two numbers. Its
+    blanks are typography, free both ways; the dash stays exact. A one-sided blank (`36 -50`, `36- 50`) is
+    not this gap."""
+    return (
+        y == x + 4 and _blank(out[x + 1]) and out[x + 2].kind in ("c", "n")
+        and out[x + 2].sym in _RANGE_DASHES and _blank(out[x + 3])
+    )
+
+
+def _semicolon_blank(out: list[Cell], x: int, y: int) -> bool:
+    """Number-notation law N3: a `;` and one blank between two numbers (`(3828; 10778)`): the blank is
+    typography, free both ways; the `;` stays what it is without the blank. (A `,` is not this gap: its
+    blank can be a grouping or a decimal mark.)"""
+    return (
+        y == x + 3 and out[x + 1].kind in ("c", "n") and out[x + 1].sym == ";" and _blank(out[x + 2])
+        and out[x].kind == out[y].kind == "n" and out[x].tok != out[y].tok
+    )
 
 
 def fix_digit_gaps(
@@ -98,6 +123,17 @@ def fix_digit_gaps(
                 # a block break (not a <br> or a line of one block) ends a number's context:
                 # the symbols before it are not the gap of digits that open the next block
                 # (`$5.00 ...` then a paragraph `1,000`)
+                x = max(y, x + 1)
+                continue
+            if _symmetric_range_dash(out, x, y):
+                # N2: the blanks stay free; the dash is exact as it was (never dropped for free)
+                out[x + 2] = out[x + 2]._replace(kind="n", free=False)
+                x = max(y, x + 1)
+                continue
+            if _semicolon_blank(out, x, y):
+                # N3: the `;` reads as it does with no blank, the blank is left free
+                if out[x + 1].kind == "c":
+                    out[x + 1] = out[x + 1]._replace(kind="n", free=False)
                 x = max(y, x + 1)
                 continue
             if (

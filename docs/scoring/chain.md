@@ -80,6 +80,15 @@ of two or more characters, or beside two single characters, are unchanged and st
 
 The digits of a whole number (plain digits, with or without a unit after it) are cells of their own, exact like the digits of a word, so `12` and the digits of `A12` compare cell by cell: a gold `A-12` is found in `A12` at a budget of one (the dropped hyphen), a gold `12` is found in `A-12`, never inside `A123` or `312` (a window starts and ends at the edges of the number or word). What stands between two digits splits the number and is exact: a space or a break (`1 2`), or two or more spaces, breaks and separators (`-`, `,`, `.`, `:`, `;`, `、`: `4- 2`, `1, 240`, so `0: 0` is not `00: 0` at a budget of one); one separator alone (`1-2`, `1,240`) is an ordinary cell, and a hyphen and a space replace each other at one edit (`1-2` for `1 2`). The blanks a math span's reading puts between its parts are no part of a gap (`$1:22$` is `1:22`). A gold that writes a comma between numbers with a blank on each side (`878519 , 878520`, which the reader reads joined) also meets the separator written with any blank beside it (`878519, 878520`); a gold with no blank there stays exact (`32,24,22` is not `32, 24, 22`).
 
+## Number notation: three spacing laws (rules `quantity_spec`, `digit_runs`)
+
+Spacing in the notation of a number is typography, free both ways, when it cannot change what a digit or a sign
+says. Digits, signs and values stay exact, and each law is narrow:
+
+- **N1, a plus-minus sign.** The blanks around `±` between two numbers are free: `2.14 ±0.14`, `2.14± 0.14`, `2.14±0.14` and `2.14 ± 0.14` are one reading. A `±` glued to its figure after a blank is the binary operator, not the sign of a number (a `±` with no number before it is still a Sign).
+- **N2, a range dash.** A dash with one blank on each side between two numbers (`36 – 50`, `0.81 - 0.90`) is the dash with no blanks (`36-50`); the dash stays exact. A one-sided blank (`36 -50`, `36- 50`) is not this gap and keeps its reading: a negative number, or a dangling dash. A dash that is a sign keeps SS1 (the one blank between a sign and its number costs one: `− 0.018` is not `−0.018`).
+- **N3, a list.** A blank after a `;` between two numbers is free (`(3828;10778)` and `(3828; 10778)`), and so is a blank before a `(` after a number (`37(30;44)` and `37 (30; 44)`). A `,` is not covered: `32,24,22` and `32, 24, 22` differ (the blank of a comma can be a digit group or a decimal mark), and the blank of a digit group (`1 000` and `1000`) is exact.
+
 ## A letter glued to a digit (rule `quantity_spec`)
 
 A letter cell directly next to a digit cell of a number or a word is glued to it, and inserting, deleting or

@@ -109,8 +109,11 @@ def test_a_mark_moved_across_a_word_still_fails_at_every_k(gold, out):
 
 @pytest.mark.parametrize("sign", ["±", "∓"])
 def test_pm_operator_against_sign_fails_at_every_k(sign):
+    # (a `±` after a number is the operator however it is spaced, law N1; `∓` keeps this reading)
     signed = f"34.8 {sign}2.6"
     for other in (f"34.8{sign}2.6", f"34.8 {sign} 2.6", f"34.8{sign} 2.6"):
+        if sign == "±":
+            continue
         for a, b in ((signed, other), (other, signed)):
             assert not any(ok(a, f"<p>{b}</p>", pt, k) for pt in ("Text", "Words") for k in range(4)), (a, b)
 

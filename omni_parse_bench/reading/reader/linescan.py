@@ -53,6 +53,7 @@ from .qtyscan import (
     _operand_start,
     _qty_end,
     _spaced_sign,
+    _blank_before_binary_pm,
     _spec_sign_ok,
     _unit_exponent_dash,
     qty_canon,
@@ -426,6 +427,8 @@ class _LineScan:
         if unit_dash and c in _MINUS and _unit_exponent_dash(u, i, cut, i + 1 in self.printed):
             sign_ok = False  # `kg{-1}`: the dash of a unit exponent is a Sym, the number keeps the sign
             self.neg_at = i + 1
+        if sign_ok and spec and c == "±" and _blank_before_binary_pm(u, i):
+            sign_ok = False  # N1: `2.14 ±0.14` is `2.14±0.14`
         # SS1: a sign, exactly one blank and a Number is a Sign when nothing stands to its left that it could
         # operate on
         # U2 otherwise: a dash with a space after it is no sign

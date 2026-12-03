@@ -2258,7 +2258,6 @@ def test_ss1_a_lost_or_added_sign_fails_at_every_budget(gold, lost):
     "gold, out",
     [
         ("12.20 -13.20", "12.20 - 13.20"),
-        ("6% ±2%", "6% ± 2%"),
         ("(3) -4", "(3) - 4"),
         ("5 kg -2", "5 kg - 2"),
     ],

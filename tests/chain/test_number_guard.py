@@ -272,11 +272,9 @@ def test_a_glued_digit_comma_digit_or_a_point_before_a_digit_is_another_number(g
     ("a 0.2 ± 0.1 b", "a 0.2 ±0.1 b"),
 ])
 def test_spacing_around_a_unit_exponent_or_a_plus_minus_between_values_is_free(gold, page):
-    # SS2: a plus-minus with a left operand, spaced or glued, differs at every budget, both ways
+    # law N1: a plus-minus between two values is the operator spaced or glued, both ways
     if "±" in gold:
-        assert not any(any(all_types(a, b, k)) for a, b in ((gold, page), (page, gold)) for k in range(5)), (
-            gold, page,
-        )
+        assert all(all_types(gold, page, 0)) and all(all_types(page, gold, 0)), (gold, page)
         return
     assert all(all_types(gold, page, 0)) or all(all_types(gold, page, 1)), (gold, page)
     assert all(all_types(gold, page, 1)), (gold, page)
@@ -399,9 +397,10 @@ def test_a_lost_spaced_sign_in_a_cell_still_fails(gold, lost):
 
 
 def test_a_spaced_dash_between_values_is_no_sign_in_a_cell():
-    # SS2: the dash between two numbers is a number's sign or operator, never a blank: dropped or tightened it
-    # differs at every budget
-    assert not any(cell("3 - 5", p, k) for p in ("3 5", "3-5") for k in range(5))
+    # the dash between two numbers is never dropped (every budget); law N2: its blanks are free, so tightened
+    # it is the same
+    assert not any(cell("3 - 5", "3 5", k) for k in range(5))
+    assert cell("3 - 5", "3-5", 0) and cell("3-5", "3 - 5", 0)
 
 
 @pytest.mark.parametrize("gold, page", [("12.20 -13.20 Discussion", "12.20 - 13.20 discussion"),
