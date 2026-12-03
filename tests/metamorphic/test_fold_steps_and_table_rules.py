@@ -1042,12 +1042,10 @@ _ALIKE = [(g, f"<p>{p}</p>" if not p.startswith("<") else p) for g, p in _ALIKE]
 
 @relation(HOLDS, domain=f"{len(_ALIKE)} (gold, page) pairs drawn from every optional reading: struck runs within and "
                         "beyond the cap, raised and lowered runs, interlined corrections, inline math, interior and "
-                        "trailing leaders, block breaks between numbers, a currency sign split from its number, "
-                        "enclosed numerals, hyphen edges, a number inside a quantity, a raised digit inside a digit run, a "
-                        "trailing currency after a grouped number, a signed exponent after a one-letter unit")
-                        "trailing leaders, block breaks between numbers and after a list separator, a currency sign split from its number, "
-                        "trailing leaders, block breaks between numbers, after a list separator and after a sign, a currency sign split from its number, "
-                        "enclosed numerals, hyphen edges, a number inside a quantity")
+                        "trailing leaders, block breaks between numbers, after a list separator and after a sign, a "
+                        "currency sign split from its number, enclosed numerals, hyphen edges, a number inside a "
+                        "quantity, a raised digit inside a digit run, a trailing currency after a grouped number, a "
+                        "signed exponent after a one-letter unit")
 def test_every_claim_reads_the_page_alike():
     """For a gold text and a page, `present` finds the text if and only if `repeat` counts at least one copy and
     `order` finds it as a `before` text with a trivial `after`, an `absent` claim on it fails (absent is the
