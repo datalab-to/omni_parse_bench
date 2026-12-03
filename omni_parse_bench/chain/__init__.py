@@ -27,6 +27,7 @@ import contextlib
 import contextvars
 import dataclasses
 import functools
+import itertools
 import re
 import unicodedata
 from collections.abc import Iterable
@@ -521,13 +522,17 @@ def _leader_weight(t: Token) -> int:
     return _LEADER_CHARS.get(t.text, 0) if t.cls == SYM else 0
 
 
-def _leader_blanked(tokens: list[Token]) -> list[Token] | None:
+def _leader_blanked(tokens: list[Token], keep: frozenset[int] = frozenset(),
+                    count: list[int] | None = None) -> list[Token] | None:
     """The tokens with every interior leader run (three or more dots, `…` counting three, with or without
     blanks between) read as one blank, where the page has a leader between two words (`Regulation ..... Typ.`,
     `a.....b`); None when there is none. A run at the start or end of a line is not interior, and the dots of
-    a full stop glued to the word before a blank that a longer run follows stay what they are (`End. ...`)."""
+    a full stop glued to the word before a blank that a longer run follows stay what they are (`End. ...`).
+    The interior runs whose number (in order) is in `keep` stay what they are: they meet a dot run the gold
+    writes itself (`_with_leader_blank`)."""
     out: list[Token] = []
     changed = False
+    seen = 0
     i, n = 0, len(tokens)
     while i < n:
         if _leader_weight(tokens[i]) == 0:
@@ -560,6 +565,11 @@ def _leader_blanked(tokens: list[Token]) -> list[Token] | None:
         # a number follows has its own law (`Total........40`, `Revenue ...5`)
         weight = sum(_leader_weight(t) for t in tokens[run_start:j])
         if interior and weight >= 3 and not _NUMBER_AHEAD.match("".join(t.text for t in tokens[j:j + 3])):
+            seen += 1
+            if seen - 1 in keep:
+                out.extend(tokens[i:j])
+                i = j
+                continue
             first = tokens[run_start]
             out.extend(tokens[i:run_start])
             while out and out[-1].cls == SPACE and out[-1].end == first.start and run_start == i:
@@ -571,7 +581,20 @@ def _leader_blanked(tokens: list[Token]) -> list[Token] | None:
         else:
             out.extend(tokens[i:j])
         i = j
+    if count is not None:
+        count.append(seen)
     return out if changed else None
+
+
+_LEADER_RUN = re.compile(r"(?:\.\s*){3,}|\u2026")
+_LEADER_KEEPS = 48  # at most this many ways to choose the page's runs that stay dots
+
+
+def _interior_runs(tokens: list[Token]) -> int:
+    """How many interior leader runs `_leader_blanked` reads in `tokens`."""
+    counted: list[int] = []
+    _leader_blanked(tokens, count=counted)
+    return counted[0] if counted else 0
 
 
 def _with_leader_blank(
@@ -592,18 +615,30 @@ def _with_leader_blank(
     blank = _leader_blanked(out)
     if blank is None:
         return found
-    more = _windows_read(gold, blank, point, k, whole=whole, rules=rules)
+    # the gold's own dot runs (`x... a b`) meet the page's: the page's interior leader that is the gold's
+    # blank is the one read as a blank, whichever of the page's runs the gold's dots meet
+    blanks = [blank]
+    runs = len(_LEADER_RUN.findall("".join(t.text for t in gold)))
+    n_runs = _interior_runs(out)
+    if runs and n_runs > 1:
+        blanks += [
+            b for keep in itertools.islice(
+                itertools.combinations(range(n_runs), min(runs, n_runs - 1)), _LEADER_KEEPS)
+            if (b := _leader_blanked(out, frozenset(keep))) is not None
+        ]
+    more_all = [(b, _windows_read(gold, b, point, k, whole=whole, rules=rules)) for b in blanks]
     if whole:
-        return found or more
+        return found or any(m for _, m in more_all)
     starts = [t.start for t in out]
     have = {(w.first, w.last) for w in found}
     placed = []
-    for w in more:
-        a = max(bisect.bisect_right(starts, blank[w.first].start) - 1, 0)
-        b = max(bisect.bisect_right(starts, blank[w.last].end - 1) - 1, 0)
-        if (a, b) not in have:
-            have.add((a, b))
-            placed.append(Window(a, b, w.cost, w.lo, w.hi))
+    for blank, more in more_all:
+        for w in more:
+            a = max(bisect.bisect_right(starts, blank[w.first].start) - 1, 0)
+            b = max(bisect.bisect_right(starts, blank[w.last].end - 1) - 1, 0)
+            if (a, b) not in have:
+                have.add((a, b))
+                placed.append(Window(a, b, w.cost, w.lo, w.hi))
     return sorted(found + placed, key=lambda w: (w.first, -w.last)) if placed else found
 
 

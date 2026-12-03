@@ -58,6 +58,7 @@ text-break-after-sign	pass
 text-currency-cell-break	pass
 text-currency-block-break	pass
 text-leader-between-words	pass
+text-leader-gold-dots	pass
 text-middot	pass
 text-leading-middot	pass
 text-glued-dash	pass

@@ -94,3 +94,21 @@ def test_an_interlined_raised_word_is_a_free_mark_before_a_signed_number_in_ever
     Why it matters for a score: the blank before the sign was charged as the blank before a minus."""
     assert not _agree(_INTERLINED, True)
     assert not _agree(_INTERLINED_WRONG, False)
+_LEADERS = [("x... a b", "x... a ... b"), ("x.... a b", "x.... a ... b"), ("etc.... a b", "etc.... a ... b"),
+            ("[double meaning] ok... etc....", "[double ... meaning] ok... etc...."),
+            ("a b c", "a ... b ... c"), ("a... b c d", "a... b ... c ... d"), ("a b... c", "a ... b... c"),
+            ("x… a b", "x… a … b")]
+_LEADERS_WRONG = [("x... a b", "x... a ... c"), ("x... a b", "x.. a ... b"),
+                  ("x... a b", "x... a ..b")]
+
+
+@relation(HOLDS, domain=f"{len(_LEADERS)} golds with and without a dot run of their own against pages with "
+                        f"interior leaders, and {len(_LEADERS_WRONG)} with a wrong word or a shorter run")
+def test_a_gold_with_its_own_dot_run_meets_the_page_leaders():
+    """A gold that writes a run of three or more dots itself (`x... a b`) meets the page's run as written, and
+    the page's interior leader is still the gold's blank (`x... a ... b`), in every claim; a wrong word or a
+    run of two dots fails. [M324]
+    Why it matters for a score: the page's leaders were all read as blanks, so the gold's own dots had no run
+    to meet."""
+    assert not _agree(_LEADERS, True)
+    assert not _agree(_LEADERS_WRONG, False)
