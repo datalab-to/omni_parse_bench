@@ -162,13 +162,16 @@ def _next_table(tag):
 
 
 class CellText(str):
-    """A cell's text that also keeps the cell's markup in `html`, when it holds `<sup>` or `<sub>` (else ""),
-    so the shared reader can read the script boundary the flattened text loses (`10<sup>5</sup>` is `10⁵`, not
-    `105`)."""
+    """A cell's text that also keeps the cell's markup in `html`, when it holds `<sup>`, `<sub>`, `<br>`, a
+    table or a block element (else ""), so the shared reader can read the script boundary and the block
+    break the flattened text loses (`10<sup>5</sup>` is `10⁵`, not `105`; `<p>10</p><p>kg</p>` breaks between
+    the number and its unit, as the page does)."""
     html: str = ""
 
 
-_SCRIPTS = re.compile(r"<(?:su[pb]|br)[\s>/]", re.I)
+_SCRIPTS = re.compile(
+    r"<(?:su[pb]|br|table|p|div|li|ul|ol|dl|dt|dd|h[1-6]|blockquote|pre|section|article|figure|figcaption)[\s>/]",
+    re.I)
 
 
 def _text(td, markup: str | None = None) -> str:

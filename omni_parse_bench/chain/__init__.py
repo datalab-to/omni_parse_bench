@@ -77,6 +77,21 @@ def page_run():
         _PAGE_RUN.reset(token)
 
 
+_SPANNING: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_spanning", default=False)
+
+
+@contextlib.contextmanager
+def spanning():
+    """Scope the windows of the search to those that cover all of the output's text: the cell rule (a table
+    cell is its whole text), read on the same readings as every other claim. A window that leaves any of the
+    output's content cells outside it is dropped, in every reading the search makes of the output."""
+    token = _SPANNING.set(True)
+    try:
+        yield
+    finally:
+        _SPANNING.reset(token)
+
+
 def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False):
     page = _PAGE_RUN.get()
     if page is None:
@@ -406,11 +421,15 @@ def _set_apart(tokens: list[Token]) -> list[Token] | None:
             out.append(
                 dataclasses.replace(t, cls=SPACE, text=" ", canon=" ", start=cut, end=cut, markup=frozenset())
             )
-            out.append(dataclasses.replace(t, text=m[2], canon=m[2], start=cut, markup=frozenset()))
+            out.append(dataclasses.replace(t, text=m[2], canon=m[2], start=cut, markup=_RAISED_TAIL))
             changed = True
         else:
             out.append(t)
     return out if changed else None
+
+
+# the markup of a raised digit run set apart from the number it follows: a note on it, not text beside it
+_RAISED_TAIL = frozenset({"raised_tail"})
 
 
 def _explicit_exponent(gold: list[Token]) -> bool:
@@ -858,10 +877,31 @@ def _windows_under(
         return []
     found = chain_search._collect_windows(a, b, out, k, whole, rules)
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
+    if _SPANNING.get():
+        wins = [w for w in wins if _spans_output(w, b, out)]
     if "marks_compared" in rules and not keep and RANK[point] >= RANK[CASED]:
         wins = [w for w in wins if mark_lattice.marks_agree(gold, out, w, k, point)]
     return wins
 
+
+
+def _spans_output(w: Window, b: list[Cell], out: list[Token]) -> bool:
+    """Whether the window covers all the content cells of the output (`spanning`). A window that opens or ends
+    on the number of a quantity (rule `number_in_qty`, `num_edge`) covers its currency sign, unit or percent
+    sign too: the quantity is the number's, as a window that finds the number inside it reads it. A raised
+    digit run set apart from the number before it (`1,240\u00b9`) is a note on it, not text beside it."""
+    held = [i for i, c in enumerate(b)
+            if out[c.tok].cls in CONTENT and not c.free and not out[c.tok].markup & _RAISED_TAIL]
+    if not held:
+        return True
+    lo, hi = w.lo, w.hi
+    if 0 <= lo < len(b) and b[lo].num_edge & 1:
+        while lo > 0 and b[lo - 1].tok == b[lo].tok:
+            lo -= 1
+    if 0 < hi <= len(b) and b[hi - 1].num_edge & 2:
+        while hi < len(b) and b[hi].tok == b[hi - 1].tok:
+            hi += 1
+    return lo <= held[0] and held[-1] < hi
 
 
 def match(

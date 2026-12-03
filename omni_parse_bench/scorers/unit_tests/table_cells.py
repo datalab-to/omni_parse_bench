@@ -202,7 +202,7 @@ def _chain_cell_cached(want: str, got: str, k: int, markup: str = "", locator: b
                        declared: tuple | None = None) -> bool:
     from omni_parse_bench.chain import policy
 
-    if _chain_cell_under(want, got, k, markup, None):
+    if _chain_cell_under(want, got, k, markup, None, not locator):
         return True
     # a locator is read a second time with blanks free: the first reading stands as it is (the relaxed
     # rule set reads a math span's cells differently), the second only adds the passes of a free blank
@@ -250,7 +250,20 @@ def _blanks_free(text: str, tags: bool = False) -> str:
     return "".join(x if x.startswith("<") else _BLANKS.sub("", x) for x in _TAGS.split(text))
 
 
-def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset[str] | None) -> bool:
+def _spans_cell(chain, gold, out, k: int, rules, content: bool) -> bool:
+    """Whether the gold matches the cell. A locator's text is compared as a whole unit (`chain.equal`). A
+    cell's content is read as `present` reads a page, by the windows of the chain (`chain.match`), with the
+    one constraint the cell rule adds (`chain.spanning`): a window must cover the cell's whole text. So a cell
+    and a page agree on every reading (a block break before a unit, a split currency sign, a number inside a
+    quantity), and the cell differs only in holding nothing else."""
+    if not content or not any(t.cls in chain.CONTENT for t in gold):
+        return chain.equal(gold, out, chain.WORDS, k, rules=rules)
+    with chain.spanning():
+        return chain.match(gold, out, chain.WORDS, k, rules=rules)
+
+
+def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset[str] | None,
+                      content: bool = False) -> bool:
     from omni_parse_bench import chain
 
     if markup and "<math" in markup:
@@ -259,20 +272,20 @@ def _chain_cell_under(want: str, got: str, k: int, markup: str, rules: frozenset
     page = f"<div>{markup}</div>" if markup else f"<p>{html_lib.escape(got, quote=False)}</p>"
     gold = chain.tokens_of_gold(want, in_cell=True)
     out = chain.tokens_of_output(page, in_cell=True)
-    if chain.equal(gold, out, chain.WORDS, k, rules=rules):
+    if _spans_cell(chain, gold, out, k, rules, content):
         return True
     # a math span of the cell is read as it renders (`$Y = 0.26x + 84.30$` is `Y = 0.26x + 84.30`, `$9 0 . 8$`
     # is `90.8`): the reading of the page that folds each span, beside the one that keeps its `$`
     folded = getattr(out, "folded", None)
-    if folded is not None and chain.equal(gold, folded, chain.WORDS, k, rules=rules):
+    if folded is not None and _spans_cell(chain, gold, folded, k, rules, content):
         return True
     # a footnote letter or symbol written as the cell's last superscript is not content (`2023<sup>a</sup>`),
     # as present's window leaves it
     bare = _TRAILING_NOTE.sub("", markup) if markup else markup
     return (
         bare != markup
-        and chain.equal(gold, chain.tokens_of_output(f"<div>{bare}</div>", in_cell=True), chain.WORDS, k,
-                        rules=rules)
+        and _spans_cell(chain, gold, chain.tokens_of_output(f"<div>{bare}</div>", in_cell=True), k, rules,
+                        content)
     )
 
 

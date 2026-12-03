@@ -12,6 +12,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TEXT, answer_page, escaped, every_real_test, passes, relation
+from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import table_cells
@@ -955,12 +956,15 @@ def test_a_struck_run_is_dropped_only_up_to_two_words_and_twenty_characters():
 
 # ------------------------------------------------------------------------- every claim reads the page alike
 
-# Pairs where the page holds more than the gold (`the Art-Surgeon was here` for `Surgeon was`): a cell is its
-# whole text, so a table cell for the gold is not asked of them. OPEN: pairs where the cell reads differently
-# from present (a block break before a unit passes in a cell, a split currency sign and a number inside a
-# quantity fail in one), reported, not asserted.
-_CELL_FRAGMENTS: set[tuple[str, str]] = set()
-_CELL_OPEN = {("10 kg", "<p>10</p><p>kg</p>"), ("$ 422,091", "<p>$</p><p>422,091</p>")}
+def _holds_more(gold: str, page: str) -> bool:
+    """Whether the page holds text beside the gold: `present` finds the gold, but no window that finds it
+    covers all of the page's text (`the Art-Surgeon was here` for `Surgeon was`). A cell is its whole text, so a
+    table cell for the gold is not asked of such a page: the whole-cell rule itself."""
+    out, g, rules = chain.tokens_of_output(page), chain.tokens_of_gold(gold), text_claims.claim_rules(gold)
+    if not chain.match(g, out, chain.WORDS, 0, rules=rules):
+        return False
+    with chain.spanning():
+        return not chain.match(g, out, chain.WORDS, 0, rules=rules)
 
 
 def claim_verdicts(gold: str, page: str) -> dict[str, bool]:
@@ -974,7 +978,8 @@ def claim_verdicts(gold: str, page: str) -> dict[str, bool]:
         # absent is the negation of present
         "absent": not passes(text_claims.Present(text_claims.Text(gold, 0), absent=True), page),
     }
-    if (gold, page) not in _CELL_FRAGMENTS:
+    # a cell is its whole text: a page that holds more text than the gold has no cell for it
+    if not _holds_more(gold, page):
         out["table_cell"] = cell_passes(cell_test(gold), f"<table><tr><td>{page}</td></tr></table>")
     if re.fullmatch(r"[-+]?\d[\d,. ]*\d|\d", gold):
         out["number"] = passes(text_claims.Present(text_claims.Number(gold)), page)
@@ -1020,13 +1025,6 @@ _ALIKE += [("(n = 15)", "($ n=15 $)"), ("(n = 15)", "($ n=16 $)"), ("p < 0.05", 
            ("677", "$6770"), ("677", "x677kg"), ("1,240", "1,240¹"), ("12", "1<sup>2</sup>"),
            ("Name 1", "Name <sup>1</sup>"), ("Name 1", "Name <sup>2</sup>")]
 _ALIKE = [(g, f"<p>{p}</p>" if not p.startswith("<") else p) for g, p in _ALIKE]
-_CELL_FRAGMENTS.update(
-    (g, p) for g, p in _ALIKE
-    if g in ("Surgeon was", "Direktur Politeknik", "Report was", "677", "150", "12", "1,240", "toxic here")
-    or p.startswith(("<del>", "<s>", "<strike>"))
-    or (g == "$ 422,091" and p.startswith("<table"))
-)
-_CELL_FRAGMENTS.update(_CELL_OPEN)
 
 
 @relation(HOLDS, domain=f"{len(_ALIKE)} (gold, page) pairs drawn from every optional reading: struck runs within and "
