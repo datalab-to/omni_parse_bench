@@ -790,6 +790,63 @@ def _unit_like(t: Token) -> bool:
 
 
 
+_SIGN_CELLS = frozenset("-\u2212\u207b")
+
+
+def _signed_exponents(cs: list[Cell]) -> list[tuple[int, str]]:
+    """(index of the sign cell, digits) of each signed unit exponent a side reads as a sign cell followed by
+    a number cell `-d` (`L<sup>-1</sup>`, `L\u207b\u00b9`, `mol L-1`)."""
+    found = []
+    for x in range(len(cs) - 1):
+        sign, num = cs[x], cs[x + 1]
+        if (
+            sign.kind == "n" and sign.sym in _SIGN_CELLS and num.kind == "q" and num.tok == sign.tok + 1
+            and num.sym[:1] == "-" and num.sym[1:].isdigit()
+        ):
+            found.append((x, num.sym[1:]))
+    return found
+
+
+def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
+    """The digit runs a side reads after a sign that is no exponent's (`g L-1`: two listed units joined by a
+    blank, `W K-1`, a code): the sign cell, then the digits as plain number cells."""
+    found = set()
+    for x in range(len(cs) - 1):
+        if not (cs[x].kind == "c" and cs[x].sym in _SIGN_CELLS and cs[x + 1].kind == "n"):
+            continue
+        run = ""
+        for c in cs[x + 1 :]:
+            if c.kind != "n" or c.tok != cs[x + 1].tok or not c.sym.isdigit():
+                break
+            run += c.sym
+        if run:
+            found.add(run)
+    return found
+
+
+def _align_signed_exponents(cs: list[Cell], other: list[Cell]) -> list[Cell]:
+    """A signed exponent beside a unit the other side reads the sign of as no exponent's. `g L-1` is two
+    listed units and a code (`W K-1`, a signed reading), so its sign is an ordinary sign cell and its digit a
+    plain digit; the output's `g L<sup>-1</sup>` or a raised-glyph `g L-1` is that same exponent written
+    raised. Where the other side reads the same digits that way, this side's sign cell and digits are read
+    the same way, so the two spell one signed exponent alike; another digit stays another exponent."""
+    dropped = _dropped_exponent_digits(other)
+    if not dropped:
+        return cs
+    signed = _signed_exponents(cs)
+    if _signed_exponents(other) or any(d not in dropped for _, d in signed):
+        return cs  # a run with a signed exponent of its own, or another digit, keeps its reading
+    out = list(cs)
+    for x, digits in reversed(signed):
+        sign, num = cs[x], cs[x + 1]
+        plain = [
+            num._replace(sym=d, kind="n", start=num.start and j == 0, end=num.end and j == len(digits) - 1)
+            for j, d in enumerate(digits)
+        ]
+        out[x : x + 2] = [sign._replace(kind="c")] + plain
+    return out
+
+
 def _reglue_quantity_tails(
     cs: list[Cell], toks: list[Token], other: list[Cell], other_toks: list[Token],
 ) -> list[Cell]:
@@ -906,6 +963,7 @@ def _windows_under(
     a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
     a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
+    a, b = _align_signed_exponents(a, b), _align_signed_exponents(b, a)
     if not whole and "number_in_qty" in rules:
         b = _open_number_edges(gold, b, out)
     if whole:

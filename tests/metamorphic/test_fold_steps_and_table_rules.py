@@ -1027,7 +1027,11 @@ _ALIKE += [("(n = 15)", "($ n=15 $)"), ("(n = 15)", "($ n=16 $)"), ("p < 0.05", 
            ("Centre - KK0000", "x - KK$^{0}$000"), ("Centre - KK0000", "Centre - KK$^{0}$000"),
            ("12 345", "12 345 €"), ("12 345", "12 345 USD"), ("12 345", "12 345€"),
            ("10 000", "10 000€"), ("1.234,5", "1.234,5 €"), ("1.234,5", "1.234,5 USD"), ("12 345", "12 3456 €"),
-           ("1.234,5", "1.234,56 €"), ("2 345", "12 345 €")]
+           ("1.234,5", "1.234,56 €"), ("2 345", "12 345 €"),
+           ("g L−1", "g L<sup>−1</sup>"), ("g L−1", "g L⁻¹"), ("g L−1", "g L<sup>-1</sup>"),
+           ("g L⁻¹", "g L−1"), ("W m−2", "W m<sup>−2</sup>"), ("m s−2", "m s<sup>−2</sup>"),
+           ("L h−1", "L h<sup>-1</sup>"), ("5 g L−1", "5 g L<sup>−1</sup>"), ("mol L−1", "mol L<sup>−1</sup>"),
+           ("g L−2", "g L<sup>−1</sup>"), ("g L−1", "g L<sup>−2</sup>"), ("W m−2", "W m<sup>−1</sup>")]
 _ALIKE = [(g, f"<p>{p}</p>" if not p.startswith("<") else p) for g, p in _ALIKE]
 
 
@@ -1035,7 +1039,7 @@ _ALIKE = [(g, f"<p>{p}</p>" if not p.startswith("<") else p) for g, p in _ALIKE]
                         "beyond the cap, raised and lowered runs, interlined corrections, inline math, interior and "
                         "trailing leaders, block breaks between numbers, a currency sign split from its number, "
                         "enclosed numerals, hyphen edges, a number inside a quantity, a raised digit inside a digit run, a "
-                        "trailing currency after a grouped number")
+                        "trailing currency after a grouped number, a signed exponent after a one-letter unit")
 def test_every_claim_reads_the_page_alike():
     """For a gold text and a page, `present` finds the text if and only if `repeat` counts at least one copy and
     `order` finds it as a `before` text with a trivial `after`, an `absent` claim on it fails (absent is the

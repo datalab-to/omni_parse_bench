@@ -74,3 +74,29 @@ def test_a_grouped_number_is_found_before_a_trailing_currency(gold, cur, blank):
     assert set(claim_verdicts(gold, page).values()) == {True}, page
     longer = f"<p>{gold}6{blank}{cur}</p>"
     assert set(claim_verdicts(gold, longer).values()) == {False}, longer
+
+
+UNITS = [("g L", 1), ("W m", 2), ("m s", 2), ("L h", 1), ("5 g L", 1), ("mol L", 1), ("g L", 3)]
+SUP = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
+RAISED_FORMS = ["{u}<sup>\u2212{e}</sup>", "{u}<sup>-{e}</sup>", "{u}\u207b{g}", "{u}$^{{-{e}}}$"]
+
+
+@relation(HOLDS, domain="7 unit words (one-letter units after a blank included), exponents 1 to 3, 4 raised spellings "
+                        "(`<sup>` with a minus or a hyphen, raised glyphs, TeX), the glyph form as gold too; another "
+                        "exponent digit; present, repeat, order, table cell")
+@given(st.sampled_from(UNITS), st.sampled_from(RAISED_FORMS))
+def test_a_signed_exponent_after_a_unit_word_reads_alike_plain_and_raised(unit, form):
+    """A unit word with a signed exponent written plain (`g L\u22121`) and the same written raised (`g L<sup>\u22121</sup>`,
+    `g L<sup>-1</sup>`, `g L\u207b\u00b9`, `g L$^{-1}$`) are found in each other, in every claim, whether the
+    first unit is a word of several letters (`mol L`) or one letter (`g L`, `W m`); another exponent digit is
+    another exponent (`g L\u22122` is not found in `g L<sup>\u22121</sup>`). [M317]
+    Why it matters for a score: the exponent of a concentration or a rate is the same unit however it is
+    typeset; the gold read the sign of two one-letter units as a code's and dropped it."""
+    base, e = unit[0], unit[1]
+    raised = form.format(u=base, e=e, g=SUP[e])
+    plain = f"{base}\u2212{e}"
+    assert set(claim_verdicts(plain, f"<p>{raised}</p>").values()) == {True}, (plain, raised)
+    if "\u207b" in form:  # the glyph form written as the gold, the plain form the page
+        assert set(claim_verdicts(raised, f"<p>{plain}</p>").values()) == {True}, (raised, plain)
+    other = f"{base}\u2212{e % 9 + 1}"
+    assert set(claim_verdicts(other, f"<p>{raised}</p>").values()) == {False}, (other, raised)

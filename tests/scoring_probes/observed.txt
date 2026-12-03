@@ -20,6 +20,9 @@ text-footnote	pass
 text-sup-marker	pass
 text-sup-inside	pass
 text-tex-zero-in-digits	pass
+text-unit-exponent-raised	pass
+text-unit-exponent-glyph	pass
+text-unit-exponent-other	fail	[chain] 'g L−2' not found within 0 edits at Words
 text-glued-footnote	pass
 text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass
