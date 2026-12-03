@@ -129,3 +129,22 @@ def test_a_table_cell_reads_a_line_end_wrap_as_the_page_reads_it():
     Why it matters for a score: the cell read the raw newline as a blank, and a flat `Me- et` is no wrap."""
     assert not _agree([(g, f"<p>{p}</p>") for g, p in _WRAPPED], True)
     assert not _agree([(g, f"<p>{p}</p>") for g, p in _WRAPPED_WRONG], False)
+
+
+_NAMES = ["FL", "AB", "ABC", "TNFSF", "FeS", "ID"]
+_CLOSED = [(f"{n}160", p.format(n=n, d="160")) for n in _NAMES for p in ("${n}${d}", "\\({n}\\){d}")]
+_CLOSED += [(f"{n}10", f"$ {n} $10") for n in ("TNFSF", "FL", "AB")] + [("FL 160", "$FL$ 160")]
+_CLOSED_WRONG = [("FL161", "$FL$160"), ("FM160", "$FL$160"), ("TNFSF11", "$ TNFSF $10")]
+_PRICES = [("US$5", "US$5"), ("5 $5", "5 $5"), ("$5 $6", "$5 $6")]
+
+
+@relation(HOLDS, domain=f"{len(_CLOSED)} names closed on digits in `$..$` and `\\(..\\)`, padded or not, "
+                        f"{len(_CLOSED_WRONG)} with a wrong name or digit and {len(_PRICES)} price runs")
+def test_the_closing_dollar_of_a_math_span_is_never_a_price_sign():
+    """A `$` that closes a math span is no currency sign before digits: `$FL$160`, `$AB$160` and `$ TNFSF $10`
+    are `FL160`, `AB160` and `TNFSF10` in every claim, as `$TNFSF$10` and `\\(FL\\)160` are; a different name
+    or digit fails, and prices (`US$5`, `$5 $6`) stay prices. [M326]
+    Why it matters for a score: the closing dollar was read as the price sign of the digits after it."""
+    assert not _agree(_CLOSED, True)
+    assert not _agree(_CLOSED_WRONG, False)
+    assert not _agree(_PRICES, True)

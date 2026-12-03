@@ -59,6 +59,7 @@ text-currency-cell-break	pass
 text-currency-block-break	pass
 text-leader-between-words	pass
 text-leader-gold-dots	pass
+text-math-closing-dollar	pass
 text-wrap-cell-short-part	pass
 text-middot	pass
 text-leading-middot	pass

@@ -324,6 +324,11 @@ def _math(body: str, s: str, closer: int, pads: bool) -> tuple[bool, bool]:
     return v > 0, read
 
 
+def _glued_before(s: str, opener: int) -> bool:
+    """Whether the dollar at `opener` follows a letter or digit directly (`5$US$5`: the code of a price)."""
+    return opener > 0 and s[opener - 1].isalnum()
+
+
 def _score(body: str, s: str, closer: int, pads: bool) -> tuple[float, bool]:
     """A pair's value (positive for math) and whether it is read."""
     inner = body.strip()
@@ -339,7 +344,8 @@ def _score(body: str, s: str, closer: int, pads: bool) -> tuple[float, bool]:
     # space before one: the closing dollar opens the next price ("$2.7 $2.2"), as "US$5" does. A padded span
     # around LaTeX ("0.1 $ \\pm $0.0") is math.
     if s[closer + 1:closer + 2] in tuple("0123456789") and (
-            _CURRENCY_CODE.search(body)
+            (_CURRENCY_CODE.search(body)
+             and not (LETTERS.fullmatch(inner) and not _glued_before(s, closer - len(body) - 1)))
             or (body[:1] in "0123456789" and (body[-1:].isspace() or not _strong_markup(body)))):
         return -3.0, False    # the closing dollar opens the next price
     hugs = body == inner
@@ -353,6 +359,8 @@ def _score(body: str, s: str, closer: int, pads: bool) -> tuple[float, bool]:
         return (1.0, True) if pads else (-1.0, False)
     if SPACED_DIGITS.fullmatch(body):
         return 3.0, True
+    if not hugs and inner.isalpha() and inner.isupper():
+        return 2.0, True    # a padded name in capitals (`$ TNFSF $10`) is a variable, as `$ FeS $` is
     if not hugs and _ONE_VALUE.fullmatch(inner) and not _NEXT_PRICE.match(s, closer + 1):
         return 2.0, True    # padded, one number or one value: math, as it renders (not a price run)
     if prose(body):
