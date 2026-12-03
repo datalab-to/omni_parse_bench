@@ -84,10 +84,11 @@ What it penalizes:
   one label a system can be held to: leave out a page whose mark a reader could call a heading as well as page
   furniture (a large centered folio, a running title in capitals) or a caption as well as a figure (a stamp with
   a line of text). A faithful system that labels such a mark `heading` would fail.
-- **Pair it with `page_near_empty`** for the text on the page: this test allows text blocks. The loader requires
-  the pairing: a page with a `layout_absent` test and no `page_near_empty` test is refused, since an output with no
-  block at all fails `layout_absent` unless the page is blank. So on a loaded page the pairing makes the page blank by its gold,
-  and an empty block list passes there; the failing case (la-no-blocks) is the test run without that pairing.
+- **Pair it with `page_near_empty`** for the text on the page: this test allows text blocks. The loader does not
+  require the pairing, so `layout_absent` may stand alone: kinds `["table"]` on a text page is a 'no table block'
+  test. What the pairing decides is the empty output: an output with no block fails `layout_absent` (case
+  la-no-blocks) unless the page's gold holds a `page_near_empty` test, which makes the page blank, and then an empty
+  block list passes (case la-none). Add the pairing where the page is blank by its gold.
 
 ## Blind spots
 

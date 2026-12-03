@@ -34,7 +34,7 @@ Family: tables. Reads: `html`. Tests in the dataset: 0.
   ts-nested-table).
 
 **`max_tables` is here, and `layout_absent` does not replace it.** `layout_absent` with `kinds: ["table"]` reads the
-`blocks` output, needs a `page_near_empty` test on its page (the loader refuses it otherwise) and says nothing of
+`blocks` output, says nothing of
 the html a system wrote. A page with no table where a system writes a table in html needs a test of the html, and
 `max_tables` is that test, at 0 for a page with none or at the count the page has. Text and number tests
 read through a table's cells, so a spurious table costs them nothing.

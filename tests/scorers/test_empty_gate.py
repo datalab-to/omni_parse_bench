@@ -68,7 +68,7 @@ def test_a_blank_page_does_not_excuse_a_written_banned_reading():
     assert verdict("absent", {"html": f"<p>{H}</p>"}, blank=True).result == "fail"
 
 
-def test_a_page_with_layout_absent_needs_a_page_near_empty_test(tmp_path):
+def test_a_page_with_layout_absent_loads_with_or_without_a_page_near_empty_test(tmp_path):
     import json
 
     from omni_parse_bench import data
@@ -80,6 +80,5 @@ def test_a_page_with_layout_absent_needs_a_page_near_empty_test(tmp_path):
         return data.Page(name, name, "s", tmp_path / f"{name}.png", path, outputs)
 
     absent = NEGATIVE["layout_absent"][0]
-    with pytest.raises(ValueError, match="page_near_empty"):
-        scorer.gold(page("a", [absent], ("blocks",)))
+    assert scorer.gold(page("a", [absent], ("blocks",)))
     assert scorer.gold(page("b", [absent, BLANK], ("blocks", "html")))

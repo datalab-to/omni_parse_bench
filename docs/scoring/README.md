@@ -128,8 +128,8 @@ and in the case files under [tests/scoring_probes](../../tests/scoring_probes/).
 A test that only says what the output must not hold (`present` with `{"absent": true}`, `no_excess_repeats`,
 `layout_absent`, `table_shape`) fails an output with nothing in it: html with no character a reader sees outside image
 descriptions (as `page_near_empty` counts), or no block at all. It is a floor, not a guard: one stray character, or
-one block with no text, is an output, and passes. A page that carries a `layout_absent` test must also carry a
-`page_near_empty` test (the loader refuses one that does not), so that its honest empty answer is not failed. Every other test
+one block with no text, is an output, and passes. A page with a `layout_absent` test needs no `page_near_empty`
+test, but without one its empty answer fails. Every other test
 type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: when
 the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes these four. So an
 empty output, on a page that is not blank, passes no test but `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks
