@@ -165,10 +165,14 @@ def cells(
             # (`2.61***` against `2.61$^{***}$`: no blank, equal cells); from Cased on the free blank and the
             # free Mark cells stay (`Name ***`, `1.57<sup>***</sup> (0.83-2.98)`)
             if cased and tokens[i - 1].cls != SPACE:
-                out.append(Cell(" ", "s", i, False, False, True, group))
+                out.append(Cell(" ", "s", i, start=False, end=False, free=True, group=group))
             for j, ch in enumerate(t.text):
                 out.append(
-                    Cell(ch, "m" if cased else "c", i, j == 0, j == len(t.text) - 1, cased, group, touch=True)
+                    Cell(
+                        ch, "m" if cased else "c", i,
+                        start=j == 0, end=j == len(t.text) - 1, free=cased, group=group,
+                        touch=True,
+                    )
                 )
             continue
         if (
@@ -190,8 +194,14 @@ def cells(
                 in_word = "space_charged" in rules and inside_word(tokens, i)
                 for x, d in enumerate(t.text):
                     out.append(
-                        Cell(_SUPERSCRIPTS[int(d)], "m", i, False, x == len(t.text) - 1, False, group)
-                        if in_word else Cell(d, "d", i, False, x == len(t.text) - 1, True, group)
+                        Cell(
+                            _SUPERSCRIPTS[int(d)], "m", i,
+                            start=False, end=x == len(t.text) - 1, free=False, group=group,
+                        )
+                        if in_word else Cell(
+                            d, "d", i,
+                            start=False, end=x == len(t.text) - 1, free=True, group=group,
+                        )
                     )
             elif (
                 not gold and "quantity_spec" in rules and raised_run(t.text)
@@ -199,7 +209,9 @@ def cells(
                 # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own
                 # reading): the page's, free to leave out
                 for x, d in enumerate(t.text):
-                    out.append(Cell(d, "m", i, x == 0, x == len(t.text) - 1, True, group))
+                    out.append(
+                        Cell(d, "m", i, start=x == 0, end=x == len(t.text) - 1, free=True, group=group)
+                    )
             elif (
                 not gold and "quantity_spec" in rules and t.text.isdecimal() and len(t.text) <= 2
                 and (i == 0 or tokens[i - 1].cls in (SPACE, BREAK))
@@ -207,19 +219,24 @@ def cells(
                 # a raised digit that opens its text (`<sup>2</sup> Contact us`) is the glyph `²` the gold
                 # writes, free to leave out as a page's footnote mark is
                 for x, d in enumerate(t.text):
-                    out.append(Cell(_SUPERSCRIPTS[int(d)], "m", i, x == 0, x == len(t.text) - 1, True, group))
+                    out.append(
+                        Cell(
+                            _SUPERSCRIPTS[int(d)], "m", i,
+                            start=x == 0, end=x == len(t.text) - 1, free=True, group=group,
+                        )
+                    )
             continue
         if t.cls == SPACE and "mathblank" in t.markup:
             # free to insert, to delete and to match
-            out.append(Cell(" ", "s", i, False, False, True, group))
+            out.append(Cell(" ", "s", i, start=False, end=False, free=True, group=group))
             continue
         if t.cls == SPACE and "mark_blank" in t.markup:
             # a Mark read as the text view writes it: the blank is the Mark's own, never free
-            out.append(Cell(" ", "s", i, False, False, False, group))
+            out.append(Cell(" ", "s", i, start=False, end=False, free=False, group=group))
             continue
         if t.cls == SPACE and "quantity_spec" in rules and signed_after_unit(tokens, i):
             # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
-            out.append(Cell(" ", "e", i, True, True, False, group))
+            out.append(Cell(" ", "e", i, start=True, end=True, free=False, group=group))
             continue
         if t.cls == SPACE:
             space_cells(out, ctx, x, i, group, seen)
@@ -233,26 +250,29 @@ def cells(
                     and tokens[i + 1].text[:1].isalnum()
                 )  # (a hyphen before the seam is a broken word, not punctuation: the seam is charged)
             )
-            out.extend(Cell(" ", "s", i, False, False, beside_punct, group, seam=True) for _ in range(seams))
+            out.extend(
+                Cell(" ", "s", i, start=False, end=False, free=beside_punct, group=group, seam=True)
+                for _ in range(seams)
+            )
         elif (
             t.cls == BREAK and not gold and "space_charged" in rules and "wrap_edge" in rules
             and _hyphen_seam(tokens, i)
         ):
             # the seam of two blocks after a hyphen is a blank, no Wrap: it costs what a table-cell
             # seam costs
-            out.append(Cell(" ", "s", i, False, False, False, group, seam=True))
+            out.append(Cell(" ", "s", i, start=False, end=False, free=False, group=group, seam=True))
         elif t.cls == BREAK and gold and cased and _gold_wrap_rules(rules) and _gold_line_wrap(tokens, i - 1):
             # the line break after a gold's line-end hyphen, as the page's Wrap
-            out.append(Cell(" ", "b", i, False, "wrap_edge" not in rules, True, group))
+            out.append(Cell(" ", "b", i, start=False, end="wrap_edge" not in rules, free=True, group=group))
         elif t.cls == SYM and gold and cased and _gold_wrap_rules(rules) and _gold_line_wrap(tokens, i):
             # a Wrap is free in either direction: a gold's line-end hyphen is free to keep or
             # drop
             edge = "wrap_edge" not in rules
             if tokens[i - 1].canon[-1:].isdecimal():
                 # O7: between digits the hyphen stays (a range keeps it); only the break is free
-                out.append(Cell("-", "c", i, False, False, False, group))
+                out.append(Cell("-", "c", i, start=False, end=False, free=False, group=group))
             else:
-                out.append(Cell("-", "w", i, edge, edge, True, group))
+                out.append(Cell("-", "w", i, start=edge, end=edge, free=True, group=group))
         elif t.cls == BREAK:
             free = cased and "break_free" in rules
             # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
@@ -265,23 +285,25 @@ def cells(
                 # (later than W2,): the seam of two blocks between letters or digits is a
                 # blank the page inserted, charged like a table-cell seam; a line break (`<br>`) stays free
                 free = False
-            out.append(Cell(" ", "b", i, edge, edge, free, group, block=seam))
+            out.append(Cell(" ", "b", i, start=edge, end=edge, free=free, group=group, block=seam))
         elif t.cls == WRAP and t.canon.endswith(" "):
             # a word broken at a hyphen and a space on one line: free from Cased on, an edit at Text
             if cased and "wrap_free" in rules:
                 edge = "wrap_edge" not in rules
-                out.append(Cell("-", "w", i, edge, edge, True, group))
-                out.append(Cell(" ", "b", i, False, edge, True, group))
+                out.append(Cell("-", "w", i, start=edge, end=edge, free=True, group=group))
+                out.append(Cell(" ", "b", i, start=False, end=edge, free=True, group=group))
             else:
-                out.append(Cell("-", "c", i, True, "quantity_spec" in rules, False, group))
-                out.append(Cell(" ", "b", i, False, True, False, group))
+                out.append(
+                    Cell("-", "c", i, start=True, end="quantity_spec" in rules, free=False, group=group)
+                )
+                out.append(Cell(" ", "b", i, start=False, end=True, free=False, group=group))
         elif t.cls == WRAP:
             if text and not gold and "wrap_free" in rules:
                 edge = "wrap_edge" not in rules  # a window neither starts nor ends at the wrap's hyphen
-                out.append(Cell("-", "w", i, edge, edge, True, group))
+                out.append(Cell("-", "w", i, start=edge, end=edge, free=True, group=group))
             else:
-                out.append(Cell("-", "c", i, True, False, False, group))
-                out.append(Cell(" ", "b", i, False, True, False, group))
+                out.append(Cell("-", "c", i, start=True, end=False, free=False, group=group))
+                out.append(Cell(" ", "b", i, start=False, end=True, free=False, group=group))
         elif (
             t.cls == QTY
             and "quantity_spec" in rules
@@ -294,8 +316,10 @@ def cells(
         ):
             # a signed `<sup>` exponent after a word (`5 x<sup>-1</sup>`) is the sign and its digits, as `x⁻¹`
             # reads (the forms are equal)
-            out.append(Cell("-", "c", i, True, False, False, group))
-            out.extend(Cell(ch, "n", i, False, False, False, group) for ch in t.canon[1:])
+            out.append(Cell("-", "c", i, start=True, end=False, free=False, group=group))
+            out.extend(
+                Cell(ch, "n", i, start=False, end=False, free=False, group=group) for ch in t.canon[1:]
+            )
             out[-1] = out[-1]._replace(end=True)
         elif not gold and math_pm(tokens, i):
             # row 12: the Sign of the number glued after it, read with that number (its cells carry the glyph)
@@ -309,16 +333,22 @@ def cells(
             ident, kind = cand
             last = len(ident) - 1
             for j, ch in enumerate(ident):
-                out.append(Cell(ch, kind, i, j == 0, j == last, False, group, False, r >= RANK[WORDS]))
+                out.append(
+                    Cell(
+                        ch, kind, i,
+                        start=j == 0, end=j == last, free=False, group=group,
+                        glue=False, words=r >= RANK[WORDS],
+                    )
+                )
         elif t.cls == SYM and "urun" in t.markup:
             # a page's run with no gold counterpart is layout, free from Cased on (1 at Text);
             # a run of underscores is ONE cell, equal only to another run
-            out.append(Cell("___", "c", i, True, True, cased and not gold, group))
+            out.append(Cell("___", "c", i, start=True, end=True, free=cased and not gold, group=group))
         elif "quantity_spec" in rules and (exp_unit(tokens, i) or math_exp_unit(pieces, x, tokens)):
             # the unit's letters are exact cells, equal only to the same spelling
             last = len(t.text) - 1
             for j, ch in enumerate(t.text):
-                out.append(Cell(ch, "u", i, j == 0, j == last, False, group, exp=True))
+                out.append(Cell(ch, "u", i, start=j == 0, end=j == last, free=False, group=group, exp=True))
         else:
             symbol_cells(
                 out,
