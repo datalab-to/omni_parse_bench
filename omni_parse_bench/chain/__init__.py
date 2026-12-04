@@ -894,14 +894,14 @@ def _in_math(c: Cell, toks: list[Token]) -> bool:
     return 0 <= c.tok < len(toks) and (toks[c.tok].cls == MATH or "$" in toks[c.tok].text)
 
 
-def _plain_unit_exponents(cs: list[Cell], toks: list[Token]) -> tuple[list[Cell], set[int]]:
+def _plain_unit_exponents(cs: list[Cell], toks: list[Token], folded: bool) -> tuple[list[Cell], set[int]]:
     """Read every signed exponent a chain of units carries as the sign cell and plain digits: `M-1 s-1` as
     the gold reads it holds `-1` after `M` and `s`'s exponent as one cell after the unit, a raised
     `M<sup>-1</sup>` an exponent cell after a sign, a plain `s-1` a sign and a number. All three are the
-    sign cell and the digit cells."""
+    sign cell and the digit cells. A unit letter read as a letter is lowercased when `folded` (see
+    `_align_unit_chains`), and keeps its case otherwise."""
     out: list[Cell] = []
     raised: set[int] = set()  # ids of the sign cells a math span's raised exponent made
-    folded = all(c.sym == c.sym.lower() for c in cs if c.kind == "c" and c.sym.isalpha())
     x = 0
     while x < len(cs):
         c = cs[x]
@@ -983,7 +983,7 @@ def _drop_chain_blanks(cs: list[Cell], ks: set[int]) -> list[Cell]:
 
 
 def _align_unit_chains(
-    a: list[Cell], b: list[Cell], a_toks: list[Token], b_toks: list[Token],
+    a: list[Cell], b: list[Cell], a_toks: list[Token], b_toks: list[Token], point: str,
 ) -> tuple[list[Cell], list[Cell]]:
     """Where either side holds a unit with its signed exponent after a further one (`M-1 s-1`, `J mol-1 K-1`,
     `5 mg L-1 h-1`), both sides read each signed exponent alike, so plain, raised and glyph spellings of any
@@ -995,7 +995,13 @@ def _align_unit_chains(
         for t in a_toks + b_toks
     ):
         return a, b  # two plain chains keep their own blanks (`M-1s-1` is not `M-1 s-1`)
-    (ca, ra), (cb, rb) = _plain_unit_exponents(a, a_toks), _plain_unit_exponents(b, b_toks)
+    # A unit keeps its case as a quantity does (`mg` is not `Mg`, M334). At Words, where the reader took some
+    # of the chain's letters as a word's (lowercased), both sides' unit letters are lowercased alike. Under
+    # exact_case (Cased and below) every letter keeps its case: `S` is not `s`.
+    folded = RANK[point] >= RANK[WORDS] and any(
+        c.kind == "c" and c.sym.isalpha() for c in a + b
+    ) and all(c.sym == c.sym.lower() for c in a + b if c.kind == "c" and c.sym.isalpha())
+    (ca, ra), (cb, rb) = _plain_unit_exponents(a, a_toks, folded), _plain_unit_exponents(b, b_toks, folded)
     if any(a[x].kind == "c" and a[x].sym.isalpha() and a[x + 1].kind == "d" for x in range(len(a) - 1)):
         return a, b  # a gold unit with a bare digit (`M1s-1`) has lost its sign: no reading makes it good
     ks = ra | rb
@@ -1141,7 +1147,7 @@ def _windows_under(
     a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
     a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
-    a, b = _align_unit_chains(a, b, gold, out)
+    a, b = _align_unit_chains(a, b, gold, out, point)
     a, b = _align_signed_exponents(a, b), _align_signed_exponents(b, a)
     if not whole and "number_in_qty" in rules:
         b = _open_number_edges(gold, b, out)

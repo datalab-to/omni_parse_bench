@@ -1,5 +1,5 @@
 """Number-reading edges found by the adversarial hunt: a raised digit glyph never raises (M315), a trailing
-currency after a grouped number (M316) and a signed exponent after a one-letter unit word (M317) and the blank after a colon (M329)."""
+currency after a grouped number (M316) and a signed exponent after a one-letter unit word (M317), the blank after a colon (M329) and a unit chain's case under exact_case (M334)."""
 # ruff: noqa: E501
 from __future__ import annotations
 
@@ -145,6 +145,38 @@ def test_a_chain_of_signed_unit_exponents_reads_alike_plain_and_raised(chain, fo
     if j < last and j > 0:  # the last unit dropped from the page, its exponent kept
         page = _raised_chain(chain[:j] + chain[last:], form, mask)
         assert set(claim_verdicts(chain, f"<p>{page}</p>").values()) == {False}, (chain, page)
+
+
+CASED_CHAINS = CHAINS + ["5 S·m²·mol⁻¹", "0.005 88 S·m²·mol⁻¹", "W m−2 K−1"]
+
+
+def _swaps(s: str) -> list[str]:
+    """`s` with the case of each of its cased letters swapped, one letter at a time."""
+    return [s[:k] + s[k].swapcase() + s[k + 1:] for k, c in enumerate(s)
+            if c.swapcase() != c and len(c.swapcase()) == 1 and c.swapcase().swapcase() == c]
+
+
+def _cased(text: str) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(text, 0, (), True))
+
+
+@relation(HOLDS, domain="12 chains of signed unit exponents (the 9 of M328, a Siemens chain with a number and a raised "
+                        "square, a grouped number before it, `W m−2 K−1`), plain and with every exponent raised in the "
+                        "6 spellings of M328; each cased letter's case swapped in turn; present with exact_case")
+def test_a_unit_chain_keeps_its_case_under_exact_case():
+    """Under exact_case a chain of units with signed exponents keeps its case: the chain is found in its own
+    spelling and in any raised spelling of its exponents, and a page that swaps the case of any one letter
+    (`5 s·m²·mol⁻¹` for `5 S·m²·mol⁻¹`) is not found. [M334]
+    Why it matters for a score: `S` (siemens) and `s` (seconds) are different units; the unit-chain reading
+    (M328) once lowercased a raised chain's units at every point, so exact_case let a wrong-case unit through."""
+    for chain in CASED_CHAINS:
+        n = len(_EXP.findall(chain))
+        for form in [None] + CHAIN_FORMS:
+            page = chain if form is None else _raised_chain(chain, form, (True,) * n)
+            assert passes(_cased(chain), f"<p>{page}</p>", exact=True), (chain, page)
+            for swapped in _swaps(chain):
+                shown = swapped if form is None else _raised_chain(swapped, form, (True,) * n)
+                assert not passes(_cased(chain), f"<p>{shown}</p>", exact=True), (chain, shown)
 
 
 COLON_PAIRS = [("48", "105-9."), ("1", "2"), ("85", "1851-6."), ("7", "300"), ("12", "5"), ("13", "3")]
