@@ -1,5 +1,5 @@
 """The marks an output's text carries: bold, italic, underline, strikethrough, superscript,
-subscript, insertion.
+subscript, insertion, code.
 
 The text view (`views.html(...).text`) drops tags, and `present` is certified to give the same verdict
 with an answer wrapped in `<b>` or not (M7a). A `format` test asks the opposite question, so it reads this
@@ -17,6 +17,7 @@ What a mark is:
     inserted    <ins> only (also underlined); not <u>, <sup>, a style or a caret character
     strike      <s>, <strike>, <del>, text-decoration line-through
     sup, sub    <sup>, <sub>, vertical-align super or sub (the style wins over the element)
+    code        <pre>, <code> (a markdown fence is `<pre><code>`); inline code is a mark too
 
 An element that is a mark by default is a mark: `<ins>` is underlined and `<del>` struck through whatever
 a page's style sheet says, and the reader does not read one. A style that draws the text plain
@@ -69,7 +70,7 @@ from typing import NamedTuple
 from omni_parse_bench.math import mathspans
 from omni_parse_bench.reading import normalize, reader, views
 
-KINDS = ("bold", "italic", "underline", "strike", "sup", "sub", "inserted")
+KINDS = ("bold", "italic", "underline", "strike", "sup", "sub", "inserted", "code")
 # Note: on a character whose script `maths` read from LaTeX, beside its "sub" or "sup"; never a kind
 FROM_MATHS = "~maths"
 # Note: the most mark elements an end tag that crosses them puts back on: a page of 20,000 is not read twice
@@ -77,7 +78,8 @@ REOPEN = 16
 
 # element -> the mark it makes
 TAGS = {"b": "bold", "strong": "bold", "i": "italic", "em": "italic", "u": "underline", "ins": "underline",
-        "s": "strike", "strike": "strike", "del": "strike", "sup": "sup", "sub": "sub"}
+        "s": "strike", "strike": "strike", "del": "strike", "sup": "sup", "sub": "sub", "pre": "code",
+        "code": "code"}
 # Note: `<ins>` is an insertion as well as underlined: `inserted` is read from it only (no `<u>`, `<sup>`,
 # style or caret character), and `text-decoration: none` takes off its underline, not the insertion
 ALSO = {"ins": "inserted"}
@@ -101,6 +103,8 @@ class Marked(NamedTuple):
     written: bool = True
     # whether some letter or digit carries any mark, `inserted` too: the evidence for an absent `inserted`
     marked: bool = True
+    # whether some letter or digit carries any mark at all, `code` too: the evidence for an absent `code`
+    anything: bool = True
 
 
 def fold(s: str) -> str:
@@ -565,17 +569,19 @@ def _read(html: str, cdata: bool) -> Marked:
         text.append(f)
         marks.extend([m] * len(f))
     flat = "".join(text)
-    pairs = list(zip(flat, marks, strict=True))
-    # Note: `inserted` is evidence only for an absent `inserted` test (`marked`): for the other kinds the
-    # evidence is what it was before the kind existed, so no verdict of a test for them moves
-    old = [m - {"inserted"} for m in marks]
+    # Note: `inserted` and `code` are evidence only for an absent test of their own kind: for the other kinds
+    # the evidence is what it was before they existed, so no verdict of a test for them moves
+    old = [m - {"inserted", "code"} for m in marks]
+    plain = [m - {"code"} for m in marks]
+
+    def shown(c: str, m: frozenset[str]) -> bool:
+        return c.isalnum() and bool(
+            m - {FROM_MATHS} if FROM_MATHS not in m else m - {FROM_MATHS, "sub", "sup"})
+
     return Marked(flat, tuple(marks), any(m and c.isalnum() for c, m in zip(flat, old, strict=True)),
-                  any(c.isalnum()
-                      and (m - {FROM_MATHS} if FROM_MATHS not in m else m - {FROM_MATHS, "sub", "sup"})
-                      for c, m in zip(flat, old, strict=True)),
-                  any(c.isalnum()
-                      and (m - {FROM_MATHS} if FROM_MATHS not in m else m - {FROM_MATHS, "sub", "sup"})
-                      for c, m in pairs))
+                  any(shown(c, m) for c, m in zip(flat, old, strict=True)),
+                  any(shown(c, m) for c, m in zip(flat, plain, strict=True)),
+                  any(shown(c, m) for c, m in zip(flat, marks, strict=True)))
 
 
 def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ...],
@@ -592,10 +598,11 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
         raise ValueError("a format test's span has nothing left after folding")
     # Note: a script read from maths shows only that a script could have been written, so it is evidence
     # for an absent `sub` or `sup` and for no other kind
-    # an absent `inserted` takes any mark as evidence, `inserted` itself included; the other kinds, only the
-    # emphasis marks they were certified on
+    # an absent `inserted` takes any mark as evidence, `inserted` itself included, and an absent `code` any
+    # mark at all; the other kinds, only the emphasis marks they were certified on
     if absent and not (
-            out.marked if "inserted" in absent
+            out.anything if "code" in absent
+            else out.marked if "inserted" in absent
             else out.emitted if set(absent) <= {"sub", "sup"} else out.written):
         return False, "the output has no marks at all, so it cannot show that a mark is absent"
     t, why, verdicts = out.text, "", []

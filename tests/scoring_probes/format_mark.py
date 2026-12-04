@@ -4,6 +4,8 @@ from cases import fmt, table
 
 T, B_, A = "the ", "total", " due"   # before, span, after of most cases
 
+CODE_ = "def total(xs):\n    s = 0\n    return s"
+
 TABLES = [
     table(
         "format-rules",
@@ -130,5 +132,16 @@ TABLES = [
         fmt("fm-spacing-edge", "B", "spaces are not compared, so words may be run together", "the ", "total", " due", ["bold"], "the<b>total</b>due"),
         fmt("fm-case-blind", "B", "a case error on the span is not seen", T, "Total", A, ["bold"], "the <b>TOTAL</b> due"),
         fmt("fm-neg-all-copies", "P", "a negative test fails when any copy is marked", T, B_, A, ["bold"], "<p>the total due</p><p>the <b>total</b> due</p>", absent=True, why=True),
+        fmt("fm-code-pre", "I", "a `<pre>` block is code, a line of prose around it is not", "", CODE_, "after", ["code"], f"<p>intro</p><pre>{CODE_}</pre><p>after</p>"),
+        fmt("fm-code-fence", "I", "a markdown fence is code, as the harness turns it to html", "", CODE_, "after", ["code"], f"intro\n\n```python\n{CODE_}\n```\n\nafter", from_markdown=True),
+        fmt("fm-code-indent", "I", "white space and indentation inside the block are folded", "", CODE_, "after", ["code"], "<p>intro</p><pre>def total(xs):\n  s   =  0\n\n\n        return s</pre><p>after</p>"),
+        fmt("fm-code-inline", "I", "inline `<code>` carries the mark", "call ", "total(xs)", " twice", ["code"], "call <code>total(xs)</code> twice"),
+        fmt("fm-code-prose", "P", "the same lines as a paragraph", "", CODE_, "after", ["code"], f"<p>intro</p><p>{CODE_}</p><p>after</p>", why=True),
+        fmt("fm-code-truncated", "P", "code cut short: the last line is missing", "", CODE_, "after", ["code"], "<p>intro</p><pre>def total(xs):\n    s = 0</pre><p>after</p>", why=True),
+        fmt("fm-code-wrong-symbol", "P", "one wrong symbol in a line: there is no edit budget", "", CODE_, "after", ["code"], "<p>intro</p><pre>def total(xs):\n    s = 0\n    return t</pre><p>after</p>", why=True),
+        fmt("fm-code-middle", "P", "a line from the middle of a block, with the lines beside it as context: they carry the mark too", "def total(xs):\n", "s = 0", "\n    return s", ["code"], "<pre>def total(xs):\n    s = 0\n    return s</pre>", why=True),
+        fmt("fm-code-leak", "P", "a block whose mark runs onto the prose before it", "intro", CODE_, "", ["code"], f"<p>intro <code>x</code></p><pre>{CODE_}</pre>", why=True),
+        fmt("fm-neg-code-prose", "I", "a negative test for code on prose, on a page that has a block elsewhere", "", "intro text", "", ["code"], "<p>intro text</p><pre>x = 1</pre>", absent=True),
+        fmt("fm-neg-code-no-marks", "P", "a negative test for code on a page with no mark anywhere", "", "intro text", "", ["code"], "<p>intro text</p>", absent=True, why=True),
     ),
 ]

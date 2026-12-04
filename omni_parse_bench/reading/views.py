@@ -106,6 +106,9 @@ class Html(NamedTuple):
     html: str
     text: str
     seen: str   # `text` without image alt text: what shows where the images are drawn
+    # the page with its image alt text kept (an `alt` attribute, a markdown image), hidden text still out:
+    # what `figure_text` and `min_alt_images` read; `html` has the alt text taken out
+    kept: str = ""
 
 
 class Block(NamedTuple):
@@ -144,8 +147,15 @@ def html(s: str) -> Html:
     # the reader's one parser takes out what a page hides and image alt text
     from . import reader
 
+    kept = reader.visible_html(s, hidden=True, alt=False)
     s = reader.visible_html(s, hidden=True, alt=True)
-    return Html(s, text(s, alt=False), text(s, alt=False))
+    return Html(s, text(s, alt=False), text(s, alt=False), kept)
+
+
+def with_alt(v: Html) -> Html:
+    """The same output read with its image alt text as text: `html` is the page with its alt kept. The
+    default view never holds it (`html`); only `figure_text` reads this one."""
+    return Html(v.kept or v.html, v.text, v.seen, v.kept)
 
 
 def blocks(raw: list) -> tuple[Block, ...]:

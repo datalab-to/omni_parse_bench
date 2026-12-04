@@ -77,7 +77,7 @@ there when the test loads. The text must also have a cased letter (`123` has no 
   and a lowercase gold passes on it (cases `text-exact-case-css-upper`, `text-exact-case-small-caps`,
   `text-exact-case-css-lower`).
 - Image descriptions (`alt`) are not page text, so a string found only there fails, in any case
-  (`text-exact-case-alt`).
+  (`text-exact-case-alt`). Only `figure_text` reads alt text, and `min_alt_images` counts it.
 
 A `repeat` test counts a text or a number: its content is the same kind of arg, and `expected_count` says how
 many copies the page holds. A text is counted as whole words after folding; a number is counted as `present`
@@ -112,8 +112,9 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 | `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`); `kind` | layout | 2,403 |
 | `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | no args; `kinds` | layout | 0 |
 | `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | 0 |
-| `code_block` | `html` | a `<pre>` or `<code>` has `first` as a line, ends with `last`, and has `min_lines` to `max_lines` lines from `first` | `first`, `last` (text, `max_diffs` 0); `min_lines`, `max_lines` | format | 0 |
-| `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
+| `figure_text` | `html` | the content (text or number, as `present`'s) is in the page read with image alt text as text | `content` (text or number; `max_diffs`, `place` as for `present`); no settings | figure | 0 |
+| `min_alt_images` | `html` | at least `min` images (`<img>`, markdown images) carry alt text that is not blank | none; `min` | figure | 0 |
+| `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
 
 Of the `present` tests, 3,684 compare text, 3,268 an equation and 323 a number.
 
@@ -300,7 +301,7 @@ rule with a case that shows it.
 The headline is the mean of the families' scores: text (present, order, repeat, page_near_empty, verbatim,
 no_excess_repeats), tables
 (table_cell) and layout (layout_kind, layout_absent), each family's score the share of its tests passed
-(`vocab.FAMILIES` maps every test type to one). A fourth family, format (`format`), is reported beside
+(`vocab.FAMILIES` maps every test type to one). A fourth family, format (`format`, `list_markers`), and a fifth, figure transcription (`figure_text`, `min_alt_images`), are reported beside
 the headline and excluded from it when a headline family is present (`vocab.HEADLINE_FAMILIES`): it asks whether the output keeps a page's
 bold, italic, underline, strikethrough, superscript and subscript, which every other test is certified
 not to see (M7a), and adding it would change every published score. A dataset with no headline family has the mean of the families it has. Weighting by family rather than by test means a

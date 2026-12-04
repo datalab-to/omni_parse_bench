@@ -45,7 +45,8 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 | `layout_absent` | no layout block on the page has one of these labels | layout | 0 | [layout_absent.md](layout_absent.md) |
 | `format` | this span carries (or lacks) these marks | format | 0 | [format.md](format.md) |
 | `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | 0 | [list_markers.md](list_markers.md) |
-| `code_block` | code is set as code, with this first and last line and a line count in bounds | format | 0 | [code_block.md](code_block.md) |
+| `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | 0 | [figure_text.md](figure_text.md) |
+| `min_alt_images` | at least N images carry alt text | figure | 0 | [min_alt_images.md](min_alt_images.md) |
 
 Counts are of the published dataset: 16,288 tests on 2,937 pages. Every row but `layout_kind` and
 `layout_absent` reads the page's `html` output; those two read its `blocks`.
@@ -117,6 +118,7 @@ and in the case files under [tests/scoring_probes](../../tests/scoring_probes/).
 | where on the page the string is | `42` is found in `Page 42 of 100` | `present`, `repeat` | (case num-context) |
 | styling | struck-through text still counts; bold and italic are dropped | every html test but `format` | (case text-strike) |
 | table structure, outside `table_cell` | two adjacent cells read as one string | `present`, `order` | (case text-table-flat) |
+| image alt text | a figure's label written only as an image's `alt` is not found, and an `absent` test passes on one; only `figure_text` reads alt text (and `min_alt_images` counts it) | every html test but `figure_text` and `min_alt_images` | (case ft-absent-in-alt) |
 | the slack of an edit budget | with 1 edit, `ab` is found in `a` | `present` | (case text-short-fuzzy) |
 | letters around an equation | `xy` is found in `$wxy$` | `present` (latex) | (case tex-letter-beside) |
 | unknown LaTeX commands | `x+y` is found in `$x+\foo y$` | `present` (latex) | (case tex-unknown-macro) |
@@ -150,7 +152,8 @@ Test types (each page follows the template above):
 - Tables family: [table_cell.md](table_cell.md), [max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
   [no_block_in_cell.md](no_block_in_cell.md).
 - Layout family: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md).
-- Format family: [format.md](format.md), [list_markers.md](list_markers.md), [code_block.md](code_block.md).
+- Format family: [format.md](format.md), [list_markers.md](list_markers.md).
+- Figure family (figure transcription): [figure_text.md](figure_text.md), [min_alt_images.md](min_alt_images.md).
 
 Concepts:
 

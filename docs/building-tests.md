@@ -96,12 +96,13 @@ It reads as: "some table in the output has a cell `167.8`, under the column head
 | verbatim | optional `start`, `end`, `content` | | for every copy of `start`, the text up to the next `end` (or the page start and end) is `content` as a whole string, verbatim within the test's edit budget (its `max_diffs`), its numbers exact; without `content`, nothing ([verbatim.md](scoring/verbatim.md)) |
 | no_excess_repeats | `content` | | no run of 16 words is written twice or more while each of its words appears more often than in `content`, the page's full text ([no_excess_repeats.md](scoring/no_excess_repeats.md)) |
 | table_cell | `cell`; optional `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `section`; optional lists `headings`, `row_groups` | | some table in the html has the cell, with these neighbors and headings |
-| format | `span`; optional `before`, `after` | exactly one of `marks`, `absent` (lists of `bold`, `italic`, `underline`, `strike`, `sup`, `sub`, `inserted`) | every letter of the span carries every mark in `marks` (and no letter of the words around it does), or no letter of it carries a mark in `absent`; read from the html's markup, see [scoring/format.md](scoring/format.md) |
+| figure_text | `content` (text or number, as `present`'s) | | the arg is in the html, read with image alt text as text ([figure_text.md](scoring/figure_text.md)) |
+| min_alt_images | none | `min` (a whole number from 1) | at least `min` images (`<img>` or markdown) carry alt text that is not blank ([min_alt_images.md](scoring/min_alt_images.md)) |
+| format | `span`; optional `before`, `after` | exactly one of `marks`, `absent` (lists of `bold`, `italic`, `underline`, `strike`, `sup`, `sub`, `inserted`, `code`) | every letter of the span carries every mark in `marks` (and no letter of the words around it does), or no letter of it carries a mark in `absent`; read from the html's markup, see [scoring/format.md](scoring/format.md) |
 | max_tables | none | `max_tables` (a whole number) | over the html: there are at most that many `<table>` elements, nested ones too ([max_tables.md](scoring/max_tables.md)) |
 | empty_cell_ratio | none | `max_empty_cell_ratio` (a number from 0 up to 1) | over each table of the html with 20 cells or more: the share of cells with no visible text is at most the ratio ([empty_cell_ratio.md](scoring/empty_cell_ratio.md)) |
 | no_block_in_cell | none | none | over the tables of the html: no cell holds block markup ([no_block_in_cell.md](scoring/no_block_in_cell.md)) |
 | list_markers | `items`, a list of two or more | | each item is an item of an `<ol>` or starts with a written marker (`1.`, `(1)`, `a)`), not a bullet ([list_markers.md](scoring/list_markers.md)) |
-| code_block | `first`, `last` | `min_lines`, `max_lines` | a `<pre>` or `<code>` has `first` as a line, ends with `last`, and has from `min_lines` to `max_lines` lines from `first` ([code_block.md](scoring/code_block.md)) |
 | layout_kind | `content`, with its `place` | `kind` | the smallest block covering at least half of the place is labeled `kind` (one of `views.LABELS`); for `text`, a `list` or `form` block (a list item, or a form field or key-value pair) passes too |
 | layout_absent | none | `kinds` | no block of the page is labeled one of `kinds` (labels of `views.LABELS` other than `text`, compared as written) ([layout_absent.md](scoring/layout_absent.md)) |
 
@@ -162,7 +163,7 @@ Which kinds each type accepts (`scorers/unit_tests/tests.py`):
 - `layout_kind`: `text` with a `place`. Its text is shown to a reader and never compared.
 - `layout_absent`: no args;
 - `max_tables`, `empty_cell_ratio` and `no_block_in_cell`: no args;
-- `list_markers` and `code_block`: `text` only (`items`, or `first` and `last`, with `max_diffs` 0, no `place`, no `exact_case`);
+- `list_markers`: `text` only (`items`, with `max_diffs` 0, no `place`, no `exact_case`);
 
 A layout block's `form` label is a form field or a key-value pair (a label with its value), or a
 region of them: Reducto's `Key Value`, Extend's `key_value` and LlamaParse's `key-value-region` are

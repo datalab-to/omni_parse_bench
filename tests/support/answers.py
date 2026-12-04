@@ -11,7 +11,8 @@ from typing import Any
 
 from omni_parse_bench import data
 from omni_parse_bench.scorers import unit_tests as scorer
-from omni_parse_bench.scorers.unit_tests import empty_page, layout_format, no_excess, repeat, table_cells
+from omni_parse_bench.scorers.unit_tests import empty_page, figure, layout_format, no_excess, repeat
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 from omni_parse_bench.scorers.unit_tests import verbatim
@@ -48,6 +49,9 @@ def answer(t: gold.Test) -> dict[str, Any]:
             html = f"<p>{e(p.before or '')}{span}{e(p.after or '')}</p>"
             # Note: a negative test is only scored on an output that has a mark somewhere
             html += "" if p.marks else "<p><b>note</b></p>"
+        case figure.FigureText(content=text_claims.Text(text=x) | text_claims.Number(number=x)):
+            html = f'<p><img alt="{e(x, quote=True)}"></p>'     # a figure's text, as its alt
+        case figure.MinAltImages(): html = '<img alt="a figure">' * p.min
         case layout_format.LayoutAbsent():     # a blank page: one text block
             return {"blocks": [{"label": "text", "bbox": [0.1, 0.1, 0.9, 0.2], "text": "x"}]}
         case layout_format.LayoutKind():

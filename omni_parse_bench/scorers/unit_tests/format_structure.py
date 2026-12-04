@@ -1,4 +1,4 @@
-"""Structure tests of the format family: a numbered list keeps its numbers, and code is set as code."""
+"""Structure tests of the format family: a numbered list keeps its numbers."""
 from __future__ import annotations
 
 import re
@@ -21,17 +21,13 @@ LINE_BREAKING = frozenset({"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul",
 _LABEL = r"(?:\d{1,3}|[A-Za-z]|[ivxlcdm]{2,6}|[IVXLCDM]{2,6})"
 # A written marker: `1.`, `1)`, `(1)`, `[1]`, `a)`, `a.`, `(a)`, `iv.`; its value is never read.
 MARKER = re.compile(rf"\({_LABEL}\)|{_LABEL}[.)]|\[\d{{1,3}}\]")
+# A line break inside a block, before a written marker or a bullet: markdown writes a numbered list as one
+# paragraph with a newline between the items, and the page draws it as a list of lines.
+_ITEM_BREAK = re.compile(rf"\n(?=[ \t]*(?:{MARKER.pattern}|[-*+\u2022\u25cf\u25aa])[ \t])")
 
 
 class ListMarkers(NamedTuple):
     items: tuple[str, ...]     # the texts of the list's items, without their markers, in reading order
-
-
-class CodeBlock(NamedTuple):
-    first: str      # the first line of the code
-    last: str       # its last line
-    min_lines: int
-    max_lines: int
 
 
 def _soup(html: str):
@@ -56,7 +52,10 @@ def _lines(html: str) -> list[tuple[str | None, str]]:
         for ch in node.children:
             if isinstance(ch, NavigableString):
                 if not isinstance(ch, _SKIP):
-                    cur.append(str(ch))
+                    for k, piece in enumerate(_ITEM_BREAK.split(str(ch))):
+                        if k:
+                            flush()
+                        cur.append(piece)
             elif ch.name == "br":
                 flush()
             elif ch.name not in ("script", "style"):
@@ -106,44 +105,3 @@ def list_markers(t: ListMarkers, v) -> Mark:
             how = "a bullet list item" if kind == "ul" else f"marked {prefix!r}" if prefix else "unmarked"
             return False, f"item {n} {item[:40]!r} is {how}, not numbered"
     return True, ""
-
-
-def _code_text(node, in_pre: bool) -> str:
-    """A code element's text with its lines: `<br>` and the newlines of a `<pre>` break lines; a newline
-    elsewhere is white space, as the page draws it."""
-    out = []
-    for ch in node.children:
-        if isinstance(ch, NavigableString):
-            if not isinstance(ch, _SKIP):
-                out.append(str(ch) if in_pre else re.sub(r"\s+", " ", str(ch)))
-        elif ch.name == "br":
-            out.append("\n")
-        else:
-            out.append(_code_text(ch, in_pre or ch.name == "pre"))
-    return "".join(out)
-
-
-def code_block(t: CodeBlock, v) -> Mark:
-    """Some `<pre>` or `<code>` (a markdown fence is one; the outermost of a `<code>` inside a `<pre>`) has a
-    line that is `first`; the lines from it to the element's end, blank lines at its end left out, number from
-    `min_lines` to `max_lines`, and the last is `last`. Lines compare as `marks.fold` leaves them (case,
-    white space and the character forms unified). See docs/scoring/code_block.md."""
-    first, last = marks.fold(t.first), marks.fold(t.last)
-    why = f"no <pre> or <code> element has {t.first[:40]!r} as a line"
-    for el in _soup(v.html).find_all(["pre", "code"]):
-        if el.name == "code" and el.find_parent("pre") is not None:
-            continue
-        lines = _code_text(el, el.name == "pre").split("\n")
-        while lines and not lines[-1].strip():
-            lines.pop()
-        start = next((i for i, x in enumerate(lines) if marks.fold(x) == first), None)
-        if start is None:
-            continue
-        span = lines[start:]
-        if not t.min_lines <= len(span) <= t.max_lines:
-            why = f"the code has {len(span)} lines, not {t.min_lines} to {t.max_lines}"
-        elif marks.fold(span[-1]) != last:
-            why = f"its last line is {span[-1].strip()[:60]!r}, not {t.last[:60]!r}"
-        else:
-            return True, ""
-    return False, why

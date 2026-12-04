@@ -1,0 +1,76 @@
+# `figure_text`
+
+**Asks:** text printed inside a figure, chart or diagram (an axis label, a legend, a label on a drawing) is in the
+output, written either as page text or as the figure's image description (an `<img>`'s `alt`, or the alt text of a
+markdown image). It is `present`'s claim, read with alt text as text.
+
+Family: figure (figure transcription; reported beside the headline, like `format`, and never inside it). Reads: `html`.
+Tests in the dataset: 0.
+
+## Gold example
+
+```json
+{"test_type": "figure_text", "output_type": "html", "derivation": "authored", "tags": ["figure"],
+ "args": {"content": {"text": "Revenue 2024: 12.5M", "max_diffs": 0}},
+ "settings": {}}
+```
+
+- `content`: a text (`text`, `max_diffs`, optional `place`) or a number (`number`), as for `present`. Not latex, and no
+  `exact_case`.
+- No settings: there is no `absent` and no `blank_after`.
+
+## How it reads
+
+**Everything is `present`'s**, the same chain, number guard, edit budget and search (`text_claims.found`); only the
+page differs. `present` and every other test read the page without image alt text (the reader's `alt_text_out`), so a
+label that a system wrote only as an `alt` is not found by them (case ft-present-no-alt). `figure_text` reads the same page with
+`alt_text_out` off: an `<img alt>` and a markdown image's alt are text where the image is, so a figure's label passes
+whether the system wrote it as page text, as alt text, or both (cases ft-alt, ft-page-text, ft-both, ft-markdown-alt),
+and fails when it is in neither (case ft-neither) or a digit or letter in it is wrong (cases ft-wrong-digit,
+ft-wrong-letter, ft-number-wrong). An empty alt adds nothing (case ft-blank-alt); hidden markup is not read, an image
+the page hides included (case ft-hidden-image).
+
+It is a test type of its own, with its own view, not a setting of `present`: no other claim changes how it reads alt
+text. Moving text into an image's alt never makes a `present`, `order`, `repeat`, `absent` or `table_cell` test pass.
+
+## Rules
+
+What the test ignores, and what it penalizes:
+
+<!-- cases:figure-text-ignored -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | the text is the alt text of an image | `Revenue 2024: 12.5M` | `<p>Chart</p><img alt="Revenue 2024: 12.5M">` | pass | `ft-alt` |
+| I | the same text written as page text | `Revenue 2024: 12.5M` | `<p>Chart</p><p>Revenue 2024: 12.5M</p>` | pass | `ft-page-text` |
+| I | in the alt text and in the page text | `Revenue 2024: 12.5M` | `<p>Revenue 2024: 12.5M</p><img alt="Revenue 2024: 12.5M">` | pass | `ft-both` |
+| I | a markdown image's alt text | `Revenue 2024: 12.5M` | `![Revenue 2024: 12.5M](chart.png)` | pass | `ft-markdown-alt` |
+| I | case, spacing and typography, as for `present` | `Revenue 2024: 12.5M` | `<img alt="REVENUE  2024:   12.5M">` | pass | `ft-folded` |
+| I | an edit inside the budget | `Revenue 2024: 12.5M` (md 1) | `<img alt="Revenua 2024: 12.5M">` | pass | `ft-within-budget` |
+| I | a number in the alt text | number `12.5M` | `<img alt="Revenue 2024: 12.5M">` | pass | `ft-number` |
+| I | the text inside a longer description | `Revenue 2024: 12.5M` | `<img alt="A bar chart. Revenue 2024: 12.5M, up 3%.">` | pass | `ft-in-a-longer-alt` |
+<!-- /cases -->
+
+What it does not see: a test of what the page does not print reads no alt text either.
+
+<!-- cases:figure-text-blind -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| B | an absent test passes on a page whose alt text holds the reading it forbids: alt text is not read | not `Revenue 2024: 12.9M` | `<p>Chart</p><img alt="Revenue 2024: 12.9M">` | pass | `ft-absent-in-alt` |
+<!-- /cases -->
+
+<!-- cases:figure-text-penalized -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| P | the text is in neither the alt nor the page | `Revenue 2024: 12.5M` | `<p>Chart</p><img alt='a chart'>` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-neither` |
+| P | a digit is wrong in the alt text | `Revenue 2024: 12.5M` | `<img alt="Revenue 2024: 12.6M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-wrong-digit` |
+| P | a letter is wrong, with no budget | `Revenue 2024: 12.5M` | `<img alt="Revenue 2O24: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-wrong-letter` |
+| P | a different number in the alt text | number `12.5M` | `<img alt="Revenue 2024: 13.5M">` | fail: `[chain] '12.5M' not found within 0 edits at Words` | `ft-number-wrong` |
+| P | an empty alt text | `Revenue 2024: 12.5M` | `<img alt="">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-blank-alt` |
+| P | an image the page hides | `Revenue 2024: 12.5M` | `<img alt="Revenue 2024: 12.5M" hidden>` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-hidden-image` |
+| P | `present` on the same alt-only page: it does not read alt text | `Revenue 2024: 12.5M` | `<p>Chart</p><img alt="Revenue 2024: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-present-no-alt` |
+<!-- /cases -->
+
+## See also
+
+[present-text.md](present-text.md), [min_alt_images.md](min_alt_images.md), [reader.md](reader.md),
+[README.md](README.md#what-the-tests-cannot-see).

@@ -78,6 +78,21 @@ def page_run():
         _PAGE_RUN.reset(token)
 
 
+_ALT: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_alt", default=False)
+
+
+@contextlib.contextmanager
+def reading_alt():
+    """Scope the reading of an output to the reader's rules without `alt_text_out`: image alt text (an `alt`
+    attribute, a markdown image) is read as text, as the reader does when that rule is off. Only
+    `tokens_of_output` reads it; a gold text is read as before. Used by `figure_text` alone."""
+    token = _ALT.set(True)
+    try:
+        yield
+    finally:
+        _ALT.reset(token)
+
+
 _SPANNING: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_spanning", default=False)
 
 
@@ -1322,7 +1337,8 @@ def _literal(tokens: list[Token], read) -> list[Token]:
 
 
 def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
-    rules = reader_rules() | ({"in_cell"} if in_cell else frozenset())
+    rules = (reader_rules() - ({"alt_text_out"} if _ALT.get() else frozenset())
+             | ({"in_cell"} if in_cell else frozenset()))
     page = _PAGE_RUN.get()
     key = ("output", html, rules)
     if page is not None and key in page:

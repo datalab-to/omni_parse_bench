@@ -31,7 +31,8 @@ READS = {
     "empty_cell_ratio": "html",
     "no_block_in_cell": "html",
     "list_markers": "html",
-    "code_block": "html",
+    "figure_text": "html",
+    "min_alt_images": "html",
 }
 
 # test type -> the capability it measures. The headline is the mean of the families' scores (each
@@ -41,17 +42,19 @@ FAMILIES = {
     "no_excess_repeats": "text", "table_cell": "tables", "max_tables": "tables",
     "empty_cell_ratio": "tables", "no_block_in_cell": "tables",
     "layout_kind": "layout", "layout_absent": "layout",
-    "format": "format", "list_markers": "format", "code_block": "format",
+    "format": "format", "list_markers": "format",
+    "figure_text": "figure", "min_alt_images": "figure",
 }
 # The families in the order a summary lists them, so two runs' summaries read alike.
 FAMILY_ORDER = tuple(dict.fromkeys(FAMILIES.values()))
-# The families whose mean is the headline. `format` is reported beside it, excluded when any are present.
+# The families whose mean is the headline. `format` and `figure` (figure transcription) are beside it,
+# excluded when any are present.
 # It asks whether the
 # output keeps a page's bold, italic, underline, strikethrough, superscript and subscript, which most of the
 # other tests are certified not to see (M7a), and adding it would change every published score. A dataset with
 # none of the headline families has the mean of the families it has.
 HEADLINE_FAMILIES = ("text", "tables", "layout")
-AUXILIARY_FAMILIES = ("format",)
+AUXILIARY_FAMILIES = ("format", "figure")
 
 # The tags: what the content a test checks is. Each definition is
 # the one text the tagger, the docs and test builders share; tag prompts are filled from it.
