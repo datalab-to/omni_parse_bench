@@ -518,7 +518,8 @@ def _min_alt_images(where: str, args: Mapping[str, Any], settings: Mapping[str, 
     if set(settings) != {"min"}:
         raise ValueError(f"{where}: min_alt_images' settings are exactly {{min}}, not {sorted(settings)}")
     if not (_int(settings["min"]) and settings["min"] >= 1):
-        raise ValueError(f"{where}: min_alt_images' min is a whole number, 1 or more, not {settings['min']!r:.80}")
+        raise ValueError(f"{where}: min_alt_images' min is a whole number, 1 or more, "
+                         f"not {settings['min']!r:.80}")
     return figure.MinAltImages(settings["min"])
 
 

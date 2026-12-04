@@ -261,8 +261,8 @@ def list_markers(label, mark, rule, items, out, **kw) -> Case:
 
 
 def figure_text(label, mark, rule, gold, out, md=0, number=False, from_markdown=False, **kw) -> Case:
-    """`figure_text`: the claim is `present`'s, read with image alt text as text. `number`: `gold` is a number.
-    `from_markdown`: `out` is markdown, turned to html as the harness does."""
+    """`figure_text`: the claim is `present`'s, read with image alt text as text. `number`: `gold` is a
+    number. `from_markdown`: `out` is markdown, turned to html as the harness does."""
     from omni_parse_bench.reading import markdown
     from omni_parse_bench.scorers.unit_tests import figure
     arg = text_claims.Number(gold) if number else text_claims.Text(gold, md)

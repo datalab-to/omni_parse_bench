@@ -11,7 +11,8 @@ from typing import Any
 
 from omni_parse_bench import data
 from omni_parse_bench.scorers import unit_tests as scorer
-from omni_parse_bench.scorers.unit_tests import empty_page, figure, layout_format, no_excess, repeat, table_cells
+from omni_parse_bench.scorers.unit_tests import empty_page, figure, layout_format, no_excess, repeat
+from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 from omni_parse_bench.scorers.unit_tests import verbatim

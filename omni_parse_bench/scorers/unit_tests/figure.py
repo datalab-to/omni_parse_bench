@@ -1,6 +1,6 @@
-"""The figure test types: `figure_text`, text printed inside a figure, which a system may write as the figure's
-alt text or as page text, and `min_alt_images`, how many images carry a description. The only tests that read
-image alt text; every other test reads the page without it (docs/scoring/figure_text.md)."""
+"""The figure test types: `figure_text`, text printed inside a figure, which a system may write as the
+figure's alt text or as page text, and `min_alt_images`, how many images carry a description. The only
+tests that read image alt text; every other test reads the page without it (docs/scoring/figure_text.md)."""
 from __future__ import annotations
 
 import re

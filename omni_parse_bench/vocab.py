@@ -47,7 +47,8 @@ FAMILIES = {
 }
 # The families in the order a summary lists them, so two runs' summaries read alike.
 FAMILY_ORDER = tuple(dict.fromkeys(FAMILIES.values()))
-# The families whose mean is the headline. `format` and `figure` (figure transcription) are reported beside it, excluded when any are present.
+# The families whose mean is the headline. `format` and `figure` (figure transcription) are beside it,
+# excluded when any are present.
 # It asks whether the
 # output keeps a page's bold, italic, underline, strikethrough, superscript and subscript, which most of the
 # other tests are certified not to see (M7a), and adding it would change every published score. A dataset with
