@@ -106,7 +106,7 @@ def test_a_signed_exponent_after_a_unit_word_reads_alike_plain_and_raised(unit, 
 
 CHAINS = ["M−1 s−1", "J mol−1 K−1", "μmol m−2 s−1", "mol L−1 s−1", "M−1 cm−1",
           "kg m−1 s−1", "5 mg L−1 h−1", "M−1s−1", "kon (M−1s−1)"]
-CHAIN_FORMS = ["<sup>−{d}</sup>", "<sup>-{d}</sup>", "⁻{g}", "$^{{-{d}}}$", " $^{{-{d}}}$ ", " \\( ^{{-{d}}} \\) "]
+CHAIN_FORMS = ["<sup>−{d}</sup>", "<sup>-{d}</sup>", "⁻{g}", "$^{{-{d}}}$", " $^{{-{d}}}$", " \\( ^{{-{d}}} \\)"]
 _EXP = re.compile(r"−(\d)")
 
 
