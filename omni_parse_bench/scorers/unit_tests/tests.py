@@ -193,11 +193,12 @@ def _check_roles(where: str, test_type: str, args: Any, settings: Any) -> None:
                 if "text" in a and not isinstance(a["exact_case"], bool):
                     raise ValueError(f"{where}: {r}'s exact_case must be true or false, "
                                      f"not {a['exact_case']!r:.80}")
-                # Note: an explicit false is the default, so any text arg may say it; true is for a present
-                # test's content only for now.
-                if "text" in a and a["exact_case"] and not (test_type == "present" and r == "content"):
-                    raise ValueError(f"{where}: exact_case: true is supported on a present test's text "
-                                     f"content only for now, not on {test_type}'s {r}")
+                # Note: an explicit false is the default, so any text arg may say it; true is for the content
+                # of a present or figure_text test only for now (figure_text takes what present takes).
+                if "text" in a and a["exact_case"] and not (test_type in ("present", "figure_text")
+                                                             and r == "content"):
+                    raise ValueError(f"{where}: exact_case: true is supported on the text content of a "
+                                     f"present or figure_text test only for now, not on {test_type}'s {r}")
             if _flag(a):
                 if not (test_type == "table_cell" and r in SIDES):
                     raise ValueError(f"{where}: {r}={a!r:.80}: {{empty: true}} and {{end: true}} are args of "

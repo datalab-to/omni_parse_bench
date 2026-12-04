@@ -9,6 +9,16 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
+## [1.10.4] - 2026-12-04
+
+### Score impact
+
+- No verdict changes: no published test uses `figure_text`.
+
+### Fixed
+
+- The loader accepts `exact_case: true` on a `figure_text` test's content, as on a `present` test's. 1.10.3 compared it but refused it when a test loaded.
+
 ## [1.10.3] - 2026-12-04
 
 ### Score impact
@@ -636,7 +646,10 @@ These are the changes since 1.0.0rc1. Read 1.0.0rc1 too when upgrading from 0.2.
 
 - Output types `html` and `blocks`, a closed set of derivations, and tag definitions (roles, yes/no tags, script, language) in `vocab.py`.
 
-[Unreleased]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.1...HEAD
+[Unreleased]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.4...HEAD
+[1.10.4]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.3...v1.10.4
+[1.10.3]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.2...v1.10.3
+[1.10.2]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/datalab-to/omni_parse_bench/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/datalab-to/omni_parse_bench/compare/v1.8.0...v1.9.0

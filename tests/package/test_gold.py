@@ -47,7 +47,7 @@ def with_args(args: dict, test_type: str = "present", settings: dict | None = No
     output = {"present": "html", "order": "html", "repeat": "html", "page_near_empty": "html",
               "verbatim": "html", "no_excess_repeats": "html", "table_cell": "html",
               "layout_kind": "blocks", "layout_absent": "blocks",
-              "format": "html"}[test_type]
+              "format": "html", "figure_text": "html"}[test_type]
     return {"id": "t", "test_type": test_type, "output_type": output, "derivation": "authored", "tags": [],
             "args": args, "settings": settings or {}} | fields
 
@@ -107,6 +107,7 @@ def _roles(exact):
     t = lambda **k: {"text": "abc", "max_diffs": 0, "exact_case": exact} | k  # noqa: E731
     return {
         "present": with_args({"content": t()}),
+        "figure_text": with_args({"content": t()}, "figure_text"),
         "order": with_args({"before": t(), "after": t(text="xyz")}, "order"),
         "repeat": with_args({"content": t()}, "repeat", {"expected_count": 1}),
         "table_cell": with_args({"cell": t(), "headings": [t(text="head")], "section": t(text="sec"),
@@ -116,7 +117,7 @@ def _roles(exact):
     }
 
 
-@pytest.mark.parametrize("role", ["present", "order", "repeat", "table_cell", "layout_kind"])
+@pytest.mark.parametrize("role", ["present", "figure_text", "order", "repeat", "table_cell", "layout_kind"])
 def test_an_explicit_exact_case_false_is_accepted_wherever_a_text_arg_is(role):
     t = gold.test("p", _roles(False)[role])
     assert gold.arg_kinds(t.test_type, t.args) in {("text",), ()}    # as without the field
@@ -124,8 +125,15 @@ def test_an_explicit_exact_case_false_is_accepted_wherever_a_text_arg_is(role):
 
 @pytest.mark.parametrize("role", ["order", "repeat", "table_cell", "layout_kind"])
 def test_exact_case_true_is_refused_outside_a_present_test(role):
-    with pytest.raises(ValueError, match="present test's text content only for now"):
+    with pytest.raises(ValueError, match="present or figure_text test only for now"):
         gold.test("p", _roles(True)[role])
+
+
+@pytest.mark.parametrize("role", ["present", "figure_text"])
+def test_exact_case_true_loads_on_present_and_figure_text_content(role):
+    """figure_text takes every content present takes, through the same loader."""
+    t = gold.test("p", _roles(True)[role])
+    assert t.test_type == role
 
 
 @pytest.mark.parametrize("role", ["present", "order", "table_cell"])
