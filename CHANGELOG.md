@@ -9,13 +9,14 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
-## [1.10.0] - Unreleased
+## [1.10.0] - 2026-12-04
 
 ### Score impact
 
-- The release scorer is one scorer, with no settings to choose. Not comparable with 1.9.0: verdicts move both ways, mostly from pass to fail. Regraded on the saved public predictions of the 27 published systems with dataset snapshot 1045c42, tag v1.9.0 against this release: 7,237 of 439,776 verdicts change (1.65%), 6,555 pass to fail and 682 fail to pass, in 2,097 of the 16,288 tests.
-- By test type (pass to fail / fail to pass): `present` 3,212 / 209, `table_cell` 2,150 / 238, `order` 1,191 / 233, `repeat` 2 / 2; `layout_kind` unchanged.
-- Per system: headline -3.89 to -0.18 points (median -0.79), text -3.46 to -0.53 (median -1.56), tables -9.25 to +0.63 (median -0.95), layout unchanged. Largest moves: glm-ocr (headline -3.89, tables -9.25), mineru2.5-pro (-1.93), unlimited-ocr-2 (-1.66), unlimited-ocr (-1.66). Among the 27 systems, 8 change rank, none by more than 3 places.
+- The release scorer is one scorer, with no settings to choose. Not comparable with 1.9.0: verdicts move both ways, mostly from pass to fail. Regraded on the saved public predictions of the 27 published systems with dataset snapshot 1045c42, tag v1.9.0 against this release: 5,383 of 439,776 verdicts change (1.22%), 3,978 pass to fail and 1,405 fail to pass, in 1,759 of the 16,288 tests.
+- By test type (pass to fail / fail to pass): `present` 2,377 / 582, `order` 976 / 257, `table_cell` 624 / 563, `repeat` 1 / 3; `layout_kind` unchanged.
+- Per system: headline -1.43 to +0.53 points (median -0.35), text -2.87 to -0.24 points (median -0.92), tables -2.40 to +2.15 points (median -0.06), layout unchanged. Largest moves: glm-ocr (headline -1.43, text -1.88, tables -2.40); mineru2.5-pro (headline -1.04, text -2.87, tables -0.24); unlimited-ocr (headline -0.81, text -1.94, tables -0.50); reducto (headline -0.79, text -1.14, tables -1.23). Among the 27 systems, 10 change rank, none by more than 2 places.
+- Leaderboard: the README results are not regraded in this release; they stay on 1.8.0.
 - Check of the method: the same regrade of tag v1.8.0 against v1.9.0 reproduces the 1.9.0 entry (2,000 verdicts; 1,163 pass to fail and 837 fail to pass, in 499 tests).
 - Known deviations left for a later release: a binary minus after a number (`5 - 0`) and a glued Number before a math span with a minus (`5\[-0\]`, `5$-0$`) keep their 1.9.0 reading; the tests that state the intended reading are expected failures.
 - Audit fixes made after the first regrade (included in the numbers above): a raised digit after an en dash, em dash or other non-ASCII dash is a sign, not an operator; a swap of two letters inside a glued word costs one edit; a comma between two numbers in a math bracket splits the list; a space beside punctuation at a cell seam is free; `$x^2$` read as the letter and its raised digit (gold `x2` finds it).
