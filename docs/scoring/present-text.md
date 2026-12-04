@@ -49,6 +49,8 @@ What the test ignores:
 | I | a chain of unit exponents, each written raised, is the gold chain written plain (law: unit exponent chain) | `kon (M−1s−1)` | `<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>` | pass | `text-unit-chain-raised` |
 | I | the same chain as TeX with blanks inside the math | `kon (M−1s−1)` | `$k_{on}$ (M $^{-1}$ s $^{-1}$ )` | pass | `text-unit-chain-tex-spaced` |
 | P | a changed exponent of a chain is another exponent | `kon (M−1s−2)` | `<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>` | fail | `text-unit-chain-other` |
+| I | a Malayalam chillu written as consonant + virama + ZWJ, with a ZWNJ after a letter, is the atomic chillu (law: indic joiners) | `ക്ലിക്ക് എഴുതാൻ` | `<p>ക്ലിക്ക്‌ എഴുതാന്‍</p>` | pass | `text-chillu-legacy` |
+| P | another chillu is another letter | `എഴുതാൻ` | `<p>എഴുതാൽ</p>` | fail | `text-chillu-other` |
 | I | one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one | `Total revenue` | `Total† revenue` | pass | `text-glued-footnote` |
 | P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
 | I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
@@ -345,6 +347,8 @@ the gold writes is compared ([reader.md](reader.md)). A marker is:
 A signed exponent after two one-letter units joined by a blank (`g L−1`, `W m−2`) is read as the output's raised one is (`g L<sup>−1</sup>`, `g L⁻¹`, cases text-unit-exponent-raised and text-unit-exponent-glyph); another digit is another exponent (case text-unit-exponent-other) (relation M317).
 
 A chain of units each with a signed exponent (`M−1 s−1`, `J mol−1 K−1`, `5 mg L−1 h−1`, `kon (M−1s−1)`) is read the same plain, raised and in any mix of the two, in every claim and a table cell; a blank that a math span (`M $^{-1}$ s`) puts beside a raised exponent is free, a plain or `<sup>` chain keeps its blanks; another digit, a lost sign or a dropped unit is not found (cases text-unit-chain-raised, text-unit-chain-tex-spaced, text-unit-chain-other) (relation M328).
+
+In Indic scripts a chillu is one letter however it is encoded: the atomic letter (U+0D7A to U+0D7F, U+0D54 to U+0D56) and its legacy sequence consonant + virama + ZWJ are the same text, and a ZWJ or ZWNJ beside an Indic letter is free, in every claim and on both sides; a different chillu (`ൻ` against `ൽ`) or a missing virama is another text. A ZWNJ in other scripts (Persian, Arabic) stays no text, as before (cases text-chillu-legacy, text-chillu-other) (relation M330).
 
 An exponent in math (`$x^2$`, `<math>`) or a superscript character (`x²`) is not a marker. A raised digit after
 a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and in `m<sup>2</sup>` (case

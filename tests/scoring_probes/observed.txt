@@ -26,6 +26,8 @@ text-unit-exponent-other	fail	[chain] 'g L−2' not found within 0 edits at Word
 text-unit-chain-raised	pass
 text-unit-chain-tex-spaced	pass
 text-unit-chain-other	fail	[chain] 'kon (M−1s−2)' not found within 0 edits at Words
+text-chillu-legacy	pass
+text-chillu-other	fail	[chain] 'എഴുതാൻ' not found within 0 edits at Words
 text-glued-footnote	pass
 text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass

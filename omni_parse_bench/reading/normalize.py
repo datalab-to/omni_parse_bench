@@ -32,6 +32,22 @@ _TATWEEL = "\u0640"
 _INVISIBLE = re.compile("[\ue000-\uf8ff" + _OVERLAYS + _TATWEEL + "\ufe0e\ufe0f" + "".join(
     re.escape(c) for c in map(chr, range(sys.maxunicode + 1))
     if unicodedata.category(c) == "Cf" and c not in _VISIBLE_FORMAT) + "]")
+# Note: in Indic scripts (Malayalam above all) a chillu is one letter however it is encoded: the atomic letter
+# (U+0D7A-U+0D7F, U+0D54-U+0D56) or its legacy sequence consonant + virama + ZWJ; both fold to the atomic
+# chillu. A ZWJ or ZWNJ is dropped everywhere as every other Cf is (a ZWNJ in Persian is still no text).
+_CHILLU = {"\u0d23": "\u0d7a", "\u0d28": "\u0d7b", "\u0d30": "\u0d7c", "\u0d32": "\u0d7d",
+           "\u0d33": "\u0d7e", "\u0d15": "\u0d7f", "\u0d2e": "\u0d54", "\u0d2f": "\u0d55",
+           "\u0d34": "\u0d56"}
+_LEGACY_CHILLU = re.compile("([" + "".join(_CHILLU) + "])\u0d4d\u200d")
+
+
+def chillu(s: str) -> str:
+    """Legacy chillu sequences -> the atomic chillu letters, before the joiners are dropped."""
+    if "\u200c" in s or "\u200d" in s:
+        s = _LEGACY_CHILLU.sub(lambda m: _CHILLU[m[1]], s)
+    return s
+
+
 # Hunter 2026-12-02 checkbox rules. A checked box is one of these glyphs, a tick (read as a yes) or a cross
 # (read as a no), or a bracket form; an unchecked box is one of the second set. Every checked box folds to
 # the neutral ☒, an unchecked one to ☐; the Text point keeps the tick and the cross apart (`marked`), so a
@@ -451,7 +467,7 @@ def _cased(s: str, *, preserve_dashes: bool = False, preserve_line_hyphens: bool
     # Note: NFKC writes "½" as "1⁄2", so "1½" would read "11/2"; a space keeps the whole number apart, as
     # "1 1/2" is written.
     s = _VULGAR_FRACTION.sub(r" \1", s)
-    s = _INVISIBLE.sub("", nfkc(_primes(s)).translate(_WINGDINGS))
+    s = _INVISIBLE.sub("", chillu(nfkc(_primes(s)).translate(_WINGDINGS)))
     s = greek_in_latin(s)
     s = boxes(s)
     # Note: a space before the marker, so "12.3%[1]" isn't read as "12.3%1"; `squeeze` still

@@ -29,6 +29,8 @@ TABLES = [
         text("text-unit-chain-raised", "I", "a chain of unit exponents, each written raised, is the gold chain written plain (law: unit exponent chain)", "kon (M−1s−1)", "<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>"),
         text("text-unit-chain-tex-spaced", "I", "the same chain as TeX with blanks inside the math", "kon (M−1s−1)", "$k_{on}$ (M $^{-1}$ s $^{-1}$ )"),
         text("text-unit-chain-other", "P", "a changed exponent of a chain is another exponent", "kon (M−1s−2)", "<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>"),
+        text("text-chillu-legacy", "I", "a Malayalam chillu written as consonant + virama + ZWJ, with a ZWNJ after a letter, is the atomic chillu (law: indic joiners)", "\u0d15\u0d4d\u0d32\u0d3f\u0d15\u0d4d\u0d15\u0d4d \u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d7b", "<p>\u0d15\u0d4d\u0d32\u0d3f\u0d15\u0d4d\u0d15\u0d4d\u200c \u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d28\u0d4d\u200d</p>"),
+        text("text-chillu-other", "P", "another chillu is another letter", "\u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d7b", "<p>\u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d7d</p>"),
         text("text-glued-footnote", "I", "one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one", "Total revenue", "Total† revenue"),
         text("text-glued-footnote-between", "P", "an asterisk between operands is text", "5 3", "5*3"),
         text("text-number-apostrophe", "I", "inside a number `’` and `'` are one grouping separator", "CHF 1'250.00", "CHF 1’250.00"),
