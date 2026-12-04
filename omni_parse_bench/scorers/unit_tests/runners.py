@@ -97,13 +97,15 @@ VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
     "present": VALID_PRESENT,
     "repeat": (lambda t: t.expected_count > 0, "expected_count must be a positive whole number"),
     "page_near_empty": (lambda t: t.max_chars >= 0, "max_chars must be a whole number, 0 or more"),
-    "format": (lambda t: t.max_diffs == 0 and marks.letters(t.span) > 0 and bool(t.marks) != bool(t.absent)
+    "format": (lambda t: t.max_diffs == 0
+               and (marks.letters(t.span) > 0 or marks.footnote_symbols(t.span))
+               and bool(t.marks) != bool(t.absent)
                and len(set(t.marks)) == len(t.marks) and len(set(t.absent)) == len(t.absent)
                and not (set(t.marks) | set(t.absent)) - set(marks.KINDS)
                and not {"sup", "sub"} <= set(t.marks)
                and (marks.letters(t.span) >= 3 or marks.letters((t.before or "") + (t.after or "")) > 0),
-               "a format test has no edit budget (max_diffs 0), a span with a letter or digit, exactly one "
-               "of "
+               "a format test has no edit budget (max_diffs 0), a span with a letter or digit (or only "
+               "footnote symbols, with a context that has one), exactly one of "
                f"marks and absent, distinct kinds of {marks.KINDS} (a span is not both superscript and "
                "subscript), and a context with a letter or digit when its span has fewer than 3"),
     "figure_text": VALID_PRESENT,

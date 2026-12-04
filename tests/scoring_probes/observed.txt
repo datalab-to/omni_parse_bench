@@ -759,6 +759,9 @@ fm-bold-style	pass
 fm-italic	pass
 fm-underline	pass
 fm-strike	pass
+fm-fn-raised	pass
+fm-fn-tex	pass
+fm-fn-absent-inline	pass
 fm-sup	pass
 fm-sub	pass
 fm-markdown	pass
@@ -805,6 +808,9 @@ fm-font-shorthand	pass
 fm-weight-650	pass
 fm-underline-none	pass
 fm-baseline	pass
+fm-fn-inline	fail	the span lacks ['sup']
+fm-fn-star-inline	fail	the span lacks ['sup']
+fm-fn-absent-raised	fail	the span carries ['sup']
 fm-sup-style-sub	fail	the span lacks ['sup']
 fm-neg-empty-element	fail	the output has no marks at all, so it cannot show that a mark is absent
 fm-own-none	pass
