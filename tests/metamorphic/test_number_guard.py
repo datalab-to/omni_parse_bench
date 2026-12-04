@@ -10,21 +10,22 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import CELL_DIGIT, HOLDS, ORDER_DIGIT, answer_page, passes, relation
-from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import table_cells
+from omni_parse_bench.scorers.unit_tests import text_claims
 BUDGETS = [0, 1, 2, 3]
 
 
-def text_test(s: str, md: int) -> runners.Present:
-    return runners.Present(runners.Text(s, md))
+def text_test(s: str, md: int) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(s, md))
 
 
-def order_test(before: str, after: str, md: int) -> runners.Order:
-    return runners.Order(before, after, md)
+def order_test(before: str, after: str, md: int) -> text_claims.Order:
+    return text_claims.Order(before, after, md)
 
 
-def cell_test(cell: str, md: int, **relations) -> runners.TableCell:
-    return runners.TableCell(cell, relations, md)
+def cell_test(cell: str, md: int, **relations) -> table_cells.TableCell:
+    return table_cells.TableCell(cell, relations, md)
 
 
 def one_digit_changed(page: str, k: int) -> str:
@@ -68,7 +69,7 @@ def test_changing_one_digit_of_a_table_cell_test_fails_the_test(t, k):
 SIGNED = [("net -5 total", "net 5 total", "net -5 total"), ("temp −5 C", "temp 5 C", "temp −5 C"),
           ("x = -12.5 kg", "x = 12.5 kg", "x = –12.5 kg"), ("(-5) margin", "(5) margin", "(-5) margin"),
           ("loss -$1,234 ok", "loss $1,234 ok", "loss −$1,234 ok")]
-UNSIGNED = [("table 2026-11-26 ok", "table 2026 11-26 ok"), ("see A-12 and B-7", "see A12 and B-7"),
+UNSIGNED = [("see A-12 and B-7", "see A12 and B-7"),
             ("pages 1-2 here", "pages 1 2 here"), ("COVID-19 cases", "COVID19 cases")]
 
 
@@ -114,6 +115,10 @@ def test_a_hyphen_between_figures_or_after_a_letter_is_not_a_sign():
             digit = one_digit_changed(dropped, 0)
             assert not any(verdicts(gold, digit, md)), (gold, digit, md)
         assert not any(verdicts(gold, dropped, 0)), (gold, dropped)
+    # a `dd-mm-yyyy`-shaped date is one protected Date, so its hyphen made a space is
+    # never an edit, at any budget (`1-2` is no date)
+    for md in (0, 1, 2, 3):
+        assert not any(verdicts("table 2026-11-26 ok", "table 2026 11-26 ok", md))
 
 
 @relation(HOLDS, domain="4 golds with a figure and words x budgets 1 to 3 x 3 test types: one letter changed, one letter "
@@ -173,8 +178,7 @@ def test_a_lost_or_added_plus_or_plus_minus_sign_fails_at_any_budget():
             assert not any(verdicts(lost, gold, md)), (lost, gold, md)
 
 
-COMMA = [("CI (1.13, 3.99) here", "CI (1.13,3.99) here"), ("on 12, 19 November 2012", "on 12,19 November 2012"),
-         ("[-100, -60, 80,10]", "[-100, -60, 80, 10]")]
+COMMA = [("CI (1.13, 3.99) here", "CI (1.13,3.99) here"), ("[-100, -60, 80,10]", "[-100, -60, 80, 10]")]
 
 
 @relation(HOLDS, domain="3 golds with a comma between numbers (a CI, a date list, a list) x 2 directions x budgets 1 to 3 "
@@ -189,7 +193,10 @@ def test_a_space_after_a_comma_between_numbers_is_free_but_a_dropped_comma_is_no
         for md in (1, 2, 3):
             assert all(verdicts(gold, page, md)), (gold, page, md)
             assert all(verdicts(page, gold, md)), (page, gold, md)
-    for gold, page in [("sum 1,240 here", "sum 1240 here"), ("sum 1,240 here", "sum 1, 240 here"),
+    # law qty_atomic (present-text.md, case txt-comma-space-date): the dropped space joins two numbers into one
+    for gold, page in [("on 12, 19 November 2012", "on 12,19 November 2012"),
+                       ("on 12,19 November 2012", "on 12, 19 November 2012"),
+                       ("sum 1,240 here", "sum 1240 here"), ("sum 1,240 here", "sum 1, 240 here"),
                       ("rate 1.2 per", "rate 1, 2 per"), ("rate 1.2 per", "rate 1,2 per"), ("rate 1,2 per", "rate 1.2 per")]:
         for md in (1, 2, 3):
             assert not any(verdicts(gold, page, md)), (gold, page, md)

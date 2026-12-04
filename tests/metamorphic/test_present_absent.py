@@ -6,34 +6,47 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, relation, text_strings
-from omni_parse_bench import markdown, normalize, views
+from omni_parse_bench.reading import markdown, normalize, views
 from omni_parse_bench.scorers.unit_tests import runners
 
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 def strings() -> list[str]:
     """The loaded text strings an absent test may hold: 20 or more characters after fold."""
-    out = {x for t in TESTS for x in text_strings(t.params) if len(normalize.fold(x)) >= runners.ABSENT_MIN_CHARS}
+    out = {x for t in TESTS for x in text_strings(t.params) if len(normalize.fold(x)) >= text_claims.ABSENT_MIN_CHARS}
     return sorted(out)
 
 
 def budget(x: str) -> int:
-    return int(len(normalize.fold(x)) * runners.ABSENT_MAX_DIFFS_SHARE)
+    return int(len(normalize.fold(x)) * text_claims.ABSENT_MAX_DIFFS_SHARE)
+
+
+@pytest.fixture(autouse=True)
+def _verdicts_only(monkeypatch):
+    """These relations read only verdicts: no failure here needs its `[rule]` named, which re-runs the match
+    once per rule (`text_claims._blame`) and took an hour on a few mark-heavy strings."""
+    monkeypatch.setenv("OPB_EXPLAIN", "0")
 
 
 def absent(x: str, md: int, page: str) -> bool:
-    return runners.present(runners.Present(runners.Text(x, md), absent=True), views.html(page))[0]
+    return runners.present(text_claims.Present(text_claims.Text(x, md), absent=True), views.html(page))[0]
 
 
 def present(x: str, md: int, page: str) -> bool:
-    return runners.present(runners.Present(runners.Text(x, md)), views.html(page))[0]
+    return runners.present(text_claims.Present(text_claims.Text(x, md)), views.html(page))[0]
 
 
 # Places a reader sees; the reading is written between two words of other text, set apart by ";" so that no
 # punctuation of the string runs into theirs.
+# a spaced sign before a number: a list marker at a line start, a sign inline and in a table cell (SS1, qtyscan
+# `_spaced_sign`), as `test_verbatim.layout_changes_the_reading` reads it
+LEADING_SIGN = re.compile(r"[+\-\u2212\u2013\u00b1]\s\d")
 PLACES = {
     "paragraph": lambda x: f"<p>Before.</p><p>{x}</p><p>After.</p>",
     "inline": lambda x: f"<p>Before; {x}; after</p>",
@@ -70,7 +83,8 @@ def test_an_absent_test_is_the_negation_of_a_present_test_on_the_visible_page():
     cap or the cap (a quarter of its folded length) passes exactly where a `present` test of the same text arg
     fails on the page's visible html (the page with its images left out): on an empty page, the string, the
     string with a character dropped or doubled, its words reversed, the string beside other text, and the
-    string written only as an image description, where `present` passes and the absent test passes too. [M170]
+    string written only as an image description, where `present` passes and the absent test passes too (with
+    `alt_text_out`, `present` fails there and the absent test passes). [M170]
     Why it matters for a score: an absent test inherits every rule of the `present` search (fold, numbers, glued words,
     line hyphens) and no other, on what the page shows, so what `present` would credit as the reading in the
     visible text, an absent test faults, and a figure's description is never faulted."""
@@ -88,8 +102,9 @@ def test_an_absent_test_is_the_negation_of_a_present_test_on_the_visible_page():
                 n += 1
                 if absent(x, md, html) is present(x, md, visible):
                     bad.append((x[:40], md, html[:40]))
-            if not (present(x, md, pages[-1][0]) and absent(x, md, pages[-1][0])):
-                bad.append((x[:40], md, "image description: present and absent should both pass"))
+            # Note: with `alt_text_out` an image description is no page text: present fails on it, absent passes
+            if present(x, md, pages[-1][0]) is True or not absent(x, md, pages[-1][0]):
+                bad.append((x[:40], md, "image description: present and absent disagree with alt_text_out"))
     assert not bad, f"{len(bad)} of {n} cases break, e.g. {bad[:5]}"
 
 
@@ -106,6 +121,8 @@ def test_a_reading_written_anywhere_visible_fails_and_left_out_passes():
     xs, bad, unfaithful = strings(), [], []
     for x in xs:
         for place in PLACES:
+            if place in ("inline", "table cell") and LEADING_SIGN.match(x):
+                continue    # a spaced sign before a number opens a list item alone but is a sign there (SS1)
             page = page_of(place, x)
             if not present(x, 0, page):
                 unfaithful.append((x[:40], place))

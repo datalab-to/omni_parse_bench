@@ -1,7 +1,7 @@
 # How tests are built
 
 What a test is made of, who decides each part and from what evidence, and how to add tests.
-[`design.md`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md) is the full specification of each test type, and
+[`design.md`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md) summarizes the test types and the scoring reference, [`docs/scoring/`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/scoring/README.md), specifies what each one reads, ignores and penalizes, and
 [`tagging.md`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/tagging.md) describes how tags are assigned.
 
 1. [The mental model](#the-mental-model): what a test checks, and what its tags say;
@@ -37,7 +37,7 @@ first.
 - gold file: `gold/<page_id>.json`, which holds a page's tests under `tests`;
 - test: one fact checked about one page's output. It has seven keys: `id`, `test_type`,
   `output_type`, `derivation`, `tags`, `args` and `settings`;
-- test type: the check. One runner function in `scorers/unit_tests/runners.py` per test type. A new
+- test type: the check. One runner function per test type, in its family module under `scorers/unit_tests/` and registered in `runners.TYPES`. A new
   test type is added only when the check differs, never because the content differs;
 - arg: one piece of gold content the test compares with the output, such as a sentence, a number,
   an equation or a table cell's text;
@@ -47,7 +47,9 @@ first.
 - arg kind: how an arg is compared. An arg holds exactly one of three keys, `text`, `number` or
   `latex`, and the key is the kind. A `text` arg may also hold `place`, a box per line on the page, and `exact_case`
   (true or false, false when omitted), which keeps case in the comparison; for now only on a `present`
-  test's `content`;
+  test's `content`; a `present` (text, absent, latex), `order`, `repeat` (text) or `table_cell` test may also
+  hold the arg `equiv`, a list of classes of letters the page cannot tell apart
+  ([scoring/equiv.md](scoring/equiv.md));
 - settings: values that configure the check as a whole (`expected_count`, or `kind` for a
   block kind). Never content;
 - output type: which output the test reads: `html`, or `blocks` for `layout_kind` and `layout_absent`;
@@ -94,11 +96,16 @@ It reads as: "some table in the output has a cell `167.8`, under the column head
 | verbatim | optional `start`, `end`, `content` | | for every copy of `start`, the text up to the next `end` (or the page start and end) is `content` as a whole string, verbatim within the test's edit budget (its `max_diffs`), its numbers exact; without `content`, nothing ([verbatim.md](scoring/verbatim.md)) |
 | no_excess_repeats | `content` | | no run of 16 words is written twice or more while each of its words appears more often than in `content`, the page's full text ([no_excess_repeats.md](scoring/no_excess_repeats.md)) |
 | table_cell | `cell`; optional `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `section`; optional lists `headings`, `row_groups` | | some table in the html has the cell, with these neighbors and headings |
-| format | `span`; optional `before`, `after` | exactly one of `marks`, `absent` (lists of `bold`, `italic`, `underline`, `strike`, `sup`, `sub`) | every letter of the span carries every mark in `marks` (and no letter of the words around it does), or no letter of it carries a mark in `absent`; read from the html's markup, see [scoring/format.md](scoring/format.md) |
+| format | `span`; optional `before`, `after` | exactly one of `marks`, `absent` (lists of `bold`, `italic`, `underline`, `strike`, `sup`, `sub`, `inserted`) | every letter of the span carries every mark in `marks` (and no letter of the words around it does), or no letter of it carries a mark in `absent`; read from the html's markup, see [scoring/format.md](scoring/format.md) |
+| max_tables | none | `max_tables` (a whole number) | over the html: there are at most that many `<table>` elements, nested ones too ([max_tables.md](scoring/max_tables.md)) |
+| empty_cell_ratio | none | `max_empty_cell_ratio` (a number from 0 up to 1) | over each table of the html with 20 cells or more: the share of cells with no visible text is at most the ratio ([empty_cell_ratio.md](scoring/empty_cell_ratio.md)) |
+| no_block_in_cell | none | none | over the tables of the html: no cell holds block markup ([no_block_in_cell.md](scoring/no_block_in_cell.md)) |
+| list_markers | `items`, a list of two or more | | each item is an item of an `<ol>` or starts with a written marker (`1.`, `(1)`, `a)`), not a bullet ([list_markers.md](scoring/list_markers.md)) |
+| code_block | `first`, `last` | `min_lines`, `max_lines` | a `<pre>` or `<code>` has `first` as a line, ends with `last`, and has from `min_lines` to `max_lines` lines from `first` ([code_block.md](scoring/code_block.md)) |
 | layout_kind | `content`, with its `place` | `kind` | the smallest block covering at least half of the place is labeled `kind` (one of `views.LABELS`); for `text`, a `list` or `form` block (a list item, or a form field or key-value pair) passes too |
 | layout_absent | none | `kinds` | no block of the page is labeled one of `kinds` (labels of `views.LABELS` other than `text`, compared as written) ([layout_absent.md](scoring/layout_absent.md)) |
 
-A test of what the output must not hold (`present` with `absent`, `no_excess_repeats`, `layout_absent`) fails an output
+A test of what the output must not hold (`present` with `absent`, `no_excess_repeats`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) fails an output
 with nothing in it (no visible character, or no block at all; one stray character passes), unless the page's gold holds a `page_near_empty` test: author one on every blank page, and
 its negative tests then pass an empty output ([scoring/README.md](scoring/README.md#empty-output)).
 
@@ -154,6 +161,8 @@ Which kinds each type accepts (`scorers/unit_tests/tests.py`):
 - `order`, `repeat` and `table_cell`: `text`; and
 - `layout_kind`: `text` with a `place`. Its text is shown to a reader and never compared.
 - `layout_absent`: no args;
+- `max_tables`, `empty_cell_ratio` and `no_block_in_cell`: no args;
+- `list_markers` and `code_block`: `text` only (`items`, or `first` and `last`, with `max_diffs` 0, no `place`, no `exact_case`);
 
 A layout block's `form` label is a form field or a key-value pair (a label with its value), or a
 region of them: Reducto's `Key Value`, Extend's `key_value` and LlamaParse's `key-value-region` are
@@ -190,7 +199,7 @@ checked by tagging (below) and by review.
   matches `1240` (a gold with one `.` and exactly three decimals, `8.455`, reads as a decimal; a gold the scorer
   cannot read as one number, `12,5`, is refused when the test loads; see
   [present-number.md](scoring/present-number.md)); and
-- `text` for everything else. Matched after `normalize.fold`, within the arg's `max_diffs` edits.
+- `text` for everything else. Matched on the normalizer chain ([chain.md](scoring/chain.md)), within the arg's `max_diffs` edits.
 
 The kind is never guessed from the characters: "2024" or "x = 1" could be any of the three, and a
 guess would make a heuristic part of grading. Every `table_cell` arg is `text`, even a number.
@@ -271,7 +280,7 @@ derivation is `model_panel`.
 1. Check the vocabulary first. Does an existing test type check the fact? Does an existing kind
    compare the content correctly? Does an existing tag describe it? If not, extending the vocabulary
    is a design change, recorded in `design.md`, and comes before any data:
-   - a new test type only when the check differs, with a runner in `scorers/unit_tests/runners.py`;
+   - a new test type only when the check differs, with a runner in a family module under `scorers/unit_tests/`, registered in `runners.TYPES`;
    - a new arg kind only when the content needs a comparison none of the three gives (for example
      code, compared exactly with its whitespace, or a date, equal across written forms), with a
      comparison function, a validation rule and a line in `design.md`; and

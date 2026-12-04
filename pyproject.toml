@@ -1,6 +1,6 @@
 [project]
 name = "omni-parse-bench"
-version = "1.9.0"
+version = "1.10.0"
 description = "A document-parsing benchmark: yes/no tests on single pages, graded against a provider's outputs."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -13,6 +13,8 @@ dependencies = [
     "mini-racer>=0.14",      # an embedded V8 that runs KaTeX, which equations are compared by
     "pylatexenc>=2.10",      # LaTeX spans -> text in the fold
     "rapidfuzz>=3.0",        # fuzzy containment for text and table cells
+    "html5lib>=1.1,<2",      # the WHATWG html parser: one reading of malformed html (reading/reader/)
+    "regex>=2026.11.25,<2027",  # grapheme clusters (\\X) and script properties; the Unicode version is its own
 ]
 
 [project.optional-dependencies]
@@ -62,6 +64,7 @@ dev = [
     "hypothesis>=6.100",
     "img2pdf==0.6.3",  # tests the optional adapter's lossless image-to-PDF conversion
     "pytest>=8.0",
+    "pytest-xdist>=3.6",  # `pytest -n auto`: the suite on every core
     "ruff>=0.6",
 ]
 

@@ -1,5 +1,5 @@
-"""Relations of the form of a page: markdown against HTML (M6), inline styling and footnote marks (M7), an
-added paragraph (M22a, M22b) and the text view (M24)."""
+"""Relations of the form of a page: markdown against HTML, inline styling and footnote marks, an
+added paragraph (M22a, M22b) and the text view."""
 from __future__ import annotations
 
 import re
@@ -7,14 +7,17 @@ from itertools import zip_longest
 
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
-from test_properties import MARK, WORD
+from support.strategies import MARK, WORD
 
-from metamorphic.common import (HOLDS, INTENDED, NUMBER, TEXT, deviation, escaped, more_evidence, passes,
+from metamorphic.common import (HOLDS, NUMBER, TEXT, escaped, more_evidence, passes,
                                 relation)
-from omni_parse_bench import markdown, views
-from omni_parse_bench.normalize import fold
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.math import quantity
+from omni_parse_bench.reading import markdown, views
+from omni_parse_bench.reading.normalize import fold
 
+from omni_parse_bench.scorers.unit_tests import table_cells
+from omni_parse_bench.scorers.unit_tests import empty_page
+from omni_parse_bench.scorers.unit_tests import text_claims
 CELL_TEXT = st.one_of(WORD, MARK).map(str.strip).filter(bool)
 GRID = st.integers(2, 3).flatmap(
     lambda w: st.lists(st.lists(CELL_TEXT, min_size=w, max_size=w), min_size=2, max_size=4))
@@ -44,7 +47,7 @@ def test_a_table_as_markdown_or_html_gets_the_same_cell_verdicts(rows):
             near = {"top_heading": rows[0][j], "up": rows[i - 1][j], "left": row[j - 1] if j else None,
                     "right": row[j + 1] if j + 1 < len(row) else None,
                     "down": rows[i + 1][j] if i + 1 < len(rows) else None}
-            p = runners.TableCell(x, {k: v for k, v in near.items() if v is not None}, 0)
+            p = table_cells.TableCell(x, {k: v for k, v in near.items() if v is not None}, 0)
             assert passes(p, html), (html, p)    # the answer itself passes, so agreement is not two failures
             assert passes(p, md) == passes(p, html), (md, html, p)
 
@@ -55,13 +58,25 @@ def test_a_table_as_markdown_or_html_gets_the_same_cell_verdicts(rows):
 def test_paragraphs_as_markdown_or_html_get_the_same_text_verdicts(paragraphs):
     """Paragraphs of words and marks (`$5.00`, `x_1`, `[1]`, `...`, `—`, ...) get the same text verdicts
     written as markdown or as HTML. A paragraph of only words also passes on both; one with marks has no such
-    anchor. [M6b]
+    anchor. The one exception is a paragraph of only 3+ underscores, a Markdown thematic break. [M6b]
     Why it matters for a score: as for M6a, for running text."""
     # Given paragraphs of words and marks as markdown and as HTML
     # When each paragraph's text test runs on both; Then the verdicts agree
     md, html = as_markdown_and_html(paragraphs)
     for x in paragraphs:
-        p = runners.Present(runners.Text(x, 0))
+        p = text_claims.Present(text_claims.Text(x, 0))
+        if re.fullmatch(r"(?:_ *){3,}", x):
+            # A Markdown line of only 3+ `_` (blanks may sit between) is a thematic break (<hr/>),
+            # which carries no run, and a
+            # gold 3+ '_' run stays content: gold
+            # '____' passes on '<p>____</p>', and on the <hr/> only when a paragraph of the page has a
+            # 3+ '_' run among other text
+            assert passes(p, html), (md, html, x)
+            among_text = any(
+                re.search(r"_{3,}", y) and not re.fullmatch(r"(?:_ *){3,}", y) for y in paragraphs
+            )
+            assert passes(p, md) == among_text, (md, html, x)
+            continue
         if re.fullmatch(r"[A-Za-z0-9 ]+", x):    # only words: the answer itself passes on both
             assert passes(p, html) and passes(p, md), (md, html, x)
         assert passes(p, md) == passes(p, html), (md, html, x)
@@ -79,11 +94,11 @@ def test_a_paragraph_opening_with_a_bullet_gets_the_same_verdict_as_markdown_or_
     # When each paragraph's text test runs on both; Then the verdicts agree
     md, html = as_markdown_and_html(paragraphs)
     for x in paragraphs:
-        p = runners.Present(runners.Text(x, 0))
+        p = text_claims.Present(text_claims.Text(x, 0))
         if x in ("ipsum", "\u2022 dolor"):    # the answer itself passes, so agreement is not two failures
             assert passes(p, md) and passes(p, html), (md, html, x)
     for x in paragraphs:
-        p = runners.Present(runners.Text(x, 0))
+        p = text_claims.Present(text_claims.Text(x, 0))
         assert passes(p, md) == passes(p, html), (md, html, x)
 
 
@@ -101,7 +116,7 @@ def test_a_paragraph_that_is_only_a_list_marker_keeps_it_in_markdown(words, mark
     md, html = as_markdown_and_html(paragraphs)
     # When each paragraph's text test runs on both; Then it passes on both
     for x in paragraphs:
-        p = runners.Present(runners.Text(x, 0))
+        p = text_claims.Present(text_claims.Text(x, 0))
         assert passes(p, md) and passes(p, html), (md, html, x)
 
 @more_evidence()
@@ -113,7 +128,7 @@ def test_a_trailing_underscore_beside_a_bullet_blank_passes_as_markdown_and_as_h
     # Given 'lorem _' (or 'lorem') before a bullet paragraph, as markdown and as HTML
     def verdicts(first, second):
         md, html = as_markdown_and_html([first, second])
-        p = runners.Present(runners.Text(first, 0))
+        p = text_claims.Present(text_claims.Text(first, 0))
         return passes(p, md), passes(p, html)
     # When the bullet paragraph is a blank of '_', has no blank, or a word stops the run; Then both pass
     for first, second in (("lorem _", "\u2022 ____"), ("lorem _", "\u2022 dolor"),
@@ -126,7 +141,7 @@ ANSWERS = [t.params for t in [*TEXT, *NUMBER]]
 
 
 def answer_text(p) -> str:
-    return p.content.text if isinstance(p.content, runners.Text) else p.content.number
+    return p.content.text if isinstance(p.content, text_claims.Text) else p.content.number
 
 
 @relation(HOLDS, pool="text, number")
@@ -151,16 +166,26 @@ def test_inline_styling_does_not_change_a_present_verdict(p, tag, where, cut):
 def test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict(p):
     """A text or number test passes on its answer followed by a footnote mark `<sup>1</sup>`. [M7b]
     Why it matters for a score: `1,240<sup>1</sup>` is the number 1,240 with a footnote, not 1,2401."""
+    # (an answer ending in a word with a digit, or in a listed unit, takes `<sup>1</sup>` as its exponent,
+    # not as a mark:,, M3)
+    last = re.search(r"\w+$", answer_text(p))
+    assume(last is None or not any(c.isdigit() for c in last.group()))
+    assume(last is None or quantity.identity(last.group(), fold=False) is None)
+    # (and a word beside an operator (`+ = × ÷ < > ≤ ≥`, or an ASCII `-` with a blank on both sides; an en or
+    # em dash is not one) is an operand, whose raised digit is an exponent)
+    assume(not re.search(r"[+\u2212=×÷<>≤≥]| - ", answer_text(p)))
     # Given a text or number test; When the page holds its answer, then `<sup>1</sup>`; Then it passes
     assert passes(p, f"<p>{escaped(answer_text(p))}<sup>1</sup></p>")
 
 
 @relation(HOLDS, pool="text, number")
-@example(p=runners.Present(runners.Number("1,240.00")))
+@example(p=text_claims.Present(text_claims.Number("1,240.00")))
 @given(st.sampled_from(ANSWERS))
 def test_a_footnote_mark_before_the_answer_does_not_change_a_present_verdict(p):
     """A text or number test passes on its answer preceded by a mark `<sup>1</sup>`. [M7c]
     Why it matters for a score: as for M7b, for a mark set before the text."""
+    # (an answer starting with a raised digit glues to the mark; a gold digit mark is protected,)
+    assume(answer_text(p)[:1] not in "²³¹⁰⁴⁵⁶⁷⁸⁹")
     # Given a text or number test; When the page holds `<sup>1</sup>`, then its answer; Then it passes
     assert passes(p, f"<p><sup>1</sup>{escaped(answer_text(p))}</p>")
 
@@ -182,10 +207,10 @@ def test_a_bracketed_footnote_marker_inside_a_phrase_is_ignored(words, at, n, sp
     at = at % (len(words) - 1)
     marked = [f"{w}{' ' * spaced}[{n}]" if i == at else w for i, w in enumerate(words)]
     # When the text test runs; Then it passes
-    assert passes(runners.Present(runners.Text(" ".join(words), 0)), f"<p>{' '.join(marked)}</p>")
+    assert passes(text_claims.Present(text_claims.Text(" ".join(words), 0)), f"<p>{' '.join(marked)}</p>")
     # And a marker between two numbers keeps them apart (where the marker's digits do not spell them)
     assume(f"{a}{b}" not in f"{a}{n}{b}")
-    assert not passes(runners.Present(runners.Text(f"{a}{b}", 0)), f"<p>{a}[{n}]{b}</p>")
+    assert not passes(text_claims.Present(text_claims.Text(f"{a}{b}", 0)), f"<p>{a}[{n}]{b}</p>")
 
 
 @relation(HOLDS)
@@ -199,7 +224,7 @@ def test_a_superscript_footnote_mark_inside_a_phrase_is_ignored(words, at, n):
     at = at % (len(words) - 1)
     marked = [f"{w}<sup>{n}</sup>" if i == at else w for i, w in enumerate(words)]
     # When the text test runs; Then it passes
-    assert passes(runners.Present(runners.Text(" ".join(words), 0)), f"<p>{' '.join(marked)}</p>")
+    assert passes(text_claims.Present(text_claims.Text(" ".join(words), 0)), f"<p>{' '.join(marked)}</p>")
 
 # ------------------------------------------------------------------------------------- the text view
 
@@ -220,7 +245,7 @@ def test_a_stray_less_than_sign_stays_text_and_keeps_the_blocks_after_it(name, m
     page = f"<p>p <{name}</p>" + "".join(f"<p>{x}</p>" for x in middle) + "<p>r> s</p>"
     # When each paragraph's text test runs; Then each passes
     for x in [f"p <{name}", *middle, "r> s"]:
-        assert passes(runners.Present(runners.Text(x, 0)), page), (page, x)
+        assert passes(text_claims.Present(text_claims.Text(x, 0)), page), (page, x)
 
 
 @relation(HOLDS)
@@ -234,7 +259,7 @@ def test_a_comment_inside_a_number_leaves_no_space(n, cut, comment):
     s = str(n)
     cut = 1 + cut % (len(s) - 1)
     # When its number test runs; Then it passes
-    assert passes(runners.Present(runners.Number(s)), f"<p>{s[:cut]}<!--{comment}-->{s[cut:]}</p>")
+    assert passes(text_claims.Present(text_claims.Number(s)), f"<p>{s[:cut]}<!--{comment}-->{s[cut:]}</p>")
 
 
 @relation(HOLDS)
@@ -249,7 +274,7 @@ def test_a_namespaced_tag_is_dropped_like_any_tag(answer, tag, at):
     at = at % len(words)
     tagged = " ".join(f"{w}<{tag}></{tag}>" if i == at else w for i, w in enumerate(words))
     # When its text test runs; Then it passes
-    assert passes(runners.Present(runners.Text(answer, 0)), f"<p>{tagged}</p>")
+    assert passes(text_claims.Present(text_claims.Text(answer, 0)), f"<p>{tagged}</p>")
 
 
 @relation(HOLDS)
@@ -265,7 +290,7 @@ def test_a_greater_than_sign_inside_a_quoted_attribute_does_not_end_the_tag(answ
     page = f"<table><tr>{body}</tr></table>" if tag == "td" else f"<p>{body}</p>"
     # When the page is read; Then it reads as the answer alone, and the answer's text test passes
     assert fold(views.text(page)) == fold(answer), views.text(page)
-    assert passes(runners.Present(runners.Text(answer, 0)), page)
+    assert passes(text_claims.Present(text_claims.Text(answer, 0)), page)
 
 
 # ---------------------------------------------------------------------------------- an added paragraph
@@ -281,7 +306,7 @@ def test_adding_a_paragraph_does_not_fail_a_passing_text_test(text, extra):
     paragraph is added before or after it: a leader run does not span the paragraph break. [M22a]
     Why it matters for a score: a test grades its own text, not what the page prints next to it."""
     # Given a text test that passes on its own paragraph
-    p = runners.Present(runners.Text(text, 0))
+    p = text_claims.Present(text_claims.Text(text, 0))
     assume(passes(p, f"<p>{escaped(text)}</p>"))
     # When another paragraph is added after it, or before it; Then the test still passes
     a, b = escaped(text), escaped(extra)
@@ -296,24 +321,23 @@ def test_an_added_paragraph_does_not_join_a_leader_run():
     Why it matters for a score: a test grades its own text, and the leader rule still holds inside a
     paragraph."""
     def text(x):
-        return runners.Present(runners.Text(x, 0))
+        return text_claims.Present(text_claims.Text(x, 0))
     # Given a text test that ends in one '_'; When the next paragraph holds '__'; Then it passes
     assert passes(text("a _"), "<p>a _</p><p>__</p>") and passes(text("a _"), "<p>__</p><p>a _</p>")
     # When the run is inside one paragraph; Then three '_' are a leader and two are not
     assert passes(text("a b"), "<p>a ___ b</p>") and not passes(text("a b"), "<p>a __ b</p>")
 
 
-@relation(INTENDED, domain="3 words ending in a hyphen, 3 lowercase words (9 pairs)")
-@deviation("M22b")
+@relation(HOLDS, domain="3 words ending in a hyphen, 3 lowercase words (9 pairs)")
 @example(text="well-", extra="known")
 @given(st.sampled_from(["well-", "Head-", "re-"]), st.sampled_from(["known", "quarters", "done"]))
 def test_adding_a_paragraph_does_not_join_a_text_tests_line_end_hyphen(text, extra):
     """A text test that ends in a hyphen and passes on its own paragraph still passes when a paragraph that
     starts with a lowercase letter is added after it. [M22b]
-    Why it matters for a score: a block break is a line break for a hyphen, so outputs that write one
-    paragraph per printed line keep their broken words; the price is a text that ends in a hyphen there."""
+    Why it matters for a score: the chain reads the seam of two blocks after a hyphen as a blank, not a line
+    wrap, so a text ending in a hyphen is found before the next paragraph."""
     # Given a text test that ends in a hyphen and passes on its own paragraph
-    p = runners.Present(runners.Text(text, 0))
+    p = text_claims.Present(text_claims.Text(text, 0))
     assert passes(p, f"<p>{text}</p>")
     # When a paragraph that starts lowercase is added after it; Then the test still passes
     assert passes(p, f"<p>{text}</p><p>{extra}</p>")
@@ -332,7 +356,7 @@ def test_adding_what_shows_nothing_does_not_change_a_near_empty_verdict(letters,
     Why it matters for a score: a page is faulted for what a reader would see on it, and a blank page with an
     empty element on it is still blank."""
     # Given a page of letters, and the verdict at one limit
-    test = runners.PageNearEmpty(limit)
+    test = empty_page.PageNearEmpty(limit)
     base = f"<p>{letters}</p>"
     # When things that show nothing are added before, inside and after it; Then the verdict is the same
     inside = "".join(x for pair in zip_longest(letters, extras, fillvalue="") for x in pair)

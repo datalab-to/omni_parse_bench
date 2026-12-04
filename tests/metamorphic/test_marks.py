@@ -4,18 +4,24 @@ reads the output's markup (`marks.read`), where every other test reads the text 
 styling (M7a). The relations say when the two readers must agree on a page (M64), and what a mark is and is not."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
+import re
 import string
+import unicodedata
 
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
-from test_invariants import answer, fixture_tests
-from test_properties import MARK, TESTS, WORD
+from support.answers import answer, fixture_tests
+from support.answers import TESTS
+from support.strategies import MARK, WORD
 
-from metamorphic.common import (HOLDS, LIMITATION, deviation, escaped, every_real_test, is_exact, passes, relation,
+from metamorphic.common import (HOLDS, TEXT, escaped, every_real_test, is_exact, passes, relation,
                                 text_strings)
-from omni_parse_bench import markdown, marks, views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.reading import markdown, views
+from omni_parse_bench.math import marks
 
+from omni_parse_bench.scorers.unit_tests import table_cells, text_claims
 KINDS = marks.KINDS
 # The elements and styles that make each mark, as the page writes them
 SPELLINGS = {
@@ -26,6 +32,7 @@ SPELLINGS = {
     "strike": ["<s>{}</s>", "<strike>{}</strike>", "<del>{}</del>", '<span style="text-decoration: line-through">{}</span>'],
     "sup": ["<sup>{}</sup>", '<span style="vertical-align:super">{}</span>'],
     "sub": ["<sub>{}</sub>", '<span style="vertical-align:sub">{}</span>'],
+    "inserted": ["<ins>{}</ins>"],
 }
 N_SPELLINGS = sum(len(v) for v in SPELLINGS.values())
 KIND = st.sampled_from(KINDS)
@@ -39,7 +46,7 @@ PHRASE = st.lists(LETTERS, min_size=3, max_size=9, unique=True).flatmap(
 
 def fmt(before: str, span: str, after: str, kind: str | None = None, absent: str | None = None):
     """A format test: `kind` on the span (positive), or `absent` on it (negative)."""
-    return runners.Format(before, span, after, 0, (kind,) if kind else (), (absent,) if absent else ())
+    return layout_format.Format(before, span, after, 0, (kind,) if kind else (), (absent,) if absent else ())
 
 
 def elsewhere(kind: str) -> str:
@@ -53,7 +60,7 @@ def page(before: str, span: str, after: str, wrap: str = "{}") -> str:
     return f"<p>{escaped(before)}{wrap.format(escaped(span))}{escaped(after)}</p>"
 
 
-@relation(HOLDS, domain="any 3-9 distinct words split into before, span and after (1-3 words), x 6 marks")
+@relation(HOLDS, domain="any 3-9 distinct words split into before, span and after (1-3 words), x 7 marks")
 @given(PHRASE, KIND)
 @example(("the ", "total", " due"), "bold")
 def test_removing_the_mark_from_the_span_fails_a_positive_test_and_passes_a_negative_one(phrase, kind):
@@ -102,7 +109,7 @@ def test_markdown_and_html_give_the_same_format_verdicts(phrase, spelling):
     assert passes(fmt(*phrase, kind=kind), md)
 
 
-@relation(HOLDS, domain="phrases x 6 marks, the whole page marked")
+@relation(HOLDS, domain="phrases x 7 marks, the whole page marked")
 @given(PHRASE, KIND)
 def test_marking_the_whole_page_fails_a_positive_test_and_a_negative_one(phrase, kind):
     """A positive test fails on a page that marks its span and every word around it, since the mark is not the span's;
@@ -113,7 +120,7 @@ def test_marking_the_whole_page_fails_a_positive_test_and_a_negative_one(phrase,
     assert not passes(fmt(*phrase, kind=kind), html) and not passes(fmt(*phrase, absent=kind), html)
 
 
-@relation(HOLDS, domain="phrases x 6 marks x paragraphs of words and marks around the answer")
+@relation(HOLDS, domain="phrases x 7 marks x paragraphs of words and marks around the answer")
 @given(PHRASE, KIND, st.lists(st.lists(st.one_of(WORD, MARK), max_size=6).map(" ".join), max_size=3), KIND)
 def test_marks_elsewhere_and_other_marks_on_the_span_change_no_format_verdict(phrase, kind, others, other):
     """Paragraphs around the answer, each wholly in some mark, and a different mark on the span, change no verdict:
@@ -129,7 +136,7 @@ def test_marks_elsewhere_and_other_marks_on_the_span_change_no_format_verdict(ph
     assert passes(fmt(*phrase, absent=third), html)
 
 
-@relation(HOLDS, domain="phrases x 6 marks x runs written in 5 ways")
+@relation(HOLDS, domain="phrases x 7 marks x runs written in 5 ways")
 @given(PHRASE, KIND, st.sampled_from(["split", "spaced", "nested-out", "nested-in", "paragraphs"]))
 def test_a_run_of_a_mark_is_one_run_however_the_page_splits_or_nests_it(phrase, kind, how):
     """A span of several words marked as adjacent runs (`<b>a</b><b>b</b>`), as runs with a space between, with
@@ -170,19 +177,24 @@ def test_the_page_in_another_case_spacing_or_typography_gives_the_same_format_ve
     assert passes(fmt(*ph, kind=kind), html) and not passes(fmt(*ph, absent=kind), html), html
 
 
-@relation(LIMITATION)
-@deviation("M57b")
-def test_a_letter_and_its_combining_accent_marked_differently_still_fold_together():
-    """A page that marks a base letter and writes its combining accent outside the mark is read as the accented letter
-    marked. [M57b]
-    Why it matters for a score: the accent belongs to its letter."""
-    # Given the span 'café' where the page marks 'cafe' and leaves the combining acute plain
-    html = "<p>the <b>cafe</b>́ near</p>"
-    # When a bold test for 'café' runs; Then it passes
-    assert passes(fmt("the ", "café", " near", kind="bold"), html)
+@relation(HOLDS, domain="a base letter and its combining accent inside one marked run, and a mark boundary that falls "
+                        "between them (the documented limit, pinned)")
+def test_a_letter_and_its_combining_accent_in_one_marked_run_fold_together():
+    """A page that marks a base letter together with its combining accent (`<b>cafe\u0301</b>`) is read as the
+    accented letter marked: the run is folded as a whole. [M57b]
+    Why it matters for a score: the accent belongs to its letter. A mark boundary between the letter and its accent
+    is the documented limit (known_deviations.json, M57b, why_this_status): each run is folded on its own, so the
+    form is read as written."""
+    # Given the span 'café' written as 'cafe' and a combining acute inside the one marked run
+    assert passes(fmt("the ", "café", " near", kind="bold"), "<p>the <b>cafe\u0301</b> near</p>")
+    # And the precomposed letter in the run, and the whole span unmarked beside a marked word
+    assert passes(fmt("the ", "café", " near", kind="bold"), "<p>the <b>caf\u00e9</b> near</p>")
+    # But when the mark boundary falls between the letter and its accent, the runs fold apart (the documented limit:
+    # a character form that spans two runs is read as written)
+    assert not passes(fmt("the ", "café", " near", kind="bold"), "<p>the <b>cafe</b>\u0301 near</p>")
 
 
-@relation(HOLDS, domain="phrases x 6 marks x one wrong, missing or added character in the words before or after the span")
+@relation(HOLDS, domain="phrases x 7 marks x one wrong, missing or added character in the words before or after the span")
 @given(PHRASE, KIND, st.sampled_from(["wrong", "missing", "added"]), st.booleans(), st.data())
 def test_a_context_with_a_wrong_missing_or_added_character_is_not_found(phrase, kind, change, in_before, data):
     """A format test has no edit budget: a page whose context has one character wrong, missing or added does not hold
@@ -204,7 +216,7 @@ def test_a_context_with_a_wrong_missing_or_added_character_is_not_found(phrase, 
     assert not passes(fmt(before, span, after, absent=kind), html), html
 
 
-@relation(HOLDS, domain="phrases x 6 marks x 3 places: maths (read, no mark), a script and a comment (not read)")
+@relation(HOLDS, domain="phrases x 7 marks x 3 places: maths (read, no mark), a script and a comment (not read)")
 @given(PHRASE, KIND, st.sampled_from([("<math>{}</math>", True), ("<script>{}</script>", False), ("<!--{}-->", False)]))
 def test_a_mark_inside_maths_a_script_or_a_comment_is_not_a_mark(phrase, kind, region):
     """A page that marks the span only inside `<math>` fails the positive test and passes the negative one (the
@@ -221,7 +233,7 @@ def test_a_mark_inside_maths_a_script_or_a_comment_is_not_a_mark(phrase, kind, r
     assert passes(fmt(*phrase, absent=kind), html) == shown
 
 
-@relation(HOLDS, domain="phrases x 6 marks x code, preformatted text and keyboard input")
+@relation(HOLDS, domain="phrases x 7 marks x code, preformatted text and keyboard input")
 @given(PHRASE, KIND, st.sampled_from(["<code>{}</code>", "<pre>{}</pre>", "<kbd>{}</kbd>"]))
 def test_code_and_preformatted_text_carry_marks_like_any_other_text(phrase, kind, region):
     """A page that marks the span inside `<code>`, `<pre>` or `<kbd>` passes the positive test: the text is read
@@ -233,18 +245,19 @@ def test_code_and_preformatted_text_carry_marks_like_any_other_text(phrase, kind
     assert passes(fmt(*phrase, kind=kind), html)
 
 
-@relation(HOLDS, domain="8 pages: LaTeX, Unicode scripts, raw markdown and other elements that are not marks")
+@relation(HOLDS, domain="7 pages: LaTeX, raw markdown and other elements that are not marks")
 @given(st.sampled_from([
-    ("x", "2", "<p>x$^{2}$ and more</p>", "sup"), ("x", "2", "<p>x² and more</p>", "sup"),
+    ("x", "2", "<p>x$^{2}$ and more</p>", "sup"),
     ("h", "2", "<p>h$_2$o and more</p>", "sub"), ("the ", "total", "<p>the **total** due</p>", "bold"),
     ("the ", "total", "<p>the <mark>total</mark> due</p>", "bold"), ("the ", "total", "<p>the <a href='#'>total</a> due</p>", "underline"),
     ("the ", "total", "<table><tr><th>the total</th></tr></table>", "bold"), ("the ", "total", "<h2>the total</h2>", "bold"),
 ]))
-def test_latex_unicode_scripts_raw_markdown_and_other_elements_are_not_marks(case):
-    """`$x^{2}$`, a Unicode superscript, `**x**` written in an HTML output, `<mark>`, `<a>`, a heading and a table
+def test_latex_raw_markdown_and_other_elements_are_not_marks(case):
+    """`$x^{2}$` (here with the wrong context), `**x**` written in an HTML output, `<mark>`, `<a>`, a heading and a table
     heading make no mark: their positive format test fails. [M59b]
     Why it matters for a score: a mark is a markup mark; maths is graded by its own tests and a heading is a layout."""
     # Given a page that looks marked but carries no mark; When the positive test runs; Then it fails
+    # Note: a Unicode script glyph is no longer here: one form, glyph = <sup> = math script, Hunter 2026-12-02 (M252)
     before, span, html, kind = case
     after = " more" if "more" in html else " due" if "due" in html else ""
     assert not passes(fmt(before, span, after, kind=kind), html), html
@@ -267,10 +280,10 @@ def test_a_style_takes_bold_or_italic_off_the_text_but_not_an_underline_or_a_scr
         assert not passes(fmt(*phrase, kind=kind), html) and passes(fmt(*phrase, absent=kind), html)
     else:
         only = f"<p><{tag}><span style=\"{style}\">{escaped(span)}</span></{tag}></p>"
-        assert passes(runners.Format(None, span, None, 0, (kind,), ()), only)
+        assert passes(layout_format.Format(None, span, None, 0, (kind,), ()), only)
 
 
-@relation(HOLDS, domain="phrases x 6 marks: the context twice, one place marked")
+@relation(HOLDS, domain="phrases x 7 marks: the context twice, one place marked")
 @given(PHRASE, KIND)
 def test_a_context_that_occurs_twice_passes_a_positive_test_if_either_place_does_and_a_negative_if_neither_does(phrase, kind):
     """When the page holds the context twice, a positive format test passes if either place carries the mark on the
@@ -291,7 +304,7 @@ def test_a_format_tests_own_answer_passes_and_its_plain_page_gets_the_opposite_v
     when the page has a mark elsewhere; an empty page passes none. [M62]
     Why it matters for a score: the two sides of every format test are checked, not only its own answer."""
     # Note: the fixtures, always: the published dataset holds no format test
-    formats = [t for t in fixture_tests() if isinstance(t.params, runners.Format)]
+    formats = [t for t in fixture_tests() if isinstance(t.params, layout_format.Format)]
     assert formats, "no format tests: check tests/fixtures/invariants/"
     for t in formats:
         p = t.params
@@ -312,8 +325,8 @@ def test_no_output_makes_the_format_reader_raise_or_a_format_test_error(soup, ph
         assert passes(p, soup) in (True, False)
 
 
-@relation(HOLDS, domain="phrases x 6 marks x answers of every other test type, wholly marked")
-@given(st.sampled_from([t for t in TESTS if "html" in answer(t) and not isinstance(t.params, runners.Format)]),
+@relation(HOLDS, domain="phrases x 7 marks x answers of every other test type, wholly marked")
+@given(st.sampled_from([t for t in TESTS if "html" in answer(t) and not isinstance(t.params, layout_format.Format)]),
        st.lists(st.sampled_from(["b", "i", "u", "s", "sup", "sub", "strong", "em"]), min_size=1, max_size=4))
 def test_marking_every_word_of_the_page_changes_no_verdict_of_any_other_test(t, tags):
     """The answer of a text, number, order, repeat or table_cell test with its whole page inside any stack of the
@@ -339,7 +352,7 @@ def test_every_real_text_string_as_a_bold_span_passes_when_bold_and_fails_when_p
             if not marks.fold(x):
                 continue
             n += 1
-            p = runners.Format(None, x, None, 0, ("bold",), ())
+            p = layout_format.Format(None, x, None, 0, ("bold",), ())
             if not (passes(p, f"<p><b>{escaped(x)}</b></p>") and not passes(p, f"<p>{escaped(x)}</p>")
                     and passes(p._replace(marks=(), absent=("bold",)), f"<p>{escaped(x)}</p>" + elsewhere("bold"))):
                 bad.append(x[:40])
@@ -419,7 +432,7 @@ def test_a_page_of_tens_of_thousands_of_unclosed_or_crossed_tags_is_read_in_boun
     assert time.monotonic() - start < 5
 
 
-@relation(HOLDS, domain="words ending in a letter, a span repeating that letter 2-4 times, x 6 marks")
+@relation(HOLDS, domain="words ending in a letter, a span repeating that letter 2-4 times, x 7 marks")
 @given(LETTERS, st.integers(2, 4), KIND)
 @example("vrbg", 3, "bold")
 def test_a_span_whose_letters_repeat_the_end_of_the_context_before_it_is_found_where_it_sits(word, repeats, kind):
@@ -435,7 +448,7 @@ def test_a_span_whose_letters_repeat_the_end_of_the_context_before_it_is_found_w
     assert passes(fmt(before, span, after, kind=kind), html), html
 
 
-@relation(HOLDS, domain="phrases x 6 marks: an output with no mark, and the same with one mark elsewhere")
+@relation(HOLDS, domain="phrases x 7 marks: an output with no mark, and the same with one mark elsewhere")
 @given(PHRASE, KIND)
 def test_a_negative_test_is_scored_only_on_an_output_that_has_a_mark_somewhere(phrase, kind):
     """A negative format test fails on an output that has no mark on any of its text, whatever it says (empty mark
@@ -454,7 +467,7 @@ def test_a_negative_test_is_scored_only_on_an_output_that_has_a_mark_somewhere(p
     assert not passes(fmt(*phrase, kind=kind), plain) and not passes(fmt(*phrase, kind=kind), plain + elsewhere(kind))
 
 
-@relation(HOLDS, domain="words repeated inside the context, the real span plain or marked, x 6 marks")
+@relation(HOLDS, domain="words repeated inside the context, the real span plain or marked, x 7 marks")
 @given(LETTERS, LETTERS, KIND)
 def test_the_contexts_own_place_decides_which_copy_of_the_span_is_read(word, other, kind):
     """When the span's words occur again inside the context (`before` or `after`), only the copy at the span's place
@@ -485,7 +498,7 @@ def test_an_unclosed_head_or_title_does_not_hide_the_page_from_the_format_reader
     html = start + page(*phrase, SPELLINGS[kind][0])
     # Then both pass
     assert passes(fmt(*phrase, kind=kind), html), html
-    assert passes(runners.Present(runners.Text(f"{before}{span}{after}".strip(), 0)), html), html
+    assert passes(text_claims.Present(text_claims.Text(f"{before}{span}{after}".strip(), 0)), html), html
 
 
 @relation(HOLDS, domain="phrases x 2 crossed pairs of marks")
@@ -501,12 +514,12 @@ def test_a_mark_that_an_end_tag_crosses_goes_on_after_it(phrase, crossed):
     html = f"<p>{escaped(before)}{open_}x{first_end} {escaped(span)}{second_end}{escaped(after)}</p>"
     # When the second word is tested for the mark that goes on, and for the one that ended
     # Then it has the first and not the second
-    assert passes(runners.Format(None, span, None, 0, (kept,), ()), html), html
+    assert passes(layout_format.Format(None, span, None, 0, (kept,), ()), html), html
     assert passes(fmt(before + "x ", span, after, absent=dropped), html), html
-    assert not passes(runners.Format(None, span, None, 0, (dropped,), ()), html), html
+    assert not passes(layout_format.Format(None, span, None, 0, (dropped,), ()), html), html
 
 
-@relation(HOLDS, domain="phrases x 6 marks x a mark that takes in the punctuation next to the span or stops before it")
+@relation(HOLDS, domain="phrases x 7 marks x a mark that takes in the punctuation next to the span or stops before it")
 @given(PHRASE, KIND, st.sampled_from([",", ".", ":", ";", ")", "?"]), st.booleans())
 def test_a_mark_that_takes_in_or_leaves_out_the_punctuation_next_to_the_span_is_the_same_mark(phrase, kind, punct, inside):
     """A span followed by a punctuation mark passes its positive test whether the page's mark covers the punctuation
@@ -583,3 +596,222 @@ def test_marks_on_hidden_text_or_on_no_letter_do_not_make_a_page_have_marks(phra
     # When a negative test runs; Then it fails on each
     assert not passes(fmt(*phrase, absent=kind), hidden)
     assert not passes(fmt(*phrase, absent=kind), plain + "<b>.</b><i> — </i>")
+
+
+# One form: a raised or lowered character is one form however it is written: glyph = <sup> = math script
+# (Hunter 2026-12-02). Each spelling of a script, as a function of the base letter and the digits.
+RAISED = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+LOWERED = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+DIGITS = st.text("0123456789", min_size=1, max_size=3)
+
+
+def written_forms(kind: str) -> list:
+    """Every way to write `base` with `digits` raised (`sup`) or lowered (`sub`): the element, the glyphs, a glyph
+    then the element, and maths in `$`, `\\(` and `<math>`."""
+    mark, glyphs, op = ("sup", RAISED, "^") if kind == "sup" else ("sub", LOWERED, "_")
+    return [lambda b, d: f"{b}<{mark}>{d}</{mark}>", lambda b, d: b + d.translate(glyphs),
+            lambda b, d: b + d[:1].translate(glyphs) + (f"<{mark}>{d[1:]}</{mark}>" if d[1:] else ""),
+            lambda b, d: f"${b}{op}{{{d}}}$", lambda b, d: f"\\({b}{op}{{{d}}}\\)",
+            lambda b, d: f"<math>{b}{op}{{{d}}}</math>", lambda b, d: f"{b}$^{{{d}}}$".replace("^", op)]
+
+
+@relation(HOLDS, domain="digit strings x sup and sub x 7 spellings (element, glyph, glyph and element, maths in `$`, `\\(`, `<math>`, a script alone) x 3 tests")
+@given(DIGITS, st.sampled_from(["sup", "sub"]), st.integers(0, 6))
+def test_every_written_form_of_a_script_gives_the_verdict_of_the_element(digits, kind, form):
+    """A script written as a Unicode glyph, in maths (`$..$`, `\\(..\\)`, `<math>`) or as an element after a glyph is
+    the mark the element is: a positive test for it passes, a negative one fails, and the test for the other script
+    fails, each as on `<sup>`/`<sub>`. [M252]
+    Why it matters for a score: a page that sets a raised character as a glyph or as maths has set it raised."""
+    # Given the script as the element and as another form, between plain words, on a page with a mark elsewhere
+    other = "sub" if kind == "sup" else "sup"
+    forms = written_forms(kind)
+    page_of = lambda w: f"<p>the wor{w}9 end</p><p><b>x</b></p>"   # noqa: E731
+    tests = [fmt("the word", digits, "9 end", kind=kind), fmt("the word", digits, "9 end", absent=kind),
+             fmt("the word", digits, "9 end", kind=other)]
+    # When the same tests run on both; Then the verdicts are the same, and the right ones
+    element, other_form = page_of(forms[0]("d", digits)), page_of(forms[form]("d", digits))
+    verdicts = [passes(t, element) for t in tests]
+    assert verdicts == [True, False, False], (element, verdicts)
+    assert [passes(t, other_form) for t in tests] == verdicts, other_form
+
+
+@relation(HOLDS, domain="digit strings x sup and sub x 3 spellings of the neighbour, x the plain digit")
+@given(DIGITS, st.sampled_from(["sup", "sub"]), st.integers(0, 2))
+def test_a_script_on_the_neighbour_runs_onto_the_span_in_every_written_form_and_a_plain_digit_is_no_script(digits, kind, form):
+    """The digit after the span, written as the element, as a glyph or in maths, is a script too: the positive test of
+    the span fails with it (`runs onto the text around the span`), as with `<sup>`, and plain digits carry no script
+    in any form. [M253]
+    Why it matters for a score: the neighbour rule does not depend on how the neighbour's script is written."""
+    # Given the span's script and the neighbour's, in one spelling or another
+    forms = written_forms(kind)
+    neighbour = [forms[0], forms[1], forms[3]][form]
+    html = f"<p>the wor{forms[0]('d', digits)}{neighbour('', '7')}end</p><p><b>x</b></p>"
+    # When the positive test for the span runs; Then it fails on the spill, and a plain page fails it too
+    assert not passes(fmt("the word", digits, "7end", kind=kind), html), html
+    assert not passes(fmt("the word", digits, "7end", kind=kind), f"<p>the word{digits}7end</p><p><b>x</b></p>")
+
+
+@every_real_test("text strings")
+def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_written_form():
+    """Each text string of the real tests, (without a glyph of its own) followed by the digit 2 raised as `<sup>`, as a glyph or in maths, gives
+    one verdict to a superscript test on the 2, and it is a pass (more evidence for M252).
+    [M252]
+    Why it matters for a score: the glyph and the element agree on every string the dataset has, not only on the
+    generated ones."""
+    # Given every real text string with a letter or digit left after folding, and a maths-free one for maths
+    bad, n = [], 0
+    for t in TESTS:
+        for x in text_strings(t.params):
+            # Note: a string that holds a glyph itself is left out: its own glyph beside the 2 is a script that
+            # runs onto the span, as it should
+            if (not marks.fold(x) or "$" in x or "\\" in x
+                    or any(unicodedata.decomposition(c).startswith(("<super>", "<sub>")) for c in x)):
+                continue
+            n += 1
+            p = layout_format.Format(x, "2", None, 0, ("sup",), ())
+            got = [passes(p, f"<p>{escaped(x)}{f}</p>") for f in ("<sup>2</sup>", "²", "$^{2}$")]
+            if got != [True] * 3:
+                bad.append((x[:30], got))
+    assert n and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
+
+
+# One form: a styled letter, an overlay and a LaTeX command are the mark the element is (Hunter 2026-12-02).
+def _alphabet(first_lower: int) -> dict[int, int]:
+    """The Mathematical Alphanumeric block's `a`-`z` from its first small letter."""
+    return {ord("a") + i: first_lower + i for i in range(26)}
+
+
+BOLD_LETTERS = _alphabet(0x1D41A)
+ITALIC_LETTERS = {**_alphabet(0x1D44E), ord("h"): 0x210E}   # Note: the italic h is Planck's constant, a hole in the block
+SANS_BOLD_LETTERS = _alphabet(0x1D5EE)
+BOLD_ITALIC_LETTERS = _alphabet(0x1D482)
+
+
+def _each(span: str, overlay: str) -> str:
+    return "".join(c + overlay if c.strip() else c for c in span)
+
+
+# mark -> the other ways to write it, each a function of the span (letters a-z and spaces)
+STYLED_FORMS = {
+    "bold": [lambda t: t.translate(BOLD_LETTERS), lambda t: t.translate(SANS_BOLD_LETTERS),
+             lambda t: t.translate(BOLD_ITALIC_LETTERS), lambda t: f"${{\\mathbf{{{t}}}}}$",
+             lambda t: f"$\\textbf{{{t}}}$", lambda t: f"$\\boldsymbol{{{t}}}$"],
+    "italic": [lambda t: t.translate(ITALIC_LETTERS), lambda t: t.translate(BOLD_ITALIC_LETTERS),
+               lambda t: f"$\\mathit{{{t}}}$", lambda t: f"$\\textit{{{t}}}$", lambda t: f"$\\emph{{{t}}}$"],
+    "underline": [lambda t: _each(t, "\u0332"), lambda t: f"$\\underline{{{t}}}$"],
+    "strike": [lambda t: _each(t, "\u0336"), lambda t: _each(t, "\u0335"), lambda t: f"$\\sout{{{t}}}$",
+               lambda t: f"$\\st{{{t}}}$"],
+}
+N_STYLED = sum(len(v) for v in STYLED_FORMS.values())
+
+
+@relation(HOLDS, domain=f"phrases x {N_STYLED} spellings of bold, italic, underline and strikethrough x 3 tests")
+@given(PHRASE, st.sampled_from([(k, i) for k, v in STYLED_FORMS.items() for i in range(len(v))]))
+def test_every_written_form_of_a_style_gives_the_verdict_of_the_element(phrase, kind_and_form):
+    """Mathematical bold or italic letters, a combining stroke or low line after each letter, and `\\mathbf`,
+    `\\textit`, `\\underline`, `\\sout` and the like in maths are the mark the element is: a positive test passes,
+    the negative one fails, a test for another mark fails, and the neighbour rule holds, as with `<b>`, `<i>`,
+    `<u>` and `<s>`. [M254]
+    Why it matters for a score: a page that sets text bold, italic, underlined or struck through has set it so."""
+    # Given the span written in one form, between plain words
+    kind, form = kind_and_form
+    before, span, after = phrase
+    other = "italic" if kind == "bold" else "bold"
+    html = f"<p>{escaped(before)}{STYLED_FORMS[kind][form](span)}{escaped(after)}</p>"
+    # When the tests run; Then the positive one passes, the others fail, and a neighbour in the form fails it
+    assert passes(fmt(*phrase, kind=kind), html), html
+    assert not passes(fmt(*phrase, absent=kind), html), html
+    if "BOLD ITALIC" not in unicodedata.name(STYLED_FORMS[kind][form]("a")[0], ""):   # bold italic is both
+        assert not passes(fmt(*phrase, kind=other), html), html
+    wide = f"<p>{escaped(before)}{STYLED_FORMS[kind][form](span + after)}</p>"
+    assert not passes(fmt(*phrase, kind=kind), wide), wide
+
+
+@relation(HOLDS, domain="text tests with a text arg x the combining low line, stroke and short stroke after every letter")
+@given(st.sampled_from([t for t in TEXT if "html" in answer(t)]), st.sampled_from(["\u0332", "\u0335", "\u0336"]))
+def test_a_combining_overlay_after_every_letter_changes_no_verdict_of_a_text_test(t, overlay):
+    """The answer of a text test with a combining low line or stroke overlay after each of its letters passes as it
+    did without them: the letter is the same letter in every text test. [M255]
+    Why it matters for a score: a vendor that draws a strikethrough with combining marks has still written the
+    words."""
+    # Given the answer with an overlay after each letter outside a tag
+    html = answer(t)["html"]
+    marked = re.sub(r"(?<=>)[^<>]+(?=<)|^[^<>]+|[^<>]+$",
+                    lambda m: re.sub(r"&#?\w+;|(\w)", lambda c: c[1] + overlay if c[1] else c[0], m[0]), html)
+    exact = is_exact(t.params)
+    # Then the verdict is the same
+    assert passes(t.params, marked, exact=exact) == passes(t.params, html, exact=exact), marked
+
+
+NOT_INSERTED = ["<u>{}</u>", '<span style="text-decoration:underline">{}</span>', "<sup>{}</sup>", "<del>{}</del>",
+                "<s>{}</s>", "<mark>{}</mark>", "<a href='#'>{}</a>", "^"]
+
+
+@relation(HOLDS, domain="phrases x 8 spellings that are not an insertion (underline, raised, deleted, a caret before the span...)")
+@given(PHRASE, st.sampled_from(NOT_INSERTED))
+def test_only_ins_is_an_insertion_and_ins_is_also_underlined(phrase, spelling):
+    """A positive `inserted` test passes on `<ins>` and fails on every other spelling, `<u>` and an underline style
+    included; the `underline` test passes on `<ins>` as before; a negative `inserted` test passes on the other
+    spellings (on a page with a mark) and fails on `<ins>`. [M52b]
+    Why it matters for a score: an insertion is a mark of its own, so an output that underlines a handwritten
+    addition is not given the credit of one that marks it as inserted, and no existing underline verdict moves."""
+    # Given a phrase with its span in `<ins>`, and the same with a spelling that is not an insertion
+    # Note: a caret goes before the whole context, so the context stays whole
+    ins = page(*phrase, "<ins>{}</ins>")
+    other = ("<p>^ " + page(*phrase)[3:] if spelling == "^" else page(*phrase, spelling)) + elsewhere("inserted")
+    # When the tests run; Then `inserted` is read from `<ins>` alone, and `<ins>` is underlined too
+    assert passes(fmt(*phrase, kind="inserted"), ins) and not passes(fmt(*phrase, kind="inserted"), other)
+    assert passes(fmt(*phrase, absent="inserted"), other) and not passes(fmt(*phrase, absent="inserted"), ins)
+    assert passes(fmt(*phrase, kind="underline"), ins)
+    assert passes(layout_format.Format(*phrase, 0, ("inserted", "underline"), ()), ins)
+
+
+OLD_KINDS = tuple(k for k in KINDS if k != "inserted")
+
+
+@relation(HOLDS, domain="phrases x 6 older marks x an `<ins>` with no underline on the span or elsewhere, a mark elsewhere or not")
+@given(PHRASE, st.sampled_from(OLD_KINDS), st.booleans(), st.booleans(), st.booleans())
+def test_an_insertion_is_no_evidence_for_the_absent_tests_of_the_older_marks(phrase, kind, on_span, elsewhere_ins, other):
+    """On a page where `<ins style="text-decoration:none">` stands for a plain span (it carries no older mark), every
+    test for an older mark gives the verdict it gives with `<span>` there: `inserted` is no evidence that a page
+    has marks (ruling I1). [M52c]
+    Why it matters for a score: adding the `inserted` mark moves no verdict of a test written before it."""
+    # Given a page with the `<ins>` (no underline) where a plain `<span>` could be
+    def build(tag):
+        span = f"<{tag}>{{}}</{tag}>" if on_span else "{}"
+        extra = f"<p><{tag}>9999</{tag}></p>" if elsewhere_ins else ""
+        return page(*phrase, span) + extra + (elsewhere(kind) if other else "")
+    ins = build('ins style="text-decoration:none"').replace("</ins style=\"text-decoration:none\">", "</ins>")
+    plain = build("span")
+    # When the tests for the older mark run on both; Then they agree
+    for t in (fmt(*phrase, kind=kind), fmt(*phrase, absent=kind)):
+        assert passes(t, ins) == passes(t, plain)
+
+
+# Option 1 (Hunter 2026-12-02): a raised or lowered digit is the plain digit in a text-family test, after a
+# letter and after a separator alike.
+SEPARATED_BASES = st.sampled_from(["iMyc-", "x/", "x.", "x_", "A-", "pre-"])
+
+
+@relation(HOLDS, domain="digit strings x lowered x 4 spellings (glyph, `<sub>`, `$_{}$`, `\\(_{}\\)`) x 6 separators "
+                        "x a text test and a table_cell test, plus the sign of a raised exponent")
+@given(DIGITS, SEPARATED_BASES, st.integers(0, 3))
+def test_a_lowered_digit_after_a_separator_is_the_plain_digit_and_a_raised_sign_is_not_a_separator(digits, base, form):
+    """A text test for a base with a separator and plain digits (`iMyc-2`) passes on a page that writes the digits
+    lowered, as a glyph, `<sub>` or maths, exactly as it does after a letter (`H2O`, `H₂O`); a changed digit fails;
+    and the sign of a raised exponent keeps its verdict (`x-2` against `x⁻²` passes, against `x⁻³` fails). [M280]
+    Why it matters for a score: an OCR page that sets `iMyc-2` as `iMyc-₂` must not fail the heading it heads."""
+    # Given the gold with plain digits and the page with them lowered in one spelling
+    spelled = [lambda: base + digits.translate(LOWERED), lambda: f"{base}<sub>{digits}</sub>",
+               lambda: f"{base}$_{{{digits}}}$", lambda: f"{base}\\(_{{{digits}}}\\)"][form]()
+    wrong = str((int(digits[0]) + 1) % 10) + digits[1:]
+    # When the text test and the table_cell test run on it
+    for page in (f"<p>{spelled}</p>", f"<table><tr><td>{spelled}</td></tr></table>"):
+        make = (lambda g: text_claims.Present(text_claims.Text(g, 0))) if page.startswith("<p>") else \
+               (lambda g: table_cells.TableCell(g, {}, 0))
+        # Then it passes, and a changed digit does not
+        assert passes(make(base + digits), page), (base, digits, page)
+        assert not passes(make(base + wrong), page), (base, wrong, page)
+    # And the sign of a raised exponent is no hyphen before a subscript
+    assert passes(text_claims.Present(text_claims.Text("x-2", 0)), "<p>x⁻²</p>")
+    assert not passes(text_claims.Present(text_claims.Text("x-2", 0)), "<p>x⁻³</p>")

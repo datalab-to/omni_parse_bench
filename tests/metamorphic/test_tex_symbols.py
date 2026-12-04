@@ -9,15 +9,15 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, passes, relation
-from omni_parse_bench import equations, texsymbols
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.math import equations, texsymbols
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 COMMANDS = sorted(texsymbols.SYMBOLS)
 WRAPPERS = ["${}$", "$${}$$", "\\({}\\)", "\\[{}\\]"]
 
 
 def gold(text: str):
-    return runners.Present(runners.Text(text, 0))
+    return text_claims.Present(text_claims.Text(text, 0))
 
 
 @relation(HOLDS, domain=f"{len(COMMANDS)} commands x 4 delimiters x 3 operands")
@@ -78,7 +78,7 @@ def test_math_too_deeply_nested_to_read_fails_that_span_and_nothing_else(span):
     other math still counts. [M192]
     Why it matters for a score: an output that loops must lose that span, not crash the whole run."""
     # Given a page of an ordinary equation, then a pathological span
-    code = (f"from omni_parse_bench import equations\n"
+    code = (f"from omni_parse_bench.math import equations\n"
             f"html = '<p>$x^2 + y$</p><p>' + {span} + '</p>'\n"
             "print(equations.appears('x^2 + y', html), equations.in_text('x^2 + y', html), "
             "equations.appears('a + b', html)[0])\n")

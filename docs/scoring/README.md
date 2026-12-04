@@ -4,10 +4,23 @@ These pages say what each test of the benchmark checks: what it ignores, what it
 see. [design.md](../design.md) says why the tests are built this way. Every rule shown in a table here is a small
 case that is run against the scorer in CI (see [Keeping the pages true](#keeping-the-pages-true)).
 
+## Style of these pages
+
+- Plain English, short sentences. One term per concept: use the words defined in [Terms](#terms).
+- A rule is stated once, on the page that owns it. Other pages link to it.
+- A test-type page has these sections, in this order, and leaves out any that do not apply:
+  **Asks** (one sentence), a line of facts (family, output read, tests in the dataset), **Gold example**,
+  **How it reads**, **Rules** (the generated case tables), **Building a test**, **Blind spots**, **Failure message**,
+  **See also**.
+- A concept page ([chain.md](chain.md), [reader.md](reader.md), [internals.md](internals.md)) opens with one
+  paragraph on what it covers, then one `##` section per rule, grouped by topic. Each section starts with
+  the rule and names it in the heading, in backticks.
+- The case tables are generated. Do not edit them by hand ([Keeping the pages true](#keeping-the-pages-true)).
+
 ## How a score is built
 
 1. **A test passes or fails.** Nothing is partial and nothing is weighted. A test that fails has a short reason
-   (its *why*), kept with the run's results in `unit_tests/details/<page_id>.jsonl` ([API.md](../API.md)).
+   (its why), kept with the run's results in `unit_tests/details/<page_id>.jsonl` ([API.md](../API.md)).
 2. **A family score is the share of its tests that pass.** Text, tables and layout are headline families; format is an auxiliary family.
 3. **The headline is the plain mean of the headline family scores.** Each family weighs a third, however many tests it
    has. A run over part of the dataset averages the headline families it holds; when it holds none, it
@@ -25,11 +38,17 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 | `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | 0 | [no_excess_repeats.md](no_excess_repeats.md) |
 | `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | 0 | [present-absent.md](present-absent.md) |
 | `table_cell` | a table has this cell, with these neighbours and headings | tables | 5,386 | [table_cell.md](table_cell.md) |
+| `max_tables` | the output holds no more than N tables | tables | 0 | [max_tables.md](max_tables.md) |
+| `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | 0 | [empty_cell_ratio.md](empty_cell_ratio.md) |
+| `no_block_in_cell` | no cell holds block markup | tables | 0 | [no_block_in_cell.md](no_block_in_cell.md) |
 | `layout_kind` | the layout block on this line has this label | layout | 2,403 | [layout_kind.md](layout_kind.md) |
 | `layout_absent` | no layout block on the page has one of these labels | layout | 0 | [layout_absent.md](layout_absent.md) |
+| `format` | this span carries (or lacks) these marks | format | 0 | [format.md](format.md) |
+| `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | 0 | [list_markers.md](list_markers.md) |
+| `code_block` | code is set as code, with this first and last line and a line count in bounds | format | 0 | [code_block.md](code_block.md) |
 
-Counts are of the published dataset: 16,288 tests on 2,937 pages. The first ten rows read the page's `html`
-output; `layout_kind` and `layout_absent` read its `blocks`.
+Counts are of the published dataset: 16,288 tests on 2,937 pages. Every row but `layout_kind` and
+`layout_absent` reads the page's `html` output; those two read its `blocks`.
 
 <!-- cases:readme-scoring -->
 | rule | input | reads as | case |
@@ -55,14 +74,28 @@ What this means for a reader of scores:
 - **Tests of one document are graded on their own but often fail together** (one misread table fails many cells).
   The summary counts `documents` next to `tests`; a score over few documents says less than its test count.
 
-## Two words used everywhere
+## Terms
 
-- **fold**: before any text comparison, the gold string and the output text are both put in one plain form:
-  lowercase (case kept for an arg with `exact_case`), spacing collapsed, look-alike characters (dashes, quotes, ligatures, full-width digits) made one,
-  math read as text, leaders and footnote brackets removed. Diacritics, punctuation and digits are kept. The full
-  list is in [internals.md](internals.md#fold).
-- **squeeze**: fold, then remove every space. A text test that fails tries once more on the squeezed strings, so
-  `TotalDue` matches `Total Due`.
+These terms mean one thing on every page.
+
+- **gold**: what a test asks for (a string, a number, an equation, a label), written from the page.
+- **output**: what a system returned for a page: `html`, and `blocks` for layout. A failed page has none.
+- **test**: one check with a gold. It passes or fails. A **test type** is a kind of test (`present`, `order`, ...).
+- **budget**: `max_diffs`, the number of edits a text test allows. An **edit** is one grapheme cluster
+  substituted, inserted or deleted, or two adjacent ones swapped.
+- **scoring point**: where on the chain the gold and the output are read: Id, Text, Cased or Words (below).
+- **the chain**: the gold and the output are read as tokens by one reader and compared at one scoring point of
+  Id < Text < Cased < Words, by one edit distance ([chain.md](chain.md)).
+  - Text folds typography (dashes, quotes, ligatures, full-width digits, leaders) and reads math as text.
+  - Cased also drops footnote marks and frees a line break (a block break only beside punctuation or a symbol).
+  - Words also folds case. An arg with `exact_case` is read at Cased instead.
+  - Diacritics, punctuation and digits are kept at every point.
+  - A quantity (`$5.00`, `4.8%`, `10kg`) matches only its own spelling.
+- **equiv**: a test's own equivalent characters, an optional arg of `present`, `order`, `repeat` and `table_cell`
+  that makes the letters of a class equal for that test only ([equiv.md](equiv.md)).
+- **the space charge**: a space between two letters or digits costs one edit, whichever side lacks it
+  (`TotalDue` against `Total Due`). A space beside punctuation or a symbol is free both ways.
+- **the why**: the short reason a failed test records.
 
 ## How to read the tables
 
@@ -82,11 +115,9 @@ and in the case files under [tests/scoring_probes](../../tests/scoring_probes/).
 | blind spot | example | test types | shown by |
 |---|---|---|---|
 | where on the page the string is | `42` is found in `Page 42 of 100` | `present`, `repeat` | (case num-context) |
-| word edges | `Total` is found in `Totally` | `present`, `order` | (cases text-longer-word, ord-glued) |
-| image descriptions | `Total` is found in `<img alt='Total'>` | `present`, `order` | (cases text-alt, ord-alt) |
 | styling | struck-through text still counts; bold and italic are dropped | every html test but `format` | (case text-strike) |
 | table structure, outside `table_cell` | two adjacent cells read as one string | `present`, `order` | (case text-table-flat) |
-| the slack of an edit budget | with 1 edit, `ab` is found in `a` | `present`, `table_cell` | (cases text-short-fuzzy, cell-insertions) |
+| the slack of an edit budget | with 1 edit, `ab` is found in `a` | `present` | (case text-short-fuzzy) |
 | letters around an equation | `xy` is found in `$wxy$` | `present` (latex) | (case tex-letter-beside) |
 | unknown LaTeX commands | `x+y` is found in `$x+\foo y$` | `present` (latex) | (case tex-unknown-macro) |
 | a second copy elsewhere | `Alpha` before `Beta` passes on `Beta Alpha Beta` | `order` | (case ord-any-pair) |
@@ -99,35 +130,49 @@ and in the case files under [tests/scoring_probes](../../tests/scoring_probes/).
 ## Empty output
 
 A test that only says what the output must not hold (`present` with `{"absent": true}`, `no_excess_repeats`,
-`layout_absent`) fails an output with nothing in it: html with no character a reader sees outside image
+`layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) fails an output with nothing in it: html with no character a reader sees outside image
 descriptions (as `page_near_empty` counts), or no block at all. It is a floor, not a guard: one stray character, or
-one block with no text, is an output, and passes. A page that carries a `layout_absent` test must also carry a
-`page_near_empty` test (the loader refuses one that does not), so that its honest empty answer is not failed. Every other test
+one block with no text, is an output, and passes. A page with a `layout_absent` test needs no `page_near_empty`
+test, but without one its empty answer fails. Every other test
 type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: when
-the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes these three. So an
+the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes all of these. So an
 empty output, on a page that is not blank, passes no test but `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks
 the page to be blank). Each type's page gives its cases.
 
 ## Pages
 
-- [present-text.md](present-text.md), [present-number.md](present-number.md),
-  [present-latex.md](present-latex.md), [order.md](order.md), [repeat.md](repeat.md),
-  [page_near_empty.md](page_near_empty.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
-  [present-absent.md](present-absent.md), [format.md](format.md),
-  [table_cell.md](table_cell.md), [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md): one page per test, each with the same shape:
-  what it asks, its rules table, its blind spots.
-- [internals.md](internals.md): how an output becomes the text the tests compare: markdown to html, the text
-  view, the fold steps, the dollar reader, the edit budget, the hyphen rule, and what a gold must be to load.
+Test types (each page follows the template above):
+
+- Text family: [present-text.md](present-text.md), [present-number.md](present-number.md),
+  [present-latex.md](present-latex.md), [present-absent.md](present-absent.md), [order.md](order.md),
+  [repeat.md](repeat.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
+  [page_near_empty.md](page_near_empty.md).
+- Tables family: [table_cell.md](table_cell.md), [max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
+  [no_block_in_cell.md](no_block_in_cell.md).
+- Layout family: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md).
+- Format family: [format.md](format.md), [list_markers.md](list_markers.md), [code_block.md](code_block.md).
+
+Concepts:
+
+- [chain.md](chain.md): the chain (Id, Text, Cased, Words), the one distance, and the rules that decide a text
+  match, each a named rule.
+- [reader.md](reader.md): the reader behind the text views: what it drops (hidden text, alt text), cells, tokens,
+  scripts and quantities, and the rules that read them.
+- [internals.md](internals.md): how an output becomes the text the tests read: markdown to html, the text view,
+  the fold, the dollar reader, the edit budget, the hyphen rule, and what a gold must be to load.
+- [schema.md](schema.md): the claim contract, one row per test type, its quantifier and its gate on an empty
+  output; what `order`, the `verbatim` region and the label order add.
+- [design-deltas.md](design-deltas.md): where the scorer reads a rule differently from the formal specification.
 
 ## Keeping the pages true
 
 The tables are written by `tests/scoring_probes/render.py` from the case files, and
-`tests/test_scoring_reference.py` fails in CI when a case no longer gives what it claims, when the recorded
+`tests/package/test_scoring_reference.py` fails in CI when a case no longer gives what it claims, when the recorded
 results change, when a page's tables were edited by hand, or when a page cites a case that does not exist. After
 a deliberate scorer change, update the cases and the text around them, then run:
 
 ```
-python tests/test_scoring_reference.py --regenerate
+python tests/package/test_scoring_reference.py --regenerate
 ```
 
 ## Not covered

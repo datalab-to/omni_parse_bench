@@ -16,7 +16,7 @@ TABLES = [
         near_empty("ne-empty-math", "I", "an empty math element", 0, "<math></math>"),
         near_empty("ne-empty-item", "I", "an `<li>` whose source holds only white-space characters (an entity, a `<br>` or a comment inside it still counts its number)", 0, "<ol><li></li></ol>"),
         near_empty("ne-hidden-input", "I", "a hidden input", 0, "<input type=hidden value=v>"),
-        near_empty("ne-item-number", "P", "a list item is text, with its number", 0, "<ol><li>x</li></ol>", why=True),
+        near_empty("ne-item-number", "P", "an ordered list item is text, without its number", 0, "<ol><li>x</li></ol>", why=True),
         near_empty("ne-text", "P", "a transcribed line", 0, "Total due", why=True),
         near_empty("ne-cell", "P", "text in a table cell", 0, "<table><tr><td>5</td></tr></table>", why=True),
     ),

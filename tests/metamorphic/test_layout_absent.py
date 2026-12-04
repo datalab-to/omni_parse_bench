@@ -5,12 +5,14 @@ boxes and text never change it; and on the loaded layout tests' own blocks the v
 block's label is forbidden."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 from hypothesis import given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, LAYOUT, relation
-from omni_parse_bench import views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench import score
+from omni_parse_bench.reading import views
 
 KINDS = [k for k in views.LABELS if k != "text"]     # what a test may forbid
 BLANK = ("heading", "table", "caption", "equation", "footnote", "list", "code")
@@ -30,7 +32,7 @@ def a_test(draw):
     """A kinds set (the blank-page set, or any non-empty set of labels other than text) and the labels it
     allows."""
     kinds = draw(st.one_of(st.just(BLANK), st.lists(st.sampled_from(KINDS), min_size=1, unique=True).map(tuple)))
-    return runners.LayoutAbsent(kinds), [k for k in views.LABELS if k not in kinds]
+    return layout_format.LayoutAbsent(kinds), [k for k in views.LABELS if k not in kinds]
 
 
 def blocks_of(labels, boxes, texts=None) -> tuple[views.Block, ...]:
@@ -40,7 +42,7 @@ def blocks_of(labels, boxes, texts=None) -> tuple[views.Block, ...]:
 
 
 def passes(t, blocks) -> bool:
-    return runners.layout_absent(t, blocks)[0]
+    return layout_format.layout_absent(t, blocks)[0]
 
 
 @relation(HOLDS, domain="random kinds sets (the blank-page set, or any set of labels but text) x 0 to 6 blocks "
@@ -123,7 +125,62 @@ def test_on_each_loaded_layout_block_the_verdict_is_whether_its_label_is_forbidd
         others = tuple(k for k in KINDS if k != lt.params.kind)
         for kinds in {BLANK, (lt.params.kind,) if lt.params.kind != "text" else BLANK, others}:
             n += 1
-            if passes(runners.LayoutAbsent(kinds), blocks) is (lt.params.kind in kinds):
+            if passes(layout_format.LayoutAbsent(kinds), blocks) is (lt.params.kind in kinds):
                 bad.append((lt.id, lt.params.kind, kinds))
     assert n, "no loaded layout_kind test"
     assert not bad, f"{len(bad)} of {n} cases break, e.g. {bad[:5]}"
+
+
+def _page_gold(tests: list[dict]):
+    """The tests of a page loaded the way a dataset loads it (`unit_tests.gold`, from a gold file)."""
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from omni_parse_bench import data
+    from omni_parse_bench.scorers.unit_tests import unit_tests
+
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "p.json"
+        path.write_text(json.dumps({"tests": tests}))
+        outputs = ("blocks",) if all(t["output_type"] == "blocks" for t in tests) else ("blocks", "html")
+        page = data.Page("p", "p", "s", Path(d) / "p.png", path, outputs)
+        ts = unit_tests.gold(page)
+    return ts
+
+
+_LA = {"id": "a", "test_type": "layout_absent", "output_type": "blocks", "derivation": "authored", "tags": [],
+       "args": {}, "settings": {"kinds": ["table"]}}
+_NEAR = {"id": "b", "test_type": "page_near_empty", "output_type": "html", "derivation": "authored", "tags": [],
+         "args": {}, "settings": {"max_chars": 20}}
+
+
+@relation(HOLDS, domain="a page of one layout_absent test of kinds [table] with no page_near_empty test x an output "
+                        "of one text block, with and without a table block added")
+@given(st.sampled_from(["text", "page_furniture", "figure", "form"]), a_box(), a_box())
+def test_a_layout_absent_test_stands_alone_on_its_page_and_fails_only_a_forbidden_block(label, box, tbox):
+    """A page whose only test is `layout_absent` (kinds `[table]`, no `page_near_empty`) loads; an output with a
+    table block fails it, and the same output without that block passes. [M273]
+    Why it matters for a score: a text page can state 'no table block' without being a blank page."""
+    ts = _page_gold([_LA])
+    assert [t.test_type for t in ts] == ["layout_absent"]
+    t = ts[0].params
+    assert passes(t, blocks_of([label], [box]))
+    assert not passes(t, blocks_of([label, "table"], [box, tbox]))
+
+
+@relation(HOLDS, domain="an output with no blocks (html empty or not) x a page with a layout_absent test alone, or "
+                        "with a page_near_empty test of any limit 0 to 500 added")
+@given(st.sampled_from(["", "<p>x</p>"]), st.integers(0, 500))
+def test_an_output_with_no_blocks_passes_layout_absent_only_on_a_page_with_a_page_near_empty_test(html, limit):
+    """On a page whose gold holds only a `layout_absent` test, an output with no blocks fails it (no output); on
+    a page that also holds a `page_near_empty` test, the same output passes it. [M274]
+    Why it matters for a score: silence is right only where the gold says the page is blank, and nothing else
+    on the page changes that."""
+    alone = _page_gold([_LA])
+    paired = _page_gold([_LA, _NEAR | {"settings": {"max_chars": limit}}])
+    pred = {"blocks": [], "html": html}
+    a = {v.id: v for v in score(pred, alone)}["a"]
+    b = {v.id: v for v in score(pred, paired)}["a"]
+    assert a.result == "fail" and a.why.startswith("no output"), a
+    assert b.result == "pass", b

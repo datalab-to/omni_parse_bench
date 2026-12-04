@@ -1,21 +1,22 @@
 # `present` with a text arg
 
-A raised decimal point directly before a digit folds to `.` unless the character before it is a letter, a digit or a
-closing bracket: `·79` matches `.79`, as do `p<·05`, `≈·5`, `(·5)`, `-·25` and `£·5`. After a letter, a digit-less
-closing bracket or a CJK character the dot separates or multiplies and stays: `A·1`, `太原·2020`, `(a)·1` and `x)·2`
-stay distinct from `A.1`, `太原.2020`, `(a).1` and `x).2`.
+**Asks:** this string appears somewhere in the page's text (or, with `blank_after`, that a form label is followed by nothing: [Blank fields](#blank-fields-blank_after)). 
 
-**Asks:** this string appears somewhere in the page's text (or, with `blank_after`, that a form label is followed by nothing: [Blank fields](#blank-fields-blank_after)). 3,684 tests; family text; reads `html`.
+Family: text. Reads: `html`. Tests in the dataset: 3,684.
 
-The test folds the gold and the page text ([README](README.md#two-words-used-everywhere)) and looks for the gold
-as a substring, allowing up to `max_diffs` character edits (a character substituted, inserted or deleted, or
-two adjacent characters swapped, is one edit). If that fails it tries again on the squeezed strings,
-then once more allowing a hyphen at a line end to be kept or dropped. It does not ask where the string is, what
-element holds it, or what is next to it. The page text includes image descriptions (`alt`) and reads a table cell
-by cell ([internals.md](internals.md#the-text-view)).
+## How it reads
 
-Case is folded, unless the arg sets `exact_case`: then the same search, squeeze and hyphen retry run on
-strings that keep their case (every other fold still applies), so `iPhone` does not pass for `iphone`
+The test reads the gold and the page on the chain at Words ([README](README.md#terms),
+[chain.md](chain.md)) and looks for a window of the page within `max_diffs` edits of the gold (a grapheme
+cluster substituted, inserted or deleted, or two adjacent ones swapped, is one edit). A window starts and ends at
+word edges; a space between two letters or digits costs one edit, whichever side lacks it; a quantity (`$5.00`,
+`4.8%`, `10kg`) matches only its own spelling; a hyphen at a line end may be read kept or dropped. A leader (a run of dots, dashes or equals signs at a line or cell end or before a number) is layout; a
+shorter run is content; between two words a run of three or more dots is the gold's blank ([chain.md](chain.md#underscores-and-leaders)). The test does not ask where the string is or what element
+holds it. Image descriptions (`alt`) are not page text, and a window may run across adjacent cells of one table
+row ([internals.md](internals.md#the-text-view)).
+
+Case is folded, unless the arg sets `exact_case`: then the same search runs at Cased, which keeps the case of
+words (every other fold still applies), so `iPhone` does not pass for `iphone`
 (cases `text-exact-case`, `text-exact-case-line-hyphen-wrong`) and does pass in its case through every other
 difference (cases `text-exact-case-kept`, `text-exact-case-folds`, `text-exact-case-line-hyphen`). With edits
 to spend, a changed letter's case costs one, so `exact_case` and a `max_diffs` above 0 exclude each other and the loader refuses the pair.
@@ -29,27 +30,71 @@ What the test ignores:
 |---|---|---|---|---|---|
 | I | letter case | `Total Due` | `TOTAL due` | pass | `text-case` |
 | I | Greek case | `α` | `Α` | pass | `text-case-greek` |
-| I | spacing inside the string | `Total Due` | `TotalDue` | pass | `text-spacing` |
 | I | bold, italic, strike tags | `Total Due` | `<p><b>Total</b> <s>Due</s></p>` | pass | `text-markup` |
 | I | dash family (hyphen, en dash, minus) | `a-b` | `a–b` | pass | `text-dash` |
 | I | quote family | `it's` | `it’s` | pass | `text-quote` |
 | I | ligature | `final` | `ﬁnal` | pass | `text-ligature` |
 | I | full-width digits | `12` | `１２` | pass | `text-fullwidth` |
-| I | superscript digit | `m2` | `m²` | pass | `text-superscript` |
 | I | zero-width space | `ab` | `a` U+200B `b` | pass | `text-zero-width` |
+| I | combining strike overlay on each letter (U+0336) | `the total due` | `the total due` with U+0336 after each letter of `total` | pass | `text-overlay-strike` |
+| I | combining short stroke overlay (U+0335) | `the total due` | `the total due` with U+0335 after each letter of `total` | pass | `text-overlay-short-strike` |
+| I | combining low line (U+0332) | `the total due` | `the total due` with U+0332 after each letter of `total` | pass | `text-overlay-underline` |
 | I | footnote marker in brackets | `Smith` | `Smith[1]` | pass | `text-footnote` |
 | I | footnote marker in `<sup>` | `Probiotic` | `<p>Probiotic<sup>1</sup></p>` | pass | `text-sup-marker` |
 | I | footnote marker in `<sup>` inside the string | `Smith and Jones` | `<p>Smith<sup>1</sup> and Jones</p>` | pass | `text-sup-inside` |
+| I | a raised `0` of TeX inside a run of digits after a letter run is that digit (it never raised an error) | `Centre - KK0000` | `<p>Centre - KK$^{0}$000</p>` | pass | `text-tex-zero-in-digits` |
+| I | a signed exponent after two one-letter units joined by a blank, written raised (law: unit exponent) | `g L−1` | `<p>g L<sup>−1</sup></p>` | pass | `text-unit-exponent-raised` |
+| I | the same exponent written with raised glyphs | `g L−1` | `g L⁻¹` | pass | `text-unit-exponent-glyph` |
+| P | another exponent digit is another exponent | `g L−2` | `<p>g L<sup>−1</sup></p>` | fail | `text-unit-exponent-other` |
+| I | a chain of unit exponents, each written raised, is the gold chain written plain (law: unit exponent chain) | `kon (M−1s−1)` | `<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>` | pass | `text-unit-chain-raised` |
+| I | the same chain as TeX with blanks inside the math | `kon (M−1s−1)` | `$k_{on}$ (M $^{-1}$ s $^{-1}$ )` | pass | `text-unit-chain-tex-spaced` |
+| P | a changed exponent of a chain is another exponent | `kon (M−1s−2)` | `<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>` | fail | `text-unit-chain-other` |
+| I | a Malayalam chillu written as consonant + virama + ZWJ, with a ZWNJ after a letter, is the atomic chillu (law: indic joiners) | `ക്ലിക്ക് എഴുതാൻ` | `<p>ക്ലിക്ക്‌ എഴുതാന്‍</p>` | pass | `text-chillu-legacy` |
+| P | another chillu is another letter | `എഴുതാൻ` | `<p>എഴുതാൽ</p>` | fail | `text-chillu-other` |
+| I | a product of units in TeX text groups, with blanks inside the group and around the middle dot, is the gold's product (law: text group blanks) | `−252.79 kJ·mol⁻¹` | `<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-1}$</p>` | pass | `text-cdot-text-group` |
+| P | another exponent of the product is another exponent | `−252.79 kJ·mol⁻¹` | `<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-2}$</p>` | fail | `text-cdot-text-group-other` |
+| I | the tilde operator and `\sim` are the ASCII tilde (law: one tilde) | `pressures ~ 1 bar.` | `<p>pressures $\sim 1$ bar.</p>` | pass | `text-tilde-sim` |
+| P | a tilde is not a hyphen or an almost-equal sign | `pressures ~ 1 bar.` | `<p>pressures ≈ 1 bar.</p>` | fail | `text-tilde-other` |
+| I | a lowered digit after a closing bracket reads as one after a letter (law: group count) | `Mg(OH)₂ x` | `<p>Mg(OH)2 x</p>` | pass | `text-subscript-bracket` |
+| P | another digit is another count | `Mg(OH)₂ x` | `<p>Mg(OH)3 x</p>` | fail | `text-subscript-bracket-other` |
+| I | one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one | `Total revenue` | `Total† revenue` | pass | `text-glued-footnote` |
+| P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
+| I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
+| P | a space grouping is another spelling | `CHF 1'250.00` | `CHF 1 250.00` | fail | `text-number-space-grouping` |
 | I | leader dots | `Name 5` | `Name ........ 5` | pass | `text-leaders` |
+| I | a run of three dots (or `…`) glued before a number is layout, not a leading decimal point; letters glued to the text still fail | `2 000` | `<p>Recettes ...2 000 ........</p>` | pass | `text-ellipsis-before-number` |
+| I | a footnote mark written as raised TeX (`$^{\S}$`, `\(^{\dagger}\)`) is the raised mark, as `<sup>§</sup>` is | `History of cancer§` | `<p>History of cancer$^{\S}$ next</p>` | pass | `text-tex-section-mark` |
 | I | bullet at the start of a line | `Item one` | `• Item one` | pass | `text-bullet` |
 | I | word broken at a line end | `developers` | `develop- ers` | pass | `text-line-hyphen` |
 | I | hyphenated compound broken at a line end | `self-aware` | `self- aware` | pass | `text-compound` |
 | I | checkbox written another way | `☒ Yes` | `<p><input type=checkbox checked> Yes</p>` | pass | `text-checkbox` |
+| I | a checked box in any listed form: `✕ ❌ ⬛ ●`, `[v]`, `[☑]`, `\boxtimes`, an element with `aria-checked=true`, a Wingdings character | `Q ☒ Yes` | `<p>Q <span role=checkbox aria-checked=true></span> Yes</p>` | pass | `text-checkbox-forms` |
+| I | a variation selector after a box glyph (`✔️`) | `Q ☒ Yes` | `<p>Q ✔️ Yes</p>` | pass | `text-checkbox-variation` |
+| I | a gold square that opens a list item is a bullet: any bullet, or none, meets it | `■ Optional filters` | `<ul><li>• Optional filters</li></ul>` | pass | `text-checkbox-bullet` |
+| I | a lone `X` or `×` read as the checked box the gold has | `Name ☒ Done` | `<p>Name X Done</p>` | pass | `text-checkbox-lone-x` |
+| I | a tick and a cross each equal the neutral checked box | `Name ✓ Done` | `<p>Name ☒ Done</p>` | pass | `text-checkbox-tick-cross` |
+| I | a bracketed footnote mark in `<sup>` after a space | `☒ je n'autorise pas (2)` | `<p>☑ je n'autorise pas <sup>(2)</sup></p>` | pass | `text-footnote-sup-space` |
 | I | a variable in math | `U test` | `$U$ test` | pass | `text-math-letter` |
 | I | a symbol in math | `3σ` | `$3\sigma$` | pass | `text-math-symbol` |
 | I | a symbol written in LaTeX, the gold a character | `¬p` | `$\neg p$` | pass | `text-math-negation` |
 | I | a relation written in LaTeX, the gold a character | `a≠b` | `$a \ne b$` | pass | `text-math-relation` |
 | I | words in `\mbox` in math | `x if y` | `$x\mbox{ if } y$` | pass | `text-math-words` |
+| I | a colon between two numbers in math (a time or a ratio) | `1:22` | `$1:22$` | pass | `text-math-colon` |
+| I | a degree sign written `^\circ`, a number after it | `09° 15` | `$09^\circ 15$` | pass | `text-math-degree` |
+| I | a range of digits inside `\text` in math | `x 12-34` | `$\text{x 12-34}$` | pass | `text-math-text-range` |
+| I | a unit's exponent in math is the one the text writes | `24 h−1` | `24 $h^{-1}$` | pass | `text-math-unit-exponent` |
+| I | a run of two units with their exponents in math is the run the text writes | `kon (M−1s−1)` | `<p>$k_{on} (M^{-1}s^{-1})$</p>` | pass | `text-math-unit-exponent-run` |
+| I | a number inside `\( \)` is found as inside `$` | `r = −0.23` | `\( r = -0.23^b \)` | pass | `text-math-delimiters` |
+| I | a source line break between a number and its unit matches the gold's blank | `50 W/kg` | `<p>50\nW/kg</p>` | pass | `text-unit-line-break` |
+| I | a paragraph break between two numbers is the gold's blank | `AB 12 14 CD` | `<p>AB 12</p><p>14 CD</p>` | pass | `text-block-break-between-numbers` |
+| I | a paragraph break after a list comma between numbers is the gold's blank | `1, 2` | `<p>1,</p><p>2</p>` | pass | `text-block-break-after-list-comma` |
+| I | a break between a sign and its number is the gold's blank (T7) | `− 0.687` | `<p>−<br>0.687</p>` | pass | `text-break-after-sign` |
+| I | a cell boundary between a currency sign and its number is the gold's blank | `$ 422,091` | `<table><tr><td>$</td><td>422,091</td></tr></table>` | pass | `text-currency-cell-break` |
+| I | a paragraph break between a currency sign and its number is the gold's blank | `$ 422,091` | `<p>$</p><p>422,091</p>` | pass | `text-currency-block-break` |
+| I | a leader run between two words is the gold's blank (M306) | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation ..... Typ. 0.02%/V</p>` | pass | `text-leader-between-words` |
+| I | a gold that writes a dot run meets the page's, and the page's other interior run is its blank | `x... a b` | `<p>x... a ... b</p>` | pass | `text-leader-gold-dots` |
+| I | the closing dollar of a math span is no currency sign before digits | `FL160` | `<p>$FL$160</p>` | pass | `text-math-closing-dollar` |
+| I | a hyphen at a line end of a table cell joins its word, a short second part too | `Meet` | `<table><tr><td>Me-\net</td></tr></table>` | pass | `text-wrap-cell-short-part` |
 | I | middle dot as a decimal point | `2.3` | `2·3` | pass | `text-middot` |
 | I | a raised decimal point without a leading zero | `·2480550383` | `.2480550383` | pass | `text-leading-middot` |
 | I | dashes glued to a number are a leader | `Revenue 5` | `Revenue -----5` | pass | `text-glued-dash` |
@@ -58,6 +103,28 @@ What the test ignores:
 | I | with `exact_case`, a word broken at a line end in its case | `Developers` (exact case) | `Develop- ers` | pass | `text-exact-case-line-hyphen` |
 | I | with `exact_case`, a checkbox word in another case is still the one mark | `[Checked] Yes` (exact case) | `[checked] Yes` | pass | `text-exact-case-checkbox` |
 | I | with `exact_case`, an unchecked word in capitals is still the one mark | `[unchecked] No` (exact case) | `[UNCHECKED] No` | pass | `text-exact-case-unchecked` |
+| I | a raised digit is the plain digit (at Cased and Words) | `12` | `<p>1<sup>2</sup></p>` | pass | `text-exponent` |
+| I | a raised digit after a letter is the plain digit | `m2` | `m²` | pass | `text-superscript` |
+| I | a raised digit is the gold's plain digit in that place, not a free footnote mark | `a. 2 Au` | `<p>a. <sup>2</sup> Au</p>` | pass | `text-sup-plain-digit` |
+| I | a raised digit after a standalone word is the gold's digit there | `Name 1` | `<p>Name <sup>1</sup></p>` | pass | `text-sup-after-word` |
+| I | plain text written as inline LaTeX, padded, is the text it renders | `(n = 15)` | `<p>($ n=15 $)</p>` | pass | `text-math-plain-padded` |
+| I | plain text with a TeX symbol written as inline LaTeX is the text it renders | `<0.40 to ≥0.30 g/L` | `<p>$ <0.40 to \ge0.30 g/L $</p>` | pass | `text-math-plain-markup` |
+| I | a padded word in dollars is the word, in a table cell as in the text | `Total` | `<table><tr><td>$ Total $</td></tr></table>` | pass | `text-math-plain-padded-word` |
+| I | a padded span around one number or one value is math, as it renders | `5 kg` | `<p>$ 5 kg $</p>` | pass | `text-math-padded-value` |
+| I | a raised `th` written in math is the text it renders | `on 15th June` | `<p>on 15$ ^{th} $ June</p>` | pass | `text-math-plain-raised` |
+| I | a hyphen between two capitalised parts is a word edge: the word after it is found alone | `Surgeon was killed` | `The Art-Surgeon was killed` | pass | `text-hyphen-edge` |
+| I | a hyphen between two capitalised parts is a word edge: the word before it is found alone | `Art` | `Art-Surgeon was killed` | pass | `text-hyphen-edge-start` |
+| I | a colon between two capitalised parts is a word edge too | `Surgeon was` | `Art:Surgeon was` | pass | `text-colon-edge` |
+| I | a hyphen after a single capital is a word edge | `Direktur Politeknik` | `U-Direktur Politeknik` | pass | `text-hyphen-initial-edge` |
+| I | a hyphen after an all-caps run is a word edge | `Report was` | `ABC-Report was` | pass | `text-hyphen-allcaps-edge` |
+| I | an enclosed numeral is its plain number | `② Further Growth` | `2 Further Growth` | pass | `text-enclosed-numeral` |
+| I | an enclosed numeral of the output is the gold's plain number | `11 items` | `⑪ items` | pass | `text-enclosed-numeral-output` |
+| I | a parenthesized numeral folds as NFKC folds it, to what it prints | `see (1)` | `<p>see ⑴</p>` | pass | `text-enclosed-parenthesized` |
+| I | a bracketed enclosed numeral is the number between its brackets | `事項（⑪）` | `事項（11）` | pass | `text-enclosed-numeral-in-brackets` |
+| I | a raised digit after a hyphen is the gold's digit | `iMyc-2` | `<p>iMyc-<sup>2</sup></p>` | pass | `text-sup-after-hyphen` |
+| P | a raised digit that is another digit than the gold's fails | `a. 2 Au` | `<p>a. <sup>3</sup> Au</p>` | fail | `text-sup-other-digit` |
+| I | a raised word of at most 12 characters directly after a struck run is an interlined correction, free to leave out | `this little entry` | `<p>this <del>little</del><sup>tiny</sup> entry</p>` | pass | `text-sup-interlined` |
+| I | a footnote mark the gold does not write stays free | `a. Au` | `<p>a. <sup>2</sup> Au</p>` | pass | `text-sup-unwritten-mark` |
 | I | two letters swapped, within 1 edit | `Total` (md 1) | `Toatl` | pass | `text-transposition` |
 <!-- /cases -->
 
@@ -66,18 +133,12 @@ What it does not look at, so a wrong output passes:
 <!-- cases:text-blind -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| B | with `exact_case`, the string in an image description in its case | `Total` (exact case) | `<img alt='Total'>` | pass | `text-exact-case-alt` |
 | B | with `exact_case`, text styled to look uppercase counts as the case it is written in | `nasa` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | pass | `text-exact-case-css-lower` |
+| I | a struck run of at most two words and 20 characters is optional: the page read without it holds the gold | `Smith and Jones` | `<p>Smith <del>wrong</del> and Jones</p>` | pass | `text-strike-short` |
 | B | struck-through text still counts | `Total Due` | `<p><s>Total Due</s></p>` | pass | `text-strike` |
 | B | the string repeated in a loop | `Total Due` | `Total Due Total Due Total Due` | pass | `text-loop` |
-| B | a longer word holds the string | `Total` | `Totally` | pass | `text-longer-word` |
-| B | a letter glued to a number | `4.8` | `a4.8` | pass | `text-letter-beside` |
-| B | a currency sign the gold lacks | `5.00` | `$5.00` | pass | `text-currency-extra` |
-| B | the string only in an image description | `Total` | `<img alt='Total'>` | pass | `text-alt` |
-| B | a superscript digit after a letter read as a footnote marker | `area in m is` | `<p>area in m<sup>2</sup> is</p>` | pass | `text-sup-unit` |
 | B | two adjacent cells read as one string | `1 2` | `<table><tr><td>1</td><td>2</td></tr></table>` | pass | `text-table-flat` |
 | B | a short gold with an edit to spend | `ab` (md 1) | `a` | pass | `text-short-fuzzy` |
-| B | a unit changed within the budget | `Rate 5%` (md 1) | `Rate 5‰` | pass | `text-budget-unit` |
 | B | a letter changed into another real word | `Take it from the list` (md 1) | `Take it form the list` | pass | `text-budget-real-word` |
 | B | a negation dropped, at a budget that pays for it | `It does not work well` (md 4) | `It does work well` | pass | `text-budget-negation` |
 <!-- /cases -->
@@ -87,8 +148,22 @@ What it penalizes:
 <!-- cases:text-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | a changed letter | `Total` | `Totel` | fail: `'Total' not found (best 0.800 < 1.000); closest 'totel'` | `text-changed` |
+| P | a changed letter | `Total` | `Totel` | fail: `[chain] 'Total' not found within 0 edits at Words` | `text-changed` |
 | P | a negation left out of a page | `¬p` | `<p>p</p>` | fail | `text-math-negation-dropped` |
+| P | a changed digit in a math span's time | `1:22` | `$1:23$` | fail | `text-math-colon-changed` |
+| P | a changed exponent on a unit in math | `24 h−2` | `24 $h^{-1}$` | fail | `text-math-unit-exponent-changed` |
+| P | a `<br>` is a break, not the blank a unit binds across (W2a) | `10 kg` | `<p>10<br>kg</p>` | fail | `text-unit-br` |
+| P | a break is a blank: a gold with none between its currency sign and number fails | `$422,091` | `<p>$</p><p>422,091</p>` | fail | `text-currency-break-glued` |
+| P | another currency sign across a break still fails | `€ 422,091` | `<p>$</p><p>422,091</p>` | fail | `text-currency-break-other-sign` |
+| P | another number across a break still fails | `$ 422,091` | `<p>$</p><p>422,092</p>` | fail | `text-currency-break-other-number` |
+| P | a break is a blank: a gold with none between its digits fails | `AB 1214 CD` | `<p>AB 12</p><p>14 CD</p>` | fail | `text-block-break-numbers-glued` |
+| P | a changed digit across a paragraph break still fails | `AB 12 14 CD` | `<p>AB 12</p><p>15 CD</p>` | fail | `text-block-break-numbers-changed` |
+| P | a gold with no blank after its comma fails against the split | `1,2` | `<p>1,</p><p>2</p>` | fail | `text-block-break-list-comma-glued` |
+| P | a gold with no blank after its sign fails against the split (SS1) | `−0.687` | `<p>−</p><p>0.687</p>` | fail | `text-break-after-sign-glued` |
+| P | two dots between two words are no leader | `Excellent Line Regulation Typ. 0.02%/V` | `<p>Excellent Line Regulation .. Typ. 0.02%/V</p>` | fail | `text-leader-two-dots-between-words` |
+| P | a leader is a blank: a gold with none between its letters fails | `ab` | `<p>a.....b</p>` | fail | `text-leader-glued-no-blank` |
+| P | a leader where the gold has another character fails | `a-b` | `<p>a ..... b</p>` | fail | `text-leader-other-character` |
+| P | a unit in the next block is no unit of the number | `10 kg` | `<p>10</p><p>kg</p>` | fail | `text-unit-block-break` |
 | P | more edits than `max_diffs` | `Total` (md 1) | `Tutel` | fail | `text-over-budget` |
 | P | each inserted letter is an edit | `lorem ipsum dolor sit amet` (md 2) | `lorem izpsum dolqor sit amjet` | fail | `text-inserted` |
 | P | a text at the edge of the page gets no extra edits | `lorem ipsum` (md 2) | `abc xxxem ipsum` | fail | `text-page-edge` |
@@ -103,10 +178,17 @@ What it penalizes:
 | P | an extra word inside | `Hello World` | `Hello big World` | fail | `text-extra-word` |
 | P | words swapped | `Hello World` | `World Hello` | fail | `text-word-order` |
 | P | checked against unchecked | `☒ Yes` | `<p><input type=checkbox> Yes</p>` | fail | `text-checkbox-state` |
+| P | a flipped box, within the budget: a box is never one edit | `Yes ☒ No ☐` (md 1) | `<p>Yes ☐ No ☐</p>` | fail | `text-checkbox-indivisible` |
+| P | a dropped box, within the budget | `Yes ☒ No ☐` (md 1) | `<p>Yes ☒ No</p>` | fail | `text-checkbox-dropped` |
+| P | a tick against a cross: a yes-mark is not a no-mark | `Name ✓ Done` | `<p>Name ✗ Done</p>` | fail | `text-checkbox-tick-vs-cross` |
+| P | a bracket glued to a word is code, not a box | `a[x]` | `<p>a☒</p>` | fail | `text-checkbox-code` |
+| P | a `×` between two operands is no box | `2 × 3` | `<p>2 ☒ 3</p>` | fail | `text-checkbox-product` |
 | P | a look-alike character | `l` | `1` | fail | `text-homoglyph` |
-| P | markdown stars printed in html | `Total Due` | `**Total** Due` | fail | `text-literal-stars` |
+| P | markdown stars printed in html inside a word (glued to its end they are a footnote mark) | `Total Due` | `To**tal** Due` | fail | `text-literal-stars` |
 | P | a `^` the gold writes as text | `x^2` | `$x^2$` | fail | `text-caret` |
-| P | an exponent is not a digit of the number before it | `12` | `<p>1<sup>2</sup></p>` | fail | `text-exponent` |
+| P | a struck run longer than two words or 20 characters stays text, so it is not left out (law: struck text is optional only when short) | `Smith and Jones` | `<p>Smith <del>wrong text that is long here</del> and Jones</p>` | fail | `text-strike-long` |
+| P | a raised run of more than 3 characters is page text, not a free mark (law: affiliation marks) | `Smith and Jones` | `<p>Smith <sup>wrong text</sup> and Jones</p>` | fail | `text-sup-long-run` |
+| P | a raised word of 4 to 12 characters not after a struck run is page text | `this little entry` | `<p>this little <sup>tiny</sup> entry</p>` | fail | `text-sup-not-after-strike` |
 | P | a superscript after a digit is an exponent, not a marker | `10 cells` | `<p>10<sup>5</sup> cells</p>` | fail | `text-sup-exponent` |
 | P | a sign after leaders | `Revenue 4.8` | `Revenue ....... -4.8` | fail | `text-sign-after-leaders` |
 | P | with `exact_case`, a changed letter case | `iPhone` (exact case) | `I bought an iphone` | fail | `text-exact-case` |
@@ -115,33 +197,61 @@ What it penalizes:
 | P | with `exact_case`, an uppercase gold on text that only looks uppercase (`text-transform`) | `NASA` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | fail | `text-exact-case-css-upper` |
 | P | with `exact_case`, a capital on text in small caps written in lower case | `Nasa` (exact case) | `<p><span style='font-variant:small-caps'>nasa</span></p>` | fail | `text-exact-case-small-caps` |
 | P | a case change that changes letters | `straße` | `STRASSE` | fail | `text-case-mapping` |
+| P | a space dropped between two letters costs an edit (law: SP-W) | `Total Due` | `TotalDue` | fail | `text-spacing` |
+| P | with `exact_case`, the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` (exact case) | `<img alt='Total'>` | fail | `text-exact-case-alt` |
+| P | a wrong digit inside the math fails | `(n = 15)` | `<p>($ n=16 $)</p>` | fail | `text-math-plain-wrong-digit` |
+| P | a hyphen is an edge on its own side only: a letter glued on the other side holds the word (law: word_edges) | `Surgeon` | `Art-Surgeons` | fail | `text-hyphen-edge-other-side` |
+| P | a hyphen inside a lower-case compound joins it: the second half is not found alone (law: word_edges) | `toxic here` | `it is non-toxic here` | fail | `text-hyphen-lower-compound` |
+| P | a line-end hyphen wrap joins its word: the first half is not found alone (law: word_edges) | `compose peace` | `to compose peace- makers` | fail | `text-hyphen-wrap-joined` |
+| P | the word before a dropped hyphen is not an edge (law: word_edges) | `Surgeon was` | `ArtSurgeon was` | fail | `text-hyphen-dropped` |
+| P | an enclosed numeral is not another number | `② Further Growth` | `3 Further Growth` | fail | `text-enclosed-other-number` |
+| P | the bare digit for a parenthesized numeral costs its brackets | `see 1` | `<p>see ⑴</p>` | fail | `text-enclosed-parenthesized-bare` |
+| P | a longer word holds the string: a word is matched whole (law: word_edges) | `Total` | `Totally` | fail | `text-longer-word` |
+| P | a letter glued to a number makes one word (law: glue_edges) | `4.8` | `a4.8` | fail | `text-letter-beside` |
+| I | a gold that is a bare number is found in the number part of a quantity (law: number_in_qty) | `5.00` | `$5.00` | pass | `text-currency-extra` |
+| P | the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` | `<img alt='Total'>` | fail | `text-alt` |
+| P | a superscript digit after a unit is its exponent (law: quantity_spec §2.5) | `area in m is` | `<p>area in m<sup>2</sup> is</p>` | fail | `text-sup-unit` |
+| P | a unit changed within the budget: units are exact (law: qty_atomic) | `Rate 5%` (md 1) | `Rate 5‰` | fail | `text-budget-unit` |
 <!-- /cases -->
 
 ## The digit edge
 
-A substring test would find `40` in `400`. To prevent that, an exact match does not count when a gold that starts
-(or ends) with a digit continues a longer number in the output: a digit, a sign, or a separator then a digit is
-glued to it. One clean copy anywhere is enough.
+A gold that starts (or ends) with a digit is not found inside a longer number: a window starts and ends at token
+edges, and a number with its sign, separators, currency, percent sign or glued unit is one token, so `40` is not
+found in `400`. A gold that is just a bare number is found in the number part of a quantity with a currency sign,
+a percent sign or a unit (`4.8` in `(4.8%).`, `5.00` in `$5.00`; rule `number_in_qty`,
+[present-number.md](present-number.md#a-number-inside-a-quantity-rule-number_in_qty)). One clean copy anywhere is enough.
 
 <!-- cases:text-digit-edge -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | a digit continues the number | `Total: 40` | `Total: 400` | fail: `'Total: 40' found only inside a longer number` | `edge-digit-after` |
+| P | a digit continues the number | `Total: 40` | `Total: 400` | fail: `[chain] 'Total: 40' not found within 0 edits at Words` | `edge-digit-after` |
 | P | a digit before the number | `4.8` | `14.8` | fail | `edge-digit-before` |
 | P | a minus sign glued before | `4.8` | `-4.8` | fail | `edge-sign` |
 | P | a plus sign glued before | `4.8` | `+4.8` | fail | `edge-plus` |
 | P | a separator and a digit after | `4.8` | `4.8.5` | fail | `edge-separator` |
 | I | one clean copy is enough | `4.8` | `-4.8 and 4.8` | pass | `edge-one-clean` |
 | I | a hyphen after a letter or digit is not a sign | `4.8` | `12-4.8` | pass | `edge-hyphen` |
-| I | parentheses, a percent sign, a full stop | `4.8` | `(4.8%).` | pass | `edge-paren` |
+| I | parentheses, a percent sign and a full stop around a bare number gold (law: number_in_qty) | `4.8` | `(4.8%).` | pass | `edge-paren` |
 | P | a gold ending in a digit is guarded at that end | `x1` | `x12` | fail | `edge-end-digit` |
-| B | a gold ending in a letter is not | `x1` | `x1y` | pass | `edge-end-letter` |
+| P | a gold ending in a letter is not either: `x1y` is one word (law: word_edges) | `x1` | `x1y` | fail | `edge-end-letter` |
 | P | spacing removed, then judged on the spaced text | `1 2` | `123` | fail | `edge-squeeze-glued` |
 | P | a space splits a number, so the squeeze never joins two | `1 2` | `12 3` | fail | `edge-squeeze-spaced` |
 | P | a spaced copy is two numbers | `40` | `400 4 0` | fail | `edge-glued-and-spaced` |
-| P | digits spaced out | `305357` | `3 0 5 3 5 7` | fail | `edge-squeeze-digits` |
-| I | spacing between a word and a number stays free | `Total 40` | `Total40` | pass | `edge-squeeze-word` |
-| P | with `max_diffs` 1, an exact match is still guarded | `Total: 40` (md 1) | `Total: 400` | fail: `'Total: 40' found only inside a longer number` | `edge-fuzzy` |
+| I | digits spaced out, one per box, are the number joined (rule: comb_runs) | `305357` | `3 0 5 3 5 7` | pass | `edge-squeeze-digits` |
+| P | a space dropped between a word and a number costs an edit (law: SP-W) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
+| I | a blank before, after or around a plus-minus sign between numbers (law: N1) | `2.14 ±0.14` | `2.14±0.14` | pass | `edge-pm-blanks` |
+| P | a changed digit beside a plus-minus sign | `2.14 ± 0.14` | `2.14±0.15` | fail | `edge-pm-digit` |
+| I | a blank on both sides of a range dash between numbers (law: N2) | `36 – 50` | `36-50` | pass | `edge-range-dash-blanks` |
+| P | a blank on one side only is a sign or a dangling dash (law: N2) | `36 -50` | `36-50` | fail | `edge-range-dash-one-sided` |
+| P | the blank between a sign and its number costs (SS1) | `−0.018` | `− 0.018` | fail | `edge-sign-blank` |
+| I | a blank after a `;` between numbers (law: N3) | `(3828;10778)` | `(3828; 10778)` | pass | `edge-semicolon-blank` |
+| I | a blank after a `:` between numbers (law: N3) | `48:105-9.` | `48: 105-9.` | pass | `edge-colon-blank` |
+| P | an hour and two-digit minutes are one time, not respaced | `12:30` | `12: 30` | fail | `edge-colon-time` |
+| I | a blank before a `(` after a number (law: N3) | `37(30;44)` | `37 (30; 44)` | pass | `edge-bracket-after-number` |
+| P | a blank after a `,` between numbers may be a grouping or a decimal (law: N3) | `32,24,22` | `32, 24, 22` | fail | `edge-comma-blank` |
+| P | a digit group's blank is exact | `1 000` | `1000` | fail | `edge-group-blank` |
+| P | with `max_diffs` 1, an exact match is still guarded | `Total: 40` (md 1) | `Total: 400` | fail: `[qty_atomic] 'Total: 40' not found within 1 edits at Words` | `edge-fuzzy` |
 <!-- /cases -->
 
 A fuzzy match (one that spends an edit) is not checked here; a gold with a digit keeps its numbers
@@ -149,9 +259,8 @@ exact instead ([Numbers are exact](#numbers-are-exact)).
 
 ## Numbers are exact
 
-A gold that holds a digit must match with each of its numbers whole and unchanged, after fold, at any
-`max_diffs`: an edit may not change, add, drop, split or join a number, the squeezed retry never joins two, and
-the matched text may not end inside one. A number is digit runs joined by a single `.` between digits, or by a
+A gold that holds a digit must match with each of its numbers whole and unchanged, at any `max_diffs`: an edit
+may not change, add, drop, split or join a number (`qty_atomic`), and the matched text may not end inside one. A number is digit runs joined by a single `.` between digits, or by a
 single `,` before exactly three digits: `1.2`, `1,240`, `12.05.2021`. A comma before one, two or four digits is a
 list comma, not part of a number (`0.39, 1.56`, `1,2`, `7,2016`), and so is one followed by a space. A leading `.`
 (`.5`) after white space, a bracket or an operator is part of a number. Its separators are part of it: `1,2` or
@@ -178,13 +287,13 @@ writes such an id as `COVID 19` or `A12`, and a budget exists for that kind of n
 what a number is: a gold's `kg-1` is matched by the page's spaced `kg -1`, and a gold's `dm -3` by `dm-3` (after a
 letter only). A `+` or `±` between two values (`6% ± 2%`, `1 +2`) is an operator, not a sign. The cost of this narrow rule: a minus written right after a Latin letter (`x-5`) reads as a hyphen, so
 a budget can still drop it, and a spaced minus in the middle of a text (`was − 5`) is not guarded. `order` and
-`table_cell` apply the same rule ([order.md](order.md#how-it-differs-from-present),
+`table_cell` apply the same rule ([order.md](order.md#how-it-compares-with-present),
 [table_cell.md](table_cell.md#blind-spots)).
 
 <!-- cases:text-numbers -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | with an edit to spend, a different number | `Total: 41` (md 1) | `Total: 400` | fail: `'Total: 41' not found with its numbers exact (a number differs, or one was added, split or joined)` | `text-fuzzy-wrong-gold` |
+| P | with an edit to spend, a different number | `Total: 41` (md 1) | `Total: 400` | fail: `[chain] 'Total: 41' not found within 1 edits at Words` | `text-fuzzy-wrong-gold` |
 | P | a changed digit | `Total: 41` (md 3) | `Total: 40` | fail | `num-fuzzy-digit` |
 | P | a number split by a space | `Total: 41` (md 1) | `Total: 4 1` | fail | `num-fuzzy-split` |
 | P | a number split by a point | `Total: 41` (md 3) | `Total 4.1` | fail | `num-fuzzy-point` |
@@ -198,7 +307,7 @@ a budget can still drop it, and a spaced minus in the middle of a text (`was −
 | P | a leading point is part of the number | `Area .5 ha` (md 2) | `Area 5 ha` | fail | `txt-leading-point` |
 | P | a zero the page adds before a leading point is a digit the guard refuses | `Area .150 (4.07)` (md 1) | `Area 0.150 (4.07)` | fail | `txt-leading-zero` |
 | I | a space after a comma between numbers is free | `CI (1.13, 3.99) here` (md 1) | `CI (1.13,3.99) here` | pass | `txt-comma-space` |
-| I | so is a space dropped from a date list | `on 12, 19 November 2012` (md 1) | `on 12,19 November 2012` | pass | `txt-comma-space-date` |
+| P | a space dropped from a date list joins two numbers into one quantity (law: qty_atomic) | `on 12, 19 November 2012` (md 1) | `on 12,19 November 2012` | fail | `txt-comma-space-date` |
 | P | a digit of another script is another number | `3.` (md 1) | `๓.` | fail | `num-fuzzy-script` |
 | P | a lost minus sign | `Net -5 total` (md 2) | `Net 5 total` | fail | `txt-sign-lost` |
 | P | a minus sign added | `Net 5 total` (md 2) | `Net -5 total` | fail | `txt-sign-added` |
@@ -210,21 +319,103 @@ a budget can still drop it, and a spaced minus in the middle of a text (`was −
 | I | a number after the matched text is outside it | `Figure 3` (md 1) | `Figure 3 2019 data` | pass | `num-fuzzy-after` |
 <!-- /cases -->
 
+A raised decimal point directly before a digit folds to `.`, unless the character before it is a letter, a closing
+bracket or a CJK character: `·79` matches `.79`, as do `3·31`, `p<·05`, `≈·5`, `(·5)`, `-·25` and `£·5`. After a
+letter, a closing bracket or a CJK character the dot separates or multiplies and stays: `A·1`, `太原·2020`, `(a)·1`
+and `x)·2` stay distinct from `A.1`, `太原.2020`, `(a).1` and `x).2`. The same rule is in
+[reader.md](reader.md#a-decimal-point-written-raised).
+
 ## Footnote markers
 
-The page text reads a footnote marker as a spaced number: `Smith[1]` as `smith 1`, and `Smith<sup>1</sup>` the
-same way. When the gold is not found, the test tries once more with the page's markers dropped, so a marker
-inside the gold's span costs nothing (case text-sup-inside). A marker is:
+A footnote marker is a `Mark` token. At Text it is kept; from Cased on (so at Words, where `present` reads) a
+marker the page carries is free, so a marker inside the gold's span costs nothing (case text-sup-inside). A marker
+the gold writes is compared ([reader.md](reader.md)). A marker is:
 
 - a bracketed `[n]` or `[^n]` (one to three digits, or one to three letters or digits after `^`), unless it
   stands between two digits (`12[3]4` keeps it, so the two numbers never join);
 - a `<sup>` holding only one to three ASCII digits, or one to three of `*`, `†`, `‡`, `§`, `¶`, `#` (white
-  space and inline tags such as a link aside), unless a digit comes right before it: there it is an exponent
-  (`10<sup>5</sup>`, case text-sup-exponent).
+  space and inline tags such as a link aside), unless it is an exponent: after a digit (`10<sup>5</sup>`, case
+  text-sup-exponent), after a listed unit (`m<sup>2</sup>`, `PL<sup>1</sup>`, case text-sup-unit), or on a word that is
+  an operand of `+`, `−`, `=`, `×`, `÷`, `<`, `>`, `≤`, `≥` (glued or one blank away) or of an ASCII `-` with a blank on
+  both sides (`x<sup>2</sup> + y` is not `x + y`); an en or em dash is no operator (`x<sup>2</sup> – y` passes `x – y`);
+- one to three of `†`, `‡`, `*`, `§`, `¶` glued to the end of a word or number on the page (`Total†`, `5*`, case text-glued-footnote),
+  free like a raised one (a symbol the gold writes stays text); between operands (`5*3`, case text-glued-footnote-between), alone, or opening a list item the
+  symbol is text, and at Text it is kept;
+- plain text written as inline LaTeX is the text it renders, for `present` and every claim that finds text (`order`, `repeat`, `table_cell` alike): `($ n=15 $)` is `(n = 15)`, `$ <0.40 to \ge0.30 g/L $` is `<0.40 to ≥0.30 g/L`, `15$ ^{th} $` is `15th`. The span is read twice, with its blanks dropped as TeX does and with the blanks its author wrote, and either reading may match; a span padded inside its dollars (also on one side) whose body is a formula (a relation, or a sum of numbers) or one number or one value (`$ .77 $`, `$ 5 kg $`, `$ 1 000 $`, `$ 5% $`, `$ −0.5 $`) is math, where a padded body that two prices could write (`$ 5 - 3 $`), or a number that a price follows (`$ 5 $ 6`), stays text; a `table_cell` reads a padded word or text in dollars (`$ Total $`) as its text too. A wrong digit or letter inside the math fails, a math exponent the gold does not write is exact, and a gold that is itself math keeps the reading of [present-latex.md](present-latex.md) (cases text-math-plain-padded, text-math-plain-markup, text-math-plain-raised, text-math-plain-wrong-digit);
+- a mark written as raised TeX in a math span after a word (`cancer$^{\dagger}$`, `\(^{\S}\)`, `$cancer^{\P}$`; the commands `\dagger`, `\ddagger`, `\S`, `\P`, `\ast` or the glyph itself) is the raised mark, as `<sup>†</sup>` is (case text-tex-section-mark); a different mark is another mark, and a symbol that is not raised in running math (`$a \S b$`) stays a symbol;
+- a raised run with no digit, letters included (`Smith<sup>a</sup>`, `1<sup>st</sup>`), before or after a word: it
+  is never a word, so it does not block a match that starts at the Thai, Lao or Khmer text after it.
+- struck-through text (`<s>`, `<strike>`, `<del>`, a strike overlay) that is at most two words and 20 characters: the page may be read without it, as a
+  crossed-out word or two is optional; a longer struck run is text and stays in the match (`Smith and Jones` is not found in `Smith <del>wrong text that is long here</del> and Jones`,
+  case text-strike-long; `Smith <del>wrong</del> and Jones`, case text-strike-short). The page as it is, struck text included, is read as well, and the cap holds for
+  `order`, `repeat`, `absent` and `table_cell` alike;
 
-A superscript holding letters (`1<sup>st</sup>`, `H<sup>+</sup>`) is never a marker, nor is an exponent in math
-(`$x^2$`, `<math>`) or a superscript character (`x²`). A superscript digit after a letter is a marker, so a gold
-that leaves out a unit's exponent passes (case text-sup-unit).
+A signed exponent after two one-letter units joined by a blank (`g L−1`, `W m−2`) is read as the output's raised one is (`g L<sup>−1</sup>`, `g L⁻¹`, cases text-unit-exponent-raised and text-unit-exponent-glyph); another digit is another exponent (case text-unit-exponent-other) (relation M317).
+
+A chain of units each with a signed exponent (`M−1 s−1`, `J mol−1 K−1`, `5 mg L−1 h−1`, `kon (M−1s−1)`) is read the same plain, raised and in any mix of the two, in every claim and a table cell; a blank that a math span (`M $^{-1}$ s`) puts beside a raised exponent is free, a plain or `<sup>` chain keeps its blanks; another digit, a lost sign or a dropped unit is not found (cases text-unit-chain-raised, text-unit-chain-tex-spaced, text-unit-chain-other) (relation M328). Under `exact_case` the units of such a chain keep their case, written plain or raised: `5 S·m²·mol⁻¹` (siemens) is not found in `5 s·m²·mol⁻¹` (seconds) (relation M334).
+
+In Indic scripts a chillu is one letter however it is encoded: the atomic letter (U+0D7A to U+0D7F, U+0D54 to U+0D56) and its legacy sequence consonant + virama + ZWJ are the same text, and a ZWJ or ZWNJ beside an Indic letter is free, in every claim and on both sides; a different chillu (`ൻ` against `ൽ`) or a missing virama is another text. A ZWNJ in other scripts (Persian, Arabic) stays no text, as before (cases text-chillu-legacy, text-chillu-other) (relation M330).
+
+A product of units written in TeX text groups (`$3 \text{ kJ} \cdot \text{mol}$`, blanks inside the group or around `\cdot`) reads as `\mathrm{kJ} \cdot \mathrm{mol}` and `\text{kJ}\cdot\text{mol}` do, as the gold `3 kJ·mol` (with a number and a signed exponent too, `−252.79 kJ·mol⁻¹`), in every claim; another unit, exponent or number is not found (cases text-cdot-text-group, text-cdot-text-group-other) (relation M331).
+
+The tilde is one symbol however it is typed: `~`, the tilde operator `∼` (U+223C), the full-width `～` and `\sim` read alike, as gold or as page (`at ~ 1 bar` and `at ∼ 1 bar`, `at $\sim 1$ bar`); a hyphen or `≈` is another symbol (cases text-tilde-sim, text-tilde-other) (relation M332).
+
+A lowered digit glued after a closing bracket counts the group as after a letter: the gold `Mg(OH)₂ x` is found in `Mg(OH)2 x` and `Mg(OH)<sub>2</sub> x`, as `pH₂` is in `pH2`; another digit is not found, and a raised digit after a bracket stays printed (cases text-subscript-bracket, text-subscript-bracket-other) (relation M333).
+
+An exponent in math (`$x^2$`, `<math>`) or a superscript character (`x²`) is not a marker. A raised digit after
+a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and in `m<sup>2</sup>` (case
+text-superscript). After a listed unit it is the unit's exponent, so a gold that leaves the exponent out is not found
+(`m` in `m<sup>2</sup>`; case text-sup-unit). A raised run of at most three characters after a word (`Smith<sup>a</sup>`) is free as
+a footnote mark from Cased on, as is one raised word of at most twelve characters directly after a struck run
+(`this <del>little</del><sup>tiny</sup> entry`, an interlined correction; case text-sup-interlined); any longer raised run is
+page text (`Smith <sup>wrong text</sup> and Jones` does not hold `Smith and Jones`; case text-sup-long-run). A raised word that is also a unit (`<sup>ab</sup>`) is a mark, never the unit of the signed number after it (`<del>x</del><sup>ab</sup> −1.61` holds `−1.61`, a different number does not); a raised letter run glued after a quote (`”<sup>a</sup>a`) is a free mark, as before a closing quote (M323). A raised ending reads as plain text (`1st` is found in `1<sup>st</sup>`).
+
+When the gold writes a plain digit by itself (one digit, not part of a longer number, `a. 2 Au`, `1 Surat`, `iMyc-2`), the page's raised digit in that place
+(`<sup>2</sup>`, `$^{2}$`, `\( ^{2} \)`, `²`) reads as that digit, not as a footnote mark to delete: it passes, and
+a raised digit that is another digit fails (case text-sup-plain-digit, text-sup-other-digit). A footnote mark the gold
+does not write is still free (case text-sup-unwritten-mark). A digit set after a standalone word (`Name 1`) is the same: `Name <sup>1</sup>`,
+`Name $^{1}$` and `Name ¹` pass (case text-sup-after-word), in `table_cell` too; another digit, or one digit of a longer number
+(`Name 12` against `Name <sup>1</sup>`), still fails.
+
+## Comb fields
+
+A comb is a form field with one box per character. A page that fills one may write it joined (`18505`), one space
+apart (`1 8 5 0 5`) or between bars (`|1|8|5|0|5|`), and a gold may use any of them. The reader joins the
+characters of a filled comb in the gold and in the page, so the verdict follows the characters, in every text test.
+The full rule is in [reader.md](reader.md#a-filled-comb-rule-comb_runs). The cases:
+
+<!-- cases:text-combs -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | a gold with one box per character against the characters joined | `1 8 5 0 5 2 5 0 5 6 1 1 9 1 3` | `185052505611913` | pass | `comb-gold-spaced` |
+| I | the characters joined against a page with one box per character | `185052505611913` | `1 8 5 0 5 2 5 0 5 6 1 1 9 1 3` | pass | `comb-output-spaced` |
+| I | boxes drawn as bars | `185052505611913` | `\|1\|8\|5\|0\|5\|2\|5\|0\|5\|6\|1\|1\|9\|1\|3\|` | pass | `comb-bars` |
+| I | bars with a space beside each | `18505` | `1 \| 8 \| 5 \| 0 \| 5` | pass | `comb-bars-spaced` |
+| I | a gold written with bars against the spaced page | `1\|8\|5\|0\|5` | `1 8 5 0 5` | pass | `comb-gold-bars` |
+| I | a comb of letters | `NAF` | `N A F` | pass | `comb-letters` |
+| I | a comb inside a longer line | `Numéro 1 8 5 0 5 fin` | `Numéro 18505 fin` | pass | `comb-in-line` |
+| P | a changed character in the comb | `1 8 5 0 5` | `1 8 6 0 5` | fail | `comb-changed-digit` |
+| P | a character more after the comb | `1 8 5` | `1 8 5 0` | fail | `comb-longer` |
+| P | groups of several characters keep their spaces: a thousands group is not a comb | `1 132 650` | `1132650` | fail | `comb-thousands` |
+| P | the thousands group the other way round | `1132650` | `1 132 650` | fail | `comb-thousands-reverse` |
+| P | a group of two or more characters beside a space is no comb | `10 000` | `10000` | fail | `comb-ten-thousand` |
+| P | an amount with a currency sign | `35 000 €` | `35000 €` | fail | `comb-amount` |
+| P | one single character beside groups is no comb | `1 85 05` | `18505` | fail | `comb-mixed-groups` |
+| P | two single characters are no comb | `1 2` | `12` | fail | `comb-two-singles` |
+| I | a date written with spaces round its printed slashes | `12/03/1980` | `12 / 03 / 1980` | pass | `seg-date` |
+| I | a date one digit per box with printed slashes | `12/03/1980` | `1 2 / 0 3 / 1 9 8 0` | pass | `seg-date-boxes` |
+| I | a gold with the boxes against the joined date | `1 2 / 0 3 / 1 9 8 0` | `12/03/1980` | pass | `seg-date-gold` |
+| I | a phone number in boxes with a printed dash and brackets | `(555) 123-4567` | `(5 5 5) 1 2 3 - 4 5 6 7` | pass | `seg-phone` |
+| I | an amount with a printed comma between its boxes | `35,000` | `35 , 000` | pass | `seg-amount` |
+| I | a gold with a spaced comma meets any blank beside the comma | `878519 , 878520` | `878519, 878520` | pass | `seg-amount-spaced-gold` |
+| I | the same, no blank at all | `878519 , 878520` | `878519,878520` | pass | `seg-amount-spaced-none` |
+| I | a French amount: the thousands group keeps its space, the printed comma takes its own | `1 250,00` | `1 250 , 00` | pass | `seg-amount-group` |
+| P | a changed digit in a segmented field | `12/03/1980` | `12 / 03 / 1981` | fail | `seg-changed` |
+| P | a spaced comma gold still needs its digits | `878519 , 878520` | `878519, 878521` | fail | `seg-amount-spaced-changed` |
+| P | a list keeps its reading: a comma with no space before it is no box separator | `1,2,3` | `1, 2, 3` | fail | `seg-list` |
+| I | a range spaced on both sides is the tight range (law: N2); a one-sided blank is not (`edge-range-dash-one-sided`) | `10-20` | `10 - 20` | pass | `seg-range` |
+| P | words keep their spaces | `Total Due` | `TotalDue` | fail | `comb-words` |
+<!-- /cases -->
 
 ## Blank fields (`blank_after`)
 
@@ -263,11 +454,14 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   word printed before the label in the same line, with no stop before it (`3 Date of birth:`), counts as a value, so a
   gold puts it in the label (`3 Date of birth:`) or lists what precedes it as a stop.
 - **In running text,** the region runs from the label to the first later stop or copy of the label, or to the end of the
-  page. Remove one copy of `printed`; the field is blank when only white space and the characters `_`, `.`, `·` and `…`
-  remain. Three or more of `_`, `.` or `-` already fold away as a leader; `__` and `..` stay, and are blank here; a lone
-  `-`, `N/A`, `[blank]` and a checkbox are values. A mask of underscores that markdown read as bold (`__/__/____` written
-  in markdown, left as `//`) is the printed mask too, only when the page holds the converter's own html for it
-  (`<strong>/</strong>/____`); `//` written in html is a value.
+  page. Remove one copy of `printed`; the field is blank when what remains holds **no letter, no digit and no checked
+  box**: white space, a leader (above), `__` and `..`, the drawing of a comb (one box per character: runs of `|`, the
+  empty box glyphs `☐ □ ▢ ◻ ⬜` (an unchecked `<input type=checkbox>` is `☐`), `[ ]` pairs, dashes), empty table cells, and the
+  punctuation and symbols a faithful output copies from the form (`, € $ % / : - — . ( )`, a lone dash too, a copy of
+  the printed mask or two) are not a value. `N/A`, `[blank]`, a word (a printed hint such as `(en euros)` needs
+  `printed` or a stop in the gold), a letter, a digit and a checked box (`☑ ☒ ✓ ✗ x`) are values (cases
+  `blank-comb-bars`, `blank-comb-mix`, `blank-punctuation`, `invent-comb-digit`, `invent-amount`). A mask of
+  underscores that markdown read as bold (`__/__/____` written in markdown, left as `//`) is blank too.
 - **In a table cell,** the rest of the label's own cell (up to a stop) is the first region. If it is blank, the value
   cells are read in three directions, and each must show nothing but the same characters (an image is not blank):
   every cell to its right, up to another field's label (its whole text is a stop) or another copy of this one; in a table
@@ -304,7 +498,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | the label in another case | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>DATE OF BIRTH:</p><p>Place of birth: Paris</p>` | pass | `blank-case` |
 | I | another field written before it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Place of birth: Paris</p><p>Date of birth:</p><p>Name: Ann</p>` | pass | `blank-moved-field` |
 | I | an image description in the region is not text | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <img alt='box'></p><p>Place of birth: Paris</p>` | pass | `blank-image-alt` |
-| I | a text layer that glues words, found with its spaces removed | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | pass | `blank-glued-words` |
+| P | a text layer that glues words: each space lost between letters costs an edit (law: SP-W) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
 | I | markdown, as the harness converts it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris` | pass | `blank-markdown` |
 | I | a two-column label and value table, the value cell empty | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td>Place of birth:</td><td>Paris</td></tr></table>` | pass | `blank-table-2col` |
 | I | the value cell holds the printed mask | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>__/__/____</td></tr></table>` | pass | `blank-table-2col-mask` |
@@ -317,7 +511,21 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | a label ending its table, the next field after it in a paragraph | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Name:</td><td>Ann</td></tr><tr><td>Date of birth:</td><td></td></tr></table><p>Place of birth: Paris</p>` | pass | `blank-split-table` |
 | I | the value left of the label is another field's | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Name:</td><td>Ann</td><td>Date of birth:</td><td></td></tr></table>` | pass | `blank-table-field-before` |
 | I | a copy inside a longer stop is that stop, not the label | `Name:`, stops `Last Name:` | `<p>Last Name: ____</p><p>Name: ____</p>` | pass | `blank-inside-label` |
-| P | a checkbox is out of scope: it reads as text, so a box beside the label fails | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <input type=checkbox></p>` | fail: `'Date of birth:' is followed by '☐' to the end of the page` | `blank-checkbox` |
+| I | an empty checkbox is a box glyph, so it is blank, as a comb of boxes is | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <input type=checkbox></p>` | pass | `blank-checkbox` |
+| P | a checked checkbox is a value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <input type=checkbox checked></p>` | fail: `'Date of birth:' is followed by '☒' to the end of the page` | `blank-checkbox-checked` |
+| I | a comb drawn as bars, one box per character | `Date de réception :`, stops `Nom :` | `<p>Date de réception : \| \| \| \| \|</p>` | pass | `blank-comb-bars` |
+| I | a comb drawn as box glyphs | `Date de réception :`, stops `Nom :` | `<p>Date de réception : ☐☐☐☐</p>` | pass | `blank-comb-boxes` |
+| I | a comb drawn as `[ ]` pairs | `Date de réception :`, stops `Nom :` | `<p>Date de réception : [ ] [ ] [ ]</p>` | pass | `blank-comb-brackets` |
+| I | a comb in a mix of bars, boxes, underscores, dots and dashes | `Date de réception :`, stops `Nom :` | `<p>Date de réception : \|☐\|__\|..\|--\|</p>` | pass | `blank-comb-mix` |
+| I | a comb drawn as empty table cells | `Date de réception :` | `<table><tr><td>Date de réception :</td><td></td><td></td><td>\|</td></tr></table>` | pass | `blank-comb-cells` |
+| I | printed punctuation and currency that a faithful output copies are no value | `Montant :`, stops `Nom :` | `<p>Montant : , €</p>` | pass | `blank-punctuation` |
+| I | a printed currency sign alone | `Montant :`, stops `Nom :` | `<p>Montant : €</p>` | pass | `blank-currency` |
+| I | a lone dash is no value | `Montant :`, stops `Nom :` | `<p>Montant : -</p>` | pass | `blank-lone-dash` |
+| P | a digit beside the printed currency is a value | `Montant :`, stops `Nom :` | `<p>Montant : 5 €</p>` | fail: `'Montant :' is followed by '5 €' to the end of the page` | `invent-amount` |
+| P | a printed hint in words is a value unless the gold names it | `Montant :`, stops `Nom :` | `<p>Montant : (en euros)</p>` | fail | `invent-hint-word` |
+| P | a digit in a comb of bars | `Date de réception :`, stops `Nom :` | `<p>Date de réception : \| \|1\| \| \|</p>` | fail: `'Date de réception :' is followed by '1' to the end of the page` | `invent-comb-digit` |
+| P | a letter among empty boxes | `Date de réception :`, stops `Nom :` | `<p>Date de réception : ☐ A ☐</p>` | fail | `invent-comb-letter` |
+| P | a checked box among empty ones | `Date de réception :`, stops `Nom :` | `<p>Date de réception : ☐ ☒ ☐</p>` | fail | `invent-comb-checked` |
 | I | a mask of underscores in markdown: the converter reads `__` as bold, and the mask without its underscores is still the mask | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Date of birth: __/__/____\n\nPlace of birth: Paris` | pass | `blank-markdown-mask` |
 | P | the label printed twice, one copy filled | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: 01/02/1990</p><p>Date of birth:</p>` | fail: `'Date of birth:' is followed by '01/02/1990' before the next field` | `invent-repeated-one-filled` |
 | P | the label in a table cell and in a paragraph: the paragraph's copy is filled | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: 01/02/1990</p><table><tr><td>Date of birth:</td><td></td></tr></table>` | fail | `invent-repeated-cell-paragraph` |
@@ -325,7 +533,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | the label in two cells of one row, blank both times | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td><td>Date of birth:</td><td></td></tr></table>` | pass | `blank-repeated-row` |
 | P | the label in two cells of one row, the second copy filled | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td><td>Date of birth:</td><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' cell's value cell (right) holds '01/02/1990'` | `invent-repeated-row` |
 | P | a value below the blank right cell, in its column | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td></td><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' cell's value cell (below) holds '01/02/1990'` | `invent-table-right-column-below` |
-| P | two slashes in html are not the markdown mask | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: //</p>` | fail | `invent-slashes-html` |
+| I | two slashes in html are punctuation, no value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: //</p>` | pass | `blank-slashes-html` |
 | P | a value in a paragraph after a one-column table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td></tr></table><p>01/02/1990</p>` | fail: `'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page` | `invent-after-one-column` |
 | P | a value written before the label | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>01/02/1990 Date of birth: __/__/____</p>` | fail: `'Date of birth:' has '01/02/1990' before it` | `invent-before-label` |
 | P | a value written before the label in its cell | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>01/02/1990 Date of birth:</td><td></td></tr></table>` | fail: `'Date of birth:' has '01/02/1990' before it` | `invent-table-before-label` |
@@ -335,12 +543,12 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a value two rows below the label of a header-row table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>Place of birth:</td></tr><tr><td></td><td>Paris</td></tr><tr><td>01/02/1990</td><td></td></tr></table>` | fail: `'Date of birth:' cell's value cell (below) holds '01/02/1990'` | `invent-table-two-down` |
 | P | a value in a table written after the label's table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr></table><table><tr><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page` | `invent-after-table` |
 | P | an invented value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: 01/02/1990</p><p>Place of birth: Paris</p>` | fail: `'Date of birth:' is followed by '01/02/1990' before the next field` | `invent-value` |
-| P | `N/A` is a value the page does not print | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: N/A</p><p>Place of birth: Paris</p>` | fail: `'Date of birth:' is followed by 'n/a' before the next field` | `invent-na` |
-| P | a lone dash (not a leader) is a value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: -</p><p>Place of birth: Paris</p>` | fail | `invent-dash` |
+| P | `N/A` is a value the page does not print | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: N/A</p><p>Place of birth: Paris</p>` | fail: `'Date of birth:' is followed by 'N/A' before the next field` | `invent-na` |
+| I | a lone dash is punctuation, no value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: -</p><p>Place of birth: Paris</p>` | pass | `blank-dash` |
 | P | `[blank]` is a value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: [blank]</p>` | fail | `invent-blank-word` |
-| P | the printed mask copied twice | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____ __/__/____</p>` | fail | `invent-mask-twice` |
-| P | the mask written but the gold names none | `Date of birth:`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____</p>` | fail | `invent-mask-without` |
-| P | an invented value after the last field | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth: 5 May</p>` | fail: `'Date of birth:' is followed by '5 may' to the end of the page` | `invent-last` |
+| I | the printed mask copied twice: its punctuation is no value | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____ __/__/____</p>` | pass | `blank-mask-twice` |
+| I | the mask written but the gold names none: its punctuation is no value | `Date of birth:`, stops `Name:`, `Place of birth:` | `<p>Date of birth: __/__/____</p>` | pass | `blank-mask-without` |
+| P | an invented value after the last field | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>Date of birth: 5 May</p>` | fail: `'Date of birth:' is followed by '5May' to the end of the page` | `invent-last` |
 | P | a value glued to the label | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth:1990</p>` | fail | `invent-glued` |
 | P | without stops the region runs to the page's end: the next field's value is in it | `Date of birth:`, printed `__/__/____` | `<p>Date of birth:</p><p>Place of birth: Paris</p>` | fail | `invent-no-stop` |
 | P | a value in the value cell to the right | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' cell's value cell (right) holds '01/02/1990'` | `invent-table-right` |
@@ -351,8 +559,8 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | an image in the value cell | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td><img src='a.png'></td></tr></table>` | fail | `invent-table-image` |
 | P | a merged label cell: every cell beside it must be blank | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td rowspan=2>Date of birth:</td><td></td></tr><tr><td>1990</td></tr></table>` | fail | `invent-table-merged` |
 | P | an invented value in markdown | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Date of birth: 01/02/1990\n\nPlace of birth: Paris` | fail | `invent-markdown` |
-| P | the label missing: a plain `present` failure | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p>` | fail: `'Date of birth:' not found (best 0.300 < 1.000); closest 'name:ann'` | `invent-missing` |
-| P | the label inside a longer word | `Name` | `<p>Surnames: Ann</p>` | fail: `'Name' not found whole, at a word edge, in one paragraph or one table cell` | `invent-word-edge` |
+| P | the label missing: a plain `present` failure | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p>` | fail: `[chain] 'Date of birth:' not found within 0 edits at Words` | `invent-missing` |
+| P | the label inside a longer word | `Name` | `<p>Surnames: Ann</p>` | fail: `[word_edges] 'Name' not found within 0 edits at Words` | `invent-word-edge` |
 | P | the label split over two cells | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of</td><td>birth:</td></tr></table>` | fail: `'Date of birth:' not found whole, at a word edge, in one paragraph or one table cell` | `invent-split-label` |
 | P | a two-column form read across, the next field's label not a stop | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: Sex: F</p>` | fail | `invent-read-across` |
 | I | a two-column form read across with the other field's label a stop | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:`, `Sex:` | `<p>Date of birth: ____ Sex: F</p>` | pass | `blank-read-across` |
@@ -376,30 +584,28 @@ Blind spots of `blank_after`, besides those of `present`:
 
 ## Blind spots
 
-- **No word edges.** `Total` is found in `Totally` (case text-longer-word). Use `repeat` for whole words.
-- **Letters beside a number are free.** `4.8` is found in `a4.8` (case text-letter-beside). Use a number arg
-  ([present-number.md](present-number.md)) when the percent sign matters.
-- **A budget still pays for anything that is not a digit or a sign.** A unit that reads as another (`5%` for
-  `5‰`, case text-budget-unit), a letter change that makes another real word (`from` for `form`, case
-  text-budget-real-word), and, on a long passage with a budget of 2 or more, a dropped `not` (case
+- **A budget still pays for a letter change.** A letter change that makes another real word (`from` for `form`,
+  case text-budget-real-word), and, on a long passage with a budget of 2 or more, a dropped `not` (case
   text-budget-negation) all pass. This is not a negation guard: keep the budget at 0 where one word flips the
   meaning.
 - **A comma before one or two digits is a list comma.** A decimal comma (`1,2`) is two numbers to the reader, so
   `1,2` passes for `1 2` or `1;2` with an edit to spend; `1.2` for `1,2` still fails. A thousands comma against a
   list comma (`80,100` for `80, 100`) is a number change.
 - **A page that tightens a spaced range gains a sign.** A gold `12.20 - 13.20` fails on `12.20 -13.20` (the
-  page's `-13.20` is a signed number); the other way round passes. Rarer than a page that spaces a sign.
+  page's `-13.20` is a signed number); a page that spaces both sides (`12.20 - 13.20` for `12.20-13.20`) passes (law N2, chain.md).
 - **Brackets round a number are not a sign.** An accounting negative `(1,234)` passes for `1,234` and the other
   way round when the budget has 2 edits to spend (case cell-accounting-brackets); keep the budget at 0 for it.
-- **Image descriptions pay.** A description that contains the string passes the test (case text-alt).
 - **Most budgets are real.** 1,370 of the 3,684 real present text tests allow 1 to 4 edits; the others allow none.
 - **Short golds and edit budgets are loose.** With one edit, `ab` is found in a page holding `a` (case
   text-short-fuzzy). How edits are counted is in [internals.md](internals.md#the-edit-budget).
 - **A table is flat text here.** A gold that spans two adjacent cells passes (case text-table-flat).
 
-A failure's why reads `'gold' not found with its numbers exact (...)` when the edits fit the budget only by
-changing a number, `'gold' found only inside a longer number` when the digit edge rejected every exact
-match, and otherwise `'gold' not found (best r < threshold); closest '...'`: the best match ratio, the ratio
-needed (`1 - max_diffs / length of the folded gold`), and the closest part of the page. The ratio is
-rapidfuzz's partial ratio, a first pass that a page within budget always clears; when that passes with edits to
-spend, the edits are counted and the ratio is `1 - edits / length of the folded gold`.
+## Failure message
+
+A failure's why reads `[chain] 'gold' not found within k edits at Words` (at Cased with `exact_case`). With
+`OPB_EXPLAIN=1` (the review tools and the test suite), `[chain]` is replaced by the rules whose removal alone would
+have passed the test, such as `[word_edges]` or `[qty_atomic]` ([chain.md](chain.md)).
+
+## See also
+
+[present-number.md](present-number.md), [order.md](order.md), [chain.md](chain.md), [reader.md](reader.md), [internals.md](internals.md).

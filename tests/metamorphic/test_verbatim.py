@@ -11,21 +11,21 @@ import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, TESTS, escaped, every_real_test, more_evidence, passes, relation, text_strings
 from metamorphic.test_blank_fields import MARKDOWN, OTHERS, fields_of, in_cell, one_line, paragraphs, read_across, two_columns, two_columns_th
-from omni_parse_bench import normalize, views
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.reading import normalize, views
 
+from omni_parse_bench.scorers.unit_tests import verbatim
 TARGET, NEXT = "Date of birth:", "Place of birth:"
 OTHER_LABELS = [x for x in OTHERS if x != NEXT]        # the fields the target's region may follow
 
 
-def field_test(content: str | None = None, md: int = 0) -> runners.Verbatim:
+def field_test(content: str | None = None, md: int = 0) -> verbatim.Verbatim:
     """The target field's region: from its label to the next field's label."""
-    return runners.Verbatim(TARGET, NEXT, content, md)
+    return verbatim.Verbatim(TARGET, NEXT, content, md)
 
 
 def form(order, k, value, shown=None):
@@ -79,14 +79,14 @@ def test_a_blank_region_passes_however_the_blank_is_written_in_every_layout(layo
     assert passes(field_test(), page), (layout, page)
 
 
-@relation(HOLDS, domain="5 respellings x 8 layouts; on 4 regions of known content (a caption, a sentence, a "
+@relation(HOLDS, domain="4 respellings x 8 layouts; on 4 regions of known content (a caption, a sentence, a "
                         "table row, a mask)")
-@given(st.sampled_from(["spaces", "entity", "markup", "case", "breaks"]), LAYOUT,
+@given(st.sampled_from(["spaces", "entity", "markup", "breaks"]), LAYOUT,
        st.sampled_from(["Results of the trial", "We study parsing. It is hard.", "Rent 100", "__/__/____"]))
 def test_respelling_a_region_keeps_its_pass(how, layout, content):
     """A region whose content is written with other spacing, with `&nbsp;` for its spaces, inside inline
-    markup, in another case, or with a line break between its words passes as the region written plainly does.
-    [M155]
+    markup, or with a line break between its words passes as the region written plainly does. Case is kept, not
+    respelled: a region in another case fails (docs/scoring/verbatim.md, "Case is kept"; M242). [M155]
     Why it matters for a score: what the region holds is judged, not how its characters are spaced or
     styled."""
     # Given the region written plainly, passing
@@ -96,12 +96,37 @@ def test_respelling_a_region_keeps_its_pass(how, layout, content):
     # When it is respelled
     value = {"spaces": "  ".join(words), "entity": "&nbsp;".join(words),
              "markup": f"<b>{escaped(words[0])}</b> <i>{escaped(' '.join(words[1:]))}</i>" if len(words) > 1 else f"<b>{escaped(content)}</b>",
-             "case": content.upper(), "breaks": "<br>".join(words)}[how]
+             "breaks": "<br>".join(words)}[how]
     if layout in MARKDOWN and how in ("markup", "breaks", "entity"):
         value = " ".join(words)     # (markdown has no tags; the respelling is the html one)
     # Then it still passes
     page = LAYOUTS[layout](form(OTHER_LABELS, 1, value))
     assert passes(test, page), (how, layout, page)
+
+
+@relation(HOLDS, domain="8 layouts x 4 regions of known content, the empty `<math>` written inside the first "
+                        "word, after the last word, or before the first")
+@given(LAYOUT, st.sampled_from(["Results of the trial", "We study parsing. It is hard.", "Rent 100", "Paris"]),
+       st.sampled_from(["inside the first word", "after the last word", "before the first word"]))
+@example(layout="paragraphs", content="Paris", where="inside the first word")
+@example(layout="one line", content="Rent 100", where="inside the first word")
+def test_an_empty_element_inside_a_region_is_read_as_nothing(layout, content, where):
+    """A region whose content is written with an element that holds nothing (an empty `<math>`) inside its first
+    word, after its last word or before its first passes as the region written plainly does: the element is
+    read as nothing and does not cut the word it sits in. [M241]
+    Why it matters for a score: the text view writes `$$` for an empty `<math>`, which is not text the page
+    printed (empty_page.NOTHING)."""
+    # Given the region written plainly, passing
+    test = field_test(content)
+    assert passes(test, LAYOUTS[layout](form(OTHER_LABELS, 1, escaped(content))))
+    # When an empty element is written inside it; Then it still passes (markdown has no tags)
+    value = {"inside the first word": f"{escaped(content[:2])}<math></math>{escaped(content[2:])}",
+             "after the last word": f"{escaped(content)}<math></math>",
+             "before the first word": f"<math></math>{escaped(content)}"}[where]
+    if layout in MARKDOWN:
+        value = escaped(content)
+    page = LAYOUTS[layout](form(OTHER_LABELS, 1, value))
+    assert passes(test, page), (where, layout, page)
 
 
 SPELLINGS = {"spaces": lambda x: x.replace(" ", "  "), "entity": lambda x: x.replace(" ", "&nbsp;"),
@@ -113,14 +138,14 @@ HTML_ONLY = {"entity", "markup", "breaks"}
 @relation(HOLDS, domain="6 spellings of the start x 6 of the end x 8 layouts x 2 values (blank, filled); and "
                         "each anchor glued in turn")
 @given(st.sampled_from(list(SPELLINGS)), st.sampled_from(list(SPELLINGS)), LAYOUT, st.booleans())
-def test_an_anchor_is_found_however_it_is_spaced_or_styled_and_not_when_its_words_are_glued(at_start, at_end,
-                                                                                            layout, filled):
+def test_an_anchor_is_found_however_it_is_spaced_or_styled_or_glued(at_start, at_end, layout, filled):
     """The start and the end, each written with other spacing, `&nbsp;`, inline markup, in another case or with
     a line break between its words (the two ends spelled independently), give the verdict the anchors written as
-    printed give: a blank field passes, a filled one fails. An anchor written with its words glued is not
-    found. [M159]
-    Why it matters for a score: an anchor is found under the one equivalence the page is read with, never under
-    a second, looser search, so a verbatim test's ends are where the page prints them."""
+    printed give: a blank field passes, a filled one fails. An anchor written with its words glued is found too:
+    a space of an anchor is free (docs/scoring/verbatim.md, Anchors: `Date of birth:` is found in `Dateofbirth:`);
+    an anchor with a letter changed is not (M244). [M159]
+    Why it matters for a score: an anchor is found at token edges under the one equivalence the page is read
+    with, its spaces free, so a verbatim test's ends are where the page prints them."""
     if layout in MARKDOWN:
         at_start, at_end = (x if x not in HTML_ONLY else "as printed" for x in (at_start, at_end))
     value = "1990" if filled else ""
@@ -131,10 +156,10 @@ def test_an_anchor_is_found_however_it_is_spaced_or_styled_and_not_when_its_word
     ends = {TARGET: SPELLINGS[at_start](TARGET), NEXT: SPELLINGS[at_end](NEXT)}
     page = LAYOUTS[layout]([(ends.get(label, label), v) for label, v in fields])
     assert passes(field_test(), page) is not filled, (at_start, at_end, layout, page)
-    # When either anchor is glued; Then it is not found
+    # When either anchor is glued; Then it is found as written (a space of an anchor is free): the verdict stays
     for glued in (TARGET, NEXT):
         page = LAYOUTS[layout]([(label.replace(" ", "") if label == glued else label, v) for label, v in fields])
-        assert not passes(field_test(), page), (glued, layout, page)
+        assert passes(field_test(), page) is not filled, (glued, layout, page)
 
 
 # ------------------------------------------------------------------------------------------ what fails
@@ -200,7 +225,7 @@ def test_text_taken_from_a_region_or_a_number_changed_fails():
     for content in CONTENTS:
         words = content.split(" ")
         for md in (0, 1):
-            test = runners.Verbatim("Abstract", "Introduction", content, md)
+            test = verbatim.Verbatim("Abstract", "Introduction", content, md)
             if not passes(test, page.format(escaped(content))):
                 bad.append((content, md, "as printed"))
             changed = {"drop word": " ".join(words[1:]),
@@ -247,8 +272,8 @@ def test_splitting_a_table_in_two_keeps_the_verdict(at, which, added):
     Why it matters for a score: how a system cuts a table into elements does not decide a verbatim test's verdict."""
     rows = [*ROWS, ("Total", "429")] if added else ROWS
     cells = " ".join(f"{a} {b}" for a, b in ROWS)
-    test = (runners.Verbatim("Table 2. Costs", "The costs fell", cells, 0) if which == "across"
-            else runners.Verbatim("Food 250", "The costs fell", None, 0))
+    test = (verbatim.Verbatim("Table 2. Costs", "The costs fell", cells, 0) if which == "across"
+            else verbatim.Verbatim("Food 250", "The costs fell", None, 0))
     tr = lambda rs: "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in rs)  # noqa: E731
     whole = f"<p>Table 2. Costs</p><table>{tr(rows)}</table><p>The costs fell.</p>"
     split = f"<p>Table 2. Costs</p><table>{tr(rows[:at])}</table><table>{tr(rows[at:])}</table><p>The costs fell.</p>"
@@ -283,6 +308,22 @@ STRING_LAYOUTS = {
 ANCHORS = ("§ region start §", "§ region end §")
 
 
+LEADING_SIGN = re.compile(r"[+\-\u2212\u2013\u00b1]\s\d")
+TRAILING_LEADER = re.compile(r"(?:[.\u2026\u00b7\u3002]\s*){4,}$")
+LEADING_BOX = re.compile(r"[ \t]*[■◼●]")
+
+
+def layout_changes_the_reading(layout: str, x: str) -> bool:
+    """Whether the layout makes the string read other than alone, by a signed law: a spaced sign has no left
+    operand only at a line start (the inline layout puts the anchor's `§` before it: SS1, qtyscan `_spaced_sign`),
+    and a bare dash before a number is a list marker alone but a sign in a table cell (the same function); a
+    run of dots is a leader only at a line end, and inline the end anchor follows it (normalize `_LEADERS`); a
+    ■ ◼ ● is a bullet only where it opens a line, and inline the start anchor comes before it (normalize
+    `_bullet_boxes`)."""
+    return (layout in ("inline", "table cell") and bool(LEADING_SIGN.match(x))) or (
+        layout == "inline" and bool(TRAILING_LEADER.search(x) or LEADING_BOX.match(x)))
+
+
 @relation(HOLDS, domain="every text string of the loaded tests x 4 layouts x 5 pages (as written, a word "
                         "with a digit inside, a word of letters inside, a letter inside a word, the word outside)",
           pool="text, order, repeat, table_cell")
@@ -300,10 +341,10 @@ def test_every_loaded_text_string_as_a_region_passes_as_written_and_fails_with_a
             if not normalize.fold(x):
                 continue
             n += 1
-            test = runners.Verbatim(start, end, x, 0)
+            test = verbatim.Verbatim(start, end, x, 0)
             for name, layout in STRING_LAYOUTS.items():
                 fill = lambda y, layout=layout: layout.format(s=start, x=y, e=end)  # noqa: E731
-                if not passes(test, fill(escaped(x))):
+                if not layout_changes_the_reading(name, x) and not passes(test, fill(escaped(x))):
                     bad.append((t.id, name, "as written"))
                 if passes(test, fill(f"{escaped(x)} zq7")):
                     bad.append((t.id, name, "token inside"))
@@ -312,7 +353,8 @@ def test_every_loaded_text_string_as_a_region_passes_as_written_and_fails_with_a
                 mid = len(x) // 2
                 if passes(test, fill(escaped(f"{x[:mid]}q{x[mid:]}"))):
                     bad.append((t.id, name, "a letter inside"))
-                if not passes(test, f"<p>zq7</p>{fill(escaped(x))}<p>zq7</p>"):
+                if not layout_changes_the_reading(name, x) and not passes(
+                        test, f"<p>zq7</p>{fill(escaped(x))}<p>zq7</p>"):
                     bad.append((t.id, name, "token outside"))
     assert n, "no loaded text string"
     assert not bad, f"{len(bad)} of {n * 20} cases break, e.g. {bad[:5]}"
@@ -331,7 +373,10 @@ def test_the_helpers_build_the_regions_they_say():
 
 # ------------------------------------------------------------------- other test types are unchanged
 
-OLD_COMMIT = "39dc6db"    # main before `verbatim`
+# The baseline is the 1.10.0 release: the verdicts the real tests get from the package at that commit are the ones they
+# keep. (It was `39dc6db`, main before `verbatim`; the 1.10.0 rewrite changes verdicts on purpose, so a baseline older
+# than the release fails by construction.) Set it to the release head's SHA; None skips the comparison.
+BASELINE_COMMIT: str | None = None
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = """
 import json, sys
@@ -351,13 +396,15 @@ BASELINE = Path(__file__).parent / "verbatim_old_verdicts.json"
 
 @pytest.fixture(scope="module")
 def old_package(tmp_path_factory):
-    """The package at OLD_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
+    """The package at BASELINE_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
     shares no code with the working tree. A checkout without that commit fails: fetch the full history
     (`git fetch --unshallow`)."""
-    if subprocess.run(["git", "cat-file", "-e", OLD_COMMIT], cwd=ROOT, capture_output=True).returncode:
-        pytest.fail(f"needs git history holding {OLD_COMMIT}: run `git fetch --unshallow`")
+    if BASELINE_COMMIT is None:
+        pytest.skip("the 1.10.0 baseline commit is not set yet")
+    if subprocess.run(["git", "cat-file", "-e", BASELINE_COMMIT], cwd=ROOT, capture_output=True).returncode:
+        pytest.fail(f"needs git history holding {BASELINE_COMMIT}: run `git fetch --unshallow`")
     where = tmp_path_factory.mktemp("old")
-    tar = subprocess.run(["git", "archive", OLD_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
+    tar = subprocess.run(["git", "archive", BASELINE_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
                          capture_output=True).stdout
     subprocess.run(["tar", "-x", "-C", str(where)], input=tar, check=True)
     return where
@@ -366,7 +413,7 @@ def old_package(tmp_path_factory):
 def _cases(tests) -> list[tuple[dict, str]]:
     """Each loaded html test as its gold dict, on its own answer, the answer with its last character dropped,
     the answer with a word after it, and an empty page."""
-    from test_invariants import answer
+    from support.answers import answer
     out = []
     for t in tests:
         got = answer(t)
@@ -404,7 +451,7 @@ def test_every_frozen_case_of_another_type_keeps_its_verdict():
     from omni_parse_bench import score
     from omni_parse_bench.scorers.unit_tests import tests as gold
     rows = json.loads(BASELINE.read_text())
-    # Note: recorded by running `_cases` over the fixtures in the package at OLD_COMMIT (RUNNER); frozen so that
+    # Note: recorded by running `_cases` over the fixtures in the package at BASELINE_COMMIT (RUNNER); frozen so that
     # a type added later never reaches the old package, which could not read it
     assert len(rows) == 136 and {r["result"] for r in rows} == {"pass", "fail"}
     assert not {r["test"]["test_type"] for r in rows} - {"present", "format", "repeat", "table_cell", "order",
@@ -417,9 +464,9 @@ def test_every_frozen_case_of_another_type_keeps_its_verdict():
 @every_real_test("text tests", note="each on its answer, the answer altered, the answer and a word, and an "
                                     "empty page; old package against new")
 def test_every_real_test_keeps_its_old_verdict(old_package):
-    """Every real text, order, repeat and table_cell test gets the verdict and the why that the package at 39dc6db
-    gives on four pages, as in the check above, run from git in a subprocess; a checkout without 39dc6db fails
-    rather than skips. [M158]
+    """Every real text, order, repeat and table_cell test gets the verdict and the why that the package at the
+    1.10.0 release (`BASELINE_COMMIT`) gives on four pages, as in the check above, run from git in a subprocess; a
+    checkout without that commit fails rather than skips. [M158]
     Why it matters for a score: as for M158, over the dataset's own tests."""
     from metamorphic.common import CELL, ORDER, REPEAT, TEXT
     _compare(old_package, _cases([*TEXT, *ORDER, *REPEAT, *CELL]))

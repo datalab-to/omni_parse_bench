@@ -65,7 +65,7 @@ Rows marked **(Datalab)** are Datalab's systems. Rows marked \* are models that 
 
 **About these results**
 
-- **Scorer:** omni-parse-bench 1.8.0 ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)). The pending-regrade rows below are on an older scorer.
+- **Scorer:** omni-parse-bench 1.8.0 ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)). The pending-regrade rows below are on an older scorer. This package is 1.10.0, and its verdicts are not comparable with 1.8.0 or 1.9.0 ([CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md)): these tables have not been regraded with it.
 - **How systems were run:** most rows are saved predictions regraded with no new calls; Gemini 4, Indra OCR, OCRia-1, Docling, PP-StructureV3 and the layout of two models are new runs ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)); settings for each row are in [docs/providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md). Open tools run locally are fresh full runs.
 - **Failed pages count as failed**, with all their tests failed, except † below.
 - \* Models that helped make or verify tests: 1,312 of the 8,499 text tests (15%) have a model-derived answer (derivation field `model_panel` or `model_review`) from Gemini 3.8 Flash, Claude Opus 5.5 or Claude Sonnet 5.5 (the data does not record which), and all 2,403 layout tests are `model_panel`. [Details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#starred-rows).
@@ -118,8 +118,13 @@ A test belongs to one of four families; the first three make the headline, their
 | `no_excess_repeats` | no passage of 16 words is repeated more often than the page prints its words | text |
 | `present` with `{"absent": true}` | a known wrong reading (text under a redaction, the next page's first line) is not in the output | text |
 | `table_cell` | this cell sits under these headings and beside these neighbors | tables |
+| `max_tables` | the page's tables number no more than N | tables |
+| `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables |
+| `no_block_in_cell` | no cell of the page's tables holds block markup | tables |
 | `layout_kind` | the block holding this line is a heading, text or table | layout |
 | `layout_absent` | no block on the page is a heading, table or another listed kind (a blank page) | layout |
+| `list_markers` | a numbered list keeps its numbers, not collapsed into bullets (reported beside the headline) | format |
+| `code_block` | code is set as code, with its first and last line and a line count in bounds (reported beside the headline) | format |
 | `format` | this span of text is bold, italic, underlined, struck through, superscript or subscript, and the words around it are not (reported beside the headline) | format |
 
 Tags (`handwriting`, `math`, `table`, `rotated`, script and language codes, and more) never decide a verdict; they only slice results. A failed page counts with all its tests failed.
@@ -173,7 +178,7 @@ A verdict is `pass` or `fail`, with `why` saying what went wrong. The API refere
 - [Metamorphic certificate](https://github.com/datalab-to/omni_parse_bench/blob/main/tests/metamorphic/README.md): the scorer's own checks and the deviations that remain
 - [Building tests](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/building-tests.md) and [design](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md)
 - [Running and grading](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/running.md) and [leaderboard details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md)
-- [Release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md) and [CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md)
+- [CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md) and [release notes](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/release-notes) (the latest is [v1.10.0](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.10.0.md))
 
 ## Contribute or dispute a test
 

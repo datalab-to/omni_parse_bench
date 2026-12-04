@@ -320,6 +320,17 @@ beside `UnitTests`, build the benchmark directly with `omni_bench_core.benchmark
 adds the new scorer's folder beside `unit_tests/`. omni-bench-core's
 [overview](https://github.com/datalab-to/omni-bench-core/blob/main/OVERVIEW.md#scorer) explains scorers.
 
+### Code a scorer can share
+
+The code that reads an output and matches a test's text lives in subpackages of `omni_parse_bench`:
+`reading` (the HTML reader and its `views`, `normalize`, `fold` and `markdown`), `chain` (the normalizer chain,
+its `policy`, and the cell, cost and search modules), `math` (math spans, equations, quantities, marks) and
+`tables`. Import from the module that owns a name: `from omni_parse_bench.reading import reader`,
+`from omni_parse_bench.chain import policy`. Three modules are also re-exported from the package itself, because
+code outside this repository imports them that way: `from omni_parse_bench import views`, `normalize` and
+`markdown` (the same module objects as `omni_parse_bench.reading.views`, `.normalize` and `.markdown`). No other
+old import path is kept.
+
 ## What a run writes
 
 ```

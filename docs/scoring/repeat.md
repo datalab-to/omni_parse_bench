@@ -1,8 +1,11 @@
 # `repeat`
 
-**Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more. 35 tests with
-text and none with a number yet; family text; reads `html`. It is the test for loops, duplicated headers,
+**Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more. It is the test for loops, duplicated headers,
 dropped repeats and a figure merged or invented in a table.
+
+Family: text. Reads: `html`. Tests in the dataset: 35 with a text arg, none with a number arg.
+
+## How it reads
 
 The test folds the gold and the page text, drops the gold's spaces and allows any spacing between its characters.
 It counts matches that are whole words: no letter or digit may be glued to either end, except one of a script
@@ -23,11 +26,13 @@ each end a line, so a space-grouped number is never counted across two cells), *
 (`present` reads them), and without the digits a footnote mark (`<sup>2</sup>`, `[2]`) or the numbers a browser
 draws for an ordered list would add (but a footnote mark between the groups of a number written with spaces is
 kept, so `12 500` is no copy in `12<sup>2</sup> 500`, which `present` reads as two numbers too: case
-repn-footnote-between-groups). A gold of plain or space-grouped digits is no copy where it continues a
-group of digits across a space (`500` in `12 500`, `12` in `12 500`); `present` finds a number there. Each
+repn-footnote-between-groups). A gold of plain or space-grouped digits is a copy after or before another
+number on its line (`500` in `12 500`, `12` in `12 500`: a space between digit runs is two Quantities, and
+`present` finds either; cases repn-group-continued, repn-group-before), but not across a block break. Each
 match counts once and matches never overlap; the hyphen reading below does not apply to it. `1,240` and `1240`
 are two numbers, so a page that writes a figure both ways holds one copy of each. A copy that `repeat` counts
-is always one `present` finds.
+is always one `present` finds, and so is the number part of a quantity with a currency sign, a percent sign or a unit
+(rule `number_in_qty`, [present-number.md](present-number.md#a-number-inside-a-quantity-rule-number_in_qty)).
 
 ## Rules
 
@@ -36,13 +41,14 @@ is always one `present` finds.
 |---|---|---|---|---|---|
 | I | two copies, two expected | `Total` ×2 | `<p>Total</p><p>Total</p>` | pass | `rep-pass` |
 | I | letter case | `Total` ×1 | `TOTAL` | pass | `rep-case` |
-| I | spacing inside the line | `Total Due` ×1 | `To tal Due` | pass | `rep-spacing` |
+| P | a space inside a word costs an edit (law: SP-W) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
 | I | a copy in a table cell | `Total` ×1 | `<table><tr><td>Total</td></tr></table>` | pass | `rep-cell` |
 | I | an image description is not a copy | `Total` ×1 | `<p>Total</p><img alt='Total'>` | pass | `rep-alt-ignored` |
 | I | a word broken at a line end | `developers` ×1 | `develop- ers` | pass | `rep-line-hyphen` |
+| I | a currency sign split from its number by a cell boundary is the gold's blank | `$ 422,091 $ 413,590` ×2 | `<table><tr><td>$</td><td>422,091</td><td>$</td><td>413,590</td></tr><tr><td>$</td><td>422,091</td><td>$</td><td>413,590</td></tr></table>` | pass | `rep-currency-cell-break` |
 | B | two blocks read as one line | `Total Due` ×1 | `<p>Total</p><p>Due</p>` | pass | `rep-blocks-glue` |
 | B | an underscore, hyphen or full stop is an edge | `Total` ×1 | `Total_x` | pass | `rep-underscore` |
-| B | an added sign | `4.8` ×1 | `-4.8` | pass | `rep-sign` |
+| P | an added sign: a signed number is another Quantity (law: qty_atomic, R17) | `4.8` ×1 | `-4.8` | fail | `rep-sign` |
 | P | a missing copy | `Total` ×2 | `Total` | fail: `'Total' appears 1x, not 2x` | `rep-missing` |
 | P | an extra copy | `Total` ×2 | `<p>Total</p><p>Total</p><p>Total</p>` | fail: `'Total' appears 3x, not 2x` | `rep-extra` |
 | P | only inside a longer word | `Total` ×1 | `Totals` | fail | `rep-longer-word` |
@@ -65,12 +71,12 @@ is always one `present` finds.
 | I | two copies, two expected | `1,240` ×2 | `<p>1,240</p><p>1,240</p>` | pass | `repn-pass` |
 | I | a copy in a table cell | `1,240` ×1 | `<table><tr><td>1,240</td></tr></table>` | pass | `repn-cell` |
 | I | a no-break space for the gold's space | `12 500` ×1 | `12&nbsp;500` | pass | `repn-space` |
-| I | a currency sign | `1,240.00` ×1 | `$1,240.00` | pass | `repn-currency` |
+| I | a currency sign before the number: a bare number is found in the number part of a quantity (law: number_in_qty) | `1,240.00` ×1 | `$1,240.00` | pass | `repn-currency` |
 | I | parentheses around a copy | `4.8` ×1 | `(4.8)` | pass | `repn-parens` |
 | I | a full stop after a copy | `5` ×1 | `5.` | pass | `repn-stop` |
 | I | an en dash for the minus sign | `-4.8%` ×1 | `–4.8%` | pass | `repn-minus` |
 | I | an image description is not a copy | `1,240` ×1 | `<p>1,240</p><img alt='1,240'>` | pass | `repn-alt-ignored` |
-| B | a percent sign the gold lacks | `4.8` ×1 | `4.8%` | pass | `repn-percent-extra` |
+| I | a percent sign after the number (law: number_in_qty) | `4.8` ×1 | `4.8%` | pass | `repn-percent-extra` |
 | B | any place on the page, a page number too | `42` ×1 | `Page 42 of 100` | pass | `repn-context` |
 | I | two copies in two cells | `1,240` ×2 | `<table><tr><td>1,240</td><td>1,240</td></tr></table>` | pass | `repn-lines` |
 | I | two copies on one line | `1,240` ×2 | `<p>1,240 1,240</p>` | pass | `repn-same-line` |
@@ -78,8 +84,8 @@ is always one `present` finds.
 | P | a footnote mark between the groups of a number written with spaces is not dropped: the two groups are two numbers, as `present` reads them | `12 500` ×1 | `<p>12<sup>2</sup> 500</p>` | fail | `repn-footnote-between-groups` |
 | I | a list's numbers are not copies | `2` ×1 | `<ol><li>a</li><li>b 2</li></ol>` | pass | `repn-list-numbers` |
 | P | a space-grouped number in two cells | `12 500` ×1 | `<table><tr><td>12</td><td>500</td></tr></table>` | fail | `repn-cells-glue` |
-| P | three digits that continue a group | `500` ×1 | `Total 12 500` | fail | `repn-group-continued` |
-| P | digits followed by another group | `12` ×1 | `12 500` | fail | `repn-group-before` |
+| B | three digits after another number on the line: `present` finds them, so repeat counts them | `500` ×1 | `Total 12 500` | pass | `repn-group-continued` |
+| B | digits followed by another number on the line: `present` finds them, so repeat counts them | `12` ×1 | `12 500` | pass | `repn-group-before` |
 | P | a missing copy | `1,240` ×2 | `1,240` | fail: `'1,240' appears 1x, not 2x` | `repn-missing` |
 | P | an extra copy | `1,240` ×2 | `<p>1,240</p><p>1,240</p><p>1,240</p>` | fail: `'1,240' appears 3x, not 2x` | `repn-extra` |
 | P | another separator | `1,240` ×1 | `1240` | fail | `repn-separator` |
@@ -103,7 +109,7 @@ is always one `present` finds.
 - **Blocks join.** A heading followed by a paragraph that starts with the next word is a copy of the two-word line
   (case rep-blocks-glue).
 - **An underscore, hyphen or full stop is an edge**, so `Total_x` holds a `Total` (case rep-underscore), and a
-  sign before a number is not seen (case rep-sign).
+  sign before a number makes another Quantity, so `-4.8` holds no `4.8` (case rep-sign).
 - **Image descriptions never count**, in either direction (cases rep-alt-ignored, rep-alt-only).
 - **Digits that are not a number count**: a time (`12:30` holds a 12), a range (`10-12`), an ordinal (`2nd`), a
   unit, the digits of LaTeX source (`$10^{3}$` holds no 10, `$x_2$` holds a 2) and a version (`1.2.3` holds no
@@ -112,4 +118,10 @@ is always one `present` finds.
   (case repn-context), and a percent sign the gold lacks does not stop one (case repn-percent-extra). Choose a
   number of three digits or more, or a decimal, that the page does not repeat by chance.
 
+## Failure message
+
 The why reads `'gold' appears Nx, not Mx`.
+
+## See also
+
+[present-number.md](present-number.md), [internals.md](internals.md#the-hyphen-rule), [no_excess_repeats.md](no_excess_repeats.md).

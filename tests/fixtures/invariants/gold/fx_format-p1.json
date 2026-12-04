@@ -184,6 +184,58 @@
    }
   },
   {
+   "id": "fx_inserted",
+   "test_type": "format",
+   "output_type": "html",
+   "derivation": "rendered_source",
+   "tags": [],
+   "args": {
+    "span": {
+     "text": "late deliveries",
+     "max_diffs": 0
+    },
+    "before": {
+     "text": "The clause was amended to cover ",
+     "max_diffs": 0
+    },
+    "after": {
+     "text": " as well.",
+     "max_diffs": 0
+    }
+   },
+   "settings": {
+    "marks": [
+     "inserted"
+    ]
+   }
+  },
+  {
+   "id": "fx_not_inserted",
+   "test_type": "format",
+   "output_type": "html",
+   "derivation": "rendered_source",
+   "tags": [],
+   "args": {
+    "span": {
+     "text": "net thirty days",
+     "max_diffs": 0
+    },
+    "before": {
+     "text": "The rate is ",
+     "max_diffs": 0
+    },
+    "after": {
+     "text": " from invoice.",
+     "max_diffs": 0
+    }
+   },
+   "settings": {
+    "absent": [
+     "inserted"
+    ]
+   }
+  },
+  {
    "id": "fx_plain",
    "test_type": "format",
    "output_type": "html",

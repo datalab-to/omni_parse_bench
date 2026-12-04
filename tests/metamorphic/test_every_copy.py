@@ -7,16 +7,17 @@ from __future__ import annotations
 import pytest
 
 from metamorphic.common import HOLDS, more_evidence, passes, relation
-from omni_parse_bench import markdown
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.reading import markdown
 
+from omni_parse_bench.scorers.unit_tests import table_cells
+from omni_parse_bench.scorers.unit_tests import text_claims
 DOB, MASK, VALUE = "Date of birth:", "__/__/____", "12/03/1985"
 STOPS = ("Name:", "Place of birth:", "Phone:")
 
 
-def blank(printed: str | None = MASK, stops=STOPS) -> runners.Present:
-    return runners.Present(runners.Text(DOB, 0), True, runners.Text(printed, 0) if printed else None,
-                           tuple(runners.Text(x, 0) for x in stops))
+def blank(printed: str | None = MASK, stops=STOPS) -> text_claims.Present:
+    return text_claims.Present(text_claims.Text(DOB, 0), True, text_claims.Text(printed, 0) if printed else None,
+                           tuple(text_claims.Text(x, 0) for x in stops))
 
 
 def paragraphs(dob: str) -> str:
@@ -111,9 +112,9 @@ def test_a_value_written_around_a_blank_field_fails_blank_after_and_elsewhere_it
     assert passes(blank(), moved) or "Place of birth:" not in emptied, (name, moved)
 
 
-EMPTY = runners.TableCell("100", {}, 0, shapes={"right": "empty"})
-DOWN_END = runners.TableCell("70", {}, 0, shapes={"down": "end"})
-RIGHT_END = runners.TableCell("80", {}, 0, shapes={"right": "end"})
+EMPTY = table_cells.TableCell("100", {}, 0, shapes={"right": "empty"})
+DOWN_END = table_cells.TableCell("70", {}, 0, shapes={"down": "end"})
+RIGHT_END = table_cells.TableCell("80", {}, 0, shapes={"right": "end"})
 HEAD = "<tr><th>Item</th><th>Q1</th><th>Q2</th></tr>"
 FUEL = "<tr><td>Fuel</td><td>70</td><td>80</td></tr>"
 
@@ -196,4 +197,5 @@ def test_a_printed_mask_of_underscores_passes_in_markdown_as_in_html(mask):
         assert passes(test, write(f"Name: Ann\n\n{DOB} {mask}\n\nPlace of birth: Paris" if write is markdown.to_html
                                   else f"<p>Name: Ann</p><p>{DOB} {mask}</p><p>Place of birth: Paris</p>"))
     assert not passes(test, markdown.to_html(f"Name: Ann\n\n{DOB} {mask} {VALUE}\n\nPlace of birth: Paris"))
-    assert not passes(test, f"<p>{DOB} //</p>") or "_" not in mask
+    # printed punctuation is no value (Hunter 2026-12-02 comb/blank rules): the lost underscores leave only `//`
+    assert passes(test, f"<p>{DOB} //</p>")

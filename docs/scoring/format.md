@@ -2,9 +2,13 @@
 
 **Asks:** the output keeps the marks a page prints: the span of text is bold, italic, underlined, struck through,
 superscript or subscript (or, in a negative test, none of the marks the test lists), and the words next to it
-are not. Family `format`, reported beside the headline and excluded from it when any headline family is present; reads `html`. It is the only test type that
-reads the output's markup: every other test reads the text view, which drops it (the styling row of the
+are not. It is the only test type that
+reads the output's markup: every other test reads the page's text through the normalizer chain, which drops it (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
+
+Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`.
+
+## How it reads
 
 A test gives the text before the span, the span and the text after it (`before` and `after` are optional, but a
 span under 3 letters or digits needs a context with one), `max_diffs` 0, and exactly one of two settings: `marks`,
@@ -39,24 +43,25 @@ slices: those pool what the headline families measure, and a format test has no 
 | bold | `<b>`, `<strong>`, `font-weight` bold, bolder or 600 and over, the `font` shorthand |
 | italic | `<i>`, `<em>`, `font-style` italic or oblique, the `font` shorthand |
 | underline | `<u>`, `<ins>`, `text-decoration` underline |
+| inserted | `<ins>` only; `<ins>` is also underlined |
 | strike | `<s>`, `<strike>`, `<del>`, `text-decoration` line-through |
 | sup, sub | `<sup>`, `<sub>`, `vertical-align` super or sub (the style replaces the other script) |
 
 An element that is a mark by default is a mark, and a style sheet is not read: `<ins>` is underlined and `<del>` struck
-through (cases fm-ins, fm-class). A style that draws the text plain (`font-weight: normal`, `font-style: normal`, a `font` shorthand
+through (cases fm-ins, fm-class). `inserted` is read from `<ins>` alone, for an insertion (a handwritten caret or interlinear addition, a redline); `<u>`, `<sup>`, an underline style and a caret character are not it (cases fm-inserted, fm-ins-both, fm-inserted-u, fm-inserted-sup, fm-inserted-caret, fm-inserted-style, fm-neg-inserted-u), and a deletion stays a strikethrough (case fm-inserted-del). `text-decoration: none` takes the underline off an `<ins>`, not the insertion (case fm-ins-none). `inserted` is no evidence that a page has marks for the absent tests of the other kinds (cases fm-neg-ins-none-bold, fm-neg-ins-none-underline), so no verdict of those moves; for an absent `inserted` any mark is evidence (case fm-neg-inserted-evidence). A style that draws the text plain (`font-weight: normal`, `font-style: normal`, a `font` shorthand
 that names neither) takes bold or italic off (cases fm-style-cancelled, fm-font-resets); on an element's own mark,
 `text-decoration: none` takes off its underline or strikethrough and `vertical-align: baseline` its script
 (case fm-own-none), but neither takes off a mark an ancestor makes, as in a browser (cases fm-underline-none,
 fm-baseline). An
-end tag that crosses another mark leaves it on after it (cases fm-crossed, fm-crossed-goes-on), and what `views.html` hides is hidden here too: a comment, a doctype, and a script, style, head or title that an end tag closes, with everything
-in it; one that is never closed hides nothing, so its text is read like any other (cases fm-closed-head, fm-unclosed-head,
+end tag that crosses another mark leaves it on after it (cases fm-crossed, fm-crossed-goes-on), and a comment, a doctype, and a script, style, head or title that an end tag closes are hidden, with everything
+in it, and so are a `<template>`, a `<noscript>`, and an element marked `hidden` or styled `display:none` or
+`visibility:hidden`, as the text tests drop them; one that is never closed hides nothing, so its text is read like any other (cases fm-closed-head, fm-unclosed-head,
 fm-head-bare-text). Markdown is a vendor's output, and the harness turns it into html before any test
 reads it, so `**x**` and `<strong>x</strong>` are the same marks (case fm-markdown); markdown markers written into an html
 output are text, not marks (case fm-raw-markdown), and an html tag inside the markdown is read as html (case
 fm-markdown-html). Markdown has no superscript or subscript and no single-tilde
-strikethrough, so a markdown-only output cannot carry them. Not marks: a heading or a table heading (drawn bold),
-`<mark>`, a link, a class, a Unicode superscript, mathematical bold letters, and LaTeX other than a script (cases fm-heading, fm-th,
-fm-mark-element, fm-link, fm-class, fm-unicode-sup, fm-math-bold-letters, fm-latex-not-bold). A subscript or superscript
+strikethrough, so a markdown-only output cannot carry them. Not marks: a heading or a table heading (drawn bold), `<mark>`, a link, a class, and LaTeX other than a script
+or a style command (cases fm-heading, fm-th, fm-mark-element, fm-link, fm-class, fm-latex-frac). A subscript or superscript
 written inside inline or display maths (`$..$`, `$$..$$`, `\(..\)`, `\[..\]`) is the `sub` or `sup` mark on that text, with the
 base before it plain: `$V_1$`, `$V_{1}$` and `\(V_1\)` read as `V<sub>1</sub>`, `$\mathrm{LC}_{50}$` as `LC<sub>50</sub>` and
 `$x^{2}$` as `x<sup>2</sup>`; a script is one character, one command or a braced group of those, and `\mathrm`, `\text` and similar groups
@@ -68,9 +73,34 @@ the like, `\left` and `\right` (case fm-latex-times). A span with a command that
 `absent` test fails on one (case fm-latex-sub-absent). Maths in `<code>`, `<pre>`, `<kbd>` or `<samp>` (inline code and
 fences in markdown too) is not read. A script read from maths is evidence for an absent `sub` or `sup` test only: the output
 must show a mark somewhere before a negative test can pass, and `$x_1$` is no mark for an absent bold, italic, underline or
-strike test (case fm-latex-absent-bold). The other ways to write a script (Unicode `₂` `²`, `\textsubscript`,
-`\textsuperscript`) are still not marks: that is the reader's standing rule for Unicode, and an output can write HTML or
-maths. Text inside `<math>` carries no
+strike test (case fm-latex-absent-bold). A raised or lowered character is one form however it is
+written (one form: glyph = `<sup>` = math script): a Unicode superscript or subscript glyph (`²`, `₂`,
+`⁻¹`, `ᵗʰ`, `⁽¹⁾`) carries the `sup` or `sub` mark exactly as `<sup>` and `<sub>` do, and its letter or digit is compared as
+its base character (`²` is `2`; cases fm-unicode-sup, fm-unicode-sub); so does the text of a `<math>` element that holds a
+script, read as the maths it holds (case fm-math-element-sup). Forms mix inside one span (`¹<sup>2</sup>` is all
+superscript, case fm-glyph-mixed), a plain digit is not raised (case fm-glyph-plain-digit), a glyph of the
+other script is not the mark asked (case fm-glyph-sub-for-sup), a glyph or a maths script on the neighbour runs onto it as
+a `<sup>` does (case fm-glyph-neighbour), and an `absent` test fails on a glyph or a maths script as on `<sup>` (cases
+fm-glyph-absent, fm-latex-sup-absent). A glyph read this way is evidence for an absent `sub` or `sup` test only, as a maths
+script is. `™` and `℠` are not raised letters, and a glyph whose base is not ASCII is not read. `\textsubscript` and
+`\textsuperscript` are still not marks. A styled letter is the mark its style is, by the same law (one form: styled
+letter = element = LaTeX command): a Mathematical Alphanumeric letter or digit in bold (`𝐭𝐨𝐭𝐚𝐥`,
+and the sans-serif, script and fraktur bold forms) is bold, in italic (`𝑡𝑜𝑡𝑎𝑙`) italic, in bold italic both, and the span is
+read as the base letters (cases fm-math-bold-letters, fm-math-italic-letters, fm-math-bold-italic-letters,
+fm-math-sans-bold-letters); the other styles (script, fraktur, double-struck, monospace) are no mark. In maths
+(`$..$`, `\(..\)`, as above), `\mathbf`, `\textbf` and `\boldsymbol` make bold, `\mathit`, `\textit` and `\emph` italic,
+`\underline` underline, and `\sout` and `\st` strikethrough, on the text of their group, with the text around it plain; a span
+of such commands needs no script (cases fm-latex-bold, fm-latex-textbf, fm-latex-italic, fm-latex-underline,
+fm-latex-strike); `\mathrm`, `\text` and the other groups make no mark, and a span of them with no script is left as
+written. A mark made this way is a mark for an absent test, as `<b>` is, and runs onto the
+neighbour as it does (cases fm-math-bold-absent, fm-latex-bold-absent, fm-math-bold-neighbour, fm-latex-bold-neighbour,
+fm-math-italic-not-bold). A combining stroke overlay (U+0336, U+0335) after a letter is strikethrough on it, and a combining
+low line (U+0332) is underline (cases fm-overlay-strike, fm-overlay-short-strike, fm-overlay-underline,
+fm-overlay-wrong-mark, fm-overlay-absent, fm-overlay-neighbour); every other test reads the plain letters
+(cases text-overlay-strike, text-overlay-short-strike, text-overlay-underline in [present-text](present-text.md)). `\textbf`
+and the like outside maths are text, as they are for the text tests. `<math><b>x</b></math>` (a tag inside `<math>`) is
+unchanged: its text carries no mark (case fm-in-math), since a mark here comes from the output's own writing of the style,
+not from an element inside maths markup. Other text inside `<math>` carries no
 mark, and nothing in a script, a comment or the head is read (cases fm-in-math, fm-hidden); code is read like any
 other text (case fm-in-code).
 
@@ -108,6 +138,19 @@ other text (case fm-in-code).
 | P | a neighbouring word marked too | bold on `total`, context `the total due` | `the <b>total due</b>` | fail: `['bold'] runs onto the text around the span` | `fm-neighbour` |
 | P | a negative test on an output that has no mark anywhere: nothing shows it could have written one | not bold on `total`, context `the total due` | `the total due` | fail: `the output has no marks at all, so it cannot show that a mark is absent` | `fm-neg-no-marks` |
 | I | `<ins>` is underlined | underline on `total`, context `the total due` | `the <ins>total</ins> due` | pass | `fm-ins` |
+| I | `<ins>` is an insertion | inserted on `total`, context `the total due` | `the <ins>total</ins> due` | pass | `fm-inserted` |
+| I | `<ins>` is an insertion and underlined | inserted + underline on `total`, context `the total due` | `the <ins>total</ins> due` | pass | `fm-ins-both` |
+| I | `text-decoration: none` takes off the underline of `<ins>`, not the insertion | inserted on `total`, context `the total due` | `the <ins style="text-decoration:none">total</ins> due` | pass | `fm-ins-none` |
+| P | `<u>` is underlined, not inserted | inserted on `total`, context `the total due` | `the <u>total</u> due` | fail: `the span lacks ['inserted']` | `fm-inserted-u` |
+| P | a raised word is not inserted | inserted on `total`, context `the total due` | `the <sup>total</sup> due` | fail: `the span lacks ['inserted']` | `fm-inserted-sup` |
+| P | a caret written before the word is no mark | inserted on `total`, context `the total due` | `<p>^ the total due</p><p><ins>x</ins></p>` | fail: `the span lacks ['inserted']` | `fm-inserted-caret` |
+| P | `<del>` is a deletion, not an insertion | inserted on `total`, context `the total due` | `the <del>total</del> due` | fail: `the span lacks ['inserted']` | `fm-inserted-del` |
+| P | an underline style is not inserted | inserted on `total`, context `the total due` | `the <span style="text-decoration:underline">total</span> due` | fail: `the span lacks ['inserted']` | `fm-inserted-style` |
+| I | a negative test for inserted, the span underlined by `<u>` | not inserted on `total`, context `the total due` | `the <u>total</u> due` | pass | `fm-neg-inserted-u` |
+| P | a negative test for inserted, the span in `<ins>` | not inserted on `total`, context `the total due` | `the <ins>total</ins> due` | fail: `the span carries ['inserted']` | `fm-neg-inserted` |
+| P | an `<ins>` drawn with no underline is no evidence of marks for an absent-bold test, as before `inserted` existed | not bold on `total`, context `the total due` | `<p>the <ins style="text-decoration:none">total</ins> due</p>` | fail: `the output has no marks at all, so it cannot show that a mark is absent` | `fm-neg-ins-none-bold` |
+| P | the same for an absent-underline test, with the `<ins>` elsewhere | not underline on `total`, context `the total due` | `<p>the total due</p><p><ins style="text-decoration:none">x</ins></p>` | fail: `the output has no marks at all, so it cannot show that a mark is absent` | `fm-neg-ins-none-underline` |
+| I | any mark is evidence for an absent-inserted test | not inserted on `total`, context `the total due` | `<p>the total due</p><p><b>x</b></p>` | pass | `fm-neg-inserted-evidence` |
 | I | the mark takes in the comma after the span | bold on `total`, context `the total, due` | `the <b>total,</b> due` | pass | `fm-punct-inside` |
 | I | the mark stops before the comma after the span | bold on `total`, context `the total, due` | `the <b>total</b>, due` | pass | `fm-punct-outside` |
 | I | a marked word two words away is not the span's neighbour | bold on `total`, context `the old total due` | `<b>the</b> old <b>total</b> due` | pass | `fm-far-neighbour` |
@@ -135,9 +178,23 @@ other text (case fm-in-code).
 | P | `<mark>` is not a mark here | bold on `total`, context `the total due` | `the <mark>total</mark> due` | fail: `the span lacks ['bold']` | `fm-mark-element` |
 | P | a link is drawn underlined but is not a mark | underline on `total`, context `the total due` | `the <a href='#'>total</a> due` | fail: `the span lacks ['underline']` | `fm-link` |
 | P | markdown markers written into an html output | bold on `total`, context `the total due` | `the **total** due` | fail: `the context is not in the output` | `fm-raw-markdown` |
-| P | mathematical bold letters read as the letters, not as a mark | bold on `total`, context `the total due` | `the 𝐭𝐨𝐭𝐚𝐥 due` | fail: `the span lacks ['bold']` | `fm-math-bold-letters` |
-| P | a Unicode superscript is not `<sup>` | sup on `2`, context `x2 + 1` | `x² + 1` | fail: `the span lacks ['sup']` | `fm-unicode-sup` |
+| I | mathematical bold letters are bold, read as the letters | bold on `total`, context `the total due` | `the 𝐭𝐨𝐭𝐚𝐥 due` | pass | `fm-math-bold-letters` |
+| I | mathematical italic letters are italic | italic on `total`, context `the total due` | `the 𝑡𝑜𝑡𝑎𝑙 due` | pass | `fm-math-italic-letters` |
+| I | mathematical bold italic letters are both | bold + italic on `total`, context `the total due` | `the 𝒕𝒐𝒕𝒂𝒍 due` | pass | `fm-math-bold-italic-letters` |
+| I | mathematical sans-serif bold letters are bold | bold on `total`, context `the total due` | `the 𝘁𝗼𝘁𝗮𝗹 due` | pass | `fm-math-sans-bold-letters` |
+| P | mathematical italic letters are not bold | bold on `total`, context `the total due` | `the 𝑡𝑜𝑡𝑎𝑙 due` | fail: `the span lacks ['bold']` | `fm-math-italic-not-bold` |
+| P | an absent-bold test fails on mathematical bold letters | not bold on `total`, context `the total due` | `the 𝐭𝐨𝐭𝐚𝐥 due` | fail: `the span carries ['bold']` | `fm-math-bold-absent` |
+| P | mathematical bold letters on the neighbour run onto the span | bold on `total`, context `the total due` | `the <b>total</b> 𝐝𝐮𝐞` | fail: `['bold'] runs onto the text around the span` | `fm-math-bold-neighbour` |
+| I | a Unicode superscript is `<sup>` | sup on `2`, context `x2 + 1` | `x² + 1` | pass | `fm-unicode-sup` |
+| I | a Unicode subscript is `<sub>` | sub on `2`, context `H2O` | `H₂O` | pass | `fm-unicode-sub` |
+| I | a glyph and `<sup>` in one span are one superscript | sup on `12`, context `x12 + 1` | `x¹<sup>2</sup> + 1` | pass | `fm-glyph-mixed` |
+| P | a plain digit is no superscript | sup on `2`, context `x2 + 1` | `x2 + 1` | fail: `the span lacks ['sup']` | `fm-glyph-plain-digit` |
+| P | a subscript glyph where a superscript is asked | sup on `2`, context `x2 + 1` | `x₂ + 1` | fail: `the span lacks ['sup']` | `fm-glyph-sub-for-sup` |
+| P | a glyph on the neighbour runs onto the text around the span | sup on `2`, context `x23 + 1` | `x<sup>2</sup>³ + 1` | fail: `['sup'] runs onto the text around the span` | `fm-glyph-neighbour` |
+| P | an absent-superscript test fails on a glyph | not sup on `2`, context `x2 + 1` | `x² + 1` | fail: `the span carries ['sup']` | `fm-glyph-absent` |
 | I | a superscript written in maths is a superscript | sup on `2`, context `x2 + 1` | `$x^{2}$ + 1` | pass | `fm-latex-sup` |
+| P | an absent-superscript test fails on a maths superscript | not sup on `2`, context `x2 + 1` | `$x^{2}$ + 1` | fail: `the span carries ['sup']` | `fm-latex-sup-absent` |
+| I | a script in a `<math>` element is a superscript | sup on `2`, context `x2 + 1` | `<math>x^{2}</math> + 1` | pass | `fm-math-element-sup` |
 | I | a subscript written in inline maths is a subscript | sub on `1`, context `the volume V1 was` | `the volume $V_1$ was` | pass | `fm-latex-sub` |
 | I | the same in `\(..\)`, with braces | sub on `1`, context `the volume V1 was` | `the volume \(V_{1}\) was` | pass | `fm-latex-sub-paren` |
 | I | a `\mathrm` base is plain context | sub on `50`, context `LC50` | `$\mathrm{LC}_{50}$` | pass | `fm-latex-sub-mathrm` |
@@ -146,7 +203,19 @@ other text (case fm-in-code).
 | I | a command with no argument is a symbol and the script after it is read | sup on `-3`, context `1.5×10-3 m` | `$1.5 \times 10^{-3}$ m` | pass | `fm-latex-times` |
 | P | maths is no mark for an absent-bold test | not bold on `total`, context `the total due` | `<p>the total due</p><p>$x_1$</p>` | fail: `the output has no marks at all, so it cannot show that a mark is absent` | `fm-latex-absent-bold` |
 | P | `\frac` makes no script | sub on `1`, context `x1` | `$\frac{x}{y}_1$` | fail: `the context is not in the output` | `fm-latex-frac` |
-| P | maths does not make bold | bold on `total`, context `the total due` | `the $\mathbf{total}$ due` | fail: `the context is not in the output` | `fm-latex-not-bold` |
+| I | a combining long stroke overlay is strikethrough | strike on `total`, context `the total due` | `the t̶o̶t̶a̶l̶ due` | pass | `fm-overlay-strike` |
+| I | a combining short stroke overlay is strikethrough | strike on `total`, context `the total due` | `the t̵o̵t̵a̵l̵ due` | pass | `fm-overlay-short-strike` |
+| I | a combining low line is underline | underline on `total`, context `the total due` | `the t̲o̲t̲a̲l̲ due` | pass | `fm-overlay-underline` |
+| P | a stroke overlay is not underline | underline on `total`, context `the total due` | `the t̶o̶t̶a̶l̶ due` | fail: `the span lacks ['underline']` | `fm-overlay-wrong-mark` |
+| P | an absent-strike test fails on a stroke overlay | not strike on `total`, context `the total due` | `the t̶o̶t̶a̶l̶ due` | fail: `the span carries ['strike']` | `fm-overlay-absent` |
+| P | an overlay on the next word runs onto the span | strike on `total`, context `the total due` | `the <s>total</s> d̶u̶e̶` | fail: `['strike'] runs onto the text around the span` | `fm-overlay-neighbour` |
+| I | `\mathbf` in maths is bold | bold on `total`, context `the total due` | `the $\mathbf{total}$ due` | pass | `fm-latex-bold` |
+| I | `\textbf` and `\boldsymbol` in maths are bold | bold on `total`, context `the total due` | `the $\boldsymbol{total}$ due` | pass | `fm-latex-textbf` |
+| I | `\mathit`, `\textit` and `\emph` in maths are italic | italic on `total`, context `the total due` | `the $\emph{total}$ due` | pass | `fm-latex-italic` |
+| I | `\underline` in maths is underlined | underline on `total`, context `the total due` | `the $\underline{total}$ due` | pass | `fm-latex-underline` |
+| I | `\sout` in maths is struck through | strike on `total`, context `the total due` | `the $\sout{total}$ due` | pass | `fm-latex-strike` |
+| P | an absent-bold test fails on `\mathbf` | not bold on `total`, context `the total due` | `the $\mathbf{total}$ due` | fail: `the span carries ['bold']` | `fm-latex-bold-absent` |
+| P | a bold run in maths that takes in the neighbour runs onto the span | bold on `total`, context `the total due` | `$\mathbf{the total} due$` | fail: `['bold'] runs onto the text around the span` | `fm-latex-bold-neighbour` |
 | P | a mark inside `<math>` is not read | bold on `total`, context `the total due` | `the <math><b>total</b></math> due` | fail: `the span lacks ['bold']` | `fm-in-math` |
 | I | a mark inside `<code>` is read like any other | bold on `total`, context `the total due` | `the <code><b>total</b></code> due` | pass | `fm-in-code` |
 | P | a mark inside a script is not on the page | bold on `total`, context `the total due` | `the <script><b>total</b></script> due` | fail: `the context is not in the output` | `fm-hidden` |
@@ -170,8 +239,6 @@ other text (case fm-in-code).
 - **Case is not compared**: a case error on the span is the exact-text tests' business (case fm-case-blind).
 - **A second copy** of the phrase elsewhere on the page can carry the mark for a positive test (case fm-a-copy).
 
-## What it cannot do
-
 - A word broken at a line end is not joined, so a span a system hyphenates fails with "the context is not in the output"
   (case fm-hyphen-break). A character form that spans two runs (a combining accent, two apostrophes that fold to a
   quotation mark, an arrow written in two characters) is read as written when a mark boundary falls inside it
@@ -180,5 +247,11 @@ other text (case fm-in-code).
 - A mark is read from the output, not from the page: the gold says what the page prints, and a test whose page does not
   print it is wrong (the datasets check this against the pages' fonts, not this scorer).
 
+## Failure message
+
 The why reads `the span lacks ['bold']`, `['bold'] runs onto the text around the span`, `the span carries ['bold']`,
 `the context is not in the output` or `the output has no marks at all, so it cannot show that a mark is absent`.
+
+## See also
+
+[list_markers.md](list_markers.md), [code_block.md](code_block.md), [README.md](README.md#what-the-tests-cannot-see).

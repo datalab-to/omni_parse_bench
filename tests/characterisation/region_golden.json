@@ -1,0 +1,154 @@
+{
+ "anchor_spaced_wrap/all": [
+  false,
+  "start 'self aware' not found whole, at a word edge"
+ ],
+ "blank/all": [
+  true,
+  ""
+ ],
+ "both_none/all": [
+  true,
+  ""
+ ],
+ "both_none_empty/all": [
+  true,
+  ""
+ ],
+ "bullets/all": [
+  true,
+  ""
+ ],
+ "content/all": [
+  true,
+  ""
+ ],
+ "content_case/all": [
+  false,
+  "between 'Date of birth:' and 'Place of birth:' holds '1 may' where the gold has '1 May' (max_diffs 0)"
+ ],
+ "content_edit/all": [
+  true,
+  ""
+ ],
+ "content_long/all": [
+  false,
+  "between 'Date of birth:' and 'Place of birth:' holds '1 May 1985 in Rome' where the gold has '1 May' (max_diffs 2)"
+ ],
+ "dots/all": [
+  true,
+  ""
+ ],
+ "dots_only_page/all": [
+  false,
+  "the page holds '. . .' where the gold has nothing (max_diffs 0)"
+ ],
+ "ellipsis_anchor/all": [
+  true,
+  ""
+ ],
+ "end_before_start/all": [
+  false,
+  "no end 'Place of birth:' after start 'Date of birth:'"
+ ],
+ "end_missing_page/all": [
+  true,
+  ""
+ ],
+ "end_none/all": [
+  true,
+  ""
+ ],
+ "end_not_found/all": [
+  false,
+  "end 'Place of birth:' not found whole, at a word edge"
+ ],
+ "filled/all": [
+  false,
+  "between 'Date of birth:' and 'Place of birth:' holds 'N/A' where the gold has nothing (max_diffs 0)"
+ ],
+ "longer_end/all": [
+  true,
+  ""
+ ],
+ "longer_start/all": [
+  true,
+  ""
+ ],
+ "math/all": [
+  true,
+  ""
+ ],
+ "math_alt/all": [
+  false,
+  "between 'Eq:' and 'End:' holds 'x2' where the gold has 'x2' (max_diffs 0)"
+ ],
+ "nested/all": [
+  true,
+  ""
+ ],
+ "no_end/all": [
+  false,
+  "end 'Place of birth:' not found whole, at a word edge"
+ ],
+ "nul/all": [
+  false,
+  "after 'End:' to the page end holds 'x' where the gold has nothing (max_diffs 0)"
+ ],
+ "qty_cut/all": [
+  true,
+  ""
+ ],
+ "qty_cut_end/all": [
+  true,
+  ""
+ ],
+ "reopened/all": [
+  false,
+  "copy 1 of 2: start 'Date of birth:' opened again before an end 'Place of birth:'"
+ ],
+ "start_missing/all": [
+  false,
+  "start 'Date of birth:' not found whole, at a word edge"
+ ],
+ "start_none/all": [
+  true,
+  ""
+ ],
+ "table/all": [
+  true,
+  ""
+ ],
+ "three_copies/all": [
+  false,
+  "copy 2 of 3: between 'Date of birth:' and 'Place of birth:' holds '2' where the gold has '1' (max_diffs 0) (and 1 more)"
+ ],
+ "two_copies/all": [
+  false,
+  "copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds nothing where the gold has '1 May' (max_diffs 0)"
+ ],
+ "underscore_word/all": [
+  true,
+  ""
+ ],
+ "underscores/all": [
+  false,
+  "between 'Date:' and 'End:' holds '//' where the gold has nothing (max_diffs 0)"
+ ],
+ "unicode/all": [
+  true,
+  ""
+ ],
+ "word_edge/all": [
+  false,
+  "start 'Name:' not found whole, at a word edge"
+ ],
+ "wrap/all": [
+  true,
+  ""
+ ],
+ "wrap_kept/all": [
+  true,
+  ""
+ ]
+}

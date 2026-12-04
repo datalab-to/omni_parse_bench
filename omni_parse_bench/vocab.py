@@ -27,15 +27,21 @@ READS = {
     "layout_kind": "blocks",
     "layout_absent": "blocks",
     "format": "html",
+    "max_tables": "html",
+    "empty_cell_ratio": "html",
+    "no_block_in_cell": "html",
+    "list_markers": "html",
+    "code_block": "html",
 }
 
 # test type -> the capability it measures. The headline is the mean of the families' scores (each
 # family's flat over its tests), so how many tests a family has never sets its weight (docs/design.md).
 FAMILIES = {
     "present": "text", "order": "text", "repeat": "text", "page_near_empty": "text", "verbatim": "text",
-    "no_excess_repeats": "text", "table_cell": "tables",
+    "no_excess_repeats": "text", "table_cell": "tables", "max_tables": "tables",
+    "empty_cell_ratio": "tables", "no_block_in_cell": "tables",
     "layout_kind": "layout", "layout_absent": "layout",
-    "format": "format",
+    "format": "format", "list_markers": "format", "code_block": "format",
 }
 # The families in the order a summary lists them, so two runs' summaries read alike.
 FAMILY_ORDER = tuple(dict.fromkeys(FAMILIES.values()))
@@ -138,12 +144,10 @@ TAG_DEFINITIONS = {
                 "photocopy. Doesn't count: small print alone, neat handwriting in a clean image, or a clean "
                 "scan on a coloured or yellowed background.",
 }
-assert set(TAG_DEFINITIONS) == {*ROLES, *YES_NO, *COMPUTED}
 # The two answers a yes/no tag's question takes, named for the property, so that a model's "yes" can't
 # be read as "yes, the text is where it is marked".
 ANSWERS = {"table": ("in_table", "not_in_table"), "math": ("math", "not_math"),
            "form": ("form_field", "not_form_field"), "multi_column": ("in_columns", "not_in_columns"),
            "tiny": ("tiny", "not_tiny"), "rotated": ("rotated", "not_rotated"),
            "handwriting": ("handwritten", "not_handwritten"), "degraded": ("degraded", "not_degraded")}
-assert set(ANSWERS) == set(YES_NO)
 

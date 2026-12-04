@@ -1,14 +1,16 @@
 # `page_near_empty`
 
-**Asks:** a page that holds nothing a reader would transcribe yields at most N non-space characters. Family
-text; reads `html`. It is the test for a model that invents text on a blank page. The published dataset holds
-no tests of this type yet.
+**Asks:** a page that holds nothing a reader would transcribe yields at most N non-space characters. It is the test for a model that invents text on a blank page.
+
+Family: text. Reads: `html`. Tests in the dataset: 0.
+
+## How it reads
 
 The test counts every character of the text view that is not white space, without image descriptions, and passes
 when the count is at most `max_chars` (0 or more, set per test). Invisible format characters (a zero-width
 space, a byte-order mark, a soft hyphen) are not counted, and nor are the marks the text view writes for an element
 that holds nothing: an empty `<math>`, an `<li>` whose source holds only white-space characters and a hidden input (cases ne-invisible, ne-empty-math,
-ne-empty-item, ne-hidden-input). A list item with text keeps its number, as it does everywhere in the text view
+ne-empty-item, ne-hidden-input). An ordered list item gets no number, as everywhere in the text view, so only its text counts
 (case ne-item-number). It has no gold text, no args and no edit budget.
 It does not fold: case, punctuation and symbols all count.
 
@@ -28,7 +30,7 @@ It does not fold: case, punctuation and symbols all count.
 | I | an empty math element | at most 0 | `<math></math>` | pass | `ne-empty-math` |
 | I | an `<li>` whose source holds only white-space characters (an entity, a `<br>` or a comment inside it still counts its number) | at most 0 | `<ol><li></li></ol>` | pass | `ne-empty-item` |
 | I | a hidden input | at most 0 | `<input type=hidden value=v>` | pass | `ne-hidden-input` |
-| P | a list item is text, with its number | at most 0 | `<ol><li>x</li></ol>` | fail: `3 non-space characters (limit 0)` | `ne-item-number` |
+| P | an ordered list item is text, without its number | at most 0 | `<ol><li>x</li></ol>` | fail: `1 non-space characters (limit 0)` | `ne-item-number` |
 | P | a transcribed line | at most 0 | `Total due` | fail: `8 non-space characters (limit 0)` | `ne-text` |
 | P | text in a table cell | at most 0 | `<table><tr><td>5</td></tr></table>` | fail: `1 non-space characters (limit 0)` | `ne-cell` |
 <!-- /cases -->
@@ -41,4 +43,10 @@ It does not fold: case, punctuation and symbols all count.
   ne-image-only).
 - **Image descriptions never count**, so a model cannot fail by describing a stamp (case ne-alt).
 
+## Failure message
+
 The why reads `N non-space characters (limit M)`.
+
+## See also
+
+[layout_absent.md](layout_absent.md), [README.md](README.md#empty-output).

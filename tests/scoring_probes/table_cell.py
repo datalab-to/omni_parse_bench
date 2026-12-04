@@ -13,6 +13,10 @@ FIXTURES = {
     "table-c": "<table><tr><th>A</th><th>B</th></tr><tr><td colspan=2>Cohort 1</td></tr>\n"
                "<tr><td rowspan=2>Male</td><td>5</td></tr><tr><td>6</td></tr></table>",
 }
+SPAN3 = ('<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr>'
+         '<tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>')
+SPAN4 = ('<table><tr><th></th><th>Male</th><th colspan="3">Analysis</th></tr><tr><th></th><th></th><th>chi2</th><th>df</th>'
+         '<th>P-value</th></tr><tr><td>Living status</td><td colspan="4">13.9<br>1<br>&lt; 0.001</td></tr></table>')
 A, B, C = (FIXTURES[k].replace("\n", "") for k in ("table-a", "table-b", "table-c"))
 
 
@@ -29,11 +33,14 @@ TABLES = [
         "cell-ignored",
         cell("cell-match", "I", "the cell as printed", "1,240", A, show=show("A")),
         cell("cell-case", "I", "letter case", "TOTAL", A, show=show("A")),
-        cell("cell-spacing", "I", "spacing", "1: 1", "<table><tr><td>1:1</td></tr></table>"),
         cell("cell-bold", "I", "bold tags", "1,240", a("1,240", "<b>1,240</b>"), show=show("A", "1,240", "<b>1,240</b>")),
         cell("cell-alt-beside", "I", "an image description beside the text", "1,240", a("1,240", "1,240<img alt='icon'>"), show=show("A", "1,240", "1,240<img alt='icon'>")),
-        cell("cell-alt-only", "I", "an image alone reads as its description", "chart", a("1,240", "<img alt='chart'>"), show=show("A", "1,240", "<img alt='chart'>")),
         cell("cell-line", "I", "one line of a cell (`<br>`)", "2024-01", "<table><tr><td>2024-01<br>2024-02</td></tr></table>"),
+        cell("cell-paragraphs", "I", "one line of a cell made of `<p>`", "2024-01", "<table><tr><td><p>2024-01</p><p>2024-02</p></td></tr></table>"),
+        cell("cell-list-line", "I", "one line of a cell made of `<li>`", "Medical assistant (7)", "<table><tr><td><ul><li>Medical assistant (7)</li><li>Medical technician (1)</li></ul></td></tr></table>"),
+        cell("cell-div-line", "I", "one line of a cell made of `<div>`", "Medical technician (1)", "<table><tr><td><div>Medical assistant (7)</div><div>Medical technician (1)</div></td></tr></table>"),
+        cell("cell-math-quantity", "I", "a math span is read as it renders", "Y = 0.26x + 84.30", "<table><tr><td>$Y = 0.26x + 84.30$</td></tr></table>"),
+        cell("cell-math-spaced-digits", "I", "in math the blanks between digits do not render", "90.8 ± 2.0 (86.3–93.7)", "<table><tr><td>$$9 0 . 8 \\pm 2 . 0 \\left( 8 6 . 3 - 9 3 . 7 \\right)$$</td></tr></table>"),
         cell("cell-second-table", "I", "a later table holds it", "1,240", "<table><tr><td>x</td></tr></table>" + A, show="a one-cell table, then A"),
         cell("cell-line-hyphen", "I", "a word broken at a line end", "developers", "<table><tr><td>develop- ers</td></tr></table>"),
         cell("cell-up", "I", "the cell above", "1,300", A, up="1,240", show=show("A")),
@@ -45,16 +52,25 @@ TABLES = [
         cell("cell-top-heading-outer", "I", "any heading cell above, not only the nearest", "5", "<table><tr><th>Outer</th></tr><tr><th>Inner</th></tr><tr><td>5</td></tr></table>", top_heading="Outer"),
         cell("cell-headings-merged", "I", "a merged heading over the column", "5", B, headings=["Group", "A"], show=show("B")),
         cell("cell-headings-beside", "I", "a heading written once beside an empty cell", "6", B.replace("<th colspan=2>Group</th>", "<th>Group</th><th></th>"), headings=["Group", "B"], show=show("B", "<th colspan=2>Group</th>", "<th>Group</th><th></th>")),
+        cell("cell-span-lines-per-column", "I", "a cell of k lines spanning k columns has line i under column i", "1", SPAN3, headings=["Analysis", "df"]),
+        cell("cell-span-lines-whole-span", "I", "a line of a spanning cell is under the heading that covers the whole span", "13.9", SPAN3, headings=["Analysis"]),
+        cell("cell-span-lines-other-column", "P", "a line of a spanning cell under another column than its own", "13.9", SPAN3, headings=["Analysis", "df"]),
+        cell("cell-span-lines-too-many", "P", "a spanning cell with more lines than columns is under no single column", "13.9", SPAN4, headings=["Analysis", "P-value"]),
+        cell("cell-locator-blanks", "I", "blanks of a relation text dropped: a heading, section, row group or neighbour only locates the cell", "5", "<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>", headings=["Sample size b"]),
+        cell("cell-locator-blanks-added", "I", "blanks of a relation text added", "5", "<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>", up="Sample sizeb"),
+        cell("cell-locator-raised-digit", "I", "a raised digit glued to a heading word is the gold's digit there", "5", "<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>", headings=["Alleles (bp) 1"]),
+        cell("cell-locator-leader", "I", "a leader run of three dots ending a relation text is layout", "5", "<table><tr><td>Hettinger...</td><td>5</td></tr></table>", left_heading="Hettinger"),
+        cell("cell-interior-leader", "I", "a leader run between two words of a cell is the gold's blank", "Line Regulation", "<table><tr><td>Line ..... Regulation</td></tr></table>"),
         cell("cell-section", "I", "the section row above", "6", C, section="Cohort 1", show=show("C")),
         cell("cell-section-then-data", "I", "a data row that repeats a value does not hide the section above it", "6", C.replace("<td colspan=2>Cohort 1</td>", "<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>"), section="Cohort 1", show=show("C", "<td colspan=2>Cohort 1</td>", "<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>")),
         cell("cell-letter-with-number", "I", "a letter edit beside a number", "Total 1,240", "<table><tr><td>Totel 1,240</td></tr></table>", md=1),
         cell("cell-section-repeated", "I", "a section label written in each cell of its row, not merged", "6", C.replace("<td colspan=2>Cohort 1</td>", "<td>Cohort 1</td><td>Cohort 1</td>"), section="Cohort 1", show=show("C", "<td colspan=2>Cohort 1</td>", "<td>Cohort 1</td><td>Cohort 1</td>")),
         cell("cell-row-group", "I", "a row-spanning cell to the left", "6", C, row_groups=["Male"], show=show("C")),
+        cell("cell-sup", "I", "a footnote marker in the cell is free (law: marks_free)", "1,240", a("1,240", "1,240<sup>a</sup>"), show=show("A", "1,240", "1,240<sup>a</sup>")),
+        cell("cell-bracket", "I", "a bracketed footnote marker is free (law: marks_free)", "1,240", a("1,240", "1,240 [1]"), show=show("A", "1,240", "1,240 [1]")),
     ),
     table(
         "cell-blind",
-        cell("cell-insertions", "B", "extra characters cost half", "abcdefghij", "<table><tr><td>abcdefghijkl</td></tr></table>", md=1),
-        cell("cell-short", "B", "a short gold with an edit to spend", "ab", "<table><tr><td>abcd</td></tr></table>", md=1),
         cell("cell-dir-rtl", "B", "`dir=rtl` changes nothing: roles follow the html's order", "5", "<table dir='rtl'><tr><th>A</th><td>5</td></tr></table>", left_heading="A"),
         cell("cell-any-table", "B", "a gold with no relations: any cell of any table", "2024", A, show=show("A")),
         cell("cell-section-repeated-value", "B", "a test naming the repeated value reads its row as the section: `Yes` passes", "6", C.replace("<td colspan=2>Cohort 1</td>", "<td>Yes</td><td>Yes</td>"), section="Yes", show=show("C", "<td colspan=2>Cohort 1</td>", "<td>Yes</td><td>Yes</td>")),
@@ -66,10 +82,9 @@ TABLES = [
         cell("cell-format", "P", "a dropped thousands separator", "1,240", a("1,240", "1240"), show=show("A", "1,240", "1240")),
         cell("cell-extra-text", "P", "extra text in the cell", "1,240", "<table><tr><td>1,240 (3.2)</td></tr></table>"),
         cell("cell-extra-decimal", "P", "an extra decimal", "5", "<table><tr><td>5.0</td></tr></table>"),
-        cell("cell-sup", "P", "a footnote marker in the cell", "1,240", a("1,240", "1,240<sup>a</sup>"), show=show("A", "1,240", "1,240<sup>a</sup>")),
-        cell("cell-bracket", "P", "a bracketed footnote marker", "1,240", a("1,240", "1,240 [1]"), show=show("A", "1,240", "1,240 [1]")),
         cell("cell-stars", "P", "markdown stars printed in html", "1,240", a("1,240", "**1,240**"), show=show("A", "1,240", "**1,240**")),
-        cell("cell-paragraphs", "P", "lines as `<p>`, not `<br>`", "2024-01", "<table><tr><td><p>2024-01</p><p>2024-02</p></td></tr></table>"),
+        cell("cell-math-digit", "P", "a different digit in a math span", "90.8", "<table><tr><td>$9 1 . 8$</td></tr></table>"),
+        cell("cell-list-line-other", "P", "a text that is none of the list's lines", "Medical (7)", "<table><tr><td><ul><li>Medical assistant (7)</li><li>Medical technician (1)</li></ul></td></tr></table>"),
         cell("cell-right-heading-wrong", "P", "a wrong right heading", "1,240", "<table><tr><td>1,240</td><th>Sum</th></tr></table>", right_heading="Total", why=True),
         cell("cell-rtl-page-order", "P", "a right-to-left row copied in page order", "1,240", "<table><tr><td>٣</td><td>1,240</td><th>المجموع</th></tr></table>", left_heading="المجموع", why=True),
         cell("cell-heading-self", "I", "a heading cell with no other heading on its walk reads the cell at the edge", "Male", "<table><tr><th>Male</th><td>5</td></tr></table>", right_heading="5"),
@@ -100,6 +115,18 @@ TABLES = [
         cell("cell-row-group-wrong", "P", "a wrong row group", "6", C, row_groups=["Female"], show=show("C"), why=True),
         cell("cell-no-table", "P", "pipes in a paragraph are not a table", "1,240", "<p>| 2024 | 1,240 |</p>", why=True),
         cell("cell-compound", "I", "hyphenated compound broken at a line end", "self-aware", "<table><tr><td>self- aware</td></tr></table>"),
+        cell("cell-alt-only", "P", "an image alone is an empty cell: alt text is not page text (law: alt_text_out)", "chart", a("1,240", "<img alt='chart'>"), show=show("A", "1,240", "<img alt='chart'>")),
+        cell("cell-insertions", "P", "each extra character costs a whole edit (law: N1)", "abcdefghij", "<table><tr><td>abcdefghijkl</td></tr></table>", md=1),
+        cell("cell-short", "P", "a short gold: two extra characters are two edits (law: N1)", "ab", "<table><tr><td>abcd</td></tr></table>", md=1),
+        cell("cell-locator-letter", "P", "a relation text with a changed letter: only blanks are free", "5", "<table><tr><td>R value</td></tr><tr><td>5</td></tr></table>", headings=["P value"], why=True),
+        cell("cell-locator-raised-other-digit", "P", "a raised digit that is another digit than the gold's heading digit fails", "5", "<table><tr><th>Alleles (bp)<sup>2</sup></th></tr><tr><td>5</td></tr></table>", headings=["Alleles (bp) 1"], why=True),
+        cell("cell-locator-two-dots", "P", "two dots ending a relation text still cost an edit", "5", "<table><tr><td>Hettinger..</td><td>5</td></tr></table>", left_heading="Hettinger", why=True),
+        cell("cell-locator-digit-gap", "P", "a blank between two digits of a relation text stays exact (law: digit_runs)", "5", "<table><tr><td>1020</td></tr><tr><td>5</td></tr></table>", headings=["10 20"], why=True),
+        cell("cell-locator-digit-letter", "I", "a blank between a number and its letters of a relation text is free too: `10 y` is `10y`", "5", "<table><tr><td>Stage 1Pre-Op</td></tr><tr><td>5</td></tr></table>", headings=["Stage 1 Pre-Op"]),
+        cell("cell-locator-digit-letter-added", "I", "a blank between a number and its letters added to a relation text", "5", "<table><tr><td>10 y</td></tr><tr><td>5</td></tr></table>", up="10y"),
+        cell("cell-pivot-blank", "P", "the cell itself keeps its blanks: only relation texts are free", "Sample size b", "<table><tr><td>Sample sizeb</td></tr></table>"),
+        cell("cell-spacing", "P", "a space dropped after a comma between two numbers: the comma splits them (law: digit_runs)", "1, 1", "<table><tr><td>1,1</td></tr></table>"),
+        cell("cell-colon-spacing", "I", "a space dropped after a colon between two numbers is free, as after a `;` (law: N3)", "1: 1", "<table><tr><td>1:1</td></tr></table>"),
     ),
 ]
 

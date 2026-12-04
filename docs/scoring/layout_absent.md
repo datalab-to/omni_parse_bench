@@ -1,9 +1,13 @@
 # `layout_absent`
 
-**Asks:** no layout block on the page has one of these labels. Family layout; reads `blocks`. It is the layout
+**Asks:** no layout block on the page has one of these labels. It is the layout
 test for a page that holds nothing a reader would mark up: a blank page, a plate's blank back, a page with only
 a folio or a stain, where a system that invents a heading, a table or an equation is wrong. The published
 dataset holds no tests of this type yet.
+
+Family: layout. Reads: `blocks`. Tests in the dataset: 0.
+
+## Gold example
 
 ```json
 {"test_type": "layout_absent", "output_type": "blocks", "derivation": "model_panel", "tags": [],
@@ -15,6 +19,8 @@ dataset holds no tests of this type yet.
 - `kinds`: the labels no block may carry, a non-empty list of distinct labels of `views.LABELS`. The loader
   refuses `text`: text on a page is `page_near_empty`'s to judge, and to `layout_kind` a `list` or `form` block
   is text too, so a ban on text would have to say whether it bans those.
+
+## How it reads
 
 **The rule.** The test fails when any block of the output, anywhere and of any size, carries a label in `kinds`,
 and passes otherwise. Labels are compared as written: the rule of `layout_kind` that a `list` or `form` block
@@ -78,10 +84,11 @@ What it penalizes:
   one label a system can be held to: leave out a page whose mark a reader could call a heading as well as page
   furniture (a large centered folio, a running title in capitals) or a caption as well as a figure (a stamp with
   a line of text). A faithful system that labels such a mark `heading` would fail.
-- **Pair it with `page_near_empty`** for the text on the page: this test allows text blocks. The loader requires
-  the pairing: a page with a `layout_absent` test and no `page_near_empty` test is refused, since an output with no
-  block at all fails `layout_absent` unless the page is blank. So on a loaded page the pairing makes the page blank by its gold,
-  and an empty block list passes there; the failing case (la-no-blocks) is the test run without that pairing.
+- **Pair it with `page_near_empty`** for the text on the page: this test allows text blocks. The loader does not
+  require the pairing, so `layout_absent` may stand alone: kinds `["table"]` on a text page is a 'no table block'
+  test. What the pairing decides is the empty output: an output with no block fails `layout_absent` (case
+  la-no-blocks) unless the page's gold holds a `page_near_empty` test, which makes the page blank, and then an empty
+  block list passes (case la-none). Add the pairing where the page is blank by its gold.
 
 ## Blind spots
 
@@ -89,5 +96,11 @@ What it penalizes:
 - **The text of an allowed block is not read** (case la-text-unread): an invented sentence in a text or furniture
   block is `page_near_empty`'s to fail.
 
+## Failure message
+
 The why reads `a <label> block at [x0, y0, x1, y1]: <text>`, the text cut at 60 characters, then `(and <n> more)`
 when more blocks are forbidden.
+
+## See also
+
+[layout_kind.md](layout_kind.md), [page_near_empty.md](page_near_empty.md), [README.md](README.md#empty-output).

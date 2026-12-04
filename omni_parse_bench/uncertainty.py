@@ -1,9 +1,12 @@
-"""Uncertainty for the scorer's summary: an interval on each score, and a paired comparison of two systems.
+"""Uncertainty for the scorer's summary: an interval on each score, a paired comparison of two systems, and
+whether a slice ranks systems reproducibly (`reliability`).
 
 A document's tests pass or fail together, so a score's uncertainty is that of a sample of documents, not of
-tests. Both functions resample documents (a cluster bootstrap): they draw the dataset's documents with
+tests. The interval and the paired comparison resample documents (a cluster bootstrap): they draw the
+dataset's documents with
 replacement, the same draw for every slice (and, in `paired`, for both systems), and read each statistic
-off the draw. The percentiles of those statistics are the interval.
+off the draw. The percentiles of those statistics are the interval. `reliability` resamples differently: it
+splits the documents at random into two halves, many times, and compares how the two halves rank the systems.
 
 They take score lines, as `scores.jsonl` holds them and as the summary reads them, and use the standard
 library only. The summary itself is unchanged."""

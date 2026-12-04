@@ -7,9 +7,8 @@ Each promise is a *relation*: change a page, or a test, in a way that should not
 known way), and the verdict should follow. Example: putting a passing answer in bold must not make its test
 fail.
 
-- The certificate lists the 221 relations its authors selected: 212 hold and 9 deviate. It is not every
-  relation of the scorer (see [Not covered](#not-covered)). Four of the 9 (M1a to M1c and M1e) are about
-  folding a string twice, which the scorer never does and no document promises, so they change no score.
+- The certificate lists the 278 relations its authors selected: 278 hold and none deviates. It is not every
+  relation of the scorer (see [Not covered](#not-covered)).
 - It is generated from the tests. CI fails if it is out of date, or if a status disagrees with its test.
 - This page is enough to read it. Links to `docs/scoring` add detail only.
 
@@ -123,9 +122,9 @@ status matches its test's xfail marker.
 When you certify a release, save the `--run` output next to the certificate. Its first rows look like this:
 
     relation             certificate status                 result in this run
-    M1a                  DEVIATES (known limitation)        expected failure (1 other check skipped)
-    M1b                  DEVIATES (known limitation)        expected failure (1 other check skipped)
-    M1c                  DEVIATES (known limitation)        expected failure (1 other check skipped)
+    M1a                  HOLDS                              passed
+    M1b                  HOLDS                              passed
+    M1c                  HOLDS                              passed
     M2a                  HOLDS                              passed
 
 Other commands:
@@ -219,7 +218,7 @@ Reference only; the sections above do not need it until a term is unfamiliar.
 - **fixtures**: the 17 tests in `tests/fixtures/invariants/`, used when no dataset is set (as in CI).
   They are 3 text, 2 number, 3 equation, 1 order, 1 repeat, 4 table_cell and 3 layout_kind.
 - **loaded tests**: the fixtures, or the real tests when the dataset is set.
-- **answer page**: the page holding exactly a test's own answer (`answer` in `tests/test_invariants.py`).
+- **answer page**: the page holding exactly a test's own answer (`answer` in `tests/package/test_invariants.py`).
 - **test id**: the dataset's own name for a test.
   - It often starts with its source document's name, and its form varies between the dataset's suites.
   - The scorer never reads it.
@@ -228,8 +227,8 @@ Reference only; the sections above do not need it until a term is unfamiliar.
 - **cached runs**: system outputs saved from leaderboard re-runs. They are not in this
   package, so figures measured on them cannot be re-run here.
 - **helpers from sibling files**:
-  - `answer` in `tests/test_invariants.py` writes the page that holds exactly what a test asks for.
-  - `tests/test_properties.py` loads the tests (`TESTS`, and `LIVE` when the dataset is set) and gives the word
+  - `answer` in `tests/package/test_invariants.py` writes the page that holds exactly what a test asks for.
+  - `tests/package/test_properties.py` loads the tests (`TESTS`, and `LIVE` when the dataset is set) and gives the word
     and mark strategies (`WORD`, `MARK`).
   - This package imports both.
 
@@ -316,4 +315,4 @@ Reference only; the sections above do not need it until a term is unfamiliar.
   - CI tries at most 300 examples per test, the same ones every run.
   - `HYPOTHESIS_PROFILE=deep` tries 5,000 new ones. CI never runs it.
 - **strict xfail**: a test marked as expected to fail. If it passes, pytest reports a failure.
-  Each of the 9 deviations gives one expected failure.
+  No relation deviates, so none is a strict xfail (a strict xfail would mark a relation the scorer does not keep).

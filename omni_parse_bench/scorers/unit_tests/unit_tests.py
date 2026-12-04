@@ -11,6 +11,7 @@ import collections
 import dataclasses
 import hashlib
 import statistics
+import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, ClassVar
 
@@ -61,7 +62,8 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
         vs = compare.score(pred, tests)
         by_id = {t.id: t for t in tests}
         result = {"tests": len(vs), "passed": sum(v.result == "pass" for v in vs),
-                  "ids": _ids(v.id for v in vs)}
+                  "ids": _ids(v.id for v in vs),
+                  "scorer_errors": sum(v.why.startswith(compare.SCORER_ERROR) for v in vs)}
         result |= _count((v.result == "pass", (t := by_id[v.id]).test_type, t.derivation, t.tags,
                           _tests.arg_kinds(t.test_type, t.args), t.id) for v in vs)
         return scorer.Score(result, [{"test_id": v.id, "test_type": (t := by_id[v.id]).test_type,
@@ -101,11 +103,6 @@ def gold(page: data.Page) -> tuple[_tests.Test, ...]:
     if not ts:
         raise ValueError(f"page {page.page_id!r}: its gold {page.gt_path} has no tests; give it tests, "
                         "or drop the page from the manifest")
-    kinds = {t.test_type for t in ts}
-    if "layout_absent" in kinds and "page_near_empty" not in kinds:
-        raise ValueError(f"page {page.page_id!r}: it has a layout_absent test and no page_near_empty test; "
-                         "an output with no block fails layout_absent unless the page is blank, so pair them "
-                         "(docs/scoring/layout_absent.md)")
     if frozenset(page.outputs) != _tests.wants(ts):
         raise ValueError(f"page {page.page_id!r}: the manifest says it is asked for "
                         f"{list(page.outputs)}, but its tests read {sorted(_tests.wants(ts))}; the "
@@ -113,7 +110,7 @@ def gold(page: data.Page) -> tuple[_tests.Test, ...]:
     return ts
 
 
-def check(pages: Sequence[data.Page]) -> tuple[_tests.Test, ...]:
+def check(pages: Sequence[data.Page], references: Mapping[str, str] | None = None) -> tuple[_tests.Test, ...]:
     """Every test of `pages`, each page's checked (`gold`), and what no single page can show: a test id used
     twice. It is what publishing a dataset checks; grading needs none of it.
 
@@ -127,6 +124,15 @@ def check(pages: Sequence[data.Page]) -> tuple[_tests.Test, ...]:
     if empty := sorted({p.page_id for p in pages} - {t.page_id for t in every}):
         raise ValueError(f"pages with no tests: {errors.counted(len(empty), 'page')}, e.g. "
                          f"{empty[:3]}; remove them or give them tests")
+    # `references` maps a page id to the transcription its tests were written from; a dataset ships none
+    # today, so the loader's own run lints only the text of each pair (the repeated-copy check needs one)
+    by_page = collections.defaultdict(list)
+    for t in every:
+        by_page[t.page_id].append(t)
+    lint = [x for pid, ts in by_page.items() for x in _tests.order_lint(ts, (references or {}).get(pid))]
+    if lint:
+        warnings.warn(f"order tests that may pass on unrelated copies: {errors.counted(len(lint), 'test')}, "
+                      f"e.g. {lint[:3]}", stacklevel=2)
     return every
 
 
@@ -294,7 +300,13 @@ def _summary(pages: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                              for x in pages if "suite" in x["row"]
                              for k, c in x.get("per_family", {}).items() if k == family)
         auxiliary[family] = families[family] | {"per_suite": per_suite}
+    errors_by_suite: dict[str, int] = collections.Counter()
+    for x in pages:
+        if "suite" in x["row"]:
+            errors_by_suite[x["row"]["suite"]] += x.get("scorer_errors", 0)
     return {"score": float(statistics.fmean(head)) if head else None,
+            "scorer_errors": sum(x.get("scorer_errors", 0) for x in pages),
+            "scorer_errors_by_suite": {k: errors_by_suite.get(k, 0) for k in sorted(suites)},
             "families": families,
             "auxiliary": auxiliary,
             "per_tag": _entries(counted("per_tag"), twins=twins),

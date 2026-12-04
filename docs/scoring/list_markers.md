@@ -1,0 +1,107 @@
+# `list_markers`
+
+**Asks:** a numbered list keeps its numbers: each of its items is an item of an `<ol>`, or starts with a written
+marker (`1.`, `(1)`, `a)`), and is not collapsed into a bulleted list or plain paragraphs.
+
+Family: format (reported beside the headline, like `format`). Reads: `html`. Tests in the dataset: 0.
+
+## Gold example
+
+```json
+{"test_type": "list_markers", "output_type": "html", "derivation": "authored", "tags": ["list"],
+ "args": {"items": [{"text": "Wash the sample twice", "max_diffs": 0},
+                    {"text": "Dry it at 60 C", "max_diffs": 0},
+                    {"text": "Weigh it", "max_diffs": 0}]},
+ "settings": {}}
+```
+
+- `items`: the texts of the list's items, two or more, without their markers, in reading order; each is text with
+  `max_diffs` 0 (no place, no `exact_case`). A text is the beginning of the item, as long as the gold needs to find it
+  (the item may go on).
+- No settings.
+
+**Why a test of its own, not a setting of `format`.** `format` asks whether one span carries a mark (bold, a script)
+and reads a context of three texts; this test reads a list of items and the structure around them (an `<ol>`, a
+marker before each). The two have different args and different settings, and the schema table
+([schema.md](schema.md)) has a row for each, so a list test is a sibling type in the same family, not a third
+setting beside `marks` and `absent`.
+
+## How it reads
+
+**The rule.** The output is read as lines in order: a block element or `<br>` ends a line, hidden markup is
+dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
+begin with the item's text, compared as `marks.fold` leaves it (case, white space and the character forms
+unified; the item may continue after its text), after at most 12 characters that are no text: nothing, a
+bullet or other symbols, or a written marker. The item is numbered when its line is the first of an `<li>` whose
+nearest list is an `<ol>` (case lm-ol), or when what stands before its text is a written marker (cases lm-dot,
+lm-paren, lm-letter, lm-lines), also inside a `<ul>` (case lm-in-ul). The test passes when every item is found,
+in order, and numbered.
+
+A written marker is a number of one to three digits, one letter, or a Roman numeral of two to six letters, followed by `.` or `)`, or in
+parentheses, or a number in brackets: `1.`, `1)`, `(1)`, `[1]`, `a)`, `a.`, `(a)`, `iv.`. Its value is never read: `7.`
+before the first item, or `3.` before each, is as good as `1.`, `2.` (cases lm-renumbered, lm-wrong-numbers).
+
+## Rules
+
+What the test ignores:
+
+<!-- cases:list-markers-ignored -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | an ordered list | `alpha one`, `beta two`, `gamma three` | `<ol><li>alpha one</li><li>beta two</li><li>gamma three</li></ol>` | pass | `lm-ol` |
+| I | items that start `1.` | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one</p><p>2. beta two</p><p>3. gamma three</p>` | pass | `lm-dot` |
+| I | items that start `(1)` | `alpha one`, `beta two`, `gamma three` | `<p>(1) alpha one</p><p>(2) beta two</p><p>(3) gamma three</p>` | pass | `lm-paren` |
+| I | items that start `a)` | `alpha one`, `beta two`, `gamma three` | `<p>a) alpha one</p><p>b) beta two</p><p>c) gamma three</p>` | pass | `lm-letter` |
+| I | items that start `1.`, one line each in one paragraph | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one<br>2. beta two<br>3. gamma three</p>` | pass | `lm-lines` |
+| I | other numbers: the value of a marker is not read | `alpha one`, `beta two`, `gamma three` | `<p>7. alpha one</p><p>7. beta two</p><p>2) gamma three</p>` | pass | `lm-renumbered` |
+| I | written numbers in a bulleted list element | `alpha one`, `beta two`, `gamma three` | `<ul><li>1. alpha one</li><li>2. beta two</li><li>3. gamma three</li></ul>` | pass | `lm-in-ul` |
+| I | case, spacing and more text after the item | `alpha one`, `beta two`, `gamma three` | `<ol><li>ALPHA  one, and more</li><li>Beta two.</li><li>gamma three</li></ol>` | pass | `lm-folded` |
+<!-- /cases -->
+
+What it does not look at, so a wrong output passes:
+
+<!-- cases:list-markers-blind -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| B | markers that do not count up | `alpha one`, `beta two`, `gamma three` | `<p>3. alpha one</p><p>3. beta two</p><p>3. gamma three</p>` | pass | `lm-wrong-numbers` |
+| B | an `<ol>` whose style hides its numbers | `alpha one`, `beta two`, `gamma three` | `<ol style='list-style-type:none'><li>alpha one</li><li>beta two</li><li>gamma three</li></ol>` | pass | `lm-ol-style-none` |
+<!-- /cases -->
+
+What it penalizes:
+
+<!-- cases:list-markers-penalized -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| P | a bulleted list | `alpha one`, `beta two`, `gamma three` | `<ul><li>alpha one</li><li>beta two</li><li>gamma three</li></ul>` | fail: `item 1 'alpha one' is a bullet list item, not numbered` | `lm-ul` |
+| P | items that start with a bullet glyph | `alpha one`, `beta two`, `gamma three` | `<p>• alpha one</p><p>• beta two</p><p>• gamma three</p>` | fail: `item 1 'alpha one' is marked '•', not numbered` | `lm-bullet-glyph` |
+| P | items that start with a dash | `alpha one`, `beta two`, `gamma three` | `<p>- alpha one</p><p>- beta two</p><p>- gamma three</p>` | fail | `lm-dash` |
+| P | items with no marker | `alpha one`, `beta two`, `gamma three` | `<p>alpha one</p><p>beta two</p><p>gamma three</p>` | fail: `item 1 'alpha one' is unmarked, not numbered` | `lm-unmarked` |
+| P | one item of a numbered list is a bullet | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one</p><p>- beta two</p><p>3. gamma three</p>` | fail | `lm-one-bullet` |
+| P | an item that is not there | `alpha one`, `beta two`, `gamma three` | `<ol><li>alpha one</li><li>beta two</li></ol>` | fail: `item 3 'gamma three' is not on a line after the previous item's` | `lm-missing` |
+| P | items in another order | `alpha one`, `beta two`, `gamma three` | `<ol><li>beta two</li><li>alpha one</li><li>gamma three</li></ol>` | fail: `item 2 'beta two' is not on a line after the previous item's` | `lm-order` |
+| P | text before an item's own text is no marker | `alpha one`, `beta two`, `gamma three` | `<ol><li>the alpha one</li><li>beta two</li><li>gamma three</li></ol>` | fail | `lm-prefix-word` |
+| P | an ordered list the page hides | `alpha one`, `beta two`, `gamma three` | `<ol hidden><li>alpha one</li><li>beta two</li><li>gamma three</li></ol><ul><li>alpha one</li><li>beta two</li><li>gamma three</li></ul>` | fail | `lm-hidden` |
+<!-- /cases -->
+
+## Building a test
+
+- **Use it for a list the page prints with numbers or letters** (a procedure, an enumerated clause), not for a
+  bulleted one, a reference list or a numbered heading.
+- **Give the items' own words, not their numbers.** A gold item that begins with its marker finds no line.
+- **Give every item of the list**, or at least its first two and its last: the test passes only when every item
+  it names is numbered, so a list that a system numbers for some items and bullets for others fails.
+
+## Blind spots
+
+- **Numbers that do not count up** pass (case lm-wrong-numbers): the test asks whether the list kept numbers, and the
+  value of a marker is for a text test.
+- **An `<ol>` whose style hides its numbers** passes (case lm-ol-style-none): a style sheet is not read.
+
+## Failure message
+
+The why reads `item <n> '<text>' is a bullet list item, not numbered`, `... is marked '<marker>', not numbered`,
+`... is unmarked, not numbered`, or `item <n> '<text>' is not on a line after the previous item's`.
+
+## See also
+
+[format.md](format.md), [code_block.md](code_block.md).

@@ -9,14 +9,14 @@ import types
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from test_invariants import answer
-from test_properties import TESTS
+from support.answers import answer
+from support.answers import TESTS
 
 from metamorphic.common import HOLDS, relation
 from omni_bench_core.errors import SystemFailed
-from omni_parse_bench import views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
-from omni_parse_bench.scorers.unit_tests import compare, runners
+from omni_parse_bench.scorers.unit_tests import compare, runners, text_claims
 
 OUTPUTS = ("html", "blocks")
 BAD_HTML = [0, 1.5, True, [], {}, b"<p>x</p>", ["<p>x</p>"], {"html": "<p>x</p>"}]
@@ -119,9 +119,9 @@ def test_an_output_of_the_wrong_shape_fails_only_the_tests_that_read_it():
 def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never_raises():
     """An empty html (`""`) fails every loaded test except a `page_near_empty` test, which it passes; a
     `table_cell` test then reads `no tables found`; an empty blocks list fails every layout test with `no block
-    covers 50% of its place`; a table the cell reader cannot parse (`<td>` outside a `<tr>`) is read as text by a form-field test, so
-    the same cells that fail it as a table (a value under the label) pass it, and a value beside the label fails
-    as text (present-text.md); and html
+    covers 50% of its place`; a table with `<td>` outside a `<tr>` is parsed as a table (WHATWG gives it an implied
+    row), so a form-field test reads its cells in that one row, and a value beside the
+    label fails as a cell (present-text.md); and html
     made of unclosed, stray or nested tag characters never raises, giving a verdict for every test. [M140]
     Why it matters for a score: an empty answer costs its tests and a garbled one is graded, never a
     scorer crash (docs/scoring/layout_kind.md; docs/scoring/table_cell.md, case cell-no-table)."""
@@ -134,17 +134,17 @@ def test_an_empty_output_fails_with_its_documented_reason_and_markup_noise_never
         else:
             got = verdict({"blocks": []}, t)
             assert (got.result, got.why) == ("fail", "no block covers 50% of its place"), (t.id, got)
-    # And a table the cell reader cannot parse (`<td>` outside a `<tr>`) is read as text (present-text.md): the
-    # same cells that fail a field test as a table (a value under the label) pass it, and a value beside the
-    # label fails as text
-    field = runners.Present(runners.Text("Date of birth:", 0), True, runners.Text("__/__/____", 0),
-                            (runners.Text("Name:", 0), runners.Text("Place of birth:", 0)))
+    # And a table with `<td>` outside a `<tr>` is a table (HTML parsing is the WHATWG
+    # tokenizer everywhere, tables included; it gives the cells an implied row): the label's next cell in the row is the
+    # stop, so the field is blank and passes, and a value beside the label fails as a cell
+    field = text_claims.Present(text_claims.Text("Date of birth:", 0), True, text_claims.Text("__/__/____", 0),
+                            (text_claims.Text("Name:", 0), text_claims.Text("Place of birth:", 0)))
     rows = "<table><tr><td>Date of birth:</td><td>Place of birth:</td></tr><tr><td>01/02/1990</td><td></td></tr></table>"
     flat = "<table><td>Date of birth:</td><td>Place of birth:</td><td>01/02/1990</td><td></td></table>"
     beside = "<table><td>Date of birth:</td><td>01/02/1990</td></table>"
     assert runners.present(field, views.html(rows)) == (False, "'Date of birth:' cell's value cell (below) holds '01/02/1990'")
     assert runners.present(field, views.html(flat)) == (True, "")
-    assert runners.present(field, views.html(beside)) == (False, "'Date of birth:' is followed by '01/02/1990' to the end of the page")
+    assert runners.present(field, views.html(beside)) == (False, "'Date of birth:' cell's value cell (right) holds '01/02/1990'")
     noise = st.text("<>/=\"'&;!-ptdrbhx\n 5$\\_[]", max_size=60)
 
     @settings(max_examples=40)

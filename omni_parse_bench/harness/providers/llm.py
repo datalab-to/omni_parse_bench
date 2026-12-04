@@ -17,7 +17,7 @@ from typing import Any, ClassVar
 import openai
 from omni_bench_core import adapter
 
-from ... import markdown
+from ...reading import markdown
 from .. import budget, contract, errors, layout, raster
 from ..adapter import Parser
 

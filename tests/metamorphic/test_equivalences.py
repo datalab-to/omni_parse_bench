@@ -8,25 +8,28 @@ distinction fails in both orders."""
 
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import re
 import string
+import unicodedata
 
 import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
-from test_properties import TESTS
+from support.answers import TESTS
 
 from metamorphic.common import HOLDS, escaped, every_real_test, passes, relation
-from omni_parse_bench.normalize import fold
-from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.reading.normalize import fold
 
+from omni_parse_bench.scorers.unit_tests import text_claims
 # ----------------------------------------------------------------------------------------- equations
 
 
 def latex(tex: str, page_tex: str, display: bool = False) -> bool:
     """Whether the equation test for `tex` passes on a page that writes `page_tex` as maths."""
     wrapped = f"$${escaped(page_tex)}$$" if display else f"${escaped(page_tex)}$"
-    return passes(runners.Present(runners.Latex(tex)), f"<p>{wrapped}</p>")
+    return passes(text_claims.Present(text_claims.Latex(tex)), f"<p>{wrapped}</p>")
 
 
 # One entry per fold: the spellings that render as one answer (a display one needs `$$`).
@@ -406,7 +409,8 @@ FIXED_LATEX = [
     r"\langle x, y \rangle \cdot z",
 ]
 LATEX = [
-    t for t in TESTS if isinstance(t.params, runners.Present) and isinstance(t.params.content, runners.Latex)
+    t for t in TESTS
+    if isinstance(t.params, text_claims.Present) and isinstance(t.params.content, text_claims.Latex)
 ]
 
 
@@ -429,9 +433,9 @@ def _applies(rewrites: dict, expect: bool):
             if alt is None:
                 continue
             ran += 1
-            original = runners.Present(runners.Latex(tex))
+            original = text_claims.Present(text_claims.Latex(tex))
             both = (
-                passes(runners.Present(runners.Latex(alt)), f"<p>$${escaped(tex)}$$</p>"),
+                passes(text_claims.Present(text_claims.Latex(alt)), f"<p>$${escaped(tex)}$$</p>"),
                 passes(original, f"<p>$${escaped(alt)}$$</p>"),
             )
             if both != (expect, expect):
@@ -526,7 +530,7 @@ SHOWN = st.text(string.ascii_lowercase, min_size=3, max_size=6)
 
 
 def text_test(text: str):
-    return runners.Present(runners.Text(text, 0))
+    return text_claims.Present(text_claims.Text(text, 0))
 
 
 @relation(HOLDS, domain=f"{len(BEFORE_A_DECIMAL)} openings x both orders, digits drawn by Hypothesis")
@@ -578,9 +582,11 @@ def test_a_number_test_reads_a_raised_dot_like_a_full_stop(whole, fraction, open
     decimal point there too."""
     # Given a number written with a decimal point and the pages that write the point raised and flat
     # When the tests run; Then the whole number passes on the raised page, and the digits alone agree
-    n = runners.Present(runners.Number(f"{whole}.{fraction}"))
+    n = text_claims.Present(text_claims.Number(f"{whole}.{fraction}"))
+    # (a currency sign before the number is no matter: law `number_in_qty`, case num-qty-currency)
     assert passes(n, f"<p>{escaped(opening)}{whole}·{fraction}</p>")
-    d = runners.Present(runners.Number(fraction))
+    assert passes(n, f"<p>{escaped(opening)}{whole}.{fraction}</p>")
+    d = text_claims.Present(text_claims.Number(fraction))
     assert passes(d, f"<p>{escaped(opening)}·{fraction}</p>") == passes(
         d, f"<p>{escaped(opening)}.{fraction}</p>"
     )
@@ -593,10 +599,12 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
     and fails when it ends in a letter, a digit or a closing bracket (and the other way round). [M80, M81]
     Why it matters for a score: it is M80 and M81 on the dataset's own strings, so the fold meets real
     text, not only generated words."""
+    from omni_parse_bench.math import quantity
     # Given every real text string, with its end classified
     n, bad = 0, []
     for t in TESTS:
-        if not isinstance(t.params, runners.Present) or not isinstance(t.params.content, runners.Text):
+        p = t.params
+        if not isinstance(p, text_claims.Present) or not isinstance(p.content, text_claims.Text):
             continue
         x = t.params.content.text
         # (a string with a dollar, a backslash or a tag would be read as maths or markup, not as text)
@@ -611,7 +619,13 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
         last = shown[-2:-1] if shown.endswith("|") else ""
         if not last:
             continue
-        joined = last.isalnum() or last in ")]}"
+        if re.search(r"(?<![A-Za-z])([A-Z]{3})$", x) and x[-3:] in quantity.ISO4217:
+            continue  # a currency code before a number is its prefix form: `USD.5` is USD 0.5, no dot
+        # (a combining mark or a modifier letter ends a word as a letter does: `isalnum` misses a vowel sign,
+        # and the fold turns the saltillo `ꞌ` into an apostrophe, so the string's own last character is read
+        # too; B6: the dot after a letter, mark or closing bracket is a separator, docs/scoring/reader.md)
+        own = x[-1:]
+        joined = last.isalnum() or last in ")]}" or unicodedata.category(own)[0] in "LM"
         stop, raised = f"{x}.5", f"{x}·5"
         got = (
             passes(text_test(stop), f"<p>{escaped(raised)}</p>"),
@@ -657,7 +671,7 @@ OTHER = {"sub": "sup", "sup": "sub"}
 
 
 def format_test(before: str, span: str, after: str, marks=(), absent=()):
-    return runners.Format(before, span, after, 0, tuple(marks), tuple(absent))
+    return layout_format.Format(before, span, after, 0, tuple(marks), tuple(absent))
 
 
 @relation(
@@ -744,22 +758,21 @@ V1 = ("the volume V", "1", " was")
 )
 @pytest.mark.parametrize("kind", KINDS_OF_MARK)
 def test_maths_never_satisfies_a_bold_italic_underline_or_strike_test(kind):
-    r"""A bold, italic, underline or strikethrough test fails on a page whose only marks are scripts or fonts
-    written in maths (`$V_1$`, `$\mathbf{V}_1$`, `$\mathit{1}$`, `\(V^{2}\)`), and the negative test for
+    r"""A bold, italic, underline or strikethrough test fails on a page whose only marks are scripts in
+    maths (`$V_1$`, `$\mathrm{V}_1$`, `\(V^{2}\)`), and the negative test for
     the mark fails there too, because a page whose only marks come from maths is a page with none. [M85]
     Why it matters for a score: maths is not bold or italic markup, and a plain-text system must not earn
     the negative tests of every mark by writing an index as maths."""
     # Given pages that write the span's script, a bold letter or an italic one in maths and nothing in markup
     pages = [
         "<p>the volume $V_1$ was</p>",
-        "<p>the volume $\\mathbf{V}_1$ was</p>",
-        "<p>the volume $\\mathit{V}_{1}$ was</p>",
         "<p>the volume \\(V_1\\) was</p>",
         "<p>the volume $$V_1$$ was</p>",
         "<p>the volume $V^{1}$ was</p>",
         "<p>the volume $\\mathrm{V}_1$ was</p>",
-        "<p>the volume $\\textbf{V}_1$ was</p>",
     ]
+    # Note: `$\\mathbf{V}_1$` and `$\\mathit{V}_1$` left this list: a style command in maths is the style, one
+    # form (styled letter = element = LaTeX command, Hunter 2026-12-02; M254), so the page has the mark
     for page in pages:
         # When the positive test and the negative test of the mark run; Then both fail
         assert not passes(format_test(*V1, marks=[kind]), page), page
@@ -830,7 +843,8 @@ def test_every_real_text_string_as_the_base_of_a_script_in_maths_or_markup_gives
     # Given every real text string that can be a context (no dollar, tag, backslash or entity in it)
     n, bad = 0, []
     for t in TESTS:
-        if not isinstance(t.params, runners.Present) or not isinstance(t.params.content, runners.Text):
+        p = t.params
+        if not isinstance(p, text_claims.Present) or not isinstance(p.content, text_claims.Text):
             continue
         x = t.params.content.text
         if not x or re.search(r"[$\\<>&]", x) or not re.search(r"[A-Za-z]", x):

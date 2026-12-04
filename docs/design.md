@@ -45,11 +45,13 @@ Providers deliver each value in exactly this form.
 A test type is one mechanism of checking; its parameters are only what differs from test to test.
 
 A test compares pieces of content, its args. An arg is one of three kinds, and its kind says how it
-is found in an output (`runners.found`):
+is found in an output (`text_claims.found`):
 
 - text (`{"text", "max_diffs"}`, and optionally `place`, its boxes on the page): found within
-  `max_diffs` edits, after both sides are folded;
-- a number (`{"number"}`): found digit for digit, with its separators as written (`1,240` is not found as
+  `max_diffs` edits on the normalizer chain ([scoring/chain.md](scoring/chain.md)): the gold and the output are
+  read as tokens by one reader and compared at the chain's Words point;
+- a number (`{"number"}`): a text claim with no edit budget, so it is found digit for digit, with its
+  separators as written (`1,240` is not found as
   `1240`, `1 240` or `1.240`). A number the scorer cannot read as one number, such as `12,5`, whose comma could be
   a decimal or a thousands mark, doesn't load; and
 - an equation (`{"latex"}`): found by what KaTeX renders it to, or, for an equation plain text
@@ -61,9 +63,9 @@ A `layout_kind` test's text only labels its place; it is never compared.
 
 Case is folded by default: it isn't what most parses are paid for. A text arg of a `present` test may set
 `exact_case: true` (false when omitted), for content whose case is the point (`iPhone`, `NASA`, `Co` and `CO`, a German noun). The
-arg then passes only when its text is found with its case kept: `normalize.fold_cased` applies every other fold
-(glyphs, spacing, quotes, dashes, hyphens) and leaves case alone, on both sides, in every path of `found`
-(footnote markers, hyphen wrapping, squeezed text). `exact_case` and a `max_diffs` above 0 exclude each other: a changed letter's case costs one edit, so a budget would let the wrong case pass, and the loader refuses the pair (use `max_diffs: 0`, or drop `exact_case`). Numbers and equations have no case, and the other test types do not read it yet, so the field is refused
+arg then passes only when its text is found with its case kept: the claim is read at the chain's Cased point,
+which applies every fold of Words but the case of words (glyphs, spacing, quotes, dashes, a wrapped hyphen, footnote
+marks). `exact_case` and a `max_diffs` above 0 exclude each other: a changed letter's case costs one edit, so a budget would let the wrong case pass, and the loader refuses the pair (use `max_diffs: 0`, or drop `exact_case`). Numbers and equations have no case, and the other test types do not read it yet, so the field is refused
 there when the test loads. The text must also have a cased letter (`123` has no case to keep), or the field is refused.
 
 `exact_case` keeps the case of letters only, and it compares the page's text, not how it looks. Limits:
@@ -74,26 +76,25 @@ there when the test loads. The text must also have a cased letter (`123` has no 
   on lowercase text leaves the text lowercase, so an uppercase gold fails on a page that only looks uppercase,
   and a lowercase gold passes on it (cases `text-exact-case-css-upper`, `text-exact-case-small-caps`,
   `text-exact-case-css-lower`).
-- Image descriptions (`alt`) are part of the text, so a string there counts, in its case
+- Image descriptions (`alt`) are not page text, so a string found only there fails, in any case
   (`text-exact-case-alt`).
 
 A `repeat` test counts a text or a number: its content is the same kind of arg, and `expected_count` says how
 many copies the page holds. A text is counted as whole words after folding; a number is counted as `present`
-finds it (digit for digit, `runners._number_copies`), line by line and without the digits a footnote mark or a
+finds it (digit for digit, `repeat._number_copies`), line by line and without the digits a footnote mark or a
 list adds; the count, not the kind, is what a `repeat` test adds.
 
-Text presence also accepts an exact match through an ambiguous wrapping hyphen:
+A hyphen at a line end is read by the chain's wrap law (`wrap_free`, [scoring/chain.md](scoring/chain.md)):
 `মানু- হৰ` can match `মানুহৰ`. The hyphen must follow a letter or its combining marks,
-have whitespace after it, and precede a letter that is neither uppercase nor titlecase (or, in a heading in
-capitals, a capital after a word in capitals).
+have whitespace after it, and precede a letter of the same script and case as the letter before it: both
+lowercase (`develop- ers`), both capitals (`HAR- BOR`), or caseless (`মানু- হৰ`). A titlecase letter is neither, so
+`cafe- ǅine` is no wrap, nor is `abC- def`.
 The rule applies to the gold and the prediction alike, as the existing Latin line-break rule does.
 The original hyphenated interpretation remains available, so a wrapped compound still
 matches its hyphenated gold. An unspaced compound hyphen remains required; dashes and
-numeric signs receive no new exemption. This fallback must actually omit a continuation
-hyphen inside the match, or retain one that the Latin line-break rule would remove,
-and does not add fuzzy letter edits. Order, repetition and table-cell comparisons accept the same exact
-reading where their own comparison fails, and add no other way to pass; numbers and equations retain their
-existing rules.
+numeric signs receive no new exemption. `present`, `order` and `table_cell` read it on the chain, like any
+other text; `repeat` counts a copy through such a hyphen only where its own count fails
+(`hyphenation.py`). Numbers and equations retain their existing rules.
 
 | test type | reads | checks | args and settings | family | tests |
 |---|---|---|---|---|---:|
@@ -105,9 +106,14 @@ existing rules.
 | `verbatim` | `html` | the text between two exact anchors (or the page start and end) is this content as a whole string, verbatim within the test's edit budget, for every copy of the start: nothing else is written there | optional `start`, `end` (text, `max_diffs` 0) and `content` (text); no settings | text | 0 |
 | `no_excess_repeats` | `html` | no run of 16 words appears twice or more while each of its words appears more often than in the page's full text (tables read as text; math, figures but their caption and image descriptions not read); an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `content` (the page's full text, any order; `max_diffs` 0); no settings | text | 0 |
 | `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | 5,386 |
+| `max_tables` | `html` | the page draws at most `max_tables` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_tables` | tables | 0 |
+| `empty_cell_ratio` | `html` | in each table the page draws with 20 or more cells: at most `max_empty_cell_ratio` of its cells have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_empty_cell_ratio` | tables | 0 |
+| `no_block_in_cell` | `html` | no cell holds block markup; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; no settings | tables | 0 |
 | `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`); `kind` | layout | 2,403 |
 | `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | no args; `kinds` | layout | 0 |
-| `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
+| `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | 0 |
+| `code_block` | `html` | a `<pre>` or `<code>` has `first` as a line, ends with `last`, and has `min_lines` to `max_lines` lines from `first` | `first`, `last` (text, `max_diffs` 0); `min_lines`, `max_lines` | format | 0 |
+| `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
 
 Of the `present` tests, 3,684 compare text, 3,268 an equation and 323 a number.
 
@@ -278,15 +284,16 @@ summarize(lines) -> summary                      # over test lines: the headline
 check(pages) -> tests                            # every test of a dataset, and the dataset as a whole
 ```
 
-A test's text and a provider's text view are compared after `fold` (normalize.py), the same function
-on both sides, whose docstring lists every rule. Among them: a LaTeX span reads as the text it
-renders, without the spaces math mode doesn't render ("$$2 . 5 5$$" is 2.55, "$U$" is U), and a word
-broken by a hyphen at a line end is joined. A run of three or more dots, dashes or underscores (a leader) is a
-space and never spans a block break; a present text test also retries with a footnote marker, written in brackets or set as a
-superscript, dropped where it falls inside a phrase (order, repeat and table_cell do not). [The scoring reference](scoring/internals.md) lists each rule with a case that
-shows it.
+A test's text and a provider's HTML are compared on the normalizer chain: one reader (`reading/reader/`) turns both
+into tokens, the Id to Text fold (`reading/fold.py`) runs on both, and the claim is matched at one point of the chain
+(Text, Cased or Words) by one edit distance ([scoring/chain.md](scoring/chain.md), [scoring/reader.md](scoring/reader.md)).
+Among the rules: a LaTeX span reads as the text it renders, without the spaces math mode doesn't render
+("$$2 . 5 5$$" is 2.55, "$U$" is U); a hyphen at a line end is read by the wrap law; a leader (4 or more dots, or
+3 or more dashes, at a line end or before a number) is layout and never spans a block break; and a footnote mark is
+free from Cased on, for every test type that reads the chain. [The scoring reference](scoring/README.md) lists each
+rule with a case that shows it.
 
-The headline is the mean of the families' scores: text (present, order, repeat, page_near_empty, region,
+The headline is the mean of the families' scores: text (present, order, repeat, page_near_empty, verbatim,
 no_excess_repeats), tables
 (table_cell) and layout (layout_kind, layout_absent), each family's score the share of its tests passed
 (`vocab.FAMILIES` maps every test type to one). A fourth family, format (`format`), is reported beside
@@ -362,14 +369,12 @@ A test runs in four steps:
 
 - Load: `tests.test` checks the test against the vocabulary and builds the runner's parameters from
   its args and settings. A missing, unknown or misspelled field raises, naming the test's id;
-- View: `score` builds each output's view once per page: `views.Html` (the HTML, its text view, and
-  its seen view, the text without image alt text) for an HTML output, and the block list for
-  `blocks`. Alt text holds an image's printed words or a description of it, so tests that credit
-  text read the text view and tests that fault extra text (`repeat`, `page_near_empty`, `verbatim`,
-  `no_excess_repeats`) read the
-  seen view: printed words count wherever an output writes them, and a description never costs. A `present`
-  test with `{"absent": true}` is `not present` on the seen view: a known wrong reading costs wherever the page shows it, and a figure's
-  description, which may say anything about the figure, never costs;
+- View: `score` builds each output's view once per page: `views.Html` (the HTML and its text view) for an
+  HTML output, and the block list for `blocks`. Image alt text is not page text (the reader's `alt_text_out`
+  rule): it neither credits a text test nor costs one, so a figure's description, which may say anything about
+  the figure, never decides a verdict. `present`, `order`, `table_cell` and `verbatim` read the chain's tokens
+  of the HTML; `repeat`, `page_near_empty` and `no_excess_repeats` read its text. A `present` test with
+  `{"absent": true}` is `not present` on the same reading;
 - Mark: `runner(params, view)` returns `(passed, why)`. A runner is a pure function of its
   parameters and one output's value: it never reads a file, and never sees another output; and
 - File: the page's verdicts are counted per family on its line of `scores.jsonl`, for `summarize`, and
@@ -388,9 +393,9 @@ A verdict's result is one of two:
 A system that can't produce an output is graded on every test: that output's tests fail as "no <output>
 output", and the page isn't counted as failed. The families map onto outputs (html: text and tables;
 blocks: layout), so an html-only system shows a layout family of 0, and its text and tables families say
-how it reads. Grading that raises anything else on a
-well-formed output is a scorer bug: it is raised, naming the page and the test, and no scores or summary
-are written, so a bug never passes as a score. A prediction that isn't an object of outputs is the
+how it reads. A test that raises anything else on a well-formed output is a scorer bug: it fails with the
+reason `scorer error: ...` and is logged at ERROR with the page and the test, so one bad test never ends a grade
+and never passes (`OPB_RAISE_SCORER_ERRORS=1`, as the test suite sets, raises it instead). A prediction that isn't an object of outputs is the
 system's failure: `UnitTests.prediction` raises `SystemFailed`, and the page fails, every test failed, with the traceback on
 its line of `scores.jsonl`; anything else `prediction` raises stops grading as a bug.
 
@@ -417,18 +422,36 @@ omni_parse_bench/
       runners.py  one parameter tuple and one runner per test type, and the TYPES registry
       compare.py  one page: every test run against its outputs (score, Verdict)
       unit_tests.py  a dataset: gold, check, lines, summarize, and UnitTests
+      schema.py, quantifiers.py   the claim contract: what each test type reads and claims, and its quantifiers
+      regions.py  the closed regions of `verbatim`
+      hyphenation.py  the exact continuation reading `repeat` tries where its count fails
   vocab.py        the closed vocabularies: output types, derivations, families, what each test type reads, tags
-  views.py        what a runner reads: views.Html (the HTML, its text and seen views), views.Block
-  normalize.py    fold and squeeze, the comparison normal form both sides go through
-  tables.py       HTML tables as grids of cells, with neighbors and headings (from olmOCR's parser)
-  equations.py    equations compared by what KaTeX renders them to
-  katex/          KaTeX (MIT), run in an embedded V8 (mini-racer)
-  markdown.py     markdown → HTML, the one converter the harness runs on every provider's markdown
+  reading/views.py        what a runner reads: views.Html (the HTML and its text view), views.Block
+  reading/reader/         the reader: an output's HTML as blocks, lines and tokens, and a gold string as tokens
+  reading/fold.py         the Id to Text fold, as a table of operations
+  chain/          the normalizer chain Id < Text < Cased < Words and its one distance: __init__.py (the points and
+                  entry points), core.py (shared vocabulary), cell_build/ (the cells, one module per concern), cost.py (the substitution
+                  cost) and search.py (the window search); with math/mark_lattice.py (whether a gold's footnote
+                  marks survive in a window)
+  math/quantity.py     the quantity vocabulary and unit predicates (math/quantity_tables.json: the signed unit and currency tables)
+  chain/policy.py the scorer's policy as one named value, and the locator options
+  math/marks.py        the marks an output's text carries (bold, italic, ...), for `format`
+  math/mathread.py, mathspans.py, texsymbols.py   math spans: where they are and how they read
+  reading/normalize.py    fold and squeeze on plain strings: the loader's length checks, `repeat` and a few table reads
+  pooling.py, uncertainty.py    document weights, and intervals and comparisons of scores
+  work.py         deterministic work counters for the reader and the chain search
+  errors.py       the exceptions raised on purpose
+  tables/         HTML tables as grids of cells, with neighbors and headings (from olmOCR's parser):
+                  __init__.py the parser, grid.py where each cell sits, reads.py its headings and labels
+  math/equations.py    equations compared by what KaTeX renders them to
+  math/katex/     KaTeX (MIT), run in an embedded V8 (mini-racer)
+  reading/markdown.py     markdown → HTML, the one converter the harness runs on every provider's markdown
   harness/        producing predictions:
     adapter.py    Parser: an omni-bench-core adapter for a document, written for one page (SUPPORTS, keys,
                   requests, send, parse), and the help of options many adapters share
     contract.py   Request, Call and Cost: one call and its answer
     errors.py     how a call fails, whether a retry can fix it, and the note for a model server not running
+    http.py       a JSON POST to a model server, within a call's time budget
     budget.py     one page's share of the clock
     layout.py     a vendor's layout blocks as the `blocks` output
     raster.py     a PDF page as an image
@@ -436,7 +459,8 @@ omni_parse_bench/
     providers/    one module per vendor (docs/providers.md)
   task.py         the Parse task, and Input: a page in, its html and layout blocks out
   benchmark.py    the benchmark: the Parse task on a dataset, graded by UnitTests
-  cli.py          opb init | run | grade | score | predict | check | tests | systems
+  cli.py          opb init | run | resume | grade | reread | score | predict | check | tests | intervals | compare |
+                  reliability | systems
 tests/            including test_dataset.py, the dataset's invariants
 docs/
 ```

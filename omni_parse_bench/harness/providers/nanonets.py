@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any, ClassVar
 
-from ... import markdown
+from ...reading import markdown
 from .. import budget, contract, errors, http
 from ..adapter import Served
 from . import llm

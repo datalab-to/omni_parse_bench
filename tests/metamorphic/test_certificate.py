@@ -116,7 +116,7 @@ def test_the_certificate_counts_the_real_tests_it_says():
     assert manifest_sha256(os.environ["OPB_DATASET"]) == MANIFEST_SHA256, \
         f"OPB_DATASET is not revision {DATASET_REVISION[:7]} of the dataset: its manifest differs"
     from metamorphic.test_fold_and_case import EXACT, TESTS
-    from omni_parse_bench.scorers.unit_tests import runners
+    from omni_parse_bench.scorers.unit_tests import text_claims
     from metamorphic.test_equivalences import LATEX
     from metamorphic.test_tables_and_layout import SIDED
     from metamorphic.test_text_matching import DIGIT_EDGED, FUZZY_NUMBERED, NUMBERED, VULGAR
@@ -128,7 +128,7 @@ def test_the_certificate_counts_the_real_tests_it_says():
              "text tests": len([*TEXT, *ORDER, *REPEAT, *CELL]), "latex tests": len(LATEX),
              "fuzzy numbered text": len(FUZZY_NUMBERED), "numbered text": len(NUMBERED),
              "table sides": len(SIDED), "table tests": len(CELL),
-             "present tests": len([t for t in TESTS if isinstance(t.params, runners.Present)]),
+             "present tests": len([t for t in TESTS if isinstance(t.params, text_claims.Present)]),
              "fraction text": sum(any(VULGAR.search(x) for x in text_strings(t.params))
                                   for t in TEXT + ORDER + REPEAT + CELL)}
     assert sizes == {k: n for k, (_, n) in REAL.items()}, "update REAL in common.py, then " + COMMAND
@@ -160,7 +160,7 @@ def test_the_certificate_pools_are_the_loaded_tests():
     assert sizes == {k: v[2 if LIVE else 1] for k, v in POOLS.items()}, "update POOLS in common.py"
 
 
-def test_the_run_report_flags_a_mismatch(tmp_path):
+def test_the_run_report_flags_a_mismatch(tmp_path, monkeypatch):
     """`render_certificate.py --run` agrees with a run where every test does what its status says, and flags a
     HOLDS test that failed and a DEVIATES test that passed."""
     load_every_test_file()
@@ -177,4 +177,6 @@ def test_the_run_report_flags_a_mismatch(tmp_path):
 
     assert report(as_certified)
     assert not report(lambda c: "<failure/>" if c["fn"] is RELATIONS["M2a"]["fn"] else as_certified(c))
-    assert not report(lambda c: "" if c["fn"] is RELATIONS["M16"]["fn"] else as_certified(c))
+    # no relation deviates now: make one deviate for the check that a DEVIATES test that passed is flagged
+    monkeypatch.setitem(RELATIONS["M15b"], "status", "DEVIATES (known limitation)")
+    assert not report(lambda c: "" if c["fn"] is RELATIONS["M15b"]["fn"] else as_certified(c))

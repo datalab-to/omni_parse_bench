@@ -1,6 +1,8 @@
 """Relations of layout_kind tests (M8, M16, M18) and of table_cell tests (M9)."""
 from __future__ import annotations
 
+from omni_parse_bench.scorers.unit_tests import layout_format
+
 import json
 import random
 import re
@@ -12,14 +14,15 @@ from pathlib import Path
 import pytest
 from hypothesis import HealthCheck, assume, example, find, given, settings
 from hypothesis import strategies as st
-from test_invariants import answer
+from support.answers import answer
 
-from metamorphic.common import (CELL, HOLDS, INTENDED, LAYOUT, deviation, escaped, every_real_test,
+from metamorphic.common import (CELL, HOLDS, LAYOUT, escaped, every_real_test,
                                 more_evidence, passes, relation)
-from omni_parse_bench import views
-from omni_parse_bench.scorers.unit_tests import runners
-from omni_parse_bench.scorers.unit_tests.runners import _area as area
-from omni_parse_bench.scorers.unit_tests.runners import _intersection as intersection
+from omni_parse_bench.reading import views
+from omni_parse_bench.scorers.unit_tests import table_cells
+from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
+from omni_parse_bench.scorers.unit_tests.layout_format import _intersection as intersection
 
 LABELS = st.sampled_from(views.LABELS)
 # Boxes on a 1/64 grid, and scales and shifts by powers of two, so the arithmetic is exact.
@@ -34,8 +37,8 @@ BLOCKS = st.lists(st.tuples(LABELS, GRID_BOX), max_size=5)
 def layout_passes(place, kind, blocks, scale=1.0, dx=0.0, dy=0.0) -> bool:
     """Whether a layout_kind test of `kind` at `place` passes on `blocks`, every box scaled then shifted."""
     move = lambda b: (b[0] * scale + dx, b[1] * scale + dy, b[2] * scale + dx, b[3] * scale + dy)  # noqa: E731
-    test = runners.LayoutKind(runners.Text("x", 0, tuple(map(move, place))), kind)
-    return runners.layout_kind(test, [views.Block(label, move(b), "") for label, b in blocks])[0]
+    test = layout_format.LayoutKind(text_claims.Text("x", 0, tuple(map(move, place))), kind)
+    return layout_format.layout_kind(test, [views.Block(label, move(b), "") for label, b in blocks])[0]
 
 
 @relation(HOLDS)
@@ -157,19 +160,21 @@ def test_a_block_covering_exactly_half_a_place_holds_it_at_every_scale(place, ki
     assert not layout_passes([place], kind, [(kind, under)], scale)
 
 
-@relation(INTENDED)
-@deviation("M16")
+@relation(HOLDS)
 @example(place=(0.25, 0.25, 0.5, 0.5), first="text", second="heading")
 @given(WIDE_BOX, LABELS, LABELS)
-def test_the_order_of_two_blocks_with_one_box_does_not_change_a_layout_verdict(place, first, second):
-    """Two blocks with the same box over a place give the same verdict in either order. [M16]
-    Why it matters for a score: the docs choose the first listed of two blocks of equal area, so for such an
-    output the verdict follows the order the system lists its blocks in."""
+def test_of_two_blocks_with_one_box_the_first_listed_decides_a_layout_verdict(place, first, second):
+    """Of two blocks with the same box over a place, the first listed holds it: a test of its label passes
+    and a test of the other label fails, whichever order they come in. [M16]
+    Why it matters for a score: the docs choose the first listed of two blocks of equal area (case lay-tie),
+    so for such an output the verdict follows the order the system lists its blocks in."""
     # Given two blocks of different labels with the place's own box; When listed in either order
-    # Then a text test gets the same verdict
+    # Then the test of the first one's label passes and the other's fails
     assume(first != second)
-    assert layout_passes([place], "text", [(first, place), (second, place)]) == \
-        layout_passes([place], "text", [(second, place), (first, place)])
+    assert layout_passes([place], first, [(first, place), (second, place)])
+    assert layout_passes([place], second, [(second, place), (first, place)])
+    # the other label does not hold it (here two labels no test treats alike)
+    assert not layout_passes([place], "text", [("heading", place), ("text", place)])
 
 
 @relation(HOLDS, domain="boxes on a 1/10 grid")
@@ -230,9 +235,9 @@ def test_shuffling_body_rows_keeps_row_relations_and_changes_up(cells, order):
             # Then row relations pass, and `up` passes exactly when the cell above is still the old one
             near = {"top_heading": rows[0][j], **({"left": row[j - 1]} if j else {}),
                     **({"right": row[j + 1]} if j < 2 else {})}
-            assert passes(runners.TableCell(x, near, 0), table_html(new)), (i, j)
+            assert passes(table_cells.TableCell(x, near, 0), table_html(new)), (i, j)
             above_now = next(new[a - 1][j] for a, r in enumerate(new) if r[j] == x)
-            up_passes = passes(runners.TableCell(x, {"up": rows[i - 1][j]}, 0), table_html(new))
+            up_passes = passes(table_cells.TableCell(x, {"up": rows[i - 1][j]}, 0), table_html(new))
             assert up_passes == (above_now == rows[i - 1][j])
 
 
@@ -255,7 +260,7 @@ def test_swapping_two_columns_fails_their_headings_unless_the_headings_move_too(
     # Then the test passes before, fails after the first swap, and passes after the second
     for row in rows[1:]:
         for j in (a, b):
-            p = runners.TableCell(row[j], {}, 0, headings=(rows[0][j],))
+            p = table_cells.TableCell(row[j], {}, 0, headings=(rows[0][j],))
             assert passes(p, table_html(rows))
             assert not passes(p, table_html([rows[0], *map(swap, rows[1:])]))
             assert passes(p, table_html([swap(r) for r in rows]))
@@ -286,8 +291,8 @@ def test_mirroring_every_row_swaps_left_heading_and_right_heading(cells, heads):
             for want, _ in row:
                 # Then the verdicts swap with the mirror
                 for here, there in (("left_heading", "right_heading"), ("right_heading", "left_heading")):
-                    one = passes(runners.TableCell(x, {here: want}, 0), page(grid))
-                    other = passes(runners.TableCell(x, {there: want}, 0), page(mirror))
+                    one = passes(table_cells.TableCell(x, {here: want}, 0), page(grid))
+                    other = passes(table_cells.TableCell(x, {there: want}, 0), page(mirror))
                     assert one == other, (x, want, here)
 
 # ------------------------------------------------------------------------- empty cells and table ends
@@ -299,9 +304,9 @@ TOKENS = st.sampled_from(["x", "0", "-", "N/A", "100", "a b", "<img alt='icon'>"
 HOLE = st.tuples(st.integers(1, 3), st.integers(0, 2))     # a body cell of a 4 x 3 table, to blank
 
 
-def shaped(cell: str, **sides) -> runners.TableCell:
+def shaped(cell: str, **sides) -> table_cells.TableCell:
     """A table_cell test of `cell` whose sides are text, or {"empty": true} / {"end": true}."""
-    return runners.TableCell(cell, {k: v for k, v in sides.items() if isinstance(v, str)}, 0,
+    return table_cells.TableCell(cell, {k: v for k, v in sides.items() if isinstance(v, str)}, 0,
                              shapes={k: next(iter(v)) for k, v in sides.items() if isinstance(v, dict)})
 
 
@@ -370,7 +375,7 @@ def test_every_spelling_of_a_blank_cell_is_empty(cells, hole, blank):
 
 
 def markdown_html(md: str) -> str:
-    from omni_parse_bench import markdown
+    from omni_parse_bench.reading import markdown
     return markdown.to_html(md)
 
 
@@ -492,8 +497,8 @@ def sided(t) -> list[str]:
 def distinct(t) -> bool:
     """Whether no neighbour's text reads like the cell (else the neighbour is a second place the cell matches,
     and the test may pass there)."""
-    cell = runners._fold_cell(t.params.cell)
-    return all(runners._cell_ratio(cell, runners._fold_cell(x)) < 0.5
+    cell = table_cells._fold_cell(t.params.cell)
+    return all(table_cells._cell_ratio(cell, table_cells._fold_cell(x)) < 0.5
                for k, x in t.params.relations.items() if k in SIDES)
 
 
@@ -589,7 +594,7 @@ def test_a_neighbour_stacked_with_other_lines_passes_but_not_joined_by_a_space(s
     def page(text: str) -> str:
         return around("XX", {side: text})
 
-    test = runners.TableCell("XX", {side: value}, 0)
+    test = table_cells.TableCell("XX", {side: value}, 0)
     # When the side is the text alone, the lines (`<br>`), or the lines joined by a space; Then it passes,
     # passes where the text touches the cell (anywhere beside it), and fails
     assert passes(test, page(escaped(value)))
@@ -664,13 +669,13 @@ def test_a_multi_line_cell_reads_the_line_of_its_neighbour_beside_it(words, numb
 
     ok = page(words, "<br>".join(nums))
     # When the neighbour's line i is named; Then the test passes
-    assert passes(runners.TableCell(words[i], {"right": nums[i]}, 0), ok)
+    assert passes(table_cells.TableCell(words[i], {"right": nums[i]}, 0), ok)
     # When another line is named, the neighbour has an extra line, or the lines are joined; Then it fails
-    assert not passes(runners.TableCell(words[i], {"right": nums[j]}, 0), ok)
+    assert not passes(table_cells.TableCell(words[i], {"right": nums[j]}, 0), ok)
     if i > 0:
-        assert not passes(runners.TableCell(words[i], {"right": nums[i]}, 0),
+        assert not passes(table_cells.TableCell(words[i], {"right": nums[i]}, 0),
                           page(words, "<br>".join([*nums, numbers[n]])))
-    assert not passes(runners.TableCell(words[i], {"right": nums[i]}, 0), page(words, " ".join(nums)))
+    assert not passes(table_cells.TableCell(words[i], {"right": nums[i]}, 0), page(words, " ".join(nums)))
 
 
 @relation(HOLDS, domain="a cell of 1 to 4 lines above or below a neighbour of 2 to 4 lines (distinct words "
@@ -694,7 +699,7 @@ def test_up_and_down_read_the_lines_that_touch_the_cell(words, numbers, side):
     other = 0 if side == "down" else len(numbers) - 1
 
     def test(i, j):
-        return runners.TableCell(words[i], {side: numbers[j]}, 0)
+        return table_cells.TableCell(words[i], {side: numbers[j]}, 0)
     # When the touching lines are named; Then the test passes
     assert passes(test(own, other), page)
     # When another line of the neighbour is named, or another line of the cell; Then it fails
@@ -742,7 +747,7 @@ def old_verdicts(old_package, cases) -> list[tuple[bool, str]]:
     return [tuple(x) for x in json.loads(done)]
 
 
-def page_for(p: runners.TableCell) -> str:
+def page_for(p: table_cells.TableCell) -> str:
     """A table meant to satisfy the test: row groups, left heading and left, then the cell, right and right
     heading across; the headings, top heading, section label, `up`, the cell's row and `down` down."""
     rel = p.relations
@@ -770,7 +775,7 @@ def page_for(p: runners.TableCell) -> str:
     return "<table>" + "".join(rows) + "</table>"
 
 
-def pages_around(p: runners.TableCell) -> list[str]:
+def pages_around(p: table_cells.TableCell) -> list[str]:
     """`page_for(p)` and altered pages: a row and a column appended, each cell blanked in turn, the cell's
     text changed."""
     base = page_for(p)
@@ -781,12 +786,20 @@ def pages_around(p: runners.TableCell) -> list[str]:
             base.replace("</tr>", "<td>zz</td></tr>"), *blanked, *changed]
 
 
+# a letter appended to a cell whose last word holds a digit (`20.0x`, `370Ax`, `0.06mmx`): since 416c17b a
+# letter glued to a number is never an ordinary edit (spec Q37-Q38, units exact): its verdict may change
+_GLUED_TO_A_NUMBER = re.compile(r"<td>(?:[^<]*\s)?[^<\s]*\d[^<\s]*x</td>")
+
+
 def same_as_before(old_package, tests) -> tuple[int, int, list]:
-    """(pages compared, pages the new code passes, the (id, page) pairs where old and new differ)."""
-    cases = [(t.params, page) for t in tests for page in pages_around(t.params)]
+    """(pages compared, pages the new code passes, the (id, page) pairs where old and new differ), but for the
+    pages whose changed cell glues its letter to a number (`_GLUED_TO_A_NUMBER`)."""
+    cases = [(t.params, page, t.id) for t in tests for page in pages_around(t.params)
+             if not (_GLUED_TO_A_NUMBER.search(page) and not _GLUED_TO_A_NUMBER.search(page_for(t.params)))]
+    names = [i for _, _, i in cases]
+    cases = [(c, page) for c, page, _ in cases]
     old = old_verdicts(old_package, cases)
-    new = [runners.table_cell(c, views.html(page)) for c, page in cases]
-    names = [t.id for t in tests for _ in pages_around(t.params)]
+    new = [table_cells.table_cell(c, views.html(page)) for c, page in cases]
     return (len(cases), sum(n[0] for n in new),
             [(i, page[:80]) for i, (_, page), o, n in zip(names, cases, old, new, strict=True)
              if tuple(n) != o])
@@ -816,15 +829,15 @@ def test_a_table_cell_test_without_empty_or_end_gives_the_verdict_it_gave_before
                         **({"left": rows[a][b - 1]} if b else {}),
                         **({"right": rows[a][b + 1]} if b < 2 else {}),
                         **({"down": rows[a + 1][b]} if a < 3 else {})}
-                for params in (runners.TableCell(rows[a][b], near, 0),
-                               runners.TableCell(rows[a][b], {**near, "up": "ZZZ"}, 0),
-                               runners.TableCell(rows[a][b], {}, 0, headings=(rows[0][b],),
+                for params in (table_cells.TableCell(rows[a][b], near, 0),
+                               table_cells.TableCell(rows[a][b], {**near, "up": "ZZZ"}, 0),
+                               table_cells.TableCell(rows[a][b], {}, 0, headings=(rows[0][b],),
                                                  row_groups=(rows[a][0],)),
-                               runners.TableCell(rows[a][b], {}, 0, section="ZZZ")):
+                               table_cells.TableCell(rows[a][b], {}, 0, section="ZZZ")):
                     cases.append((params, page))
     # When the old package and this one grade them; Then the verdicts and the whys are equal
     old = old_verdicts(old_package, cases)
-    new = [tuple(runners.table_cell(c, views.html(page))) for c, page in cases]
+    new = [tuple(table_cells.table_cell(c, views.html(page))) for c, page in cases]
     differ = [(c, page) for (c, page), o, n in zip(cases, old, new, strict=True) if o != n]
     assert not differ, f"{len(differ)}/{len(cases)} differ, e.g. {differ[:2]}"
     assert {n[0] for n in new} == {True, False}, "the cases hold both verdicts"
@@ -840,5 +853,5 @@ def test_every_real_table_cell_test_keeps_its_old_verdict(old_package):
     compared, passed, differ = same_as_before(old_package, CELL)
     # When the old package and this one grade them; Then they agree on every page, and each built page passes
     assert not differ, f"{len(differ)}/{compared} pages differ, e.g. {differ[:5]}"
-    built = [runners.table_cell(t.params, views.html(page_for(t.params)))[0] for t in CELL]
+    built = [table_cells.table_cell(t.params, views.html(page_for(t.params)))[0] for t in CELL]
     assert all(built), f"{built.count(False)}/{len(CELL)} built pages do not pass, so the check is thinner"

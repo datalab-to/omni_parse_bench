@@ -1,0 +1,18 @@
+"""The number inside a math span `\\( (p = 0.03) \\)` is a bare Number: the closing
+'$' of the span is no currency sign. space_charged."""
+
+
+from omni_parse_bench.reading import views
+
+
+from omni_parse_bench.scorers.unit_tests import repeat
+def copies(page):
+    return repeat._number_copies("0.03", views.html(page))
+
+
+def test_a_number_inside_a_math_span_counts():
+    assert copies("<p>lower score \\( (p = 0.03) \\) (S1A Fig).</p>") == 1
+
+
+def test_a_real_currency_after_the_number_still_qualifies():
+    assert copies("<p>fee 0.03 $ per unit</p>") == 0

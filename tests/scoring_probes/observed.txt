@@ -7,27 +7,71 @@ score-failed-page	fail: no html output; fail: no html output; fail: no blocks ou
 ## text-ignored
 text-case	pass
 text-case-greek	pass
-text-spacing	pass
 text-markup	pass
 text-dash	pass
 text-quote	pass
 text-ligature	pass
 text-fullwidth	pass
-text-superscript	pass
 text-zero-width	pass
+text-overlay-strike	pass
+text-overlay-short-strike	pass
+text-overlay-underline	pass
 text-footnote	pass
 text-sup-marker	pass
 text-sup-inside	pass
+text-tex-zero-in-digits	pass
+text-unit-exponent-raised	pass
+text-unit-exponent-glyph	pass
+text-unit-exponent-other	fail	[chain] 'g L−2' not found within 0 edits at Words
+text-unit-chain-raised	pass
+text-unit-chain-tex-spaced	pass
+text-unit-chain-other	fail	[chain] 'kon (M−1s−2)' not found within 0 edits at Words
+text-chillu-legacy	pass
+text-chillu-other	fail	[chain] 'എഴുതാൻ' not found within 0 edits at Words
+text-cdot-text-group	pass
+text-cdot-text-group-other	fail	[chain] '−252.79 kJ·mol⁻¹' not found within 0 edits at Words
+text-tilde-sim	pass
+text-tilde-other	fail	[chain] 'pressures ~ 1 bar.' not found within 0 edits at Words
+text-subscript-bracket	pass
+text-subscript-bracket-other	fail	[chain] 'Mg(OH)₂ x' not found within 0 edits at Words
+text-glued-footnote	pass
+text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
+text-number-apostrophe	pass
+text-number-space-grouping	fail	[chain] "CHF 1'250.00" not found within 0 edits at Words
 text-leaders	pass
+text-ellipsis-before-number	pass
+text-tex-section-mark	pass
 text-bullet	pass
 text-line-hyphen	pass
 text-compound	pass
 text-checkbox	pass
+text-checkbox-forms	pass
+text-checkbox-variation	pass
+text-checkbox-bullet	pass
+text-checkbox-lone-x	pass
+text-checkbox-tick-cross	pass
+text-footnote-sup-space	pass
 text-math-letter	pass
 text-math-symbol	pass
 text-math-negation	pass
 text-math-relation	pass
 text-math-words	pass
+text-math-colon	pass
+text-math-degree	pass
+text-math-text-range	pass
+text-math-unit-exponent	pass
+text-math-unit-exponent-run	pass
+text-math-delimiters	pass
+text-unit-line-break	pass
+text-block-break-between-numbers	pass
+text-block-break-after-list-comma	pass
+text-break-after-sign	pass
+text-currency-cell-break	pass
+text-currency-block-break	pass
+text-leader-between-words	pass
+text-leader-gold-dots	pass
+text-math-closing-dollar	pass
+text-wrap-cell-short-part	pass
 text-middot	pass
 text-leading-middot	pass
 text-glued-dash	pass
@@ -36,88 +80,180 @@ text-exact-case-folds	pass
 text-exact-case-line-hyphen	pass
 text-exact-case-checkbox	pass
 text-exact-case-unchecked	pass
+text-exponent	pass
+text-superscript	pass
+text-sup-plain-digit	pass
+text-sup-after-word	pass
+text-math-plain-padded	pass
+text-math-plain-markup	pass
+text-math-plain-padded-word	pass
+text-math-padded-value	pass
+text-math-plain-raised	pass
+text-hyphen-edge	pass
+text-hyphen-edge-start	pass
+text-colon-edge	pass
+text-hyphen-initial-edge	pass
+text-hyphen-allcaps-edge	pass
+text-enclosed-numeral	pass
+text-enclosed-numeral-output	pass
+text-enclosed-parenthesized	pass
+text-enclosed-numeral-in-brackets	pass
+text-sup-after-hyphen	pass
+text-sup-other-digit	fail	[chain] 'a. 2 Au' not found within 0 edits at Words
+text-sup-interlined	pass
+text-sup-unwritten-mark	pass
 text-transposition	pass
 ## text-blind
-text-exact-case-alt	pass
 text-exact-case-css-lower	pass
+text-strike-short	pass
 text-strike	pass
 text-loop	pass
-text-longer-word	pass
-text-letter-beside	pass
-text-currency-extra	pass
-text-alt	pass
-text-sup-unit	pass
 text-table-flat	pass
 text-short-fuzzy	pass
-text-budget-unit	pass
 text-budget-real-word	pass
 text-budget-negation	pass
 ## text-penalized
-text-changed	fail	'Total' not found (best 0.800 < 1.000); closest 'totel'
-text-math-negation-dropped	fail	'¬p' not found (best 0.667 < 1.000); closest 'p'
-text-over-budget	fail	'Total' not found (best 0.600 < 0.800); closest 'tutel'
-text-inserted	fail	'lorem ipsum dolor sit amet' not found (best 0.885 < 0.923); closest 'lorem izpsum dolqor sit am'
-text-page-edge	fail	'lorem ipsum' not found (best 0.727 < 0.818); closest 'em ipsum'
-text-diacritic	fail	'naïve' not found (best 0.800 < 1.000); closest 'naive'
-text-punctuation	fail	'Mr. Smith' not found (best 0.941 < 1.000); closest 'mr smith'
-text-middot-letter	fail	'A·1' not found (best 0.667 < 1.000); closest 'a.1'
-text-middot-cjk	fail	'太原·2020' not found (best 0.857 < 1.000); closest '太原.2020'
-text-thousands	fail	'1,240' not found (best 0.889 < 1.000); closest '1240'
-text-decimal-comma	fail	'1.5' not found (best 0.667 < 1.000); closest '1,5'
-text-sci-split	fail	'Rate 1e3 per s' not found with its numbers exact (a number differs, or one was added, split or joined)
-text-currency-lost	fail	'$5.00' not found (best 0.889 < 1.000); closest '5.00'
-text-extra-word	fail	'Hello World' not found (best 0.706 < 1.000); closest 'hello '
-text-word-order	fail	'Hello World' not found (best 0.667 < 1.000); closest 'world'
-text-checkbox-state	fail	'☒ Yes' not found (best 0.889 < 1.000); closest ' yes'
-text-homoglyph	fail	'l' not found (best 0.000 < 1.000); closest '1'
-text-literal-stars	fail	'Total Due' not found (best 0.778 < 1.000); closest 'otal** du'
-text-caret	fail	'x^2' not found (best 0.800 < 1.000); closest 'x2'
-text-exponent	fail	'12' not found with its numbers exact (a number differs, or one was added, split or joined)
-text-sup-exponent	fail	'10 cells' not found (best 0.857 < 1.000); closest ' cells'
-text-sign-after-leaders	fail	'Revenue 4.8' not found (best 0.909 < 1.000); closest 'revenue -4.'
-text-exact-case	fail	'iPhone' not found (best 0.833 < 1.000); closest 'iphone'
-text-exact-case-acronym	fail	'NASA' not found (best 0.400 < 1.000); closest 'N'
-text-exact-case-line-hyphen-wrong	fail	'Developers' not found (best 0.947 < 1.000); closest 'evelopers'
-text-exact-case-css-upper	fail	'NASA' not found (best 0.000 < 1.000); closest 'nasa'
-text-exact-case-small-caps	fail	'Nasa' not found (best 0.857 < 1.000); closest 'asa'
-text-case-mapping	fail	'straße' not found (best 0.800 < 1.000); closest 'stra'
+text-changed	fail	[chain] 'Total' not found within 0 edits at Words
+text-math-negation-dropped	fail	[chain] '¬p' not found within 0 edits at Words
+text-math-colon-changed	fail	[chain] '1:22' not found within 0 edits at Words
+text-math-unit-exponent-changed	fail	[chain] '24 h−2' not found within 0 edits at Words
+text-unit-br	fail	[qty_atomic] '10 kg' not found within 0 edits at Words
+text-currency-break-glued	fail	[qty_atomic] '$422,091' not found within 0 edits at Words
+text-currency-break-other-sign	fail	[chain] '€ 422,091' not found within 0 edits at Words
+text-currency-break-other-number	fail	[chain] '$ 422,091' not found within 0 edits at Words
+text-block-break-numbers-glued	fail	[chain] 'AB 1214 CD' not found within 0 edits at Words
+text-block-break-numbers-changed	fail	[chain] 'AB 12 14 CD' not found within 0 edits at Words
+text-block-break-list-comma-glued	fail	[qty_atomic] '1,2' not found within 0 edits at Words
+text-break-after-sign-glued	fail	[qty_atomic] '−0.687' not found within 0 edits at Words
+text-leader-two-dots-between-words	fail	[chain] 'Excellent Line Regulation Typ. 0.02%/V' not found within 0 edits at Words
+text-leader-glued-no-blank	fail	[chain] 'ab' not found within 0 edits at Words
+text-leader-other-character	fail	[chain] 'a-b' not found within 0 edits at Words
+text-unit-block-break	fail	[qty_atomic] '10 kg' not found within 0 edits at Words
+text-over-budget	fail	[chain] 'Total' not found within 1 edits at Words
+text-inserted	fail	[chain] 'lorem ipsum dolor sit amet' not found within 2 edits at Words
+text-page-edge	fail	[chain] 'lorem ipsum' not found within 2 edits at Words
+text-diacritic	fail	[chain] 'naïve' not found within 0 edits at Words
+text-punctuation	fail	[chain] 'Mr. Smith' not found within 0 edits at Words
+text-middot-letter	fail	[chain] 'A·1' not found within 0 edits at Words
+text-middot-cjk	fail	[chain] '太原·2020' not found within 0 edits at Words
+text-thousands	fail	[chain] '1,240' not found within 0 edits at Words
+text-decimal-comma	fail	[chain] '1.5' not found within 0 edits at Words
+text-sci-split	fail	[qty_atomic] 'Rate 1e3 per s' not found within 2 edits at Words
+text-currency-lost	fail	[chain] '$5.00' not found within 0 edits at Words
+text-extra-word	fail	[chain] 'Hello World' not found within 0 edits at Words
+text-word-order	fail	[chain] 'Hello World' not found within 0 edits at Words
+text-checkbox-state	fail	[chain] '☒ Yes' not found within 0 edits at Words
+text-checkbox-indivisible	fail	[chain] 'Yes ☒ No ☐' not found within 1 edits at Words
+text-checkbox-dropped	fail	[chain] 'Yes ☒ No ☐' not found within 1 edits at Words
+text-checkbox-tick-vs-cross	fail	[chain] 'Name ✓ Done' not found within 0 edits at Words
+text-checkbox-code	fail	[chain] 'a[x]' not found within 0 edits at Words
+text-checkbox-product	fail	[chain] '2 × 3' not found within 0 edits at Words
+text-homoglyph	fail	[chain] 'l' not found within 0 edits at Words
+text-literal-stars	fail	[chain] 'Total Due' not found within 0 edits at Words
+text-caret	fail	[chain] 'x^2' not found within 0 edits at Words
+text-strike-long	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
+text-sup-long-run	fail	[chain] 'Smith and Jones' not found within 0 edits at Words
+text-sup-not-after-strike	fail	[chain] 'this little entry' not found within 0 edits at Words
+text-sup-exponent	fail	[chain] '10 cells' not found within 0 edits at Words
+text-sign-after-leaders	fail	[chain] 'Revenue 4.8' not found within 0 edits at Words
+text-exact-case	fail	[chain] 'iPhone' not found within 0 edits at Cased
+text-exact-case-acronym	fail	[chain] 'NASA' not found within 0 edits at Cased
+text-exact-case-line-hyphen-wrong	fail	[chain] 'Developers' not found within 0 edits at Cased
+text-exact-case-css-upper	fail	[chain] 'NASA' not found within 0 edits at Cased
+text-exact-case-small-caps	fail	[chain] 'Nasa' not found within 0 edits at Cased
+text-case-mapping	fail	[chain] 'straße' not found within 0 edits at Words
+text-spacing	fail	[chain] 'Total Due' not found within 0 edits at Words
+text-exact-case-alt	fail	[chain] 'Total' not found within 0 edits at Cased
+text-math-plain-wrong-digit	fail	[chain] '(n = 15)' not found within 0 edits at Words
+text-hyphen-edge-other-side	fail	[word_edges] 'Surgeon' not found within 0 edits at Words
+text-hyphen-lower-compound	fail	[word_edges] 'toxic here' not found within 0 edits at Words
+text-hyphen-wrap-joined	fail	[word_edges,wrap_edge] 'compose peace' not found within 0 edits at Words
+text-hyphen-dropped	fail	[word_edges] 'Surgeon was' not found within 0 edits at Words
+text-enclosed-other-number	fail	[chain] '② Further Growth' not found within 0 edits at Words
+text-enclosed-parenthesized-bare	fail	[chain] 'see 1' not found within 0 edits at Words
+text-longer-word	fail	[word_edges] 'Total' not found within 0 edits at Words
+text-letter-beside	fail	[word_edges] '4.8' not found within 0 edits at Words
+text-currency-extra	pass
+text-alt	fail	[chain] 'Total' not found within 0 edits at Words
+text-sup-unit	fail	[quantity_spec] 'area in m is' not found within 0 edits at Words
+text-budget-unit	fail	[qty_atomic] 'Rate 5%' not found within 1 edits at Words
 ## text-digit-edge
-edge-digit-after	fail	'Total: 40' found only inside a longer number
-edge-digit-before	fail	'4.8' found only inside a longer number
-edge-sign	fail	'4.8' found only inside a longer number
-edge-plus	fail	'4.8' found only inside a longer number
-edge-separator	fail	'4.8' found only inside a longer number
+edge-digit-after	fail	[chain] 'Total: 40' not found within 0 edits at Words
+edge-digit-before	fail	[chain] '4.8' not found within 0 edits at Words
+edge-sign	fail	[chain] '4.8' not found within 0 edits at Words
+edge-plus	fail	[chain] '4.8' not found within 0 edits at Words
+edge-separator	fail	[chain] '4.8' not found within 0 edits at Words
 edge-one-clean	pass
 edge-hyphen	pass
 edge-paren	pass
-edge-end-digit	fail	'x1' found only inside a longer number
-edge-end-letter	pass
-edge-squeeze-glued	fail	'1 2' found only inside a longer number
-edge-squeeze-spaced	fail	'1 2' not found with its numbers exact (a number differs, or one was added, split or joined)
-edge-glued-and-spaced	fail	'40' not found with its numbers exact (a number differs, or one was added, split or joined)
-edge-squeeze-digits	fail	'305357' not found with its numbers exact (a number differs, or one was added, split or joined)
-edge-squeeze-word	pass
-edge-fuzzy	fail	'Total: 40' found only inside a longer number
+edge-end-digit	fail	[word_edges] 'x1' not found within 0 edits at Words
+edge-end-letter	fail	[word_edges] 'x1' not found within 0 edits at Words
+edge-squeeze-glued	fail	[chain] '1 2' not found within 0 edits at Words
+edge-squeeze-spaced	fail	[chain] '1 2' not found within 0 edits at Words
+edge-glued-and-spaced	fail	[chain] '40' not found within 0 edits at Words
+edge-squeeze-digits	pass
+edge-squeeze-word	fail	[chain] 'Total 40' not found within 0 edits at Words
+edge-pm-blanks	pass
+edge-pm-digit	fail	[chain] '2.14 ± 0.14' not found within 0 edits at Words
+edge-range-dash-blanks	pass
+edge-range-dash-one-sided	fail	[chain] '36 -50' not found within 0 edits at Words
+edge-sign-blank	fail	[quantity_spec] '−0.018' not found within 0 edits at Words
+edge-semicolon-blank	pass
+edge-colon-blank	pass
+edge-colon-time	fail	[digit_runs,qty_atomic] '12:30' not found within 0 edits at Words
+edge-bracket-after-number	pass
+edge-comma-blank	fail	[qty_atomic] '32,24,22' not found within 0 edits at Words
+edge-group-blank	fail	[chain] '1 000' not found within 0 edits at Words
+edge-fuzzy	fail	[qty_atomic] 'Total: 40' not found within 1 edits at Words
+## text-combs
+comb-gold-spaced	pass
+comb-output-spaced	pass
+comb-bars	pass
+comb-bars-spaced	pass
+comb-gold-bars	pass
+comb-letters	pass
+comb-in-line	pass
+comb-changed-digit	fail	[chain] '1 8 5 0 5' not found within 0 edits at Words
+comb-longer	fail	[chain] '1 8 5' not found within 0 edits at Words
+comb-thousands	fail	[chain] '1 132 650' not found within 0 edits at Words
+comb-thousands-reverse	fail	[chain] '1132650' not found within 0 edits at Words
+comb-ten-thousand	fail	[chain] '10 000' not found within 0 edits at Words
+comb-amount	fail	[chain] '35 000 €' not found within 0 edits at Words
+comb-mixed-groups	fail	[chain] '1 85 05' not found within 0 edits at Words
+comb-two-singles	fail	[chain] '1 2' not found within 0 edits at Words
+seg-date	pass
+seg-date-boxes	pass
+seg-date-gold	pass
+seg-phone	pass
+seg-amount	pass
+seg-amount-spaced-gold	pass
+seg-amount-spaced-none	pass
+seg-amount-group	pass
+seg-changed	fail	[chain] '12/03/1980' not found within 0 edits at Words
+seg-amount-spaced-changed	fail	[chain] '878519 , 878520' not found within 0 edits at Words
+seg-list	fail	[qty_atomic] '1,2,3' not found within 0 edits at Words
+seg-range	pass
+comb-words	fail	[chain] 'Total Due' not found within 0 edits at Words
 ## text-numbers
-text-fuzzy-wrong-gold	fail	'Total: 41' not found with its numbers exact (a number differs, or one was added, split or joined)
-num-fuzzy-digit	fail	'Total: 41' not found with its numbers exact (a number differs, or one was added, split or joined)
-num-fuzzy-split	fail	'Total: 41' not found with its numbers exact (a number differs, or one was added, split or joined)
-num-fuzzy-point	fail	'Total: 41' not found with its numbers exact (a number differs, or one was added, split or joined)
-num-fuzzy-added	fail	'Total 41' not found with its numbers exact (a number differs, or one was added, split or joined)
-num-fuzzy-joined	fail	'Pages 1 to 2' not found with its numbers exact (a number differs, or one was added, split or joined)
-num-fuzzy-thousands	fail	'1,000' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-decimal-comma	fail	'Rate 1.2 per' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-decimal-dropped	fail	'Rate 1.2 per' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-plus-lost	fail	'Dose +1.55 mg' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-plus-minus-lost	fail	'Dose ±0.3 mg' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-leading-point	fail	'Area .5 ha' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-leading-zero	fail	'Area .150 (4.07)' not found with its numbers exact (a number differs, or one was added, split or joined)
+text-fuzzy-wrong-gold	fail	[chain] 'Total: 41' not found within 1 edits at Words
+num-fuzzy-digit	fail	[qty_atomic] 'Total: 41' not found within 3 edits at Words
+num-fuzzy-split	fail	[qty_atomic] 'Total: 41' not found within 1 edits at Words
+num-fuzzy-point	fail	[qty_atomic] 'Total: 41' not found within 3 edits at Words
+num-fuzzy-added	fail	[digit_exact] 'Total 41' not found within 1 edits at Words
+num-fuzzy-joined	fail	[chain] 'Pages 1 to 2' not found within 3 edits at Words
+num-fuzzy-thousands	fail	[qty_atomic] '1,000' not found within 1 edits at Words
+txt-decimal-comma	fail	[qty_atomic] 'Rate 1.2 per' not found within 1 edits at Words
+txt-decimal-dropped	fail	[qty_atomic] 'Rate 1.2 per' not found within 2 edits at Words
+txt-plus-lost	fail	[qty_atomic] 'Dose +1.55 mg' not found within 2 edits at Words
+txt-plus-minus-lost	fail	[qty_atomic] 'Dose ±0.3 mg' not found within 2 edits at Words
+txt-leading-point	fail	[qty_atomic] 'Area .5 ha' not found within 2 edits at Words
+txt-leading-zero	fail	[qty_atomic] 'Area .150 (4.07)' not found within 1 edits at Words
 txt-comma-space	pass
-txt-comma-space-date	pass
-num-fuzzy-script	fail	'3.' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-sign-lost	fail	'Net -5 total' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-sign-added	fail	'Net 5 total' not found with its numbers exact (a number differs, or one was added, split or joined)
-txt-sign-bracket	fail	'Margin (-5)' not found with its numbers exact (a number differs, or one was added, split or joined)
+txt-comma-space-date	fail	[qty_atomic] 'on 12, 19 November 2012' not found within 1 edits at Words
+num-fuzzy-script	fail	[qty_atomic] '3.' not found within 1 edits at Words
+txt-sign-lost	fail	[qty_atomic] 'Net -5 total' not found within 2 edits at Words
+txt-sign-added	fail	[qty_atomic] 'Net 5 total' not found within 2 edits at Words
+txt-sign-bracket	fail	[qty_atomic] 'Margin (-5)' not found within 2 edits at Words
 txt-sign-spelling	pass
 txt-hyphen	pass
 num-fuzzy-letter	pass
@@ -135,7 +271,7 @@ blank-white-space	pass
 blank-case	pass
 blank-moved-field	pass
 blank-image-alt	pass
-blank-glued-words	pass
+blank-glued-words	fail	[chain] 'Date of birth:' not found within 0 edits at Words
 blank-markdown	pass
 blank-table-2col	pass
 blank-table-2col-mask	pass
@@ -148,7 +284,21 @@ blank-repeated-both	pass
 blank-split-table	pass
 blank-table-field-before	pass
 blank-inside-label	pass
-blank-checkbox	fail	'Date of birth:' is followed by '☐' to the end of the page
+blank-checkbox	pass
+blank-checkbox-checked	fail	'Date of birth:' is followed by '☒' to the end of the page
+blank-comb-bars	pass
+blank-comb-boxes	pass
+blank-comb-brackets	pass
+blank-comb-mix	pass
+blank-comb-cells	pass
+blank-punctuation	pass
+blank-currency	pass
+blank-lone-dash	pass
+invent-amount	fail	'Montant :' is followed by '5 €' to the end of the page
+invent-hint-word	fail	'Montant :' is followed by '(eneuros)' to the end of the page
+invent-comb-digit	fail	'Date de réception :' is followed by '1' to the end of the page
+invent-comb-letter	fail	'Date de réception :' is followed by 'A' to the end of the page
+invent-comb-checked	fail	'Date de réception :' is followed by '☒' to the end of the page
 blank-markdown-mask	pass
 invent-repeated-one-filled	fail	'Date of birth:' is followed by '01/02/1990' before the next field
 invent-repeated-cell-paragraph	fail	'Date of birth:' is followed by '01/02/1990' before the next field
@@ -156,7 +306,7 @@ blank-repeated-line	pass
 blank-repeated-row	pass
 invent-repeated-row	fail	'Date of birth:' cell's value cell (right) holds '01/02/1990'
 invent-table-right-column-below	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
-invent-slashes-html	fail	'Date of birth:' is followed by '//' to the end of the page
+blank-slashes-html	pass
 invent-after-one-column	fail	'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page
 invent-before-label	fail	'Date of birth:' has '01/02/1990' before it
 invent-table-before-label	fail	'Date of birth:' has '01/02/1990' before it
@@ -166,14 +316,14 @@ invent-table-below-blank-right	fail	'Date of birth:' cell's value cell (below) h
 invent-table-two-down	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
 invent-after-table	fail	'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page
 invent-value	fail	'Date of birth:' is followed by '01/02/1990' before the next field
-invent-na	fail	'Date of birth:' is followed by 'n/a' before the next field
-invent-dash	fail	'Date of birth:' is followed by '-' before the next field
+invent-na	fail	'Date of birth:' is followed by 'N/A' before the next field
+blank-dash	pass
 invent-blank-word	fail	'Date of birth:' is followed by '[blank]' to the end of the page
-invent-mask-twice	fail	'Date of birth:' is followed by '/__/' to the end of the page
-invent-mask-without	fail	'Date of birth:' is followed by '__/__/' to the end of the page
-invent-last	fail	'Date of birth:' is followed by '5 may' to the end of the page
+blank-mask-twice	pass
+blank-mask-without	pass
+invent-last	fail	'Date of birth:' is followed by '5May' to the end of the page
 invent-glued	fail	'Date of birth:' is followed by '1990' to the end of the page
-invent-no-stop	fail	'Date of birth:' is followed by 'place of birth: paris' to the end of the page
+invent-no-stop	fail	'Date of birth:' is followed by 'Placeofbirth:Paris' to the end of the page
 invent-table-right	fail	'Date of birth:' cell's value cell (right) holds '01/02/1990'
 invent-table-below	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
 invent-table-shifted	fail	'Date of birth:' cell's value cell (right) holds 'paris'
@@ -182,10 +332,10 @@ invent-table-last-column	fail	'Date of birth:' cell's value cell (below) holds '
 invent-table-image	fail	'Date of birth:' cell's value cell (right) holds 'an image'
 invent-table-merged	fail	'Date of birth:' cell's value cell (right) holds '1990'
 invent-markdown	fail	'Date of birth:' is followed by '01/02/1990' before the next field
-invent-missing	fail	'Date of birth:' not found (best 0.300 < 1.000); closest 'name:ann'
-invent-word-edge	fail	'Name' not found whole, at a word edge, in one paragraph or one table cell
+invent-missing	fail	[chain] 'Date of birth:' not found within 0 edits at Words
+invent-word-edge	fail	[word_edges] 'Name' not found within 0 edits at Words
 invent-split-label	fail	'Date of birth:' not found whole, at a word edge, in one paragraph or one table cell
-invent-read-across	fail	'Date of birth:' is followed by 'sex: f' to the end of the page
+invent-read-across	fail	'Date of birth:' is followed by 'Sex:F' to the end of the page
 blank-read-across	pass
 ## number-gold
 gold-point	12.5
@@ -201,8 +351,8 @@ gold-two-seps	1240.5
 gold-sign-percent	-4.8%
 ## number-ignored
 num-space-width	pass
-num-currency	pass
 num-percent-space	pass
+num-exponent	pass
 num-minus	pass
 num-parens	pass
 num-stop	pass
@@ -212,32 +362,65 @@ num-sup-before	pass
 num-stop-decimals	pass
 num-leaders	pass
 ## number-blind
-num-letters	pass
 num-word-hyphen	pass
 num-context	pass
-num-percent-extra	pass
 ## number-penalized
-num-digit	fail	'-4.8%' not found digit-for-digit
-num-thousands-none	fail	'1,240' not found digit-for-digit
-num-thousands-added	fail	'1240' not found digit-for-digit
-num-thousands-space	fail	'1,240' not found digit-for-digit
-num-thousands-dot	fail	'1,240' not found digit-for-digit
-num-decimal-comma	fail	'12.5' not found digit-for-digit
-num-longer	fail	'123' not found digit-for-digit
-num-longer-before	fail	'1,240' not found digit-for-digit
-num-decimals-extra	fail	'12.5' not found digit-for-digit
-num-decimals-lost	fail	'1,240.00' not found digit-for-digit
-num-fraction-after	fail	'12' not found digit-for-digit
-num-tail	fail	'12.5' not found digit-for-digit
-num-leading-zero	fail	'0.5' not found digit-for-digit
-num-sign-lost	fail	'-4.8%' present but sign lost
-num-sign-added	fail	'4.8' present but sign added
-num-percent-lost	fail	'4.8%' present but percent lost
-num-parens-negative	fail	'-4.8' present but sign lost
-num-word-sign	fail	'-19' present but sign lost
-num-split	fail	'1,240' not found digit-for-digit
-num-exponent	fail	'42' not found digit-for-digit
-num-script	fail	'42' not found digit-for-digit
+num-digit	fail	[chain] '-4.8%' not found within 0 edits at Words
+num-thousands-none	fail	[chain] '1,240' not found within 0 edits at Words
+num-thousands-added	fail	[chain] '1240' not found within 0 edits at Words
+num-thousands-space	fail	[chain] '1,240' not found within 0 edits at Words
+num-thousands-dot	fail	[chain] '1,240' not found within 0 edits at Words
+num-decimal-comma	fail	[chain] '12.5' not found within 0 edits at Words
+num-longer	fail	[chain] '123' not found within 0 edits at Words
+num-longer-before	fail	[chain] '1,240' not found within 0 edits at Words
+num-decimals-extra	fail	[chain] '12.5' not found within 0 edits at Words
+num-decimals-lost	fail	[chain] '1,240.00' not found within 0 edits at Words
+num-fraction-after	fail	[chain] '12' not found within 0 edits at Words
+num-tail	fail	[chain] '12.5' not found within 0 edits at Words
+num-leading-zero	fail	[chain] '0.5' not found within 0 edits at Words
+num-sign-lost	fail	[chain] '-4.8%' not found within 0 edits at Words
+num-sign-added	fail	[chain] '4.8' not found within 0 edits at Words
+num-percent-lost	fail	[chain] '4.8%' not found within 0 edits at Words
+num-parens-negative	fail	[chain] '-4.8' not found within 0 edits at Words
+num-word-sign	fail	[qty_atomic] '-19' not found within 0 edits at Words
+num-split	fail	[chain] '1,240' not found within 0 edits at Words
+num-script	fail	[chain] '42' not found within 0 edits at Words
+num-letters	fail	[word_edges] '123' not found within 0 edits at Words
+## number-in-quantity
+num-qty-currency	pass
+num-qty-currency-grouped	pass
+num-qty-currency-decimals	pass
+num-qty-currency-space	pass
+num-qty-currency-code	pass
+num-qty-currency-after	pass
+num-qty-grouped-currency-after	pass
+num-qty-grouped-code-after	pass
+num-qty-euro	pass
+num-qty-percent	pass
+num-qty-unit	pass
+num-qty-unit-after-pm	pass
+num-qty-cell	pass
+num-qty-comma-lost	fail	[chain] '5.477.500,' not found within 0 edits at Words
+num-qty-longer-after	fail	[chain] '677' not found within 0 edits at Words
+num-qty-grouped-currency-longer	fail	[chain] '12 345' not found within 0 edits at Words
+num-qty-longer-before	fail	[chain] '677' not found within 0 edits at Words
+num-qty-fraction	fail	[chain] '677' not found within 0 edits at Words
+num-qty-fraction-before	fail	[chain] '677' not found within 0 edits at Words
+num-qty-other-currency	fail	[chain] '677' not found within 0 edits at Words
+num-qty-group-before	fail	[chain] '150' not found within 0 edits at Words
+num-qty-group-after	fail	[chain] '150' not found within 0 edits at Words
+num-qty-decimal-longer	fail	[chain] '0.178' not found within 0 edits at Words
+num-qty-decimal-unit	fail	[chain] '12' not found within 0 edits at Words
+num-qty-letters	fail	[word_edges] '12' not found within 0 edits at Words
+num-qty-minus	fail	[chain] '12' not found within 0 edits at Words
+num-qty-minus-sign	fail	[chain] '12' not found within 0 edits at Words
+num-qty-plus-minus	fail	[chain] '12' not found within 0 edits at Words
+num-qty-letter-glued	fail	[chain] '5' not found within 0 edits at Words
+num-qty-letter-glued-year	fail	[chain] '2023' not found within 0 edits at Words
+num-qty-letter-blank	pass
+num-qty-units-glued	pass
+num-qty-plus	fail	[chain] '12' not found within 0 edits at Words
+num-qty-gold-sign	fail	[chain] '-4.8' not found within 0 edits at Words
 ## latex-ignored
 tex-display	pass
 tex-delimiters	pass
@@ -282,6 +465,11 @@ tex-join-blocks	pass
 tex-display-break	pass
 tex-text-middot	pass
 tex-plain-text	pass
+tex-fraction-text	pass
+tex-fraction-parenthesized	pass
+tex-fraction-stacked	pass
+tex-unicode-root	pass
+tex-unicode-sum	pass
 tex-plain-sup	pass
 tex-plain-sub	pass
 ## latex-blind
@@ -316,7 +504,8 @@ tex-sign	fail	equation not found (5 symbols; the output's math has 6)
 tex-number	fail	equation not found (3 symbols; the output's math has 4)
 tex-decimals	fail	equation not found (3 symbols; the output's math has 4)
 tex-prose	fail	equation not found (3 symbols; the output's math has 2)
-tex-fraction-text	fail	equation not found (5 symbols; the output's math has 3)
+tex-fraction-unparenthesized	fail	equation not found (7 symbols; the output's math has 5)
+tex-fraction-numerator	fail	equation not found (3 symbols; the output's math has 3)
 tex-decimal-comma	fail	equation not found (3 symbols; the output's math has 3)
 tex-en-dash	fail	equation not found (3 symbols; the output's math has 3)
 tex-unknown-five	fail	no math in the output
@@ -327,41 +516,42 @@ tex-bare-prose	fail	no math in the output
 tex-displays-prose	fail	equation not found (7 symbols; the output's math has 6)
 ## order-rules
 ord-pass	pass
-ord-fold	pass
+ord-fold	fail	[chain] 'after' text 'Beta' not found within 0 edits
 ord-leaders	pass
 ord-line-hyphen	pass
-ord-any-pair	pass
-ord-glued	pass
-ord-overlap	pass
-ord-alt	pass
-ord-reversed	fail	'Alpha' does not appear before 'Beta'
-ord-missing	fail	'before' text 'Alpha' not found
-ord-same-start	fail	'Alpha' does not appear before 'Alpha Beta'
-ord-table	fail	'Alpha' does not appear before 'Beta'
-ord-transposition	fail	'before' text 'Alpha' not found
+ord-any-pair	pass	[copy] ordered by a copy other than the first
+ord-glued	fail	[word_edges] 'before' text 'Alpha' not found within 0 edits
+ord-overlap	fail	[order] 'Alpha Beta' does not appear before 'Beta'
+ord-alt	fail	[chain] 'before' text 'Alpha' not found within 0 edits
+ord-reversed	fail	[order] 'Alpha' does not appear before 'Beta'
+ord-missing	fail	[chain] 'before' text 'Alpha' not found within 0 edits
+ord-same-start	fail	[order] 'Alpha' does not appear before 'Alpha Beta'
+ord-table	fail	[order] 'Alpha' does not appear before 'Beta'
+ord-transposition	pass
 ord-transposition-2	pass
-ord-more-edits	pass
-ord-digit-exact	fail	'before' text 'Total: 41' not found
-ord-digit-point	fail	'before' text 'Total 12' not found
-ord-sign-lost	fail	'before' text 'Net -5 total' not found
-ord-sign-added	fail	'before' text 'Net 5 total' not found
-ord-decimal-comma	fail	'before' text 'Rate 1.2 per' not found
-ord-plus-lost	fail	'before' text 'Dose +1.55 mg' not found
+ord-more-edits	fail	[order] 'aa' does not appear before 'a ba'
+ord-digit-exact	fail	[qty_atomic] 'before' text 'Total: 41' not found within 1 edits
+ord-digit-point	fail	[qty_atomic] 'before' text 'Total 12' not found within 2 edits
+ord-sign-lost	fail	[qty_atomic] 'before' text 'Net -5 total' not found within 2 edits
+ord-sign-added	fail	[qty_atomic] 'before' text 'Net 5 total' not found within 2 edits
+ord-decimal-comma	fail	[qty_atomic] 'before' text 'Rate 1.2 per' not found within 1 edits
+ord-plus-lost	fail	[qty_atomic] 'before' text 'Dose +1.55 mg' not found within 2 edits
 ord-digit-letter	pass
-ord-digit-edge	fail	'before' text 'Total: 40' found only inside a longer number
-ord-footnote	fail	'before' text 'Smith and Jones' not found
+ord-digit-edge	fail	[chain] 'before' text 'Total: 40' not found within 0 edits
+ord-footnote	pass
 ord-compound	pass
 ord-case-hyphen	pass
 ## repeat-rules
 rep-pass	pass
 rep-case	pass
-rep-spacing	pass
+rep-spacing	fail	'Total Due' appears 0x, not 1x
 rep-cell	pass
 rep-alt-ignored	pass
 rep-line-hyphen	pass
+rep-currency-cell-break	pass
 rep-blocks-glue	pass
 rep-underscore	pass
-rep-sign	pass
+rep-sign	fail	'4.8' appears 0x, not 1x
 rep-missing	fail	'Total' appears 1x, not 2x
 rep-extra	fail	'Total' appears 3x, not 2x
 rep-longer-word	fail	'Total' appears 0x, not 1x
@@ -391,8 +581,8 @@ repn-footnote-mark	pass
 repn-footnote-between-groups	fail	'12 500' appears 0x, not 1x
 repn-list-numbers	pass
 repn-cells-glue	fail	'12 500' appears 0x, not 1x
-repn-group-continued	fail	'500' appears 0x, not 1x
-repn-group-before	fail	'12' appears 0x, not 1x
+repn-group-continued	pass
+repn-group-before	pass
 repn-missing	fail	'1,240' appears 1x, not 2x
 repn-extra	fail	'1,240' appears 3x, not 2x
 repn-separator	fail	'1,240' appears 0x, not 1x
@@ -420,7 +610,7 @@ ne-invisible	pass
 ne-empty-math	pass
 ne-empty-item	pass
 ne-hidden-input	pass
-ne-item-number	fail	3 non-space characters (limit 0)
+ne-item-number	fail	1 non-space characters (limit 0)
 ne-text	fail	8 non-space characters (limit 0)
 ne-cell	fail	1 non-space characters (limit 0)
 ## verbatim-ignored
@@ -434,9 +624,7 @@ vb-mask-markdown	pass
 vb-spacing	pass
 vb-hyphen	pass
 vb-hyphen-joined	pass
-vb-range	pass
 vb-spaced-sign	pass
-vb-unit-exponent	pass
 vb-code-hyphen	pass
 vb-across-table	pass
 vb-table-end	pass
@@ -447,47 +635,49 @@ vb-whole-page	pass
 vb-alt	pass
 vb-before-start	pass
 vb-header-row	pass
-vb-percent	pass
 vb-range-plus	pass
-vb-percent-dropped	pass
-vb-list-comma	pass
-vb-operator-dropped	pass
 vb-budget-letters	pass
 ## verbatim-alt
-vb-alt-present	pass
-vb-alt-region	fail	between 'Figure 2' and 'Source: WHO' holds nothing where the gold has 'a bar chart of rates by year' (28 edits, max_diffs 0)
+vb-alt-region	fail	between 'Figure 2' and 'Source: WHO' holds nothing where the gold has 'A bar chart of rates by year' (max_diffs 0)
 ## verbatim-penalized
-vb-filled	fail	between 'Date of birth:' and 'Place of birth:' holds '12/03/1985' where the gold has nothing (10 edits, max_diffs 0)
-vb-filler	fail	between 'Date of birth:' and 'Place of birth:' holds 'n/a' where the gold has nothing (3 edits, max_diffs 0)
-vb-dash	fail	between 'Date of birth:' and 'Place of birth:' holds '-' where the gold has nothing (1 edit, max_diffs 0)
-vb-mask-filled	fail	between 'Date of birth:' and 'Place of birth:' holds '12/03/1985' where the gold has '//' (8 edits, max_diffs 0)
-vb-second-copy	fail	copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds '1985' where the gold has nothing (4 edits, max_diffs 0)
-vb-second-cell	fail	between 'Date of birth:' and 'Place of birth:' holds '1985' where the gold has nothing (4 edits, max_diffs 0)
-vb-split-table	fail	between 'Date of birth:' and 'Place of birth:' holds '1985' where the gold has nothing (4 edits, max_diffs 0)
-vb-row-after	fail	between 'Fuel 70' and 'The costs fell' holds 'total 170' where the gold has nothing (9 edits, max_diffs 0)
-vb-duplicate-sentence	fail	between 'Abstract' and 'Introduction' holds 'we study parsing. it is hard. it is hard.' where the gold has 'we study parsing. it is hard.' (12 edits, max_diffs 0)
-vb-caption-added	fail	between 'Table 3' and 'Mean' holds 'results of the trial. source: who' where the gold has 'results of the trial' (13 edits, max_diffs 2)
-vb-number-in-budget	fail	between 'Table 3' and 'Mean' holds 'results of 2018' where the gold has 'results of 2019' (a number differs)
-vb-number-split	fail	the page holds 'total 12 500' where the gold has 'total 12500' (1 edit, max_diffs 0)
-vb-missing-text	fail	between 'Abstract' and 'Introduction' holds 'we study parsing.' where the gold has 'we study parsing. it is hard.' (12 edits, max_diffs 0)
+vb-filled	fail	between 'Date of birth:' and 'Place of birth:' holds '12/03/1985' where the gold has nothing (max_diffs 0)
+vb-filler	fail	between 'Date of birth:' and 'Place of birth:' holds 'N/A' where the gold has nothing (max_diffs 0)
+vb-dash	fail	between 'Date of birth:' and 'Place of birth:' holds '-' where the gold has nothing (max_diffs 0)
+vb-mask-filled	fail	between 'Date of birth:' and 'Place of birth:' holds '12/03/1985' where the gold has '//' (max_diffs 0)
+vb-second-copy	fail	copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds '1985' where the gold has nothing (max_diffs 0)
+vb-second-cell	fail	between 'Date of birth:' and 'Place of birth:' holds '1985' where the gold has nothing (max_diffs 0)
+vb-split-table	fail	between 'Date of birth:' and 'Place of birth:' holds '1985' where the gold has nothing (max_diffs 0)
+vb-row-after	fail	between 'Fuel 70' and 'The costs fell' holds 'Total 170' where the gold has nothing (max_diffs 0)
+vb-duplicate-sentence	fail	between 'Abstract' and 'Introduction' holds 'We study parsing. It is hard. It is hard.' where the gold has 'We study parsing. It is hard.' (max_diffs 0)
+vb-caption-added	fail	between 'Table 3' and 'Mean' holds 'Results of the trial. Source: WHO' where the gold has 'Results of the trial' (max_diffs 2)
+vb-number-in-budget	fail	between 'Table 3' and 'Mean' holds 'Results of 2018' where the gold has 'Results of 2019' (max_diffs 2)
+vb-number-split	fail	the page holds 'Total 12 500' where the gold has 'Total 12500' (max_diffs 0)
+vb-missing-text	fail	between 'Abstract' and 'Introduction' holds 'We study parsing.' where the gold has 'We study parsing. It is hard.' (max_diffs 0)
 vb-no-start	fail	start 'Date of birth:' not found whole, at a word edge
 vb-no-end	fail	end 'Place of birth:' not found whole, at a word edge
 vb-end-first	fail	no end 'Place of birth:' after start 'Date of birth:'
-vb-glued	fail	between 'Abstract' and 'Introduction' holds 'westudyparsing.' where the gold has 'we study parsing.' (2 edits, max_diffs 0)
-vb-split-word	fail	the page holds 'please sign in to the portal' where the gold has 'please sign into the portal' (1 edit, max_diffs 0)
-vb-hyphen-dropped	fail	the page holds 'resign the lease' where the gold has 're-sign the lease' (1 edit, max_diffs 0)
-vb-underscore	fail	the page holds 'set maxrows' where the gold has 'set max_rows' (1 edit, max_diffs 0)
-vb-hyphen-space	fail	the page holds 'a self-aware system' where the gold has 'a self aware system' (1 edit, max_diffs 0)
-vb-sign	fail	the page holds 'net +12.5' where the gold has 'net -12.5' (a number differs)
-vb-exponent	fail	the page holds 'concentration 1e+3 m' where the gold has 'concentration 1e-3 m' (a number differs)
-vb-exponent-split	fail	the page holds 'rate 1 3 per s' where the gold has 'rate 1e3 per s' (a number differs)
-vb-sign-currency	fail	the page holds 'gain $1,234' where the gold has 'gain -$1,234' (a number differs)
-vb-cjk-sign	fail	the page holds '温度 3' where the gold has '温度-3' (a number differs)
-vb-underscore-run	fail	the page holds 'set token' where the gold has 'set token____' (4 edits, max_diffs 0)
-vb-decimal	fail	the page holds 'rate 1,25' where the gold has 'rate 1.25' (a number differs)
-vb-longer-label	fail	copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds "1960 mother's" where the gold has nothing (13 edits, max_diffs 0)
-vb-footnote	fail	between 'Abstract' and 'Introduction' holds 'we study parsing. 1' where the gold has 'we study parsing.' (2 edits, max_diffs 0)
-vb-whole-page-extra	fail	the page holds 'page intentionally left blank this page is empty.' where the gold has 'page intentionally left blank' (20 edits, max_diffs 0)
+vb-glued	fail	between 'Abstract' and 'Introduction' holds 'WeStudyParsing.' where the gold has 'We study parsing.' (max_diffs 0)
+vb-split-word	fail	the page holds 'Please sign in to the portal' where the gold has 'Please sign into the portal' (max_diffs 0)
+vb-hyphen-dropped	fail	the page holds 'resign the lease' where the gold has 're-sign the lease' (max_diffs 0)
+vb-underscore	fail	the page holds 'set maxrows' where the gold has 'set max_rows' (max_diffs 0)
+vb-hyphen-space	fail	the page holds 'A self- aware system' where the gold has 'A self aware system' (max_diffs 0)
+vb-sign	fail	the page holds 'Net +12.5' where the gold has 'Net -12.5' (max_diffs 2)
+vb-exponent	fail	the page holds 'Concentration 1e+3 M' where the gold has 'Concentration 1e-3 M' (max_diffs 1)
+vb-exponent-split	fail	the page holds 'Rate 1 3 per s' where the gold has 'Rate 1e3 per s' (max_diffs 1)
+vb-sign-currency	fail	the page holds 'Gain $1,234' where the gold has 'Gain -$1,234' (max_diffs 1)
+vb-cjk-sign	fail	the page holds '温度 3' where the gold has '温度-3' (max_diffs 1)
+vb-underscore-run	fail	the page holds 'set token' where the gold has 'set token____' (max_diffs 0)
+vb-decimal	fail	the page holds 'Rate 1,25' where the gold has 'Rate 1.25' (max_diffs 2)
+vb-longer-label	fail	copy 2 of 2: between 'Date of birth:' and 'Place of birth:' holds "1960 Mother's" where the gold has nothing (max_diffs 0)
+vb-footnote	fail	between 'Abstract' and 'Introduction' holds 'We study parsing.1' where the gold has 'We study parsing.' (max_diffs 0)
+vb-whole-page-extra	fail	the page holds 'Page intentionally left blank This page is empty.' where the gold has 'Page intentionally left blank' (max_diffs 0)
+vb-range	fail	the page holds 'Issued 12/05/2021' where the gold has 'Issued 12-05-2021' (max_diffs 2)
+vb-unit-exponent	fail	the page holds 'Unit kg -1' where the gold has 'Unit kg-1' (max_diffs 1)
+vb-percent	fail	the page holds 'Rate 5‰' where the gold has 'Rate 5%' (max_diffs 1)
+vb-percent-dropped	fail	the page holds 'Rate 5' where the gold has 'Rate 5%' (max_diffs 1)
+vb-list-comma	fail	the page holds 'June 7, 2016' where the gold has 'June 7,2016' (max_diffs 1)
+vb-operator-dropped	fail	the page holds 'Sum 1 2' where the gold has 'Sum 1 +2' (max_diffs 1)
+vb-alt-present	fail	[chain] 'a bar chart of rates by year' not found within 0 edits at Words
 ## repeats-ignored
 rx-faithful	pass
 rx-reordered	pass
@@ -592,6 +782,19 @@ fm-whole-paragraph	fail	['bold'] runs onto the text around the span
 fm-neighbour	fail	['bold'] runs onto the text around the span
 fm-neg-no-marks	fail	the output has no marks at all, so it cannot show that a mark is absent
 fm-ins	pass
+fm-inserted	pass
+fm-ins-both	pass
+fm-ins-none	pass
+fm-inserted-u	fail	the span lacks ['inserted']
+fm-inserted-sup	fail	the span lacks ['inserted']
+fm-inserted-caret	fail	the span lacks ['inserted']
+fm-inserted-del	fail	the span lacks ['inserted']
+fm-inserted-style	fail	the span lacks ['inserted']
+fm-neg-inserted-u	pass
+fm-neg-inserted	fail	the span carries ['inserted']
+fm-neg-ins-none-bold	fail	the output has no marks at all, so it cannot show that a mark is absent
+fm-neg-ins-none-underline	fail	the output has no marks at all, so it cannot show that a mark is absent
+fm-neg-inserted-evidence	pass
 fm-punct-inside	pass
 fm-punct-outside	pass
 fm-far-neighbour	pass
@@ -619,9 +822,23 @@ fm-th	fail	the span lacks ['bold']
 fm-mark-element	fail	the span lacks ['bold']
 fm-link	fail	the span lacks ['underline']
 fm-raw-markdown	fail	the context is not in the output
-fm-math-bold-letters	fail	the span lacks ['bold']
-fm-unicode-sup	fail	the span lacks ['sup']
+fm-math-bold-letters	pass
+fm-math-italic-letters	pass
+fm-math-bold-italic-letters	pass
+fm-math-sans-bold-letters	pass
+fm-math-italic-not-bold	fail	the span lacks ['bold']
+fm-math-bold-absent	fail	the span carries ['bold']
+fm-math-bold-neighbour	fail	['bold'] runs onto the text around the span
+fm-unicode-sup	pass
+fm-unicode-sub	pass
+fm-glyph-mixed	pass
+fm-glyph-plain-digit	fail	the span lacks ['sup']
+fm-glyph-sub-for-sup	fail	the span lacks ['sup']
+fm-glyph-neighbour	fail	['sup'] runs onto the text around the span
+fm-glyph-absent	fail	the span carries ['sup']
 fm-latex-sup	pass
+fm-latex-sup-absent	fail	the span carries ['sup']
+fm-math-element-sup	pass
 fm-latex-sub	pass
 fm-latex-sub-paren	pass
 fm-latex-sub-mathrm	pass
@@ -630,7 +847,19 @@ fm-latex-sub-absent	fail	the span carries ['sub']
 fm-latex-times	pass
 fm-latex-absent-bold	fail	the output has no marks at all, so it cannot show that a mark is absent
 fm-latex-frac	fail	the context is not in the output
-fm-latex-not-bold	fail	the context is not in the output
+fm-overlay-strike	pass
+fm-overlay-short-strike	pass
+fm-overlay-underline	pass
+fm-overlay-wrong-mark	fail	the span lacks ['underline']
+fm-overlay-absent	fail	the span carries ['strike']
+fm-overlay-neighbour	fail	['strike'] runs onto the text around the span
+fm-latex-bold	pass
+fm-latex-textbf	pass
+fm-latex-italic	pass
+fm-latex-underline	pass
+fm-latex-strike	pass
+fm-latex-bold-absent	fail	the span carries ['bold']
+fm-latex-bold-neighbour	fail	['bold'] runs onto the text around the span
 fm-in-math	fail	the span lacks ['bold']
 fm-in-code	pass
 fm-hidden	fail	the context is not in the output
@@ -644,14 +873,96 @@ fm-a-copy	pass
 fm-spacing-edge	pass
 fm-case-blind	pass
 fm-neg-all-copies	fail	the span carries ['bold']
+## max-tables-ignored
+mt-two-tables	pass
+mt-no-table	pass
+mt-blank-page	pass
+## max-tables-blind
+mt-div-grid	pass
+## max-tables-penalized
+mt-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
+mt-too-many-tables	fail	3 tables, more than 2
+mt-nested-table	fail	2 tables, more than 1
+## empty-cell-ratio-ignored
+ec-few-cells	pass
+ec-at-ratio	pass
+ec-small-tables	pass
+ec-image-cell	pass
+ec-blank-page	pass
+## empty-cell-ratio-blind
+ec-filler-cells	pass
+ec-split-cells	pass
+## empty-cell-ratio-penalized
+ec-bloat	fail	table 1: 36 of 40 cells are empty (90%), more than 50%
+ec-per-table	fail	table 2: 36 of 40 cells are empty (90%), more than 50%
+ec-no-visible-text	fail	table 1: 20 of 20 cells are empty (100%), more than 50%
+ec-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
+## no-block-in-cell-ignored
+nb-inline	pass
+nb-block-outside	pass
+nb-blank-page	pass
+## no-block-in-cell-blind
+nb-split-cells	pass
+## no-block-in-cell-penalized
+nb-no-output	fail	no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)
+nb-p-in-cell	fail	a <p> in a cell: 'a b'
+nb-list-in-cell	fail	a <ul> in a cell: 'a' (and 1 more)
+nb-table-in-cell	fail	a <table> in a cell: 'a'
+nb-br-run	fail	a <br><br> in a cell: 'a b'
+nb-many-blocks	fail	a <p> in a cell: 'a b' (and 1 more)
+## list-markers-ignored
+lm-ol	pass
+lm-dot	pass
+lm-paren	pass
+lm-letter	pass
+lm-lines	pass
+lm-renumbered	pass
+lm-in-ul	pass
+lm-folded	pass
+## list-markers-blind
+lm-wrong-numbers	pass
+lm-ol-style-none	pass
+## list-markers-penalized
+lm-ul	fail	item 1 'alpha one' is a bullet list item, not numbered
+lm-bullet-glyph	fail	item 1 'alpha one' is marked '•', not numbered
+lm-dash	fail	item 1 'alpha one' is marked '-', not numbered
+lm-unmarked	fail	item 1 'alpha one' is unmarked, not numbered
+lm-one-bullet	fail	item 2 'beta two' is marked '-', not numbered
+lm-missing	fail	item 3 'gamma three' is not on a line after the previous item's
+lm-order	fail	item 2 'beta two' is not on a line after the previous item's
+lm-prefix-word	fail	item 1 'alpha one' is not on a line after the previous item's
+lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
+## code-block-ignored
+cb-pre	pass
+cb-fence	pass
+cb-code-br	pass
+cb-spacing	pass
+cb-trailing	pass
+cb-before	pass
+cb-bounds	pass
+cb-a-copy	pass
+## code-block-blind
+cb-wrong-middle	pass
+cb-other-code	pass
+## code-block-penalized
+cb-paragraph	fail	no <pre> or <code> element has 'def f(x):' as a line
+cb-raw-newlines	fail	no <pre> or <code> element has 'def f(x):' as a line
+cb-too-short	fail	the code has 3 lines, not 4 to 9
+cb-too-long	fail	the code has 9 lines, not 1 to 3
+cb-truncated	fail	its last line is 'ret', not 'return y'
+cb-cut-lines	fail	its last line is 'y = x + 1', not 'return y'
+cb-no-first	fail	no <pre> or <code> element has 'def f(x):' as a line
 ## cell-ignored
 cell-match	pass
 cell-case	pass
-cell-spacing	pass
 cell-bold	pass
 cell-alt-beside	pass
-cell-alt-only	pass
 cell-line	pass
+cell-paragraphs	pass
+cell-list-line	pass
+cell-div-line	pass
+cell-math-quantity	pass
+cell-math-spaced-digits	pass
 cell-second-table	pass
 cell-line-hyphen	pass
 cell-up	pass
@@ -663,14 +974,23 @@ cell-top-heading	pass
 cell-top-heading-outer	pass
 cell-headings-merged	pass
 cell-headings-beside	pass
+cell-span-lines-per-column	pass
+cell-span-lines-whole-span	pass
+cell-span-lines-other-column	fail	cells matching '13.9' found, but: not under the headings 'Analysis > df'
+cell-span-lines-too-many	fail	cells matching '13.9' found, but: not under the headings 'Analysis > P-value'
+cell-locator-blanks	pass
+cell-locator-blanks-added	pass
+cell-locator-raised-digit	pass
+cell-locator-leader	pass
+cell-interior-leader	pass
 cell-section	pass
 cell-section-then-data	pass
 cell-letter-with-number	pass
 cell-section-repeated	pass
 cell-row-group	pass
+cell-sup	pass
+cell-bracket	pass
 ## cell-blind
-cell-insertions	pass
-cell-short	pass
 cell-dir-rtl	pass
 cell-any-table	pass
 cell-section-repeated-value	pass
@@ -680,10 +1000,9 @@ cell-changed	fail	no cell matching '1,240' in any table
 cell-format	fail	no cell matching '1,240' in any table
 cell-extra-text	fail	no cell matching '1,240' in any table
 cell-extra-decimal	fail	no cell matching '5' in any table
-cell-sup	fail	no cell matching '1,240' in any table
-cell-bracket	fail	no cell matching '1,240' in any table
 cell-stars	fail	no cell matching '1,240' in any table
-cell-paragraphs	fail	no cell matching '2024-01' in any table
+cell-math-digit	fail	no cell matching '90.8' in any table
+cell-list-line-other	fail	no cell matching 'Medical (7)' in any table
 cell-right-heading-wrong	fail	cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (0.00)
 cell-rtl-page-order	fail	cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (0.00)
 cell-heading-self	pass
@@ -691,12 +1010,12 @@ cell-edge-self	fail	cells matching '5' found, but: no right_heading cell
 cell-heading-own-row	pass
 cell-heading-other-row	fail	cells matching '5' found, but: right_heading 'z' doesn't match 'h' (0.00)
 cell-neighbour-line	pass
-cell-neighbour-line-lost	fail	cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.80)
+cell-neighbour-line-lost	fail	cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.67)
 cell-neighbour-line-aligned	pass
-cell-neighbour-line-misaligned	fail	cells matching 'A' found, but: right '5 50' doesn't match '50' (0.80)
+cell-neighbour-line-misaligned	fail	cells matching 'A' found, but: right '5 50' doesn't match '50' (0.67)
 cell-neighbour-line-touching	pass
-cell-neighbour-line-two-away	fail	cells matching '1.8' found, but: up '5 50' doesn't match '5' (0.50)
-cell-neighbour-line-number	fail	cells matching '1.8' found, but: up '50 500' doesn't match '5' (0.33)
+cell-neighbour-line-two-away	fail	cells matching '1.8' found, but: up '5 50' doesn't match '5' (0.40)
+cell-neighbour-line-number	fail	cells matching '1.8' found, but: up '50 500' doesn't match '5' (0.29)
 cell-up-wrong	fail	cells matching '1,300' found, but: up '1,240' doesn't match '9' (0.00)
 cell-top-heading-wrong	fail	cells matching '1,240' found, but: top_heading 'total' doesn't match 'year' (0.22)
 cell-headings-swapped	fail	cells matching '5' found, but: not under the headings 'A > Group'
@@ -714,6 +1033,18 @@ cell-section-data-row	fail	cells matching '6' found, but: not in the section 'Co
 cell-row-group-wrong	fail	cells matching '6' found, but: not in the row groups 'Female'
 cell-no-table	fail	no tables found
 cell-compound	pass
+cell-alt-only	fail	no cell matching 'chart' in any table
+cell-insertions	fail	no cell matching 'abcdefghij' in any table
+cell-short	fail	no cell matching 'ab' in any table
+cell-locator-letter	fail	cells matching '5' found, but: not under the headings 'P value'
+cell-locator-raised-other-digit	fail	cells matching '5' found, but: not under the headings 'Alleles (bp) 1'
+cell-locator-two-dots	fail	cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (0.90)
+cell-locator-digit-gap	fail	cells matching '5' found, but: not under the headings '10 20'
+cell-locator-digit-letter	pass
+cell-locator-digit-letter-added	pass
+cell-pivot-blank	fail	no cell matching 'Sample size b' in any table
+cell-spacing	fail	no cell matching '1, 1' in any table
+cell-colon-spacing	pass
 ## cell-empty-end
 cell-empty-blank	pass
 cell-empty-space	pass
@@ -766,7 +1097,7 @@ lay-none	fail	no block covers 50% of its place
 ## internals-markdown
 md-emphasis	bold it del code
 md-list	29. item - bullet
-md-image	chart of sales
+md-image	
 md-table	A | B | 1 | 2
 md-no-separator	no table
 md-amounts	a | b | c | $5 | x_1 | US$6
@@ -776,12 +1107,12 @@ view-tags	total due
 view-sub	h2o
 view-sup	1,240 1
 view-sup-before	1 -4.8 and x 2y
-view-ol	3. item
+view-ol	item
 view-input	name: bob
 view-checkbox	☒ yes
 view-hidden	body
 view-cells	a b c
-view-alt	see chart
+view-alt	see
 view-seen	see
 ## internals-fold
 fold-math	cmc and 2.55
@@ -796,6 +1127,9 @@ fold-nfkc	final 12 m2 h2o 1/2 no
 fold-invisible	ab ab
 fold-root-tick	☒ done ( ☒ ) √2 √x √(a+b) √ 2
 fold-checkbox	☒ yes ☐ no ☒ ok ⊠ ☒ ☐
+fold-checkbox-forms	q ☒ ☒ ☒ ☒ ☒ ☒ ☒ ☐ ☐ ☐ ☒
+fold-checkbox-bullet	optional ☒ yes ☐ no
+fold-checkbox-code	a[x] f[x] a = [] 2 × 3
 fold-footnote	smith 1 and 12 jones
 fold-bullet	one • two
 fold-leaders	name 5 a b c d
@@ -809,6 +1143,8 @@ fold-cjk	日本語.3%
 fold-middot	2.3 2⋅3
 fold-middot-leading	(.5) £.5 p<.05 (a)·1 a·1
 fold-case	strasse straße α
+fold-greek	nfkb νορ στρας
+fold-tatweel	كتاب
 fold-kept	naïve mr. $5.00 **x**
 ## internals-dollars
 dollar-pairs	a and b
@@ -818,7 +1154,7 @@ dollar-tie	cost $ and x now
 dollar-block	$a b$
 dollar-br	x1
 dollar-hug	p < 0.05
-dollar-padded	$p < 0.05 $
+dollar-padded	$ 5 - 3 $
 dollar-pad-page	ab and x1
 dollar-pad-alone	$ ab $
 dollar-prose	$the quick brown fox$
@@ -832,9 +1168,9 @@ hyph-repeat	pass
 hyph-cell	pass
 hyph-gold	pass
 hyph-repeat-both	pass
-hyph-repeat-once	fail	'self-aware' appears 1x (reading line-end hyphens kept or dropped), not 2x
+hyph-repeat-once	fail	'self-aware' appears 1x, not 2x
 hyph-cell-whole	fail	no cell matching 'self-aware' in any table
-hyph-unspaced	fail	'develop-ers' not found (best 0.952 < 1.000); closest 'developers'
+hyph-unspaced	fail	[chain] 'develop-ers' not found within 0 edits at Words
 ## internals-edits
 edits-1	3050 cases, 0 passed above budget, 0 failed within budget
 edits-1-swap	1021 cases, 0 passed above budget, 0 failed within budget
@@ -844,6 +1180,6 @@ edits-2-swap	1782 cases, 0 passed above budget, 0 failed within budget
 load-md-max	refused
 load-md-ok	loads
 load-repeat-md	refused
-load-shared-md	refused
+load-shared-md	loads
 load-empty	refused
 load-latex-empty	refused
