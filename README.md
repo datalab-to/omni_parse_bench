@@ -102,7 +102,7 @@ These systems return text and tables but no layout blocks, so they have no headl
 | Tesseract | open | 17.7 | 0.0 |
 | MarkItDown | open | 16.0 | 13.9 |
 
-More: all columns (parameters, refusals), the hard slices, the latency and price charts and per-row run notes are in [docs/leaderboard.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md).
+More: all columns (parameters, refused pages), the hard slices, the latency and price charts and per-row run notes are in [docs/leaderboard.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md).
 
 ## What it measures
 
