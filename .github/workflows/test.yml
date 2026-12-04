@@ -22,8 +22,11 @@ jobs:
           python-version: "3.13"
       - run: uv sync --extra dev
       - run: uv run ruff check omni_parse_bench tests
+      # Wall-clock tests run alone after the parallel pass: under xdist they share the cores and time out.
       - name: pytest
-        run: uv run pytest -q -n auto
+        run: uv run pytest -q -n auto -k "not (graded_quickly or well_under_a_second or stay_fast)"
+      - name: pytest (timing tests, serial)
+        run: uv run pytest -q -k "graded_quickly or well_under_a_second or stay_fast"
   # The other supported Pythons (requires-python >= 3.12) get a smoke run of the package, scorer and harness
   # tests, which catches a version-specific break without paying for the full suite three times.
   smoke:
@@ -39,4 +42,4 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --extra dev
       - name: pytest (smoke)
-        run: uv run pytest -q -n auto tests/package tests/scorers tests/harness
+        run: uv run pytest -q -n auto -k "not (graded_quickly or well_under_a_second or stay_fast)" tests/package tests/scorers tests/harness
