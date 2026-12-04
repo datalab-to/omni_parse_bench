@@ -255,8 +255,10 @@ def test_a_break_after_a_list_separator_between_numbers_is_the_gold_blank():
             assert passes(copies, page + page), (gold, page)
             assert not passes(copies, page + page + page), (gold, page)
             assert not reads(gold, shape.format(a=a, s=sep, b=f"{b}1")), (gold, page)
-            if sep != ";":  # the blank after a `;` is free (N3)
+            if sep == ",":  # the blank after a `;` is free (N3), and after a colon (M329, N4 superseded)
                 assert not reads(f"{a}{sep}{b}", page), (gold, page)
+            elif sep == ":" and not (len(b.split(".")[0]) == 2 and not decimal and int(a) < 25):
+                assert reads(f"{a}{sep}{b}", page), (gold, page)  # a time (hour:two digits) stays one quantity
     check()
 
 

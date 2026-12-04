@@ -139,7 +139,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # a gold digit after a blank (`p 1`) against the page's lowered digit (`p<sub>1</sub>`,
         # `p$_{1}$`): the digit is the same (one edit at Text), the blank is the one edit
         return 0 if o.sym == g.sym else 1
-    if (g.kind == "z" and o.kind == "n" and o.sym.isdigit() and len(o.sym) == 1
+    if (g.kind == "z" and o.kind == "n" and o.start and o.sym.isdigit() and len(o.sym) == 1
             and "space_charged" in rules
             and (g.sym == o.sym or (g.sym in _SUBSCRIPTS and _SUBSCRIPTS.index(g.sym) == int(o.sym)))):
         # a gold lowered digit after a closing bracket (`Mg(OH)₂`) against the page's plain digit glued to it

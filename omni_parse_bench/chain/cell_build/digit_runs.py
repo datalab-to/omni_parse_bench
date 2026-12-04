@@ -166,8 +166,10 @@ def fix_digit_gaps(
                     and not _group_seam(tokens, out[x + 2].tok)
                 ):
                     out[x + 1] = out[x + 1]._replace(kind="n", free=False)
-                    if out[x + 1].sym == ";":
-                        # N3: the blank after a `;` is free, as the `<br>` there is
+                    if out[x + 1].sym == ";" or (
+                        out[x + 1].sym == ":" and not _is_time(tokens, out[x].tok, out[y].tok)
+                    ):
+                        # N3, M329: the blank after a `;` or a colon (not in a time) is free
                         out[x + 2] = out[x + 2]._replace(block=False, seam=False)
                     else:
                         out[x + 2] = out[x + 2]._replace(sym=" ", kind="n", free=False)
