@@ -19,22 +19,22 @@ test, run and verdict is public, so you can check any row.
 Scores use omni-parse-bench 1.8.0 ([release notes](release-notes/v1.8.0.md)). Most rows are saved predictions regraded with
 1.7.0, which gives the same numbers under 1.8.0. Fresh runs: Gemini 4, Indra OCR, OCRia-1, Docling, PP-StructureV3, the layout of
 Gemini 3.8 Flash and GPT-5.6 Sol, and the open rows run locally (pdftotext, pdftext, MarkItDown, pdf-inspector, PyMuPDF4LLM, OpenDataLoader, LiteParse). Rows marked \* are
-described in [Starred rows](#starred-rows). Refusals are counted for systems called through an LLM API only; a dash
-means not measured, not zero. Parameters are the weights' total; 5.17B for OCRia-1 excludes the Docling Heron layout
+described in [Starred rows](#starred-rows). Refused pages are the unique pages where the provider refused a required output (a content filter or a
+recitation block), counted for systems called through an LLM API only; a dash means not measured, not zero. Parameters are the weights' total; 5.17B for OCRia-1 excludes the Docling Heron layout
 detector, and 35.1B for Infinity-Parser2-Pro is a mixture of experts.
 
-| parser | weights | parameters | headline | text | tables | layout | USD / 1,000 pages | refusals |
+| parser | weights | parameters | headline | text | tables | layout | USD / 1,000 pages | refused pages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Gemini 4 Argon † | closed | — | 96.0 | 94.4 | 97.1 | 96.4 | $49.91 ‡ | 12 |
+| Gemini 4 Argon † | closed | — | 96.0 | 94.4 | 97.1 | 96.4 | $49.91 ‡ | 8 |
 | Gemini 4 Carbon † | closed | — | 95.7 | 94.7 | 97.1 | 95.2 | $58.66 ‡ | 5 |
 | Datalab accurate (Datalab) | closed | — | 94.7 | 92.6 | 95.4 | 96.0 | $7.50 | — |
 | Datalab balanced (Datalab) | closed | — | 93.7 | 90.7 | 94.3 | 96.1 | $3.00 | — |
-| Gemini 3.8 Flash * | closed | — | 92.5 | 92.0 | 95.3 | 90.3 | ≈$37.08 | 4 |
+| Gemini 3.8 Flash * | closed | — | 92.5 | 92.0 | 95.3 | 90.3 | ≈$37.08 | 8 |
 | Reducto | closed | — | 91.1 | 86.0 | 91.4 | 95.8 | $10.00 | — |
 | LlamaParse | closed | — | 90.8 | 89.4 | 92.9 | 90.0 | ≈$31.25 | — |
 | chandra-ocr-2 (Datalab) | open | 4.5B | 90.4 | 87.9 | 88.0 | 95.4 | — | — |
 | Mistral OCR | closed | — | 89.9 | 83.6 | 92.2 | 93.8 | $4.00 | — |
-| Claude Sonnet 5.5 * | closed | — | 88.9 | 93.7 | 95.5 | 77.5 | ≈$34.30 | 6 |
+| Claude Sonnet 5.5 * | closed | — | 88.9 | 93.7 | 95.5 | 77.5 | ≈$34.30 | 7 |
 | dots.mocr | open | 3.0B | 88.2 | 83.1 | 89.0 | 92.5 | — | — |
 | GPT-5.6 Sol | closed | — | 87.9 | 86.0 | 91.9 | 85.9 | ≈$94.49 | 17 |
 | MinerU2.5-Pro | open | 1.2B | 87.4 | 78.0 | 92.5 | 91.7 | — | — |
@@ -75,7 +75,7 @@ These two rows keep the scores they were published with, graded by omni-parse-be
 are listed apart because the other rows are not graded the same way. They move into the main table when every row is
 regraded together.
 
-| parser | weights | parameters | headline | text | tables | layout | USD / 1,000 pages | refusals |
+| parser | weights | parameters | headline | text | tables | layout | USD / 1,000 pages | refused pages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | GPT-6.1 Sol | closed | — | 91.5 | 89.8 | 95.6 | 89.1 | $30.95 | 17 |
 | Claude Opus 5.5 * | closed | — | 90.0 | 93.9 | 93.4 | 82.6 | $68.45 | 40 |
@@ -85,7 +85,7 @@ regraded together.
 These systems return text and tables but no layout blocks, so they have no headline. Their text and table scores are
 comparable with the rows above.
 
-| parser | weights | parameters | text | tables | refusals |
+| parser | weights | parameters | text | tables | refused pages |
 | --- | --- | ---: | ---: | ---: | ---: |
 | OvisOCR2 | open | 0.85B | 74.2 | 79.9 | — |
 | Xiaomi-OCR-0 | open | 0.87B | 73.7 | 90.6 | — |
