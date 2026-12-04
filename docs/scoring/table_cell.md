@@ -207,7 +207,8 @@ What it penalizes:
 | I | a blank between a number and its letters of a relation text is free too: `10 y` is `10y` | `5`, headings `Stage 1 Pre-Op` | `<table><tr><td>Stage 1Pre-Op</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter` |
 | I | a blank between a number and its letters added to a relation text | `5`, up `10y` | `<table><tr><td>10 y</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter-added` |
 | P | the cell itself keeps its blanks: only relation texts are free | `Sample size b` | `<table><tr><td>Sample sizeb</td></tr></table>` | fail | `cell-pivot-blank` |
-| P | a space dropped after a colon between two numbers: the colon splits them as a comma does (law: digit_runs) | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | fail | `cell-spacing` |
+| P | a space dropped after a comma between two numbers: the comma splits them (law: digit_runs) | `1, 1` | `<table><tr><td>1,1</td></tr></table>` | fail | `cell-spacing` |
+| I | a space dropped after a colon between two numbers is free, as after a `;` (law: N3) | `1: 1` | `<table><tr><td>1:1</td></tr></table>` | pass | `cell-colon-spacing` |
 <!-- /cases -->
 
 ## Empty cells and the end of a table

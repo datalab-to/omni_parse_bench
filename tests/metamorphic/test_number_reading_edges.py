@@ -1,5 +1,5 @@
 """Number-reading edges found by the adversarial hunt: a raised digit glyph never raises (M315), a trailing
-currency after a grouped number (M316) and a signed exponent after a one-letter unit word (M317)."""
+currency after a grouped number (M316) and a signed exponent after a one-letter unit word (M317) and the blank after a colon (M329)."""
 # ruff: noqa: E501
 from __future__ import annotations
 
@@ -145,3 +145,31 @@ def test_a_chain_of_signed_unit_exponents_reads_alike_plain_and_raised(chain, fo
     if j < last and j > 0:  # the last unit dropped from the page, its exponent kept
         page = _raised_chain(chain[:j] + chain[last:], form, mask)
         assert set(claim_verdicts(chain, f"<p>{page}</p>").values()) == {False}, (chain, page)
+
+
+COLON_PAIRS = [("48", "105-9."), ("1", "2"), ("85", "1851-6."), ("7", "300"), ("12", "5"), ("13", "3")]
+TIMES = [("12", "30"), ("9", "05"), ("23", "59"), ("1", "15")]
+
+
+@relation(HOLDS, domain="6 pairs of numbers around a colon (a one digit or a long part), tight and with a blank, as gold "
+                        "and as page, 4 times of day, a changed digit and a comma; present, repeat, order, absent, "
+                        "table cell")
+def test_the_blank_after_a_colon_between_numbers_is_free_but_a_time_is_one_quantity():
+    """The blank after a colon between two numbers is free, as after a semicolon (`48: 105-9.` and `48:105-9.`,
+    `1: 2` and `1:2`), in every claim and a table cell, either side the gold; a changed digit fails and the blank
+    after a comma (`1, 2`) stays exact. An hour and its two-digit minutes (`12:30`) are one time, one quantity:
+    `12: 30` is not `12:30`. [M329]
+    Why it matters for a score: a page that spaces a reference `48: 105-9.` the way the source prints it is the
+    reference; a time is not respaced."""
+    for a, b in COLON_PAIRS:
+        tight, spaced = f"{a}:{b}", f"{a}: {b}"
+        for gold, page in [(tight, spaced), (spaced, tight), (spaced, spaced)]:
+            assert set(claim_verdicts(gold, f"<p>{page}</p>").values()) == {True}, (gold, page)
+        assert set(claim_verdicts(tight, f"<p>{a}: {b}9</p>").values()) == {False}
+        assert set(claim_verdicts(spaced, f"<p>{int(a) + 1}:{b}</p>").values()) == {False}
+        assert set(claim_verdicts(f"{a},{b}", f"<p>{a}, {b}</p>").values()) == {False}
+        assert set(claim_verdicts(f"{a}, {b}", f"<p>{a},{b}</p>").values()) == {False}
+    for h, m in TIMES:
+        assert set(claim_verdicts(f"{h}:{m}", f"<p>{h}: {m}</p>").values()) == {False}, (h, m)
+        assert set(claim_verdicts(f"{h}: {m}", f"<p>{h}:{m}</p>").values()) == {False}, (h, m)
+        assert set(claim_verdicts(f"{h}:{m}", f"<p>{h}:{m}</p>").values()) == {True}, (h, m)

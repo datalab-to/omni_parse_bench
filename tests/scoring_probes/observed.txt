@@ -191,6 +191,8 @@ edge-range-dash-blanks	pass
 edge-range-dash-one-sided	fail	[chain] '36 -50' not found within 0 edits at Words
 edge-sign-blank	fail	[quantity_spec] '−0.018' not found within 0 edits at Words
 edge-semicolon-blank	pass
+edge-colon-blank	pass
+edge-colon-time	fail	[digit_runs,qty_atomic] '12:30' not found within 0 edits at Words
 edge-bracket-after-number	pass
 edge-comma-blank	fail	[qty_atomic] '32,24,22' not found within 0 edits at Words
 edge-group-blank	fail	[chain] '1 000' not found within 0 edits at Words
@@ -1033,7 +1035,8 @@ cell-locator-digit-gap	fail	cells matching '5' found, but: not under the heading
 cell-locator-digit-letter	pass
 cell-locator-digit-letter-added	pass
 cell-pivot-blank	fail	no cell matching 'Sample size b' in any table
-cell-spacing	fail	no cell matching '1: 1' in any table
+cell-spacing	fail	no cell matching '1, 1' in any table
+cell-colon-spacing	pass
 ## cell-empty-end
 cell-empty-blank	pass
 cell-empty-space	pass

@@ -40,12 +40,18 @@ def test_the_neighbours_still_pass(gold, page):
     assert found(gold, page)
 
 
-@pytest.mark.parametrize("sep", [",", ":"])
+@pytest.mark.parametrize("sep", [","])
 def test_a_gold_with_no_blank_is_not_met_by_the_split(sep):
     page = f"<p>1{sep}</p><p>2</p>"
     assert not found(f"1{sep}2", page)
     # as with a `<br>`: the blank after a separator between digits is exact
     assert not found(f"1{sep}2", f"<p>1{sep}<br>2</p>")
+
+
+def test_the_blank_after_a_colon_is_free_so_the_split_meets_a_gold_without_it():
+    # M329: as after a `;`, the blank after a colon between numbers is free
+    assert found("1:2", "<p>1:</p><p>2</p>")
+    assert found("1:2", "<p>1:<br>2</p>")
 
 
 def test_the_blank_after_a_semicolon_is_free_as_with_a_br():
@@ -57,3 +63,21 @@ def test_the_blank_after_a_semicolon_is_free_as_with_a_br():
 @pytest.mark.parametrize("page", ["<p>1,</p><p>3</p>", "<p>0,</p><p>2</p>", "<p>1;</p><p>2</p>"])
 def test_a_changed_digit_or_separator_fails(page):
     assert not found("1, 2", page)
+
+
+@pytest.mark.parametrize(
+    ("gold", "page", "ok"),
+    [
+        ("48: 105-9.", "48:105-9.", True),
+        ("48:105-9.", "48: 105-9.", True),
+        ("1: 2", "1:2", True),
+        ("1:2", "1: 2", True),
+        ("12:30", "12: 30", False),
+        ("12: 30", "12:30", False),
+        ("12:30:45", "12:30: 45", False),
+        ("1:2", "1: 3", False),
+        ("1,2", "1, 2", False),
+    ],
+)
+def test_the_blank_after_a_colon_is_free_but_a_time_is_one_quantity(gold, page, ok):
+    assert found(gold, f"<p>{page}</p>") is ok

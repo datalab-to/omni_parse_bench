@@ -238,6 +238,8 @@ a percent sign or a unit (`4.8` in `(4.8%).`, `5.00` in `$5.00`; rule `number_in
 | P | a blank on one side only is a sign or a dangling dash (law: N2) | `36 -50` | `36-50` | fail | `edge-range-dash-one-sided` |
 | P | the blank between a sign and its number costs (SS1) | `−0.018` | `− 0.018` | fail | `edge-sign-blank` |
 | I | a blank after a `;` between numbers (law: N3) | `(3828;10778)` | `(3828; 10778)` | pass | `edge-semicolon-blank` |
+| I | a blank after a `:` between numbers (law: N3) | `48:105-9.` | `48: 105-9.` | pass | `edge-colon-blank` |
+| P | an hour and two-digit minutes are one time, not respaced | `12:30` | `12: 30` | fail | `edge-colon-time` |
 | I | a blank before a `(` after a number (law: N3) | `37(30;44)` | `37 (30; 44)` | pass | `edge-bracket-after-number` |
 | P | a blank after a `,` between numbers may be a grouping or a decimal (law: N3) | `32,24,22` | `32, 24, 22` | fail | `edge-comma-blank` |
 | P | a digit group's blank is exact | `1 000` | `1000` | fail | `edge-group-blank` |

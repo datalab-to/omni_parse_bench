@@ -92,7 +92,7 @@ says. Digits, signs and values stay exact, and each law is narrow:
 
 - **N1, a plus-minus sign.** The blanks around `±` between two numbers are free: `2.14 ±0.14`, `2.14± 0.14`, `2.14±0.14` and `2.14 ± 0.14` are one reading. A `±` glued to its figure after a blank is the binary operator, not the sign of a number (a `±` with no number before it is still a Sign).
 - **N2, a range dash.** A dash with one blank on each side between two numbers (`36 – 50`, `0.81 - 0.90`) is the dash with no blanks (`36-50`); the dash stays exact. A one-sided blank (`36 -50`, `36- 50`) is not this gap and keeps its reading: a negative number, or a dangling dash. A dash that is a sign keeps SS1 (the one blank between a sign and its number costs one: `− 0.018` is not `−0.018`).
-- **N3, a list.** A blank after a `;` between two numbers is free (`(3828;10778)` and `(3828; 10778)`), and so is a blank before a `(` after a number (`37(30;44)` and `37 (30; 44)`). A `,` is not covered: `32,24,22` and `32, 24, 22` differ (the blank of a comma can be a digit group or a decimal mark), and the blank of a digit group (`1 000` and `1000`) is exact.
+- **N3, a list.** A blank after a `;` or a `:` between two numbers is free (`(3828;10778)` and `(3828; 10778)`, `48:105-9.` and `48: 105-9.`; Hunter 2026-12-03, M329), except the colon of a time (an hour and exactly two digits of minutes, `12:30`), which is one quantity and keeps its blank. So is a blank before a `(` after a number (`37(30;44)` and `37 (30; 44)`). A `,` is not covered: `32,24,22` and `32, 24, 22` differ (the blank of a comma can be a digit group or a decimal mark), and the blank of a digit group (`1 000` and `1000`) is exact.
 
 ## A letter glued to a digit (rule `quantity_spec`)
 

@@ -201,6 +201,8 @@ TABLES = [
         text("edge-range-dash-one-sided", "P", "a blank on one side only is a sign or a dangling dash (law: N2)", "36 -50", "36-50"),
         text("edge-sign-blank", "P", "the blank between a sign and its number costs (SS1)", "\u22120.018", "\u2212 0.018"),
         text("edge-semicolon-blank", "I", "a blank after a `;` between numbers (law: N3)", "(3828;10778)", "(3828; 10778)"),
+        text("edge-colon-blank", "I", "a blank after a `:` between numbers (law: N3)", "48:105-9.", "48: 105-9."),
+        text("edge-colon-time", "P", "an hour and two-digit minutes are one time, not respaced", "12:30", "12: 30"),
         text("edge-bracket-after-number", "I", "a blank before a `(` after a number (law: N3)", "37(30;44)", "37 (30; 44)"),
         text("edge-comma-blank", "P", "a blank after a `,` between numbers may be a grouping or a decimal (law: N3)", "32,24,22", "32, 24, 22"),
         text("edge-group-blank", "P", "a digit group's blank is exact", "1 000", "1000"),

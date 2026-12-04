@@ -70,14 +70,38 @@ def _symmetric_range_dash(out: list[Cell], x: int, y: int) -> bool:
     )
 
 
-def _semicolon_blank(out: list[Cell], x: int, y: int) -> bool:
+_HOUR = regex.compile(r"(?:[01]?\d|2[0-4])")
+_MINUTE = regex.compile(r"[0-5]\d")
+
+
+def _is_time(tokens: list[Token], i: int, j: int) -> bool:
+    """Whether the numbers at tokens `i` and `j` around a colon read as one time of day (`12:30`,
+    `12:30:45`): an hour of one or two digits (or the minutes of a time before) and exactly two digits."""
+    left, right = tokens[i].canon, tokens[j].canon
+    if not _MINUTE.fullmatch(right):
+        return False
+    if _HOUR.fullmatch(left):
+        return True
+    return (
+        _MINUTE.fullmatch(left) is not None and i >= 2 and tokens[i - 1].canon == ":"
+        and _HOUR.fullmatch(tokens[i - 2].canon) is not None
+    )
+
+
+def _semicolon_blank(out: list[Cell], x: int, y: int, tokens: list[Token] | None = None) -> bool:
     """Number-notation law N3: a `;` and one blank between two numbers (`(3828; 10778)`): the blank is
     typography, free both ways; the `;` stays what it is without the blank. (A `,` is not this gap: its
-    blank can be a grouping or a decimal mark.)"""
-    return (
-        y == x + 3 and out[x + 1].kind in ("c", "n") and out[x + 1].sym == ";" and _blank(out[x + 2])
+    blank can be a grouping or a decimal mark.) A `:` is the same gap (`48: 105-9.` and `48:105-9.`, Hunter
+    2026-12-03), except between the hour and the minutes of one time (`12:30`, one quantity: it keeps its
+    verdict, so `12: 30` is not `12:30`)."""
+    if not (
+        y == x + 3 and out[x + 1].kind in ("c", "n") and out[x + 1].sym in (";", ":") and _blank(out[x + 2])
         and out[x].kind == out[y].kind == "n" and out[x].tok != out[y].tok
-    )
+    ):
+        return False
+    if out[x + 1].sym == ":":
+        return tokens is not None and not _is_time(tokens, out[x].tok, out[y].tok)
+    return True
 
 
 def fix_digit_gaps(
@@ -154,8 +178,8 @@ def fix_digit_gaps(
                 out[x + 2] = out[x + 2]._replace(kind="n", free=False)
                 x = max(y, x + 1)
                 continue
-            if _semicolon_blank(out, x, y):
-                # N3: the `;` reads as it does with no blank, the blank is left free
+            if _semicolon_blank(out, x, y, tokens):
+                # N3: the `;` or `:` reads as it does with no blank, the blank is left free
                 if out[x + 1].kind == "c":
                     out[x + 1] = out[x + 1]._replace(kind="n", free=False)
                 x = max(y, x + 1)
