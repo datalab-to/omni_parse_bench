@@ -9,7 +9,7 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
-## [Unreleased]
+## [1.10.1] - 2026-12-04
 
 ### Score impact
 
