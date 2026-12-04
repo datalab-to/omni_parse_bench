@@ -33,6 +33,7 @@ SPELLINGS = {
     "sup": ["<sup>{}</sup>", '<span style="vertical-align:super">{}</span>'],
     "sub": ["<sub>{}</sub>", '<span style="vertical-align:sub">{}</span>'],
     "inserted": ["<ins>{}</ins>"],
+    "code": ["<code>{}</code>", "<pre>{}</pre>"],
 }
 N_SPELLINGS = sum(len(v) for v in SPELLINGS.values())
 KIND = st.sampled_from(KINDS)
@@ -766,7 +767,7 @@ def test_only_ins_is_an_insertion_and_ins_is_also_underlined(phrase, spelling):
     assert passes(layout_format.Format(*phrase, 0, ("inserted", "underline"), ()), ins)
 
 
-OLD_KINDS = tuple(k for k in KINDS if k != "inserted")
+OLD_KINDS = tuple(k for k in KINDS if k not in ("inserted", "code"))
 
 
 @relation(HOLDS, domain="phrases x 6 older marks x an `<ins>` with no underline on the span or elsewhere, a mark elsewhere or not")
