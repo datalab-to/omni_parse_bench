@@ -1,6 +1,6 @@
 # ruff: noqa: E501
 """Relations of `max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `list_markers` and the code mark of `format` (M247 to M251,
-M275 to M277, M335 to M337): empty cells only raise the ratio,
+M275 to M277, M335 to M338): empty cells only raise the ratio,
 block markup in a cell never makes a failing test pass, renumbering a list keeps the verdict, a bullet list never
 passes where a numbered one fails, and a code block with a line removed never passes (docs/scoring/max_tables.md, empty_cell_ratio.md,
 no_block_in_cell.md, list_markers.md, format.md)."""
@@ -114,6 +114,27 @@ def test_a_bullet_or_unmarked_list_never_passes_where_the_numbered_one_fails(ite
     assert numbered_ok(ol, items) and numbered_ok(as_lines(items, style, 1), items)
     assert not numbered_ok(ol.replace("ol>", "ul>"), items)
     assert not numbered_ok("".join(f"<p>{bullet} {t}</p>" for t in items), items)
+
+
+@relation(HOLDS, domain="random lists of 2 to 6 items x 3 written-marker styles x markdown, `<ol>`, one "
+                        "paragraph per item and one paragraph with newlines, with the markers, bullets or nothing")
+@given(ITEMS, st.sampled_from(["{n}. {t}", "{n}) {t}", "({n}) {t}"]), st.sampled_from(["-", "*", "+", ""]))
+def test_a_numbered_list_passes_in_markdown_html_ol_or_paragraphs_and_loses_it_with_bullets(items, style, bullet):
+    """A numbered list passes `list_markers` written as markdown (which the harness turns into one paragraph with
+    a newline between the items), as an `<ol>`, as one paragraph per item and as one paragraph with newlines;
+    the same list with a bullet before each item (`- a`), or with its markers removed, fails in each of those
+    forms. [M338]
+    Why it matters for a score: a markdown system is graded like an HTML one, and a numbered list collapsed to
+    bullets or plain lines is caught whichever way it is written."""
+    numbered = [style.format(n=i + 1, t=t) for i, t in enumerate(items)]
+    plain = [f"{bullet} {t}".strip() for t in items]
+    forms = (lambda xs: markdown.to_html("\n".join(xs)), lambda xs: "<p>" + "\n".join(xs) + "</p>",
+             lambda xs: "".join(f"<p>{x}</p>" for x in xs))
+    for form in forms:
+        assert numbered_ok(form(numbered), items), form(numbered)
+        assert not numbered_ok(form(plain), items), form(plain)
+    assert numbered_ok("<ol>" + "".join(f"<li>{t}</li>" for t in items) + "</ol>", items)
+    assert not numbered_ok("<ul>" + "".join(f"<li>{t}</li>" for t in items) + "</ul>", items)
 
 
 # Note: M251 was about the retired code test type (truncated code never passes); `format` now reads code as the

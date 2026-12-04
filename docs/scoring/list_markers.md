@@ -28,13 +28,13 @@ setting beside `marks` and `absent`.
 
 ## How it reads
 
-**The rule.** The output is read as lines in order: a block element or `<br>` ends a line, hidden markup is
+**The rule.** The output is read as lines in order: a block element or `<br>` ends a line, and so does a newline inside a block when a written marker or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a marker is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
 dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
 begin with the item's text, compared after folding (case, white space and the character forms
 unified; the item may continue after its text), after at most 12 characters that are no text: nothing, a
 bullet or other symbols, or a written marker. The item is numbered when its line is the first of an `<li>` whose
 nearest list is an `<ol>` (case lm-ol), or when what stands before its text is a written marker (cases lm-dot,
-lm-paren, lm-letter, lm-lines), also inside a `<ul>` (case lm-in-ul). The test passes when every item is found,
+lm-paren, lm-letter, lm-lines, lm-newlines), also inside a `<ul>` (case lm-in-ul). The test passes when every item is found,
 in order, and numbered.
 
 A written marker is a number of one to three digits, one letter, or a Roman numeral of two to six letters, followed by `.` or `)`, or in
@@ -53,6 +53,7 @@ What the test ignores:
 | I | items that start `(1)` | `alpha one`, `beta two`, `gamma three` | `<p>(1) alpha one</p><p>(2) beta two</p><p>(3) gamma three</p>` | pass | `lm-paren` |
 | I | items that start `a)` | `alpha one`, `beta two`, `gamma three` | `<p>a) alpha one</p><p>b) beta two</p><p>c) gamma three</p>` | pass | `lm-letter` |
 | I | items that start `1.`, one line each in one paragraph | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one<br>2. beta two<br>3. gamma three</p>` | pass | `lm-lines` |
+| I | items that start `1.`, one line each in one paragraph with a newline between them, what markdown writes | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one\n2. beta two\n3. gamma three</p>` | pass | `lm-newlines` |
 | I | other numbers: the value of a marker is not read | `alpha one`, `beta two`, `gamma three` | `<p>7. alpha one</p><p>7. beta two</p><p>2) gamma three</p>` | pass | `lm-renumbered` |
 | I | written numbers in a bulleted list element | `alpha one`, `beta two`, `gamma three` | `<ul><li>1. alpha one</li><li>2. beta two</li><li>3. gamma three</li></ul>` | pass | `lm-in-ul` |
 | I | case, spacing and more text after the item | `alpha one`, `beta two`, `gamma three` | `<ol><li>ALPHA  one, and more</li><li>Beta two.</li><li>gamma three</li></ol>` | pass | `lm-folded` |
@@ -75,6 +76,8 @@ What it penalizes:
 | P | a bulleted list | `alpha one`, `beta two`, `gamma three` | `<ul><li>alpha one</li><li>beta two</li><li>gamma three</li></ul>` | fail: `item 1 'alpha one' is a bullet list item, not numbered` | `lm-ul` |
 | P | items that start with a bullet glyph | `alpha one`, `beta two`, `gamma three` | `<p>• alpha one</p><p>• beta two</p><p>• gamma three</p>` | fail: `item 1 'alpha one' is marked '•', not numbered` | `lm-bullet-glyph` |
 | P | items that start with a dash | `alpha one`, `beta two`, `gamma three` | `<p>- alpha one</p><p>- beta two</p><p>- gamma three</p>` | fail | `lm-dash` |
+| P | items that start with a dash, one paragraph with newlines | `alpha one`, `beta two`, `gamma three` | `<p>- alpha one\n- beta two\n- gamma three</p>` | fail: `item 1 'alpha one' is marked '-', not numbered` | `lm-dash-newlines` |
+| P | items with no marker, one paragraph with newlines | `alpha one`, `beta two`, `gamma three` | `<p>alpha one\nbeta two\ngamma three</p>` | fail: `item 1 'alpha one' is unmarked, not numbered` | `lm-unmarked-newlines` |
 | P | items with no marker | `alpha one`, `beta two`, `gamma three` | `<p>alpha one</p><p>beta two</p><p>gamma three</p>` | fail: `item 1 'alpha one' is unmarked, not numbered` | `lm-unmarked` |
 | P | one item of a numbered list is a bullet | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one</p><p>- beta two</p><p>3. gamma three</p>` | fail | `lm-one-bullet` |
 | P | an item that is not there | `alpha one`, `beta two`, `gamma three` | `<ol><li>alpha one</li><li>beta two</li></ol>` | fail: `item 3 'gamma three' is not on a line after the previous item's` | `lm-missing` |

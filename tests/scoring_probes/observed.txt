@@ -927,6 +927,7 @@ lm-dot	pass
 lm-paren	pass
 lm-letter	pass
 lm-lines	pass
+lm-newlines	pass
 lm-renumbered	pass
 lm-in-ul	pass
 lm-folded	pass
@@ -937,6 +938,8 @@ lm-ol-style-none	pass
 lm-ul	fail	item 1 'alpha one' is a bullet list item, not numbered
 lm-bullet-glyph	fail	item 1 'alpha one' is marked '•', not numbered
 lm-dash	fail	item 1 'alpha one' is marked '-', not numbered
+lm-dash-newlines	fail	item 1 'alpha one' is marked '-', not numbered
+lm-unmarked-newlines	fail	item 1 'alpha one' is unmarked, not numbered
 lm-unmarked	fail	item 1 'alpha one' is unmarked, not numbered
 lm-one-bullet	fail	item 2 'beta two' is marked '-', not numbered
 lm-missing	fail	item 3 'gamma three' is not on a line after the previous item's

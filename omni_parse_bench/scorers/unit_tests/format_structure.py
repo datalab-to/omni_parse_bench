@@ -21,6 +21,9 @@ LINE_BREAKING = frozenset({"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul",
 _LABEL = r"(?:\d{1,3}|[A-Za-z]|[ivxlcdm]{2,6}|[IVXLCDM]{2,6})"
 # A written marker: `1.`, `1)`, `(1)`, `[1]`, `a)`, `a.`, `(a)`, `iv.`; its value is never read.
 MARKER = re.compile(rf"\({_LABEL}\)|{_LABEL}[.)]|\[\d{{1,3}}\]")
+# A line break inside a block, before a written marker or a bullet: markdown writes a numbered list as one
+# paragraph with a newline between the items, and the page draws it as a list of lines.
+_ITEM_BREAK = re.compile(rf"\n(?=[ \t]*(?:{MARKER.pattern}|[-*+\u2022\u25cf\u25aa])[ \t])")
 
 
 class ListMarkers(NamedTuple):
@@ -49,7 +52,10 @@ def _lines(html: str) -> list[tuple[str | None, str]]:
         for ch in node.children:
             if isinstance(ch, NavigableString):
                 if not isinstance(ch, _SKIP):
-                    cur.append(str(ch))
+                    for k, piece in enumerate(_ITEM_BREAK.split(str(ch))):
+                        if k:
+                            flush()
+                        cur.append(piece)
             elif ch.name == "br":
                 flush()
             elif ch.name not in ("script", "style"):

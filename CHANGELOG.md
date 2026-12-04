@@ -9,6 +9,21 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
+## [1.10.2] - 2026-12-04
+
+### Score impact
+
+- No verdict changes on published tests: no published test is a `format` test for the new `code` mark, a `list_markers` test or a code test, and the other `format` tests read the same marks as before. Every 1.10.1 score stands and is comparable with 1.10.2. Markdown conversion is unchanged.
+
+### Changed
+
+- `format` reads code as a mark, `code`: every letter or digit inside `<pre>` or `<code>` (a markdown fence is one) carries it. A span is the whole block, so a test on one line from the middle of a block fails when its neighbouring lines are code too; white space and indentation are folded. A page's code is evidence only for a negative test of `code`, so no negative test of another mark changes.
+- `list_markers` reads a newline inside a block as the end of a line when a written marker or a bullet follows it. A numbered list written in markdown (one paragraph with a newline between the items) now passes, as the same list in an `<ol>` or one paragraph per item does; bullets still fail.
+
+### Removed
+
+- The `code_block` test type, which no published test used. Its job is the `format` mark `code`.
+
 ## [1.10.1] - 2026-12-04
 
 ### Score impact
