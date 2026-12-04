@@ -89,10 +89,12 @@ TYPES: dict[str, tuple[type, Runner]] = {
 
 
 # What a test type's parameters must satisfy beyond their types, checked when a test is loaded.
+VALID_PRESENT: tuple[Callable[[Any], bool], str] = (
+    lambda t: not isinstance(t.content, text_claims.Number) or numbers.number(t.content.number) is not None,
+    "a number must read as one number, e.g. 1,240.00 or -4.8%")
+
 VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
-    "present": (lambda t: not isinstance(t.content, text_claims.Number)
-                or numbers.number(t.content.number) is not None,
-                "a number must read as one number, e.g. 1,240.00 or -4.8%"),
+    "present": VALID_PRESENT,
     "repeat": (lambda t: t.expected_count > 0, "expected_count must be a positive whole number"),
     "page_near_empty": (lambda t: t.max_chars >= 0, "max_chars must be a whole number, 0 or more"),
     "format": (lambda t: t.max_diffs == 0 and marks.letters(t.span) > 0 and bool(t.marks) != bool(t.absent)
@@ -104,9 +106,7 @@ VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
                "of "
                f"marks and absent, distinct kinds of {marks.KINDS} (a span is not both superscript and "
                "subscript), and a context with a letter or digit when its span has fewer than 3"),
-    "figure_text": (lambda t: not isinstance(t.content, text_claims.Number)
-                    or numbers.number(t.content.number) is not None,
-                    "a number must read as one number, e.g. 1,240.00 or -4.8%"),
+    "figure_text": VALID_PRESENT,
     "min_alt_images": (lambda t: t.min >= 1, "min must be a whole number from 1"),
     "layout_kind": (lambda t: bool(t.content.place) and t.kind in views.LABELS,
                     f"its content needs a place, and its kind must be one of {views.LABELS}"),

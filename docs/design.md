@@ -112,7 +112,7 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 | `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`); `kind` | layout | 2,403 |
 | `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | no args; `kinds` | layout | 0 |
 | `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | 0 |
-| `figure_text` | `html` | the content (text or number, as `present`'s) is in the page read with image alt text as text | `content` (text or number; `max_diffs`, `place` as for `present`); no settings | figure | 0 |
+| `figure_text` | `html` | the content (any `present` content: text with `exact_case`, number, latex) is in the page read with image alt text as text | `content` (text, number or latex; `max_diffs`, `place`, `exact_case` as for `present`); no settings | figure | 0 |
 | `min_alt_images` | `html` | at least `min` images (`<img>`, markdown images) carry alt text that is not blank | none; `min` | figure | 0 |
 | `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
 

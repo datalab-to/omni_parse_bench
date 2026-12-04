@@ -70,6 +70,91 @@ def test_figure_text_is_found_in_alt_or_page_text_and_not_when_wrong_or_missing(
             assert ft_ok(ft(claim), page) is present_ok(claim, page), (claim, page)
 
 
+LATEX = st.sampled_from([r"\alpha^2+\beta^2", r"x_1+y_1=z", r"\frac{a}{b}", "E=mc^2", r"\sigma\le 3", r"a\cdot b"])
+NUMBER = st.integers(10, 99999).map(lambda n: f"{n}.5")
+
+
+def contents(text: str, number: str, latex: str) -> dict[str, text_claims.Arg]:
+    """One content of each kind `present` takes, as the builder makes it from its args."""
+    from omni_parse_bench.scorers.unit_tests import tests as builders
+    args = {"text": {"text": text, "max_diffs": 0}, "exact_case": {"text": text, "max_diffs": 0, "exact_case": True},
+            "number": {"number": number}, "latex": {"latex": latex}}
+    return {k: builders._present("m", {"content": a}, {}).content for k, a in args.items()}
+
+
+def ft_arg(arg, page: str) -> bool:
+    return figure.figure_text(figure.FigureText(arg), views.html(page))[0]
+
+
+def present_arg(arg, page: str) -> bool:
+    return text_claims.found(arg, views.html(page))[0]
+
+
+def written(kind: str, text: str, number: str, latex: str) -> str:
+    """What each kind of content is, as it is written in an output."""
+    return {"text": text, "exact_case": text, "number": number, "latex": f"${latex}$"}[kind]
+
+
+@relation(HOLDS, domain="random texts, numbers and LaTeX (as a text, a text with exact_case, a number, latex) x a "
+                        "page with no image alt that holds the content, a wrong one, another, or nothing")
+@settings(max_examples=60)
+@given(PHRASE, NUMBER, LATEX, OTHER, st.integers(0, 50))
+def test_figure_text_is_presents_verdict_on_a_page_without_alt_for_every_kind_of_content(text, number, latex, noise, k):
+    """On a page with no image alt text, `figure_text` gives `present`'s verdict for every kind of content `present`
+    takes: a text, a text with `exact_case`, a number and latex; on a page that holds it, on one that holds another
+    reading, and on one that holds nothing of it. [M342]
+    Why it matters for a score: a figure's text is graded by the rules of the same claim on the page, whatever the
+    claim is made of; only where the text is written (an alt text or the page) differs."""
+    cs = contents(text, number, latex)
+    mis = (wrong(text, k), f"{number}1", r"\beta+\alpha=q")
+    for kind, arg in cs.items():
+        for page in (f"<p>{noise}</p><p>{written(kind, text, number, latex)}</p>",
+                     f"<p>{noise}</p><p>{written(kind, *mis)}</p>", f"<p>{noise}</p>", f"<p>{text.upper()}</p>"):
+            assert ft_arg(arg, page) is present_arg(arg, page), (kind, page)
+        assert ft_arg(arg, f"<p>{noise}</p><p>{written(kind, text, number, latex)}</p>"), kind
+
+
+@relation(HOLDS, domain="random texts, numbers and LaTeX (as a text, a text with exact_case, a number, latex) x a "
+                        "page whose only copy of the content is an image's alt text")
+@settings(max_examples=60)
+@given(PHRASE, NUMBER, LATEX, OTHER)
+def test_content_only_in_an_alt_text_passes_figure_text_and_fails_present(text, number, latex, noise):
+    """With the content written only as an image's alt text, `figure_text` passes and `present` fails, for a text, a
+    text with `exact_case`, a number and latex (a LaTeX equation in the alt is read as the math it renders, as on the
+    page); with the alt text replaced by another, `figure_text` fails too. [M343]
+    Why it matters for a score: a figure's text in its description is credited by `figure_text` alone, in every kind
+    of claim, and no other test is moved by it."""
+    for kind, arg in contents(text, number, latex).items():
+        page = f"<p>{noise}</p>{alt(written(kind, text, number, latex))}"
+        assert ft_arg(arg, page), (kind, page)
+        assert not present_arg(arg, page), (kind, page)
+        assert not ft_arg(arg, f"<p>{noise}</p>{alt(noise)}"), kind
+
+
+@relation(HOLDS, domain="random texts with letters of both cases x an exact_case claim, the text written as it is, in "
+                        "another case, as page text or as an alt text")
+@settings(max_examples=60)
+@given(PHRASE, OTHER)
+def test_exact_case_fails_a_case_change_in_figure_text_as_in_present(text, noise):
+    """With `exact_case`, the text written in another case (upper case, or with one letter changed to its other case)
+    fails `figure_text` and `present`, as page text and as an alt text; written as it is, it passes `figure_text`
+    wherever it is and `present` on the page; without `exact_case` the case change passes both. [M344]
+    Why it matters for a score: a figure's text that a test says is case-bearing (a name, a unit) is not credited in
+    another case, in an alt text any more than on the page."""
+    exact, folded = contents(text, "1.5", "x")["exact_case"], contents(text, "1.5", "x")["text"]
+    i = next(i for i, c in enumerate(text) if c.isalpha())
+    changed = {text.upper(), text[:i] + text[i].upper() + text[i + 1:]}
+    for same in (f"<p>{noise}</p><p>{text}</p>", f"<p>{noise}</p>{alt(text)}"):
+        assert ft_arg(exact, same)
+    assert present_arg(exact, f"<p>{noise}</p><p>{text}</p>")
+    for bad in changed:
+        for page in (f"<p>{noise}</p><p>{bad}</p>", f"<p>{noise}</p>{alt(bad)}"):
+            assert not ft_arg(exact, page), page
+            assert ft_arg(folded, page), page
+        assert not present_arg(exact, f"<p>{noise}</p><p>{bad}</p>")
+        assert present_arg(folded, f"<p>{noise}</p><p>{bad}</p>")
+
+
 @relation(HOLDS, domain="random texts x a page with an image whose alt holds other text, added or the text moved "
                         "into it, read by present, absent, order, repeat and table_cell tests")
 @settings(max_examples=60)

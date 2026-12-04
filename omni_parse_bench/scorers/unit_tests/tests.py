@@ -504,12 +504,10 @@ def _list_markers(where: str, args: Mapping[str, Any], settings: Mapping[str, An
 
 
 def _figure_text(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> figure.FigureText:
-    """A figure_text test's parameters: no settings; `content` a text or a number, as a present test's."""
+    """A figure_text test's parameters: no settings; `content` is any content a present test takes (a text
+    with its `exact_case`, a number, latex), built and checked by `_present`."""
     _no(where, settings)
-    content = _arg(where, "content", args["content"])
-    if isinstance(content, text_claims.Latex):
-        raise ValueError(f"{where}: figure_text's content compares text or a number, not latex")
-    return figure.FigureText(content)
+    return figure.FigureText(_present(where, args, {}).content)
 
 
 def _min_alt_images(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> figure.MinAltImages:

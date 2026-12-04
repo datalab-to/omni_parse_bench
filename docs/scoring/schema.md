@@ -36,7 +36,7 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | empty_cell_ratio | html | grid | off chain | empty cells over all cells of a table (20 or more) | not_exists | - | blank |
 | no_block_in_cell | html | markup | off chain | block markup in a cell | not_exists | - | blank |
 | list_markers | html | markup lines | off chain | each item is a line, in order, of an ol item or after a written marker | all | 0 | fail |
-| figure_text | html | flat with image alt text | Words | match_k(content), as present | exists | content | fail |
+| figure_text | html | flat with image alt text | Words (Cased with exact_case) | match_k(content), as present; a number or latex as present reads it | exists | content | fail |
 | min_alt_images | html | markup | off chain | images with non-blank alt text | count | - | fail |
 | format | html | marks | Words | context match; the span carries the marks; no spill | exists | 0 | fail |
 | format.absent | html | marks | Words | context match (locator); the span carries a forbidden mark (claim) | locator_and_not_exists | 0 | fail |

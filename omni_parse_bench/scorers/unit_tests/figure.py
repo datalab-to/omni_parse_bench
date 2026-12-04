@@ -14,7 +14,7 @@ Mark = tuple[bool, str]
 
 
 class FigureText(NamedTuple):
-    content: text_claims.Text | text_claims.Number     # as `present`'s content; never latex
+    content: text_claims.Arg     # as `present`'s content: a text (with `exact_case`), a number or latex
 
 
 class MinAltImages(NamedTuple):
@@ -22,8 +22,9 @@ class MinAltImages(NamedTuple):
 
 
 def figure_text(t: FigureText, v: views.Html) -> Mark:
-    """`present`'s search (`text_claims.found`: the same chain, number guard and budget) on the output read
-    with its image alt text as text, whether the text is in an `alt` or written on the page."""
+    """`present`'s search (`text_claims.found`: the same chain, number guard, budget, case point and latex
+    reading, for every kind of content) on the output read with its image alt text as text, whether the
+    content is in an `alt` or written on the page."""
     from omni_parse_bench import chain
 
     with chain.reading_alt():

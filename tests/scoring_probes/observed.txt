@@ -954,6 +954,9 @@ ft-markdown-alt	pass
 ft-folded	pass
 ft-within-budget	pass
 ft-number	pass
+ft-exact-case	pass
+ft-latex-alt	pass
+ft-latex-page	pass
 ft-in-a-longer-alt	pass
 ## figure-text-blind
 ft-absent-in-alt	pass
@@ -962,8 +965,11 @@ ft-neither	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-wrong-digit	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-wrong-letter	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-number-wrong	fail	[chain] '12.5M' not found within 0 edits at Words
+ft-exact-case-changed	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Cased
+ft-latex-wrong	fail	equation not found (9 symbols; the output's math has 9)
 ft-blank-alt	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-hidden-image	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
+ft-present-latex-no-alt	fail	no math in the output
 ft-present-no-alt	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ## min-alt-images-ignored
 ma-two	pass
