@@ -212,3 +212,26 @@ def test_a_blank_in_a_text_group_around_a_cdot_is_not_text():
     and lightonocr's outputs matched in every other form."""
     assert not _agree(_CDOT_SAME, True)
     assert not _agree(_CDOT_WRONG, False)
+
+
+_TILDES = ("~", "\u223c", "\uff5e", "$\\sim$")
+_TILDE_SAME = []
+for _frame in ("at {} 1 bar", "pressures {} 1 bar.", "a {} b", "{}1 bar", "T {} 300 K"):
+    for _x in _TILDES:
+        for _y in _TILDES:
+            if _x != _y:
+                _TILDE_SAME.append((_frame.format(_x if _x != "$\\sim$" else "\u223c"), _frame.format(_y)))
+_TILDE_WRONG = [("at ~ 1 bar", "at - 1 bar"), ("at ~ 1 bar", "at \u2248 1 bar"), ("at \u223c 1 bar", "at \u2248 1 bar"),
+                ("a ~ b", "a - b"), ("at ~ 1 bar", "at $\\approx 1$ bar"), ("at ~ 1 bar", "at ~ 2 bar"),
+                ("at $\\sim 1$ bar", "at - 1 bar")]
+
+
+@relation(HOLDS, domain=f"{len(_TILDE_SAME)} texts with a tilde written `~`, `\u223c`, `\uff5e` or `$\\sim$`, each against "
+                        f"another spelling, in 5 frames; {len(_TILDE_WRONG)} with a hyphen, `\u2248` or another number")
+def test_every_spelling_of_the_tilde_is_one_symbol():
+    """The ASCII tilde, the tilde operator (U+223C), the full-width tilde (U+FF5E) and `\\sim` are the same
+    symbol, as gold or as page, in every claim; a hyphen, an almost-equal sign (U+2248) or another number
+    is not it. [M332]
+    Why it matters for a score: a gold typed `~ 1 bar` failed six systems that wrote `\u223c` or `$\\sim 1$`."""
+    assert not _agree(_TILDE_SAME, True)
+    assert not _agree(_TILDE_WRONG, False)

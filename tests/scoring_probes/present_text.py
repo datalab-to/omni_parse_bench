@@ -33,6 +33,8 @@ TABLES = [
         text("text-chillu-other", "P", "another chillu is another letter", "\u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d7b", "<p>\u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d7d</p>"),
         text("text-cdot-text-group", "I", "a product of units in TeX text groups, with blanks inside the group and around the middle dot, is the gold's product (law: text group blanks)", "−252.79 kJ·mol⁻¹", r"<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-1}$</p>"),
         text("text-cdot-text-group-other", "P", "another exponent of the product is another exponent", "−252.79 kJ·mol⁻¹", r"<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-2}$</p>"),
+        text("text-tilde-sim", "I", "the tilde operator and `\\sim` are the ASCII tilde (law: one tilde)", "pressures ~ 1 bar.", r"<p>pressures $\sim 1$ bar.</p>"),
+        text("text-tilde-other", "P", "a tilde is not a hyphen or an almost-equal sign", "pressures ~ 1 bar.", "<p>pressures ≈ 1 bar.</p>"),
         text("text-glued-footnote", "I", "one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one", "Total revenue", "Total† revenue"),
         text("text-glued-footnote-between", "P", "an asterisk between operands is text", "5 3", "5*3"),
         text("text-number-apostrophe", "I", "inside a number `’` and `'` are one grouping separator", "CHF 1'250.00", "CHF 1’250.00"),

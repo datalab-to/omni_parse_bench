@@ -346,8 +346,9 @@ _POST_NFKC = str.maketrans({"ş": "ș", "ţ": "ț", "Ş": "Ș", "Ţ": "Ț", "״"
 _WRAP_HYPHEN = re.compile("[-‐‑](?=\\s)")
 # Note: one relation or operator, two glyphs: the slanted ≤ ≥ and their double-line forms are ≤ ≥ (so
 # `\leqslant` reads as ≤), an n-ary operator is its binary one, and the set relations and triangles fold
-# as `equations` folds them.
-_SYMBOL_ALIASES = str.maketrans({"♢": "◊", "≦": "≤", "≧": "≥", "⩽": "≤", "⩾": "≥",
+# as `equations` folds them. A tilde is one symbol however it is typed: the tilde operator `∼` (U+223C, what
+# `\sim` reads as) is the ASCII `~` (the full-width `～` already is, by NFKC); `≈` and `-` are other symbols.
+_SYMBOL_ALIASES = str.maketrans({"∼": "~", "♢": "◊", "≦": "≤", "≧": "≥", "⩽": "≤", "⩾": "≥",
                                  "⨀": "⊙", "⨁": "⊕", "⨂": "⊗", "⨄": "⊎", "⨆": "⊔",
                                  "⫅": "⊆", "⫆": "⊇", "⫋": "⊊", "⫌": "⊋", "⊲": "◃", "⊳": "▹",
                                  "⟺": "⇔", "⟷": "↔", "⌅": "⊼"})

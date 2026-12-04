@@ -53,6 +53,8 @@ What the test ignores:
 | P | another chillu is another letter | `എഴുതാൻ` | `<p>എഴുതാൽ</p>` | fail | `text-chillu-other` |
 | I | a product of units in TeX text groups, with blanks inside the group and around the middle dot, is the gold's product (law: text group blanks) | `−252.79 kJ·mol⁻¹` | `<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-1}$</p>` | pass | `text-cdot-text-group` |
 | P | another exponent of the product is another exponent | `−252.79 kJ·mol⁻¹` | `<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-2}$</p>` | fail | `text-cdot-text-group-other` |
+| I | the tilde operator and `\sim` are the ASCII tilde (law: one tilde) | `pressures ~ 1 bar.` | `<p>pressures $\sim 1$ bar.</p>` | pass | `text-tilde-sim` |
+| P | a tilde is not a hyphen or an almost-equal sign | `pressures ~ 1 bar.` | `<p>pressures ≈ 1 bar.</p>` | fail | `text-tilde-other` |
 | I | one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one | `Total revenue` | `Total† revenue` | pass | `text-glued-footnote` |
 | P | an asterisk between operands is text | `5 3` | `5*3` | fail | `text-glued-footnote-between` |
 | I | inside a number `’` and `'` are one grouping separator | `CHF 1'250.00` | `CHF 1’250.00` | pass | `text-number-apostrophe` |
@@ -353,6 +355,8 @@ A chain of units each with a signed exponent (`M−1 s−1`, `J mol−1 K−1`, 
 In Indic scripts a chillu is one letter however it is encoded: the atomic letter (U+0D7A to U+0D7F, U+0D54 to U+0D56) and its legacy sequence consonant + virama + ZWJ are the same text, and a ZWJ or ZWNJ beside an Indic letter is free, in every claim and on both sides; a different chillu (`ൻ` against `ൽ`) or a missing virama is another text. A ZWNJ in other scripts (Persian, Arabic) stays no text, as before (cases text-chillu-legacy, text-chillu-other) (relation M330).
 
 A product of units written in TeX text groups (`$3 \text{ kJ} \cdot \text{mol}$`, blanks inside the group or around `\cdot`) reads as `\mathrm{kJ} \cdot \mathrm{mol}` and `\text{kJ}\cdot\text{mol}` do, as the gold `3 kJ·mol` (with a number and a signed exponent too, `−252.79 kJ·mol⁻¹`), in every claim; another unit, exponent or number is not found (cases text-cdot-text-group, text-cdot-text-group-other) (relation M331).
+
+The tilde is one symbol however it is typed: `~`, the tilde operator `∼` (U+223C), the full-width `～` and `\sim` read alike, as gold or as page (`at ~ 1 bar` and `at ∼ 1 bar`, `at $\sim 1$ bar`); a hyphen or `≈` is another symbol (cases text-tilde-sim, text-tilde-other) (relation M332).
 
 An exponent in math (`$x^2$`, `<math>`) or a superscript character (`x²`) is not a marker. A raised digit after
 a letter reads as the plain digit at Cased and Words: `m2` is found in `m²` and in `m<sup>2</sup>` (case
