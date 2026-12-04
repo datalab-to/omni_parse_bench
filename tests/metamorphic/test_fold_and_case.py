@@ -146,7 +146,7 @@ BULLETS = "[•‣◦▪▶∙●]"    # the glyphs fold removes at a line start
 # What a real string that folds differently twice shows, by relation: the shape of M1a to M1e.
 FOLD_TWICE_SHAPE = {"M1a": re.compile(r"[^\W\d_][-\u2010\u2011]\s+[^\W\d_]"),   # hyphen, space, letter
                     "M1b": re.compile(r"[\u2013\u2014]\s+[^\W\d_]"),               # dash, space, letter
-                    # Hunter 2026-12-02 checkbox rules: `[x...]` leaves `[x ]`, a box once a blank may sit inside the brackets
+                    # Checkbox rules: `[x...]` leaves `[x ]`, a box once a blank may sit inside the brackets
                     "M1c": re.compile(r"\[[\s.\u2026]*[xXvV*_]?[\s.\u2026]*\]"),   # brackets round dots
                     "M1d": re.compile("['\u2018\u2019`]{2}"),                     # two single quotes
                     "M1e": re.compile(rf"{BULLETS}\s+{BULLETS}")}                     # two bullets

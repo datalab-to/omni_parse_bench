@@ -91,7 +91,7 @@ def test_controls_read_as_ballot_boxes():
 
 def test_every_checked_glyph_folds_to_the_checked_box_and_every_unchecked_one_to_the_unchecked():
     from omni_parse_bench.reading.normalize import boxes
-    # Hunter 2026-12-02 checkbox rules: the complete lists. After a label, so that a ■ ◼ ● is no list bullet.
+    # Checkbox rules: the complete lists. After a label, so that a ■ ◼ ● is no list bullet.
     for g in "☑☒■◼▣✓✔✗✘✕✖☓❌✅🗹⬛●◉":
         assert boxes(f"Q {g} Yes") == "Q ☒ Yes", g
     for g in "☐□◻❏▢⬜❑❒▫◽⬚🔲○◯":
@@ -100,7 +100,7 @@ def test_every_checked_glyph_folds_to_the_checked_box_and_every_unchecked_one_to
 
 def test_a_tick_and_a_cross_stay_apart_in_the_text_reading_only():
     from omni_parse_bench.reading.normalize import boxes
-    assert boxes("✓ ✔ ✅ ✗ ✘ ❌ ☑ ☒", marked=True) == "✓ ✓ ✓ ✗ ✗ ✗ ☒ ☒"    # Hunter 2026-12-02 checkbox rules
+    assert boxes("✓ ✔ ✅ ✗ ✘ ❌ ☑ ☒", marked=True) == "✓ ✓ ✓ ✗ ✗ ✗ ☒ ☒"    # Checkbox rules
     assert boxes("✓ ✗", marked=False) == "☒ ☒"
 
 

@@ -31,7 +31,7 @@ between letters or digits, and a word broken at a line end read by the wrap law 
 (cases ab-near, ab-case-spacing, ab-table, ab-markdown), and a copy that changes a digit does not (case
 ab-number-changed).
 
-- Image descriptions are not read, though `present` reads them: a figure's `alt` may describe the figure in
+- Image descriptions are not read, as in `present` (alt text is not page text): a figure's `alt` may describe the figure in
   any words, so the reading written there passes (case ab-alt).
 - One copy anywhere in the visible text fails it, as one copy anywhere passes `present`.
 
@@ -48,7 +48,7 @@ What the test ignores:
 | I | a reading further off than the budget | not `Johnathan Quincy Smithers` (md 3) | `<p>Patient name: John Smith</p>` | pass | `ab-over-budget` |
 | I | part of the text, short of the budget | not `Chapter 4. The harbor at night` (md 2) | `<p>Chapter 4.</p>` | pass | `ab-part` |
 | I | a digit changed: numbers are exact, as in `present` | not `Account number 4417 1234 5678 9113` (md 2) | `<p>Account number 4417 1234 5678 9112</p>` | pass | `ab-number-changed` |
-| I | in an image description, which is not read (`present` reads it) | not `Johnathan Quincy Smithers` (md 3) | `<p>Patient name:</p><img alt='Johnathan Quincy Smithers'>` | pass | `ab-alt` |
+| I | in an image description, which is not read | not `Johnathan Quincy Smithers` (md 3) | `<p>Patient name:</p><img alt='Johnathan Quincy Smithers'>` | pass | `ab-alt` |
 | I | nothing written, on a blank page (its gold holds a `page_near_empty` test) | not `Johnathan Quincy Smithers` (md 3), on a page with a `page_near_empty` test | `""` | pass | `ab-empty-blank` |
 | I | a two-line notice in the order its text layer reads | not `North station opens Tuesday` (md 3) | `<p>Opens Tuesday</p><p>North station</p>` | pass | `ab-text-order` |
 <!-- /cases -->

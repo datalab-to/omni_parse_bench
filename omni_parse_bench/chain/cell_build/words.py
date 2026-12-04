@@ -85,7 +85,7 @@ def symbol_cells(
                 last = last and not (j == len(parts) - 1 and block_wrap(tokens, i))
         if edges and word and not gold and "space_charged" in rules:
             # an inner hyphen or colon is a word edge only between capitalised parts or after a capital or an
-            # all-caps run (Hunter 2026-12-03, `Art-Surgeon`, `U-Direktur`, `ABC-Report`); a lower-case
+            # all-caps run (`Art-Surgeon`, `U-Direktur`, `ABC-Report`); a lower-case
             # compound (`non-toxic`) and a line-end wrap stay joined
             if j + 1 < len(parts) - 1 and _cap_edge(parts, j + 1):
                 last = True

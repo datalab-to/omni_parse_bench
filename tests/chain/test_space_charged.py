@@ -78,7 +78,7 @@ def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_spa
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
 
 
-# N3 / P3 (Hunter 2026-12-03): a circled numeral is its plain number; a parenthesized or full-stop one folds
+# N3 / P3: a circled numeral is its plain number; a parenthesized or full-stop one folds
 # as NFKC folds it, to what it prints (`⑴` is `(1)`, `⒈` is `1.`), so the plain digit costs the brackets
 @pytest.mark.parametrize(
     "gold, out", [("see ⑴", "see (1)"), ("⑴ here", "(1) here"), ("see ⒈", "see 1."), ("see ①", "see 1")],

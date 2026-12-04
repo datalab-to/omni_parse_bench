@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""A stacked fraction equals its slash form, and Unicode math in plain text is math (Hunter 2026-12-02)."""
+"""A stacked fraction equals its slash form, and Unicode math in plain text is math."""
 from __future__ import annotations
 
 import pytest

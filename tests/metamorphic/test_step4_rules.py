@@ -109,7 +109,7 @@ def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_and_the_exponent_ke
     # writes the unit and its exponents as superscripts holds the plain claim with the rule off as well
     for gold in ("kon (M-1s-1)", "kon (M−1s−1)"):
         assert holds(gold, page_html), (gold, page_html)
-    # superseded by Hunter's 2026-12-02 Option 1 (raised = plain at Cased/Words, sign exact): `M-1s` is a code, not the raised exponent of `M<sup>-1</sup>s` -> it is the same word at Cased/Words (still not at Text)
+    # superseded by Option 1 (raised = plain at Cased/Words, sign exact): `M-1s` is a code, not the raised exponent of `M<sup>-1</sup>s` -> it is the same word at Cased/Words (still not at Text)
     # (a bare `-1` is no longer found in it: the page reads `M-1s`, whose `-1` is glued to a word, as the plain one)
     assert holds("M-1s", "M<sup>-1</sup>s") and holds("M-1s", "M<sup>-1</sup>s", chain.CASED)
     assert not holds("-1", "M<sup>-1</sup>s")

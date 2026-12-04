@@ -64,7 +64,7 @@ _LONE_MARKS = frozenset("Xx×")  # (`x`: the Words reading of X)
 
 
 def _box_sub(g: Cell, o: Cell) -> int:
-    """A box against a cell (Hunter 2026-12-02): the same box costs nothing, and so do two checked boxes
+    """A box against a cell: the same box costs nothing, and so do two checked boxes
     unless one is a tick (✓) and the other a cross (✗): a yes-mark is not a no-mark. A box and anything else
     is no edit: its state is indivisible. A gold's checked box also reads the output's lone X or ×."""
     if g.kind == o.kind == "k":
@@ -96,7 +96,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     if g.kind == "k" or o.kind == "k":
         return _box_sub(g, o)
     if {g.kind, o.kind} == {"z", "d"} and g.sym == o.sym and (g if g.kind == "d" else o).up:
-        # Option 1' (Hunter, 2026-12-02): a raised digit and a lowered one disagree in direction: one edit
+        # Option 1': a raised digit and a lowered one disagree in direction: one edit
         return 1
     zu = {g.kind, o.kind} == {"z", "u"}
     if zu and (g if g.kind == "u" else o).sym == "^" + (g if g.kind == "z" else o).sym:
@@ -196,7 +196,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # (gold tokens) and as a plain symbol on the other (a page's math span)
         return 0
     if "u" in (g.kind, o.kind) and {g.kind, o.kind} & {"c", "d"} and "quantity_spec" in rules:
-        # Option 1 (Hunter, 2026-12-02): a unit's raised exponent is the plain digit (`m²` is `m2`); its
+        # Option 1: a unit's raised exponent is the plain digit (`m²` is `m2`); its
         # letters stay case exact (a bound unit letter equals the same letter only)
         un, pl = (g, o) if g.kind == "u" else (o, g)
         if pl.kind == "d" and un.sym[:1] == "^" and un.sym[1:] == pl.sym:

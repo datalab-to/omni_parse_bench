@@ -91,8 +91,8 @@ def _is_time(tokens: list[Token], i: int, j: int) -> bool:
 def _semicolon_blank(out: list[Cell], x: int, y: int, tokens: list[Token] | None = None) -> bool:
     """Number-notation law N3: a `;` and one blank between two numbers (`(3828; 10778)`): the blank is
     typography, free both ways; the `;` stays what it is without the blank. (A `,` is not this gap: its
-    blank can be a grouping or a decimal mark.) A `:` is the same gap (`48: 105-9.` and `48:105-9.`, Hunter
-    2026-12-03), except between the hour and the minutes of one time (`12:30`, one quantity: it keeps its
+    blank can be a grouping or a decimal mark.) A `:` is the same gap (`48: 105-9.` and `48:105-9.`),
+    except between the hour and the minutes of one time (`12:30`, one quantity: it keeps its
     verdict, so `12: 30` is not `12:30`)."""
     if not (
         y == x + 3 and out[x + 1].kind in ("c", "n") and out[x + 1].sym in (";", ":") and _blank(out[x + 2])

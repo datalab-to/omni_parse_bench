@@ -1,5 +1,5 @@
 """A `table_cell` relation text is a locator, and the law of a raised digit for the gold's plain digit
-holds in it (Hunter 2026-12-03): gold headings `Alleles (bp) 1` is found over `Alleles (bp)<sup>1</sup>`,
+holds in it: gold headings `Alleles (bp) 1` is found over `Alleles (bp)<sup>1</sup>`,
 glued or after a blank; gold row_groups `Bi et al. 16` over `Bi et al.<sup>16</sup>`.
 A raised digit that is another digit fails, a gold without the mark is free of it.
 A run of three or more dots (or `…`) ending the output's text is layout and free; one or two dots cost an

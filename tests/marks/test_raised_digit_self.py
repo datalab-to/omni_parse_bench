@@ -1,5 +1,5 @@
 """A raised digit set after a blank is the gold's plain digit where the gold has that digit (`Name 1` meets
-`Name <sup>1</sup>`, `Name $^{1}$` and `Name ¹`; Hunter 2026-12-03, as `a. 2 Au` does); another digit or a
+`Name <sup>1</sup>`, `Name $^{1}$` and `Name ¹`, as `a. 2 Au` does); another digit or a
 digit of a longer number does not meet it, and a mark the gold does not write stays free. A page also matches
 itself: the gold's own glyph superscript digit after a blank ('x ² y', 'x ¹⁰ab') is the same raised form on
 both sides (raised digits are values). space_charged."""
@@ -26,7 +26,7 @@ def test_a_page_with_a_glyph_superscript_after_a_blank_matches_itself(text, poin
 ])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_a_spaced_plain_digit_meets_the_same_raised_digit(page, k):
-    # Hunter 2026-12-03: a raised digit where the gold has that digit reads as the digit
+    # A raised digit where the gold has that digit reads as the digit
     assert at("Name 1", page, "Words", k)
     assert at("x 2 y", "x <sup>2</sup> y", "Words", k)
 

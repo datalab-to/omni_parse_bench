@@ -56,7 +56,7 @@ def test_a_changed_number_or_operator_still_fails(gold, page):
 
 
 def test_a_span_with_a_letter_or_an_exponent_stays_a_formula():
-    # superseded by Hunter's 2026-12-02 Option 1 (raised = plain at Cased/Words): `$10^5$` is `105` there
+    # superseded by Option 1 (raised = plain at Cased/Words): `$10^5$` is `105` there
     assert found("105", "<p>$10^5$</p>")
     assert not found("106", "<p>$10^5$</p>")
     assert not found("1 2", "<p>$1^2$</p>")

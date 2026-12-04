@@ -1,6 +1,6 @@
 """Raised letters the page glues after a word (`Smith<sup>A.J</sup>`, `<sup>abc</sup>`, also in a cell) are
 an inserted Mark: free to leave out from Cased on, a price per character at Text. Only a run of at most 3
-characters is a mark (Hunter 2026-12-03); a longer one is page text, free only as one word after a struck run.
+characters is a mark; a longer one is page text, free only as one word after a struck run.
 space_charged."""
 
 import pytest
@@ -47,6 +47,6 @@ def test_a_blank_separated_raised_run_is_an_inserted_mark_too(sup, point):
 @pytest.mark.parametrize("sup", ["D.J.u", "Dr Ju", "wrong text"])
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 def test_a_raised_run_of_more_than_three_characters_is_page_text(sup, point):
-    """Hunter 2026-12-03: it reverses the earlier law that any raised run is free (`D.J.u`, `Dr Ju`)."""
+    """It reverses the earlier law that any raised run is free (`D.J.u`, `Dr Ju`)."""
     assert not at("apples on the ninth of", f"<p>apples on the <sup>{sup}</sup> ninth of</p>", point)
     assert not at("Smith et al", f"<p>Smith<sup>{sup}</sup> et al</p>", point)

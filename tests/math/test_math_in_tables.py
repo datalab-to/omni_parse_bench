@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Math in table cells and headings (Hunter 2026-12-02: math in table cells AND headings must grade fairly).
+"""Math in table cells and headings (math in table cells AND headings must grade fairly).
 
 For each concept (a unit with an exponent, a Greek letter, an operator, a subscript, a root, an accent, a
 fraction) a gold written in Unicode or flattened is looked up (a) as a cell, (b) under a top heading, (c) beside a

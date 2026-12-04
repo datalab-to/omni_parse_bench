@@ -24,7 +24,7 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 2. **A family score is the share of its tests that pass.** Text, tables and layout are headline families; format is an auxiliary family.
 3. **The headline is the plain mean of the headline family scores.** Each family weighs a third, however many tests it
    has. A run over part of the dataset averages the headline families it holds; when it holds none, it
-   averages its available families, preserving the format-only fallback.
+   averages the families it has, format included.
 
 | test type | asks | family | tests in the dataset | page |
 |---|---|---|---:|---|

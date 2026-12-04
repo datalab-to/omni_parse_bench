@@ -71,8 +71,7 @@ field's role.
 
 9. Pilot on a small, diverse set, and fix causes, not cases. Sort the failures by cause (finding the
    content, judging it, the definition, the test itself) and fix each in the most general place: the
-   definition, then the prompt, then the code. Rerun from the cache. On the tags' pilot, five rounds of
-   this took the undecided count from 237 to 25, mostly by fixing causes rather than adding rules.
+   definition, then the prompt, then the code. Rerun from the cache, and repeat.
 
 ## The pieces to build once
 

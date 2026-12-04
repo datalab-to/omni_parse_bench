@@ -1,4 +1,4 @@
-"""A raised digit is the plain digit at Cased and Words (Hunter's Option 1, 2026-12-02): `m²`,
+"""A raised digit is the plain digit at Cased and Words (Option 1): `m²`,
 `m<sup>2</sup>`, `m$^2$`, `${}^2$`, `<math><msup>` and `m2` are one form against each other, on either
 side, after any base (a letter, a unit, a reserved word, a number: `10²` is `102`). The raising itself is
 checked by the format family. What stays exact: a unit's letter case (`M²` is not `m²`) and an exponent's

@@ -29,8 +29,7 @@ sibling type in the same family.
 
 **The rule.** Every `<pre>` and every `<code>` that is not inside a `<pre>` is a code element. Its text is read
 with its lines: a `<br>` and a newline inside a `<pre>` end a line, and a newline in a `<code>` outside a `<pre>` is
-white space, as the page draws it (case cb-raw-newlines). Blank lines at its end are dropped. A line is compared as
-`marks.fold` leaves it (case, white space and the character forms unified, cases cb-spacing). The test passes when some
+white space, as the page draws it (case cb-raw-newlines). Blank lines at its end are dropped. A line is compared after folding (case, white space and the character forms unified, cases cb-spacing). The test passes when some
 code element has a line equal to `first`, and the lines from it to the end of the element, counted, are from
 `min_lines` to `max_lines` and end with `last`. Lines before `first` are not counted (case cb-before); a page with
 several code elements passes when any one passes (case cb-a-copy). Code written as paragraphs is not set as code (case cb-paragraph).

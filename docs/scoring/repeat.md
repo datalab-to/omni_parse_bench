@@ -9,8 +9,7 @@ Family: text. Reads: `html`. Tests in the dataset: 35 with a text arg, none with
 
 The test folds the gold and the page text, drops the gold's spaces and allows any spacing between its characters.
 It counts matches that are whole words: no letter or digit may be glued to either end, except one of a script
-written without spaces between words (Han, kana, Hangul, Thai, Lao, Khmer, Myanmar, Tibetan: Unicode blocks
-listed in `runners._UNSPACED`), where no space ends a word, so `一年里的第` counts in `一年里的第一季` (case
+written without spaces between words (Han, kana, Hangul, Thai, Lao, Khmer, Myanmar, Tibetan), where no space ends a word, so `一年里的第` counts in `一年里的第一季` (case
 rep-cjk-neighbor) while `Тест` does not count in `Тестов` (case rep-cyrillic-glued). Latin, Cyrillic, Greek,
 Hebrew, Arabic, Devanagari and every other spaced script glue as before. It allows no edits
 (`max_diffs` must be 0) and reads the text **without** image descriptions. When the count is not N, it counts

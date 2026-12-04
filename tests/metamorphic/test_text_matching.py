@@ -754,7 +754,7 @@ def test_every_real_test_with_a_vulgar_fraction_passes_it_written_in_ascii():
 
 # ------------------------------------------------------------------------------------- checkboxes
 
-# Hunter 2026-12-02 checkbox rules: the complete lists. A tick and a cross each equal every checked form but not
+# Checkbox rules: the complete lists. A tick and a cross each equal every checked form but not
 # each other (M91, M258).
 TICK_GLYPHS = ["✓", "✔", "✅"]
 CROSS_GLYPHS = ["✗", "✘", "✕", "✖", "☓", "❌"]

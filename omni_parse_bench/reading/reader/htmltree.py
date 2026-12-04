@@ -176,7 +176,7 @@ def _walk(root, drop) -> Iterator[tuple[str, object]]:
 
 def _aria_box(el) -> str:
     """The box an element with `role=checkbox` or `role=radio` and an `aria-checked` of true or false draws
-    (Hunter 2026-12-02): ☒ or ☐; nothing for any other state."""
+   : ☒ or ☐; nothing for any other state."""
     if el.attrib.get("role", "").strip().lower() not in ("checkbox", "radio"):
         return ""
     return {"true": "☒", "false": "☐"}.get(el.attrib.get("aria-checked", "").strip().lower(), "")
@@ -213,14 +213,14 @@ def _prepare_tree(h: str, rules: frozenset[str]):
 
 # Note: a combining stroke overlay (U+0335, U+0336) or low line (U+0332) draws a strikethrough or underline
 # on the letter before it, and is no text: the reader reads the plain letters, however the page draws them
-# (one form, Hunter 2026-12-02); `format` reads the page's markup and takes the mark from it
+# (one form); `format` reads the page's markup and takes the mark from it
 _OVERLAY = re.compile("[\u0332\u0335\u0336]")
 _STRIKE_OVERLAY = re.compile("[\u0335\u0336]")
 _STRUCK = re.compile("([^\u0332\u0335\u0336][\u0332]*[\u0335\u0336][\u0332\u0335\u0336]*)")
 
 
 # Note: a struck run is dropped from the page read without its struck text (`strike_free`) only when it is at
-# most two words and 20 characters; a longer struck run stays text (Hunter 2026-12-03). A run is the struck
+# most two words and 20 characters; a longer struck run stays text. A run is the struck
 # elements that touch (only blanks between them) or the struck letters that touch.
 STRUCK_MAX_WORDS = 2
 STRUCK_MAX_CHARS = 20

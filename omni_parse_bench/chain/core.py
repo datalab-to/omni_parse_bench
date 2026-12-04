@@ -72,7 +72,7 @@ def rules_now() -> frozenset[str]:
 
 
 # cells no edit touches: a quantity, a digit of a word (`FY2023`) or of a number
-# (`k`: a checkbox, Hunter 2026-12-02: its state is indivisible, never one edit)
+# (`k`: a checkbox: its state is indivisible, never one edit)
 EXACT = ("q", "d", "n", "e", "u", "p", "x", "z", "g", "k")
 
 
@@ -83,7 +83,7 @@ class Cell(NamedTuple):
     `Cased`, `Words`). `cell_build.cells` builds them from tokens; `cost._sub`, `search._gone` and
     `search._Rows.close` price the three operations on them (substitute, delete a gold cell, insert an
     output cell). The laws are `docs/scoring/chain.md` and the spec sections its comments cite (`spec §n.m`,
-    `Qn`, `Bn`); a Hunter ruling is cited by date. What follows records what the code does, kind by kind and
+    `Qn`, `Bn`). What follows records what the code does, kind by kind and
     field by field: it is a record of observed producers and consumers, not a proof that no other
     combination occurs. `_replace` keeps every other field when a pass changes a kind, so a constraint read
     off one constructor may not hold after a later pass.
@@ -117,7 +117,7 @@ class Cell(NamedTuple):
     * `z`  a lowered digit (`H₂`): never a bare-number witness; against a raised digit it is the one-edit
       direction change (Option 1').
     * `g`  a printed raised or lowered glyph, or an exponent's sign: protected as written.
-    * `k`  a checkbox state: indivisible, never one edit (Hunter 2026-12-02).
+    * `k`  a checkbox state: indivisible, never one edit.
 
     FIELDS. `sym` is the cell's symbol, not always the literal text: `after:spaced`/`after:glued` the order of
     a currency sign, U+2423 a spaced digit run's blank, `___` a run of underscores, `^n` a unit's
@@ -169,7 +169,7 @@ class Cell(NamedTuple):
     # ends at it, B2); not `Token.block`
     block: bool = False
     # an output's lone X or × (a token of its own, no operand beside a ×): a gold's checked box may read it
-    # as one (Hunter 2026-12-02, a reading the gold guides); `cost._box_sub`, one way
+    # as one (a reading the gold guides); `cost._box_sub`, one way
     lone: bool = False
     # a unit letter bound to a raised exponent (`m²`): equal to the plain letter before a plain digit
     exp: bool = False

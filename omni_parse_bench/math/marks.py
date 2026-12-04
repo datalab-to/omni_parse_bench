@@ -36,9 +36,9 @@ digits, signs, `\\mathrm{}`/`\\text{}` groups, argument-less commands such as `\
 those); a span with a command that takes an argument (`\\frac`, `\\sqrt`), a nested script or no script is
 left as written, and maths in code is not read. A Unicode superscript or subscript
 glyph (`²`, `₂`, `⁻¹`, `ᵗʰ`, `⁽¹⁾`) is the same form: it carries the `sup` or `sub` mark as `<sup>` and
-`<sub>` do (one form: glyph = `<sup>` = math script, Hunter 2026-12-02), and so does text of a `<math>`
+`<sub>` do (one form: glyph = `<sup>` = math script), and so does text of a `<math>`
 element that holds a script (`<math>x^2</math>`). A styled letter is the mark its style is (one form: styled
-letter = element = LaTeX command, Hunter 2026-12-02): a Mathematical Alphanumeric bold or italic letter is
+letter = element = LaTeX command): a Mathematical Alphanumeric bold or italic letter is
 `bold` or `italic`, `\\mathbf`/`\\textbf`/`\\boldsymbol`, `\\mathit`/`\\textit`/`\\emph`, `\\underline` and
 `\\sout`/`\\st` in maths are `bold`, `italic`, `underline` and
 `strike`, and a combining stroke (U+0335, U+0336) or low line (U+0332) after a letter is `strike` or

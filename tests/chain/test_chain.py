@@ -163,7 +163,7 @@ def test_whole_mode_compares_the_whole_unit_and_refuses_one_across_cells():
 
 
 def test_a_circled_digit_is_the_digit_but_another_circled_digit_is_another_number():
-    # Hunter 2026-12-03 (P3, supersedes spec v1.5 D5): a circled digit is its plain number, both ways
+    # (P3, supersedes spec v1.5 D5): a circled digit is its plain number, both ways
     assert ok("1", "<p>①</p>") and ok("①", "<p>1</p>") and ok("10", "<p>⑩</p>") and ok("⑩", "<p>10</p>")
     assert not ok("①", "<p>②</p>") and not ok("11", "<p>⑫</p>")
     # N3: no budget substitutes an enclosed numeral by another number (chain.md "Circled digits")
@@ -463,7 +463,7 @@ def test_a_raised_minus_glyph_after_a_unit_is_the_sign_of_a_raised_exponent(gold
     assert not ok(gold, page.replace(f"{sign}{digits}", digits), "Words", 1), (gold, page)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (raised = plain at Cased/Words, sign exact):
+# superseded by Option 1 (raised = plain at Cased/Words, sign exact):
 # the dash form of a unit chain is not the raised form at Text or Words -> not at Text (strict);
 # at Cased and Words it is (sign, digit, case exact)
 @pytest.mark.parametrize("point", ["Text"])

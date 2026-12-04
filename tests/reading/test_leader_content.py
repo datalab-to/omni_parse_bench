@@ -126,7 +126,7 @@ def test_a_whole_cell_left_heading_pays_for_the_gold_three_dots():
 
 @pytest.mark.parametrize("cell", ["Hettinger...", "Hettinger\u2026", "Hettinger . . .", "Hettinger ..."])
 def test_a_run_of_three_dots_ending_the_output_left_heading_is_free(cell):
-    """Hunter 2026-12-03: a leader run at the end of a relation text of the output is layout."""
+    """A leader run at the end of a relation text of the output is layout."""
     assert _left_heading("Hettinger", cell)
 
 

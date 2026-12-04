@@ -341,7 +341,7 @@ def _walk(e: ET.Element) -> list[str]:
     if tag == "mfrac":
         num, den = (_walk(k) for k in kids[:2])
         if e.get("linethickness") in ("0", "0px", "0em"): return ["binom(", *num, ",", *den, ")"]
-        # Note: Hunter 2026-12-02: a stacked fraction is its slash form, a/b when each part is one atom and
+        # Note: a stacked fraction is its slash form, a/b when each part is one atom and
         # (a+b)/c with parentheses on the parts that are not.
         return [*_atom(num), "/", *_atom(den)]
     if tag == "munder" and e.get("accentunder") == "true":

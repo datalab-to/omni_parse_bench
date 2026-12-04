@@ -1,5 +1,5 @@
 """When the gold has a plain digit by itself, a raised digit in that place of the output reads as that digit,
-not as a free footnote mark (Hunter 2026-12-03): `a. 2 Au` is found in `a. <sup>2</sup> Au`. A footnote mark
+not as a free footnote mark: `a. 2 Au` is found in `a. <sup>2</sup> Au`. A footnote mark
 the gold does not write stays free, and a raised digit that is not the gold's digit still fails."""
 import pytest
 

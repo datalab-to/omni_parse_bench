@@ -58,7 +58,7 @@ def _runs(spans: list[re.Match], html: str) -> list[list[re.Match]]:
 
 def _without_runs(html: str, pattern: re.Pattern, text_of) -> str:
     """`html` without the runs of matches of `pattern` that are at most two words and 20 characters (a longer
-    struck run stays text, Hunter 2026-12-03)."""
+    struck run stays text)."""
     out, pos = [], 0
     for run in _runs(list(pattern.finditer(html)), html):
         gaps = [html[a.end():b.start()] for a, b in zip(run, run[1:], strict=False)] + [""]

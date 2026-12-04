@@ -1,9 +1,9 @@
 # ruff: noqa: E501
-"""Chemistry in text, in a table cell and under a heading: one formula, one verdict, in every form it is written
-(lead 2026-12-02): glyphs (`SO₄²⁻`), `<sub>`/`<sup>`, `$\\mathrm{..}$` and mhchem `\\ce{..}`. A raised charge (digits,
+"""Chemistry in text, in a table cell and under a heading: one formula, one verdict, in every form it is written:
+glyphs (`SO₄²⁻`), `<sub>`/`<sup>`, `$\\mathrm{..}$` and mhchem `\\ce{..}`. A raised charge (digits,
 then +, −, - or ⁺⁻) after an element symbol, a closing bracket or a lowered count is one form in all of them, `⁻` = `−`
 = `-` inside a raised run, and a leading isotope mass `<sup>14</sup>C` is `¹⁴C`. A sub/sup swap where both sides are
-marked (`H²O` for `H₂O`) costs one edit per run, so it fails at budget 0 (Hunter, Option 1')."""
+marked (`H²O` for `H₂O`) costs one edit per run, so it fails at budget 0 (Option 1')."""
 import pytest
 
 from omni_parse_bench.reading import views

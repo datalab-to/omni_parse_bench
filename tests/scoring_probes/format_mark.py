@@ -76,7 +76,7 @@ TABLES = [
         fmt("fm-mark-element", "P", "`<mark>` is not a mark here", T, B_, A, ["bold"], "the <mark>total</mark> due", why=True),
         fmt("fm-link", "P", "a link is drawn underlined but is not a mark", T, B_, A, ["underline"], "the <a href='#'>total</a> due", why=True),
         fmt("fm-raw-markdown", "P", "markdown markers written into an html output", T, B_, A, ["bold"], "the **total** due", why=True),
-        # one form: styled letter = element = LaTeX command, Hunter 2026-12-02
+        # one form: styled letter = element = LaTeX command
         fmt("fm-math-bold-letters", "I", "mathematical bold letters are bold, read as the letters", T, B_, A, ["bold"], "the \U0001d42d\U0001d428\U0001d42d\U0001d41a\U0001d425 due"),
         fmt("fm-math-italic-letters", "I", "mathematical italic letters are italic", T, B_, A, ["italic"], "the \U0001d461\U0001d45c\U0001d461\U0001d44e\U0001d459 due"),
         fmt("fm-math-bold-italic-letters", "I", "mathematical bold italic letters are both", T, B_, A, ["bold", "italic"], "the \U0001d495\U0001d490\U0001d495\U0001d482\U0001d48d due"),
@@ -84,7 +84,7 @@ TABLES = [
         fmt("fm-math-italic-not-bold", "P", "mathematical italic letters are not bold", T, B_, A, ["bold"], "the \U0001d461\U0001d45c\U0001d461\U0001d44e\U0001d459 due", why=True),
         fmt("fm-math-bold-absent", "P", "an absent-bold test fails on mathematical bold letters", T, B_, A, ["bold"], "the \U0001d42d\U0001d428\U0001d42d\U0001d41a\U0001d425 due", absent=True, why=True),
         fmt("fm-math-bold-neighbour", "P", "mathematical bold letters on the neighbour run onto the span", T, B_, A, ["bold"], "the <b>total</b> \U0001d41d\U0001d42e\U0001d41e", why=True),
-        # one form: glyph = <sup> = math script, Hunter 2026-12-02
+        # one form: glyph = <sup> = math script
         fmt("fm-unicode-sup", "I", "a Unicode superscript is `<sup>`", "x", "2", " + 1", ["sup"], "x² + 1"),
         fmt("fm-unicode-sub", "I", "a Unicode subscript is `<sub>`", "H", "2", "O", ["sub"], "H₂O"),
         fmt("fm-glyph-mixed", "I", "a glyph and `<sup>` in one span are one superscript", "x", "12", " + 1", ["sup"], "x¹<sup>2</sup> + 1"),
@@ -103,7 +103,7 @@ TABLES = [
         fmt("fm-latex-times", "I", "a command with no argument is a symbol and the script after it is read", "1.5×10", "-3", " m", ["sup"], "$1.5 \\times 10^{-3}$ m"),
         fmt("fm-latex-absent-bold", "P", "maths is no mark for an absent-bold test", "the ", "total", " due", ["bold"], "<p>the total due</p><p>$x_1$</p>", absent=True, why=True),
         fmt("fm-latex-frac", "P", "`\\frac` makes no script", "x", "1", "", ["sub"], "$\\frac{x}{y}_1$", why=True),
-        # one form: a combining overlay carries the mark it draws, Hunter 2026-12-02
+        # one form: a combining overlay carries the mark it draws
         fmt("fm-overlay-strike", "I", "a combining long stroke overlay is strikethrough", T, B_, A, ["strike"], "the t\u0336o\u0336t\u0336a\u0336l\u0336 due"),
         fmt("fm-overlay-short-strike", "I", "a combining short stroke overlay is strikethrough", T, B_, A, ["strike"], "the t\u0335o\u0335t\u0335a\u0335l\u0335 due"),
         fmt("fm-overlay-underline", "I", "a combining low line is underline", T, B_, A, ["underline"], "the t\u0332o\u0332t\u0332a\u0332l\u0332 due"),

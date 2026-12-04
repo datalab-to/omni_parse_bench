@@ -543,7 +543,7 @@ from its markdown prompt and blocks from its structured one: two calls a page. I
 which enables math by default; optional word boxes are off because OPB consumes block boxes. Its ten block classes
 are unchanged. It runs on CPU (ONNX Runtime), without `--gpus`; its server reads pages in one worker process per core.
 Full public run: 2,937/2,937 pages, 0 failures; 78.8 headline (68.0 text, 75.8 tables, 92.6 layout), graded with
-released OPB 1.7.0 on dataset revision `d70182b9`; the blog reports 78.9 / 68.0 / 75.9 / 92.7.
+released OPB 1.7.0 on dataset revision `d70182b9`.
 Docling (the `docling` package's standard PDF pipeline) is not one model but a pipeline of several; it runs on
 Docling's default device, the GPU when there is one (`docker run --gpus all`) and the CPU without `--gpus`; its html
 is the document's own `export_to_html` (headers and footers kept), and its picture and formula items are not read
@@ -820,7 +820,7 @@ Nemotron 3.5 Parse (`providers/nemotron_parse.py`; its class tokens, and Chart):
 | Picture, Chart | figure |
 
 Full public run: 2,937 pages, 31 failed with the client's `GenerationError` at the token limit; 82.3 headline
-(73.7 text, 82.7 tables, 90.5 layout), released OPB 1.7.0, H100 job 5675, run
+(73.7 text, 82.7 tables, 90.5 layout), released OPB 1.7.0, on an H100, run
 `nemotron-parse-20261126-200314-b310`, dataset revision `24e3ef4d2aa1718e622d357db7f6d0d10742c93d`.
 
 MiniCPM-OCR 1.0 (`providers/minicpm_ocr.py`):

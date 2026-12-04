@@ -74,7 +74,7 @@ _LINE_END = re.compile(r"[\n\u2029]")
 
 
 # Note: a padded span of plain text that is a formula, operands around an operator and nothing else (`n=15`,
-# `256+320=576`, `p<0.05`): it renders as the text it is, with or without LaTeX markup (Hunter 2026-12-03).
+# `256+320=576`, `p<0.05`): it renders as the text it is, with or without LaTeX markup.
 _OPERAND = r"[\w.,%()\[\]]+"
 _FORMULA = re.compile(rf"{_OPERAND}(?:\s*[=<>≤≥≠≈±+\u2212×÷/-]\s*{_OPERAND})+")
 _FORMULA_OPERATOR = re.compile(r"[=<>≤≥≠≈±]|\d\s*[+×÷]\s*\d")

@@ -101,7 +101,7 @@ def test_a_fraction_or_root_creates_no_sub_or_sup():
 
 
 def test_maths_makes_the_style_its_command_names_and_nothing_else():
-    # one form: styled letter = element = LaTeX command, Hunter 2026-12-02
+    # one form: styled letter = element = LaTeX command
     for html, kind in ((r"the $\mathbf{total}$ due", "bold"), (r"the $\mathit{total}$ due", "italic"),
                        (r"the $\textbf{total}$ due", "bold")):
         assert marks.check(marks.read(html), "the ", "total", " due", (kind,), ())[0], html

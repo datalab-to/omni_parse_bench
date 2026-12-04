@@ -181,7 +181,7 @@ def test_typographic_variants_give_the_same_text_verdict():
         for gold, page in ((a, b), (b, a)):
             assert passes(text_test(gold), f"<p>x {escaped(page)} y</p>"), (gold, page)
             assert not passes(text_test(gold), f"<p>x {escaped(page[:-1])}q y</p>"), (gold, page)
-    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a superscript
+    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a superscript
     # digit after a letter was a footnote mark, `m2` not found in `m²` -> `m2` is found in `m²`
     assert passes(text_test("m2"), "<p>x m² y</p>")
 

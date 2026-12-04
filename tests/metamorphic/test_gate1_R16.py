@@ -9,7 +9,7 @@ from metamorphic.gate1 import at, cell, order, para, present
 pytestmark = pytest.mark.row("R16")
 
 EXPONENT = ["W·K-1", "W⋅K-1", "W×K-1", "W/K-1", "W·K-1 here", "W·K−1"]
-# superseded by Hunter's 2026-12-02 Option 1 (raised = plain at Cased/Words, sign exact): an explicit superscript after a lone unit was always an exponent that a bare `-1` claim finds -> at Cased/Words it is the plain `K-1` (a bare `-1` no longer finds it); see SUP_LONE and the _superseded test below. Only the unit-chain page stays here
+# superseded by Option 1 (raised = plain at Cased/Words, sign exact): an explicit superscript after a lone unit was always an exponent that a bare `-1` claim finds -> at Cased/Words it is the plain `K-1` (a bare `-1` no longer finds it); see SUP_LONE and the _superseded test below. Only the unit-chain page stays here
 SUP = ["x W·K<sup>-1</sup> y"]
 SUP_LONE = [("x K<sup>-1</sup> y", "K-1", "K-2"), ("x K<sup>−1</sup> y", "K−1", "K-2"), ("x m<sup>-3</sup> y", "m-3", "m-2")]
 NOSIGN = [("5 F-16 jets", "16"), ("model m-3 here", "3"), ("m-3", "3"), ("W·K-12", "12"), ("5 K-12", "12"), ("the F-16 jet", "16"), ("W·F-16", "16"), ("W K-1", "1")]
@@ -45,7 +45,7 @@ def test_gate1_R16_an_explicit_superscript_after_a_unit_is_always_an_exponent(pa
     assert order("alpha", sign, f"<p>alpha</p><p>{page}</p>")
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (raised = plain at Cased/Words, sign exact): an explicit superscript after a lone unit is always an exponent a bare `-1` finds at every point -> at Text a bare `-1` still finds it; at Cased/Words it is the plain `K-1` (found as `K-1` and by the same unit, any budget), the sign and digit stay exact, the unit's letter case stays exact, a bare `-1` or `1` does not find it
+# superseded by Option 1 (raised = plain at Cased/Words, sign exact): an explicit superscript after a lone unit is always an exponent a bare `-1` finds at every point -> at Text a bare `-1` still finds it; at Cased/Words it is the plain `K-1` (found as `K-1` and by the same unit, any budget), the sign and digit stay exact, the unit's letter case stays exact, a bare `-1` or `1` does not find it
 @pytest.mark.parametrize("page, plain, other", SUP_LONE)
 def test_gate1_R16_an_explicit_superscript_after_a_lone_unit_is_the_plain_form_superseded(page, plain, other):
     sign = "-3" if "m<sup>" in page else "-1"
@@ -121,7 +121,7 @@ def test_gate1_R16b_alone_present_order_and_number_arg(page):
 
 
 # ---- spec v1 §5 / U2: the bare dash form of `M-1s` is a Code, the explicit superscript an exponent: they do not equate
-# superseded by Hunter's 2026-12-02 Option 1 (raised = plain at Cased/Words, sign exact): the bare dash form `M-1s` and the explicit superscript do not equate at Cased/Words -> they equate (see _superseded); only a gold that spells the tags literally still fails
+# superseded by Option 1 (raised = plain at Cased/Words, sign exact): the bare dash form `M-1s` and the explicit superscript do not equate at Cased/Words -> they equate (see _superseded); only a gold that spells the tags literally still fails
 @pytest.mark.parametrize("gold, out", [("M<sup>-1</sup>s", "M-1s")])
 @pytest.mark.parametrize("point", ["cased", "words"])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
@@ -129,7 +129,7 @@ def test_gate1_R16_spec_M1s_bare_and_explicit_superscript_do_not_equate(gold, ou
     assert not at(gold, f"<p>{out}</p>", point, k)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (raised = plain at Cased/Words, sign exact): `M-1s` and `M<sup>-1</sup>s` do not equate at Cased/Words -> equal at both (budget 0..3 at Words, 0 at Cased), unequal at Text; the sign, the digit and the unit's case stay exact
+# superseded by Option 1 (raised = plain at Cased/Words, sign exact): `M-1s` and `M<sup>-1</sup>s` do not equate at Cased/Words -> equal at both (budget 0..3 at Words, 0 at Cased), unequal at Text; the sign, the digit and the unit's case stay exact
 @pytest.mark.parametrize("gold, out", [("M-1s", "M<sup>-1</sup>s"), ("x M-1s y", "x M<sup>-1</sup>s y"), ("M-1s", "M<sup>−1</sup>s"), ("M-1s", "M⁻¹s")])
 @pytest.mark.parametrize("point", ["cased", "words"])
 @pytest.mark.parametrize("k", [0, 1, 2, 3])

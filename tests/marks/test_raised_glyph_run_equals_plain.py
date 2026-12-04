@@ -58,7 +58,7 @@ def test_an_operand_exponent_in_math_stays_an_exponent(page):
     # are exact
     assert at("the area is x2", page, "Cased")
     assert not at("the area is x3", page, "Cased")
-    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the digits of
+    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the digits of
     # any other math exponent are exact (`cm2` != `cm^{2}`) -> a raised digit is the plain digit (`cm2` == `cm^{2}`);
     # a changed digit and a unit's letter case (`Cm2`) still fail
     assert at("the area is x2 and cm2", page, "Cased")

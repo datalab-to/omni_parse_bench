@@ -16,7 +16,7 @@ Family: layout. Reads: `blocks`. Tests in the dataset: 0.
 ```
 
 - No args and no `place`: the test reads the whole page.
-- `kinds`: the labels no block may carry, a non-empty list of distinct labels of `views.LABELS`. The loader
+- `kinds`: the labels no block may carry, a non-empty list of distinct labels from the 11 block labels (`text`, `heading`, `page_furniture`, `list`, `caption`, `footnote`, `equation`, `code`, `table`, `form`, `figure`). The loader
   refuses `text`: text on a page is `page_near_empty`'s to judge, and to `layout_kind` a `list` or `form` block
   is text too, so a ban on text would have to say whether it bans those.
 
@@ -36,7 +36,7 @@ printed: a system that marks it as furniture reads the page right.
 
 **Without blocks.** A system that returns no `blocks` output fails every layout test with `no blocks output`,
 this one included (layout_kind.md), so it scores 0 on the layout family. A page is asked for the output types
-its tests read (`tests.wants`): a page with a `layout_absent` test is asked for `blocks`.
+its tests read: a page with a `layout_absent` test is asked for `blocks`.
 
 ## Rules
 
