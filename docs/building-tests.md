@@ -235,9 +235,10 @@ boxed on the page, a third on their splits, a person for the rest).
 
 ### Tags: after the test is built, from the page, never the test
 
-Tags are decided per arg, for 11 properties: script, language, table, math, form, role (heading,
+Tags are decided per arg, for 12 properties: script, language, table, math, form, role (heading,
 caption, footnote, list, code, figure, header_footer or none), multi_column, tiny, rotated,
-handwriting and degraded. Each is decided from the strongest evidence there is: computed where the
+handwriting, degraded and typo. A page also has at most one century (`c15` to `c21`, of the document's
+date) and one country (`geo`, ISO 3166-1 alpha-2), which every test of the page carries. Each is decided from the strongest evidence there is: computed where the
 answer is a fact (the Unicode script of the letters, a rotation we applied), from a source where one
 says (JATS marks tables), and otherwise by a panel of models shown the arg boxed on the page, with a
 person deciding what they can't. The evidence is the page and its sources, never the test: its roles,

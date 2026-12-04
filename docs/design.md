@@ -138,10 +138,14 @@ they give such a line a block of its own, which the test doesn't ask about.
 A test's tags say what the content it checks is (`vocab.TAG_DEFINITIONS` defines each):
 
 - roles: heading, caption, footnote, list, code, figure and header_footer;
-- yes/no properties: table, math, form, multi_column, tiny, rotated, handwriting and degraded; and
-- script and language: the script of its text (an ISO 15924 code, such as `Latn`), computed from
+- yes/no properties: table, math, form, multi_column, tiny, rotated, handwriting, degraded and typo
+  (the content keeps a misspelling printed in the source); and
+- script, language, century and geo: the script of its text (an ISO 15924 code, such as `Latn`), computed from
   Unicode, and its language (an ISO 639-3 code, such as `eng`), from a language identifier or, when
-  that is unsure, the model panel.
+  that is unsure, the model panel; and, of the page, at most one each, carried by every test of it, the
+  century of the document's date (`c15` to `c21`; `c19` is 1801 to 1900) and the country of its issuing
+  jurisdiction or place of publication (an ISO 3166-1 alpha-2 code in upper case, such as `FR`). An undated
+  page has no century, and a synthetic page has neither.
 
 A test has every tag of every piece of content it compares (each a span). Tags overlap, so they
 select tests and are scored one tag at a time (summarize the tests of one tag), never averaged into a score.
