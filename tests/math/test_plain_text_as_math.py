@@ -1,4 +1,4 @@
-"""P4 (Hunter 2026-12-03): plain text written as inline LaTeX is the text it renders, for every claim that
+"""P4: plain text written as inline LaTeX is the text it renders, for every claim that
 finds text; a wrong digit or letter inside the math still fails, and a gold that is itself math keeps its
 reading."""
 import pytest

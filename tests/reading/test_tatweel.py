@@ -1,4 +1,4 @@
-"""The Arabic tatweel (U+0640) only stretches a letter: the fold removes it (Hunter 2026-12-02)."""
+"""The Arabic tatweel (U+0640) only stretches a letter: the fold removes it."""
 from __future__ import annotations
 
 from omni_parse_bench.reading import normalize, views

@@ -7,7 +7,7 @@ Family: text. Reads: `html`. Tests in the dataset: 323.
 
 ## How it reads
 
-The number is read as a `text` arg of no budget is: on the chain at Words ([chain.md](chain.md),
+A `number` argument is read like a `text` argument with a zero edit budget: on the chain at Words ([chain.md](chain.md),
 [reader.md](reader.md)), so a quantity, its
 sign, its unit or percent sign and its edges are read one way in both, except for the law below. A space of any width counts as a space.
 A number found anywhere counts: its row, label and place are not checked.

@@ -3,7 +3,7 @@
 **Asks:** the output keeps the marks a page prints: the span of text is bold, italic, underlined, struck through,
 superscript or subscript (or, in a negative test, none of the marks the test lists), and the words next to it
 are not. It is the only test type that
-reads the output's markup: every other test reads the page's text through the normalizer chain, which drops it (the styling row of the
+reads the output's styling marks: the other text tests read the page's text through the normalizer chain, which drops them (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
 
 Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`.

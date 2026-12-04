@@ -408,8 +408,8 @@ how many draws an entry was present in.
 
 Scores are pooled over tests, so a document with many tests weighs more than one with a few, and the
 bootstrap, which draws whole documents, already reflects that. `documents` is a raw count;
-`effective_documents` is what the information is worth: the sum of the documents' test counts squared over the sum
-of their squares, which is the document count when the documents are the same size and falls as they differ (for
+`effective_documents` is what the information is worth: (the sum of the documents' test counts) squared, over the sum
+of their squared test counts, which is the document count when the documents are the same size and falls as they differ (for
 `compare`, over the paired documents, using the mean of the two runs' counts). Documents hold from 1 to over 100
 tests, and the tests in one are strongly correlated, so a slice of 54 documents can act like about 30.
 

@@ -38,7 +38,7 @@ def test_the_glyph_form_does_not_widen(gold, page):
     assert not present(gold, page, 0)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the reverse
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the reverse
 # direction (a gold `x²` against a plain `x2`) failed -> it passes at budget 0 (moved out of the list above)
 @pytest.mark.parametrize("gold,page", [
     ("Adjusted R²=0.978", "Adjusted R2=0.978"),

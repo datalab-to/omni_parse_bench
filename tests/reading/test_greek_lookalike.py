@@ -1,5 +1,5 @@
 """A Greek letter with a Latin look-alike inside a word that also holds an ASCII Latin letter reads as that
-letter (Hunter 2026-12-02): gold `NFkB` finds `NFκB`. All-Greek words and Cyrillic are untouched."""
+letter: gold `NFkB` finds `NFκB`. All-Greek words and Cyrillic are untouched."""
 from __future__ import annotations
 
 import pytest

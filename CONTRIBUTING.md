@@ -2,7 +2,7 @@
 
 ## Changelog
 
-`CHANGELOG.md` records every release. Add your change to its `## [Unreleased]` section in the same pull request.
+`CHANGELOG.md` records every release. Add your change under a `## [Unreleased]` heading at the top (create it if absent) in the same pull request.
 
 - **Score impact.** A pull request that can change a verdict or a score adds a line under a `### Score impact`
   heading in `Unreleased`. That covers the scorer, normalization, the views, the test types, the summary's

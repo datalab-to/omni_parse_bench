@@ -5,7 +5,7 @@ Each folder holds the tests of one part of the scorer, named for what they exerc
 | Folder | What its tests check |
 |---|---|
 | `chain/` | the chain: cells, windows, blanks and seams, wraps, digits and signs, edit costs, policy, work bounds, and the characterisation pins (`chain_characterisation*.py`, `*_pins.json`) |
-| `marks/` | raised and lowered forms and footnote marks: the Mark law, `<sup>`/`<sub>`, glyphs, inline symbols |
+| `marks/` | raised and lowered forms and footnote marks: the rules for reading raised and lowered text, `<sup>`/`<sub>`, glyphs, inline symbols |
 | `math/` | math spans and equations: TeX and MathML readings, fractions, units with exponents, math in table cells |
 | `reading/` | the reader and the fold: views, normalize, scanners, leaders, comb fields, case fractions, checkboxes |
 | `tables/` | the table grid and `table_cell`: row and section windows, neighbours, shapes |

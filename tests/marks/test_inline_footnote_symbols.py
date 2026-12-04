@@ -1,5 +1,5 @@
 """One to three of `† ‡ * § ¶` glued to the end of a word or number is a footnote Mark, free from Cased on
-like a raised one (Hunter 2026-12-02). Between operands, alone or opening a list item the symbol is text;
+like a raised one. Between operands, alone or opening a list item the symbol is text;
 at Text it is kept."""
 from __future__ import annotations
 

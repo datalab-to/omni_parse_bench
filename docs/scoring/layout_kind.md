@@ -1,7 +1,6 @@
 # `layout_kind`
 
-**Asks:** the layout block that holds this line's place has this label. The dataset's labels are `text`, `table` and `heading`; the code accepts the 11 labels of
-`views.LABELS`.
+**Asks:** the layout block that holds this line's place has this label. The dataset's labels are `text`, `table` and `heading`; the code accepts 11: `text`, `heading`, `page_furniture`, `list`, `caption`, `footnote`, `equation`, `code`, `table`, `form` and `figure`.
 
 Family: layout. Reads: `blocks`. Tests in the dataset: 2,403.
 

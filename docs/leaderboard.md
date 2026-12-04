@@ -25,8 +25,8 @@ detector, and 35.1B for Infinity-Parser2-Pro is a mixture of experts.
 
 | parser | weights | parameters | headline | text | tables | layout | USD / 1,000 pages | refusals |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Gemini 4 Argon † | closed | — | 96.0 | 94.4 | 97.1 | 96.4 | $49.88 ‡ | 12 |
-| Gemini 4 Carbon † | closed | — | 95.7 | 94.7 | 97.1 | 95.2 | $58.73 ‡ | 5 |
+| Gemini 4 Argon † | closed | — | 96.0 | 94.4 | 97.1 | 96.4 | $49.91 ‡ | 12 |
+| Gemini 4 Carbon † | closed | — | 95.7 | 94.7 | 97.1 | 95.2 | $58.66 ‡ | 5 |
 | Datalab accurate (Datalab) | closed | — | 94.7 | 92.6 | 95.4 | 96.0 | $7.50 | — |
 | Datalab balanced (Datalab) | closed | — | 93.7 | 90.7 | 94.3 | 96.1 | $3.00 | — |
 | Gemini 3.8 Flash * | closed | — | 92.5 | 92.0 | 95.3 | 90.3 | ≈$37.08 | 4 |

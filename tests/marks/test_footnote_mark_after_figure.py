@@ -33,7 +33,7 @@ GLYPH = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 @pytest.mark.parametrize("d", "0123456789")
 def test_a_raised_digit_after_a_number_is_set_apart_from_it(figure, d):
     """glyph and `<sup>` forms read as `n d`, in both directions; the glued digits never."""
-    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the glued digits
+    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the glued digits
     # never read the raised page (`5` + `¹` != `51`) -> they do for a plain digit run (`51`); a grouped or decimal
     # figure (`1,240`, `3.14`, `7.5`) is still kept apart from the mark by the code (reported, not in the stated law)
     glued = figure.isdigit()

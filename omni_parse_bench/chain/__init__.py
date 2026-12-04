@@ -290,7 +290,7 @@ def _with_rendered_math(
     found: list[Window], gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules,
 ) -> list[Window]:
     """Add-only: a gold with no math is also read against the output with each math span read as it renders
-    (`($ n=15 $)` is `(n=15)`, as `table_cell` reads a cell, Hunter 2026-12-03), once with the blanks TeX
+    (`($ n=15 $)` is `(n=15)`, as `table_cell` reads a cell), once with the blanks TeX
     drops
     and once with the blanks the span's author wrote; the windows of those readings are placed on the paired
     tokens by their offsets. A gold that holds math keeps its own reading (`_literal_for`)."""
@@ -323,7 +323,7 @@ def _struck(t: Token) -> bool:
 def _dropped_struck(tokens: list[Token]) -> set[int]:
     """The indices of the struck tokens that the page read without its struck text drops: the runs of
     struck tokens (blanks between two struck tokens belong to the run) of at most two words and 20
-    characters; a longer run stays text (Hunter 2026-12-03)."""
+    characters; a longer run stays text."""
     text = getattr(tokens, "text", "")
     dropped: set[int] = set()
     i, n = 0, len(tokens)

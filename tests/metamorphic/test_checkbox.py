@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations of checkboxes, from the rules Hunter approved on 2026-12-02: a box's state is indivisible (M256), a box
+"""Relations of checkboxes, from the checkbox rules: a box's state is indivisible (M256), a box
 in any form is the box (M259), a tick is not a cross (M260), what is no box (M261, M262), a lone X or × where the gold
 has a box (M263), and a bracketed footnote mark after a space (M264). The glyph spellings of M91 and M92 are in
 `test_text_matching`."""

@@ -257,7 +257,7 @@ def test_latex_raw_markdown_and_other_elements_are_not_marks(case):
     heading make no mark: their positive format test fails. [M59b]
     Why it matters for a score: a mark is a markup mark; maths is graded by its own tests and a heading is a layout."""
     # Given a page that looks marked but carries no mark; When the positive test runs; Then it fails
-    # Note: a Unicode script glyph is no longer here: one form, glyph = <sup> = math script, Hunter 2026-12-02 (M252)
+    # Note: a Unicode script glyph is no longer here: one form, glyph = <sup> = math script (M252)
     before, span, html, kind = case
     after = " more" if "more" in html else " due" if "due" in html else ""
     assert not passes(fmt(before, span, after, kind=kind), html), html
@@ -599,7 +599,7 @@ def test_marks_on_hidden_text_or_on_no_letter_do_not_make_a_page_have_marks(phra
 
 
 # One form: a raised or lowered character is one form however it is written: glyph = <sup> = math script
-# (Hunter 2026-12-02). Each spelling of a script, as a function of the base letter and the digits.
+#. Each spelling of a script, as a function of the base letter and the digits.
 RAISED = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 LOWERED = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 DIGITS = st.text("0123456789", min_size=1, max_size=3)
@@ -675,7 +675,7 @@ def test_every_real_text_string_before_a_script_gives_the_same_verdict_in_every_
     assert n and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
 
 
-# One form: a styled letter, an overlay and a LaTeX command are the mark the element is (Hunter 2026-12-02).
+# One form: a styled letter, an overlay and a LaTeX command are the mark the element is.
 def _alphabet(first_lower: int) -> dict[int, int]:
     """The Mathematical Alphanumeric block's `a`-`z` from its first small letter."""
     return {ord("a") + i: first_lower + i for i in range(26)}
@@ -788,7 +788,7 @@ def test_an_insertion_is_no_evidence_for_the_absent_tests_of_the_older_marks(phr
         assert passes(t, ins) == passes(t, plain)
 
 
-# Option 1 (Hunter 2026-12-02): a raised or lowered digit is the plain digit in a text-family test, after a
+# Option 1: a raised or lowered digit is the plain digit in a text-family test, after a
 # letter and after a separator alike.
 SEPARATED_BASES = st.sampled_from(["iMyc-", "x/", "x.", "x_", "A-", "pre-"])
 

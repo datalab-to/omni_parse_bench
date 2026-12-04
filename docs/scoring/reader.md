@@ -72,7 +72,7 @@ CJK numerals (`三万`) are words.
 
 ### One reading of a number claim
 
-A `number` argument is found as a `text` argument of no budget is: on the chain, with the same reader, so a quantity, its sign, its unit or percent sign and its edges are read one way in both. The number path and the text path give one verdict on one claim.
+A `number` argument is read like a `text` argument with a zero edit budget: on the chain, with the same reader, so a quantity, its sign, its unit or percent sign and its edges are read one way in both. The number path and the text path give one verdict on one claim.
 
 ### A sign glued before a number
 

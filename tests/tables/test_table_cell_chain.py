@@ -34,7 +34,7 @@ def test_n1_a_table_cell_is_not_the_cell_the_fuzzy_ratio_would_accept(gold, out,
     assert not cell(gold, out, k)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a cell `x²` is not the cell `x2` -> it is (a raised digit is the plain digit)
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a cell `x²` is not the cell `x2` -> it is (a raised digit is the plain digit)
 @pytest.mark.parametrize("k", [0, 1, 2])
 def test_n1_a_table_cell_is_not_the_cell_the_fuzzy_ratio_would_accept_superseded(k):
     assert cell("x²", "x2", k)
@@ -142,7 +142,7 @@ def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent(gold, inn
     assert cell_ok == para_ok == False  # noqa: E712
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a cell `10⁵` is not the cell `105` (an exponent changed) -> it is (same digit; the
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a cell `10⁵` is not the cell `105` (an exponent changed) -> it is (same digit; the
 # changed digit `10<sup>6</sup>` above still fails)
 def test_n1_a_cell_with_markup_is_not_a_cell_that_changes_the_exponent_superseded():
     cell_ok, para_ok = _markup("10⁵", "105", 0)
@@ -160,7 +160,7 @@ def test_n1_c34i_revised_a_digit_set_apart_from_the_number_is_the_raised_digit()
 # the same text, with and without markup, gives its own verdicts
 def test_n1_a_markup_cell_is_not_cached_as_its_flattened_text(gold, inner):
     flat = inner.replace("<sup>", "").replace("</sup>", "").replace("<sub>", "").replace("</sub>", "")
-    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the flattened
+    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the flattened
     # `10<sup>5</sup>` -> `105` was not the cell `10⁵` -> it is; so is the signed `2⁻³` vs `2-3` (the sign is
     # the plain sign, as `x⁻¹` is `x-1`)
     assert _markup(gold, inner)[0] and cell(gold, flat) and _markup(gold, inner)[0]

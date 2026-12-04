@@ -802,7 +802,7 @@ def test_c9_a_changed_script_or_sign_fails_at_every_budget(gold, out, k):
     assert not found(gold, out, "Words", k)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a raised digit against a lowered one (`$x^2$` vs `$x<sub>2</sub>$`) failed at
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a raised digit against a lowered one (`$x^2$` vs `$x<sub>2</sub>$`) failed at
 # every budget -> Option 1' it costs ONE edit: fails at budget 0, passes at budget >= 1 (a changed sign still fails, above)
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_c9_a_changed_script_or_sign_fails_at_every_budget_superseded_raised_vs_lowered(k):
@@ -1043,7 +1043,7 @@ def test_am3_a_gold_script_group_is_the_script_the_page_writes(gold, out):
     assert found(gold, out, "Words", 0)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a script group is not
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a script group is not
 # a flat digit (`$x^2$` != `x2`, `$10^5$` != `105`) -> it is the plain digit at Words (and Cased) at every budget; the
 # other script (`$x^2$` vs `$x_2$`) costs one edit (Option 1'): fails at budget 0, passes at budget >= 1
 @pytest.mark.parametrize("k", [0, 1, 2])
@@ -1090,7 +1090,7 @@ def test_am3_a_script_or_subscript_is_not_the_flat_text(gold, out, point):
     assert not found(gold, out, point, 0)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a standalone `m2` is a Code, not `m²` / `$\\mathrm{m}^2$` at Cased/Words ->
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a standalone `m2` is a Code, not `m²` / `$\\mathrm{m}^2$` at Cased/Words ->
 # it is `m²` there (a raised digit is the plain digit); at Text it still is not (above, and below)
 @pytest.mark.parametrize("gold, out", [("$\\mathrm{m}^2$", "m2"), ("m²", "m2")])
 @pytest.mark.parametrize("point", ["Cased", "Words"])
@@ -1258,7 +1258,7 @@ def test_a_flattened_exponent_on_a_non_letter_base_fails_at_every_level_and_k(go
     assert [(p, k) for p, k in _EVERY if found(gold, out, p, k)] == []
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a flattened exponent on a non-letter base failed at every level and k -> a raised
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a flattened exponent on a non-letter base failed at every level and k -> a raised
 # digit is the plain digit after any base: it passes at Cased (k0) and Words (every k), still fails at Id and Text
 @pytest.mark.parametrize(
     "gold, out",
@@ -1276,7 +1276,7 @@ def test_a_flattened_exponent_on_a_non_letter_base_fails_at_every_level_and_k_su
     ]
 
 
-# superseded by M333 (2026-12-03): a lowered digit after a closing bracket the text wrote (`(x)`, `$(x)_2$`; not the
+# superseded by M333: a lowered digit after a closing bracket the text wrote (`(x)`, `$(x)_2$`; not the
 # one a root's reading closes: `\\sqrt{2}_5` is not `\\sqrt{2}5`) counts the group as after a letter, as `pH₂` is `pH2`: the plain digit passes at Cased and Words,
 # and at Id and Text with one edit (k of 1 or more), where it used to fail at every level and k
 @pytest.mark.parametrize("gold, out", [("(x)₂", "(x)2"), ("$(x)_2$", "(x)2")])
@@ -1489,7 +1489,7 @@ def test_n2_a_standalone_squared_unit_symbol_is_not_the_code(gold, out, point, k
     assert not found(gold, out, point, k)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a standalone squared unit symbol (`㎡`) is not the code `m2` -> at Cased/Words it is
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a standalone squared unit symbol (`㎡`) is not the code `m2` -> at Cased/Words it is
 # `m2` (it reads as `m²`, a raised digit is the plain digit); at Text it still is not (above)
 @pytest.mark.parametrize("point, k", [("Cased", 0), ("Words", 0), ("Words", 1), ("Words", 2)])
 @pytest.mark.parametrize("gold, out", [("see ㎡ here", "see m2 here"), ("see ㎥ here", "see m3 here")])
@@ -2110,7 +2110,7 @@ def test_w2a_a_source_newline_is_a_space_and_a_br_is_not():
     assert not _p("5 kg", "5<br>kg", 0, cell=True)
 
 
-# P3 (Hunter 2026-12-03): 'see ① here' ~ 'see 1 here' passes at once (an enclosed numeral is its plain number); a
+# P3: 'see ① here' ~ 'see 1 here' passes at once (an enclosed numeral is its plain number); a
 # printed bracket the numeral does not write (`(1)`) is an edit, and `A①` is `A 1` (a blank at the letter-digit seam)
 @pytest.mark.parametrize(
     "gold, out, cost",

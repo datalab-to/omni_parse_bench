@@ -11,10 +11,10 @@ the words (`\\( math \\)` as `math`; 7 corpus strings; tests/math/test_math_padd
 `exponents` and `project` changed. A second: an output span of only operators and numbers (`$\\pm$`,
 `$\\ge0.30$`) is read as the text it renders, so `project` changed (tests/math/test_math_operator_span.py).
 A third: a letter with an unbraced signed exponent (`x^-2`, one
-corpus string) reads as the signed script glyphs (`x⁻²`), the printed exponent form (Option 1 ruling 2,
-2026-12-02: the sign stays exact), so `exponents` changed. A fourth: a span padded inside its dollars
-whose body is plain text that is a formula (`$ n=15 $`, `$p < 0.05 $`) is math, as it renders (P4,
-2026-12-03; one corpus string, `$p < 0.05 $`), so `reading`, `exponents` and `segments` changed.
+corpus string) reads as the signed script glyphs (`x⁻²`), the printed exponent form (Option 1 ruling 2:
+the sign stays exact), so `exponents` changed. A fourth: a span padded inside its dollars
+whose body is plain text that is a formula (`$ n=15 $`, `$p < 0.05 $`) is math, as it renders (P4;
+one corpus string, `$p < 0.05 $`), so `reading`, `exponents` and `segments` changed.
 """
 from __future__ import annotations
 

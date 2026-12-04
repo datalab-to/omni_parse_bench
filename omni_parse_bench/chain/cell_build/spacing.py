@@ -293,7 +293,7 @@ _INTERLINE_CHARS = 12  # one raised word of at most this many after a struck run
 def _free_raised_run(tokens: list[Token], first: int, last: int) -> bool:
     """Whether the raised run of tokens `first`..`last` may be left out: it is at most `_MARK_CHARS`
     characters, or one word of at most `_INTERLINE_CHARS` characters directly after a struck run
-    (`<del>x</del><sup>y</sup>`, an interlined correction). A longer one is page text (Hunter 2026-12-03)."""
+    (`<del>x</del><sup>y</sup>`, an interlined correction). A longer one is page text."""
     text = "".join(tokens[k].text for k in range(first, last + 1)).strip()
     if len(text) <= _MARK_CHARS:
         return True

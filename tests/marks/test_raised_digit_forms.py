@@ -41,7 +41,7 @@ def test_an_output_plain_digit_never_matches_a_gold_raised_one(gold, out, point)
     assert least(gold, out, point) is None
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): an output plain digit
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): an output plain digit
 # never matched a gold raised one at any point -> it matches at Cased/Words k0 (a changed digit, above, still fails);
 # at Text it still never matches
 @pytest.mark.parametrize(
@@ -73,7 +73,7 @@ def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):  # 
     assert chain.match(g, o, "Text", 1)
     assert chain.match(g, o, "Cased", 0)
     assert chain.match(g, o, "Words", 0)
-    # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the reverse
+    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the reverse
     # direction (gold `Cases¹`, output `Cases1`) never matched at Words -> it matches at Words k0
     assert chain.match(
         chain.tokens_of_gold("Cases¹"), chain.tokens_of_output("<p>Cases1</p>"), "Words", 0,

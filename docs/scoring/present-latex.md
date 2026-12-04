@@ -55,9 +55,7 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   now renders as no math, so a test whose equation is on the page's other spans still passes, and one that
   needed that span fails with `no math in the output` (case tex-too-deep). A gold equation that deep is refused
   as one that does not render. A run of unbraced commands (`\sqrt\sqrt...`, `\dots\dots...`) is bounded by the
-  engine's own stack limit (256 KB), with the same result; that limit is set when the first `MiniRacer` of the
-  process starts, so a program that started its own before scoring keeps V8's default and only the 64-group
-  bound protects it.
+  engine's own stack limit (256 KB), with the same result.
 
 These glyph folds do not infer mathematical meaning: for example a long arrow can match a short arrow, and
 an explicitly limited Σ can match a summation sign. Angle brackets stay distinct from inequality signs, and ℓ from `l`.

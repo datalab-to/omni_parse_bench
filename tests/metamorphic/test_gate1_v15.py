@@ -32,7 +32,7 @@ def test_gate1_v15_D3_the_pair_is_not_one_number(gold):
     assert fails_everywhere(gold, "613、614")
 
 
-# D5 (superseded 2026-12-03, P3): a circled digit is its plain number
+# D5 (superseded, P3): a circled digit is its plain number
 @pytest.mark.parametrize("gold, out", [("1", "①"), ("11", "⑪"), ("2", "see ② here")])
 def test_gate1_v15_D5_a_circled_digit_is_no_number(gold, out):
     assert not fails_everywhere(gold, out)
@@ -119,7 +119,7 @@ def test_gate1_v15_Q4_guard_a_different_unit_still_fails(gold, out):
     assert fails_everywhere(gold, out)
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): `m2` alone is a Code
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): `m2` alone is a Code
 # and differs from `m²` at every point -> `m2` equals `m²` at Cased/Words (and `m2` in a `m²` page costs 1 at Text);
 # the exponent stays part of the unit: `100 m` still fails on `100 m²`
 @pytest.mark.parametrize("gold, out", [("100 m", "100 m\u00b2")])
@@ -227,7 +227,7 @@ def test_gate1_v14_an_ascii_mixed_number_keeps_its_base_edges(claim):
     assert present(claim, para("1 1/2"))
 
 
-# superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): a math or <sup>
+# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a math or <sup>
 # exponent read like a superscript and the plain `105` never met it -> both read the glyph `10⁵` AND the plain `105`
 @pytest.mark.parametrize("page", ["<p>$10^5$</p>", "<p>10<sup>5</sup></p>"])
 @pytest.mark.parametrize("point", ["cased", "words"])

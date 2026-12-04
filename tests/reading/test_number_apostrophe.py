@@ -1,4 +1,4 @@
-"""Inside a number the typographic apostrophe is the grouping apostrophe (Hunter 2026-12-02): gold
+"""Inside a number the typographic apostrophe is the grouping apostrophe: gold
 `CHF 1'250.00` finds `CHF 1’250.00` and the reverse. A space grouping is another spelling."""
 from __future__ import annotations
 

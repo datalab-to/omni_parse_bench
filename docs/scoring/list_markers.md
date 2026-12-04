@@ -30,7 +30,7 @@ setting beside `marks` and `absent`.
 
 **The rule.** The output is read as lines in order: a block element or `<br>` ends a line, hidden markup is
 dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
-begin with the item's text, compared as `marks.fold` leaves it (case, white space and the character forms
+begin with the item's text, compared after folding (case, white space and the character forms
 unified; the item may continue after its text), after at most 12 characters that are no text: nothing, a
 bullet or other symbols, or a written marker. The item is numbered when its line is the first of an `<li>` whose
 nearest list is an `<ol>` (case lm-ol), or when what stands before its text is a written marker (cases lm-dot,

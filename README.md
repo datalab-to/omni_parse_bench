@@ -17,8 +17,8 @@ check any row. The dataset is on [Hugging Face](https://huggingface.co/datasets/
 
 | parser | weights | headline | text | tables | layout | USD / 1,000 pages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Gemini 4 Argon † | closed | 96.0 | 94.4 | 97.1 | 96.4 | $49.88 ‡ |
-| Gemini 4 Carbon † | closed | 95.7 | 94.7 | 97.1 | 95.2 | $58.73 ‡ |
+| Gemini 4 Argon † | closed | 96.0 | 94.4 | 97.1 | 96.4 | $49.91 ‡ |
+| Gemini 4 Carbon † | closed | 95.7 | 94.7 | 97.1 | 95.2 | $58.66 ‡ |
 | Datalab accurate (Datalab) | closed | 94.7 | 92.6 | 95.4 | 96.0 | $7.50 |
 | Datalab balanced (Datalab) | closed | 93.7 | 90.7 | 94.3 | 96.1 | $3.00 |
 | Gemini 3.8 Flash * | closed | 92.5 | 92.0 | 95.3 | 90.3 | ≈$37.08 |
@@ -65,14 +65,14 @@ Rows marked **(Datalab)** are Datalab's systems. Rows marked \* are models that 
 
 **About these results**
 
-- **Scorer:** omni-parse-bench 1.8.0 ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)). The pending-regrade rows below are on an older scorer. This package is 1.10.0, and its verdicts are not comparable with 1.8.0 or 1.9.0 ([CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md)): these tables have not been regraded with it.
+- **Scorer:** omni-parse-bench 1.8.0 ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)). Rows marked § are not regraded yet and keep their 1.5.0 scores. This package is 1.10.0, and its verdicts are not comparable with 1.8.0 or 1.9.0 ([CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md)): these tables have not been regraded with it.
 - **How systems were run:** most rows are saved predictions regraded with no new calls; Gemini 4, Indra OCR, OCRia-1, Docling, PP-StructureV3 and the layout of two models are new runs ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)); settings for each row are in [docs/providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md). Open tools run locally are fresh full runs.
 - **Failed pages count as failed**, with all their tests failed, except † below.
 - \* Models that helped make or verify tests: 1,312 of the 8,499 text tests (15%) have a model-derived answer (derivation field `model_panel` or `model_review`) from Gemini 3.8 Flash, Claude Opus 5.5 or Claude Sonnet 5.5 (the data does not record which), and all 2,403 layout tests are `model_panel`. [Details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#starred-rows).
 - † **Gemini 4 got a second chance: no other system did.** Its rows combine one full pass with one rerun of the pages that pass failed. The first pass alone scores 85.0 (Argon) and 83.7 (Carbon). A single retry policy for all systems is planned.
 - **Price** is the list price for one pass over 1,000 pages, in USD; `≈` marks an estimate. Open models run on your hardware, so they have none here. ‡ Gemini 4's reported cost includes its reruns, so it is not a single-pass price ([details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#price-per-1000-pages)).
 - Layout scores of Gemini 3.8 Flash and GPT-5.6 Sol come from a separate run that asked each model for blocks.
-- Differences under about one point are not meaningful.
+- Differences under about one percentage point are not meaningful.
 - Vendors: open an issue to correct your system's settings or price.
 
 ### Pending regrade
@@ -81,8 +81,8 @@ These rows are still graded by omni-parse-bench 1.5.0, so they are not comparabl
 
 | parser | weights | headline | text | tables | layout | USD / 1,000 pages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| GPT-6.1 Sol | closed | 91.5 | 89.8 | 95.6 | 89.1 | $30.95 |
-| Claude Opus 5.5 * | closed | 90.0 | 93.9 | 93.4 | 82.6 | $68.45 |
+| GPT-6.1 Sol § | closed | 91.5 | 89.8 | 95.6 | 89.1 | $30.95 |
+| Claude Opus 5.5 * § | closed | 90.0 | 93.9 | 93.4 | 82.6 | $68.45 |
 
 ### No layout output (no headline)
 
@@ -106,7 +106,7 @@ More: all columns (parameters, refusals), the hard slices, the latency and price
 
 ## What it measures
 
-A test belongs to one of four families; the first three make the headline, their mean.
+A test belongs to one of four families; the first three (text, tables, layout) make the headline, their mean; format is reported separately.
 
 | test type | checks | family |
 |---|---|---|

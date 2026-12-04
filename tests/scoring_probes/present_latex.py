@@ -48,7 +48,7 @@ TABLES = [
         latex("tex-display-break", "I", "a break between displays for `\\\\`", r"a=1 \\ b=2", "<p>$$a=1$$</p><p>$$b=2$$</p>"),
         latex("tex-text-middot", "I", "a middle dot inside `\\text{}`", r"c=1\,\text{kJ/(kg·K)}", r"$c=1\,\text{kJ/(kg·K)}$"),
         latex("tex-plain-text", "I", "plain text for a plain equation", r"\alpha=0.05", "α = 0.05"),
-        # Note: supersedes the pinned failure of this case: Hunter 2026-12-02, a stacked fraction equals its slash form.
+        # Note: supersedes the pinned failure of this case: a stacked fraction equals its slash form.
         latex("tex-fraction-text", "I", "a fraction written with a slash", r"\frac{a}{b}", "$a/b$"),
         latex("tex-fraction-parenthesized", "I", "a slash fraction with its parentheses", r"\frac{a+b}{c}", "$(a+b)/c$"),
         latex("tex-fraction-stacked", "I", "a stacked fraction for a slash form", "(a+b)/c", r"$\frac{a+b}{c}$"),

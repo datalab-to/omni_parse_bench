@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""The checkbox rules (Hunter 2026-12-02): a box's state is indivisible; the complete glyph lists; what is no box;
+"""The checkbox rules: a box's state is indivisible; the complete glyph lists; what is no box;
 a lone X or × read where the gold has a box; a tick (✓) is not a cross (✗)."""
 from __future__ import annotations
 

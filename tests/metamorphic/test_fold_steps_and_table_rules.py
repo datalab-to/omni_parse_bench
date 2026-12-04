@@ -52,14 +52,14 @@ def test_a_superscript_digit_after_a_digit_is_set_apart_from_it():
             assert passes(text_claims.Present(text_claims.Number(n)), f"<p>{page}</p>"), (n, sup)
             # And the number, a space and the digit is found
             assert reads(f"{n} {digit}", page), (n, sup)
-            # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the
+            # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the
             # digits glued (`121`) did not read `12¹` -> they do. A grouped or decimal number (`1,240`, `7.5`) is
             # still not read by the glued form (`1,2401`, `7.51`): the code keeps the figure apart from the mark
-            # there; reported to Hunter as a case not covered by the stated law.
+            # there; a case the stated law does not cover.
             assert reads(f"{n}{digit}", page) == n.isdigit(), (n, sup)
             # And the other way: a test written with the superscript passes on the spaced page
             assert reads(page, f"{n} {digit}"), (n, sup)
-            # superseded by Hunter's 2026-12-02 Option 1 (a raised digit is the plain digit at Cased/Words): the
+            # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the
             # glued page did not meet the superscript test -> it does for a plain digit run (see above)
             assert reads(page, f"{n}{digit}") == n.isdigit(), (n, sup)
 

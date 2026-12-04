@@ -1,4 +1,4 @@
-"""A raised or lowered digit is the plain digit at Cased and Words (Hunter's Option 1, 2026-12-02) after a
+"""A raised or lowered digit is the plain digit at Cased and Words (Option 1) after a
 separator as it is after a letter: gold `iMyc-2` meets `iMyc-₂`, `iMyc-<sub>2</sub>`, `iMyc-$_2$` and
 `iMyc-²`, in `present` and in `table_cell`, as `H2O` meets `H₂O`. What stays: the sign of a raised
 exponent (`x⁻²`), a changed digit, and a lowered digit after a blank or an operator."""

@@ -48,7 +48,7 @@ def chillu(s: str) -> str:
     return s
 
 
-# Hunter 2026-12-02 checkbox rules. A checked box is one of these glyphs, a tick (read as a yes) or a cross
+# Checkbox rules. A checked box is one of these glyphs, a tick (read as a yes) or a cross
 # (read as a no), or a bracket form; an unchecked box is one of the second set. Every checked box folds to
 # the neutral ☒, an unchecked one to ☐; the Text point keeps the tick and the cross apart (`marked`), so a
 # gold's yes-mark is not the output's no-mark (✓ and ✗ each equal ☒, and not each other).
@@ -217,7 +217,7 @@ _PSILI, _KORONIS = "\u1fbf", "\u1fbd"
 
 
 def _numerals() -> dict[int, str]:
-    """The enclosed numerals and the plain number each writes (Hunter 2026-12-03): circled `①` to `⑳`,
+    """The enclosed numerals and the plain number each writes: circled `①` to `⑳`,
     negative and double circled, dingbat circled digits, `㉑` to `㊿`. The parenthesized `⑴` and full-stop `⒈`
     forms fold as NFKC folds them, to what they print (`(1)`, `1.`)."""
     table: dict[int, str] = {}
@@ -739,7 +739,7 @@ def _padded_plain(body: str) -> str | None:
 
 
 _BARE_PERCENT = re.compile(r"(?<!\\)%")
-# a crossed box drawn as `\boxed{\times}` is the box `\boxtimes` (Hunter 2026-12-02)
+# a crossed box drawn as `\boxed{\times}` is the box `\boxtimes`
 _BOXED_CROSS = re.compile(r"\\boxed\s*\{\s*\\times\s*\}")
 
 
