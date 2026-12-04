@@ -955,6 +955,8 @@ ft-folded	pass
 ft-within-budget	pass
 ft-number	pass
 ft-in-a-longer-alt	pass
+## figure-text-blind
+ft-absent-in-alt	pass
 ## figure-text-penalized
 ft-neither	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-wrong-digit	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words

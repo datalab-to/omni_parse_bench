@@ -1,6 +1,6 @@
 # ruff: noqa: E501
 """Cases for docs/scoring/figure_text.md."""
-from cases import figure_text, table, text
+from cases import absent, figure_text, table, text
 
 R = "Revenue 2024: 12.5M"
 
@@ -15,6 +15,10 @@ TABLES = [
         figure_text("ft-within-budget", "I", "an edit inside the budget", R, '<img alt="Revenua 2024: 12.5M">', md=1),
         figure_text("ft-number", "I", "a number in the alt text", "12.5M", '<img alt="Revenue 2024: 12.5M">', number=True),
         figure_text("ft-in-a-longer-alt", "I", "the text inside a longer description", R, '<img alt="A bar chart. Revenue 2024: 12.5M, up 3%.">'),
+    ),
+    table(
+        "figure-text-blind",
+        absent("ft-absent-in-alt", "B", "an absent test passes on a page whose alt text holds the reading it forbids: alt text is not read", "Revenue 2024: 12.9M", '<p>Chart</p><img alt="Revenue 2024: 12.9M">'),
     ),
     table(
         "figure-text-penalized",

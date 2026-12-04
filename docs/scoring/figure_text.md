@@ -50,6 +50,14 @@ What the test ignores, and what it penalizes:
 | I | the text inside a longer description | `Revenue 2024: 12.5M` | `<img alt="A bar chart. Revenue 2024: 12.5M, up 3%.">` | pass | `ft-in-a-longer-alt` |
 <!-- /cases -->
 
+What it does not see: a test of what the page does not print reads no alt text either.
+
+<!-- cases:figure-text-blind -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| B | an absent test passes on a page whose alt text holds the reading it forbids: alt text is not read | not `Revenue 2024: 12.9M` | `<p>Chart</p><img alt="Revenue 2024: 12.9M">` | pass | `ft-absent-in-alt` |
+<!-- /cases -->
+
 <!-- cases:figure-text-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
