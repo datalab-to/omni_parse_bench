@@ -340,11 +340,15 @@ assert "omni_parse_bench.harness" not in sys.modules
 
 def test_opb_version_is_the_packages(capsys):
     import importlib.metadata
+    import tomllib
+    from pathlib import Path
 
+    # The declared version, so a stale install (metadata from an older build) fails here too.
+    declared = tomllib.loads((Path(__file__).parents[2] / "pyproject.toml").read_text())["project"]["version"]
     with pytest.raises(SystemExit) as e:
         cli.main(["--version"])
     version = importlib.metadata.version("omni-parse-bench")
-    assert e.value.code == 0 and capsys.readouterr().out.strip() == f"opb {version}" == "opb 1.10.0"
+    assert e.value.code == 0 and capsys.readouterr().out.strip() == f"opb {version}" == f"opb {declared}"
 
 
 def test_opb_help_lists_no_hidden_command_and_takes_no_abbreviation(capsys):
