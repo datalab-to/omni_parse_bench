@@ -21,7 +21,7 @@ from omni_parse_bench.chain import equiv
 from omni_parse_bench.math import equations
 from omni_parse_bench.reading import normalize, views
 
-from . import empty_page, numbers, repeat, runners, schema, table_cells, text_claims, verbatim
+from . import empty_page, figure, numbers, repeat, runners, schema, table_cells, text_claims, verbatim
 
 FIELDS = ("id", "test_type", "output_type", "derivation", "tags", "args", "settings")
 KINDS = {"text": ("text", "max_diffs"), "number": ("number",), "latex": ("latex",)}
@@ -503,7 +503,27 @@ def _list_markers(where: str, args: Mapping[str, Any], settings: Mapping[str, An
     return format_structure.ListMarkers(tuple(items))
 
 
-_BUILDERS = {"max_tables": _max_tables, "empty_cell_ratio": _empty_cell_ratio,
+def _figure_text(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> figure.FigureText:
+    """A figure_text test's parameters: no settings; `content` a text or a number, as a present test's."""
+    _no(where, settings)
+    content = _arg(where, "content", args["content"])
+    if isinstance(content, text_claims.Latex):
+        raise ValueError(f"{where}: figure_text's content compares text or a number, not latex")
+    return figure.FigureText(content)
+
+
+def _min_alt_images(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> figure.MinAltImages:
+    """A min_alt_images test's parameters (its args are none): settings exactly `min`, a whole number, 1 or
+    more."""
+    if set(settings) != {"min"}:
+        raise ValueError(f"{where}: min_alt_images' settings are exactly {{min}}, not {sorted(settings)}")
+    if not (_int(settings["min"]) and settings["min"] >= 1):
+        raise ValueError(f"{where}: min_alt_images' min is a whole number, 1 or more, not {settings['min']!r:.80}")
+    return figure.MinAltImages(settings["min"])
+
+
+_BUILDERS = {"figure_text": _figure_text, "min_alt_images": _min_alt_images,
+             "max_tables": _max_tables, "empty_cell_ratio": _empty_cell_ratio,
              "no_block_in_cell": _no_block_in_cell, "list_markers": _list_markers,
              "present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,
              "verbatim": _verbatim,

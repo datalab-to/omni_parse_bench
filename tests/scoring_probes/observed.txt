@@ -946,6 +946,37 @@ lm-missing	fail	item 3 'gamma three' is not on a line after the previous item's
 lm-order	fail	item 2 'beta two' is not on a line after the previous item's
 lm-prefix-word	fail	item 1 'alpha one' is not on a line after the previous item's
 lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
+## figure-text-ignored
+ft-alt	pass
+ft-page-text	pass
+ft-both	pass
+ft-markdown-alt	pass
+ft-folded	pass
+ft-within-budget	pass
+ft-number	pass
+ft-in-a-longer-alt	pass
+## figure-text-penalized
+ft-neither	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
+ft-wrong-digit	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
+ft-wrong-letter	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
+ft-number-wrong	fail	[chain] '12.5M' not found within 0 edits at Words
+ft-blank-alt	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
+ft-hidden-image	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
+ft-present-no-alt	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
+## min-alt-images-ignored
+ma-two	pass
+ma-more	pass
+ma-markdown	pass
+ma-in-text	pass
+ma-one-blank	pass
+## min-alt-images-penalized
+ma-no-output	fail	0 images carry alt text, fewer than 1
+ma-no-alt	fail	0 images carry alt text, fewer than 1
+ma-empty-alt	fail	0 images carry alt text, fewer than 1
+ma-space-alt	fail	0 images carry alt text, fewer than 1
+ma-too-few	fail	1 images carry alt text, fewer than 2
+ma-markdown-empty	fail	0 images carry alt text, fewer than 1
+ma-text-only	fail	0 images carry alt text, fewer than 1
 ## cell-ignored
 cell-match	pass
 cell-case	pass

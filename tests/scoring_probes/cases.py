@@ -260,6 +260,27 @@ def list_markers(label, mark, rule, items, out, **kw) -> Case:
                    lambda: _v(format_structure.list_markers(t, views.html(out))), **kw)
 
 
+def figure_text(label, mark, rule, gold, out, md=0, number=False, from_markdown=False, **kw) -> Case:
+    """`figure_text`: the claim is `present`'s, read with image alt text as text. `number`: `gold` is a number.
+    `from_markdown`: `out` is markdown, turned to html as the harness does."""
+    from omni_parse_bench.reading import markdown
+    from omni_parse_bench.scorers.unit_tests import figure
+    arg = text_claims.Number(gold) if number else text_claims.Text(gold, md)
+    page = markdown.to_html(out) if from_markdown else html(out)
+    shown = ("number " if number else "") + _md(gold, md)
+    return verdict(label, mark, rule, shown, out,
+                   lambda: _v(figure.figure_text(figure.FigureText(arg), views.html(page))), **kw)
+
+
+def min_alt_images(label, mark, rule, minimum, out, from_markdown=False, **kw) -> Case:
+    """`min_alt_images` at `minimum`; `out` is html (or markdown with `from_markdown`)."""
+    from omni_parse_bench.reading import markdown
+    from omni_parse_bench.scorers.unit_tests import figure
+    page = markdown.to_html(out) if from_markdown else out
+    return verdict(label, mark, rule, f"`min` {minimum}", out,
+                   lambda: _v(figure.min_alt_images(figure.MinAltImages(minimum), views.html(page))), **kw)
+
+
 PLACE = ((0.2, 0.2, 0.6, 0.25),)
 
 

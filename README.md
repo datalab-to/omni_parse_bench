@@ -106,7 +106,7 @@ More: all columns (parameters, refused pages), the hard slices, the latency and 
 
 ## What it measures
 
-A test belongs to one of four families; the first three (text, tables, layout) make the headline, their mean; format is reported separately.
+A test belongs to one of five families; the first three (text, tables, layout) make the headline, their mean; format and figure (figure transcription) are reported separately.
 
 | test type | checks | family |
 |---|---|---|
@@ -124,6 +124,8 @@ A test belongs to one of four families; the first three (text, tables, layout) m
 | `layout_kind` | the block holding this line is a heading, text or table | layout |
 | `layout_absent` | no block on the page is a heading, table or another listed kind (a blank page) | layout |
 | `list_markers` | a numbered list keeps its numbers, not collapsed into bullets (reported beside the headline) | format |
+| `figure_text` | text printed inside a figure, chart or diagram is found, in the page text or in an image's alt text (reported beside the headline) | figure |
+| `min_alt_images` | at least N images carry alt text (reported beside the headline) | figure |
 | `format` | this span of text is bold, italic, underlined, struck through, superscript or subscript, and the words around it are not (reported beside the headline) | format |
 
 Tags (`handwriting`, `math`, `table`, `rotated`, script and language codes, and more) never decide a verdict; they only slice results. A failed page counts with all its tests failed.
