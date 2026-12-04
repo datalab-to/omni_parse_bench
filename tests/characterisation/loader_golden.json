@@ -19,10 +19,10 @@
    "ok": "Present(content=Text(text='Hello', max_diffs=0, place=(), exact_case=True), blank_after=False, printed=None, stops=(), absent=False)"
   },
   "exact_case_other_role/all": {
-   "error": "ValueError: pg: test 'x': exact_case: true is supported on a present test's text content only for now, not on repeat's content"
+   "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on repeat's content"
   },
   "exact_case_other_type/all": {
-   "error": "ValueError: pg: test 'x': exact_case: true is supported on a present test's text content only for now, not on order's before"
+   "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on order's before"
   },
   "exact_case_uncased/all": {
    "error": "ValueError: pg: test 'x': content's exact_case needs a text with a cased letter, and '12345' has none"
@@ -339,10 +339,10 @@
    "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Hello', 'max_diffs': 0, 'exact_case': True}}, settings={})"
   },
   "exact_case_other_role/all": {
-   "error": "ValueError: pg: test 'x': exact_case: true is supported on a present test's text content only for now, not on repeat's content"
+   "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on repeat's content"
   },
   "exact_case_other_type/all": {
-   "error": "ValueError: pg: test 'x': exact_case: true is supported on a present test's text content only for now, not on order's before"
+   "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on order's before"
   },
   "exact_case_uncased/all": {
    "error": "ValueError: pg: test 'x': content's exact_case needs a text with a cased letter, and '12345' has none"
