@@ -816,3 +816,90 @@ def test_a_lowered_digit_after_a_separator_is_the_plain_digit_and_a_raised_sign_
     # And the sign of a raised exponent is no hyphen before a subscript
     assert passes(text_claims.Present(text_claims.Text("x-2", 0)), "<p>x⁻²</p>")
     assert not passes(text_claims.Present(text_claims.Text("x-2", 0)), "<p>x⁻³</p>")
+
+
+# The footnote symbols and the spellings of each as a raised symbol: `<sup>`, a script style, and TeX. None of
+# the five has a Unicode superscript form (`marks._glyph_kind` is None for each)
+FOOTNOTES = {"*": "*", "†": r"\dagger", "‡": r"\ddagger", "§": r"\S", "¶": r"\P"}
+SYMBOL = st.sampled_from(sorted(FOOTNOTES))
+WORD4 = st.text(string.ascii_lowercase, min_size=4, max_size=8)
+
+
+def raised(sym: str) -> list[str]:
+    return [f"<sup>{sym}</sup>", f'<span style="vertical-align:super">{sym}</span>', f"${{}}^{{{FOOTNOTES[sym]}}}$"]
+
+
+def fn_test(word: str, sym: str, *, absent: bool = False):
+    return layout_format.Format(word, sym, " due", 0, () if absent else ("sup",), ("sup",) if absent else ())
+
+
+@relation(HOLDS, domain="random words x each of the five footnote symbols, raised, written inline or left out, "
+                        "with other marked text on the page or not")
+@given(WORD4, SYMBOL, st.booleans())
+def test_a_footnote_symbol_is_a_superscript_only_when_raised(word, sym, other):
+    """A `format` test of `sup` on a span of one footnote symbol (`*`, `†`, `‡`, `§`, `¶`) after a word passes when
+    the symbol is raised and fails when it is written inline, is left out, or is raised together with the word
+    before it. A raised symbol is never a vacuous pass: the same page with the symbol inline fails. [M345]
+    Why it matters for a score: a footnote mark that a system writes in the line is not credited as the raised
+    mark the page printed, and one it raises is."""
+    t = fn_test(word, sym)
+    tail = "<b>x</b>" if other else ""
+    for r in raised(sym):
+        assert passes(t, f"<p>{word}{r} due {tail}</p>"), r
+        assert not passes(t, f"<p>{word}{sym} due {tail}</p>")
+        assert not passes(t, f"<p>{word} due {tail}</p>")
+    assert not passes(t, f"<p><sup>{word}{sym}</sup> due {tail}</p>")     # the context's own marks rule: it spills
+
+
+@relation(HOLDS, domain="random words x each of the five footnote symbols x `<sup>`, a script style and TeX "
+                        "`^{..}` spellings, as a positive and as an absent test")
+@given(WORD4, SYMBOL)
+def test_a_raised_footnote_symbol_has_one_verdict_in_every_spelling(word, sym):
+    """A raised footnote symbol gives the same verdict whether it is written `<sup>`, with a `vertical-align`
+    style or as TeX `{}^{\\dagger}` (`\\ast`, `\\ddagger`, `\\S`, `\\P`), for a positive and an absent test of `sup`,
+    and in a Unicode-superscript context there is none to compare: no symbol of the five has one. [M346]
+    Why it matters for a score: how a system spells the raised mark does not change the credit it gets."""
+    assert all(marks._glyph_kind(c) is None for c in FOOTNOTES)
+    for t, expected in ((fn_test(word, sym), True), (fn_test(word, sym, absent=True), False)):
+        got = {passes(t, f"<p>{word}{r} due <b>x</b></p>") for r in raised(sym)}
+        assert got == {expected}, (sym, got)
+
+
+@relation(HOLDS, domain="random words x each of the five footnote symbols, an absent test of `sup` on a page "
+                        "that raises it, writes it inline, or has no mark at all")
+@given(WORD4, SYMBOL)
+def test_absent_sup_on_a_footnote_symbol_mirrors_the_positive_test(word, sym):
+    """An absent `sup` test on a footnote symbol fails where the positive test passes (the symbol raised) and passes
+    where the positive test fails (the symbol inline, on a page that marks something), and a page with no mark at
+    all passes neither, as for any other span. [M347]
+    Why it matters for a score: a page that marks nothing shows nothing about whether the system could raise a mark."""
+    pos, neg = fn_test(word, sym), fn_test(word, sym, absent=True)
+    up, inline = f"<p>{word}<sup>{sym}</sup> due <b>x</b></p>", f"<p>{word}{sym} due <b>x</b></p>"
+    assert passes(pos, up) and not passes(neg, up)
+    assert not passes(pos, inline) and passes(neg, inline)
+    plain = f"<p>{word}{sym} due</p>"
+    assert not passes(pos, plain) and not passes(neg, plain)
+
+
+@relation(HOLDS, domain="format tests on spans of footnote symbols, of other punctuation, and of both, with and "
+                        "without a context that has a letter or digit")
+@given(SYMBOL, st.sampled_from(["-", ".", "!!", "—", "()"]), WORD4)
+def test_the_format_loader_takes_a_span_of_footnote_symbols_and_no_other_span_without_a_letter(sym, punct, word):
+    """A `format` test whose span is made only of footnote symbols (`*`, `†`, `‡`, `§`, `¶`, one or more) loads when
+    its context has a letter or digit and is refused without one; a span of any other punctuation, or of a symbol
+    with punctuation, is refused with or without a context. [M348]
+    Why it matters for a score: footnote tests can be written, and the loader's guard against a span with nothing to
+    read stays for every other span."""
+    from omni_parse_bench.scorers.unit_tests import tests as loader
+
+    def load(span, before):
+        args = {"span": {"text": span, "max_diffs": 0}, **({"before": {"text": before, "max_diffs": 0}} if before else {})}
+        try:
+            loader.test("p", {"id": "x", "test_type": "format", "output_type": "html", "derivation": "authored",
+                              "tags": [], "args": args, "settings": {"marks": ["sup"]}})
+        except ValueError:
+            return False
+        return True
+
+    assert load(sym, word) and load(sym * 2, word) and not load(sym, None)
+    assert not load(punct, word) and not load(sym + punct, word) and not load(punct, None)

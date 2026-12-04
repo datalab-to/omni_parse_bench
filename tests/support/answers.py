@@ -51,6 +51,8 @@ def answer(t: gold.Test) -> dict[str, Any]:
             html += "" if p.marks else "<p><b>note</b></p>"
         case figure.FigureText(content=text_claims.Text(text=x) | text_claims.Number(number=x)):
             html = f'<p><img alt="{e(x, quote=True)}"></p>'     # a figure's text, as its alt
+        case figure.FigureText(content=text_claims.Latex(latex=x)):
+            html = f'<p><img alt="{e("$" + x + "$", quote=True)}"></p>'     # an equation, as its alt
         case figure.MinAltImages(): html = '<img alt="a figure">' * p.min
         case layout_format.LayoutAbsent():     # a blank page: one text block
             return {"blocks": [{"label": "text", "bbox": [0.1, 0.1, 0.9, 0.2], "text": "x"}]}

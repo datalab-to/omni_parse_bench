@@ -69,6 +69,7 @@ from typing import NamedTuple
 
 from omni_parse_bench.math import mathspans
 from omni_parse_bench.reading import normalize, reader, views
+from omni_parse_bench.reading.reader import linescan
 
 KINDS = ("bold", "italic", "underline", "strike", "sup", "sub", "inserted", "code")
 # Note: on a character whose script `maths` read from LaTeX, beside its "sub" or "sup"; never a kind
@@ -110,6 +111,13 @@ class Marked(NamedTuple):
 def fold(s: str) -> str:
     """What a format test compares: the typography fold, NFC, case-folded, with no whitespace."""
     return "".join(unicodedata.normalize("NFC", normalize.typography(s)).casefold().split())
+
+
+def footnote_symbols(s: str) -> bool:
+    """Whether `s`, folded, is made only of footnote-mark symbols (`†‡*§¶`, the reader's glued marks): such a
+    span has no letter or digit, and its mark is read on the symbols."""
+    f = fold(s)
+    return bool(f) and all(c in linescan.GLUED_MARKS for c in f)
 
 
 def letters(s: str) -> int:
@@ -364,7 +372,8 @@ _SYMBOLS = {"times": "×", "pm": "±", "mp": "∓", "cdot": "·", "div": "÷", "
             "ge": "≥", "neq": "≠", "ne": "≠", "sim": "∼", "approx": "≈", "infty": "∞", "to": "→",
             "rightarrow": "→", "propto": "∝", "ell": "ℓ", "hbar": "ℏ", "partial": "∂", "nabla": "∇",
             "prime": "′", "circ": "°", "ast": "*", "star": "*", "bullet": "•", "ldots": "…", "cdots": "…",
-            "dots": "…", "angstrom": "Å", "degree": "°", "perp": "⊥", "parallel": "∥"}
+            "dots": "…", "dagger": "†", "ddagger": "‡", "S": "§", "P": "¶", "angstrom": "Å", "degree": "°",
+            "perp": "⊥", "parallel": "∥"}
 _WORDS = frozenset({"sin", "cos", "tan", "log", "ln", "exp", "max", "min", "lim", "sup", "inf", "det", "arg",
                     "dim", "deg", "gcd", "sinh", "cosh", "tanh"})
 _SIZES = frozenset({"left", "right", "big", "Big", "bigg", "Bigg", "bigl", "bigr", "Bigl", "Bigr", "biggl",
@@ -588,7 +597,8 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
           absent: tuple[str, ...]) -> tuple[bool, str]:
     """Whether the span carries exactly the wanted marks and the words around it do not, or carries none of
     the `absent` ones. The context (before, span and after, folded) is found as written, anywhere on the
-    output. Only letters and digits are looked at: a mark that stops at a punctuation mark (`**Total:**` or
+    output. Only letters and digits are looked at (a span of footnote symbols, `†‡*§¶`, has none, so its
+    own symbols are): a mark that stops at a punctuation mark (`**Total:**` or
     `**Total**:`) is the same mark, and the words around the span are the letter or digit on each side of it.
     A positive test passes at any place the context is; a negative one only when no place carries a mark, and
     only on an output that has a mark somewhere: with none, nothing shows the system could have written
@@ -600,7 +610,10 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
     # for an absent `sub` or `sup` and for no other kind
     # an absent `inserted` takes any mark as evidence, `inserted` itself included, and an absent `code` any
     # mark at all; the other kinds, only the emphasis marks they were certified on
-    if absent and not (
+    # a footnote symbol is no letter, so a span of symbols is its own evidence: a raised one fails the test
+    # on its own carrying, whatever else the output marks
+    own = bool(absent) and footnote_symbols(span)
+    if absent and not own and not (
             out.anything if "code" in absent
             else out.marked if "inserted" in absent
             else out.emitted if set(absent) <= {"sub", "sup"} else out.written):
@@ -633,4 +646,7 @@ def check(out: Marked, before: str, span: str, after: str, wanted: tuple[str, ..
         verdicts.append(ok)
         i = t.find(context, c0 + 1)
     ok = any(verdicts) if wanted else all(verdicts)
+    if ok and own and not (out.anything if "code" in absent else out.marked if "inserted" in absent
+                           else out.emitted if set(absent) <= {"sub", "sup"} else out.written):
+        return False, "the output has no marks at all, so it cannot show that a mark is absent"
     return ok, ("" if ok else why)

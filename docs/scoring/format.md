@@ -11,7 +11,8 @@ Family: format (reported beside the headline, and excluded from it when any head
 ## How it reads
 
 A test gives the text before the span, the span and the text after it (`before` and `after` are optional, but a
-span under 3 letters or digits needs a context with one), `max_diffs` 0, and exactly one of two settings: `marks`,
+span under 3 letters or digits needs a context with one; a span made only of footnote symbols, `*`, `†`, `‡`, `§` or
+`¶`, is allowed when the context has a letter or digit, and any other span with no letter or digit is refused), `max_diffs` 0, and exactly one of two settings: `marks`,
 the marks every letter or digit of the span must carry (a span is not both superscript and subscript), or
 `absent`, the marks none of them may carry. There is no edit budget: the context (before, span and after, together)
 is found as written, anywhere on the output, and a wrong, missing or added character in it means it is not found
@@ -21,7 +22,11 @@ compared as `marks.fold` leaves them: the character forms unified, case folded, 
 a span whose letters repeat the end of the context before it is not mistaken for the letters before it (case
 fm-repeat-at-edge).
 
-Only letters and digits are looked at, in the span and around it. A positive test passes when every letter or digit of
+Only letters and digits are looked at, in the span and around it, except that a span of footnote symbols has none and
+is read on its own symbols: a symbol raised (`Total<sup>†</sup>`, or `Total${}^{\dagger}$`) carries `sup`, one written
+inline (`Total†`) does not, so a positive test of `sup` on it fails there and an absent one fails on the raised symbol
+(cases fm-fn-raised, fm-fn-inline, fm-fn-tex, fm-fn-absent-raised, fm-fn-absent-inline). A Unicode superscript form of
+these symbols does not exist, so `<sup>` and TeX are the two spellings. A positive test passes when every letter or digit of
 the span carries every mark asked, and the letter or digit on each side of the span (the nearest, within the context)
 carries none of them (cases fm-whole-paragraph, fm-neighbour, fm-far-neighbour): bolding the whole line fails the test
 of one bold word, while a mark that takes in or stops before a comma is the same mark (cases fm-punct-inside,
@@ -129,6 +134,9 @@ former code test type is this mark; no published test used it.
 | I | `<em>` is italic | italic on `total`, context `the total due` | `the <em>total</em> due` | pass | `fm-italic` |
 | I | `<u>` is underlined | underline on `total`, context `the total due` | `the <u>total</u> due` | pass | `fm-underline` |
 | I | `<del>` is struck through | strike on `total`, context `the total due` | `the <del>total</del> due` | pass | `fm-strike` |
+| I | a footnote symbol as a superscript | sup on `†`, context `Total† due` | `Total<sup>†</sup> due` | pass | `fm-fn-raised` |
+| I | a footnote symbol as a TeX superscript | sup on `†`, context `Total† due` | `Total${}^{\dagger}$ due` | pass | `fm-fn-tex` |
+| I | an inline footnote symbol is not raised | not sup on `†`, context `Total† due` | `Total† due <b>x</b>` | pass | `fm-fn-absent-inline` |
 | I | a superscript inside a word | sup on `2`, context `H2O` | `H<sup>2</sup>O` | pass | `fm-sup` |
 | I | a subscript inside a word | sub on `2`, context `H2O` | `H<sub>2</sub>O` | pass | `fm-sub` |
 | I | markdown bold, turned to html as the harness does | bold on `total`, context `the total due` | `the **total** due` | pass | `fm-markdown` |
@@ -175,6 +183,9 @@ former code test type is this mark; no published test used it.
 | I | a numeric font weight of 600 or more | bold on `total`, context `the total due` | `the <span style="font-weight:650">total</span> due` | pass | `fm-weight-650` |
 | I | `text-decoration: none` on a span inside `<u>` does not take the inherited underline off, as in a browser | underline on `total`, context `the total due` | `the <u><span style="text-decoration:none">total</span></u> due` | pass | `fm-underline-none` |
 | I | `vertical-align: baseline` does not take an inherited superscript off, as in a browser | sup on `2`, context `x2 + 1` | `x<sup><span style="vertical-align: baseline">2</span></sup> + 1` | pass | `fm-baseline` |
+| P | an inline footnote symbol is not a superscript | sup on `†`, context `Total† due` | `Total† due` | fail: `the span lacks ['sup']` | `fm-fn-inline` |
+| P | an inline asterisk is not a superscript | sup on `*`, context `Total* due` | `Total* due` | fail: `the span lacks ['sup']` | `fm-fn-star-inline` |
+| P | a raised footnote symbol where none may be raised | not sup on `†`, context `Total† due` | `Total<sup>†</sup> due` | fail: `the span carries ['sup']` | `fm-fn-absent-raised` |
 | P | a superscript element with a subscript style is a subscript | sup on `2`, context `H2O` | `H<sup style="vertical-align: sub">2</sup>O` | fail: `the span lacks ['sup']` | `fm-sup-style-sub` |
 | P | a negative test where the only marks are on no text: empty elements do not count | not bold on `total`, context `the total due` | `<p>the total due</p><b></b><i class=fa></i>` | fail: `the output has no marks at all, so it cannot show that a mark is absent` | `fm-neg-empty-element` |
 | I | `text-decoration: none` takes off the element's own underline | not underline on `total`, context `the total due` | `<p>the <u style="text-decoration: none">total</u> due</p><p><b>x</b></p>` | pass | `fm-own-none` |

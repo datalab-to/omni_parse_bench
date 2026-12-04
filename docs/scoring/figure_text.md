@@ -2,7 +2,7 @@
 
 **Asks:** text printed inside a figure, chart or diagram (an axis label, a legend, a label on a drawing) is in the
 output, written either as page text or as the figure's image description (an `<img>`'s `alt`, or the alt text of a
-markdown image). It is `present`'s claim, read with alt text as text.
+markdown image). It is `present`'s claim, of any kind (a text, a text with `exact_case`, a number, latex), read with alt text as text.
 
 Family: figure (figure transcription; reported beside the headline, like `format`, and never inside it). Reads: `html`.
 Tests in the dataset: 0.
@@ -15,20 +15,25 @@ Tests in the dataset: 0.
  "settings": {}}
 ```
 
-- `content`: a text (`text`, `max_diffs`, optional `place`) or a number (`number`), as for `present`. Not latex, and no
-  `exact_case`.
+- `content`: any content `present` takes, built and checked by the same code: a text (`text`, `max_diffs`, optional
+  `place` and `exact_case`), a number (`number`) or latex (`latex`).
 - No settings: there is no `absent` and no `blank_after`.
 
 ## How it reads
 
-**Everything is `present`'s**, the same chain, number guard, edit budget and search (`text_claims.found`); only the
-page differs. `present` and every other test read the page without image alt text (the reader's `alt_text_out`), so a
+**Everything is `present`'s**, the same chain, number guard, edit budget, case point (`exact_case` is Cased) and search
+(`text_claims.found`), for text, number and latex alike; only the page differs. `present` and every other test read the page without image alt text (the reader's `alt_text_out`), so a
 label that a system wrote only as an `alt` is not found by them (case ft-present-no-alt). `figure_text` reads the same page with
 `alt_text_out` off: an `<img alt>` and a markdown image's alt are text where the image is, so a figure's label passes
 whether the system wrote it as page text, as alt text, or both (cases ft-alt, ft-page-text, ft-both, ft-markdown-alt),
 and fails when it is in neither (case ft-neither) or a digit or letter in it is wrong (cases ft-wrong-digit,
 ft-wrong-letter, ft-number-wrong). An empty alt adds nothing (case ft-blank-alt); hidden markup is not read, an image
 the page hides included (case ft-hidden-image).
+
+Latex is read as `present` reads it: by the math the output holds, or by its plain text when plain text writes it
+without loss. The page it reads is the one with alt kept, so an equation written in an `alt` (`$..$`) counts as it does
+on the page (cases ft-latex-alt, ft-latex-page); `present` does not read it (case ft-present-latex-no-alt). With
+`exact_case`, a changed case fails in an alt as on the page (case ft-exact-case-changed).
 
 It is a test type of its own, with its own view, not a setting of `present`: no other claim changes how it reads alt
 text. Moving text into an image's alt never makes a `present`, `order`, `repeat`, `absent` or `table_cell` test pass.
@@ -47,6 +52,9 @@ What the test ignores, and what it penalizes:
 | I | case, spacing and typography, as for `present` | `Revenue 2024: 12.5M` | `<img alt="REVENUE  2024:   12.5M">` | pass | `ft-folded` |
 | I | an edit inside the budget | `Revenue 2024: 12.5M` (md 1) | `<img alt="Revenua 2024: 12.5M">` | pass | `ft-within-budget` |
 | I | a number in the alt text | number `12.5M` | `<img alt="Revenue 2024: 12.5M">` | pass | `ft-number` |
+| I | the case as it is, with `exact_case` | `Revenue 2024: 12.5M` (exact case) | `<img alt="Revenue 2024: 12.5M">` | pass | `ft-exact-case` |
+| I | a LaTeX equation written in the alt text | latex `\alpha^2+\beta^2` | `<img alt="$\alpha^2+\beta^2$">` | pass | `ft-latex-alt` |
+| I | the same equation written on the page | latex `\alpha^2+\beta^2` | `<p>$\alpha^2+\beta^2$</p>` | pass | `ft-latex-page` |
 | I | the text inside a longer description | `Revenue 2024: 12.5M` | `<img alt="A bar chart. Revenue 2024: 12.5M, up 3%.">` | pass | `ft-in-a-longer-alt` |
 <!-- /cases -->
 
@@ -65,8 +73,11 @@ What it does not see: a test of what the page does not print reads no alt text e
 | P | a digit is wrong in the alt text | `Revenue 2024: 12.5M` | `<img alt="Revenue 2024: 12.6M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-wrong-digit` |
 | P | a letter is wrong, with no budget | `Revenue 2024: 12.5M` | `<img alt="Revenue 2O24: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-wrong-letter` |
 | P | a different number in the alt text | number `12.5M` | `<img alt="Revenue 2024: 13.5M">` | fail: `[chain] '12.5M' not found within 0 edits at Words` | `ft-number-wrong` |
+| P | a case change in the alt text, with `exact_case` | `Revenue 2024: 12.5M` (exact case) | `<img alt="REVENUE 2024: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Cased` | `ft-exact-case-changed` |
+| P | a different equation in the alt text | latex `\alpha^2+\beta^2` | `<img alt="$\alpha^2+\beta^3$">` | fail: `equation not found (9 symbols; the output's math has 9)` | `ft-latex-wrong` |
 | P | an empty alt text | `Revenue 2024: 12.5M` | `<img alt="">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-blank-alt` |
 | P | an image the page hides | `Revenue 2024: 12.5M` | `<img alt="Revenue 2024: 12.5M" hidden>` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-hidden-image` |
+| P | `present` on the same equation in an alt only: it does not read alt text | `\alpha^2+\beta^2` | `<img alt="$\alpha^2+\beta^2$">` | fail: `no math in the output` | `ft-present-latex-no-alt` |
 | P | `present` on the same alt-only page: it does not read alt text | `Revenue 2024: 12.5M` | `<p>Chart</p><img alt="Revenue 2024: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-present-no-alt` |
 <!-- /cases -->
 

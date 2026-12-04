@@ -759,6 +759,9 @@ fm-bold-style	pass
 fm-italic	pass
 fm-underline	pass
 fm-strike	pass
+fm-fn-raised	pass
+fm-fn-tex	pass
+fm-fn-absent-inline	pass
 fm-sup	pass
 fm-sub	pass
 fm-markdown	pass
@@ -805,6 +808,9 @@ fm-font-shorthand	pass
 fm-weight-650	pass
 fm-underline-none	pass
 fm-baseline	pass
+fm-fn-inline	fail	the span lacks ['sup']
+fm-fn-star-inline	fail	the span lacks ['sup']
+fm-fn-absent-raised	fail	the span carries ['sup']
 fm-sup-style-sub	fail	the span lacks ['sup']
 fm-neg-empty-element	fail	the output has no marks at all, so it cannot show that a mark is absent
 fm-own-none	pass
@@ -954,6 +960,9 @@ ft-markdown-alt	pass
 ft-folded	pass
 ft-within-budget	pass
 ft-number	pass
+ft-exact-case	pass
+ft-latex-alt	pass
+ft-latex-page	pass
 ft-in-a-longer-alt	pass
 ## figure-text-blind
 ft-absent-in-alt	pass
@@ -962,8 +971,11 @@ ft-neither	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-wrong-digit	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-wrong-letter	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-number-wrong	fail	[chain] '12.5M' not found within 0 edits at Words
+ft-exact-case-changed	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Cased
+ft-latex-wrong	fail	equation not found (9 symbols; the output's math has 9)
 ft-blank-alt	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ft-hidden-image	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
+ft-present-latex-no-alt	fail	no math in the output
 ft-present-no-alt	fail	[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words
 ## min-alt-images-ignored
 ma-two	pass

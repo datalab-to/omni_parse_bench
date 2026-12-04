@@ -9,6 +9,17 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
+## [1.10.3] - 2026-12-04
+
+### Score impact
+
+- No verdict changes: no published test is a `figure_text` test, and no published `format` test has a span of footnote symbols. Every 1.10.2 score stands and is comparable with 1.10.3.
+
+### Changed
+
+- `figure_text` takes every content that `present` takes: a text with `exact_case` (compared with its case, as `present` does), a number, and latex (`{"latex": ...}`, read as `present` reads it). It is built and checked by `present`'s own code, and runs `present`'s search on the page with image alt text read as text, so a LaTeX equation or a cased text written in an image's alt counts as it does on the page. It still has no `absent` or `blank_after`.
+- A `format` test may have a span made only of footnote symbols (`*`, `†`, `‡`, `§`, `¶`) when its context has a letter or digit, so a footnote mark can be tested. The mark is read on the symbols themselves: a raised symbol (`<sup>`, a script style, or TeX `^{\dagger}`) carries `sup` and one written inline does not, for a positive and an absent test alike. TeX `\dagger`, `\ddagger`, `\S` and `\P` are read as the symbols in a script, as `\ast` already was. Any other span with no letter or digit is still refused.
+
 ## [1.10.2] - 2026-12-04
 
 ### Score impact
