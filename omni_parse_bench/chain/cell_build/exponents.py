@@ -279,6 +279,10 @@ def _exact_exponents(
         base[i] = root
         if root.cls == WORD:
             continue
+        if root.cls == SYM and root.text == ")" and (
+            all(ch in subs or ch == "\u208b" for ch in t.text) if glyph else form == "sub"
+        ):
+            continue  # a lowered digit after a closing bracket counts the group, as after a letter
         if flat and _separator(root):
             continue
         if root.cls == SPACE and not glyph:

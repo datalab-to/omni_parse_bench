@@ -35,6 +35,8 @@ TABLES = [
         text("text-cdot-text-group-other", "P", "another exponent of the product is another exponent", "−252.79 kJ·mol⁻¹", r"<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-2}$</p>"),
         text("text-tilde-sim", "I", "the tilde operator and `\\sim` are the ASCII tilde (law: one tilde)", "pressures ~ 1 bar.", r"<p>pressures $\sim 1$ bar.</p>"),
         text("text-tilde-other", "P", "a tilde is not a hyphen or an almost-equal sign", "pressures ~ 1 bar.", "<p>pressures ≈ 1 bar.</p>"),
+        text("text-subscript-bracket", "I", "a lowered digit after a closing bracket reads as one after a letter (law: group count)", "Mg(OH)\u2082 x", "<p>Mg(OH)2 x</p>"),
+        text("text-subscript-bracket-other", "P", "another digit is another count", "Mg(OH)\u2082 x", "<p>Mg(OH)3 x</p>"),
         text("text-glued-footnote", "I", "one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one", "Total revenue", "Total† revenue"),
         text("text-glued-footnote-between", "P", "an asterisk between operands is text", "5 3", "5*3"),
         text("text-number-apostrophe", "I", "inside a number `’` and `'` are one grouping separator", "CHF 1'250.00", "CHF 1’250.00"),

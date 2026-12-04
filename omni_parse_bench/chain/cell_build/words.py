@@ -457,8 +457,11 @@ def _word_script_base(parts: list[str], j: int) -> bool:
 
 def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
     """Whether `t`, a glyph digit, follows a Word or a glyph digit of the same kind directly (`CO₂₃`)."""
+    # Note: a lowered digit directly after a closing bracket counts the group (`Mg(OH)₂` is `Mg(OH)2`), as
+    # after a letter; a raised glyph after one is still the printed superscript.
     return prev.end == t.start and (
         prev.cls == WORD or (prev.cls == SYM and (prev.text in glyphs or prev.text in _SUBSCRIPTS))
+        or (prev.cls == SYM and prev.text == ")" and glyphs is _SUBSCRIPTS)
         or (prev.cls == QTY and prev.canon[-1:].isdigit())
     )
 

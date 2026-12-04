@@ -32,6 +32,8 @@ text-cdot-text-group	pass
 text-cdot-text-group-other	fail	[chain] '−252.79 kJ·mol⁻¹' not found within 0 edits at Words
 text-tilde-sim	pass
 text-tilde-other	fail	[chain] 'pressures ~ 1 bar.' not found within 0 edits at Words
+text-subscript-bracket	pass
+text-subscript-bracket-other	fail	[chain] 'Mg(OH)₂ x' not found within 0 edits at Words
 text-glued-footnote	pass
 text-glued-footnote-between	fail	[chain] '5 3' not found within 0 edits at Words
 text-number-apostrophe	pass

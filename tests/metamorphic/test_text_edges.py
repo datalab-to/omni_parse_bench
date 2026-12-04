@@ -235,3 +235,29 @@ def test_every_spelling_of_the_tilde_is_one_symbol():
     Why it matters for a score: a gold typed `~ 1 bar` failed six systems that wrote `\u223c` or `$\\sim 1$`."""
     assert not _agree(_TILDE_SAME, True)
     assert not _agree(_TILDE_WRONG, False)
+
+
+_GROUPS = ["Mg(OH)\u2082 x", "Ca(OH)\u2082 is", "Al\u2082(SO\u2084)\u2083 here", "(NH\u2084)\u2082SO\u2084 is", "Fe(NO\u2083)\u2083 x",
+           "Ca\u2083(PO\u2084)\u2082 x", "pH\u2082 x", "CaCO\u2083 x"]
+_PLAIN = str.maketrans("\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089", "0123456789")
+_LOWERED = {"\u2082": "<sub>2</sub>", "\u2083": "<sub>3</sub>", "\u2084": "<sub>4</sub>"}
+_GROUP_SAME = []
+for _g in _GROUPS:
+    _GROUP_SAME.append((_g, _g.translate(_PLAIN)))
+    _GROUP_SAME.append((_g, "".join(_LOWERED.get(_c, _c) for _c in _g)))
+_GROUP_WRONG = [("Mg(OH)\u2082 x", "Mg(OH)3 x"), ("Mg(OH)\u2082 x", "Mg(OH)\u2083 x"), ("Mg(OH)\u2082 x", "Mg(OH) x"),
+                ("Al\u2082(SO\u2084)\u2083 here", "Al2(SO4)2 here"), ("Fe(NO\u2083)\u2083 x", "Fe(NO3)4 x"),
+                ("Mg(OH)\u2082 x", "Mg(OH)\u00b2 x")]
+
+
+@relation(HOLDS, domain=f"{len(_GROUP_SAME)} formulas with a lowered digit after a closing bracket or a letter (`Mg(OH)\u2082`, "
+                        f"`Al\u2082(SO\u2084)\u2083`, `pH\u2082`) against the plain digits and the `<sub>` form; "
+                        f"{len(_GROUP_WRONG)} with another digit, a lost digit or a raised digit")
+def test_a_lowered_digit_after_a_closing_bracket_reads_as_after_a_letter():
+    """A lowered digit glued after `)` counts the group as it counts a letter: the gold `Mg(OH)\u2082 x` is found
+    in `Mg(OH)2 x` and in `Mg(OH)<sub>2</sub> x`, as `pH\u2082` is in `pH2`; another digit, a lost digit or a raised
+    digit is not it. [M333]
+    Why it matters for a score: an output that wrote the plain digit of a hydroxide or sulfate group failed a
+    gold with the glyph, while the same digit after a letter passed."""
+    assert not _agree(_GROUP_SAME, True)
+    assert not _agree(_GROUP_WRONG, False)

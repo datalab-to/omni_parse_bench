@@ -1044,6 +1044,8 @@ _ALIKE += [("(n = 15)", "($ n=15 $)"), ("(n = 15)", "($ n=16 $)"), ("p < 0.05", 
            ("0.010 mol·kg⁻¹", "$0.010 \\text{ mol} \\cdot \\text{kg}^{-2}$"),
            ("at ~ 1 bar", "at \u223c 1 bar"), ("at ~ 1 bar", "at $\\sim 1$ bar"), ("a \u223c b", "a ~ b"),
            ("at ~ 1 bar", "at \uff5e 1 bar"), ("at ~ 1 bar", "at - 1 bar"), ("at ~ 1 bar", "at \u2248 1 bar"),
+           ("Mg(OH)\u2082 x", "Mg(OH)2 x"), ("Mg(OH)\u2082 x", "Mg(OH)3 x"), ("Mg(OH)\u2082 x", "Mg(OH)<sub>2</sub> x"),
+           ("pH\u2082", "pH2"), ("CaCO\u2083", "CaCO3"), ("Al\u2082(SO\u2084)\u2083 x", "Al2(SO4)3 x"),
            ("48: 105-9.", "48:105-9."), ("48:105-9.", "48: 105-9."), ("1: 2", "1:2"), ("1:2", "1: 2"),
            ("12:30", "12: 30"), ("1:2", "1: 3")]
 _ALIKE = [(g, f"<p>{p}</p>" if not p.startswith("<") else p) for g, p in _ALIKE]
@@ -1055,7 +1057,8 @@ _ALIKE = [(g, f"<p>{p}</p>" if not p.startswith("<") else p) for g, p in _ALIKE]
                         "currency sign split from its number, enclosed numerals, hyphen edges, a number inside a "
                         "quantity, a raised digit inside a digit run, a trailing currency after a grouped number, a "
                         "signed exponent after a one-letter unit, a blank after a colon between numbers, a product of units in "
-                        "TeX text groups around a middle dot, every spelling of the tilde")
+                        "TeX text groups around a middle dot, every spelling of the tilde, a lowered digit "
+                        "after a closing bracket")
 def test_every_claim_reads_the_page_alike():
     """For a gold text and a page, `present` finds the text if and only if `repeat` counts at least one copy and
     `order` finds it as a `before` text with a trivial `after`, an `absent` claim on it fails (absent is the
