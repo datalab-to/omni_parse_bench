@@ -148,6 +148,24 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
 EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")
 
 
+_ROOTS = "\u221a\u221b\u221c"
+
+
+def closing_bracket_base(tokens: list[Token], p: int, t: Token) -> bool:
+    """Whether `t`, a glyph digit, stands directly on a closing bracket the text wrote (`Mg(OH)₂`, `(x)₂`): a
+    count of the group, as after a letter. The bracket a root reads as (`\\sqrt{2}_5`) is no
+    bracket of the text: a lowered digit after a root stays printed."""
+    prev = tokens[p]
+    if not (prev.cls == SYM and prev.text == ")" and prev.end == t.start):
+        return False
+    depth = 0
+    for k in range(p, -1, -1):
+        depth += (tokens[k].text == ")") - (tokens[k].text == "(")
+        if depth == 0 and tokens[k].text == "(":
+            return not (k and tokens[k - 1].text[-1:] in _ROOTS)
+    return True
+
+
 def exp_context(tokens: list[Token], i: int) -> bool:
     """Whether a hyphen (token `i`) after a unit reads as a unit exponent. That needs unit context: the unit
     is in a Quantity (after a Number) or in a run of 2+ units joined by a space, a middle dot or `/`.
@@ -281,7 +299,7 @@ def _exact_exponents(
             continue
         if root.cls == SYM and root.text == ")" and (
             all(ch in subs or ch == "\u208b" for ch in t.text) if glyph else form == "sub"
-        ):
+        ) and closing_bracket_base(tokens, next(k for k, u in enumerate(tokens) if u is root), t):
             continue  # a lowered digit after a closing bracket counts the group, as after a letter
         if flat and _separator(root):
             continue

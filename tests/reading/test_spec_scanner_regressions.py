@@ -1242,6 +1242,7 @@ _EVERY = [(p, k) for p in ("Id", "Text", "Words") for k in (0, 1, 2, 3)] + [("Ca
         ("½⁻¹", "½-1"),
         ("·₂", "·2"),
         ("½₂", "½2"),
+        ("$$\\sqrt{2}_5$$", "$$\\sqrt{2}5$$"),
         ("\\[\\frac{1}{2}^2\\alpha\\]", "\\[\\frac{1}{2}2\\alpha\\]"),
         ("$\\cdot^2=$", "$\\cdot2=$"), ("$\\cdot^2$", "$\\cdot2$"),
         ("x²", "x⁻²"),
@@ -1275,10 +1276,10 @@ def test_a_flattened_exponent_on_a_non_letter_base_fails_at_every_level_and_k_su
     ]
 
 
-# superseded by M333 (2026-12-03): a lowered digit after a closing bracket (the bracket of `(x)` and the one a root's
-# reading closes) counts the group as after a letter, as `pH₂` is `pH2`: the plain digit passes at Cased and Words,
+# superseded by M333 (2026-12-03): a lowered digit after a closing bracket the text wrote (`(x)`, `$(x)_2$`; not the
+# one a root's reading closes: `\\sqrt{2}_5` is not `\\sqrt{2}5`) counts the group as after a letter, as `pH₂` is `pH2`: the plain digit passes at Cased and Words,
 # and at Id and Text with one edit (k of 1 or more), where it used to fail at every level and k
-@pytest.mark.parametrize("gold, out", [("(x)₂", "(x)2"), ("$(x)_2$", "(x)2"), ("$$\\sqrt{2}_5$$", "$$\\sqrt{2}5$$")])
+@pytest.mark.parametrize("gold, out", [("(x)₂", "(x)2"), ("$(x)_2$", "(x)2")])
 def test_a_lowered_digit_after_a_closing_bracket_is_the_plain_digit(gold, out):
     assert [(p, k) for p, k in _EVERY if found(gold, out, p, k)] == [
         (p, k) for p, k in _EVERY if p in ("Words", "Cased") or k >= 1

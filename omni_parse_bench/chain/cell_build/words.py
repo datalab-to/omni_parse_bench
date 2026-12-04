@@ -14,7 +14,7 @@ from ...reading import normalize, reader
 from ..core import _MATH_SIGNS, _SUBSCRIPTS, _SUPERSCRIPTS, EXACT, RANK, TEXT, WORDS, Cell, CellContext
 from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
 from .. import equiv
-from .exponents import exp_context
+from .exponents import closing_bracket_base, exp_context
 from .lists import in_math_bracket
 from .raised import no_alnum_or_raised, raised_run, sup_digits
 from .units import between_digits, signed_after_unit
@@ -162,7 +162,10 @@ def symbol_cells(
             and "quantity_spec" in rules
             and c in _SUBSCRIPTS
             and x > 0
-            and _index_base(pieces[x - 1][1], _SUBSCRIPTS, t)
+            and (
+                _index_base(pieces[x - 1][1], _SUBSCRIPTS, t)
+                or closing_bracket_base(tokens, pieces[x - 1][0], t)
+            )
         ):
             kind = "z"  # a subscript digit: equal to the plain digit of a word, never a bare number's witness
             first = False
@@ -461,7 +464,7 @@ def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
     # after a letter; a raised glyph after one is still the printed superscript.
     return prev.end == t.start and (
         prev.cls == WORD or (prev.cls == SYM and (prev.text in glyphs or prev.text in _SUBSCRIPTS))
-        or (prev.cls == SYM and prev.text == ")" and glyphs is _SUBSCRIPTS)
+
         or (prev.cls == QTY and prev.canon[-1:].isdigit())
     )
 
