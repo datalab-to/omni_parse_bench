@@ -31,6 +31,8 @@ TABLES = [
         text("text-unit-chain-other", "P", "a changed exponent of a chain is another exponent", "kon (M−1s−2)", "<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>"),
         text("text-chillu-legacy", "I", "a Malayalam chillu written as consonant + virama + ZWJ, with a ZWNJ after a letter, is the atomic chillu (law: indic joiners)", "\u0d15\u0d4d\u0d32\u0d3f\u0d15\u0d4d\u0d15\u0d4d \u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d7b", "<p>\u0d15\u0d4d\u0d32\u0d3f\u0d15\u0d4d\u0d15\u0d4d\u200c \u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d28\u0d4d\u200d</p>"),
         text("text-chillu-other", "P", "another chillu is another letter", "\u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d7b", "<p>\u0d0e\u0d34\u0d41\u0d24\u0d3e\u0d7d</p>"),
+        text("text-cdot-text-group", "I", "a product of units in TeX text groups, with blanks inside the group and around the middle dot, is the gold's product (law: text group blanks)", "−252.79 kJ·mol⁻¹", r"<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-1}$</p>"),
+        text("text-cdot-text-group-other", "P", "another exponent of the product is another exponent", "−252.79 kJ·mol⁻¹", r"<p>$-252.79 \text{ kJ} \cdot \text{mol}^{-2}$</p>"),
         text("text-glued-footnote", "I", "one to three of `† ‡ * § ¶` glued to a word is a footnote mark, free like a raised one", "Total revenue", "Total† revenue"),
         text("text-glued-footnote-between", "P", "an asterisk between operands is text", "5 3", "5*3"),
         text("text-number-apostrophe", "I", "inside a number `’` and `'` are one grouping separator", "CHF 1'250.00", "CHF 1’250.00"),

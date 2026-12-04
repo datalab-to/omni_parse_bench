@@ -181,3 +181,34 @@ def test_a_chillu_is_one_letter_however_it_is_encoded_and_indic_joiners_are_free
     assert not _agree(_CHILLU_SAME, True)
     assert not _agree(_CHILLU_WRONG, False)
     assert not _agree(_PERSIAN, True)
+
+
+_CDOT_GOLDS = [("3 kJ·mol", "kJ", "mol", ""), ("−252.79 kJ·mol⁻¹", "kJ", "mol", "^{-1}"),
+               ("0.010 mol·kg⁻¹", "mol", "kg", "^{-1}"), ("5 mg·L", "mg", "L", ""), ("kJ·mol", "kJ", "mol", "")]
+_CDOT_SAME = []
+for _g, _a, _b, _e in _CDOT_GOLDS:
+    _num = "-252.79 " if _g.startswith("\u2212") else _g.split(" ")[0] + " " if _g[0].isdigit() else ""
+    for _cmd in ("text", "mathrm"):
+        for _sp in ((" ", " "), ("", ""), (" ", ""), ("", " ")):
+            for _lead in ("", " "):
+                if _cmd == "mathrm" and _lead:
+                    continue
+                _CDOT_SAME.append((_g, f"${_num}\\{_cmd}{{{_lead}{_a}}}{_sp[0]}\\cdot{_sp[1]}\\{_cmd}{{{_b}}}{_e}$"))
+_CDOT_WRONG = [("3 kJ·mol", "$3 \\text{ kJ} \\cdot \\text{kg}$"), ("3 kJ·mol", "$3 \\text{ J} \\cdot \\text{mol}$"),
+               ("−252.79 kJ·mol⁻¹", "$-252.79 \\text{ kJ} \\cdot \\text{mol}^{-2}$"),
+               ("0.010 mol·kg⁻¹", "$0.010 \\text{ mol} \\cdot \\text{kg}^{-2}$"),
+               ("0.010 mol·kg⁻¹", "$0.010 \\text{ mol} \\cdot \\text{kg}$"),
+               ("0.010 mol·kg⁻¹", "$0.011 \\text{ mol} \\cdot \\text{kg}^{-1}$")]
+
+
+@relation(HOLDS, domain=f"{len(_CDOT_SAME)} unit products of two words in TeX text groups (`\\text`, `\\mathrm`, a blank inside "
+                        f"the group or around `\\cdot` or not), with and without a number and an exponent, against the gold "
+                        f"`kJ·mol`; {len(_CDOT_WRONG)} with another unit, exponent or number")
+def test_a_blank_in_a_text_group_around_a_cdot_is_not_text():
+    """A product of units written `\\text{ kJ} \\cdot \\text{mol}` (blanks inside the group, around the middle dot)
+    reads as `\\mathrm{kJ} \\cdot \\mathrm{mol}` and `\\text{kJ}\\cdot\\text{mol}` do, as the gold `kJ·mol` (with a number
+    and an exponent too), in every claim; another unit, exponent or number fails. [M331]
+    Why it matters for a score: a model that writes its units in `\\text` with blanks failed a gold that dots.mocr
+    and lightonocr's outputs matched in every other form."""
+    assert not _agree(_CDOT_SAME, True)
+    assert not _agree(_CDOT_WRONG, False)

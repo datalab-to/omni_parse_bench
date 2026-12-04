@@ -59,7 +59,10 @@ SPACED_DIGITS = re.compile(r"\d[\d.,]*(?:\s+[\d.,]+)+")
 # Note: in math mode a space renders nothing ("$$2 . 5 5$$" is 2.55), except the one ending a command name
 # (\pm 0, \alpha b), a control space (x\ y), and those in and after a text group (\text{is the} x), which
 # may hold one level of braces.
-_MATH_TEXT = re.compile(r"\\(?:text\w*|mbox|operatorname)\s*\{(?:[^{}]|\{[^{}]*\})*\}\s*")
+# Note: the blank between a text group and a `\cdot` is no text's (`\text{ kJ} \cdot \text{mol}` reads as the
+# `\mathrm{kJ} \cdot \mathrm{mol}` does, `kJ·mol`): a middle dot is a unit operator, not a word break.
+_MATH_TEXT = re.compile(
+    r"\\(?:text\w*|mbox|operatorname)\s*\{(?:[^{}]|\{[^{}]*\})*\}(?:(?=\s*\\cdot(?![A-Za-z]))|\s*)")
 _COMMAND_SPACE = re.compile(r"(\\[A-Za-z]+)\s+")
 _CONTROL_SPACE = re.compile(r"(?<!\\)\\\s+")
 # A padded span around LaTeX is the sign of a producer that pads its math.
