@@ -20,6 +20,22 @@ def test_a_tag_is_a_vocabulary_tag_a_language_or_a_script():
             gold.test("p", present([bad]))
 
 
+def test_century_and_geo_tags_have_fixed_formats():
+    good = ["c15", "c19", "c21", "US", "FR", "BR"]
+    assert gold.test("p", present(good)).tags == tuple(good)
+    # `usa` isn't listed: three lower-case letters are a valid language tag, so it can't be told apart
+    for bad in ("c22", "C19", "c9", "c14", "c190", "c1", "c00", "U", "us", "US1", "\u00c9U"):
+        with pytest.raises(ValueError, match="unknown tags"):
+            gold.test("p", present([bad]))
+
+
+def test_typo_is_a_yes_no_tag():
+    from omni_parse_bench import vocab
+    assert "typo" in vocab.YES_NO and vocab.ANSWERS["typo"] == ("typo", "not_typo")
+    assert {"century", "geo"} <= set(vocab.COMPUTED)
+    assert gold.test("p", present(["typo"])).tags == ("typo",)
+
+
 def test_a_derivation_is_one_of_the_closed_list():
     ok = present([]) | {"derivation": "computed"}
     assert gold.test("p", ok).derivation == "computed"

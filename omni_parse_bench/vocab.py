@@ -56,9 +56,20 @@ AUXILIARY_FAMILIES = ("format",)
 # The tags: what the content a test checks is. Each definition is
 # the one text the tagger, the docs and test builders share; tag prompts are filled from it.
 ROLES = ("heading", "caption", "footnote", "list", "code", "figure", "header_footer")
-YES_NO = ("table", "math", "form", "multi_column", "tiny", "rotated", "handwriting", "degraded")
-COMPUTED = ("script", "language")
+YES_NO = ("table", "math", "form", "multi_column", "tiny", "rotated", "handwriting", "degraded", "typo")
+COMPUTED = ("script", "language", "century", "geo")
 TAG_DEFINITIONS = {
+    "century": "The century of the document's date (not the scan's), as `c` and two digits from c15 to c21; "
+               "c19 is the years 1801 to 1900. At most one per page, carried by every test of the page. "
+               "Doesn't count: the date of a scan, a reprint or a digitization. An undated page and a "
+               "synthetic page have none.",
+    "geo": "The country of the issuing jurisdiction or place of publication, as an upper-case ISO 3166-1 "
+           "alpha-2 code (`US`, `FR`, `BR`). At most one per page, carried by every test of the page. "
+           "A synthetic page has none.",
+    "typo": "The content keeps a misspelling printed in the source, spelled as printed. Counts: a misspelled "
+            "word or a letter swap printed in the source, an OCR-style misprint such as `rn` for `m` that "
+            "the page itself prints. Doesn't count: archaic or dialect spelling, British versus American "
+            "spelling, abbreviations, or an error that is only in a model's output.",
     "language": "The language the text is written in, as an ISO 639-3 code, one per span. GlotLID's answer "
                 "on the text when it has 20 letters or more, GlotLID gives it a probability of 0.9 or more, "
                 "and it is the page's dominant language; the page's dominant language for shorter text with "
@@ -149,5 +160,6 @@ TAG_DEFINITIONS = {
 ANSWERS = {"table": ("in_table", "not_in_table"), "math": ("math", "not_math"),
            "form": ("form_field", "not_form_field"), "multi_column": ("in_columns", "not_in_columns"),
            "tiny": ("tiny", "not_tiny"), "rotated": ("rotated", "not_rotated"),
-           "handwriting": ("handwritten", "not_handwritten"), "degraded": ("degraded", "not_degraded")}
+           "handwriting": ("handwritten", "not_handwritten"), "degraded": ("degraded", "not_degraded"),
+           "typo": ("typo", "not_typo")}
 

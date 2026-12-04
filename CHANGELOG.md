@@ -9,6 +9,16 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
+## [1.10.1] - 2026-12-04
+
+### Score impact
+
+- No verdict changes: new tags only.
+
+### Added
+
+- Three tags: `century` (computed; `c15` to `c21`, the century of the document's date) and `geo` (computed; an upper-case ISO 3166-1 alpha-2 country code), both with their format checked when a test loads, and the yes/no tag `typo` (a misspelling printed in the source).
+
 ## [1.10.0] - 2026-12-04
 
 ### Score impact

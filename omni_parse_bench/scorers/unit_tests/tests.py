@@ -37,6 +37,8 @@ REQUIRED = schema.required()
 
 _LANGUAGE = re.compile(r"[a-z]{3}")    # ISO 639-3
 _SCRIPT = re.compile(r"[A-Z][a-z]{3}")   # ISO 15924
+_CENTURY = re.compile(r"c(?:1[5-9]|2[01])")   # c15 to c21; c19 is 1801 to 1900
+_GEO = re.compile(r"[A-Z]{2}")   # ISO 3166-1 alpha-2, upper case
 
 
 class Test(NamedTuple):
@@ -143,7 +145,8 @@ def test(page_id: str, t: Mapping[str, Any]) -> Test:
         raise ValueError(f"{where}: tags must be a list of strings, not {t['tags']!r:.80}")
     if unknown := [x for x in t["tags"] if not _tag(x)]:
         raise ValueError(f"{where}: unknown tags {unknown}; a tag is one of {[*vocab.ROLES, *vocab.YES_NO]}, "
-                         "a language (ISO 639-3, e.g. eng) or a script (ISO 15924, e.g. Latn)")
+                         "a language (ISO 639-3, e.g. eng), a script (ISO 15924, e.g. Latn), "
+                         "a century (c15 to c21) or a country (ISO 3166-1 alpha-2, upper case, e.g. FR)")
     params = _params(where, test_type, t["args"], t["settings"])
     for name, hint in _hints(type(params)).items():
         if not _typed(getattr(params, name), hint):
@@ -156,8 +159,9 @@ def test(page_id: str, t: Mapping[str, Any]) -> Test:
 
 
 def _tag(x: str) -> bool:
-    """A vocabulary tag, a language code or a script code."""
-    return x in vocab.ROLES or x in vocab.YES_NO or bool(_LANGUAGE.fullmatch(x) or _SCRIPT.fullmatch(x))
+    """A vocabulary tag, a language code, a script code, a century or a country code."""
+    return x in vocab.ROLES or x in vocab.YES_NO or any(
+        r.fullmatch(x) for r in (_LANGUAGE, _SCRIPT, _CENTURY, _GEO))
 
 
 def _params(where: str, test_type: str, args: Any, settings: Any) -> Any:
