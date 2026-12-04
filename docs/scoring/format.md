@@ -1,7 +1,7 @@
 # `format`
 
 **Asks:** the output keeps the marks a page prints: the span of text is bold, italic, underlined, struck through,
-superscript or subscript (or, in a negative test, none of the marks the test lists), and the words next to it
+superscript, subscript or set as code (or, in a negative test, none of the marks the test lists), and the words next to it
 are not. It is the only test type that
 reads the output's styling marks: the other text tests read the page's text through the normalizer chain, which drops them (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
@@ -46,6 +46,7 @@ slices: those pool what the headline families measure, and a format test has no 
 | inserted | `<ins>` only; `<ins>` is also underlined |
 | strike | `<s>`, `<strike>`, `<del>`, `text-decoration` line-through |
 | sup, sub | `<sup>`, `<sub>`, `vertical-align` super or sub (the style replaces the other script) |
+| code | `<pre>`, `<code>` (a markdown fence is `<pre><code>`) |
 
 An element that is a mark by default is a mark, and a style sheet is not read: `<ins>` is underlined and `<del>` struck
 through (cases fm-ins, fm-class). `inserted` is read from `<ins>` alone, for an insertion (a handwritten caret or interlinear addition, a redline); `<u>`, `<sup>`, an underline style and a caret character are not it (cases fm-inserted, fm-ins-both, fm-inserted-u, fm-inserted-sup, fm-inserted-caret, fm-inserted-style, fm-neg-inserted-u), and a deletion stays a strikethrough (case fm-inserted-del). `text-decoration: none` takes the underline off an `<ins>`, not the insertion (case fm-ins-none). `inserted` is no evidence that a page has marks for the absent tests of the other kinds (cases fm-neg-ins-none-bold, fm-neg-ins-none-underline), so no verdict of those moves; for an absent `inserted` any mark is evidence (case fm-neg-inserted-evidence). A style that draws the text plain (`font-weight: normal`, `font-style: normal`, a `font` shorthand
@@ -101,8 +102,21 @@ fm-overlay-wrong-mark, fm-overlay-absent, fm-overlay-neighbour); every other tes
 and the like outside maths are text, as they are for the text tests. `<math><b>x</b></math>` (a tag inside `<math>`) is
 unchanged: its text carries no mark (case fm-in-math), since a mark here comes from the output's own writing of the style,
 not from an element inside maths markup. Other text inside `<math>` carries no
-mark, and nothing in a script, a comment or the head is read (cases fm-in-math, fm-hidden); code is read like any
+mark, and nothing in a script, a comment or the head is read (cases fm-in-math, fm-hidden); a mark inside code is read like any
 other text (case fm-in-code).
+
+Code is the mark `code`, on every letter or digit inside a `<pre>` or a `<code>`, so a test for it asks that the code is
+set as code and not run into the page's text (cases fm-code-pre, fm-code-fence, fm-code-prose). Three things follow
+from reading it as a mark. A code span is the whole block: the nearest letter on each side must not carry the mark, so a
+test on one line from the middle of a block, with its neighbour lines as context, fails by design, because those lines are code too (case
+fm-code-middle); to test code, make the span the whole block, and put the prose beside it in `before` and `after`
+(case fm-code-leak: a mark that runs onto the prose fails). Inline `<code>` carries the mark exactly as a block does
+(case fm-code-inline). White space and indentation are folded away like any other, so a block written with other
+indentation or blank lines is the same text (case fm-code-indent); a missing line, a cut-off last line or one wrong
+symbol is not (cases fm-code-truncated, fm-code-wrong-symbol: there is no edit budget). Text after the block, outside it,
+does not change the verdict. A mark of the `code` kind is evidence for a negative test of `code` only, as `inserted` is
+for `inserted`: it changes no verdict of a test for another mark (case fm-neg-code-no-marks, fm-neg-code-prose). The
+former code test type is this mark; no published test used it.
 
 ## Rules
 
@@ -229,6 +243,17 @@ other text (case fm-in-code).
 | B | spaces are not compared, so words may be run together | bold on `total`, context `the total due` | `the<b>total</b>due` | pass | `fm-spacing-edge` |
 | B | a case error on the span is not seen | bold on `Total`, context `the Total due` | `the <b>TOTAL</b> due` | pass | `fm-case-blind` |
 | P | a negative test fails when any copy is marked | not bold on `total`, context `the total due` | `<p>the total due</p><p>the <b>total</b> due</p>` | fail: `the span carries ['bold']` | `fm-neg-all-copies` |
+| I | a `<pre>` block is code, a line of prose around it is not | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | `<p>intro</p><pre>def total(xs):\n    s = 0\n    return s</pre><p>after</p>` | pass | `fm-code-pre` |
+| I | a markdown fence is code, as the harness turns it to html | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | ``intro\n\n```python\ndef total(xs):\n    s = 0\n    return s\n```\n\nafter`` | pass | `fm-code-fence` |
+| I | white space and indentation inside the block are folded | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | `<p>intro</p><pre>def total(xs):\n  s   =  0\n\n\n        return s</pre><p>after</p>` | pass | `fm-code-indent` |
+| I | inline `<code>` carries the mark | code on `total(xs)`, context `call total(xs) twice` | `call <code>total(xs)</code> twice` | pass | `fm-code-inline` |
+| P | the same lines as a paragraph | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | `<p>intro</p><p>def total(xs):\n    s = 0\n    return s</p><p>after</p>` | fail: `the span lacks ['code']` | `fm-code-prose` |
+| P | code cut short: the last line is missing | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | `<p>intro</p><pre>def total(xs):\n    s = 0</pre><p>after</p>` | fail: `the context is not in the output` | `fm-code-truncated` |
+| P | one wrong symbol in a line: there is no edit budget | code on `def total(xs):\n    s = 0\n    return s`, context `def total(xs):\n    s = 0\n    return safter` | `<p>intro</p><pre>def total(xs):\n    s = 0\n    return t</pre><p>after</p>` | fail: `the context is not in the output` | `fm-code-wrong-symbol` |
+| P | a line from the middle of a block, with the lines beside it as context: they carry the mark too | code on `s = 0`, context `def total(xs):\ns = 0\n    return s` | `<pre>def total(xs):\n    s = 0\n    return s</pre>` | fail: `['code'] runs onto the text around the span` | `fm-code-middle` |
+| P | a block whose mark runs onto the prose before it | code on `def total(xs):\n    s = 0\n    return s`, context `introdef total(xs):\n    s = 0\n    return s` | `<p>intro <code>x</code></p><pre>def total(xs):\n    s = 0\n    return s</pre>` | fail: `the context is not in the output` | `fm-code-leak` |
+| I | a negative test for code on prose, on a page that has a block elsewhere | not code on `intro text`, context `intro text` | `<p>intro text</p><pre>x = 1</pre>` | pass | `fm-neg-code-prose` |
+| P | a negative test for code on a page with no mark anywhere | not code on `intro text`, context `intro text` | `<p>intro text</p>` | fail: `the output has no marks at all, so it cannot show that a mark is absent` | `fm-neg-code-no-marks` |
 <!-- /cases -->
 
 ## Blind spots
@@ -254,4 +279,4 @@ The why reads `the span lacks ['bold']`, `['bold'] runs onto the text around the
 
 ## See also
 
-[list_markers.md](list_markers.md), [code_block.md](code_block.md), [README.md](README.md#what-the-tests-cannot-see).
+[list_markers.md](list_markers.md), [README.md](README.md#what-the-tests-cannot-see).

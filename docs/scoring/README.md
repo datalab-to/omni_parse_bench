@@ -45,7 +45,6 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 | `layout_absent` | no layout block on the page has one of these labels | layout | 0 | [layout_absent.md](layout_absent.md) |
 | `format` | this span carries (or lacks) these marks | format | 0 | [format.md](format.md) |
 | `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | 0 | [list_markers.md](list_markers.md) |
-| `code_block` | code is set as code, with this first and last line and a line count in bounds | format | 0 | [code_block.md](code_block.md) |
 
 Counts are of the published dataset: 16,288 tests on 2,937 pages. Every row but `layout_kind` and
 `layout_absent` reads the page's `html` output; those two read its `blocks`.
@@ -150,7 +149,7 @@ Test types (each page follows the template above):
 - Tables family: [table_cell.md](table_cell.md), [max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
   [no_block_in_cell.md](no_block_in_cell.md).
 - Layout family: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md).
-- Format family: [format.md](format.md), [list_markers.md](list_markers.md), [code_block.md](code_block.md).
+- Format family: [format.md](format.md), [list_markers.md](list_markers.md).
 
 Concepts:
 

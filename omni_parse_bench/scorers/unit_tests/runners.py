@@ -83,7 +83,6 @@ TYPES: dict[str, tuple[type, Runner]] = {
     "empty_cell_ratio": (table_shape.EmptyCellRatio, table_shape.empty_cell_ratio),
     "no_block_in_cell": (table_shape.NoBlockInCell, table_shape.no_block_in_cell),
     "list_markers": (format_structure.ListMarkers, format_structure.list_markers),
-    "code_block": (format_structure.CodeBlock, format_structure.code_block),
 }
 
 
@@ -103,8 +102,6 @@ VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
                "of "
                f"marks and absent, distinct kinds of {marks.KINDS} (a span is not both superscript and "
                "subscript), and a context with a letter or digit when its span has fewer than 3"),
-    "code_block": (lambda t: 1 <= t.min_lines <= t.max_lines,
-                   "min_lines must be a whole number from 1, and max_lines at least min_lines"),
     "layout_kind": (lambda t: bool(t.content.place) and t.kind in views.LABELS,
                     f"its content needs a place, and its kind must be one of {views.LABELS}"),
 }

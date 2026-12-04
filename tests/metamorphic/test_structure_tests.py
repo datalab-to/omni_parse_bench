@@ -1,17 +1,17 @@
 # ruff: noqa: E501
-"""Relations of `max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `list_markers` and `code_block` (M247 to M251,
-M275 to M277): empty cells only raise the ratio,
+"""Relations of `max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `list_markers` and the code mark of `format` (M247 to M251,
+M275 to M277, M335 to M337): empty cells only raise the ratio,
 block markup in a cell never makes a failing test pass, renumbering a list keeps the verdict, a bullet list never
-passes where a numbered one fails, and truncating code never passes (docs/scoring/max_tables.md, empty_cell_ratio.md,
-no_block_in_cell.md, list_markers.md, code_block.md)."""
+passes where a numbered one fails, and a code block with a line removed never passes (docs/scoring/max_tables.md, empty_cell_ratio.md,
+no_block_in_cell.md, list_markers.md, format.md)."""
 from __future__ import annotations
 
-from hypothesis import given
+from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from metamorphic.common import HOLDS, relation
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import format_structure, table_shape
+from omni_parse_bench.reading import markdown, views
+from omni_parse_bench.scorers.unit_tests import format_structure, layout_format, runners, table_shape
 
 WORD = st.text("abcdefghijklmnopqrstuvwxyz", min_size=3, max_size=8)
 RATIO = st.sampled_from([0.0, 0.1, 0.25, 0.5, 0.75, 0.9])
@@ -116,31 +116,112 @@ def test_a_bullet_or_unmarked_list_never_passes_where_the_numbered_one_fails(ite
     assert not numbered_ok("".join(f"<p>{bullet} {t}</p>" for t in items), items)
 
 
-LINES = st.lists(st.text("abcdefghij =+()", min_size=2, max_size=14).map(str.strip).filter(bool), min_size=2,
-                 max_size=8)
+# Note: M251 was about the retired code test type (truncated code never passes); `format` now reads code as the
+# mark `code`, so M251 states the same promise for it (docs/scoring/format.md)
+LINES = st.lists(st.text("abcdefghij =+()", min_size=2, max_size=14).map(str.strip)
+                 .filter(lambda x: any(c.isalpha() for c in x)), min_size=2, max_size=8)
 
 
-def code_ok(lines, shown, lo, hi) -> bool:
-    t = format_structure.CodeBlock(lines[0], lines[-1], lo, hi)
-    return format_structure.code_block(t, views.html("<pre>" + "\n".join(shown) + "</pre>"))[0]
+# Note: prose words from letters no code line uses, so a word is never found inside the code
+PROSE = st.text("klmnopqrstuvwxyz", min_size=3, max_size=8)
 
 
-@relation(HOLDS, domain="random code of 2 to 8 lines x its last 1 to all lines removed (truncated), or "
-                        "indentation and case changed, or lines added after its last")
+def code_text(lines) -> str:
+    return "\n".join(lines)
+
+
+def code_ok(lines, page, before=None, after=None, absent=()) -> bool:
+    """The verdict of a `format` test for the mark `code` on the whole of `lines`, on `page`."""
+    kinds = {"marks": () if absent else ("code",), "absent": tuple(absent)}
+    t = layout_format.Format(before, code_text(lines), after, 0, kinds["marks"], kinds["absent"])
+    return runners.TYPES["format"][1](t, views.html(page))[0]
+
+
+def as_pre(lines) -> str:
+    return "<pre>" + code_text(lines) + "</pre>"
+
+
+def as_fence(lines) -> str:
+    # Note: a page that is one fence is unwrapped by the harness (`markdown.unwrapped`), so a paragraph leads
+    return markdown.to_html("lead\n\n```\n" + code_text(lines) + "\n```").replace("<p>lead</p>", "")
+
+
+def as_inline(lines) -> str:
+    return "<code>" + code_text(lines) + "</code>"
+
+
+def as_prose(lines) -> str:
+    return "".join(f"<p>{x}</p>" for x in lines)
+
+
+@relation(HOLDS, domain="random code of 2 to 8 lines x any one line removed (first, middle or last), or "
+                        "indentation, white space inside a line and case changed")
 @given(LINES, st.data())
-def test_truncated_code_never_passes_and_spacing_and_case_do_not_matter(lines, data):
-    """Code shown whole passes `code_block` within its bounds, also with changed indentation, white space
-    inside a line, or case; the same code with its last line or lines removed, or one more line added after its
-    last, fails. [M251]
-    Why it matters for a score: a block cut off by a system's length limit is caught by its last line and its
-    count, and formatting that the page does not show costs nothing."""
-    n = len(lines)
-    assert code_ok(lines, lines, n, n)
-    assert code_ok(lines, ["    " + x.upper() for x in lines], n, n)
-    cut = data.draw(st.integers(1, n - 1))
-    if lines[:n - cut] and lines[n - cut - 1].strip().lower() != lines[-1].strip().lower():
-        assert not code_ok(lines, lines[:n - cut], 1, n)
-    assert not code_ok(lines, [*lines, "extra_line_x"], n, n)
+def test_code_with_a_line_removed_never_passes_and_spacing_and_case_do_not_matter(lines, data):
+    """The test for the mark `code` on a code block passes on the block shown whole, also with changed
+    indentation, white space inside a line, blank lines or case; the same block with any one line removed, the
+    first, a middle one or the last, fails. [M251]
+    Why it matters for a score: a block cut off by a system's length limit, or with a line dropped, is caught
+    whatever the line, and formatting that the page does not show costs nothing."""
+    assert code_ok(lines, as_pre(lines))
+    assert code_ok(lines, as_pre(["    " + x.upper().replace(" ", "  ") + " " for x in lines]) + "\n\n")
+    k = data.draw(st.integers(0, len(lines) - 1))
+    assert not code_ok(lines, as_pre(lines[:k] + lines[k + 1:]))
+    assert not code_ok(lines, as_pre(lines[:-1]))
+
+
+@relation(HOLDS, domain="random code of 2 to 8 lines x written in `<pre>`, a markdown fence, `<code>` or as "
+                        "paragraphs of prose, with prose before and after it")
+@given(LINES, PROSE, PROSE)
+def test_code_in_a_pre_a_fence_or_code_gets_one_verdict_and_prose_fails(lines, before, after):
+    """The test for the mark `code` passes on the same code written in `<pre>`, in a markdown fence or in
+    `<code>`, with prose around it; the same lines as paragraphs of prose fail. [M335]
+    Why it matters for a score: a system is not graded on how it writes a code block, only on whether it sets
+    the code as code, and code run into the page's text is caught."""
+    for page in (as_pre(lines), as_fence(lines), as_inline(lines)):
+        assert code_ok(lines, f"<p>{before}</p>{page}<p>{after}</p>", before, after)
+        assert code_ok(lines, page)
+    assert not code_ok(lines, f"<p>{before}</p>{as_prose(lines)}<p>{after}</p>", before, after)
+    assert not code_ok(lines, as_prose(lines))
+
+
+@relation(HOLDS, domain="random code of 2 to 8 lines, whole or truncated x written in `<pre>`, a fence or "
+                        "`<code>` x text of 1 to 3 words after the block, in a paragraph or run on")
+@given(LINES, st.lists(PROSE, min_size=1, max_size=3).map(" ".join), st.booleans(), st.booleans())
+def test_text_after_a_code_mark_block_never_changes_its_verdict(lines, tail, whole, in_paragraph):
+    """The verdict of the test for the mark `code` on a block does not change when text follows the block,
+    outside it, in a paragraph or run on after the end tag: a block that passes alone passes with it, and one
+    that fails alone fails with it. [M336]
+    Why it matters for a score: the prose after a block is graded by the text tests; a format test reads the
+    block and cannot be moved by what comes next."""
+    shown = lines if whole else lines[:-1]
+    for write in (as_pre, as_fence, as_inline):
+        block = write(shown)
+        follows = f"<p>{tail}</p>" if in_paragraph else tail
+        assert code_ok(lines, block + follows) is code_ok(lines, block) is whole
+
+
+@relation(HOLDS, domain="random code of 2 to 8 lines in `<pre>`, a fence or `<code>` x plain prose beside it, "
+                        "or the word beside it in `<code>` too")
+@given(LINES, PROSE, PROSE)
+def test_the_code_mark_does_not_leak_onto_the_prose_beside_the_block(lines, before, after):
+    """With the words beside the block as its context, the test for the mark `code` passes when the prose is
+    plain, and fails when the word beside the block is in `<code>` too (the mark runs onto it); a test for no
+    `code` on that plain word passes on the page, and fails on the word in `<code>`. [M337]
+    Why it matters for a score: a block that takes in the sentence next to it is not the block the gold marks,
+    and prose that is plain is not penalised for sitting beside code."""
+    assume(before != after)
+    for write in (as_pre, as_fence):
+        block = write(lines)
+        plain = f"<p>{before}</p>{block}<p>{after}</p>"
+        assert code_ok(lines, plain, before, after)
+        assert not code_ok(lines, f"<p><code>{before}</code></p>{block}<p>{after}</p>", before, after)
+        assert not code_ok(lines, f"<p>{before}</p>{block}<p><code>{after}</code></p>", before, after)
+    plain_word = layout_format.Format(None, before, None, 0, (), ("code",))
+    mixed = f"<p>{before}</p>{as_pre(lines)}"
+    assert runners.TYPES["format"][1](plain_word, views.html(mixed))[0]
+    coded = f"<p><code>{before}</code></p>{as_pre(lines)}"
+    assert not runners.TYPES["format"][1](plain_word, views.html(coded))[0]
 
 
 @relation(HOLDS, domain="a page of n tables x a limit of 0 to 6, n from 0 to 6, plain or nested")

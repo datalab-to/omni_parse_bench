@@ -873,6 +873,17 @@ fm-a-copy	pass
 fm-spacing-edge	pass
 fm-case-blind	pass
 fm-neg-all-copies	fail	the span carries ['bold']
+fm-code-pre	pass
+fm-code-fence	pass
+fm-code-indent	pass
+fm-code-inline	pass
+fm-code-prose	fail	the span lacks ['code']
+fm-code-truncated	fail	the context is not in the output
+fm-code-wrong-symbol	fail	the context is not in the output
+fm-code-middle	fail	['code'] runs onto the text around the span
+fm-code-leak	fail	the context is not in the output
+fm-neg-code-prose	pass
+fm-neg-code-no-marks	fail	the output has no marks at all, so it cannot show that a mark is absent
 ## max-tables-ignored
 mt-two-tables	pass
 mt-no-table	pass
@@ -932,26 +943,6 @@ lm-missing	fail	item 3 'gamma three' is not on a line after the previous item's
 lm-order	fail	item 2 'beta two' is not on a line after the previous item's
 lm-prefix-word	fail	item 1 'alpha one' is not on a line after the previous item's
 lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
-## code-block-ignored
-cb-pre	pass
-cb-fence	pass
-cb-code-br	pass
-cb-spacing	pass
-cb-trailing	pass
-cb-before	pass
-cb-bounds	pass
-cb-a-copy	pass
-## code-block-blind
-cb-wrong-middle	pass
-cb-other-code	pass
-## code-block-penalized
-cb-paragraph	fail	no <pre> or <code> element has 'def f(x):' as a line
-cb-raw-newlines	fail	no <pre> or <code> element has 'def f(x):' as a line
-cb-too-short	fail	the code has 3 lines, not 4 to 9
-cb-too-long	fail	the code has 9 lines, not 1 to 3
-cb-truncated	fail	its last line is 'ret', not 'return y'
-cb-cut-lines	fail	its last line is 'y = x + 1', not 'return y'
-cb-no-first	fail	no <pre> or <code> element has 'def f(x):' as a line
 ## cell-ignored
 cell-match	pass
 cell-case	pass

@@ -98,9 +98,6 @@ ROWS: tuple[Row, ...] = (
          "block markup in a cell", NOT_EXISTS, "", BLANK, "cell"),
     _row("list_markers", "list_markers", "format", "html", ("items",), ("items",), "markup lines", "off chain",
          "each item is a line, in order, of an ol item or after a written marker", ALL, "0", FAIL),
-    _row("code_block", "code_block", "format", "html", ("first", "last"), ("first", "last"), "markup lines",
-         "off chain", "a pre or code element has first as a line; the lines from it number within the bounds; "
-         "the last is last", EXISTS, "0", FAIL),
     _row("format", "format", "format", "html", ("before", "span", "after"), ("span",), "marks", "Words",
          "context match; the span carries the marks; no spill", EXISTS, "0", FAIL),
     _row("format", "format.absent", "format", "html", ("before", "span", "after"), ("span",), "marks", "Words",

@@ -124,7 +124,6 @@ A test belongs to one of four families; the first three (text, tables, layout) m
 | `layout_kind` | the block holding this line is a heading, text or table | layout |
 | `layout_absent` | no block on the page is a heading, table or another listed kind (a blank page) | layout |
 | `list_markers` | a numbered list keeps its numbers, not collapsed into bullets (reported beside the headline) | format |
-| `code_block` | code is set as code, with its first and last line and a line count in bounds (reported beside the headline) | format |
 | `format` | this span of text is bold, italic, underlined, struck through, superscript or subscript, and the words around it are not (reported beside the headline) | format |
 
 Tags (`handwriting`, `math`, `table`, `rotated`, script and language codes, and more) never decide a verdict; they only slice results. A failed page counts with all its tests failed.

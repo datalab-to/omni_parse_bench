@@ -503,20 +503,8 @@ def _list_markers(where: str, args: Mapping[str, Any], settings: Mapping[str, An
     return format_structure.ListMarkers(tuple(items))
 
 
-def _code_block(
-    where: str, args: Mapping[str, Any], settings: Mapping[str, Any],
-) -> format_structure.CodeBlock:
-    """A code_block test's parameters: `first` and `last` exact texts; settings exactly `min_lines` and
-    `max_lines`, whole numbers."""
-    if set(settings) != {"min_lines", "max_lines"} or not all(_int(x) for x in settings.values()):
-        raise ValueError(f"{where}: code_block's settings are exactly {{min_lines, max_lines}}, whole "
-                         f"numbers, not {settings!r:.80}")
-    first, last = _exact_texts(where, "code_block", args, ["first", "last"])
-    return format_structure.CodeBlock(first, last, settings["min_lines"], settings["max_lines"])
-
-
 _BUILDERS = {"max_tables": _max_tables, "empty_cell_ratio": _empty_cell_ratio,
-             "no_block_in_cell": _no_block_in_cell, "list_markers": _list_markers, "code_block": _code_block,
+             "no_block_in_cell": _no_block_in_cell, "list_markers": _list_markers,
              "present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,
              "verbatim": _verbatim,
              "no_excess_repeats": _no_excess_repeats, "layout_kind": _layout_kind,

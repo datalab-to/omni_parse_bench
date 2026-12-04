@@ -112,7 +112,6 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 | `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`); `kind` | layout | 2,403 |
 | `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | no args; `kinds` | layout | 0 |
 | `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | 0 |
-| `code_block` | `html` | a `<pre>` or `<code>` has `first` as a line, ends with `last`, and has `min_lines` to `max_lines` lines from `first` | `first`, `last` (text, `max_diffs` 0); `min_lines`, `max_lines` | format | 0 |
 | `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
 
 Of the `present` tests, 3,684 compare text, 3,268 an equation and 323 a number.

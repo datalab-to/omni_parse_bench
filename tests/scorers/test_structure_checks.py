@@ -1,6 +1,6 @@
 # ruff: noqa: E501
-"""`max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `list_markers` and `code_block`: what a gold file may say, and the verdicts they give, each rule
-in both directions (docs/scoring/max_tables.md, empty_cell_ratio.md, no_block_in_cell.md, list_markers.md, code_block.md)."""
+"""`max_tables`, `empty_cell_ratio`, `no_block_in_cell`, and `list_markers`: what a gold file may say, and the verdicts they give, each rule
+in both directions (docs/scoring/max_tables.md, empty_cell_ratio.md, no_block_in_cell.md, list_markers.md)."""
 from __future__ import annotations
 
 import pytest
@@ -258,81 +258,3 @@ def test_hidden_lists_are_not_read():
     assert not numbered("<ul hidden><li>x</li></ul><ol hidden><li>alpha</li><li>beta</li></ol>"
                         "<ul><li>alpha</li><li>beta</li></ul>", "alpha", "beta")[0]
 
-
-# ------------------------------------------------------------------------------------------- code_block
-
-CODE = "def f(x):\n    y = x + 1\n    return y"
-
-
-def code(html, first="def f(x):", last="return y", lo=3, hi=3):
-    return verdict(html, "code_block", {"first": text(first), "last": text(last)},
-                   {"min_lines": lo, "max_lines": hi})
-
-
-def test_the_loader_takes_a_code_block():
-    [t] = gold_of("code_block", {"first": text("a = 1"), "last": text("b = 2")}, {"min_lines": 2, "max_lines": 5})
-    assert t.params == format_structure.CodeBlock("a = 1", "b = 2", 2, 5)
-
-
-@pytest.mark.parametrize("settings, why", [
-    ({"min_lines": 2}, "exactly"),
-    ({"min_lines": 2, "max_lines": 3, "x": 1}, "exactly"),
-    ({"min_lines": "2", "max_lines": 3}, "whole numbers"),
-    ({"min_lines": True, "max_lines": 3}, "whole numbers"),
-    ({"min_lines": 0, "max_lines": 3}, "min_lines must be"),
-    ({"min_lines": 4, "max_lines": 3}, "min_lines must be"),
-])
-def test_the_loader_refuses_bad_code_blocks(settings, why):
-    with pytest.raises(ValueError, match=why):
-        gold_of("code_block", {"first": text("a = 1"), "last": text("b = 2")}, settings)
-
-
-def test_the_loader_wants_both_lines_exact():
-    with pytest.raises(ValueError, match="needs args"):
-        gold_of("code_block", {"first": text("a = 1")}, {"min_lines": 1, "max_lines": 2})
-    with pytest.raises(ValueError, match="max_diffs 0"):
-        gold_of("code_block", {"first": text("a = 1"), "last": {"text": "b = 22", "max_diffs": 1}},
-                {"min_lines": 1, "max_lines": 2})
-
-
-@pytest.mark.parametrize("html", [f"<pre>{CODE}</pre>", f"<pre><code>{CODE}</code></pre>",
-                                  "<code>def f(x):<br>    y = x + 1<br>    return y</code>",
-                                  f"<p>text</p><pre>{CODE}\n\n</pre>"])
-def test_code_set_as_code_passes(html):
-    assert code(html) == (True, "")
-
-
-def test_code_in_a_paragraph_is_not_set_as_code():
-    ok, why = code(f"<p>{CODE.replace(chr(10), '<br>')}</p>")
-    assert not ok and why.startswith("no <pre> or <code> element")
-
-
-def test_a_code_element_with_raw_newlines_is_one_line():
-    ok, why = code(f"<code>{CODE}</code>")
-    assert not ok and why.startswith("no <pre> or <code> element")     # the page draws one line, as `first`+...
-
-
-def test_the_line_count_is_bounded_both_ways():
-    assert code(f"<pre>{CODE}</pre>", lo=2, hi=4)[0]
-    ok, why = code(f"<pre>{CODE}</pre>", lo=4, hi=9)
-    assert not ok and why == "the code has 3 lines, not 4 to 9"
-    assert not code(f"<pre>{CODE}\n{CODE[10:]}\n    return y</pre>", lo=1, hi=3)[0]     # runs on
-
-
-def test_a_truncated_code_fails_on_its_last_line():
-    ok, why = code("<pre>def f(x):\n    y = x + 1\n    ret</pre>")
-    assert not ok and why == "its last line is 'ret', not 'return y'"
-    assert not code("<pre>def f(x):\n    y = x + 1</pre>", lo=2, hi=3)[0]
-
-
-def test_lines_compare_folded_and_lines_before_the_first_are_not_counted():
-    assert code("<pre>def  f(x):\n  y = x + 1\n  RETURN y</pre>")[0]
-    assert code("<pre># note\nimport os\n" + CODE + "</pre>")[0]
-
-
-def test_any_code_element_may_serve():
-    assert code("<pre>def f(x):\n    return y</pre>" + f"<pre>{CODE}</pre>")[0]
-
-
-def test_html_entities_in_code_are_read():
-    assert code("<pre>def f(x):\n    y = x &lt; 1\n    return y</pre>")[0]

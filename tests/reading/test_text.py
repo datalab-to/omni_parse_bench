@@ -10,7 +10,7 @@ from omni_parse_bench.reading import markdown, normalize, views
 
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
-def test_unclosed_fence_is_not_a_code_block():
+def test_unclosed_fence_is_not_code():
     h = markdown.to_html("```markdown\n# Title\n\nBody text\n")
     assert "<h1>" in h and "<pre>" not in h
 

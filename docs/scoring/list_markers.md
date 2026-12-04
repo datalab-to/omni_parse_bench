@@ -104,4 +104,4 @@ The why reads `item <n> '<text>' is a bullet list item, not numbered`, `... is m
 
 ## See also
 
-[format.md](format.md), [code_block.md](code_block.md).
+[format.md](format.md).

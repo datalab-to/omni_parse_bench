@@ -260,13 +260,6 @@ def list_markers(label, mark, rule, items, out, **kw) -> Case:
                    lambda: _v(format_structure.list_markers(t, views.html(out))), **kw)
 
 
-def code_block(label, mark, rule, first, last, lo, hi, out, **kw) -> Case:
-    """`code_block`: the code's first and last lines and its bounds on the line count."""
-    t = format_structure.CodeBlock(first, last, lo, hi)
-    return verdict(label, mark, rule, f"{code(first)} to {code(last)}, {lo} to {hi} lines", out,
-                   lambda: _v(format_structure.code_block(t, views.html(out))), **kw)
-
-
 PLACE = ((0.2, 0.2, 0.6, 0.25),)
 
 

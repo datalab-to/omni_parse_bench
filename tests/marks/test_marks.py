@@ -271,3 +271,11 @@ def test_any_mark_is_evidence_for_an_absent_inserted_test():
         assert marks.check(marks.read(html), "the ", "total", " due", (), ("inserted",))[0]
     ok, why = marks.check(marks.read("<p>the total due</p>"), "the ", "total", " due", (), ("inserted",))
     assert not ok and "no marks at all" in why
+
+
+@pytest.mark.parametrize("kind", ["bold", "italic", "underline", "strike", "sup", "sub", "inserted"])
+def test_code_is_evidence_for_an_absent_code_test_only(kind):
+    page = marks.read("<p>the total due</p><pre>x = 1</pre>")
+    assert marks.check(page, "the ", "total", " due", (), (kind,))[0] is False   # no mark of that kind
+    assert marks.check(page, "the ", "total", " due", (), ("code",))[0] is True
+    assert not page.emitted and not page.written and not page.marked and page.anything

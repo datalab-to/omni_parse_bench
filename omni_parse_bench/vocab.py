@@ -31,7 +31,6 @@ READS = {
     "empty_cell_ratio": "html",
     "no_block_in_cell": "html",
     "list_markers": "html",
-    "code_block": "html",
 }
 
 # test type -> the capability it measures. The headline is the mean of the families' scores (each
@@ -41,7 +40,7 @@ FAMILIES = {
     "no_excess_repeats": "text", "table_cell": "tables", "max_tables": "tables",
     "empty_cell_ratio": "tables", "no_block_in_cell": "tables",
     "layout_kind": "layout", "layout_absent": "layout",
-    "format": "format", "list_markers": "format", "code_block": "format",
+    "format": "format", "list_markers": "format",
 }
 # The families in the order a summary lists them, so two runs' summaries read alike.
 FAMILY_ORDER = tuple(dict.fromkeys(FAMILIES.values()))
