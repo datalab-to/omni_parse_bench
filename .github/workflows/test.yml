@@ -12,18 +12,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The full suite once, on one Python, across all runner cores (pytest-xdist).
   test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --extra dev
+      - run: uv run ruff check omni_parse_bench tests
+      - name: pytest
+        run: uv run pytest -q -n auto
+  # The other supported Pythons (requires-python >= 3.12) get a smoke run of the package, scorer and harness
+  # tests, which catches a version-specific break without paying for the full suite three times.
+  smoke:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13", "3.14"]
+        python-version: ["3.12", "3.14"]
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --extra dev
-      - run: uv run ruff check omni_parse_bench tests
-      - name: pytest
-        run: uv run pytest -q
+      - name: pytest (smoke)
+        run: uv run pytest -q -n auto tests/package tests/scorers tests/harness
