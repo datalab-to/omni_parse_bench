@@ -9,6 +9,16 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
+## [Unreleased]
+
+### Score impact
+
+- No verdict changes: the window search returns the same windows, with the same costs and cell bounds, in the same order; only the work to find them changes. Graded both ways on 130 pages of 0.3k to 105k characters with dense `present`, `order` and `table_cell` tests (each page as written and with random edits): all 61,560 verdicts and all 1,084,442 window lists are the same.
+
+### Changed
+
+- The window search reads a long cell group (2,000 cells or more) only where a match can be (`chain.search._anchor_slices`): it takes k + 1 runs of plain letters from the gold (anchors), finds where each could match at no cost, and searches only the ranges around those places. An edit budget of k leaves at least one anchor untouched, so no window is lost. A group whose ranges cover more than half of it, or a gold with too few anchors, is searched whole as before; so is a group where two equal windows leave the choice to the order they are found (`_ties`). On 85 of those pages graded at the default settings, grading took 2.7 times less time overall, and 4.4 times less on pages over 20k characters.
+
 ## [1.10.4] - 2026-12-04
 
 ### Score impact
