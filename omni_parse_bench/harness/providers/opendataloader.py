@@ -29,6 +29,9 @@ LABELS = {
     "image": "figure", "header": "page_furniture", "footer": "page_furniture", "form field": "form",
 }
 CONTAINERS = frozenset({"text block"})
+HYBRID_MODES = ("off", "auto", "full")
+# The vendor's one hybrid backend (`--hybrid docling-fast`: docling-serve, run locally).
+HYBRID_BACKEND = "docling-fast"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -59,6 +62,21 @@ class OpenDataLoader(Parser):
                               (LABELS), boxes divided by the page's size and flipped to start at the top
                               left. A text block is read as its children, a header or footer as one block.
 
+    With `hybrid: auto` or `full` it is the vendor's hybrid mode (`--hybrid docling-fast --hybrid-mode ...`,
+    https://opendataloader.org/docs/hybrid-mode): the Java engine sends pages to a Docling-based backend
+    at `base_url` (providers/serve/opendataloader-hybrid, CPU) for OCR, tables and layout, and builds the
+    html and JSON from its answer. `full` skips the engine's triage and sends every page (the vendor's
+    most accurate and slowest setting); `auto` lets the triage choose. The vendor's fallback to the Java
+    engine on a backend error is left off (`hybrid_fallback`), so a down backend fails the page instead
+    of passing for a hybrid row. The backend's own options (`--force-ocr`, `--enrich-formula`, its OCR
+    engine) are server flags, set where it starts; the client sends none of them:
+
+        docker build -t opb-opendataloader-hybrid \\
+            omni_parse_bench/harness/providers/serve/opendataloader-hybrid
+        docker run -p 5002:5002 opb-opendataloader-hybrid
+        opb run --config config.yaml --set system.opendataloader.hybrid=full \\
+            --set system.opendataloader.base_url=http://localhost:5002
+
     Differences from the vendor:
 
       - page headers and footers are kept (`furniture`, its `--include-header-footer`; the engine leaves them
@@ -72,11 +90,27 @@ class OpenDataLoader(Parser):
     """
 
     furniture: bool = dataclasses.field(default=True, metadata={"help": "keep page headers and footers"})
+    hybrid: str = dataclasses.field(default="off", metadata={
+        "help": "the vendor's hybrid backend (`--hybrid docling-fast`): off (the Java engine alone), auto "
+                "(its triage sends the complex pages to the backend) or full (every page goes to the "
+                "backend, its most accurate and slowest setting)"})
+    base_url: str = dataclasses.field(default="http://localhost:5002", metadata={
+        "help": "the hybrid backend's address (serve/opendataloader-hybrid), used when hybrid is not off"})
+
+    def __post_init__(self) -> None:
+        if self.hybrid not in HYBRID_MODES:
+            raise ValueError(f"hybrid is one of {', '.join(HYBRID_MODES)}, not {self.hybrid!r}")
 
     name: ClassVar[str] = "opendataloader"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
     # One JVM per page runs in a killable subprocess group; a few separate pages can run at once.
     workers: ClassVar[int] = min(4, os.cpu_count() or 1)
+
+    @property
+    def provider(self) -> str:
+        """One adapter, three rows: the Java engine alone, and its hybrid modes, are filed apart."""
+        if self.hybrid == "off": return self.name
+        return f"{self.name}-hybrid" + ("" if self.hybrid == "full" else f"-{self.hybrid}")
 
     def requests(self, wants: frozenset[str]) -> list[contract.Request]:
         return requests(wants, self)
@@ -93,6 +127,9 @@ def requests(wants: frozenset[str], config: OpenDataLoader) -> list[contract.Req
     if not wants: return []
     sent = {"package": PACKAGE, "format": "json,html", "image_output": "off",
             "include_header_footer": config.furniture, "mode": "default (Java engine, no hybrid)"}
+    if config.hybrid != "off":
+        sent["mode"] = f"hybrid {config.hybrid} (Java engine and the {HYBRID_BACKEND} backend)"
+        sent["settings"] = {"hybrid": HYBRID_BACKEND, "hybrid_mode": config.hybrid}
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
@@ -116,10 +153,14 @@ try:
             src = Path(tmp) / "page.pdf"
             size = as_pdf(Path(sys.argv[1]), src)
             out = Path(tmp) / "out"
+            extra = {}
+            if "settings" in sent:
+                extra = {"hybrid": sent["settings"]["hybrid"], "hybrid_mode": sent["settings"]["hybrid_mode"],
+                         "hybrid_url": sys.argv[4]}
             opendataloader_pdf.convert(
                 input_path=str(src), output_dir=str(out), format=sent["format"],
                 image_output=sent["image_output"], include_header_footer=sent["include_header_footer"],
-                quiet=True, timeout=float(sys.argv[3]))
+                quiet=True, timeout=float(sys.argv[3]), **extra)
             data = json.loads((out / "page.json").read_text(encoding="utf-8"))
             html = (out / "page.html").read_text(encoding="utf-8")
 except (ModuleNotFoundError, importlib.metadata.PackageNotFoundError) as exc:
@@ -132,7 +173,8 @@ except FileNotFoundError as exc:
         sys.exit(3)
     raise
 print(json.dumps({"json": data, "html": html, "size": size, "version": version}))'''
-    out = run_python(script, [str(page), json.dumps(request.sent), str(timeout)], deadline, "page conversion")
+    out = run_python(script, [str(page), json.dumps(request.sent), str(timeout),
+                                 config.base_url if config else ""], deadline, "page conversion")
     if out.returncode:
         try:
             result = json.loads(out.stdout)

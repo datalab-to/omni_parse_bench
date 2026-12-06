@@ -9,6 +9,16 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
+## [1.10.5] - 2026-12-06
+
+### Score impact
+
+- No verdict changes; this is a harness option. No scorer code changed, so every 1.10.4 score stands.
+
+### Added
+
+- OpenDataLoader's hybrid mode: `hybrid: off | auto | full` (default `off`, which leaves the `opendataloader` row as it was) sends pages to the vendor's CPU Docling backend. `full`, its most accurate and slowest setting, is the `opendataloader-hybrid` row. `base_url` names the backend; `providers/serve/opendataloader-hybrid` runs it; the `opendataloader-hybrid` extra installs it without Docker.
+
 ## [1.10.4] - 2026-12-04
 
 ### Score impact
