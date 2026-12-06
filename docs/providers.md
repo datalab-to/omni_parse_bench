@@ -261,6 +261,7 @@ that is missing stops a run before any call and says which `export` to type.
 | `pdf-inspector` | the local pdf-inspector package: its text mode, or with `ocr` its PP-OCRv6 Small mode | html | kept: it filters page numbers only | none |
 | `pymupdf4llm` (+ `-ocr`) | the local `pymupdf4llm` 2.1 package (AGPL-3.0), text layer plus a layout model | html, blocks | kept (`header=True, footer=True`) | none |
 | `opendataloader` | OpenDataLoader PDF 2.5.24, local Java engine (Apache-2.0) | html, blocks | kept (`include_header_footer`) | none |
+| `opendataloader-hybrid` | the same, `hybrid=full`: every page goes to its CPU Docling backend | html, blocks | kept (`include_header_footer`) | none |
 | `liteparse` | the local LiteParse package: its text-layer mode, or with `ocr` its Tesseract mode or (`ocr_backend=ocria-nano`) its ocria-nano mode | html, blocks | kept (`keep_headers_footers`) | none |
 
 A vendor's tiers are runs of their own, one config each (or one config and `--set`), with the same pages:
@@ -416,6 +417,26 @@ Per vendor:
   `SystemTimeout` and kills the JVM child too. Needs `pip install 'omni-parse-bench[opendataloader]'` and
   Java 11 or later.
   Full public run: 2,937/2,937 pages; 0 failures; no OCR (8 first-pass timeouts succeeded on retry).
+- opendataloader-hybrid: the same adapter with `hybrid: full`, the vendor's hybrid mode
+  ([docs](https://opendataloader.org/docs/hybrid-mode); the vendor says "Maximum accuracy priority" is hybrid and
+  `full` skips the engine's triage and sends every page to the backend, its most accurate and slowest setting).
+  The Java engine calls the vendor's own `docling-fast` backend (`opendataloader-pdf-hybrid`, a Docling server
+  on the CPU) at `base_url` (default `http://localhost:5002`) with `--hybrid docling-fast --hybrid-mode full`,
+  and writes the html and JSON from its answer, so scans and image pages get OCR (EasyOCR, the server's
+  default) and tables come from Docling's table model. `hybrid: auto` (the vendor's default mode, triage decides
+  per page) is a third row, `opendataloader-hybrid-auto`; `hybrid: off` is the row above, unchanged. The
+  vendor's fallback to the Java engine on a backend error is left off, so a down backend fails the page. The
+  backend's own flags (`--force-ocr`, `--enrich-formula`, the OCR engine) are server settings, not client
+  options; `serve/opendataloader-hybrid` runs it at its defaults (`FORCE_OCR=1` and `EXTRA_ARGS` change them).
+  Settings and mode are recorded in the request (`hybrid`, `hybrid_mode`). No GPU is needed:
+
+      docker build -t opb-opendataloader-hybrid omni_parse_bench/harness/providers/serve/opendataloader-hybrid
+      docker run -p 5002:5002 opb-opendataloader-hybrid
+      opb run --config config.yaml --set system.opendataloader.hybrid=full \
+          --set system.opendataloader.base_url=http://localhost:5002
+
+  Without Docker, `pip install 'opendataloader-pdf[hybrid]==2.5.24'` and run `opendataloader-pdf-hybrid
+  --device cpu` (Docker pins `docling==2.153.0`). The vendor's server has no authentication.
 - liteparse: LiteParse 2.21.1 (run-llama/liteparse, Apache-2.0; no model weights), run locally on the CPU, as
   three rows. `liteparse` ("LiteParse") reads the PDF's text layer alone (`ocr_enabled=False`), so a page with
   no text layer is empty. `liteparse-tesseract` ("LiteParse (Tesseract)", `ocr: true`) is the package's OCR

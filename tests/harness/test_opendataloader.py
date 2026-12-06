@@ -257,3 +257,49 @@ def convert(**kwargs):
         odl.call(pdf, request, timeout=0.35)
     time.sleep(1)
     assert not marker.exists()
+
+
+def test_hybrid_is_off_by_default_and_the_request_is_unchanged():
+    cfg = odl.OpenDataLoader()
+    assert cfg.hybrid == "off" and cfg.provider == "opendataloader"
+    (r,) = cfg.requests(frozenset({"html", "blocks"}))
+    assert r.sent == {"package": odl.PACKAGE, "format": "json,html", "image_output": "off",
+                      "include_header_footer": True, "mode": "default (Java engine, no hybrid)"}
+
+
+@pytest.mark.parametrize("hybrid, provider", [("full", "opendataloader-hybrid"),
+                                              ("auto", "opendataloader-hybrid-auto")])
+def test_hybrid_modes_are_recorded_in_the_mode_the_settings_and_the_row(hybrid, provider):
+    cfg = odl.OpenDataLoader(hybrid=hybrid)
+    assert cfg.provider == provider
+    (r,) = cfg.requests(frozenset({"html"}))
+    assert r.sent["settings"] == {"hybrid": "docling-fast", "hybrid_mode": hybrid}
+    assert r.sent["mode"].startswith(f"hybrid {hybrid} ")
+    assert "base_url" not in json.dumps(r.sent)
+
+
+def test_an_unknown_hybrid_mode_is_refused():
+    with pytest.raises(ValueError, match="hybrid is one of"):
+        odl.OpenDataLoader(hybrid="fast")
+
+
+def test_hybrid_request_reaches_the_vendor_with_its_flags_and_no_fallback(tmp_path, monkeypatch):
+    _child_env(monkeypatch, tmp_path)
+    _fake_vendor(tmp_path, '''
+import json
+from pathlib import Path
+def convert(input_path, output_dir, **kwargs):
+    out = Path(output_dir); out.mkdir(parents=True)
+    (out / "page.json").write_text(json.dumps({"kids": [], "kwargs": kwargs}))
+    (out / "page.html").write_text("<html><body></body></html>")
+''')
+    pdf = tmp_path / "page.pdf"
+    _blank_pdf(pdf)
+    cfg = odl.OpenDataLoader(hybrid="full", base_url="http://backend:5002")
+    (request,) = cfg.requests(frozenset({"html"}))
+    kwargs = odl.call(pdf, request, timeout=10, config=cfg).raw["json"]["kwargs"]
+    assert kwargs["hybrid"] == "docling-fast" and kwargs["hybrid_mode"] == "full"
+    assert kwargs["hybrid_url"] == "http://backend:5002" and "hybrid_fallback" not in kwargs
+    (off,) = odl.OpenDataLoader().requests(frozenset({"html"}))
+    plain = odl.call(pdf, off, timeout=10, config=odl.OpenDataLoader()).raw["json"]["kwargs"]
+    assert not any(k.startswith("hybrid") for k in plain)
