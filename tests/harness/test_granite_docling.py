@@ -189,6 +189,34 @@ def test_the_server_renders_a_pdfs_first_page_at_the_settings_dpi(monkeypatch, t
     assert url.startswith("data:image/png;base64,") and image.size == (144, 72)
 
 
+def test_the_server_renders_one_page_at_a_time_so_threads_can_share_pdfium(tmp_path):
+    pdfium = pytest.importorskip("pypdfium2")
+    from concurrent.futures import ThreadPoolExecutor
+
+    server = _server()
+    doc = pdfium.PdfDocument.new()
+    doc.new_page(72, 36)
+    doc.save(pdf := tmp_path / "p.pdf")
+    data = pdf.read_bytes()
+    held = []
+
+    class Spy:
+        """The server's lock, noting whether it is held when a page is opened."""
+        def __init__(self, lock):
+            self.lock = lock
+        def __enter__(self):
+            self.lock.acquire()
+            held.append(True)
+        def __exit__(self, *exc):
+            self.lock.release()
+
+    server.RENDER = Spy(server.RENDER)
+    with ThreadPoolExecutor(8) as pool:
+        images = list(pool.map(lambda _: server.render(data, 144), range(8)))
+    assert len(images) == 8 and all(i.size == (144, 72) for i in images)
+    assert len(held) == 8  # every render took the lock
+
+
 def test_the_server_refuses_settings_it_does_not_take():
     server = _server()
     with pytest.raises(ValueError, match="settings must name exactly"):
