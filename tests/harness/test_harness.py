@@ -343,6 +343,27 @@ def test_an_llm_reply_cut_off_every_time_is_asked_for_attempts_times_only(tmp_pa
     assert r["output"] is None and r["cost"]["attempts"] == 1
 
 
+def test_an_llm_reply_that_is_not_json_fails_the_page_not_the_run(tmp_path, monkeypatch):
+    import json
+
+    (pdf := tmp_path / "p.pdf").write_bytes(b"%PDF")
+
+    class Completions:
+        def create(self, **kwargs):
+            raise json.JSONDecodeError("Expecting value", "\n" * 10, 10)
+
+    class Client:
+        def __init__(self, **kwargs):
+            self.chat = types.SimpleNamespace(completions=Completions())
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+    monkeypatch.setattr(llm.openai, "OpenAI", Client)
+    monkeypatch.setattr(llm, "image", lambda p: b"png")
+    r = core.predict(harness.system("org/model"), harness.Input(pdf, frozenset({"html"})))
+    assert r["output"] is None and r["error"]["type"] == "SystemUnreachable", r
+    assert "the reply wasn't JSON" in r["error"]["message"]
+
+
 def test_a_request_timeout_never_outlasts_the_budget():
     from omni_parse_bench.harness import budget
 

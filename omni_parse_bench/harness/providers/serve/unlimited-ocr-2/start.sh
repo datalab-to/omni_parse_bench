@@ -13,8 +13,26 @@ export SGLANG_UOCR_SHM_WRAP_MODEL_DATA=1 SGLANG_UOCR_SHM_WRAP_MIN_MB=1 SGLANG_VL
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 # Note: the card's flags but its `--tokenizer-backend fastokens`: fastokens 0.3.2 can't load this tokenizer
 # ("unsupported pre-tokenizer type: Metaspace"), and the default backend tokenizes the same, more slowly.
+# Note: the tokenizer, loaded as the plain fast tokenizer its tokenizer.json describes. The weights' tokenizer_config.json
+# says LlamaTokenizerFast, and transformers 5 can rebuild that class's decoder in place of the ByteLevel one in
+# tokenizer.json, so every reply came back as raw byte-level tokens ("Ġ" for a space, "Ċ" for a newline) and
+# scored about 0.06. The copy below (everything but the weights, at the pinned revision) names PreTrainedTokenizerFast,
+# which keeps tokenizer.json as it is, as the vendor's own processor loads it.
+TOK="${HF_HOME:-/root/.cache/huggingface}/uocr2-tokenizer-${REVISION:0:7}"
+/venv/bin/python - "$WEIGHTS" "$REVISION" "$TOK" <<'PY'
+import json, sys
+from huggingface_hub import snapshot_download
+
+weights, revision, out = sys.argv[1:]
+snapshot_download(weights, revision=revision, local_dir=out,
+                  ignore_patterns=["*.safetensors", "*.bin", "*.pt", "*.pth", "wheel/*", "*.whl"])
+path = out + "/tokenizer_config.json"
+config = json.load(open(path))
+config["tokenizer_class"] = "PreTrainedTokenizerFast"
+json.dump(config, open(path, "w"), indent=2, ensure_ascii=False)
+PY
 /venv/bin/python -m sglang.launch_server --model-path "$WEIGHTS" --revision "$REVISION" \
-    --served-model-name baidu/Unlimited-OCR-2 --chat-template unlimited-ocr \
+    --tokenizer-path "$TOK" --served-model-name baidu/Unlimited-OCR-2 --chat-template unlimited-ocr \
     --tokenizer-worker-num 8 --mem-fraction-static 0.7 \
     --max-running-requests 64 --max-prefill-tokens 2048 --enable-custom-logit-processor \
     --enable-streaming-session --allow-auto-truncate --disable-radix-cache --mm-preprocess-cache-size-mb 0 \

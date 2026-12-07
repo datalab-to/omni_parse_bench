@@ -13,6 +13,8 @@ if [ "$WEIGHTS" != tencent/HunyuanOCR ] || [ "$REVISION" != 47644ecc4fc854efa4f5
     exit 1
 fi
 export WEIGHTS REVISION
+# Note: vLLM's kernels compile with ninja from the venv, and a binary called by path does not put its venv on PATH.
+export PATH="/venv/bin:$PATH"
 W="${HF_HOME:-/root/.cache/huggingface}/hunyuan-${REVISION:0:8}"
 if [ ! -f "$W/.ready" ]; then
     /venv/bin/hf download "$WEIGHTS" --revision "$REVISION" \

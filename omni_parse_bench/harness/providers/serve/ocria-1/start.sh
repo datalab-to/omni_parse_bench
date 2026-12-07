@@ -25,6 +25,21 @@ ENC=()
 # --- end encoder attention
 # Note: the card's --served-model-name is ocria-1; here it is `<weights>@<revision>`, as every vLLM-alone folder
 # serves it, so opb reads what answered off /v1/models.
-exec /opt/vllm-python -m vllm.entrypoints.cli.main serve "$WEIGHTS" --revision "$REVISION" \
+# Note: the card's layout boxes (boxes.sh, on $BOXES_PORT) run beside vLLM in the same container, for the adapter's
+# `layout` option; they hold a second copy of the model (about 10 GB), so vLLM takes a smaller share of the GPU.
+# BOXES=0 serves vLLM alone, with its default share.
+MEM=()
+if [ "${BOXES:-1}" != 0 ]; then
+    bash "$(dirname "$0")/boxes.sh" &
+    BOXES_PID=$!
+    # Note: the box server loads its models before it listens, so vLLM starts (and the server reports up) only once
+    # the boxes answer; a page never reaches a box server still loading.
+    until curl -sf "http://127.0.0.1:${BOXES_PORT:-8100}/health" > /dev/null; do
+        kill -0 "$BOXES_PID" 2>/dev/null || { echo "the box server exited" >&2; exit 1; }
+        sleep 5
+    done
+    MEM=(--gpu-memory-utilization 0.75)
+fi
+exec /opt/vllm-python -m vllm.entrypoints.cli.main serve "$WEIGHTS" --revision "$REVISION" "${MEM[@]}" \
     --served-model-name "$WEIGHTS@$REVISION" --max-model-len 32768 \
     --limit-mm-per-prompt '{"image": 1}' "${ENC[@]}" --host 0.0.0.0 --port "${PORT:-8001}"

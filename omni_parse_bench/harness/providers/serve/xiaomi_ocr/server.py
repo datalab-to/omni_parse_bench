@@ -33,9 +33,8 @@ def parse(png: bytes, s: dict) -> dict:
     completion = r.json()
     choice = completion["choices"][0]
     text = (choice["message"]["content"] or "").strip()
-    if not text:
-        raise ValueError("empty model response")
-    return {"text": finalize_document(text), "finish_reason": choice.get("finish_reason"),
+    # Note: an empty reply is a blank page, a valid answer, so it is returned as "" rather than refused.
+    return {"text": finalize_document(text) if text else "", "finish_reason": choice.get("finish_reason"),
             "completion": completion}
 
 

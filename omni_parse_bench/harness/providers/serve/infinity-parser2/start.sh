@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vLLM serves $WEIGHTS on 8000 with the model card's flags (Pro across two GPUs, Flash on one); server.py
+# vLLM serves $WEIGHTS on 8000 with the model card's flags (Pro split across the GPUs it is given, Flash on one); server.py
 # answers on $PORT once vLLM is up. Either exiting stops the container.
 set -euo pipefail
 # Note: WEIGHTS picks the model (Pro, the published one, by default) and REVISION its checkpoint; the defaults are
@@ -8,7 +8,10 @@ set -euo pipefail
 : "${WEIGHTS:=infly/Infinity-Parser2-Pro}"
 case "$WEIGHTS" in
     infly/Infinity-Parser2-Pro) : "${REVISION:=b27d470100514329fc6439aada8f16ccea5f9e2a}"
-        SPLIT=(--tensor-parallel-size 2 --mm-encoder-tp-mode data) ;;
+        # Note: the model card splits Pro over two 80 GB GPUs; its 70 GB of weights fit one larger GPU, so it is
+        # split over as many GPUs as the container sees (one on a B200).
+        GPUS=$(/opt/vllm-python -c 'import torch; print(torch.cuda.device_count())')
+        if [ "${GPUS:-0}" -gt 1 ]; then SPLIT=(--tensor-parallel-size "$GPUS" --mm-encoder-tp-mode data); else SPLIT=(); fi ;;
     infly/Infinity-Parser2-Flash) : "${REVISION:=cfddc4106b0abc4706f05575a164f7dd35d09c46}"; SPLIT=() ;;
     *) echo "WEIGHTS is $WEIGHTS; this server knows infly/Infinity-Parser2-Pro and infly/Infinity-Parser2-Flash" >&2
         exit 1 ;;

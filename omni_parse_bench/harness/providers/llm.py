@@ -311,6 +311,11 @@ def chat(base_url: str, body: dict, deadline: budget.Budget, spent: Sequence[con
         if errors.refused(exc): raise
         raise errors.SystemUnreachable(f"connection failed: {exc}",
                                        cost=contract.Cost.total(list(spent))) from exc
+    except json.JSONDecodeError as exc:
+        # Note: a reply whose body isn't JSON (cut off in transit) is an answer that never came back whole;
+        # the page fails, and a later run with `retry_failed` asks it again.
+        raise errors.SystemUnreachable(f"the reply wasn't JSON: {exc}",
+                                       cost=contract.Cost.total(list(spent))) from exc
 
 
 def image_part(png: bytes) -> dict:
@@ -331,6 +336,12 @@ def content(body: dict) -> str:
         if finish(body) not in ("stop", "length"):
             raise errors.SystemFailed(f"the reply didn't finish: {finish(body)}", status=200)
         return ((body["choices"][0].get("message")) or {}).get("content") or ""
+
+
+def blank(request: contract.Request) -> tuple[dict, dict]:
+    """A blank page's outputs: "" for html and no blocks, for those `request` asks. An empty reply is a blank
+    page, a valid answer, for every model this package serves, as for the models asked through an API."""
+    return {k: v for k, v in (("html", ""), ("blocks", [])) if k in request.outputs}, {}
 
 
 def tokens(bodies: list[dict]) -> contract.Cost:

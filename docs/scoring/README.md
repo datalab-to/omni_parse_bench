@@ -68,8 +68,9 @@ What this means for a reader of scores:
 - **The headline is not the share of all tests passed.** A system that passes only the layout tests has a
   headline of 33.3% but passes 14.8% of the tests. One that passes only the equation tests has a headline of 12.8%
   and passes 20.1% of the tests.
-- **A missing output costs only the tests that read it.** A system with no layout output scores 0 on layout,
-  which is a third of the headline.
+- **A missing output costs only the tests that read it.** The scorer gives a system with no layout output 0 on
+  layout, which is a third of its headline. The leaderboard shows no headline for such a system and lists its text
+  and table scores apart ([leaderboard](../leaderboard.md#no-layout-output-no-headline)).
 - **A failed page costs its tests, nothing more.** A page the system refused or could not answer, or answered in
   the wrong shape, counts with every test failed.
 - **Tests of one document are graded on their own but often fail together** (one misread table fails many cells).

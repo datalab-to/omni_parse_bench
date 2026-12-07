@@ -33,6 +33,13 @@ def _paddle_version() -> str:
 
 _LOCK = threading.Lock()
 _pipeline = None
+# Note: start.sh sets RETIRE_ON_ERROR on a GPU server, which it restarts when it exits: a pipeline that ran
+# out of CUDA memory, or failed three pages in a row, answers HTTP 500 to every page after, so it ends.
+RETIRE = os.environ.get("RETIRE_ON_ERROR") == "1"
+FAILURES_IN_A_ROW = 3
+_MEMORY = ("out of memory", "resourceexhausted", "cuda error", "cudnn error", "cublas")
+_failures = 0
+_retiring = False
 # What it serves, in every reply: the pipeline's models at the commits the image holds (model_pins.py), and
 # the package whose version names the pipeline.
 SERVED = {"weights": ", ".join(f"PaddlePaddle/{name}@{sha}" for name, sha in MODELS.items()),
@@ -65,9 +72,20 @@ class Page(BaseModel):
     settings: Settings
 
 
+def _failed(exc: Exception) -> None:
+    """Counts a failed page (the caller holds _LOCK); a retired server answers 503 and exits shortly after."""
+    global _failures, _retiring
+    _failures += 1
+    memory = any(word in f"{type(exc).__name__} {exc}".lower() for word in _MEMORY)
+    if RETIRE and (memory or _failures >= FAILURES_IN_A_ROW) and not _retiring:
+        _retiring = True
+        print(f"retiring this server after {_failures} failed page(s): {str(exc)[:200]}", flush=True)
+        threading.Timer(2.0, os._exit, [75]).start()
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"ready": _pipeline is not None}
+    return {"ready": _pipeline is not None and not _retiring}
 
 
 @app.get("/served")
@@ -90,8 +108,11 @@ def parse(page: Page, authorization: str | None = Header(default=None)) -> dict:
                         its markdown ("furniture" off: the pipeline's default, which leaves out the labels
                         its `markdown_ignore_labels` names), and "vendor": the package versions
     """
+    global _failures
     if KEY and authorization != f"Bearer {KEY}":
         raise HTTPException(401, "a bearer token (OPB_ENDPOINT_KEY) is needed")
+    if _retiring:
+        raise HTTPException(503, "this server is restarting")
     # Note: the markdown drops number, footnote, header, header_image, footer, footer_image and aside_text by
     # default (PaddleOCR's `markdown_ignore_labels`); with `furniture` on, none is dropped, so the page's
     # headers and footers are kept.
@@ -100,7 +121,12 @@ def parse(page: Page, authorization: str | None = Header(default=None)) -> dict:
         f.write(base64.b64decode(page.page))
         f.flush()
         with _LOCK:
-            res = next(iter(_pipeline.predict(f.name, **ignore)))
+            try:
+                res = next(iter(_pipeline.predict(f.name, **ignore)))
+            except Exception as exc:
+                _failed(exc)
+                raise
+            _failures = 0
     out = res.json["res"]
     # Note: the pipeline turns a page upright (its document orientation classifier) before it reads it; its
     # boxes are on that upright page, and "angle" says how far it was turned (-1 when it was not classified).

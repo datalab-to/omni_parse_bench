@@ -778,3 +778,41 @@ def test_the_monkeyocr_server_flattens_image_and_table_blocks_into_their_parts()
         {"type": "table_body", "bbox": [0, 3, 3, 4], "content": "<table/>"},
         {"type": "image_body", "bbox": [5, 5, 6, 6], "content": ""},
     ]
+
+
+def test_paddleocr_vl_16_is_the_default_and_its_request_is_unchanged():
+    from omni_parse_bench.harness.providers import paddleocr_vl
+
+    config = paddleocr_vl.PaddleOcrVl()
+    assert config.served == {"weights": "PaddlePaddle/PaddleOCR-VL-1.6",
+                             "revision": "c5630abae1d940eafe0697512a0325494b02ab42"}
+    sent = config.requests(frozenset({"html"}))[0].sent
+    assert sent["weights"] == paddleocr_vl.WEIGHTS
+    assert (sent["pipeline"], sent["layout"]) == ("PaddleOCRVL v1.6 (paddleocr 3.7.0)", "PP-DocLayoutV3")
+    assert "use_layout_deform" not in sent
+
+
+def test_paddleocr_vl_18_is_chosen_by_its_served_weights():
+    """1.8 runs in paddleocr 3.8.0's pipeline v1.8 with PP-DocLayoutV4, and its request says so."""
+    from omni_parse_bench.harness import http
+    from omni_parse_bench.harness.providers import paddleocr_vl
+
+    served = {"weights": "PaddlePaddle/PaddleOCR-VL-1.8",
+              "revision": "ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f"}
+    config = paddleocr_vl.PaddleOcrVl(served=served)
+    (request,) = config.requests(frozenset({"html", "blocks"}))
+    sent = request.sent
+    assert sent["weights"] == f"PaddlePaddle/PaddleOCR-VL-1.8@{served['revision']}"
+    assert sent["pipeline"] == "PaddleOCRVL v1.8 (paddleocr 3.8.0)"
+    assert (sent["layout"], sent["use_layout_deform"], sent["markdown_ignore_labels"]) == (
+        "PP-DocLayoutV4", True, [])
+    assert sent["settings"] == http.settings(config) == {"dpi": 144}
+    assert request.outputs == frozenset({"html", "blocks"})
+
+
+def test_paddleocr_vl_refuses_weights_its_server_does_not_know():
+    from omni_parse_bench.harness.providers import paddleocr_vl
+
+    config = paddleocr_vl.PaddleOcrVl(served={"weights": "org/other", "revision": "main"})
+    with pytest.raises(ValueError, match="org/other"):
+        config.requests(frozenset({"html"}))
