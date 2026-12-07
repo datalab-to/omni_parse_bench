@@ -6,6 +6,7 @@ import pytest
 from omni_parse_bench.harness import contract
 from omni_parse_bench.harness.providers import (
     dots,
+    granite_docling,
     infinity,
     lighton,
     nanonets,
@@ -18,6 +19,7 @@ EMPTY = {"choices": [{"finish_reason": "stop", "message": {"content": ""}}]}
 
 RAWS = [
     (lighton, {"completion": EMPTY, "text": "  "}),
+    (granite_docling, {"completion": EMPTY, "doclang": "<doclang></doclang>", "blank": True}),
     (infinity, {"completion": EMPTY}),
     (dots, {"markdown": ""}),
     (nanonets, EMPTY),

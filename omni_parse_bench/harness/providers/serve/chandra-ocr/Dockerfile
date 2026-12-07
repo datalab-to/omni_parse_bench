@@ -8,7 +8,7 @@
 #
 # The weights download when it starts, into HF_HOME; mount a cache there to keep them. Set
 # OPB_ENDPOINT_KEY (docker run -e) to require it as a bearer token, as opb sends it.
-FROM vllm/vllm-openai:v0.17.0@sha256:2296a2a7e1ce1dc59c6577ba5900f4e9910b76c4a0cb134833a8137f92404dfa
+FROM vllm/vllm-openai:v0.33.0@sha256:d825baf9ce4b1b6bfc5ecc7b79880c7e6748c65a72d697ce3d47607aafa84c6e
 
 RUN apt-get update && apt-get install -y --no-install-recommends git curl && rm -rf /var/lib/apt/lists/*
 RUN ln -s "$(python3 -c 'import os, sys, vllm; print(os.path.realpath(sys.executable))')" /opt/vllm-python
@@ -17,6 +17,8 @@ RUN /opt/vllm-python -m pip install --no-cache-dir uv && /opt/vllm-python -m uv 
     && /opt/vllm-python -m uv pip install --python /opt/chandra/bin/python --no-cache httpx==0.28.1 \
         'chandra-ocr @ git+https://github.com/datalab-to/chandra@d4f7467435aa4137d9539f000ddf0b7ced3eb43f'
 
+# Note: vLLM 0.33.0, not the 0.17 and 0.20 builds: on B200 GPUs those degenerated into "!!!!" replies after a few
+# hundred pages. start.sh restarts vLLM when server.py reports that.
 ENV PORT=8001
 COPY server.py start.sh /srv/
 EXPOSE 8001

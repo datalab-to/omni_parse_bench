@@ -363,9 +363,10 @@ def _changed(config):
     return dataclasses.replace(config, **new)
 
 
-@pytest.mark.parametrize("name", ["chandra_ocr", "deepseek_ocr", "dots", "hunyuan", "infinity", "lighton",
-                                  "nemotron_parse", "olmocr", "ovisocr", "ovisocr2", "ovisocr3",
-                                  "paddleocr_vl", "surya_ocr", "surya_ocr25", "unlimited", "unlimited_ocr2"])
+@pytest.mark.parametrize("name", ["chandra_ocr", "deepseek_ocr", "dots", "granite_docling", "hunyuan",
+                                  "infinity", "lighton", "nemotron_parse", "olmocr", "ovisocr", "ovisocr2",
+                                  "ovisocr3", "paddleocr_vl", "surya_ocr", "surya_ocr25", "unlimited",
+                                  "unlimited_ocr2"])
 def test_a_server_gets_every_setting_from_the_config(name, tmp_path, monkeypatch):
     """The server holds no setting of its own: the adapter sends its options, so an option changes it,
     and the request records it, so the run is named for it."""
@@ -408,11 +409,11 @@ def test_nanonets_asks_vllm_with_its_config(tmp_path, monkeypatch):
     assert got["extra_body"] == {"repetition_penalty": config.repetition_penalty}
 
 
-@pytest.mark.parametrize("provider", ["chandra-ocr", "deepseek-ocr", "dots-mocr", "glm-ocr", "hunyuan-ocr",
-                                      "infinity-parser2", "lightonocr", "mineru", "monkeyocr",
-                                      "nanonets-ocr", "nemotron-parse", "ocria-1", "olmocr", "ovisocr",
-                                      "ovisocr2", "ovisocr3", "paddleocr-vl", "surya-ocr", "surya-ocr-2.5",
-                                      "unlimited-ocr", "unlimited-ocr-2"])
+@pytest.mark.parametrize("provider", ["chandra-ocr", "deepseek-ocr", "dots-mocr", "glm-ocr",
+                                      "granite-docling", "hunyuan-ocr", "infinity-parser2", "lightonocr",
+                                      "mineru", "monkeyocr", "nanonets-ocr", "nemotron-parse", "ocria-1",
+                                      "olmocr", "ovisocr", "ovisocr2", "ovisocr3", "paddleocr-vl",
+                                      "surya-ocr", "surya-ocr-2.5", "unlimited-ocr", "unlimited-ocr-2"])
 def test_a_served_model_run_is_named_by_every_option(provider):
     """Every option names the run but the server's address: the same model at another address is the same
     question, and other weights another."""
@@ -816,3 +817,137 @@ def test_paddleocr_vl_refuses_weights_its_server_does_not_know():
     config = paddleocr_vl.PaddleOcrVl(served={"weights": "org/other", "revision": "main"})
     with pytest.raises(ValueError, match="org/other"):
         config.requests(frozenset({"html"}))
+
+
+def _surya_supervision(tmp_path, vllm_body, provider="surya-ocr", **extra):
+    """The provider's start.sh against a stub vLLM (answering only while its `up` file exists), a stub curl
+    and a server.py stand-in that records its pid."""
+    import os
+    import subprocess
+    bins = tmp_path / "bin"
+    bins.mkdir()
+
+    def executable(name, body):
+        (bins / name).write_text("#!/bin/bash\n" + body)
+        (bins / name).chmod(0o755)
+
+    executable("vllm", f'echo x >> "{tmp_path}/starts"\n{vllm_body}')
+    # Note: /health answers 503 while the `degenerate` file exists; /reset is recorded.
+    executable("curl", f'''case "$*" in
+  *POST*/reset*) echo reset >> "{tmp_path}/resets"; exit 0;;
+  *-w*/health*) if [ -e "{tmp_path}/degenerate" ]; then printf 503; else printf 200; fi; exit 0;;
+esac
+[ -e "{tmp_path}/up" ]
+''')
+    executable("server", f'echo $$ > "{tmp_path}/server.pid"\nexec sleep 60\n')
+    script = Path(harness.__file__).parent / "providers" / "serve" / provider / "start.sh"
+    env = dict(os.environ, PATH=f"{bins}:{os.environ['PATH']}", VLLM_PY=str(bins / "vllm"),
+               SERVER_PY=str(bins / "server"), SERVER_SCRIPT="x", PORT="8765",
+               VLLM_LOG=str(tmp_path / "vllm.log"), POLL="0.1", FAILS="2", **{"MAX_RESTARTS": "2", **extra})
+    done = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=60)
+    starts = len((tmp_path / "starts").read_text().split())
+    return done, starts, tmp_path / "server.pid"
+
+
+def test_surya_ocr_restarts_vllm_echoes_its_log_and_stops_the_server_when_it_cannot_recover(tmp_path):
+    done, starts, pid = _surya_supervision(
+        tmp_path, f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n')
+    assert done.returncode == 1
+    assert starts == 3  # the first start plus MAX_RESTARTS
+    assert done.stdout.count("[vllm] boom: CUDA error") >= 3
+    assert "restart 2 of 2" in done.stderr.replace("restarting vllm (2 of 2)", "restart 2 of 2")
+    assert "stopping" in done.stderr
+    import os
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid.read_text()), 0)
+
+
+def test_surya_ocr_restarts_a_vllm_that_stops_answering_while_still_running(tmp_path):
+    done, starts, _ = _surya_supervision(
+        tmp_path, f'if [ "$(wc -l < "{tmp_path}/starts")" -eq 1 ]; then touch "{tmp_path}/up"; sleep 0.5; '
+                  f'rm "{tmp_path}/up"; exec sleep 60; fi\nexit 1\n')
+    assert "failed 2 health checks in a row" in done.stderr
+    assert starts >= 2 and done.returncode == 1
+
+
+def test_chandra_ocr_supervises_vllm_as_surya_ocr_does(tmp_path):
+    done, starts, pid = _surya_supervision(
+        tmp_path, f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n',
+        provider="chandra-ocr")
+    assert done.returncode == 1 and starts == 3
+    assert done.stdout.count("[vllm] boom: CUDA error") >= 3 and "stopping" in done.stderr
+    import os
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid.read_text()), 0)
+
+
+def test_chandra_ocr_restarts_a_vllm_whose_server_reports_degenerate_replies_and_resets_the_server(tmp_path):
+    (tmp_path / "degenerate").touch()
+    done, starts, _ = _surya_supervision(
+        tmp_path, f'touch "{tmp_path}/up"\nexec sleep 60\n', provider="chandra-ocr", MAX_RESTARTS="1")
+    assert "failed 2 health checks in a row" in done.stderr and "restarting vllm (1 of 1)" in done.stderr
+    assert starts == 2 and done.returncode == 1
+    assert (tmp_path / "resets").read_text().split() == ["reset"]  # once: after the restart
+
+
+def _chandra_server(monkeypatch, pages_in_a_row="3"):
+    """chandra-ocr's server.py imported with the vendor package and the HTTP layer stubbed out."""
+    import importlib.metadata
+    import importlib.util
+    import sys
+    import types
+
+    for name, attrs in {
+        "httpx": {"HTTPError": Exception, "TimeoutException": TimeoutError, "HTTPStatusError": Exception,
+                  "post": None},
+        "bs4": {"BeautifulSoup": None},
+        "chandra": {}, "chandra.input": {"load_image": None, "load_pdf_images": None},
+        "chandra.model": {}, "chandra.model.util": {"detect_repeat_token": lambda *a, **k: False,
+                                                    "scale_to_fit": lambda image: image},
+        "chandra.output": {"parse_html": None, "parse_markdown": None},
+        "chandra.prompts": {"PROMPT_MAPPING": {"ocr_layout": "x"}}, "PIL": {}, "PIL.Image": {},
+    }.items():
+        monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(__name__=name, **attrs))
+    sys.modules["PIL"].Image = sys.modules["PIL.Image"]
+    monkeypatch.setattr(importlib.metadata, "distribution",
+                        lambda name: types.SimpleNamespace(read_text=lambda f: "{}"))
+    monkeypatch.setenv("OPB_DEGENERATE_PAGES", pages_in_a_row)
+    path = Path(harness.__file__).parent / "providers" / "serve" / "chandra-ocr" / "server.py"
+    spec = importlib.util.spec_from_file_location("chandra_server_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_chandra_ocr_server_calls_a_reply_of_one_repeated_character_degenerate(monkeypatch):
+    server = _chandra_server(monkeypatch)
+    assert server.degenerate("!" * 12384) and server.degenerate("!" * 190 + "abcdefghij" * 2)
+    assert not server.degenerate("!" * 199) and not server.degenerate("<div>" + "ab" * 300 + "</div>")
+    assert not server.degenerate("")
+
+
+def test_chandra_ocr_server_turns_unhealthy_after_consecutive_degenerate_pages_and_reports_each(monkeypatch):
+    server = _chandra_server(monkeypatch)
+    replies = iter(["!" * 500, "!" * 500, "<div>fine</div>", "!" * 500, "!" * 500, "!" * 500])
+    monkeypatch.setattr(server, "page", lambda *a: types_image())
+    monkeypatch.setattr(server, "ask", lambda *a: {"choices": [{"message": {"content": next(replies)},
+                                                               "finish_reason": "stop"}]})
+    monkeypatch.setattr(server, "blocks", lambda said: [])
+    monkeypatch.setattr(server, "scale_to_fit", lambda image: image)
+    settings = {"temperature": 0.0, "top_p": 0.95, "max_tokens": 10, "dpi": 192, "max_retries": 0}
+    flags, healthy = [], []
+    for _ in range(6):
+        flags.append(server.parse(b"", ".png", settings)["degenerate"])
+        healthy.append(not server.unhealthy())
+    assert flags == [True, True, False, True, True, True]  # reported, and the reply is still returned
+    assert healthy == [True, True, True, True, True, False]  # a good page ends the run of bad ones
+    server.note(False)
+    assert not server.unhealthy()
+
+
+def types_image():
+    class Img:
+        def save(self, buf, format):  # noqa: A002
+            buf.write(b"png")
+
+    return Img()

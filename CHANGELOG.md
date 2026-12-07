@@ -11,9 +11,11 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.10.7] - 2026-12-07
+
 ### Score impact
 
-None. No verdict or score changes: this release changes documentation, a generator script and tests only.
+- No scorer code changed, so every 1.10.6 score stands.
 
 ### Changed
 
@@ -24,6 +26,15 @@ None. No verdict or score changes: this release changes documentation, a generat
 - The counts the docs quote are generated from the dataset by `scripts/doc_counts.py` into `docs/counts.json` and the
   pages' `count` markers, and a test fails when they drift. This corrected the HTML test count in `docs/design.md`
   (13,885, not 13,901).
+
+### Added
+
+- Granite Docling V2 2B (`granite-docling`, `ibm-granite/granite-docling-v2-2b`, Apache-2.0), run as its model card runs it: vLLM with the card's server command, the `<doclang>` prompt at temperature 0.0, and docling-core's own DocLang deserializer and HTML export for the reply. Its blocks are the document items' boxes. `providers/serve/granite-docling` builds the image (a vLLM nightly pinned by commit, CUDA 13 with `cuda-compat-13-0` for hosts whose driver supports CUDA 12 only). An empty reply is a blank page.
+
+### Fixed
+
+- Chandra-OCR 2's server runs on vLLM 0.33.0 (image pinned by digest), and supervises it as Surya-OCR 2's does. On B200 GPUs the older vLLM degenerated after a few hundred pages: every reply became `!!!!...` up to `max_tokens`, and each page was retried seven times. `server.py` now counts pages whose kept reply is one repeated character (over 90% of at least 200 characters); after three in a row (`OPB_DEGENERATE_PAGES`) `/health` answers 503 and `start.sh` restarts vLLM. Such a page is still returned and read as before, and its saved answer carries `"degenerate": true`; scoring is unchanged. `--max_num_batched_tokens` is now spelled `--max-num-batched-tokens`; the other flags are unchanged and were not run against 0.33.0 here.
+- Surya-OCR 2's server supervises vLLM. When vLLM exits, or `/v1/models` fails three times in a row, the end of its log is echoed to the container log (prefixed `[vllm]`) and vLLM starts again; after five restarts the script stops `server.py` and exits 1. A crashed vLLM no longer leaves a server answering HTTP 500 for the rest of a run.
 
 ## [1.10.6] - 2026-12-06
 

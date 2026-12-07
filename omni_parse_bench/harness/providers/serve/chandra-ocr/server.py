@@ -37,6 +37,32 @@ COMMIT = (json.loads(importlib.metadata.distribution("chandra-ocr").read_text("d
           .get("vcs_info", {}).get("commit_id"))
 
 
+# A reply that is one character repeated (as a vLLM gone bad answers "!!!!...") is degenerate: over at least
+# DEGENERATE_MIN characters, DEGENERATE_SHARE of them one character. DEGENERATE_PAGES such pages in a row
+# make /health answer 503, which start.sh reads as a vLLM to restart; a good page ends the run of them.
+DEGENERATE_MIN = 200
+DEGENERATE_SHARE = 0.9
+DEGENERATE_PAGES = int(os.environ.get("OPB_DEGENERATE_PAGES", "3"))
+STREAK = {"pages": 0}
+STREAK_LOCK = threading.Lock()
+
+
+def degenerate(said: str) -> bool:
+    """Whether the reply is one character, over 90% of at least 200 characters."""
+    most = max((said.count(c) for c in set(said)), default=0)
+    return len(said) >= DEGENERATE_MIN and most > DEGENERATE_SHARE * len(said)
+
+
+def note(bad: bool) -> None:
+    """Counts a finished page toward the run of degenerate ones."""
+    with STREAK_LOCK:
+        STREAK["pages"] = STREAK["pages"] + 1 if bad else 0
+
+
+def unhealthy() -> bool:
+    return STREAK["pages"] >= DEGENERATE_PAGES
+
+
 # What it serves, as start.sh started it; in every reply.
 SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVISION")}
 
@@ -110,7 +136,10 @@ def parse(data: bytes, suffix: str, s: dict) -> dict:
         said = text(kept)
         repeat = detect_repeat_token(said) or (len(said) > 50 and detect_repeat_token(said, cut_from_end=50))
         if not repeat and finish(kept) != "length": break
-    return {"completion": kept, "attempts": attempt + 1, "usage": usage,
+    # Note: the reply is kept and read as the package reads it, degenerate or not; the flag only reports it.
+    bad = degenerate(text(kept))
+    note(bad)
+    return {"completion": kept, "attempts": attempt + 1, "usage": usage, "degenerate": bad,
             "blocks": blocks(text(kept)), "vendor": {"chandra-ocr": COMMIT}}
 
 
@@ -129,24 +158,34 @@ class Handler(BaseHTTPRequestHandler):
     concatenated, the blocks are the package's page, but for the names it gives images (a hash of the HTML it
     was given).
 
-        GET  /health    200 once up
+        GET  /health    200 once up; 503 after OPB_DEGENERATE_PAGES (3) pages in a row whose kept reply is
+                        one character repeated (start.sh then restarts vLLM)
+        POST /reset     clears that run of pages (start.sh, after a restart); the bearer token applies
         GET  /served    what it serves: {weights, revision}, as each answer says
         POST /parse     {"page": base64 file, "suffix": ".pdf" or the image's,
                         "settings": {"temperature", "top_p", "max_tokens" (the first attempt's), "dpi",
                         "max_retries"}}
                         -> {"completion": the kept chat completion, "attempts", "usage": summed over
-                        attempts, "blocks": [{"label", "raw": the block's inner HTML as the model wrote it,
+                        attempts, "degenerate": whether the kept reply is one repeated character
+                        (reported only; the reply is read as usual), "blocks": [{"label", "raw": the
+                        block's inner HTML as the model wrote it,
                         "html": parse_html of the block, "markdown": parse_markdown of the block}],
                         "vendor": {"chandra-ocr": its commit}}"""
     def do_GET(self):
         if self.path == "/served": return self._send(200, SERVED)
-        self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
+        if self.path == "/health":
+            bad = unhealthy()
+            return self._send(503 if bad else 200, {"ok": not bad, "degenerate_pages": STREAK["pages"]})
+        self._send(404, {"ok": False})
 
     def do_POST(self):
-        if self.path != "/parse":
+        if self.path not in ("/parse", "/reset"):
             return self._send(404, {"error": f"no route {self.path}"})
         if KEY and self.headers.get("Authorization") != f"Bearer {KEY}":
             return self._send(401, {"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"})
+        if self.path == "/reset":
+            note(False)
+            return self._send(200, {"ok": True})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
