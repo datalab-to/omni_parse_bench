@@ -11,6 +11,16 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.10.9] - 2026-12-07
+
+### Score impact
+
+- None. Only the Granite Docling server changes; no scorer code changed.
+
+### Fixed
+
+- The Granite Docling server (`serve/granite-docling`) no longer crashes when several requests arrive at once: it renders PDF pages one at a time, because pdfium is not thread-safe. Its `start.sh` now watches vLLM as the Chandra OCR server's does: it prints the end of vLLM's log when vLLM exits or stops answering, restarts vLLM up to `MAX_RESTARTS` times, and exits with an error if `server.py` stops. `server.py` runs with Python's fault handler on, so a crash prints a traceback.
+
 ## [1.10.8] - 2026-12-07
 
 ### Score impact
