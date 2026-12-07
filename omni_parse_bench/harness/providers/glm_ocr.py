@@ -47,7 +47,7 @@ class GlmOcr(Served):
       2. Image preprocessing  the SDK's: PP-DocLayoutV3 layout detection on the page, then each region
                               cropped for recognition, at its config.yaml settings.
       3. Model inference      vLLM 0.19.0 as the SDK's README serves it (MTP speculation, 3 tokens); each
-                              region recognised by the model at the SDK's sampling (temperature 0, top_k 1,
+                              region recognized by the model at the SDK's sampling (temperature 0, top_k 1,
                               repetition penalty 1.1, 8192 tokens). One SDK server shares one pipeline
                               between concurrent requests, and concurrent requests to one server came back
                               empty, so the server runs 12 SDK servers, each reading one page at a time.

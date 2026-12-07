@@ -24,8 +24,8 @@ def _enclosed(c: str) -> bool:
 
 
 def _exponent_base(prev: str, c: str) -> bool:
-    """Whether a superscript glyph `c` after `prev` is held (spec exponent law): after a letter a digit is
-    held (`m²` is not `m2`, Q6); after any other non-blank base (a number, a symbol, a closing bracket) its
+    """Whether a superscript glyph `c` after `prev` is held: after a letter a digit is
+    held (`m²` is not `m2`); after any other non-blank base (a number, a symbol, a closing bracket) its
     digits and sign are held too, since flattening them would create or change a Number. The rest of a run is
     not held."""
     if prev.isalpha():
@@ -137,7 +137,7 @@ def _fold_records(
         ]
         span = None
         if any(flags):
-            # spec v1.5 D5/Q6/Q43: enclosed alphanumerics, subscripts and the superscript digit of a letter
+            # enclosed alphanumerics, subscripts and the superscript digit of a letter
             # keep their glyph
             folded, span = _fold_around(
                 raw,
@@ -159,7 +159,7 @@ def _fold_records(
             again: list[tuple] = []
             span = span or _fold_map(raw, folded, line_start=at_start)
             # the digits that stood as superscript glyphs (`x⁻¹`) are an exponent's: no Number that binds a
-            # unit (W6, Terra's law)
+            # unit
             # (a prefix count of those glyphs answers each span in constant time: wide spans stay linear)
             sup_before = [0]
             for ch in raw:

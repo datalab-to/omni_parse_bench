@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations taken from an external catalogue: the perturbations of ParseBench-2 (arXiv 2611.17400, Appendix A.2,
+"""Relations taken from an external catalog: the perturbations of ParseBench-2 (arXiv 2611.17400, Appendix A.2,
 CC BY 4.0), whose benign variations must keep a verdict and whose error types must flip it (M104 to M120).
 The scorer's authors did not write the list: they read it and stated, for each perturbation that applies to OPB,
 what its documented rules say. Where OPB's rules differ from ParseBench-2's severity, the relation states the
@@ -181,7 +181,7 @@ def test_typographic_variants_give_the_same_text_verdict():
         for gold, page in ((a, b), (b, a)):
             assert passes(text_test(gold), f"<p>x {escaped(page)} y</p>"), (gold, page)
             assert not passes(text_test(gold), f"<p>x {escaped(page[:-1])}q y</p>"), (gold, page)
-    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): a superscript
+    # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): a superscript
     # digit after a letter was a footnote mark, `m2` not found in `m²` -> `m2` is found in `m²`
     assert passes(text_test("m2"), "<p>x m² y</p>")
 
@@ -321,7 +321,7 @@ def test_an_inserted_row_flips_exactly_the_tests_across_it(shape):
     """Inserting a row of new cells between rows flips exactly the `down` test of the cells above it and the
     `up` test of the cells below it (the two sides of the insertion), and no other up or down test of the table.
     [M113]
-    Why it matters for a score: a row an extractor invents splits two neighbours; tests across the join must
+    Why it matters for a score: a row an extractor invents splits two neighbors; tests across the join must
     fail and every other test must keep its verdict. Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0):
     row inserted."""
     rows, cols, where = shape
@@ -491,7 +491,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     block, as it does across a `<br>` (not across a block: that seam is a blank and costs edits); and a `repeat` test with a number reads line by line, so `12 500` is one
     copy in `<p>12 500</p>` and none across `<p>12</p><p>500</p>`. [M117]
     Why it matters for a score: these are the only places where a paragraph break and a space differ; the
-    documented rules (internals.md: the text view, the hyphen rule, the leader rule; repeat.md) say so.
+    documented rules (docs/contributors/internals.md: the text view, the hyphen rule, the leader rule; repeat.md) say so.
     Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): paragraphs run together."""
     cat = text_claims.Text("the cat", 0)
 
@@ -543,7 +543,7 @@ def layout_verdict(kind, blocks) -> bool:
 def test_a_block_covering_under_half_of_a_place_changes_no_layout_verdict(blocks, label, box, kind):
     """Adding a block that covers less than half of a layout_kind test's place, of any label and any size, leaves
     the verdict unchanged. [M118]
-    Why it matters for a score: a junk or neighbouring box that only grazes a place does not take it from the
+    Why it matters for a score: a junk or neighboring box that only grazes a place does not take it from the
     block that holds it. Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): junk boxes, loose boxes."""
     # Given blocks and a block covering under half the place (on the grid, the fraction is exact)
     assume(cover(PLACE, box) < 0.5)

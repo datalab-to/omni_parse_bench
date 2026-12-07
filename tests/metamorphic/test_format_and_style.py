@@ -32,7 +32,7 @@ def as_markdown_and_html(paragraphs) -> tuple[str, str]:
 @example(rows=[["a", "b", "c"], ["$5", "x_1", "US$6"]])
 @given(GRID)
 def test_a_table_as_markdown_or_html_gets_the_same_cell_verdicts(rows):
-    """Each body cell's table_cell test (cell, neighbours, column heading) passes on a table of words and
+    """Each body cell's table_cell test (cell, neighbors, column heading) passes on a table of words and
     marks written in HTML, and gets the same verdict when the table is a markdown pipe table. [M6a]
     Why it matters for a score: a system that answers in markdown is graded like one that answers in HTML."""
     # Given a grid of cells, as a markdown table and as the HTML table it stands for (header row of <th>)
@@ -41,7 +41,7 @@ def test_a_table_as_markdown_or_html_gets_the_same_cell_verdicts(rows):
     head = "<thead><tr>" + "".join(f"<th>{escaped(x)}</th>" for x in rows[0]) + "</tr></thead>"
     body = "".join("<tr>" + "".join(f"<td>{escaped(x)}</td>" for x in r) + "</tr>" for r in rows[1:])
     html = f"<table>{head}<tbody>{body}</tbody></table>"
-    # When each body cell is tested with its neighbours and its column heading; Then both tables agree
+    # When each body cell is tested with its neighbors and its column heading; Then both tables agree
     for i, row in enumerate(rows[1:], 1):
         for j, x in enumerate(row):
             near = {"top_heading": rows[0][j], "up": rows[i - 1][j], "left": row[j - 1] if j else None,

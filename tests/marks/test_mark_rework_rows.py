@@ -1,4 +1,4 @@
-"""Mutants that the first Mark-position rework (a5f95dd) rejected and 5ac8537 accepted (mutation run full12):
+"""Mutants that an earlier Mark-position rework rejected and the current one accepts (mutation check):
 markup, no-break spaces, entities, dashes beside a Mark must stay free edits (marks are
 compared on the aligned cells after free folds)."""
 from __future__ import annotations

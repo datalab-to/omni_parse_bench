@@ -2,7 +2,7 @@
 digit run.
 
 What stands between two edges is read by its own roles, with the character before the cut as left context:
-`-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a fraction. A digit glued to a letter stays glued (Q38),
+`-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a fraction. A digit glued to a letter stays glued,
 so a part that starts at a letter or a digit is no cut reading.
 """
 
@@ -43,7 +43,7 @@ def test_a_part_between_two_letter_edges_reads_by_its_own_roles(gold, out, point
     [
         ("-5", "ab-57"),  # the edge would fall inside the digit run 57
         ("-5", "a5-5"),  # the sign follows a digit: no letter edge before it
-        ("5", "a5"),  # a digit glued to a letter stays glued (Q38)
+        ("5", "a5"),  # a digit glued to a letter stays glued
         ("5", "ab-5xyz"),
         ("-5", "x-57"),
         # a leading dot after a letter is no number's dot (R3): the cut keeps its left context

@@ -31,4 +31,4 @@ def test_a_raised_digit_blank_costs_exactly_one(gold, out):
 @pytest.mark.parametrize("gold", ["Name ‡", "Name‡"])
 def test_the_blank_before_a_raised_glyph_is_free_at_every_point(gold, out):
     assert at(gold, out, "Cased") and at(gold, out, "Words")
-    assert at(gold, out, "Text", 0)  # SP-W: a blank beside a dagger is free
+    assert at(gold, out, "Text", 0)  # space_charged_words: a blank beside a dagger is free

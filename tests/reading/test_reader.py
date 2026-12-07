@@ -294,7 +294,7 @@ def qtys(s: str) -> list[str]:
         ("12/05/2024", ["12/05/2024"]),
         ("1 / 2", ["1", "2"]),
         ("+1.55 ±0.3", ["+1.55", "0.3"]),
-        ("5kg/m", ["5kg/m"]),  # spec 2.5: a unit chain
+        ("5kg/m", ["5kg/m"]),  # a unit chain
         ("3/4kg", ["3/4kg"]),
     ],
 )
@@ -314,7 +314,7 @@ def test_quantities(s, want):
         # SS1: a Word on the left is no operand: the spaced sign is a Sign
         ("a − 0.756", [("Word", "a"), ("Qty", "-0.756")]),
         ("5 − 3", [("Qty", "5"), ("Sym", "−"), ("Qty", "3")]),
-        # spec v1.5 D8: after a letter of an unspaced script a glued dash is a sign
+        # after a letter of an unspaced script a glued dash is a sign
         ("中-5", [("Word", "中"), ("Qty", "-5")]),
         ("COVID-19", [("Word", "COVID"), ("Sym", "-"), ("Qty", "19")]),
     ],
@@ -515,7 +515,7 @@ def test_a_scorer_error_fails_one_test_and_not_the_run(monkeypatch, caplog):
 
 
 def test_one_space_before_a_cjk_magnitude_is_not_part_of_the_quantity_when_the_rule_is_on():
-    # spec v1.5 D2: a spaced magnitude is a Number and a Word, not one quantity
+    # a spaced magnitude is a Number and a Word, not one quantity
     assert gold("2100万") == [("Qty", "2100万")]
     assert gold("2100 万") == [("Qty", "2100"), ("Word", "万")]
     a, b = reader.tokenize("3.5 億"), reader.tokenize("3.5億")

@@ -115,7 +115,7 @@ BASE: dict[str, Row] = {r.type: r for r in reversed(ROWS)}      # the type's fir
 
 
 
-# The label order of the layout tests: a label is at most another when a block labelled the first is also one
+# The label order of the layout tests: a label is at most another when a block labeled the first is also one
 # of the second. Only `list` and `form` are at most `text`; `caption` and `footnote` are reading roles of
 # their own. Both layout tests apply it (`layout_kind` to the kind it expects, `layout_absent` to the kinds it
 # forbids).

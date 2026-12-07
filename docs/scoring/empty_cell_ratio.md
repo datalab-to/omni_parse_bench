@@ -1,10 +1,22 @@
 # `empty_cell_ratio`
 
+<!-- summary:empty-cell-ratio -->
+This test asks whether each table of 20 or more cells is not mostly empty cells.
+
+**Passes:** a table of fewer than 20 cells, however empty (case `ec-few-cells`).
+
+**Fails:** a table of 5 rows of 8 cells with 36 empty, at a limit of 0.5 (case `ec-bloat`).
+
+- **Free:** a table of fewer than 20 cells, and a cell that holds only an image.
+- **Costs an edit:** nothing: the test has no edit budget.
+- **Always fails:** one table over the limit, even among good ones, cells of white space only, and an empty output on a page that is not blank.
+<!-- /summary -->
+
 **Asks:** the output's tables are not grids of mostly empty cells. It is a test of the whole output, not of one
-cell (`table_cell` reads a cell and its neighbours). It catches a parser failure that no test of text can see: a
+cell (`table_cell` reads a cell and its neighbors). It catches a parser failure that no test of text can see: a
 table padded with hundreds of empty cells. The published dataset holds no tests of this type yet.
 
-Family: tables. Reads: `html`. Tests in the dataset: 0.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.empty_cell_ratio -->0<!-- /count -->.
 
 ## Gold example
 
@@ -80,9 +92,17 @@ What it penalizes:
 - **A table split into many small tables** has no bloat, since a table under 20 cells is not judged (case
   ec-split-cells); only [max_tables.md](max_tables.md) counts them.
 
-## Failure message
+## Why it fails
 
 The why reads `table <k>: <n> of <m> cells are empty (<p>%), more than <limit>%`.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:empty-cell-ratio -->
+| reason | rule | cases |
+|---|---|---|
+| `table {n}: {n} of {n} cells are empty ({n}%), more than {n}%` | [How it reads](#how-it-reads) | `ec-bloat`, `ec-per-table`, `ec-no-visible-text` |
+<!-- /why -->
 
 ## See also
 

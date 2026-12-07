@@ -129,8 +129,8 @@ def test_the_closest_text_is_cut_to_120_characters():
 def test_the_closest_text_of_glued_words_comes_from_the_squeezed_text():
     ts = on_one_page({"id": "s", "test_type": "present", "tags": [], "args": text("net total due")})
     (v,) = score({"html": "<p>nettotaldue</p>"}, ts)
-    # law SP-W (present-text.md, case text-spacing): a space dropped between two letters costs an edit, so
-    # glued words need a budget; the why carries no closest text
+    # law space_charged_words (present-text.md, case text-spacing): a space dropped between two letters costs
+    # an edit, so glued words need a budget; the why carries no closest text
     assert v.result == "fail" and v.why == "[chain] 'net total due' not found within 0 edits at Words"
     ts = on_one_page({"id": "s", "test_type": "present", "tags": [], "args": text("net total due 40")})
     (v,) = score({"html": "<p>nettotaldue 41</p>"}, ts)

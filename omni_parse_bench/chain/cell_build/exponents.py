@@ -252,7 +252,7 @@ def protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
 
 
 # the symbols a raised or lowered digit after them has no operand to stand on: a hyphen, a slash, a point,
-# a comma, a colon, a semicolon or an underscore is a separator (`iMyc-₂`), not a base (Option 1)
+# a comma, a colon, a semicolon or an underscore is a separator (`iMyc-₂`), not a base (the raised-digit rule)
 _SEPARATORS = frozenset("-/.,:;_\u2010\u2011")
 
 
@@ -270,7 +270,7 @@ def _exact_exponents(
     printed text and digit table. Such an exponent is printed exactly, never flattened, so its sign and
     digits stay exact cells. After a letter the exponent may flatten (`x⁻¹` reads as `x-1` at Cased and
     Words), which `glyph_exponents` handles. With `flat` (Cased and Words, either side), a run on a
-    separator has no base and is left out: Option 1 reads its digits as plain ones."""
+    separator has no base and is left out: the raised-digit rule reads its digits as plain ones."""
     subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
     tables = {"sup": {str(d): g for d, g in enumerate(sup)}, "sub": {str(d): g for d, g in enumerate(subs)}}
     signs = {"sup": "\u207b", "sub": "\u208b"}
@@ -329,7 +329,7 @@ def _printed_cell(c: Cell, printed: str, table: dict[str, str]) -> str:
 
 
 def _plain_after_separator(tokens: list[Token], out: list[Cell], sup: str, exact: dict) -> None:
-    """Option 1 after a separator (`iMyc-₂`, `x/<sup>2</sup>`): the raised or lowered digits that
+    """The raised-digit rule after a separator (`iMyc-₂`, `x/<sup>2</sup>`): the raised or lowered digits that
     `_exact_exponents` left out read as the plain digits they stand for, as after a letter. A run with a sign
     keeps its cells."""
     subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"

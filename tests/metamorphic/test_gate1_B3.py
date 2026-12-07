@@ -113,7 +113,7 @@ def test_gate1_B3_v15f_the_digits_of_a_citation_mark_stay_protected(gold, out, p
     assert not at(gold, para(out), point, k)
 
 
-# ---- Mark row: a gold mark must sit between the same aligned neighbours; a moved mark fails at k0
+# ---- Mark row: a gold mark must sit between the same aligned neighbors; a moved mark fails at k0
 MOVED = [("x[2] and y", "x and y[2]"), ("a[1] b", "a b[1]"), ("a[1] b", "[1]a b"), ("a b[1]", "a[1] b"), ("a b c[7] d", "a[7] b c d"),
          ("str[3][10]", "str[10][3]")]
 

@@ -39,7 +39,7 @@ def _word_seam(tokens: list[Token], i: int) -> bool:
     )
     first = nxt.text[0]
     if is_currency(nxt) and nxt.canon[:1] == first:
-        # spec v1.5 D13, W3m: an ISO code before a number is a currency sign, a sign beside it as for a
+        # an ISO code before a number is a currency sign, a sign beside it as for a
         # symbol: the blank before it is no letter seam
         return False
     return (last.isalnum() or unicodedata.category(last) in ("Mn", "Mc", "Me")) and (
@@ -169,7 +169,7 @@ def space_cells(
     if (
         gold
         and "digit_runs" in rules
-        # spec: deleting the gold space before a letter is free from Cased on 
+        # deleting the gold space before a letter is free from Cased on 
         and "quantity_spec" not in rules
         and prev is not None
         and prev.cls == QTY
@@ -188,7 +188,7 @@ def space_cells(
         # roles)
         out.append(Cell(" ", "e", i, True, True, False, group))
     else:
-        # SP: no window of the page opens or closes on a space, which would leave its gold neighbour's
+        # SP: no window of the page opens or closes on a space, which would leave its gold neighbor's
         # blank uncharged
         edge = not (not gold and "space_charged" in rules)
         # the law's windows are runs of tokens (1128): a window that opens on a Mark holds the space after it,
@@ -232,12 +232,12 @@ def _mixed_seams(out: list[Cell], mixed: list[int]) -> None:
 def _rejoin_combining_marks(
     out: list[Cell], tokens: list[Token], rules: frozenset[str], cased: bool,
 ) -> list[Cell]:
-    """ rule 5 / L2: a blank before a combining mark is an extraction artefact: the mark rejoins its
+    """ rule 5 / L2: a blank before a combining mark is an extraction artifact: the mark rejoins its
     base."""
     if "quantity_spec" in rules and "space_charged" in rules:
         merged: list[Cell] = []
         x = 0
-        # rule 5 / L2: a blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: the mark
+        # rule 5 / L2: a blank BEFORE a combining mark (Mn/Mc) is an extraction artifact: the mark
         # rejoins its base, the blank is an ordinary space after them
         while x < len(out):
             c = out[x]
@@ -458,7 +458,7 @@ def _cjk_latin(tokens: list[Token], i: int) -> bool:
             return False
         text = t.text
         if end == 0 and t.cls == QTY:
-            # spec D8: the sign after a Han letter is glued to its number
+            # the sign after a Han letter is glued to its number
             text = text.lstrip("+-\u2212") or text
         name = unicodedata.name(text[end], "")
         return name.startswith(("LATIN", "DIGIT"))
@@ -468,7 +468,7 @@ def _cjk_latin(tokens: list[Token], i: int) -> bool:
 
 def _combining_blanks(pieces):
     """/K,: the edit unit is the grapheme cluster, so a blank before a combining mark
-    (Mn/Mc) that the page or the gold writes apart (`ꤢꤨ ꤭`) is an artefact: the mark joins the cluster it
+    (Mn/Mc) that the page or the gold writes apart (`ꤢꤨ ꤭`) is an artifact: the mark joins the cluster it
     belongs to, and the blank stays as a cell after it (free from Cased on by `_space_free_context`, one edit
     at Text).: every mark of a stack (`น ี ้`) rejoins in turn."""
     out, x = [], 0
@@ -601,7 +601,7 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         return True
     if "space_charged" in rules and nxt.text and unicodedata.category(nxt.text[0]) in ("Mn", "Mc"):
         # /K: a blank before ANY combining mark (Mn/Mc), also after a base+vowel+tone stack, is an
-        # artefact: free from Cased on, one edit at Text
+        # artifact: free from Cased on, one edit at Text
         return True
     if (
         "space_charged" in rules and nxt.cls == SYM and nxt.text in _DAGGERS and prev.cls in (WORD, SYM)
@@ -634,7 +634,7 @@ def _space_free_context(tokens: list[Token], i: int, rules: frozenset[str], keep
         and all(unicodedata.category(ch) in ("Mn", "Mc") for ch in prev.text)
         and not rejoined_mark(tokens, i - 1)
     ):
-        # grid1 L2: only a blank BEFORE a combining mark is an artefact; one after a dependent sign, before a
+        # grid1 L2: only a blank BEFORE a combining mark is an artifact; one after a dependent sign, before a
         # letter, costs
         return False
     return unspaced(prev, -1) or unspaced(nxt, 0)
@@ -670,7 +670,7 @@ def blank_cells(
         out.append(Cell(" ", "s", i, start=False, end=False, free=False, group=group))
         return True
     if t.cls == SPACE and "quantity_spec" in rules and signed_after_unit(tokens, i):
-        # spec Q1: the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
+        # the space between a unit and a signed number is exact: `kg -1` is not `kg-1`
         out.append(Cell(" ", "e", i, start=True, end=True, free=False, group=group))
         return True
     if t.cls == SPACE:
@@ -686,7 +686,7 @@ def break_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int)
     text = ctx.r >= RANK[TEXT]
     if t.cls == BREAK and "row_windows" in rules and (seams := _seam_break(tokens, i)):
         # B: one blank per seam; a seam beside punctuation, a bracket or a symbol is a blank beside
-        # punctuation: free (SP-W), as the blank between two blocks is
+        # punctuation: free (space_charged_words), as the blank between two blocks is
         beside_punct = (
             "space_charged" in rules and not gold
             and not (

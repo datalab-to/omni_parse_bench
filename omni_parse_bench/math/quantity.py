@@ -1,8 +1,8 @@
-"""The quantity vocabulary and the unit predicates of the formal reading (spec sections 2.5 and 2.6).
+"""The quantity vocabulary and the unit predicates of the reader.
 
-`UNITS` is the signed exact unit table U (the `units` list of `quantity_tables.json`, Unicode 16.0.0) and
-`RESERVED` the signed reserved set P v2 (92 exact forms): words that are also units, which bind to a number
-only glued to it (spec section 2.5). Both are data (`quantity_tables.json`), not extracted from a claim or a
+`UNITS` is the exact unit table U (the `units` list of `quantity_tables.json`, Unicode 16.0.0) and
+`RESERVED` the reserved set P v2 (92 exact forms): words that are also units, which bind to a number
+only glued to it. Both are data (`quantity_tables.json`), not extracted from a claim or a
 page. Distinct exact spellings are distinct unit identities (`B` is not `b`, `mV` is not `MV`); dimensions
 never equate spellings.
 """
@@ -17,7 +17,7 @@ _DATA = json.loads((Path(__file__).with_name("quantity_tables.json")).read_text(
 
 UNITS: frozenset[str] = frozenset(_DATA["units"])
 RESERVED: frozenset[str] = frozenset(_DATA["reserved"])
-# signed wrap_closed_class.json v2.0.0 (spec v1 R2-8)
+# wrap_closed_class.json v2.0.0
 WRAP_CLOSED: frozenset[str] = frozenset(_DATA["wrap_closed"])
 
 
@@ -30,10 +30,10 @@ def _folds() -> dict[str, tuple[str, ...]]:
 
 
 def identity(word: str, *, fold: bool) -> str | None:
-    """The unit identity a word written after a number stands for (spec section 2.5): the word itself when it
+    """The unit identity a word written after a number stands for: the word itself when it
     is an exact member of U; at Words (`fold`) a spelling that is no member resolves by case-fold when exactly
     one member has that fold, its fold names no reserved form, and the word is not itself a member. None
-    otherwise. A fold never applies to a reserved form (round 1 Q22)."""
+    otherwise. A fold never applies to a reserved form."""
     if word in UNITS:
         return word
     if not fold:
@@ -50,11 +50,11 @@ def reserved(word: str) -> bool:
     return word in RESERVED
 
 
-# (c; signed table): a reserved unit binds through a unit operator when the whole
+# (c; table): a reserved unit binds through a unit operator when the whole
 # chain is in this pinned list of compound units (quantity_tables.json, from compound_units_v11.json, 23
 # entries).
 COMPOUNDS: frozenset[str] = frozenset(_DATA["compounds"])
-# Spec v1.5 D13 (signed ISO 4217 table, 155 codes): a code glued or one space before a number is a currency.
+# ISO 4217 table (155 codes): a code glued or one space before a number is a currency.
 ISO4217: frozenset[str] = frozenset(_DATA["iso4217"])
 
 

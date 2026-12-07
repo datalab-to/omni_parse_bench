@@ -146,7 +146,7 @@ def test_a_break_between_two_numbers_is_the_gold_blank():
     texts of an order claim; a gold that writes them glued (`AB 1214 CD`) and a page whose second number has
     another digit fail. [M305]
     Why it matters for a score: a page that sets two numbers of one line in separate paragraphs reads as the
-    gold reads; a break is a blank, as it is for any other neighbour."""
+    gold reads; a break is a blank, as it is for any other neighbor."""
     seps = ("</p><p>", "<br>", "\n", "</div><div>", "</li><li>")
 
     @given(st.integers(1, 999999), st.integers(1, 999999))

@@ -7,7 +7,7 @@ TABLES = [
         "repeat-rules",
         repeat("rep-pass", "I", "two copies, two expected", "Total", 2, "<p>Total</p><p>Total</p>"),
         repeat("rep-case", "I", "letter case", "Total", 1, "TOTAL"),
-        repeat("rep-spacing", "P", "a space inside a word costs an edit (law: SP-W)", "Total Due", 1, "To tal Due"),
+        repeat("rep-spacing", "P", "a space inside a word costs an edit (law: space_charged_words)", "Total Due", 1, "To tal Due"),
         repeat("rep-cell", "I", "a copy in a table cell", "Total", 1, "<table><tr><td>Total</td></tr></table>"),
         repeat("rep-alt-ignored", "I", "an image description is not a copy", "Total", 1, "<p>Total</p><img alt='Total'>"),
         repeat("rep-line-hyphen", "I", "a word broken at a line end", "developers", 1, "develop- ers"),

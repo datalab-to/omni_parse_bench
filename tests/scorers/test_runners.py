@@ -115,7 +115,7 @@ def test_an_exact_match_is_not_cut_out_of_a_longer_number(needle, text, passes):
     ("11. Introduction ... 2. Methods", False),
     ("1. Introduction ... 22. Methods", False),
     ("11. Introduction and 1. Introduction ... 2. Methods", True),
-    # SP-W: a space the output inserts costs 1 edit, so "Intro duction" fails at budget 0
+    # space_charged_words: a space the output inserts costs 1 edit, so "Intro duction" fails at budget 0
     ("1. Intro duction ... 2. Methods", False),
 ])
 def test_order_items_are_not_cut_out_of_a_longer_number(text, passes):
@@ -502,7 +502,7 @@ def test_a_raised_run_with_no_digit_keeps_its_mark_role_and_may_be_dropped(gold,
 def test_a_superscript_digit_after_a_letter_is_a_mark_not_a_digit_of_a_present_text():
     # marks_free (docs: text-superscript): a superscript digit after a letter is a footnote mark, so `m2` is not
     # `m` with a raised 2 (bucket J: standalone `m2` is not m-squared)
-    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): `m2 area` is not
+    # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): `m2 area` is not
     # found in `m<sup>2</sup> area` -> it is found (a raised digit is the plain digit)
     assert R.present(text_claims.Present(text_claims.Text("m2 area", 0)), html("<p>m<sup>2</sup> area</p>"))[0]
     assert text_claims.order(text_claims.Order("x2", "y", 0), html("<p>x<sup>2</sup> then y</p>"))[0]
@@ -768,7 +768,7 @@ def test_order_that_passes_with_fewer_edits_passes_with_more():
     # 'aa' is in the squeezed text 'bbaabab' only, before 'aba'; with an edit to spend both are found in the
     # folded text, out of order there, which must not stop the squeezed text from passing.
     page = html("<p>b b a ab ab</p>")
-    # SP-W: the squeeze is retired and a space costs 1, so `aa` is not found at budget 0 and `a ba` needs two
+    # space_charged_words: the squeeze is retired and a space costs 1, so `aa` is not found at budget 0 and `a ba` needs two
     # edits on this page: both fail, and a verdict that passes with fewer edits still passes with more
     got = [text_claims.order(text_claims.Order("aa", "a ba", k), page)[0] for k in range(2)]
     assert got == [False, False] and got[0] <= got[1]

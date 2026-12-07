@@ -118,7 +118,7 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
     return contract.Call(http.parse(config, page, timeout, body=body))
 
 
-# The layout_parse categories onto views.LABELS: the names the vendor's own layout scorer canonicalises
+# The layout_parse categories onto views.LABELS: the names the vendor's own layout scorer canonicalizes
 # (train_verl/reward/task_scorers/layout.py `_normalize_category`) and those seen in its answers. A
 # category not here fails `blocks` only.
 LABELS = {

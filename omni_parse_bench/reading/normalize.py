@@ -140,7 +140,7 @@ def _underscore_run_sp(m: re.Match) -> str:
 
 
 def leaders_sp(s: str, *, at_start: bool = True) -> str:
-    """`_LEADERS` read as the ruling has it (see above). A stretch that does not begin a line
+    """`_LEADERS` read by the rule above. A stretch that does not begin a line
     (`at_start`
     False: what follows a number the scan took) has no fill run of asterisks at its edge: `2.61***` keeps
     them."""
@@ -292,7 +292,7 @@ def _fold_numerals(s: str) -> str:
 
 
 def enclosed(c: str) -> bool:
-    """The enclosed alphanumerics NFKC leaves alone (spec N3, oracle 5821a01): U+2460-24FF, U+2776-2793 and
+    """The enclosed alphanumerics NFKC leaves alone U+2460-24FF, U+2776-2793 and
     U+3251-32BF, less the numerals, which read as their plain number (`_NUMERALS`). The rest of the U+3200
     block folds (`㋀` is `1月`, `㈀` is `(ᄀ)`)."""
     o = ord(c)
@@ -303,7 +303,7 @@ def enclosed(c: str) -> bool:
 
 def nfkc(s: str) -> str:
     """NFKC, except the enclosed alphanumerics U+2460-24FF, U+2776-2793 and
-    U+3251-32BF, which keep their glyph: `⑴` is not `(1)` and `⒈` is not `1.` (spec N3; the one reading
+    U+3251-32BF, which keep their glyph: `⑴` is not `(1)` and `⒈` is not `1.` (the one reading
     everywhere, the reader's own `_enclosed` set)."""
     if s.isascii():
         return s  # NFKC leaves ASCII alone, and no ASCII character is an enclosed alphanumeric

@@ -1,8 +1,7 @@
 """Nested lowered runs: `$p_{H_2}$`, `p<sub>H<sub>2</sub></sub>` and `p<sub>H₂</sub>` are one
 reading at every point: the lowered digit joins its run, the blank before the lowered NON-digit run `H` is
-free at Cased/Words and one edit at Text (the blank of `p H₂`). Gold side and output side alike.
-space_charged. The oracle agrees at Cased/Words; its Text for these
-rows (3) is not frozen: the ruling's Text 1 is."""
+free at Cased/Words and one edit at Text (the blank of `p H₂`), as space_charged has it. Gold side and
+output side alike."""
 
 import pytest
 
@@ -57,8 +56,8 @@ def test_h_the_forms_swap_as_gold_and_output(a, b):
     ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),
     ("steady pH₂ values", "steady p H₂ values", (1, None, 1)),
     ("steady pH₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
-    # ^ SP-W: a blank beside a math span is free
+    # ^ a blank beside a math span is free
     ("steady p H₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
 ])
-def test_a_frozen_oracle_rows(gold, out, want):
+def test_a_frozen_rows(gold, out, want):
     assert verdicts(gold, out) == want

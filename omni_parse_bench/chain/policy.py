@@ -32,7 +32,7 @@ SCOPED = "scoped"  # no seam rule: a locator never runs across a table cell or s
 LOCATED = "located"  # SCOPED, and a space of the gold deleted in the locator stays free (R4)
 # the blank-field label: keeps `cell_windows`, no glue edge, a gold space deleted stays free (R4)
 ANCHORED = "anchored"
-# a table_cell relation text (a heading, section, row group, neighbour) locates the cell: a blank is free both
+# a table_cell relation text (a heading, section, row group, neighbor) locates the cell: a blank is free both
 # ways (a gold blank the output lacks, or the reverse), except between digits (`digit_runs`)
 RELATION = "relation"
 # the content of a verbatim region: SCOPED, and a footnote mark is content there, never free

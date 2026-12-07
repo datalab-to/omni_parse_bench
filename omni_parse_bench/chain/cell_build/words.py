@@ -84,7 +84,7 @@ def symbol_cells(
                 first = first and not (j == 0 and block_wrap(tokens, i - 3))
                 last = last and not (j == len(parts) - 1 and block_wrap(tokens, i))
         if edges and word and not gold and "space_charged" in rules:
-            # an inner hyphen or colon is a word edge only between capitalised parts or after a capital or an
+            # an inner hyphen or colon is a word edge only between capitalized parts or after a capital or an
             # all-caps run (`Art-Surgeon`, `U-Direktur`, `ABC-Report`); a lower-case
             # compound (`non-toxic`) and a line-end wrap stay joined
             if j + 1 < len(parts) - 1 and _cap_edge(parts, j + 1):
@@ -110,7 +110,7 @@ def symbol_cells(
         if r >= RANK[WORDS] and t.cls == SYM and c in ("X", "\u0425") and "quantity_spec" in rules:
             c = "x"  # S1: the dimension operator `X` (Latin or Cyrillic) is the `x` at Words
         if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
-            # spec v1.5 D10/Q8: the Cyrillic х between numbers is the dimension operator, an x at Cased
+            # the Cyrillic х between numbers is the dimension operator, an x at Cased
             c = "x"
         digit = word and "digit_exact" in rules and (c[:1].isdigit() or sign_of_word(parts, j))
         if (  # the decimal point inside a word between digits is one of the word's digits (`Summe1.240`)
@@ -186,7 +186,7 @@ def symbol_cells(
                 # only a listed unit's raised digit is its exponent; after any other word it is a
                 # Mark (`P⁹`)
                 kind, first = "m", True
-        # spec exponent law: a raised or lowered glyph inside a word, on a digit or other non-letter base, is
+        # exponent rule: a raised or lowered glyph inside a word, on a digit or other non-letter base, is
         # printed, never flattened
         if (
             word
@@ -249,7 +249,7 @@ _SUP_GLYPH_DIGITS = frozenset("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\
 
 
 def _isotope_mass(tokens: list[Token], i: int) -> bool:
-    """A raised run of one to three digits glued to the front of a capitalised element symbol, at the start of
+    """A raised run of one to three digits glued to the front of a capitalized element symbol, at the start of
     the text or after a blank or a bracket (`¹⁴C`, `<sup>235</sup>U`): an isotope's mass number."""
     t = tokens[i]
     digits = all(ch.isdecimal() and ch.isascii() or ch in _SUP_GLYPH_DIGITS for ch in t.text)
@@ -383,7 +383,7 @@ def _gold_word_bundles(
     if gold and cased and "quantity_spec" in rules:
         # a word's cells are one run: its length is the count of its token
         per_tok = collections.Counter(c.tok for c in out)
-        # spec W4: deleting a gold word costs its letters, its gold blank is free, an exact one too
+        # deleting a gold word costs its letters, its gold blank is free, an exact one too
         for x, c in enumerate(out):
             # Q1: the blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1`
             # standing as a number)

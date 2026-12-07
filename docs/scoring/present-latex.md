@@ -1,8 +1,20 @@
 # `present` with a latex arg
 
+<!-- summary:latex -->
+This test asks whether an equation that renders like the gold appears in the page's math, as a whole expression.
+
+**Passes:** gold `x^2`, output `$$x^{2}$$`: inline or display, with or without braces (case `tex-display`).
+
+**Fails:** gold `x^2`, output `$x^3$`: another exponent (case `tex-symbol`).
+
+- **Free:** inline or display math, braces, spacing commands, synonyms of a symbol (`\le` for `\leq`, case `tex-synonym`), and a plain-text or `<sup>` spelling of a plain equation.
+- **Costs an edit:** nothing: an equation is compared as a whole expression and has no edit budget.
+- **Always fails:** another letter case (case `tex-case`), another exponent or symbol, and a single bracket for a double bracket.
+<!-- /summary -->
+
 **Asks:** an equation that renders like this one appears in the page's math, as a whole expression.
 
-Family: text. Reads: `html`. Tests in the dataset: 3,268.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_latex -->3,268<!-- /count -->.
 
 ## How it reads
 
@@ -64,7 +76,7 @@ Script, double-struck and fraktur letters, Greek and Latin lookalikes, check and
 
 1. **Math spans** are `$..$`, `$$..$$`, `\(..\)`, `\[..\]`, `<math>` (TeX annotation or MathML), an equation
    environment, and a line that is nothing but LaTeX. Which dollars pair is decided by one reader, shared with the
-   text tests ([internals.md](internals.md#the-dollar-reader)).
+   text tests ([internals.md](../contributors/internals.md#the-dollar-reader)).
 2. **The match is a whole expression**: no digit, sign or exponent may continue it. Letters beside it are allowed
    (a longer product), and two spans may join when only spaces or block breaks lie between them.
 3. **Plain text fallback.** When the gold uses only symbols plain text can write (Greek letters, operators,
@@ -201,12 +213,21 @@ What it penalizes:
   tex-split-cells).
 - **Case counts here and not in text tests.** The same `x^2` written as a text arg would pass `X^2`.
 
-## Failure message
+## Why it fails
 
 The why reads `equation not found (N symbols; the output's math has M)`, or `no math in the output`. After the
 plain-text fallback misses, the why is still the KaTeX one, so `no math in the output` can appear on a page whose
 text holds the equation slightly wrong (case tex-plain-near).
 
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:latex -->
+| reason | rule | cases |
+|---|---|---|
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-single-bracket`, `tex-blackboard`, `tex-top-logic` (+20 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol`, `tex-plain-near` (+1 more) |
+<!-- /why -->
+
 ## See also
 
-[present-text.md](present-text.md), [internals.md](internals.md#the-dollar-reader).
+[present-text.md](present-text.md), [internals.md](../contributors/internals.md#the-dollar-reader).

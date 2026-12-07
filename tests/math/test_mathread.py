@@ -1,20 +1,21 @@
-"""Characterisation of `mathread`, the one home of the math pairing, fold and script helpers.
+"""Characterization of `mathread`, the one home of the math pairing, fold and script helpers.
 
 The expected outputs are frozen: `tests/data/mathread_golden.json` holds digests of what the released reader's
 and chain's helpers (`_math_reading`, `_escaped_math_plain`, `_math_segments`, `_script_math`,
 `_math_exponents` and the `_tokenize` prologue, all since deleted) returned over the corpus in
 `tests/data/mathread_corpus.json` (enumerated delimiter/script/escape/KaTeX strings plus every math-bearing
-literal of the suite at base 1bc3384). A change to any output here is a behaviour change.
+literal of the suite at the time). A change to any output here is a behavior change.
 One is recorded: a `\\(..\\)`, `\\[..\\]` or `$$..$$` span padded with blanks around plain words reads as
 the words (`\\( math \\)` as `math`; 7 corpus strings; tests/math/test_math_padded_delimiters.py), so
 `reading`,
 `exponents` and `project` changed. A second: an output span of only operators and numbers (`$\\pm$`,
 `$\\ge0.30$`) is read as the text it renders, so `project` changed (tests/math/test_math_operator_span.py).
 A third: a letter with an unbraced signed exponent (`x^-2`, one
-corpus string) reads as the signed script glyphs (`x⁻²`), the printed exponent form (Option 1 ruling 2:
-the sign stays exact), so `exponents` changed. A fourth: a span padded inside its dollars
-whose body is plain text that is a formula (`$ n=15 $`, `$p < 0.05 $`) is math, as it renders (P4;
-one corpus string, `$p < 0.05 $`), so `reading`, `exponents` and `segments` changed.
+corpus string) reads as the signed script glyphs (`x⁻²`), the printed exponent form (the sign stays
+exact), so `exponents` changed.
+A fourth: a span
+padded inside its dollars whose body is plain text that is a formula (`$ n=15 $`, `$p < 0.05 $`) is math, as
+it renders (one corpus string, `$p < 0.05 $`), so `reading`, `exponents` and `segments` changed.
 """
 from __future__ import annotations
 

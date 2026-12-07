@@ -1,5 +1,5 @@
 """A math span with a minus sign or a unit exponent, and a raised digit that opens a text, meet the plain,
-glyph and markup forms (regressions of Option 1: the rewrite of a math span's signed exponent took any
+glyph and markup forms (regressions: the rewrite of a math span's signed exponent took any
 signed number in a span, `$-70^{\\circ}F$`, `$[-100,-60,20]$`, for an exponent)."""
 import pytest
 

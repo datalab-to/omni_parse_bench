@@ -1,8 +1,8 @@
 # ruff: noqa: E501
-"""`args.equiv`: a test's own equivalent characters (1.10.0). Spec: equiv_sets_spec.md with lead rulings E1-E5.
+"""`args.equiv`: a test's own equivalent characters (1.10.0)..
 
-The law: equality on eligible atoms (ordinary letters of text, single letter-like math symbol atoms) after the
-roles are classified and the level's fold is applied; nothing else changes. Scope (E2): `present` (text,
+The rule: equality on eligible atoms (ordinary letters of text, single letter-like math symbol atoms) after the
+roles are classified and the level's fold is applied; nothing else changes. Scope: `present` (text,
 absent, latex), `order`, `repeat` (text) and `table_cell` take the field; every other test type refuses it at load.
 """
 from __future__ import annotations
@@ -472,7 +472,7 @@ def test_the_relation_holds_in_both_directions_and_for_every_spelling_of_the_pag
         assert verdict(f"<table><tr><td>{page_text}</td></tr></table>", t)
 
 
-# --------------------------------------------- 9. L1 (E4), tested: a declaration only adds raw witnesses, Marks included
+# --------------------------------------------- 9. a declaration only adds raw witnesses, Marks included
 
 
 from hypothesis import given, settings as hyp_settings, strategies as st      # noqa: E402

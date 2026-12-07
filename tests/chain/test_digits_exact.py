@@ -85,7 +85,7 @@ def test_no_digit_keeps_todays_verdicts():
     ("305357", "3 0 5 3 5 7", True),              # one digit per box is the number joined (comb_runs)
     ("40", "400 4 0", False),
     ("1 2", "12", False),
-    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): an exponent is
+    # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): an exponent is
     # not part of the number (`12` != `1<sup>2</sup>`) -> a raised digit is the plain digit (`12` == `1<sup>2</sup>`)
     ("12", "1<sup>2</sup>", True),
 ])

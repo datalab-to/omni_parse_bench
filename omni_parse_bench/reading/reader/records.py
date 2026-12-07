@@ -68,8 +68,8 @@ class Token:
     markup: frozenset[str]  # inline formatting every character of it carries (`b`, `i`, `sup`, ...)
     cell: tuple[int, int, int] | None = None  # (table, row, column) of the cell it sits in
     script: str = ""  # a Word of one cluster in an unsegmented script: its class
-    # a `Space` that is a source line break inside a text node: it reads as a Space and binds like one (W2a;
-    # Q14 is the <br> only)
+    # a `Space` that is a source line break inside a text node: it reads as a Space and binds like one
+    # (a `<br>` is not one)
     soft: bool = False
     # in a literal reading: the token lies inside a span the paired reading reads as math 
     math: bool = False

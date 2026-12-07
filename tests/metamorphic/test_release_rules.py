@@ -13,7 +13,7 @@ from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 
 CLOSED = {"and", "or", "to", "of", "the", "a", "an", "in", "on", "at", "by", "for", "with"}
 COMPOUNDS = [x for x in STRINGS if re.search(r"(?<![\w-])[A-Za-z]{3,}-[A-Za-z]{3,}(?![\w-])", x) and len(x) < 100]
-LABELLED = [x for x in STRINGS if re.fullmatch(r"[A-Za-z][A-Za-z ]{2,30} [1-9]\d{0,5}", x)]
+Labeled = [x for x in STRINGS if re.fullmatch(r"[A-Za-z][A-Za-z ]{2,30} [1-9]\d{0,5}", x)]
 SENTENCES = [x for x in STRINGS if re.fullmatch(r"[A-Za-z][A-Za-z ]{8,60}[a-z]", x)]
 
 
@@ -65,7 +65,7 @@ def test_the_last_character_of_a_leader_run_is_no_sign_or_point():
         assert not found("Revenue -5", "<p>Revenue -----5</p>", point) and not found("Revenue .5", "<p>Revenue .....5</p>", point)
         assert found("Revenue -5", "<p>Revenue -5</p>", point) and not found("Revenue 5", "<p>Revenue -5</p>", point)
         assert not found("Revenue 5", "<p>Revenue ...5</p>", point)
-    for x in LABELLED[:150]:
+    for x in Labeled[:150]:
         label, number = x.rsplit(" ", 1)
         for run, sign in (("-----", "-"), (".....", ".")):
             for point in (chain.TEXT, chain.WORDS):

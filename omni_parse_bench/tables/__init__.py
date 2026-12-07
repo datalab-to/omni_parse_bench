@@ -27,7 +27,7 @@ MAX_SPAN = 1000   # a colspan or rowspan past this is read as this: no page's ta
 
 class Table(NamedTuple):
     """One table: each cell's text keyed by its top-left grid position, which cells are headings, and each
-    cell's neighbours in the four directions:
+    cell's neighbors in the four directions:
 
         <table><tr><th>Year</th><th>Total</th></tr>
                <tr><td>2024</td><td>1,240</td></tr></table>
@@ -37,7 +37,7 @@ class Table(NamedTuple):
         up        {(1, 1): {(0, 1)}, ...}
 
     A cell spanning several rows or columns occupies every grid slot it covers but is stored once, so it
-    can have several neighbours in one direction. A section row is a row of one label, in its first column
+    can have several neighbors in one direction. A section row is a row of one label, in its first column
     followed by empty cells (`label_rows`), or merged across the table."""
     text: dict[Cell, str]
     headings: frozenset[Cell]
@@ -247,7 +247,7 @@ def _covered(table: Table, cell: Cell) -> tuple[tuple[int, ...], tuple[int, ...]
 
 
 def _grid(specs: list[list[tuple]]) -> Table | None:
-    """Places cells on a grid, carrying rowspans down, then links each cell to its neighbours."""
+    """Places cells on a grid, carrying rowspans down, then links each cell to its neighbors."""
     placed = tablegrid.place(specs)
     if placed is None:
         return None

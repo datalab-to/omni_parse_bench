@@ -1,8 +1,20 @@
 # `order`
 
+<!-- summary:order-rules -->
+This test asks whether one string starts earlier in the page's text than another.
+
+**Passes:** `Alpha` before `Beta`, output `<p>Alpha</p><p>Beta</p>` (case `ord-pass`).
+
+**Fails:** the same test, output `<p>Beta</p><p>Alpha</p>`: reversed (case `ord-reversed`).
+
+- **Free:** letter case, leaders, a footnote marker inside a string, a word broken at a line end.
+- **Costs an edit:** each string has its own `max_diffs`: two swapped letters are one edit (case `ord-transposition`), and a space inside a word costs one (case `ord-fold`).
+- **Always fails:** the wrong order, two strings that overlap (case `ord-overlap`), a string only in an image description (case `ord-alt`), and a changed digit at any budget (case `ord-digit-exact`).
+<!-- /summary -->
+
 **Asks:** somewhere in the page's text, `before` starts earlier than `after`.
 
-Family: text. Reads: `html`. Tests in the dataset: 1,189.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.order -->1,189<!-- /count -->.
 
 ## How it reads
 
@@ -21,7 +33,7 @@ system wrote it.
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | in order, in two blocks | `Alpha` before `Beta` | `<p>Alpha</p><p>Beta</p>` | pass | `ord-pass` |
-| P | case is free; a word split by a space costs an edit (law: SP-W) | `Alpha` before `Beta` | `<p>ALPHA</p><p>Be ta</p>` | fail | `ord-fold` |
+| P | case is free; a word split by a space costs an edit (law: space_charged_words) | `Alpha` before `Beta` | `<p>ALPHA</p><p>Be ta</p>` | fail | `ord-fold` |
 | I | leaders | `Alpha` before `Beta` | `<p>Alpha ......</p><p>Beta</p>` | pass | `ord-leaders` |
 | I | a word broken at a line end | `developers` before `Beta` | `<p>develop- ers</p><p>Beta</p>` | pass | `ord-line-hyphen` |
 | B | any pair in order decides | `Alpha` before `Beta` | `<p>Beta</p><p>Alpha</p><p>Beta</p>` | pass | `ord-any-pair` |
@@ -34,7 +46,7 @@ system wrote it.
 | P | table cells in the other order | `Alpha` before `Beta` | `<table><tr><td>Beta</td><td>Alpha</td></tr></table>` | fail | `ord-table` |
 | I | two letters swapped is one edit (law: osa) | `Alpha` before `Beta` (md 1) | `<p>Alhpa</p><p>Beta</p>` | pass | `ord-transposition` |
 | I | the same with 2 edits | `Alpha` before `Beta` (md 2) | `<p>Alhpa</p><p>Beta</p>` | pass | `ord-transposition-2` |
-| P | neither budget finds a word the page does not hold whole (law: word_edges, SP-W) | `aa` before `a ba` (md 1) | `<p>b b a ab ab</p>` | fail | `ord-more-edits` |
+| P | neither budget finds a word the page does not hold whole (law: word_edges, space_charged_words) | `aa` before `a ba` (md 1) | `<p>b b a ab ab</p>` | fail | `ord-more-edits` |
 | P | with an edit to spend, a changed digit | `Total: 41` before `ZZZ` (md 1) | `<p>Total: 40</p><p>ZZZ</p>` | fail | `ord-digit-exact` |
 | P | with an edit to spend, a decimal point inserted | `Total 12` before `ZZZ` (md 2) | `<p>Total 1.2</p><p>ZZZ</p>` | fail | `ord-digit-point` |
 | P | a lost minus sign | `Net -5 total` before `ZZZ` (md 2) | `<p>Net 5 total</p><p>ZZZ</p>` | fail | `ord-sign-lost` |
@@ -66,11 +78,20 @@ text-transposition), and a footnote marker the page carries is free (case ord-fo
 `before` must end before `after` begins, so a `before` that contains `after` does not pass on itself (case
 ord-overlap), and an image description has no place in the text (case ord-alt).
 
-## Failure message
+## Why it fails
 
 The why reads `[chain] 'before' text '..' not found within k edits` (or `'after'`; with `OPB_EXPLAIN=1`, the rules
 whose removal alone would have found it in place of `[chain]`), or `[order] '..' does not appear before '..'`. A pass
 that needs a copy other than the first of either string says `[copy] ordered by a copy other than the first`.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:order-rules -->
+| reason | rule | cases |
+|---|---|---|
+| `[chain] {x} text {x} not found within {n} edits` | [How it reads](#how-it-reads) | `ord-fold`, `ord-glued`, `ord-alt`, `ord-missing`, `ord-digit-exact` (+6 more) |
+| `[order] {x} does not appear before {x}` | [How it reads](#how-it-reads) | `ord-overlap`, `ord-reversed`, `ord-same-start`, `ord-table`, `ord-more-edits` |
+<!-- /why -->
 
 ## See also
 

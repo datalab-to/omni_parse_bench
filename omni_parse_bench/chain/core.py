@@ -82,9 +82,8 @@ class Cell(NamedTuple):
     A cell is what the chain compares: the gold's cells against the output's, each at one point (`Id`, `Text`,
     `Cased`, `Words`). `cell_build.cells` builds them from tokens; `cost._sub`, `search._gone` and
     `search._Rows.close` price the three operations on them (substitute, delete a gold cell, insert an
-    output cell). The laws are `docs/scoring/chain.md` and the spec sections its comments cite (`spec §n.m`,
-    `Qn`, `Bn`). What follows records what the code does, kind by kind and
-    field by field: it is a record of observed producers and consumers, not a proof that no other
+    output cell). The laws are in `docs/scoring/chain.md`. What follows records what the code does, kind by
+    kind and field by field: it is a record of observed producers and consumers, not a proof that no other
     combination occurs. `_replace` keeps every other field when a pass changes a kind, so a constraint read
     off one constructor may not hold after a later pass.
 
@@ -96,11 +95,11 @@ class Cell(NamedTuple):
       `after:spaced`, a run of underscores `___`). Made by `words.symbol_cells` and the emitters in
       `cell_build/__init__`.
     * `q`  an atomic quantity piece: a number, a sign or currency, a unit, or a signed exponent (`-3`)
-      (spec §2.5, §2.6). Made by `quantity_cells`, `_unit_cells`.
-    * `d`  a digit of a word or code (`FY2023`), or a plain digit read from a raised form (`m²`, Option 1);
+     . Made by `quantity_cells`, `_unit_cells`.
+    * `d`  a digit of a word or code (`FY2023`), or a plain digit read from a raised form (`m²`);
       free to leave out only where a mark's digit is (`marks_free`).
     * `n`  a digit or protected punctuation of a number (the dot of `1.5`, a gap); the number is not edited.
-    * `e`  an exact blank: the blank between a unit and a signed number (`kg -1` is not `kg-1`, spec Q1).
+    * `e`  an exact blank: the blank between a unit and a signed number (`kg -1` is not `kg-1`).
     * `s`  a blank, including the synthetic ones (U+2423 `␣` in a spaced digit run, the free blank before a
       raised run, the blank a math span's reading puts between its parts, `mathblank`).
     * `b`  a break, or the break half of a wrap; `block` tells a seam of two blocks from a `<br>`.
@@ -113,9 +112,9 @@ class Cell(NamedTuple):
     * `p`  a unit candidate that is also a reserved word (`MA`, `PA`): both a unit and a word.
     * `x`  a non-reserved unit candidate that also reads as a word.
     * `y`  a letter after digits that is a unit candidate or the tail of a word; `glue`, `touch` and
-      `between` say which (Q37-Q38).
+      `between` say which.
     * `z`  a lowered digit (`H₂`): never a bare-number witness; against a raised digit it is the one-edit
-      direction change (Option 1').
+      direction change (the direction-edit rule).
     * `g`  a printed raised or lowered glyph, or an exponent's sign: protected as written.
     * `k`  a checkbox state: indivisible, never one edit.
 
@@ -128,7 +127,7 @@ class Cell(NamedTuple):
 
     Deleting a gold cell and inserting an output cell are two policies and must not be merged: `_gone` checks
     `role`, then `EXACT`/`glue`/a protected mark, then `free`; the insertion in `_Rows.close` checks `free`
-    first, then `EXACT`/`glue` (with the `y`/`between`/not-`touch` exception at spec insertion).
+    first, then `EXACT`/`glue` (with the `y`/`between`/not-`touch` exception at insertion).
     """
 
     sym: str
@@ -138,7 +137,7 @@ class Cell(NamedTuple):
     end: bool  # a window may end after it
     free: bool  # deleting it (as the gold's cell or as the output's) costs nothing
     group: int  # the cell group of its token: a window stays in one group
-    # a letter or digit glued to a digit cell: an edit of it is never ordinary (spec §4 Q37-Q38). Set on
+    # a letter or digit glued to a digit cell: an edit of it is never ordinary. Set on
     # c/y/m among others by `units.mark_glue`, `units.unit_character_words`,
     # `raised.raised_mark_touch`, `chain._reglue_quantity_tails`
     glue: bool = False
@@ -155,11 +154,11 @@ class Cell(NamedTuple):
     # change the cell's kind
     seam: bool = False
     # the cost of deleting this gold blank when it separates a word from a Code (`p H₂`): the merge `pH₂` is a
-    # role change (Q4,), not a free blank. An operation cost (`words._gold_word_bundles` sets 3,
+    # role change, not a free blank. An operation cost (`words._gold_word_bundles` sets 3,
     # `raised.free_raised_blanks` 0 or 1), read by `_gone` and `cost._sub` by side: not a role enum
     role: int = 0
     # the second or later digit of an output's raised run: the run's form change is one edit, charged on its
-    # first digit. Set by the bare-math-exponent and inline raised-run passes and Option 1'
+    # first digit. Set by the bare-math-exponent and inline raised-run passes and the direction-edit rule
     cont: bool = False
     # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with
     # it; `search._search` prices a deleted word as a bundle from these counts, so the offsets depend on the
@@ -174,7 +173,7 @@ class Cell(NamedTuple):
     # a unit letter bound to a raised exponent (`m²`): equal to the plain letter before a plain digit
     exp: bool = False
     # a plain digit cell read from a raised form (`m²`, `10<sup>5</sup>`): against a lowered digit it is a
-    # direction edit (Option 1'). Set on n and d cells
+    # direction edit (the direction-edit rule). Set on n and d cells
     up: bool = False
     # a raised digit the page sets apart from a plain digit: after a blank (`Name <sup>1</sup>`) or touching a
     # Mark. It never equals a plain digit; `cost` lets it meet only the same raised digit or a gold's glyph

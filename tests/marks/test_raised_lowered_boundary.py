@@ -1,8 +1,8 @@
 """A form boundary is a token boundary; raised to lowered is a form change.
 `z<sup>n</sup><sub>m</sub>` stays two tokens (n raised, m lowered), as `z<sub>n</sub><sup>m</sup>` does; two
-adjacent runs of ONE form still read as one word (`z<sub>a</sub><sub>b</sub>` is `zab`). Verdicts frozen from
-the executable reference (oracle; minimal k at Text/Words; k=3 of a gold with
-no blank is a DegenerateBudget there, so only rows whose minimum is at most 2 or that fail at all four k are
+adjacent runs of ONE form still read as one word (`z<sub>a</sub><sub>b</sub>` is `zab`). Verdicts frozen
+(minimal k at Text/Words; k=3 of a gold with
+no blank is a DegenerateBudget, so only rows whose minimum is at most 2 or that fail at all four k are
 frozen). space_charged."""
 
 import pytest
@@ -74,5 +74,5 @@ def test_a_form_boundary_blank_is_free_both_ways_at_words(gold, text, out):
 
 @pytest.mark.parametrize("out", ["z<sub>a</sub><sub>b</sub>", "z<sup>a</sup><sup>b</sup>"])
 @pytest.mark.parametrize("gold, want", [("z a b", (2, 1)), ("zab", (0, 0)), ("z ab", (1, 0))])
-def test_chain_verdicts_same_form_equal_the_oracle(gold, out, want):
+def test_chain_verdicts_same_form_reads_as_one_word(gold, out, want):
     assert verdicts(gold, out) == want

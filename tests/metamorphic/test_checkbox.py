@@ -71,12 +71,12 @@ def test_a_flipped_dropped_or_added_box_fails_every_text_test_at_every_budget(to
     gold = " ".join(tokens)
     i = data.draw(st.sampled_from([x for x, t in enumerate(tokens) if t in CHECKED_FORMS + UNCHECKED_FORMS]))
     # When one box is flipped, dropped, or a second box is added between two tokens
-    # (a box added between two tokens of the gold, of a state neither neighbour has: next to a box of its own
+    # (a box added between two tokens of the gold, of a state neither neighbor has: next to a box of its own
     # state it would be a trailing duplicate, which a window leaves out)
     inside = data.draw(st.integers(1, len(tokens) - 1))
-    neighbours = {t in CHECKED_FORMS for t in tokens[inside - 1:inside + 1] if t in CHECKED_FORMS + UNCHECKED_FORMS}
-    assume(len(neighbours) < 2)
-    added = "☐" if neighbours == {True} else "☒"
+    neighbors = {t in CHECKED_FORMS for t in tokens[inside - 1:inside + 1] if t in CHECKED_FORMS + UNCHECKED_FORMS}
+    assume(len(neighbors) < 2)
+    added = "☐" if neighbors == {True} else "☒"
     wrong = [list(tokens), tokens[:i] + tokens[i + 1:], tokens[:inside] + [added] + tokens[inside:]][how]
     if how == 0:
         wrong[i] = _flip(tokens[i])

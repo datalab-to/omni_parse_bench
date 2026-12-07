@@ -29,14 +29,14 @@ A provider makes whatever calls it needs to fill the outputs a page's tests read
 Output types, test types, derivations and tags (bar script and language codes) are closed sets
 (`vocab.py`, `runners.TYPES`). New data is first checked against them; a value is added only when
 the existing ones can't describe it.
-Counts are of the published dataset: 2,937 pages, 16,288 tests.
+Counts are of the published dataset: <!-- count:pages -->2,937<!-- /count --> pages, <!-- count:tests -->16,288<!-- /count --> tests.
 
 ### Output types
 
 | output type | asked for | value | tests |
 |---|---|---|---:|
-| `html` | transcribe the page, keeping everything on it | an HTML string | 13,901 |
-| `blocks` | the page's layout blocks, with boxes, kinds and text | a list of blocks | 2,403 |
+| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->13,885<!-- /count --> |
+| `blocks` | the page's layout blocks, with boxes, kinds and text | a list of blocks | <!-- count:output.blocks -->2,403<!-- /count --> |
 
 Providers deliver each value in exactly this form.
 
@@ -98,25 +98,25 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 
 | test type | reads | checks | args and settings | family | tests |
 |---|---|---|---|---|---:|
-| `present` | `html` | this content appears | `content` | text | 7,275 |
-| `order` | `html` | A comes before B | `before`, `after` (text) | text | 1,189 |
+| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->7,275<!-- /count --> |
+| `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->1,189<!-- /count --> |
 | `repeat` | `html` | this line, or this number, appears exactly N times | `content` (text or number); `expected_count` | text | 35 |
 | `present` with `{"absent": true}` | `html` | a known wrong reading is not in the output: fails exactly where the same `present` test without the setting passes on the output without its images; an output with nothing to read fails it, unless the page's gold holds a `page_near_empty` test | `content` (text, 20+ folded characters, `max_diffs` at most a quarter of them); no settings | text | 0 |
 | `page_near_empty` | `html` | a blank page yields at most N non-space characters (not invisible format characters, nor the marks the text view writes for an element that holds nothing) | no args; `max_chars` | text | 0 |
 | `verbatim` | `html` | the text between two exact anchors (or the page start and end) is this content as a whole string, verbatim within the test's edit budget, for every copy of the start: nothing else is written there | optional `start`, `end` (text, `max_diffs` 0) and `content` (text); no settings | text | 0 |
 | `no_excess_repeats` | `html` | no run of 16 words appears twice or more while each of its words appears more often than in the page's full text (tables read as text; math, figures but their caption and image descriptions not read); an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `content` (the page's full text, any order; `max_diffs` 0); no settings | text | 0 |
-| `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | 5,386 |
+| `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | <!-- count:type.table_cell -->5,386<!-- /count --> |
 | `max_tables` | `html` | the page draws at most `max_tables` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_tables` | tables | 0 |
 | `empty_cell_ratio` | `html` | in each table the page draws with 20 or more cells: at most `max_empty_cell_ratio` of its cells have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_empty_cell_ratio` | tables | 0 |
 | `no_block_in_cell` | `html` | no cell holds block markup; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; no settings | tables | 0 |
-| `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`); `kind` | layout | 2,403 |
+| `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`); `kind` | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> |
 | `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | no args; `kinds` | layout | 0 |
 | `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | 0 |
 | `figure_text` | `html` | the content (any `present` content: text with `exact_case`, number, latex) is in the page read with image alt text as text | `content` (text, number or latex; `max_diffs`, `place`, `exact_case` as for `present`); no settings | figure | 0 |
 | `min_alt_images` | `html` | at least `min` images (`<img>`, markdown images) carry alt text that is not blank | none; `min` | figure | 0 |
 | `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
 
-Of the `present` tests, 3,684 compare text, 3,268 an equation and 323 a number.
+Of the `present` tests, <!-- count:type.present_text -->3,684<!-- /count --> compare text, <!-- count:type.present_latex -->3,268<!-- /count --> an equation and <!-- count:type.present_number -->323<!-- /count --> a number.
 
 What each test type reads, ignores and penalizes, with the probes behind each statement, is in the
 [scoring reference](scoring/README.md).
@@ -130,7 +130,7 @@ A `layout_kind` test's kind is one of `views.LABELS`; the dataset tests `text` (
 (598) and `heading` (378). Each adapter maps its vendor's block types onto the labels
 ([providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md)); `form` is a form field or a key-value pair, or a region of them,
 which Reducto, Extend and LlamaParse give as key-value types ([providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md#block-labels)).
-For a `text` test, a block labelled `list` or `form` passes too
+For a `text` test, a block labeled `list` or `form` passes too
 (`runners.AS_TEXT`): a list item or a key-value field is running text, and vendors differ in whether
 they give such a line a block of its own, which the test doesn't ask about.
 
@@ -156,10 +156,10 @@ select tests and are scored one tag at a time (summarize the tests of one tag), 
 
 | derivation | how the answer was established | tests |
 |---|---|---:|
-| `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | 4,919 |
-| `upstream_olmocr` | olmOCR-bench's own tests | 4,386 |
-| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | 3,613 |
-| `authored` | we made the page or filled the form, so we know what's on it | 1,402 |
+| `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->4,919<!-- /count --> |
+| `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->4,386<!-- /count --> |
+| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->3,613<!-- /count --> |
+| `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->1,402<!-- /count --> |
 | `rendered_source` | we rendered the page from markup we hold (a document written with its marks), so each mark is known | 0 |
 | `extractor_agreement` | independent text extractors (two, or three on `tiny_plans`) agree on the line | 823 |
 | `text_layer` | read off the PDF's own text layer: its words, their boxes, their font flags | 521 |
@@ -200,7 +200,7 @@ A manifest may carry other columns of its own (a language, a tag, a gold of anot
 your own): omni-parse-bench reads none of them, refuses none of them, and keeps them on each page, read-only,
 as `page.extra`.
 
-The 2,937 pages come from 2,343 documents.
+The <!-- count:pages -->2,937<!-- /count --> pages come from <!-- count:documents -->2,343<!-- /count --> documents.
 
 ### `pages/<page_id>.pdf` or `.png`
 
@@ -298,10 +298,9 @@ Among the rules: a LaTeX span reads as the text it renders, without the spaces m
 free from Cased on, for every test type that reads the chain. [The scoring reference](scoring/README.md) lists each
 rule with a case that shows it.
 
-The headline is the mean of the families' scores: text (present, order, repeat, page_near_empty, verbatim,
-no_excess_repeats), tables
-(table_cell) and layout (layout_kind, layout_absent), each family's score the share of its tests passed
-(`vocab.FAMILIES` maps every test type to one). A fourth family, format (`format`, `list_markers`), and a fifth, figure transcription (`figure_text`, `min_alt_images`), are reported beside
+A score is built as [How a score is built](scoring/README.md#how-a-score-is-built) says: a test passes or fails, a
+family's score is the share of its tests that pass, and the headline is the plain mean of the text, tables and layout
+families. `vocab.FAMILIES` maps every test type to its family. A fourth family, format (`format`, `list_markers`), and a fifth, figure transcription (`figure_text`, `min_alt_images`), are reported beside
 the headline and excluded from it when a headline family is present (`vocab.HEADLINE_FAMILIES`): it asks whether the output keeps a page's
 bold, italic, underline, strikethrough, superscript and subscript, which every other test is certified
 not to see (M7a), and adding it would change every published score. A dataset with no headline family has the mean of the families it has. Weighting by family rather than by test means a

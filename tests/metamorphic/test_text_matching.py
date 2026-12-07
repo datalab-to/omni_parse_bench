@@ -381,7 +381,7 @@ def test_other_text_tests_find_a_hyphenated_word_broken_at_its_hyphen(kind, left
     """Order, repeat and table_cell tests for a hyphenated word pass when it breaks after the hyphen, and a
     test whose gold holds the word broken after its hyphen passes on the word whole. [M11b]
     Why it matters for a score: as for M11a, for the test types other than present; a gold that holds the
-    break is an artefact of its source, not what a page must write."""
+    break is an artifact of its source, not what a page must write."""
     # Given a test for 'left-right'; When the page holds it whole, then broken after the hyphen
     # Then both pass; and a test for 'left- right' passes on 'left-right'
     from omni_parse_bench.math.quantity import WRAP_CLOSED

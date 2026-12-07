@@ -1,4 +1,4 @@
-"""Ruling SP-W addendum: reading a line-end wrap (a hyphen, a blank, a letter) happens before the space charge
+"""Reading a line-end wrap (a hyphen, a blank, a letter) happens before the space charge
 and is not changed by it. The space charge frees only a blank left over after the wrap reading: the blank
 after a compound hyphen of mixed case (`Anglo- Saxon`, `Self- Aware`) keeps the compound reading (not the
 joined word), a same-case wrap (`dis- tance`) is still a wrap, and a blank

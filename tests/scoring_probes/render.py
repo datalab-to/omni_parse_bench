@@ -3,6 +3,7 @@
     python tests/scoring_probes/render.py --print   # run every case; print the record (observed.txt)
     python tests/scoring_probes/render.py --write   # run every case in a clean subprocess; write observed.txt
                                                     # and every generated block of docs/scoring/*.md
+                                                    # and docs/contributors/internals.md
 
 Each page holds generated blocks between `<!-- cases:ID -->` and `<!-- /cases -->`: a table of cases, or a
 fixture (the html some cases share). `--write` refuses when a case no longer gives what it claims: change the
@@ -30,7 +31,8 @@ MODULES = {"readme": "README.md", "present_text": "present-text.md", "present_nu
            "max_tables": "max_tables.md", "empty_cell_ratio": "empty_cell_ratio.md",
            "no_block_in_cell": "no_block_in_cell.md", "list_markers": "list_markers.md",
            "figure_text": "figure_text.md", "min_alt_images": "min_alt_images.md",
-           "table_cell": "table_cell.md", "layout_kind": "layout_kind.md", "internals": "internals.md"}
+           "table_cell": "table_cell.md", "layout_kind": "layout_kind.md",
+           "internals": "../contributors/internals.md"}
 BLOCK = re.compile(r"(<!-- cases:([a-z0-9-]+) -->\n)(.*?)(<!-- /cases -->)", re.S)
 TIMEOUT = 300
 

@@ -1,4 +1,4 @@
-"""table_cell neighbours (`up`, `down`, `left`, `right`) match by one of their lines (`<br>`), as the cell
+"""table_cell neighbors (`up`, `down`, `left`, `right`) match by one of their lines (`<br>`), as the cell
 does."""
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ def test_a_heading_is_still_read_whole():
 
 
 def test_empty_and_end_are_unchanged():
-    # a neighbour with a line is not empty, and a cell below with a line is not the end
+    # a neighbor with a line is not empty, and a cell below with a line is not the end
     assert not verdict("x", table("<td>5<br>50</td><td>x</td>"), left=EMPTY)
     assert not verdict("x", table("<td>x</td>", "<td>5<br>50</td>"), down=END)
     assert verdict("x", table("<td></td><td>x</td>"), left=EMPTY)
@@ -95,7 +95,7 @@ def test_empty_and_end_are_unchanged():
     assert verdict("x", table("<td>x</td>"), down=END)
 
 
-# a cell of several lines: the line it matched by aligns with the line of its neighbour
+# a cell of several lines: the line it matched by aligns with the line of its neighbor
 MERGED = table("<td>A<br>B</td><td>5<br>50</td>")
 
 

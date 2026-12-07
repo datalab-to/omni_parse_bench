@@ -108,7 +108,7 @@ def test_gate1_R20_a_changed_digit_or_unit_still_fails(page, content, end):
     assert not verdict(page, "Peak (", end, content)
 
 
-# ---- B9 (Terra review): the wrap join applies at the wrapped occurrence, not at the spaced one
+# ---- B9 the wrap join applies at the wrapped occurrence, not at the spaced one
 TWO_SELF = "<p>self aware self-<br>aware: </p><p>Place of birth:</p>"
 
 

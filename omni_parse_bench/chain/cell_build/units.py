@@ -135,7 +135,7 @@ def unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
         return None
     num = pieces[k][1]
     if "sup" in num.markup:
-        # the exponent of a unit: the word after it is the next unit, never a suffix (spec section 2.6)
+        # the exponent of a unit: the word after it is the next unit, never a suffix
         return None
     if k >= 1:
         before = pieces[k - 1][1]
@@ -157,8 +157,8 @@ def unit_word(pieces, x: int, fold: bool) -> tuple[str, str] | None:
 
 
 def math_pm(tokens: list[Token], i: int) -> bool:
-    """Row 12: a math span that is only a plus-minus (`$\\pm$`) glued to the digit after it reads as the
-    glyph, and is that number's Sign as the literal `\u00b17` is (; spec: a math command is its
+    """A math span that is only a plus-minus (`$\\pm$`) glued to the digit after it reads as the
+    glyph, and is that number's Sign as the literal `\u00b17` is (a math command is its
     glyph)."""
     t = tokens[i]
     return (
@@ -172,7 +172,7 @@ def math_pm(tokens: list[Token], i: int) -> bool:
 
 
 def between_digits(tokens: list[Token], i: int) -> bool:
-    """A Mark whose neighbours are numbers (with at most one space after it): `12[3] 4`, `12[3]4`."""
+    """A Mark whose neighbors are numbers (with at most one space after it): `12[3] 4`, `12[3]4`."""
     a = tokens[i - 1] if i > 0 else None
     j = i + 1
     if j < len(tokens) and tokens[j].cls == SPACE:
@@ -208,7 +208,7 @@ def split_currency(num: str) -> tuple[str, str, str] | None:
         not any(unicodedata.category(c) == "Sc" for c in lead)
         and sign.strip("+-\u2212\u00b1") not in quantity.ISO4217
     ):
-        # (spec v1.5 D13: an ISO 4217 code is a currency sign too, a sign beside it as for a symbol, W3m)
+        # (an ISO 4217 code is a currency sign too, a sign beside it as for a symbol)
         return None
     return sign, " " if len(sign) < len(lead) else "", num[k:]
 
@@ -235,7 +235,7 @@ _MAX_UNIT_LENGTH = max(map(len, quantity.UNITS), default=0)
 
 
 def unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
-    """Spec (guard): a word after a number that starts with a reserved unit character is that word,
+    """A word after a number that starts with a reserved unit character is that word,
     not the unit plus letters (`5 Ωm` is not `5 Ω`): its letters are never inserted or deleted."""
     for x, c in enumerate(out):
         t = tokens[c.tok]
@@ -252,7 +252,7 @@ def unit_character_words(tokens: list[Token], out: list[Cell]) -> None:
 
 
 def mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = False) -> None:
-    """Spec §4 (Q37-Q38): a letter cell directly next to a digit cell of a number or word is glued to it, and
+    """A letter cell directly next to a digit cell of a number or word is glued to it, and
     an edit of it (insertion, deletion, substitution) costs infinity, so `40` is not `40a` nor `Total40`'s
     digits and `2023` is not `FY2023`. A cell of an unspaced script is exempt, and so is any cell not directly
     adjacent: a space or a mark between them keeps the ordinary cost."""
@@ -291,7 +291,7 @@ def mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = F
             tokens is not None and tokens[c.tok].cls == WORD
             and linescan._IDENTIFIER.fullmatch(tokens[c.tok].canon)
         ):
-            # spec C4: `4K` and `0x1F` are Codes, their letters no unit candidate (roles are classified before
+            # `4K` and `0x1F` are Codes, their letters no unit candidate (roles are classified before
             # the fold)
             continue
         if c.kind == "c" and c.sym.isalpha() and c.tok == p.tok and p.kind in ("d", "y"):

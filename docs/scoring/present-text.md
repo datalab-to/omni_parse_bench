@@ -1,8 +1,20 @@
 # `present` with a text arg
 
+<!-- summary:text -->
+This test asks whether a string appears somewhere in the page's text.
+
+**Passes:** gold `Total Due`, output `TOTAL due` (case `text-case`).
+
+**Fails:** gold `Total`, output `Totel`: one changed letter, and no edit to spend (case `text-changed`).
+
+- **Free:** letter case, bold, italic and strike tags, dash and quote variants, ligatures, full-width digits, leader dots, a footnote mark, a word broken at a line end.
+- **Costs an edit:** each substituted, inserted or dropped character within the test's `max_diffs`; two swapped letters are one edit (case `text-transposition`), and so is a space dropped between two letters (case `text-spacing`).
+- **Always fails:** a changed number, sign or unit, at any budget (cases `num-fuzzy-digit`, `txt-sign-lost`, `text-budget-unit`), and a string found only in an image description (case `text-alt`).
+<!-- /summary -->
+
 **Asks:** this string appears somewhere in the page's text (or, with `blank_after`, that a form label is followed by nothing: [Blank fields](#blank-fields-blank_after)). 
 
-Family: text. Reads: `html`. Tests in the dataset: 3,684.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_text -->3,684<!-- /count -->.
 
 ## How it reads
 
@@ -13,7 +25,7 @@ word edges; a space between two letters or digits costs one edit, whichever side
 `4.8%`, `10kg`) matches only its own spelling; a hyphen at a line end may be read kept or dropped. A leader (a run of dots, dashes or equals signs at a line or cell end or before a number) is layout; a
 shorter run is content; between two words a run of three or more dots is the gold's blank ([chain.md](chain.md#underscores-and-leaders)). The test does not ask where the string is or what element
 holds it. Image descriptions (`alt`) are not page text, and a window may run across adjacent cells of one table
-row ([internals.md](internals.md#the-text-view)).
+row ([internals.md](../contributors/internals.md#the-text-view)).
 
 Case is folded, unless the arg sets `exact_case`: then the same search runs at Cased, which keeps the case of
 words (every other fold still applies), so `iPhone` does not pass for `iphone`
@@ -112,9 +124,9 @@ What the test ignores:
 | I | a padded word in dollars is the word, in a table cell as in the text | `Total` | `<table><tr><td>$ Total $</td></tr></table>` | pass | `text-math-plain-padded-word` |
 | I | a padded span around one number or one value is math, as it renders | `5 kg` | `<p>$ 5 kg $</p>` | pass | `text-math-padded-value` |
 | I | a raised `th` written in math is the text it renders | `on 15th June` | `<p>on 15$ ^{th} $ June</p>` | pass | `text-math-plain-raised` |
-| I | a hyphen between two capitalised parts is a word edge: the word after it is found alone | `Surgeon was killed` | `The Art-Surgeon was killed` | pass | `text-hyphen-edge` |
-| I | a hyphen between two capitalised parts is a word edge: the word before it is found alone | `Art` | `Art-Surgeon was killed` | pass | `text-hyphen-edge-start` |
-| I | a colon between two capitalised parts is a word edge too | `Surgeon was` | `Art:Surgeon was` | pass | `text-colon-edge` |
+| I | a hyphen between two capitalized parts is a word edge: the word after it is found alone | `Surgeon was killed` | `The Art-Surgeon was killed` | pass | `text-hyphen-edge` |
+| I | a hyphen between two capitalized parts is a word edge: the word before it is found alone | `Art` | `Art-Surgeon was killed` | pass | `text-hyphen-edge-start` |
+| I | a colon between two capitalized parts is a word edge too | `Surgeon was` | `Art:Surgeon was` | pass | `text-colon-edge` |
 | I | a hyphen after a single capital is a word edge | `Direktur Politeknik` | `U-Direktur Politeknik` | pass | `text-hyphen-initial-edge` |
 | I | a hyphen after an all-caps run is a word edge | `Report was` | `ABC-Report was` | pass | `text-hyphen-allcaps-edge` |
 | I | an enclosed numeral is its plain number | `② Further Growth` | `2 Further Growth` | pass | `text-enclosed-numeral` |
@@ -197,7 +209,7 @@ What it penalizes:
 | P | with `exact_case`, an uppercase gold on text that only looks uppercase (`text-transform`) | `NASA` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | fail | `text-exact-case-css-upper` |
 | P | with `exact_case`, a capital on text in small caps written in lower case | `Nasa` (exact case) | `<p><span style='font-variant:small-caps'>nasa</span></p>` | fail | `text-exact-case-small-caps` |
 | P | a case change that changes letters | `straße` | `STRASSE` | fail | `text-case-mapping` |
-| P | a space dropped between two letters costs an edit (law: SP-W) | `Total Due` | `TotalDue` | fail | `text-spacing` |
+| P | a space dropped between two letters costs an edit (law: space_charged_words) | `Total Due` | `TotalDue` | fail | `text-spacing` |
 | P | with `exact_case`, the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` (exact case) | `<img alt='Total'>` | fail | `text-exact-case-alt` |
 | P | a wrong digit inside the math fails | `(n = 15)` | `<p>($ n=16 $)</p>` | fail | `text-math-plain-wrong-digit` |
 | P | a hyphen is an edge on its own side only: a letter glued on the other side holds the word (law: word_edges) | `Surgeon` | `Art-Surgeons` | fail | `text-hyphen-edge-other-side` |
@@ -239,7 +251,7 @@ a percent sign or a unit (`4.8` in `(4.8%).`, `5.00` in `$5.00`; rule `number_in
 | P | a space splits a number, so the squeeze never joins two | `1 2` | `12 3` | fail | `edge-squeeze-spaced` |
 | P | a spaced copy is two numbers | `40` | `400 4 0` | fail | `edge-glued-and-spaced` |
 | I | digits spaced out, one per box, are the number joined (rule: comb_runs) | `305357` | `3 0 5 3 5 7` | pass | `edge-squeeze-digits` |
-| P | a space dropped between a word and a number costs an edit (law: SP-W) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
+| P | a space dropped between a word and a number costs an edit (law: space_charged_words) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
 | I | a blank before, after or around a plus-minus sign between numbers (law: N1) | `2.14 ±0.14` | `2.14±0.14` | pass | `edge-pm-blanks` |
 | P | a changed digit beside a plus-minus sign | `2.14 ± 0.14` | `2.14±0.15` | fail | `edge-pm-digit` |
 | I | a blank on both sides of a range dash between numbers (law: N2) | `36 – 50` | `36-50` | pass | `edge-range-dash-blanks` |
@@ -498,7 +510,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | the label in another case | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>DATE OF BIRTH:</p><p>Place of birth: Paris</p>` | pass | `blank-case` |
 | I | another field written before it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Place of birth: Paris</p><p>Date of birth:</p><p>Name: Ann</p>` | pass | `blank-moved-field` |
 | I | an image description in the region is not text | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <img alt='box'></p><p>Place of birth: Paris</p>` | pass | `blank-image-alt` |
-| P | a text layer that glues words: each space lost between letters costs an edit (law: SP-W) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
+| P | a text layer that glues words: each space lost between letters costs an edit (law: space_charged_words) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
 | I | markdown, as the harness converts it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris` | pass | `blank-markdown` |
 | I | a two-column label and value table, the value cell empty | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td>Place of birth:</td><td>Paris</td></tr></table>` | pass | `blank-table-2col` |
 | I | the value cell holds the printed mask | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>__/__/____</td></tr></table>` | pass | `blank-table-2col-mask` |
@@ -595,17 +607,32 @@ Blind spots of `blank_after`, besides those of `present`:
   page's `-13.20` is a signed number); a page that spaces both sides (`12.20 - 13.20` for `12.20-13.20`) passes (law N2, chain.md).
 - **Brackets round a number are not a sign.** An accounting negative `(1,234)` passes for `1,234` and the other
   way round when the budget has 2 edits to spend (case cell-accounting-brackets); keep the budget at 0 for it.
-- **Most budgets are real.** 1,370 of the 3,684 real present text tests allow 1 to 4 edits; the others allow none.
+- **Most budgets are real.** <!-- count:present_text.edits_1_to_4 -->1,370<!-- /count --> of the <!-- count:type.present_text -->3,684<!-- /count --> real present text tests allow 1 to 4 edits; the others allow none.
 - **Short golds and edit budgets are loose.** With one edit, `ab` is found in a page holding `a` (case
-  text-short-fuzzy). How edits are counted is in [internals.md](internals.md#the-edit-budget).
+  text-short-fuzzy). How edits are counted is in [internals.md](../contributors/internals.md#the-edit-budget).
 - **A table is flat text here.** A gold that spans two adjacent cells passes (case text-table-flat).
 
-## Failure message
+## Why it fails
 
 A failure's why reads `[chain] 'gold' not found within k edits at Words` (at Cased with `exact_case`). With
 `OPB_EXPLAIN=1` (the review tools and the test suite), `[chain]` is replaced by the rules whose removal alone would
 have passed the test, such as `[word_edges]` or `[qty_atomic]` ([chain.md](chain.md)).
 
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:text -->
+| reason | rule | cases |
+|---|---|---|
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other`, `text-tilde-other` (+118 more) |
+| `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
+| `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na`, `invent-markdown` |
+| `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-left`, `invent-table-two-right`, `invent-table-below-blank-right` (+7 more) |
+| `{x} is followed by {x} after its table, to the end of the page` | [Blank fields](#blank-fields-blank_after) | `invent-after-one-column`, `invent-after-table` |
+| `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `invent-before-label`, `invent-table-before-label` |
+| `{x} is followed by {x} in its cell` | [Blank fields](#blank-fields-blank_after) | `invent-table-rest` |
+| `{x} not found whole, at a word edge, in one paragraph or one table cell` | [Blank fields](#blank-fields-blank_after) | `invent-split-label` |
+<!-- /why -->
+
 ## See also
 
-[present-number.md](present-number.md), [order.md](order.md), [chain.md](chain.md), [reader.md](reader.md), [internals.md](internals.md).
+[present-number.md](present-number.md), [order.md](order.md), [chain.md](chain.md), [reader.md](reader.md), [internals.md](../contributors/internals.md).

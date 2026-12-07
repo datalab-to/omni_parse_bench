@@ -1,10 +1,22 @@
 # `max_tables`
 
+<!-- summary:max-tables -->
+This test asks whether the output draws no more tables than the page has.
+
+**Passes:** at most 2 tables, output with two (case `mt-two-tables`).
+
+**Fails:** the same test, output with three (case `mt-too-many-tables`).
+
+- **Free:** any number of tables up to the limit, and a grid drawn with `<div>` elements, which is not a table.
+- **Costs an edit:** nothing: the test has no edit budget.
+- **Always fails:** more tables than the limit (a table inside a table counts), and an empty output on a page that is not blank.
+<!-- /summary -->
+
 **Asks:** the output draws no more tables than the page has. It is a test of the whole output, not of one cell
-(`table_cell` reads a cell and its neighbours). It catches a parser that writes a table where the page has none, or
+(`table_cell` reads a cell and its neighbors). It catches a parser that writes a table where the page has none, or
 splits one table into many. The published dataset holds no tests of this type yet.
 
-Family: tables. Reads: `html`. Tests in the dataset: 0.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.max_tables -->0<!-- /count -->.
 
 ## Gold example
 
@@ -71,9 +83,17 @@ What it penalizes:
 
 - **A grid drawn without `<table>` elements** is not counted (case mt-div-grid): the test counts elements.
 
-## Failure message
+## Why it fails
 
 The why reads `<n> tables, more than <max>`.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:max-tables -->
+| reason | rule | cases |
+|---|---|---|
+| `{n} tables, more than {n}` | [How it reads](#how-it-reads) | `mt-too-many-tables`, `mt-nested-table` |
+<!-- /why -->
 
 ## See also
 

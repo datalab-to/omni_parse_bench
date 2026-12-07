@@ -40,7 +40,7 @@ class LlamaParse(Parser):
 
     - `html`: the page's `header`, markdown and `footer` joined, since its markdown leaves out what it typed
       as header and footer;
-    - `blocks`: every item's boxes at every level of the item tree, each labelled by `BOX_LABELS`, or by its
+    - `blocks`: every item's boxes at every level of the item tree, each labeled by `BOX_LABELS`, or by its
       item's type in `ITEM_LABELS`; and
     - cost: stated in LlamaParse credits (`job.usage.credits`).
 

@@ -185,7 +185,7 @@ def render() -> str:
         "- A relation that says it 'fails on each of N mutations' was run against N copies of the scorer, "
         "each with the rule it pins removed or changed, and failed on every one (`mutation_check.py`; CI "
         "does not run it).",
-        "- M104 to M120 are taken from the perturbation catalogue of ParseBench-2 (arXiv 2611.17400, "
+        "- M104 to M120 are taken from the perturbation catalog of ParseBench-2 (arXiv 2611.17400, "
         "Appendix A.2, "
         "CC BY 4.0), written as relations from this scorer's documented rules.",
         "",

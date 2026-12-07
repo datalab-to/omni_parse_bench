@@ -349,7 +349,7 @@ def test_every_spelling_of_a_blank_cell_is_empty(cells, hole, blank):
     `empty` for the cell beside it, on each side. [M93]
     Why it matters for a score: a system that draws an empty cell in any of these ways is graded as one that
     leaves it empty."""
-    # Given a 4 x 3 table with one body cell blank, and each neighbour's `empty` test on that side
+    # Given a 4 x 3 table with one body cell blank, and each neighbor's `empty` test on that side
     rows = [cells[i:i + 3] for i in range(0, 12, 3)]
     i, j = hole
     # When the blank is written in any spelling (or left out at the end of a row, or in markdown)
@@ -383,14 +383,14 @@ def markdown_html(md: str) -> str:
                         "beyond it shifted in, or a cell merged over it")
 @given(CELLS, HOLE, TOKENS)
 def test_any_content_in_a_blank_cell_or_a_shift_or_a_merge_fails_empty(cells, hole, token):
-    """A token written in a blank cell (a copy of its neighbour, an invented value, an image), the values
-    shifted one cell into it, or the cell beside it merged over it fails that neighbour's `empty` test, while
+    """A token written in a blank cell (a copy of its neighbor, an invented value, an image), the values
+    shifted one cell into it, or the cell beside it merged over it fails that neighbor's `empty` test, while
     the blank table passes. [M94]
     Why it matters for a score: an output that fills, shifts or merges an empty cell does not pass for
     leaving it empty."""
     rows = [cells[i:i + 3] for i in range(0, 12, 3)]
     i, j = hole
-    # Given the blank table passes each neighbour's `empty` test
+    # Given the blank table passes each neighbor's `empty` test
     for side, anchor in beside(rows, i, j):
         test = side_test(rows, i, j, side, anchor)
         assert passes(test, grid_html(rows, hole))
@@ -490,12 +490,12 @@ SIDES = ("up", "down", "left", "right")
 
 
 def sided(t) -> list[str]:
-    """The sides of a real table_cell test that name a neighbour's text."""
+    """The sides of a real table_cell test that name a neighbor's text."""
     return [k for k in SIDES if k in t.params.relations]
 
 
 def distinct(t) -> bool:
-    """Whether no neighbour's text reads like the cell (else the neighbour is a second place the cell matches,
+    """Whether no neighbor's text reads like the cell (else the neighbor is a second place the cell matches,
     and the test may pass there)."""
     cell = table_cells._fold_cell(t.params.cell)
     return all(table_cells._cell_ratio(cell, table_cells._fold_cell(x)) < 0.5
@@ -512,14 +512,14 @@ def render(grid) -> str:
 
 @every_real_test("table sides", note="each on its own 3 x 3 table, passing first")
 def test_turning_a_real_neighbour_into_empty_or_end_fails_it():
-    """A real table_cell test with a neighbour (`up`, `down`, `left`, `right`) unlike its cell passes on a
-    3 x 3 table holding its cell in the middle and each neighbour's text beside it, and fails there once
+    """A real table_cell test with a neighbor (`up`, `down`, `left`, `right`) unlike its cell passes on a
+    3 x 3 table holding its cell in the middle and each neighbor's text beside it, and fails there once
     any one side's text is replaced by `{"empty": true}` or `{"end": true}`; adding either flag on a side the
     test does not name never turns a fail into a pass, on that table or one with an invented row, column or
     blank. [M94]
-    Why it matters for a score: as for M94, over the dataset's own strings: a real neighbour is content the
+    Why it matters for a score: as for M94, over the dataset's own strings: a real neighbor is content the
     page prints there, so a test that says it is empty or past the end fails on it."""
-    # Given each real test with a neighbour unlike its cell, and the 3 x 3 table its strings fill
+    # Given each real test with a neighbor unlike its cell, and the 3 x 3 table its strings fill
     bad = []
     for t in SIDED:
         # (its headings, section and row groups are not on the table, so they are left out)
@@ -540,7 +540,7 @@ def test_turning_a_real_neighbour_into_empty_or_end_fails_it():
                 if passes(shape, page):
                     bad.append((t.id, side, flag))
         # And adding `empty` or `end` on a side the test does not name only adds failures: on this table, with
-        # an invented row or column, and with the up neighbour blanked, a pass with the flag is a pass without
+        # an invented row or column, and with the up neighbor blanked, a pass with the flag is a pass without
         pages = [page, render([*grid, ["", "zz", ""]]), render([r + ["zz"] for r in grid]),
                  render([[("" if (a, b) == (0, 1) else x) for b, x in enumerate(r)]
                          for a, r in enumerate(grid)])]
@@ -579,8 +579,8 @@ def around(cell: str, sides: dict[str, str]) -> str:
        st.text(string.ascii_uppercase + string.digits, min_size=1, max_size=5),
        st.lists(st.integers(10_000, 99_999).map(str), min_size=1, max_size=3), st.integers(0, 3))
 def test_a_neighbour_stacked_with_other_lines_passes_but_not_joined_by_a_space(side, value, others, at):
-    """A table_cell test that names a neighbour's text (`up`, `down`, `left`, `right`) passes when that
-    neighbour cell is written as several lines (`<br>`) and one of them is the text, beside any other lines:
+    """A table_cell test that names a neighbor's text (`up`, `down`, `left`, `right`) passes when that
+    neighbor cell is written as several lines (`<br>`) and one of them is the text, beside any other lines:
     at any place for `left` and `right`, as the first line for `down` and the last for `up` (the line that
     touches the cell), and `up` or `down` fails at any other place; it fails when the lines are joined by a
     space (the break lost, with a number beside the text); and it still passes on the text alone. [M184]
@@ -605,15 +605,15 @@ def test_a_neighbour_stacked_with_other_lines_passes_but_not_joined_by_a_space(s
 
 @every_real_test("table sides", note="each on its own 3 x 3 table, passing first")
 def test_a_real_neighbour_stacked_with_another_line_passes_but_not_joined_by_a_space():
-    """A real table_cell test with a neighbour (`up`, `down`, `left`, `right`) unlike its cell, that passes on
-    a 3 x 3 table holding its cell in the middle and each neighbour's text beside it, still passes when every
-    neighbour is stacked (`<br>`) with another line, beside the text and, for `up` and `down`, off the side
+    """A real table_cell test with a neighbor (`up`, `down`, `left`, `right`) unlike its cell, that passes on
+    a 3 x 3 table holding its cell in the middle and each neighbor's text beside it, still passes when every
+    neighbor is stacked (`<br>`) with another line, beside the text and, for `up` and `down`, off the side
     that touches the cell, and fails when that line is joined to the text by a space or, for `up` and `down`,
-    sits between the text and the cell (a neighbour written over several lines is left out, as is a test
+    sits between the text and the cell (a neighbor written over several lines is left out, as is a test
     with edits to spend and no digit to guard). [M184]
-    Why it matters for a score: as for M184, over the dataset's own strings: a neighbour that shares a cell
+    Why it matters for a score: as for M184, over the dataset's own strings: a neighbor that shares a cell
     with the value of another row is read as the value it holds."""
-    # Given each real test with a neighbour unlike its cell, and the 3 x 3 table its strings fill
+    # Given each real test with a neighbor unlike its cell, and the 3 x 3 table its strings fill
     bad = []
     for t in SIDED:
         if any("\n" in t.params.relations[k] for k in sided(t)):
@@ -625,7 +625,7 @@ def test_a_real_neighbour_stacked_with_another_line_passes_but_not_joined_by_a_s
         if not passes(p, around(escaped(p.cell), {k: escaped(x) for k, x in p.relations.items()})):
             bad.append((t.id, "base"))
             continue
-        # When each neighbour has another line (before its text: `first`), kept off the side that touches the
+        # When each neighbor has another line (before its text: `first`), kept off the side that touches the
         # cell for `up` and `down`; Then it passes, and fails when the line is joined by a space
         touch = {"up": True, "down": False}     # the `first` that leaves the text touching the cell
         for first in (True, False):
@@ -646,31 +646,31 @@ def test_a_real_neighbour_stacked_with_another_line_passes_but_not_joined_by_a_s
     assert not bad, f"{len(bad)} cases, e.g. {bad[:5]}"
 
 
-@relation(HOLDS, domain="2 to 4 lines of cell and neighbour (distinct words and numbers), each line as the "
-                        "cell: the neighbour's same line, another line, an extra line, joined by a space")
+@relation(HOLDS, domain="2 to 4 lines of cell and neighbor (distinct words and numbers), each line as the "
+                        "cell: the neighbor's same line, another line, an extra line, joined by a space")
 @given(st.lists(st.text(string.ascii_uppercase, min_size=4, max_size=5), min_size=2, max_size=4, unique=True),
        st.lists(st.integers(10_000, 99_999).map(str), min_size=5, max_size=5, unique=True), st.data())
 def test_a_multi_line_cell_reads_the_line_of_its_neighbour_beside_it(words, numbers, data):
     """A table_cell test whose cell matches line i of a cell of several lines (`<br>`) and names the `right`
-    neighbour's text passes when that neighbour has as many lines and its line i is the text; it fails when
-    the text is another line of the neighbour, when the neighbour has more lines and i is not the first, and
+    neighbor's text passes when that neighbor has as many lines and its line i is the text; it fails when
+    the text is another line of the neighbor, when the neighbor has more lines and i is not the first, and
     when its lines are joined by a space. [M186]
     Why it matters for a score: `A<br>B` beside `5<br>50` says A is beside 5 and B beside 50; a system that
     merges two rows' cells keeps each name with its value, and one that sets a name beside another row's
     value is not credited."""
-    # Given a cell of n lines and a neighbour of n lines, written side by side
+    # Given a cell of n lines and a neighbor of n lines, written side by side
     n = len(words)
     nums = numbers[:n]
     i = data.draw(st.integers(0, n - 1))
     j = data.draw(st.integers(0, n - 1).filter(lambda x: x != i))
 
-    def page(cell_lines, neighbour: str) -> str:
-        return f"<table><tr><td>{'<br>'.join(cell_lines)}</td><td>{neighbour}</td></tr></table>"
+    def page(cell_lines, neighbor: str) -> str:
+        return f"<table><tr><td>{'<br>'.join(cell_lines)}</td><td>{neighbor}</td></tr></table>"
 
     ok = page(words, "<br>".join(nums))
-    # When the neighbour's line i is named; Then the test passes
+    # When the neighbor's line i is named; Then the test passes
     assert passes(table_cells.TableCell(words[i], {"right": nums[i]}, 0), ok)
-    # When another line is named, the neighbour has an extra line, or the lines are joined; Then it fails
+    # When another line is named, the neighbor has an extra line, or the lines are joined; Then it fails
     assert not passes(table_cells.TableCell(words[i], {"right": nums[j]}, 0), ok)
     if i > 0:
         assert not passes(table_cells.TableCell(words[i], {"right": nums[i]}, 0),
@@ -678,20 +678,20 @@ def test_a_multi_line_cell_reads_the_line_of_its_neighbour_beside_it(words, numb
     assert not passes(table_cells.TableCell(words[i], {"right": nums[i]}, 0), page(words, " ".join(nums)))
 
 
-@relation(HOLDS, domain="a cell of 1 to 4 lines above or below a neighbour of 2 to 4 lines (distinct words "
+@relation(HOLDS, domain="a cell of 1 to 4 lines above or below a neighbor of 2 to 4 lines (distinct words "
                         "and numbers): the lines that touch, then every other line of either")
 @given(st.lists(st.text(string.ascii_uppercase, min_size=4, max_size=5), min_size=1, max_size=4, unique=True),
        st.lists(st.integers(10_000, 99_999).map(str), min_size=2, max_size=4, unique=True),
        st.sampled_from(["up", "down"]))
 def test_up_and_down_read_the_lines_that_touch_the_cell(words, numbers, side):
     """A table_cell test whose cell matches a line of a cell of several lines (`<br>`) and names the `down`
-    neighbour's text passes when that is the neighbour's first line and the cell's line is its last; for `up`,
-    the neighbour's last line and the cell's first. It fails when the text is another line of the neighbour or
-    the cell's line is not the one that touches. A one-line cell reads only the neighbour's touching line.
+    neighbor's text passes when that is the neighbor's first line and the cell's line is its last; for `up`,
+    the neighbor's last line and the cell's first. It fails when the text is another line of the neighbor or
+    the cell's line is not the one that touches. A one-line cell reads only the neighbor's touching line.
     [M187]
     Why it matters for a score: in `A<br>B` over `5<br>50`, B is the line right above 5, and A is two lines
     away: a system is credited for what sits next to a value, not for what sits two lines from it."""
-    # Given the cell's lines above (`down`) or below (`up`) the neighbour's lines, in two rows
+    # Given the cell's lines above (`down`) or below (`up`) the neighbor's lines, in two rows
     rows = ["<br>".join(words), "<br>".join(numbers)]
     rows = rows if side == "down" else rows[::-1]
     page = "<table>" + "".join(f"<tr><td>{r}</td></tr>" for r in rows) + "</table>"
@@ -702,7 +702,7 @@ def test_up_and_down_read_the_lines_that_touch_the_cell(words, numbers, side):
         return table_cells.TableCell(words[i], {side: numbers[j]}, 0)
     # When the touching lines are named; Then the test passes
     assert passes(test(own, other), page)
-    # When another line of the neighbour is named, or another line of the cell; Then it fails
+    # When another line of the neighbor is named, or another line of the cell; Then it fails
     assert not any(passes(test(own, j), page) for j in range(len(numbers)) if j != other)
     assert not any(passes(test(i, other), page) for i in range(len(words)) if i != own)
 
@@ -787,7 +787,7 @@ def pages_around(p: table_cells.TableCell) -> list[str]:
 
 
 # a letter appended to a cell whose last word holds a digit (`20.0x`, `370Ax`, `0.06mmx`): since 416c17b a
-# letter glued to a number is never an ordinary edit (spec Q37-Q38, units exact): its verdict may change
+# letter glued to a number is never an ordinary edit (units exact): its verdict may change
 _GLUED_TO_A_NUMBER = re.compile(r"<td>(?:[^<]*\s)?[^<\s]*\d[^<\s]*x</td>")
 
 
@@ -810,7 +810,7 @@ def same_as_before(old_package, tests) -> tuple[int, int, list]:
 def test_a_table_cell_test_without_empty_or_end_gives_the_verdict_it_gave_before(old_package):
     """A table_cell test with no `empty` or `end` arg gets the verdict and the why that the package at
     416c17b gives (run from git in a subprocess, sharing no code), on 20 random tables of cells, blanks,
-    spans and figures (720 tests): for each body cell its neighbours, headings, row groups and section, true
+    spans and figures (720 tests): for each body cell its neighbors, headings, row groups and section, true
     or altered. [M97]
     Why it matters for a score: the new args, and the table reader's figure flag, change no existing
     test's score."""

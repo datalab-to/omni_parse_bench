@@ -34,7 +34,7 @@ def _glued_text(tokens: list[Token], i: int, step: int) -> str:
 
 
 def _is_code_at(tokens: list[Token], i: int, step: int) -> bool:
-    """Whether the run of glued tokens at the edge `tokens[i]` (looking in `step`) is one Code (spec 2.4:
+    """Whether the run of glued tokens at the edge `tokens[i]` (looking in `step`) is one Code (
     `A-12b`, `4K`)."""
     if tokens[i].cls not in (WORD, QTY):
         return False
@@ -80,7 +80,7 @@ def _unit_word_text(text: str) -> bool:
 
 def _norm_read(text: str, rules: frozenset[str] | None = None) -> list[tuple[str, str]]:
     """The tokens of `text` as (class, canon without blanks), a number and the unit word after it as one
-    quantity (`12 V` and `12V` are the one value read two ways, spec D2/Q9 candidates)."""
+    quantity (`12 V` and `12V` are the one value read two ways)."""
     out: list[tuple[str, str]] = []
     for t in _read_gold(text, reader_rules() if rules is None else rules):
         if t.cls in (SPACE, BREAK):
@@ -116,7 +116,7 @@ def role_change(tokens: list[Token], i: int) -> bool:
 
 @functools.lru_cache(maxsize=65536)
 def _roles_differ(left: str, right: str, rules: frozenset[str]) -> bool:
-    """The glued re-reading of one gap, once per pair of neighbours: `cells` runs once per cell pass (each
+    """The glued re-reading of one gap, once per pair of neighbors: `cells` runs once per cell pass (each
     claim, each point, the page and the gold), always over the same gaps, and each reading is a full
     tokenize."""
     return _norm_read(left + " " + right, rules) != _norm_read(left + right, rules)
@@ -163,7 +163,7 @@ def inside_word(tokens: list[Token], i: int) -> bool:
 
 
 def glued(a: str, b: str) -> bool:
-    """Whether two neighbouring clusters of one Word sit at the seam of two glued words: a lower-case letter
+    """Whether two neighboring clusters of one Word sit at the seam of two glued words: a lower-case letter
     then an upper-case one of a script that has no identifiers of its own (`ПостачальникТовариство`). Latin
     camel case (`catDog`) and a letter next to a digit (`Total2`) are identifiers: no claim ends in one."""
     x, y = a[:1], b[:1]

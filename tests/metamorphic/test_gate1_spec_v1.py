@@ -1,6 +1,6 @@
 # ruff: noqa: E501
 """Gate 1: acceptance rows of the quantity rules that no earlier gate1 file states. Verdicts are the
-rules' own; each parametrisation names the row it comes from. Marked `spec-v1`."""
+rules' own; each parametrization names the row it comes from. Marked `spec-v1`."""
 import pytest
 
 from metamorphic.gate1 import absent, at, number, order, para, present

@@ -250,7 +250,7 @@ def test_inline_math_may_hold_a_line_break_but_not_a_block():
     assert not equations.appears("x y", "<td>$x</td><td>y$</td>")[0]
 
 
-# An adversarial probe of the scorer, through the whole path: markdown, its HTML view, the present test.
+# A probe of the scorer, through the whole path: markdown, its HTML view, the present test.
 @pytest.mark.parametrize("test, output, ok", [
     (r"\frac{a}{b}", r"$\frac{b}{a}$", False),
     (r"x_i^2", r"$x_2^i$", False),

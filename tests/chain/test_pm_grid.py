@@ -1,5 +1,5 @@
-"""The plus-minus role grid, frozen from the executable reference (spec-ref `claims.py`). Source
-tags: H = hand-written / Gate 1 / signed spec row, A = agent row (adversarial suite). Gold is read against the
+"""The plus-minus role grid, frozen. Source
+tags: H = hand-written row, A = generated row. Gold is read against the
 page at k0..k3 at Words."""
 
 import pytest
@@ -27,7 +27,7 @@ UNEQUAL_EVERY_K = [  # operator versus Sign (SS2); a ± after a number is the op
 ]
 PM_BLANKS_FREE = [("34.8±2.6", "34.8 ±2.6"), ("34.8 ±2.6", "34.8±2.6"), ("34.8 ±2.6", "34.8 ± 2.6")]
 K1 = [("; ± 3", "; ±3", "H"), ("; ±3", "; ± 3", "H"), ("±5", "± 5", "H")]
-BARE = [  # gold 5.88: as the oracle reads it
+BARE = [  # gold 5.88: as the scorer reads it
     ("x ± 5.88 y", True),
     ("x ± 5.88", True),
     ("98.06 ± 5.88", True),
@@ -74,7 +74,7 @@ def test_bare_number_after_plus_minus(page, expect, point):
     assert _hit("5.88", page, point) is expect
 
 
-# Oracle: the Sign token stays after a Number and a blank; gold -2.6 reads the page's -2.6 as written
+# The Sign token stays after a Number and a blank; gold -2.6 reads the page's -2.6 as written
 SIGN_AFTER_NUMBER = [
     ("-2.6", "34.8 -2.6 y", "H"),
     ("−2.6", "34.8 -2.6 y", "A"),
@@ -82,7 +82,7 @@ SIGN_AFTER_NUMBER = [
     ("+2.6", "34.8 +2.6 y", "A"),
     ("-2.6", "mean 4.81 -2.6 y", "A"),
 ]
-# KNOWN DEVIATION (fallback): bare 5.88 in '98.06 +5.88 N', '98.06 -5.88 N', '98.06 \u22125.88' stays
+# Known gap (fallback): bare 5.88 in '98.06 +5.88 N', '98.06 -5.88 N', '98.06 \u22125.88' stays
 # hidden (one signed Number)
 BARE_BINARY = [("x -5.88 y", False), ("2024 -$ 290 tax", False), ("Q3 -5 y", False)]
 

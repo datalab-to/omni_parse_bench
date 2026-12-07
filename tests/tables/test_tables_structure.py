@@ -1,4 +1,4 @@
-"""Characterisation of the table grid and reading seams (refactor step 8): each input maps to the exact
+"""Characterization of the table grid and reading seams (refactor step 8): each input maps to the exact
 `Table` the code produced before the grid and the readers were moved into their own modules. Nothing here is a
 new rule."""
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""R19/R12 (signed spec 2.5): one blank before a unit binds it to the number only when the reader binds it: a
+"""One blank before a unit binds it to the number only when the reader binds it: a
 unit that is also an ordinary word (P: `as`, `am`, `pm`, `m` ...) stays a word (`P < 0.05 as compared` holds
 the bare Number 0.05; the reader reads Number, Word), while `5 kg` and `5 m/s` stay qualified; a bare Number
 counts as the number part of a qualified quantity too (number_in_qty)."""
@@ -23,7 +23,7 @@ def repeats(number: str, page: str, expected: int) -> bool:
     ("0.05 m/s and 0.05 ml", 2, True),
     ("0.05 % and 0.05", 2, True),
     ("0.05 as compared", 0, False),
-    # ml is outside P: the unit binds, the chain cut back before the glued digit (oracle e93d00a)
+    # ml is outside P: the unit binds, the chain cut back before the glued digit
     ("0.05 ml min1 and 0.05 ml min1", 2, True),
     ("0.05 ml min-1 and 0.05 ml min-1", 2, True),
 ])

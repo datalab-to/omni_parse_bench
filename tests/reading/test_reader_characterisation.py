@@ -1,4 +1,4 @@
-"""Characterisation of `reader.read` and `reader.tokenize` before their refactor: the exact tokens, blocks and
+"""Characterization of `reader.read` and `reader.tokenize` before their refactor: the exact tokens, blocks and
 text of a fixed corpus under every rule on and every rule off are pinned by hash of their repr."""
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ CORPUS = [
 
 
 def stable(x):
-    """`x` with every set sorted, so the hash does not depend on string hash randomisation."""
+    """`x` with every set sorted, so the hash does not depend on string hash randomization."""
     if isinstance(x, (set, frozenset)):
         return sorted(stable(e) for e in x)
     if dataclasses.is_dataclass(x) and not isinstance(x, type):

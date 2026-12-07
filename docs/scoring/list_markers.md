@@ -1,9 +1,21 @@
 # `list_markers`
 
+<!-- summary:list-markers -->
+This test asks whether a numbered list keeps its numbers, as an ordered list or as written markers.
+
+**Passes:** items `alpha one`, `beta two`, `gamma three`, output as an `<ol>` (case `lm-ol`).
+
+**Fails:** the same items, output as a `<ul>` (case `lm-ul`).
+
+- **Free:** an `<ol>`, written markers (`1.`, `(1)`, `a)`), case, spacing and more text after an item (case `lm-folded`), and any marker value.
+- **Costs an edit:** nothing: items are matched with `max_diffs` 0.
+- **Always fails:** a bulleted list, a dash or no marker, a missing item, and items in another order.
+<!-- /summary -->
+
 **Asks:** a numbered list keeps its numbers: each of its items is an item of an `<ol>`, or starts with a written
 marker (`1.`, `(1)`, `a)`), and is not collapsed into a bulleted list or plain paragraphs.
 
-Family: format (reported beside the headline, like `format`). Reads: `html`. Tests in the dataset: 0.
+Family: format (reported beside the headline, like `format`). Reads: `html`. Tests in the dataset: <!-- count:type.list_markers -->0<!-- /count -->.
 
 ## Gold example
 
@@ -100,10 +112,19 @@ What it penalizes:
   value of a marker is for a text test.
 - **An `<ol>` whose style hides its numbers** passes (case lm-ol-style-none): a style sheet is not read.
 
-## Failure message
+## Why it fails
 
 The why reads `item <n> '<text>' is a bullet list item, not numbered`, `... is marked '<marker>', not numbered`,
 `... is unmarked, not numbered`, or `item <n> '<text>' is not on a line after the previous item's`.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:list-markers -->
+| reason | rule | cases |
+|---|---|---|
+| `item {n} {x} is {how}, not numbered` | [How it reads](#how-it-reads) | `lm-ul`, `lm-bullet-glyph`, `lm-dash`, `lm-dash-newlines`, `lm-unmarked-newlines` (+3 more) |
+| `item {n} {x} is not on a line after the previous item's` | [How it reads](#how-it-reads) | `lm-missing`, `lm-order`, `lm-prefix-word` |
+<!-- /why -->
 
 ## See also
 

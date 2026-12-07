@@ -1,10 +1,22 @@
 # `table_cell`
 
+<!-- summary:cell -->
+This test asks whether some table has a cell that reads like the gold cell, with the stated neighbors, headings, section and row groups.
+
+**Passes:** `1,240` with right heading `Total`, output `<table><tr><td>1,240</td><th>Total</th></tr></table>` (case `cell-right-heading`).
+
+**Fails:** the same test, output with `Sum` as the heading: a wrong right heading (case `cell-right-heading-wrong`).
+
+- **Free:** bold tags, one line of a cell made with `<br>`, a math span read as it renders, a footnote marker, and a later table that holds the cell.
+- **Costs an edit:** a letter edit within `max_diffs` (case `cell-letter-with-number`); the arg shares one budget with the relations.
+- **Always fails:** a changed character in a number (case `cell-changed`), a wrong neighbor or heading, and extra text in the cell.
+<!-- /summary -->
+
 **Asks:** some table in the output has a cell that reads like the gold cell, and that cell has the stated
-neighbours (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_heading`, `right_heading`), column headings
+neighbors (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_heading`, `right_heading`), column headings
 (`headings`), section and row groups.
 
-Family: tables. Reads: `html`. Tests in the dataset: 5,386.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->5,386<!-- /count -->.
 
 ## How it reads
 
@@ -13,7 +25,7 @@ aligned text or pipes in a paragraph are not a table. It compares whole cells on
 within `max_diffs` edits ([chain.md](chain.md)), with the chain's shared laws: quantities, units, exponents and signs,
 the space charge, and a hyphen a line broke after read by the wrap law, as in `present` (case cell-compound). A cell
 may match by one of its lines (lines are made by `<br>` and by the block elements `<li>`, `<p>` and `<div>`), and so may a
-neighbour; a heading is read whole. A math span in a cell (`$..$`, `$$..$$`) is read as it renders, as the text view writes
+neighbor; a heading is read whole. A math span in a cell (`$..$`, `$$..$$`) is read as it renders, as the text view writes
 it (`$Y = 0.26x + 84.30$` is `Y = 0.26x + 84.30`; in math the blanks between digits do not render, so `$9 0 . 8$` is `90.8`);
 a different digit still fails, and outside math a blank between digits is read as the chain reads it (cases cell-math-quantity,
 cell-math-spaced-digits, cell-math-digit, cell-list-line, cell-paragraphs, cell-div-line). A
@@ -22,7 +34,7 @@ footnote letter or symbol written as the cell's last superscript (`1,240<sup>a</
 
 The cell (`cell`) is content: it keeps every rule above. Every relation text is a locator, which finds the cell and
 is not scored as content: `headings`, `section`, `row_groups`, `top_heading`, `left_heading`, `right_heading` and the
-neighbours `up`, `down`, `left`, `right`. A blank the gold has and the page lacks, or the reverse, costs nothing in a
+neighbors `up`, `down`, `left`, `right`. A blank the gold has and the page lacks, or the reverse, costs nothing in a
 locator (`Sample size b` over a header written `Sample sizeb`, `10 y` over `10y`, `Stage 1 Pre-Op` over `Stage 1Pre-Op`),
 except between two digits (`10 20` is not `1020`).
 A raised digit the page sets after a relation text is the gold's plain digit there, glued to its word or after a blank
@@ -36,17 +48,17 @@ Letters, digits, signs, units and marks keep their costs within `max_diffs`, and
 `{"end": true}` are unchanged (cases cell-locator-blanks, cell-locator-letter, cell-locator-digit-gap,
 cell-locator-digit-letter, cell-pivot-blank).
 
-- `up`, `down`, `left`, `right`: the neighbouring cell, or one of its lines (`5<br>50` is `5` and `50`, not
-  `5 50`; case cell-neighbour-line). Beside the cell (`left`, `right`): any line of the neighbour when the cell
-  matched whole or is one line; when it matched by line i of several, the neighbour's line i if it has as many
+- `up`, `down`, `left`, `right`: the neighboring cell, or one of its lines (`5<br>50` is `5` and `50`, not
+  `5 50`; case cell-neighbour-line). Beside the cell (`left`, `right`): any line of the neighbor when the cell
+  matched whole or is one line; when it matched by line i of several, the neighbor's line i if it has as many
   lines (`A<br>B` beside `5<br>50`: `A` with `5`, `B` with `50`, not `A` with `50`; case
-  cell-neighbour-line-aligned); a neighbour of another length is matched by its first line for the cell's first
-  line, and by nothing but the whole neighbour for a later line. Above or below (`up`, `down`): the lines that
-  touch, the first line of a neighbour below and the last line of one above, against the cell's last line
+  cell-neighbour-line-aligned); a neighbor of another length is matched by its first line for the cell's first
+  line, and by nothing but the whole neighbor for a later line. Above or below (`up`, `down`): the lines that
+  touch, the first line of a neighbor below and the last line of one above, against the cell's last line
   (below) or first line (above) when the cell matched by one of several (cases cell-neighbour-line-touching,
   cell-neighbour-line-two-away). Blank lines are left out before counting. This catches a name set beside
   another row's value, not a merged row: `A` beside `5` passes there, as the merged cell keeps each name with
-  its value; a one-line neighbour is read whole, so `A<br>B` beside `5` passes both `A` and `B` with `5`. An empty neighbour stands for the value written over it
+  its value; a one-line neighbor is read whole, so `A<br>B` beside `5` passes both `A` and `B` with `5`. An empty neighbor stands for the value written over it
   (above, for `left` and `right`; to the left, for `up` and `down`). Instead of a text, one of these four may
   be `{"empty": true}` or `{"end": true}`, which catch invented table content (see "Empty cells and the end of a
   table").
@@ -130,7 +142,7 @@ What the test ignores:
 | I | a line of a spanning cell is under the heading that covers the whole span | `13.9`, headings `Analysis` | `<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>` | pass | `cell-span-lines-whole-span` |
 | P | a line of a spanning cell under another column than its own | `13.9`, headings `Analysis` > `df` | `<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>` | fail | `cell-span-lines-other-column` |
 | P | a spanning cell with more lines than columns is under no single column | `13.9`, headings `Analysis` > `P-value` | `<table><tr><th></th><th>Male</th><th colspan="3">Analysis</th></tr><tr><th></th><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="4">13.9<br>1<br>&lt; 0.001</td></tr></table>` | fail | `cell-span-lines-too-many` |
-| I | blanks of a relation text dropped: a heading, section, row group or neighbour only locates the cell | `5`, headings `Sample size b` | `<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks` |
+| I | blanks of a relation text dropped: a heading, section, row group or neighbor only locates the cell | `5`, headings `Sample size b` | `<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks` |
 | I | blanks of a relation text added | `5`, up `Sample sizeb` | `<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks-added` |
 | I | a raised digit glued to a heading word is the gold's digit there | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-raised-digit` |
 | I | a leader run of three dots ending a relation text is layout | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | pass | `cell-locator-leader` |
@@ -173,14 +185,14 @@ What it penalizes:
 | P | the last cell of a row is not its own right heading | `5`, right_heading `5` | `<table><tr><td>a</td><td>5</td></tr></table>` | fail: `cells matching '5' found, but: no right_heading cell` | `cell-edge-self` |
 | I | a walk stays in the rows of its cell, past a cell that spans rows | `5`, right_heading `z` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | pass | `cell-heading-own-row` |
 | P | a heading in another row is not the cell's heading | `5`, right_heading `H` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | fail: `cells matching '5' found, but: right_heading 'z' doesn't match 'h' (0.00)` | `cell-heading-other-row` |
-| I | a neighbour matches by one of its lines (`<br>`) | `1.8`, up `50` | `<table><tr><td>5<br>50</td></tr><tr><td>1.8</td></tr></table>` | pass | `cell-neighbour-line` |
-| P | a neighbour whose line break is lost | `1.8`, up `50` | `<table><tr><td>5 50</td></tr><tr><td>1.8</td></tr></table>` | fail: `cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.67)` | `cell-neighbour-line-lost` |
-| I | a multi-line cell reads the neighbour's line beside it | `A`, right `5` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-aligned` |
-| P | a multi-line cell's line beside another line of its neighbour | `A`, right `50` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | fail | `cell-neighbour-line-misaligned` |
+| I | a neighbor matches by one of its lines (`<br>`) | `1.8`, up `50` | `<table><tr><td>5<br>50</td></tr><tr><td>1.8</td></tr></table>` | pass | `cell-neighbour-line` |
+| P | a neighbor whose line break is lost | `1.8`, up `50` | `<table><tr><td>5 50</td></tr><tr><td>1.8</td></tr></table>` | fail: `cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.67)` | `cell-neighbour-line-lost` |
+| I | a multi-line cell reads the neighbor's line beside it | `A`, right `5` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-aligned` |
+| P | a multi-line cell's line beside another line of its neighbor | `A`, right `50` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | fail | `cell-neighbour-line-misaligned` |
 | I | a multi-line cell's last line reads the first line below it | `B`, down `5` | `<table><tr><td>A<br>B</td></tr><tr><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-touching` |
 | P | a single line two lines away from the cell | `1.8`, up `5` | `<table><tr><td>5<br>50</td></tr><tr><td>1.8</td></tr></table>` | fail | `cell-neighbour-line-two-away` |
-| P | a neighbour's line has other numbers | `1.8`, up `5` | `<table><tr><td>50<br>500</td></tr><tr><td>1.8</td></tr></table>` | fail | `cell-neighbour-line-number` |
-| P | a wrong neighbour | `1,300`, up `9` | A | fail: `cells matching '1,300' found, but: up '1,240' doesn't match '9' (0.00)` | `cell-up-wrong` |
+| P | a neighbor's line has other numbers | `1.8`, up `5` | `<table><tr><td>50<br>500</td></tr><tr><td>1.8</td></tr></table>` | fail | `cell-neighbour-line-number` |
+| P | a wrong neighbor | `1,300`, up `9` | A | fail: `cells matching '1,300' found, but: up '1,240' doesn't match '9' (0.00)` | `cell-up-wrong` |
 | P | a wrong heading | `1,240`, top_heading `Year` | A | fail: `cells matching '1,240' found, but: top_heading 'total' doesn't match 'year' (0.22)` | `cell-top-heading-wrong` |
 | P | headings in the wrong order | `5`, headings `A` > `Group` | B | fail: `cells matching '5' found, but: not under the headings 'A > Group'` | `cell-headings-swapped` |
 | P | with an edit to spend, a changed digit | `1,240` (md 1) | A[`1,240` → `1,241`] | fail | `cell-digit` |
@@ -213,7 +225,7 @@ What it penalizes:
 
 ## Empty cells and the end of a table
 
-A text arg cannot say that a cell is blank, nor that a table stops: an empty neighbour reads as the value over or
+A text arg cannot say that a cell is blank, nor that a table stops: an empty neighbor reads as the value over or
 beside it, so a copy of that value passes. Two args say it, on `up`, `down`, `left` and `right` only
 (refused elsewhere):
 
@@ -320,10 +332,30 @@ Fixture T, used by the cases below:
 - **A right-to-left table copied in page order fails**: the roles are written in the html's order, so a row copied
   left to right puts its label at the other end (case cell-rtl-page-order).
 
-## Failure message
+## Why it fails
 
 The why reads `no tables found`, `no cell matching '..' in any table`, or `cells matching '..' found, but: ...`
 followed by each role that failed.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:cell -->
+| reason | rule | cases |
+|---|---|---|
+| `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-changed`, `cell-format`, `cell-extra-text`, `cell-extra-decimal`, `cell-stars` (+14 more) |
+| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
+| `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
+| `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
+| `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-digit-neighbor` |
+| `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-section-wrong`, `cell-section-data-row` |
+| `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-row-group-wrong` |
+| `cells matching {x} found, but: {relation} {x} isn't empty` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-empty-copy`, `cell-empty-invented`, `cell-empty-image`, `cell-empty-left-copy`, `cell-empty-twice` |
+| `cells matching {x} found, but: {relation}: row {n} holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-image`, `cell-end-invented-row`, `cell-end-invented-row-far`, `cell-end-up`, `cell-end-anchor` |
+| `cells matching {x} found, but: {relation}: column {n} holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-invented-column` |
+| `cells matching {x} found, but: the cell holds more than {x}: {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-empty-second-line` |
+| `cells matching {x} found, but: {relation}: a table continuing this one holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-next-table`, `cell-end-wrapped` |
+<!-- /why -->
 
 ## See also
 

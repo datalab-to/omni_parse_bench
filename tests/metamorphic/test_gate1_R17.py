@@ -81,7 +81,7 @@ def test_gate1_R17_the_number_arg_and_the_text_path_agree(n, page):
     assert number(n, para(page)) == present(n, para(page)), (n, page)
 
 
-# ---- R15 refinement and R18: a call or identifier before `x` binds it; a bare parenthesised number is a number; `1.-5` is no sign
+# ---- R15 refinement and R18: a call or identifier before `x` binds it; a bare parenthesized number is a number; `1.-5` is no sign
 def _both(page, signed):
     n, other = ("-5", "5") if signed else ("5", "-5")
     assert present(n, para(page)) and not present(other, para(page)), page

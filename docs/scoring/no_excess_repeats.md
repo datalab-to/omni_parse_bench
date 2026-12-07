@@ -1,10 +1,22 @@
 # `no_excess_repeats`
 
+<!-- summary:repeats -->
+This test asks whether the output repeats a passage more often than the page prints its words.
+
+**Passes:** the page's two sentences, output as printed (case `rx-faithful`).
+
+**Fails:** the same test, output with a sentence written twice (case `rx-duplicate`).
+
+- **Free:** a passage the page itself prints twice, written twice, a table flattened to paragraphs, and a figure's text, which is not read.
+- **Costs an edit:** nothing: the test has no edit budget.
+- **Always fails:** a sentence, a whole page or a loop written more often than the page prints it, one word repeated, and an empty output on a page that is not blank. A copy with one word changed in every 16 passes (case `rx-near-copy`).
+<!-- /summary -->
+
 **Asks:** the output repeats no passage more often than the page prints its words.
 It is the test for a model that loops or writes a passage twice: it needs the page's full text, not a list of
 the passages to watch.
 
-Family: text. Reads: `html`. Tests in the dataset: 0.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_repeats -->0<!-- /count -->.
 
 ## Gold example
 
@@ -158,10 +170,18 @@ the right answer and passes (case rx-empty-blank).
 - **A repeat of words the page prints often enough elsewhere passes** (case rx-common-words): the words, not the
   passage, are counted, so the second condition is a bound, not an exact count of passages.
 
-## Failure message
+## Why it fails
 
 The why reads `<run> appears <n>x, and its words more often than the page prints them (e.g. <word> <k>x, the page
 <m>x)`, the run cut at 80 characters.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:repeats -->
+| reason | rule | cases |
+|---|---|---|
+| `{x} appears {n}x, and its words more often than the page prints them (e.g. {x} {n}x, the page {n}x)` | [How it reads](#how-it-reads) | `rx-duplicate`, `rx-loop`, `rx-loop-word`, `rx-page-twice`, `rx-printed-twice-three` (+3 more) |
+<!-- /why -->
 
 ## See also
 

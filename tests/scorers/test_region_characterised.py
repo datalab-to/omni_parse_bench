@@ -1,4 +1,4 @@
-"""Characterisation of the closed region on the chain (`runners._chain_verbatim`, refactor step 8): each
+"""Characterization of the closed region on the chain (`runners._chain_verbatim`, refactor step 8): each
 (page, anchors, content, budget) maps to the exact verdict and reason it gave before its anchor search,
 pairing, scoped reading and comparison were split into helpers. Nothing here is a new rule."""
 from __future__ import annotations

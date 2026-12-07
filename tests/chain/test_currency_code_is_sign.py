@@ -1,6 +1,6 @@
-"""An ISO 4217 code is a currency sign too, a sign beside it as for a symbol (spec v1.5 D13, W3m): one string
+"""An ISO 4217 code is a currency sign too, a sign beside it as for a symbol: one string
 gets one verdict with `$`, `€`, `£` or the code `USD`, `EUR`, `GBP` in its place, at every point and budget,
-whatever the blank beside the currency does (space charge: a blank beside a symbol is typography, SP-W)."""
+whatever the blank beside the currency does (space charge: a blank beside a symbol is typography)."""
 
 import pytest
 

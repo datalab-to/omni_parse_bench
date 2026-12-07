@@ -159,11 +159,11 @@ class _Builder:
 
     def text(self, s: str, markup: frozenset[str], pre: bool = False) -> None:
         if "quantity_spec" in self.rules:
-            # spec O1: controls are deleted
+            # controls are deleted
             s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")
             if "\\" in s and ("\\$" in s or "\\%" in s):
                 s = mathread.escaped_plain(s)
-            s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # spec D4/C8: `\%` and `\$` read plain
+            s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # `\%` and `\$` read plain
             if "comb_runs" in self.rules:
                 # one box per character: the characters joined
                 if has_numeral(s, forms=True):

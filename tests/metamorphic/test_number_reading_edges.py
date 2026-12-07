@@ -1,4 +1,4 @@
-"""Number-reading edges found by the adversarial hunt: a raised digit glyph never raises (M315), a trailing
+"""Number-reading edges found by an edge search: a raised digit glyph never raises (M315), a trailing
 currency after a grouped number (M316) and a signed exponent after a one-letter unit word (M317), the blank after a colon (M329) and a unit chain's case under exact_case (M334)."""
 # ruff: noqa: E501
 from __future__ import annotations
@@ -27,10 +27,10 @@ def _raise(form: str, d: str) -> str:
 
 @relation(HOLDS, domain="a letter run, a digit run with one digit raised (TeX, `<sup>`, glyph) or the gold written with "
                         "raised digits, after a hyphen or not; as gold and as page, for present, repeat, order and absent")
-@example("KK", "", "000", 0, "$^{{{d}}}$", "x - ", "Centre - ", False)  # the page that raised ValueError
+@example("KK", "", "000", 0, "$^{{{d}}}$", "x - ", "Center - ", False)  # the page that raised ValueError
 @settings(max_examples=25, deadline=None)
 @given(LETTERS, DIGITS, DIGITS, st.integers(0, 9), RAISED, st.sampled_from(["", "x - ", ": ", "ab - "]),
-       st.sampled_from(["", "x - ", "Centre - ", ": "]), st.booleans())
+       st.sampled_from(["", "x - ", "Center - ", ": "]), st.booleans())
 def test_a_raised_digit_never_raises_an_error(letters, head, tail, d, form, page_lead, gold_lead, glyph_gold):
     """A gold and a page made of letters and digit runs, either with a digit written raised (`$^{0}$`, `<sup>0</sup>`,
     a superscript glyph), are read by `present`, `repeat`, `order` and `absent` without an error, whichever is

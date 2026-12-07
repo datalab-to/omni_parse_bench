@@ -159,7 +159,7 @@ def symbols(tex: str, display: bool = False) -> tuple[str, ...] | None:
 
 class _Unit(str):
     """A letter set as a unit (`\\mathrm`, `\\text`, `\\operatorname`) right after a Number: an ordinary
-    string to every comparison, marked for `_search`, where `args.equiv` never maps it (spec E1m)."""
+    string to every comparison, marked for `_search`, where `args.equiv` never maps it."""
 
     __slots__ = ()
 

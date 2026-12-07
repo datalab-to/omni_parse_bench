@@ -45,7 +45,7 @@ def math_brackets(inside: list[bool], pieces) -> list[bool]:
 
 
 def bracket_context(tokens: list[Token]) -> list[bool]:
-    """For each token, whether it stands inside a CLOSED bracket of its own line and cell (spec section 2.2:
+    """For each token, whether it stands inside a CLOSED bracket of its own line and cell (
     an explicit bracket or tuple context; an unclosed `(` is no list context). One pass; a line or
     cell boundary leaves every open bracket unclosed."""
     inside = [False] * len(tokens)

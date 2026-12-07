@@ -1,4 +1,4 @@
-"""Characterisation of the gold loader (`tests.test`, `tests._params`, refactor step 8): each (test type,
+"""Characterization of the gold loader (`tests.test`, `tests._params`, refactor step 8): each (test type,
 args, settings) maps to the exact parameters it loads to, or to the exact `ValueError` message. Nothing here
 is a new rule."""
 from __future__ import annotations

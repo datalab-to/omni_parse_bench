@@ -124,7 +124,7 @@ def parse(data: bytes, suffix: str) -> dict:
 
 class Handler(BaseHTTPRequestHandler):
     """The SDK (github.com/zai-org/GLM-OCR, `glmocr[selfhosted,server]` 0.1.5) self-hosts as its README
-    documents: `python -m glmocr.server` runs PP-DocLayoutV3 layout detection, recognises each region with the
+    documents: `python -m glmocr.server` runs PP-DocLayoutV3 layout detection, recognizes each region with the
     model (vLLM on localhost:8000, chosen by the GLMOCR_* environment), and formats the page. One SDK server
     reads one page at a time, so this starts GLM_SERVERS of them (12) on ports 5002, 5003, ..., and gives each
     one page at a time; pages still run in parallel.

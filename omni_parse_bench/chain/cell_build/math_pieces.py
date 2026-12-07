@@ -16,7 +16,7 @@ from .units import MATH_RAISED_DIGITS, raised_after_unit
 
 
 def _math_quantity(tokens: list[Token], i: int, reading: str):
-    """Spec v1.5 D17, the one Quantity binding law (`reader._spec_spaced_end`, through the shared scanner) for
+    """The one Quantity binding rule (`reader._spec_spaced_end`, through the shared scanner) for
     a Number whatever
     its source: when the reading of the math span at `i` ends in a Number and a currency sign follows it after
     one blank (NBSP included) or none, the scanner reads the two as one Quantity. Returns (the tokens of the

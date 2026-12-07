@@ -2,7 +2,7 @@
 
 This page gives the mechanics behind the test pages, in the order an output is processed: markdown to html, the text
 view, the fold, the dollar reader, the edit budget, the hyphen rule, and the loader's checks. Each table is generated
-from cases that CI runs ([how to read the tables](README.md#how-to-read-the-tables)).
+from cases that CI runs ([how to read the tables](../scoring/README.md#how-to-read-the-tables)).
 
 ## From markdown to html
 
@@ -24,8 +24,8 @@ not converted: a literal `**x**` in html stays visible text.
 
 ## The text view
 
-`present`, `order`, `table_cell` and `verbatim` read the html's tokens on the chain ([reader.md](reader.md),
-[chain.md](chain.md)); `repeat` and `page_near_empty` read its *text view* (`views.html(output).text`), which the
+`present`, `order`, `table_cell` and `verbatim` read the html's tokens on the chain ([reader.md](../scoring/reader.md),
+[chain.md](../scoring/chain.md)); `repeat` and `page_near_empty` read its *text view* (`views.html(output).text`), which the
 cases below show. The equation test takes its dollar and bracket spans from the text view and MathML and
 environments from the html. The text view is the html with these rewrites, in order.
 
@@ -95,7 +95,7 @@ seam after a block-end hyphen is a blank, charged like a cell seam. So `wellknow
 `<p>well-</p><p>known</p>` costs 2 (it fails at one edit), `well-known` and `well known` cost 1, and `well- known`
 costs nothing; a `<br>` after the hyphen is a line wrap, so `wellknown` against `<p>well-<br>known</p>` costs nothing.
 
-The chain applies a narrower leader law than this plain-string fold ([chain.md](chain.md#underscores-and-leaders)).
+The chain applies a narrower leader law than this plain-string fold ([chain.md](../scoring/chain.md#underscores-and-leaders)).
 
 <!-- cases:internals-fold -->
 | rule | input | reads as | case |
@@ -136,7 +136,7 @@ The chain applies a narrower leader law than this plain-string fold ([chain.md](
 A `√` (U+221A) is a checked box (`☒`) when no operand follows it: nothing, a word after a space, or punctuation (`√ Done`, `（ √ ）`, a legend that prints a radical-shaped tick). It stays a root when an operand starts right after it (a letter, digit, `(`, `{`, `[`, `\`, `-`, `+`, `.` or another `√`: `√2`, `√x`, `√(a+b)`), or after spaces when a digit or a bracket does (`√ 2`, `√ 12 mg`, `√ (Yes)`, so a tick there stays a root). A `√` before a variable after a space (`√ x`) reads as a tick; write the root without the space. `√∞` and `√%` read as ticks.
 
 A space is not removed by any retry: the chain charges a space between two letters or digits one edit, whichever
-side lacks it, and frees a space beside punctuation or a symbol ([chain.md](chain.md)).
+side lacks it, and frees a space beside punctuation or a symbol ([chain.md](../scoring/chain.md)).
 
 ## The dollar reader
 
@@ -144,7 +144,7 @@ A `$` is either a math delimiter or a currency sign. One reader (`omni_parse_ben
 for both the text tests and the equation test. Its rules:
 
 - a single-dollar span stays on one line (a block tag ends it, a `<br>` does not); `$$..$$` may span lines;
-- neighbouring dollars pair, so the words between two spans never become a span;
+- neighboring dollars pair, so the words between two spans never become a span;
 - no dollar span holds a `\(..\)` span, or part of one: the dollars on either side of it are left over or pair
   elsewhere, so both kinds of test read the `\(..\)` as its own span. A `\(` whose `\)` comes only after a dollar
   is a stray, and the dollars pair as if it were not there;
@@ -158,7 +158,7 @@ for both the text tests and the equation test. Its rules:
 <!-- cases:internals-dollars -->
 | rule | input | reads as | case |
 |---|---|---|---|
-| neighbouring dollars pair | `$a$ and $b$` | `a and b` | `dollar-pairs` |
+| neighboring dollars pair | `$a$ and $b$` | `a and b` | `dollar-pairs` |
 | a price is a stray dollar | `costs $5 and $x^2$` | `costs $5 and x2` | `dollar-price` |
 | two prices are not a span | `$92,000; Net +$60,000` | `$92,000; net +$60,000` | `dollar-two-prices` |
 | on a tie the earlier dollar is the stray | `Cost $ and $ x $ now` | `cost $ and x now` | `dollar-tie` |
@@ -197,7 +197,7 @@ the whole word the edits made, an adjacent swap one edit):
 
 ## The hyphen rule
 
-The reader rule is `wrap_flat` ([reader.md](reader.md#a-word-broken-at-a-line-end-rule-wrap_flat)). This section gives how each test uses it.
+The reader rule is `wrap_flat` ([reader.md](../scoring/reader.md#a-word-broken-at-a-line-end-rule-wrap_flat)). This section gives how each test uses it.
 
 A word broken at a line end (`develop- ers`) is read joined (the chain's wrap law) when a lowercase letter follows, in every test.
 It is joined too when the letters before the hyphen and the letters after the break are all capitals (a heading
@@ -242,4 +242,4 @@ The dataset is checked when it is read; a test that breaks these rules is refuse
 | a latex gold that renders nothing | present: content `\quad` | `refused` | `load-latex-empty` |
 <!-- /cases -->
 
-A number gold must read as one number ([present-number.md](present-number.md#how-the-gold-is-read)).
+A number gold must read as one number ([present-number.md](../scoring/present-number.md#how-the-gold-is-read)).

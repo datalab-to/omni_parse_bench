@@ -94,7 +94,8 @@ def test_the_pages_show_the_record():
 
 def test_every_cited_case_exists():
     labels = {c.label for tables, _ in render.load().values() for t in tables for c in t.cases}
-    missing = [f"{p.name}: {x}" for p in sorted(render.DOCS.glob("*.md"))
+    pages = [*render.DOCS.glob("*.md"), *(render.DOCS.parent / "contributors").glob("*.md")]
+    missing = [f"{p.name}: {x}" for p in sorted(pages)
                for x in cited(p.read_text(encoding="utf-8")) if x not in labels]
     assert not missing, "These pages cite cases that do not exist:\n  " + "\n  ".join(missing)
 
