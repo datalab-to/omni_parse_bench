@@ -51,6 +51,7 @@ reap() {
 give_up() {
     echo "vllm could not be kept up after $RESTARTS restarts; stopping" >&2
     [ -z "${SERVER:-}" ] || kill "$SERVER" 2>/dev/null || true
+    [ -z "${SERVER:-}" ] || wait "$SERVER" 2>/dev/null || true
     exit 1
 }
 trap 'kill "$VLLM" ${SERVER:-} 2>/dev/null || true; exit 0' TERM INT
