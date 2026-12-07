@@ -1,12 +1,24 @@
 # `verbatim`
 
+<!-- summary:verbatim -->
+This test asks whether the text between two anchors is exactly what the page prints there, and nothing else.
+
+**Passes:** anchors `Date of birth:` and `Place of birth:` with nothing between them, output with the field left blank (case `vb-blank`).
+
+**Fails:** the same test, output `Date of birth: 12/03/1985`: a value in a blank field (case `vb-filled`).
+
+- **Free:** an empty element or a line break in a blank field, a word broken at a line end, text before the start anchor (case `vb-before-start`).
+- **Costs an edit:** a misread letter in the content, up to the content's `max_diffs` (case `vb-within-budget`); the anchors have no budget.
+- **Always fails:** text added or left out between the anchors, a changed number even within the budget (case `vb-number-in-budget`), and a filler, a dash or `N/A` for a blank.
+<!-- /summary -->
+
 **Asks:** between two anchors, the output writes what the page prints there, verbatim within the test's edit
 budget, and nothing else. It is a closed-world test: the gold states everything that belongs in the region, so any
 word, number or filler the system adds there fails it, without a list of the inventions to look for. It covers a
 blank form field (the region holds nothing), the end of a table (nothing between its last cell and the next
 paragraph), a caption, a header band and a short page.
 
-Family: text. Reads: `html`. Tests in the dataset: 0.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.verbatim -->0<!-- /count -->.
 
 ## Gold example
 
@@ -208,12 +220,24 @@ What it penalizes:
   (case vb-budget-letters), though never a changed or added number, sign, percent sign, list comma or operator
   (case vb-number-in-budget, Numbers, above). With `max_diffs` 0, nothing passes that changes the text.
 
-## Failure message
+## Why it fails
 
 The why reads `<where> holds <output> where the gold has <content> (max_diffs <k>)`; `<where>` is `between <start> and <end>`, `after <start> to the page end`, `from the page
 start to <end>` or `the page`, and `copy <i> of <n>: ` comes first when `start` has several copies. A missing
 anchor reads `start <text> not found whole, at a word edge`, `end <text> not found whole, at a word edge`,
 `no end <end> after start <start>` or `start <text> opened again before an end <end>`.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:verbatim -->
+| reason | rule | cases |
+|---|---|---|
+| `{where} holds {x} where the gold has {x} (max_diffs {n})` | [How it reads](#how-it-reads) | `vb-alt-region`, `vb-filled`, `vb-filler`, `vb-dash`, `vb-mask-filled` (+30 more) |
+| `start {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-start` |
+| `end {x} not found whole, at a word edge` | [How it reads](#how-it-reads) | `vb-no-end` |
+| `no end {x} after start {x}` | [How it reads](#how-it-reads) | `vb-end-first` |
+| `start {x} opened again before an end {x}` | [How it reads](#how-it-reads) | `verbatim-reopened` |
+<!-- /why -->
 
 ## See also
 

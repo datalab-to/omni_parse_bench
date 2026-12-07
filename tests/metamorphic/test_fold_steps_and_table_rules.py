@@ -75,7 +75,7 @@ def test_invisible_and_private_use_characters_inside_a_word_change_no_text_verdi
     visible character put in the same place fails it; the visible number signs that are format characters (the
     Arabic `\u0600`) are kept, so a test that has one fails on a page without it. [M127]
     Why it matters for a score: a text layer carries these characters unseen; a reader sees the word whole.
-    Credit: the documented rule 'private-use characters and format characters ... removed' (internals.md)."""
+    Credit: the documented rule 'private-use characters and format characters ... removed' (docs/contributors/internals.md)."""
     for word in ["Acme", "Total due", "Müller"]:
         for i in range(1, len(word)):
             if word[i - 1] == " " or word[i] == " ":

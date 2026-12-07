@@ -1,10 +1,22 @@
 # `no_block_in_cell`
 
+<!-- summary:no-block-in-cell -->
+This test asks whether no table cell holds block markup.
+
+**Passes:** a cell with inline markup and one line break (case `nb-inline`).
+
+**Fails:** a cell with a paragraph in it (case `nb-p-in-cell`).
+
+- **Free:** inline tags, a superscript, and one `<br>` in a cell.
+- **Costs an edit:** nothing: the test has no edit budget.
+- **Always fails:** a paragraph, a list or a table in a cell, two line breaks in a row, and an empty output on a page that is not blank.
+<!-- /summary -->
+
 **Asks:** no table cell holds block markup. It is a test of the whole output, not of one cell (`table_cell` reads a
 cell and its neighbors). It catches a parser that puts paragraphs, lists or whole tables inside cells. The
 published dataset holds no tests of this type yet.
 
-Family: tables. Reads: `html`. Tests in the dataset: 0.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.no_block_in_cell -->0<!-- /count -->.
 
 ## Gold example
 
@@ -74,9 +86,17 @@ What it penalizes:
 - **A table split into many small tables** has no block, and passes (case nb-split-cells); only
   [max_tables.md](max_tables.md) counts them.
 
-## Failure message
+## Why it fails
 
 The why reads `a <tag> in a cell: <text>` (the text cut at 60 characters, then `(and <n> more)`).
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:no-block-in-cell -->
+| reason | rule | cases |
+|---|---|---|
+| `a {block} in a cell: {x}` | [How it reads](#how-it-reads) | `nb-p-in-cell`, `nb-list-in-cell`, `nb-table-in-cell`, `nb-br-run`, `nb-many-blocks` |
+<!-- /why -->
 
 ## See also
 

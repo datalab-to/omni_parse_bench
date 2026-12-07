@@ -491,7 +491,7 @@ def test_a_paragraph_break_changes_repeat_and_present_only_by_edges_leaders_and_
     block, as it does across a `<br>` (not across a block: that seam is a blank and costs edits); and a `repeat` test with a number reads line by line, so `12 500` is one
     copy in `<p>12 500</p>` and none across `<p>12</p><p>500</p>`. [M117]
     Why it matters for a score: these are the only places where a paragraph break and a space differ; the
-    documented rules (internals.md: the text view, the hyphen rule, the leader rule; repeat.md) say so.
+    documented rules (docs/contributors/internals.md: the text view, the hyphen rule, the leader rule; repeat.md) say so.
     Credit: ParseBench-2 (arXiv 2611.17400, A.2, CC BY 4.0): paragraphs run together."""
     cat = text_claims.Text("the cat", 0)
 

@@ -1,11 +1,23 @@
 # `min_alt_images`
 
+<!-- summary:min-alt-images -->
+This test asks whether at least N images of the output carry alt text.
+
+**Passes:** at least 2 images, output two images with alt text (case `ma-two`).
+
+**Fails:** at least 1 image, output `<img src="c.png">`: no alt attribute (case `ma-no-alt`).
+
+- **Free:** more images than asked, a markdown image with alt text, and one blank alt beside enough with text.
+- **Costs an edit:** nothing: the test has no edit budget.
+- **Always fails:** an image with no alt or a blank alt, a description written only as page text, and an empty output.
+<!-- /summary -->
+
 **Asks:** at least N images of the output carry a description: an `<img>` with alt text, or a markdown image with
 alt text. It tests the whole output, not what an image says (`figure_text` reads a figure's text). It catches a
 system that drops its images or leaves them undescribed.
 
 Family: figure (figure transcription; reported beside the headline, and never inside it). Reads: `html`. Tests in the
-dataset: 0.
+dataset: <!-- count:type.min_alt_images -->0<!-- /count -->.
 
 ## Gold example
 
@@ -55,6 +67,16 @@ What the test ignores, and what it penalizes:
 | P | a markdown image with no alt text | `min` 1 | `![](chart.png)` | fail: `0 images carry alt text, fewer than 1` | `ma-markdown-empty` |
 | P | the description written as page text, with no image | `min` 1 | `<p>A chart of revenue.</p>` | fail: `0 images carry alt text, fewer than 1` | `ma-text-only` |
 <!-- /cases -->
+
+## Why it fails
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:min-alt-images -->
+| reason | rule | cases |
+|---|---|---|
+| `{n} images carry alt text, fewer than {n}` | [How it reads](#how-it-reads) | `ma-no-output`, `ma-no-alt`, `ma-empty-alt`, `ma-space-alt`, `ma-too-few` (+2 more) |
+<!-- /why -->
 
 ## See also
 

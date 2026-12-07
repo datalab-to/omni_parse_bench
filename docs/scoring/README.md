@@ -2,20 +2,36 @@
 
 These pages say what each test of the benchmark checks: what it ignores, what it penalizes, and what it cannot
 see. [design.md](../design.md) says why the tests are built this way. Every rule shown in a table here is a small
-case that is run against the scorer in CI (see [Keeping the pages true](#keeping-the-pages-true)).
+case that is run against the scorer in CI.
 
-## Style of these pages
+## Contents
 
-- Plain English, short sentences. One term per concept: use the words defined in [Terms](#terms).
-- A rule is stated once, on the page that owns it. Other pages link to it.
-- A test-type page has these sections, in this order, and leaves out any that do not apply:
-  **Asks** (one sentence), a line of facts (family, output read, tests in the dataset), **Gold example**,
-  **How it reads**, **Rules** (the generated case tables), **Building a test**, **Blind spots**, **Failure message**,
-  **See also**.
-- A concept page ([chain.md](chain.md), [reader.md](reader.md), [internals.md](internals.md)) opens with one
-  paragraph on what it covers, then one `##` section per rule, grouped by topic. Each section starts with
-  the rule and names it in the heading, in backticks.
-- The case tables are generated. Do not edit them by hand ([Keeping the pages true](#keeping-the-pages-true)).
+- [How a score is built](#how-a-score-is-built): pass or fail, the family score, the headline.
+- [Terms](#terms), [How to read the tables](#how-to-read-the-tables) and [Reading a reason](#reading-a-reason).
+- [What the tests cannot see](#what-the-tests-cannot-see) and [Empty output](#empty-output).
+- Test types, by family (each page opens with an example, then the rules and the reasons it fails):
+  - Text: [present-text.md](present-text.md), [present-number.md](present-number.md),
+    [present-latex.md](present-latex.md), [present-absent.md](present-absent.md), [order.md](order.md),
+    [repeat.md](repeat.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
+    [page_near_empty.md](page_near_empty.md).
+  - Tables: [table_cell.md](table_cell.md), [max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
+    [no_block_in_cell.md](no_block_in_cell.md).
+  - Layout: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md).
+  - Format: [format.md](format.md), [list_markers.md](list_markers.md).
+  - Figure (figure transcription): [figure_text.md](figure_text.md), [min_alt_images.md](min_alt_images.md).
+- Concepts:
+  - [chain.md](chain.md): the chain (Id, Text, Cased, Words), the one distance, and the rules that decide a text
+    match, each a named rule.
+  - [reader.md](reader.md): the reader behind the text views: what it drops (hidden text, alt text), cells, tokens,
+    scripts and quantities, and the rules that read them.
+  - [equiv.md](equiv.md): a test's own equivalent characters.
+  - [schema.md](schema.md): the claim contract, one row per test type, its quantifier and its gate on an empty
+    output; what `order`, the `verbatim` region and the label order add.
+- [Not covered](#not-covered).
+- For contributors, in [docs/contributors](../contributors/): [style.md](../contributors/style.md) (how these pages
+  are written and kept true), [internals.md](../contributors/internals.md) (how an output becomes the text the
+  tests read), [design-deltas.md](../contributors/design-deltas.md) (the places where the scorer reads a rule in a
+  particular way, with the reason) and [building-tests.md](../contributors/building-tests.md).
 
 ## How a score is built
 
@@ -28,27 +44,27 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 
 | test type | asks | family | tests in the dataset | page |
 |---|---|---|---:|---|
-| `present`, text arg | this string is on the page | text | 3,684 | [present-text.md](present-text.md) |
-| `present`, number arg | this number is on the page | text | 323 | [present-number.md](present-number.md) |
-| `present`, latex arg | this equation is in the page's math | text | 3,268 | [present-latex.md](present-latex.md) |
-| `order` | this string comes before that one | text | 1,189 | [order.md](order.md) |
-| `repeat` | this line appears exactly N times | text | 35 | [repeat.md](repeat.md) |
-| `page_near_empty` | a blank page holds at most N characters | text | 0 | [page_near_empty.md](page_near_empty.md) |
-| `verbatim` | the text between two anchors is this, verbatim within the test's edit budget | text | 0 | [verbatim.md](verbatim.md) |
-| `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | 0 | [no_excess_repeats.md](no_excess_repeats.md) |
-| `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | 0 | [present-absent.md](present-absent.md) |
-| `table_cell` | a table has this cell, with these neighbors and headings | tables | 5,386 | [table_cell.md](table_cell.md) |
-| `max_tables` | the output holds no more than N tables | tables | 0 | [max_tables.md](max_tables.md) |
-| `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | 0 | [empty_cell_ratio.md](empty_cell_ratio.md) |
-| `no_block_in_cell` | no cell holds block markup | tables | 0 | [no_block_in_cell.md](no_block_in_cell.md) |
-| `layout_kind` | the layout block on this line has this label | layout | 2,403 | [layout_kind.md](layout_kind.md) |
-| `layout_absent` | no layout block on the page has one of these labels | layout | 0 | [layout_absent.md](layout_absent.md) |
-| `format` | this span carries (or lacks) these marks | format | 0 | [format.md](format.md) |
-| `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | 0 | [list_markers.md](list_markers.md) |
-| `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | 0 | [figure_text.md](figure_text.md) |
-| `min_alt_images` | at least N images carry alt text | figure | 0 | [min_alt_images.md](min_alt_images.md) |
+| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->3,684<!-- /count --> | [present-text.md](present-text.md) |
+| `present`, number arg | this number is on the page | text | <!-- count:type.present_number -->323<!-- /count --> | [present-number.md](present-number.md) |
+| `present`, latex arg | this equation is in the page's math | text | <!-- count:type.present_latex -->3,268<!-- /count --> | [present-latex.md](present-latex.md) |
+| `order` | this string comes before that one | text | <!-- count:type.order -->1,189<!-- /count --> | [order.md](order.md) |
+| `repeat` | this line appears exactly N times | text | <!-- count:type.repeat -->35<!-- /count --> | [repeat.md](repeat.md) |
+| `page_near_empty` | a blank page holds at most N characters | text | <!-- count:type.page_near_empty -->0<!-- /count --> | [page_near_empty.md](page_near_empty.md) |
+| `verbatim` | the text between two anchors is this, verbatim within the test's edit budget | text | <!-- count:type.verbatim -->0<!-- /count --> | [verbatim.md](verbatim.md) |
+| `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | <!-- count:type.no_excess_repeats -->0<!-- /count --> | [no_excess_repeats.md](no_excess_repeats.md) |
+| `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | <!-- count:type.present_absent -->0<!-- /count --> | [present-absent.md](present-absent.md) |
+| `table_cell` | a table has this cell, with these neighbors and headings | tables | <!-- count:type.table_cell -->5,386<!-- /count --> | [table_cell.md](table_cell.md) |
+| `max_tables` | the output holds no more than N tables | tables | <!-- count:type.max_tables -->0<!-- /count --> | [max_tables.md](max_tables.md) |
+| `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | <!-- count:type.empty_cell_ratio -->0<!-- /count --> | [empty_cell_ratio.md](empty_cell_ratio.md) |
+| `no_block_in_cell` | no cell holds block markup | tables | <!-- count:type.no_block_in_cell -->0<!-- /count --> | [no_block_in_cell.md](no_block_in_cell.md) |
+| `layout_kind` | the layout block on this line has this label | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> | [layout_kind.md](layout_kind.md) |
+| `layout_absent` | no layout block on the page has one of these labels | layout | <!-- count:type.layout_absent -->0<!-- /count --> | [layout_absent.md](layout_absent.md) |
+| `format` | this span carries (or lacks) these marks | format | <!-- count:type.format -->0<!-- /count --> | [format.md](format.md) |
+| `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | <!-- count:type.list_markers -->0<!-- /count --> | [list_markers.md](list_markers.md) |
+| `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | <!-- count:type.figure_text -->0<!-- /count --> | [figure_text.md](figure_text.md) |
+| `min_alt_images` | at least N images carry alt text | figure | <!-- count:type.min_alt_images -->0<!-- /count --> | [min_alt_images.md](min_alt_images.md) |
 
-Counts are of the published dataset: 16,288 tests on 2,937 pages. Every row but `layout_kind` and
+Counts are of the published dataset: <!-- count:tests -->16,288<!-- /count --> tests on <!-- count:pages -->2,937<!-- /count --> pages. Every row but `layout_kind` and
 `layout_absent` reads the page's `html` output; those two read its `blocks`.
 
 <!-- cases:readme-scoring -->
@@ -63,11 +79,11 @@ Counts are of the published dataset: 16,288 tests on 2,937 pages. Every row but 
 
 What this means for a reader of scores:
 
-- **A test type's weight follows its count inside its family.** The text family has 8,499 tests, of which 3,268
-  are equations, so equations are about 38% of the text score and about 12.8% of the headline.
+- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->8,499<!-- /count --> tests, of which <!-- count:type.present_latex -->3,268<!-- /count -->
+  are equations, so equations are about <!-- count:share.latex_of_text -->38%<!-- /count --> of the text score and about <!-- count:share.latex_of_headline -->12.8%<!-- /count --> of the headline.
 - **The headline is not the share of all tests passed.** A system that passes only the layout tests has a
-  headline of 33.3% but passes 14.8% of the tests. One that passes only the equation tests has a headline of 12.8%
-  and passes 20.1% of the tests.
+  headline of 33.3% but passes <!-- count:share.layout_of_tests -->14.8%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->12.8%<!-- /count -->
+  and passes <!-- count:share.latex_of_tests -->20.1%<!-- /count --> of the tests.
 - **A missing output costs only the tests that read it.** The scorer gives a system with no layout output 0 on
   layout, which is a third of its headline. The leaderboard shows no headline for such a system and lists its text
   and table scores apart ([leaderboard](../leaderboard.md#no-layout-output-no-headline)).
@@ -112,6 +128,29 @@ character edits a text test allows. The first column says what the row shows:
 The last column names the case. The same name appears in [observed.txt](../../tests/scoring_probes/observed.txt)
 and in the case files under [tests/scoring_probes](../../tests/scoring_probes/).
 
+## Reading a reason
+
+A failed test records a short reason (its why). Each type page ends with a table of the reasons its tests give,
+each with the rule it comes from and the cases that show it. A reason is written as a template:
+
+- `{x}` is text from the page or the gold, quoted and often cut short.
+- `{n}` is a number, such as an edit budget, a count or a position.
+- A name in braces (`{point}`, `{relation}`, `{label}`) is one of a small fixed set of words.
+- A reason that begins `[chain]` names the rules whose removal alone would have passed the test when the scorer is
+  run with `OPB_EXPLAIN=1` (such as `[word_edges]` or `[qty_atomic]`); a grading run writes `[chain]`.
+- A test can give several reasons joined with `; `, and a trailing `(and {n} more)` counts the ones left out; each
+  reason is listed once.
+
+Two reasons belong to every test type. A test whose output is missing or has the wrong shape fails with one of
+these, before any rule is read:
+
+<!-- why:readme-scoring -->
+| reason | rule | cases |
+|---|---|---|
+| `no {output} output` | [How a score is built](#how-a-score-is-built) | `score-failed-page` |
+| `malformed {output} output: {detail}` | [How a score is built](#how-a-score-is-built) | `score-malformed` |
+<!-- /why -->
+
 ## What the tests cannot see
 
 | blind spot | example | test types | shown by |
@@ -140,44 +179,13 @@ test, but without one its empty answer fails. Every other test
 type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: when
 the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes all of these. So an
 empty output, on a page that is not blank, passes no test but `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks
-the page to be blank). Each type's page gives its cases.
+the page to be blank). Each type's page gives its cases. The reason such a failure records is:
 
-## Pages
-
-Test types (each page follows the template above):
-
-- Text family: [present-text.md](present-text.md), [present-number.md](present-number.md),
-  [present-latex.md](present-latex.md), [present-absent.md](present-absent.md), [order.md](order.md),
-  [repeat.md](repeat.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
-  [page_near_empty.md](page_near_empty.md).
-- Tables family: [table_cell.md](table_cell.md), [max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
-  [no_block_in_cell.md](no_block_in_cell.md).
-- Layout family: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md).
-- Format family: [format.md](format.md), [list_markers.md](list_markers.md).
-- Figure family (figure transcription): [figure_text.md](figure_text.md), [min_alt_images.md](min_alt_images.md).
-
-Concepts:
-
-- [chain.md](chain.md): the chain (Id, Text, Cased, Words), the one distance, and the rules that decide a text
-  match, each a named rule.
-- [reader.md](reader.md): the reader behind the text views: what it drops (hidden text, alt text), cells, tokens,
-  scripts and quantities, and the rules that read them.
-- [internals.md](internals.md): how an output becomes the text the tests read: markdown to html, the text view,
-  the fold, the dollar reader, the edit budget, the hyphen rule, and what a gold must be to load.
-- [schema.md](schema.md): the claim contract, one row per test type, its quantifier and its gate on an empty
-  output; what `order`, the `verbatim` region and the label order add.
-- [design-deltas.md](design-deltas.md): the design decisions where the scorer reads a rule in a particular way, with the reason.
-
-## Keeping the pages true
-
-The tables are written by `tests/scoring_probes/render.py` from the case files, and
-`tests/package/test_scoring_reference.py` fails in CI when a case no longer gives what it claims, when the recorded
-results change, when a page's tables were edited by hand, or when a page cites a case that does not exist. After
-a deliberate scorer change, update the cases and the text around them, then run:
-
-```
-python tests/package/test_scoring_reference.py --regenerate
-```
+<!-- why:empty-output -->
+| reason | rule | cases |
+|---|---|---|
+| `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | [Empty output](#empty-output) | `rx-empty`, `ab-empty`, `ab-image-only`, `la-no-blocks`, `mt-no-output` (+2 more) |
+<!-- /why -->
 
 ## Not covered
 

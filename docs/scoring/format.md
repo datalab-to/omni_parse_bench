@@ -1,12 +1,24 @@
 # `format`
 
+<!-- summary:format-rules -->
+This test asks whether the output keeps the marks a page prints: a span is bold, italic or another listed mark, and the words next to it are not.
+
+**Passes:** bold on `total`, context `the total due`, output `the <b>total</b> due` (case `fm-bold`).
+
+**Fails:** the same test, output `the total due`: the span is plain (case `fm-no-mark`).
+
+- **Free:** any element that means the mark (`<b>`, `<del>`, `<sub>` and the like), and a mark that takes in a comma after the span.
+- **Costs an edit:** nothing: there is no edit budget, and the context must match exactly (case `fm-wrong-letter`).
+- **Always fails:** a span without the mark, another mark in its place, a mark that runs onto the neighboring words, and an output with no marks at all when the test says a mark is absent.
+<!-- /summary -->
+
 **Asks:** the output keeps the marks a page prints: the span of text is bold, italic, underlined, struck through,
 superscript, subscript or set as code (or, in a negative test, none of the marks the test lists), and the words next to it
 are not. It is the only test type that
 reads the output's styling marks: the other text tests read the page's text through the normalizer chain, which drops them (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
 
-Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`.
+Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`. Tests in the dataset: <!-- count:type.format -->0<!-- /count -->.
 
 ## How it reads
 
@@ -18,7 +30,7 @@ the marks every letter or digit of the span must carry (a span is not both super
 is found as written, anywhere on the output, and a wrong, missing or added character in it means it is not found
 (case fm-wrong-letter). Contexts are kept short, just enough to make the span unique on the page. The words are
 compared as `marks.fold` leaves them: the character forms unified, case folded, and no white space (not the whole
-[fold](internals.md): no footnote, hyphen, bullet or maths rule), so the span is read at its place in the context, and
+[fold](../contributors/internals.md): no footnote, hyphen, bullet or maths rule), so the span is read at its place in the context, and
 a span whose letters repeat the end of the context before it is not mistaken for the letters before it (case
 fm-repeat-at-edge).
 
@@ -283,10 +295,22 @@ former code test type is this mark; no published test used it.
 - A mark is read from the output, not from the page: the gold says what the page prints, and a test whose page does not
   print it is wrong (the datasets check this against the pages' fonts, not this scorer).
 
-## Failure message
+## Why it fails
 
 The why reads `the span lacks ['bold']`, `['bold'] runs onto the text around the span`, `the span carries ['bold']`,
 `the context is not in the output` or `the output has no marks at all, so it cannot show that a mark is absent`.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:format-rules -->
+| reason | rule | cases |
+|---|---|---|
+| `the span lacks [{x}]` | [How it reads](#how-it-reads) | `fm-no-mark`, `fm-wrong-mark`, `fm-half`, `fm-inserted-u`, `fm-inserted-sup` (+20 more) |
+| `the span carries [{x}]` | [How it reads](#how-it-reads) | `fm-neg-inserted`, `fm-fn-absent-raised`, `fm-neg-marked`, `fm-math-bold-absent`, `fm-glyph-absent` (+5 more) |
+| `[{x}] runs onto the text around the span` | [What a mark is](#what-a-mark-is) | `fm-whole-paragraph`, `fm-neighbour`, `fm-math-bold-neighbour`, `fm-glyph-neighbour`, `fm-overlay-neighbour` (+2 more) |
+| `the context is not in the output` | [How it reads](#how-it-reads) | `fm-wrong-letter`, `fm-neg-missing`, `fm-missing-context`, `fm-raw-markdown`, `fm-latex-sub-other-script` (+7 more) |
+| `the output has no marks at all, so it cannot show that a mark is absent` | [How it reads](#how-it-reads) | `fm-neg-no-marks`, `fm-neg-ins-none-bold`, `fm-neg-ins-none-underline`, `fm-neg-empty-element`, `fm-latex-absent-bold` (+1 more) |
+<!-- /why -->
 
 ## See also
 

@@ -1,8 +1,20 @@
 # `present` with a text arg
 
+<!-- summary:text -->
+This test asks whether a string appears somewhere in the page's text.
+
+**Passes:** gold `Total Due`, output `TOTAL due` (case `text-case`).
+
+**Fails:** gold `Total`, output `Totel`: one changed letter, and no edit to spend (case `text-changed`).
+
+- **Free:** letter case, bold, italic and strike tags, dash and quote variants, ligatures, full-width digits, leader dots, a footnote mark, a word broken at a line end.
+- **Costs an edit:** each substituted, inserted or dropped character within the test's `max_diffs`; two swapped letters are one edit (case `text-transposition`), and so is a space dropped between two letters (case `text-spacing`).
+- **Always fails:** a changed number, sign or unit, at any budget (cases `num-fuzzy-digit`, `txt-sign-lost`, `text-budget-unit`), and a string found only in an image description (case `text-alt`).
+<!-- /summary -->
+
 **Asks:** this string appears somewhere in the page's text (or, with `blank_after`, that a form label is followed by nothing: [Blank fields](#blank-fields-blank_after)). 
 
-Family: text. Reads: `html`. Tests in the dataset: 3,684.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_text -->3,684<!-- /count -->.
 
 ## How it reads
 
@@ -13,7 +25,7 @@ word edges; a space between two letters or digits costs one edit, whichever side
 `4.8%`, `10kg`) matches only its own spelling; a hyphen at a line end may be read kept or dropped. A leader (a run of dots, dashes or equals signs at a line or cell end or before a number) is layout; a
 shorter run is content; between two words a run of three or more dots is the gold's blank ([chain.md](chain.md#underscores-and-leaders)). The test does not ask where the string is or what element
 holds it. Image descriptions (`alt`) are not page text, and a window may run across adjacent cells of one table
-row ([internals.md](internals.md#the-text-view)).
+row ([internals.md](../contributors/internals.md#the-text-view)).
 
 Case is folded, unless the arg sets `exact_case`: then the same search runs at Cased, which keeps the case of
 words (every other fold still applies), so `iPhone` does not pass for `iphone`
@@ -595,17 +607,32 @@ Blind spots of `blank_after`, besides those of `present`:
   page's `-13.20` is a signed number); a page that spaces both sides (`12.20 - 13.20` for `12.20-13.20`) passes (law N2, chain.md).
 - **Brackets round a number are not a sign.** An accounting negative `(1,234)` passes for `1,234` and the other
   way round when the budget has 2 edits to spend (case cell-accounting-brackets); keep the budget at 0 for it.
-- **Most budgets are real.** 1,370 of the 3,684 real present text tests allow 1 to 4 edits; the others allow none.
+- **Most budgets are real.** <!-- count:present_text.edits_1_to_4 -->1,370<!-- /count --> of the <!-- count:type.present_text -->3,684<!-- /count --> real present text tests allow 1 to 4 edits; the others allow none.
 - **Short golds and edit budgets are loose.** With one edit, `ab` is found in a page holding `a` (case
-  text-short-fuzzy). How edits are counted is in [internals.md](internals.md#the-edit-budget).
+  text-short-fuzzy). How edits are counted is in [internals.md](../contributors/internals.md#the-edit-budget).
 - **A table is flat text here.** A gold that spans two adjacent cells passes (case text-table-flat).
 
-## Failure message
+## Why it fails
 
 A failure's why reads `[chain] 'gold' not found within k edits at Words` (at Cased with `exact_case`). With
 `OPB_EXPLAIN=1` (the review tools and the test suite), `[chain]` is replaced by the rules whose removal alone would
 have passed the test, such as `[word_edges]` or `[qty_atomic]` ([chain.md](chain.md)).
 
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:text -->
+| reason | rule | cases |
+|---|---|---|
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other`, `text-tilde-other` (+118 more) |
+| `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
+| `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na`, `invent-markdown` |
+| `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-left`, `invent-table-two-right`, `invent-table-below-blank-right` (+7 more) |
+| `{x} is followed by {x} after its table, to the end of the page` | [Blank fields](#blank-fields-blank_after) | `invent-after-one-column`, `invent-after-table` |
+| `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `invent-before-label`, `invent-table-before-label` |
+| `{x} is followed by {x} in its cell` | [Blank fields](#blank-fields-blank_after) | `invent-table-rest` |
+| `{x} not found whole, at a word edge, in one paragraph or one table cell` | [Blank fields](#blank-fields-blank_after) | `invent-split-label` |
+<!-- /why -->
+
 ## See also
 
-[present-number.md](present-number.md), [order.md](order.md), [chain.md](chain.md), [reader.md](reader.md), [internals.md](internals.md).
+[present-number.md](present-number.md), [order.md](order.md), [chain.md](chain.md), [reader.md](reader.md), [internals.md](../contributors/internals.md).

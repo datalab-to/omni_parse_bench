@@ -1,9 +1,21 @@
 # `present` with a number arg
 
+<!-- summary:number -->
+This test asks whether a number appears on the page, digit for digit and separator for separator.
+
+**Passes:** gold `677`, output `$677` (case `num-qty-currency`).
+
+**Fails:** gold `677`, output `6770`: a digit continues the number (case `num-qty-longer-after`).
+
+- **Free:** a currency sign, a percent sign or a unit beside the number, parentheses around it, a no-break space for a space, a footnote marker before it, and any place on the page (case `num-context`).
+- **Costs an edit:** nothing: a number arg has no edit budget.
+- **Always fails:** another digit before or after the number (case `num-qty-longer-after`), a fraction or a thousands group added, and a minus sign before it (case `num-qty-minus`).
+<!-- /summary -->
+
 **Asks:** this number appears somewhere on the page, digit for digit and separator for separator, as the gold
 writes it, with its sign and its percent sign or unit.
 
-Family: text. Reads: `html`. Tests in the dataset: 323.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_number -->323<!-- /count -->.
 
 ## How it reads
 
@@ -171,6 +183,12 @@ What it penalizes:
 A text arg that holds a number is a different test: it has a digit edge, and its numbers are exact at any
 budget, signs included, but a budget still pays for a unit such as `%` for `‰`
 ([present-text.md](present-text.md#numbers-are-exact)).
+
+## Why it fails
+
+<!-- why:number -->
+A failed `present` test with a number arg gives the reasons of a text arg, listed under [`present` with a text arg](present-text.md#why-it-fails).
+<!-- /why -->
 
 ## See also
 

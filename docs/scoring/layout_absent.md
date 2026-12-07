@@ -1,11 +1,23 @@
 # `layout_absent`
 
+<!-- summary:layout-absent -->
+This test asks whether no block on the page has one of the listed labels; it is meant for a blank page.
+
+**Passes:** no blocks at all, on a page whose gold holds a `page_near_empty` test (case `la-none`).
+
+**Fails:** a `heading` block with text on the same page (case `la-heading`).
+
+- **Free:** a `figure` block (a stain, a stamp, a plate, case `la-figure`).
+- **Costs an edit:** nothing: labels are compared as written and the test has no edit budget.
+- **Always fails:** a block with a listed label, however small, and no blocks on a page that is not blank.
+<!-- /summary -->
+
 **Asks:** no layout block on the page has one of these labels. It is the layout
 test for a page that holds nothing a reader would mark up: a blank page, a plate's blank back, a page with only
 a folio or a stain, where a system that invents a heading, a table or an equation is wrong. The published
 dataset holds no tests of this type yet.
 
-Family: layout. Reads: `blocks`. Tests in the dataset: 0.
+Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_absent -->0<!-- /count -->.
 
 ## Gold example
 
@@ -96,10 +108,18 @@ What it penalizes:
 - **The text of an allowed block is not read** (case la-text-unread): an invented sentence in a text or furniture
   block is `page_near_empty`'s to fail.
 
-## Failure message
+## Why it fails
 
 The why reads `a <label> block at [x0, y0, x1, y1]: <text>`, the text cut at 60 characters, then `(and <n> more)`
 when more blocks are forbidden.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:layout-absent -->
+| reason | rule | cases |
+|---|---|---|
+| `a {label} block at [{n}, {n}, {n}, {n}]: {x}` | [How it reads](#how-it-reads) | `la-heading`, `la-table`, `la-list`, `la-many`, `la-tiny` |
+<!-- /why -->
 
 ## See also
 

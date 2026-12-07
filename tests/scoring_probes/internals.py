@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Cases for docs/scoring/internals.md: how an output becomes the text the tests compare."""
+"""Cases for docs/contributors/internals.md: how an output becomes the text the tests compare."""
 import collections
 import random
 

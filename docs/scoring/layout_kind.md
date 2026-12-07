@@ -1,8 +1,20 @@
 # `layout_kind`
 
+<!-- summary:layout-rules -->
+This test asks whether the layout block that covers a line's place has the stated label.
+
+**Passes:** label `text`, output a `text` block on the line (case `lay-match`).
+
+**Fails:** the same test, output a `caption` block there (case `lay-wrong-label`).
+
+- **Free:** the block's own text, which is not read (case `lay-text-unread`).
+- **Costs an edit:** nothing: a label is compared whole.
+- **Always fails:** another label, a block covering less than half the place, and no blocks.
+<!-- /summary -->
+
 **Asks:** the layout block that holds this line's place has this label. The dataset's labels are `text`, `table` and `heading`; the code accepts 11: `text`, `heading`, `page_furniture`, `list`, `caption`, `footnote`, `equation`, `code`, `table`, `form` and `figure`.
 
-Family: layout. Reads: `blocks`. Tests in the dataset: 2,403.
+Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_kind -->2,403<!-- /count -->.
 
 ## How it reads
 
@@ -44,10 +56,19 @@ In every case the place is `[0.2, 0.2, 0.6, 0.25]`, and the gold column holds th
 - **Labels are the provider's mapping.** [providers.md](../providers.md) maps each provider's block types to
   these labels; the test cannot tell a wrong mapping from a wrong detection.
 
-## Failure message
+## Why it fails
 
 A system that returns no `blocks` fails every layout test with `no blocks output`; an empty list fails each with
 `no block covers 50% of its place`.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:layout-rules -->
+| reason | rule | cases |
+|---|---|---|
+| `its block is labeled {x}, not {x}: {x}` | [How it reads](#how-it-reads) | `lay-wrong-label`, `lay-heading-list`, `lay-small-wrong` |
+| `no block covers {n}% of its place` | [How it reads](#how-it-reads) | `lay-too-little`, `lay-none` |
+<!-- /why -->
 
 ## See also
 

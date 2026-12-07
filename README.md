@@ -6,7 +6,7 @@
 [![Data: per source](https://img.shields.io/badge/data-per%20source-lightgrey)](https://github.com/datalab-to/omni_parse_bench/tree/main/licenses)
 [![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-omni__parse__bench-yellow)](https://huggingface.co/datasets/datalab-to/omni_parse_bench)
 
-Omni Parse Bench (OPB) tests document parsers with 16,288 unit tests on 2,937 pages. Each test is a yes/no question
+Omni Parse Bench (OPB) tests document parsers with <!-- count:tests -->16,288<!-- /count --> unit tests on <!-- count:pages -->2,937<!-- /count --> pages. Each test is a yes/no question
 about one page (this text is present, this cell sits under these headings, this line is a heading), checked by plain
 code: no model sits in the scorer. Every test carries its provenance.
 
@@ -68,7 +68,7 @@ Rows marked **(Datalab)** are Datalab's systems. Rows marked \* are models that 
 - **Scorer:** omni-parse-bench 1.8.0 ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)). Rows marked § are not regraded yet and keep their 1.5.0 scores. This package is 1.10.0, and its verdicts are not comparable with 1.8.0 or 1.9.0 ([CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md)): these tables have not been regraded with it.
 - **How systems were run:** most rows are saved predictions regraded with no new calls; Gemini 4, Indra OCR, OCRia-1, Docling, PP-StructureV3 and the layout of two models are new runs ([release notes](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.8.0.md)); settings for each row are in [docs/providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md). Open tools run locally are fresh full runs.
 - **Failed pages count as failed**, with all their tests failed, except † below.
-- \* Models that helped make or verify tests: 1,312 of the 8,499 text tests (15%) have a model-derived answer (derivation field `model_panel` or `model_review`) from Gemini 3.8 Flash, Claude Opus 5.5 or Claude Sonnet 5.5 (the data does not record which), and all 2,403 layout tests are `model_panel`. [Details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#starred-rows).
+- \* Models that helped make or verify tests: <!-- count:text_derivation.model -->1,312<!-- /count --> of the <!-- count:family.text -->8,499<!-- /count --> text tests (<!-- count:share.model_of_text -->15%<!-- /count -->) have a model-derived answer (derivation field `model_panel` or `model_review`) from Gemini 3.8 Flash, Claude Opus 5.5 or Claude Sonnet 5.5 (the data does not record which), and all <!-- count:family.layout -->2,403<!-- /count --> layout tests are `model_panel`. [Details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#starred-rows).
 - † **Gemini 4 got a second chance: no other system did.** Its rows combine one full pass with one rerun of the pages that pass failed. The first pass alone scores 85.0 (Argon) and 83.7 (Carbon). A single retry policy for all systems is planned.
 - **Price** is the list price for one pass over 1,000 pages, in USD; `≈` marks an estimate. Open models run on your hardware, so they have none here. ‡ Gemini 4's reported cost includes its reruns, so it is not a single-pass price ([details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md#price-per-1000-pages)).
 - Layout scores of Gemini 3.8 Flash and GPT-5.6 Sol come from a separate run that asked each model for blocks.
@@ -128,6 +128,8 @@ A test belongs to one of five families; the first three (text, tables, layout) m
 | `min_alt_images` | at least N images carry alt text (reported beside the headline) | figure |
 | `format` | this span of text is bold, italic, underlined, struck through, superscript or subscript, and the words around it are not (reported beside the headline) | format |
 
+**How a score is built.** A test passes or fails; nothing is partial. A family's score is the share of its tests that pass, and the headline is the plain mean of the text, tables and layout scores. [How a score is built](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/scoring/README.md#how-a-score-is-built) gives the rules, with examples.
+
 Tags (`handwriting`, `math`, `table`, `rotated`, script and language codes, and more) never decide a verdict; they only slice results. A failed page counts with all its tests failed.
 
 Limits: OPB measures recall of tested claims, it is English-heavy, and it has no multi-page structure. See [docs/design.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md).
@@ -177,7 +179,7 @@ A verdict is `pass` or `fail`, with `why` saying what went wrong. The API refere
 - [Providers](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md): each system's settings and how open models are served
 - [Scoring reference](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/scoring/README.md): what each test reads, ignores and penalizes
 - [Metamorphic certificate](https://github.com/datalab-to/omni_parse_bench/blob/main/tests/metamorphic/README.md): the scorer's own checks and the deviations that remain
-- [Building tests](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/building-tests.md) and [design](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md)
+- [Building tests](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/contributors/building-tests.md) (with the other [contributor docs](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/contributors)) and [design](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md)
 - [Running and grading](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/running.md) and [leaderboard details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md)
 - [CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md) and [release notes](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/release-notes) (the latest is [v1.10.6](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.10.6.md))
 

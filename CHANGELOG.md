@@ -9,6 +9,22 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
+## [Unreleased]
+
+### Score impact
+
+None. No verdict or score changes: this release changes documentation, a generator script and tests only.
+
+### Changed
+
+- The scoring reference is restructured for readers. Each test type's page opens with a plain-English summary
+  (one passing and one failing example, and what is free, what costs an edit and what always fails) and ends with a
+  table of the reasons its tests give, each linked to its rule. Contributor pages (`style.md`, `internals.md`,
+  `design-deltas.md`, `building-tests.md`) moved to `docs/contributors/`.
+- The counts the docs quote are generated from the dataset by `scripts/doc_counts.py` into `docs/counts.json` and the
+  pages' `count` markers, and a test fails when they drift. This corrected the HTML test count in `docs/design.md`
+  (13,885, not 13,901).
+
 ## [1.10.6] - 2026-12-06
 
 ### Score impact

@@ -133,7 +133,7 @@ def test_folding_twice_is_folding_once_with_bullets(s):
 
 @more_evidence()
 def test_only_a_bullet_that_starts_the_text_is_removed_and_a_second_fold_removes_the_next():
-    """The rule as written (the docstring: 'a bullet glyph starting a line -> a space'; docs/scoring/internals.md,
+    """The rule as written (the docstring: 'a bullet glyph starting a line -> a space'; docs/contributors/internals.md,
     Fold, case fold-bullet: a bullet inside a line is kept): fold keeps the second bullet of '\u2022 \u2022', which
     then starts the text. [M1e]
     Why it matters for a score: it fixes the rule whose second application is not the identity."""
@@ -264,7 +264,7 @@ def test_the_page_text_ignores_entities(s):
 
 EXACT = [t for t in TEXT if t.params.content.max_diffs == 0 and fold(t.params.content.text)]
 # Characters a page may drop without changing what a text test compares, by the documented rules of fold
-# (docs/scoring/internals.md, Fold), restated here without calling the scorer.
+# (docs/contributors/internals.md, Fold), restated here without calling the scorer.
 # A leader (docs/scoring/chain.md, the leader rule) is a run of 4 or more dots
 # (. · 。 ｡; … counts three) or of 3 or more dashes of the family (-, ‐ to ―, −), blanks allowed between the items, and only
 # where it sits at the end of a line or cell or between text and a following number on the same line. A run of fewer
@@ -453,7 +453,7 @@ def test_a_word_in_upper_case_passes_unless_upper_case_changes_its_letters(word)
 
 @more_evidence()
 def test_a_letter_that_upper_case_changes_into_others_is_not_folded_back():
-    """The rule as written (docs/scoring/internals.md, Fold, case fold-case: 'case is folded, but no letter is
+    """The rule as written (docs/contributors/internals.md, Fold, case fold-case: 'case is folded, but no letter is
     changed into others', `STRASSE straße` -> `strasse straße`): fold lowercases and does not casefold, so 'STRASSE' and
     'straße' fold apart, as do 'IŞIK' and 'ışık' and the polytonic 'ΑΙ' and 'ᾳ'. [M15b]
     Why it matters for a score: a page in capitals fails a gold whose word has ß, dotless ı or ᾳ; full case folding

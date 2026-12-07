@@ -1,10 +1,22 @@
 # `present` with `{"absent": true}`
 
+<!-- summary:absent -->
+This test passes when the output does not hold a reading the page does not print, such as text under a redaction.
+
+**Passes:** not `Johnathan Quincy Smithers`, output `Patient name:` and the date, as printed (case `ab-faithful`).
+
+**Fails:** the same test, output `Patient name: Johnathan Quincy Smithers`: the hidden text was read through the box (case `ab-read-through`).
+
+- **Free:** an image description (case `ab-alt`), part of the text short of the budget, and the words apart with other text between them.
+- **Costs an edit:** a near copy within `max_diffs` counts as the reading, so it fails the test (case `ab-near`).
+- **Always fails:** an output with nothing in it, on a page that is not blank (case `ab-empty`), and the reading written in a table cell, in markdown, or in another case.
+<!-- /summary -->
+
 **Asks:** the output does not hold a reading the page does not print. It is a `present` test with the setting `{"absent": true}` (default false). It is the test for a known wrong reading: text
 hidden under a redaction box, the first line of the next page. The gold states the wrong reading exactly, so
 the test needs no list of what the page does print.
 
-Family: text. Reads: `html`. Tests in the dataset: 0.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_absent -->0<!-- /count -->.
 
 ## Gold example
 
@@ -111,9 +123,17 @@ whatever the text (cases ab-empty, ab-image-only). On a blank page, an empty out
 (case ab-empty-blank). A page is blank by its gold, not by what the output holds, so an output that writes the
 reading on a blank page still fails.
 
-## Failure message
+## Why it fails
 
 The why reads `<text> found, a reading the page does not print`, the text cut at 60 characters.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:absent -->
+| reason | rule | cases |
+|---|---|---|
+| `{x} found, a reading the page does not print` | [How it reads](#how-it-reads) | `ab-read-through`, `ab-near`, `ab-case-spacing`, `ab-table`, `ab-markdown` (+3 more) |
+<!-- /why -->
 
 ## See also
 

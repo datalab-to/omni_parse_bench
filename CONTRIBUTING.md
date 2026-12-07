@@ -13,3 +13,11 @@
   pull request number.
 - At release time, the `Unreleased` entries move under the new version's heading, with its tag date. Say whether
   the published leaderboard was regraded.
+
+## Tests and scoring pages
+
+How tests are built is in [docs/contributors/building-tests.md](docs/contributors/building-tests.md). How the scoring
+pages are written, and the checks that keep their tables, reasons and counts true, is in
+[docs/contributors/style.md](docs/contributors/style.md). The mechanics behind the tests are in
+[docs/contributors/internals.md](docs/contributors/internals.md), and the places where the scorer reads a rule in a
+particular way are in [docs/contributors/design-deltas.md](docs/contributors/design-deltas.md).

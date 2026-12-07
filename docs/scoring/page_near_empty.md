@@ -1,8 +1,20 @@
 # `page_near_empty`
 
+<!-- summary:near-empty-rules -->
+This test asks whether a blank page yields at most N non-space characters.
+
+**Passes:** at most 2 characters, output `<p>12</p>`: a page number (case `ne-folio`).
+
+**Fails:** the same test, output `<p>123</p>`: one character over the limit (case `ne-one-over`).
+
+- **Free:** an output with no text, and a list item whose source holds only white space.
+- **Costs an edit:** nothing: the test has no gold text and no edit budget.
+- **Always fails:** more characters than the limit, the text of a list item (without its number), a transcribed line, and text in a table cell.
+<!-- /summary -->
+
 **Asks:** a page that holds nothing a reader would transcribe yields at most N non-space characters. It is the test for a model that invents text on a blank page.
 
-Family: text. Reads: `html`. Tests in the dataset: 0.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.page_near_empty -->0<!-- /count -->.
 
 ## How it reads
 
@@ -43,9 +55,17 @@ It does not fold: case, punctuation and symbols all count.
   ne-image-only).
 - **Image descriptions never count**, so a model cannot fail by describing a stamp (case ne-alt).
 
-## Failure message
+## Why it fails
 
 The why reads `N non-space characters (limit M)`.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:near-empty-rules -->
+| reason | rule | cases |
+|---|---|---|
+| `{n} non-space characters (limit {n})` | [How it reads](#how-it-reads) | `ne-one-over`, `ne-item-number`, `ne-text`, `ne-cell` |
+<!-- /why -->
 
 ## See also
 

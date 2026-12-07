@@ -125,7 +125,7 @@ def test_two_writings_of_one_page_read_as_the_same_tokens(x, how):
 
 
 # the reader without the rules that change what a token holds: the text fold, a leading dot, a math span, and the
-# dash fold (a dash variant is a `-` token, design-deltas.md `dash_signs`)
+# dash fold (a dash variant is a `-` token, docs/contributors/design-deltas.md `dash_signs`)
 KEEPS_THE_TEXT = set(reader.RULES) - {"text_fold", "leading_dot", "math_spans", "dash_signs"}
 
 

@@ -1,11 +1,23 @@
 # `figure_text`
 
+<!-- summary:figure-text -->
+This test asks whether text printed inside a figure is in the output, as page text or as an image's alt text.
+
+**Passes:** `Revenue 2024: 12.5M`, output `<p>Chart</p><img alt="Revenue 2024: 12.5M">` (case `ft-alt`).
+
+**Fails:** the same test, output `<p>Chart</p><img alt='a chart'>`: the text is in neither place (case `ft-neither`).
+
+- **Free:** the text in alt text or page text, case, spacing and typography, and a markdown image's alt text.
+- **Costs an edit:** each edit within the test's `max_diffs` (case `ft-within-budget`).
+- **Always fails:** a wrong digit or number, an empty alt text, and an image the page hides.
+<!-- /summary -->
+
 **Asks:** text printed inside a figure, chart or diagram (an axis label, a legend, a label on a drawing) is in the
 output, written either as page text or as the figure's image description (an `<img>`'s `alt`, or the alt text of a
 markdown image). It is `present`'s claim, of any kind (a text, a text with `exact_case`, a number, latex), read with alt text as text.
 
 Family: figure (figure transcription; reported beside the headline, like `format`, and never inside it). Reads: `html`.
-Tests in the dataset: 0.
+Tests in the dataset: <!-- count:type.figure_text -->0<!-- /count -->.
 
 ## Gold example
 
@@ -80,6 +92,12 @@ What it does not see: a test of what the page does not print reads no alt text e
 | P | `present` on the same equation in an alt only: it does not read alt text | `\alpha^2+\beta^2` | `<img alt="$\alpha^2+\beta^2$">` | fail: `no math in the output` | `ft-present-latex-no-alt` |
 | P | `present` on the same alt-only page: it does not read alt text | `Revenue 2024: 12.5M` | `<p>Chart</p><img alt="Revenue 2024: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-present-no-alt` |
 <!-- /cases -->
+
+## Why it fails
+
+<!-- why:figure-text -->
+A failed `figure_text` test gives the reasons of the `present` test that reads the same kind of content: the text reasons are listed under [`present` with a text arg](present-text.md#why-it-fails) and the equation reasons under [`present` with a latex arg](present-latex.md#why-it-fails).
+<!-- /why -->
 
 ## See also
 

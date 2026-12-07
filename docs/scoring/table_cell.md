@@ -1,10 +1,22 @@
 # `table_cell`
 
+<!-- summary:cell -->
+This test asks whether some table has a cell that reads like the gold cell, with the stated neighbors, headings, section and row groups.
+
+**Passes:** `1,240` with right heading `Total`, output `<table><tr><td>1,240</td><th>Total</th></tr></table>` (case `cell-right-heading`).
+
+**Fails:** the same test, output with `Sum` as the heading: a wrong right heading (case `cell-right-heading-wrong`).
+
+- **Free:** bold tags, one line of a cell made with `<br>`, a math span read as it renders, a footnote marker, and a later table that holds the cell.
+- **Costs an edit:** a letter edit within `max_diffs` (case `cell-letter-with-number`); the arg shares one budget with the relations.
+- **Always fails:** a changed character in a number (case `cell-changed`), a wrong neighbor or heading, and extra text in the cell.
+<!-- /summary -->
+
 **Asks:** some table in the output has a cell that reads like the gold cell, and that cell has the stated
 neighbors (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_heading`, `right_heading`), column headings
 (`headings`), section and row groups.
 
-Family: tables. Reads: `html`. Tests in the dataset: 5,386.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->5,386<!-- /count -->.
 
 ## How it reads
 
@@ -320,10 +332,30 @@ Fixture T, used by the cases below:
 - **A right-to-left table copied in page order fails**: the roles are written in the html's order, so a row copied
   left to right puts its label at the other end (case cell-rtl-page-order).
 
-## Failure message
+## Why it fails
 
 The why reads `no tables found`, `no cell matching '..' in any table`, or `cells matching '..' found, but: ...`
 followed by each role that failed.
+
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:cell -->
+| reason | rule | cases |
+|---|---|---|
+| `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-changed`, `cell-format`, `cell-extra-text`, `cell-extra-decimal`, `cell-stars` (+14 more) |
+| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
+| `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
+| `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
+| `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-digit-neighbor` |
+| `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-section-wrong`, `cell-section-data-row` |
+| `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-row-group-wrong` |
+| `cells matching {x} found, but: {relation} {x} isn't empty` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-empty-copy`, `cell-empty-invented`, `cell-empty-image`, `cell-empty-left-copy`, `cell-empty-twice` |
+| `cells matching {x} found, but: {relation}: row {n} holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-image`, `cell-end-invented-row`, `cell-end-invented-row-far`, `cell-end-up`, `cell-end-anchor` |
+| `cells matching {x} found, but: {relation}: column {n} holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-invented-column` |
+| `cells matching {x} found, but: the cell holds more than {x}: {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-empty-second-line` |
+| `cells matching {x} found, but: {relation}: a table continuing this one holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-next-table`, `cell-end-wrapped` |
+<!-- /why -->
 
 ## See also
 

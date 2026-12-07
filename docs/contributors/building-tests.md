@@ -49,7 +49,7 @@ first.
   (true or false, false when omitted), which keeps case in the comparison; for now only on a `present`
   test's `content`; a `present` (text, absent, latex), `order`, `repeat` (text) or `table_cell` test may also
   hold the arg `equiv`, a list of classes of letters the page cannot tell apart
-  ([scoring/equiv.md](scoring/equiv.md));
+  ([scoring/equiv.md](../scoring/equiv.md));
 - settings: values that configure the check as a whole (`expected_count`, or `kind` for a
   block kind). Never content;
 - output type: which output the test reads: `html`, or `blocks` for `layout_kind` and `layout_absent`;
@@ -89,26 +89,26 @@ It reads as: "some table in the output has a cell `167.8`, under the column head
 
 | test_type | roles | settings | passes when |
 |---|---|---|---|
-| present | `content`; with `blank_after`, optional `printed` and list `stops` | optional `blank_after` or `absent` | the arg is in the html; with `{"absent": true}` (a text arg) it is not, in the html without its images ([present-absent.md](scoring/present-absent.md)); with `{"blank_after": true}` (text args, `max_diffs` 0) the content is a form label and nothing is written after it, up to the next stop ([present-text.md](scoring/present-text.md#blank-fields-blank_after)); a text arg `{text, max_diffs, exact_case, place}` with `exact_case: true` is found only in the case it was printed |
+| present | `content`; with `blank_after`, optional `printed` and list `stops` | optional `blank_after` or `absent` | the arg is in the html; with `{"absent": true}` (a text arg) it is not, in the html without its images ([present-absent.md](../scoring/present-absent.md)); with `{"blank_after": true}` (text args, `max_diffs` 0) the content is a form label and nothing is written after it, up to the next stop ([present-text.md](../scoring/present-text.md#blank-fields-blank_after)); a text arg `{text, max_diffs, exact_case, place}` with `exact_case: true` is found only in the case it was printed |
 | order | `before`, `after` | | `before` is found before `after` in the html |
 | repeat | `content` | `expected_count` | the arg appears exactly that many times in the html, as whole words |
 | page_near_empty | none | `max_chars` | the html has at most `max_chars` non-space characters outside image alt text |
-| verbatim | optional `start`, `end`, `content` | | for every copy of `start`, the text up to the next `end` (or the page start and end) is `content` as a whole string, verbatim within the test's edit budget (its `max_diffs`), its numbers exact; without `content`, nothing ([verbatim.md](scoring/verbatim.md)) |
-| no_excess_repeats | `content` | | no run of 16 words is written twice or more while each of its words appears more often than in `content`, the page's full text ([no_excess_repeats.md](scoring/no_excess_repeats.md)) |
+| verbatim | optional `start`, `end`, `content` | | for every copy of `start`, the text up to the next `end` (or the page start and end) is `content` as a whole string, verbatim within the test's edit budget (its `max_diffs`), its numbers exact; without `content`, nothing ([verbatim.md](../scoring/verbatim.md)) |
+| no_excess_repeats | `content` | | no run of 16 words is written twice or more while each of its words appears more often than in `content`, the page's full text ([no_excess_repeats.md](../scoring/no_excess_repeats.md)) |
 | table_cell | `cell`; optional `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `section`; optional lists `headings`, `row_groups` | | some table in the html has the cell, with these neighbors and headings |
-| figure_text | `content` (any content `present` takes: text with `exact_case`, number, latex) | | the arg is in the html, read with image alt text as text ([figure_text.md](scoring/figure_text.md)) |
-| min_alt_images | none | `min` (a whole number from 1) | at least `min` images (`<img>` or markdown) carry alt text that is not blank ([min_alt_images.md](scoring/min_alt_images.md)) |
-| format | `span`; optional `before`, `after` | exactly one of `marks`, `absent` (lists of `bold`, `italic`, `underline`, `strike`, `sup`, `sub`, `inserted`, `code`) | every letter of the span carries every mark in `marks` (and no letter of the words around it does), or no letter of it carries a mark in `absent`; read from the html's markup, see [scoring/format.md](scoring/format.md) |
-| max_tables | none | `max_tables` (a whole number) | over the html: there are at most that many `<table>` elements, nested ones too ([max_tables.md](scoring/max_tables.md)) |
-| empty_cell_ratio | none | `max_empty_cell_ratio` (a number from 0 up to 1) | over each table of the html with 20 cells or more: the share of cells with no visible text is at most the ratio ([empty_cell_ratio.md](scoring/empty_cell_ratio.md)) |
-| no_block_in_cell | none | none | over the tables of the html: no cell holds block markup ([no_block_in_cell.md](scoring/no_block_in_cell.md)) |
-| list_markers | `items`, a list of two or more | | each item is an item of an `<ol>` or starts with a written marker (`1.`, `(1)`, `a)`), not a bullet ([list_markers.md](scoring/list_markers.md)) |
+| figure_text | `content` (any content `present` takes: text with `exact_case`, number, latex) | | the arg is in the html, read with image alt text as text ([figure_text.md](../scoring/figure_text.md)) |
+| min_alt_images | none | `min` (a whole number from 1) | at least `min` images (`<img>` or markdown) carry alt text that is not blank ([min_alt_images.md](../scoring/min_alt_images.md)) |
+| format | `span`; optional `before`, `after` | exactly one of `marks`, `absent` (lists of `bold`, `italic`, `underline`, `strike`, `sup`, `sub`, `inserted`, `code`) | every letter of the span carries every mark in `marks` (and no letter of the words around it does), or no letter of it carries a mark in `absent`; read from the html's markup, see [scoring/format.md](../scoring/format.md) |
+| max_tables | none | `max_tables` (a whole number) | over the html: there are at most that many `<table>` elements, nested ones too ([max_tables.md](../scoring/max_tables.md)) |
+| empty_cell_ratio | none | `max_empty_cell_ratio` (a number from 0 up to 1) | over each table of the html with 20 cells or more: the share of cells with no visible text is at most the ratio ([empty_cell_ratio.md](../scoring/empty_cell_ratio.md)) |
+| no_block_in_cell | none | none | over the tables of the html: no cell holds block markup ([no_block_in_cell.md](../scoring/no_block_in_cell.md)) |
+| list_markers | `items`, a list of two or more | | each item is an item of an `<ol>` or starts with a written marker (`1.`, `(1)`, `a)`), not a bullet ([list_markers.md](../scoring/list_markers.md)) |
 | layout_kind | `content`, with its `place` | `kind` | the smallest block covering at least half of the place is labeled `kind` (one of `views.LABELS`); for `text`, a `list` or `form` block (a list item, or a form field or key-value pair) passes too |
-| layout_absent | none | `kinds` | no block of the page is labeled one of `kinds` (labels of `views.LABELS` other than `text`, compared as written) ([layout_absent.md](scoring/layout_absent.md)) |
+| layout_absent | none | `kinds` | no block of the page is labeled one of `kinds` (labels of `views.LABELS` other than `text`, compared as written) ([layout_absent.md](../scoring/layout_absent.md)) |
 
 A test of what the output must not hold (`present` with `absent`, `no_excess_repeats`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) fails an output
 with nothing in it (no visible character, or no block at all; one stray character passes), unless the page's gold holds a `page_near_empty` test: author one on every blank page, and
-its negative tests then pass an empty output ([scoring/README.md](scoring/README.md#empty-output)).
+its negative tests then pass an empty output ([scoring/README.md](../scoring/README.md#empty-output)).
 
 `page_near_empty` takes no args and settings exactly `{"max_chars": N}`, where N is a whole number,
 0 or more. Judge it from the page: it prints nothing a reader would transcribe beyond what the limit
@@ -122,10 +122,10 @@ No dataset tests use this type yet.
 and `content`, everything the page prints between them (absent: nothing). Every copy of `start` on the page
 opens a region, so pick anchors printed once, in one column, with no figure or page furniture between them, and
 take the content from a source that is exact by construction (a text layer, JATS, an authored page, a human
-review). See [verbatim.md](scoring/verbatim.md#building-a-verbatim-test).
+review). See [verbatim.md](../scoring/verbatim.md#building-a-verbatim-test).
 `no_excess_repeats` takes one role, `content`: the page's full text, in any order, with `max_diffs` 0. Its words
 are counted, so it must hold everything the page prints outside its figures, its tables' text included: a text layer serves only where it is complete. See
-[no_excess_repeats.md](scoring/no_excess_repeats.md#building-a-test).
+[no_excess_repeats.md](../scoring/no_excess_repeats.md#building-a-test).
 
 The table_cell roles mean:
 
@@ -199,8 +199,8 @@ checked by tagging (below) and by review.
   sign, and an output may not drop a percent sign: `-4.8%` never matches `-4.9%`, and `1,240` never
   matches `1240` (a gold with one `.` and exactly three decimals, `8.455`, reads as a decimal; a gold the scorer
   cannot read as one number, `12,5`, is refused when the test loads; see
-  [present-number.md](scoring/present-number.md)); and
-- `text` for everything else. Matched on the normalizer chain ([chain.md](scoring/chain.md)), within the arg's `max_diffs` edits.
+  [present-number.md](../scoring/present-number.md)); and
+- `text` for everything else. Matched on the normalizer chain ([chain.md](../scoring/chain.md)), within the arg's `max_diffs` edits.
 
 The kind is never guessed from the characters: "2024" or "x = 1" could be any of the three, and a
 guess would make a heuristic part of grading. Every `table_cell` arg is `text`, even a number.

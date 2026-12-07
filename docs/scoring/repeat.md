@@ -1,9 +1,21 @@
 # `repeat`
 
+<!-- summary:repeat-rules -->
+This test asks whether a line appears exactly N times on the page, no fewer and no more.
+
+**Passes:** `Total` twice, output `<p>Total</p><p>Total</p>` (case `rep-pass`).
+
+**Fails:** the same test, output with a third `Total`: an extra copy (case `rep-extra`).
+
+- **Free:** an image description (it is no copy), a footnote mark, a word broken at a line end, a no-break space, and a letter of a script written without spaces beside a copy.
+- **Costs an edit:** nothing: `repeat` allows no edits (`max_diffs` must be 0).
+- **Always fails:** one copy too many or too few, a copy only inside a longer word (case `rep-longer-word`), and a number with another separator (case `repn-separator`).
+<!-- /summary -->
+
 **Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more. It is the test for loops, duplicated headers,
 dropped repeats and a figure merged or invented in a table.
 
-Family: text. Reads: `html`. Tests in the dataset: 35 with a text arg, none with a number arg.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.repeat -->35<!-- /count --> with a text arg, none with a number arg.
 
 ## How it reads
 
@@ -15,7 +27,7 @@ Hebrew, Arabic, Devanagari and every other spaced script glue as before. It allo
 (`max_diffs` must be 0) and reads the text **without** image descriptions. When the count is not N, it counts
 again with each hyphen a line broke after (on the page or in the gold) read kept or dropped, each copy once, and N
 copies there pass too, so a hyphenated compound broken at a line end counts (case rep-compound; detail in
-[internals.md](internals.md#the-hyphen-rule)).
+[internals.md](../contributors/internals.md#the-hyphen-rule)).
 
 A repeat test with a **number** arg (`{"number": "1,240"}`) counts the copies the way `present` finds one
 ([present-number.md](present-number.md)): digit for digit, separators as the gold writes them, sign and percent
@@ -117,10 +129,18 @@ is always one `present` finds, and so is the number part of a quantity with a cu
   (case repn-context), and a percent sign the gold lacks does not stop one (case repn-percent-extra). Choose a
   number of three digits or more, or a decimal, that the page does not repeat by chance.
 
-## Failure message
+## Why it fails
 
 The why reads `'gold' appears Nx, not Mx`.
 
+Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
+
+<!-- why:repeat-rules -->
+| reason | rule | cases |
+|---|---|---|
+| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra`, `rep-longer-word` (+23 more) |
+<!-- /why -->
+
 ## See also
 
-[present-number.md](present-number.md), [internals.md](internals.md#the-hyphen-rule), [no_excess_repeats.md](no_excess_repeats.md).
+[present-number.md](present-number.md), [internals.md](../contributors/internals.md#the-hyphen-rule), [no_excess_repeats.md](no_excess_repeats.md).
