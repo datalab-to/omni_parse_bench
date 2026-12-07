@@ -11,6 +11,8 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.10.8] - 2026-12-07
+
 ### Score impact
 
 - None. The window search returns the same windows, with the same costs and cell bounds, in the same order; only the work to find them changes. Graded both ways on 130 pages of 0.3k to 105k characters with dense `present`, `order` and `table_cell` tests (each page as written and with random edits): all 61,560 verdicts and all 1,084,442 window lists are the same.
