@@ -122,7 +122,7 @@ def test_pm_operator_against_sign_fails_at_every_k(sign):
             assert not any(ok(a, f"<p>{b}</p>", pt, k) for pt in ("Text", "Words") for k in range(4)), (a, b)
 
 
-# A blank BEFORE a combining mark (Mn/Mc) is an extraction artefact: free both
+# A blank BEFORE a combining mark (Mn/Mc) is an extraction artifact: free both
 # ways from Cased on, 1 at Text; a blank after it is not
 @pytest.mark.parametrize("gold, out", [("नमस्ते", "नमस ्ते"), ("café", "cafe ́")])
 def test_a_blank_before_a_combining_mark_is_free_from_cased_on_both_ways(gold, out):
@@ -269,6 +269,6 @@ def test_a_blank_is_never_substituted_it_costs_two(gold, out, point):
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_a_blank_beside_punctuation_is_free_so_replacing_it_costs_the_letter(point):
-    # SP-W: the blank after a comma is free; the `m` that takes its place costs one
+    # space_charged_words: the blank after a comma is free; the `m` that takes its place costs one
     gold, out = "net, y total", "<p>net,my total</p>"
     assert not ok(gold, out, point, 0) and ok(gold, out, point, 1)

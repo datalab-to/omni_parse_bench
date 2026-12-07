@@ -1,4 +1,4 @@
-"""The table-cell test family: some table has a cell that matches the test's text, whose neighbours, headings,
+"""The table-cell test family: some table has a cell that matches the test's text, whose neighbors, headings,
 section and row groups match too. Table topology and the relations between cells are here; every content
 comparison of a whole cell is one chain equality (`_chain_cell`)."""
 from __future__ import annotations
@@ -92,7 +92,7 @@ def table_cell(t: TableCell, v: views.Html) -> Mark:
 
 
 def _table_cell(t: TableCell, v: views.Html) -> Mark:
-    """Some table has a cell matching `cell` whose neighbours and headings match `relations`, and
+    """Some table has a cell matching `cell` whose neighbors and headings match `relations`, and
     which sits under `headings`, in `section` and in `row_groups`. With `{"empty": true}` or `{"end": true}`
     on a side, every such cell (every cell that matches `cell` and holds the relations, headings, section and
     row groups, in every table) must have nothing beside it or past it, and must hold nothing but `cell`.
@@ -189,9 +189,9 @@ def _chain_cell(want: str, got: str, k: int, markup: str = "", locator: bool = F
     """Spec §9.3: the cell text `got` is the gold `want` as a whole within `k` edits at Words, read
     through the chain and its shared laws (quantity roles, units, exponents, signs, enclosed glyphs), not by
     the ratio on the fold. The verdict is a pure function of the three strings, so
-    one table's many comparisons (each cell against the anchor, each neighbour, each section run) are computed
+    one table's many comparisons (each cell against the anchor, each neighbor, each section run) are computed
     once per distinct pair. `locator`: the text is a relation's (a heading, a section, a row group, a
-    neighbour), which locates the cell and is not scored as content: a blank is free both ways
+    neighbor), which locates the cell and is not scored as content: a blank is free both ways
     (`policy.RELATION`), except between digits."""
     # args.equiv: the test's own letters key the cache too
     return _chain_cell_cached(want, got, k, markup, locator, equiv.key())
@@ -328,7 +328,7 @@ _UNITS_FOLDED = None
 
 
 def _unit_spaces_gone(cell: str) -> str:
-    """The cell without the space between a number and a listed unit, `%` or currency sign (spec R19, E4b); a
+    """The cell without the space between a number and a listed unit, `%` or currency sign; a
     space before any other word stays (`5 cats` is not `5cats`)."""
     global _UNITS_FOLDED
     if _UNITS_FOLDED is None:
@@ -341,7 +341,7 @@ def _unit_spaces_gone(cell: str) -> str:
 
 def _cell_ratio(a: str, b: str) -> float:
     """How alike two folded cells are, also with their spaces removed ("1: 1" and "1:1")."""
-    # spec E4b: a space the cell gains or loses is an edit of the whole cell, except the one between a
+    # a space the cell gains or loses is an edit of the whole cell, except the one between a
     # number and its unit, percent or currency sign, which is free
     a2, b2 = _unit_spaces_gone(a), _unit_spaces_gone(b)
     return max(fuzz.ratio(a, b), fuzz.ratio(a2, b2)) / 100.0
@@ -351,18 +351,18 @@ def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_di
               raw: str = "", anchor: tuple[str, float, str] | None = None) -> str:
     """Why the cell at `rc` fails one relation, or "" when it holds. `raw` is the gold as written, for the
     hyphen fallback (`_hyphenated_cell`). `anchor` is the test's folded cell, its threshold and its raw text:
-    a neighbour is read by lines as the cell was matched (`_neighbour_ok`)."""
+    a neighbor is read by lines as the cell was matched (`_neighbour_ok`)."""
     thr = _cell_threshold(want, max_diffs)
     if kind.endswith("_heading"):
         walk = {"top_heading": "up", "left_heading": "left", "right_heading": "right"}
         cells = tables.heading(table, rc, walk[kind])
     else:
-        # Note: an empty neighbour stands for the value written over it, above for left and right,
+        # Note: an empty neighbor stands for the value written over it, above for left and right,
         # beside for up and down: a value over empty cells spans them.
         over = "up" if kind in ("left", "right") else "left"
         cells = {_stand_in(table, c, over) for c in getattr(table, kind)[rc]}
     texts = [_fold_cell(table.text[c]) for c in cells]
-    # Note: the numbers of a neighbor or heading are exact too (`_one_of`). A neighbour may match by one of
+    # Note: the numbers of a neighbor or heading are exact too (`_one_of`). A neighbor may match by one of
     # its lines (`<br>`), aligned with the line the cell matched by (`_neighbour_ok`); a heading is read
     # whole.
     if kind.endswith("_heading") or anchor is None:
@@ -380,16 +380,16 @@ def _relation(table: tables.Table, rc: tables.Cell, kind: str, want: str, max_di
 
 def _neighbour_ok(want: str, got: str, thr: float, raw: str, kind: str, cell_got: str, cell: str,
                   cell_thr: float, cell_raw: str) -> bool:
-    """Whether the neighbour text `got`, on side `kind` of the cell holding `cell_got` (which matches the
-    test's `cell` whole or by some of its lines), matches `want`. The neighbour matches whole. Beyond that it
+    """Whether the neighbor text `got`, on side `kind` of the cell holding `cell_got` (which matches the
+    test's `cell` whole or by some of its lines), matches `want`. The neighbor matches whole. Beyond that it
     matches by a line, blank lines left out.
 
     Beside (`left`, `right`): any line when the cell matched whole or is one line; when it matched by line
-    i of several, line i of a neighbour of as many lines, else (a neighbour of other length) line 0 for
+    i of several, line i of a neighbor of as many lines, else (a neighbor of other length) line 0 for
     i = 0 and nothing for i > 0. So `A<br>B` beside `5<br>50` reads `A` with `5` and `B` with `50`, and
     `5 50` joined by a space is one line. Above and below (`up`, `down`): the lines that touch, the last
-    line of the cell and the first of the neighbour below it, the first line of the cell and the last of
-    the neighbour above it."""
+    line of the cell and the first of the neighbor below it, the first line of the cell and the last of
+    the neighbor above it."""
     if _one_of(want, got, thr, raw, lines=False, locator=True):
         return True
     cell_lines = [x for x in _lines_of(cell_got) if x.strip()]
@@ -398,7 +398,7 @@ def _neighbour_ok(want: str, got: str, thr: float, raw: str, kind: str, cell_got
         return False
     whole = len(cell_lines) <= 1 or _one_of(cell, cell_got, cell_thr, cell_raw, lines=False)
     if kind in ("up", "down"):
-        edge = 0 if kind == "down" else -1      # the neighbour's line that touches the cell
+        edge = 0 if kind == "down" else -1      # the neighbor's line that touches the cell
         if not whole:
             mine = len(cell_lines) - 1 if kind == "down" else 0     # the cell's line that touches it
             if not _one_of(cell, cell_lines[mine], cell_thr, cell_raw, lines=False):

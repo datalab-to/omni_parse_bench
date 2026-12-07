@@ -1,5 +1,5 @@
 """The seam of two adjacent table cells reads as one blank (docs/scoring/chain.md, `cell_windows`), and a
-blank beside punctuation, a bracket or a symbol is free both ways (`space_charged`, law SP-W): a bracket, a
+blank beside punctuation, a bracket or a symbol is free both ways (`space_charged_words`): a bracket, a
 comma or a full stop that the page puts in the next cell costs no edit, while a seam between two letters or
 digits still does."""
 import pytest

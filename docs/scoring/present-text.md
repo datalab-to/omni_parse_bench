@@ -112,9 +112,9 @@ What the test ignores:
 | I | a padded word in dollars is the word, in a table cell as in the text | `Total` | `<table><tr><td>$ Total $</td></tr></table>` | pass | `text-math-plain-padded-word` |
 | I | a padded span around one number or one value is math, as it renders | `5 kg` | `<p>$ 5 kg $</p>` | pass | `text-math-padded-value` |
 | I | a raised `th` written in math is the text it renders | `on 15th June` | `<p>on 15$ ^{th} $ June</p>` | pass | `text-math-plain-raised` |
-| I | a hyphen between two capitalised parts is a word edge: the word after it is found alone | `Surgeon was killed` | `The Art-Surgeon was killed` | pass | `text-hyphen-edge` |
-| I | a hyphen between two capitalised parts is a word edge: the word before it is found alone | `Art` | `Art-Surgeon was killed` | pass | `text-hyphen-edge-start` |
-| I | a colon between two capitalised parts is a word edge too | `Surgeon was` | `Art:Surgeon was` | pass | `text-colon-edge` |
+| I | a hyphen between two capitalized parts is a word edge: the word after it is found alone | `Surgeon was killed` | `The Art-Surgeon was killed` | pass | `text-hyphen-edge` |
+| I | a hyphen between two capitalized parts is a word edge: the word before it is found alone | `Art` | `Art-Surgeon was killed` | pass | `text-hyphen-edge-start` |
+| I | a colon between two capitalized parts is a word edge too | `Surgeon was` | `Art:Surgeon was` | pass | `text-colon-edge` |
 | I | a hyphen after a single capital is a word edge | `Direktur Politeknik` | `U-Direktur Politeknik` | pass | `text-hyphen-initial-edge` |
 | I | a hyphen after an all-caps run is a word edge | `Report was` | `ABC-Report was` | pass | `text-hyphen-allcaps-edge` |
 | I | an enclosed numeral is its plain number | `② Further Growth` | `2 Further Growth` | pass | `text-enclosed-numeral` |
@@ -197,7 +197,7 @@ What it penalizes:
 | P | with `exact_case`, an uppercase gold on text that only looks uppercase (`text-transform`) | `NASA` (exact case) | `<p><span style='text-transform:uppercase'>nasa</span></p>` | fail | `text-exact-case-css-upper` |
 | P | with `exact_case`, a capital on text in small caps written in lower case | `Nasa` (exact case) | `<p><span style='font-variant:small-caps'>nasa</span></p>` | fail | `text-exact-case-small-caps` |
 | P | a case change that changes letters | `straße` | `STRASSE` | fail | `text-case-mapping` |
-| P | a space dropped between two letters costs an edit (law: SP-W) | `Total Due` | `TotalDue` | fail | `text-spacing` |
+| P | a space dropped between two letters costs an edit (law: space_charged_words) | `Total Due` | `TotalDue` | fail | `text-spacing` |
 | P | with `exact_case`, the string only in an image description: alt text is not page text (law: alt_text_out) | `Total` (exact case) | `<img alt='Total'>` | fail | `text-exact-case-alt` |
 | P | a wrong digit inside the math fails | `(n = 15)` | `<p>($ n=16 $)</p>` | fail | `text-math-plain-wrong-digit` |
 | P | a hyphen is an edge on its own side only: a letter glued on the other side holds the word (law: word_edges) | `Surgeon` | `Art-Surgeons` | fail | `text-hyphen-edge-other-side` |
@@ -239,7 +239,7 @@ a percent sign or a unit (`4.8` in `(4.8%).`, `5.00` in `$5.00`; rule `number_in
 | P | a space splits a number, so the squeeze never joins two | `1 2` | `12 3` | fail | `edge-squeeze-spaced` |
 | P | a spaced copy is two numbers | `40` | `400 4 0` | fail | `edge-glued-and-spaced` |
 | I | digits spaced out, one per box, are the number joined (rule: comb_runs) | `305357` | `3 0 5 3 5 7` | pass | `edge-squeeze-digits` |
-| P | a space dropped between a word and a number costs an edit (law: SP-W) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
+| P | a space dropped between a word and a number costs an edit (law: space_charged_words) | `Total 40` | `Total40` | fail | `edge-squeeze-word` |
 | I | a blank before, after or around a plus-minus sign between numbers (law: N1) | `2.14 ±0.14` | `2.14±0.14` | pass | `edge-pm-blanks` |
 | P | a changed digit beside a plus-minus sign | `2.14 ± 0.14` | `2.14±0.15` | fail | `edge-pm-digit` |
 | I | a blank on both sides of a range dash between numbers (law: N2) | `36 – 50` | `36-50` | pass | `edge-range-dash-blanks` |
@@ -498,7 +498,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | I | the label in another case | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>DATE OF BIRTH:</p><p>Place of birth: Paris</p>` | pass | `blank-case` |
 | I | another field written before it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Place of birth: Paris</p><p>Date of birth:</p><p>Name: Ann</p>` | pass | `blank-moved-field` |
 | I | an image description in the region is not text | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: <img alt='box'></p><p>Place of birth: Paris</p>` | pass | `blank-image-alt` |
-| P | a text layer that glues words: each space lost between letters costs an edit (law: SP-W) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
+| P | a text layer that glues words: each space lost between letters costs an edit (law: space_charged_words) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Dateofbirth:____Placeofbirth:Paris</p>` | fail | `blank-glued-words` |
 | I | markdown, as the harness converts it | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris` | pass | `blank-markdown` |
 | I | a two-column label and value table, the value cell empty | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td>Place of birth:</td><td>Paris</td></tr></table>` | pass | `blank-table-2col` |
 | I | the value cell holds the printed mask | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>__/__/____</td></tr></table>` | pass | `blank-table-2col-mask` |

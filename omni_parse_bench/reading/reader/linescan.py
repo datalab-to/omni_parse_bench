@@ -70,7 +70,7 @@ _JOINERS = frozenset("\u200c\u200d")  # ZWNJ and ZWJ: part of the word they sit 
 _FULLWIDTH_MARKS = {"。": ".", "｡": ".", "，": ",", "､": ",", "、": ","}
 
 
-# spec v1.5 D9: U+FF0C folds to `,`; D3, D4: U+3001, U+3002 never join digits
+# U+FF0C folds to `,`; U+3001 and U+3002 never join digits
 _FULLWIDTH_COMMA = re.compile(r"(?<=\d)，(?=\d)")
 
 
@@ -88,7 +88,7 @@ class _LineScan:
     `last_end`, `chain_to`, `last`, `neg_at`)."""
 
     def __init__(self, u, emit, output, rules, cut, printed, no_wrap) -> None:
-        # (reference 12be689: the dash variants, em dash too, are Code separators again)
+        # (the dash variants, em dash too, are Code separators)
         self.em: frozenset[int] = frozenset()
         # an enclosed numeral is the plain number it writes to the scan (`58 ± ③` reads as `58 ± 3`): the line
         # is scanned with each numeral folded, and a token's stretch is mapped back to the raw line
@@ -173,7 +173,7 @@ class _LineScan:
             while b > 0 and _is_mark(u[b]):
                 b -= 1
             if _is_letter(u[b]) and script_class(u[b]) != SPACED:
-                # spec v1.5 D11: marks of an unspaced script's letter do not glue a digit (Khmer ទី១)
+                # marks of an unspaced script's letter do not glue a digit (Khmer ទី១)
                 return False
         return j >= 0 and _glues(u[j])
 
@@ -305,8 +305,8 @@ class _LineScan:
             same = not spec or j >= n or (
                 _case(u[j : j + 1]) == _case(_last_base(u, i)) != "title"
                 and _letter_script(u[j]) == _letter_script(_last_base(u, i))
-            )  # spec (Terra): `foo- Bar` and `foo- β` are no flat wrap
-            # spec R2-8: a hyphen, a space and `and`/`or`/`to`... is no Wrap
+            )  # `foo- Bar` and `foo- β` are no flat wrap
+            # a hyphen, a space and `and`/`or`/`to`... is no Wrap
             if j < n and _is_letter(u[j]) and not closed and same:
                 self.put(WRAP, i, j, raw=c + " ", canon=c + " ")  # a trailing space: a break on one line
                 return j
@@ -323,7 +323,7 @@ class _LineScan:
             i == 0 or not _glues_or_underscore(u[i - 1])
             or (self.last == QTY and self.last_end == i and _is_digit(u[i - 1]))
         ):
-            k = i + 3  # spec v1.5 D13: an ISO 4217 code glued or one space before a number is a currency
+            k = i + 3  # an ISO 4217 code glued or one space before a number is a currency
             gap = u[k : k + 1] in _SPACE_BEFORE_UNIT
             k += gap
             # W9: a sign glued to the digit is a sign with or without the blank
@@ -366,7 +366,7 @@ class _LineScan:
             j = i + 1
             while j < n and u[j] in _SUP_DIGITS:
                 j += 1
-            # spec v1.5 D6: a superscript glyph that starts a line or follows a space is a Mark
+            # a superscript glyph that starts a line or follows a space is a Mark
             self.put(MARK, i, j)
             self.mark_end = j
             return j
@@ -398,7 +398,7 @@ class _LineScan:
             spec and c in "048" and (m := _IDENTIFIER.match(u, i))
             and (i == 0 or not _glues_or_underscore(u[i - 1]) or _character(u, i - 1))
         ):
-            e = m.end()  # spec 2.4 (R4 C3, C4): `0x1F`, `4K` and `8K` are identifiers, tried before a number
+            e = m.end()  # `0x1F`, `4K` and `8K` are identifiers, tried before a number
             if not (e < n and (u[e] == "_" or _glues(u[e]))):
                 self.put(WORD, i, e)
                 self.last_end = e
@@ -512,14 +512,14 @@ class _LineScan:
                     spec and end > core and unicodedata.category(raw[-1]) == "Sc"
                     and not unicodedata.category(raw[0]) == "Sc"
                 ):
-                    # spec v1.5 D17: a currency sign after the number reads as the sign before it
+                    # a currency sign after the number reads as the sign before it
                     k = 1 if raw[0] in _SIGNS else 0
                     raw = raw[:k] + raw[-1] + raw[k:-1].rstrip(" \u00a0")
                 if (
                     spec and end > core and raw[-3:] in quantity.ISO4217 and raw[-3:].isupper()
                     and not unicodedata.category(raw[0]) == "Sc"
                 ):
-                    # spec v1.5 W3: an ISO 4217 code after the number reads as the code before it, as a symbol
+                    # an ISO 4217 code after the number reads as the code before it, as a symbol
                     # does
                     k = 1 if raw[0] in _SIGNS else 0
                     raw = raw[:k] + raw[-3:] + raw[k:-3].rstrip(" \u00a0")
@@ -537,7 +537,7 @@ class _LineScan:
                 self.last_end = core
                 return core
             if end is None and spec and _is_digit(c) and core > i:
-                # spec 2.4: no Code (a separator inside): the number, then the letters
+                # no Code (a separator inside): the number, then the letters
                 self.put(QTY, i, core, canon=qty_canon(u[i:core]))
                 self.last_end = core
                 return core
@@ -686,7 +686,7 @@ def _put_code(
             put(SYM, at, at + 1)
             at += 1
         if exposed:
-            # spec W6: the digit run after a separator is an exposed Number and binds the unit that follows it
+            # the digit run after a separator is an exposed Number and binds the unit that follows it
             # (glued, or after the one blank of R19) by the ordinary Quantity law, so `RNA/400mL` and `RNA/400
             # mL` are one reading
             bound = bind(a) if bind is not None and a > i else None

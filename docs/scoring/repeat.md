@@ -40,7 +40,7 @@ is always one `present` finds, and so is the number part of a quantity with a cu
 |---|---|---|---|---|---|
 | I | two copies, two expected | `Total` ×2 | `<p>Total</p><p>Total</p>` | pass | `rep-pass` |
 | I | letter case | `Total` ×1 | `TOTAL` | pass | `rep-case` |
-| P | a space inside a word costs an edit (law: SP-W) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
+| P | a space inside a word costs an edit (law: space_charged_words) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
 | I | a copy in a table cell | `Total` ×1 | `<table><tr><td>Total</td></tr></table>` | pass | `rep-cell` |
 | I | an image description is not a copy | `Total` ×1 | `<p>Total</p><img alt='Total'>` | pass | `rep-alt-ignored` |
 | I | a word broken at a line end | `developers` ×1 | `develop- ers` | pass | `rep-line-hyphen` |

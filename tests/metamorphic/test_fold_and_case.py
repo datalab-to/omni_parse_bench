@@ -675,7 +675,7 @@ def test_a_word_broken_at_a_line_end_keeps_its_case_under_exact_case(first, rest
     broken = f"{style(first)}-{gap}{rest}"
     # Given a word of the case `style`, and a page that breaks it at a line end with a hyphen
     # (a wrap needs the two letters round the hyphen in the same case, lower-lower or UPPER-UPPER;
-    # a `style` that capitalises the first part only is no wrap and the hyphen stays)
+    # a `style` that capitalizes the first part only is no wrap and the hyphen stays)
     def wraps(text: str) -> bool:
         letters = [c for c in text if c.isalpha()]
         return letters[len(first) - 1].isupper() == letters[len(first)].isupper()

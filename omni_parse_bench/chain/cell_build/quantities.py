@@ -1,9 +1,9 @@
 """Quantities in the chain's cells: this module owns quantity emission and quantity protection.
 
 Emission: `quantity_cells` is the emitter `cells` calls for a `Qty` token, the cells of an atomic
-quantity as the spec reads them (sign or currency, number, blank and unit; section 2.5 for the unit
-cells, 2.6 for a signed exponent; `quantity_spec`, `unit_after_number`, `qty_atomic`). `_unit_cells`
-is the cells of a unit (one exact cell per letter, a signed exponent one exposed cell).
+quantity as the scorer reads them (sign or currency, number, blank and unit;
+`quantity_spec`, `unit_after_number`, `qty_atomic`). `_unit_cells` is the cells of a unit (one exact cell
+per letter, a signed exponent one exposed cell).
 
 Protection: `quantity_protection` runs the quantity_spec passes that keep a quantity atomic (sign
 blanks, role changes, exponent protection, glue, unit words and the literal-reading window edges).
@@ -59,7 +59,7 @@ def quantity_cells(
     ):
         glyph = next((ch for ch in t.text if unicodedata.name(ch, "").startswith("VULGAR FRACTION")), None)
         if glyph is not None:
-            # a fraction glyph is one cell, never equal to the spelled `1/2` at Text (gate1 B8:
+            # a fraction glyph is one cell, never equal to the spelled `1/2` at Text (row B8:
             # the same at Cased)
             head = regex.sub(r"\d+/\d+", glyph, head, count=1)
     lead = split_currency(head) if "unit_after_number" in rules else None
@@ -112,7 +112,7 @@ def quantity_cells(
 
 
 def _unit_cells(unit: str, i: int, group: int, rules: frozenset[str], bound: bool = False) -> list[Cell]:
-    """The cells of a unit (spec section 2.5): one exact cell for a percent or currency sign, else one exact
+    """The cells of a unit: one exact cell for a percent or currency sign, else one exact
     cell per letter, so a unit and a word written after a number with the same letters are the same cells
     (`kon` unit candidate, below) and a different letter is infinity (`12 V` is not `12 W`)."""
     if "quantity_spec" not in rules or not any(c.isalpha() for c in unit):
@@ -221,7 +221,7 @@ def _written_after(t: Token) -> bool:
     w = t.text.rstrip()
     w = w.lstrip("+-\u2212\u00b1")  # a leading sign does not change the side of the currency sign
     if w[-3:] in quantity.ISO4217 and w[-3:].isupper() and not w[:1].isalpha():
-        return True  # spec v1.5 W3: an ISO 4217 code after the number is a suffix currency, as a symbol is
+        return True  # an ISO 4217 code after the number is a suffix currency, as a symbol is
     return bool(w) and unicodedata.category(w[-1]) == "Sc" and unicodedata.category(w[0]) != "Sc"
 
 

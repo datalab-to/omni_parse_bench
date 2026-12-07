@@ -82,7 +82,7 @@ def test_a_number_with_a_digit_glued_on_is_not_a_copy(gold, k, j, data, rnd):
     """A repeat test of a number, k copies expected, passes on a page with k copies and j more with a digit
     glued before or after the number's digits, and fails when it expects k + j (`1,240` does not count
     `91,240` or `1,2409`). [M34c]
-    Why it matters for a score: a figure with a digit added or run into its neighbour is another figure."""
+    Why it matters for a score: a figure with a digit added or run into its neighbor is another figure."""
     # Given k copies; When j others have a digit glued on; Then only the k count
     others = data.draw(st.lists(st.sampled_from(one_digit_glued(gold)), min_size=j, max_size=j))
     pg = page([gold] * k + others, rnd)
@@ -97,7 +97,7 @@ def test_a_decimal_with_a_trailing_zero_added_or_dropped_is_not_a_copy(whole, fr
     and others with a zero added to or dropped from the end of its decimals (`8.455` has `8.4550` and
     `8.45500`, `0.50` has `0.500` and `0.5`), and fails when it expects one more. [M34f]
     Why it matters for a score: precision is part of a figure; `8.4550` is not `8.455`, so a model that
-    normalises its decimals has not copied them."""
+    normalizes its decimals has not copied them."""
     # Given a decimal with k copies; When others have a zero added to, or dropped from, its decimals
     digits = str(frac).rstrip("0") or "1"
     gold = f"{whole}.{digits}0" if rnd.random() < .5 else f"{whole}.{digits}"

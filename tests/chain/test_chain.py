@@ -367,7 +367,7 @@ def test_a_quantity_in_math_is_atomic_like_one_outside():
     assert not ok("5", "<p>$6$</p>", k=1) and not ok("10kg", "<p>$10mg$</p>", k=1)
 
 
-# --------------------------------------------------------------------- glued neighbours (glue_edges)
+# --------------------------------------------------------------------- glued neighbors (glue_edges)
 
 
 def _found(gold_text, html, point=chain.WORDS, k=0):
@@ -463,7 +463,7 @@ def test_a_raised_minus_glyph_after_a_unit_is_the_sign_of_a_raised_exponent(gold
     assert not ok(gold, page.replace(f"{sign}{digits}", digits), "Words", 1), (gold, page)
 
 
-# superseded by Option 1 (raised = plain at Cased/Words, sign exact):
+# superseded by the raised-digit rule (raised = plain at Cased/Words, sign exact):
 # the dash form of a unit chain is not the raised form at Text or Words -> not at Text (strict);
 # at Cased and Words it is (sign, digit, case exact)
 @pytest.mark.parametrize("point", ["Text"])
@@ -482,7 +482,7 @@ def test_the_dash_form_of_a_unit_chain_is_the_raised_form_at_words_superseded(k)
     assert not ok("M-1s", "<p>m<sup>-1</sup>s</p>", "Cased")
 
 
-# the Cyrillic dimension operator in capitals is the operator too: case is folded at Words (spec Q8)
+# the Cyrillic dimension operator in capitals is the operator too: case is folded at Words
 @pytest.mark.parametrize("gold, out", [("50х50", "50Х50"), ("50Х50", "50х50"), ("(2,0х1,0)", "(2,0Х1,0)"),
                                        ("50х50", "50X50"), ("50Х50", "50x50")])
 def test_a_capital_cyrillic_dimension_operator_is_the_operator_at_words(gold, out):

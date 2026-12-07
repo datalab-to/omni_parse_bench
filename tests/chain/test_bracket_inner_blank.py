@@ -42,7 +42,7 @@ def test_a_multi_line_label_with_math_is_free():
 @pytest.mark.parametrize(
     "gold, out, cost",
     [("Agona ( n = 14)", "Agona (n = 14)", 0), ("[ 44 ]", "[44]", 2), ("x ( y )", "x (y)", 0)],
-    # SP-W: a blank beside a round bracket is free at Text too; a Mark `[44]` keeps its two
+    # space_charged_words: a blank beside a round bracket is free at Text too; a Mark `[44]` keeps its two
 )
 def test_an_inner_blank_costs_at_text_what_sp_w_prices(gold, out, cost):
     assert least(gold, out, "Text") == cost

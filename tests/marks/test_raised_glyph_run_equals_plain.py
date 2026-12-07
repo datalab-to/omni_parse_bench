@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Regression of f31d10f (a raised run with no digit equals the plain run
+"""Regression (a raised run with no digit equals the plain run
 of the same glyphs at Text k0 (a Mark of its own only against a gold without them)."""
 
 import pytest
@@ -58,7 +58,7 @@ def test_an_operand_exponent_in_math_stays_an_exponent(page):
     # are exact
     assert at("the area is x2", page, "Cased")
     assert not at("the area is x3", page, "Cased")
-    # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the digits of
+    # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): the digits of
     # any other math exponent are exact (`cm2` != `cm^{2}`) -> a raised digit is the plain digit (`cm2` == `cm^{2}`);
     # a changed digit and a unit's letter case (`Cm2`) still fail
     assert at("the area is x2 and cm2", page, "Cased")

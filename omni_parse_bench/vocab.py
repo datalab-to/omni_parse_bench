@@ -154,9 +154,9 @@ TAG_DEFINITIONS = {
     "degraded": "The content is harder to read in the image than in a clean scan, because of the image's "
                 "condition. Judge the image's condition, not the writing: handwriting that is also blurred, "
                 "faded or noisy counts. Counts: blur, fading, noise or speckle, stains, bleed-through from "
-                "the other side, heavy compression artefacts, very low resolution, or a photocopy of a "
+                "the other side, heavy compression artifacts, very low resolution, or a photocopy of a "
                 "photocopy. Doesn't count: small print alone, neat handwriting in a clean image, or a clean "
-                "scan on a coloured or yellowed background.",
+                "scan on a colored or yellowed background.",
 }
 # The two answers a yes/no tag's question takes, named for the property, so that a model's "yes" can't
 # be read as "yes, the text is where it is marked".

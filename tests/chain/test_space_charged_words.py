@@ -1,6 +1,6 @@
 """Rule `space_charged_words`: the space charge reads only at a seam whose two sides are letters or digits of
 any script. A space beside punctuation, a bracket or a symbol is free in both directions at every point and in
-every test type (ruling SP-W, 1.10.0)."""
+every test type (1.10.0)."""
 
 from __future__ import annotations
 

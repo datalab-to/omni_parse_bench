@@ -352,7 +352,7 @@ def test_a_hyphen_after_no_letter_may_be_in_an_anchor(anchor):
 ])
 def test_a_number_with_its_sign_and_exponent_is_exact_at_any_budget(got, want):
     ok, why = verdict(f"<p>{got}</p>", None, None, want, 1)
-    # the verdict is unchanged (a sign, exponent or unit is part of the number, spec 2.2); the reason shows both texts
+    # the verdict is unchanged (a sign, exponent or unit is part of the number); the reason shows both texts
     assert not ok and why.startswith("the page holds "), why
     assert verdict(f"<p>{want}</p>", None, None, want, 1)[0]
 

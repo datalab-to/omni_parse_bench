@@ -2,7 +2,7 @@
 letters against the output's raised run costs ONE edit at Text for the run (free at Cased/Words); a blank
 before a raised digit run is ordinary (one edit at Words); a spaced plain digit against a spaced raised digit
 never matches. space_charged.
-Tags: H = ruled rows, K = kept rows."""
+Tags: H = hand-written rows, K = kept rows."""
 
 
 import pytest
@@ -29,7 +29,7 @@ ROWS = [  # (tag, gold, output, min k at Text, min k at Words)
     ("K", "Name 1", "Name<sup>1</sup>", 1, 1),
     ("K", "p1", "p<sup>1</sup>", 1, 0),
     ("K", "p 1", "p<sup>1</sup>", 1, 1),
-    ("H", "a ‡ b", "a<sup>‡</sup>b", 0, 0),  # SP-W: the blanks beside a dagger are free
+    ("H", "a ‡ b", "a<sup>‡</sup>b", 0, 0),  # space_charged_words: the blanks beside a dagger are free
     ("H", "axb", "a <sub>x</sub> b", 2, 0),
     ("H", "a x b", "a<sub>x</sub>b", 2, 0),
 ]

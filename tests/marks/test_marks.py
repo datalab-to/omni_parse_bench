@@ -123,7 +123,7 @@ def test_prices_are_not_maths():
     assert not any(_kinds("it cost $5 and then $6_1", "5").values())
 
 
-# --- the red team's findings
+# --- regression rows
 
 ABSENT_OTHERS = ("bold", "italic", "underline", "strike")
 
@@ -242,8 +242,8 @@ def test_inserted_is_a_kind():
     assert "inserted" in marks.KINDS
 
 
-# --- `inserted` is no evidence for the absent tests of the other kinds (ruling I1): their verdicts are the
-# parent's (c6fd90a) on every page
+# --- `inserted` is no evidence for the absent tests of the other kinds (M52c): their verdicts are the
+# same as before `inserted` existed, on every page
 
 OLD_KINDS = ("bold", "italic", "underline", "strike", "sup", "sub")
 

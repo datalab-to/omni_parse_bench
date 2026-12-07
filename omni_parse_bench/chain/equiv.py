@@ -35,7 +35,7 @@ import regex
 TEXT, CASED, WORDS = "Text", "Cased", "Words"
 POINTS = (TEXT, CASED, WORDS)
 FIELD = "equiv"
-# The test types that take the field (spec E2); every other refuses it at load.
+# The test types that take the field; every other refuses it at load.
 TYPES = ("present", "order", "repeat", "table_cell")
 _CLUSTER = regex.compile(r"\X")
 # the fonts `equations.symbols` keeps, as `style:letter`

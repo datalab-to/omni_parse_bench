@@ -1,6 +1,6 @@
-"""Spec 2.5 item 5: an exact U spelling outside P binds to the number across one blank (`428 ml`). A chain
+"""An exact U spelling outside P binds to the number across one blank (`428 ml`). A chain
 that would run into a glued digit (`428 ml min1`) is cut back to the unit before it; the number stays bound,
-so a bare Number counts as its number part (rule number_in_qty). Oracle e93d00a agrees on every row.
+so a bare Number counts as its number part (rule number_in_qty).
 Real case: olmo_multi_column page_6 / pdftext, repeat-number-0 (428, expected 2) on `a gassing rate (428 ml
 min1 )` ... `at a constant gassing rate of 428 ml min1 with`."""
 

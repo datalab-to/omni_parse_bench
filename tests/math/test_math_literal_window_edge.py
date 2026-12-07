@@ -1,6 +1,6 @@
 """Math pairing on an output is add-only; the literal reading of `$...$` stays
 available, so a gold that is the start of a formula's text (`5.44x10` before `^{-4}`) matches the literal
-characters of `$p = 5.44x10^{-4}$` at k=0 (every point). Each row's oracle minimum k is 0 at Text, Cased and
+characters of `$p = 5.44x10^{-4}$` at k=0 (every point). Each row's minimum k is 0 at Text, Cased and
 Words (real rows: tok_tables_derived_5416b4a4_p7_0 / _4, nanonets-ocr2 and minicpm-ocr)."""
 
 import pytest

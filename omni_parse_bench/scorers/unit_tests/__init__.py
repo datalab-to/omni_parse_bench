@@ -7,7 +7,7 @@
     verbatim.py       the region between two anchors holds exactly the content (with `regions.py`)
     numbers.py        what a number claim may be (`number`, `Digits`)
     repeat.py         a text or a number appears exactly so many times
-    table_cells.py    a table cell under its neighbours, headings, section and row groups
+    table_cells.py    a table cell under its neighbors, headings, section and row groups
     no_excess.py      no run of words repeated more often than the gold has it
     layout_format.py  layout kind and absence, and format marks
     empty_page.py     page_near_empty, and what the text view counts as nothing

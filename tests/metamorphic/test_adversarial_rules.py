@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Relations the red team of steps 2 to 4 stated, one per finding (M226 and on): what the scorer must keep (a digit of a
+"""Relations of the scorer's guarantees about digits, marks, dashes and units, one per finding (M226 and on): what the scorer must keep (a digit of a
 word is exact, a bracket number both sides carry is compared, ...) and what it must still allow. The cases are fixed
 strings; some also run over the loaded text strings."""
 from __future__ import annotations
@@ -39,7 +39,7 @@ def test_a_digit_of_a_word_is_exact_at_any_budget_and_its_letters_keep_their_cas
     budget never turns one number into another."""
     for gold, html in [("FY2023 revenue rose", "FY2024 revenue rose"), ("the COVID19 pandemic", "the COVID18 pandemic"),
                        ("dose 100mcg daily", "dose 200mcg daily"), ("emits CO₂ gas", "emits CO₃ gas"),
-                       ("Code INDB0000161", "Code INDB0000162"),  # `m²` against `m³`: an exponent, exact (spec 2.5)
+                       ("Code INDB0000161", "Code INDB0000162"),  # `m²` against `m³`: an exponent, exact
                        ("A4 sheet", "A5 sheet"), ("CO2 gas", "CO gas"), ("CO gas", "CO2 gas")]:
         if "CO2 gas" in (gold, html):
             assert not found(gold, html, 1), (gold, html)

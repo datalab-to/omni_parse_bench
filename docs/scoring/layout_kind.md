@@ -27,7 +27,7 @@ In every case the place is `[0.2, 0.2, 0.6, 0.25]`, and the gold column holds th
 | B | the block's text is not read | `text` | `text [0.2, 0.2, 0.6, 0.25]` | pass | `lay-text-unread` |
 | B | equal areas: the first listed wins | `heading` | `heading [0.2, 0.2, 0.6, 0.25]; text [0.2, 0.2, 0.6, 0.25]` | pass | `lay-tie` |
 | B | equal areas, other shapes: the first listed still wins | `heading` | `heading [0.2, 0.15, 0.4, 0.25]; text [0.2, 0.2, 0.6, 0.25]` | pass | `lay-tie-shapes` |
-| P | another label | `text` | `caption [0.2, 0.2, 0.6, 0.25]` | fail: `its block is labelled 'caption', not 'text': ''` | `lay-wrong-label` |
+| P | another label | `text` | `caption [0.2, 0.2, 0.6, 0.25]` | fail: `its block is labeled 'caption', not 'text': ''` | `lay-wrong-label` |
 | P | a list block for a heading | `heading` | `list [0.2, 0.2, 0.6, 0.25]` | fail | `lay-heading-list` |
 | P | a smaller block with another label inside | `text` | `text [0, 0, 1, 1]; heading [0.2, 0.2, 0.6, 0.25]` | fail | `lay-small-wrong` |
 | P | a block covering 40% of the place | `text` | `text [0.2, 0.2, 0.36, 0.25]` | fail: `no block covers 50% of its place` | `lay-too-little` |
@@ -36,7 +36,7 @@ In every case the place is `[0.2, 0.2, 0.6, 0.25]`, and the gold column holds th
 
 ## Blind spots
 
-- **One big block passes by default.** A page-sized block labelled `table` passes every `table` test on the page
+- **One big block passes by default.** A page-sized block labeled `table` passes every `table` test on the page
   (case lay-page-block); smaller blocks inside it take over.
 - **The text is not read.** A block with the right box and label passes whatever its text (case lay-text-unread).
 - **Ties go to list order.** Two blocks of equal area: the first listed is the holder, whatever their shapes

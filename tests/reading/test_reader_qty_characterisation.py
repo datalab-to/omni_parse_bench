@@ -1,4 +1,4 @@
-"""Characterisation of the quantity recogniser `qtyscan._qty_one` / `_qty_end` before its refactor: every
+"""Characterization of the quantity recognizer `qtyscan._qty_one` / `_qty_end` before its refactor: every
 start of a fixed corpus under every flag combination, pinned by hash of the (end, core) pairs."""
 
 from __future__ import annotations

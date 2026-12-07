@@ -32,7 +32,7 @@ refused = core.refused
 
 
 # A 403 that refuses this page's content, not the account: OpenRouter's moderation flag, or a provider's
-# safety block ("Gemini blocked the request: SAFETY"), recognised by its message or its body's metadata.
+# safety block ("Gemini blocked the request: SAFETY"), recognized by its message or its body's metadata.
 PAGE_REFUSALS = ("moderation", "flagged", "blocked the request", "safety")
 
 

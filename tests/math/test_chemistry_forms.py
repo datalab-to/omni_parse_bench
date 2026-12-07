@@ -3,7 +3,7 @@
 glyphs (`SO₄²⁻`), `<sub>`/`<sup>`, `$\\mathrm{..}$` and mhchem `\\ce{..}`. A raised charge (digits,
 then +, −, - or ⁺⁻) after an element symbol, a closing bracket or a lowered count is one form in all of them, `⁻` = `−`
 = `-` inside a raised run, and a leading isotope mass `<sup>14</sup>C` is `¹⁴C`. A sub/sup swap where both sides are
-marked (`H²O` for `H₂O`) costs one edit per run, so it fails at budget 0 (Option 1')."""
+marked (`H²O` for `H₂O`) costs one edit per run, so it fails at budget 0 (the direction-edit rule)."""
 import pytest
 
 from omni_parse_bench.reading import views
@@ -88,7 +88,7 @@ SWAP_GAPS = {("SO₄²⁻", "SO<sup>4</sup><sup>2−</sup>")}
     for g, p in SWAPS
 ])
 def test_a_sub_sup_swap_costs_an_edit_so_it_fails_at_budget_zero(gold, page):
-    """Option 1': both sides marked, one edit per run; a plain digit matches either. (A heading is matched with
+    """the direction-edit rule: both sides marked, one edit per run; a plain digit matches either. (A heading is matched with
     a budget of one edit, so it is left out here.)"""
     found = [role for role, fn in ROLES.items() if role != "top_heading" and fn(gold, page)]
     assert not found, found

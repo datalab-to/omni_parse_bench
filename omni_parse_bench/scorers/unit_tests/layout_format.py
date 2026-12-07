@@ -28,12 +28,12 @@ class LayoutKind(NamedTuple):
 
 
 def layout_kind(t: LayoutKind, blocks: Sequence[Block]) -> Mark:
-    """The block that holds the content's place (`holder`) is labelled `kind`; for `text`, a list or
+    """The block that holds the content's place (`holder`) is labeled `kind`; for `text`, a list or
     form block is text too (`AS_TEXT`)."""
     b = holder(t.content.place, blocks)
     if b is None: return _mark(False, f"no block covers {MIN_PLACE_COVER:.0%} of its place")
     ok = b.label in AS_TEXT if t.kind == "text" else b.label == t.kind
-    return _mark(ok, f"its block is labelled {b.label!r}, not {t.kind!r}: {b.text[:60]!r}")
+    return _mark(ok, f"its block is labeled {b.label!r}, not {t.kind!r}: {b.text[:60]!r}")
 
 
 class LayoutAbsent(NamedTuple):
@@ -41,7 +41,7 @@ class LayoutAbsent(NamedTuple):
 
 
 def layout_absent(t: LayoutAbsent, blocks: Sequence[Block]) -> Mark:
-    """No block of the output, anywhere on the page, is labelled one of `kinds`. A label is compared as
+    """No block of the output, anywhere on the page, is labeled one of `kinds`. A label is compared as
     written: `AS_TEXT` is not applied (a list block is a list here), and `text` is never a kind, since
     `page_near_empty` reads text. Every other block, its text and its box are ignored. See
     docs/scoring/layout_absent.md."""

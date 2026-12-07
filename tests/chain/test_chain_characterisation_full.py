@@ -3,7 +3,7 @@ insertion) on a fixed sample of cell pairs, are the pinned ones (refactor guard,
 `test_chain_characterisation`).
 
 A refactor of `chain/__init__.py` or `chain/cell_build/` moves code, never output: a failure here is a
-behaviour change. Regenerate the pins only for a commit that is allowed to change behaviour: `python
+behavior change. Regenerate the pins only for a commit that is allowed to change behavior: `python
 tests/chain/chain_characterisation_full.py --write` (run from the repository root with PYTHONPATH set to it).
 """
 from __future__ import annotations

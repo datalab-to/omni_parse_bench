@@ -1,8 +1,8 @@
 """Inside one plain form the word+Code merge (`p H₂` against the page's `pH₂`) is a role
 change, not a free blank: Text 3 and Words 3. The blank before a lowered run is free only when the page really
 has a lowered run (`p<sub>H₂</sub>`, nested, math). The page's own blank costs as before (gold `pH₂` against
-`p H₂`: 1). space_charged. Oracle: T3/W3 for the ruled rows and 1/1
-for the reverse; its Cased k0 fails."""
+`p H₂`: 1). space_charged. These rows cost 3 at Text and 3 at Words, and 1 and 1
+for the reverse; Cased at k0 fails."""
 
 import pytest
 

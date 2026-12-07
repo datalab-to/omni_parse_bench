@@ -69,7 +69,7 @@ def test_a_forbidden_block_added_anywhere_fails(test, data):
 @given(a_test(), st.data())
 def test_an_allowed_block_added_or_relabeled_within_the_allowed_kinds_keeps_the_verdict(test, data):
     """For any block list, passing or failing, adding a block whose label the test allows, at any position, or
-    relabelling a block from one allowed label to another, keeps the verdict. [M175]
+    relabeling a block from one allowed label to another, keeps the verdict. [M175]
     Why it matters for a score: what the test allows (text, a folio as page furniture, a stain as a figure)
     never costs, and how a system splits or names it among the allowed kinds is free."""
     t, allowed = test

@@ -151,7 +151,7 @@ TABLES = [
     ),
     table(
         "internals-dollars",
-        folds("dollar-pairs", "neighbouring dollars pair", "$a$ and $b$", "a and b"),
+        folds("dollar-pairs", "neighboring dollars pair", "$a$ and $b$", "a and b"),
         folds("dollar-price", "a price is a stray dollar", "costs $5 and $x^2$", "costs $5 and x2"),
         folds("dollar-two-prices", "two prices are not a span", "$92,000; Net +$60,000", "$92,000; net +$60,000"),
         folds("dollar-tie", "on a tie the earlier dollar is the stray", "Cost $ and $ x $ now", "cost $ and x now"),

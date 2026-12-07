@@ -75,7 +75,7 @@ def test_a_malformed_flag_is_refused(bad):
 
 def test_a_flag_is_no_arg_kind_and_does_not_set_max_diffs():
     assert gold.arg_kinds("table_cell", {"cell": text("100"), "right": EMPTY, "down": END}) == ("text",)
-    # `cell` alone fixes max_diffs; a text neighbour must still share it.
+    # `cell` alone fixes max_diffs; a text neighbor must still share it.
     with pytest.raises(ValueError, match="max_diffs"):
         gold_of({"cell": text("100"), "right": EMPTY, "up": {"text": "xxxx", "max_diffs": 1}})
 
@@ -108,7 +108,7 @@ def test_a_text_arg_reads_the_stand_in_but_empty_does_not():
     # Left of an empty cell reads the value above it (a heading), so a copy passes a text arg...
     assert score({"html": rows(HEAD, "<td>Rent</td><td>100</td><td></td>")},
                  gold_of({"cell": text("100"), "right": text("Q2")}))[0].result == "pass"
-    # ...and the same copy of the neighbour fails `empty`.
+    # ...and the same copy of the neighbor fails `empty`.
     assert not verdict(RIGHT, html)
 
 
@@ -146,7 +146,7 @@ def test_values_shifted_by_one_row_or_column_fail():
 
 def test_a_colspan_covering_the_slot_fails():
     assert not verdict(RIGHT, rows(HEAD, "<td>Rent</td><td colspan=2>100</td>"))
-    # a neighbour cell that spans the slot with text fails too
+    # a neighbor cell that spans the slot with text fails too
     swallowed = rows(HEAD, "<td>Rent</td><td colspan=2>100</td>")
     assert not verdict({"cell": text("Rent"), "right": EMPTY}, swallowed)
     # but a blank spanning cell is blank

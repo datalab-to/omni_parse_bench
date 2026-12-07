@@ -38,13 +38,13 @@ def test_the_math_exponent_does_not_widen(gold, page):
     assert not present(gold, page, 0)
 
 
-# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the reverse
+# superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): the reverse
 # direction (a gold `x²` against an output `x2`) still failed -> it passes at budget 0 (moved out of the list above)
 def test_the_math_exponent_does_not_widen_superseded_the_plain_digit_meets_the_raised_gold():
     assert present("a x² b", "a x2 b", 0)
 
 
-# superseded by Option 1 (a raised digit is the plain digit at Cased/Words): an operand keeps its
+# superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): an operand keeps its
 # exponent (`x2 + y` is not `$x^2$ + y` / `x² + y`) -> a raised digit is the plain digit even on an operand
 @pytest.mark.parametrize("page", ["$x^2$ + y", "x$^2$ + y", "x² + y"])
 def test_an_operand_keeps_its_exponent(page):

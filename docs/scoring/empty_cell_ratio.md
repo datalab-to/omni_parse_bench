@@ -1,7 +1,7 @@
 # `empty_cell_ratio`
 
 **Asks:** the output's tables are not grids of mostly empty cells. It is a test of the whole output, not of one
-cell (`table_cell` reads a cell and its neighbours). It catches a parser failure that no test of text can see: a
+cell (`table_cell` reads a cell and its neighbors). It catches a parser failure that no test of text can see: a
 table padded with hundreds of empty cells. The published dataset holds no tests of this type yet.
 
 Family: tables. Reads: `html`. Tests in the dataset: 0.

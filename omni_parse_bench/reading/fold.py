@@ -9,7 +9,7 @@ output are fixed once. A length-changing operation may only sit in the Id -> Tex
 
 The operations are the ones `normalize.fold` has always run, in its order, less what the reader now does
 itself: a footnote marker is a `Mark` token, a hyphen at a line end is a `Wrap`, the `<sup>` rewrites are the
-quantity reader's, and trimming is the reader's (a gap keeps the single space that touches a neighbour).
+quantity reader's, and trimming is the reader's (a gap keeps the single space that touches a neighbor).
 """
 
 from __future__ import annotations

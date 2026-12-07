@@ -147,7 +147,7 @@ QTY_SUFFIX: frozenset[str] = frozenset(
 _CJK_MAGNITUDES = frozenset(s for s in _MAGNITUDES if not s.isascii())
 
 
-_SPEC_UNITS = ("mM", "\u03bcM", "nM")  # spec v1.5 D16: the signed table adds these to U
+_SPEC_UNITS = ("mM", "\u03bcM", "nM")  # the unit table adds these to U
 
 
 _TRADITIONAL_MAGNITUDES = ("萬", "亿")  # with qty_spaced_suffix the other CJK spellings bind too
@@ -187,7 +187,7 @@ _RAISED_DOTS = frozenset("·∙・･")
 _CLOSERS = frozenset(")]}）］｝")  # the full-width closers fold to the ASCII ones (NFKC)
 
 
-_LEAD_DOTS = frozenset(".．·∙・･")  # spec section 2.2: DOT in decimal position, a leading one too
+_LEAD_DOTS = frozenset(".．·∙・･")  # DOT in decimal position, a leading one too
 
 
 _DECIMAL_POINTS = frozenset(".,'．·∙")  # between two digits; the last three are decimal-point variants
@@ -202,7 +202,7 @@ _SUP_MINUS = "⁻"
 _SUP_GLYPH_CHARS = frozenset("⁻" + quantity.SUP_DIGITS)
 
 
-# spec N2: the squared and cubed unit symbols read as unit + Exponent (`㎡` is `m²`), not as NFKC's `m2`
+# the squared and cubed unit symbols read as unit + Exponent (`㎡` is `m²`), not as NFKC's `m2`
 _SQUARED_UNITS = {
     ord(k): v for k,
     v in {
@@ -361,7 +361,7 @@ def _qty_end(
             return None, core
     n = len(u)
     if spec and (j != core or _DATE.fullmatch(u, i, j)):
-        return j, core  # spec section 2.3: a fraction is one `a/b` of two bare numbers
+        return j, core  # a fraction is one `a/b` of two bare numbers
     if code_tail:
         # the digits after the hyphen of a code are its tail (`J-800/50` is `J800/50` with a hyphen):
         # no fraction
@@ -402,7 +402,7 @@ def _qty_prefix(
         spec and j > i and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper()
         and _digit_after_code(u, j + 3, dot)
     ):
-        # spec v1.5 W3m: a sign before an ISO code before its number (`-USD5`) is the sign of that quantity,
+        # a sign before an ISO code before its number (`-USD5`) is the sign of that quantity,
         # as `-$5`
         j += 3
         if j < n and u[j] in _SPACE_BEFORE_UNIT:
@@ -428,7 +428,7 @@ def _qty_prefix(
             # inside the quantity 
             j += 1
     if j > i and j < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS and j + 1 < n and _is_digit(u[j + 1]):
-        j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5` (spec section 2.5, R2-9/O5)
+        j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5`
     elif (
         spec and j > i and j + 2 < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS
         and u[j + 1] in _SPACE_BEFORE_UNIT and _is_digit(u[j + 2])
@@ -470,7 +470,7 @@ def _qty_digits(u: str, j: int, spec: bool) -> int | None:
     ):
         if spec:
             if u[j] == "," and seen_point:
-                # spec v1.5 D14: a comma after a decimal point separates two numbers (`12.5,3`, `1.066,50`)
+                # a comma after a decimal point separates two numbers (`12.5,3`, `1.066,50`)
                 break
         elif u[j] == "," and _digit_run(u, j + 1) - (j + 1) >= 4:
             break  # a comma before four digits or more is no number separator (`7,2016`): punctuation
@@ -519,7 +519,7 @@ def _qty_suffix(
 ) -> tuple[int, bool]:
     """Phase 5 of `_qty_one`: the end of the quantity after the suffix (percent, currency, ISO code, unit,
     magnitude) of the number whose core ends at `core`, and whether that end is final (a `return` of the
-    recogniser: the next unit or the prefix of the next number, not a suffix)."""
+    recognizer: the next unit or the prefix of the next number, not a suffix)."""
     n = len(u)
     if exponent and j < n and u[j] == SUP_CLOSE:
         return j, True  # the end of a superscript exponent: what follows is the next unit
@@ -540,7 +540,7 @@ def _qty_suffix(
         spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper()
         and _digit_after_code(u, j + 3, dot)
     ):
-        # spec v1.5 W3m: `100USD12` is `100$12`: the code is the prefix of the number that follows, not a
+        # `100USD12` is `100$12`: the code is the prefix of the number that follows, not a
         # suffix
         return j, True
     elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and not _glues_or_underscore(
@@ -548,17 +548,17 @@ def _qty_suffix(
     ) and not (
         u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT and (u[j + 4 : j + 5].isdigit() or u[j + 4 : j + 5] in _SIGNS)
     ):
-        # spec v1.5 W3: a glued ISO 4217 code after a number binds as a glued symbol does (`10USD` as `10€`)
+        # a glued ISO 4217 code after a number binds as a glued symbol does (`10USD` as `10€`)
         j += 3
     elif spec and spaced_unit and (e := _spec_spaced_end(u, j)) is not None:
-        # spec section 2.5: one space, then a percent sign, or a unit outside P, or a P member continued
+        # one space, then a percent sign, or a unit outside P, or a P member continued
         j = e
     elif spaced_unit and not spec and (e := _spaced_unit_end(u, j)) is not None:
         j = e  # `4.8 %`, `4.8 kg`: one space or no-break space, then a percent sign or an unambiguous unit
     elif j < n and (
         u[j] in _SUFFIX_FIRST
         or (spaced_suffix and u[j] in _TRADITIONAL_MAGNITUDES)
-        # (spec v1.5 D2: no spaced magnitude)
+        # (no spaced magnitude)
         or (spaced_suffix and not spec and _blank(u[j]) and j + 1 < n and u[j + 1] in _CJK_FIRST)
     ):
         # one space may stand between a number and a CJK magnitude
@@ -575,7 +575,7 @@ def _qty_suffix(
                     spec and s in quantity.LENGTH_UNITS and u[at + len(s)] in "23"
                     and not _word_after(u, at + len(s) + 1)
                 )
-                or (  # spec 2.3 (R2-10, C5): `3千5百万` is one run of (digits magnitude) pairs
+                or (  # `3千5百万` is one run of (digits magnitude) pairs
                     spec
                     and not spaced
                     and s in _CJK_MAGNITUDES_SPACED
@@ -586,10 +586,10 @@ def _qty_suffix(
             ):
                 j = at + len(s)
                 if spec and not spaced and s not in _CJK_MAGNITUDES_SPACED:
-                    j = quantity.chain_end(u, j, s)  # spec sections 2.5-2.6: exponents and a chain of units
+                    j = quantity.chain_end(u, j, s)  # exponents and a chain of units
                 break
         while spec and j > core and u[j - 1] in _CJK_MAGNITUDES_SPACED:
-            # spec section 2.3: a glued run of magnitude characters, or of (digits magnitude) pairs, is one
+            # a glued run of magnitude characters, or of (digits magnitude) pairs, is one
             # span
             if j < n and u[j] in _CJK_MAGNITUDES_SPACED:
                 j += 1
@@ -622,7 +622,7 @@ def _qty_one(
     if j is None:
         return None, i
     if (e := _qty_date(u, i, j, spec, second)) is not None:
-        return e, e  # a protected date (spec section 2.3): one span, literal separators
+        return e, e  # a protected date: one span, literal separators
     j = _qty_digits(u, j, spec)
     if j is None:
         return None, i
@@ -632,7 +632,7 @@ def _qty_one(
     if done:
         return j, core
     if spec and j == core and j + 1 < n and u[j] in "xX\u00d7\u0445\u0425" and _operand_start(u, j + 1, dot):
-        return j, core  # spec section 2.4: `3x4` is two numbers and an operator
+        return j, core  # `3x4` is two numbers and an operator
     if j == core and j < n and _glues(u[j]) and not (script_class(u[j]) != SPACED and _is_letter(u[j])):
         return None, core  # letters, digits or marks glued on: a Word
     return j, core
@@ -709,7 +709,7 @@ def _spec_sign_ok(u: str, j: int) -> bool:
         return False
     cat = unicodedata.category(p)
     if cat[0] == "L" and script_class(p) != SPACED:
-        # spec v1.5 D8: after a letter of an unspaced script (Han, kana, Hangul, Thai, ...) the dash is a sign
+        # after a letter of an unspaced script (Han, kana, Hangul, Thai, ...) the dash is a sign
         return True
     return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
 
@@ -802,7 +802,7 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
         if spaced:
             after = u[j + 3 : j + 4]
         if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
-            # spec v1.5 D17: one blank and a currency sign after a number (`45 $`), unless a digit, dot or
+            # one blank and a currency sign after a number (`45 $`), unless a digit, dot or
             # sign follows (a letter does not stop it: `2020 $n`)
             return j + 2
     code = u[j + 1 : j + 4]
@@ -814,7 +814,7 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
             if after in _SPACE_BEFORE_UNIT:
                 after = u[e + 1 : e + 2]
             if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
-                # spec v1.5 W3: an ISO 4217 code, a whole word, one blank after a number binds as the symbol
+                # an ISO 4217 code, a whole word, one blank after a number binds as the symbol
                 # does 
                 return e
     return quantity.spaced_end(u, j)
@@ -859,7 +859,7 @@ def _number_before_operator(u: str, j: int, spec: bool = False, exponent: bool =
     if spec and k >= 0 and u[k] in "xX\u00d7\u0445\u0425":
         return _number_before_operator(u, k, spec)  # `3.2x1.5x-1`: the first x is an operator too
     if exponent and k >= 1 and (u[k] in _MINUS or u[k] == _SUP_MINUS) and _is_letter(u[k - 1]):
-        # spec: the digits are the exponent of the unit before (`x-1 x-1`), no number stands before this x
+        # the digits are the exponent of the unit before (`x-1 x-1`), no number stands before this x
         return False
     return not (k >= 0 and (_is_letter(u[k]) or u[k] == "_"))
 
@@ -966,7 +966,7 @@ def _visible(u: str, k: int) -> int:
 
 
 def _unit_characters() -> dict[int, str]:
-    """Spec v1.5 Q4: a compatibility character of a unit (`℃`, `Ω`, `K`, `㎏`, `µ`) is its NFKC spelling at
+    """A compatibility character of a unit (`℃`, `Ω`, `K`, `㎏`, `µ`) is its NFKC spelling at
     every point."""
     table = {}
     for cp in (0xB5, 0x2103, 0x2109, 0x2126, 0x212A, 0x212B, *range(0x3371, 0x33E0)):
@@ -976,5 +976,5 @@ def _unit_characters() -> dict[int, str]:
     return table
 
 
-# + spec v1.5 Q7: U+FF64 is U+3001 (NFKC); + N2: `㎡` is `m²`
+# + U+FF64 is U+3001 (NFKC); + `㎡` is `m²`
 _UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"} | _SQUARED_UNITS

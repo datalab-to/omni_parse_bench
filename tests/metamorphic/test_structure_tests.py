@@ -230,7 +230,7 @@ def test_the_code_mark_does_not_leak_onto_the_prose_beside_the_block(lines, befo
     plain, and fails when the word beside the block is in `<code>` too (the mark runs onto it); a test for no
     `code` on that plain word passes on the page, and fails on the word in `<code>`. [M337]
     Why it matters for a score: a block that takes in the sentence next to it is not the block the gold marks,
-    and prose that is plain is not penalised for sitting beside code."""
+    and prose that is plain is not penalized for sitting beside code."""
     assume(before != after)
     for write in (as_pre, as_fence):
         block = write(lines)

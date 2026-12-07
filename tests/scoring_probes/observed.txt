@@ -1128,9 +1128,9 @@ lay-page-block	pass
 lay-text-unread	pass
 lay-tie	pass
 lay-tie-shapes	pass
-lay-wrong-label	fail	its block is labelled 'caption', not 'text': ''
-lay-heading-list	fail	its block is labelled 'list', not 'heading': ''
-lay-small-wrong	fail	its block is labelled 'heading', not 'text': ''
+lay-wrong-label	fail	its block is labeled 'caption', not 'text': ''
+lay-heading-list	fail	its block is labeled 'list', not 'heading': ''
+lay-small-wrong	fail	its block is labeled 'heading', not 'text': ''
 lay-too-little	fail	no block covers 50% of its place
 lay-none	fail	no block covers 50% of its place
 ## internals-markdown

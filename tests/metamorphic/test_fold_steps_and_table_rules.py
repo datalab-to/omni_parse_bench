@@ -52,14 +52,14 @@ def test_a_superscript_digit_after_a_digit_is_set_apart_from_it():
             assert passes(text_claims.Present(text_claims.Number(n)), f"<p>{page}</p>"), (n, sup)
             # And the number, a space and the digit is found
             assert reads(f"{n} {digit}", page), (n, sup)
-            # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the
+            # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): the
             # digits glued (`121`) did not read `12¹` -> they do. A grouped or decimal number (`1,240`, `7.5`) is
             # still not read by the glued form (`1,2401`, `7.51`): the code keeps the figure apart from the mark
             # there; a case the stated law does not cover.
             assert reads(f"{n}{digit}", page) == n.isdigit(), (n, sup)
             # And the other way: a test written with the superscript passes on the spaced page
             assert reads(page, f"{n} {digit}"), (n, sup)
-            # superseded by Option 1 (a raised digit is the plain digit at Cased/Words): the
+            # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): the
             # glued page did not meet the superscript test -> it does for a plain digit run (see above)
             assert reads(page, f"{n}{digit}") == n.isdigit(), (n, sup)
 
@@ -513,7 +513,7 @@ def locator_case(kind: str, label: str, other: str) -> tuple[table_cells.TableCe
                         "dropped or added, a letter changed, a blank between two digits")
 def test_a_relation_text_is_a_locator_read_with_blanks_free_except_between_digits():
     """In a `table_cell` test every relation text (`headings`, `section`, `row_groups`, a heading cell, a
-    neighbour) passes on a page that writes it with a blank dropped or added; a changed letter fails at no
+    neighbor) passes on a page that writes it with a blank dropped or added; a changed letter fails at no
     budget, and so does a blank dropped from or added to the digits of `10 20`; the pivot cell itself keeps its
     blanks (`ab cd` is not `abcd` at no budget). [M278]
     Why it matters for a score: an OCR header written without its spaces (`Sample sizeb`) fails every cell
@@ -759,7 +759,7 @@ def test_a_leader_run_between_two_words_is_the_gold_blank():
         page = f"<p>Line {run} Regulation</p>"
         assert not passes(text_test("Line Regulation"), page), run
         assert not cell_passes(cell_test("Line Regulation"), rows_html([[td(f"Line {run} Regulation")]])), run
-@relation(HOLDS, domain="4 capitalised word pairs, 3 single-capital or all-caps left parts, 4 lower-case compounds, "
+@relation(HOLDS, domain="4 capitalized word pairs, 3 single-capital or all-caps left parts, 4 lower-case compounds, "
                         "a hyphen or a colon between them, a text test starting or ending at the sign, the sign dropped, "
                         "a letter glued on the other side, a line-end wrap")
 def test_a_hyphen_or_a_colon_is_a_word_edge():
@@ -770,7 +770,7 @@ def test_a_hyphen_or_a_colon_is_a_word_edge():
     stay joined, so `toxic here` is not found in `non-toxic here`. The match must still be a whole word on its
     other side (`Surgeon` is not found in `Art-Surgeons`, `Art` not in `xArt-Surgeon`), and a sign dropped from the
     output (`ArtSurgeon`) leaves the word whole. [M307]
-    Why it matters for a score: a hyphen between capitalised words, or after an initial, is a seam of two names or
+    Why it matters for a score: a hyphen between capitalized words, or after an initial, is a seam of two names or
     labels; a hyphen inside a lower-case word is part of the word, and a gold that quotes its second half is not
     found."""
     for left, right in (("Art", "Surgeon"), ("Dr", "Direktur"), ("North", "Fix"), ("Pre", "Fix")):

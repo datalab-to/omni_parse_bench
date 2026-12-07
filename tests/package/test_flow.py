@@ -1,7 +1,7 @@
 """The whole benchmark on a small dataset made here, offline: predicting, resuming, grading, the command line,
 and the rules opb adds to the core's (what a page asks for, a server that isn't running).
 
-Each page has one html test, that the page's html holds "alpha", and one blocks test, that a block labelled
+Each page has one html test, that the page's html holds "alpha", and one blocks test, that a block labeled
 text holds it; a page made `blocks_only` has the blocks test alone. The stub system answers html only, with
 "alpha" in it.
 """

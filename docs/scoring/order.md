@@ -21,7 +21,7 @@ system wrote it.
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | in order, in two blocks | `Alpha` before `Beta` | `<p>Alpha</p><p>Beta</p>` | pass | `ord-pass` |
-| P | case is free; a word split by a space costs an edit (law: SP-W) | `Alpha` before `Beta` | `<p>ALPHA</p><p>Be ta</p>` | fail | `ord-fold` |
+| P | case is free; a word split by a space costs an edit (law: space_charged_words) | `Alpha` before `Beta` | `<p>ALPHA</p><p>Be ta</p>` | fail | `ord-fold` |
 | I | leaders | `Alpha` before `Beta` | `<p>Alpha ......</p><p>Beta</p>` | pass | `ord-leaders` |
 | I | a word broken at a line end | `developers` before `Beta` | `<p>develop- ers</p><p>Beta</p>` | pass | `ord-line-hyphen` |
 | B | any pair in order decides | `Alpha` before `Beta` | `<p>Beta</p><p>Alpha</p><p>Beta</p>` | pass | `ord-any-pair` |
@@ -34,7 +34,7 @@ system wrote it.
 | P | table cells in the other order | `Alpha` before `Beta` | `<table><tr><td>Beta</td><td>Alpha</td></tr></table>` | fail | `ord-table` |
 | I | two letters swapped is one edit (law: osa) | `Alpha` before `Beta` (md 1) | `<p>Alhpa</p><p>Beta</p>` | pass | `ord-transposition` |
 | I | the same with 2 edits | `Alpha` before `Beta` (md 2) | `<p>Alhpa</p><p>Beta</p>` | pass | `ord-transposition-2` |
-| P | neither budget finds a word the page does not hold whole (law: word_edges, SP-W) | `aa` before `a ba` (md 1) | `<p>b b a ab ab</p>` | fail | `ord-more-edits` |
+| P | neither budget finds a word the page does not hold whole (law: word_edges, space_charged_words) | `aa` before `a ba` (md 1) | `<p>b b a ab ab</p>` | fail | `ord-more-edits` |
 | P | with an edit to spend, a changed digit | `Total: 41` before `ZZZ` (md 1) | `<p>Total: 40</p><p>ZZZ</p>` | fail | `ord-digit-exact` |
 | P | with an edit to spend, a decimal point inserted | `Total 12` before `ZZZ` (md 2) | `<p>Total 1.2</p><p>ZZZ</p>` | fail | `ord-digit-point` |
 | P | a lost minus sign | `Net -5 total` before `ZZZ` (md 2) | `<p>Net 5 total</p><p>ZZZ</p>` | fail | `ord-sign-lost` |

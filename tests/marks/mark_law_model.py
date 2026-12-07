@@ -2,10 +2,10 @@
 model.
 Tokens: words (strings of EGCs, here ASCII letters) and marks '[n]'. Sequences are joined with single spaces.
 Cells: each EGC, each space, each Mark. Marks are stripped for alignment; a space keeps a 'free' flag if
-either neighbour in its own UNSTRIPPED string is a Mark (free to insert/delete), else ins/del costs 1. EGC
+either neighbor in its own UNSTRIPPED string is a Mark (free to insert/delete), else ins/del costs 1. EGC
 ins/del 1, EGC sub 1 (0 if equal); space<->EGC substitution not allowed. (b)/(c) checked on min-cost
 alignments; a wholly deleted gold word pays one blank: each gold Mark's nearest
-non-space neighbours (or scope edge) are aligned by match/sub and bracket its paired output Mark.
+non-space neighbors (or scope edge) are aligned by match/sub and bracket its paired output Mark.
 law_cost(gold_tokens, out_tokens) -> min over windows (token boundaries) of C(W), or None."""
 import functools
 COLLAPSE = [False]  # blank-run collapse, OFF by default: True turns S1 rows 2 -> 3

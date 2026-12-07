@@ -1,5 +1,5 @@
 """table_cell relations are locators: the text of `headings`, `section`, `row_groups`, a heading cell or a
-neighbour is read with blanks free (a blank the gold has and the page lacks, or the reverse), except between
+neighbor is read with blanks free (a blank the gold has and the page lacks, or the reverse), except between
 digits. The pivot cell (`cell`) is content and keeps every rule."""
 from __future__ import annotations
 

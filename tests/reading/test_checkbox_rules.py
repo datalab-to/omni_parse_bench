@@ -77,7 +77,7 @@ def test_a_wingdings_character_is_a_box_not_an_invisible_one():
 
 GOLD = "Yes ☒ No ☐"
 WRONG = ["Yes ☐ No ☐", "Yes ☒ No ☒", "Yes ☐ No ☒", "Yes No ☐", "Yes ☒ No", "Yes [ ] No ☐", "Yes ☒ ☒ No ☐"]
-# a box added between the gold's words: no edit takes it away (a budget large enough to delete a neighbouring
+# a box added between the gold's words: no edit takes it away (a budget large enough to delete a neighboring
 # word may still go round it, as it may for any inserted word)
 
 

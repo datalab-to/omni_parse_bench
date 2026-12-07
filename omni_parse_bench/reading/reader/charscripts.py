@@ -71,7 +71,7 @@ def _digit_zero(ch: str) -> int:
 
 
 def _glues(ch: str) -> bool:
-    """Whether the character glues to a neighbouring number when it is a spaced script's letter, a digit or a
+    """Whether the character glues to a neighboring number when it is a spaced script's letter, a digit or a
     combining mark: the characters of a run that makes a Word of `x123y`."""
     return _is_digit(ch) or _is_mark(ch) or (_is_letter(ch) and script_class(ch) == SPACED)
 

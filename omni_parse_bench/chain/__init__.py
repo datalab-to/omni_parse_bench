@@ -365,7 +365,7 @@ def _dropped_struck(tokens: list[Token]) -> set[int]:
 
 def unstruck(tokens: list[Token]) -> list[Token] | None:
     """The page read without its struck-through text (`<s>`, `<strike>`, `<del>`, a strike overlay), as if it
-    had never been written: its neighbours' blank one blank, a quantity and its unit across the gap one
+    had never been written: its neighbors' blank one blank, a quantity and its unit across the gap one
     quantity. None when there is none. A struck run is text the page crossed out, so a text claim may read the
     page with it or without it."""
     bare = getattr(tokens, "bare", None)
@@ -661,11 +661,11 @@ _CUT_RUN = 48  # a Code longer than this (in characters) has no cut reading
 
 
 def _cut_parts(out: list[Token]) -> list[tuple[int, list[Token]]]:
-    """The cut readings of an output's Codes (spec, window edges): in a run of touching words, symbols
+    """The cut readings of an output's Codes (window edges): in a run of touching words, symbols
     and quantities, an edge may fall at a letter|non-letter boundary (never inside a digit run), and what
     stands between two edges is read by its own roles: `-5` in `x-5` is a Sign and a Number, `¾` in `a¾` is a
     fraction. A part that starts at a letter or a digit is not a cut reading (a digit glued to a letter stays
-    glued, Q38). Each is (offset of the part in the text, its tokens); only those that read otherwise than the
+    glued). Each is (offset of the part in the text, its tokens); only those that read otherwise than the
     page's tokens."""
     cached = getattr(out, "cuts", None)
     if cached is not None:
@@ -833,7 +833,7 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
 
 def _currency(t: Token) -> bool:
     if t.cls == WORD and t.text in quantity.ISO4217 and t.text.isupper():
-        return True  # spec W3m: an ISO code between two numbers takes the route of a currency symbol
+        return True  # an ISO code between two numbers takes the route of a currency symbol
     return t.cls == SYM and len(t.text) == 1 and unicodedata.category(t.text) == "Sc"
 
 
@@ -1051,7 +1051,7 @@ def _reglue_quantity_tails(
 ) -> list[Cell]:
     """the letters a Word runs on past a one-letter unit are ordinary (`7CD`), unless the other
     side holds the Quantity itself (`7m` against `7mx`): the extra letter is then glued to that Quantity, an
-    edit of it never ordinary (F8, Q38)."""
+    edit of it never ordinary."""
     quantities = {t.text for t in other_toks if t.cls == QTY}
     if not quantities:
         return cs

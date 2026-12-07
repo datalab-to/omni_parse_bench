@@ -95,7 +95,7 @@ def test_alt_text_is_not_page_text(x, how):
 def test_a_window_stops_at_a_cell_and_not_at_a_paragraph(x, data):
     """A string written across two adjacent table cells has no window of tokens that holds all of it: a window crosses
     the cell boundary. Written across two paragraphs, a window holds it. [M201]
-    Why it matters for a score: a gold phrase is not found by gluing the neighbouring cells of a table."""
+    Why it matters for a score: a gold phrase is not found by gluing the neighboring cells of a table."""
     words = x.split()
     k = data.draw(st.integers(1, len(words) - 1))
     a, b = " ".join(words[:k]), " ".join(words[k:])
@@ -191,7 +191,7 @@ def test_case_and_a_footnote_mark_change_no_token_boundary(x, data):
     w = base[i]
     at = x.find(w.text)                      # the Word's first spelling in the string (one paragraph: offsets agree)
     assume(at >= 0 and w.start == at)
-    # a raised digit after a listed unit is its exponent (`0.7 b<sup>1</sup>` is the quantity `0.7 b1`, spec 2.5), no mark
+    # a raised digit after a listed unit is its exponent (`0.7 b<sup>1</sup>` is the quantity `0.7 b1`), no mark
     assume(w.text not in quantity.UNITS)
     # a Code (a hyphen chain with a digit, `Noel-Hopital-Ecrit003`) is split at its hyphens, and a mark ends the chain, so
     # a mark inside such a chain changes what is a Code: a Word beside a digit chain is outside this relation

@@ -2,7 +2,7 @@
 """Eight readings where the code contradicted a documented law (docs/scoring/chain.md, present-text.md,
 present-latex.md): a spaced comma in a joined field, a colon, a degree sign or a range inside a math span, a
 unit across a source line break, a unit's exponent in math, and the `\\( \\)` delimiters. Each
-fixed form passes; its neighbour that must keep failing is beside it."""
+fixed form passes; its neighbor that must keep failing is beside it."""
 
 from __future__ import annotations
 

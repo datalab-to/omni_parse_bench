@@ -38,7 +38,7 @@ It does not fold: case, punctuation and symbols all count.
 ## Blind spots
 
 - **It counts characters, not meaning.** A page number within the limit passes, and so does any other mark of the
-  same size (case ne-folio). The limit is the only judgement in the test.
+  same size (case ne-folio). The limit is the only judgment in the test.
 - **Images are not read.** A page holding only an image has no text, however much the image shows (case
   ne-image-only).
 - **Image descriptions never count**, so a model cannot fail by describing a stamp (case ne-alt).

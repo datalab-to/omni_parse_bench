@@ -98,7 +98,7 @@ def test_changing_one_digit_of_a_quantity_fails_at_any_budget(x, data, k):
           pool="text, order, repeat, table_cell")
 @given(st.sampled_from(STRINGS), st.integers(0, 2), st.data())
 def test_a_budget_only_widens(x, k, data):
-    """A claim that passes at a budget passes at the next; a swap of two neighbouring letters of a word is one edit
+    """A claim that passes at a budget passes at the next; a swap of two neighboring letters of a word is one edit
     (OSA). [M208]
     Why it matters for a score: raising `max_diffs` never fails a test that passed, and one transposed pair costs one."""
     out = page(x)
@@ -144,7 +144,7 @@ def test_copies_change_no_exists_verdict(x, corrupt):
 @given(st.sampled_from(STRINGS), st.data())
 def test_the_whole_relation_is_symmetric_at_text(x, data):
     """At Text, whether a string as a whole is within a budget of another does not depend on which one is the gold. [M211]
-    Why it matters for a score: the distance does not favour one side of a comparison."""
+    Why it matters for a score: the distance does not favor one side of a comparison."""
     assume(len(x) > 2)
     i = data.draw(st.integers(0, len(x) - 1))
     y = x[:i] + "q" + x[i + 1:]
@@ -187,7 +187,7 @@ def test_hangul_spacing_changes_no_raw_candidate_from_cased_on(x, data):
 def test_a_glued_unit_keeps_its_case(x):
     """Changing the case of a unit or magnitude glued to a number in the only reading of the claim makes it fail, at every
     point of the chain. [M214]
-    Why it matters for a score: `1M` is a million and `1m` a metre; case is part of a quantity."""
+    Why it matters for a score: `1M` is a million and `1m` a meter; case is part of a quantity."""
     toks = reader.tokenize(x)
     qs = [t for t in toks if t.cls == "Qty" and re.search(r"\d[A-Za-z]+$", t.text) and t.text.swapcase() != t.text]
     assume(len(qs) == 1 and len([t for t in toks if t.cls == "Qty"]) == 1 and len(toks) <= 12)

@@ -144,7 +144,7 @@ A `$` is either a math delimiter or a currency sign. One reader (`omni_parse_ben
 for both the text tests and the equation test. Its rules:
 
 - a single-dollar span stays on one line (a block tag ends it, a `<br>` does not); `$$..$$` may span lines;
-- neighbouring dollars pair, so the words between two spans never become a span;
+- neighboring dollars pair, so the words between two spans never become a span;
 - no dollar span holds a `\(..\)` span, or part of one: the dollars on either side of it are left over or pair
   elsewhere, so both kinds of test read the `\(..\)` as its own span. A `\(` whose `\)` comes only after a dollar
   is a stray, and the dollars pair as if it were not there;
@@ -158,7 +158,7 @@ for both the text tests and the equation test. Its rules:
 <!-- cases:internals-dollars -->
 | rule | input | reads as | case |
 |---|---|---|---|
-| neighbouring dollars pair | `$a$ and $b$` | `a and b` | `dollar-pairs` |
+| neighboring dollars pair | `$a$ and $b$` | `a and b` | `dollar-pairs` |
 | a price is a stray dollar | `costs $5 and $x^2$` | `costs $5 and x2` | `dollar-price` |
 | two prices are not a span | `$92,000; Net +$60,000` | `$92,000; net +$60,000` | `dollar-two-prices` |
 | on a tie the earlier dollar is the stray | `Cost $ and $ x $ now` | `cost $ and x now` | `dollar-tie` |

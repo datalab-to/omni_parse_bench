@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Text-reading edges found by an adversarial hunt (M320 to M327): each is one optional reading that every
+"""Text-reading edges found by an edge search (M320 to M327): each is one optional reading that every
 claim family (`present`, `repeat`, `order`, `absent`, `table_cell`, and a number claim for a bare number) reads alike."""
 from __future__ import annotations
 
@@ -120,12 +120,12 @@ _WRAPPED = [("Meet", "Me-\net"), ("Meet", "me-\net"), ("Moet", "Mo-\net"), ("Dev
 _WRAPPED_WRONG = [("Meat", "Me-\net"), ("Meet", "Me-\nat"), ("Me et", "Me-\net")]
 
 
-@relation(HOLDS, domain=f"{len(_WRAPPED)} words wrapped at a hyphen before a line end, capitalised or not, and "
+@relation(HOLDS, domain=f"{len(_WRAPPED)} words wrapped at a hyphen before a line end, capitalized or not, and "
                         f"{len(_WRAPPED_WRONG)} with another letter or a blank")
 def test_a_table_cell_reads_a_line_end_wrap_as_the_page_reads_it():
     """A hyphen that ends a source line of a cell (`<td>Me-\\net</td>`) joins its word as it does in the text
     (`<p>Me-\\net</p>`): `Meet` is found by `present`, `order`, `repeat` and `table_cell` alike, with a
-    capitalised first part and a short second part (`et`); another letter or more text fails. [M325]
+    capitalized first part and a short second part (`et`); another letter or more text fails. [M325]
     Why it matters for a score: the cell read the raw newline as a blank, and a flat `Me- et` is no wrap."""
     assert not _agree([(g, f"<p>{p}</p>") for g, p in _WRAPPED], True)
     assert not _agree([(g, f"<p>{p}</p>") for g, p in _WRAPPED_WRONG], False)

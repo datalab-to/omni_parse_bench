@@ -1,4 +1,4 @@
-"""A line break before a combining mark (Mn/Mc) is the same extraction artefact as a blank before one
+"""A line break before a combining mark (Mn/Mc) is the same extraction artifact as a blank before one
 (test_blank_before_combining_mark.py): the mark rejoins its base from Cased on, on the gold side as
 on the page side. A gold must match itself: gold `a<LF><U+0308>` (and the spacing accent `a<LF><U+00A8>`,
 which the Text fold reads as the combining mark) is the page `a<LF><U+0308>`. space_charged."""

@@ -130,7 +130,7 @@ A `layout_kind` test's kind is one of `views.LABELS`; the dataset tests `text` (
 (598) and `heading` (378). Each adapter maps its vendor's block types onto the labels
 ([providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md)); `form` is a form field or a key-value pair, or a region of them,
 which Reducto, Extend and LlamaParse give as key-value types ([providers.md](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/providers.md#block-labels)).
-For a `text` test, a block labelled `list` or `form` passes too
+For a `text` test, a block labeled `list` or `form` passes too
 (`runners.AS_TEXT`): a list item or a key-value field is running text, and vendors differ in whether
 they give such a line a block of its own, which the test doesn't ask about.
 

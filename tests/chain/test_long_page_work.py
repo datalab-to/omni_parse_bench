@@ -1,5 +1,5 @@
 """A long page is graded with work linear in its words, the glued-text re-reading of a
-gold space (`chain.role_change`) is done once per distinct pair of neighbours, not once per cell pass (BUG-E
+gold space (`chain.role_change`) is done once per distinct pair of neighbors, not once per cell pass (BUG-E
 / N4a: 3000 words took 25 s). Counts calls, so it does not depend on the machine."""
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def _grade(page: str) -> list[str]:
 
 
 def _norm_reads(words: int, monkeypatch) -> int:
-    tag = uuid.uuid4().hex[:6]  # distinct neighbours, so no earlier test's cache serves them
+    tag = uuid.uuid4().hex[:6]  # distinct neighbors, so no earlier test's cache serves them
     page = " ".join(f"w{tag}{i}" for i in range(words))
     calls = []
     real = chain._norm_read

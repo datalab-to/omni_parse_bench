@@ -18,7 +18,7 @@ It sits beside `chain_characterisation.py` (which stays as it is: it leaves out 
 Everything is sorted: nothing depends on the hash seed or on dict order. Per-kind coverage counts are pinned
 too, so a refactor cannot silently lose a kind.
 
-Regenerate the pins only for a commit that is allowed to change behaviour: `python
+Regenerate the pins only for a commit that is allowed to change behavior: `python
 tests/chain/chain_characterisation_full.py --write`.
 """
 from __future__ import annotations

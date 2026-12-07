@@ -1,7 +1,7 @@
 # `no_block_in_cell`
 
 **Asks:** no table cell holds block markup. It is a test of the whole output, not of one cell (`table_cell` reads a
-cell and its neighbours). It catches a parser that puts paragraphs, lists or whole tables inside cells. The
+cell and its neighbors). It catches a parser that puts paragraphs, lists or whole tables inside cells. The
 published dataset holds no tests of this type yet.
 
 Family: tables. Reads: `html`. Tests in the dataset: 0.

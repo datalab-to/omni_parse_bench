@@ -1,4 +1,4 @@
-"""A blank before ANY combining mark (Mn/Mc) is an artefact: free from
+"""A blank before ANY combining mark (Mn/Mc) is an artifact: free from
 Cased on, one edit at Text (gold blank, page glued: Kayah Li `ꤢꤨ ꤭` ~ `ꤢꤨ꤭`; Latin `cafe ́` ~ `café`).
 space_charged."""
 

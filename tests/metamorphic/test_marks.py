@@ -68,7 +68,7 @@ def test_removing_the_mark_from_the_span_fails_a_positive_test_and_passes_a_nega
     """A positive format test passes on a page that marks its span and fails on the same words unmarked; a
     negative one (the span carries none of the listed marks) does the opposite. [M53]
     Why it matters for a score: a system that drops the marks of a page is told so, and one that keeps them is not
-    penalised for the plain words around them."""
+    penalized for the plain words around them."""
     # Given a phrase with its span marked in one of the 6 ways a page can mark text
     before, span, after = phrase
     marked, plain = page(*phrase, SPELLINGS[kind][0]), page(*phrase) + elsewhere(kind)
@@ -239,7 +239,7 @@ def test_a_mark_inside_maths_a_script_or_a_comment_is_not_a_mark(phrase, kind, r
 def test_code_and_preformatted_text_carry_marks_like_any_other_text(phrase, kind, region):
     """A page that marks the span inside `<code>`, `<pre>` or `<kbd>` passes the positive test: the text is read
     and carries the mark that is drawn on it. [M59c]
-    Why it matters for a score: code in a document is bolded and italicised as any text is."""
+    Why it matters for a score: code in a document is bolded and italicized as any text is."""
     # Given the span marked inside code; When the positive test runs; Then it passes
     before, span, after = phrase
     html = f"<p>{escaped(before)}{region.format(SPELLINGS[kind][0].format(escaped(span)))}{escaped(after)}</p>"
@@ -398,7 +398,7 @@ def _html(tree) -> str:
     return tree[1][1].format("".join(_html(c) for c in tree[2]))
 
 
-@relation(HOLDS, domain="trees of up to 3 levels of mark elements, plain spans and cancelling styles, 3 words wide")
+@relation(HOLDS, domain="trees of up to 3 levels of mark elements, plain spans and canceling styles, 3 words wide")
 @given(st.lists(_tree(3), min_size=1, max_size=4))
 def test_each_character_carries_the_marks_of_the_elements_around_it_and_no_others(trees):
     """On a page built from nested mark elements, plain spans and styles that cancel a mark, every character of
@@ -636,17 +636,17 @@ def test_every_written_form_of_a_script_gives_the_verdict_of_the_element(digits,
     assert [passes(t, other_form) for t in tests] == verdicts, other_form
 
 
-@relation(HOLDS, domain="digit strings x sup and sub x 3 spellings of the neighbour, x the plain digit")
+@relation(HOLDS, domain="digit strings x sup and sub x 3 spellings of the neighbor, x the plain digit")
 @given(DIGITS, st.sampled_from(["sup", "sub"]), st.integers(0, 2))
 def test_a_script_on_the_neighbour_runs_onto_the_span_in_every_written_form_and_a_plain_digit_is_no_script(digits, kind, form):
     """The digit after the span, written as the element, as a glyph or in maths, is a script too: the positive test of
     the span fails with it (`runs onto the text around the span`), as with `<sup>`, and plain digits carry no script
     in any form. [M253]
-    Why it matters for a score: the neighbour rule does not depend on how the neighbour's script is written."""
-    # Given the span's script and the neighbour's, in one spelling or another
+    Why it matters for a score: the neighbor rule does not depend on how the neighbor's script is written."""
+    # Given the span's script and the neighbor's, in one spelling or another
     forms = written_forms(kind)
-    neighbour = [forms[0], forms[1], forms[3]][form]
-    html = f"<p>the wor{forms[0]('d', digits)}{neighbour('', '7')}end</p><p><b>x</b></p>"
+    neighbor = [forms[0], forms[1], forms[3]][form]
+    html = f"<p>the wor{forms[0]('d', digits)}{neighbor('', '7')}end</p><p><b>x</b></p>"
     # When the positive test for the span runs; Then it fails on the spill, and a plain page fails it too
     assert not passes(fmt("the word", digits, "7end", kind=kind), html), html
     assert not passes(fmt("the word", digits, "7end", kind=kind), f"<p>the word{digits}7end</p><p><b>x</b></p>")
@@ -711,7 +711,7 @@ N_STYLED = sum(len(v) for v in STYLED_FORMS.values())
 def test_every_written_form_of_a_style_gives_the_verdict_of_the_element(phrase, kind_and_form):
     """Mathematical bold or italic letters, a combining stroke or low line after each letter, and `\\mathbf`,
     `\\textit`, `\\underline`, `\\sout` and the like in maths are the mark the element is: a positive test passes,
-    the negative one fails, a test for another mark fails, and the neighbour rule holds, as with `<b>`, `<i>`,
+    the negative one fails, a test for another mark fails, and the neighbor rule holds, as with `<b>`, `<i>`,
     `<u>` and `<s>`. [M254]
     Why it matters for a score: a page that sets text bold, italic, underlined or struck through has set it so."""
     # Given the span written in one form, between plain words
@@ -719,7 +719,7 @@ def test_every_written_form_of_a_style_gives_the_verdict_of_the_element(phrase, 
     before, span, after = phrase
     other = "italic" if kind == "bold" else "bold"
     html = f"<p>{escaped(before)}{STYLED_FORMS[kind][form](span)}{escaped(after)}</p>"
-    # When the tests run; Then the positive one passes, the others fail, and a neighbour in the form fails it
+    # When the tests run; Then the positive one passes, the others fail, and a neighbor in the form fails it
     assert passes(fmt(*phrase, kind=kind), html), html
     assert not passes(fmt(*phrase, absent=kind), html), html
     if "BOLD ITALIC" not in unicodedata.name(STYLED_FORMS[kind][form]("a")[0], ""):   # bold italic is both
@@ -775,7 +775,7 @@ OLD_KINDS = tuple(k for k in KINDS if k not in ("inserted", "code"))
 def test_an_insertion_is_no_evidence_for_the_absent_tests_of_the_older_marks(phrase, kind, on_span, elsewhere_ins, other):
     """On a page where `<ins style="text-decoration:none">` stands for a plain span (it carries no older mark), every
     test for an older mark gives the verdict it gives with `<span>` there: `inserted` is no evidence that a page
-    has marks (ruling I1). [M52c]
+    has marks. [M52c]
     Why it matters for a score: adding the `inserted` mark moves no verdict of a test written before it."""
     # Given a page with the `<ins>` (no underline) where a plain `<span>` could be
     def build(tag):
@@ -789,7 +789,7 @@ def test_an_insertion_is_no_evidence_for_the_absent_tests_of_the_older_marks(phr
         assert passes(t, ins) == passes(t, plain)
 
 
-# Option 1: a raised or lowered digit is the plain digit in a text-family test, after a
+# the raised-digit rule: a raised or lowered digit is the plain digit in a text-family test, after a
 # letter and after a separator alike.
 SEPARATED_BASES = st.sampled_from(["iMyc-", "x/", "x.", "x_", "A-", "pre-"])
 

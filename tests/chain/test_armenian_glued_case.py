@@ -1,4 +1,4 @@
-"""A gold Armenian word is not found in the same word glued to a capitalised one: 'միավորները'
+"""A gold Armenian word is not found in the same word glued to a capitalized one: 'միավորները'
 ~ 'միավորներըՄարզեր' fails at every point; with a blank it is found."""
 
 import pytest

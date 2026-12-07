@@ -62,7 +62,7 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     # them is scored
     located = policy.locator_rules(policy.LOCATED)
     literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)
-    out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])  # spec R20
+    out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])
     if literal is not None:
         out = chain.with_literal(out, literal, folded)
 

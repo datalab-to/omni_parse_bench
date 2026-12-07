@@ -12,12 +12,12 @@ fail.
 - It is generated from the tests. CI fails if it is out of date, or if a status disagrees with its test.
 - This page is enough to read it. Links to `docs/scoring` add detail only.
 
-**How the edges were found.** A fuzz sweep compared the scorer with a reference, written from `docs/scoring`
-and not published, for every rule in it. It covered fold, the text view, present (text and number), the equation test, order, repeat,
+**How the edges were found.** A property-based sweep of the scorer, written from `docs/scoring`,
+covered every rule in it, including fold, the text view, present (text and number), the equation test, order, repeat,
 table_cell, layout_kind, markdown against HTML, and adding blocks, reordering blocks and batching tests. Most
 edges it found are rows here: fixed ones as HOLDS, open ones as DEVIATES ('Not covered' lists the rest).
 Apart from the changes named below, the fixes changed no verdict on the cached leaderboard re-runs (an
-observation on those outputs, measured by the authors and not re-runnable here, not a guarantee for every output). Its limit: it tried sampled inputs only, so a property with no disagreement
+observation on those outputs, measured by the authors and not re-runnable here, not a guarantee for every output). Its limit: it tried sampled inputs only, so a property with no failure
 means none among its samples.
 
 Three deliberate changes can turn a pass into a fail. Number tests match separators as the gold writes them (M12c),
@@ -156,7 +156,7 @@ target text is still in the scorer.
 
 ## External relations
 
-M104 to M120 come from outside: they are the benign variations and error types of the perturbation catalogue of
+M104 to M120 come from outside: they are the benign variations and error types of the perturbation catalog of
 ParseBench-2 (arXiv 2611.17400, Appendix A.2, CC BY 4.0) that apply to OPB, written as relations by reading
 this scorer's documented rules, so that the scorer is tested by relations its authors did not choose. Each
 relation's docstring credits it.
@@ -201,7 +201,7 @@ Reference only; the sections above do not need it until a term is unfamiliar.
   - *present, latex arg* (the *equation test*): this equation is in the page's math, compared as rendered symbols.
   - *order*: this string comes before that one.
   - *repeat*: this line appears exactly N times.
-  - *table_cell*: a table has this cell, with these neighbours and headings.
+  - *table_cell*: a table has this cell, with these neighbors and headings.
   - *layout_kind*: the block that holds this place has this label.
 - **score**: a family's score is the share of its tests that pass.
 - **headline**: the plain mean of the family scores.
@@ -294,7 +294,7 @@ Reference only; the sections above do not need it until a term is unfamiliar.
 ### Tables
 
 - **table_cell relations**:
-  - `up`, `down`, `left`, `right`: neighbour cells.
+  - `up`, `down`, `left`, `right`: neighbor cells.
   - `top_heading`, `left_heading`: the heading cells of its column and row.
   - `headings`: all headings over its column.
   - `section`: the nearest section row above it.

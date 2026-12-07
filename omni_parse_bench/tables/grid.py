@@ -1,4 +1,4 @@
-"""The table grid: where each cell of a table sits (`place`) and which cells it neighbours (`links`).
+"""The table grid: where each cell of a table sits (`place`) and which cells it neighbors (`links`).
 
 Pure structure, no HTML: `tables._grid` builds the `Table`. A cell is its
 top-left grid position `(row, column)`; a spec is `(text, rowspan, colspan, is_heading[, has_figure])`.
@@ -42,7 +42,7 @@ def place(specs: list[list[tuple]]) -> tuple[
 def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[
     tuple[dict[Cell, frozenset[Cell]], ...], dict[Cell, tuple[tuple[int, ...], tuple[int, ...]]],
 ]:
-    """Each cell's neighbours up, down, left and right (in that order), and the rows and columns each cell
+    """Each cell's neighbors up, down, left and right (in that order), and the rows and columns each cell
     covers."""
     height = len(grid)
     width = len(grid[0]) if grid else 0
@@ -57,7 +57,7 @@ def links(text: dict[Cell, str], grid: list[list[Cell | None]]) -> tuple[
             r, c = r + dr, c + dc
         return None
 
-    # Note: neighbours are read off the slots each cell holds, not the spans it declares: the grid, not the
+    # Note: neighbors are read off the slots each cell holds, not the spans it declares: the grid, not the
     # HTML, is what the tests read.
     rel: dict[str, dict[Cell, set[Cell]]] = {d: {c: set() for c in text} for d in _STEPS}
     for r, row in enumerate(grid):

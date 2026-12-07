@@ -170,7 +170,7 @@ def cells(
     out = _affiliation_marks_free(out, tokens, gold, rules, cased)
     # the form passes (raised.py, exponents.py, raised_plain.py): the mark runs, then the blank beside a
     # raised run, which inserts cells, then the digit glyphs and unit letters, then at Cased and Words
-    # Option 1 (the raised numbers rebuild the list; the raised digits read what they grew)
+    # the raised-digit rule (the raised numbers rebuild the list; the raised digits read what they grew)
     if not gold and "quantity_spec" in rules and "space_charged" in rules:
         mark_runs(out, tokens)
     if not gold and text and "quantity_spec" in rules and "space_charged" in rules and not keep_marks:

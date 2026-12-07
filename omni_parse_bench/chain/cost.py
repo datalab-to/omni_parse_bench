@@ -96,14 +96,14 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
     if g.kind == "k" or o.kind == "k":
         return _box_sub(g, o)
     if {g.kind, o.kind} == {"z", "d"} and g.sym == o.sym and (g if g.kind == "d" else o).up:
-        # Option 1': a raised digit and a lowered one disagree in direction: one edit
+        # the direction-edit rule: a raised digit and a lowered one disagree in direction: one edit
         return 1
     zu = {g.kind, o.kind} == {"z", "u"}
     if zu and (g if g.kind == "u" else o).sym == "^" + (g if g.kind == "z" else o).sym:
-        return 1  # the direction edit of a unit's exponent (Option 1')
+        return 1  # the direction edit of a unit's exponent (the direction-edit rule)
     if g.kind == "s" and o.kind == "s" and o.role:
         # at Text the gold's blank met by the blank a raised or lowered run leaves out: the one edit of the
-        # blank (Q4: kept apart from the plain merge, which costs three)
+        # blank ( kept apart from the plain merge, which costs three)
         return o.role
     if (
         g.kind == "d" and o.kind == "m" and "space_charged" in rules and g.sym.isdigit()
@@ -196,7 +196,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # (gold tokens) and as a plain symbol on the other (a page's math span)
         return 0
     if "u" in (g.kind, o.kind) and {g.kind, o.kind} & {"c", "d"} and "quantity_spec" in rules:
-        # Option 1: a unit's raised exponent is the plain digit (`m²` is `m2`); its
+        # the raised-digit rule: a unit's raised exponent is the plain digit (`m²` is `m2`); its
         # letters stay case exact (a bound unit letter equals the same letter only)
         un, pl = (g, o) if g.kind == "u" else (o, g)
         if pl.kind == "d" and un.sym[:1] == "^" and un.sym[1:] == pl.sym:
@@ -276,16 +276,16 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
             return 0
         # (symmetric:)
         if {g.kind, o.kind} == {"u", "y"} and g.sym == o.sym and not (g if g.kind == "y" else o).words:
-            # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to
+            # `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to
             # its digits
             return 0
-            # spec C12: `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to
+            # `Total 40 kg` is `Total40kg`: the unit letters of the gold are the letters glued to
             # its digits
             return 0
         if g.kind == "c" and o.kind == "x" and (g.sym == o.sym or (o.words and g.sym == o.sym.lower())):
             return 0  # a word of the gold is found in the same letters the page also reads as a unit
         if "p" in (g.kind, o.kind) and {g.kind, o.kind} == {"p", "c"}:
-            # the Word reading of a reserved word (spec section 2.5)
+            # the Word reading of a reserved word
             p, c = (g, o) if g.kind == "p" else (o, g)
             if p.sym == c.sym or (p.words and p.sym.lower() == c.sym):
                 return 0
@@ -317,7 +317,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # 1; a blank for any other character, or the reverse, costs 2 (delete + insert)
         return INF
     if {g.sym, o.sym} == {"x", "\u0445"} and g.kind == o.kind == "c":
-        return 1  # spec v1.5 Q8: at Text the Cyrillic spelling of the operator is one edit
+        return 1  # at Text the Cyrillic spelling of the operator is one edit
     if g.sym != o.sym and (g.glue or o.glue):
         if g.sym.lower() == o.sym.lower() and "quantity_spec" in rules and (
             not (g.touch or o.touch) or (g.between or o.between) and g.sym.lower() == "x"
@@ -326,7 +326,7 @@ def _sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
             return 1
         return INF
     if g.sym != o.sym and (_enclosed_numeral(g.sym) or _enclosed_numeral(o.sym)):
-        # N3 (spec-ref 550f8e1): an enclosed numeral glyph is never substituted by another character
+        # an enclosed numeral glyph is never substituted by another character
         return INF
     return 0 if g.sym == o.sym else 1
 

@@ -37,7 +37,7 @@ case that is run against the scorer in CI (see [Keeping the pages true](#keeping
 | `verbatim` | the text between two anchors is this, verbatim within the test's edit budget | text | 0 | [verbatim.md](verbatim.md) |
 | `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | 0 | [no_excess_repeats.md](no_excess_repeats.md) |
 | `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | 0 | [present-absent.md](present-absent.md) |
-| `table_cell` | a table has this cell, with these neighbours and headings | tables | 5,386 | [table_cell.md](table_cell.md) |
+| `table_cell` | a table has this cell, with these neighbors and headings | tables | 5,386 | [table_cell.md](table_cell.md) |
 | `max_tables` | the output holds no more than N tables | tables | 0 | [max_tables.md](max_tables.md) |
 | `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | 0 | [empty_cell_ratio.md](empty_cell_ratio.md) |
 | `no_block_in_cell` | no cell holds block markup | tables | 0 | [no_block_in_cell.md](no_block_in_cell.md) |
@@ -166,7 +166,7 @@ Concepts:
   the fold, the dollar reader, the edit budget, the hyphen rule, and what a gold must be to load.
 - [schema.md](schema.md): the claim contract, one row per test type, its quantifier and its gate on an empty
   output; what `order`, the `verbatim` region and the label order add.
-- [design-deltas.md](design-deltas.md): where the scorer reads a rule differently from the formal specification.
+- [design-deltas.md](design-deltas.md): the design decisions where the scorer reads a rule in a particular way, with the reason.
 
 ## Keeping the pages true
 

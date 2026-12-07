@@ -1,4 +1,4 @@
-"""The Mark lattice: whether a gold's footnote marks (`[12]`) survive in a window of an output (spec
+"""The Mark lattice: whether a gold's footnote marks (`[12]`) survive in a window of an output (
  the Mark law).
 
 The one public entry is `marks_agree(gold, out, window, k, point)`:
@@ -75,8 +75,8 @@ class _Fit:
         self.g = cells(gold, point, gold=True)
         g_tok = [c.tok for c in self.g]
         letters = [x for x, c in enumerate(self.g) if not c.sym.isspace()]
-        # a gold Mark sits between its nearest non-space neighbours L and R (both aligned, never
-        # deleted); the Marks between the same two neighbours form one span whose texts pair, in order, with
+        # a gold Mark sits between its nearest non-space neighbors L and R (both aligned, never
+        # deleted); the Marks between the same two neighbors form one span whose texts pair, in order, with
         # Marks in the run between their images
         self.spans: list[list[str]] = []
         key_of: dict[tuple[int, int | None], int] = {}
@@ -112,7 +112,7 @@ class _Fit:
         }
         self.anchors = set(self.opens) | set(self.closes)  # the gold cells no alignment may delete
         self.dg = [0 if c.free else 1 for c in self.g]
-        # the red team law (1128): a wholly deleted gold word pays exactly one blank; a free blank is free
+        # a wholly deleted gold word pays exactly one blank; a free blank is free
         # only when no gold word is deleted next to it.
         # A per-word state machine over the gold cells (state = (pd, cur, credit, prevdel), see
         # `_word_states`), tabulated as `dtab[i][state] = (cost, next state)` for a deleted gold cell and
@@ -254,8 +254,8 @@ _WORD_INIT = _enc(None, True, False, False)
 def _word_tables(g: list[Cell], dg: list[int]) -> tuple[
     int, list[dict[int, tuple[int, int]]], list[dict[int, int]],
 ]:
-    """The red team law's deletion price (1128) as a state machine over the gold cells, in the order of the
-    gold.
+    """The deletion price of a wholly deleted gold word, as a state machine over the gold cells, in the
+    order of the gold.
     State: `pd`, the charge (0/1) of a deleted blank right before the current word (None: none); `cur`, the
     current word is all deleted so far; `credit`, the previous word was wholly deleted with no blank yet (the
     next deleted blank is its paid blank, now free); `prevdel`, the previous word was wholly deleted (a blank

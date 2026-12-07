@@ -4,11 +4,11 @@ Each folder holds the tests of one part of the scorer, named for what they exerc
 
 | Folder | What its tests check |
 |---|---|
-| `chain/` | the chain: cells, windows, blanks and seams, wraps, digits and signs, edit costs, policy, work bounds, and the characterisation pins (`chain_characterisation*.py`, `*_pins.json`) |
+| `chain/` | the chain: cells, windows, blanks and seams, wraps, digits and signs, edit costs, policy, work bounds, and the characterization pins (`chain_characterisation*.py`, `*_pins.json`) |
 | `marks/` | raised and lowered forms and footnote marks: the rules for reading raised and lowered text, `<sup>`/`<sub>`, glyphs, inline symbols |
 | `math/` | math spans and equations: TeX and MathML readings, fractions, units with exponents, math in table cells |
 | `reading/` | the reader and the fold: views, normalize, scanners, leaders, comb fields, case fractions, checkboxes |
-| `tables/` | the table grid and `table_cell`: row and section windows, neighbours, shapes |
+| `tables/` | the table grid and `table_cell`: row and section windows, neighbors, shapes |
 | `scorers/` | each test family's runner and gold format: `present`, `absent`, `repeat`, `order`, `verbatim`, layout, structure |
 | `package/` | the package as a whole: public surface, gold loading and schema, dataset invariants, properties, scores and statistics, the scoring reference |
 | `harness/` | the system adapters and the line between a system's failure and our bug |
