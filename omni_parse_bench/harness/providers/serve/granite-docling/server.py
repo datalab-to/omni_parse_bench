@@ -13,6 +13,7 @@ import json
 import mimetypes
 import os
 import re
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import httpx
@@ -30,6 +31,9 @@ SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVI
 # The model's end-of-text token, which the card's example removes from the end of the reply.
 EOS = "<|end_of_text|>"
 _ROOT_TAGS = re.compile(r"</?doclang\b[^>]*>")
+# Note: pdfium isn't thread-safe (the chandra-ocr, dots-mocr and deepseek-ocr servers lock it too); requests
+# arrive on many threads, so pages render one at a time. Concurrent renders can crash the server.
+RENDER = threading.Lock()
 
 
 def render(pdf: bytes, dpi: int):
@@ -37,11 +41,12 @@ def render(pdf: bytes, dpi: int):
     `pypdfium2` at **144 DPI**"), in RGB."""
     import pypdfium2 as pdfium
 
-    doc = pdfium.PdfDocument(pdf)
-    try:
-        return doc[0].render(scale=dpi / 72).to_pil().convert("RGB")
-    finally:
-        doc.close()
+    with RENDER:
+        doc = pdfium.PdfDocument(pdf)
+        try:
+            return doc[0].render(scale=dpi / 72).to_pil().convert("RGB")
+        finally:
+            doc.close()
 
 
 def data_url(data: bytes, suffix: str, dpi: int) -> str:

@@ -890,6 +890,37 @@ def test_chandra_ocr_restarts_a_vllm_whose_server_reports_degenerate_replies_and
     assert (tmp_path / "resets").read_text().split() == ["reset"]  # once: after the restart
 
 
+def test_granite_docling_supervises_vllm_as_chandra_ocr_does(tmp_path):
+    done, starts, pid = _surya_supervision(
+        tmp_path, f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n',
+        provider="granite-docling")
+    assert done.returncode == 1 and starts == 3
+    assert done.stdout.count("[vllm] boom: CUDA error") >= 3 and "stopping" in done.stderr
+    import os
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid.read_text()), 0)
+
+
+def test_granite_docling_restarts_a_vllm_that_stops_answering_while_still_running(tmp_path):
+    done, starts, _ = _surya_supervision(
+        tmp_path, f'if [ "$(wc -l < "{tmp_path}/starts")" -eq 1 ]; then touch "{tmp_path}/up"; sleep 0.5; '
+                  f'rm "{tmp_path}/up"; exec sleep 60; fi\nexit 1\n', provider="granite-docling")
+    assert "failed 2 health checks in a row" in done.stderr
+    assert starts >= 2 and done.returncode == 1
+
+
+def test_granite_docling_start_script_keeps_the_cards_flags_and_runs_the_server_with_faulthandler():
+    import subprocess
+    path = Path(harness.__file__).parent / "providers" / "serve" / "granite-docling" / "start.sh"
+    assert subprocess.run(["bash", "-n", str(path)]).returncode == 0
+    text = path.read_text()
+    for flag in ("--model-impl transformers", "--max-model-len 32768", "--max-num-batched-tokens 16384",
+                 "--limit-mm-per-prompt", "--speculative-config", "--api-server-count",
+                 "--served-model-name granite-docling", "--host 127.0.0.1 --port 8000"):
+        assert flag in text
+    assert "MAX_RESTARTS" in text and "tail -n 200" in text and "-X faulthandler" in text
+
+
 def _chandra_server(monkeypatch, pages_in_a_row="3"):
     """chandra-ocr's server.py imported with the vendor package and the HTTP layer stubbed out."""
     import importlib.metadata
