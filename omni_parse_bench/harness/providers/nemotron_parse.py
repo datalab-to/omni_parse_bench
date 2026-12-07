@@ -138,12 +138,23 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
     raw = http.parse(config, page, timeout, body=body)
     with adapter.reading("the server's answer"):
         failed, cost = raw.get("error"), llm.tokens(raw.get("responses") or [])
-    if failed:
+    if failed and not blank(raw):
         # Note: the client's GenerationError (cut at its token limit, empty, or failed): the client
         # returns no document, so the page has none; the reply is kept in the record.
         raise errors.SystemFailed(f"the client returned no document: {failed}"[:300], status=200,
                                   body=json.dumps(raw), cost=cost)
     return contract.Call(raw, cost=cost)
+
+
+def blank(raw: dict) -> bool:
+    """Whether the client's GenerationError is an empty full-page reply that finished: a blank page, a valid
+    answer, as for every other model. The client raises the same error for a reply cut at its token limit or
+    a failed request, and those stay failures; so does an empty detection or crop reply, which follows a full
+    page with text."""
+    r = raw.get("response") or {}
+    finished = not r.get("error") and r.get("finish_reason") in (None, "stop", "eos")
+    empty = isinstance(r.get("raw_out"), str) and not r["raw_out"].strip()
+    return raw.get("stage") == "fullpage" and finished and empty
 
 
 def _plain(content: str) -> str:
@@ -175,6 +186,8 @@ def page_markdown(doc: dict) -> str:
 
 def parse(raw: dict, request: contract.Request, config: NemotronParse | None = None) -> tuple[dict, dict]:
     """The client's document as the page and as blocks. A class LABELS lacks fails the blocks only."""
+    if "document" not in raw and blank(raw):
+        return llm.blank(request)
     doc = raw["document"]
     outputs, errs = {}, {}
     if "html" in request.outputs:

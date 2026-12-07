@@ -18,10 +18,11 @@ RUN ln -s "$(python3 -c 'import os, sys, vllm; print(os.path.realpath(sys.execut
 RUN /opt/vllm-python -m pip install --no-cache-dir uv \
     && /opt/vllm-python -m uv pip install --python /opt/vllm-python --system --break-system-packages --no-cache \
         transformers==5.19.0
-# Note: the SDK runs in a Python of its own, as its README installs it.
+# Note: the SDK runs in a Python of its own, as its README installs it. Its torch is pinned at 2.10.0, the lowest the
+# SDK takes and the last whose wheel is built for CUDA 12, as the image's vLLM is; a later one needs a CUDA 13 driver.
 RUN /opt/vllm-python -m uv venv /opt/glm --python 3.12 \
     && /opt/vllm-python -m uv pip install --python /opt/glm/bin/python --no-cache 'glmocr[selfhosted,server]==0.1.5' \
-        httpx==0.28.1 pyyaml==6.0.3
+        torch==2.10.0 torchvision==0.25.0 httpx==0.28.1 pyyaml==6.0.3
 
 ENV PORT=8001 GLMOCR_MODE=selfhosted GLMOCR_OCR_API_HOST=127.0.0.1 GLMOCR_OCR_API_PORT=8000 \
     GLMOCR_OCR_MODEL=glm-ocr GLMOCR_LAYOUT_DEVICE=cuda

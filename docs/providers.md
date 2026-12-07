@@ -547,7 +547,7 @@ and a picture's contents (a description, a chart's data) become an image's alt t
 | MinerU2.5-Pro | `mineru` | `mineru` | html, blocks |
 | MonkeyOCR | `monkeyocr` | `monkeyocr` | html, blocks |
 | GLM-OCR | `glm-ocr` | `glm-ocr` | html, blocks |
-| PaddleOCR-VL-1.6 | `paddleocr-vl` | `paddleocr-vl` | html, blocks |
+| PaddleOCR-VL-1.6, -1.8 | `paddleocr-vl` | `paddleocr-vl` | html, blocks |
 | PP-StructureV3 | `pp-structurev3` | `pp-structurev3` | html, blocks |
 | Indra OCR | `indra-ocr` | `indra-ocr` | html, blocks |
 | Docling | `docling` | `docling` | html, blocks |
@@ -577,6 +577,17 @@ both rows. The server runs the formula stage without PyTorch's cuDNN attention: 
 new decode shape, which made a page of formulas take minutes on a B200; with it off (flash or memory-efficient
 attention) a page takes seconds, and a formula's LaTeX can differ by a few characters from the cuDNN path.
 Full public run: 2,937/2,937 pages, 0 failures; 66.9 headline (46.4 text, 63.8 tables, 90.6 layout); GPU, B200, `auto` device; released OPB 1.7.0; OCR: RapidOCR, as the `docling` row.
+PaddleOCR-VL is PaddleOCR's `PaddleOCRVL` pipeline (a layout model, then the 0.9B VLM per block through vLLM), and
+its server serves one of two checkpoints, chosen by its `WEIGHTS` (`docker run -e WEIGHTS=...`) and named by the
+`served` option, as Infinity-Parser2's is. The default is 1.6 (`PaddlePaddle/PaddleOCR-VL-1.6@c5630aba`: paddleocr
+3.7.0, `pipeline_version` v1.6, layout PP-DocLayoutV3). `PaddlePaddle/PaddleOCR-VL-1.8@ca6cbfe0` runs in a second
+environment of the same image: paddleocr 3.8.0, `pipeline_version` v1.8 and layout PP-DocLayoutV4 (the model card's
+`paddleocr doc_parser --pipeline_version v1.8 --vl_rec_backend vllm-server`), with layout deformation correction
+on (`use_layout_deform`, off by default; the card's page-level benchmarks use it, and block boxes stay in the
+page's own frame). vLLM is 0.31.0 for both (the card's own image has 0.19.0), with the card's flags; the request's
+`sent` records the pipeline (`PaddleOCRVL v1.8 (paddleocr 3.8.0)`), layout and `use_layout_deform`. Set
+`system.paddleocr-vl.served` to `{weights: PaddlePaddle/PaddleOCR-VL-1.8, revision: ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f}`
+for the 1.8 row.
 PP-StructureV3 (PaddleOCR's `PPStructureV3` pipeline of several models, at its defaults) runs on the CPU by default,
 slowly (a page with formulas can take minutes), and on a GPU where its server's `DEVICE` says so; its markdown
 keeps every block (`markdown_ignore_labels=[]`), and its boxes are turned back from the upright page onto the page as sent.
@@ -716,9 +727,9 @@ GLM-OCR (`providers/glm_ocr.py`):
 | table | table |
 | image, chart, seal, header_image, footer_image | figure |
 
-PaddleOCR-VL-1.6 (`providers/paddleocr_vl.py`):
+PaddleOCR-VL-1.6 and -1.8 (`providers/paddleocr_vl.py`; PP-DocLayoutV3 and V4 have the same 25 types):
 
-| PaddleOCR-VL-1.6 label | label |
+| PaddleOCR-VL label | label |
 | --- | --- |
 | text, abstract, content, reference, reference_content, aside_text, vertical_text | text |
 | paragraph_title, doc_title | heading |

@@ -93,13 +93,12 @@ def test_cpu_server_pins_paddle_322_for_the_one_dnn_pir_regression():
     dockerfile = Path(pp.__file__).parent / "serve" / "pp-structurev3" / "Dockerfile"
     lines = dockerfile.read_text().splitlines()
     assert any("Paddle#77340" in line and "oneDNN+PIR" in line for line in lines)
-    assert any(line.startswith("RUN pip install") and "paddlepaddle==3.2.2" in line for line in lines)
+    assert any(line.strip().startswith("pip install") and "paddlepaddle==3.2.2" in line for line in lines)
 
 
 def test_adapter_package_declaration_matches_the_cpu_server_paddle_pin():
     dockerfile = Path(pp.__file__).parent / "serve" / "pp-structurev3" / "Dockerfile"
-    install = next(line for line in dockerfile.read_text().splitlines() if line.startswith("RUN pip install"))
-    docker_version = re.search(r"paddlepaddle==([0-9.]+)", install)
+    docker_version = re.search(r"paddlepaddle==([0-9.]+)", dockerfile.read_text())
     adapter_version = re.search(r"paddlepaddle ([0-9.]+)", pp.PACKAGE)
     assert docker_version and adapter_version and docker_version.group(1) == adapter_version.group(1)
 
@@ -111,11 +110,21 @@ def test_a_vision_footnote_block_is_a_footnote():
     assert errs == {} and outs["blocks"][0]["label"] == "footnote"
 
 
-def test_gpu_server_pins_the_same_paddle_version_from_the_cu126_index():
+def test_gpu_server_pins_the_same_paddle_version_from_the_cu129_index():
     serve = Path(pp.__file__).parent / "serve" / "pp-structurev3"
     gpu = (serve / "Dockerfile.gpu").read_text()
-    assert "paddlepaddle-gpu==3.2.2" in gpu and "/packages/stable/cu126/" in gpu
-    assert "paddlepaddle==3.2.2" in (serve / "Dockerfile").read_text()
+    assert "paddlepaddle-gpu==3.2.2" in gpu and "/packages/stable/cu129/" in gpu
+    both = (serve / "Dockerfile").read_text()
+    # Note: the Dockerfile a sky run builds takes the GPU wheel on a GPU node, and the CPU wheel elsewhere.
+    assert "paddlepaddle==3.2.2" in both and "paddlepaddle-gpu==3.2.2" in both
+    assert "/packages/stable/cu129/" in both and "/dev/nvidiactl" in both
+
+
+def test_every_file_the_server_runs_is_copied_into_both_images():
+    serve = Path(pp.__file__).parent / "serve" / "pp-structurev3"
+    for name in ("Dockerfile", "Dockerfile.gpu"):
+        assert "COPY server.py balance.py start.sh /srv/" in (serve / name).read_text()
+    assert (serve / "balance.py").is_file()
 
 
 def test_server_reads_the_paddle_version_of_the_cpu_or_the_gpu_wheel(monkeypatch):
@@ -142,3 +151,49 @@ def test_server_reads_the_paddle_version_of_the_cpu_or_the_gpu_wheel(monkeypatch
     monkeypatch.setattr(md, "version", only("neither"))
     with pytest.raises(md.PackageNotFoundError):
         scope["_paddle_version"]()
+
+
+def test_balancer_spreads_connections_and_skips_a_server_that_is_down():
+    import asyncio
+    import importlib.util
+
+    path = Path(pp.__file__).parent / "serve" / "pp-structurev3" / "balance.py"
+    spec = importlib.util.spec_from_file_location("pp_balance", path)
+    balance = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(balance)
+
+    async def backend(name: bytes):
+        async def handle(reader, writer):
+            await reader.read(1)
+            writer.write(name)
+            await writer.drain()
+            writer.close()
+        return await asyncio.start_server(handle, "127.0.0.1", 0)
+
+    async def ask(port: int) -> bytes:
+        reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        writer.write(b"x")
+        got = await reader.read()
+        writer.close()
+        return got
+
+    async def free_port() -> int:
+        probe = await asyncio.start_server(lambda r, w: None, "127.0.0.1", 0)
+        port = probe.sockets[0].getsockname()[1]
+        probe.close()
+        await probe.wait_closed()
+        return port
+
+    async def run():
+        a, b = await backend(b"a"), await backend(b"b")
+        pa, pb = (s.sockets[0].getsockname()[1] for s in (a, b))
+        down, listen = await free_port(), await free_port()
+        front = asyncio.create_task(balance.main(listen, [pa, down, pb]))
+        await asyncio.sleep(0.2)
+        seen = {await ask(listen) for _ in range(6)}
+        front.cancel()
+        a.close()
+        b.close()
+        return seen
+
+    assert asyncio.run(run()) == {b"a", b"b"}

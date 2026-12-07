@@ -152,7 +152,7 @@ def parse(raw: dict, request: contract.Request, config: UnlimitedOcr | None = No
     """The page and its blocks."""
     text = llm.content(raw["completion"])
     if not text.strip():
-        raise errors.SystemFailed("the reply is empty", status=200)
+        return llm.blank(request)
     outputs, errs = {}, {}
     if "html" in request.outputs:
         outputs["html"] = markdown.to_html(strip(text))

@@ -47,7 +47,8 @@ class Infinity(Served):
                               Without torch, as in any client-only install, `qwen-vl-utils` doesn't import
                               and the SDK only shrinks a page above the maximum; vLLM's image processor
                               then applies the same smart resize, so the model sees the same grid.
-      3. Model inference      vLLM 0.17.1 with the model card's flags (Pro across two GPUs), the image
+      3. Model inference      vLLM 0.17.1 with the model card's flags (Pro split across the GPUs it is
+                              given), the image
                               then the SDK's `doc2json` prompt, temperature 0, top_p 1, at most 32768
                               tokens, thinking off; asked once.
       4. Vendor output parsing  the SDK's own reading: the JSON block extracted, a list cut at the token
@@ -134,7 +135,7 @@ def parse(raw: dict, request: contract.Request, config: Infinity | None = None) 
     """The SDK's reading, headers and footers kept; the elements as blocks."""
     llm.content(raw["completion"])     # the reply finished, or was cut at its token limit
     if "json" not in raw:
-        raise errors.SystemFailed("the reply is empty", status=200)
+        return llm.blank(request)
     outputs, errs = {}, {}
     if "html" in request.outputs:
         outputs["html"] = markdown.to_html(raw["markdown"])

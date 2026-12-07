@@ -6,11 +6,10 @@
 #     opb init ocria-1 > config.yaml
 #     opb run --config config.yaml --set system.ocria-1.base_url=http://localhost:8001
 #
-# The card's layout boxes (experimental) are a second server in the same image, boxes.sh on port 8100, for
-# blocks with the adapter's `layout` option:
+# The card's layout boxes (experimental) are a second server in the same image, boxes.sh on port 8100, which
+# start.sh runs beside vLLM (BOXES=0 to leave it out), for blocks with the adapter's `layout` option:
 #
-#     docker run --gpus all -p 8100:8100 -v ~/.cache/huggingface:/root/.cache/huggingface \
-#         --entrypoint bash opb-ocria-1 /srv/boxes.sh
+#     docker run --gpus all -p 8001:8001 -p 8100:8100 -v ~/.cache/huggingface:/root/.cache/huggingface opb-ocria-1
 #     opb run --config config.yaml --set system.ocria-1.base_url=http://localhost:8001 \
 #         --set system.ocria-1.layout=true --set system.ocria-1.grounding_url=http://localhost:8100
 #

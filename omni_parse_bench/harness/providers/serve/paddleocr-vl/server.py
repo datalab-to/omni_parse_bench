@@ -23,6 +23,7 @@ _pipeline = None
 
 
 # What it serves, as start.sh started it; in every reply.
+PIPELINE_VERSION = os.environ.get("PIPELINE_VERSION", "v1.6")
 SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVISION")}
 
 
@@ -41,9 +42,11 @@ async def lifespan(_: FastAPI):
     from paddleocr import PaddleOCRVL
 
     wait_for_vlm()
-    _pipeline = PaddleOCRVL(pipeline_version="v1.6", vl_rec_backend="vllm-server",
+    # Note: start.sh sets PIPELINE_VERSION (and LAYOUT_DEFORM, 1.8's page correction) for the checkpoint.
+    extra = {"use_layout_deform": True} if os.environ.get("LAYOUT_DEFORM") == "1" else {}
+    _pipeline = PaddleOCRVL(pipeline_version=PIPELINE_VERSION, vl_rec_backend="vllm-server",
                             vl_rec_server_url=f"{VLM_URL}/v1", vl_rec_api_model_name="paddleocr-vl",
-                            device="cpu")
+                            device="cpu", **extra)
     yield
 
 
@@ -101,8 +104,9 @@ def served() -> dict:
 
 @app.post("/parse")
 def parse(page: Page, authorization: str | None = Header(default=None)) -> dict:
-    """PaddleOCR's `PaddleOCRVL` pipeline (pipeline_version v1.6, the VLM through its vllm-server backend),
-    beside the VLM's vLLM server; how a page is processed is set out step by step in the adapter's docstring.
+    """PaddleOCR's `PaddleOCRVL` pipeline (pipeline_version v1.6 or v1.8, the VLM through its
+    vllm-server backend), beside the VLM's vLLM server; how a page is processed is set out step by step in the
+    adapter's docstring.
     One pipeline per uvicorn worker, reading one page at a time.
 
         GET  /health    {"ready": true} once the pipeline is loaded
@@ -127,4 +131,5 @@ def parse(page: Page, authorization: str | None = Header(default=None)) -> dict:
     res["model_settings"]["markdown_ignore_labels"] = []
     out["markdown"] = res._to_markdown(pretty=True)["markdown_texts"]
     out["vendor"] = {p: importlib.metadata.version(p) for p in ("paddleocr", "paddlex", "paddlepaddle")}
+    out["vendor"]["pipeline_version"] = PIPELINE_VERSION
     return {**out, "served": SERVED}

@@ -140,7 +140,7 @@ def parse(raw: dict, request: contract.Request, config: UnlimitedOcr2 | None = N
     with adapter.reading("the server's answer"):
         said, md = llm.content(raw["completion"]), raw["markdown"]
     if not said.strip():
-        raise errors.SystemFailed("the reply is empty", status=200)
+        return llm.blank(request)
     outputs, errs = {}, {}
     if "html" in request.outputs:
         outputs["html"] = markdown.to_html(tight(md))

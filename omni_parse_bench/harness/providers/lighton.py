@@ -175,7 +175,7 @@ def parse(raw: dict, request: contract.Request, config: LightOn | None = None) -
     llm.content(raw["completion"])
     text = raw["text"]
     if not text.strip():
-        raise errors.SystemFailed("the reply is empty", status=200)
+        return llm.blank(request)
     parts = split(text)
     outputs, errs = {}, {}
     if "html" in request.outputs:

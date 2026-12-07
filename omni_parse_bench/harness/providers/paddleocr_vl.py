@@ -1,5 +1,5 @@
-"""PaddleOCR-VL-1.6 (PaddlePaddle/PaddleOCR-VL-1.6), served from providers/serve/paddleocr-vl/ on a GPU
-host.
+"""PaddleOCR-VL-1.6 and -1.8 (PaddlePaddle/PaddleOCR-VL-1.6, -1.8), served from providers/serve/paddleocr-vl/
+on a GPU host.
 """
 from __future__ import annotations
 
@@ -15,8 +15,21 @@ from .. import contract, errors, http, layout
 from ..adapter import Served
 
 SUPPORTS = frozenset({"html", "blocks"})
-WEIGHTS = "PaddlePaddle/PaddleOCR-VL-1.6@c5630abae1d940eafe0697512a0325494b02ab42"
-# PP-DocLayoutV3's label_list (its inference.yml) onto views.LABELS, as the other vendors' types map.
+# The checkpoints its server knows (start.sh's case), each with the pipeline the vendor runs it in:
+# PaddleOCR's `pipeline_version`, the paddleocr release that has it, its layout model, and whether layout
+# deformation correction (`use_layout_deform`) is on: the vendor's page-level benchmarks run 1.8 with it (off
+# by default); 1.6 has none.
+CHECKPOINTS = {
+    "PaddlePaddle/PaddleOCR-VL-1.6": {"revision": "c5630abae1d940eafe0697512a0325494b02ab42",
+                                      "pipeline_version": "v1.6", "paddleocr": "3.7.0",
+                                      "layout": "PP-DocLayoutV3", "layout_deform": None},
+    "PaddlePaddle/PaddleOCR-VL-1.8": {"revision": "ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f",
+                                      "pipeline_version": "v1.8", "paddleocr": "3.8.0",
+                                      "layout": "PP-DocLayoutV4", "layout_deform": True},
+}
+WEIGHTS = "PaddlePaddle/PaddleOCR-VL-1.6@" + CHECKPOINTS["PaddlePaddle/PaddleOCR-VL-1.6"]["revision"]
+# PP-DocLayoutV3's label_list (its inference.yml) onto views.LABELS, as the other vendors' types map;
+# PP-DocLayoutV4 has the same 25 types.
 LABELS = {
     "text": "text", "abstract": "text", "content": "text", "reference": "text",
     "reference_content": "text", "aside_text": "text", "vertical_text": "text",
@@ -37,8 +50,11 @@ class PaddleOcrVl(Served):
     """Where the PaddleOCR-VL server (serve/paddleocr-vl/) answers, and the DPI a PDF is loaded at (the
     pipeline's, PDF_RENDER_SCALE 2.0, by default).
 
-    Run as PaddleOCR's own pipeline runs it (`paddleocr.PaddleOCRVL`, pipeline_version v1.6, paddleocr 3.7.0,
-    the VLM through its `vllm-server` backend). PaddleOCR-VL is a pipeline, not one model: its layout model
+    Run as PaddleOCR's own pipeline runs it (`paddleocr.PaddleOCRVL`, the VLM through its `vllm-server`
+    backend): pipeline_version v1.6 (paddleocr 3.7.0) for PaddleOCR-VL-1.6, v1.8 (paddleocr 3.8.0, layout
+    PP-DocLayoutV4, layout deformation correction on, as the vendor's page benchmarks run it) for
+    PaddleOCR-VL-1.8. The server serves the checkpoint its WEIGHTS say (CHECKPOINTS) and says which in every
+    reply. PaddleOCR-VL is a pipeline, not one model: its layout model
     (PP-DocLayoutV3) finds the page's blocks in reading order, and its 0.9B VLM, served by vLLM, reads each
     one. Steps 1 to 4 run on the server (serve/paddleocr-vl/server.py); step 5 runs here, with no vendor code.
 
@@ -74,7 +90,7 @@ class PaddleOcrVl(Served):
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
         default_factory=lambda: {"weights": "PaddlePaddle/PaddleOCR-VL-1.6",
-                                 "revision": "c5630abae1d940eafe0697512a0325494b02ab42"},
+                                 "revision": CHECKPOINTS["PaddlePaddle/PaddleOCR-VL-1.6"]["revision"]},
         metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
     dpi: int = 144
 
@@ -96,9 +112,15 @@ class PaddleOcrVl(Served):
 def requests(wants: frozenset[str], config: PaddleOcrVl) -> list[contract.Request]:
     """One call answers both outputs."""
     if not wants: return []
-    sent = {"weights": WEIGHTS, "pipeline": "PaddleOCRVL v1.6 (paddleocr 3.7.0)", "layout": "PP-DocLayoutV3",
-            "vl_rec_backend": "vllm-server", "markdown_ignore_labels": [],
+    weights = config.served["weights"]
+    if weights not in CHECKPOINTS:
+        raise ValueError(f"served weights {weights!r}: this adapter knows {', '.join(CHECKPOINTS)}")
+    c = CHECKPOINTS[weights]
+    sent = {"weights": f"{weights}@{config.served['revision']}",
+            "pipeline": f"PaddleOCRVL {c['pipeline_version']} (paddleocr {c['paddleocr']})",
+            "layout": c["layout"], "vl_rec_backend": "vllm-server", "markdown_ignore_labels": [],
             "settings": http.settings(config), "page": "the file, loaded by its pipeline"}
+    if c["layout_deform"] is not None: sent["use_layout_deform"] = c["layout_deform"]
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 

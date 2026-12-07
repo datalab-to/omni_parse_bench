@@ -183,8 +183,8 @@ def test_a_reply_cut_at_the_token_limit_is_read_as_it_is_and_another_stop_fails(
     assert "Title" in views.text(ocria_1.parse(cut, request)[0]["html"])
     with pytest.raises(errors.SystemFailed):
         ocria_1.parse(reply("text", finish="abort"), request)
-    with pytest.raises(errors.SystemFailed, match="empty"):
-        ocria_1.parse(reply("  "), request)
+    # Note: an empty reply is a blank page, a valid answer (tests/harness/test_blank_replies.py).
+    assert ocria_1.parse(reply("  "), request) == ({"html": ""}, {})
 
 
 def test_a_page_that_wants_blocks_is_asked_for_html_alone_without_layout(downloaded, tmp_path, monkeypatch):

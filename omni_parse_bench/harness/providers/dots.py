@@ -102,7 +102,7 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
 def parse(raw: dict, request: contract.Request, config: Dots | None = None) -> tuple[dict, dict]:
     """The server's page as html, its cells as blocks."""
     if not (raw.get("markdown") or "").strip():
-        raise errors.SystemFailed("the reply is empty", status=200)
+        return llm.blank(request)
     outputs, errs = {}, {}
     if "html" in request.outputs:
         outputs["html"] = markdown.to_html(raw["markdown"])

@@ -9,6 +9,32 @@ whether scores from the previous release are comparable, which test types change
 and whether the published leaderboard was regraded. Verdict counts quoted below come from each pull request's own
 regrade of saved predictions. Each PR used its own set of systems, so the counts do not add up across PRs.
 
+## [1.10.6] - 2026-12-06
+
+### Score impact
+
+- No scorer code changed. Systems whose adapters failed empty replies gain the tests of blank pages they answered with nothing (read again from saved answers); every other 1.10.5 score stands.
+
+### Added
+
+- PaddleOCR-VL-1.8 (`served.weights: PaddlePaddle/PaddleOCR-VL-1.8`): PaddleOCR's pipeline v1.8 (paddleocr 3.8.0, layout PP-DocLayoutV4, layout deformation correction on, as the vendor's page-level benchmarks run it), served from the same image as 1.6 (`WEIGHTS` picks the checkpoint). PaddleOCR-VL-1.6 stays the default and its requests are unchanged.
+
+### Fixed
+
+- PP-StructureV3 serves on a B200: the GPU build of paddlepaddle 3.2.2 comes from PaddlePaddle's CUDA 12.9 index (Blackwell kernels); the image installs it when the build host has a GPU (`PADDLE=auto`, or `gpu`/`cpu`). On a GPU, `start.sh` runs several servers (`WORKERS`, default 6) behind a small balancer on one port, opens the port once every server is ready, and restarts a server after about `MAX_REQUESTS` pages or a CUDA or out-of-memory error, so one server's failure no longer fails the rest of a run.
+- Unlimited-OCR 2's server loads the tokenizer as the plain fast tokenizer its `tokenizer.json` describes. The weights name `LlamaTokenizerFast`, whose decoder transformers 5 rebuilds, so replies came back as raw byte-level tokens (`Ġ` for a space, `Ċ` for a newline) and scored near 0.
+- A reply from an OpenAI-compatible endpoint whose body isn't JSON (cut off in transit) fails that page as unreachable, so a later run with `retry_failed` asks it again; before, it stopped the whole run.
+- An empty reply is a blank page, a valid answer (`""` for html, no blocks), for LightOnOCR, Infinity-Parser2, dots.mocr, Nanonets-OCR, Unlimited-OCR, Unlimited-OCR 2, OCRia-1 and Xiaomi-OCR, as it already was for the models asked through an API. Before, these adapters (and Xiaomi-OCR's server) failed the page, so a model that correctly returned nothing for a blank page lost that page's tests. Saved answers are read again with no new call; Xiaomi-OCR's blank pages need asking again, as its server kept no answer.
+- Nemotron 3.5 Parse: an empty full-page reply that finished is a blank page. NVIDIA's client raises the same error for an empty reply as for one cut at its token limit or a failed request; those stay failures.
+- Infinity-Parser2-Pro is split over as many GPUs as the server sees, so it runs on one GPU large enough for its weights (a B200) as well as on two 80 GB GPUs.
+- OCRia-1's server starts the model card's layout box server beside vLLM, so the `layout` option (the grounded row) works from the same container; `BOXES=0` serves vLLM alone.
+- HunyuanOCR's image pins `nvidia-cutlass-dsl` 4.4.2, the release its vLLM 0.18.1 was built against (later releases dropped `cute.core.ThrMma`), and puts its venv on `PATH` so vLLM's kernel builds find `ninja`.
+- GLM-OCR's SDK environment pins torch 2.10.0 and torchvision 0.25.0, the last builds for CUDA 12; newer torch wheels need a CUDA 13 driver.
+
+### Changed
+
+- docs/scoring/README.md says how the scorer and the leaderboard treat a system with no layout output: the scorer gives it 0 on layout, and the leaderboard shows it without a headline.
+
 ## [1.10.5] - 2026-12-06
 
 ### Score impact

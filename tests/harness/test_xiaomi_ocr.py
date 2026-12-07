@@ -73,7 +73,7 @@ def test_vendor_request_and_table_conversion(server, monkeypatch, tmp_path):
     assert config.requests(frozenset({"blocks"})) == []
 
 
-def test_empty_response_is_a_failure_and_raw_truncation_is_retained(server, monkeypatch):
+def test_empty_response_is_a_blank_page_and_raw_truncation_is_retained(server, monkeypatch):
     completion = {"choices": [{"message": {"content": "  "}, "finish_reason": "stop"}]}
 
     class Reply:
@@ -82,8 +82,7 @@ def test_empty_response_is_a_failure_and_raw_truncation_is_retained(server, monk
 
     monkeypatch.setattr(server.httpx, "post", lambda *args, **kwargs: Reply())
     settings = http.settings(xiaomi_ocr.XiaomiOcr())
-    with pytest.raises(ValueError, match="empty model response"):
-        server.parse(b"png", settings)
+    assert server.parse(b"png", settings)["text"] == ""
     completion["choices"][0] = {"message": {"content": "intro " + "abcd" * 3000},
                                 "finish_reason": "length"}
     raw = server.parse(b"png", settings)
