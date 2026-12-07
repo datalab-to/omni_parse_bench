@@ -28,6 +28,7 @@ try:
         dots,
         extend,
         glm_ocr,
+        granite_docling,
         hunyuan,
         indra_ocr,
         infinity,
@@ -84,7 +85,7 @@ ADAPTERS: dict[str, type[Parser]] = {a.name: a for a in (
     # Open models, each served from its folder in providers/serve/: the vendor's own code on a server of ours,
     # or vLLM alone where the vendor offers only the model.
     chandra_ocr.ChandraOcr, deepseek_ocr.DeepseekOcr, docling.Docling, dots.Dots, glm_ocr.GlmOcr,
-    hunyuan.Hunyuan,
+    granite_docling.GraniteDocling, hunyuan.Hunyuan,
     indra_ocr.IndraOcr, infinity.Infinity, lighton.LightOn, mineru.MinerU, monkeyocr.MonkeyOcr,
     nanonets.Nanonets, nemotron_parse.NemotronParse, ocria_1.Ocria1, olmocr.OlmOcr, minicpm_ocr.MiniCpmOcr,
     oxr.Oxr,

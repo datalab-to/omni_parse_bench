@@ -552,6 +552,7 @@ and a picture's contents (a description, a chart's data) become an image's alt t
 | Indra OCR | `indra-ocr` | `indra-ocr` | html, blocks |
 | Docling | `docling` | `docling` | html, blocks |
 | Docling (formula) | `docling-formula` | `docling` | html, blocks |
+| Granite Docling V2 2B | `granite-docling` | `granite-docling` | html, blocks |
 | Nanonets-OCR2-3B | `nanonets-ocr` | `nanonets-ocr` | html |
 | OCRia-1 | `ocria-1` | `ocria-1` | html, blocks (with `layout`) |
 | Nemotron 3.5 Parse | `nemotron-parse` | `nemotron-parse` | html, blocks |
@@ -577,6 +578,17 @@ both rows. The server runs the formula stage without PyTorch's cuDNN attention: 
 new decode shape, which made a page of formulas take minutes on a B200; with it off (flash or memory-efficient
 attention) a page takes seconds, and a formula's LaTeX can differ by a few characters from the cuDNN path.
 Full public run: 2,937/2,937 pages, 0 failures; 66.9 headline (46.4 text, 63.8 tables, 90.6 layout); GPU, B200, `auto` device; released OPB 1.7.0; OCR: RapidOCR, as the `docling` row.
+Granite Docling V2 2B (`ibm-granite/granite-docling-v2-2b@1188de9c`, Apache-2.0) is run as its model card runs it: vLLM's
+transformers backend with the card's server command (32768-token context, one image a prompt, multi-token-prediction
+drafting of 3 tokens, which leaves the output unchanged), the `<doclang>` prompt, temperature 0.0, at most 16384 tokens,
+special tokens kept, and a PDF's first page rendered at 144 DPI. The model writes DocLang (the successor of the DocTags of
+SmolDocling and Granite-Docling 258M), which the server converts with docling-core 2.109.0: `DocLangDocDeserializer` to a
+`DoclingDocument`, then its own `export_to_html`. The blocks are the document's items, their boxes the model's own
+(512 by 512 grid) divided by the page's size, with Docling's label table (below). An empty `<doclang></doclang>` is a blank
+page. No vLLM release has the model's drafter, and vLLM 0.34.0 requires transformers below the 5.23.0 the model needs, so the
+image installs one vLLM nightly wheel by commit (0.35.0rc1.dev373, `74cb1dba2`). vLLM no longer builds CUDA 12 wheels, so
+the image is CUDA 13 with NVIDIA's `cuda-compat-13-0` package, which `start.sh` uses when the host driver is older (a CUDA
+12.9 driver on a B200). The card's `--api-server-count 8` is `API_SERVER_COUNT`, for hosts with fewer than its 32 cores.
 PaddleOCR-VL is PaddleOCR's `PaddleOCRVL` pipeline (a layout model, then the 0.9B VLM per block through vLLM), and
 its server serves one of two checkpoints, chosen by its `WEIGHTS` (`docker run -e WEIGHTS=...`) and named by the
 `served` option, as Infinity-Parser2's is. The default is 1.6 (`PaddlePaddle/PaddleOCR-VL-1.6@c5630aba`: paddleocr
@@ -803,7 +815,7 @@ Indra OCR (`providers/indra_ocr.py`):
 | Table | table |
 | Form | form |
 
-Docling (`providers/docling.py`; its `DocItemLabel`s). A label with no clear view label is left out of the
+Docling (`providers/docling.py`; its `DocItemLabel`s, which Granite Docling's blocks use too). A label with no clear view label is left out of the
 blocks (`DROPPED`), and stays in the html; a test checks that every label the package has is in one list or the other:
 
 | Docling label | label |
