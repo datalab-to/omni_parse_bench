@@ -24,6 +24,7 @@ TABLES = [
         latex("tex-prime-script-sub", "I", "primes with a subscript, braced or not", r"{p''}_n", "$p''_n$"),
         latex("tex-prime-command", "I", "`\\prime` inside the exponent for a prime", r"{p'}^2", r"$p^{\prime 2}$"),
         latex("tex-stack", "I", "`\\substack` for `\\atop` in an index", r"a_{{k \atop 1}\cdot{k \atop 2}}", r"$a_{\substack{k\\1}\cdot\substack{k\\2}}$"),
+        latex("tex-array-insert", "I", "a spacing insert in an array's column spec", "a=b", r"$\begin{array}{r@{\qquad}l}a&=b\end{array}$", show=r"`\begin{array}{r@{\qquad}l}a&=b\end{array}`"),
         latex("tex-percent", "I", "a raw percent sign in one-line math", r"5\%+3", "$5%+3$"),
         latex("tex-greek-variant", "I", "a rho variant", r"x=\rho", r"$x=\varrho$"),
         latex("tex-multiple-integrals", "I", "two integrals for a double integral", r"\iint f", r"$\int\!\int f$"),

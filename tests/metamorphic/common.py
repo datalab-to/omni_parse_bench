@@ -197,6 +197,7 @@ REAL = {
     "table tests": ("real table_cell tests", 5_386),
     "present tests": ("real present tests (text, number and equation)", 7_275),
     "no_invented_text tests": ("real no_invented_text tests (none in the published dataset yet)", 0),
+    "repeat number": ("real repeat tests over a number (none in the published dataset yet)", 0),
     "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 5),
 }
 

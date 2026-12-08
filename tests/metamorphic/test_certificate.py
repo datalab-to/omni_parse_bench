@@ -129,7 +129,7 @@ def test_the_certificate_counts_the_real_tests_it_says():
              "fuzzy numbered text": len(FUZZY_NUMBERED), "numbered text": len(NUMBERED),
              "table sides": len(SIDED), "table tests": len(CELL),
              "present tests": len([t for t in TESTS if isinstance(t.params, text_claims.Present)]),
-             "no_invented_text tests": len(NO_INVENTED),
+             "no_invented_text tests": len(NO_INVENTED), "repeat number": len(REPEAT_NUMBER),
              "fraction text": sum(any(VULGAR.search(x) for x in text_strings(t.params))
                                   for t in TEXT + ORDER + REPEAT + CELL)}
     assert sizes == {k: n for k, (_, n) in REAL.items()}, "update REAL in common.py, then " + COMMAND

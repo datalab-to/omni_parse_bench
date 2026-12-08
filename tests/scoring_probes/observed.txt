@@ -441,6 +441,7 @@ tex-prime-script	pass
 tex-prime-script-sub	pass
 tex-prime-command	pass
 tex-stack	pass
+tex-array-insert	pass
 tex-percent	pass
 tex-greek-variant	pass
 tex-multiple-integrals	pass
@@ -586,6 +587,8 @@ repn-lines	pass
 repn-same-line	pass
 repn-footnote-mark	pass
 repn-footnote-between-groups	fail	'12 500' appears 0x, not 1x
+repn-code-brackets	pass
+repn-prose-brackets	fail	'832' appears 0x, not 1x
 repn-list-numbers	pass
 repn-cells-glue	fail	'12 500' appears 0x, not 1x
 repn-group-continued	pass

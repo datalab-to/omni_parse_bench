@@ -195,7 +195,7 @@ def _symbols(tex: str, display: bool, roles: bool) -> tuple[str, ...] | None:
 
     These stay differences: \setminus and a minus, one letter font for another, and a dropped blackboard
     font."""
-    mathml = _katex().mathml(_unitex(tex), display)
+    mathml = _katex().mathml(_unitex(_spaced_columns(tex)), display)
     return None if mathml is None else _from_mathml(mathml, roles)
 
 
@@ -206,6 +206,45 @@ symbols.cache_clear, symbols.cache_info = _symbols.cache_clear, _symbols.cache_i
 # Unicode math written as plain text: root and operator signs, and runs of raised or lowered characters.
 _UNI_MATH = re.compile(r"[√∛∜∑∏∫]|[\u2070-\u209f\u00b2\u00b3\u00b9]")
 _ROOT = re.compile(r"(?P<sign>[√∛∜])\s*(?:\((?P<group>[^()]*)\)|(?P<run>[^\W_]+(?:\.\d+)?))")
+
+
+_ARRAY_SPEC = re.compile(r"\\begin\s*\{(?:array|tabular|subarray)\*?\}(?:\s*\[[a-z]\])?\s*\{")
+_SPACING = re.compile(
+    r"(?:\s|\\(?:quad|qquad|enspace|thinspace|negthinspace|medspace|thickspace|,|;|:|!| )(?![A-Za-z])"
+    r"|\\hspace\*?\s*\{[^{}]*\}|\\kern\s*-?[\d.]+\s*(?:em|ex|pt|mu|px|cm|mm|in|bp|pc|dd|cc|sp)|~)*")
+
+
+def _spaced_columns(tex: str) -> str:
+    r"""`tex` without the inter-column inserts of an array's column spec that only space (`@{\qquad}`,
+    `!{\hspace{1em}}`, `@{}`): KaTeX does not know them and refuses the whole span, and a spacing insert draws
+    nothing. An insert with any other content stays (and the span stays unread, as before)."""
+    if "@" not in tex and "!" not in tex: return tex
+    out, i = [], 0
+    for m in _ARRAY_SPEC.finditer(tex):
+        if m.start() < i: continue
+        depth, j = 1, m.end()
+        while j < len(tex) and depth:
+            depth += {"{": 1, "}": -1}.get(tex[j], 0) if tex[j - 1] != "\\" else 0
+            j += 1
+        spec = tex[m.end():j - 1]
+        kept, k = [], 0
+        while k < len(spec):
+            if spec[k] in "@!" and spec[k + 1:k + 2] == "{":
+                depth, e = 1, k + 2
+                while e < len(spec) and depth:
+                    depth += {"{": 1, "}": -1}.get(spec[e], 0) if spec[e - 1] != "\\" else 0
+                    e += 1
+                if depth == 0 and _SPACING.fullmatch(spec[k + 2:e - 1]):
+                    k = e
+                    continue
+                kept.append(spec[k:e])
+                k = e
+            else:
+                kept.append(spec[k])
+                k += 1
+        out.append(tex[i:m.end()] + "".join(kept) + ("}" if depth == 0 else ""))
+        i = j
+    return "".join(out) + tex[i:]
 
 
 def _unitex(tex: str) -> str:

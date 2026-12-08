@@ -44,6 +44,8 @@ TABLES = [
         repeat_number("repn-same-line", "I", "two copies on one line", "1,240", 2, "<p>1,240 1,240</p>"),
         repeat_number("repn-footnote-mark", "I", "a footnote mark is not a copy", "2", 1, "<p>Revenue<sup>2</sup> was 2</p>"),
         repeat_number("repn-footnote-between-groups", "P", "a footnote mark between the groups of a number written with spaces is not dropped: the two groups are two numbers, as `present` reads them", "12 500", 1, "<p>12<sup>2</sup> 500</p>"),
+        repeat_number("repn-code-brackets", "I", "a bracketed number list in code is a value, not a citation", "832", 1, "<pre>torch.Size([1, 832, 3, 3])</pre>"),
+        repeat_number("repn-prose-brackets", "P", "the same list in prose is a citation and holds no copy", "832", 1, "<p>torch.Size([1, 832, 3, 3])</p>"),
         repeat_number("repn-list-numbers", "I", "a list's numbers are not copies", "2", 1, "<ol><li>a</li><li>b 2</li></ol>"),
         repeat_number("repn-cells-glue", "P", "a space-grouped number in two cells", "12 500", 1, "<table><tr><td>12</td><td>500</td></tr></table>"),
         repeat_number("repn-group-continued", "B", "three digits after another number on the line: `present` finds them, so repeat counts them", "500", 1, "Total 12 500"),

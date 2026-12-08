@@ -119,3 +119,7 @@ def _rules(rules: Iterable[str] | None) -> frozenset[str]:
     if unknown := rules - set(RULES) - markers:
         raise KeyError(f"unknown rule {sorted(unknown)}; known: {RULES}")
     return rules
+
+
+# markup of text in a `<pre>` block; with "code" (`<code>`, `<tt>`) it says no footnote marker is read
+CODE_TEXT = "preformatted"

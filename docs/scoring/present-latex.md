@@ -55,6 +55,10 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - Two indices stacked in a script read as one stack, however written: `{k \atop 1}`, `\substack{k\\1}` and
   `\genfrac{}{}{0pt}{}{k}{1}` match (case tex-stack). Their order and content stay: `\substack{k\\1}` is not
   `\substack{1\\k}`, nor `k_1` (case tex-stack-flat). Stacks of three or more rows are read as written.
+- In an array's column spec, an `@{…}` or `!{…}` insert that only spaces (`\quad`, `\qquad`, `\,`, `\;`, `\:`, `\!`,
+  `\hspace{…}`, `\kern…`, or nothing) reads as absent, so `\begin{array}{l@{\qquad}rcl}` reads as `{lrcl}`
+  (case tex-array-insert). An insert with any other content (`@{:}`) is not read, and the span with it is no math,
+  as before.
 - Unicode prime marks ′, ″ and ‴ match one, two and three LaTeX primes. A raw `%` in math reads as `\%`
   when that renders; otherwise the original TeX is tried.
 - ϱ/ρ and ϰ/κ match; ϖ (`\varpi`) is drawn differently from π and stays distinct. ∬ and ∭ match two and three consecutive ∫ symbols.
@@ -120,6 +124,7 @@ What the test ignores:
 | I | primes with a subscript, braced or not | `{p''}_n` | `$p''_n$` | pass | `tex-prime-script-sub` |
 | I | `\prime` inside the exponent for a prime | `{p'}^2` | `$p^{\prime 2}$` | pass | `tex-prime-command` |
 | I | `\substack` for `\atop` in an index | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{\substack{k\\1}\cdot\substack{k\\2}}$` | pass | `tex-stack` |
+| I | a spacing insert in an array's column spec | `a=b` | `\begin{array}{r@{\qquad}l}a&=b\end{array}` | pass | `tex-array-insert` |
 | I | a raw percent sign in one-line math | `5\%+3` | `$5%+3$` | pass | `tex-percent` |
 | I | a rho variant | `x=\rho` | `$x=\varrho$` | pass | `tex-greek-variant` |
 | I | two integrals for a double integral | `\iint f` | `$\int\!\int f$` | pass | `tex-multiple-integrals` |

@@ -10,7 +10,7 @@ import unicodedata
 
 from ... import work
 from ...math import mathread
-from .records import BREAK, MARK, Block, Document, MATH, QTY, SPACE, SYM, Token
+from .records import BREAK, CODE_TEXT, MARK, Block, Document, MATH, QTY, SPACE, SYM, Token
 from .charscripts import _is_digit
 from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _UNIT_CHARACTERS
 from .wraps import _join_wraps  # noqa: F401
@@ -50,7 +50,11 @@ _MATH_FILL = "\ufdd3"
 _MATH_FOLD = _Tag("folded math span")
 
 
-_TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG, _MATH_FOLD})
+# a segment written in a `<pre>` block: text in code (this or a `<code>`) holds no footnote marker
+_CODE_TEXT = CODE_TEXT
+
+
+_TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG, _MATH_FOLD, _CODE_TEXT})
 
 
 _SCAN_CHARACTERS = (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)

@@ -37,7 +37,7 @@ each end a line, so a space-grouped number is never counted across two cells), *
 (`present` reads them), and without the digits a footnote mark (`<sup>2</sup>`, `[2]`) or the numbers a browser
 draws for an ordered list would add (but a footnote mark between the groups of a number written with spaces is
 kept, so `12 500` is no copy in `12<sup>2</sup> 500`, which `present` reads as two numbers too: case
-repn-footnote-between-groups). A gold of plain or space-grouped digits is a copy after or before another
+repn-footnote-between-groups). Only prose has such marks: a bracketed number list in a `<pre>` or `<code>` is a value of the code, so `torch.Size([1, 832, 3, 3])` holds one copy of `832` (case repn-code-brackets), while the same list in a paragraph is a citation and holds none. A gold of plain or space-grouped digits is a copy after or before another
 number on its line (`500` in `12 500`, `12` in `12 500`: a space between digit runs is two Quantities, and
 `present` finds either; cases repn-group-continued, repn-group-before), but not across a block break. Each
 match counts once and matches never overlap; the hyphen reading below does not apply to it. `1,240` and `1240`
@@ -93,6 +93,8 @@ is always one `present` finds, and so is the number part of a quantity with a cu
 | I | two copies on one line | `1,240` ×2 | `<p>1,240 1,240</p>` | pass | `repn-same-line` |
 | I | a footnote mark is not a copy | `2` ×1 | `<p>Revenue<sup>2</sup> was 2</p>` | pass | `repn-footnote-mark` |
 | P | a footnote mark between the groups of a number written with spaces is not dropped: the two groups are two numbers, as `present` reads them | `12 500` ×1 | `<p>12<sup>2</sup> 500</p>` | fail | `repn-footnote-between-groups` |
+| I | a bracketed number list in code is a value, not a citation | `832` ×1 | `<pre>torch.Size([1, 832, 3, 3])</pre>` | pass | `repn-code-brackets` |
+| P | the same list in prose is a citation and holds no copy | `832` ×1 | `<p>torch.Size([1, 832, 3, 3])</p>` | fail | `repn-prose-brackets` |
 | I | a list's numbers are not copies | `2` ×1 | `<ol><li>a</li><li>b 2</li></ol>` | pass | `repn-list-numbers` |
 | P | a space-grouped number in two cells | `12 500` ×1 | `<table><tr><td>12</td><td>500</td></tr></table>` | fail | `repn-cells-glue` |
 | B | three digits after another number on the line: `present` finds them, so repeat counts them | `500` ×1 | `Total 12 500` | pass | `repn-group-continued` |
@@ -138,7 +140,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:repeat-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra`, `rep-longer-word` (+23 more) |
+| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra`, `rep-longer-word` (+24 more) |
 <!-- /why -->
 
 ## See also

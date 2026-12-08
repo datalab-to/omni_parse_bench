@@ -523,3 +523,22 @@ def test_stacked_indices_read_alike(left, right):
 def test_stacked_indices_keep_other_differences(left, right):
     assert equations.symbols(left) != equations.symbols(right)
     assert not equations.appears(left, f"${right}$")[0]
+
+
+@pytest.mark.parametrize("insert", [r"@{\qquad\qquad}", r"@{\quad}", r"@{\,}", r"@{\;}", r"@{\:}", r"@{\!}",
+                                    r"@{\hspace{1em}}", r"@{\hspace*{2pt}}", r"@{\kern 3pt}", r"@{}",
+                                    r"!{\quad}", r"@{\,\,}"])
+def test_a_spacing_insert_in_an_array_spec_reads_as_absent(insert):
+    plain = r"\begin{array}{lrcl} a & b & = & c \\ d & e & = & f \end{array}"
+    spaced = plain.replace("{lrcl}", "{l" + insert + "rcl}")
+    assert equations.symbols(spaced) == equations.symbols(plain) is not None
+    assert equations.appears(plain, f"$${spaced}$$")[0]
+    assert equations.appears(spaced, f"$${plain}$$")[0]
+
+
+@pytest.mark.parametrize("insert", [":", r"\text{ }", r"\alpha", "x"])
+def test_another_insert_in_an_array_spec_keeps_its_behaviour(insert):
+    plain = r"\begin{array}{lrcl} a & b & = & c \end{array}"
+    spaced = plain.replace("{lrcl}", "{l@{" + insert + "}rcl}")
+    assert equations.symbols(spaced) is None
+    assert not equations.appears(plain, f"$${spaced}$$")[0]
