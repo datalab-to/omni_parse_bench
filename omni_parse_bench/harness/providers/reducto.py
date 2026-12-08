@@ -37,7 +37,8 @@ class Reducto(Parser):
     - `html`: the page content, tables as html, each figure description r-1 writes as an image's alt text
       (`described`), as for every vendor;
     - `blocks`: its typed blocks (`LABELS`), boxes already fractions of the page; and
-    - cost: stated in Reducto credits (`usage.credits`), and in dollars only when `usd_per_credit` is set.
+    - cost: r-1's parsed pages at `usd_per_page`; legacy's credits (`usage.credits`), in dollars when
+      `usd_per_credit` is set.
 
     Auth: REDUCTO_API_KEY.
 
@@ -63,6 +64,11 @@ class Reducto(Parser):
                           "default: Reducto's list prices (docs.reducto.ai/reference/credit-usage; r-1 is "
                           "$10 per 1,000 pages) are in dollars per page, and its docs give no credit rate "
                           "for r-1. Set a contract rate with --set system.reducto.usd_per_credit=..."})
+    usd_per_page: float = dataclasses.field(
+        default=0.01,
+        metadata={"help": "r-1's list price per page (docs.reducto.ai/reference/credit-usage, $10 per 1,000 "
+                          "pages); r-1 states no credits, so its cost is usage.usage_breakdown.parse_pages "
+                          "times this. Set a contract rate with --set system.reducto.usd_per_page=..."})
     base_url: str = DEFAULT_BASE_URL
     poll_interval: float = 3.0
 
@@ -192,8 +198,14 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
 
 
 def _cost(job: dict, config: Reducto) -> contract.Cost:
-    """The credits the job states, in dollars too when `usd_per_credit` is set."""
-    credits = ((job.get("result") or {}).get("usage") or {}).get("credits")
+    """The credits the job states, in dollars too when `usd_per_credit` is set. An r-1 job states no
+    credits, only the pages it parsed (`usage_breakdown.parse_pages`), which cost `usd_per_page` each."""
+    usage = (job.get("result") or {}).get("usage") or {}
+    credits = usage.get("credits")
+    if credits is None and config.model == "r-1":
+        pages = (usage.get("usage_breakdown") or {}).get("parse_pages")
+        return contract.Cost.at_rate(pages, config.usd_per_page,
+                                     "usage.usage_breakdown.parse_pages x usd_per_page")
     if config.usd_per_credit is None:
         return contract.Cost.in_credits(credits, "usage.credits")
     return contract.Cost.in_credits(credits, "usage.credits x usd_per_credit", config.usd_per_credit)

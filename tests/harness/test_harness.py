@@ -748,6 +748,15 @@ def test_llamaparse_reports_a_failed_job_as_a_failure_with_its_cost(tmp_path, mo
         llamaparse.call(pdf, llamaparse.requests(frozenset({"html"}), config)[0], timeout=60, config=config)
 
 
+def test_reducto_costs_r1_pages_at_its_list_price():
+    job = {"result": {"usage": {"num_pages": 1, "credits": None,
+                                "usage_breakdown": {"parse_model": "R-1", "parse_pages": 1}}}}
+    cost = reducto._cost(job, reducto.Reducto())
+    assert (cost.credits, cost.usd) == (None, 0.01)
+    assert reducto._cost(job, reducto.Reducto(usd_per_page=0.004)).usd == 0.004
+    assert reducto._cost({"result": {"usage": {"credits": None}}}, reducto.Reducto()).usd is None
+
+
 def test_reducto_records_dollars_only_at_a_set_rate():
     job = {"result": {"usage": {"credits": 2}}}
     plain = reducto._cost(job, reducto.Reducto())
