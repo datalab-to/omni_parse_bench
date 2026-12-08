@@ -82,13 +82,13 @@ def real_verbatim(t):
                  note="every real present test, and a verbatim test over each real text with eight words or more, also passes a page with spans before and after its answer")
 def test_every_real_test_ignores_math_spans_around_its_answer():
     """Every real present test passes on its answer page with a digit-only span and a formula written before it
-    in the same paragraph and after it (set apart by a word; none after an answer that ends in a hyphen, which says the line ends there), whenever it passed on the answer page; so does a verbatim test over the
+    in the same paragraph and after it (set apart by a word; none after an answer that ends in a hyphen, which says the line ends there), whenever it passed on the answer page (a blank form field's label, which must stand alone on its line, is left out); so does a verbatim test over the
     start, the middle and the end of every real text with at least eight words. [M360]
     Why it matters for a score: as above, over the dataset's own strings."""
     head, tail = f"{UNPAIRED[0]} pad {PAIRED[0]} {UNPAIRED[1]} pad", f"pad {UNPAIRED[2]} {PAIRED[1]}"
     bad = []
     for t in TEXT:
-        if t.params.absent:
+        if t.params.absent or t.params.blank_after:  # a blank field's label stands alone on its line
             continue
         page = answer_page(t.params)
         if not page.startswith("<p>") or not page.endswith("</p>") or "<math" in page:
