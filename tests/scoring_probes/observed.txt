@@ -437,6 +437,10 @@ tex-angle-fence	pass
 tex-letterlike	pass
 tex-math-bold	pass
 tex-primes	pass
+tex-prime-script	pass
+tex-prime-script-sub	pass
+tex-prime-command	pass
+tex-stack	pass
 tex-percent	pass
 tex-greek-variant	pass
 tex-multiple-integrals	pass
@@ -486,6 +490,9 @@ tex-split-cells	pass
 tex-case	fail	equation not found (4 symbols; the output's math has 4)
 tex-too-deep	fail	no math in the output
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
+tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
+tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)
+tex-stack-flat	fail	equation not found (14 symbols; the output's math has 12)
 tex-single-bracket	fail	equation not found (7 symbols; the output's math has 5)
 tex-blackboard	fail	equation not found (1 symbols; the output's math has 1)
 tex-top-logic	fail	equation not found (3 symbols; the output's math has 3)

@@ -354,15 +354,25 @@ def _walk(e: ET.Element) -> list[str]:
             base, accent = _walk(kids[0]), _walk(kids[1])
             return ["accent(", *_accent(base, accent), ")(", *base, ")"]
         sup = _superscript(kids[1])
-        return [*(_operator_base(kids) if sup else _walk(kids[0])), *(["^(", *sup, ")"] if sup else [])]
+        primes, sup = _split_primes(sup) if tag == "msup" else ([], sup)
+        return [*(_operator_base(kids) if sup or primes else _walk(kids[0])),
+                *(["^(", *primes, ")"] if primes else []), *(["^(", *sup, ")"] if sup else [])]
     if tag in ("msubsup", "munderover"):
         sub, sup = _walk(kids[1]), _superscript(kids[2])
-        return [*(_operator_base(kids) if sub or sup else _walk(kids[0])),
+        primes, sup = _split_primes(sup) if tag == "msubsup" else ([], sup)
+        return [*(_operator_base(kids) if sub or sup or primes else _walk(kids[0])),
+                *(["^(", *primes, ")"] if primes else []),
                 *(["_(", *sub, ")"] if sub else []), *(["^(", *sup, ")"] if sup else [])]
     if tag == "msqrt":
         return ["sqrt(", *[s for k in kids for s in _walk(k)], ")"]
     if tag == "mroot":
         return ["root(", *_walk(kids[1]), ")(", *_walk(kids[0]), ")"]
+    if (tag == "mtable" and e.get("rowspacing") == "0.1em" and len(kids) == 2
+            and all(len(r) == 1 for r in kids)):
+        # Note: `\\substack{a\\b}` of two rows is `{a \\atop b}` and `\\genfrac{}{}{0pt}{}{a}{b}`: all three
+        # draw the same stack, and read as one.
+        top, bottom = ([s for cell in row for s in _walk(cell)] for row in kids)
+        return ["binom(", *top, ",", *bottom, ")"]
     if tag == "mtable":
         # Note: rows are kept, and a row's cells joined: where `&` splits a row is alignment.
         out = []
@@ -393,6 +403,16 @@ def _atom(xs: list[str]) -> list[str]:
 def _superscript(e: ET.Element) -> list[str]:
     """Transpose marks in a superscript, preserving kept fonts and indexed symbols."""
     return _transpose(_walk(e))
+
+
+def _split_primes(sup: list[str]) -> tuple[list[str], list[str]]:
+    """A superscript's leading primes and the rest. TeX merges a prime with the exponent after it (`x'^2` is
+    the superscript `'2`), while `{x'}^2` raises a primed base. The primes read as a superscript of their own,
+    before the subscript and the exponent, so `{x'}^n`, `x'^n` and `x^{\\prime n}` compare alike, and with a
+    subscript too (`{x'}_n`, `x'_n`)."""
+    n = 0
+    while n < len(sup) and sup[n] == "'": n += 1
+    return sup[:n], sup[n:]
 
 
 def _operator_base(kids: list[ET.Element]) -> list[str]:

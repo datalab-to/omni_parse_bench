@@ -11,6 +11,17 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-08
+
+### Score impact
+
+- Up on equations with a primed symbol before an exponent or subscript, and on equations with stacked indices. A latex `present` test whose gold braces the primed base (`{p'}^2`) failed an output that writes it unbraced (`p'^2`), and the reverse, because TeX reads the unbraced form as one superscript (`'2`) and the braced form as two levels; both mean (p')². They now read alike. In the release-cut dataset 57 of 3,782 latex tests write a prime next to `^` or `_` (9 with a braced primed base, 44 with an unbraced one). In a regrade of saved predictions from 8 systems on the pages of 6 of those tests, 38 verdicts changed from fail to pass and none from pass to fail. Stacked indices: 6 latex tests write `\substack`, `\atop` or `\genfrac`; in the same kind of regrade, 1 of 16 cached verdicts (2 tests) changed from fail to pass and none the other way. Every other test type, and every latex test with neither a prime beside a script nor a stack, is unchanged. The published leaderboard was not regraded.
+
+### Fixed
+
+- A prime or several primes followed by a superscript or subscript read the same whether the primed base is braced or not: `{x'}^n`, `x'^n` and `x^{\prime n}` match, as do `{x''}^n` and `x''^n`, `{x'}_n` and `x'_n`, and `{x'}_i^2` and `x'^2_i`. The primes read as a superscript of their own, before the subscript and the exponent. `x^\prime` and `x^{\prime}` equal `x'`. The rule is narrow: `{x^a}^b` and `x^{ab}` stay different, and so do another exponent or another number of primes. See docs/scoring/present-latex.md. Relations M362 and M363 state it, in fixture and dataset mode.
+- Two indices stacked in a script read as one stack, however written: `{k \atop 1}`, `\substack{k\\1}` and `\genfrac{}{}{0pt}{}{k}{1}` match (`\substack` of two rows used to read as two rows of a table). Their content and order stay: `k_1` and `\substack{1\\k}` differ from `\substack{k\\1}`. See docs/scoring/present-latex.md. Relations M364 and M365 state it.
+
 ## [1.11.0] - 2026-12-08
 
 ### Score impact
