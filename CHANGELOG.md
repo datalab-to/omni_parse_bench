@@ -11,6 +11,10 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Fixed
+
+- Extend now asks for figure descriptions (`figures`, on by default), so figure captions reach the html output as image alt text. It can pin its engine version (`engine_version`), and it reads `watermark` blocks as page furniture instead of dropping the page's blocks output.
+
 ## [1.10.9] - 2026-12-07
 
 ### Score impact

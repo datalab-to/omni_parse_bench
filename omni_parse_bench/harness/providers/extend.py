@@ -23,7 +23,8 @@ MEDIA = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", "
 # Note: Extend's documented block types. table_head and table_cell come only with cellBlocksEnabled.
 LABELS = {
     "text": "text", "heading": "heading", "section_heading": "heading", "header": "page_furniture",
-    "footer": "page_furniture", "page_number": "page_furniture", "formula": "equation", "legend": "caption",
+    "footer": "page_furniture", "watermark": "page_furniture", "page_number": "page_furniture",
+    "formula": "equation", "legend": "caption",
     "table": "table", "table_head": "table", "table_cell": "table",
     "key_value": "form", "figure": "figure", "barcode": "figure",
 }
@@ -37,8 +38,8 @@ OUTAGES = frozenset({"INTERNAL_ERROR", "OCR_ERROR"})
 
 @dataclasses.dataclass(frozen=True)
 class Extend(Parser):
-    """Extend, one call for html and blocks, its agentic passes on (text and tables) and an image page
-    converted to PDF at high quality.
+    """Extend, one call for html and blocks, its agentic passes (text and tables), formulas and figure
+    descriptions on, and an image page converted to PDF at high quality.
 
     - `html`: the page content, each generated `<caption>` inside a `<figure>` as an image's alt text
       (`described`), and its own tags (`<page_number>`) unwrapped to their text;
@@ -56,8 +57,14 @@ class Extend(Parser):
         default="parse_performance",
         metadata={"choices": ["parse_performance", "parse_light", "parse_auto"],
                   "help": "parse_performance is Extend's most accurate engine"})
+    engine_version: str = dataclasses.field(
+        default="", metadata={"help": "pin Extend's engine version (config.engineVersion); "
+                                      "empty uses Extend's latest"})
     formulas: bool = dataclasses.field(
         default=True, metadata={"help": "formula detection and parsing (blockOptions.formulas.enabled)"})
+    figures: bool = dataclasses.field(
+        default=True, metadata={"help": "figure classification and descriptions "
+                                        "(blockOptions.figures.enabled)"})
     agentic_text: bool = dataclasses.field(
         default=True, metadata={"help": "a vision model corrects low-confidence OCR and handwriting "
                                         "(blockOptions.text.agentic.enabled)"})
@@ -91,10 +98,12 @@ def requests(wants: frozenset[str], config: Extend) -> list[contract.Request]:
     """One call for every output."""
     blocks = {"text": {"agentic": {"enabled": config.agentic_text}},
               "tables": {"targetFormat": "html", "agentic": {"enabled": config.agentic_tables}},
-              "formulas": {"enabled": config.formulas}}
+              "formulas": {"enabled": config.formulas},
+              "figures": {"enabled": config.figures}}
     sent = {"config": {"target": "markdown", "chunkingStrategy": {"type": "page"}, "engine": config.engine,
                        "blockOptions": blocks,
                        "advancedOptions": {"imageConversionQuality": config.image_quality}}}
+    if config.engine_version: sent["config"]["engineVersion"] = config.engine_version
     return [contract.Request(wants & SUPPORTS, sent)]
 
 

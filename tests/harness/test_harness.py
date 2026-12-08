@@ -418,6 +418,28 @@ def test_an_extend_block_with_a_null_side_costs_only_that_block():
     assert [b["text"] for b in extend.layout_blocks(blocks)] == ["a"]
 
 
+def test_extend_asks_for_figure_descriptions_unless_turned_off():
+    wants = frozenset({"html"})
+    sent = extend.requests(wants, extend.Extend())[0].sent["config"]
+    assert sent["blockOptions"]["figures"] == {"enabled": True}
+    sent = extend.requests(wants, extend.Extend(figures=False))[0].sent["config"]
+    assert sent["blockOptions"]["figures"] == {"enabled": False}
+
+
+def test_extend_pins_its_engine_version_only_when_set():
+    wants = frozenset({"html"})
+    assert "engineVersion" not in extend.requests(wants, extend.Extend())[0].sent["config"]
+    pinned = extend.requests(wants, extend.Extend(engine_version="1.2.0"))[0].sent["config"]
+    assert pinned["engineVersion"] == "1.2.0"
+
+
+def test_an_extend_watermark_block_is_page_furniture():
+    page = {"number": 1, "width": 100, "height": 100}
+    blocks = [{"type": "watermark", "content": "DRAFT", "metadata": {"page": page},
+               "boundingBox": {"left": 0, "top": 0, "right": 10, "bottom": 10}}]
+    assert [b["label"] for b in extend.layout_blocks(blocks)] == ["page_furniture"]
+
+
 def test_a_llamaparse_item_nested_in_another_gives_its_own_box():
     child = {"type": "text", "md": "Mix well", "bbox": [{"x": 10, "y": 60, "w": 30, "h": 5}]}
     page = {"page_width": 100, "page_height": 100,
