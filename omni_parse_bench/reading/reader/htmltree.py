@@ -300,6 +300,8 @@ def _traverse(
             event == "start" and strike_free and "s" in markup[-1] and not kept_depth
             and tag in ("img", "input", "math", "checked", "unchecked")
         ):
+            # a box, image or formula inside a dropped struck run draws nothing; its end event still pops
+            markup.append(markup[-1])
             continue
         if event == "start":
             m = _MARKUP.get(tag)

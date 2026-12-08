@@ -68,3 +68,48 @@ def test_every_real_text_test_ignores_struck_words_around_its_answer():
         if passes(t.params, page) and not passes(t.params, marked):
             bad.append(t.id)
     assert not bad, f"{len(bad)} tests fail with struck words around the answer: {bad[:6]}"
+
+
+DRAWN = ['<input type="checkbox"/>', '<input type="checkbox" checked/>', '<img alt="mark">', "<checked></checked>",
+         "<unchecked></unchecked>", '<math><mi>x</mi></math>']
+
+
+@relation(HOLDS, domain="2-6 words, a struck run of one word and a box, image or formula at any place, 3 spellings, "
+          "as a paragraph and a cell", pool=None)
+@given(WORDS, st.sampled_from(["extra", "40", "Ann", "x9"]), st.integers(0, 6), st.sampled_from(STRIKES),
+       st.sampled_from(DRAWN), st.booleans())
+def test_a_box_image_or_formula_inside_struck_text_is_dropped_with_it(words, junk, at, tag, drawn, first):
+    """A struck run within the cap (M313) that holds a checkbox, an input, an image or a formula is read like
+    any struck run: a present test of the text around it passes whenever it passed without the run, and an
+    absent test of the struck words fails, as it does for a run without the box (M265); scoring the page
+    never raises. [M349]
+    Why it matters for a score: a crossed-out form entry often holds a box; a page that writes one must be
+    graded, not failed for a scorer error."""
+    text = " ".join(words)
+    at = min(at, len(words))
+    inner = f"{drawn} {junk}" if first else f"{junk} {drawn}"
+    page = struck_at(words, at, inner, tag)
+    for html in (f"<p>{page}</p>", f"<table><tr><td>{page}</td></tr></table>", f"<ul><li>{page}</li></ul>"):
+        assert passes(text_claims.Present(text_claims.Text(text, 0)), html), html
+        assert passes(table_cells.TableCell(text, {}, 0), f"<table><tr><td>{page}</td></tr></table>"), page
+    absent = text_claims.Present(text_claims.Text("zz", 0), absent=True)
+    assert not passes(absent, f"<p>{tag.format(drawn + ' zz')} {text}</p>")  # absent is the negation of present
+
+
+@every_real_test({"M349": "present tests"},
+                 note="every real present test also passes a page that adds struck runs holding a box and an image")
+def test_every_real_present_test_ignores_struck_boxes_around_its_answer():
+    """Every real present test passes on its answer page with struck runs holding a checkbox and an image
+    written before and after it, whenever it passed on the answer page. [M349]
+    Why it matters for a score: as above, over the dataset's own strings."""
+    bad = []
+    for t in TEXT:
+        if not isinstance(t.params, text_claims.Present) or t.params.absent:
+            continue
+        page = answer_page(t.params)
+        if re.search(r"<\s*(?:s|del|strike)\b", page):
+            continue
+        marked = f'<p><del><input type="checkbox"/> zz</del></p>{page}<p><s>qq <img alt="mark"></s></p>'
+        if passes(t.params, page) and not passes(t.params, marked):
+            bad.append(t.id)
+    assert not bad, f"{len(bad)} tests fail with struck boxes around the answer: {bad[:6]}"

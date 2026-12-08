@@ -11,6 +11,16 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.10.11] - 2026-12-08
+
+### Score impact
+
+- Small. A present, order, repeat or table_cell test no longer fails with a scorer error on a page that crosses out a checkbox, an input, an image or a formula (`<s>`, `<strike>` or `<del>` around it); the test is now graded. In a regrade of saved predictions from 37 systems, it affected one system's output only: 10 tests of one forms_filled page, which now pass. No other verdict changes.
+
+### Fixed
+
+- The html reader no longer raises `IndexError: pop from empty list` when struck-through text holds a checkbox, an input, an image or a formula: such an element inside a dropped struck run now opens a markup level, as its end tag closes one. New relation M349 states that a struck run holding one of them is read like any struck run.
+
 ## [1.10.10] - 2026-12-07
 
 ### Score impact
