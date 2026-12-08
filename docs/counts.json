@@ -38,6 +38,7 @@
  "type.min_alt_images": 0,
  "type.no_block_in_cell": 0,
  "type.no_excess_repeats": 0,
+ "type.no_invented_text": 0,
  "type.order": 1189,
  "type.page_near_empty": 0,
  "type.present": 7275,

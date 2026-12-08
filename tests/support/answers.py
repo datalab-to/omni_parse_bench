@@ -11,7 +11,9 @@ from typing import Any
 
 from omni_parse_bench import data
 from omni_parse_bench.scorers import unit_tests as scorer
-from omni_parse_bench.scorers.unit_tests import empty_page, figure, layout_format, no_excess, repeat
+from omni_parse_bench.scorers.unit_tests import (
+    empty_page, figure, layout_format, no_excess, no_invented, repeat,
+)
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
@@ -41,6 +43,7 @@ def answer(t: gold.Test) -> dict[str, Any]:
         case verbatim.Verbatim():
             html = "".join(f"<p>{e(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
         case no_excess.NoExcessRepeats(): html = f"<p>{e(p.content)}</p>"
+        case no_invented.NoInventedText(): html = f"<p>{e(p.content)}</p>"
         case table_cells.TableCell(): html = table(p)
         case layout_format.Format():
             span = e(p.span)

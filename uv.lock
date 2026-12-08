@@ -1078,7 +1078,7 @@ hub = [
 
 [[package]]
 name = "omni-parse-bench"
-version = "1.10.11"
+version = "1.11.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },

@@ -105,6 +105,42 @@
   "ner_unsegmented/all": {
    "error": "ValueError: pg: test 'x': no_excess_repeats's content holds '日', of a script written without spaces between words, which the test cannot count"
   },
+  "nit_diffs/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's content is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'some words', 'max_diffs': 1}"
+  },
+  "nit_extra/all": {
+   "ok": "NoInventedText(content='some words', extra=('a cell', 'Another cell'))"
+  },
+  "nit_extra_diffs/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's extra is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'a cell', 'max_diffs': 1}"
+  },
+  "nit_extra_empty/all": {
+   "ok": "NoInventedText(content='some words', extra=())"
+  },
+  "nit_extra_number/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's extra is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'number': '12'}"
+  },
+  "nit_extra_one/all": {
+   "error": "ValueError: pg: test 'x': extra takes a list of args"
+  },
+  "nit_missing/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text needs args ['content']"
+  },
+  "nit_noletter/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's content has no letter to read"
+  },
+  "nit_ok/all": {
+   "ok": "NoInventedText(content='some words on the page', extra=())"
+  },
+  "nit_place/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's content is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'some words', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}"
+  },
+  "nit_settings/all": {
+   "error": "ValueError: pg: test 'x': no settings expected, got ['a']"
+  },
+  "nit_unspaced/all": {
+   "ok": "NoInventedText(content='日本語のテキスト', extra=())"
+  },
   "one_for_list/all": {
    "error": "ValueError: pg: test 'x': headings takes a list of args"
   },
@@ -424,6 +460,42 @@
   },
   "ner_unsegmented/all": {
    "error": "ValueError: pg: test 'x': no_excess_repeats's content holds '日', of a script written without spaces between words, which the test cannot count"
+  },
+  "nit_diffs/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's content is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'some words', 'max_diffs': 1}"
+  },
+  "nit_extra/all": {
+   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words', 'max_diffs': 0}, 'extra': [{'text': 'a cell', 'max_diffs': 0}, {'text': 'Another cell', 'max_diffs': 0}]}, settings={})"
+  },
+  "nit_extra_diffs/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's extra is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'a cell', 'max_diffs': 1}"
+  },
+  "nit_extra_empty/all": {
+   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words', 'max_diffs': 0}, 'extra': []}, settings={})"
+  },
+  "nit_extra_number/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's extra is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'number': '12'}"
+  },
+  "nit_extra_one/all": {
+   "error": "ValueError: pg: test 'x': extra takes a list of args"
+  },
+  "nit_missing/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text needs args ['content']"
+  },
+  "nit_noletter/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's content has no letter to read"
+  },
+  "nit_ok/all": {
+   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page', 'max_diffs': 0}}, settings={})"
+  },
+  "nit_place/all": {
+   "error": "ValueError: pg: test 'x': no_invented_text's content is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'some words', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}"
+  },
+  "nit_settings/all": {
+   "error": "ValueError: pg: test 'x': no settings expected, got ['a']"
+  },
+  "nit_unspaced/all": {
+   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '日本語のテキスト', 'max_diffs': 0}}, settings={})"
   },
   "one_for_list/all": {
    "error": "ValueError: pg: test 'x': headings takes a list of args"

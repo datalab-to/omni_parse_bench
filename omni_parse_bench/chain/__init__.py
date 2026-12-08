@@ -26,6 +26,7 @@ import collections
 import contextlib
 import contextvars
 import dataclasses
+import difflib
 import functools
 import itertools
 import re
@@ -1284,53 +1285,97 @@ class _Out(tuple):
 
 
 
-def _literal_fold(tokens: list[Token], read) -> list[Token]:
-    """The reading with every math span read as the text view reads it (`fold` of its source); its tokens
-    inside a span carry `math` (their letters are exact). They are placed on the paired reading's offsets: a
-    span's tokens inside the paired `Math` token, what follows it shifted by what the fold took out of the
-    span."""
-    spans = [(t.start, t.end) for t in tokens if t.cls == MATH]
-    runs: list[list[int]] = []  # the literal tokens of each span (consecutive, math)
+def _twins(tokens: list[Token], read) -> list[int]:
+    """For each token of `read`, the index of its twin in the paired reading `tokens` (the same text, in the
+    same order, in the same block), or -1. The readings differ only in how a math span is read (a span never
+    crosses a block), so what they share is aligned. Blanks are left out of the alignment (one inside a span
+    would match the blank of any other place) and each blank takes the twin its neighbour's twin leaves beside
+    it; a line break is aligned, and holds a gap to the one cell or line it lies in."""
+    a = [n for n, t in enumerate(tokens) if t.cls != SPACE]
+    b = [n for n, t in enumerate(read) if t.cls != SPACE]
+    ta, tb = [(tokens[n].text, tokens[n].block) for n in a], [(read[n].text, read[n].block) for n in b]
+    head = 0
+    while head < min(len(a), len(b)) and ta[head] == tb[head]:
+        head += 1
+    tail = 0
+    while tail < min(len(a), len(b)) - head and ta[len(a) - 1 - tail] == tb[len(b) - 1 - tail]:
+        tail += 1
+    twin = [-1] * len(read)
+    for n in range(head):
+        twin[b[n]] = a[n]
+    for n in range(tail):
+        twin[b[len(b) - 1 - n]] = a[len(a) - 1 - n]
+    middle = difflib.SequenceMatcher(None, ta[head : len(a) - tail], tb[head : len(b) - tail], autojunk=False)
+    for i, j, size in middle.get_matching_blocks():
+        for n in range(size):
+            twin[b[head + j + n]] = a[head + i + n]
+    taken = {i for i in twin if i >= 0}
+    for n, t in enumerate(read):  # a blank beside a twin: the blank the paired reading has beside its twin
+        if t.cls != SPACE:
+            continue
+        for near, step in ((n - 1, 1), (n + 1, -1)):
+            if 0 <= near < len(read) and twin[near] >= 0:
+                i = twin[near] + step
+                if 0 <= i < len(tokens) and i not in taken and tokens[i].text == t.text:
+                    twin[n] = i
+                    taken.add(i)
+                    break
+    return twin
+
+
+def _anchored(tokens: list[Token], read) -> list[Token]:
+    """The tokens of `read` carrying offsets in the paired reading's text. A token with a twin in the paired
+    reading takes the twin's offsets; the tokens between two twins (a math span read another way, a span the
+    paired reading did not take as math, the `$` of a literal one) keep their layout from the twin before
+    them, held inside what lies between the two twins in the paired reading, and the last of them ends where
+    it ends. Offsets here are never raw offsets of `read`, whatever the spans of the two readings are."""
+    twin = _twins(tokens, read)
+    nxt = [0] * len(read)  # where the next twin starts in the paired text
+    end_of_text = tokens[-1].end if tokens else 0
+    hi = end_of_text
+    for n in range(len(read) - 1, -1, -1):
+        if twin[n] >= 0:
+            hi = tokens[twin[n]].start
+        nxt[n] = hi
+    out = []
+    lo, read_lo = 0, 0  # the end of the last twin, in the paired text and in `read`
     for n, t in enumerate(read):
-        # a blank the span kept between two of its tokens belongs to it
-        if t.math or (
-            t.cls == SPACE and 0 < n < len(read) - 1 and read[n - 1].math and read[n + 1].math
-            and read[n - 1].start != read[n + 1].start
-        ):
-            if runs and runs[-1][-1] == n - 1:
-                runs[-1].append(n)
-            else:
-                runs.append([n])
-    if len(runs) != len(spans):
-        return list(read)
-    out = list(read)
-    shift = 0
-    inside: dict[int, int] = {}
-    for i, r in enumerate(runs):
-        for n in r:
-            inside[n] = i
-    for n, t in enumerate(read):
-        if n in inside:
-            r, (lo, hi) = runs[inside[n]], spans[inside[n]]
-            base = lo - read[r[0]].start
-            out[n] = dataclasses.replace(t, start=t.start + base, end=hi if n == r[-1] else t.end + base)
-            if n == r[-1]:
-                shift = hi - t.end
+        if twin[n] >= 0:
+            p = tokens[twin[n]]
+            out.append(dataclasses.replace(t, start=p.start, end=p.end))
+            lo, read_lo = p.end, t.end
+            continue
+        top = nxt[n]
+        start, end = lo + t.start - read_lo, lo + t.end - read_lo
+        if top > lo:
+            start = max(lo, min(start, top - 1))
+            end = max(start + 1, min(end, top))
+            if n + 1 == len(read) or twin[n + 1] >= 0:
+                end = top  # the last of them ends where the next twin starts
         else:
-            out[n] = dataclasses.replace(t, start=t.start + shift, end=t.end + shift)
+            start, end = lo, lo + 1
+        out.append(dataclasses.replace(t, start=start, end=end))
     return out
 
 
+def _literal_fold(tokens: list[Token], read) -> list[Token]:
+    """The reading with every math span read as the text view reads it (`fold` of its source); its tokens
+    inside a span carry `math` (their letters are exact). They are placed on the paired reading's offsets
+    (`_anchored`): a span's tokens inside the paired `Math` token, and what follows it where the paired
+    reading has it, whether the spans of the two readings pair up or not."""
+    return _anchored(tokens, read)
+
+
 def _literal(tokens: list[Token], read) -> list[Token]:
-    """The reading with every `$` literal; its tokens inside a paired span carry `math` (their letters are
-    exact)."""
+    """The reading with every `$` literal, placed on the paired reading's offsets (`_anchored`); its tokens
+    inside a paired span carry `math` (their letters are exact)."""
     spans = sorted((t.start, t.end) for t in tokens if t.cls == MATH)
     starts = [a for a, _ in spans]
     ends: list[int] = []
     for _, end in spans:
         ends.append(max(ends[-1], end) if ends else end)
     out = []
-    for t in read:
+    for t in _anchored(tokens, read):
         i = bisect.bisect_right(starts, t.start) - 1
         out.append(dataclasses.replace(t, math=True) if i >= 0 and t.start < ends[i] else t)
     return out
