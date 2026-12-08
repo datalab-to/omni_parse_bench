@@ -45,7 +45,7 @@ class Extend(Parser):
       (`described`), and its own tags (`<page_number>`) unwrapped to their text;
     - `blocks`: its typed blocks (`LABELS`), boxes in the page's pixels, turned back from the upright frame;
     - a run that fails with an outage code (`OUTAGES`) is retried as a 5xx is; and
-    - cost: stated in Extend credits (`usage.credits`).
+    - cost: stated in Extend credits (`usage.credits`), and in dollars at `usd_per_credit`.
 
     Auth: EXTEND_API_KEY, and EXTEND_WORKSPACE_ID when the key spans several workspaces.
 
@@ -76,6 +76,12 @@ class Extend(Parser):
                                   "help": "quality of an image's conversion to PDF "
                                           "(advancedOptions.imageConversionQuality)"})
     api_version: str = API_VERSION
+    usd_per_credit: float = dataclasses.field(
+        default=0.01,
+        metadata={"help": "Extend's list price per credit on pay as you go ($0.01; "
+                          "docs.extend.ai/2026-02-09/product/general/how-credits-work); the dollars recorded "
+                          "are usage.credits times this. A list price: set a contract rate with "
+                          "--set system.extend.usd_per_credit=..."})
     base_url: str = DEFAULT_BASE_URL
     poll_interval: float = 3.0
 
@@ -194,7 +200,7 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                     run = contract.json_object(r)
                 if str(run.get("status", "")).upper() in TERMINAL: break
                 time.sleep(min(config.poll_interval, deadline.remaining()))
-            cost = contract.Cost.in_credits((run.get("usage") or {}).get("credits"), "usage.credits")
+            cost = _cost(run, config)
             if (status := str(run.get("status", "")).upper()) not in SUCCEEDED:
                 # Note: status 200, so neither `predict` nor --retry-failed asks again: the vendor answered,
                 # unless the reason is an outage of Extend's, which a 500 retries.
@@ -203,6 +209,12 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                 raise errors.SystemFailed(f"parse run {status}: {why}", status=500 if outage else 200,
                                          body=run, cost=cost)
     return contract.Call(run, cost=cost, job_id=run_id)
+
+
+def _cost(run: dict, config: Extend) -> contract.Cost:
+    """The credits the run states, and those credits at `usd_per_credit` in dollars."""
+    return contract.Cost.in_credits((run.get("usage") or {}).get("credits"), "usage.credits x usd_per_credit",
+                                    config.usd_per_credit)
 
 
 def parse(raw: dict, request: contract.Request, config: Extend | None = None) -> tuple[dict, dict]:

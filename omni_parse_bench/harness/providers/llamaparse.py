@@ -42,7 +42,7 @@ class LlamaParse(Parser):
       as header and footer;
     - `blocks`: every item's boxes at every level of the item tree, each labeled by `BOX_LABELS`, or by its
       item's type in `ITEM_LABELS`; and
-    - cost: stated in LlamaParse credits (`job.usage.credits`).
+    - cost: stated in LlamaParse credits (`job.usage.credits`), and in dollars at `usd_per_credit`.
 
     Auth: LLAMA_CLOUD_API_KEY.
 
@@ -55,6 +55,12 @@ class LlamaParse(Parser):
         metadata={"choices": ["fast", "cost_effective", "agentic", "agentic_plus"],
                   "help": "agentic_plus is LlamaParse's most accurate tier"})
     version: str = dataclasses.field(default="latest", metadata={"help": "the tier's dated version"})
+    usd_per_credit: float = dataclasses.field(
+        default=0.0015,
+        metadata={"help": "LlamaParse's list price per credit on pay as you go ($1.50 per 1,000 credits; "
+                          "developers.llamaindex.ai/python/cloud/general/pricing); the dollars recorded are "
+                          "job.usage.credits times this. A list price (Pro is $1.25 per 1,000); a contract "
+                          "rate can be set with --set system.llamaparse.usd_per_credit=..."})
     base_url: str = DEFAULT_BASE_URL
     poll_interval: float = 3.0
 
@@ -169,14 +175,14 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
         body = contract.json_object(r)
     # Note: the last poll's job is kept beside the result: usage can be set on one and null on the other.
     body["poll_job"] = job
-    return contract.Call(body, cost=_cost(body, job), job_id=job_id)
+    return contract.Call(body, cost=_cost(body, job, config), job_id=job_id)
 
 
-def _cost(body: dict, job: dict) -> contract.Cost:
+def _cost(body: dict, job: dict, config: LlamaParse) -> contract.Cost:
     """The credits the result or the last poll states; usage can be null on one and set on the other."""
     credits = next((c for j in (body.get("job") or {}, job) if (c := (j.get("usage") or {}).get("credits"))
                     is not None), None)
-    return contract.Cost.in_credits(credits, "job.usage.credits")
+    return contract.Cost.in_credits(credits, "job.usage.credits x usd_per_credit", config.usd_per_credit)
 
 
 def parse(raw: dict, request: contract.Request, config: LlamaParse | None = None) -> tuple[dict, dict]:

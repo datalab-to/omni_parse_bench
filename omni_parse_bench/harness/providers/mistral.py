@@ -37,7 +37,8 @@ class Mistral(Parser):
     - `html`: the page's `header`, markdown and `footer` joined, each table put in place of its placeholder
       and image placeholders taken out;
     - `blocks`: its typed paragraph blocks (`LABELS`), boxes in the page's pixels, image regions included; and
-    - cost: unknown, since Mistral states pages processed.
+    - cost: the pages Mistral states (`usage_info.pages_processed`) at its list price
+      per page (`usd_per_page`).
 
     Auth: MISTRAL_API_KEY.
 
@@ -47,6 +48,11 @@ class Mistral(Parser):
 
     # Note: a dated model, not mistral-ocr-latest, so a run records the model it used.
     model: str = dataclasses.field(default="mistral-ocr-4-1", metadata={"help": "Mistral's OCR model"})
+    usd_per_page: float = dataclasses.field(
+        default=0.004,
+        metadata={"help": "Mistral's list price per page for OCR (mistral.ai/pricing, $4 per 1,000 "
+                          "pages); the cost recorded is pages_processed times this. This is a list price; "
+                          "a contract rate can be set with --set system.mistral.usd_per_page=..."})
     base_url: str = DEFAULT_BASE_URL
 
     name: ClassVar[str] = "mistral"
@@ -92,7 +98,13 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
         raise errors.SystemFailed(f"HTTP {r.status_code}: {r.text}", status=r.status_code, body=r.text)
     with adapter.reading("the OCR response"):
         body = contract.json_object(r)
-    return contract.Call(body, cost=contract.Cost())
+    return contract.Call(body, cost=_cost(body, config))
+
+
+def _cost(body: dict, config: Mistral) -> contract.Cost:
+    """The pages the response states, at the list price per page; empty when it states none."""
+    return contract.Cost.at_rate((body.get("usage_info") or {}).get("pages_processed"), config.usd_per_page,
+                                 "usage_info.pages_processed x usd_per_page")
 
 
 def page_markdown(page: dict) -> str:

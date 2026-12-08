@@ -11,6 +11,10 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Added
+
+- The commercial parser adapters (Azure, Extend, LlamaParse, Mistral, Reducto) record a dollar cost per page at the vendor's list price (`usd_per_page`, or `usd_per_credit` for the credit-billed ones, which keep recording credits); a contract rate can be set with `--set system.<name>.usd_per_page=...`. Reducto records dollars only once `usd_per_credit` is set, since its docs state no credit rate.
+
 ### Fixed
 
 - Extend now asks for figure descriptions (`figures`, on by default), so figure captions reach the html output as image alt text. It can pin its engine version (`engine_version`), and it reads `watermark` blocks as page furniture instead of dropping the page's blocks output.

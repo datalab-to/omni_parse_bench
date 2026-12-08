@@ -37,7 +37,7 @@ class Reducto(Parser):
     - `html`: the page content, tables as html, each figure description r-1 writes as an image's alt text
       (`described`), as for every vendor;
     - `blocks`: its typed blocks (`LABELS`), boxes already fractions of the page; and
-    - cost: stated in Reducto credits (`usage.credits`).
+    - cost: stated in Reducto credits (`usage.credits`), and in dollars only when `usd_per_credit` is set.
 
     Auth: REDUCTO_API_KEY.
 
@@ -57,6 +57,12 @@ class Reducto(Parser):
     extraction_mode: str = dataclasses.field(
         default="hybrid", metadata={"choices": ["hybrid", "ocr"],
                                     "help": "hybrid adds the PDF's embedded text to OCR; ocr reads pixels"})
+    usd_per_credit: float | None = dataclasses.field(
+        default=None,
+        metadata={"help": "dollars per Reducto credit, to record a dollar cost beside the credits. Unset by "
+                          "default: Reducto's list prices (docs.reducto.ai/reference/credit-usage; r-1 is "
+                          "$10 per 1,000 pages) are in dollars per page, and its docs give no credit rate "
+                          "for r-1. Set a contract rate with --set system.reducto.usd_per_credit=..."})
     base_url: str = DEFAULT_BASE_URL
     poll_interval: float = 3.0
 
@@ -159,8 +165,7 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                     job = contract.json_object(r)
                 if job.get("status") in TERMINAL: break
                 time.sleep(min(config.poll_interval, deadline.remaining()))
-            cost = contract.Cost.in_credits(((job.get("result") or {}).get("usage") or {}).get("credits"),
-                                            "usage.credits")
+            cost = _cost(job, config)
             if job.get("status") != "Completed":
                 raise errors.SystemFailed(f"job {job.get('status')}: {str(job.get('reason'))}",
                                          status=200, body=job, cost=cost)
@@ -184,6 +189,14 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                 raise errors.SystemFailed(f"result URL HTTP {got.status_code}: {got.text}", status=None,
                                          body=job, cost=cost)
     return contract.Call(job, cost=cost, job_id=job_id)
+
+
+def _cost(job: dict, config: Reducto) -> contract.Cost:
+    """The credits the job states, in dollars too when `usd_per_credit` is set."""
+    credits = ((job.get("result") or {}).get("usage") or {}).get("credits")
+    if config.usd_per_credit is None:
+        return contract.Cost.in_credits(credits, "usage.credits")
+    return contract.Cost.in_credits(credits, "usage.credits x usd_per_credit", config.usd_per_credit)
 
 
 def parse(raw: dict, request: contract.Request, config: Reducto | None = None) -> tuple[dict, dict]:

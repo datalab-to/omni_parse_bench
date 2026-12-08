@@ -17,11 +17,13 @@ from omni_bench_core import adapter as core  # noqa: E402
 from omni_parse_bench import harness  # noqa: E402
 from omni_parse_bench.harness import contract, errors  # noqa: E402
 from omni_parse_bench.harness.providers import (  # noqa: E402
+    azure,
     datalab,
     extend,
     llamaparse,
     llm,
     mistral,
+    reducto,
     tesseract,
 )
 
@@ -620,3 +622,55 @@ def test_a_403_about_the_account_still_stops_the_run(tmp_path, monkeypatch):
     _llm_client(monkeypatch, [_forbidden(ACCOUNT_BODY)], [])
     with pytest.raises(PermissionError):
         core.predict(harness.system("org/model"), harness.Input(pdf, frozenset({"html"})))
+
+
+def test_mistral_costs_its_pages_at_the_list_price():
+    config = mistral.Mistral()
+    assert mistral._cost({"usage_info": {"pages_processed": 1}}, config).usd == 0.004
+    three = mistral._cost({"usage_info": {"pages_processed": 3}}, mistral.Mistral(usd_per_page=0.002))
+    assert three.usd == 0.006
+    assert mistral._cost({"usage_info": {"pages_processed": 1}}, config).source == (
+        "usage_info.pages_processed x usd_per_page")
+
+
+@pytest.mark.parametrize("body", [{}, {"usage_info": None}, {"usage_info": {}},
+                                  {"usage_info": {"pages_processed": "1"}}])
+def test_mistral_without_usage_has_no_cost(body):
+    assert mistral._cost(body, mistral.Mistral()).usd is None
+
+
+def test_azure_costs_its_layout_pages_at_the_list_price():
+    config = azure.Azure()
+    stated = azure._cost({"usage": {"documentPagesStandard": 2}}, config)
+    assert (stated.usd, stated.source) == (0.01, "usage.documentPagesStandard x usd_per_page")
+    # Note: no usage in the answer: the call sent one page.
+    one = azure._cost({}, config)
+    assert one.usd == 0.005 and "1 page per call" in one.source
+    assert azure._cost({"usage": None}, azure.Azure(usd_per_page=0.002)).usd == 0.002
+
+
+def test_extend_costs_its_credits_in_dollars():
+    cost = extend._cost({"usage": {"credits": 3}}, extend.Extend())
+    assert (cost.credits, cost.usd) == (3.0, 0.03)
+    assert extend._cost({"usage": {"credits": 3}}, extend.Extend(usd_per_credit=0.02)).usd == 0.06
+    missing = extend._cost({"usage": None}, extend.Extend())
+    assert (missing.credits, missing.usd) == (None, None)
+
+
+def test_llamaparse_costs_its_credits_in_dollars():
+    cost = llamaparse._cost({"job": {"usage": {"credits": 25}}}, {}, llamaparse.LlamaParse())
+    assert (cost.credits, cost.usd) == (25.0, 0.0375)
+    polled = {"usage": {"credits": 10}}
+    last_poll = llamaparse._cost({"job": {"usage": None}}, polled, llamaparse.LlamaParse())
+    assert last_poll.usd == 0.015
+    missing = llamaparse._cost({}, {}, llamaparse.LlamaParse())
+    assert (missing.credits, missing.usd) == (None, None)
+
+
+def test_reducto_records_dollars_only_at_a_set_rate():
+    job = {"result": {"usage": {"credits": 2}}}
+    plain = reducto._cost(job, reducto.Reducto())
+    assert (plain.credits, plain.usd) == (2.0, None)
+    priced = reducto._cost(job, reducto.Reducto(usd_per_credit=0.01))
+    assert (priced.credits, priced.usd) == (2.0, 0.02)
+    assert reducto._cost({}, reducto.Reducto(usd_per_credit=0.01)).usd is None
