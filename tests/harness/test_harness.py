@@ -670,8 +670,8 @@ def test_llamaparse_costs_its_credits_in_dollars():
 class _LlamaParseServer:
     """A fake LlamaParse: the upload, a completed job with no usage, then `extra` usage reads."""
 
-    def __init__(self, extra):
-        self.extra, self.gets = list(extra), []
+    def __init__(self, extra, status="COMPLETED"):
+        self.extra, self.gets, self.status = list(extra), [], status
 
     def client(self, **_):
         import httpx
@@ -689,7 +689,7 @@ class _LlamaParseServer:
                 server.gets.append((params or {}).get("expand"))
                 request = httpx.Request("GET", url)
                 if params is None:
-                    done = {"job": {"status": "COMPLETED", "usage": None}}
+                    done = {"job": {"status": server.status, "usage": None}}
                     return httpx.Response(200, json=done, request=request)
                 if (params["expand"] == "usage" and server.extra):
                     answer = server.extra.pop(0)
@@ -735,6 +735,17 @@ def test_llamaparse_keeps_the_cost_unknown_when_a_usage_read_fails(tmp_path, mon
     got, server = _llamaparse_call(tmp_path, monkeypatch, [answer, {"credits": 25}])
     assert (got.cost.credits, got.cost.usd) == (None, None)
     assert server.gets.count("usage") == 1
+
+
+def test_llamaparse_reports_a_failed_job_as_a_failure_with_its_cost(tmp_path, monkeypatch):
+    (pdf := tmp_path / "p.pdf").write_bytes(b"%PDF")
+    server = _LlamaParseServer([], status="FAILED")
+    monkeypatch.setenv("LLAMA_CLOUD_API_KEY", "k")
+    monkeypatch.setattr(llamaparse.httpx, "Client", server.client)
+    monkeypatch.setattr(llamaparse.time, "sleep", lambda s: None)
+    config = llamaparse.LlamaParse(poll_interval=0.01)
+    with pytest.raises(llamaparse.errors.SystemFailed, match="job FAILED"):
+        llamaparse.call(pdf, llamaparse.requests(frozenset({"html"}), config)[0], timeout=60, config=config)
 
 
 def test_reducto_records_dollars_only_at_a_set_rate():

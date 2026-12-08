@@ -157,7 +157,7 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                 time.sleep(min(config.poll_interval, deadline.remaining()))
             if job.get("status") != "COMPLETED":
                 raise errors.SystemFailed(f"job {job.get('status')}: {str(job.get('error_message'))}",
-                                         status=200, body={"job": job}, cost=_cost({"job": job}, job))
+                                         status=200, body={"job": job}, cost=_cost({"job": job}, job, config))
             # Note: the result is fetched with the same retry as the polls, since failing here would
             # re-run, and re-pay for, a job that is done.
             while True:
