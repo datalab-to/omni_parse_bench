@@ -15,11 +15,16 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Score impact
 
-- None for the published datasets: no dataset holds a `no_invented_text` test yet, and no other test type changed.
+- Up on pages with math. A math span the page reads as plain text (a digit-only `<math>31 + 0</math>`, `\geq 35 + 0`), or two formulas separated by a blank, no longer places a phantom second copy of an anchor on the page: verbatim and region tests no longer fail correct outputs with `copy 1 of 2 ... opened again before an end`, and repeat tests no longer count copies that are not there. In a regrade of saved predictions on article pages with math, several thousand verbatim and repeat verdicts changed from fail to pass; six changed from pass to fail, each a count or region that was wrong before and was hidden by a phantom copy.
+- `no_invented_text` changes no existing verdict; no published dataset holds such a test yet.
 
 ### Added
 
 - `no_invented_text` (text family): a page's output fails when 40 or more letters in a row are text the page does not hold. The page's text is given as `content` (its full text, in any order) and an optional list `extra` of strings the page prints that `content` lacks (table cells, headings, captions). Blocks and cells may come in any order; a cell of up to 80 letters is held when it occurs in the page's text up to one edit per ten letters; an output with fewer than a quarter of the page's letters fails. It does not see inserted text shorter than about 40 letters, numbers, or copies of the page's own text. See docs/scoring/no_invented_text.md. Relations M350 to M359 state its properties.
+
+### Fixed
+
+- The literal and folded readings of an output are placed on its paired reading by aligning their tokens, not by raw character offsets, which went wrong when a math span was read as plain text or two spans were separated by a blank. New relations M360 (math spans around an answer never turn a pass into a fail) and M361 (a changed or dropped word still fails with math spans present).
 
 ## [1.10.11] - 2026-12-08
 
