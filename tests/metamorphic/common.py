@@ -21,6 +21,7 @@ from omni_parse_bench import data
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 
+from omni_parse_bench.scorers.unit_tests import no_invented
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
@@ -115,6 +116,8 @@ REPEAT = [t for t in of(repeat.Repeat) if isinstance(t.params.content, text_clai
 REPEAT_NUMBER = [t for t in of(repeat.Repeat) if isinstance(t.params.content, text_claims.Number)]
 CELL, LAYOUT = of(table_cells.TableCell), of(layout_format.LayoutKind)
 
+NO_INVENTED = [t for t in TESTS if isinstance(t.params, no_invented.NoInventedText)]    # none in the fixtures
+
 for _name, _tests in [("text", TEXT), ("number", NUMBER), ("order", ORDER), ("repeat", REPEAT),
                       ("table_cell", CELL), ("layout_kind", LAYOUT)]:
     assert _tests, f"no {_name} tests: check tests/fixtures/invariants/ or OPB_DATASET"
@@ -193,6 +196,7 @@ REAL = {
     "table sides": ("real table_cell tests with an up, down, left or right neighbor unlike the cell", 307),
     "table tests": ("real table_cell tests", 5_386),
     "present tests": ("real present tests (text, number and equation)", 7_275),
+    "no_invented_text tests": ("real no_invented_text tests (none in the published dataset yet)", 0),
     "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 5),
 }
 

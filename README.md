@@ -116,6 +116,7 @@ A test belongs to one of five families; the first three (text, tables, layout) m
 | `page_near_empty` | a blank page yields at most N non-space characters | text |
 | `verbatim` | the text between two anchors is this, verbatim within the test's edit budget, and nothing else | text |
 | `no_excess_repeats` | no passage of 16 words is repeated more often than the page prints its words | text |
+| `no_invented_text` | no run of 40 letters of the output is text the page does not hold | text |
 | `present` with `{"absent": true}` | a known wrong reading (text under a redaction, the next page's first line) is not in the output | text |
 | `table_cell` | this cell sits under these headings and beside these neighbors | tables |
 | `max_tables` | the page's tables number no more than N | tables |

@@ -105,6 +105,7 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 | `page_near_empty` | `html` | a blank page yields at most N non-space characters (not invisible format characters, nor the marks the text view writes for an element that holds nothing) | no args; `max_chars` | text | 0 |
 | `verbatim` | `html` | the text between two exact anchors (or the page start and end) is this content as a whole string, verbatim within the test's edit budget, for every copy of the start: nothing else is written there | optional `start`, `end` (text, `max_diffs` 0) and `content` (text); no settings | text | 0 |
 | `no_excess_repeats` | `html` | no run of 16 words appears twice or more while each of its words appears more often than in the page's full text (tables read as text; math, figures but their caption and image descriptions not read); an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `content` (the page's full text, any order; `max_diffs` 0); no settings | text | 0 |
+| `no_invented_text` | `html` | no run of 40 letters of the output (figures but their caption not read) is text the page does not hold: a short block or cell must occur in the page's text up to one edit per ten letters, longer text is aligned to it, in any order; an output under a quarter of the page's letters fails | `content` (the page's full text, any order; `max_diffs` 0), list `extra` (strings the page prints that `content` may lack; `max_diffs` 0; may be empty); no settings | text | <!-- count:type.no_invented_text -->0<!-- /count --> |
 | `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | <!-- count:type.table_cell -->5,386<!-- /count --> |
 | `max_tables` | `html` | the page draws at most `max_tables` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_tables` | tables | 0 |
 | `empty_cell_ratio` | `html` | in each table the page draws with 20 or more cells: at most `max_empty_cell_ratio` of its cells have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_empty_cell_ratio` | tables | 0 |
@@ -377,7 +378,7 @@ A test runs in four steps:
   HTML output, and the block list for `blocks`. Image alt text is not page text (the reader's `alt_text_out`
   rule): it neither credits a text test nor costs one, so a figure's description, which may say anything about
   the figure, never decides a verdict. `present`, `order`, `table_cell` and `verbatim` read the chain's tokens
-  of the HTML; `repeat`, `page_near_empty` and `no_excess_repeats` read its text. A `present` test with
+  of the HTML; `repeat`, `page_near_empty`, `no_excess_repeats` and `no_invented_text` read its text. A `present` test with
   `{"absent": true}` is `not present` on the same reading;
 - Mark: `runner(params, view)` returns `(passed, why)`. A runner is a pure function of its
   parameters and one output's value: it never reads a file, and never sees another output; and

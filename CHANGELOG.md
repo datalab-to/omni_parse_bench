@@ -11,6 +11,16 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-08
+
+### Score impact
+
+- None for the published datasets: no dataset holds a `no_invented_text` test yet, and no other test type changed.
+
+### Added
+
+- `no_invented_text` (text family): a page's output fails when 40 or more letters in a row are text the page does not hold. The page's text is given as `content` (its full text, in any order) and an optional list `extra` of strings the page prints that `content` lacks (table cells, headings, captions). Blocks and cells may come in any order; a cell of up to 80 letters is held when it occurs in the page's text up to one edit per ten letters; an output with fewer than a quarter of the page's letters fails. It does not see inserted text shorter than about 40 letters, numbers, or copies of the page's own text. See docs/scoring/no_invented_text.md. Relations M350 to M359 state its properties.
+
 ## [1.10.11] - 2026-12-08
 
 ### Score impact

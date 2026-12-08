@@ -711,6 +711,31 @@ rx-printed-twice-three	fail	'the committee met on monday to review the budget an
 rx-paragraph-split	fail	'the committee met on monday to review the budget and the plans for the new libra' appears 2x, and its words more often than the page prints them (e.g. 'the' 9x, the page 5x)
 rx-table-row-twice	fail	'see note one for the details of the lease terms and the fees listed in the' appears 2x, and its words more often than the page prints them (e.g. 'the' 13x, the page 9x)
 rx-short-blocks-across	fail	'one two three four five six seven eight nine ten eleven twelve thirteen fourteen' appears 2x, and its words more often than the page prints them (e.g. 'two' 2x, the page 1x)
+## invented-ignored
+ni-faithful	pass
+ni-reordered	pass
+ni-markup	pass
+ni-cells-any-order	pass
+ni-flattened	pass
+ni-extra	pass
+ni-ocr-cell	pass
+ni-dropped	pass
+ni-short-invented	pass
+ni-figure	pass
+ni-alt	pass
+## invented-blind
+ni-invented-number	pass
+ni-copied	pass
+ni-spread	pass
+## invented-penalized
+ni-empty	fail	no output: 0 letters, under a quarter of the page's 118
+ni-few-words	fail	no output: 23 letters, under a quarter of the page's 118
+ni-invented-sentence	fail	95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'
+ni-invented-first	fail	95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'
+ni-invented-cells	fail	45 letters in a row that the page's text does not hold: 'hydraulicpontoonsensorsquaysideferrytime'
+ni-invented-caption	fail	95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'
+ni-copied-in-block	fail	75 letters in a row that the page's text does not hold: 'thecommitteemetonmondaytoreviewthebudget'
+ni-all-different	fail	86 letters in a row that the page's text does not hold: 'quarterlyfiguresforthenortherndistrictsh'
 ## absent-ignored
 ab-faithful	pass
 ab-box	pass

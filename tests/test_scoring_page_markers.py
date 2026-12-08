@@ -28,8 +28,8 @@ def main_name(text: str) -> str:
     return prefixes.pop() if len(prefixes) == 1 else names[0]
 
 
-def test_there_are_nineteen_type_pages():
-    assert len(type_pages()) == 19
+def test_there_are_twenty_type_pages():
+    assert len(type_pages()) == 20
 
 
 def test_every_type_page_opens_with_a_summary_under_its_title():

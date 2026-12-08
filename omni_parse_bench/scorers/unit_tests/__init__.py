@@ -9,6 +9,7 @@
     repeat.py         a text or a number appears exactly so many times
     table_cells.py    a table cell under its neighbors, headings, section and row groups
     no_excess.py      no run of words repeated more often than the gold has it
+    no_invented.py    no run of letters the page's text does not hold
     layout_format.py  layout kind and absence, and format marks
     empty_page.py     page_near_empty, and what the text view counts as nothing
     quantifiers.py    which windows count as copies

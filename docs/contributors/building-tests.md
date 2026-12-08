@@ -95,6 +95,7 @@ It reads as: "some table in the output has a cell `167.8`, under the column head
 | page_near_empty | none | `max_chars` | the html has at most `max_chars` non-space characters outside image alt text |
 | verbatim | optional `start`, `end`, `content` | | for every copy of `start`, the text up to the next `end` (or the page start and end) is `content` as a whole string, verbatim within the test's edit budget (its `max_diffs`), its numbers exact; without `content`, nothing ([verbatim.md](../scoring/verbatim.md)) |
 | no_excess_repeats | `content` | | no run of 16 words is written twice or more while each of its words appears more often than in `content`, the page's full text ([no_excess_repeats.md](../scoring/no_excess_repeats.md)) |
+| no_invented_text | `content`; optional list `extra` | | no run of 40 letters of the html is text that `content`, the page's full text, and `extra` do not hold ([no_invented_text.md](../scoring/no_invented_text.md)) |
 | table_cell | `cell`; optional `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `section`; optional lists `headings`, `row_groups` | | some table in the html has the cell, with these neighbors and headings |
 | figure_text | `content` (any content `present` takes: text with `exact_case`, number, latex) | | the arg is in the html, read with image alt text as text ([figure_text.md](../scoring/figure_text.md)) |
 | min_alt_images | none | `min` (a whole number from 1) | at least `min` images (`<img>` or markdown) carry alt text that is not blank ([min_alt_images.md](../scoring/min_alt_images.md)) |
@@ -126,6 +127,9 @@ review). See [verbatim.md](../scoring/verbatim.md#building-a-verbatim-test).
 `no_excess_repeats` takes one role, `content`: the page's full text, in any order, with `max_diffs` 0. Its words
 are counted, so it must hold everything the page prints outside its figures, its tables' text included: a text layer serves only where it is complete. See
 [no_excess_repeats.md](../scoring/no_excess_repeats.md#building-a-test).
+`no_invented_text` takes `content`, the page's full text in any order, and a list `extra` (it may be empty) of strings
+the page prints that `content` lacks, such as table cells, headings and captions; both are text args with `max_diffs` 0.
+See [no_invented_text.md](../scoring/no_invented_text.md#building-a-test).
 
 The table_cell roles mean:
 
@@ -156,6 +160,7 @@ Which kinds each type accepts (`scorers/unit_tests/tests.py`):
 - `page_near_empty`: no args;
 - `verbatim`: `text` only (`start` and `end` with `max_diffs` 0, no `place`, no `exact_case`);
 - `no_excess_repeats`: `text` only (`content`, the page's full text, `max_diffs` 0, no `place`, no `exact_case`);
+- `no_invented_text`: `text` only (`content` and the list `extra`, `max_diffs` 0, no `place`, no `exact_case`);
 - `present`: `text`, `number` or `latex`; with `{"absent": true}`, `text` with at least 20 folded characters and
   `max_diffs` at most a quarter of them (no `place`, no `exact_case`);
 - `format`: `text` (`span`, `before`, `after`), each with `max_diffs` 0 (the context is found as written, no `place`, no `exact_case`);

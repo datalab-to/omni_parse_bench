@@ -13,8 +13,8 @@ from typing import Any
 from omni_parse_bench.math import marks
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import (
-    blank_fields, empty_page, figure, format_structure, layout_format, no_excess, numbers, repeat, schema,
-    table_cells, table_shape, text_claims, verbatim,
+    blank_fields, empty_page, figure, format_structure, layout_format, no_excess, no_invented, numbers,
+    repeat, schema, table_cells, table_shape, text_claims, verbatim,
 )
 
 Mark = tuple[bool, str]                            # passed, and why not
@@ -75,6 +75,7 @@ TYPES: dict[str, tuple[type, Runner]] = {
     "page_near_empty": (empty_page.PageNearEmpty, empty_page.page_near_empty),
     "verbatim": (verbatim.Verbatim, verbatim.verbatim),
     "no_excess_repeats": (no_excess.NoExcessRepeats, no_excess.no_excess_repeats),
+    "no_invented_text": (no_invented.NoInventedText, no_invented.no_invented_text),
     "table_cell": (table_cells.TableCell, table_cells.table_cell),
     "layout_kind": (layout_format.LayoutKind, layout_format.layout_kind),
     "layout_absent": (layout_format.LayoutAbsent, layout_format.layout_absent),

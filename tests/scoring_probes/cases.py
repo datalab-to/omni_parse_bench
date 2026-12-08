@@ -9,7 +9,8 @@ An output with no tag is run as `<p>output</p>`; the page shows it bare.
 """
 from __future__ import annotations
 
-from omni_parse_bench.scorers.unit_tests import format_structure, no_excess, table_shape as shape_runner
+from omni_parse_bench.scorers.unit_tests import format_structure, no_excess, no_invented
+from omni_parse_bench.scorers.unit_tests import table_shape as shape_runner
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
@@ -183,6 +184,15 @@ def excess(label, mark, rule, gold, out, shown_gold=None, blank=False, **kw) -> 
     return verdict(label, mark, rule, (shown_gold or code(gold)) + (BLANK_NOTE if blank else ""), out,
                    lambda: _v(R.run("no_excess_repeats", no_excess.NoExcessRepeats(gold),
                                     views.html(html(out)), blank)),
+                   **kw)
+
+
+def invented(label, mark, rule, gold, out, extra=(), shown_gold=None, **kw) -> Case:
+    """`no_invented_text`: `gold` is the page's full text, `extra` the strings it lacks."""
+    shown = (shown_gold or code(gold)) + (f", extra {', '.join(code(x) for x in extra)}" if extra else "")
+    return verdict(label, mark, rule, shown, out,
+                   lambda: _v(R.run("no_invented_text", no_invented.NoInventedText(gold, tuple(extra)),
+                                    views.html(html(out)))),
                    **kw)
 
 

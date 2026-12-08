@@ -12,7 +12,7 @@ case that is run against the scorer in CI.
 - Test types, by family (each page opens with an example, then the rules and the reasons it fails):
   - Text: [present-text.md](present-text.md), [present-number.md](present-number.md),
     [present-latex.md](present-latex.md), [present-absent.md](present-absent.md), [order.md](order.md),
-    [repeat.md](repeat.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md),
+    [repeat.md](repeat.md), [verbatim.md](verbatim.md), [no_excess_repeats.md](no_excess_repeats.md), [no_invented_text.md](no_invented_text.md),
     [page_near_empty.md](page_near_empty.md).
   - Tables: [table_cell.md](table_cell.md), [max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
     [no_block_in_cell.md](no_block_in_cell.md).
@@ -52,6 +52,7 @@ case that is run against the scorer in CI.
 | `page_near_empty` | a blank page holds at most N characters | text | <!-- count:type.page_near_empty -->0<!-- /count --> | [page_near_empty.md](page_near_empty.md) |
 | `verbatim` | the text between two anchors is this, verbatim within the test's edit budget | text | <!-- count:type.verbatim -->0<!-- /count --> | [verbatim.md](verbatim.md) |
 | `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | <!-- count:type.no_excess_repeats -->0<!-- /count --> | [no_excess_repeats.md](no_excess_repeats.md) |
+| `no_invented_text` | no run of 40 letters of the output is text the page does not hold | text | <!-- count:type.no_invented_text -->0<!-- /count --> | [no_invented_text.md](no_invented_text.md) |
 | `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | <!-- count:type.present_absent -->0<!-- /count --> | [present-absent.md](present-absent.md) |
 | `table_cell` | a table has this cell, with these neighbors and headings | tables | <!-- count:type.table_cell -->5,386<!-- /count --> | [table_cell.md](table_cell.md) |
 | `max_tables` | the output holds no more than N tables | tables | <!-- count:type.max_tables -->0<!-- /count --> | [max_tables.md](max_tables.md) |

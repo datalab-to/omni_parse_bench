@@ -28,6 +28,7 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | page_near_empty | html | flat | Id | visible characters | count | - | count |
 | verbatim | html | flat | Text | anchors = copies of start; region(start to its paired end) eq_k content | all | content | fail |
 | no_excess_repeats | html | flat minus math | Words | 16-word runs repeated over their gold count; spaced scripts only | not_exists | 0 | blank |
+| no_invented_text | html | flat, figures but their caption | Letters | 40-letter runs of the output that the page's text (content, extra) does not hold | not_exists | one edit per ten letters of a cell | fail |
 | table_cell | html | grid | Words | anchor line eq_k cell; every role has a witness line | exists | one, shared by the cell and its roles | fail |
 | table_cell.shape | html | grid | Words | as table_cell, plus a blank side (`empty`) or no text beyond (`end`) for each anchor | all | one, shared by the cell and its roles | fail |
 | layout_kind | blocks | blocks | off chain (label order) | the holder of place has label <= expected | unique | - | fail |

@@ -2,7 +2,7 @@
 built on it."""
 from __future__ import annotations
 
-from omni_parse_bench.scorers.unit_tests import format_structure, no_excess, table_shape
+from omni_parse_bench.scorers.unit_tests import format_structure, no_excess, no_invented, table_shape
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
@@ -31,7 +31,7 @@ FLAGS = ("empty", "end")
 RELATIONS = ("up", "down", "left", "right", "top_heading", "left_heading", "right_heading")
 # The roles of each test type's args, the content it compares. Not `vocab.ROLES`, which are tags.
 ARG_ROLES = schema.roles()   # the table of the contract (schema.py)
-LISTS = frozenset({"headings", "row_groups", "stops", "items"})   # roles that take a list of args
+LISTS = frozenset({"headings", "row_groups", "stops", "items", "extra"})   # roles that take a list of args
 REQUIRED = schema.required()
 
 
@@ -292,6 +292,27 @@ def _no_excess_repeats(
     return no_excess.NoExcessRepeats(c["text"])
 
 
+def _full_text(where: str, role: str, a: Any) -> str:
+    """The text of a `no_invented_text` arg: a text arg {text, max_diffs: 0}, nothing else."""
+    if not (isinstance(a, dict) and set(a) == {"text", "max_diffs"} and a["max_diffs"] == 0):
+        raise ValueError(f"{where}: no_invented_text's {role} is a text arg {{text, max_diffs: 0}} (no "
+                         f"place, no exact_case; its letters are read, not matched), not {a!r:.80}")
+    return a["text"]
+
+
+def _no_invented_text(
+    where: str, args: Mapping[str, Any], settings: Mapping[str, Any],
+) -> no_invented.NoInventedText:
+    """A no_invented_text test's parameters: no settings; `content` the page's full text, with at least one
+    letter; `extra` a list (it may be empty) of strings the page prints that `content` may lack."""
+    _no(where, settings)
+    content = _full_text(where, "content", args["content"])
+    if not no_invented.letters(content):
+        raise ValueError(f"{where}: no_invented_text's content has no letter to read")
+    extra = tuple(_full_text(where, "extra", a) for a in args.get("extra", []))
+    return no_invented.NoInventedText(content, extra)
+
+
 def _layout_kind(
     where: str, args: Mapping[str, Any], settings: Mapping[str, Any]
 ) -> layout_format.LayoutKind:
@@ -527,7 +548,8 @@ _BUILDERS = {"figure_text": _figure_text, "min_alt_images": _min_alt_images,
              "no_block_in_cell": _no_block_in_cell, "list_markers": _list_markers,
              "present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,
              "verbatim": _verbatim,
-             "no_excess_repeats": _no_excess_repeats, "layout_kind": _layout_kind,
+             "no_excess_repeats": _no_excess_repeats, "no_invented_text": _no_invented_text,
+             "layout_kind": _layout_kind,
              "layout_absent": _layout_absent,
              "format": _format, "table_cell": _table_cell}
 
