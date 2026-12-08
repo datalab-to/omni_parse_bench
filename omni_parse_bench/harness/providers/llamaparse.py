@@ -171,17 +171,54 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                 if retry.again(r.status_code): continue
                 raise errors.SystemFailed(f"result HTTP {r.status_code}: {r.text}",
                                          status=r.status_code, body=r.text)
-    with adapter.reading("the job's result"):
-        body = contract.json_object(r)
-    # Note: the last poll's job is kept beside the result: usage can be set on one and null on the other.
-    body["poll_job"] = job
+            with adapter.reading("the job's result"):
+                body = contract.json_object(r)
+            # Note: the last poll's job is kept beside the result: usage can be set on one and null on the
+            # other.
+            body["poll_job"] = job
+            if _credits(body, job) is None:
+                job = _late_usage(client, base_url, job_id, config, deadline) or job
+                body["poll_job"] = job
     return contract.Call(body, cost=_cost(body, job, config), job_id=job_id)
+
+
+LATE_USAGE_TRIES = 5
+
+
+def _credits(body: dict, job: dict) -> float | None:
+    """The credits the result or the last poll states; usage can be null on one and set on the other."""
+    return next((c for j in (body.get("job") or {}, job) if isinstance(j, dict)
+                 and isinstance(c := (j.get("usage") or {}).get("credits"), (int, float))), None)
+
+
+def _late_usage(client: httpx.Client, base_url: str, job_id: str, config: LlamaParse,
+                deadline: budget.Budget) -> dict | None:
+    """The job once billing has recorded its credits, or None.
+
+    `job.usage.credits` reads null until billing records the job, which can trail completion. The job is read
+    again up to `LATE_USAGE_TRIES` times, within the row's budget. An error here leaves the cost unknown: the
+    result is already in hand, so it must not fail the row."""
+    for _ in range(LATE_USAGE_TRIES):
+        pause = config.poll_interval or 2.0
+        if deadline.remaining() <= pause: return None
+        time.sleep(pause)
+        try:
+            r = client.get(f"{base_url}/api/v2/parse/{job_id}", params={"expand": "usage"},
+                           timeout=deadline.timeout(120))
+            if r.status_code != 200: return None
+            with adapter.reading("the job's usage"):
+                got = contract.json_object(r)
+                job = got.get("job") or got
+                if not isinstance(job, dict): return None
+        except (httpx.TransportError, errors.SystemFailed):
+            return None
+        if _credits({}, job) is not None: return job
+    return None
 
 
 def _cost(body: dict, job: dict, config: LlamaParse) -> contract.Cost:
     """The credits the result or the last poll states; usage can be null on one and set on the other."""
-    credits = next((c for j in (body.get("job") or {}, job) if (c := (j.get("usage") or {}).get("credits"))
-                    is not None), None)
+    credits = _credits(body, job)
     return contract.Cost.in_credits(credits, "job.usage.credits x usd_per_credit", config.usd_per_credit)
 
 

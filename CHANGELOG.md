@@ -17,6 +17,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Fixed
 
+- LlamaParse reads `job.usage.credits` again, up to 5 times within the row's time limit, when the finished job states none: billing can record a job after it completes. If no credits appear, or a read fails, the cost stays unknown and the row still succeeds; credits are never estimated from the tier.
 - Extend now asks for figure descriptions (`figures`, on by default), so figure captions reach the html output as image alt text. It can pin its engine version (`engine_version`), and it reads `watermark` blocks as page furniture instead of dropping the page's blocks output.
 
 ## [1.10.9] - 2026-12-07

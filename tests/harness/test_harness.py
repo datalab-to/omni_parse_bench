@@ -667,6 +667,76 @@ def test_llamaparse_costs_its_credits_in_dollars():
     assert (missing.credits, missing.usd) == (None, None)
 
 
+class _LlamaParseServer:
+    """A fake LlamaParse: the upload, a completed job with no usage, then `extra` usage reads."""
+
+    def __init__(self, extra):
+        self.extra, self.gets = list(extra), []
+
+    def client(self, **_):
+        import httpx
+
+        server = self
+
+        class Client:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+            def post(self, url, **kw):
+                return httpx.Response(200, json={"id": "job-1"}, request=httpx.Request("POST", url))
+
+            def get(self, url, params=None, **kw):
+                server.gets.append((params or {}).get("expand"))
+                request = httpx.Request("GET", url)
+                if params is None:
+                    done = {"job": {"status": "COMPLETED", "usage": None}}
+                    return httpx.Response(200, json=done, request=request)
+                if (params["expand"] == "usage" and server.extra):
+                    answer = server.extra.pop(0)
+                    if isinstance(answer, Exception): raise answer
+                    if isinstance(answer, int): return httpx.Response(answer, text="no", request=request)
+                    return httpx.Response(200, json={"job": {"usage": answer}}, request=request)
+                if params["expand"] == "usage":
+                    return httpx.Response(200, json={"job": {"usage": None}}, request=request)
+                page = {"page_number": 1, "markdown": "hello"}
+                return httpx.Response(200, json={"job": {"status": "COMPLETED", "usage": None},
+                                                 "markdown": {"pages": [page]}}, request=request)
+
+        return Client()
+
+
+def _llamaparse_call(tmp_path, monkeypatch, extra):
+    (pdf := tmp_path / "p.pdf").write_bytes(b"%PDF")
+    server = _LlamaParseServer(extra)
+    monkeypatch.setenv("LLAMA_CLOUD_API_KEY", "k")
+    monkeypatch.setattr(llamaparse.httpx, "Client", server.client)
+    monkeypatch.setattr(llamaparse.time, "sleep", lambda s: None)
+    config = llamaparse.LlamaParse(poll_interval=0.01)
+    got = llamaparse.call(pdf, llamaparse.requests(frozenset({"html"}), config)[0], timeout=60, config=config)
+    return got, server
+
+
+def test_llamaparse_rereads_the_job_until_billing_records_its_credits(tmp_path, monkeypatch):
+    got, server = _llamaparse_call(tmp_path, monkeypatch, [None, {"credits": 25}])
+    assert (got.cost.credits, got.cost.usd) == (25.0, 0.0375)
+    assert server.gets.count("usage") == 2
+
+
+def test_llamaparse_gives_up_on_credits_that_never_appear_without_failing_the_row(tmp_path, monkeypatch):
+    got, server = _llamaparse_call(tmp_path, monkeypatch, [])
+    assert (got.cost.credits, got.cost.usd) == (None, None)
+    assert server.gets.count("usage") == 5
+    request = llamaparse.requests(frozenset({"html"}), llamaparse.LlamaParse())[0]
+    assert "html" in llamaparse.parse(got.raw, request)[0]
+
+
+@pytest.mark.parametrize("answer", [__import__("httpx").ReadError("gone"), 500])
+def test_llamaparse_keeps_the_cost_unknown_when_a_usage_read_fails(tmp_path, monkeypatch, answer):
+    got, server = _llamaparse_call(tmp_path, monkeypatch, [answer, {"credits": 25}])
+    assert (got.cost.credits, got.cost.usd) == (None, None)
+    assert server.gets.count("usage") == 1
+
+
 def test_reducto_records_dollars_only_at_a_set_rate():
     job = {"result": {"usage": {"credits": 2}}}
     plain = reducto._cost(job, reducto.Reducto())
