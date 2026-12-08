@@ -11,6 +11,22 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.10.10] - 2026-12-07
+
+### Score impact
+
+- None. Only the commercial parser adapters change (what Extend asks for, and the cost each adapter records); no scorer code changed.
+
+### Added
+
+- The commercial parser adapters (Azure, Extend, LlamaParse, Mistral, Reducto) record a dollar cost per page at the vendor's list price (`usd_per_page`, or `usd_per_credit` for the credit-billed ones, which keep recording credits); a contract rate can be set with `--set system.<name>.usd_per_page=...`. Reducto's r-1 states no credits, so it records its parsed pages (`usage.usage_breakdown.parse_pages`) at `usd_per_page` ($0.01, r-1's list price); a legacy job records dollars once `usd_per_credit` is set.
+
+### Fixed
+
+- LlamaParse reads `job.usage.credits` again, up to 5 times within the row's time limit, when the finished job states none: billing can record a job after it completes. If no credits appear, or a read fails, the cost stays unknown and the row still succeeds; credits are never estimated from the tier.
+- Extend now asks for figure descriptions (`figures`, on by default), so figure captions reach the html output as image alt text. It can pin its engine version (`engine_version`), and it reads `watermark` blocks as page furniture instead of dropping the page's blocks output.
+- LlamaParse no longer raises a TypeError when it costs a job that failed.
+
 ## [1.10.9] - 2026-12-07
 
 ### Score impact

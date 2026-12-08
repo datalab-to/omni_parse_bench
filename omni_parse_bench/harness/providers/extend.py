@@ -23,7 +23,8 @@ MEDIA = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", "
 # Note: Extend's documented block types. table_head and table_cell come only with cellBlocksEnabled.
 LABELS = {
     "text": "text", "heading": "heading", "section_heading": "heading", "header": "page_furniture",
-    "footer": "page_furniture", "page_number": "page_furniture", "formula": "equation", "legend": "caption",
+    "footer": "page_furniture", "watermark": "page_furniture", "page_number": "page_furniture",
+    "formula": "equation", "legend": "caption",
     "table": "table", "table_head": "table", "table_cell": "table",
     "key_value": "form", "figure": "figure", "barcode": "figure",
 }
@@ -37,14 +38,14 @@ OUTAGES = frozenset({"INTERNAL_ERROR", "OCR_ERROR"})
 
 @dataclasses.dataclass(frozen=True)
 class Extend(Parser):
-    """Extend, one call for html and blocks, its agentic passes on (text and tables) and an image page
-    converted to PDF at high quality.
+    """Extend, one call for html and blocks, its agentic passes (text and tables), formulas and figure
+    descriptions on, and an image page converted to PDF at high quality.
 
     - `html`: the page content, each generated `<caption>` inside a `<figure>` as an image's alt text
       (`described`), and its own tags (`<page_number>`) unwrapped to their text;
     - `blocks`: its typed blocks (`LABELS`), boxes in the page's pixels, turned back from the upright frame;
     - a run that fails with an outage code (`OUTAGES`) is retried as a 5xx is; and
-    - cost: stated in Extend credits (`usage.credits`).
+    - cost: stated in Extend credits (`usage.credits`), and in dollars at `usd_per_credit`.
 
     Auth: EXTEND_API_KEY, and EXTEND_WORKSPACE_ID when the key spans several workspaces.
 
@@ -56,8 +57,14 @@ class Extend(Parser):
         default="parse_performance",
         metadata={"choices": ["parse_performance", "parse_light", "parse_auto"],
                   "help": "parse_performance is Extend's most accurate engine"})
+    engine_version: str = dataclasses.field(
+        default="", metadata={"help": "pin Extend's engine version (config.engineVersion); "
+                                      "empty uses Extend's latest"})
     formulas: bool = dataclasses.field(
         default=True, metadata={"help": "formula detection and parsing (blockOptions.formulas.enabled)"})
+    figures: bool = dataclasses.field(
+        default=True, metadata={"help": "figure classification and descriptions "
+                                        "(blockOptions.figures.enabled)"})
     agentic_text: bool = dataclasses.field(
         default=True, metadata={"help": "a vision model corrects low-confidence OCR and handwriting "
                                         "(blockOptions.text.agentic.enabled)"})
@@ -69,6 +76,12 @@ class Extend(Parser):
                                   "help": "quality of an image's conversion to PDF "
                                           "(advancedOptions.imageConversionQuality)"})
     api_version: str = API_VERSION
+    usd_per_credit: float = dataclasses.field(
+        default=0.01,
+        metadata={"help": "Extend's list price per credit on pay as you go ($0.01; "
+                          "docs.extend.ai/2026-02-09/product/general/how-credits-work); the dollars recorded "
+                          "are usage.credits times this. A list price: set a contract rate with "
+                          "--set system.extend.usd_per_credit=..."})
     base_url: str = DEFAULT_BASE_URL
     poll_interval: float = 3.0
 
@@ -91,10 +104,12 @@ def requests(wants: frozenset[str], config: Extend) -> list[contract.Request]:
     """One call for every output."""
     blocks = {"text": {"agentic": {"enabled": config.agentic_text}},
               "tables": {"targetFormat": "html", "agentic": {"enabled": config.agentic_tables}},
-              "formulas": {"enabled": config.formulas}}
+              "formulas": {"enabled": config.formulas},
+              "figures": {"enabled": config.figures}}
     sent = {"config": {"target": "markdown", "chunkingStrategy": {"type": "page"}, "engine": config.engine,
                        "blockOptions": blocks,
                        "advancedOptions": {"imageConversionQuality": config.image_quality}}}
+    if config.engine_version: sent["config"]["engineVersion"] = config.engine_version
     return [contract.Request(wants & SUPPORTS, sent)]
 
 
@@ -185,7 +200,7 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                     run = contract.json_object(r)
                 if str(run.get("status", "")).upper() in TERMINAL: break
                 time.sleep(min(config.poll_interval, deadline.remaining()))
-            cost = contract.Cost.in_credits((run.get("usage") or {}).get("credits"), "usage.credits")
+            cost = _cost(run, config)
             if (status := str(run.get("status", "")).upper()) not in SUCCEEDED:
                 # Note: status 200, so neither `predict` nor --retry-failed asks again: the vendor answered,
                 # unless the reason is an outage of Extend's, which a 500 retries.
@@ -194,6 +209,12 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                 raise errors.SystemFailed(f"parse run {status}: {why}", status=500 if outage else 200,
                                          body=run, cost=cost)
     return contract.Call(run, cost=cost, job_id=run_id)
+
+
+def _cost(run: dict, config: Extend) -> contract.Cost:
+    """The credits the run states, and those credits at `usd_per_credit` in dollars."""
+    return contract.Cost.in_credits((run.get("usage") or {}).get("credits"), "usage.credits x usd_per_credit",
+                                    config.usd_per_credit)
 
 
 def parse(raw: dict, request: contract.Request, config: Extend | None = None) -> tuple[dict, dict]:

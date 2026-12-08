@@ -17,11 +17,13 @@ from omni_bench_core import adapter as core  # noqa: E402
 from omni_parse_bench import harness  # noqa: E402
 from omni_parse_bench.harness import contract, errors  # noqa: E402
 from omni_parse_bench.harness.providers import (  # noqa: E402
+    azure,
     datalab,
     extend,
     llamaparse,
     llm,
     mistral,
+    reducto,
     tesseract,
 )
 
@@ -418,6 +420,28 @@ def test_an_extend_block_with_a_null_side_costs_only_that_block():
     assert [b["text"] for b in extend.layout_blocks(blocks)] == ["a"]
 
 
+def test_extend_asks_for_figure_descriptions_unless_turned_off():
+    wants = frozenset({"html"})
+    sent = extend.requests(wants, extend.Extend())[0].sent["config"]
+    assert sent["blockOptions"]["figures"] == {"enabled": True}
+    sent = extend.requests(wants, extend.Extend(figures=False))[0].sent["config"]
+    assert sent["blockOptions"]["figures"] == {"enabled": False}
+
+
+def test_extend_pins_its_engine_version_only_when_set():
+    wants = frozenset({"html"})
+    assert "engineVersion" not in extend.requests(wants, extend.Extend())[0].sent["config"]
+    pinned = extend.requests(wants, extend.Extend(engine_version="1.2.0"))[0].sent["config"]
+    assert pinned["engineVersion"] == "1.2.0"
+
+
+def test_an_extend_watermark_block_is_page_furniture():
+    page = {"number": 1, "width": 100, "height": 100}
+    blocks = [{"type": "watermark", "content": "DRAFT", "metadata": {"page": page},
+               "boundingBox": {"left": 0, "top": 0, "right": 10, "bottom": 10}}]
+    assert [b["label"] for b in extend.layout_blocks(blocks)] == ["page_furniture"]
+
+
 def test_a_llamaparse_item_nested_in_another_gives_its_own_box():
     child = {"type": "text", "md": "Mix well", "bbox": [{"x": 10, "y": 60, "w": 30, "h": 5}]}
     page = {"page_width": 100, "page_height": 100,
@@ -598,3 +622,145 @@ def test_a_403_about_the_account_still_stops_the_run(tmp_path, monkeypatch):
     _llm_client(monkeypatch, [_forbidden(ACCOUNT_BODY)], [])
     with pytest.raises(PermissionError):
         core.predict(harness.system("org/model"), harness.Input(pdf, frozenset({"html"})))
+
+
+def test_mistral_costs_its_pages_at_the_list_price():
+    config = mistral.Mistral()
+    assert mistral._cost({"usage_info": {"pages_processed": 1}}, config).usd == 0.004
+    three = mistral._cost({"usage_info": {"pages_processed": 3}}, mistral.Mistral(usd_per_page=0.002))
+    assert three.usd == 0.006
+    assert mistral._cost({"usage_info": {"pages_processed": 1}}, config).source == (
+        "usage_info.pages_processed x usd_per_page")
+
+
+@pytest.mark.parametrize("body", [{}, {"usage_info": None}, {"usage_info": {}},
+                                  {"usage_info": {"pages_processed": "1"}}])
+def test_mistral_without_usage_has_no_cost(body):
+    assert mistral._cost(body, mistral.Mistral()).usd is None
+
+
+def test_azure_costs_its_layout_pages_at_the_list_price():
+    config = azure.Azure()
+    stated = azure._cost({"usage": {"documentPagesStandard": 2}}, config)
+    assert (stated.usd, stated.source) == (0.01, "usage.documentPagesStandard x usd_per_page")
+    # Note: no usage in the answer: the call sent one page.
+    one = azure._cost({}, config)
+    assert one.usd == 0.005 and "1 page per call" in one.source
+    assert azure._cost({"usage": None}, azure.Azure(usd_per_page=0.002)).usd == 0.002
+
+
+def test_extend_costs_its_credits_in_dollars():
+    cost = extend._cost({"usage": {"credits": 3}}, extend.Extend())
+    assert (cost.credits, cost.usd) == (3.0, 0.03)
+    assert extend._cost({"usage": {"credits": 3}}, extend.Extend(usd_per_credit=0.02)).usd == 0.06
+    missing = extend._cost({"usage": None}, extend.Extend())
+    assert (missing.credits, missing.usd) == (None, None)
+
+
+def test_llamaparse_costs_its_credits_in_dollars():
+    cost = llamaparse._cost({"job": {"usage": {"credits": 25}}}, {}, llamaparse.LlamaParse())
+    assert (cost.credits, cost.usd) == (25.0, 0.0375)
+    polled = {"usage": {"credits": 10}}
+    last_poll = llamaparse._cost({"job": {"usage": None}}, polled, llamaparse.LlamaParse())
+    assert last_poll.usd == 0.015
+    missing = llamaparse._cost({}, {}, llamaparse.LlamaParse())
+    assert (missing.credits, missing.usd) == (None, None)
+
+
+class _LlamaParseServer:
+    """A fake LlamaParse: the upload, a completed job with no usage, then `extra` usage reads."""
+
+    def __init__(self, extra, status="COMPLETED"):
+        self.extra, self.gets, self.status = list(extra), [], status
+
+    def client(self, **_):
+        import httpx
+
+        server = self
+
+        class Client:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+            def post(self, url, **kw):
+                return httpx.Response(200, json={"id": "job-1"}, request=httpx.Request("POST", url))
+
+            def get(self, url, params=None, **kw):
+                server.gets.append((params or {}).get("expand"))
+                request = httpx.Request("GET", url)
+                if params is None:
+                    done = {"job": {"status": server.status, "usage": None}}
+                    return httpx.Response(200, json=done, request=request)
+                if (params["expand"] == "usage" and server.extra):
+                    answer = server.extra.pop(0)
+                    if isinstance(answer, Exception): raise answer
+                    if isinstance(answer, int): return httpx.Response(answer, text="no", request=request)
+                    return httpx.Response(200, json={"job": {"usage": answer}}, request=request)
+                if params["expand"] == "usage":
+                    return httpx.Response(200, json={"job": {"usage": None}}, request=request)
+                page = {"page_number": 1, "markdown": "hello"}
+                return httpx.Response(200, json={"job": {"status": "COMPLETED", "usage": None},
+                                                 "markdown": {"pages": [page]}}, request=request)
+
+        return Client()
+
+
+def _llamaparse_call(tmp_path, monkeypatch, extra):
+    (pdf := tmp_path / "p.pdf").write_bytes(b"%PDF")
+    server = _LlamaParseServer(extra)
+    monkeypatch.setenv("LLAMA_CLOUD_API_KEY", "k")
+    monkeypatch.setattr(llamaparse.httpx, "Client", server.client)
+    monkeypatch.setattr(llamaparse.time, "sleep", lambda s: None)
+    config = llamaparse.LlamaParse(poll_interval=0.01)
+    got = llamaparse.call(pdf, llamaparse.requests(frozenset({"html"}), config)[0], timeout=60, config=config)
+    return got, server
+
+
+def test_llamaparse_rereads_the_job_until_billing_records_its_credits(tmp_path, monkeypatch):
+    got, server = _llamaparse_call(tmp_path, monkeypatch, [None, {"credits": 25}])
+    assert (got.cost.credits, got.cost.usd) == (25.0, 0.0375)
+    assert server.gets.count("usage") == 2
+
+
+def test_llamaparse_gives_up_on_credits_that_never_appear_without_failing_the_row(tmp_path, monkeypatch):
+    got, server = _llamaparse_call(tmp_path, monkeypatch, [])
+    assert (got.cost.credits, got.cost.usd) == (None, None)
+    assert server.gets.count("usage") == 5
+    request = llamaparse.requests(frozenset({"html"}), llamaparse.LlamaParse())[0]
+    assert "html" in llamaparse.parse(got.raw, request)[0]
+
+
+@pytest.mark.parametrize("answer", [__import__("httpx").ReadError("gone"), 500])
+def test_llamaparse_keeps_the_cost_unknown_when_a_usage_read_fails(tmp_path, monkeypatch, answer):
+    got, server = _llamaparse_call(tmp_path, monkeypatch, [answer, {"credits": 25}])
+    assert (got.cost.credits, got.cost.usd) == (None, None)
+    assert server.gets.count("usage") == 1
+
+
+def test_llamaparse_reports_a_failed_job_as_a_failure_with_its_cost(tmp_path, monkeypatch):
+    (pdf := tmp_path / "p.pdf").write_bytes(b"%PDF")
+    server = _LlamaParseServer([], status="FAILED")
+    monkeypatch.setenv("LLAMA_CLOUD_API_KEY", "k")
+    monkeypatch.setattr(llamaparse.httpx, "Client", server.client)
+    monkeypatch.setattr(llamaparse.time, "sleep", lambda s: None)
+    config = llamaparse.LlamaParse(poll_interval=0.01)
+    with pytest.raises(llamaparse.errors.SystemFailed, match="job FAILED"):
+        llamaparse.call(pdf, llamaparse.requests(frozenset({"html"}), config)[0], timeout=60, config=config)
+
+
+def test_reducto_costs_r1_pages_at_its_list_price():
+    job = {"result": {"usage": {"num_pages": 1, "credits": None,
+                                "usage_breakdown": {"parse_model": "R-1", "parse_pages": 1}}}}
+    cost = reducto._cost(job, reducto.Reducto())
+    assert (cost.credits, cost.usd) == (None, 0.01)
+    assert reducto._cost(job, reducto.Reducto(usd_per_page=0.004)).usd == 0.004
+    assert reducto._cost({"result": {"usage": {"credits": None}}}, reducto.Reducto()).usd is None
+
+
+def test_reducto_records_dollars_only_at_a_set_rate():
+    job = {"result": {"usage": {"credits": 2}}}
+    plain = reducto._cost(job, reducto.Reducto())
+    assert (plain.credits, plain.usd) == (2.0, None)
+    priced = reducto._cost(job, reducto.Reducto(usd_per_credit=0.01))
+    assert (priced.credits, priced.usd) == (2.0, 0.02)
+    assert reducto._cost({}, reducto.Reducto(usd_per_credit=0.01)).usd is None

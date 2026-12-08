@@ -38,11 +38,20 @@ class Cost(adapter.Cost):
     __slots__ = ()
 
     @classmethod
-    def in_credits(cls, value: Any, source: str) -> Cost:
-        """A cost the system stated in its own credits, or an empty `Cost` if `value` is not a number."""
+    def in_credits(cls, value: Any, source: str, usd_per_credit: float | None = None) -> Cost:
+        """A cost the system stated in its own credits, or an empty `Cost` if `value` is not a number. With
+        `usd_per_credit`, `usd` is the credits at that rate; without it, `usd` stays None."""
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             return cls()
-        return cls(credits=float(value), source=source)
+        usd = None if usd_per_credit is None else round(float(value) * usd_per_credit, 6)
+        return cls(usd=usd, credits=float(value), source=source)
+
+    @classmethod
+    def at_rate(cls, pages: Any, usd_per_page: float, source: str) -> Cost:
+        """A cost of `pages` at a list price per page, or an empty `Cost` if `pages` is not a number."""
+        if not isinstance(pages, (int, float)) or isinstance(pages, bool):
+            return cls()
+        return cls(usd=round(pages * usd_per_page, 6), source=source)
 
 
 class Call(NamedTuple):

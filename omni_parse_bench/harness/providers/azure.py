@@ -39,7 +39,8 @@ class Azure(Parser):
       (`<!-- PageHeader: ... -->`) unwrapped into their text where Azure put them;
     - `blocks`: its paragraphs (by `role`), tables and figures, from `source` boxes in the page's unit; a
       paragraph inside a table is a cell's text and is left out; and
-    - cost: unknown, since Azure states pages used.
+    - cost: the layout pages Azure states (`usage.documentPagesStandard`) at its list price per page
+      (`usd_per_page`); one page when it states none, since each call sends a single page.
 
     Auth: AZURE_CU_KEY.
 
@@ -52,6 +53,14 @@ class Azure(Parser):
         default="", metadata={"help": "the Azure resource, e.g. https://<resource>.services.ai.azure.com"})
     analyzer: str = dataclasses.field(default="prebuilt-layout",
                                       metadata={"help": "Content Understanding's layout analyzer"})
+    usd_per_page: float = dataclasses.field(
+        default=0.005,
+        metadata={"help": "Microsoft's list price per page for document content extraction at the Standard "
+                          "(layout) meter, which prebuilt-layout bills ($5.00 per 1,000 pages; "
+                          "learn.microsoft.com/azure/ai-services/content-understanding/pricing-explainer, "
+                          "rates: azure.microsoft.com/pricing/details/content-understanding). A list price, "
+                          "excluding any discount: set a contract rate with "
+                          "--set system.azure.usd_per_page=..."})
     api_version: str = API_VERSION
     poll_interval: float = 2.0
 
@@ -160,7 +169,20 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
             if str(body.get("status")).lower() != "succeeded":
                 raise errors.SystemFailed(f"analysis {body.get('status')}: {str(body.get('error'))}",
                                          status=200, body=body)
-    return contract.Call(body, cost=contract.Cost(), job_id=job_id)
+    return contract.Call(body, cost=_cost(body, config), job_id=job_id)
+
+
+def _cost(body: dict, config: Azure) -> contract.Cost:
+    """The Standard (layout) pages the analysis states at the list price per page; one page when it states
+    none, since each call sends a single page."""
+    usage = (body.get("usage") or {}) if isinstance(body.get("usage") or {}, dict) else {}
+    stated = [usage.get(k) for k in ("documentPagesStandard", "documentPagesStandardInline")]
+    pages = sum(n for n in stated if isinstance(n, (int, float)) and not isinstance(n, bool))
+    if pages > 0:
+        source = "usage.documentPagesStandard x usd_per_page"
+    else:
+        pages, source = 1, "1 page per call (a single-page input) x usd_per_page"
+    return contract.Cost.at_rate(pages, config.usd_per_page, source)
 
 
 def parse(raw: dict, request: contract.Request, config: Azure | None = None) -> tuple[dict, dict]:
