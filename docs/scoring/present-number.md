@@ -36,7 +36,7 @@ digits is not a unit here (`5m`, `2023b`, `12s` do not hold `5`, `2023`, `12`), 
 unit of more letters (`12kg`), a percent sign and a currency sign count glued. A letter glued before the quantity
 makes one word (`x12kg`). A Han, kana or Hangul character beside a number bounds it as a space would, glued or not
 (`市场1.115亿美元` and `市场 1.115 亿美元` hold `1.115`; `5795人` and `の5795円` hold `5795`), because those scripts are written without spaces; a Latin
-letter glued to the digits still makes one word (`RT5795A` holds no `5795`) (relations M381 and M382). A gold that itself carries a sign, a currency sign, a percent sign or a unit is read whole, as before
+letter glued to the digits still makes one word (`RT5795A` holds no `5795`) (relations M381 and M382). A slash between two numbers bounds both as a space would: `0.23/0.14` holds `0.23` and `0.14`, as `0.23 / 0.14` does, and `repeat` counts both (relations M400 and M401); `5` is not found in `50/105`. A gold that itself carries a sign, a currency sign, a percent sign or a unit is read whole, as before
 (`12%` is not found in `12`, `-4.8` is not found in `4.8 kg`). The gold's own comma, full stop, semicolon or colon
 after the number is read on the page too (`5.477.500,` is found in `$ 5.477.500,` and not in `$ 5.477.500`). Every
 claim that finds text reads this law the same way (`present`, `repeat` with a text or a number, `order`,
@@ -122,6 +122,7 @@ What the test ignores:
 | I | a footnote marker after it | `42` | `<p>42<sup>1</sup></p>` | pass | `num-sup` |
 | I | a raised letter after a decimal number is a footnote mark, as a raised digit is | `0.003` | `<p><b>0.003</b><sup>e</sup></p>` | pass | `num-sup-letter` |
 | I | a Han character glued after it bounds it as a space would | `1.115` | `<p>市场1.115亿美元</p>` | pass | `num-cjk-glued` |
+| I | a slash between two numbers bounds both as a space would | `0.23` | `<p>0.23/0.14</p>` | pass | `num-slash` |
 | I | a footnote marker before it | `-4.8` | `<p><sup>1</sup>-4.8</p>` | pass | `num-sup-before` |
 | I | a full stop or comma, then a word | `12.5` | `12.5. Next, 12.5, then` | pass | `num-stop-decimals` |
 | I | leaders before a negative | `-4.8` | `Total ....... -4.8` | pass | `num-leaders` |

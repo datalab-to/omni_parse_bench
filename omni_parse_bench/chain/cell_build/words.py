@@ -342,6 +342,12 @@ def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules
                         out[x] = c._replace(end=False)
 
 
+def _bounds_words(ch: str) -> bool:
+    """An opening or closing bracket or quote (`( [ { \u00ab \u00bb ) ] } " \'`, the curly and full-width ones): it bounds a
+    word in every script, as it does in Latin (law `bracket_bounds`)."""
+    return unicodedata.category(ch) in ("Ps", "Pe", "Pi", "Pf") or ch in "\"'"
+
+
 def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
     """grid1 L2: a window never opens at a phrase-script cluster glued to a spaced script's character or a
     sign (: the seam between two unspaced scripts is no boundary)."""
@@ -357,6 +363,7 @@ def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rule
                     and not (prev.markup & {"sup", "sub"})  # a raised run keeps its Mark role
                     and reader.script_class(c.sym[0]) == reader.PHRASE
                     and reader.script_class(prev.text[-1]) == reader.SPACED
+                    and not _bounds_words(prev.text[-1])
                 ):
                     out[x] = c._replace(start=False)
 

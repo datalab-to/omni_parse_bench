@@ -373,6 +373,7 @@ num-latex	pass
 num-sup	pass
 num-sup-letter	pass
 num-cjk-glued	pass
+num-slash	pass
 num-sup-before	pass
 num-stop-decimals	pass
 num-leaders	pass

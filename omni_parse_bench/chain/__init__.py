@@ -80,6 +80,7 @@ def page_run():
         _PAGE_RUN.reset(token)
 
 
+_SLASH: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_slash", default=False)
 _ALT: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_alt", default=False)
 
 
@@ -96,6 +97,18 @@ def reading_alt():
 
 
 _SPANNING: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_spanning", default=False)
+
+
+@contextlib.contextmanager
+def slash_bounds(gold: str):
+    """Read the output of a claim of a bare number (`0.23`, `12,5`) with a slash between two numbers as a bound of
+    both, as a space is (law `slash_bounds`): `0.23/0.14` holds `0.23` and `0.14`. Any other claim reads `a/b`
+    as one fraction."""
+    token = _SLASH.set(bool(_BARE_NUMBER.fullmatch(gold.strip())))
+    try:
+        yield
+    finally:
+        _SLASH.reset(token)
 
 
 @contextlib.contextmanager
@@ -1441,6 +1454,7 @@ def _literal(tokens: list[Token], read) -> list[Token]:
 
 def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     rules = (reader_rules() - ({"alt_text_out"} if _ALT.get() else frozenset())
+             | ({"slash_bounds"} if _SLASH.get() else frozenset())
              | ({"in_cell"} if in_cell else frozenset()))
     page = _PAGE_RUN.get()
     key = ("output", html, rules)

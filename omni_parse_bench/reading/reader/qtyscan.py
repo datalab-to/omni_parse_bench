@@ -339,9 +339,11 @@ def _qty_end(
     exponent: bool = False,
     spaced_unit: bool = False,
     spec: bool = False,
+    slash_bounds: bool = False,
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
-    (iteratively: a long run of slashes must not recurse)."""
+    (iteratively: a long run of slashes must not recurse). With `slash_bounds` (a claim of a bare number) a
+    slash ends the quantity: it bounds both numbers as a space would."""
     code_tail = (
         spec and not exponent and i >= 2 and u[i - 1] in _MINUS and _is_letter(u[i - 2]) and u[i] != u[i - 1]
     )
@@ -360,6 +362,8 @@ def _qty_end(
         if j is None:
             return None, core
     n = len(u)
+    if slash_bounds:
+        return j, core
     if spec and (j != core or _DATE.fullmatch(u, i, j)):
         return j, core  # a fraction is one `a/b` of two bare numbers
     if code_tail:

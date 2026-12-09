@@ -117,6 +117,13 @@ in `population 47,5% en 2020.` (law `bracket_decimal`; relations M383 and M384).
 is not found in `(47,55)`, `(147,5)` or `(47, 5)`. Before, the bracket's reading as a list replaced the one-number
 reading, so the claim failed as soon as the number stood between a `(` and a `)` of its line.
 
+## A bracket or quote beside an unspaced script (rule `word_edges`)
+
+An opening or closing bracket or quote (`( [ { « » ) ] }`, the quotation marks) glued to Khmer, Lao or another
+unspaced-script word bounds it as it does a Latin one: a window may start right after the `(` of `(ការ)`, so a gold that
+starts there is found (law `bracket_bounds`; relation M402). A letter, a digit or another sign glued before such a
+word still makes the page's extra character an insertion.
+
 ## The marker of a scientific exponent (rule `quantity_spec`)
 
 At Words the `e` or `E` between a number and its exponent is one marker (`1.2E-5` is `1.2e-5`); at Text and Cased

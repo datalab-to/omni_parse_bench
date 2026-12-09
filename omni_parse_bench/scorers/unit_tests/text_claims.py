@@ -80,7 +80,8 @@ def _chain_found(a: Text, v: views.Html, number: bool = False, bare: bool = Fals
     names the rules whose removal alone would have passed it, as `[word_edges]`, else `[chain]`."""
     from omni_parse_bench import chain
     point = chain.CASED if a.exact_case else chain.WORDS
-    gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
+    with chain.slash_bounds(a.text):
+        gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
     if bare:
         out = chain.unstruck(out) or out
     rules = claim_rules(a.text, number)

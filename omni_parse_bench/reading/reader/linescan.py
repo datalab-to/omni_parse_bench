@@ -145,7 +145,8 @@ class _LineScan:
         if a in self.printed:
             return None  # a digit that was printed as a superscript glyph belongs to its exponent
         e = _qty_end(
-            u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit, self.spec
+            u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit, self.spec,
+            slash_bounds="slash_bounds" in self.rules,
         )[0]
         if e is None:
             return None
@@ -357,6 +358,7 @@ class _LineScan:
                     False,
                     spaced_unit,
                     True,
+                    slash_bounds="slash_bounds" in self.rules,
                 )
                 if e is None and _core > k and not (_core < n and u[_core] == "_"):
                     # `USD30price`: the currency and its number, then the letters (the reference reads a
@@ -506,6 +508,7 @@ class _LineScan:
             end, core = _qty_end(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
                 (across_sup and i == self.neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
+                slash_bounds="slash_bounds" in rules,
             )
             if (
                 end is not None and spec and _is_digit(c) and end < n and u[end] == "_"

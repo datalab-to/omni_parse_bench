@@ -270,8 +270,8 @@ def test_repeat_does_not_count_a_longer_word():
     ("10", 2, "<p>10 10</p>", True),
     # copies side by side on one line
     ("1,240", 2, "<p>1,240 1,240</p>", True),
-    # one Fraction, not two Numbers: Date > Fraction > Number
-    ("1,240", 2, "<p>1,240/1,240</p>", False),
+    # a slash between two numbers bounds both: two Numbers
+    ("1,240", 2, "<p>1,240/1,240</p>", True),   # a slash between two numbers bounds both
     ("10", 2, "<p>10-10</p>", True),
     ("1,240", 1, "<p>1,240,1,240</p>", False),
     ("5", 1, "<p>5,5</p>", False),

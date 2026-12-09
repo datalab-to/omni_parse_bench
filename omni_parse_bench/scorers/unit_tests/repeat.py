@@ -32,7 +32,8 @@ def repeat(t: Repeat, v: views.Html) -> Mark:
 
     text = t.content.number if isinstance(t.content, Number) else t.content.text
     point = chain.CASED if isinstance(t.content, Text) and t.content.exact_case else chain.WORDS
-    gold, out = chain.tokens_of_gold(text), chain.tokens_of_output(v.html)
+    with chain.slash_bounds(text):
+        gold, out = chain.tokens_of_gold(text), chain.tokens_of_output(v.html)
     rules = claim_rules(text, isinstance(t.content, Number))
     # the page is read as `present` reads it (as it is, and without its struck runs within the cap); a copy
     # written only in struck text is no place of the claim, unless the whole page is struck
