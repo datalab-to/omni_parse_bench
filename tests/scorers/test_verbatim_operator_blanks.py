@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """The blanks beside a math operator sign are not content, a line break among them either (docs/scoring/chain.md, N1).
 Real case: tables_derived-PMC2346484.1_doc-p2-vc-14, a verbatim whose gold wraps its line after `38.4 ±` and whose
 outputs write `38.4±38.8`."""

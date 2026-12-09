@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """A number written with a decimal comma is found inside a closed bracket as it is written (docs/scoring/chain.md).
 Real cases: `population (47,5% en 2020).` for the text claim `47,5%`; bhl_books-zoologischejahrb36jena_9960982-jdgb-0, a
 claim that holds `12,5 μ).` and fails once `(in der Nähe des Vorderendes 7—7,5 μ, ` opens earlier in the passage."""

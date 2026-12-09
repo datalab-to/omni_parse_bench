@@ -96,7 +96,9 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
                     for r in chain.rendered_slices(out, c.last + 1, c.stop, gold)]
         if not any(chain.equal(g, region, chain.TEXT, t.max_diffs, rules=free) for g in golds) and not (
             lit is not None and any(chain.equal(g, lit, chain.TEXT, t.max_diffs, rules=free) for g in golds)
-        ) and not any(chain.equal(g, r, chain.TEXT, t.max_diffs, rules=free) for r in rendered for g in golds):
+        ) and not any(
+            chain.equal(g, r, chain.TEXT, t.max_diffs, rules=free) for r in rendered for g in golds
+        ):
             have = re.sub(r"\s+", " ", "".join(x.text for x in region)).strip()
             want = re.sub(r"\s+", " ", "".join(x.text for x in gold)).strip()
             shown, wanted = _difference(have, want)

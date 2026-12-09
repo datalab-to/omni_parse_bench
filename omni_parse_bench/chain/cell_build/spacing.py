@@ -721,15 +721,17 @@ def _content_beside(tokens: list[Token], i: int, step: int) -> int | None:
 
 
 def _operator(tokens: list[Token], j: int) -> bool:
-    """Whether the symbol at `j` is a math operator sign (law `operator_blanks`): `\u00b1 \u00d7 \u00f7 \u00b7 \u2264 \u2265 \u2260 \u2248`
-    anywhere, `=` `<` `>` only between two numbers. A `\u00b1` with nothing before it to operate on is a Sign."""
+    """Whether the symbol at `j` is a math operator sign (law `operator_blanks`): `± × ÷ · ≤ ≥ ≠ ≈`
+    anywhere, `=` `<` `>` only between two numbers. A `±` with nothing before it to operate on is a
+    Sign."""
     t = tokens[j]
     if t.cls != SYM:
         return False
     before, after = _content_beside(tokens, j, -1), _content_beside(tokens, j, 1)
     if t.text in _COMPARISONS:
         return (
-            before is not None and after is not None and tokens[before].cls == QTY and tokens[after].cls == QTY
+            before is not None and after is not None
+            and tokens[before].cls == QTY and tokens[after].cls == QTY
         )
     if t.text == "\u00b1":
         return before is not None and (

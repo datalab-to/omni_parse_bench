@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """An opening or closing bracket or quote glued to Khmer or Lao text bounds the word, as in Latin (docs/scoring/chain.md).
 Real cases: retypeset-multiling_retypeset_kmlo_am-km_06-p1-order-0 (Khmer, a gold that starts after `(`) and
 retypeset-multiling_retypeset_kmlo_am-lo_01-p1-present-0."""

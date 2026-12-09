@@ -229,8 +229,8 @@ def _resolve(where: str, cls: tuple[str, ...], member: str) -> str:
         sym = member
     if not _letter(sym) and not punctuation(sym):
         raise ValueError(f"{label} is not an ordinary letter or a punctuation mark: digits, signs, dashes, "
-                         "currency, separators, whitespace, format characters, brackets, quotes, footnote and "
-                         "percent marks and script markers are protected")
+                         "currency, separators, whitespace, format characters, brackets, quotes, "
+                         "footnote and percent marks and script markers are protected")
     return sym
 
 
@@ -262,8 +262,8 @@ def _letter(sym: str) -> bool:
 
 
 def punctuation(sym: str) -> bool:
-    """Whether `sym` is one punctuation mark a class may hold: one grapheme of Unicode category Po that carries
-    no role of its own (not a percent sign, a footnote mark or a number sign)."""
+    """Whether `sym` is one punctuation mark a class may hold: one grapheme of Unicode category Po that
+    carries no role of its own (not a percent sign, a footnote mark or a number sign)."""
     return (len(sym) == 1 and unicodedata.category(sym) == "Po" and sym not in _PROTECTED_PUNCT)
 
 

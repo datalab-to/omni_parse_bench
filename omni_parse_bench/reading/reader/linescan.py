@@ -145,8 +145,8 @@ class _LineScan:
         if a in self.printed:
             return None  # a digit that was printed as a superscript glyph belongs to its exponent
         e = _qty_end(
-            u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit, self.spec,
-            slash_bounds="slash_bounds" in self.rules,
+            u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit,
+            self.spec, slash_bounds="slash_bounds" in self.rules,
         )[0]
         if e is None:
             return None

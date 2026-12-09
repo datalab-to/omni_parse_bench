@@ -48,8 +48,8 @@ def cells(
     free_marks: bool = False,
     lists_anywhere: bool = False,
 ) -> list[Cell]:
-    """The cells of `tokens` read at `point`, as the gold (`gold`) or as the output. `lists_anywhere` reads every
-    number written `a,b` as the list `a`, `,`, `b`, as inside a closed bracket (`split_lists`)."""
+    """The cells of `tokens` read at `point`, as the gold (`gold`) or as the output. `lists_anywhere` reads
+    every number written `a,b` as the list `a`, `,`, `b`, as inside a closed bracket (`split_lists`)."""
     if point not in RANK:
         raise ValueError(f"unknown point {point!r}; known: {POINTS}")
     rules = rules_now() if rules is None else rules

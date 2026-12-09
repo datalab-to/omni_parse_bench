@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """A Han, kana or Hangul character beside a number bounds it as a space would (docs/scoring/present-number.md).
 Real case: docparsing_images-images_ecf03532_images_finance_research_report_00020-p1-v2-number-1 (1.115) on `市场1.115亿美元`."""
 import pytest

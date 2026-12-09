@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """A slash between two numbers bounds both, as a space would (docs/scoring/present-number.md).
 Real case: parsebench_docs-73e70f9d_docs_chart_pdf_f270146f8ca7_p25-p1-repeat-number-0 (0.23, expected 2): `0.23/0.14` counted
 once where `0.23 / 0.14` counted it."""

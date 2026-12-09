@@ -228,10 +228,14 @@ def symbol_cells(
         if (
             eq is not None and kind == "c" and not digit
             # a letter of a Word, or a punctuation mark that is a Sym token of its own (`l·l` keeps its dot)
-            and (word and not equiv.punctuation(c) or t.cls == SYM and len(parts) == 1 and equiv.punctuation(c))
+            and (
+                word and not equiv.punctuation(c)
+                or t.cls == SYM and len(parts) == 1 and equiv.punctuation(c)
+            )
             and (rep := eq.atom(_POINT_OF[r], c)) != c
         ):
-            c = equiv.Mapped(rep, c)  # an ordinary letter or punctuation mark, after its fold and its role (args.equiv)
+            # an ordinary letter or punctuation mark, after its fold and its role (args.equiv)
+            c = equiv.Mapped(rep, c)
         out.append(
             Cell(
                 c,
@@ -343,8 +347,8 @@ def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules
 
 
 def _bounds_words(ch: str) -> bool:
-    """An opening or closing bracket or quote (`( [ { \u00ab \u00bb ) ] } " \'`, the curly and full-width ones): it bounds a
-    word in every script, as it does in Latin (law `bracket_bounds`)."""
+    """An opening or closing bracket or quote (`( [ { « » ) ] }`, the quotation marks, the curly and
+    full-width ones): it bounds a word in every script, as it does in Latin (law `bracket_bounds`)."""
     return unicodedata.category(ch) in ("Ps", "Pe", "Pi", "Pf") or ch in "\"'"
 
 

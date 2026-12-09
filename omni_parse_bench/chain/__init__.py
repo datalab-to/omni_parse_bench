@@ -101,9 +101,9 @@ _SPANNING: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_spanning
 
 @contextlib.contextmanager
 def slash_bounds(gold: str):
-    """Read the output of a claim of a bare number (`0.23`, `12,5`) with a slash between two numbers as a bound of
-    both, as a space is (law `slash_bounds`): `0.23/0.14` holds `0.23` and `0.14`. Any other claim reads `a/b`
-    as one fraction."""
+    """Read the output of a claim of a bare number (`0.23`, `12,5`) with a slash between two numbers as a
+    bound of both, as a space is (law `slash_bounds`): `0.23/0.14` holds `0.23` and `0.14`. Any other claim
+    reads `a/b` as one fraction."""
     token = _SLASH.set(bool(_BARE_NUMBER.fullmatch(gold.strip())))
     try:
         yield
@@ -131,7 +131,10 @@ def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False
             lists_anywhere=lists_anywhere,
         )
     effective_rules = rules_now() if rules is None else frozenset(rules)
-    key = ("cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key(), lists_anywhere)
+    key = (
+        "cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key(),
+        lists_anywhere,
+    )
     cached = page.get(key)
     if cached is not None and cached[0] is tokens:
         return list(cached[1])
@@ -1199,8 +1202,9 @@ def _windows_under(
     gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
 ) -> list[Window]:
     """The windows of the gold in the output. A number written `a,b` inside a closed bracket reads as the list
-    `a`, `,`, `b` and as one number: a gold that writes it so (a decimal comma, `47,5`) is also read as the list
-    where the window holds such a number of the output, which the bracket splits (rule `bracket_decimal`)."""
+    `a`, `,`, `b` and as one number: a gold that writes it so (a decimal comma, `47,5`) is also read as the
+    list where the window holds such a number of the output, which the bracket splits (law
+    `bracket_decimal`)."""
     found = _windows_once(gold, out, point, k, whole, rules)
     if whole or "quantity_spec" not in rules or point == TEXT or not _comma_numbers(gold):
         return found
