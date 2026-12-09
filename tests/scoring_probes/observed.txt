@@ -1023,6 +1023,31 @@ lm-missing	fail	item 3 'gamma three' is not on a line after the previous item's
 lm-order	fail	item 2 'beta two' is not on a line after the previous item's
 lm-prefix-word	fail	item 1 'alpha one' is not on a line after the previous item's
 lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
+## heading-levels-ignored
+hl-pass	pass
+hl-shift	pass
+hl-gap	pass
+hl-same	pass
+hl-three	pass
+hl-markdown	pass
+hl-setext	pass
+hl-folded	pass
+hl-between	pass
+## heading-levels-blind
+hl-order	pass
+hl-copy	pass
+## heading-levels-penalized
+hl-swapped	fail	[heading] 'Intro' (h2) is not above 'Methods' (h1)
+hl-flat	fail	[heading] 'Intro' (h2) is not above 'Methods' (h2)
+hl-split	fail	[heading] 'Methods' (h2) is not at the level of 'Data' (h3)
+hl-plain	fail	[heading] 'Methods' is written but not as a heading
+hl-bold	fail	[heading] 'Methods' is written but not as a heading
+hl-markdown-plain	fail	[heading] 'Methods' is written but not as a heading
+hl-missing	fail	[heading] 'Methods' is not a heading of the page
+hl-one-heading	fail	[heading] two of the texts are one heading of the page
+hl-aria	fail	[heading] 'Methods' is written but not as a heading
+hl-hidden	fail	[heading] 'Methods' is not a heading of the page
+hl-one-of-three	fail	[heading] 'Methods' (h2) is not at the level of 'Data' (h3)
 ## figure-text-ignored
 ft-alt	pass
 ft-page-text	pass

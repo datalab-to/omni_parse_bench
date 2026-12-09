@@ -104,6 +104,7 @@ It reads as: "some table in the output has a cell `167.8`, under the column head
 | empty_cell_ratio | none | `max_empty_cell_ratio` (a number from 0 up to 1) | over each table of the html with 20 cells or more: the share of cells with no visible text is at most the ratio ([empty_cell_ratio.md](../scoring/empty_cell_ratio.md)) |
 | no_block_in_cell | none | none | over the tables of the html: no cell holds block markup ([no_block_in_cell.md](../scoring/no_block_in_cell.md)) |
 | list_markers | `items`, a list of two or more | | each item is an item of an `<ol>` or starts with a written marker (`1.`, `(1)`, `a)`), not a bullet ([list_markers.md](../scoring/list_markers.md)) |
+| heading_levels | `headings`, a list of two or more | `depths` (one whole number per heading, counted from 0) | the headings are headings of the html (`<h1>` to `<h6>`), and their levels order as the depths do: a smaller depth has a smaller number, equal depths equal numbers ([heading_levels.md](../scoring/heading_levels.md)) |
 | layout_kind | `content`, with its `place` | `kind` | the smallest block covering at least half of the place is labeled `kind` (one of `views.LABELS`); for `text`, a `list` or `form` block (a list item, or a form field or key-value pair) passes too |
 | layout_absent | none | `kinds` | no block of the page is labeled one of `kinds` (labels of `views.LABELS` other than `text`, compared as written) ([layout_absent.md](../scoring/layout_absent.md)) |
 
@@ -169,6 +170,7 @@ Which kinds each type accepts (`scorers/unit_tests/tests.py`):
 - `layout_absent`: no args;
 - `max_tables`, `empty_cell_ratio` and `no_block_in_cell`: no args;
 - `list_markers`: `text` only (`items`, with `max_diffs` 0, no `place`, no `exact_case`);
+- `heading_levels`: `text` only (`headings`, with `max_diffs` 0, no `place`, no `exact_case`; their depths are a setting);
 
 A layout block's `form` label is a form field or a key-value pair (a label with its value), or a
 region of them: Reducto's `Key Value`, Extend's `key_value` and LlamaParse's `key-value-region` are

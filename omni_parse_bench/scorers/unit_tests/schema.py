@@ -101,6 +101,8 @@ ROWS: tuple[Row, ...] = (
          "block markup in a cell", NOT_EXISTS, "", BLANK, "cell"),
     _row("list_markers", "list_markers", "format", "html", ("items",), ("items",), "markup lines", "off chain",
          "each item is a line, in order, of an ol item or after a written marker", ALL, "0", FAIL),
+    _row("heading_levels", "heading_levels", "layout", "html", ("headings",), ("headings",), "markup headings",
+         "off chain", "each text is a heading element; the levels order as the gold's depths", ALL, "0", FAIL),
     _row("figure_text", "figure_text", "figure", "html", ("content",), ("content",), "flat with image alt text",
          "Words (Cased with exact_case)", "match_k(content), as present; a number or latex as present reads it", EXISTS, "content",
          FAIL),

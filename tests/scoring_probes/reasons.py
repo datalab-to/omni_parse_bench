@@ -20,7 +20,7 @@ OBSERVED = HERE / "observed.txt"
 # `doesn't` is not a quote.
 QUOTED = re.compile(r"""(?<!\w)(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?!\w)""")
 RELATIONS = r"up|down|left|right|top_heading|left_heading|right_heading"
-CODES = ("order", "copy")
+CODES = ("order", "copy", "heading")
 
 
 def template(why: str) -> list[str]:
@@ -48,6 +48,7 @@ def _normalize(why: str) -> str:
     why = re.sub(r"^no (?:html|blocks|markdown) output$", "no {output} output", why)
     why = re.sub(r"^malformed (?:html|blocks|markdown) output: .*$", "malformed {output} output: {detail}", why)
     why = re.sub(r"\bis (?:marked \{x\}|unmarked|a bullet list item), not numbered", "is {how}, not numbered", why)
+    why = re.sub(r"\(h\{n\}\) is not (?:above|below|at the level of) ", "(h{n}) is not {relation} ", why)
     why = re.sub(r"\ba \w+ block at ", "a {label} block at ", why)
     why = re.sub(r"\ba <\S+ in a cell", "a {block} in a cell", why)
     why = re.sub(r"\((?:right|below|left|above)\) holds", "({side}) holds", why)

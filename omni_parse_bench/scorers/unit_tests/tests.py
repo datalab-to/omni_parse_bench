@@ -2,7 +2,7 @@
 built on it."""
 from __future__ import annotations
 
-from omni_parse_bench.scorers.unit_tests import format_structure, no_excess, no_invented, table_shape
+from omni_parse_bench.scorers.unit_tests import format_structure, headings, no_excess, no_invented, table_shape
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
@@ -19,6 +19,7 @@ from typing import Any, NamedTuple
 from omni_parse_bench import chain, vocab
 from omni_parse_bench.chain import equiv
 from omni_parse_bench.math import equations
+from omni_parse_bench.math import marks
 from omni_parse_bench.reading import normalize, views
 
 from . import empty_page, figure, numbers, repeat, runners, schema, table_cells, text_claims, verbatim
@@ -525,6 +526,25 @@ def _list_markers(where: str, args: Mapping[str, Any], settings: Mapping[str, An
     return format_structure.ListMarkers(tuple(items))
 
 
+def _heading_levels(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]
+                    ) -> headings.HeadingLevels:
+    """A heading_levels test's parameters: `headings` two or more exact texts; settings exactly `depths`, one
+    whole number per heading, 0 or more, the distinct values 0, 1, 2 ... with none left out."""
+    texts = _exact_texts(where, "heading_levels", args, ["headings"])
+    if len(texts) < 2:
+        raise ValueError(f"{where}: heading_levels' headings are two or more texts")
+    if len({marks.fold(x) for x in texts}) < len(texts) or not all(marks.fold(x) for x in texts):
+        raise ValueError(f"{where}: heading_levels' headings are distinct texts with a letter or digit")
+    if set(settings) != {"depths"}:
+        raise ValueError(f"{where}: heading_levels' settings are exactly {{depths}}, not {sorted(settings)}")
+    d = settings["depths"]
+    if not (isinstance(d, list) and len(d) == len(texts) and all(_int(x) and x >= 0 for x in d)
+            and set(d) == set(range(max(d) + 1))):
+        raise ValueError(f"{where}: heading_levels' depths are one whole number per heading, counted from 0 "
+                         f"with none left out (0 is the highest), not {d!r:.80}")
+    return headings.HeadingLevels(tuple(texts), tuple(d))
+
+
 def _figure_text(where: str, args: Mapping[str, Any], settings: Mapping[str, Any]) -> figure.FigureText:
     """A figure_text test's parameters: no settings; `content` is any content a present test takes (a text
     with its `exact_case`, a number, latex), built and checked by `_present`."""
@@ -546,6 +566,7 @@ def _min_alt_images(where: str, args: Mapping[str, Any], settings: Mapping[str, 
 _BUILDERS = {"figure_text": _figure_text, "min_alt_images": _min_alt_images,
              "max_tables": _max_tables, "empty_cell_ratio": _empty_cell_ratio,
              "no_block_in_cell": _no_block_in_cell, "list_markers": _list_markers,
+             "heading_levels": _heading_levels,
              "present": _present, "order": _order, "repeat": _repeat, "page_near_empty": _page_near_empty,
              "verbatim": _verbatim,
              "no_excess_repeats": _no_excess_repeats, "no_invented_text": _no_invented_text,

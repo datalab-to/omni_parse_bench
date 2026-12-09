@@ -13,7 +13,7 @@ from typing import Any
 from omni_parse_bench.math import marks
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import (
-    blank_fields, empty_page, figure, format_structure, layout_format, no_excess, no_invented, numbers,
+    blank_fields, empty_page, figure, format_structure, headings, layout_format, no_excess, no_invented, numbers,
     repeat, schema, table_cells, table_shape, text_claims, verbatim,
 )
 
@@ -84,6 +84,7 @@ TYPES: dict[str, tuple[type, Runner]] = {
     "empty_cell_ratio": (table_shape.EmptyCellRatio, table_shape.empty_cell_ratio),
     "no_block_in_cell": (table_shape.NoBlockInCell, table_shape.no_block_in_cell),
     "list_markers": (format_structure.ListMarkers, format_structure.list_markers),
+    "heading_levels": (headings.HeadingLevels, headings.heading_levels),
     "figure_text": (figure.FigureText, figure.figure_text),
     "min_alt_images": (figure.MinAltImages, figure.min_alt_images),
 }

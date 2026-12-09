@@ -32,6 +32,7 @@ READS = {
     "empty_cell_ratio": "html",
     "no_block_in_cell": "html",
     "list_markers": "html",
+    "heading_levels": "html",
     "figure_text": "html",
     "min_alt_images": "html",
 }
@@ -42,7 +43,7 @@ FAMILIES = {
     "present": "text", "order": "text", "repeat": "text", "page_near_empty": "text", "verbatim": "text",
     "no_excess_repeats": "text", "no_invented_text": "text", "table_cell": "tables", "max_tables": "tables",
     "empty_cell_ratio": "tables", "no_block_in_cell": "tables",
-    "layout_kind": "layout", "layout_absent": "layout",
+    "layout_kind": "layout", "layout_absent": "layout", "heading_levels": "layout",
     "format": "format", "list_markers": "format",
     "figure_text": "figure", "min_alt_images": "figure",
 }

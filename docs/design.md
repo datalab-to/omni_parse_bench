@@ -110,6 +110,7 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 | `max_tables` | `html` | the page draws at most `max_tables` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_tables` | tables | 0 |
 | `empty_cell_ratio` | `html` | in each table the page draws with 20 or more cells: at most `max_empty_cell_ratio` of its cells have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_empty_cell_ratio` | tables | 0 |
 | `no_block_in_cell` | `html` | no cell holds block markup; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; no settings | tables | 0 |
+| `heading_levels` | `html` | the headings named keep their relative levels: of any two, the one of the smaller depth has the smaller `<h1>`..`<h6>` number, and equal depths equal numbers; a text that is no heading fails | `headings` (two or more texts, `max_diffs` 0); `depths` | layout | 0 |
 | `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`); `kind` | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> |
 | `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | no args; `kinds` | layout | 0 |
 | `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | 0 |
@@ -397,7 +398,7 @@ A verdict's result is one of two:
 
 A system that can't produce an output is graded on every test: that output's tests fail as "no <output>
 output", and the page isn't counted as failed. The families map onto outputs (html: text and tables;
-blocks: layout), so an html-only system shows a layout family of 0, and its text and tables families say
+blocks: layout, but for `heading_levels`, which reads html), so an html-only system shows a layout family made of `heading_levels` alone, and its text and tables families say
 how it reads. A test that raises anything else on a well-formed output is a scorer bug: it fails with the
 reason `scorer error: ...` and is logged at ERROR with the page and the test, so one bad test never ends a grade
 and never passes (`OPB_RAISE_SCORER_ERRORS=1`, as the test suite sets, raises it instead). A prediction that isn't an object of outputs is the

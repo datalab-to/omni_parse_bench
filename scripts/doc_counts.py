@@ -31,7 +31,7 @@ HEADLINE_FAMILIES = ("text", "tables", "layout")
 # The rows of the scoring reference; a row the dataset has no test of counts 0.
 ROWS = ("present_text", "present_number", "present_latex", "present_absent", "order", "repeat", "page_near_empty",
         "verbatim", "no_excess_repeats", "no_invented_text", "table_cell", "max_tables", "empty_cell_ratio", "no_block_in_cell",
-        "layout_kind", "layout_absent", "format", "list_markers", "figure_text", "min_alt_images")
+        "layout_kind", "layout_absent", "format", "list_markers", "heading_levels", "figure_text", "min_alt_images")
 OUTPUTS = ("html", "blocks")
 
 
