@@ -2,7 +2,9 @@
 built on it."""
 from __future__ import annotations
 
-from omni_parse_bench.scorers.unit_tests import format_structure, headings, no_excess, no_invented, table_shape
+from omni_parse_bench.scorers.unit_tests import (
+    format_structure, headings, no_excess, no_invented, table_shape,
+)
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 

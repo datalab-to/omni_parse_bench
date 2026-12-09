@@ -166,7 +166,8 @@ def test_repeat_takes_a_count_of_zero_with_content_of_any_length(content):
 @pytest.mark.parametrize("n", [-1, True, "0", 0.0])
 def test_repeat_refuses_a_count_that_is_no_whole_number_from_zero(n):
     with pytest.raises(ValueError):
-        gold.test("p", with_args({"content": {"text": "abc", "max_diffs": 0}}, "repeat", {"expected_count": n}))
+        gold.test("p", with_args({"content": {"text": "abc", "max_diffs": 0}}, "repeat",
+                                 {"expected_count": n}))
 
 
 @pytest.mark.parametrize("number", ["1,240", "-4.8%", "12.5", "0.0472", "1,240.00", "8.455"])
