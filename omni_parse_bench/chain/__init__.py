@@ -43,6 +43,7 @@ from .cell_build.roles import merge_role, role_change
 from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
 from .cell_build import cells as _cells
+from .cell_build import lists
 # test-facing names: caches cleared and seams priced by name
 from .cell_build.spacing import _seams  # noqa: F401
 from .cell_build.roles import _is_code_text, _norm_read, _roles_differ  # noqa: F401
@@ -109,17 +110,21 @@ def spanning():
         _SPANNING.reset(token)
 
 
-def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False):
+def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False, lists_anywhere=False):
     page = _PAGE_RUN.get()
     if page is None:
-        return _cells(tokens, point, gold=gold, rules=rules, keep_marks=keep_marks, free_marks=free_marks)
+        return _cells(
+            tokens, point, gold=gold, rules=rules, keep_marks=keep_marks, free_marks=free_marks,
+            lists_anywhere=lists_anywhere,
+        )
     effective_rules = rules_now() if rules is None else frozenset(rules)
-    key = ("cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key())
+    key = ("cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key(), lists_anywhere)
     cached = page.get(key)
     if cached is not None and cached[0] is tokens:
         return list(cached[1])
     result = _cells(
         tokens, point, gold=gold, rules=effective_rules, keep_marks=keep_marks, free_marks=free_marks,
+        lists_anywhere=lists_anywhere,
     )
     page[key] = (tokens, tuple(result))
     return result
@@ -1169,8 +1174,42 @@ def _drop_trailing_currency_lead(b: list[Cell], out: list[Token]) -> list[Cell]:
     return [c for y, c in enumerate(b) if y not in drop]
 
 
+def _comma_numbers(toks: list[Token]) -> set[int]:
+    """The tokens that are a Quantity written `a,b` that a closed bracket would read as a list."""
+    return {
+        i for i, t in enumerate(toks)
+        if t.cls == QTY and "," in t.canon and len(lists._list_parts(t.canon)) > 1
+    }
+
+
 def _windows_under(
     gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
+) -> list[Window]:
+    """The windows of the gold in the output. A number written `a,b` inside a closed bracket reads as the list
+    `a`, `,`, `b` and as one number: a gold that writes it so (a decimal comma, `47,5`) is also read as the list
+    where the window holds such a number of the output, which the bracket splits (rule `bracket_decimal`)."""
+    found = _windows_once(gold, out, point, k, whole, rules)
+    if whole or "quantity_spec" not in rules or point == TEXT or not _comma_numbers(gold):
+        return found
+    commas = _comma_numbers(out)
+    if not commas:
+        return found
+    inside = lists.bracket_context(out)
+    split = {i for i in commas if inside[i]}
+    if not split:
+        return found
+    seen = {(w.first, w.last, w.lo, w.hi): w for w in found}
+    for w in _windows_once(gold, out, point, k, whole, rules, lists_anywhere=True):
+        key = (w.first, w.last, w.lo, w.hi)
+        held = [i for i in commas if w.first <= i <= w.last]
+        if held and all(i in split for i in held) and (key not in seen or w.cost < seen[key].cost):
+            seen[key] = w
+    return sorted(seen.values(), key=lambda w: (w.first, -w.last))
+
+
+def _windows_once(
+    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str],
+    lists_anywhere: bool = False,
 ) -> list[Window]:
     if point == CASED and k:
         raise ValueError(
@@ -1179,7 +1218,7 @@ def _windows_under(
         )
     # a gold that is nothing but footnote marks keeps them, and so does the output it is read against
     keep = not any(t.cls in CONTENT for t in gold) and any(t.cls == MARK for t in gold)
-    a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
+    a = cells(gold, point, gold=True, rules=rules, keep_marks=keep, lists_anywhere=lists_anywhere)
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
     a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
     a, b = _align_unit_chains(a, b, gold, out, point)

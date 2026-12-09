@@ -186,6 +186,7 @@ edge-separator	fail	[chain] '4.8' not found within 0 edits at Words
 edge-one-clean	pass
 edge-hyphen	pass
 edge-paren	pass
+edge-paren-decimal-comma	pass
 edge-end-digit	fail	[word_edges] 'x1' not found within 0 edits at Words
 edge-end-letter	fail	[word_edges] 'x1' not found within 0 edits at Words
 edge-squeeze-glued	fail	[chain] '1 2' not found within 0 edits at Words

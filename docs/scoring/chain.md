@@ -108,6 +108,12 @@ comma). A comma between numbers inside a bracket does not split the digits aroun
 finds `(1.13,3.99)` (its space is free), while a space the output adds costs one edit. At Text the spelling is one
 protected span.
 
+A gold that writes such a number as one (a decimal comma: `47,5%`, `12,5 μ`) finds it inside a closed bracket of the
+output too, whether it stands alone or in a longer passage: `47,5%` is found in `population (47,5% en 2020).` as it is
+in `population 47,5% en 2020.` (law `bracket_decimal`; relations M383 and M384). The number is still matched whole: `47,5`
+is not found in `(47,55)`, `(147,5)` or `(47, 5)`. Before, the bracket's reading as a list replaced the one-number
+reading, so the claim failed as soon as the number stood between a `(` and a `)` of its line.
+
 ## The marker of a scientific exponent (rule `quantity_spec`)
 
 At Words the `e` or `E` between a number and its exponent is one marker (`1.2E-5` is `1.2e-5`); at Text and Cased

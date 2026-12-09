@@ -245,6 +245,7 @@ a percent sign or a unit (`4.8` in `(4.8%).`, `5.00` in `$5.00`; rule `number_in
 | I | one clean copy is enough | `4.8` | `-4.8 and 4.8` | pass | `edge-one-clean` |
 | I | a hyphen after a letter or digit is not a sign | `4.8` | `12-4.8` | pass | `edge-hyphen` |
 | I | parentheses, a percent sign and a full stop around a bare number gold (law: number_in_qty) | `4.8` | `(4.8%).` | pass | `edge-paren` |
+| I | a number written with a decimal comma inside a closed bracket is found as written, not only as a list (law: bracket_decimal) | `47,5%` | `<p>population (47,5% en 2020).</p>` | pass | `edge-paren-decimal-comma` |
 | P | a gold ending in a digit is guarded at that end | `x1` | `x12` | fail | `edge-end-digit` |
 | P | a gold ending in a letter is not either: `x1y` is one word (law: word_edges) | `x1` | `x1y` | fail | `edge-end-letter` |
 | P | spacing removed, then judged on the spaced text | `1 2` | `123` | fail | `edge-squeeze-glued` |
