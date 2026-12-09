@@ -113,12 +113,34 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
     longer text."""
     from omni_parse_bench import chain
     gold_tokens = chain.tokens_of_gold(text)
-    ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=located)
+    ws = _anchor_windows(gold_tokens, out, located, text)
     ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
     if longer is not None and len(longer) > len(text):
-        outer = chain.windows(chain.tokens_of_gold(longer), out, chain.WORDS, 0, rules=located)
+        outer = _anchor_windows(chain.tokens_of_gold(longer), out, located, longer)
         ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
     return quantifiers.select(ws)
+
+
+def _anchor_windows(gold, out, located, text):
+    """Reuse raw anchor windows only for an identical page reading and matching rules."""
+    from omni_parse_bench import chain
+    from omni_parse_bench.chain import equiv
+
+    page = chain._PAGE_RUN.get()
+    if page is None:
+        return chain.windows(gold, out, chain.WORDS, 0, rules=located)
+
+    def reading(name):
+        value = getattr(out, name, None)
+        return None if value is None else (tuple(value), getattr(value, "text", ""),
+                                           getattr(value, "in_cell", False))
+
+    key = ("verbatim_anchor_windows", tuple(out), getattr(out, "text", ""), getattr(out, "in_cell", False),
+           *(reading(name) for name in ("literal", "folded", "folded_blanks", "bare")), text,
+           frozenset(located), chain.reader_rules(), equiv.key(), chain._SPANNING.get())
+    if key not in page:
+        page[key] = tuple(chain.windows(gold, out, chain.WORDS, 0, rules=located))
+    return page[key]
 
 
 _LINE_END_HYPHEN = re.compile(r"([^\W\d_])([-\u2010\u2011])[ \t]*\n[ \t]*")

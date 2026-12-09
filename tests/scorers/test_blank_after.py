@@ -496,3 +496,28 @@ def test_a_br_line_of_a_cell_is_a_line_of_its_own():
 def test_text_before_the_label_on_its_own_line_still_fails():
     html = "<table><tr><td><p>Vu</p><p>Dossier 12 Motif :</p></td></tr></table>"
     assert not passes(html, label="Motif :", printed=None, stops=["Usage :"])
+
+
+def test_repeated_blank_fields_share_stop_searches_on_the_page(monkeypatch):
+    """Several fields often list the same stops; each stop is located once per output reading."""
+    from omni_parse_bench import chain
+
+    calls = 0
+    original = chain.windows
+
+    def counted(gold, out, *args, **kwargs):
+        nonlocal calls
+        if ''.join(t.text for t in gold) == 'Next:':
+            calls += 1
+        return original(gold, out, *args, **kwargs)
+
+    monkeypatch.setattr(chain, 'windows', counted)
+    def one(name, label):
+        return {'id': name, 'test_type': 'present', 'output_type': 'html', 'derivation': 'authored',
+                'tags': [], 'args': {'content': text(label), 'stops': [text('Next:')]},
+                'settings': {'blank_after': True}}
+
+    tests = gold.parse('p', {'tests': [one('a', 'First:'), one('b', 'Second:')]})
+    verdicts = score({'html': '<p>First: ___ Next: x</p><p>Second: ___ Next: y</p>'}, tests)
+    assert [v.result for v in verdicts] == ['pass', 'pass']
+    assert calls == 2  # plain and printed-symbol readings, shared by both tests

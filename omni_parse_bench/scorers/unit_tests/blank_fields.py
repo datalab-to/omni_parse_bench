@@ -105,21 +105,25 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     taken out once; and what comes before the label in its block is blank, or another label or stop. Returns
     the number of copies judged and why each failed."""
     from omni_parse_bench import chain
+    from omni_parse_bench.chain import equiv
 
     out = chain.tokens_of_output(empty_page.NOTHING.sub("", html))
-    printed_out = _printed_symbols(out)
+    printed_out = chain._page_reading("blank_printed_symbols", out, _printed_symbols)
     free = policy.locator_rules(policy.SCOPED)  # a locator ends at a token edge: no seam rule
     # anchors and locators are LOCATED, not scored: a gold space deleted in one stays free 
     anchored = policy.locator_rules(policy.ANCHORED)
 
     def copies(text: str) -> list:
-        gold = chain.tokens_of_gold(text)
-        ws = chain.windows(gold, out, chain.WORDS, 0, rules=anchored)  # one cell
-        if any(x.cls == "Sym" for x in gold):    # a symbol the gold writes is read as the page's printed one
-            seen = {(w.first, w.last) for w in ws}
-            ws += [w for w in chain.windows(gold, printed_out, chain.WORDS, 0, rules=anchored)
-                   if (w.first, w.last) not in seen]
-        return quantifiers.select(ws)
+        def read(_out, text, rules, _equiv):
+            gold = chain.tokens_of_gold(text)
+            ws = chain.windows(gold, _out, chain.WORDS, 0, rules=rules)  # one cell
+            if any(x.cls == "Sym" for x in gold):
+                seen = {(w.first, w.last) for w in ws}
+                ws += [w for w in chain.windows(gold, printed_out, chain.WORDS, 0, rules=rules)
+                       if (w.first, w.last) not in seen]
+            return quantifiers.select(ws)
+
+        return chain._page_reading("blank_copies", out, read, text, anchored, equiv.key())
 
     stops = [w for x in t.stops for w in copies(x.text)]
     every = copies(t.content.text)

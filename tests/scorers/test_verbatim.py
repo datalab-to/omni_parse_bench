@@ -451,3 +451,28 @@ def test_inline_math_in_a_region_reads_as_the_text_it_renders(page, ok):
 def test_a_formula_typed_as_latex_is_the_formula_typed_plainly(page, ok):
     t = verbatim.Verbatim("start", "end", "SBP = 0.402 × body weight + 90.8", 0)
     assert verbatim.verbatim(t, views.html(f"<p>start {page} end</p>"))[0] is ok
+
+
+def test_anchor_search_is_shared_but_longer_anchor_filter_is_per_claim(monkeypatch):
+    """Neighboring regions reuse an anchor's raw windows even when their longer-anchor guards differ."""
+    from omni_parse_bench import chain
+    from omni_parse_bench.chain import policy
+
+    out = list(chain.tokens_of_output('<p>alpha beta alpha</p>'))
+    equivalent_out = list(out)
+    located = policy.locator_rules(policy.LOCATED)
+    calls = 0
+    original = chain.windows
+
+    def counted(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(chain, 'windows', counted)
+    with chain.page_run():
+        all_copies = verbatim._anchor_copies(out, located, 'alpha')
+        filtered = verbatim._anchor_copies(equivalent_out, located, 'alpha', 'alpha beta')
+    assert len(all_copies) == 2
+    assert len(filtered) == 1
+    assert calls == 2  # alpha is shared; alpha beta is searched for the second claim
