@@ -63,9 +63,10 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     # them is scored
     located = policy.locator_rules(policy.LOCATED)
     literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)
+    blanked = getattr(out, "folded_blanks", None)
     out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])
     if literal is not None:
-        out = chain.with_literal(out, literal, folded)
+        out = chain.with_literal(out, literal, folded, blanked)
 
     if t.start is None:
         opens = [(-1, -1)]
@@ -90,9 +91,12 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         # the page's other reading of its math: add-only
         lit = chain.literal_slice(out, c.last + 1, c.stop, gold)
         lit = None if lit is None else regions.trim(_dots_blank(_uncompared(lit), anchored))
+        # and its math spans read as the text they render (`($p = 0.068$)` is `(p = 0.068)`): add-only
+        rendered = [regions.trim(_dots_blank(_uncompared(r), anchored))
+                    for r in chain.rendered_slices(out, c.last + 1, c.stop, gold)]
         if not any(chain.equal(g, region, chain.TEXT, t.max_diffs, rules=free) for g in golds) and not (
             lit is not None and any(chain.equal(g, lit, chain.TEXT, t.max_diffs, rules=free) for g in golds)
-        ):
+        ) and not any(chain.equal(g, r, chain.TEXT, t.max_diffs, rules=free) for r in rendered for g in golds):
             have = re.sub(r"\s+", " ", "".join(x.text for x in region)).strip()
             want = re.sub(r"\s+", " ", "".join(x.text for x in gold)).strip()
             shown, wanted = _difference(have, want)

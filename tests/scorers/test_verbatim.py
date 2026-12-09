@@ -430,3 +430,24 @@ def test_nine_line_end_hyphens_read_all_kept_or_all_joined():
     t = verbatim.Verbatim("start", "end", content, 0)
     assert verbatim.verbatim(t, views.html(f"<p>start {kept} end</p>"))[0]
     assert verbatim.verbatim(t, views.html(f"<p>start {joined} end</p>"))[0]
+
+
+@pytest.mark.parametrize("page, ok", [
+    ("see (p = 0.068) here", True), ("see ($p = 0.068$) here", True), ("see ( $p = 0.068$ ) here", True),
+    ("see $(p = 0.068)$ here", True), ("see (p = $0.068$) here", True),
+    ("see ($p = 0.069$) here", False), ("see ($p = 0.068$ x) here", False), ("see ($q = 0.068$) here", False),
+])
+def test_inline_math_in_a_region_reads_as_the_text_it_renders(page, ok):
+    t = verbatim.Verbatim("start", "end", "see (p = 0.068) here", 0)
+    assert verbatim.verbatim(t, views.html(f"<p>start {page} end</p>"))[0] is ok
+
+
+@pytest.mark.parametrize("page, ok", [
+    ("SBP = $0.402 \\times \\text{body weight} + 90.8$", True),
+    ("$\\text{SBP} = 0.402 \\times \\text{body weight} + 90.8$", True),
+    ("$SBP = 0.402 \\times \\text{body weight} + 90.8$", True),
+    ("$\\text{SBP} = 0.403 \\times \\text{body weight} + 90.8$", False),
+])
+def test_a_formula_typed_as_latex_is_the_formula_typed_plainly(page, ok):
+    t = verbatim.Verbatim("start", "end", "SBP = 0.402 × body weight + 90.8", 0)
+    assert verbatim.verbatim(t, views.html(f"<p>start {page} end</p>"))[0] is ok

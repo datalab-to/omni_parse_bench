@@ -20,6 +20,7 @@ TABLES = [
         verbatim("vb-hyphen", "I", "a compound broken at a line end", None, None, "A self-aware system", "A self-<br>aware system"),
         verbatim("vb-hyphen-joined", "I", "a word broken at a line end, joined in the gold", None, None, "Our developers", "Our develop-<br>ers"),
         verbatim("vb-hyphen-two", "I", "two hyphens a line broke after, one kept and one joined", None, None, "a mod-\nule in b hypo-\nreactivity c", "a module in b hypo-reactivity c"),
+        verbatim("vb-inline-math", "I", "plain text written as inline math is the text it renders", None, None, "SBP = 0.402 × body weight + 90.8", "<p>$\\text{SBP} = 0.402 \\times \\text{body weight} + 90.8$</p>"),
         verbatim("vb-spaced-sign", "I", "a sign written with a space, within the budget", None, None, "x = -5", "x = - 5", md=1),
         verbatim("vb-code-hyphen", "I", "a code's hyphen after a letter written as a space, within the budget: no sign", None, None, "Strain COVID-19", "Strain COVID 19", md=1),
         verbatim("vb-across-table", "I", "the region runs across a table, cell by cell", "Table 2. Costs", "The costs fell", "Rent 100 Fuel 70", f"<p>Table 2. Costs</p>{TABLE}<p>The costs fell.</p>"),

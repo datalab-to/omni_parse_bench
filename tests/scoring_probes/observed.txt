@@ -636,6 +636,7 @@ vb-spacing	pass
 vb-hyphen	pass
 vb-hyphen-joined	pass
 vb-hyphen-two	pass
+vb-inline-math	pass
 vb-spaced-sign	pass
 vb-code-hyphen	pass
 vb-across-table	pass

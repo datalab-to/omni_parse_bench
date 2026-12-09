@@ -782,10 +782,14 @@ def _with_cuts(
     return sorted(found + more, key=lambda w: (w.first, -w.last)) if more else found
 
 
-def with_literal(tokens: list[Token], literal: list[Token], folded: list[Token] | None = None) -> list[Token]:
+def with_literal(
+    tokens: list[Token], literal: list[Token], folded: list[Token] | None = None,
+    folded_blanks: list[Token] | None = None,
+) -> list[Token]:
     reading = _Reading(tokens)
     reading.literal = literal
     reading.folded = folded
+    reading.folded_blanks = folded_blanks
     return reading
 
 
@@ -809,6 +813,21 @@ def literal_slice(
         return None
     lo, hi = out[first].start, out[min(stop, len(out)) - 1].end
     return [t for t in literal if lo <= t.start < hi]
+
+
+def rendered_slices(
+    out: list[Token], first: int, stop: int, gold: list[Token] | None = None,
+) -> list[list[Token]]:
+    """The tokens of `out[first:stop]` in each reading of the output that renders its math spans as text
+    (the blanks TeX drops, and the blanks the author wrote), placed by offsets as `literal_slice` does. Empty
+    for a gold that holds math (it keeps its own reading, `_literal_for`) and for an output with no math."""
+    if (gold is not None and any(t.math for t in gold)) or first >= stop or first >= len(out):
+        return []
+    lo, hi = out[first].start, out[min(stop, len(out)) - 1].end
+    return [
+        [t for t in read if lo <= t.start < hi]
+        for read in (getattr(out, "folded", None), getattr(out, "folded_blanks", None)) if read is not None
+    ]
 
 
 def _glued_units(gold: list[Token]) -> list[Token] | None:
