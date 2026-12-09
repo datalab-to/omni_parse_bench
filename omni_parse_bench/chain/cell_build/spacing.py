@@ -679,6 +679,44 @@ def blank_cells(
     return False
 
 
+_OPERATORS = frozenset("\u00b1\u00d7\u00f7\u00b7\u2264\u2265\u2260\u2248")  # ± × ÷ · ≤ ≥ ≠ ≈
+_COMPARISONS = frozenset("=<>")
+
+
+def _content_beside(tokens: list[Token], i: int, step: int) -> int | None:
+    """The index of the nearest token from `i` in the direction `step` that is no blank or line break."""
+    j = i + step
+    while 0 <= j < len(tokens) and tokens[j].cls in (SPACE, BREAK):
+        j += step
+    return j if 0 <= j < len(tokens) else None
+
+
+def _operator(tokens: list[Token], j: int) -> bool:
+    """Whether the symbol at `j` is a math operator sign (law `operator_blanks`): `\u00b1 \u00d7 \u00f7 \u00b7 \u2264 \u2265 \u2260 \u2248`
+    anywhere, `=` `<` `>` only between two numbers. A `\u00b1` with nothing before it to operate on is a Sign."""
+    t = tokens[j]
+    if t.cls != SYM:
+        return False
+    before, after = _content_beside(tokens, j, -1), _content_beside(tokens, j, 1)
+    if t.text in _COMPARISONS:
+        return (
+            before is not None and after is not None and tokens[before].cls == QTY and tokens[after].cls == QTY
+        )
+    if t.text == "\u00b1":
+        return before is not None and (
+            tokens[before].cls in (QTY, WORD) or (tokens[before].cls == SYM and tokens[before].text in ")]}")
+        )
+    return t.text in _OPERATORS
+
+
+def _beside_operator(tokens: list[Token], i: int) -> bool:
+    """Whether the break at `i` stands beside a math operator sign, only blanks between them (law
+    `operator_blanks`)."""
+    return any(
+        (j := _content_beside(tokens, i, step)) is not None and _operator(tokens, j) for step in (-1, 1)
+    )
+
+
 def break_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int) -> bool:
     """The cells of a break or a wrap token (a seam, a line-end hyphen, a block break, a wrap) at token `i`:
     True when it emitted them, False when it did not."""
@@ -726,6 +764,9 @@ def break_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int)
         # SP: nor on a break: the gold blank matched by it would leave the deleted word's blank uncharged
         edge = not (not gold and "space_charged" in rules)
         seam = 0 < i and tokens[i].block != tokens[i - 1].block
+        if not seam and "space_charged_words" in rules and _beside_operator(tokens, i):
+            # the blanks beside a math operator sign are not content, a line break among them either
+            free = True
         if (
             free and seam and not gold and "space_charged" in rules and i + 1 < len(tokens)
             and tokens[i - 1].text[-1:].isalnum() and tokens[i + 1].text[:1].isalnum()

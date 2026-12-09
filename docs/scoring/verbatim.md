@@ -121,6 +121,7 @@ What the test ignores:
 | I | a word broken at a line end, joined in the gold | page start … page end: `Our developers` | `Our develop-<br>ers` | pass | `vb-hyphen-joined` |
 | I | two hyphens a line broke after, one kept and one joined | page start … page end: `a mod-\nule in b hypo-\nreactivity c` | `a module in b hypo-reactivity c` | pass | `vb-hyphen-two` |
 | I | plain text written as inline math is the text it renders | page start … page end: `SBP = 0.402 × body weight + 90.8` | `<p>$\text{SBP} = 0.402 \times \text{body weight} + 90.8$</p>` | pass | `vb-inline-math` |
+| I | a line break beside an operator sign in the gold is a blank, free as a space is (law: N1) | page start … page end: `was 38.4 ±\n38.8 in b` | `was 38.4±38.8 in b` | pass | `vb-operator-break` |
 | I | a sign written with a space, within the budget | page start … page end: `x = -5` (md 1) | `x = - 5` | pass | `vb-spaced-sign` |
 | I | a code's hyphen after a letter written as a space, within the budget: no sign | page start … page end: `Strain COVID-19` (md 1) | `Strain COVID 19` | pass | `vb-code-hyphen` |
 | I | the region runs across a table, cell by cell | `Table 2. Costs` … `The costs fell`: `Rent 100 Fuel 70` | `<p>Table 2. Costs</p><table><tr><td>Rent</td><td>100</td></tr><tr><td>Fuel</td><td>70</td></tr></table><p>The costs fell.</p>` | pass | `vb-across-table` |
