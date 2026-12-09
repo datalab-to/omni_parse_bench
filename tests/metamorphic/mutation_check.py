@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M411 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M416 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -442,6 +442,21 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
      '            return ["binom(", *under, ",", *base, ")"]'),
     ('M411', 'math/equations.py',
      '    if any(_invisible(t.text) for t in e[0].iter()): return False\n',
+     ''),
+    ('M412', 'math/equations.py',
+     '        if _is_surd(k) and (kind',
+     '        if False and (kind'),
+    ('M413', 'math/equations.py',
+     'kind in ("mi", "mn") and not _continues(after)',
+     'kind in ("mi", "mn")'),
+    ('M414', 'math/equations.py',
+     'if tag == "mi" and len(kids) == 1 and _overset_ring(kids[0]):',
+     'if False:'),
+    ('M415', 'math/equations.py',
+     '            and _walk(e[1]) == ["∘"])',
+     '            and _walk(e[1]) in (["∘"], ["•"], ["a"]))'),
+    ('M416', 'reading/markdown.py',
+     '        parts[i] = _hold_math(parts[i], held, pads, rows=bool(i % 2))\n',
      ''),
 ]
 

@@ -376,6 +376,9 @@ def _walk(e: ET.Element) -> list[str]:
             # Note: `\\underset{b}{a}` is a over b, the stack `{a \\atop b}` and `\\substack{a\\\\b}` draw.
             base, under = (_walk(k) for k in kids[0][:2])
             return ["binom(", *base, ",", *under, ")"]
+        if tag == "mi" and len(kids) == 1 and _overset_ring(kids[0]):
+            # Note: `\\overset{\\circ}{A}` draws the ring `\\mathring{A}` does.
+            return ["accent(", "˚", ")(", *_walk(kids[0][0]), ")"]
         if kids:  # Note: KaTeX nests some symbols, an <mi> inside an <mo> (\\coloneqq)
             return [s for k in kids for s in _walk(k)]
         # Note: a space in text ends a word (\\text{of } a): kept as `_SPACE`, which a match may skip.
@@ -427,7 +430,41 @@ def _walk(e: ET.Element) -> list[str]:
             if cells and set(cells) <= _DOTS | _VDOTS: cells = ["⋮" if set(cells) & _VDOTS else "⋯"]
             out += cells
         return out
-    return [s for k in kids for s in _walk(k)]
+    return _walk_run(kids)
+
+
+def _walk_run(kids: list[ET.Element]) -> list[str]:
+    r"""The symbols of siblings, with `\surd` and its radicand read as `\sqrt`: when the radicand is one
+    braced group, or one symbol that no operand follows (`\surd 2 + 1`, not `\surd 2x`)."""
+    out, i = [], 0
+    while i < len(kids):
+        k, nxt = kids[i], kids[i + 1] if i + 1 < len(kids) else None
+        after = kids[i + 2] if i + 2 < len(kids) else None
+        kind = nxt.tag.removeprefix(_NS) if nxt is not None else ""
+        if _is_surd(k) and (kind == "mrow" or kind in ("mi", "mn") and not _continues(after)):
+            out += ["sqrt(", *_walk(nxt), ")"]
+            i += 2
+        else:
+            out += _walk(k)
+            i += 1
+    return out
+
+
+def _is_surd(e: ET.Element) -> bool:
+    return e.tag.removeprefix(_NS) == "mi" and not len(e) and (e.text or "") == "√"
+
+
+def _continues(e: ET.Element | None) -> bool:
+    """Whether `e` goes on with an operand (a symbol, a number, a group, a fence opening, a script)."""
+    if e is None: return False
+    tag = e.tag.removeprefix(_NS)
+    return tag != "mo" or (e.text or "") in {"(", "[", "{", "⟨", "|", "⌊", "⌈", "‖"}
+
+
+def _overset_ring(e: ET.Element) -> bool:
+    r"""Whether `e` is what KaTeX writes for `\overset{\circ}{A}`: a <mover> inside an <mi>, ringed."""
+    return (e.tag.removeprefix(_NS) == "mover" and len(e) == 2 and e.get("accent") != "true"
+            and _walk(e[1]) == ["∘"])
 
 
 def _underset_stack(e: ET.Element) -> bool:

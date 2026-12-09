@@ -60,6 +60,11 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   `k_1` is no longer `\underset{1}{k}` (case tex-stack-underset-flat). An operator under `\underset` keeps its limit
   reading: `\underset{x}{\max}` is `\max_x`, as are `\underset{n \to \infty}{\lim}` and `\underset{i=1}{\sum}`.
   `\overset` is not a stack.
+- `\surd` before one symbol or one braced group is `\sqrt` of it: `\surd 2` and `\surd{x+1}` match `\sqrt{2}` and
+  `\sqrt{x+1}` (case tex-surd). One symbol followed by another operand, or by a script, is not: `\surd 2x` is not
+  `\sqrt{2x}` (case tex-surd-run). `\overset{\circ}{A}` and `\overset{\circ}A` are the ring `\mathring{A}`
+  (case tex-ring), over the whole base: `\overset{\circ}{AB}` is not `\mathring{A}B` (case tex-ring-product), and a
+  degree sign `A^\circ` is not a ring.
 - A display is also read as its top-level pieces, and a gold that is one whole piece, or a run of consecutive whole
   pieces, matches. The pieces are the rows of a row structure (`aligned`, `align`, `alignat`, `gathered`, `gather`,
   `split`, `cases`, `eqnarray`, an `array` with an equation layout of columns such as `l`, `rl` or `rcl`, and top-level
@@ -114,7 +119,8 @@ Script, double-struck and fraktur letters, Greek and Latin lookalikes, check and
 
 1. **Math spans** are `$..$`, `$$..$$`, `\(..\)`, `\[..\]`, `<math>` (TeX annotation or MathML), an equation
    environment, and a line that is nothing but LaTeX. Which dollars pair is decided by one reader, shared with the
-   text tests ([internals.md](../contributors/internals.md#the-dollar-reader)).
+   text tests ([internals.md](../contributors/internals.md#the-dollar-reader)). A page given as markdown leaves each of those spans as written when it becomes HTML, a span padded
+   with spaces (`$ X_i $`) included, so its underscores and asterisks are no emphasis.
 2. **The match is a whole expression**: no digit, sign or exponent may continue it. Letters beside it are allowed
    (a longer product), and two spans may join when only spaces or block breaks lie between them.
 3. **Plain text fallback.** When the gold uses only symbols plain text can write (Greek letters, operators,
@@ -152,6 +158,8 @@ What the test ignores:
 | I | `\prime` inside the exponent for a prime | `{p'}^2` | `$p^{\prime 2}$` | pass | `tex-prime-command` |
 | I | `\substack` for `\atop` in an index | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{\substack{k\\1}\cdot\substack{k\\2}}$` | pass | `tex-stack` |
 | I | `\underset` for `\atop` | `{k \atop 1}` | `$\underset{1}{k}$` | pass | `tex-stack-underset` |
+| I | `\surd` before a group for `\sqrt` | `\sqrt{x+1}` | `$\surd{x+1}$` | pass | `tex-surd` |
+| I | `\overset{\circ}` for `\mathring` | `\mathring{A}` | `$\overset{\circ}{A}$` | pass | `tex-ring` |
 | I | a spacing insert in an array's column spec | `a=b` | `\begin{array}{r@{\qquad}l}a&=b\end{array}` | pass | `tex-array-insert` |
 | I | an equation that is a statement of a larger display | `2y=3` | `$$x=1 \quad 2y=3$$` | pass | `tex-display-piece` |
 | I | an equation that is two consecutive statements of a larger display | `2y=3 \quad 3z=5` | `$$x=1 \quad 2y=3 \quad 3z=5$$` | pass | `tex-display-run` |
@@ -223,6 +231,8 @@ What it penalizes:
 | P | a flat index for an underset | `\underset{1}{k}` | `$k_1$` | fail | `tex-stack-underset-flat` |
 | P | two statements of a display with one between them left out | `x=1 \quad q=7` | `$$x=1 \quad 2y=3 \quad q=7$$` | fail | `tex-display-gap` |
 | P | a cell of a matrix | `x=1` | `$$\begin{pmatrix}x=1&2y\\3&4\end{pmatrix}$$` | fail | `tex-display-matrix-cell` |
+| P | `\surd` before a longer run | `\sqrt{2x}` | `$\surd 2x$` | fail | `tex-surd-run` |
+| P | a ring over a pair for a ring over one letter | `\overset{\circ}{AB}` | `$\mathring{A}B$` | fail | `tex-ring-product` |
 | P | a flat index for a stacked one | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{k_1\cdot k_2}$` | fail | `tex-stack-flat` |
 | P | another limit on a big operator written in HTML | `\int_\Omega f dx` | `<p>∫<sub>Γ</sub> f dx</p>` | fail | `tex-big-operator-limit` |
 | P | another big operator written in HTML | `\sum_{i=1}^{n} a_i` | `<p>∏<sub>i=1</sub><sup>n</sup> a<sub>i</sub></p>` | fail | `tex-big-operator-other` |
@@ -283,7 +293,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-underset-rows` (+29 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-underset-rows` (+31 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
 <!-- /why -->
 

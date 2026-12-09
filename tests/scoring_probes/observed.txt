@@ -460,6 +460,8 @@ tex-prime-script-sub	pass
 tex-prime-command	pass
 tex-stack	pass
 tex-stack-underset	pass
+tex-surd	pass
+tex-ring	pass
 tex-array-insert	pass
 tex-display-piece	pass
 tex-display-run	pass
@@ -519,6 +521,8 @@ tex-stack-underset-rows	fail	equation not found (5 symbols; the output's math ha
 tex-stack-underset-flat	fail	equation not found (5 symbols; the output's math has 4)
 tex-display-gap	fail	equation not found (6 symbols; the output's math has 10)
 tex-display-matrix-cell	fail	equation not found (3 symbols; the output's math has 10)
+tex-surd-run	fail	equation not found (4 symbols; the output's math has 3)
+tex-ring-product	fail	equation not found (6 symbols; the output's math has 6)
 tex-stack-flat	fail	equation not found (14 symbols; the output's math has 12)
 tex-big-operator-limit	fail	equation not found (7 symbols; the output's math has 1)
 tex-big-operator-other	fail	equation not found (13 symbols; the output's math has 1)
