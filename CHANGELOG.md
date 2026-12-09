@@ -23,7 +23,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Changed
 
-- Grading is faster with the same verdicts and reasons: a page's reading, its anchor searches and its gold table readings are built once per page and reused by its tests, and pages are graded in worker processes that read their own files, largest first. On 3,695 pages and 66,415 tests every verdict and reason is unchanged, and summed page time falls by 1.7×.
+- Grading is faster with the same verdicts and reasons: a page's reading, its anchor searches and its gold table readings are built once per page and reused by its tests, and pages are graded in worker processes that read their own files, largest first. On 3,695 pages and 66,415 tests every verdict and reason is unchanged.
 
 ## [1.11.1] - 2026-12-08
 
