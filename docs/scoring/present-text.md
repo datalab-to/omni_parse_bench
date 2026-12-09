@@ -462,6 +462,8 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   block, a table written twice) fails. A copy's region also ends at the next copy of the label, and an earlier copy in the same line or row is that copy's, not a value before this one. The price: a page that
   prints one label twice with a real value beside one of them fails a faithful output, so a gold uses a label that is
   unique on the page, or one long enough to be (`Signature of the applicant:` for the second `Signature:`).
+- **A symbol printed on the line** (`Code postal*`) is part of the text on both sides: a stop or label the gold
+  writes with its `*` matches the page's, and a `*` is no value (case `blank-star-stop`).
 - **Before the label,** the text before it in its paragraph, line (`<br>`) or cell must be blank, unless another stop comes
   first in it (what follows that stop is its value). `12/03/1985 Date of birth: ____` fails. The price: a number or
   word printed before the label in the same line, with no stop before it (`3 Date of birth:`), counts as a value, so a
@@ -485,6 +487,9 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   (`Name: Ann`) is a value. A label that spans rows or columns needs every cell beside it blank. Cells are read as
   written, with no stand-in for an empty one (unlike a `table_cell` text arg), so a copy of the value beside or above
   it fails.
+- **A paragraph or a `<br>` line of a cell is a line of its own:** the text before the label counts only back to the start of
+  its paragraph or line, so `Vu les pièces ☐` in the paragraph above `Motif :` is not a value before it (cases
+  `blank-cell-paragraphs`, `invent-cell-paragraph-line`, `invent-cell-paragraph-after`).
 - **After the table:** when no other label comes below the label in its table (it is the table's last field), its region
   goes on after `</table>`, up to the next stop or copy of the label: a value in a table or a paragraph written after
   it fails. The price: text printed after a form's last table that is no field's label (a footer, a note) counts as a
@@ -577,6 +582,10 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | the label split over two cells | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of</td><td>birth:</td></tr></table>` | fail: `'Date of birth:' not found whole, at a word edge, in one paragraph or one table cell` | `invent-split-label` |
 | P | a two-column form read across, the next field's label not a stop | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Date of birth: Sex: F</p>` | fail | `invent-read-across` |
 | I | a two-column form read across with the other field's label a stop | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:`, `Sex:` | `<p>Date of birth: ____ Sex: F</p>` | pass | `blank-read-across` |
+| I | a stop and a label the page prints with a `*` after the word: the `*` is part of the text on both sides | `Complément d'adresse :`, stops `Code postal* :`, `Commune* :` | `<p>Complément d'adresse : ____________</p><p>Code postal* : 38610 Commune* : Gières</p>` | pass | `blank-star-stop` |
+| I | a label that is its own paragraph in a cell: the paragraphs before it are other lines | `Motif :`, stops `Usage (veuillez cocher) :` | `<table><tr><td><p>Vu les pièces ☐</p><p>Motif :</p><p>Usage (veuillez cocher) : Oui ☐ Non ☐</p></td></tr></table>` | pass | `blank-cell-paragraphs` |
+| P | a value on the label's own line in a cell is still a value | `Motif :`, stops `Usage (veuillez cocher) :` | `<table><tr><td><p>Vu les pièces ☐</p><p>Motif : travaux</p></td></tr></table>` | fail | `invent-cell-paragraph-line` |
+| P | a value in the paragraph after the label in its cell is still a value | `Motif :`, stops `Usage (veuillez cocher) :` | `<table><tr><td><p>Motif :</p><p>travaux</p></td></tr></table>` | fail | `invent-cell-paragraph-after` |
 <!-- /cases -->
 
 Blind spots of `blank_after`, besides those of `present`:
@@ -630,7 +639,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-left`, `invent-table-two-right`, `invent-table-below-blank-right` (+7 more) |
 | `{x} is followed by {x} after its table, to the end of the page` | [Blank fields](#blank-fields-blank_after) | `invent-after-one-column`, `invent-after-table` |
 | `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `invent-before-label`, `invent-table-before-label` |
-| `{x} is followed by {x} in its cell` | [Blank fields](#blank-fields-blank_after) | `invent-table-rest` |
+| `{x} is followed by {x} in its cell` | [Blank fields](#blank-fields-blank_after) | `invent-table-rest`, `invent-cell-paragraph-line`, `invent-cell-paragraph-after` |
 | `{x} not found whole, at a word edge, in one paragraph or one table cell` | [Blank fields](#blank-fields-blank_after) | `invent-split-label` |
 <!-- /why -->
 

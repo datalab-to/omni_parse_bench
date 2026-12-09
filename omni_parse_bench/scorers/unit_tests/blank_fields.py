@@ -3,6 +3,7 @@ but white space and placeholder characters. Text outside tables is read on the c
 judged by the cells the table reader (`tables.parse`) gives."""
 from __future__ import annotations
 
+import dataclasses
 import html as html_lib
 import re
 
@@ -77,7 +78,7 @@ def blank_after(t: Present, v: views.Html) -> Mark:
                     copies += 1
                     if rest := _rest(t, region):
                         reasons.append(f"{label[:60]!r} is followed by {rest[:60]!r} in its cell")
-                    elif why := _before(label, t, cell, start):
+                    elif why := _before(label, t, cell, start, _line_start(text, cell, start)):
                         reasons.append(why)
                     else:
                         why, at_end = _value_cell(t, table, rc)
@@ -106,12 +107,18 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     from omni_parse_bench import chain
 
     out = chain.tokens_of_output(empty_page.NOTHING.sub("", html))
+    printed_out = _printed_symbols(out)
     free = policy.locator_rules(policy.SCOPED)  # a locator ends at a token edge: no seam rule
     # anchors and locators are LOCATED, not scored: a gold space deleted in one stays free 
     anchored = policy.locator_rules(policy.ANCHORED)
 
     def copies(text: str) -> list:
-        ws = chain.windows(chain.tokens_of_gold(text), out, chain.WORDS, 0, rules=anchored)  # one cell
+        gold = chain.tokens_of_gold(text)
+        ws = chain.windows(gold, out, chain.WORDS, 0, rules=anchored)  # one cell
+        if any(x.cls == "Sym" for x in gold):    # a symbol the gold writes is read as the page's printed one
+            seen = {(w.first, w.last) for w in ws}
+            ws += [w for w in chain.windows(gold, printed_out, chain.WORDS, 0, rules=anchored)
+                   if (w.first, w.last) not in seen]
         return quantifiers.select(ws)
 
     stops = [w for x in t.stops for w in copies(x.text)]
@@ -145,6 +152,13 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
     return len(labels), reasons
 
 
+def _printed_symbols(tokens: list) -> list:
+    """The tokens with each symbol printed on the line (`Code postal*`, a Mark flagged `inline_mark`) read as
+    the symbol the gold's label and stops read: a label and its `*` are one text, whichever side writes it."""
+    return [dataclasses.replace(x, cls="Sym", canon=x.text) if x.cls == "Mark" and "inline_mark" in x.markup
+            else x for x in tokens]
+
+
 def _text_of(tokens) -> str:
     """The text of a run of tokens, a space or a break as one blank."""
     return "".join(" " if x.cls in ("Space", "Break") else x.text for x in tokens)
@@ -154,15 +168,29 @@ def _blank_token(x) -> bool:
     return x.cls in ("Space", "Break") or (x.cls == "Sym" and x.text in _PLACEHOLDER_SYMS)
 
 
-def _before(label: str, t: Present, hay: str, start: int) -> str:
+def _line_start(text: str, cell: str, start: int) -> int:
+    """Where, in the folded `cell` of the raw cell `text`, the line (paragraph or `<br>` line) holds the
+    label that starts at `start`; 0 when the folded lines do not make up the folded cell."""
+    lines = [f for line in re.split(r"[\u2029\n]", text) if (f := normalize.fold(line).strip())]
+    if " ".join(lines) != cell.strip():
+        return 0
+    at = 0
+    for line in lines:
+        if start < at + len(line) + 1:
+            return at
+        at += len(line) + 1
+    return 0
+
+
+def _before(label: str, t: Present, hay: str, start: int, line: int = 0) -> str:
     """Why the text before the label that starts at `start` in the folded `hay` (a paragraph, a line or a
     cell) holds a value, or "" when it is blank, or when another field's label comes first (what follows
     that label is its value)."""
-    prior = hay[:start]
+    prior = hay[line:start]    # a paragraph or a line of a cell is a line of its own
     if _is_blank(prior):
         return ""
     for x in [*t.stops, t.content]:    # an earlier copy of the label is judged by its own region
-        if (f := normalize.fold(x.text)) and any(b <= start for _, b in folded_copies(f, hay, False)):
+        if (f := normalize.fold(x.text)) and any(line < b <= start for _, b in folded_copies(f, hay, False)):
             return ""
     return f"{label[:60]!r} has {prior.strip()[:60]!r} before it"
 

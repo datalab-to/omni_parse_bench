@@ -338,6 +338,10 @@ invent-word-edge	fail	[word_edges] 'Name' not found within 0 edits at Words
 invent-split-label	fail	'Date of birth:' not found whole, at a word edge, in one paragraph or one table cell
 invent-read-across	fail	'Date of birth:' is followed by 'Sex:F' to the end of the page
 blank-read-across	pass
+blank-star-stop	pass
+blank-cell-paragraphs	pass
+invent-cell-paragraph-line	fail	'Motif :' is followed by 'travaux' in its cell
+invent-cell-paragraph-after	fail	'Motif :' is followed by 'travaux' in its cell
 ## number-gold
 gold-point	12.5
 gold-leading-point	refused

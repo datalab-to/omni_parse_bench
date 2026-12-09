@@ -452,3 +452,35 @@ def test_the_markdown_mask_is_the_mask_only_where_the_converter_wrote_it():
     assert passes(md) and passes(f"<p>{DOB} //</p>" + markdown.to_html(f"Name: {MASK}"))
     assert not passes(markdown.to_html(f"{DOB} {MASK}\n\n{DOB} //12"))
     assert not passes(markdown.to_html(f"{DOB} //12\n\nName: {MASK}"))
+
+
+# ------------------------------------------------------ a symbol on the line, paragraphs in a cell (1.11.1)
+
+
+@pytest.mark.parametrize("stop", ["Code postal* :", "Code postal :", "code postal*"])
+def test_a_star_after_a_stop_word_is_read_alike_on_both_sides(stop):
+    html = "<p>Complément d'adresse : ____________</p><p>Code postal* : 38610 Commune* : Gières</p>"
+    assert passes(html, label="Complément d'adresse :", printed=None, stops=[stop, "Commune* :"])
+
+
+def test_a_value_before_a_starred_stop_still_fails():
+    html = "<p>Complément d'adresse : rue du Parc Code postal* : 38610</p>"
+    assert not passes(html, label="Complément d'adresse :", printed=None, stops=["Code postal* :"])
+
+
+CELL = "<table><tr><td><p>Vu les pièces ☐</p><p>{}</p><p>Usage (veuillez cocher) : Oui ☐ Non ☐</p></td></tr></table>"
+
+
+def test_a_label_paragraph_in_a_cell_has_nothing_before_it_on_its_line():
+    assert passes(CELL.format("Motif :"), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+    assert not passes(CELL.format("Motif : travaux"), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+
+
+def test_a_br_line_of_a_cell_is_a_line_of_its_own():
+    html = "<table><tr><td>Vu<br>Motif :<br>Usage (veuillez cocher) : Oui</td></tr></table>"
+    assert passes(html, label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+
+
+def test_text_before_the_label_on_its_own_line_still_fails():
+    html = "<table><tr><td><p>Vu</p><p>Dossier 12 Motif :</p></td></tr></table>"
+    assert not passes(html, label="Motif :", printed=None, stops=["Usage :"])

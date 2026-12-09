@@ -354,5 +354,9 @@ TABLES = [
         blank("invent-split-label", "P", "the label split over two cells", DOB, "<table><tr><td>Date of</td><td>birth:</td></tr></table>", PRINTED, STOPS, why=True),
         blank("invent-read-across", "P", "a two-column form read across, the next field's label not a stop", DOB, "<p>Date of birth: Sex: F</p>", PRINTED, STOPS),
         blank("blank-read-across", "I", "a two-column form read across with the other field's label a stop", DOB, "<p>Date of birth: ____ Sex: F</p>", PRINTED, (*STOPS, "Sex:")),
+        blank("blank-star-stop", "I", "a stop and a label the page prints with a `*` after the word: the `*` is part of the text on both sides", "Complément d'adresse :", "<p>Complément d'adresse : ____________</p><p>Code postal* : 38610 Commune* : Gières</p>", None, ("Code postal* :", "Commune* :")),
+        blank("blank-cell-paragraphs", "I", "a label that is its own paragraph in a cell: the paragraphs before it are other lines", "Motif :", "<table><tr><td><p>Vu les pièces ☐</p><p>Motif :</p><p>Usage (veuillez cocher) : Oui ☐ Non ☐</p></td></tr></table>", None, ("Usage (veuillez cocher) :",)),
+        blank("invent-cell-paragraph-line", "P", "a value on the label's own line in a cell is still a value", "Motif :", "<table><tr><td><p>Vu les pièces ☐</p><p>Motif : travaux</p></td></tr></table>", None, ("Usage (veuillez cocher) :",)),
+        blank("invent-cell-paragraph-after", "P", "a value in the paragraph after the label in its cell is still a value", "Motif :", "<table><tr><td><p>Motif :</p><p>travaux</p></td></tr></table>", None, ("Usage (veuillez cocher) :",)),
     ),
 ]
