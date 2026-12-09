@@ -148,10 +148,10 @@ def test_a_four_dot_leader_in_a_left_heading_is_free():
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_a_mid_text_underscore_run_is_one_token(point):
     """Gold '__' (two tokens) against a page run of eight is one substitution and one deletion, so
-    2. A gold fill run (three or more underscores between blanks) reads as absent (1.11.1), so a gold
-    run of eight against a page '__' costs only the page's '__': 1."""
+    2. From Cased on a gold fill run (three or more underscores between blanks) reads as absent
+    (1.11.1), so a gold run of eight against a page '__' costs only the page's '__': 1."""
     assert least("a __ b", "a ________ b", point) == 2
-    assert least("a ________ b", "a __ b", point) == 1
+    assert least("a ________ b", "a __ b", point) == (2 if point == "Text" else 1)
     assert least("a ________ b", "a ________ b", point) == 0
     assert least("a ________ b", "a _________ b", point) == 0
 

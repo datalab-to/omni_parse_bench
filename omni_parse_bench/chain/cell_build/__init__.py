@@ -60,7 +60,9 @@ def cells(
     pieces = list(expanded(tokens))
     if gold and "space_charged" in rules and "quantity_spec" in rules:
         pieces = _gold_math_blanks(pieces)
-    if gold and "space_charged" in rules:
+    if gold and cased and "space_charged" in rules:
+        # from Cased on a gold's blank-line fill is no text, as a page's is layout; at Text both stay one
+        # run token each, so a fill meets a fill and costs 1 against none, on either side
         pieces = _gold_fill_runs(pieces)
     if "space_charged" in rules:
         pieces = _underscore_runs(pieces)
