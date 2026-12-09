@@ -149,7 +149,8 @@ def html(s: str) -> Html:
 
     kept = reader.visible_html(s, hidden=True, alt=False)
     s = reader.visible_html(s, hidden=True, alt=True)
-    return Html(s, text(s, alt=False), text(s, alt=False), kept)
+    visible = text(s, alt=False)
+    return Html(s, visible, visible, kept)
 
 
 def with_alt(v: Html) -> Html:

@@ -80,6 +80,20 @@ def page_run():
         _PAGE_RUN.reset(token)
 
 
+def _page_reading(name, tokens, build, *args):
+    """Reuse a deterministic alternate reading of these tokens within one page."""
+    page = _PAGE_RUN.get()
+    if page is None:
+        return build(tokens, *args)
+    key = (name, id(tokens), *args)
+    cached = page.get(key)
+    if cached is not None and cached[0] is tokens:
+        return cached[1]
+    result = build(tokens, *args)
+    page[key] = (tokens, result)
+    return result
+
+
 _SLASH: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_slash", default=False)
 _ALT: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_alt", default=False)
 
@@ -445,9 +459,10 @@ def _with_unstruck(
         return found or more
     starts = [t.start for t in out]
     if getattr(bare, "text", ""):
+        dropped = _dropped_struck(out)
         origin = _bare_origin(
             getattr(out, "text", ""), bare.text,
-            [(t.start, t.end) for i, t in enumerate(out) if i in _dropped_struck(out)],
+            [(t.start, t.end) for i, t in enumerate(out) if i in dropped],
         )
     else:
         origin = None
@@ -524,7 +539,8 @@ def _with_set_apart(
     exponent itself."""
     if _explicit_exponent(gold):
         return found
-    apart_gold, apart_out = _set_apart(gold), _set_apart(out)
+    apart_gold = _set_apart(gold)
+    apart_out = _page_reading("set_apart", out, _set_apart)
     if apart_gold is None and apart_out is None:
         return found
     more = _windows_read(
@@ -649,19 +665,19 @@ def _with_leader_blank(
     exact_case (the Cased point)."""
     if point == CASED:  # exact_case keeps the page's characters: no interior-leader reading
         return found
-    blank = _leader_blanked(out)
+    blank = _page_reading("leader_blanked", out, _leader_blanked)
     if blank is None:
         return found
     # the gold's own dot runs (`x... a b`) meet the page's: the page's interior leader that is the gold's
     # blank is the one read as a blank, whichever of the page's runs the gold's dots meet
     blanks = [blank]
     runs = len(_LEADER_RUN.findall("".join(t.text for t in gold)))
-    n_runs = _interior_runs(out)
+    n_runs = _page_reading("interior_runs", out, _interior_runs)
     if runs and n_runs > 1:
         blanks += [
             b for keep in itertools.islice(
                 itertools.combinations(range(n_runs), min(runs, n_runs - 1)), _LEADER_KEEPS)
-            if (b := _leader_blanked(out, frozenset(keep))) is not None
+            if (b := _page_reading("leader_blanked", out, _leader_blanked, frozenset(keep))) is not None
         ]
     more_all = [(b, _windows_read(gold, b, point, k, whole=whole, rules=rules)) for b in blanks]
     if whole:

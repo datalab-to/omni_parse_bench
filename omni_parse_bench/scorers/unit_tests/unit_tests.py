@@ -8,13 +8,17 @@
 from __future__ import annotations
 
 import collections
+import concurrent.futures as cf
 import dataclasses
+import functools
 import hashlib
 import statistics
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
+from concurrent.futures.process import BrokenProcessPool
 from typing import Any, ClassVar
 
+from omni_bench_core import run as runs
 from omni_bench_core import scorer
 
 from omni_parse_bench import data, errors, pooling, vocab
@@ -24,6 +28,22 @@ from . import tests as _tests
 from .compare import Verdict
 
 Line = Mapping[str, Any]   # a test line (`lines`)
+
+
+@dataclasses.dataclass(frozen=True)
+class _PageFile:
+    folder: str
+    size: int
+
+
+def _score_page_file(s, job):
+    """Let the core read, validate and score one page in the worker."""
+    # The pinned omni-bench-core <0.15 supplies Run.at and the private Scorer._read, Scorer._scored,
+    # and _score_one interfaces used here and in score_all; a compatibility test pins their signatures.
+    row, page = job
+    run = runs.Run.at(page.folder)
+    failed, ready = scorer.Scorer._read(s, run, [row])
+    return row.id, failed[row.id] if failed else scorer.Scorer._scored(s, ready)[row.id]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -42,6 +62,60 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
 
     name: ClassVar[str] = "unit_tests"
     headline: ClassVar[str] = "score"
+    batch_size: ClassVar[int | None] = None
+
+    def _read(self, run, rows):
+        if type(self) is not UnitTests or self.pool != "process" or self.workers <= 1 or self.cache:
+            return super()._read(run, rows)
+        ready = []
+        for row in rows:
+            path = run.predictions / f"{row.id}.json"
+            try:
+                size = path.stat().st_size
+            except OSError:
+                size = 0
+            ready.append((row, _PageFile(str(run.folder), size), None))
+        return {}, ready
+
+    def _scored(self, ready):
+        if not ready or not isinstance(ready[0][1], _PageFile):
+            return super()._scored(ready)
+        jobs = sorted(((dataclasses.replace(row, extra={}), page) for row, page, _ in ready),
+                      key=lambda x: x[1].size, reverse=True)
+        try:
+            with cf.ProcessPoolExecutor(min(self.workers, len(jobs))) as pool:
+                return dict(pool.map(functools.partial(_score_page_file, self), jobs, chunksize=1))
+        except BrokenProcessPool as exc:
+            raise ValueError(f"{self.name} scoring processes could not start or died") from exc
+
+    def score_all(self, rows, preds, golds):
+        """Score long outputs first in one process pool, returning results in page order."""
+        if self.pool != "process" or min(self.workers, len(rows)) <= 1:
+            return super().score_all(rows, preds, golds)
+        def size(i):
+            html = preds[i].get("html")
+            return len(html.encode("utf-8", errors="surrogatepass")) if isinstance(html, str) else 0
+
+        order = sorted(range(len(rows)), key=size, reverse=True)
+        try:
+            with cf.ProcessPoolExecutor(min(self.workers, len(rows))) as pool:
+                results = list(pool.map(
+                    functools.partial(scorer._score_one, self),
+                    (rows[i].id for i in order), (preds[i] for i in order), (golds[i] for i in order),
+                    chunksize=1,
+                ))
+        except BrokenProcessPool as exc:
+            raise ValueError(
+                f"{self.name} scores in {min(self.workers, len(rows))} processes, "
+                "and they couldn't start or died. "
+                "In a script, put the code that runs the benchmark under `if __name__ == "
+                "\"__main__\":`, because each process imports the script again (macOS and Windows); "
+                "otherwise a process ran out of memory"
+            ) from exc
+        out = [None] * len(rows)
+        for i, result in zip(order, results, strict=True):
+            out[i] = result
+        return out
 
     def gold(self, row: data.Page) -> tuple[_tests.Test, ...]:
         """The page's tests."""
