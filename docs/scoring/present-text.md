@@ -466,10 +466,12 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   unique on the page, or one long enough to be (`Signature of the applicant:` for the second `Signature:`).
 - **A symbol printed on the line** (`Code postal*`) is part of the text on both sides: a stop or label the gold
   writes with its `*` matches the page's, and a `*` is no value (case `blank-star-stop`).
+- **A field number** (one to three digits, an optional letter, an optional `.`: `9B.`, `12`) alone before the label, at the start
+  of its line or cell, is no value (case `blank-field-number-before`).
 - **Before the label,** the text before it in its paragraph, line (`<br>`) or cell must be blank, unless another stop comes
-  first in it (what follows that stop is its value). `12/03/1985 Date of birth: ____` fails. The price: a number or
-  word printed before the label in the same line, with no stop before it (`3 Date of birth:`), counts as a value, so a
-  gold puts it in the label (`3 Date of birth:`) or lists what precedes it as a stop.
+  first in it (what follows that stop is its value). `12/03/1985 Date of birth: ____` fails. The price: a word, or a number
+  that is not a field number, printed before the label in the same line, with no stop before it (`12/03/1985 Date of birth:`),
+  counts as a value, so a gold lists what precedes it as a stop.
 - **In running text,** the region runs from the label to the first later stop or copy of the label, or to the end of the
   page. Remove one copy of `printed`; the field is blank when what remains holds **no letter, no digit and no checked
   box**: white space, a leader (above), `__` and `..`, the drawing of a comb (one box per character: runs of `|`, the
@@ -484,15 +486,20 @@ stop, not the label. It also needs a plain `present` pass, so a `blank_after` pa
   every cell to its right, up to another field's label (its whole text is a stop) or another copy of this one; in a table
   of several columns, the cells below it, in its columns and in those of the blank cells to its right, down to a label in
   its own columns (a header-row layout, a label in the last column or a blank cell to
-  its right: the value is below); and the cells to its left, back to another field's label (the value of that field is
-  not this one's). A cell whose whole text is a stop is a label, not a value; a cell that holds a stop and more
-  (`Name: Ann`) is a value. A label that spans rows or columns needs every cell beside it blank. Cells are read as
+  its right: the value is below). A cell to the left is never its value (the form reads left to right: it is another
+  field's, or free text; case `blank-table-left`). A cell whose text is a stop, or **begins** with one (`Name: Ann`,
+  `9G. MOBILE TELEPHONE NO. (708) 330`, past an optional field number) is another field with its own value, not
+  this one's (cases `blank-neighbour-starts-with-stop`, `blank-neighbour-below-numbered`); a value in a cell that
+  does not begin with a label (`Barnaby Thorne`) still counts. A label that spans rows or columns needs every cell beside it blank. Cells are read as
   written, with no stand-in for an empty one (unlike a `table_cell` text arg), so a copy of the value beside or above
   it fails.
 - **A paragraph or a `<br>` line of a cell is a line of its own:** the text before the label counts only back to the start of
   its paragraph or line, so `Vu les pièces ☐` in the paragraph above `Motif :` is not a value before it (cases
   `blank-cell-paragraphs`, `invent-cell-paragraph-line`, `invent-cell-paragraph-after`).
-- **After the table:** when no other label comes below the label in its table (it is the table's last field), its region
+- **A label that ends its row,** in a table of several columns, has its blank in that row: nothing to its right, and no
+  value in the cell directly below it, makes it blank, and the text after the table is not read (case
+  `blank-row-end-label`; a value directly below still fails, `invent-row-end-below`).
+- **After the table:** when no other label comes below the label in its table (it is the table's last field, with a cell or more to its right), its region
   goes on after `</table>`, up to the next stop or copy of the label: a value in a table or a paragraph written after
   it fails. The price: text printed after a form's last table that is no field's label (a footer, a note) counts as a
   value, so a gold lists every field label, and a note too, as a stop.
@@ -557,7 +564,7 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a value in a paragraph after a one-column table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td></tr></table><p>01/02/1990</p>` | fail: `'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page` | `invent-after-one-column` |
 | P | a value written before the label | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<p>Name: Ann</p><p>01/02/1990 Date of birth: __/__/____</p>` | fail: `'Date of birth:' has '01/02/1990' before it` | `invent-before-label` |
 | P | a value written before the label in its cell | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>01/02/1990 Date of birth:</td><td></td></tr></table>` | fail: `'Date of birth:' has '01/02/1990' before it` | `invent-table-before-label` |
-| P | a value in the cell left of the label | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>01/02/1990</td><td>Date of birth:</td><td></td></tr></table>` | fail: `'Date of birth:' cell's value cell (left) holds '01/02/1990'` | `invent-table-left` |
+| I | a cell to the left of the label is never its value (it is read left to right) | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>01/02/1990</td><td>Date of birth:</td><td></td></tr></table>` | pass | `blank-table-left` |
 | P | a value two cells right of the label, the cell beside it blank | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td><td>01/02/1990</td></tr></table>` | fail: `'Date of birth:' cell's value cell (right) holds '01/02/1990'` | `invent-table-two-right` |
 | P | a value below the label, the cell beside it blank | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td></td></tr><tr><td>01/02/1990</td><td></td></tr></table>` | fail: `'Date of birth:' cell's value cell (below) holds '01/02/1990'` | `invent-table-below-blank-right` |
 | P | a value two rows below the label of a header-row table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>Place of birth:</td></tr><tr><td></td><td>Paris</td></tr><tr><td>01/02/1990</td><td></td></tr></table>` | fail: `'Date of birth:' cell's value cell (below) holds '01/02/1990'` | `invent-table-two-down` |
@@ -575,6 +582,12 @@ edge, in one paragraph or one table cell`, `'Date of birth:' is followed by '01/
 | P | a value under the label in a header-row table | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>Place of birth:</td></tr><tr><td>01/02/1990</td><td></td></tr></table>` | fail: `'Date of birth:' cell's value cell (below) holds '01/02/1990'` | `invent-table-below` |
 | P | the next field's value shifted into the cell | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td>Paris</td></tr><tr><td>Place of birth:</td><td></td></tr></table>` | fail | `invent-table-shifted` |
 | P | a value in the label's own cell | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth: 5</td><td></td></tr></table>` | fail: `'Date of birth:' is followed by '5' in its cell` | `invent-table-rest` |
+| I | the cell right of the label begins with another field's label: that field's value, not this one's | `NAME (print)`, stops `SIGNATURE`, `INSPECTOR ID NO.` | `<table><tr><td>NAME (print)</td><td>SIGNATURE Barnaby Thorne</td></tr><tr><td></td><td></td></tr></table>` | pass | `blank-neighbour-starts-with-stop` |
+| I | the cell below begins with a field number and another field's label | `CITY`, stops `9F. HOME TELEPHONE NO.`, `9G. MOBILE TELEPHONE NO.` | `<table><tr><td>9B. CITY</td><td></td></tr><tr><td>9G. MOBILE TELEPHONE NO. (708) 330</td><td></td></tr></table>` | pass | `blank-neighbour-below-numbered` |
+| I | a field number before the label, at the start of its cell, is no value | `CITY`, stops `9G. MOBILE TELEPHONE NO.` | `<table><tr><td>9B. CITY</td><td></td></tr></table>` | pass | `blank-field-number-before` |
+| I | a label that ends its table row is blank in that row: the text after the table is not its value | `Federal Tax ID:`, stops `Name of Legal Entity:` | `<table><tr><td>Name of Legal Entity:</td><td></td><td>Federal Tax ID:</td></tr></table><p>license fees - submit payment</p>` | pass | `blank-row-end-label` |
+| P | a value in the cell directly below a row-end label is still its value | `Federal Tax ID:`, stops `Name of Legal Entity:` | `<table><tr><td>Name of Legal Entity:</td><td></td><td>Federal Tax ID:</td></tr><tr><td></td><td></td><td>12-345</td></tr></table>` | fail | `invent-row-end-below` |
+| P | a value in the label's own value cell, beside a cell that begins with another label | `NAME (print)`, stops `SIGNATURE` | `<table><tr><td>NAME (print)</td><td>Barnaby Thorne</td><td>SIGNATURE</td></tr></table>` | fail | `invent-neighbour-real-value` |
 | P | a value under a label in the last column | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Name: Ann</td><td>Date of birth:</td></tr><tr><td>x</td><td>1990</td></tr></table>` | fail | `invent-table-last-column` |
 | P | an image in the value cell | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td>Date of birth:</td><td><img src='a.png'></td></tr></table>` | fail | `invent-table-image` |
 | P | a merged label cell: every cell beside it must be blank | `Date of birth:`, printed `__/__/____`, stops `Name:`, `Place of birth:` | `<table><tr><td rowspan=2>Date of birth:</td><td></td></tr><tr><td>1990</td></tr></table>` | fail | `invent-table-merged` |
@@ -638,7 +651,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other`, `text-tilde-other` (+119 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na`, `invent-markdown` |
-| `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-left`, `invent-table-two-right`, `invent-table-below-blank-right` (+7 more) |
+| `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-two-right`, `invent-table-below-blank-right`, `invent-table-two-down` (+8 more) |
 | `{x} is followed by {x} after its table, to the end of the page` | [Blank fields](#blank-fields-blank_after) | `invent-after-one-column`, `invent-after-table` |
 | `{x} has {x} before it` | [Blank fields](#blank-fields-blank_after) | `invent-before-label`, `invent-table-before-label` |
 | `{x} is followed by {x} in its cell` | [Blank fields](#blank-fields-blank_after) | `invent-table-rest`, `invent-cell-paragraph-line`, `invent-cell-paragraph-after` |

@@ -300,15 +300,27 @@ def test_a_label_in_the_last_column_reads_the_cell_below_and_passes_with_none():
     assert passes(rows(f"<td>Name: Ann</td><td>{DOB}</td>"))
 
 
-def test_only_a_cell_that_is_a_whole_label_is_not_a_value():
-    # right: a label alone reads the cell below; a label with text after it is a value
+def test_a_cell_that_begins_with_a_label_is_another_field_not_a_value():
+    # right: a cell that begins with a stop is another field, with its own value
     assert passes(rows(f"<td>{DOB}</td><td>Name:</td>", "<td></td><td></td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>", "<td></td><td></td>"))
-    # below: a whole label is no value, a label with text after it is
+    assert passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>"))
+    assert passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>", "<td></td><td></td>"))
+    assert not passes(rows(f"<td>{DOB}</td><td>Ann Name:</td>"))    # a label inside the text, not at its start
+    # below: the same
     assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name:</td><td></td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name: Ann</td><td></td>"))
+    assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name: Ann</td><td></td>"))
     assert not passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>1990</td><td></td>"))
+
+
+def test_a_field_number_before_a_label_is_no_value_and_does_not_hide_the_label():
+    stops = ["9F. Home telephone no.", "9G. Mobile telephone no."]
+    below = rows("<td>9B. City</td><td></td>", "<td>9G. Mobile telephone no. (708) 330</td><td></td>")
+    assert passes(below, label="City", printed=None, stops=stops)
+    assert passes(rows("<td>9B. City</td><td></td>", "<td>9G. Mobile telephone no. (708) 330</td><td></td>"),
+                  label="9B. City", printed=None, stops=stops)
+    assert not passes(rows("<td>9B. City</td><td>Chicago</td>"), label="City", printed=None, stops=stops)
+    assert passes(rows("<td>NAME (print)</td><td>SIGNATURE Barnaby Thorne</td>", "<td>INSPECTOR ID NO. QE 53</td><td></td>"),
+                  label="NAME (print)", printed=None, stops=["SIGNATURE", "INSPECTOR ID NO."])
 
 
 def test_a_one_column_table_has_no_value_column():
@@ -381,7 +393,7 @@ def test_a_value_before_the_label_fails_unless_another_field_comes_first():
     assert passes(f"<p>____ {DOB} {MASK}</p>")
     assert verdict(f"<p>12/03/1985 {DOB}</p>")[1] == "'Date of birth:' has '12/03/1985' before it"
     assert not passes(rows(f"<td>12/03/1985 {DOB}</td><td></td>"))
-    assert not passes(rows(f"<td>12/03/1985</td><td>{DOB}</td><td></td>"))
+    assert passes(rows(f"<td>12/03/1985</td><td>{DOB}</td><td></td>"))    # the cell to the left is never its value
     assert passes(rows("<td>Name:</td><td>Ann</td><td>" + DOB + "</td><td></td>"))    # Name:'s value
 
 

@@ -114,3 +114,60 @@ def test_underscores_that_touch_a_letter_are_still_text(word, run):
     gold = f"see {word}{run} here"
     assert passes(Present(Text(gold, 0)), f"<p>see {word}{run} here</p>")
     assert not passes(Present(Text(gold, 0)), f"<p>see {word} here</p>")
+
+
+# ------------------------------------------------------------------ neighbour cells and field numbers (items 9, 13)
+
+NUMBERS = st.sampled_from(["", "9 ", "9B. ", "12. ", "104 ", "3a "])
+TAILS = st.sampled_from(["", " Barnaby Thorne", " (708) 330 1234", " 02/06/2003", " QE 53"])
+
+
+def two(a: str, b: str, *rest: str) -> str:
+    return "<table><tr><td>" + a + "</td><td>" + b + "</td></tr>" + "".join(f"<tr><td>{x}</td><td></td></tr>" for x in rest) + "</table>"
+
+
+@relation(HOLDS, domain="a label, a cell right of it or below it that begins with another field's label (with or without a field number), 5 texts after that label", pool=None)
+@given(NUMBERS, TAILS, st.booleans())
+def test_a_neighbour_that_begins_with_another_label_never_changes_the_verdict(number, tail, right):
+    """A blank-field test passes whatever text follows another field's label at the start of the cell right of the label or
+    below it, with or without a field number before that label. [M396]
+    Why it matters for a score: that text is the other field's value, which the other field's own test judges."""
+    test = blank("NAME (print)", ["SIGNATURE", "INSPECTOR ID NO."])
+    other = f"{number}SIGNATURE{tail}"
+    page = two("NAME (print)", other) if right else two("NAME (print)", "", other)
+    assert passes(test, page), page
+
+
+@relation(HOLDS, domain="a label, a value cell right of it or below it that does not begin with a field's label, 5 values", pool=None)
+@given(st.sampled_from(VALUES), st.booleans())
+def test_a_value_cell_that_begins_with_no_label_still_fails(value, right):
+    """The same test fails when the cell right of the label, or below it, holds a value that does not begin with another
+    field's label (a label written inside the value does not make it one). [M397]
+    Why it matters for a score: only a cell that begins with a label is another field."""
+    test = blank("NAME (print)", ["SIGNATURE", "INSPECTOR ID NO."])
+    page = two("NAME (print)", value) if right else two("NAME (print)", "", f"{value} SIGNATURE")
+    assert not passes(test, page), page
+
+
+@relation(HOLDS, domain="a label, a cell left of it that is empty or holds one of 5 values, and text after the table", pool=None)
+@given(st.sampled_from(["", *VALUES]), st.sampled_from(["", "<p>license fees - submit payment</p>"]))
+def test_a_cell_left_of_the_label_and_the_text_after_a_row_end_label_are_never_its_value(left, after):
+    """A label that ends its row in a table of several columns is blank when no value stands in the cell below it, whatever
+    stands in the cell to its left and whatever the text after the table. [M398]
+    Why it matters for a score: a form reads left to right, and a row's label is not filled by the text that follows."""
+    test = blank("Federal Tax ID:", ["Name of Legal Entity:"])
+    page = f"<table><tr><td>Name of Legal Entity:</td><td>{left}</td><td>Federal Tax ID:</td></tr></table>{after}"
+    assert passes(test, page), page
+    below = f"<table><tr><td>Name of Legal Entity:</td><td></td><td>Federal Tax ID:</td></tr><tr><td></td><td></td><td>{left or 'x'}</td></tr></table>"
+    assert not passes(test, below), below
+
+
+@relation(HOLDS, domain="a label cell with no field number or one of 5 numbers before it, blank or with a value after", pool=None)
+@given(NUMBERS, st.sampled_from(["", "____", "travaux"]))
+def test_a_field_number_before_the_label_never_changes_the_verdict(number, value):
+    """A field number (digits, an optional letter and `.`) before the label at the start of its cell changes no verdict, and a
+    value after the label still fails. [M399]
+    Why it matters for a score: forms number their fields; the number is not a value of the field."""
+    test = blank("CITY", ["PHONE"])
+    page = f"<table><tr><td>{number}CITY{(' ' + value) if value else ''}</td><td></td></tr></table>"
+    assert passes(test, page) == (value != "travaux"), page

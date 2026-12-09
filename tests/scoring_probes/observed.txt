@@ -313,7 +313,7 @@ blank-slashes-html	pass
 invent-after-one-column	fail	'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page
 invent-before-label	fail	'Date of birth:' has '01/02/1990' before it
 invent-table-before-label	fail	'Date of birth:' has '01/02/1990' before it
-invent-table-left	fail	'Date of birth:' cell's value cell (left) holds '01/02/1990'
+blank-table-left	pass
 invent-table-two-right	fail	'Date of birth:' cell's value cell (right) holds '01/02/1990'
 invent-table-below-blank-right	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
 invent-table-two-down	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
@@ -331,6 +331,12 @@ invent-table-right	fail	'Date of birth:' cell's value cell (right) holds '01/02/
 invent-table-below	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
 invent-table-shifted	fail	'Date of birth:' cell's value cell (right) holds 'paris'
 invent-table-rest	fail	'Date of birth:' is followed by '5' in its cell
+blank-neighbour-starts-with-stop	pass
+blank-neighbour-below-numbered	pass
+blank-field-number-before	pass
+blank-row-end-label	pass
+invent-row-end-below	fail	'Federal Tax ID:' cell's value cell (below) holds '12-345'
+invent-neighbour-real-value	fail	'NAME (print)' cell's value cell (right) holds 'barnaby thorne'
 invent-table-last-column	fail	'Date of birth:' cell's value cell (below) holds '1990'
 invent-table-image	fail	'Date of birth:' cell's value cell (right) holds 'an image'
 invent-table-merged	fail	'Date of birth:' cell's value cell (right) holds '1990'

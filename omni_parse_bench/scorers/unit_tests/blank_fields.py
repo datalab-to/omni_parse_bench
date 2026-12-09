@@ -146,6 +146,7 @@ def _chain_blank_flat(t: Present, html: str) -> tuple[int, list[str]]:
         block = [out[i] for i in flat if out[i].block == out[lw.first].block and i < lw.first]
         prior = "".join(x.text for x in block if not _blank_token(x)).strip()
         if (prior and not _is_blank(_text_of(block))
+                and not _FIELD_NUMBER_ONLY.fullmatch(_text_of(block).strip())
                 and not any(s.last < lw.first and out[s.first].block == out[lw.first].block
                             for s in [*stops, *labels[:k]])):
             reasons.append(f"{label[:60]!r} has {prior[:60]!r} before it")
@@ -187,7 +188,7 @@ def _before(label: str, t: Present, hay: str, start: int, line: int = 0) -> str:
     cell) holds a value, or "" when it is blank, or when another field's label comes first (what follows
     that label is its value)."""
     prior = hay[line:start]    # a paragraph or a line of a cell is a line of its own
-    if _is_blank(prior):
+    if _is_blank(prior) or _FIELD_NUMBER_ONLY.fullmatch(prior):
         return ""
     for x in [*t.stops, t.content]:    # an earlier copy of the label is judged by its own region
         if (f := normalize.fold(x.text)) and any(line < b <= start for _, b in folded_copies(f, hay, False)):
@@ -317,6 +318,25 @@ def _rest(t: Present, region: str) -> str:
     return "" if _is_blank(region) else region.strip()
 
 
+_FIELD_NUMBER_ONLY = re.compile(r"\s*\d{1,3}[a-z]?\.?\s*")    # a field's number alone before its label
+_FIELD_NUMBER = re.compile(r"\s*\d{1,3}[a-z]?\.?(?=\s|$)")
+
+
+def _numbered(hay: str) -> int:
+    """Where the text of a line or cell `hay` goes on past a leading field number (`9G.`, `12`), or 0."""
+    m = _FIELD_NUMBER.match(hay)
+    return m.end() if m else 0
+
+
+def starts_with(hay: str, stop: str) -> bool:
+    """Whether the folded `hay` begins with the folded stop, past an optional field number, at a word edge."""
+    for at in {0, _numbered(hay)}:
+        rest = hay[at:].lstrip()
+        if rest.startswith(stop) and _edge(stop, rest, 0, len(stop)):
+            return True
+    return False
+
+
 def _value_cell(t: Present, table: tables.Table, rc: tables.Cell) -> tuple[str, bool]:
     """Why a cell beside the label cell `rc` holds a value ("" when none does), and whether nothing in the
     table comes after the label (no other field's label below it), so that its region goes on past the table.
@@ -329,8 +349,10 @@ def _value_cell(t: Present, table: tables.Table, rc: tables.Cell) -> tuple[str, 
     # another field's label, or another copy of this one, ends a region
     stops = [f for x in [*t.stops, t.content] if (f := normalize.fold(x.text))]
     def is_label(x: tables.Cell) -> bool:
-        """Whether the cell's whole text is a field's label."""
-        return normalize.fold(table.text[x]) in stops
+        """Whether the cell's text is a field's label, or begins with one (after a field number): the cell is
+        another field, with its own value."""
+        hay = normalize.fold(table.text[x])
+        return hay in stops or any(starts_with(hay, f) for f in stops)
     def has_label(x: tables.Cell) -> bool:
         """Whether a field's label is written in the cell."""
         hay = normalize.fold(table.text[x])
@@ -342,11 +364,6 @@ def _value_cell(t: Present, table: tables.Table, rc: tables.Cell) -> tuple[str, 
         return _rest(t, normalize.fold(table.text[x])) or ("an image" if x in table.figures else "")
     rows, cols = table.covers[rc]
     width = len(table.grid[0])
-    for r in rows:    # to the left, back to a field's label
-        seen = list(dict.fromkeys(x for x in reversed(table.grid[r][:min(cols)]) if x is not None))
-        held = [v for x in seen if (v := value(x))]
-        if held and not any(has_label(x) for x in seen):
-            return f"value cell (left) holds {held[0][:60]!r}", False
     value_cols: set[int] = set(cols)    # the columns the value may be written in, below
     for r in rows:    # to the right, up to a field's label
         for c in range(max(cols) + 1, width):
@@ -363,7 +380,10 @@ def _value_cell(t: Present, table: tables.Table, rc: tables.Cell) -> tuple[str, 
         if width > 1 and (held := [v for x in dict.fromkeys(table.grid[r][c] for c in sorted(value_cols))
                                    if (v := value(x))]):
             return f"value cell (below) holds {held[0][:60]!r}", False
-    return "", True
+    # a label that ends its row, in a table of several columns, has its blank in that row: the text after
+    # the table is not its value
+    ends_row = width > 1 and all(table.grid[r][c] is None for r in rows for c in range(max(cols) + 1, width))
+    return "", not ends_row
 
 
 _WORD_CHAR = re.compile(r"[^\W_]")
