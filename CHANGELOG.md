@@ -11,6 +11,18 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.11.3] - 2026-12-09
+
+### Score impact
+
+- Up only on `present` tests with a LaTeX equation that an output prints inside a larger display (as a row, or a statement apart at a quad, a comma, a semicolon or a connecting word) with a digit, sign or exponent beside it, or that it prints as `\underset{b}{a}` for `{a \atop b}`; nothing else changes. Not regraded.
+- Down on a test whose gold is a flat index (`k_1`) when the output writes `\underset{1}{k}`: that is now a stack, as `\substack` is. An operator under `\underset` (`\underset{x}{\max}`) keeps reading as its limit.
+
+### Fixed
+
+- An equation in an output's display with other equations beside it did not count as the equation when the statement before it ended in a digit or the one after it began with one (`2y=3` in `x=1 \quad 2y=3`, `x=1` in `x=1 \quad 2y=3`): the neighbour continued the equation. A display is now also read as its top-level pieces, the rows of an `aligned`, `gathered`, `split`, `cases` or array-of-equations environment or of top-level `\\`, and the statements within a row that a `\quad`, `\qquad`, a comma before a space, a semicolon or `\text{ and }` separates; a gold that is one whole piece, or a run of consecutive whole pieces (`f(x)=0, x>0` of `f(x)=0, \quad x>0`), matches. A matrix is no layout of equations, and a gap in a run, a changed piece and a part of a piece still fail. Relations M407 and M408 state it; see docs/scoring/present-latex.md.
+- `\underset{b}{a}` read as `a_b`, a subscript, while `{a \atop b}`, `\substack{a\\b}` and `\genfrac{}{}{0pt}{}{a}{b}` read as a stack of `a` over `b`, so the three spellings of one stack failed one another outside an index. `\underset{b}{a}` now reads as that stack, wherever it stands, and its rows still must match (`\underset{2}{k}` is not `{k \atop 1}`, and a stack is not an index or an `\overset`). An operator or a big operator under `\underset` keeps its limit reading. Relations M409 to M411 state it; see docs/scoring/present-latex.md.
+
 ## [1.11.2] - 2026-12-09
 
 ### Score impact

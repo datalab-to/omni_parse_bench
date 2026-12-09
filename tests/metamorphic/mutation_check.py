@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 must FAIL when the scorer rule it pins is removed or changed.
+"""Mutation check: each relation of M126 to M144, M150 to M159, M160 to M167, M170 to M173, M174 to M177 and M196 to M198 and M407 to M411 must FAIL when the scorer rule it pins is removed or changed.
 
 Not a test file (pytest does not collect it). From the repository root:
 
@@ -428,6 +428,21 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ('M242', 'scorers/unit_tests/verbatim.py',
      'chain.equal(g, region, chain.TEXT, t.max_diffs, rules=free) for g in golds) and not (',
      'chain.equal(g, region, chain.WORDS, t.max_diffs, rules=free) for g in golds) and not ('),
+    ('M407', 'math/equations.py',
+     '    if any(_piece_run(want, tex) for tex, _, _, _ in spans_): return True, ""',
+     '    if False: return True, ""'),
+    ('M408', 'math/equations.py',
+     '    if exact: return re.fullmatch(enc(_HARD) + skip + body + skip + enc(_HARD), text) is not None',
+     '    if exact: return True'),
+    ('M409', 'math/equations.py',
+     '            return ["binom(", *base, ",", *under, ")"]',
+     '            return [*base, "_(", *under, ")"]'),
+    ('M410', 'math/equations.py',
+     '            return ["binom(", *base, ",", *under, ")"]',
+     '            return ["binom(", *under, ",", *base, ")"]'),
+    ('M411', 'math/equations.py',
+     '    if any(_invisible(t.text) for t in e[0].iter()): return False\n',
+     ''),
 ]
 
 

@@ -55,6 +55,24 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - Two indices stacked in a script read as one stack, however written: `{k \atop 1}`, `\substack{k\\1}` and
   `\genfrac{}{}{0pt}{}{k}{1}` match (case tex-stack). Their order and content stay: `\substack{k\\1}` is not
   `\substack{1\\k}`, nor `k_1` (case tex-stack-flat). Stacks of three or more rows are read as written.
+  `\underset{b}{a}` is the same stack of `a` over `b`, in an index or anywhere else: `\underset{1}{k}` matches
+  `{k \atop 1}` (case tex-stack-underset), `\underset{2}{k}` does not (case tex-stack-underset-rows), and a flat
+  `k_1` is no longer `\underset{1}{k}` (case tex-stack-underset-flat). An operator under `\underset` keeps its limit
+  reading: `\underset{x}{\max}` is `\max_x`, as are `\underset{n \to \infty}{\lim}` and `\underset{i=1}{\sum}`.
+  `\overset` is not a stack.
+- A display is also read as its top-level pieces, and a gold that is one whole piece, or a run of consecutive whole
+  pieces, matches. The pieces are the rows of a row structure (`aligned`, `align`, `alignat`, `gathered`, `gather`,
+  `split`, `cases`, `eqnarray`, an `array` with an equation layout of columns such as `l`, `rl` or `rcl`, and top-level
+  `\\`), with each row's alignment `&` removed, and within a row the statements that stand apart at the top level (outside
+  braces, `\left..\right` and environments) at a `\quad` or `\qquad`, a comma before a space, a semicolon, or one of the
+  connecting words `and`, `or`, `for`, `if`, `when`, `where` and `with` in `\text{}`. So `2y=3` is found in
+  `$$x=1 \quad 2y=3$$`, which no digit before it may stop, and so is `2y=3 \quad 3z=5` among three statements
+  (cases tex-display-piece, tex-display-run, tex-display-row). A condition after a comma is a piece of its own:
+  `f(x)=0, \quad x>0` holds `f(x)=0`, and `f(x)=0, x>0` as a run. A run has no gaps (case tex-display-gap), a
+  matrix is not a layout of equations, so none of its rows or cells is a piece (case tex-display-matrix-cell), and a
+  piece must be all of the gold: this reading adds matches where a neighbouring digit, sign or exponent kept a
+  statement from standing as a whole, and relaxes nothing else (letters and other symbols beside a match are free,
+  as in the rule below).
 - In an array's column spec, an `@{…}` or `!{…}` insert that only spaces (`\quad`, `\qquad`, `\,`, `\;`, `\:`, `\!`,
   `\hspace{…}`, `\kern…`, or nothing) reads as absent, so `\begin{array}{l@{\qquad}rcl}` reads as `{lrcl}`
   (case tex-array-insert). An insert with any other content (`@{:}`) is not read, and the span with it is no math,
@@ -133,7 +151,11 @@ What the test ignores:
 | I | primes with a subscript, braced or not | `{p''}_n` | `$p''_n$` | pass | `tex-prime-script-sub` |
 | I | `\prime` inside the exponent for a prime | `{p'}^2` | `$p^{\prime 2}$` | pass | `tex-prime-command` |
 | I | `\substack` for `\atop` in an index | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{\substack{k\\1}\cdot\substack{k\\2}}$` | pass | `tex-stack` |
+| I | `\underset` for `\atop` | `{k \atop 1}` | `$\underset{1}{k}$` | pass | `tex-stack-underset` |
 | I | a spacing insert in an array's column spec | `a=b` | `\begin{array}{r@{\qquad}l}a&=b\end{array}` | pass | `tex-array-insert` |
+| I | an equation that is a statement of a larger display | `2y=3` | `$$x=1 \quad 2y=3$$` | pass | `tex-display-piece` |
+| I | an equation that is two consecutive statements of a larger display | `2y=3 \quad 3z=5` | `$$x=1 \quad 2y=3 \quad 3z=5$$` | pass | `tex-display-run` |
+| I | an equation that is a row of an aligned display | `2y=3` | `$$\begin{aligned}x&=1\\2y&=3\end{aligned}$$` | pass | `tex-display-row` |
 | I | a raw percent sign in one-line math | `5\%+3` | `$5%+3$` | pass | `tex-percent` |
 | I | a rho variant | `x=\rho` | `$x=\varrho$` | pass | `tex-greek-variant` |
 | I | two integrals for a double integral | `\iint f` | `$\int\!\int f$` | pass | `tex-multiple-integrals` |
@@ -197,6 +219,10 @@ What it penalizes:
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
 | P | a nested exponent for a joined one | `{p^a}^b` | `$p^{ab}$` | fail | `tex-nested-exponent` |
+| P | another row under a stack | `\underset{2}{k}` | `${k \atop 1}$` | fail | `tex-stack-underset-rows` |
+| P | a flat index for an underset | `\underset{1}{k}` | `$k_1$` | fail | `tex-stack-underset-flat` |
+| P | two statements of a display with one between them left out | `x=1 \quad q=7` | `$$x=1 \quad 2y=3 \quad q=7$$` | fail | `tex-display-gap` |
+| P | a cell of a matrix | `x=1` | `$$\begin{pmatrix}x=1&2y\\3&4\end{pmatrix}$$` | fail | `tex-display-matrix-cell` |
 | P | a flat index for a stacked one | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{k_1\cdot k_2}$` | fail | `tex-stack-flat` |
 | P | another limit on a big operator written in HTML | `\int_\Omega f dx` | `<p>∫<sub>Γ</sub> f dx</p>` | fail | `tex-big-operator-limit` |
 | P | another big operator written in HTML | `\sum_{i=1}^{n} a_i` | `<p>∏<sub>i=1</sub><sup>n</sup> a<sub>i</sub></p>` | fail | `tex-big-operator-other` |
@@ -257,7 +283,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-flat` (+25 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-underset-rows` (+29 more) |
 | `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
 <!-- /why -->
 

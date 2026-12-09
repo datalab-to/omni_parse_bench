@@ -459,7 +459,11 @@ tex-prime-script	pass
 tex-prime-script-sub	pass
 tex-prime-command	pass
 tex-stack	pass
+tex-stack-underset	pass
 tex-array-insert	pass
+tex-display-piece	pass
+tex-display-run	pass
+tex-display-row	pass
 tex-percent	pass
 tex-greek-variant	pass
 tex-multiple-integrals	pass
@@ -511,6 +515,10 @@ tex-too-deep	fail	no math in the output
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
 tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
 tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)
+tex-stack-underset-rows	fail	equation not found (5 symbols; the output's math has 5)
+tex-stack-underset-flat	fail	equation not found (5 symbols; the output's math has 4)
+tex-display-gap	fail	equation not found (6 symbols; the output's math has 10)
+tex-display-matrix-cell	fail	equation not found (3 symbols; the output's math has 10)
 tex-stack-flat	fail	equation not found (14 symbols; the output's math has 12)
 tex-big-operator-limit	fail	equation not found (7 symbols; the output's math has 1)
 tex-big-operator-other	fail	equation not found (13 symbols; the output's math has 1)
