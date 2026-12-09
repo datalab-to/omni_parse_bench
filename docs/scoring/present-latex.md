@@ -257,8 +257,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-flat` (+23 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol`, `tex-plain-near` (+1 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-flat` (+25 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
 <!-- /why -->
 
 ## See also
