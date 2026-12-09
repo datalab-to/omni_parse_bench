@@ -19,6 +19,7 @@ TABLES = [
         verbatim("vb-spacing", "I", "spacing, case and markup inside the region", "Abstract", "Introduction", "We study parsing. It is hard.", "<h2>ABSTRACT</h2><p>We  study <b>parsing</b>.<br>It is hard.</p><h2>Introduction</h2>"),
         verbatim("vb-hyphen", "I", "a compound broken at a line end", None, None, "A self-aware system", "A self-<br>aware system"),
         verbatim("vb-hyphen-joined", "I", "a word broken at a line end, joined in the gold", None, None, "Our developers", "Our develop-<br>ers"),
+        verbatim("vb-hyphen-two", "I", "two hyphens a line broke after, one kept and one joined", None, None, "a mod-\nule in b hypo-\nreactivity c", "a module in b hypo-reactivity c"),
         verbatim("vb-spaced-sign", "I", "a sign written with a space, within the budget", None, None, "x = -5", "x = - 5", md=1),
         verbatim("vb-code-hyphen", "I", "a code's hyphen after a letter written as a space, within the budget: no sign", None, None, "Strain COVID-19", "Strain COVID 19", md=1),
         verbatim("vb-across-table", "I", "the region runs across a table, cell by cell", "Table 2. Costs", "The costs fell", "Rent 100 Fuel 70", f"<p>Table 2. Costs</p>{TABLE}<p>The costs fell.</p>"),

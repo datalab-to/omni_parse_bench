@@ -4,6 +4,7 @@ compared are here."""
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import re
 from typing import Any, NamedTuple
 
@@ -117,15 +118,29 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
 _LINE_END_HYPHEN = re.compile(r"([^\W\d_])([-\u2010\u2011])[ \t]*\n[ \t]*")
 
 
+_MAX_WRAP_CHOICES = 8     # past this many line-end hyphens, a content reads all kept or all joined
+
+
 def _content_readings(content: str) -> list[list]:
     """The tokens of the test's content, in each reading it admits. A line break the content holds after a
     hyphen that follows a letter (a text layer's line end) is a wrapped word, as on a page: the hyphen is free
-    to be kept or dropped (docs/scoring/verbatim.md, Comparison), so the content reads with the hyphen and
-    without it."""
+    to be kept or dropped (docs/scoring/verbatim.md, Comparison), each one on its own, so a content with two
+    of them reads four ways. The first reading keeps every hyphen. Past `_MAX_WRAP_CHOICES` of them it reads
+    all kept or all joined."""
     from omni_parse_bench import chain
-    if not _LINE_END_HYPHEN.search(content):
+    found = list(_LINE_END_HYPHEN.finditer(content))
+    if not found:
         return [chain.tokens_of_gold(content)]
-    return [chain.tokens_of_gold(_LINE_END_HYPHEN.sub(repl, content)) for repl in (r"\1\2", r"\1")]
+    if len(found) > _MAX_WRAP_CHOICES:
+        return [chain.tokens_of_gold(_LINE_END_HYPHEN.sub(repl, content)) for repl in (r"\1\2", r"\1")]
+    readings = []
+    for choice in itertools.product((False, True), repeat=len(found)):
+        parts, at = [], 0
+        for m, joined in zip(found, choice, strict=True):
+            parts += [content[at:m.start()], m[1] if joined else m[1] + m[2]]
+            at = m.end()
+        readings.append(chain.tokens_of_gold("".join(parts) + content[at:]))
+    return readings
 
 
 def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:

@@ -358,6 +358,7 @@ num-parens	pass
 num-stop	pass
 num-latex	pass
 num-sup	pass
+num-sup-letter	pass
 num-sup-before	pass
 num-stop-decimals	pass
 num-leaders	pass
@@ -634,6 +635,7 @@ vb-mask-markdown	pass
 vb-spacing	pass
 vb-hyphen	pass
 vb-hyphen-joined	pass
+vb-hyphen-two	pass
 vb-spaced-sign	pass
 vb-code-hyphen	pass
 vb-across-table	pass

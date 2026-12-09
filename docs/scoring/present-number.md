@@ -118,6 +118,7 @@ What the test ignores:
 | I | a full stop after it | `5` | `5.` | pass | `num-stop` |
 | I | spaced digits in math | `42` | `$$4 2$$` | pass | `num-latex` |
 | I | a footnote marker after it | `42` | `<p>42<sup>1</sup></p>` | pass | `num-sup` |
+| I | a raised letter after a decimal number is a footnote mark, as a raised digit is | `0.003` | `<p><b>0.003</b><sup>e</sup></p>` | pass | `num-sup-letter` |
 | I | a footnote marker before it | `-4.8` | `<p><sup>1</sup>-4.8</p>` | pass | `num-sup-before` |
 | I | a full stop or comma, then a word | `12.5` | `12.5. Next, 12.5, then` | pass | `num-stop-decimals` |
 | I | leaders before a negative | `-4.8` | `Total ....... -4.8` | pass | `num-leaders` |

@@ -14,7 +14,7 @@ from omni_parse_bench.scorers.unit_tests import repeat, text_claims
 def copies(number: str, page: str) -> int:
     """How many copies of `number` the page holds: the count a repeat test over it passes at."""
     v = views.html(page)
-    found = [k for k in range(9) if repeat.repeat(repeat.Repeat(text_claims.Number(number), k), v)[0]]
+    found = [k for k in range(40) if repeat.repeat(repeat.Repeat(text_claims.Number(number), k), v)[0]]
     assert len(found) == 1, (page, found)
     return found[0]
 
@@ -67,8 +67,12 @@ def test_every_real_number_repeat_counts_code_brackets_and_not_prose_brackets():
         num = t.params.content.number
         if not num.isdigit() or int(num) > 999:
             continue
-        base = f"<p>pad {' '.join([num] * t.params.expected_count)}</p>"
-        listed = f"[1, {num}, 3]"
+        base = f"<p>pad {' and '.join([num] * t.params.expected_count)}</p>"
+        spare = [x for x in "0123456789" if x not in num][:2]
+        if len(spare) < 2:
+            continue
+        a, b = spare
+        listed = f"[{a}, {num}, {b}]"
         before = copies(num, base)
         if copies(num, base + f"<p>{listed}</p>") != before:
             bad.append(t.id + " (prose)")

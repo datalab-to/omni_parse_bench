@@ -77,7 +77,9 @@ not `We study parsing.`). With no edits to spend, nothing that changes the text 
   a space (a list's mark);
 - a hyphen a line broke after is one unit, free to read as a hyphen or as nothing, on either side: `self-`
   `aware` matches `self-aware` and `selfaware`, never `self aware` (cases vb-hyphen, vb-hyphen-joined,
-  vb-hyphen-space);
+  vb-hyphen-space). Each such hyphen is read on its own, so a content with two of them (`mod-` `ule` and
+  `hypo-` `reactivity`) matches all four ways of keeping or joining them (case vb-hyphen-two); past eight in
+  one content, the hyphens are read all kept or all joined;
 - the two may differ by at most `max_diffs` edits (a character substituted, inserted or deleted, or two adjacent
   characters swapped), counted over the whole region;
 - a number is exact at any budget, read as every test reads one ([reader.md](reader.md),
@@ -111,6 +113,7 @@ What the test ignores:
 | I | spacing, case and markup inside the region | `Abstract` … `Introduction`: `We study parsing. It is hard.` | `<h2>ABSTRACT</h2><p>We  study <b>parsing</b>.<br>It is hard.</p><h2>Introduction</h2>` | pass | `vb-spacing` |
 | I | a compound broken at a line end | page start … page end: `A self-aware system` | `A self-<br>aware system` | pass | `vb-hyphen` |
 | I | a word broken at a line end, joined in the gold | page start … page end: `Our developers` | `Our develop-<br>ers` | pass | `vb-hyphen-joined` |
+| I | two hyphens a line broke after, one kept and one joined | page start … page end: `a mod-\nule in b hypo-\nreactivity c` | `a module in b hypo-reactivity c` | pass | `vb-hyphen-two` |
 | I | a sign written with a space, within the budget | page start … page end: `x = -5` (md 1) | `x = - 5` | pass | `vb-spaced-sign` |
 | I | a code's hyphen after a letter written as a space, within the budget: no sign | page start … page end: `Strain COVID-19` (md 1) | `Strain COVID 19` | pass | `vb-code-hyphen` |
 | I | the region runs across a table, cell by cell | `Table 2. Costs` … `The costs fell`: `Rent 100 Fuel 70` | `<p>Table 2. Costs</p><table><tr><td>Rent</td><td>100</td></tr><tr><td>Fuel</td><td>70</td></tr></table><p>The costs fell.</p>` | pass | `vb-across-table` |

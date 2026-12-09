@@ -411,3 +411,22 @@ def test_a_nul_is_refused_in_the_gold_and_read_as_a_replacement_on_the_page():
         gold_of({"content": text("re\x00sign")}, None)
     assert not verdict("<p>re\x00sign</p>", None, None, "resign")[0]
     assert not verdict("<p>re\x00sign</p>", None, None, "re-sign")[0]
+
+
+@pytest.mark.parametrize("page, ok", [
+    ("a module in b hyporeactivity c", True), ("a mod-ule in b hypo-reactivity c", True),
+    ("a module in b hypo-reactivity c", True), ("a mod-ule in b hyporeactivity c", True),
+    ("a mod ule in b hypo-reactivity c", False), ("a module in b hypo reactivity c", False),
+    ("a module in b hypo-reactivityx c", False),
+])
+def test_each_hyphen_a_line_broke_after_is_read_on_its_own(page, ok):
+    t = verbatim.Verbatim("start", "end", "a mod-\nule in b hypo-\nreactivity c", 0)
+    assert verbatim.verbatim(t, views.html(f"<p>start {page} end</p>"))[0] is ok
+
+
+def test_nine_line_end_hyphens_read_all_kept_or_all_joined():
+    content = "".join(f"w{i}x-\ny{i} " for i in range(9)).strip()
+    kept, joined = content.replace("-\n", "-"), content.replace("-\n", "")
+    t = verbatim.Verbatim("start", "end", content, 0)
+    assert verbatim.verbatim(t, views.html(f"<p>start {kept} end</p>"))[0]
+    assert verbatim.verbatim(t, views.html(f"<p>start {joined} end</p>"))[0]

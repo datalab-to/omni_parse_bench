@@ -68,7 +68,7 @@ def test_primes_before_a_script_with_another_count_or_exponent_still_fail(base, 
         assert not passes(test, page(out)), out
 
 
-PRIMED = re.compile(r"(?<![\^_])\{([^{}\s]*?)('+)\}(?=[\^_])")
+PRIMED = re.compile(r"(?<![\^_\w}])\{([^{}\s]*?)('+)\}(?=[\^_])")
 
 
 def swap(tex: str, to_braced: bool) -> str:
