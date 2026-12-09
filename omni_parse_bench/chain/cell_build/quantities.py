@@ -21,6 +21,7 @@ import regex
 
 from ...math import quantity
 from ...reading.reader import BREAK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from ...reading.reader.charscripts import SPACED, script_class
 from ..core import CASED, RANK, TEXT, WORDS, Cell, CellContext
 from ..cost import _script_glyph
 from .exponents import EXPONENT, glyph_exponents, protect_exponent_sign
@@ -189,8 +190,10 @@ def _number_edges(cells: list[Cell], sign: str, unit: str, blank: str = " ") -> 
     """Mark the first and last cell of the number part of a quantity that carries a currency sign (`sign`) or
     a unit or percent sign (`unit`) with `num_edge` (rule `number_in_qty`). A number that carries a sign
     (`-12`, `+12`) is not marked: its cells hold the sign, a different number. Nor is a single letter glued to
-    the number (`5m`, `2023b`: `blank` is empty): a letter after digits is not read as a unit here."""
-    if unit and not blank and len(unit) == 1 and unit.isalpha():
+    the number (`5m`, `2023b`: `blank` is empty): a letter after digits is not read as a unit here. A Han, kana
+    or Hangul letter is no such letter: those scripts have no spaces, so one beside a number bounds it as a
+    space would (`1.115亿`)."""
+    if unit and not blank and len(unit) == 1 and unit.isalpha() and script_class(unit) == SPACED:
         return cells
     if not (sign or unit) or "+" in sign or "-" in sign or "\u2212" in sign or not cells[0].sym[:1].isdigit():
         return cells
