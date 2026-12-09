@@ -14,11 +14,9 @@ def repeats(number: str, page: str, expected: int) -> bool:
 
 
 @pytest.mark.parametrize("fraction", ["7/1,240", "1,240/1,240", "1,240/7"])
-def test_fraction_parts_are_number_copies(fraction):
-    """A slash between two numbers bounds both, as a space does: each part is a copy."""
-    copies = 1 + fraction.count("1,240")
-    assert repeats("1,240", f"{fraction} and 1,240", copies)
-    assert not repeats("1,240", f"{fraction} and 1,240", copies - 1)
+def test_fraction_parts_are_not_number_copies(fraction):
+    assert repeats("1,240", f"{fraction} and 1,240", 1)
+    assert not repeats("1,240", f"{fraction} and 1,240", 2)
 
 
 @pytest.mark.parametrize(
@@ -100,12 +98,12 @@ def test_digits_glued_to_letters_are_no_copy(number, page, expected, ok):
 @pytest.mark.parametrize(
     "page, expected, ok",
     [
-        ("102 and (102/635) and 102", 3, True),
-        ("102 and (102/635) and 102", 2, False),
-        ("(1/102) and 102", 2, True),  # a fraction's denominator is a copy as its numerator is
+        ("102 and (102/635) and 102", 2, True),
+        ("102 and (102/635) and 102", 3, False),
+        ("(1/102) and 102", 1, True),  # a fraction's denominator is not a Number copy
     ],
 )
-def test_both_parts_of_a_fraction_are_copies_of_a_repeat_number(page, expected, ok):
-    """A slash between two numbers bounds both, as a space does."""
+def test_the_numerator_of_a_fraction_is_no_copy_of_a_repeat_number(page, expected, ok):
+    """Neither part of a Fraction of integers is a copy of a standalone Number."""
     number = "102" if "102" in page else "2"
     assert repeats(number, page, expected) is ok

@@ -328,6 +328,19 @@ def _date_fields(m) -> bool:
     return (1 <= x <= 12 and 1 <= y <= 31) or (1 <= x <= 31 and 1 <= y <= 12)
 
 
+# a decimal point, or a decimal comma (not a thousands comma: exactly three digits after it)
+_DECIMAL = regex.compile(r"\d[.\u2019']\d|\d,(?:\d{1,2}|\d{4,})(?!\d)")
+
+
+def _decimal_slash(u, i, j, dot, sup_exponent, spaced_suffix, spaced_unit, spec) -> bool:
+    """Whether the slash at `u[j]` stands between two numbers of which one is written with a decimal point or
+    comma (`0.23/0.14`, `1.5/2`)."""
+    r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, spec, True)
+    if r is None:
+        return False
+    return bool(_DECIMAL.search(u[i:j]) or _DECIMAL.search(u[j + 1 : r]))
+
+
 def _qty_end(
     u: str,
     i: int,
@@ -343,7 +356,8 @@ def _qty_end(
 ) -> tuple[int | None, int]:
     """Where the quantity starting at `i` ends (see `_qty_one`), extended over a fraction chain `a/b/c`
     (iteratively: a long run of slashes must not recurse). With `slash_bounds` (a claim of a bare number) a
-    slash ends the quantity: it bounds both numbers as a space would."""
+    slash between two numbers, one of them with a decimal point or comma, ends the quantity: it bounds both
+    numbers as a space would. A fraction of two integers stays one value."""
     code_tail = (
         spec and not exponent and i >= 2 and u[i - 1] in _MINUS and _is_letter(u[i - 2]) and u[i] != u[i - 1]
     )
@@ -362,7 +376,10 @@ def _qty_end(
         if j is None:
             return None, core
     n = len(u)
-    if slash_bounds:
+    if (
+        slash_bounds and j < n and u[j] in "/\u2044"
+        and _decimal_slash(u, i, j, dot, sup_exponent, spaced_suffix, spaced_unit, spec)
+    ):
         return j, core
     if spec and (j != core or _DATE.fullmatch(u, i, j)):
         return j, core  # a fraction is one `a/b` of two bare numbers
