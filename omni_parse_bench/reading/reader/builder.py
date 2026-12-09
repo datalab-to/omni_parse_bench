@@ -10,7 +10,7 @@ import unicodedata
 
 from ... import work
 from ...math import mathread
-from .records import BREAK, MARK, Block, Document, MATH, QTY, SPACE, SYM, Token
+from .records import BREAK, CODE_TEXT, MARK, Block, Document, MATH, QTY, SPACE, SYM, Token
 from .charscripts import _is_digit
 from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _UNIT_CHARACTERS
 from .wraps import _join_wraps  # noqa: F401
@@ -50,7 +50,11 @@ _MATH_FILL = "\ufdd3"
 _MATH_FOLD = _Tag("folded math span")
 
 
-_TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG, _MATH_FOLD})
+# a segment written in a `<pre>` block: text in code (this or a `<code>`) holds no footnote marker
+_CODE_TEXT = CODE_TEXT
+
+
+_TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG, _MATH_FOLD, _CODE_TEXT})
 
 
 _SCAN_CHARACTERS = (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)
@@ -77,6 +81,7 @@ _CHARGE = re.compile(r"([0-9]{1,2})([+\-\u2212])")
 _SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
 
 
+_DECIMAL_END = re.compile(r"\d[.,]\d+$")
 _ORDINAL_SUFFIXES = frozenset({"st", "nd", "rd", "th", "e", "er", "\u00e8me", "\u00ba", "\u00aa"})
 
 
@@ -98,6 +103,8 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
         if (
             "sup" in markup and not in_sup and text in _ORDINAL_SUFFIXES
             and u_parts and u_parts[-1][-1:].isdigit()
+            # the French `e` ordinal follows a whole number; after a decimal it is a footnote letter
+            and not (text == "e" and _DECIMAL_END.search("".join(u_parts)[-24:]))
         ):
             markup = markup - {"sup"}  # a raised ordinal suffix after digits is the plain ordinal
         # a lowered non-digit run is its own token, as a raised one is, so the blank beside

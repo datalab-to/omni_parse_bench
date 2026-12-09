@@ -300,15 +300,27 @@ def test_a_label_in_the_last_column_reads_the_cell_below_and_passes_with_none():
     assert passes(rows(f"<td>Name: Ann</td><td>{DOB}</td>"))
 
 
-def test_only_a_cell_that_is_a_whole_label_is_not_a_value():
-    # right: a label alone reads the cell below; a label with text after it is a value
+def test_a_cell_that_begins_with_a_label_is_another_field_not_a_value():
+    # right: a cell that begins with a stop is another field, with its own value
     assert passes(rows(f"<td>{DOB}</td><td>Name:</td>", "<td></td><td></td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>", "<td></td><td></td>"))
-    # below: a whole label is no value, a label with text after it is
+    assert passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>"))
+    assert passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>", "<td></td><td></td>"))
+    assert not passes(rows(f"<td>{DOB}</td><td>Ann Name:</td>"))    # a label inside the text, not at its start
+    # below: the same
     assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name:</td><td></td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name: Ann</td><td></td>"))
+    assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name: Ann</td><td></td>"))
     assert not passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>1990</td><td></td>"))
+
+
+def test_a_field_number_before_a_label_is_no_value_and_does_not_hide_the_label():
+    stops = ["9F. Home telephone no.", "9G. Mobile telephone no."]
+    below = rows("<td>9B. City</td><td></td>", "<td>9G. Mobile telephone no. (708) 330</td><td></td>")
+    assert passes(below, label="City", printed=None, stops=stops)
+    assert passes(rows("<td>9B. City</td><td></td>", "<td>9G. Mobile telephone no. (708) 330</td><td></td>"),
+                  label="9B. City", printed=None, stops=stops)
+    assert not passes(rows("<td>9B. City</td><td>Chicago</td>"), label="City", printed=None, stops=stops)
+    assert passes(rows("<td>NAME (print)</td><td>SIGNATURE Barnaby Thorne</td>", "<td>INSPECTOR ID NO. QE 53</td><td></td>"),
+                  label="NAME (print)", printed=None, stops=["SIGNATURE", "INSPECTOR ID NO."])
 
 
 def test_a_one_column_table_has_no_value_column():
@@ -381,7 +393,7 @@ def test_a_value_before_the_label_fails_unless_another_field_comes_first():
     assert passes(f"<p>____ {DOB} {MASK}</p>")
     assert verdict(f"<p>12/03/1985 {DOB}</p>")[1] == "'Date of birth:' has '12/03/1985' before it"
     assert not passes(rows(f"<td>12/03/1985 {DOB}</td><td></td>"))
-    assert not passes(rows(f"<td>12/03/1985</td><td>{DOB}</td><td></td>"))
+    assert passes(rows(f"<td>12/03/1985</td><td>{DOB}</td><td></td>"))    # the cell to the left is never its value
     assert passes(rows("<td>Name:</td><td>Ann</td><td>" + DOB + "</td><td></td>"))    # Name:'s value
 
 
@@ -452,3 +464,60 @@ def test_the_markdown_mask_is_the_mask_only_where_the_converter_wrote_it():
     assert passes(md) and passes(f"<p>{DOB} //</p>" + markdown.to_html(f"Name: {MASK}"))
     assert not passes(markdown.to_html(f"{DOB} {MASK}\n\n{DOB} //12"))
     assert not passes(markdown.to_html(f"{DOB} //12\n\nName: {MASK}"))
+
+
+# ------------------------------------------------------ a symbol on the line, paragraphs in a cell (1.11.1)
+
+
+@pytest.mark.parametrize("stop", ["Code postal* :", "Code postal :", "code postal*"])
+def test_a_star_after_a_stop_word_is_read_alike_on_both_sides(stop):
+    html = "<p>Complément d'adresse : ____________</p><p>Code postal* : 38610 Commune* : Gières</p>"
+    assert passes(html, label="Complément d'adresse :", printed=None, stops=[stop, "Commune* :"])
+
+
+def test_a_value_before_a_starred_stop_still_fails():
+    html = "<p>Complément d'adresse : rue du Parc Code postal* : 38610</p>"
+    assert not passes(html, label="Complément d'adresse :", printed=None, stops=["Code postal* :"])
+
+
+CELL = "<table><tr><td><p>Vu les pièces ☐</p><p>{}</p><p>Usage (veuillez cocher) : Oui ☐ Non ☐</p></td></tr></table>"
+
+
+def test_a_label_paragraph_in_a_cell_has_nothing_before_it_on_its_line():
+    assert passes(CELL.format("Motif :"), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+    assert not passes(CELL.format("Motif : travaux"), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+
+
+def test_a_br_line_of_a_cell_is_a_line_of_its_own():
+    html = "<table><tr><td>Vu<br>Motif :<br>Usage (veuillez cocher) : Oui</td></tr></table>"
+    assert passes(html, label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+
+
+def test_text_before_the_label_on_its_own_line_still_fails():
+    html = "<table><tr><td><p>Vu</p><p>Dossier 12 Motif :</p></td></tr></table>"
+    assert not passes(html, label="Motif :", printed=None, stops=["Usage :"])
+
+
+def test_repeated_blank_fields_share_stop_searches_on_the_page(monkeypatch):
+    """Several fields often list the same stops; each stop is located once per output reading."""
+    from omni_parse_bench import chain
+
+    calls = 0
+    original = chain.windows
+
+    def counted(gold, out, *args, **kwargs):
+        nonlocal calls
+        if ''.join(t.text for t in gold) == 'Next:':
+            calls += 1
+        return original(gold, out, *args, **kwargs)
+
+    monkeypatch.setattr(chain, 'windows', counted)
+    def one(name, label):
+        return {'id': name, 'test_type': 'present', 'output_type': 'html', 'derivation': 'authored',
+                'tags': [], 'args': {'content': text(label), 'stops': [text('Next:')]},
+                'settings': {'blank_after': True}}
+
+    tests = gold.parse('p', {'tests': [one('a', 'First:'), one('b', 'Second:')]})
+    verdicts = score({'html': '<p>First: ___ Next: x</p><p>Second: ___ Next: y</p>'}, tests)
+    assert [v.result for v in verdicts] == ['pass', 'pass']
+    assert calls == 2  # plain and printed-symbol readings, shared by both tests

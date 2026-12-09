@@ -476,3 +476,69 @@ def test_a_span_with_a_middle_dot_in_text_is_read_not_dropped():
     assert equations.appears(r"\mathrm{kJ/(kg\cdot K)}", "<p>$\\text{kJ/(kg·K)}$</p>")[0]
     assert equations.appears(r"\text{kJ/(kg·K)}", "<p>$\\text{kJ/(kg·K)}$</p>")[0]
     assert not equations.appears(r"\mathrm{kJ/(kg\cdot M)}", "<p>$\\text{kJ/(kg·K)}$</p>")[0]
+
+
+@pytest.mark.parametrize("left, right", [
+    (r"{p'}^2", r"p'^2"), (r"{p'}^2", r"p^{\prime 2}"), (r"{p'}^{2}", r"p'^2"),
+    (r"{p''}^2", r"p''^2"), (r"{p'''}^n", r"p'''^n"),
+    (r"{p'}_n", r"p'_n"), (r"{p'}_n", r"p^{\prime}_n"), (r"{p'}_i^2", r"p'^2_i"),
+    (r"{p'}_i^2", r"p_i^{\prime 2}"), (r"p^\prime", "p'"), (r"p^{\prime}", "p'"),
+    (r"p^{\prime\prime}", "p''"), (r"p^{\prime\prime 3}", r"{p''}^3"),
+])
+def test_primes_before_a_script_read_alike_braced_or_not(left, right):
+    assert equations.symbols(left) == equations.symbols(right)
+    assert equations.appears(left, f"${right}$")[0]
+    assert equations.appears(right, f"${left}$")[0]
+
+
+@pytest.mark.parametrize("left, right", [
+    (r"{p'}^2", r"p'^3"), (r"{p'}^2", r"p''^2"), (r"{p'}^2", r"p^2"), (r"{p'}^2", r"{p'}^{22}"),
+    (r"{p'}_n", r"p'_m"), (r"{p'}_n", r"p_n"), (r"p'^2", r"p^{'2}_{}'"),
+    (r"{p^a}^b", r"p^{ab}"), (r"{p^a}^b", r"p^a b"), (r"p'", "p''"),
+])
+def test_primes_before_a_script_keep_other_differences(left, right):
+    if equations.symbols(right) is None: pytest.skip("does not render")
+    assert equations.symbols(left) != equations.symbols(right)
+    assert not equations.appears(left, f"${right}$")[0]
+
+
+@pytest.mark.parametrize("left, right", [
+    (r"{k \atop 1}", r"\substack{k\\1}"), (r"{k \atop 1}", r"\genfrac{}{}{0pt}{}{k}{1}"),
+    (r"\substack{k\\1}", r"\genfrac{}{}{0pt}{}{k}{1}"),
+    (r"a_{{k \atop 1}\cdot{k \atop 2}}", r"a_{\substack{k\\1}\cdot\substack{k\\2}}"),
+    (r"\sum_{i<n \atop j<m} x", r"\sum_{\substack{i<n\\j<m}} x"),
+])
+def test_stacked_indices_read_alike(left, right):
+    assert equations.symbols(left) == equations.symbols(right)
+    assert equations.appears(left, f"${right}$")[0]
+    assert equations.appears(right, f"${left}$")[0]
+
+
+@pytest.mark.parametrize("left, right", [
+    (r"a_{{k \atop 1}\cdot{k \atop 2}}", r"a_{k_1\cdot k_2}"),
+    (r"a_{{k \atop 1}\cdot{k \atop 2}}", r"a_{k\cdot k}"),
+    (r"\substack{k\\1}", r"\substack{k\\2}"), (r"\substack{k\\1}", r"\substack{1\\k}"),
+    (r"\substack{k\\1}", "k1"),
+])
+def test_stacked_indices_keep_other_differences(left, right):
+    assert equations.symbols(left) != equations.symbols(right)
+    assert not equations.appears(left, f"${right}$")[0]
+
+
+@pytest.mark.parametrize("insert", [r"@{\qquad\qquad}", r"@{\quad}", r"@{\,}", r"@{\;}", r"@{\:}", r"@{\!}",
+                                    r"@{\hspace{1em}}", r"@{\hspace*{2pt}}", r"@{\kern 3pt}", r"@{}",
+                                    r"!{\quad}", r"@{\,\,}"])
+def test_a_spacing_insert_in_an_array_spec_reads_as_absent(insert):
+    plain = r"\begin{array}{lrcl} a & b & = & c \\ d & e & = & f \end{array}"
+    spaced = plain.replace("{lrcl}", "{l" + insert + "rcl}")
+    assert equations.symbols(spaced) == equations.symbols(plain) is not None
+    assert equations.appears(plain, f"$${spaced}$$")[0]
+    assert equations.appears(spaced, f"$${plain}$$")[0]
+
+
+@pytest.mark.parametrize("insert", [":", r"\text{ }", r"\alpha", "x"])
+def test_another_insert_in_an_array_spec_keeps_its_behaviour(insert):
+    plain = r"\begin{array}{lrcl} a & b & = & c \end{array}"
+    spaced = plain.replace("{lrcl}", "{l@{" + insert + "}rcl}")
+    assert equations.symbols(spaced) is None
+    assert not equations.appears(plain, f"$${spaced}$$")[0]

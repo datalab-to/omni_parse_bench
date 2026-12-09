@@ -13,7 +13,7 @@ import html5lib
 
 from .wraps import _math_source  # noqa: F401
 from .builder import _Builder  # noqa: F401
-
+from .records import CODE_TEXT
 
 _DROP_TAGS = frozenset({"script", "style", "template", "noscript", "head", "title"})
 
@@ -292,7 +292,8 @@ def _traverse(
                 struck = bool(n % 2)
                 if strike_free and ((struck and not kept_piece[n]) or ("s" in markup[-1] and not kept_depth)):
                     continue  # the page read without its struck-through text (`chain.unstruck`)
-                b.text(s, markup[-1] | {"s"} if struck else markup[-1], pre=bool(pre))
+                mark = markup[-1] | {"s"} if struck else markup[-1]
+                b.text(s, mark | {CODE_TEXT} if pre else mark, pre=bool(pre))
             continue
         el = x
         tag = el.tag

@@ -4,6 +4,7 @@ compared are here."""
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import re
 from typing import Any, NamedTuple
 
@@ -62,9 +63,10 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
     # them is scored
     located = policy.locator_rules(policy.LOCATED)
     literal, folded = getattr(out, "literal", None), getattr(out, "folded", None)
+    blanked = getattr(out, "folded_blanks", None)
     out = _cut_quantities_at_anchors(out, [a for a in (t.start, t.end) if a])
     if literal is not None:
-        out = chain.with_literal(out, literal, folded)
+        out = chain.with_literal(out, literal, folded, blanked)
 
     if t.start is None:
         opens = [(-1, -1)]
@@ -89,8 +91,13 @@ def _chain_verbatim(t: Verbatim, v: views.Html) -> Mark:
         # the page's other reading of its math: add-only
         lit = chain.literal_slice(out, c.last + 1, c.stop, gold)
         lit = None if lit is None else regions.trim(_dots_blank(_uncompared(lit), anchored))
+        # and its math spans read as the text they render (`($p = 0.068$)` is `(p = 0.068)`): add-only
+        rendered = [regions.trim(_dots_blank(_uncompared(r), anchored))
+                    for r in chain.rendered_slices(out, c.last + 1, c.stop, gold)]
         if not any(chain.equal(g, region, chain.TEXT, t.max_diffs, rules=free) for g in golds) and not (
             lit is not None and any(chain.equal(g, lit, chain.TEXT, t.max_diffs, rules=free) for g in golds)
+        ) and not any(
+            chain.equal(g, r, chain.TEXT, t.max_diffs, rules=free) for r in rendered for g in golds
         ):
             have = re.sub(r"\s+", " ", "".join(x.text for x in region)).strip()
             want = re.sub(r"\s+", " ", "".join(x.text for x in gold)).strip()
@@ -106,26 +113,62 @@ def _anchor_copies(out: list, located: Any, text: str, longer: str | None = None
     longer text."""
     from omni_parse_bench import chain
     gold_tokens = chain.tokens_of_gold(text)
-    ws = chain.windows(gold_tokens, out, chain.WORDS, 0, rules=located)
+    ws = _anchor_windows(gold_tokens, out, located, text)
     ws = [w for w in ws if not _spaced_across_wrap(gold_tokens, out[w.first : w.last + 1])]
     if longer is not None and len(longer) > len(text):
-        outer = chain.windows(chain.tokens_of_gold(longer), out, chain.WORDS, 0, rules=located)
+        outer = _anchor_windows(chain.tokens_of_gold(longer), out, located, longer)
         ws = [w for w in ws if not any(o.first <= w.first and w.last <= o.last for o in outer)]
     return quantifiers.select(ws)
+
+
+def _anchor_windows(gold, out, located, text):
+    """Reuse raw anchor windows only for an identical page reading and matching rules."""
+    from omni_parse_bench import chain
+    from omni_parse_bench.chain import equiv
+
+    page = chain._PAGE_RUN.get()
+    if page is None:
+        return chain.windows(gold, out, chain.WORDS, 0, rules=located)
+
+    def reading(name):
+        value = getattr(out, name, None)
+        return None if value is None else (tuple(value), getattr(value, "text", ""),
+                                           getattr(value, "in_cell", False))
+
+    key = ("verbatim_anchor_windows", tuple(out), getattr(out, "text", ""), getattr(out, "in_cell", False),
+           *(reading(name) for name in ("literal", "folded", "folded_blanks", "bare")), text,
+           frozenset(located), chain.reader_rules(), equiv.key(), chain._SPANNING.get())
+    if key not in page:
+        page[key] = tuple(chain.windows(gold, out, chain.WORDS, 0, rules=located))
+    return page[key]
 
 
 _LINE_END_HYPHEN = re.compile(r"([^\W\d_])([-\u2010\u2011])[ \t]*\n[ \t]*")
 
 
+_MAX_WRAP_CHOICES = 8     # past this many line-end hyphens, a content reads all kept or all joined
+
+
 def _content_readings(content: str) -> list[list]:
     """The tokens of the test's content, in each reading it admits. A line break the content holds after a
     hyphen that follows a letter (a text layer's line end) is a wrapped word, as on a page: the hyphen is free
-    to be kept or dropped (docs/scoring/verbatim.md, Comparison), so the content reads with the hyphen and
-    without it."""
+    to be kept or dropped (docs/scoring/verbatim.md, Comparison), each one on its own, so a content with two
+    of them reads four ways. The first reading keeps every hyphen. Past `_MAX_WRAP_CHOICES` of them it reads
+    all kept or all joined."""
     from omni_parse_bench import chain
-    if not _LINE_END_HYPHEN.search(content):
+    found = list(_LINE_END_HYPHEN.finditer(content))
+    if not found:
         return [chain.tokens_of_gold(content)]
-    return [chain.tokens_of_gold(_LINE_END_HYPHEN.sub(repl, content)) for repl in (r"\1\2", r"\1")]
+    if len(found) > _MAX_WRAP_CHOICES:
+        return [chain.tokens_of_gold(_LINE_END_HYPHEN.sub(repl, content)) for repl in (r"\1\2", r"\1")]
+    readings = []
+    for choice in itertools.product((False, True), repeat=len(found)):
+        parts, at = [], 0
+        for m, joined in zip(found, choice, strict=True):
+            parts += [content[at:m.start()], m[1] if joined else m[1] + m[2]]
+            at = m.end()
+        readings.append(chain.tokens_of_gold("".join(parts) + content[at:]))
+    return readings
 
 
 def _cut_quantities_at_anchors(out: list, anchors: list[str]) -> list:

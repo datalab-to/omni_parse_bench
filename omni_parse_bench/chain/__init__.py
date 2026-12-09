@@ -43,6 +43,7 @@ from .cell_build.roles import merge_role, role_change
 from ..reading.reader.case_fractions import case_fractions
 from .cell_build.raised import math_degree_with_unit, wholly_raised_as_baseline
 from .cell_build import cells as _cells
+from .cell_build import lists
 # test-facing names: caches cleared and seams priced by name
 from .cell_build.spacing import _seams  # noqa: F401
 from .cell_build.roles import _is_code_text, _norm_read, _roles_differ  # noqa: F401
@@ -79,6 +80,21 @@ def page_run():
         _PAGE_RUN.reset(token)
 
 
+def _page_reading(name, tokens, build, *args):
+    """Reuse a deterministic alternate reading of these tokens within one page."""
+    page = _PAGE_RUN.get()
+    if page is None:
+        return build(tokens, *args)
+    key = (name, id(tokens), *args)
+    cached = page.get(key)
+    if cached is not None and cached[0] is tokens:
+        return cached[1]
+    result = build(tokens, *args)
+    page[key] = (tokens, result)
+    return result
+
+
+_SLASH: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_slash", default=False)
 _ALT: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_alt", default=False)
 
 
@@ -98,6 +114,18 @@ _SPANNING: contextvars.ContextVar[bool] = contextvars.ContextVar("chain_spanning
 
 
 @contextlib.contextmanager
+def slash_bounds(gold: str):
+    """Read the output of a claim of a bare number (`0.23`, `12,5`) with a slash between two numbers as a
+    bound of both, as a space is (law `slash_bounds`): `0.23/0.14` holds `0.23` and `0.14`. Any other claim
+    reads `a/b` as one fraction."""
+    token = _SLASH.set(bool(_BARE_NUMBER.fullmatch(gold.strip())))
+    try:
+        yield
+    finally:
+        _SLASH.reset(token)
+
+
+@contextlib.contextmanager
 def spanning():
     """Scope the windows of the search to those that cover all of the output's text: the cell rule (a table
     cell is its whole text), read on the same readings as every other claim. A window that leaves any of the
@@ -109,17 +137,24 @@ def spanning():
         _SPANNING.reset(token)
 
 
-def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False):
+def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False, lists_anywhere=False):
     page = _PAGE_RUN.get()
     if page is None:
-        return _cells(tokens, point, gold=gold, rules=rules, keep_marks=keep_marks, free_marks=free_marks)
+        return _cells(
+            tokens, point, gold=gold, rules=rules, keep_marks=keep_marks, free_marks=free_marks,
+            lists_anywhere=lists_anywhere,
+        )
     effective_rules = rules_now() if rules is None else frozenset(rules)
-    key = ("cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key())
+    key = (
+        "cells", id(tokens), point, gold, effective_rules, keep_marks, free_marks, equiv.key(),
+        lists_anywhere,
+    )
     cached = page.get(key)
     if cached is not None and cached[0] is tokens:
         return list(cached[1])
     result = _cells(
         tokens, point, gold=gold, rules=effective_rules, keep_marks=keep_marks, free_marks=free_marks,
+        lists_anywhere=lists_anywhere,
     )
     page[key] = (tokens, tuple(result))
     return result
@@ -424,9 +459,10 @@ def _with_unstruck(
         return found or more
     starts = [t.start for t in out]
     if getattr(bare, "text", ""):
+        dropped = _dropped_struck(out)
         origin = _bare_origin(
             getattr(out, "text", ""), bare.text,
-            [(t.start, t.end) for i, t in enumerate(out) if i in _dropped_struck(out)],
+            [(t.start, t.end) for i, t in enumerate(out) if i in dropped],
         )
     else:
         origin = None
@@ -503,7 +539,8 @@ def _with_set_apart(
     exponent itself."""
     if _explicit_exponent(gold):
         return found
-    apart_gold, apart_out = _set_apart(gold), _set_apart(out)
+    apart_gold = _set_apart(gold)
+    apart_out = _page_reading("set_apart", out, _set_apart)
     if apart_gold is None and apart_out is None:
         return found
     more = _windows_read(
@@ -628,19 +665,19 @@ def _with_leader_blank(
     exact_case (the Cased point)."""
     if point == CASED:  # exact_case keeps the page's characters: no interior-leader reading
         return found
-    blank = _leader_blanked(out)
+    blank = _page_reading("leader_blanked", out, _leader_blanked)
     if blank is None:
         return found
     # the gold's own dot runs (`x... a b`) meet the page's: the page's interior leader that is the gold's
     # blank is the one read as a blank, whichever of the page's runs the gold's dots meet
     blanks = [blank]
     runs = len(_LEADER_RUN.findall("".join(t.text for t in gold)))
-    n_runs = _interior_runs(out)
+    n_runs = _page_reading("interior_runs", out, _interior_runs)
     if runs and n_runs > 1:
         blanks += [
             b for keep in itertools.islice(
                 itertools.combinations(range(n_runs), min(runs, n_runs - 1)), _LEADER_KEEPS)
-            if (b := _leader_blanked(out, frozenset(keep))) is not None
+            if (b := _page_reading("leader_blanked", out, _leader_blanked, frozenset(keep))) is not None
         ]
     more_all = [(b, _windows_read(gold, b, point, k, whole=whole, rules=rules)) for b in blanks]
     if whole:
@@ -782,10 +819,14 @@ def _with_cuts(
     return sorted(found + more, key=lambda w: (w.first, -w.last)) if more else found
 
 
-def with_literal(tokens: list[Token], literal: list[Token], folded: list[Token] | None = None) -> list[Token]:
+def with_literal(
+    tokens: list[Token], literal: list[Token], folded: list[Token] | None = None,
+    folded_blanks: list[Token] | None = None,
+) -> list[Token]:
     reading = _Reading(tokens)
     reading.literal = literal
     reading.folded = folded
+    reading.folded_blanks = folded_blanks
     return reading
 
 
@@ -809,6 +850,21 @@ def literal_slice(
         return None
     lo, hi = out[first].start, out[min(stop, len(out)) - 1].end
     return [t for t in literal if lo <= t.start < hi]
+
+
+def rendered_slices(
+    out: list[Token], first: int, stop: int, gold: list[Token] | None = None,
+) -> list[list[Token]]:
+    """The tokens of `out[first:stop]` in each reading of the output that renders its math spans as text
+    (the blanks TeX drops, and the blanks the author wrote), placed by offsets as `literal_slice` does. Empty
+    for a gold that holds math (it keeps its own reading, `_literal_for`) and for an output with no math."""
+    if (gold is not None and any(t.math for t in gold)) or first >= stop or first >= len(out):
+        return []
+    lo, hi = out[first].start, out[min(stop, len(out)) - 1].end
+    return [
+        [t for t in read if lo <= t.start < hi]
+        for read in (getattr(out, "folded", None), getattr(out, "folded_blanks", None)) if read is not None
+    ]
 
 
 def _glued_units(gold: list[Token]) -> list[Token] | None:
@@ -1150,8 +1206,43 @@ def _drop_trailing_currency_lead(b: list[Cell], out: list[Token]) -> list[Cell]:
     return [c for y, c in enumerate(b) if y not in drop]
 
 
+def _comma_numbers(toks: list[Token]) -> set[int]:
+    """The tokens that are a Quantity written `a,b` that a closed bracket would read as a list."""
+    return {
+        i for i, t in enumerate(toks)
+        if t.cls == QTY and "," in t.canon and len(lists._list_parts(t.canon)) > 1
+    }
+
+
 def _windows_under(
     gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str]
+) -> list[Window]:
+    """The windows of the gold in the output. A number written `a,b` inside a closed bracket reads as the list
+    `a`, `,`, `b` and as one number: a gold that writes it so (a decimal comma, `47,5`) is also read as the
+    list where the window holds such a number of the output, which the bracket splits (law
+    `bracket_decimal`)."""
+    found = _windows_once(gold, out, point, k, whole, rules)
+    if whole or "quantity_spec" not in rules or point == TEXT or not _comma_numbers(gold):
+        return found
+    commas = _comma_numbers(out)
+    if not commas:
+        return found
+    inside = lists.bracket_context(out)
+    split = {i for i in commas if inside[i]}
+    if not split:
+        return found
+    seen = {(w.first, w.last, w.lo, w.hi): w for w in found}
+    for w in _windows_once(gold, out, point, k, whole, rules, lists_anywhere=True):
+        key = (w.first, w.last, w.lo, w.hi)
+        held = [i for i in commas if w.first <= i <= w.last]
+        if held and all(i in split for i in held) and (key not in seen or w.cost < seen[key].cost):
+            seen[key] = w
+    return sorted(seen.values(), key=lambda w: (w.first, -w.last))
+
+
+def _windows_once(
+    gold: list[Token], out: list[Token], point: str, k: int, whole: bool, rules: frozenset[str],
+    lists_anywhere: bool = False,
 ) -> list[Window]:
     if point == CASED and k:
         raise ValueError(
@@ -1160,7 +1251,7 @@ def _windows_under(
         )
     # a gold that is nothing but footnote marks keeps them, and so does the output it is read against
     keep = not any(t.cls in CONTENT for t in gold) and any(t.cls == MARK for t in gold)
-    a = cells(gold, point, gold=True, rules=rules, keep_marks=keep)
+    a = cells(gold, point, gold=True, rules=rules, keep_marks=keep, lists_anywhere=lists_anywhere)
     b = cells(out, point, gold=False, rules=rules, keep_marks=keep)
     a, b = _reglue_quantity_tails(a, gold, b, out), _reglue_quantity_tails(b, out, a, gold)
     a, b = _align_unit_chains(a, b, gold, out, point)
@@ -1383,6 +1474,7 @@ def _literal(tokens: list[Token], read) -> list[Token]:
 
 def tokens_of_output(html: str, in_cell: bool = False) -> list[Token]:
     rules = (reader_rules() - ({"alt_text_out"} if _ALT.get() else frozenset())
+             | ({"slash_bounds"} if _SLASH.get() else frozenset())
              | ({"in_cell"} if in_cell else frozenset()))
     page = _PAGE_RUN.get()
     key = ("output", html, rules)

@@ -46,6 +46,49 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - Unicode mathematical letters are normalized to their base letter while retaining double-struck, script
   and fraktur fonts; bold and italic are dropped as with the corresponding LaTeX fonts. For example ℝ
   matches `\mathbb{R}`, not plain R. `\mathds` is read as `\mathbb` and `\mbox` as `\text`.
+- A prime or several primes followed by a superscript or subscript read the same whether the primed base is braced
+  or not: `{x'}^n`, `x'^n` and `x^{\prime n}` match (TeX merges the prime of `x'^n` with the exponent into one
+  superscript, while the braces make two levels; both mean (x')ⁿ), as do `{x''}^n` and `x''^n`, `{x'}_n` and `x'_n`,
+  and `{x'}_i^2` and `x'^2_i` (cases tex-prime-script, tex-prime-script-sub, tex-prime-command). The primes read as a superscript of their own, before the subscript and the
+  exponent. `x^\prime` and `x^{\prime}` match `x'`. Only leading primes are split off: `{x^a}^b` and `x^{ab}`
+  stay distinct (case tex-nested-exponent), as do another exponent and another number of primes (case tex-prime-count).
+- Two indices stacked in a script read as one stack, however written: `{k \atop 1}`, `\substack{k\\1}` and
+  `\genfrac{}{}{0pt}{}{k}{1}` match (case tex-stack). Their order and content stay: `\substack{k\\1}` is not
+  `\substack{1\\k}`, nor `k_1` (case tex-stack-flat). Stacks of three or more rows are read as written.
+  `\underset{b}{a}` is the same stack of `a` over `b`, in an index or anywhere else: `\underset{1}{k}` matches
+  `{k \atop 1}` (case tex-stack-underset), `\underset{2}{k}` does not (case tex-stack-underset-rows), and a flat
+  `k_1` is no longer `\underset{1}{k}` (case tex-stack-underset-flat). An operator under `\underset` keeps its limit
+  reading: `\underset{x}{\max}` is `\max_x`, as are `\underset{n \to \infty}{\lim}` and `\underset{i=1}{\sum}`.
+  `\overset` is not a stack.
+- `\surd` before one symbol or one braced group is `\sqrt` of it: `\surd 2` and `\surd{x+1}` match `\sqrt{2}` and
+  `\sqrt{x+1}` (case tex-surd). One symbol followed by another operand, or by a script, is not: `\surd 2x` is not
+  `\sqrt{2x}` (case tex-surd-run). `\overset{\circ}{A}` and `\overset{\circ}A` are the ring `\mathring{A}`
+  (case tex-ring), over the whole base: `\overset{\circ}{AB}` is not `\mathring{A}B` (case tex-ring-product), and a
+  degree sign `A^\circ` is not a ring.
+- A display is also read as its top-level pieces, and a gold that is one whole piece, or a run of consecutive whole
+  pieces, matches. The pieces are the rows of a row structure (`aligned`, `align`, `alignat`, `gathered`, `gather`,
+  `split`, `cases`, `eqnarray`, an `array` with an equation layout of columns such as `l`, `rl` or `rcl`, and top-level
+  `\\`), with each row's alignment `&` removed, and within a row the statements that stand apart at the top level (outside
+  braces, `\left..\right` and environments) at a `\quad` or `\qquad`, a comma before a space, a semicolon, or one of the
+  connecting words `and`, `or`, `for`, `if`, `when`, `where` and `with` in `\text{}`. So `2y=3` is found in
+  `$$x=1 \quad 2y=3$$`, which no digit before it may stop, and so is `2y=3 \quad 3z=5` among three statements
+  (cases tex-display-piece, tex-display-run, tex-display-row). A condition after a comma is a piece of its own:
+  `f(x)=0, \quad x>0` holds `f(x)=0`, and `f(x)=0, x>0` as a run. A run has no gaps (case tex-display-gap), a
+  matrix is not a layout of equations, so none of its rows or cells is a piece (case tex-display-matrix-cell), and a
+  piece must be all of the gold: this reading adds matches where a neighbouring digit, sign or exponent kept a
+  statement from standing as a whole, and relaxes nothing else (letters and other symbols beside a match are free,
+  as in the rule below).
+- In an array's column spec, an `@{…}` or `!{…}` insert that only spaces (`\quad`, `\qquad`, `\,`, `\;`, `\:`, `\!`,
+  `\hspace{…}`, `\kern…`, or nothing) reads as absent, so `\begin{array}{l@{\qquad}rcl}` reads as `{lrcl}`
+  (case tex-array-insert). An insert with any other content (`@{:}`) is not read, and the span with it is no math,
+  as before.
+- A big operator written as a glyph with `<sub>` and `<sup>` scripts in the page's text reads as the LaTeX it writes:
+  `∫<sub>Ω</sub> f dx` is `\int_\Omega f\,dx` and `∑<sub>i=1</sub><sup>n</sup> a<sub>i</sub>` is `\sum_{i=1}^{n} a_i`
+  (case tex-big-operator-html), with the same glyph rules as in math (∑ with a lower limit holding = is Σ). The operator,
+  its limits and their order still have to match (cases tex-big-operator-limit, tex-big-operator-other).
+- The Unicode characters of LaTeX's fences match them in plain text, as in math: ⟨ ⟩ for `\langle \rangle`,
+  ⌊ ⌋ for `\lfloor \rfloor`, ⌈ ⌉ for `\lceil \rceil`, ‖ for `\|` and `\lVert \rVert`, | for `\vert` and `\lvert \rvert`
+  (case tex-unicode-fence). Parentheses are not angle fences (case tex-unicode-fence-parens).
 - Unicode prime marks ′, ″ and ‴ match one, two and three LaTeX primes. A raw `%` in math reads as `\%`
   when that renders; otherwise the original TeX is tried.
 - ϱ/ρ and ϰ/κ match; ϖ (`\varpi`) is drawn differently from π and stays distinct. ∬ and ∭ match two and three consecutive ∫ symbols.
@@ -76,7 +119,8 @@ Script, double-struck and fraktur letters, Greek and Latin lookalikes, check and
 
 1. **Math spans** are `$..$`, `$$..$$`, `\(..\)`, `\[..\]`, `<math>` (TeX annotation or MathML), an equation
    environment, and a line that is nothing but LaTeX. Which dollars pair is decided by one reader, shared with the
-   text tests ([internals.md](../contributors/internals.md#the-dollar-reader)).
+   text tests ([internals.md](../contributors/internals.md#the-dollar-reader)). A page given as markdown leaves each of those spans as written when it becomes HTML, a span padded
+   with spaces (`$ X_i $`) included, so its underscores and asterisks are no emphasis.
 2. **The match is a whole expression**: no digit, sign or exponent may continue it. Letters beside it are allowed
    (a longer product), and two spans may join when only spaces or block breaks lie between them.
 3. **Plain text fallback.** When the gold uses only symbols plain text can write (Greek letters, operators,
@@ -104,9 +148,22 @@ What the test ignores:
 | I | two single bars for a double bar | `\lVert x\rVert` | `$\|\|x\|\|$` | pass | `tex-norm-bars` |
 | I | a double bracket in two spellings | `W\llbracket z\rrbracket` | `$W[[z]]$` | pass | `tex-double-bracket` |
 | I | an explicitly sized angle fence | `\langle x\rangle` | `$\left<x\right>$` | pass | `tex-angle-fence` |
+| I | a big operator with `<sub>` and `<sup>` scripts | `\sum_{i=1}^{n} a_i` | `<p>∑<sub>i=1</sub><sup>n</sup> a<sub>i</sub></p>` | pass | `tex-big-operator-html` |
+| I | a Unicode angle fence for `\langle` | `\langle u, v \rangle` | `<p>⟨u, v⟩</p>` | pass | `tex-unicode-fence` |
 | I | a Unicode double-struck letter | `\mathbb{R}` | `$ℝ$` | pass | `tex-letterlike` |
 | I | a Unicode bold letter | `\mathbf{x}+1` | `$𝐱+1$` | pass | `tex-math-bold` |
 | I | Unicode and LaTeX primes | `x''` | `$x″$` | pass | `tex-primes` |
+| I | a braced primed symbol for an unbraced one before an exponent | `{p'}^2` | `$p'^2$` | pass | `tex-prime-script` |
+| I | primes with a subscript, braced or not | `{p''}_n` | `$p''_n$` | pass | `tex-prime-script-sub` |
+| I | `\prime` inside the exponent for a prime | `{p'}^2` | `$p^{\prime 2}$` | pass | `tex-prime-command` |
+| I | `\substack` for `\atop` in an index | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{\substack{k\\1}\cdot\substack{k\\2}}$` | pass | `tex-stack` |
+| I | `\underset` for `\atop` | `{k \atop 1}` | `$\underset{1}{k}$` | pass | `tex-stack-underset` |
+| I | `\surd` before a group for `\sqrt` | `\sqrt{x+1}` | `$\surd{x+1}$` | pass | `tex-surd` |
+| I | `\overset{\circ}` for `\mathring` | `\mathring{A}` | `$\overset{\circ}{A}$` | pass | `tex-ring` |
+| I | a spacing insert in an array's column spec | `a=b` | `\begin{array}{r@{\qquad}l}a&=b\end{array}` | pass | `tex-array-insert` |
+| I | an equation that is a statement of a larger display | `2y=3` | `$$x=1 \quad 2y=3$$` | pass | `tex-display-piece` |
+| I | an equation that is two consecutive statements of a larger display | `2y=3 \quad 3z=5` | `$$x=1 \quad 2y=3 \quad 3z=5$$` | pass | `tex-display-run` |
+| I | an equation that is a row of an aligned display | `2y=3` | `$$\begin{aligned}x&=1\\2y&=3\end{aligned}$$` | pass | `tex-display-row` |
 | I | a raw percent sign in one-line math | `5\%+3` | `$5%+3$` | pass | `tex-percent` |
 | I | a rho variant | `x=\rho` | `$x=\varrho$` | pass | `tex-greek-variant` |
 | I | two integrals for a double integral | `\iint f` | `$\int\!\int f$` | pass | `tex-multiple-integrals` |
@@ -168,6 +225,18 @@ What it penalizes:
 | P | letter case | `x^2` | `$X^2$` | fail: `equation not found (4 symbols; the output's math has 4)` | `tex-case` |
 | P | math nested more than 64 groups deep is not read | `x` | `$\frac{1}{\frac{1}{…x…}}$`, 65 levels | fail | `tex-too-deep` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
+| P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
+| P | a nested exponent for a joined one | `{p^a}^b` | `$p^{ab}$` | fail | `tex-nested-exponent` |
+| P | another row under a stack | `\underset{2}{k}` | `${k \atop 1}$` | fail | `tex-stack-underset-rows` |
+| P | a flat index for an underset | `\underset{1}{k}` | `$k_1$` | fail | `tex-stack-underset-flat` |
+| P | two statements of a display with one between them left out | `x=1 \quad q=7` | `$$x=1 \quad 2y=3 \quad q=7$$` | fail | `tex-display-gap` |
+| P | a cell of a matrix | `x=1` | `$$\begin{pmatrix}x=1&2y\\3&4\end{pmatrix}$$` | fail | `tex-display-matrix-cell` |
+| P | `\surd` before a longer run | `\sqrt{2x}` | `$\surd 2x$` | fail | `tex-surd-run` |
+| P | a ring over a pair for a ring over one letter | `\overset{\circ}{AB}` | `$\mathring{A}B$` | fail | `tex-ring-product` |
+| P | a flat index for a stacked one | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{k_1\cdot k_2}$` | fail | `tex-stack-flat` |
+| P | another limit on a big operator written in HTML | `\int_\Omega f dx` | `<p>∫<sub>Γ</sub> f dx</p>` | fail | `tex-big-operator-limit` |
+| P | another big operator written in HTML | `\sum_{i=1}^{n} a_i` | `<p>∏<sub>i=1</sub><sup>n</sup> a<sub>i</sub></p>` | fail | `tex-big-operator-other` |
+| P | parentheses for an angle fence | `\langle u, v \rangle` | `<p>(u, v)</p>` | fail | `tex-unicode-fence-parens` |
 | P | a single bracket for a double bracket | `[[z,w]]` | `$[z,w]$` | fail | `tex-single-bracket` |
 | P | blackboard, script or fraktur dropped | `\mathbb{R}` | `$R$` | fail | `tex-blackboard` |
 | P | a top symbol outside a superscript for T | `\top \land p` | `$T \land p$` | fail | `tex-top-logic` |
@@ -224,8 +293,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-single-bracket`, `tex-blackboard`, `tex-top-logic` (+20 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol`, `tex-plain-near` (+1 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-underset-rows` (+31 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
 <!-- /why -->
 
 ## See also

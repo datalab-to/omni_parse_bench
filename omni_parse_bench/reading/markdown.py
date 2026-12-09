@@ -6,6 +6,7 @@ import functools
 import re
 import textwrap
 
+from omni_parse_bench.math import mathspans
 from omni_parse_bench.reading import views
 
 _FENCE = re.compile(r"[ \t]*```([A-Za-z]*)[ \t]*")
@@ -53,11 +54,14 @@ def to_html(md: str) -> str:
         <name@host>               escaped: an address printed in brackets is text, not a mail link
         [1]: url                  kept: a reference list is page text, not link definitions
         <table>..</table>, $..$   held while markdown-it runs: a blank line ends its HTML block, and
-                                  it eats the braces of $\{x\}$; in a table row, only LaTeX spans a |
+                                  it eats the braces of $\{x\}$; in a table row, only LaTeX spans a |;
+                                  also each span the equation reader finds (`mathspans`), as `$ X_i $`
+                                  padded with spaces: its underscores are no emphasis
     """
     md = unwrapped(md)
     md = _FRONT_MATTER.sub("", md, count=1)
     md = textwrap.dedent(md)
+    pads = mathspans.pads_math(md)
     # Note: markdown-it reads no escapes in code or inside a raw HTML element, so one added there would stay.
     md, raw = views.hold(md, _HTML_ELEMENT)
     md, raw = views.hold(md, _CODE, raw)
@@ -71,8 +75,19 @@ def to_html(md: str) -> str:
     parts = _ROWS.split(md)  # text, rows, text, rows, ...
     for i, part in enumerate(parts):
         parts[i], held = views.hold(part, _ROW_MATH if i % 2 else _INLINE_MATH, held)
+        parts[i] = _hold_math(parts[i], held, pads, rows=bool(i % 2))
     md = "".join(parts)
     return views.release(_renderer().render(md), held)
+
+
+def _hold_math(part: str, held: list[str], pads: bool, rows: bool) -> str:
+    """`part` with each math span `mathspans` finds in it held, which the patterns above did not (a span
+    padded with spaces inside its dollars); in a table row, not one that crosses a |."""
+    spans = [x for x in mathspans.find(part, pads) if not (rows and "|" in part[x.start:x.end])]
+    for x in reversed(spans):
+        held.append(part[x.start:x.end])
+        part = f"{part[:x.start]}{views.HOLD_OPEN}{len(held) - 1}{views.HOLD_CLOSE}{part[x.end:]}"
+    return part
 
 
 def unwrapped(md: str) -> str:

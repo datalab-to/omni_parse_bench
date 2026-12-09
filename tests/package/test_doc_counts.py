@@ -42,7 +42,7 @@ def test_the_recorded_counts_agree_with_each_other():
     assert c["tests"] == sum(c[f"family.{f}"] for f in ("text", "tables", "layout", "format", "figure"))
     assert c["tests"] == sum(c[f"type.{r}"] for r in doc_counts.ROWS)
     assert c["type.present"] == sum(c[f"type.present_{k}"] for k in ("text", "number", "latex", "absent"))
-    assert c["family.text"] == sum(c[f"type.{r}"] for r in doc_counts.ROWS[:9])
+    assert c["family.text"] == sum(c[f"type.{r}"] for r in doc_counts.ROWS[:10])
 
 
 @pytest.mark.skipif(not (DATASET / "manifest.parquet").exists(), reason="needs the dataset: set OPB_DATASET to its root")

@@ -10,7 +10,7 @@ import pytest
 
 from metamorphic.common import (CELL, CELL_DIGIT, CHECKS, DEVIATION_STATUS, DEVIATIONS, HOLDS, LAYOUT, LIVE,
                                 NO_INVENTED, NUMBER, ORDER, ORDER_DIGIT)
-from metamorphic.common import (DATASET_REVISION, MANIFEST_SHA256, POOLS, REAL, RELATIONS, REPEAT,
+from metamorphic.common import (of, DATASET_REVISION, MANIFEST_SHA256, POOLS, REAL, RELATIONS, REPEAT,
                                 REPEAT_NUMBER, RUN_IN_CI,
                                TEXT, manifest_sha256, text_strings)
 from metamorphic.render_certificate import (COMMAND, HERE, MODULES, ROOT, compare, examples_drawn,
@@ -117,6 +117,7 @@ def test_the_certificate_counts_the_real_tests_it_says():
         f"OPB_DATASET is not revision {DATASET_REVISION[:7]} of the dataset: its manifest differs"
     from metamorphic.test_fold_and_case import EXACT, TESTS
     from omni_parse_bench.scorers.unit_tests import text_claims
+    from omni_parse_bench.scorers.unit_tests.verbatim import Verbatim
     from metamorphic.test_equivalences import LATEX
     from metamorphic.test_tables_and_layout import SIDED
     from metamorphic.test_text_matching import DIGIT_EDGED, FUZZY_NUMBERED, NUMBERED, VULGAR
@@ -129,7 +130,8 @@ def test_the_certificate_counts_the_real_tests_it_says():
              "fuzzy numbered text": len(FUZZY_NUMBERED), "numbered text": len(NUMBERED),
              "table sides": len(SIDED), "table tests": len(CELL),
              "present tests": len([t for t in TESTS if isinstance(t.params, text_claims.Present)]),
-             "no_invented_text tests": len(NO_INVENTED),
+             "no_invented_text tests": len(NO_INVENTED), "repeat number": len(REPEAT_NUMBER),
+             "verbatim tests": len(of(Verbatim)),
              "fraction text": sum(any(VULGAR.search(x) for x in text_strings(t.params))
                                   for t in TEXT + ORDER + REPEAT + CELL)}
     assert sizes == {k: n for k, (_, n) in REAL.items()}, "update REAL in common.py, then " + COMMAND

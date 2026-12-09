@@ -85,7 +85,7 @@ def test_a_label_printed_twice_in_one_line_or_row_needs_both_copies_blank(blank_
 @pytest.mark.parametrize("name, page", [
     ("before the label in its paragraph", f"<p>Name: Ann Lee</p><p>{VALUE} {DOB} {MASK}</p><p>Place of birth: Paris</p>"),
     ("before the label in its cell", f"<table><tr><td>Name:</td><td>Ann Lee</td></tr><tr><td>{VALUE} {DOB}</td><td>{MASK}</td></tr></table>"),
-    ("in the cell left of the label", f"<table><tr><td></td><td>Name:</td><td>Ann Lee</td></tr><tr><td>{VALUE}</td><td>{DOB}</td><td></td></tr></table>"),
+    # a cell LEFT of the label is never its value (1.11.1, reading order): see test_form_labels
     ("two cells right of the label", f"<table><tr><td>{DOB}</td><td></td><td>{VALUE}</td></tr></table>"),
     ("below a blank right cell", f"<table><tr><td>{DOB}</td><td></td></tr><tr><td>{VALUE}</td><td></td></tr><tr><td>Name:</td><td>Ann Lee</td></tr></table>"),
     ("two rows below the label of a header-row table", f"<table><tr><td>Name:</td><td>{DOB}</td></tr><tr><td>Ann Lee</td><td></td></tr><tr><td></td><td>{VALUE}</td></tr></table>"),

@@ -225,8 +225,17 @@ def symbol_cells(
             c, kind, digit, bullet = box, "k", False, False  # a box: its state is indivisible
         elif not gold and t.cls in (SYM, WORD) and t.text in ("X", "×") and _lone_mark(tokens, i):
             lone = True
-        if eq is not None and word and kind == "c" and not digit and (rep := eq.atom(_POINT_OF[r], c)) != c:
-            c = equiv.Mapped(rep, c)  # an ordinary letter of a Word, after its fold and its role (args.equiv)
+        if (
+            eq is not None and kind == "c" and not digit
+            # a letter of a Word, or a punctuation mark that is a Sym token of its own (`l·l` keeps its dot)
+            and (
+                word and not equiv.punctuation(c)
+                or t.cls == SYM and len(parts) == 1 and equiv.punctuation(c)
+            )
+            and (rep := eq.atom(_POINT_OF[r], c)) != c
+        ):
+            # an ordinary letter or punctuation mark, after its fold and its role (args.equiv)
+            c = equiv.Mapped(rep, c)
         out.append(
             Cell(
                 c,
@@ -337,6 +346,12 @@ def _dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules
                         out[x] = c._replace(end=False)
 
 
+def _bounds_words(ch: str) -> bool:
+    """An opening or closing bracket or quote (`( [ { « » ) ] }`, the quotation marks, the curly and
+    full-width ones): it bounds a word in every script, as it does in Latin (law `bracket_bounds`)."""
+    return unicodedata.category(ch) in ("Ps", "Pe", "Pi", "Pf") or ch in "\"'"
+
+
 def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
     """grid1 L2: a window never opens at a phrase-script cluster glued to a spaced script's character or a
     sign (: the seam between two unspaced scripts is no boundary)."""
@@ -352,6 +367,7 @@ def _phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rule
                     and not (prev.markup & {"sup", "sub"})  # a raised run keeps its Mark role
                     and reader.script_class(c.sym[0]) == reader.PHRASE
                     and reader.script_class(prev.text[-1]) == reader.SPACED
+                    and not _bounds_words(prev.text[-1])
                 ):
                     out[x] = c._replace(start=False)
 

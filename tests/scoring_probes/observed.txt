@@ -18,6 +18,7 @@ text-overlay-short-strike	pass
 text-overlay-underline	pass
 text-footnote	pass
 text-sup-marker	pass
+text-gold-fill-run	pass
 text-sup-inside	pass
 text-tex-zero-in-digits	pass
 text-unit-exponent-raised	pass
@@ -122,6 +123,7 @@ text-currency-break-glued	fail	[qty_atomic] '$422,091' not found within 0 edits 
 text-currency-break-other-sign	fail	[chain] '€ 422,091' not found within 0 edits at Words
 text-currency-break-other-number	fail	[chain] '$ 422,091' not found within 0 edits at Words
 text-block-break-numbers-glued	fail	[chain] 'AB 1214 CD' not found within 0 edits at Words
+text-gold-underscores-glued	fail	[chain] 'see token____ here' not found within 0 edits at Words
 text-block-break-numbers-changed	fail	[chain] 'AB 12 14 CD' not found within 0 edits at Words
 text-block-break-list-comma-glued	fail	[qty_atomic] '1,2' not found within 0 edits at Words
 text-break-after-sign-glued	fail	[qty_atomic] '−0.687' not found within 0 edits at Words
@@ -186,6 +188,7 @@ edge-separator	fail	[chain] '4.8' not found within 0 edits at Words
 edge-one-clean	pass
 edge-hyphen	pass
 edge-paren	pass
+edge-paren-decimal-comma	pass
 edge-end-digit	fail	[word_edges] 'x1' not found within 0 edits at Words
 edge-end-letter	fail	[word_edges] 'x1' not found within 0 edits at Words
 edge-squeeze-glued	fail	[chain] '1 2' not found within 0 edits at Words
@@ -310,7 +313,7 @@ blank-slashes-html	pass
 invent-after-one-column	fail	'Date of birth:' is followed by '01/02/1990' after its table, to the end of the page
 invent-before-label	fail	'Date of birth:' has '01/02/1990' before it
 invent-table-before-label	fail	'Date of birth:' has '01/02/1990' before it
-invent-table-left	fail	'Date of birth:' cell's value cell (left) holds '01/02/1990'
+blank-table-left	pass
 invent-table-two-right	fail	'Date of birth:' cell's value cell (right) holds '01/02/1990'
 invent-table-below-blank-right	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
 invent-table-two-down	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
@@ -328,6 +331,12 @@ invent-table-right	fail	'Date of birth:' cell's value cell (right) holds '01/02/
 invent-table-below	fail	'Date of birth:' cell's value cell (below) holds '01/02/1990'
 invent-table-shifted	fail	'Date of birth:' cell's value cell (right) holds 'paris'
 invent-table-rest	fail	'Date of birth:' is followed by '5' in its cell
+blank-neighbour-starts-with-stop	pass
+blank-neighbour-below-numbered	pass
+blank-field-number-before	pass
+blank-row-end-label	pass
+invent-row-end-below	fail	'Federal Tax ID:' cell's value cell (below) holds '12-345'
+invent-neighbour-real-value	fail	'NAME (print)' cell's value cell (right) holds 'barnaby thorne'
 invent-table-last-column	fail	'Date of birth:' cell's value cell (below) holds '1990'
 invent-table-image	fail	'Date of birth:' cell's value cell (right) holds 'an image'
 invent-table-merged	fail	'Date of birth:' cell's value cell (right) holds '1990'
@@ -337,6 +346,10 @@ invent-word-edge	fail	[word_edges] 'Name' not found within 0 edits at Words
 invent-split-label	fail	'Date of birth:' not found whole, at a word edge, in one paragraph or one table cell
 invent-read-across	fail	'Date of birth:' is followed by 'Sex:F' to the end of the page
 blank-read-across	pass
+blank-star-stop	pass
+blank-cell-paragraphs	pass
+invent-cell-paragraph-line	fail	'Motif :' is followed by 'travaux' in its cell
+invent-cell-paragraph-after	fail	'Motif :' is followed by 'travaux' in its cell
 ## number-gold
 gold-point	12.5
 gold-leading-point	refused
@@ -358,6 +371,9 @@ num-parens	pass
 num-stop	pass
 num-latex	pass
 num-sup	pass
+num-sup-letter	pass
+num-cjk-glued	pass
+num-slash	pass
 num-sup-before	pass
 num-stop-decimals	pass
 num-leaders	pass
@@ -434,9 +450,22 @@ tex-transpose-composite	pass
 tex-norm-bars	pass
 tex-double-bracket	pass
 tex-angle-fence	pass
+tex-big-operator-html	pass
+tex-unicode-fence	pass
 tex-letterlike	pass
 tex-math-bold	pass
 tex-primes	pass
+tex-prime-script	pass
+tex-prime-script-sub	pass
+tex-prime-command	pass
+tex-stack	pass
+tex-stack-underset	pass
+tex-surd	pass
+tex-ring	pass
+tex-array-insert	pass
+tex-display-piece	pass
+tex-display-run	pass
+tex-display-row	pass
 tex-percent	pass
 tex-greek-variant	pass
 tex-multiple-integrals	pass
@@ -486,6 +515,18 @@ tex-split-cells	pass
 tex-case	fail	equation not found (4 symbols; the output's math has 4)
 tex-too-deep	fail	no math in the output
 tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
+tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
+tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)
+tex-stack-underset-rows	fail	equation not found (5 symbols; the output's math has 5)
+tex-stack-underset-flat	fail	equation not found (5 symbols; the output's math has 4)
+tex-display-gap	fail	equation not found (6 symbols; the output's math has 10)
+tex-display-matrix-cell	fail	equation not found (3 symbols; the output's math has 10)
+tex-surd-run	fail	equation not found (4 symbols; the output's math has 3)
+tex-ring-product	fail	equation not found (6 symbols; the output's math has 6)
+tex-stack-flat	fail	equation not found (14 symbols; the output's math has 12)
+tex-big-operator-limit	fail	equation not found (7 symbols; the output's math has 1)
+tex-big-operator-other	fail	equation not found (13 symbols; the output's math has 1)
+tex-unicode-fence-parens	fail	no math in the output
 tex-single-bracket	fail	equation not found (7 symbols; the output's math has 5)
 tex-blackboard	fail	equation not found (1 symbols; the output's math has 1)
 tex-top-logic	fail	equation not found (3 symbols; the output's math has 3)
@@ -563,6 +604,10 @@ rep-cyrillic-glued	fail	'Тест' appears 0x, not 1x
 rep-typo	fail	'Total' appears 0x, not 1x
 rep-alt-only	fail	'Total' appears 0x, not 1x
 rep-overlap	fail	'aa' appears 0x, not 1x
+rep-zero	pass
+rep-zero-extra	fail	'☐' appears 1x, not 0x
+rep-zero-input	fail	'☒' appears 1x, not 0x
+rep-zero-other-box	pass
 rep-compound	pass
 ## repeat-number-rules
 repn-pass	pass
@@ -579,6 +624,8 @@ repn-lines	pass
 repn-same-line	pass
 repn-footnote-mark	pass
 repn-footnote-between-groups	fail	'12 500' appears 0x, not 1x
+repn-code-brackets	pass
+repn-prose-brackets	fail	'832' appears 0x, not 1x
 repn-list-numbers	pass
 repn-cells-glue	fail	'12 500' appears 0x, not 1x
 repn-group-continued	pass
@@ -624,6 +671,9 @@ vb-mask-markdown	pass
 vb-spacing	pass
 vb-hyphen	pass
 vb-hyphen-joined	pass
+vb-hyphen-two	pass
+vb-inline-math	pass
+vb-operator-break	pass
 vb-spaced-sign	pass
 vb-code-hyphen	pass
 vb-across-table	pass
@@ -977,6 +1027,31 @@ lm-missing	fail	item 3 'gamma three' is not on a line after the previous item's
 lm-order	fail	item 2 'beta two' is not on a line after the previous item's
 lm-prefix-word	fail	item 1 'alpha one' is not on a line after the previous item's
 lm-hidden	fail	item 1 'alpha one' is a bullet list item, not numbered
+## heading-levels-ignored
+hl-pass	pass
+hl-shift	pass
+hl-gap	pass
+hl-same	pass
+hl-three	pass
+hl-markdown	pass
+hl-setext	pass
+hl-folded	pass
+hl-between	pass
+## heading-levels-blind
+hl-order	pass
+hl-copy	pass
+## heading-levels-penalized
+hl-swapped	fail	[heading] 'Intro' (h2) is not above 'Methods' (h1)
+hl-flat	fail	[heading] 'Intro' (h2) is not above 'Methods' (h2)
+hl-split	fail	[heading] 'Methods' (h2) is not at the level of 'Data' (h3)
+hl-plain	fail	[heading] 'Methods' is written but not as a heading
+hl-bold	fail	[heading] 'Methods' is written but not as a heading
+hl-markdown-plain	fail	[heading] 'Methods' is written but not as a heading
+hl-missing	fail	[heading] 'Methods' is not a heading of the page
+hl-one-heading	fail	[heading] two of the texts are one heading of the page
+hl-aria	fail	[heading] 'Methods' is written but not as a heading
+hl-hidden	fail	[heading] 'Methods' is not a heading of the page
+hl-one-of-three	fail	[heading] 'Methods' (h2) is not at the level of 'Data' (h3)
 ## figure-text-ignored
 ft-alt	pass
 ft-page-text	pass

@@ -195,7 +195,7 @@ def _symbols(tex: str, display: bool, roles: bool) -> tuple[str, ...] | None:
 
     These stay differences: \setminus and a minus, one letter font for another, and a dropped blackboard
     font."""
-    mathml = _katex().mathml(_unitex(tex), display)
+    mathml = _katex().mathml(_unitex(_spaced_columns(tex)), display)
     return None if mathml is None else _from_mathml(mathml, roles)
 
 
@@ -206,6 +206,45 @@ symbols.cache_clear, symbols.cache_info = _symbols.cache_clear, _symbols.cache_i
 # Unicode math written as plain text: root and operator signs, and runs of raised or lowered characters.
 _UNI_MATH = re.compile(r"[√∛∜∑∏∫]|[\u2070-\u209f\u00b2\u00b3\u00b9]")
 _ROOT = re.compile(r"(?P<sign>[√∛∜])\s*(?:\((?P<group>[^()]*)\)|(?P<run>[^\W_]+(?:\.\d+)?))")
+
+
+_ARRAY_SPEC = re.compile(r"\\begin\s*\{(?:array|tabular|subarray)\*?\}(?:\s*\[[a-z]\])?\s*\{")
+_SPACING = re.compile(
+    r"(?:\s|\\(?:quad|qquad|enspace|thinspace|negthinspace|medspace|thickspace|,|;|:|!| )(?![A-Za-z])"
+    r"|\\hspace\*?\s*\{[^{}]*\}|\\kern\s*-?[\d.]+\s*(?:em|ex|pt|mu|px|cm|mm|in|bp|pc|dd|cc|sp)|~)*")
+
+
+def _spaced_columns(tex: str) -> str:
+    r"""`tex` without the inter-column inserts of an array's column spec that only space (`@{\qquad}`,
+    `!{\hspace{1em}}`, `@{}`): KaTeX does not know them and refuses the whole span, and a spacing insert draws
+    nothing. An insert with any other content stays (and the span stays unread, as before)."""
+    if "@" not in tex and "!" not in tex: return tex
+    out, i = [], 0
+    for m in _ARRAY_SPEC.finditer(tex):
+        if m.start() < i: continue
+        depth, j = 1, m.end()
+        while j < len(tex) and depth:
+            depth += {"{": 1, "}": -1}.get(tex[j], 0) if tex[j - 1] != "\\" else 0
+            j += 1
+        spec = tex[m.end():j - 1]
+        kept, k = [], 0
+        while k < len(spec):
+            if spec[k] in "@!" and spec[k + 1:k + 2] == "{":
+                depth, e = 1, k + 2
+                while e < len(spec) and depth:
+                    depth += {"{": 1, "}": -1}.get(spec[e], 0) if spec[e - 1] != "\\" else 0
+                    e += 1
+                if depth == 0 and _SPACING.fullmatch(spec[k + 2:e - 1]):
+                    k = e
+                    continue
+                kept.append(spec[k:e])
+                k = e
+            else:
+                kept.append(spec[k])
+                k += 1
+        out.append(tex[i:m.end()] + "".join(kept) + ("}" if depth == 0 else ""))
+        i = j
+    return "".join(out) + tex[i:]
 
 
 def _unitex(tex: str) -> str:
@@ -333,6 +372,13 @@ def _walk(e: ET.Element) -> list[str]:
     if tag in _DROPPED: return []
     if tag == "semantics": return _walk(kids[0]) if kids else []
     if tag in ("mi", "mn", "mo", "mtext", "ms"):
+        if tag == "mi" and len(kids) == 1 and _underset_stack(kids[0]):
+            # Note: `\\underset{b}{a}` is a over b, the stack `{a \\atop b}` and `\\substack{a\\\\b}` draw.
+            base, under = (_walk(k) for k in kids[0][:2])
+            return ["binom(", *base, ",", *under, ")"]
+        if tag == "mi" and len(kids) == 1 and _overset_ring(kids[0]):
+            # Note: `\\overset{\\circ}{A}` draws the ring `\\mathring{A}` does.
+            return ["accent(", "˚", ")(", *_walk(kids[0][0]), ")"]
         if kids:  # Note: KaTeX nests some symbols, an <mi> inside an <mo> (\\coloneqq)
             return [s for k in kids for s in _walk(k)]
         # Note: a space in text ends a word (\\text{of } a): kept as `_SPACE`, which a match may skip.
@@ -354,15 +400,25 @@ def _walk(e: ET.Element) -> list[str]:
             base, accent = _walk(kids[0]), _walk(kids[1])
             return ["accent(", *_accent(base, accent), ")(", *base, ")"]
         sup = _superscript(kids[1])
-        return [*(_operator_base(kids) if sup else _walk(kids[0])), *(["^(", *sup, ")"] if sup else [])]
+        primes, sup = _split_primes(sup) if tag == "msup" else ([], sup)
+        return [*(_operator_base(kids) if sup or primes else _walk(kids[0])),
+                *(["^(", *primes, ")"] if primes else []), *(["^(", *sup, ")"] if sup else [])]
     if tag in ("msubsup", "munderover"):
         sub, sup = _walk(kids[1]), _superscript(kids[2])
-        return [*(_operator_base(kids) if sub or sup else _walk(kids[0])),
+        primes, sup = _split_primes(sup) if tag == "msubsup" else ([], sup)
+        return [*(_operator_base(kids) if sub or sup or primes else _walk(kids[0])),
+                *(["^(", *primes, ")"] if primes else []),
                 *(["_(", *sub, ")"] if sub else []), *(["^(", *sup, ")"] if sup else [])]
     if tag == "msqrt":
         return ["sqrt(", *[s for k in kids for s in _walk(k)], ")"]
     if tag == "mroot":
         return ["root(", *_walk(kids[1]), ")(", *_walk(kids[0]), ")"]
+    if (tag == "mtable" and e.get("rowspacing") == "0.1em" and len(kids) == 2
+            and all(len(r) == 1 for r in kids)):
+        # Note: `\\substack{a\\b}` of two rows is `{a \\atop b}` and `\\genfrac{}{}{0pt}{}{a}{b}`: all three
+        # draw the same stack, and read as one.
+        top, bottom = ([s for cell in row for s in _walk(cell)] for row in kids)
+        return ["binom(", *top, ",", *bottom, ")"]
     if tag == "mtable":
         # Note: rows are kept, and a row's cells joined: where `&` splits a row is alignment.
         out = []
@@ -374,7 +430,51 @@ def _walk(e: ET.Element) -> list[str]:
             if cells and set(cells) <= _DOTS | _VDOTS: cells = ["⋮" if set(cells) & _VDOTS else "⋯"]
             out += cells
         return out
-    return [s for k in kids for s in _walk(k)]
+    return _walk_run(kids)
+
+
+def _walk_run(kids: list[ET.Element]) -> list[str]:
+    r"""The symbols of siblings, with `\surd` and its radicand read as `\sqrt`: when the radicand is one
+    braced group, or one symbol that no operand follows (`\surd 2 + 1`, not `\surd 2x`)."""
+    out, i = [], 0
+    while i < len(kids):
+        k, nxt = kids[i], kids[i + 1] if i + 1 < len(kids) else None
+        after = kids[i + 2] if i + 2 < len(kids) else None
+        kind = nxt.tag.removeprefix(_NS) if nxt is not None else ""
+        if _is_surd(k) and (kind == "mrow" or kind in ("mi", "mn") and not _continues(after)):
+            out += ["sqrt(", *_walk(nxt), ")"]
+            i += 2
+        else:
+            out += _walk(k)
+            i += 1
+    return out
+
+
+def _is_surd(e: ET.Element) -> bool:
+    return e.tag.removeprefix(_NS) == "mi" and not len(e) and (e.text or "") == "√"
+
+
+def _continues(e: ET.Element | None) -> bool:
+    """Whether `e` goes on with an operand (a symbol, a number, a group, a fence opening, a script)."""
+    if e is None: return False
+    tag = e.tag.removeprefix(_NS)
+    return tag != "mo" or (e.text or "") in {"(", "[", "{", "⟨", "|", "⌊", "⌈", "‖"}
+
+
+def _overset_ring(e: ET.Element) -> bool:
+    r"""Whether `e` is what KaTeX writes for `\overset{\circ}{A}`: a <mover> inside an <mi>, ringed."""
+    return (e.tag.removeprefix(_NS) == "mover" and len(e) == 2 and e.get("accent") != "true"
+            and _walk(e[1]) == ["∘"])
+
+
+def _underset_stack(e: ET.Element) -> bool:
+    """Whether `e` is what KaTeX writes for `\\underset{b}{a}` (a <munder> inside an <mi>) over a base that
+    is not an operator: an operator name (`\\max`, `\\arg\\min`, `\\lim`) or a big operator keeps its limit
+    reading, as `\\max_x` and `\\sum_i` do."""
+    if e.tag.removeprefix(_NS) != "munder" or len(e) != 2 or e.get("accentunder") == "true": return False
+    if any(_invisible(t.text) for t in e[0].iter()): return False
+    base = _walk(e[0])
+    return bool(base) and base[0] not in _BIG_OPERATORS and base[0] not in "∑∏∐∫∮∬∭"
 
 
 def _atom(xs: list[str]) -> list[str]:
@@ -393,6 +493,16 @@ def _atom(xs: list[str]) -> list[str]:
 def _superscript(e: ET.Element) -> list[str]:
     """Transpose marks in a superscript, preserving kept fonts and indexed symbols."""
     return _transpose(_walk(e))
+
+
+def _split_primes(sup: list[str]) -> tuple[list[str], list[str]]:
+    """A superscript's leading primes and the rest. TeX merges a prime with the exponent after it (`x'^2` is
+    the superscript `'2`), while `{x'}^2` raises a primed base. The primes read as a superscript of their own,
+    before the subscript and the exponent, so `{x'}^n`, `x'^n` and `x^{\\prime n}` compare alike, and with a
+    subscript too (`{x'}_n`, `x'_n`)."""
+    n = 0
+    while n < len(sup) and sup[n] == "'": n += 1
+    return sup[:n], sup[n:]
 
 
 def _operator_base(kids: list[ET.Element]) -> list[str]:
@@ -546,6 +656,92 @@ def _span_symbols(tex: str, display: bool, legacy: bool = False) -> tuple[str, .
     return ()
 
 
+# Note: a span read as its pieces (`_pieces`): the rows of a top-level row structure, and the statements
+# within a row that a quad, a comma before a space, a semicolon or a connecting word separates.
+_ROW_ENVS = {"aligned", "align", "alignat", "gathered", "gather", "split", "cases", "eqnarray"}
+_WRAP_ENVS = {"equation", "displaymath"}
+# A column spec that lays out equations (a statement or a relation per row), as against a matrix's `ccc`.
+_EQUATION_COLUMNS = re.compile(r"l|(?:rl)+|(?:rcl)+|lcl")
+_CONNECTORS = {"and", "or", "for", "if", "when", "where", "with"}
+_TOP = re.compile(
+    r"\\\\(?:\s*\[[^\]]*\])?|\\(?P<quad>quad|qquad)(?![A-Za-z])|\\(?P<open>left|begin)(?![A-Za-z])"
+    r"|\\(?P<close>right|end)(?![A-Za-z])"
+    r"|\\(?:text|mbox|textrm|mathrm)\s*\{\s*(?P<word>[A-Za-z]+)\s*\}|\\[{}]|\\[A-Za-z]+|\\.|(?P<mark>[{}&;,])")
+_SPACED = re.compile(r"\s|\\(?:quad|qquad|enspace|,|;|:|!| )(?![A-Za-z])|~|$")
+_MAX_PIECES = 24
+
+
+def _top_level(tex: str) -> list[tuple[str, int, int]]:
+    """The row breaks (`row`), alignment marks (`amp`) and statement separators (`sep`) of `tex` outside
+    braces, `\\left..\\right` and environments, each with its place; none if the groups do not close."""
+    out, depth = [], 0
+    for m in _TOP.finditer(tex):
+        t = m[0]
+        if m["open"] or t == "{":
+            if m["word"] is None: depth += 1
+            continue
+        if m["close"] or t == "}":
+            depth -= 1
+            if depth < 0: return []
+            continue
+        if depth: continue
+        if t.startswith("\\\\"): out.append(("row", m.start(), m.end()))
+        elif t == "&": out.append(("amp", m.start(), m.end()))
+        elif (m["quad"] or t == ";" or (m["word"] or "").lower() in _CONNECTORS
+              or t == "," and _SPACED.match(tex, m.end())):
+            out.append(("sep", m.start(), m.end()))
+    return out if depth == 0 else []
+
+
+def _unwrap(tex: str) -> str | None:
+    r"""`tex` without the one environment that holds all of it, when that environment lays out rows or only
+    wraps a display; None for another (a matrix has no pieces). Text with no environment is its own."""
+    while m := re.fullmatch(r"\\begin\s*\{(\w+)(\*?)\}(.*)\\end\s*\{\1\2\}", tex, re.S):
+        name, body = m[1], m[3]
+        if name in _WRAP_ENVS:
+            tex = body.strip()
+            continue
+        if name == "alignat": body = re.sub(r"^\s*\{\d+\}", "", body)
+        if name == "array":
+            spec = re.match(r"\s*(?:\[[a-z]\])?\s*\{([^{}]*)\}", body)
+            if not spec or not _EQUATION_COLUMNS.fullmatch(re.sub(r"[@!]\{[^{}]*\}|[|\s]", "", spec[1])):
+                return None
+            body = body[spec.end():]
+        elif name not in _ROW_ENVS:
+            return None
+        return body.strip()
+    return tex
+
+
+def _pieces(tex: str) -> tuple[str, list[tuple[int, int]]]:
+    r"""The top-level pieces of a span's LaTeX: its text with each row's alignment `&` removed and the rows
+    joined by `\\`, and where each piece lies in it. A row of a row structure is a piece, and each statement
+    within a row. No pieces for a span of one, a matrix, or MathML."""
+    if tex.startswith("<math>") or (body := _unwrap(_untag(tex).strip())) is None: return "", []
+    rows, start = [], 0
+    marks = _top_level(body)
+    for kind, a, b in marks:
+        if kind == "row":
+            rows.append(body[start:a])
+            start = b
+    rows.append(body[start:])
+    text, spans = "", []
+    for row in filter(str.strip, rows):
+        inside = _top_level(row)
+        alignment = {a for k, a, _ in inside if k == "amp"}
+        row = "".join(" " if i in alignment else ch for i, ch in enumerate(row))
+        cuts = [(a, b) for k, a, b in inside if k == "sep"]
+        edges = [0, *(x for cut in cuts for x in cut), len(row)]
+        offset = len(text) + (4 if text else 0)
+        for lo, hi in zip(edges[::2], edges[1::2], strict=True):
+            chunk = row[lo:hi]
+            if chunk.strip():
+                begin = offset + lo + len(chunk) - len(chunk.lstrip())
+                spans.append((begin, offset + lo + len(chunk.rstrip())))
+        text += (" \\\\ " if text else "") + row
+    return (text, spans) if 2 <= len(spans) <= _MAX_PIECES else ("", [])
+
+
 def _gap(text: str) -> list[str]:
     """The tokens for the text between two spans: a full stop, comma or semicolon just after the first,
     then whether the rest is whitespace (`_SOFT`) or prose (`_HARD`)."""
@@ -590,6 +786,7 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
         return False, "no math in the output"
     if _search(want, hay):
         return True, ""
+    if any(_piece_run(want, tex) for tex, _, _, _ in spans_): return True, ""
     # Preserve matches of original TeX comments and top-level row breaks, before those were interpreted.
     if "%" in test_tex or _ROW in want or _ROW in hay or any("%" in tex for tex, _, _, _ in spans_):
         original = _katex().render(_untag(test_tex), True).get("mathml")
@@ -601,9 +798,25 @@ def appears(test_tex: str, html: str) -> tuple[bool, str]:
     return False, f"equation not found ({len(want)} symbols; the output's math has {got})"
 
 
-def _search(want: tuple[str, ...], hay: list[str], words: bool = False) -> bool:
+def _piece_run(want: tuple[str, ...], tex: str) -> bool:
+    """Whether `want` is one whole piece of the span `tex`, or a run of consecutive whole pieces of it
+    (`_pieces`): the equation of a display that holds several, which a neighbouring digit, sign or
+    exponent would otherwise keep from standing as a whole."""
+    text, spans = _pieces(tex)
+    if not spans: return False
+    lengths = [len(_span_symbols(text[a:b], True)) for a, b in spans]
+    for i in range(len(spans)):
+        for j in range(i, len(spans)):
+            if sum(lengths[i:j + 1]) > len(want) + 2: break
+            got = _span_symbols(text[spans[i][0]:spans[j][1]], True)
+            for part in (_unnumber(got), _unnumber(got)[:-1] if got[-1:] == ("·",) else ()):
+                if part and _search(want, [_HARD, *part, _HARD], exact=True): return True
+    return False
+
+
+def _search(want: tuple[str, ...], hay: list[str], words: bool = False, exact: bool = False) -> bool:
     """Whether `hay` holds `want` as a whole expression, across soft gaps; with `words`, also not inside
-    a word."""
+    a word; with `exact`, `hay` is nothing else."""
     eq = equiv.current()
     if eq is not None:
         # the test's own equivalent letters (one law on single letter atoms): a token is equal to the
@@ -654,6 +867,7 @@ def _search(want: tuple[str, ...], hay: list[str], words: bool = False) -> bool:
             f"(?![{digits}])" if want[-1].isdigit() and digits else "",
             f"(?![{points}][{digits}])" if _last_digit(want) and digits and points else "",
             f"(?![{scripts}])" if want[-1] not in _OPS and scripts else ""]
+    if exact: return re.fullmatch(enc(_HARD) + skip + body + skip + enc(_HARD), text) is not None
     return re.search("".join(edges) + body + "".join(ends), text) is not None
 
 
@@ -690,7 +904,25 @@ def in_text(test_tex: str, html: str) -> bool:
         end = stop
     script = lambda m: f"{'^' if m[1].lower() == 'sup' else '_'}{{{m[2]}}}"  # noqa: E731
     s = _HTML_SCRIPT.sub(script, "".join(out) + s[end:])
-    return _search(want, [_HARD, *_text_tokens(views.text(s), parts), _HARD], words=True)
+    return _search(want, [_HARD, *_big_operators(_text_tokens(views.text(s), parts)), _HARD], words=True)
+
+
+def _big_operators(xs: list[str]) -> list[str]:
+    """Text's big operators as rendered math reads them (`_operator_base`): ⋃ ⋂ ⨁ ... with a script are the
+    binary glyph, and ∑ ∏ whose first script holds a relation (`∑<sub>i=1</sub>`) are Σ and Π."""
+    out = list(xs)
+    for i, x in enumerate(xs):
+        if i + 1 >= len(xs) or xs[i + 1] not in ("^(", "_("): continue
+        if x in _BIG_OPERATORS:
+            out[i] = _BIG_OPERATORS[x]
+        elif x in ("∑", "∏"):
+            depth, j = 0, i + 1
+            while j < len(xs):
+                depth += {"^(": 1, "_(": 1, ")": -1}.get(xs[j], 0)
+                if not depth: break
+                j += 1
+            if any(t in {"=", "≠", "∈", "∉", "≤", "≥"} for t in xs[i + 2:j]): out[i] = {"∑": "Σ", "∏": "Π"}[x]
+    return out
 
 
 def _text_tokens(text: str, parts: dict[str, tuple[str, ...]]) -> list[str]:

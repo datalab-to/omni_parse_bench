@@ -3,10 +3,16 @@
     "args": {"content": {"text": "Iune", "max_diffs": 0}, "equiv": [["I", "J"], ["v", "\\nu"]]}
 
 A declaration is a list of classes, each a list of at least two spellings of one ordinary letter: one
-grapheme, or one KaTeX symbol command that renders as one symbol (`\\nu` is `ν`). It is one law: *equality
-of two eligible atoms is equality of their class representatives*. An eligible atom is an ordinary letter
-of a text (a letter of a Word token) or a single letter-like symbol of an equation, after the roles are
-classified and the point's own fold is applied. A member may also be matched inside a grapheme cluster
+grapheme, or one KaTeX symbol command that renders as one symbol (`\\nu` is `ν`). A class may instead hold
+single punctuation marks (1.11.1: `"equiv": [["·", "."]]`, a medieval punctus and a full stop), one grapheme
+each; a class is all letters or all punctuation, and a mixed one is a load error that names the test and the
+class. It is one law: *equality of two eligible atoms is equality of their class representatives*. An
+eligible atom is an ordinary letter of a text (a letter of a Word token), a single punctuation token of a
+text (one grapheme: a Sym token that is a punctuation mark and no sign, dash, bracket, quote, connector,
+percent, footnote mark or separator of a number), or a single letter-like symbol of an equation (a letter
+class only), after the roles are classified and the point's own fold is applied. A punctuation mark never
+equals a letter or a space, and without a declaration nothing moves (`l·l`, a product, a list dot stay
+`·`). A member may also be matched inside a grapheme cluster
 (Khmer `ឡ` and `ទ្ប` render alike, and a following vowel sign joins the cluster): before two atoms are
 compared, each atom's string has every class member occurring in it replaced by its class representative,
 longest members first (`Equiv.atom`). Nothing else moves: not a Quantity, a unit, a Sign, a digit, a Mark,
@@ -38,6 +44,10 @@ FIELD = "equiv"
 # The test types that take the field; every other refuses it at load.
 TYPES = ("present", "order", "repeat", "table_cell")
 _CLUSTER = regex.compile(r"\X")
+# Punctuation a class may hold: one grapheme of category Po (dashes, brackets, quotes and connectors are
+# Pd, Ps, Pe, Pi, Pf and Pc), less the marks that carry a role of their own: a percent or per mille sign, a
+# footnote mark, a number sign.
+_PROTECTED_PUNCT = frozenset("%\u2030\u2031*\u2020\u2021\u00a7\u00b6#")
 # the fonts `equations.symbols` keeps, as `style:letter`
 _STYLES = ("fraktur", "script", "double-struck")
 
@@ -163,6 +173,9 @@ def _parse(where: str, decl: Any) -> Equiv:
         if len(cls) < 2:
             raise ValueError(f"{where}: equiv class {list(cls)!r} needs at least two members")
         resolved = [_resolve(where, cls, m) for m in cls]
+        if len({_letter(s) for s in resolved}) > 1:
+            raise ValueError(f"{where}: equiv class {list(cls)!r} mixes letters and punctuation: a class is "
+                             "all ordinary letters or all punctuation marks")
         if len(set(resolved)) != len(resolved):
             raise ValueError(f"{where}: equiv class {list(cls)!r}: its members must be distinct symbols "
                              f"(a duplicate, or two spellings of one symbol, resolve to {resolved!r})")
@@ -176,7 +189,7 @@ def _parse(where: str, decl: Any) -> Equiv:
                                  f"{spelled[cls]!r} overlap in {s!r}; classes are disjoint")
             seen[s] = n
     maps = {pt: _point_map(where, classes, spelled, pt) for pt in POINTS}
-    math = {s: min(cls) for cls in classes for s in cls}
+    math = {s: min(cls) for cls in classes if _letter(cls[0]) for s in cls}
     inside = {
         pt: regex.compile("|".join(regex.escape(m) for m in sorted(mp, key=lambda m: (-len(m), m))))
         for pt, mp in maps.items() if mp
@@ -214,9 +227,10 @@ def _resolve(where: str, cls: tuple[str, ...], member: str) -> str:
                 f"{label} is not one grapheme: a member is one letter, or one KaTeX symbol command"
             )
         sym = member
-    if not _letter(sym):
-        raise ValueError(f"{label} is not an ordinary letter: digits, signs, dashes, currency, separators, "
-                         "whitespace, format characters, brackets and script markers are protected")
+    if not _letter(sym) and not punctuation(sym):
+        raise ValueError(f"{label} is not an ordinary letter or a punctuation mark: digits, signs, dashes, "
+                         "currency, separators, whitespace, format characters, brackets, quotes, "
+                         "footnote and percent marks and script markers are protected")
     return sym
 
 
@@ -245,6 +259,12 @@ def _letter(sym: str) -> bool:
     cs = _CLUSTER.findall(sym)
     return (len(cs) == 1 and unicodedata.category(cs[0][0]).startswith("L")
             and all(unicodedata.category(c)[0] in "LM" for c in cs[0][1:]))
+
+
+def punctuation(sym: str) -> bool:
+    """Whether `sym` is one punctuation mark a class may hold: one grapheme of Unicode category Po that
+    carries no role of its own (not a percent sign, a footnote mark or a number sign)."""
+    return (len(sym) == 1 and unicodedata.category(sym) == "Po" and sym not in _PROTECTED_PUNCT)
 
 
 def _level(sym: str, point: str) -> str:
@@ -324,9 +344,11 @@ def load(where: str, test_type: str, args: Mapping[str, Any], settings: Mapping[
     atoms = {pt: _atoms(texts, pt) for pt in POINTS}
     symbols = _math_atoms(latex)
     for cls in eq.classes:
-        if not any(any(_level(m, pt) in a for a in atoms[pt]) or m in symbols for m in cls for pt in POINTS):
+        if not any(any(_level(m, pt) in a for a in atoms[pt]) or (m in symbols and _letter(m))
+                   for m in cls for pt in POINTS):
             raise ValueError(f"{where}: equiv class {list(cls)!r} does not occur in the test's text or "
-                             "equation claims: no member is an ordinary letter of one of them")
+                             "equation claims: no member is an ordinary letter or a punctuation mark of one "
+                             "of them")
     return eq
 
 
@@ -339,6 +361,8 @@ def _atoms(texts: Iterable[str], point: str) -> set[str]:
         for t in chain.tokens_of_gold(text):
             if t.cls == chain.WORD:
                 out.update(_level(c, point) for c in _CLUSTER.findall(t.text))
+            elif t.cls == chain.SYM and punctuation(t.text):
+                out.add(_level(t.text, point))
     return out
 
 

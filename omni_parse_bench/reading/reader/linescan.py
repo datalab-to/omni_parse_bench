@@ -10,7 +10,7 @@ import unicodedata
 import regex
 
 from ...math import quantity
-from .records import MARK, QTY, SPACE, SYM, WORD, WRAP
+from .records import CODE_TEXT, MARK, QTY, SPACE, SYM, WORD, WRAP
 from .charscripts import (
     SPACED,
     _CLUSTER,
@@ -87,7 +87,8 @@ class _LineScan:
     applied), the rules in force as flags, and the state the phases of the scan share (`mark_end`, `op_end`,
     `last_end`, `chain_to`, `last`, `neg_at`)."""
 
-    def __init__(self, u, emit, output, rules, cut, printed, no_wrap) -> None:
+    def __init__(self, u, emit, output, rules, cut, printed, no_wrap, mk=None) -> None:
+        self.mk = mk
         # (the dash variants, em dash too, are Code separators)
         self.em: frozenset[int] = frozenset()
         # an enclosed numeral is the plain number it writes to the scan (`58 ± ③` reads as `58 ± 3`): the line
@@ -144,7 +145,8 @@ class _LineScan:
         if a in self.printed:
             return None  # a digit that was printed as a superscript glyph belongs to its exponent
         e = _qty_end(
-            u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit, self.spec
+            u, a, False, self.sup_exp, False, self.dot, self.spaced_suffix, False, self.spaced_unit,
+            self.spec, slash_bounds="slash_bounds" in self.rules,
         )[0]
         if e is None:
             return None
@@ -239,6 +241,13 @@ class _LineScan:
             return i + 1
         return None
 
+    def _in_code(self, i: int) -> bool:
+        """Whether the character at `i` of the scanned line is written in code (`<code>`, `<tt>`, `<pre>`)."""
+        if self.mk is None:
+            return False
+        k = self.src[i] if self.src else i
+        return 0 <= k < len(self.mk) and bool(self.mk[k] & {"code", CODE_TEXT})
+
     def _scan_bracket_mark(self, i: int) -> int | None:
         """A bracketed footnote marker: the end of what it reads at `i`, or None when it is not here."""
         u, n, rules = self.u, self.n, self.rules
@@ -246,6 +255,8 @@ class _LineScan:
         # a bracketed footnote marker, not between digits
         pattern = _FOOTNOTE_BRACKET if "mark_space" not in rules else _FOOTNOTE_ANY
         if c == "[" and (m := pattern.match(u, i)):
+            if self._in_code(i):
+                return None   # a bracketed list in code is a value (`[1, 832, 3, 3]`), not a citation
             e = m.end()
             before = u[i - 1] if i else ""
             after = u[e] if e < n else ""
@@ -347,6 +358,7 @@ class _LineScan:
                     False,
                     spaced_unit,
                     True,
+                    slash_bounds="slash_bounds" in self.rules,
                 )
                 if e is None and _core > k and not (_core < n and u[_core] == "_"):
                     # `USD30price`: the currency and its number, then the letters (the reference reads a
@@ -496,6 +508,7 @@ class _LineScan:
             end, core = _qty_end(
                 u, i, sign_ok, sup_exp, spaced_ok, dot, spaced_suffix,
                 (across_sup and i == self.neg_at) or code_tail, spaced_unit, "quantity_spec" in rules,
+                slash_bounds="slash_bounds" in rules,
             )
             if (
                 end is not None and spec and _is_digit(c) and end < n and u[end] == "_"
@@ -641,7 +654,7 @@ def _tokenize_line(
     SOFT_BREAK); `mk` is the markup of each character of `u`. `emit(cls, raw, canon, lo, hi, script)` is
     called for each token, `lo:hi` the stretch of `u` it stands for (sentinels included). `cut` says `u` is a
     stretch of a line cut out for a second reading: what stood before it is unknown."""
-    _LineScan(u, emit, output, rules, cut, printed, no_wrap).run()
+    _LineScan(u, emit, output, rules, cut, printed, no_wrap, mk).run()
 
 
 def _cjk_punct(ch: str) -> bool:

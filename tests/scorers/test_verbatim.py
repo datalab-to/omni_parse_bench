@@ -411,3 +411,68 @@ def test_a_nul_is_refused_in_the_gold_and_read_as_a_replacement_on_the_page():
         gold_of({"content": text("re\x00sign")}, None)
     assert not verdict("<p>re\x00sign</p>", None, None, "resign")[0]
     assert not verdict("<p>re\x00sign</p>", None, None, "re-sign")[0]
+
+
+@pytest.mark.parametrize("page, ok", [
+    ("a module in b hyporeactivity c", True), ("a mod-ule in b hypo-reactivity c", True),
+    ("a module in b hypo-reactivity c", True), ("a mod-ule in b hyporeactivity c", True),
+    ("a mod ule in b hypo-reactivity c", False), ("a module in b hypo reactivity c", False),
+    ("a module in b hypo-reactivityx c", False),
+])
+def test_each_hyphen_a_line_broke_after_is_read_on_its_own(page, ok):
+    t = verbatim.Verbatim("start", "end", "a mod-\nule in b hypo-\nreactivity c", 0)
+    assert verbatim.verbatim(t, views.html(f"<p>start {page} end</p>"))[0] is ok
+
+
+def test_nine_line_end_hyphens_read_all_kept_or_all_joined():
+    content = "".join(f"w{i}x-\ny{i} " for i in range(9)).strip()
+    kept, joined = content.replace("-\n", "-"), content.replace("-\n", "")
+    t = verbatim.Verbatim("start", "end", content, 0)
+    assert verbatim.verbatim(t, views.html(f"<p>start {kept} end</p>"))[0]
+    assert verbatim.verbatim(t, views.html(f"<p>start {joined} end</p>"))[0]
+
+
+@pytest.mark.parametrize("page, ok", [
+    ("see (p = 0.068) here", True), ("see ($p = 0.068$) here", True), ("see ( $p = 0.068$ ) here", True),
+    ("see $(p = 0.068)$ here", True), ("see (p = $0.068$) here", True),
+    ("see ($p = 0.069$) here", False), ("see ($p = 0.068$ x) here", False), ("see ($q = 0.068$) here", False),
+])
+def test_inline_math_in_a_region_reads_as_the_text_it_renders(page, ok):
+    t = verbatim.Verbatim("start", "end", "see (p = 0.068) here", 0)
+    assert verbatim.verbatim(t, views.html(f"<p>start {page} end</p>"))[0] is ok
+
+
+@pytest.mark.parametrize("page, ok", [
+    ("SBP = $0.402 \\times \\text{body weight} + 90.8$", True),
+    ("$\\text{SBP} = 0.402 \\times \\text{body weight} + 90.8$", True),
+    ("$SBP = 0.402 \\times \\text{body weight} + 90.8$", True),
+    ("$\\text{SBP} = 0.403 \\times \\text{body weight} + 90.8$", False),
+])
+def test_a_formula_typed_as_latex_is_the_formula_typed_plainly(page, ok):
+    t = verbatim.Verbatim("start", "end", "SBP = 0.402 × body weight + 90.8", 0)
+    assert verbatim.verbatim(t, views.html(f"<p>start {page} end</p>"))[0] is ok
+
+
+def test_anchor_search_is_shared_but_longer_anchor_filter_is_per_claim(monkeypatch):
+    """Neighboring regions reuse an anchor's raw windows even when their longer-anchor guards differ."""
+    from omni_parse_bench import chain
+    from omni_parse_bench.chain import policy
+
+    out = list(chain.tokens_of_output('<p>alpha beta alpha</p>'))
+    equivalent_out = list(out)
+    located = policy.locator_rules(policy.LOCATED)
+    calls = 0
+    original = chain.windows
+
+    def counted(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(chain, 'windows', counted)
+    with chain.page_run():
+        all_copies = verbatim._anchor_copies(out, located, 'alpha')
+        filtered = verbatim._anchor_copies(equivalent_out, located, 'alpha', 'alpha beta')
+    assert len(all_copies) == 2
+    assert len(filtered) == 1
+    assert calls == 2  # alpha is shared; alpha beta is searched for the second claim

@@ -31,6 +31,7 @@ MODULES = {"readme": "README.md", "present_text": "present-text.md", "present_nu
            "layout_absent": "layout_absent.md", "format_mark": "format.md",
            "max_tables": "max_tables.md", "empty_cell_ratio": "empty_cell_ratio.md",
            "no_block_in_cell": "no_block_in_cell.md", "list_markers": "list_markers.md",
+           "heading_levels": "heading_levels.md",
            "figure_text": "figure_text.md", "min_alt_images": "min_alt_images.md",
            "table_cell": "table_cell.md", "layout_kind": "layout_kind.md",
            "internals": "../contributors/internals.md"}

@@ -23,6 +23,7 @@ from .spacing import (
     _mixed_seams,
     _rejoin_combining_marks,
     _seams,
+    _gold_fill_runs,
     _underscore_runs,
     blank_cells,
     break_cells,
@@ -45,8 +46,10 @@ def cells(
     rules: frozenset[str] | None = None,
     keep_marks: bool = False,
     free_marks: bool = False,
+    lists_anywhere: bool = False,
 ) -> list[Cell]:
-    """The cells of `tokens` read at `point`, as the gold (`gold`) or as the output."""
+    """The cells of `tokens` read at `point`, as the gold (`gold`) or as the output. `lists_anywhere` reads
+    every number written `a,b` as the list `a`, `,`, `b`, as inside a closed bracket (`split_lists`)."""
     if point not in RANK:
         raise ValueError(f"unknown point {point!r}; known: {POINTS}")
     rules = rules_now() if rules is None else rules
@@ -57,6 +60,10 @@ def cells(
     pieces = list(expanded(tokens))
     if gold and "space_charged" in rules and "quantity_spec" in rules:
         pieces = _gold_math_blanks(pieces)
+    if gold and cased and "space_charged" in rules:
+        # from Cased on a gold's blank-line fill is no text, as a page's is layout; at Text both stay one
+        # run token each, so a fill meets a fill and costs 1 against none, on either side
+        pieces = _gold_fill_runs(pieces)
     if "space_charged" in rules:
         pieces = _underscore_runs(pieces)
         if cased:
@@ -65,6 +72,8 @@ def cells(
     if not gold and "space_charged" in rules and "quantity_spec" in rules and not keep_marks:
         pieces = glyph_marks(pieces, tokens)
     inside = bracket_context(tokens) if "quantity_spec" in rules else None
+    if inside is not None and lists_anywhere:
+        inside = [True] * len(tokens)
     if inside is not None:
         inside = math_brackets(inside, pieces)
         pieces = list(split_lists(tokens, pieces, inside))

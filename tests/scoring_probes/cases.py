@@ -270,6 +270,18 @@ def list_markers(label, mark, rule, items, out, **kw) -> Case:
                    lambda: _v(format_structure.list_markers(t, views.html(out))), **kw)
 
 
+def heading_levels(label, mark, rule, headings, depths, out, from_markdown=False, **kw) -> Case:
+    """`heading_levels`: `headings` with their `depths` (0 is the highest); `out` is html (or markdown with
+    `from_markdown`)."""
+    from omni_parse_bench.reading import markdown
+    from omni_parse_bench.scorers.unit_tests import headings as heading_runner
+    page = markdown.to_html(out) if from_markdown else out
+    t = heading_runner.HeadingLevels(tuple(headings), tuple(depths))
+    shown = ", ".join(f"{code(h)} ({d})" for h, d in zip(headings, depths, strict=True))
+    return verdict(label, mark, rule, shown, out,
+                   lambda: _v(heading_runner.heading_levels(t, views.html(page))), **kw)
+
+
 def figure_text(label, mark, rule, gold, out, md=0, number=False, from_markdown=False, exact=False,
                 latex=False, **kw) -> Case:
     """`figure_text`: the claim is `present`'s, read with image alt text as text. `number`: `gold` is a

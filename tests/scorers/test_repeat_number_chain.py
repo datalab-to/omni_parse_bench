@@ -83,15 +83,15 @@ def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page
         ("220803", "SNUVR220803 and 220803", 1, True),
         ("220803", "SNUVR220803 and 220803", 2, False),
         ("220803", "SNUVR220803", 1, False),
-        ("75", "75亿", 1, False),
-        ("75", "75亿 and 75 亿", 1, True),
+        ("75", "75亿", 1, True),     # a Han character bounds the number as a space does
+        ("75", "75亿 and 75 亿", 2, True),
         ("75", "No. 75 and 75", 2, True),
         ("12345", "No.12345", 1, True),
     ],
 )
 def test_digits_glued_to_letters_are_no_copy(number, page, expected, ok):
-    """A code (`SNUVR220803`) and a glued quantity (`75亿`) hold no copy of their digits; a
-    spaced `75 亿` and `No.12345` do."""
+    """A code (`SNUVR220803`) holds no copy of its digits; `75亿` (a Han character bounds a number as a
+    space does), `75 亿` and `No.12345` do."""
     assert repeats(number, page, expected) is ok
 
 
@@ -104,6 +104,6 @@ def test_digits_glued_to_letters_are_no_copy(number, page, expected, ok):
     ],
 )
 def test_the_numerator_of_a_fraction_is_no_copy_of_a_repeat_number(page, expected, ok):
-    """Neither part of a Fraction is a copy of a standalone Number."""
+    """Neither part of a Fraction of integers is a copy of a standalone Number."""
     number = "102" if "102" in page else "2"
     assert repeats(number, page, expected) is ok

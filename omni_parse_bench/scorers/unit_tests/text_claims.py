@@ -80,7 +80,8 @@ def _chain_found(a: Text, v: views.Html, number: bool = False, bare: bool = Fals
     names the rules whose removal alone would have passed it, as `[word_edges]`, else `[chain]`."""
     from omni_parse_bench import chain
     point = chain.CASED if a.exact_case else chain.WORDS
-    gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
+    with chain.slash_bounds(a.text):
+        gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
     if bare:
         out = chain.unstruck(out) or out
     rules = claim_rules(a.text, number)
@@ -206,6 +207,8 @@ _PLAIN_COMMANDS = frozenset("""
     in notin subset subseteq supset supseteq cup cap infty partial nabla prime degree ldots cdots dots
     to rightarrow leftarrow leftrightarrow Rightarrow Leftarrow mid
     left right big Big bigl bigr Bigl Bigr quad qquad mathrm text textrm operatorname
+    int iint iiint oint sum prod bigcup bigcap bigoplus bigotimes bigodot bigvee bigwedge bigsqcup
+    langle rangle lfloor rfloor lceil rceil vert lvert rvert Vert lVert rVert
 """.split())
 
 
@@ -218,11 +221,14 @@ _MATH_MARK = re.compile(r"[\\^_=<>+±×·−]")
 
 def plain(latex: str) -> bool:
     """Whether plain text writes the equation without loss: every command is a symbol (`_PLAIN_COMMANDS`),
-    its scripts are single characters or braced plain text, and it is more than a bare word or number."""
+    its scripts are single characters or braced plain text (its commands included), and it is more than a bare
+    word or number."""
     # A transpose command inside a superscript has a faithful plain-text T spelling.
     def transpose(m: re.Match) -> str:
         return re.sub(r"\\(?:top|intercal)(?![A-Za-z])", "T", m.group())
     latex = re.sub(r"\^(?:\{[^{}]*\}|\\(?:top|intercal)(?![A-Za-z]))", transpose, latex)
     if any(c not in _PLAIN_COMMANDS for c in _COMMAND.findall(latex)): return False
-    if re.search(r"[\^_]\{[^{}]*[\\{^_]", latex): return False
-    return bool(_MATH_MARK.search(latex)) and len(normalize.squeeze(f"${latex}$")) >= 2
+    if re.search(r"[\^_]\{[^{}]*[{^_]", latex): return False
+    # `\|` is read by the text reading as an escaped bar, which it drops; the length test is of the symbol.
+    text = latex.replace("\\|", "\\Vert ")
+    return bool(_MATH_MARK.search(latex)) and len(normalize.squeeze(f"${text}$")) >= 2
