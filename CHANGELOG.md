@@ -11,9 +11,16 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.11.4] - 2026-12-09
+
+### Score impact
+
+- No score changes on the tests published before this release: neither change below alters a verdict a test could give before. Two additions for new tests: `heading_levels` (format family, reported beside the headline, never inside it) and `repeat` at a count of 0.
+
 ### Added
 
-- A test type, `heading_levels` (format family, reads `html`): two or more headings keep their relative levels. Of any two, the one of the smaller gold depth must have the smaller `<h1>` to `<h6>` number and equal depths equal numbers; absolute levels are never read, and a text the output does not mark as a heading fails. A markdown output is read as the HTML the harness makes of it. No published test uses it yet, so no score changes. See docs/scoring/heading_levels.md.
+- A test type, `heading_levels` (format family, reads `html`): two or more headings keep their relative levels. Of any two, the one of the smaller gold depth must have the smaller `<h1>` to `<h6>` number and equal depths equal numbers; absolute levels are never read, and a text the output does not mark as a heading fails. A markdown output is read as the HTML the harness makes of it. See docs/scoring/heading_levels.md. Relations M418 to M422 state it.
+- `repeat` takes `expected_count` 0: the test passes when the content has no copy, by the same count as at any other number, and the content may be of any length (one glyph, `☐` or `☒`, is enough; an `<input type="checkbox">` reads as its glyph). Until now a count had to be 1 or more, and `present` with `absent` needs 20 folded characters. Relations M423 to M425 state it; see docs/scoring/repeat.md.
 
 ## [1.11.3] - 2026-12-09
 
