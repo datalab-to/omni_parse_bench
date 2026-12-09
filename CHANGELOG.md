@@ -19,7 +19,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Fixed
 
-- A page that writes `∫<sub>Ω</sub> f dx` or `∑<sub>i=1</sub><sup>n</sup> a<sub>i</sub>` failed the test `\int_\Omega f\,dx` or `\sum_{i=1}^{n} a_i`, and `⟨u, v⟩` or `⌊x⌋` failed `\langle u, v \rangle` or `\lfloor x \rfloor`: a LaTeX equation with a big operator or a fence command was not one that plain text can write, so only a page's math was searched. Both are now read as the text they are (as `x^2` and `\nabla u(x)` already were); ⋃ ⋂ ⨁ ... with a script and ∑ ∏ with a relation in the lower limit read as the glyphs of rendered math. Relations M403 to M406 state it; see docs/scoring/present-latex.md.
+- A page that writes `∫<sub>Ω</sub> f dx` or `∑<sub>i=1</sub><sup>n</sup> a<sub>i</sub>` failed the test `\int_\Omega f\,dx` or `\sum_{i=1}^{n} a_i`, and `⟨u, v⟩` or `⌊x⌋` failed `\langle u, v \rangle` or `\lfloor x \rfloor`: a LaTeX equation with a big operator or a fence command was not one that plain text can write, so only a page's math was searched. Both are now read as the text they are (as `x^2` and `\nabla u(x)` already were), also with a relation, Greek letter or infinity in a script (`∑<sub>i∈I</sub>` is `\sum_{i \in I}`); ⋃ ⋂ ⨁ ... with a script and ∑ ∏ with a relation in the lower limit read as the glyphs of rendered math. Relations M403 to M406 state it; see docs/scoring/present-latex.md.
 
 ## [1.11.1] - 2026-12-08
 

@@ -15,7 +15,8 @@ OPERATORS = [(r"\int", "∫", r"\oint", "∮"), (r"\oint", "∮", r"\int", "∫"
              (r"\prod", "∏", r"\sum", "∑"), (r"\bigcup", "⋃", r"\bigcap", "⋂"), (r"\bigcap", "⋂", r"\bigcup", "⋃"),
              (r"\int", "∫", r"\sum", "∑")]
 # (LaTeX lower, upper, the same in HTML, and another lower and upper)
-SCRIPTS = [(r"_\Omega", "", "<sub>Ω</sub>", r"_\Gamma", "<sub>Γ</sub>"), ("_{i=1}^{n}", "", "<sub>i=1</sub><sup>n</sup>", "_{i=1}^{m}", "<sub>i=1</sub><sup>m</sup>"),
+SCRIPTS = [(r"_{i \in I}", "", "<sub>i∈I</sub>", r"_{i \in J}", "<sub>i∈J</sub>"), (r"_0^\infty", "", "<sub>0</sub><sup>∞</sup>", r"_0^1", "<sub>0</sub><sup>1</sup>"),
+           (r"_{\alpha \le n}", "", "<sub>α≤n</sub>", r"_{\alpha \ge n}", "<sub>α≥n</sub>"), (r"_\Omega", "", "<sub>Ω</sub>", r"_\Gamma", "<sub>Γ</sub>"), ("_{i=1}^{n}", "", "<sub>i=1</sub><sup>n</sup>", "_{i=1}^{m}", "<sub>i=1</sub><sup>m</sup>"),
            ("_a^b", "", "<sub>a</sub><sup>b</sup>", "_b^a", "<sub>b</sub><sup>a</sup>"), ("_{k}", "", "<sub>k</sub>", "", ""),
            ("_{0}^{1}", "", "<sub>0</sub><sup>1</sup>", "_{0}^{2}", "<sub>0</sub><sup>2</sup>")]
 BODY = st.sampled_from([("f dx", "f dx"), ("a_i", "a<sub>i</sub>"), ("x_k^2", "x<sub>k</sub><sup>2</sup>")])
@@ -31,7 +32,7 @@ def html(body: str) -> str:
     return f"<p>Then {body} holds.</p>"
 
 
-@relation(HOLDS, domain="7 operator pairs (integral, contour integral, sum, product, union, intersection), 5 script shapes (one sub, sub and sup, braced numbers), 3 bodies; the page writes the glyph with <sub> and <sup>, or as LaTeX math", pool=None)
+@relation(HOLDS, domain="7 operator pairs (integral, contour integral, sum, product, union, intersection), 8 script shapes (one sub, sub and sup, braced numbers, a relation, Greek or infinity), 3 bodies; the page writes the glyph with <sub> and <sup>, or as LaTeX math", pool=None)
 @given(OP, SC, BODY)
 def test_a_big_operator_with_html_scripts_reads_as_its_latex(op, sc, body):
     """An equation with a big operator and scripts passes a page that writes the operator glyph with `<sub>` and `<sup>` scripts, or the same LaTeX in
@@ -44,7 +45,7 @@ def test_a_big_operator_with_html_scripts_reads_as_its_latex(op, sc, body):
     assert passes(want(gold), html(f"${latex}{low}\\, {body[0]}$")), gold
 
 
-@relation(HOLDS, domain="7 operator pairs, 5 script shapes, 3 bodies; the page has another operator, another or no limit, or the limits swapped", pool=None)
+@relation(HOLDS, domain="7 operator pairs, 8 script shapes, 3 bodies; the page has another operator, another or no limit, or the limits swapped", pool=None)
 @given(OP, SC, BODY)
 def test_a_wrong_operator_or_script_still_fails(op, sc, body):
     """The same test fails when the page writes another operator (∫ for ∮, ∑ for ∏, ⋃ for ⋂, ∑ for ∫), another limit (`∫<sub>Ω</sub>` for `\\int_\\Gamma`), the limits swapped, or no script. [M404]
