@@ -26,6 +26,10 @@ TABLES = [
         repeat("rep-typo", "P", "a changed character", "Total", 1, "Tota1"),
         repeat("rep-alt-only", "P", "only in an image description", "Total", 1, "<img alt='Total'>"),
         repeat("rep-overlap", "P", "copies that overlap", "aa", 1, "aaaa"),
+        repeat("rep-zero", "I", "no copy, none expected: a count of 0 asks that the content is absent, whatever its length", "☐", 0, "<p>Total</p>"),
+        repeat("rep-zero-extra", "P", "a copy where none is expected", "☐", 0, "<p>Total ☐</p>", why=True),
+        repeat("rep-zero-input", "P", "a checked box drawn as an input is a copy of the glyph", "☒", 0, "<p><input type='checkbox' checked> Total</p>"),
+        repeat("rep-zero-other-box", "I", "a checked box is no copy of the unchecked glyph", "☐", 0, "<p><input type='checkbox' checked> Total</p>"),
         repeat("rep-compound", "I", "hyphenated compound broken at a line end", "self-aware", 1, "self- aware"),
     ),
     table(

@@ -604,6 +604,10 @@ rep-cyrillic-glued	fail	'Тест' appears 0x, not 1x
 rep-typo	fail	'Total' appears 0x, not 1x
 rep-alt-only	fail	'Total' appears 0x, not 1x
 rep-overlap	fail	'aa' appears 0x, not 1x
+rep-zero	pass
+rep-zero-extra	fail	'☐' appears 1x, not 0x
+rep-zero-input	fail	'☒' appears 1x, not 0x
+rep-zero-other-box	pass
 rep-compound	pass
 ## repeat-number-rules
 repn-pass	pass

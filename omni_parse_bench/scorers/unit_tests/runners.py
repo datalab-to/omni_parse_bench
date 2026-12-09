@@ -97,7 +97,7 @@ VALID_PRESENT: tuple[Callable[[Any], bool], str] = (
 
 VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
     "present": VALID_PRESENT,
-    "repeat": (lambda t: t.expected_count > 0, "expected_count must be a positive whole number"),
+    "repeat": (lambda t: t.expected_count >= 0, "expected_count must be a whole number, 0 or more"),
     "page_near_empty": (lambda t: t.max_chars >= 0, "max_chars must be a whole number, 0 or more"),
     "format": (lambda t: t.max_diffs == 0
                and (marks.letters(t.span) > 0 or marks.footnote_symbols(t.span))

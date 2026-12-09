@@ -91,7 +91,7 @@ It reads as: "some table in the output has a cell `167.8`, under the column head
 |---|---|---|---|
 | present | `content`; with `blank_after`, optional `printed` and list `stops` | optional `blank_after` or `absent` | the arg is in the html; with `{"absent": true}` (a text arg) it is not, in the html without its images ([present-absent.md](../scoring/present-absent.md)); with `{"blank_after": true}` (text args, `max_diffs` 0) the content is a form label and nothing is written after it, up to the next stop ([present-text.md](../scoring/present-text.md#blank-fields-blank_after)); a text arg `{text, max_diffs, exact_case, place}` with `exact_case: true` is found only in the case it was printed |
 | order | `before`, `after` | | `before` is found before `after` in the html |
-| repeat | `content` | `expected_count` | the arg appears exactly that many times in the html, as whole words |
+| repeat | `content` | `expected_count` (a whole number, 0 or more) | the arg appears exactly that many times in the html, as whole words; at 0 it has no copy, whatever its length |
 | page_near_empty | none | `max_chars` | the html has at most `max_chars` non-space characters outside image alt text |
 | verbatim | optional `start`, `end`, `content` | | for every copy of `start`, the text up to the next `end` (or the page start and end) is `content` as a whole string, verbatim within the test's edit budget (its `max_diffs`), its numbers exact; without `content`, nothing ([verbatim.md](../scoring/verbatim.md)) |
 | no_excess_repeats | `content` | | no run of 16 words is written twice or more while each of its words appears more often than in `content`, the page's full text ([no_excess_repeats.md](../scoring/no_excess_repeats.md)) |

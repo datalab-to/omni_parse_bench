@@ -12,7 +12,7 @@ This test asks whether a line appears exactly N times on the page, no fewer and 
 - **Always fails:** one copy too many or too few, a copy only inside a longer word (case `rep-longer-word`), and a number with another separator (case `repn-separator`).
 <!-- /summary -->
 
-**Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more. It is the test for loops, duplicated headers,
+**Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more; N may be 0, so the test also asks that something is absent. It is the test for loops, duplicated headers,
 dropped repeats and a figure merged or invented in a table.
 
 Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.repeat -->35<!-- /count --> with a text arg, none with a number arg.
@@ -45,6 +45,13 @@ are two numbers, so a page that writes a figure both ways holds one copy of each
 is always one `present` finds, and so is the number part of a quantity with a currency sign, a percent sign or a unit
 (rule `number_in_qty`, [present-number.md](present-number.md#a-number-inside-a-quantity-rule-number_in_qty)).
 
+**A count of 0.** `expected_count` is a whole number from 0. At 0 the test passes when the content has no copy: the
+count above is 0 (cases rep-zero, rep-zero-extra). The law is the same count, so a copy is a copy by the same reading
+and the content may be of any length: one folded glyph (`☐`, `☒`) is a text, and a checkbox the page draws as an
+`<input type="checkbox">` reads as its glyph, so a checked box is a copy of `☒` and none of `☐` (cases rep-zero-input,
+rep-zero-other-box). Unlike `present` with `absent`, which needs 20 folded characters, a count of 0 needs no minimum
+length; and, as at any count, an empty output has no copy, so it passes a test of count 0.
+
 ## Rules
 
 <!-- cases:repeat-rules -->
@@ -71,6 +78,10 @@ is always one `present` finds, and so is the number part of a quantity with a cu
 | P | a changed character | `Total` ×1 | `Tota1` | fail | `rep-typo` |
 | P | only in an image description | `Total` ×1 | `<img alt='Total'>` | fail | `rep-alt-only` |
 | P | copies that overlap | `aa` ×1 | `aaaa` | fail | `rep-overlap` |
+| I | no copy, none expected: a count of 0 asks that the content is absent, whatever its length | `☐` ×0 | `<p>Total</p>` | pass | `rep-zero` |
+| P | a copy where none is expected | `☐` ×0 | `<p>Total ☐</p>` | fail: `'☐' appears 1x, not 0x` | `rep-zero-extra` |
+| P | a checked box drawn as an input is a copy of the glyph | `☒` ×0 | `<p><input type='checkbox' checked> Total</p>` | fail | `rep-zero-input` |
+| I | a checked box is no copy of the unchecked glyph | `☐` ×0 | `<p><input type='checkbox' checked> Total</p>` | pass | `rep-zero-other-box` |
 | I | hyphenated compound broken at a line end | `self-aware` ×1 | `self- aware` | pass | `rep-compound` |
 <!-- /cases -->
 
@@ -140,7 +151,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:repeat-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra`, `rep-longer-word` (+24 more) |
+| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra`, `rep-longer-word` (+26 more) |
 <!-- /why -->
 
 ## See also

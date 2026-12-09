@@ -65,7 +65,6 @@ def with_args(args: dict, test_type: str = "present", settings: dict | None = No
     with_args({"content": {"number": 2}}),
     with_args({"before": {"text": "ab", "max_diffs": 2}, "after": {"text": "abcdef", "max_diffs": 2}},
               "order"),
-    with_args({"content": {"text": "abc", "max_diffs": 0}}, "repeat", {"expected_count": 0}),
     with_args({"content": {"text": "abc", "max_diffs": 0}}, "repeat", {"expected_count": -1}),
     with_args({"content": {"text": "abc", "max_diffs": 0}}, "repeat", {"expected_count": True}),
     with_args({"content": {"text": "abc", "max_diffs": 0, "exact_case": "yes"}}),
@@ -87,7 +86,6 @@ def with_args(args: dict, test_type: str = "present", settings: dict | None = No
               "layout_kind", {"kind": "text"}),
     # ambiguous, as in present
     with_args({"content": {"number": "12,5"}}, "repeat", {"expected_count": 2}),
-    with_args({"content": {"number": "1,240"}}, "repeat", {"expected_count": 0}),
     with_args({"content": {"number": "1,240"}}, "repeat", {"expected_count": True}),
     with_args({"content": {"number": "1,240"}}, "repeat", {}),
     with_args({"content": {"number": "1,240"}}, "repeat", {"expected_count": 2, "max_diffs": 0}),
@@ -156,6 +154,19 @@ def test_exact_case_is_a_bool_arg_field_of_a_present_text():
     assert gold.arg_kinds(t.test_type, t.args) == ("text",)
     t = gold.test("p", with_args({"content": {"text": "iPhone", "max_diffs": 0, "exact_case": False}}))
     assert t.params.content.exact_case is False
+
+
+@pytest.mark.parametrize("content", [{"text": "\u2610", "max_diffs": 0}, {"text": "\u2612", "max_diffs": 0},
+                                     {"text": "a", "max_diffs": 0}, {"number": "1,240"}])
+def test_repeat_takes_a_count_of_zero_with_content_of_any_length(content):
+    t = gold.test("p", with_args({"content": content}, "repeat", {"expected_count": 0}))
+    assert t.params.expected_count == 0
+
+
+@pytest.mark.parametrize("n", [-1, True, "0", 0.0])
+def test_repeat_refuses_a_count_that_is_no_whole_number_from_zero(n):
+    with pytest.raises(ValueError):
+        gold.test("p", with_args({"content": {"text": "abc", "max_diffs": 0}}, "repeat", {"expected_count": n}))
 
 
 @pytest.mark.parametrize("number", ["1,240", "-4.8%", "12.5", "0.0472", "1,240.00", "8.455"])
