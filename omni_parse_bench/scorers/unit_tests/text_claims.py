@@ -207,6 +207,8 @@ _PLAIN_COMMANDS = frozenset("""
     in notin subset subseteq supset supseteq cup cap infty partial nabla prime degree ldots cdots dots
     to rightarrow leftarrow leftrightarrow Rightarrow Leftarrow mid
     left right big Big bigl bigr Bigl Bigr quad qquad mathrm text textrm operatorname
+    int iint iiint oint sum prod bigcup bigcap bigoplus bigotimes bigodot bigvee bigwedge bigsqcup
+    langle rangle lfloor rfloor lceil rceil vert lvert rvert Vert lVert rVert
 """.split())
 
 
@@ -226,4 +228,6 @@ def plain(latex: str) -> bool:
     latex = re.sub(r"\^(?:\{[^{}]*\}|\\(?:top|intercal)(?![A-Za-z]))", transpose, latex)
     if any(c not in _PLAIN_COMMANDS for c in _COMMAND.findall(latex)): return False
     if re.search(r"[\^_]\{[^{}]*[\\{^_]", latex): return False
-    return bool(_MATH_MARK.search(latex)) and len(normalize.squeeze(f"${latex}$")) >= 2
+    # `\|` is read by the text reading as an escaped bar, which it drops; the length test is of the symbol.
+    text = latex.replace("\\|", "\\Vert ")
+    return bool(_MATH_MARK.search(latex)) and len(normalize.squeeze(f"${text}$")) >= 2

@@ -59,6 +59,13 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   `\hspace{…}`, `\kern…`, or nothing) reads as absent, so `\begin{array}{l@{\qquad}rcl}` reads as `{lrcl}`
   (case tex-array-insert). An insert with any other content (`@{:}`) is not read, and the span with it is no math,
   as before.
+- A big operator written as a glyph with `<sub>` and `<sup>` scripts in the page's text reads as the LaTeX it writes:
+  `∫<sub>Ω</sub> f dx` is `\int_\Omega f\,dx` and `∑<sub>i=1</sub><sup>n</sup> a<sub>i</sub>` is `\sum_{i=1}^{n} a_i`
+  (case tex-big-operator-html), with the same glyph rules as in math (∑ with a lower limit holding = is Σ). The operator,
+  its limits and their order still have to match (cases tex-big-operator-limit, tex-big-operator-other).
+- The Unicode characters of LaTeX's fences match them in plain text, as in math: ⟨ ⟩ for `\langle \rangle`,
+  ⌊ ⌋ for `\lfloor \rfloor`, ⌈ ⌉ for `\lceil \rceil`, ‖ for `\|` and `\lVert \rVert`, | for `\vert` and `\lvert \rvert`
+  (case tex-unicode-fence). Parentheses are not angle fences (case tex-unicode-fence-parens).
 - Unicode prime marks ′, ″ and ‴ match one, two and three LaTeX primes. A raw `%` in math reads as `\%`
   when that renders; otherwise the original TeX is tried.
 - ϱ/ρ and ϰ/κ match; ϖ (`\varpi`) is drawn differently from π and stays distinct. ∬ and ∭ match two and three consecutive ∫ symbols.
@@ -117,6 +124,8 @@ What the test ignores:
 | I | two single bars for a double bar | `\lVert x\rVert` | `$\|\|x\|\|$` | pass | `tex-norm-bars` |
 | I | a double bracket in two spellings | `W\llbracket z\rrbracket` | `$W[[z]]$` | pass | `tex-double-bracket` |
 | I | an explicitly sized angle fence | `\langle x\rangle` | `$\left<x\right>$` | pass | `tex-angle-fence` |
+| I | a big operator with `<sub>` and `<sup>` scripts | `\sum_{i=1}^{n} a_i` | `<p>∑<sub>i=1</sub><sup>n</sup> a<sub>i</sub></p>` | pass | `tex-big-operator-html` |
+| I | a Unicode angle fence for `\langle` | `\langle u, v \rangle` | `<p>⟨u, v⟩</p>` | pass | `tex-unicode-fence` |
 | I | a Unicode double-struck letter | `\mathbb{R}` | `$ℝ$` | pass | `tex-letterlike` |
 | I | a Unicode bold letter | `\mathbf{x}+1` | `$𝐱+1$` | pass | `tex-math-bold` |
 | I | Unicode and LaTeX primes | `x''` | `$x″$` | pass | `tex-primes` |
@@ -189,6 +198,9 @@ What it penalizes:
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
 | P | a nested exponent for a joined one | `{p^a}^b` | `$p^{ab}$` | fail | `tex-nested-exponent` |
 | P | a flat index for a stacked one | `a_{{k \atop 1}\cdot{k \atop 2}}` | `$a_{k_1\cdot k_2}$` | fail | `tex-stack-flat` |
+| P | another limit on a big operator written in HTML | `\int_\Omega f dx` | `<p>∫<sub>Γ</sub> f dx</p>` | fail | `tex-big-operator-limit` |
+| P | another big operator written in HTML | `\sum_{i=1}^{n} a_i` | `<p>∏<sub>i=1</sub><sup>n</sup> a<sub>i</sub></p>` | fail | `tex-big-operator-other` |
+| P | parentheses for an angle fence | `\langle u, v \rangle` | `<p>(u, v)</p>` | fail | `tex-unicode-fence-parens` |
 | P | a single bracket for a double bracket | `[[z,w]]` | `$[z,w]$` | fail | `tex-single-bracket` |
 | P | blackboard, script or fraktur dropped | `\mathbb{R}` | `$R$` | fail | `tex-blackboard` |
 | P | a top symbol outside a superscript for T | `\top \land p` | `$T \land p$` | fail | `tex-top-logic` |

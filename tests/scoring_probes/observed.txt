@@ -450,6 +450,8 @@ tex-transpose-composite	pass
 tex-norm-bars	pass
 tex-double-bracket	pass
 tex-angle-fence	pass
+tex-big-operator-html	pass
+tex-unicode-fence	pass
 tex-letterlike	pass
 tex-math-bold	pass
 tex-primes	pass
@@ -510,6 +512,9 @@ tex-symbol	fail	equation not found (4 symbols; the output's math has 4)
 tex-prime-count	fail	equation not found (7 symbols; the output's math has 8)
 tex-nested-exponent	fail	equation not found (7 symbols; the output's math has 5)
 tex-stack-flat	fail	equation not found (14 symbols; the output's math has 12)
+tex-big-operator-limit	fail	equation not found (7 symbols; the output's math has 1)
+tex-big-operator-other	fail	equation not found (13 symbols; the output's math has 1)
+tex-unicode-fence-parens	fail	no math in the output
 tex-single-bracket	fail	equation not found (7 symbols; the output's math has 5)
 tex-blackboard	fail	equation not found (1 symbols; the output's math has 1)
 tex-top-logic	fail	equation not found (3 symbols; the output's math has 3)

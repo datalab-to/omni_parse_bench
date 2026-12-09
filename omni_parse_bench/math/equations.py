@@ -749,7 +749,25 @@ def in_text(test_tex: str, html: str) -> bool:
         end = stop
     script = lambda m: f"{'^' if m[1].lower() == 'sup' else '_'}{{{m[2]}}}"  # noqa: E731
     s = _HTML_SCRIPT.sub(script, "".join(out) + s[end:])
-    return _search(want, [_HARD, *_text_tokens(views.text(s), parts), _HARD], words=True)
+    return _search(want, [_HARD, *_big_operators(_text_tokens(views.text(s), parts)), _HARD], words=True)
+
+
+def _big_operators(xs: list[str]) -> list[str]:
+    """Text's big operators as rendered math reads them (`_operator_base`): ⋃ ⋂ ⨁ ... with a script are the
+    binary glyph, and ∑ ∏ whose first script holds a relation (`∑<sub>i=1</sub>`) are Σ and Π."""
+    out = list(xs)
+    for i, x in enumerate(xs):
+        if i + 1 >= len(xs) or xs[i + 1] not in ("^(", "_("): continue
+        if x in _BIG_OPERATORS:
+            out[i] = _BIG_OPERATORS[x]
+        elif x in ("∑", "∏"):
+            depth, j = 0, i + 1
+            while j < len(xs):
+                depth += {"^(": 1, "_(": 1, ")": -1}.get(xs[j], 0)
+                if not depth: break
+                j += 1
+            if any(t in {"=", "≠", "∈", "∉", "≤", "≥"} for t in xs[i + 2:j]): out[i] = {"∑": "Σ", "∏": "Π"}[x]
+    return out
 
 
 def _text_tokens(text: str, parts: dict[str, tuple[str, ...]]) -> list[str]:
