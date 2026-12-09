@@ -277,7 +277,7 @@ def heading_levels(label, mark, rule, headings, depths, out, from_markdown=False
     from omni_parse_bench.scorers.unit_tests import headings as heading_runner
     page = markdown.to_html(out) if from_markdown else out
     t = heading_runner.HeadingLevels(tuple(headings), tuple(depths))
-    shown = ", ".join(f"{code(h)} ({d})" for h, d in zip(headings, depths))
+    shown = ", ".join(f"{code(h)} ({d})" for h, d in zip(headings, depths, strict=True))
     return verdict(label, mark, rule, shown, out,
                    lambda: _v(heading_runner.heading_levels(t, views.html(page))), **kw)
 

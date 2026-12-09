@@ -1,4 +1,5 @@
-"""The heading hierarchy test of the layout family: headings keep their relative levels (docs/scoring/heading_levels.md)."""
+"""The heading hierarchy test of the layout family: headings keep their relative levels
+(docs/scoring/heading_levels.md)."""
 from __future__ import annotations
 
 import itertools
@@ -15,7 +16,7 @@ _MAX_COMBOS = 20000
 
 class HeadingLevels(NamedTuple):
     headings: tuple[str, ...]   # the texts of the headings, in the gold's reading order
-    depths: tuple[int, ...]     # each heading's depth in the gold: 0 is the highest; equal depths are one level
+    depths: tuple[int, ...]     # each one's depth in the gold: 0 is the highest; equal depths are one level
 
 
 def _same(a: int, b: int) -> int:

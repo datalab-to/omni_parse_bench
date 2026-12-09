@@ -26,11 +26,11 @@ def gold(words, depths) -> headings.HeadingLevels:
 
 
 def html_of(words, levels, plain=()) -> str:
-    return "".join(f"<p>{w}</p>" if i in plain else f"<h{lv}>{w}</h{lv}>" for i, (w, lv) in enumerate(zip(words, levels)))
+    return "".join(f"<p>{w}</p>" if i in plain else f"<h{lv}>{w}</h{lv}>" for i, (w, lv) in enumerate(zip(words, levels, strict=True)))
 
 
 def md_of(words, levels) -> str:
-    return "\n\n".join(f"{'#' * lv} {w}" for w, lv in zip(words, levels))
+    return "\n\n".join(f"{'#' * lv} {w}" for w, lv in zip(words, levels, strict=True))
 
 
 def ok(t, html) -> bool:
@@ -96,7 +96,7 @@ def test_a_heading_demoted_to_plain_text_fails(page, data, wrap):
     heading, and the hierarchy is lost."""
     t, levels = page
     i = data.draw(st.integers(0, len(levels) - 1))
-    parts = [wrap.format(w) if k == i else f"<h{lv}>{w}</h{lv}>" for k, (w, lv) in enumerate(zip(t.headings, levels))]
+    parts = [wrap.format(w) if k == i else f"<h{lv}>{w}</h{lv}>" for k, (w, lv) in enumerate(zip(t.headings, levels, strict=True))]
     assert ok(t, html_of(t.headings, levels))
     assert not ok(t, "".join(parts))
 
@@ -113,7 +113,7 @@ def test_markdown_and_html_of_the_same_headings_agree(page, any_levels):
     for lv in (levels, any_levels[:len(t.headings)]):
         assert ok(t, markdown.to_html(md_of(t.headings, lv))) is ok(t, html_of(t.headings, lv))
     under = {1: "=" * 4, 2: "-" * 4}
-    setext = "\n\n".join(f"{w}\n{under[lv]}" if lv in under else f"{'#' * lv} {w}" for w, lv in zip(t.headings, levels))
+    setext = "\n\n".join(f"{w}\n{under[lv]}" if lv in under else f"{'#' * lv} {w}" for w, lv in zip(t.headings, levels, strict=True))
     assert ok(t, markdown.to_html(setext)) is ok(t, html_of(t.headings, levels))
 
 
