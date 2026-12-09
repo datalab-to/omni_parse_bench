@@ -73,7 +73,11 @@ def test_the_loader_takes_valid_classes(decl):
     ([["-", "+"]], "protected"),                            # signs
     ([["−", "–"]], "protected"),                            # dash variants
     ([["$", "€"]], "protected"),                            # currency
-    ([[",", "."]], "protected"),                            # separators
+    ([["%", "‰"]], "protected"),                            # percent signs
+    ([["·", "-"]], "protected"),                            # a dash is no punctuation mark of a class
+    ([["·", "("]], "protected"),                            # nor a bracket
+    ([["·", "a"]], "mixes letters and punctuation"),
+    ([["I", "."]], "mixes letters and punctuation"),
     ([["I", " "]], "protected"),                            # whitespace
     ([["I", "​"]], "protected"),                       # format characters
     ([["I", "("]], "protected"),                            # delimiters
@@ -638,3 +642,51 @@ def test_a_member_inside_a_cluster_keeps_the_roles_and_the_budget():
     assert not verdict(p(f"{DBAN} 13"), present(f"{LAN} 12", equiv_=KH))
     assert verdict(p(f"{DBAN} ab"), present(f"{LAN} ac", 1, equiv_=KH))      # the budget still pays one edit
     assert not verdict(p(f"{DBAN} ab"), present(f"{LAN} cd", 1, equiv_=KH))  # and not two
+
+
+# ------------------------------------------------------------------------------- 1.11.1: punctuation classes
+
+PUNCT = [["·", "."]]
+
+
+def punct(text: str, d: int = 0, equiv_: object = PUNCT, id: str = "t1"):
+    return present(text, d, equiv_=equiv_, id=id)
+
+
+@pytest.mark.parametrize("gold_text, page, ok", [
+    ("doit tenir · Et dit", "doit tenir . Et dit", True),
+    ("doit tenir . Et dit", "doit tenir · Et dit", True),
+    ("doit tenir · Et dit", "doit tenir · Et dit", True),
+    ("une cite ·", "une cite .", True),
+    ("a·b", "a.b", True),                                   # glued between letters: the Sym token of its own
+    ("doit tenir · Et dit", "doit tenir , Et dit", False),  # another mark
+    ("doit tenir · Et dit", "doit tenir Et dit", False),    # the mark is not optional
+    ("doit tenir · Et dit", "doit tenir o Et dit", False),  # nor a letter
+    ("doit tenir · Et dit", "doit tenir ⸱ Et dit", False),  # a mark outside the class
+    ("doit tenir · Et dit", "doit tenir . Ex dit", False),  # a changed letter beside it
+])
+def test_a_punctuation_class_reads_the_marks_alike_and_nothing_else(gold_text, page, ok):
+    assert verdict(p(page), punct(gold_text)) is ok
+
+
+@pytest.mark.parametrize("gold_text, page", [
+    ("doit tenir · Et dit", "doit tenir . Et dit"),
+    ("a·b", "a.b"),
+    ("une cite .", "une cite ·"),
+])
+def test_without_the_declaration_the_marks_stay_apart(gold_text, page):
+    assert not verdict(p(page), present(gold_text, equiv_=None))
+
+
+def test_a_punctuation_class_leaves_numbers_units_and_math_alone():
+    t = punct("x 1.5 kg · y")
+    assert not verdict(p("x 1,5 kg . y"), t)                 # the decimal point is part of the number, never a mark of the class
+    assert verdict(p("x 1.5 kg . y"), t)
+    # an equation's symbols are never moved by a punctuation class: it does not occur in an equation claim
+    with pytest.raises(ValueError, match="does not occur"):
+        one("present", {"content": {"latex": "a \\cdot b = c"}}, equiv_=[["·", "."]])
+
+
+def test_a_punctuation_class_must_occur_in_the_claim():
+    with pytest.raises(ValueError, match="does not occur"):
+        punct("doit tenir", equiv_=PUNCT)

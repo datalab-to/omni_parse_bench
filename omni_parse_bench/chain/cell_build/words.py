@@ -225,8 +225,13 @@ def symbol_cells(
             c, kind, digit, bullet = box, "k", False, False  # a box: its state is indivisible
         elif not gold and t.cls in (SYM, WORD) and t.text in ("X", "×") and _lone_mark(tokens, i):
             lone = True
-        if eq is not None and word and kind == "c" and not digit and (rep := eq.atom(_POINT_OF[r], c)) != c:
-            c = equiv.Mapped(rep, c)  # an ordinary letter of a Word, after its fold and its role (args.equiv)
+        if (
+            eq is not None and kind == "c" and not digit
+            # a letter of a Word, or a punctuation mark that is a Sym token of its own (`l·l` keeps its dot)
+            and (word and not equiv.punctuation(c) or t.cls == SYM and len(parts) == 1 and equiv.punctuation(c))
+            and (rep := eq.atom(_POINT_OF[r], c)) != c
+        ):
+            c = equiv.Mapped(rep, c)  # an ordinary letter or punctuation mark, after its fold and its role (args.equiv)
         out.append(
             Cell(
                 c,
