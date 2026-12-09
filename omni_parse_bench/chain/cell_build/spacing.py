@@ -506,6 +506,35 @@ def _combining_blanks(pieces):
     return out
 
 
+def _gold_fill_runs(pieces):
+    """a blank-line fill in the gold, a run of three or more underscores with a blank or a boundary on both
+    sides (`Code Postal _____ Commune :`), is no text: it is read as absent, with one of its blanks, as the
+    page's fill is read (a page without the fill meets the gold, and a page with a fill of any length too).
+    Underscores that touch a letter or a digit (`token____`) are text; a gold of only a fill keeps it."""
+    def free(x: int, step: int) -> bool:
+        at = x + step
+        return (not 0 <= at < len(pieces) or pieces[at][1].cls in (SPACE, BREAK)
+                or pieces[at][1].cell != pieces[x][1].cell)
+    drop, k = set(), 0
+    while k < len(pieces):
+        if pieces[k][1].cls == SYM and pieces[k][1].text == "_":
+            j = k
+            while (j < len(pieces) and pieces[j][1].cls == SYM and pieces[j][1].text == "_"
+                   and pieces[j][1].cell == pieces[k][1].cell):
+                j += 1
+            if j - k >= 3 and free(k, -1) and free(j - 1, 1):
+                drop.update(range(k, j))
+                if j < len(pieces) and pieces[j][1].cls == SPACE:
+                    drop.add(j)
+                elif k and pieces[k - 1][1].cls == SPACE:
+                    drop.add(k - 1)
+            k = j
+        else:
+            k += 1
+    kept = [p for x, p in enumerate(pieces) if x not in drop]
+    return kept if any(t.cls not in (SPACE, BREAK) for _, t in kept) else pieces
+
+
 def _underscore_runs(pieces):
     """a run of three or more glued underscore symbols is ONE token `___` (never a leader): gold `__`
     against the page's run is a substitution and a deletion. No character stands in for it, so no real

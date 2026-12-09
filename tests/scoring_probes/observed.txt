@@ -18,6 +18,7 @@ text-overlay-short-strike	pass
 text-overlay-underline	pass
 text-footnote	pass
 text-sup-marker	pass
+text-gold-fill-run	pass
 text-sup-inside	pass
 text-tex-zero-in-digits	pass
 text-unit-exponent-raised	pass
@@ -122,6 +123,7 @@ text-currency-break-glued	fail	[qty_atomic] '$422,091' not found within 0 edits 
 text-currency-break-other-sign	fail	[chain] '€ 422,091' not found within 0 edits at Words
 text-currency-break-other-number	fail	[chain] '$ 422,091' not found within 0 edits at Words
 text-block-break-numbers-glued	fail	[chain] 'AB 1214 CD' not found within 0 edits at Words
+text-gold-underscores-glued	fail	[chain] 'see token____ here' not found within 0 edits at Words
 text-block-break-numbers-changed	fail	[chain] 'AB 12 14 CD' not found within 0 edits at Words
 text-block-break-list-comma-glued	fail	[qty_atomic] '1,2' not found within 0 edits at Words
 text-break-after-sign-glued	fail	[qty_atomic] '−0.687' not found within 0 edits at Words

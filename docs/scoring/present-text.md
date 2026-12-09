@@ -53,6 +53,7 @@ What the test ignores:
 | I | combining low line (U+0332) | `the total due` | `the total due` with U+0332 after each letter of `total` | pass | `text-overlay-underline` |
 | I | footnote marker in brackets | `Smith` | `Smith[1]` | pass | `text-footnote` |
 | I | footnote marker in `<sup>` | `Probiotic` | `<p>Probiotic<sup>1</sup></p>` | pass | `text-sup-marker` |
+| I | a fill run of underscores between two words of the gold is no text, as the page's is none | `Code Postal _____ Commune :` | `<p>Code Postal Commune :</p>` | pass | `text-gold-fill-run` |
 | I | footnote marker in `<sup>` inside the string | `Smith and Jones` | `<p>Smith<sup>1</sup> and Jones</p>` | pass | `text-sup-inside` |
 | I | a raised `0` of TeX inside a run of digits after a letter run is that digit (it never raised an error) | `Centre - KK0000` | `<p>Centre - KK$^{0}$000</p>` | pass | `text-tex-zero-in-digits` |
 | I | a signed exponent after two one-letter units joined by a blank, written raised (law: unit exponent) | `g L−1` | `<p>g L<sup>−1</sup></p>` | pass | `text-unit-exponent-raised` |
@@ -169,6 +170,7 @@ What it penalizes:
 | P | another currency sign across a break still fails | `€ 422,091` | `<p>$</p><p>422,091</p>` | fail | `text-currency-break-other-sign` |
 | P | another number across a break still fails | `$ 422,091` | `<p>$</p><p>422,092</p>` | fail | `text-currency-break-other-number` |
 | P | a break is a blank: a gold with none between its digits fails | `AB 1214 CD` | `<p>AB 12</p><p>14 CD</p>` | fail | `text-block-break-numbers-glued` |
+| P | underscores glued to a word of the gold are text, not a fill | `see token____ here` | `<p>see token here</p>` | fail | `text-gold-underscores-glued` |
 | P | a changed digit across a paragraph break still fails | `AB 12 14 CD` | `<p>AB 12</p><p>15 CD</p>` | fail | `text-block-break-numbers-changed` |
 | P | a gold with no blank after its comma fails against the split | `1,2` | `<p>1,</p><p>2</p>` | fail | `text-block-break-list-comma-glued` |
 | P | a gold with no blank after its sign fails against the split (SS1) | `−0.687` | `<p>−</p><p>0.687</p>` | fail | `text-break-after-sign-glued` |
@@ -633,7 +635,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:text -->
 | reason | rule | cases |
 |---|---|---|
-| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other`, `text-tilde-other` (+118 more) |
+| `[chain] {x} not found within {n} edits at {point}` | [How it reads](#how-it-reads); [Numbers are exact](#numbers-are-exact); [The digit edge](#the-digit-edge) | `text-unit-exponent-other`, `text-unit-chain-other`, `text-chillu-other`, `text-cdot-text-group-other`, `text-tilde-other` (+119 more) |
 | `{x} is followed by {x} to the end of the page` | [Blank fields](#blank-fields-blank_after) | `blank-checkbox-checked`, `invent-amount`, `invent-hint-word`, `invent-comb-digit`, `invent-comb-letter` (+6 more) |
 | `{x} is followed by {x} before the next field` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-one-filled`, `invent-repeated-cell-paragraph`, `invent-value`, `invent-na`, `invent-markdown` |
 | `{x} cell's value cell ({side}) holds {x}` | [Blank fields](#blank-fields-blank_after) | `invent-repeated-row`, `invent-table-right-column-below`, `invent-table-left`, `invent-table-two-right`, `invent-table-below-blank-right` (+7 more) |

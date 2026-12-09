@@ -23,6 +23,7 @@ from .spacing import (
     _mixed_seams,
     _rejoin_combining_marks,
     _seams,
+    _gold_fill_runs,
     _underscore_runs,
     blank_cells,
     break_cells,
@@ -59,6 +60,8 @@ def cells(
     pieces = list(expanded(tokens))
     if gold and "space_charged" in rules and "quantity_spec" in rules:
         pieces = _gold_math_blanks(pieces)
+    if gold and "space_charged" in rules:
+        pieces = _gold_fill_runs(pieces)
     if "space_charged" in rules:
         pieces = _underscore_runs(pieces)
         if cased:

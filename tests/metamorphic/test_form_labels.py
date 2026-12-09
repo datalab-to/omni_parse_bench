@@ -1,6 +1,6 @@
 # ruff: noqa: E501
 """Relations of the blank-field test (`present` with `blank_after`) on how a form prints its labels: a symbol printed on the
-line (M380, M381) and paragraphs in one cell (M382, M383)."""
+line (M390, M391) and paragraphs in one cell (M392, M393)."""
 from __future__ import annotations
 
 from hypothesis import given
@@ -24,7 +24,7 @@ def blank(label: str, stops: list[str]) -> Present:
 def test_a_symbol_printed_after_a_stop_reads_the_same_on_both_sides(names, sym, gold_star, page_star, value):
     """A blank-field test's verdict does not depend on whether the gold's stops and the page's labels both write a symbol
     (`*`) after the field name, the page only, or neither: a page whose next field is `Code postal* : 38610` passes a field
-    left blank above it, whichever way the stop is written. [M380]
+    left blank above it, whichever way the stop is written. [M390]
     Why it matters for a score: a form marks required fields with `*`; the page copies it, the gold may or may not."""
     label, stop, other = names
     if gold_star and not page_star:
@@ -38,7 +38,7 @@ def test_a_symbol_printed_after_a_stop_reads_the_same_on_both_sides(names, sym, 
 @relation(HOLDS, domain="2 field names out of 8 with a `*` after each, a value written after the field's own label", pool=None)
 @given(st.permutations(NAMES).map(lambda p: p[:3]), st.sampled_from(SYMBOLS), st.booleans(), st.sampled_from(VALUES))
 def test_a_value_after_the_label_still_fails_whatever_the_symbols(names, sym, gold_star, value):
-    """The same test fails when the field's own label is followed by a value, however the stops are written. [M381]
+    """The same test fails when the field's own label is followed by a value, however the stops are written. [M391]
     Why it matters for a score: reading `*` as part of the text must not make a filled field read as blank."""
     label, stop, other = names
     stops = [stop + (sym if gold_star else "") + " :", other + (sym if gold_star else "") + " :"]
@@ -58,7 +58,7 @@ def flat(*paragraphs: str) -> str:
 @given(st.lists(st.sampled_from(FILLERS), max_size=2), st.lists(st.sampled_from(FILLERS), max_size=2), st.sampled_from(["", "____", "travaux"]))
 def test_paragraphs_in_a_cell_judge_a_label_as_the_same_paragraphs_outside_one(before, after, value):
     """A blank-field test over a label that is its own paragraph gives the same verdict whether its paragraphs stand in
-    one table cell or outside a table, whatever the paragraphs before it and the value after it. [M382]
+    one table cell or outside a table, whatever the paragraphs before it and the value after it. [M392]
     Why it matters for a score: a form cell with several lines is one cell of the table, not one line of text."""
     test = blank("Motif :", ["Usage :"])
     paras = [*before, "Motif :" + (f" {value}" if value else ""), *after, "Usage : x"]
@@ -68,8 +68,49 @@ def test_paragraphs_in_a_cell_judge_a_label_as_the_same_paragraphs_outside_one(b
 @relation(HOLDS, domain="a label paragraph with a filler paragraph before it in a cell, and a value in the label's own paragraph or the next one", pool=None)
 @given(st.sampled_from(FILLERS), st.sampled_from(VALUES), st.booleans())
 def test_a_value_in_the_cell_after_the_label_still_fails(filler, value, own_line):
-    """The same test fails when a value follows the label on its own line or in the next paragraph of its cell. [M383]
+    """The same test fails when a value follows the label on its own line or in the next paragraph of its cell. [M393]
     Why it matters for a score: separate lines must not hide a value the output invented."""
     test = blank("Motif :", ["Usage :"])
     paras = [filler, f"Motif : {value}", "Usage : x"] if own_line else [filler, "Motif :", value, "Usage : x"]
     assert not passes(test, cell(*paras)), paras
+
+
+# ---------------------------------------------------------------------------------- fill runs in the gold
+
+from omni_parse_bench.reading import views  # noqa: E402
+from omni_parse_bench.scorers.unit_tests import repeat  # noqa: E402
+
+PAIRS = [("Code Postal", "Commune :"), ("Nom", "Prenom :"), ("Date", "Lieu :"), ("Rue", "Ville :")]
+RUNS = st.integers(3, 20).map(lambda n: "_" * n)
+
+
+def copies(gold: str, page: str) -> int:
+    v = views.html(page)
+    found = [k for k in range(8) if repeat.repeat(repeat.Repeat(Text(gold, 0), k), v)[0]]
+    assert len(found) == 1, (gold, page, found)
+    return found[0]
+
+
+@relation(HOLDS, domain="4 label pairs, a fill run of 3-20 underscores between them in the gold, the page, both or neither; present and repeat", pool=None)
+@given(st.sampled_from(PAIRS), RUNS, RUNS, st.booleans(), st.booleans())
+def test_a_fill_run_between_words_changes_no_verdict_on_either_side(pair, gold_run, page_run, gold_has, page_has):
+    """A blank-line fill (three or more underscores between two words) written or left out of the gold, and written or left
+    out of the page, never changes whether the gold is present or how many copies of it the page holds. [M394]
+    Why it matters for a score: the fill is the form's line to write on, not text a system must copy or may not."""
+    a, b = pair
+    gold = f"{a} {gold_run} {b}" if gold_has else f"{a} {b}"
+    plain = f"{a} {b}"
+    page = "".join(f"<p>{a} {page_run} {b}</p>" if i == 1 else f"<p>{plain}</p>" for i in range(3)) if page_has else "".join(f"<p>{plain}</p>" for _ in range(3))
+    assert passes(Present(Text(gold, 0)), page)
+    assert copies(gold, f"<p>{a} {page_run} {b}</p><p>{plain}</p><p>{a} {gold_run} {b}</p>") == 3
+
+
+@relation(HOLDS, domain="4 words, 3-20 underscores glued to a letter on one side, in the gold; a page that writes them or not", pool=None)
+@given(st.sampled_from(["token", "field", "name", "init"]), RUNS)
+def test_underscores_that_touch_a_letter_are_still_text(word, run):
+    """Underscores glued to a word (`token____`) are text of the gold, not a fill: a page without them does not hold the gold,
+    and a page with them does. [M395]
+    Why it matters for a score: an identifier with underscores is a value; only a free-standing run is a fill."""
+    gold = f"see {word}{run} here"
+    assert passes(Present(Text(gold, 0)), f"<p>see {word}{run} here</p>")
+    assert not passes(Present(Text(gold, 0)), f"<p>see {word} here</p>")
