@@ -16,7 +16,7 @@ This test asks whether headings keep their relative levels: a parent heading abo
 the depths the gold gives them. The test never reads an absolute level: `h1` and `h2` are no more right than `h2` and
 `h3`.
 
-Family: layout (document structure; the one layout test that reads `html`). Reads: `html`. Tests in the dataset:
+Family: format (reported beside the headline, like `list_markers`; the layout family stays blocks-only). Reads: `html`. Tests in the dataset:
 <!-- count:type.heading_levels -->0<!-- /count -->.
 
 ## Gold example

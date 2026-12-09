@@ -1,4 +1,4 @@
-"""The heading hierarchy test of the layout family: headings keep their relative levels
+"""The heading hierarchy test of the format family: headings keep their relative levels
 (docs/scoring/heading_levels.md)."""
 from __future__ import annotations
 

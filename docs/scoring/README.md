@@ -16,8 +16,8 @@ case that is run against the scorer in CI.
     [page_near_empty.md](page_near_empty.md).
   - Tables: [table_cell.md](table_cell.md), [max_tables.md](max_tables.md), [empty_cell_ratio.md](empty_cell_ratio.md),
     [no_block_in_cell.md](no_block_in_cell.md).
-  - Layout: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md), [heading_levels.md](heading_levels.md).
-  - Format: [format.md](format.md), [list_markers.md](list_markers.md).
+  - Layout: [layout_kind.md](layout_kind.md), [layout_absent.md](layout_absent.md).
+  - Format: [format.md](format.md), [list_markers.md](list_markers.md), [heading_levels.md](heading_levels.md).
   - Figure (figure transcription): [figure_text.md](figure_text.md), [min_alt_images.md](min_alt_images.md).
 - Concepts:
   - [chain.md](chain.md): the chain (Id, Text, Cased, Words), the one distance, and the rules that decide a text
@@ -58,7 +58,7 @@ case that is run against the scorer in CI.
 | `max_tables` | the output holds no more than N tables | tables | <!-- count:type.max_tables -->0<!-- /count --> | [max_tables.md](max_tables.md) |
 | `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | <!-- count:type.empty_cell_ratio -->0<!-- /count --> | [empty_cell_ratio.md](empty_cell_ratio.md) |
 | `no_block_in_cell` | no cell holds block markup | tables | <!-- count:type.no_block_in_cell -->0<!-- /count --> | [no_block_in_cell.md](no_block_in_cell.md) |
-| `heading_levels` | these headings keep their relative levels: a parent above its child, siblings at one level | layout | <!-- count:type.heading_levels -->0<!-- /count --> | [heading_levels.md](heading_levels.md) |
+| `heading_levels` | these headings keep their relative levels: a parent above its child, siblings at one level | format | <!-- count:type.heading_levels -->0<!-- /count --> | [heading_levels.md](heading_levels.md) |
 | `layout_kind` | the layout block on this line has this label | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> | [layout_kind.md](layout_kind.md) |
 | `layout_absent` | no layout block on the page has one of these labels | layout | <!-- count:type.layout_absent -->0<!-- /count --> | [layout_absent.md](layout_absent.md) |
 | `format` | this span carries (or lacks) these marks | format | <!-- count:type.format -->0<!-- /count --> | [format.md](format.md) |
