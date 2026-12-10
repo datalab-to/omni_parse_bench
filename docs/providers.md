@@ -421,7 +421,7 @@ Per vendor:
   ([docs](https://opendataloader.org/docs/hybrid-mode); the vendor says "Maximum accuracy priority" is hybrid and
   `full` skips the engine's triage and sends every page to the backend, its most accurate and slowest setting).
   The Java engine calls the vendor's own `docling-fast` backend (`opendataloader-pdf-hybrid`, a Docling server
-  on the CPU) at `base_url` (default `http://localhost:5002`) with `--hybrid docling-fast --hybrid-mode full`,
+  on the CPU) at `base_url` (default `http://localhost:8001`) with `--hybrid docling-fast --hybrid-mode full`,
   and writes the html and JSON from its answer, so scans and image pages get OCR (EasyOCR, the server's
   default) and tables come from Docling's table model. `hybrid: auto` (the vendor's default mode, triage decides
   per page) is a third row, `opendataloader-hybrid-auto`; `hybrid: off` is the row above, unchanged. The
@@ -431,9 +431,9 @@ Per vendor:
   Settings and mode are recorded in the request (`hybrid`, `hybrid_mode`). No GPU is needed:
 
       docker build -t opb-opendataloader-hybrid omni_parse_bench/harness/providers/serve/opendataloader-hybrid
-      docker run -p 5002:5002 opb-opendataloader-hybrid
+      docker run -p 8001:8001 opb-opendataloader-hybrid
       opb run --config config.yaml --set system.opendataloader.hybrid=full \
-          --set system.opendataloader.base_url=http://localhost:5002
+          --set system.opendataloader.base_url=http://localhost:8001
 
   Without Docker, `pip install 'opendataloader-pdf[hybrid]==2.5.24'` and run `opendataloader-pdf-hybrid
   --device cpu` (Docker pins `docling==2.153.0`). The vendor's server has no authentication.

@@ -73,9 +73,9 @@ class OpenDataLoader(Parser):
 
         docker build -t opb-opendataloader-hybrid \\
             omni_parse_bench/harness/providers/serve/opendataloader-hybrid
-        docker run -p 5002:5002 opb-opendataloader-hybrid
+        docker run -p 8001:8001 opb-opendataloader-hybrid
         opb run --config config.yaml --set system.opendataloader.hybrid=full \\
-            --set system.opendataloader.base_url=http://localhost:5002
+            --set system.opendataloader.base_url=http://localhost:8001
 
     Differences from the vendor:
 
@@ -94,7 +94,7 @@ class OpenDataLoader(Parser):
         "help": "the vendor's hybrid backend (`--hybrid docling-fast`): off (the Java engine alone), auto "
                 "(its triage sends the complex pages to the backend) or full (every page goes to the "
                 "backend, its most accurate and slowest setting)"})
-    base_url: str = dataclasses.field(default="http://localhost:5002", metadata={
+    base_url: str = dataclasses.field(default="http://localhost:8001", metadata={
         "help": "the hybrid backend's address (serve/opendataloader-hybrid), used when hybrid is not off"})
 
     def __post_init__(self) -> None:

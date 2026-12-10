@@ -1507,7 +1507,7 @@ def claim_cost(text: str) -> int | None:
     return _claim_cost(text)
 
 
-@functools.lru_cache(maxsize=512)
+@functools.cache
 def _claim_cost(text: str) -> int | None:
     tokens = tokens_of_gold(text)
     cells_ = cells(tokens, WORDS, gold=True)
