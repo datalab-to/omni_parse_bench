@@ -4,10 +4,10 @@
 # GPU. The adapter is providers/opendataloader.py; its Java engine runs where `opb` runs and calls this server:
 #
 #     docker build -t opb-opendataloader-hybrid omni_parse_bench/harness/providers/serve/opendataloader-hybrid
-#     docker run -p 5002:5002 opb-opendataloader-hybrid
+#     docker run -p 8001:8001 opb-opendataloader-hybrid
 #     opb init opendataloader > config.yaml
 #     opb run --config config.yaml --set system.opendataloader.hybrid=full \
-#         --set system.opendataloader.base_url=http://localhost:5002
+#         --set system.opendataloader.base_url=http://localhost:8001
 #
 # The server's models download into the image when it is built (see the warm-up below). Its flags are set by
 # docker run -e (start.sh): FORCE_OCR=1 for `--force-ocr`, EXTRA_ARGS for any other server option. The vendor's
@@ -23,10 +23,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
 RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu \
         torch==2.11.0+cpu torchvision==0.26.0+cpu \
         "opendataloader-pdf[hybrid]==2.5.24" docling==2.153.0 fastapi==0.141.1 uvicorn==0.52.4
-ENV PORT=5002 HF_HOME=/opt/hf
+ENV PORT=8001 HF_HOME=/opt/hf
 COPY start.sh /srv/
 # Note: starts the server once, so that its models (Docling's layout and table models, EasyOCR's) are downloaded
 # into the image: the server loads its models before it answers, and the build stops once it does.
 RUN bash /srv/start.sh --warmup
-EXPOSE 5002
+EXPOSE 8001
 ENTRYPOINT ["bash", "/srv/start.sh"]

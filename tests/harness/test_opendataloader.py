@@ -295,11 +295,11 @@ def convert(input_path, output_dir, **kwargs):
 ''')
     pdf = tmp_path / "page.pdf"
     _blank_pdf(pdf)
-    cfg = odl.OpenDataLoader(hybrid="full", base_url="http://backend:5002")
+    cfg = odl.OpenDataLoader(hybrid="full", base_url="http://backend:8001")
     (request,) = cfg.requests(frozenset({"html"}))
     kwargs = odl.call(pdf, request, timeout=10, config=cfg).raw["json"]["kwargs"]
     assert kwargs["hybrid"] == "docling-fast" and kwargs["hybrid_mode"] == "full"
-    assert kwargs["hybrid_url"] == "http://backend:5002" and "hybrid_fallback" not in kwargs
+    assert kwargs["hybrid_url"] == "http://backend:8001" and "hybrid_fallback" not in kwargs
     (off,) = odl.OpenDataLoader().requests(frozenset({"html"}))
     plain = odl.call(pdf, off, timeout=10, config=odl.OpenDataLoader()).raw["json"]["kwargs"]
     assert not any(k.startswith("hybrid") for k in plain)

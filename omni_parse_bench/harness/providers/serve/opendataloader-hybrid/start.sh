@@ -7,7 +7,7 @@
 # `start.sh --warmup` (the image build) starts the server, waits until it answers /health, and stops it, so the
 # models are in the image.
 set -euo pipefail
-args=(--host 0.0.0.0 --port "${PORT:-5002}" --device cpu)
+args=(--host 0.0.0.0 --port "${PORT:-8001}" --device cpu)
 [[ "${FORCE_OCR:-0}" == 1 ]] && args+=(--force-ocr)
 # shellcheck disable=SC2206
 args+=(${EXTRA_ARGS:-})
@@ -15,7 +15,7 @@ if [[ "${1:-}" == --warmup ]]; then
     opendataloader-pdf-hybrid "${args[@]}" &
     pid=$!
     for _ in $(seq 1 1200); do
-        if python -c "import urllib.request, sys; urllib.request.urlopen('http://127.0.0.1:${PORT:-5002}/health', timeout=2)" 2>/dev/null; then
+        if python -c "import urllib.request, sys; urllib.request.urlopen('http://127.0.0.1:${PORT:-8001}/health', timeout=2)" 2>/dev/null; then
             kill "$pid"; wait "$pid" || true; exit 0
         fi
         kill -0 "$pid" 2>/dev/null || { echo "the server exited during warm-up" >&2; exit 1; }

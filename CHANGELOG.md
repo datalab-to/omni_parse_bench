@@ -11,6 +11,20 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.11.2] - 2026-12-09
+
+### Score impact
+
+- No score changes. Neither change below alters a verdict or a reason. The published leaderboard was not regraded.
+
+### Changed
+
+- Collecting the tests of a dataset is faster: the cache of a gold text's claim cost (`_claim_cost`) is no longer capped at 512 entries, so a dataset with many distinct gold texts no longer recomputes it. Results are the same.
+
+### Fixed
+
+- The `opendataloader-hybrid` serve folder listens on port 8001 like every other serve folder (it used 5002): its Dockerfile, `start.sh`, the adapter's default `base_url` and docs/providers.md now say 8001. Pass `--set system.opendataloader.base_url=...` to keep another port.
+
 ## [1.11.1] - 2026-12-09
 
 ### Score impact
