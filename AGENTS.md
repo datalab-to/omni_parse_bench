@@ -37,6 +37,8 @@ needs its API key or a served model, and downloading the dataset needs the `benc
 - Follow the repo's [CONTRIBUTING.md](CONTRIBUTING.md): it says how to record a change in
   `CHANGELOG.md` and how tests and scoring pages are written. Write PR descriptions with the
   headings in the PR template.
+- Title PRs as Conventional Commits, `<type>(<scope>): <description>`; the guide lists the types.
+  PRs are squash-merged, so the title becomes the commit message.
 - Keep each PR to one change. Match the patterns and tests near the code you change, and don't
   reformat unrelated files.
 - Run the smallest relevant checks first, and say in the PR which checks you didn't run and why.
