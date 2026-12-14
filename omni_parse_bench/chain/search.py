@@ -80,9 +80,41 @@ def _swappable(c: Cell) -> bool:
     return c.kind == "c" or (c.kind == "y" and not c.glue)
 
 
-def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rules: frozenset[str]) -> list[
-    tuple[int, int, int]
-]:
+# Minimum gold length (alphabetic word tokens and non-space cells) for a multi-word excerpt to relax
+# outer word edges. Short claims (1-4 words, e.g. "Total" vs "Totally" or "toxic here" vs "non-toxic
+# here") keep strict word edges on both ends; long fixed-length excerpts that were sliced mid-word
+# (e.g. "...the National Emer" against "...the National Emergencies" or "lish a process..." against
+# "establish a process...") may start or end inside a plain alphabetic word while keeping every
+# interior word edge, digit_exact, and quantity_spec rule intact.
+_CLIPPED_MIN_WORDS = 5
+_CLIPPED_MIN_CHARS = 30
+
+
+def _is_plain_letter(c: Cell) -> bool:
+    return c.kind == "c" and type(c.sym) is str and c.sym.isalpha()
+
+
+def _clipped_outer_edges(a: list[Cell]) -> tuple[bool, bool]:
+    """Whether a long multi-word gold excerpt may start/end inside a plain alphabetic word."""
+    if not a:
+        return False, False
+    words = {c.tok for c in a if _is_plain_letter(c)}
+    chars = sum(1 for c in a if c.kind not in ("s", "b"))
+    if len(words) < _CLIPPED_MIN_WORDS or chars < _CLIPPED_MIN_CHARS:
+        return False, False
+    return _is_plain_letter(a[0]), _is_plain_letter(a[-1])
+
+
+def _search(
+    a: list[Cell],
+    b: list[Cell],
+    k: int,
+    *,
+    whole: bool,
+    osa: bool,
+    rules: frozenset[str],
+    allow_clipped: bool = False,
+) -> list[tuple[int, int, int]]:
     """(start, end, cost) of each window of `b` (cell offsets) within `k` of `a`: starting at a cell a
     window may start before, ending after one it may end after; `whole` takes `b` entire. One row per cell of
     `a`, kept sparse: for each offset of `b`, the starts whose cost is at most `k`."""
@@ -90,6 +122,9 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
     spec = "quantity_spec" in rules
     # a letter inserted after the first of a unit's letters glues to that letter, not to the Number
     spec_ins = spec and "space_charged" in rules
+    open_start, open_end = (
+        _clipped_outer_edges(a) if (allow_clipped and not whole) else (False, False)
+    )
     dp = _Rows(b, k, spec_ins)
     relax, close = dp.relax, dp.close
     row: Row = {}
@@ -97,7 +132,7 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
         row[0] = {0: 0}
     else:
         for j in range(n):
-            if b[j].start:
+            if b[j].start or (open_start and _is_plain_letter(b[j])):
                 row[j] = {j: 0}
     # each row before the page's insertions along it: a deleted word follows a match
     raw: list[Row] = [{j: dict(d) for j, d in row.items()}]
@@ -170,7 +205,12 @@ def _search(a: list[Cell], b: list[Cell], k: int, *, whole: bool, osa: bool, rul
     work.check_search(m, n, dp.states)
     if whole:
         return [(0, n, row[n][0])] if n in row and 0 in row[n] else []
-    return [(st, j, c) for j, d in row.items() if j == 0 or b[j - 1].end for st, c in d.items()]
+    return [
+        (st, j, c)
+        for j, d in row.items()
+        if j == 0 or b[j - 1].end or (open_end and _is_plain_letter(b[j - 1]))
+        for st, c in d.items()
+    ]
 
 
 # Whether a search over a long cell group reads only the slices its anchors leave (`_anchor_slices`). Never
@@ -289,7 +329,13 @@ def _anchor_slices(a: list[Cell], b: list[Cell], k: int) -> list[tuple[int, int]
 
 
 def _group_triples(
-    a: list[Cell], b: list[Cell], k: int, osa: bool, rules: frozenset[str],
+    a: list[Cell],
+    b: list[Cell],
+    k: int,
+    osa: bool,
+    rules: frozenset[str],
+    *,
+    allow_clipped: bool = False,
 ) -> tuple[list[tuple[int, int, int]], bool]:
     """`_search(a, b, k)` of one cell group, and whether it was read in slices (`_anchor_slices`): the same
     windows and costs, in slice order rather than the order of the whole search."""
@@ -298,10 +344,12 @@ def _group_triples(
         if slices is not None and sum(hi - lo for lo, hi in slices) <= _SLICE_MAX_SHARE * len(b):
             triples = []
             for lo, hi in slices:
-                part = _search(a, b[lo:hi], k, whole=False, osa=osa, rules=rules)
+                part = _search(
+                    a, b[lo:hi], k, whole=False, osa=osa, rules=rules, allow_clipped=allow_clipped,
+                )
                 triples += [(lo + s, lo + e, c) for s, e, c in part]
             return triples, True
-    return _search(a, b, k, whole=False, osa=osa, rules=rules), False
+    return _search(a, b, k, whole=False, osa=osa, rules=rules, allow_clipped=allow_clipped), False
 
 
 def _ties(placed: list[tuple[tuple, Window]]) -> bool:
@@ -344,6 +392,19 @@ def _collect_windows(
             old = found.get(key)
             if old is None or w.cost < old.cost:
                 found[key] = w
+    if not found and not whole and any(_clipped_outer_edges(a)):
+        for lo, hi in zip(bounds, bounds[1:], strict=False):
+            triples, sliced = _group_triples(a, b[lo:hi], k, osa, rules, allow_clipped=True)
+            placed = _place(triples, lo, b, out)
+            if sliced and _ties(placed):
+                placed = _place(
+                    _search(a, b[lo:hi], k, whole=False, osa=osa, rules=rules, allow_clipped=True),
+                    lo, b, out,
+                )
+            for key, w in placed:
+                old = found.get(key)
+                if old is None or w.cost < old.cost:
+                    found[key] = w
     return found
 
 
