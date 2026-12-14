@@ -24,7 +24,7 @@ PLUS_SIGNS = "+\uff0b"
 PLUS_MINUS_SIGNS = "\u00b1\u2213"
 # docs/scoring/reader.md:104: "a sign belongs to it when it stands right before the digits"
 ARITHMETIC_SIGNS = PLUS_SIGNS + MINUS_SIGNS
-# docs/scoring/chain.md:224: "are `+ ＋ − － ﹣`"
+# docs/scoring/chain.md:228: "are `+ ＋ − － ﹣`"
 RAISED_EXPONENT_SIGNS = "+\uff0b\u2212\uff0d\ufe63"
 # docs/scoring/reader.md:104: "a sign belongs to it when it stands right before the digits"
 SIGNS = MINUS_SIGNS + PLUS_SIGNS + PLUS_MINUS_SIGNS
@@ -65,20 +65,20 @@ WORD_INNER_MARKS = "-\u2010\u2011'\u2019\u02bc"
 # docs/scoring/chain.md:128: "separators (`-`, `,`, `.`, `:`, `;`, `、`"
 DIGIT_RUN_SEPARATORS = "-,.:;\u2010\u2011\u3001"
 LIST_SEPARATORS = ",:;\u3001"
-# docs/scoring/chain.md:213: "Edge signs at a word boundary are `- : ‐ ‑`."
+# docs/scoring/chain.md:217: "Edge signs at a word boundary are `- : ‐ ‑`."
 EDGE_SIGNS = "-:\u2010\u2011"
-# docs/scoring/chain.md:214: "Code separators inside an identifier or code run are `- / . , : ; _ ‐ ‑`."
+# docs/scoring/chain.md:218: "Code separators inside an identifier or code run are `- / . , : ; _ ‐ ‑`."
 CODE_SEPARATORS = "-/.,:;_\u2010\u2011"
-# docs/scoring/chain.md:217: "Code punctuation inside a quantity code token is `- · / _`."
+# docs/scoring/chain.md:221: "Code punctuation inside a quantity code token is `- · / _`."
 CODE_PUNCT = "-\u00b7/_"
-# docs/scoring/chain.md:223: "Footnote-list range dashes are `- –`"
+# docs/scoring/chain.md:227: "Footnote-list range dashes are `- –`"
 RANGE_DASHES = "-\u2013"
 
 # ------------------------------------------------------------------------------------------ leader glyphs
 # docs/scoring/chain.md:113: "dots, the middle dot `·`, or the dash family"
 ELLIPSIS = "\u2026"
 LEADER_DOTS = ".\u00b7\u3002"
-# docs/scoring/chain.md:223: "plain leader/placeholder dots are `. ·`"
+# docs/scoring/chain.md:227: "plain leader/placeholder dots are `. ·`"
 PLAIN_DOTS = ".\u00b7"
 
 # --------------------------------------------------------------------------- decimal points and raised dots
@@ -88,7 +88,7 @@ DECIMAL_POINTS = ".\uff0e\u00b7\u2219\u30fb\uff65"
 RAISED_DOTS = "\u00b7\u2219\u30fb\uff65"
 # docs/scoring/reader.md:139: "A decimal point in decimal position is any of `.`, `．`, `·`, `∙`, `・`, `･`"
 FOLD_DECIMAL_MIDDOTS = "\u00b7\u2219"
-# docs/scoring/chain.md:225: "Digit marks between two digits in a quantity are `. ． · ∙ , '`."
+# docs/scoring/chain.md:229: "Digit marks between two digits in a quantity are `. ． · ∙ , '`."
 DIGIT_MARKS = ".\uff0e\u00b7\u2219,'"
 # docs/scoring/reader.md:141: "`⋅` and `•` are not decimal points."
 NOT_DECIMAL_POINTS = "\u22c5\u2022"
@@ -100,7 +100,7 @@ APOSTROPHE_GROUP_MARKS = "'\u2019"
 UNIT_DOTS = "\u00b7\u2219\u22c5"
 # docs/scoring/reader.md:191: "`×` or `/` (`125 ng/mL`, `250 kb/s`, `0.25 m²`, `0.010 mol·kg⁻¹`)"
 UNIT_PRODUCT_SIGNS = UNIT_DOTS + "\u00d7/"
-# docs/scoring/chain.md:223: "unit slash/dot separators are `/ ·`"
+# docs/scoring/chain.md:227: "unit slash/dot separators are `/ ·`"
 UNIT_SLASH_DOT = "/\u00b7"
 # docs/scoring/present-number.md:250: "An ideographic comma `、`, a half-width `､` and a small ideographic
 # comma `﹑`"
@@ -120,7 +120,7 @@ CJK_MIDDLE_DOTS = "\u318d\u30fb\uff65\u2027"
 # docs/scoring/reader.md:296: "Full-width closing brackets are `） ］ ｝`."
 ASCII_CLOSERS = ")]}"
 FULLWIDTH_CLOSERS = "\uff09\uff3d\uff5d"
-# docs/scoring/chain.md:216: "Multiplication-letter marks between operands are `x`, `X`, `×`, `х`, `Х`."
+# docs/scoring/chain.md:220: "Multiplication-letter marks between operands are `x`, `X`, `×`, `х`, `Х`."
 TIMES_LETTERS = "xX\u00d7\u0445\u0425"
 # docs/scoring/reader.md:297: "Spacing accents combined onto a preceding letter are `´ ¨ ˜ ˆ ˚ ¸ ˘ ˇ ˙ ˝`."
 SPACING_ACCENTS = "\u00b4\u00a8\u02dc\u02c6\u02da\u00b8\u02d8\u02c7\u02d9\u02dd"
@@ -133,7 +133,7 @@ THIN_SPACES = "\u2009\u202f"
 GROUP_SPACES = " \u00a0\u2009\u202f"
 # docs/scoring/present-number.md:215: "a no-break space, a thin space and a narrow no-break space"
 NON_ASCII_GROUP_SPACES = "\u00a0\u2009\u202f"
-# docs/scoring/chain.md:223: "plain spaces are a space and a no-break space"
+# docs/scoring/chain.md:227: "plain spaces are a space and a no-break space"
 PLAIN_SPACES = " \u00a0"
 
 # ------------------------------------------------------------------------------------------ quotes
@@ -146,13 +146,13 @@ DOUBLE_QUOTES = "\u201c\u201d\u201e\u201f\u00ab\u00bb"
 # docs/scoring/chain.md:169: "single quotes ``‘ ’ ‚ ‛ ʼ ` ´ ′ ꞌ Ꞌ ˈ``, double quotes `“ ” „ ‟ « »`, ASCII `'`
 # `"` and angle quote `›`"
 QUOTES = "\"'" + SINGLE_QUOTES + DOUBLE_QUOTES + "\u203a"
-# docs/scoring/chain.md:222: "Closing quotes before a raised footnote mark are `" ' ” ’ » › “`."
+# docs/scoring/chain.md:226: "Closing quotes before a raised footnote mark are `" ' ” ’ » › “`."
 CLOSING_QUOTES = "\"'\u201d\u2019\u00bb\u203a\u201c"
 # docs/scoring/present-latex.md:92: "Unicode prime marks ′"
 MATH_PRIMES = "'\u2032"
 # docs/scoring/reader.md:105: "space, an opening bracket, `=`, an operator or a CJK character"
 SIGN_BEFORE = "([{<=:;,/*\u00d7\u00f7^|&~\"'\u201c\u2018\u00ab\u00bf\u00a1"
-# docs/scoring/chain.md:215: "Openers before a signed number are `( [ { , ; : = （ ： ； ，`."
+# docs/scoring/chain.md:219: "Openers before a signed number are `( [ { , ; : = （ ： ； ，`."
 SIGN_BEFORE_OPENERS = "([{,;:=\uff08\uff1a\uff1b\uff0c"
 ASCII_OPENERS = "([{"
 
@@ -165,7 +165,7 @@ MARKDOWN_LIST_MARKERS = "-+*"
 # --------------------------------------------------------------------------------------- footnote marks
 # docs/scoring/reader.md:51: "a `<sup>` of 1 to 3 digits or `* † ‡ § ¶`"
 FOOTNOTE_MARKS = "*\u2020\u2021\u00a7\u00b6"
-# docs/scoring/chain.md:224: "inline dagger symbols whose leading space is free are `† ‡ § ¶`."
+# docs/scoring/chain.md:228: "inline dagger symbols whose leading space is free are `† ‡ § ¶`."
 DAGGERS = "\u2020\u2021\u00a7\u00b6"
 
 
@@ -206,23 +206,23 @@ OPERATORS = (
     + MATH_BINARY_OPERATORS
     + "^\u222a\u2229\u2227\u2228\u2295\u2297"
 )
-# docs/scoring/chain.md:218: "Exponent operators before a raised digit are `+ − = < > × ÷ ≤ ≥`"
+# docs/scoring/chain.md:222: "Exponent operators before a raised digit are `+ − = < > × ÷ ≤ ≥`"
 # Role: unconditional exponent operators (ASCII hyphen-minus is guarded separately for surrounding spaces).
 EXPONENT_OPERATORS = "+\u2212=<>\u00d7\u00f7\u2264\u2265"
-# docs/scoring/chain.md:219: "Inline math marks in a text claim are `\ ^ _ = < > + ± × · −`"
+# docs/scoring/chain.md:223: "Inline math marks in a text claim are `\ ^ _ = < > + ± × · −`"
 # Role: LaTeX command/script syntax and math symbols (excludes ASCII hyphen-minus and slash).
 MATH_MARK_CHARS = "\\^_=<>+\u00b1\u00d7\u00b7\u2212"
-# docs/scoring/chain.md:219: "plain-math span operators are `± ∓ × ÷ ≤ ≥ ≠ ≈ < > = + − -`"
+# docs/scoring/chain.md:223: "plain-math span operators are `± ∓ × ÷ ≤ ≥ ≠ ≈ < > = + − -`"
 # Role: inline operator+number math spans (excludes slash so fractions stay math spans; padded formula spans
 # add slash).
 PLAIN_MATH_OPS = "\u00b1\u2213\u00d7\u00f7\u2264\u2265\u2260\u2248<>=+\u2212-"
-# docs/scoring/chain.md:220: "Formula core operators are `= < > ≤ ≥ ≠ ≈ ± ∓`"
+# docs/scoring/chain.md:224: "Formula core operators are `= < > ≤ ≥ ≠ ≈ ± ∓`"
 # Role: non-price formula operators needing no digit operands.
 FORMULA_CORE_OPERATORS = COMPARISON_SIGNS + "\u2264\u2265\u2260\u2248" + PLUS_MINUS_SIGNS
-# docs/scoring/chain.md:220: "multiply/divide signs are `× ÷`"
+# docs/scoring/chain.md:224: "multiply/divide signs are `× ÷`"
 # Role: binary arithmetic signs requiring digit operands in padded formula detection.
 MULTIPLY_DIVIDE = "\u00d7\u00f7"
-# docs/scoring/chain.md:221: "Gold lint math operators are `= < > ≤ ≥ ± ∓ × ÷ − + / ^ ≈ ≠`"
+# docs/scoring/chain.md:225: "Gold lint math operators are `= < > ≤ ≥ ± ∓ × ÷ − + / ^ ≈ ≠`"
 # Role: count-only w-order-math-edge lint warning (excludes ASCII hyphen-minus so hyphenated words in parens
 # do not warn).
 GOLD_MATH_OPERATORS = "=<>\u2264\u2265\u00b1\u2213\u00d7\u00f7\u2212+/^\u2248\u2260"
