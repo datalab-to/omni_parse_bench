@@ -9,7 +9,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import layout_format
 
 
-def test_format_mark_on_large_page_is_linear():
+def test_format_mark_on_large_page_is_linear_and_stays_fast():
     page = "<p>" + ("ab " * 50_000) + "<b>target</b> end</p>"
     t = layout_format.Format(
         before="ab ", span="target", after=" end", max_diffs=0, marks=("bold",), absent=()
