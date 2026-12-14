@@ -421,6 +421,20 @@ def sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         or (g.glue and not o.glue and o.caps and o.caps == g.sym)
     ):
         return 0
+    if (
+        g.kind == o.kind == "c"
+        and not g.glue
+        and o.glue
+        and o.touch
+        and g.sym != o.sym
+        and g.sym == o.sym.lower()
+        and "quantity_spec" in rules
+    ):
+        # a gold claim that does not hold the number reads the page's number-bound letters as ordinary
+        # letters: its `pcr` meets the `PCR` of `2 PCR` as it meets the `PCR` of `The PCR` (chain.md, units)
+        if "unit_fold" in rules:
+            return 0  # at the folded point `pcr` and `PCR` are one word, whichever place the page spells it in
+        return _sub(g, o._replace(glue=False, touch=False), rules)
     if g.sym != o.sym and (g.glue or o.glue):
         if (
             g.sym.lower() == o.sym.lower()
@@ -434,6 +448,9 @@ def sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         # an enclosed numeral glyph is never substituted by another character
         return INF
     return 0 if g.sym == o.sym else 1
+
+
+_sub = sub
 
 
 def cost_key(c: Cell) -> Cell:

@@ -405,6 +405,8 @@ def _windows_once(
         )
     # a gold that is nothing but footnote marks keeps them, and so does the output it is read against
     keep = not any(t.cls in CONTENT for t in gold) and any(t.cls == MARK for t in gold)
+    if point == WORDS and "quantity_spec" in rules:
+        rules = rules | {"unit_fold"}  # a gold's plain letters fold with a page's number-bound ones (cost.sub)
     a = cells(gold, point, gold=True, rules=rules, keep_marks=keep, lists_anywhere=lists_anywhere)
     if (whole or _SPANNING.get()) and equiv.current() is None and align.letters(out) - len(a) > k:
         return []  # the whole unit, or a spanning window, takes in more letters than the gold has cells
