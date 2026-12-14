@@ -60,6 +60,7 @@ from omni_parse_bench.reading.classes import (
     IDEOGRAPHIC_FULL_STOPS,
     PLAIN_SPACES,
     PLUS_MINUS_SIGNS,
+    SUPERSCRIPT_DIGITS,
     SCRIPT_SIGN_MAP,
     TIMES_LETTERS,
     WORD_INNER_MARKS,
@@ -696,6 +697,8 @@ def _put_code(
     for a, b, exposed in quantity.code_exposed(u, i, comps):
         if b <= at:
             continue  # inside the Quantity the digit run before it bound (its unit)
+        raised_tail = at > a and all(ch in SUPERSCRIPT_DIGITS for ch in u[at:b])
+        a = max(a, at)  # a bound Quantity may reach into this component: only its unconsumed tail is read
         # the sign of a raised glyph run (`kg⁻¹`, a typed `kg^{-1}`) is part of its one signed atom, as the
         # `-1` of `<sup>-1</sup>` is: its dash is no Sym of its own
         signed = exposed and a - 1 >= at and a - 1 in printed and u[a - 1] in MINUS_SIGNS
@@ -729,6 +732,10 @@ def _put_code(
             # `M-1s-1`, `K-1s`, `M-1s`: 1-digit exponent after `<1-letter>-` followed by a 1-letter unit
             put(QTY, a, a + 1, canon=qty_canon(u[a : a + 1]))
             put(WORD, a + 1, b)
+        elif raised_tail:
+            put(
+                SYM, a, b
+            )  # the raised glyphs after a bound Quantity are its Sym, as after any Quantity (`7/1/13²`)
         else:
             put(WORD, a, b)
         at = b

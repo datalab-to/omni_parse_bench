@@ -203,6 +203,9 @@ def test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict(p):
     # (and a word beside an operator (`+ = × ÷ < > ≤ ≥`, or an ASCII `-` with a blank on both sides; an en or
     # em dash is not one) is an operand, whose raised digit is an exponent)
     assume(not re.search(r"[+\u2212=×÷<>≤≥]| - ", answer_text(p)))
+    # (an answer ending in a number and a 1-3 letter unit takes the raised digit as the unit's exponent,
+    # reader.md:51 and :166)
+    assume(not re.search(r"\d ?[^\W\d_]{1,3}$", answer_text(p)))
     # Given a text or number test; When the page holds its answer, then `<sup>1</sup>`; Then it passes
     assert passes(p, f"<p>{escaped(answer_text(p))}<sup>1</sup></p>")
 

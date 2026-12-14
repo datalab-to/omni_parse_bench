@@ -53,10 +53,7 @@ def test_a_passage_with_an_earlier_open_bracket_is_found(html):
     [
         "<p>(47,55% en 2020)</p>",
         "<p>(147,5% en 2020)</p>",
-        pytest.param(
-            "<p>(47, 5% en 2020)</p>",
-            marks=pytest.mark.xfail(strict=True, reason="known since 1.11.x; follow-up after 1.12.0"),
-        ),
+        "<p>(47, 5% en 2020)</p>",
         "<p>(47,6% en 2020)</p>",
         "<p>(47.5% en 2020)</p>",
         "<p>(47% en 2020)</p>",
@@ -68,3 +65,10 @@ def test_another_number_in_a_bracket_is_still_not_found(html):
 
 def test_a_list_gold_still_finds_its_bracketed_list():
     assert found("(1.13, 3.99)", "<p>(1.13,3.99)</p>")
+
+
+def test_a_blank_after_the_decimal_comma_makes_two_numbers_in_a_bracket():
+    assert not found("47,5%", "<p>(47, 5%)</p>")
+    assert not found("12,5 μ", "<p>(12, 5 μ)</p>")
+    assert found("47,5%", "<p>(47,5%)</p>")
+    assert found("(47,5%)", "<p>(47,5%)</p>")

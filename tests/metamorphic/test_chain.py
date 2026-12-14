@@ -182,6 +182,8 @@ def test_a_budget_only_widens(x, k, data):
     assume(kinds(page(x)) == kinds(page(swapped)))
     # (the letters of a unit or a code are exact one by one, chain.md: a swap inside `24PCS` is no free typo)
     assume(not {c.kind for c in chain.cells(read_x, chain.WORDS, gold=True)} & set("xpuydzgk"))
+    # (the letters glued to a number are exact by decision (a), reader.md: no swap of them is one typo)
+    assume(not any(c.glue for c in chain.cells(read_x, chain.WORDS, gold=True)))
     assert found(x, page(swapped), chain.WORDS, 1), (x, swapped)
 
 

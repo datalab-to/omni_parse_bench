@@ -285,6 +285,11 @@ def tokens_to_marked(tokens) -> Marked:
             continue
         s = t.canon if t.cls == MATH else t.text
         tm = t.marks
+        if len(tm) != len(s):
+            # a token whose marks do not line up with its characters (a `Qty` folded from raw text of another
+            # length): every character gets the marks all of them share, so the streams stay one length
+            shared = frozenset.intersection(*tm) if tm else frozenset()
+            tm = (shared,) * len(s)
         if s.isascii():
             if s.isspace():
                 continue

@@ -422,7 +422,7 @@ edge-semicolon-blank	pass
 edge-colon-blank	pass
 edge-colon-time	fail	[digit_runs,qty_atomic] '12:30' not found within 0 edits at Words
 edge-bracket-after-number	pass
-edge-comma-blank	fail	[qty_atomic] '32,24,22' not found within 0 edits at Words
+edge-comma-blank	fail	[chain] '32,24,22' not found within 0 edits at Words
 edge-group-blank	fail	[chain] '1 000' not found within 0 edits at Words
 edge-fuzzy	fail	[qty_atomic] 'Total: 40' not found within 1 edits at Words
 ## text-combs
@@ -459,7 +459,7 @@ seg-amount-spaced-none	pass
 seg-amount-group	pass
 seg-changed	fail	[chain] '12/03/1980' not found within 0 edits at Words
 seg-amount-spaced-changed	fail	[chain] '878519 , 878520' not found within 0 edits at Words
-seg-list	fail	[qty_atomic] '1,2,3' not found within 0 edits at Words
+seg-list	fail	[chain] '1,2,3' not found within 0 edits at Words
 seg-range	pass
 comb-words	fail	[chain] 'Total Due' not found within 0 edits at Words
 ## text-numbers

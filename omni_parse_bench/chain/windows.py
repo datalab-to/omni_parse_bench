@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from ..reading import leaders
 from ..reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, WORD, Token
 from . import align, equiv, readings
+from .cell_build import lists
 from . import search as chain_search
 from .align import (
     _align_signed_exponents,
@@ -232,7 +233,7 @@ def _windows_read_base(
     the content tokens they cover, the cheapest per identity. With `gold_glued_units` the gold is also read
     with the space between a number and its unit, `%` or currency sign taken out (`10 kg` as `10kg`)."""
     rules = rules_now() if rules is None else frozenset(rules)
-    found = _windows(gold, out, point, k, whole, rules, first)
+    found = _split_decimals_out(gold, out, _windows(gold, out, point, k, whole, rules, first), rules)
     if first and found:
         return found
     alternatives = []
@@ -245,13 +246,18 @@ def _windows_read_base(
     for other in alternatives:
         if other is None:
             continue
-        more = _windows(
-            other,
+        more = _split_decimals_out(
+            gold,
             out,
-            point,
-            k,
-            whole,
-            rules | {"spaced_separators"} if other is spaced else rules,
+            _windows(
+                other,
+                out,
+                point,
+                k,
+                whole,
+                rules | {"spaced_separators"} if other is spaced else rules,
+            ),
+            rules,
         )
         if whole:
             found = found or more
@@ -343,6 +349,43 @@ def _windows_under(
                 seen[key] = w
                 break
     return sorted(seen.values(), key=lambda w: (w.first, -w.last))
+
+
+def _split_decimals_out(
+    gold: list[Token], out: list[Token], found: list[Window], rules: frozenset[str]
+) -> list[Window]:
+    """The windows that do not take in a number the page splits with a blank after its comma (`47, 5`), when
+    the gold writes a number with a comma, outside every closed bracket, and no blank after one: that is one
+    number, and the blank makes two (law `bracket_decimal`, docs/scoring/chain.md). A gold inside a closed
+    bracket is a list (`(1.13,3.99)`), whose blank is free."""
+    if "quantity_spec" not in rules or getattr(gold, "spaced", None) is not None:
+        return found  # (a gold that writes a blank after a comma has its own spaced reading)
+    gold_cn = _comma_numbers(gold)
+    if not found or not gold_cn:
+        return found
+    inside = lists.bracket_context(gold)
+    if any(inside[i] for i in gold_cn):
+        return found
+    gaps = _comma_gaps(gold)
+    if gaps:
+        return found
+    split = _comma_gaps(out)
+    if not split:
+        return found
+    return [w for w in found if not any(w.first <= i <= w.last for i in split)]
+
+
+def _comma_gaps(toks: list[Token]) -> set[int]:
+    """The comma tokens that stand between a number and a blank and a number (`47, 5`)."""
+    return {
+        i
+        for i in range(1, len(toks) - 2)
+        if toks[i].cls == SYM
+        and toks[i].text == ","
+        and toks[i - 1].cls == QTY
+        and toks[i + 1].cls == SPACE
+        and toks[i + 2].cls == QTY
+    }
 
 
 def _windows_once(

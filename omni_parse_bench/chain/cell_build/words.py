@@ -172,11 +172,11 @@ def symbol_cells(
             and glued_unit_start(parts) is not None
         )
     )
-    glued_u = (
-        glued_unit_start(parts)
-        if (word and "quantity_spec" in rules and not unit_tok and not in_hyphen_code)
-        else None
-    )
+    glued_u = glued_unit_start(parts) if (word and "quantity_spec" in rules and not unit_tok) else None
+    if in_hyphen_code and not (glued_u is not None and "." in parts[:glued_u]):
+        glued_u = (
+            None  # an integer-led code (`#4-MV90-24KV`) keeps its case; a decimal quantity (`2.4KV`) never
+        )
     for j, c in enumerate(parts):
         first = j == 0 or not edges or (glue and glued(parts[j - 1], parts[j]))
         last = j == len(parts) - 1 or not edges or (glue and glued(parts[j], parts[j + 1]))

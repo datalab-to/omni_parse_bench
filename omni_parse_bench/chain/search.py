@@ -112,7 +112,7 @@ def _swappable(c: Cell) -> bool:
     """A gold letter an adjacent swap may move: a plain letter, or a later letter of a word glued after digits
     (kind `y` not glued: only the digit run and the letter touching it are protected). The page's
     letters carry no protection of their own: the swap moves them with the gold's."""
-    return c.kind == "c" or (c.kind == "y" and not c.glue)
+    return (c.kind == "c" and not c.glue) or (c.kind == "y" and not c.glue)
 
 
 _FOOTNOTE_MARKS = frozenset(FOOTNOTE_MARKS)  # * † ‡ § ¶
@@ -355,8 +355,8 @@ def search(
             for j, d in prev2.items():
                 if (
                     j + 1 < n
-                    and b[j].kind in ("c", "y")
-                    and b[j + 1].kind in ("c", "y")
+                    and (b[j].kind == "y" or (b[j].kind == "c" and not b[j].glue))
+                    and (b[j + 1].kind == "y" or (b[j + 1].kind == "c" and not b[j + 1].glue))
                     and b[j].sym == g.sym
                     and b[j + 1].sym == a[i - 2].sym
                 ):

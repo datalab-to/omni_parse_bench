@@ -451,12 +451,8 @@ def _subsequence_cells(gold, toks, w, crules, start: int, end: int, want_len: in
     from omni_parse_bench import chain
     from omni_parse_bench.chain import cost
 
-    g_cells = [c for c in chain.cells(gold, chain.WORDS, gold=True, rules=crules) if c.sym.isalnum()]
-    o_cells = [
-        c
-        for c in chain.cells(toks[w.first : w.last + 1], chain.WORDS, gold=False, rules=crules)
-        if c.sym.isalnum()
-    ]
+    g_cells = _letter_cells(chain.cells(gold, chain.WORDS, gold=True, rules=crules))
+    o_cells = _letter_cells(chain.cells(toks[w.first : w.last + 1], chain.WORDS, gold=False, rules=crules))
     if len(g_cells) != want_len or len(o_cells) != end - start:
         return None
     out: list[int] = []
@@ -513,12 +509,31 @@ def _alnum_cells(toks, *, gold: bool) -> list:
     for c in chain.cells(toks, chain.WORDS, gold=gold, keep_marks=True):
         if not gold and "enumerator" in toks[c.tok].markup:
             continue
-        if c.kind == "c" and c.sym[:1].isalnum():
+        if c.kind == "c" and len(c.sym) == 1 and c.sym.isalnum() and not _script_digit(c.sym):
             out.append(c._replace(glue=False, apart=False, role=0, touch=False))
         else:
+            # one cell per alphanumeric code point, as `pp` counts them: a conjunct (`ल्क`, a cluster of two
+            # letters and a virama) is two cells, and a raised or lowered digit (`$_{2}$`) is the digit
             for ch in markmap.fold_chars(c.sym):
                 if ch.isalnum():
                     out.append(c._replace(sym=ch, kind="c", glue=False, apart=False, role=0, touch=False))
+    return out
+
+
+def _script_digit(sym: str) -> bool:
+    """Whether `sym` is a raised or lowered digit glyph (`²`, `₂`), that the one fold makes its digit."""
+    return sym.isdigit() and not sym.isdecimal()
+
+
+def _letter_cells(cells) -> list:
+    """The alphanumeric cells of `cells`, one per alphanumeric code point: a cell of letters and marks
+    (a virama conjunct) is split into its letters, as the page's alnum positions count them."""
+    out = []
+    for c in cells:
+        if c.sym.isalnum():
+            out.append(c)
+        elif c.kind == "c":
+            out.extend(c._replace(sym=ch) for ch in markmap.fold_chars(c.sym) if ch.isalnum())
     return out
 
 

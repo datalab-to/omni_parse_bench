@@ -2,7 +2,6 @@
 its following words
 never changes a present verdict, and a different number in the bracket still fails."""
 
-import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -39,7 +38,6 @@ def test_a_bracket_around_a_decimal_comma_number_never_changes_a_present_verdict
     assert passes(test, inner), inner
 
 
-@pytest.mark.xfail(strict=False, reason="known since 1.11.x; follow-up after 1.12.0")
 @relation(
     HOLDS,
     domain="6 claims, a digit of the number changed, a digit added, the decimal separator changed or "
