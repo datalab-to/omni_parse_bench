@@ -1,41 +1,52 @@
-from __future__ import annotations
+"""Build the chain's cell sequence from a token list for a scoring point."""
 
 import regex
 
-from ..core import CASED, POINTS, RANK, TEXT, WORDS, Cell, CellContext, rules_now
-from ...reading.reader import CONTENT, QTY, SYM, WORD, Token
+from ..core import CASED, POINTS, RANK, TEXT, Cell, CellContext, rules_now
+from ...reading.reader import CONTENT, MATH, QTY, SPACE, SYM, WORD, Token
 from .quantities import (
-    currency_break_number, lowercase_code_after, quantity_cells, quantity_protection, sign_break_number,
+    currency_break_number,
+    quantity_cells,
+    quantity_protection,
+    sign_break_number,
     signed_starts,
 )
-from .raised import free_raised_blanks, mark_runs, raised_mark_touch, word_glyph_digits
+from .raised import (
+    free_raised_blanks,
+    mark_runs,
+    raised_mark_touch,
+    raised_run_inside_text,
+    raised_run_tails,
+    raised_word_edges,
+    word_glyph_digits,
+)
 from .raised_plain import raised_digits, raised_numbers
 from .exponents import glyph_marks, math_unit_exponents, raised_exponent_pass, unit_exponent_letters
-from .units import exp_unit, math_exp_unit, math_pm, unit_word
+from .units import math_pm
 from .digit_runs import digit_run_cells, fix_digit_gaps
 from .math_pieces import expanded
+from .breaks import break_cells, colspan, mixed_seams, seams
 from .spacing import (
-    _affiliation_marks_free,
-    _colspan,
-    _combining_blanks,
-    _fullwidth_blanks,
-    _gold_math_blanks,
-    _mixed_seams,
-    _rejoin_combining_marks,
-    _seams,
-    _gold_fill_runs,
-    _underscore_runs,
+    affiliation_marks_free,
     blank_cells,
-    break_cells,
+    combining_blanks,
+    fullwidth_blanks,
+    gold_fill_runs,
+    gold_math_blanks,
+    rejoin_combining_marks,
+    underscore_runs,
 )
 from .words import (
-    _dash_and_code_flags,
-    _gold_word_bundles,
-    _phrase_script_starts,
+    dash_and_code_flags,
+    gold_word_bundles,
     mark_cells,
+    phrase_script_starts,
     symbol_cells,
 )
 from .lists import bracket_context, math_brackets, split_lists
+from omni_parse_bench.reading.classes import MINUS_SIGNS, SIGN_SCRIPT_FORMS
+
+SUP_MINUS = SIGN_SCRIPT_FORMS["-"][0]
 
 
 def cells(
@@ -59,16 +70,16 @@ def cells(
     group, seen = 0, None  # the cell group changes where content moves from one table cell to another
     pieces = list(expanded(tokens))
     if gold and "space_charged" in rules and "quantity_spec" in rules:
-        pieces = _gold_math_blanks(pieces)
+        pieces = gold_math_blanks(pieces)
     if gold and cased and "space_charged" in rules:
         # from Cased on a gold's blank-line fill is no text, as a page's is layout; at Text both stay one
         # run token each, so a fill meets a fill and costs 1 against none, on either side
-        pieces = _gold_fill_runs(pieces)
+        pieces = gold_fill_runs(pieces)
     if "space_charged" in rules:
-        pieces = _underscore_runs(pieces)
+        pieces = underscore_runs(pieces)
         if cased:
             # (at Text the blank is a counted edit and the pieces stay apart)
-            pieces = _combining_blanks(pieces)
+            pieces = combining_blanks(pieces)
     if not gold and "space_charged" in rules and "quantity_spec" in rules and not keep_marks:
         pieces = glyph_marks(pieces, tokens)
     inside = bracket_context(tokens) if "quantity_spec" in rules else None
@@ -80,21 +91,13 @@ def cells(
     ctx = CellContext(tokens, pieces, gold, rules, r, keep_marks, free_marks)
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
     mixed: list[int] = []  # the implied boundary cells of a mixed number written with a fraction glyph
-    skip: set[int] = set()  # tokens a lowercase ISO code merged into the quantity before them
     for x, (i, t) in enumerate(pieces):
-        if i in skip:
-            continue
-        if r >= RANK[WORDS] and "quantity_spec" in rules and t.cls == QTY:
-            merged = lowercase_code_after(tokens, i)
-            if merged is not None:
-                t, dropped = merged
-                skip.update(dropped)
         if t.cls in CONTENT:
             if "cell_windows" in rules:
                 if seen is not None and t.cell != seen[0]:
-                    if not ("row_windows" in rules and _seams(seen[0], t.cell, seen[1])):
+                    if not ("row_windows" in rules and seams(seen[0], t.cell, seen[1])):
                         group += 1
-                seen = (t.cell, _colspan(t.markup))
+                seen = (t.cell, colspan(t.markup))
         if mark_cells(out, ctx, i, t, group):
             continue
         if blank_cells(out, ctx, x, i, t, group, seen):
@@ -104,48 +107,44 @@ def cells(
         if (
             t.cls == QTY
             and "quantity_spec" in rules
-            and r >= RANK[CASED]
+            and (r >= RANK[CASED] or t.text[:1] == SUP_MINUS)
             and i > 0
-            and tokens[i - 1].cls == WORD
-            and tokens[i - 1].end == t.start
-            and regex.fullmatch(r"[-\u2212]\d+", t.canon)
-            and "sup" in t.markup
-        ):
-            # a signed `<sup>` exponent after a word (`5 x<sup>-1</sup>`) is the sign and its digits, as `x⁻¹`
-            # reads (the forms are equal)
-            out.append(Cell("-", "c", i, start=True, end=False, free=False, group=group))
-            out.extend(
-                Cell(ch, "n", i, start=False, end=False, free=False, group=group) for ch in t.canon[1:]
+            and (
+                (tokens[i - 1].cls == WORD and tokens[i - 1].end == t.start)
+                or (
+                    tokens[i].cls == MATH
+                    and i >= 2
+                    and tokens[i - 1].cls == SPACE
+                    and tokens[i - 2].cls == WORD
+                )
+                or (tokens[i].cls == MATH and tokens[i - 1].cls == WORD)
             )
-            out[-1] = out[-1]._replace(end=True)
+            and regex.fullmatch(rf"[{regex.escape(MINUS_SIGNS)}]\d+", t.canon)
+            and ("sup" in t.markup or t.text[:1] == SUP_MINUS)
+        ):
+            # a signed raised exponent after a word (`5 x<sup>-1</sup>`, `x⁻¹`, a typed `x^{-1}`) is the sign
+            # and its digits, one atom in every form
+            if t.text[:1] == SUP_MINUS and r < RANK[CASED]:
+                # at Text the glyphs stay as printed: `x⁻¹` is not `x-1` there (each glyph one cell)
+                out.extend(
+                    Cell(ch, "g", i, start=False, end=True, free=False, group=group)._replace(between=True)
+                    for ch in t.text
+                )
+            else:
+                out.append(Cell("-", "n", i, start=True, end=False, free=False, group=group))
+                out.extend(
+                    Cell(ch, "n", i, start=False, end=False, free=False, group=group) for ch in t.canon[1:]
+                )
+                out[-1] = out[-1]._replace(end=True)
         elif not gold and math_pm(tokens, i):
             # row 12: the Sign of the number glued after it, read with that number (its cells carry the glyph)
             pass
         elif t.cls == QTY and "qty_atomic" in rules:
             quantity_cells(out, ctx, i, t, group, mixed)
-        elif (
-            t.cls == WORD and text and "quantity_spec" in rules
-            and (cand := unit_word(pieces, x, r >= RANK[WORDS]))
-        ):
-            ident, kind = cand
-            last = len(ident) - 1
-            for j, ch in enumerate(ident):
-                out.append(
-                    Cell(
-                        ch, kind, i,
-                        start=j == 0, end=j == last, free=False, group=group,
-                        glue=False, words=r >= RANK[WORDS],
-                    )
-                )
         elif t.cls == SYM and "urun" in t.markup:
             # a page's run with no gold counterpart is layout, free from Cased on (1 at Text);
             # a run of underscores is ONE cell, equal only to another run
             out.append(Cell("___", "c", i, start=True, end=True, free=cased and not gold, group=group))
-        elif "quantity_spec" in rules and (exp_unit(tokens, i) or math_exp_unit(pieces, x, tokens)):
-            # the unit's letters are exact cells, equal only to the same spelling
-            last = len(t.text) - 1
-            for j, ch in enumerate(t.text):
-                out.append(Cell(ch, "u", i, start=j == 0, end=j == last, free=False, group=group, exp=True))
         else:
             symbol_cells(
                 out,
@@ -163,20 +162,20 @@ def cells(
     # inserts or removes a cell ahead of them, first `quantity_protection` (it inserts a spaced sign's
     # blank; tests/test_cell_offsets_after_insertion.py)
     signed_starts(out, signed)
-    _mixed_seams(out, mixed)
+    mixed_seams(out, mixed)
     quantity_protection(out, tokens, gold, rules, r)
     currency_break_number(out, tokens, gold, rules)
     if r >= RANK[CASED]:
         sign_break_number(out, tokens, gold, rules)
     raised_mark_touch(out, tokens, gold, rules)
-    _dash_and_code_flags(out, tokens, gold, rules)
-    _phrase_script_starts(out, tokens, gold, rules)
+    dash_and_code_flags(out, tokens, gold, rules)
+    phrase_script_starts(out, tokens, gold, rules)
     digit_run_cells(out, tokens, rules, gold)
-    out = _rejoin_combining_marks(out, tokens, rules, cased)
-    out = _fullwidth_blanks(out, tokens, rules, cased)
+    out = rejoin_combining_marks(out, tokens, rules, cased)
+    out = fullwidth_blanks(out, tokens, rules, cased)
     # the bundles count the cells on each side of a blank: after the rejoin and the fullwidth blanks
-    _gold_word_bundles(out, tokens, gold, rules, cased)
-    out = _affiliation_marks_free(out, tokens, gold, rules, cased)
+    gold_word_bundles(out, tokens, gold, rules, cased)
+    out = affiliation_marks_free(out, tokens, gold, rules, cased)
     # the form passes (raised.py, exponents.py, raised_plain.py): the mark runs, then the blank beside a
     # raised run, which inserts cells, then the digit glyphs and unit letters, then at Cased and Words
     # the raised-digit rule (the raised numbers rebuild the list; the raised digits read what they grew)
@@ -197,4 +196,11 @@ def cells(
                 fix_digit_gaps(out, {i for i, c in enumerate(out) if id(c) not in before}, tokens=tokens)
     if not gold and cased and "quantity_spec" in rules and "space_charged" in rules:
         math_unit_exponents(out, tokens)
+    raised_run_inside_text(out, tokens, gold)
+    raised_run_tails(out, tokens, gold)
+    raised_word_edges(out, tokens, gold)
+    if not gold and any("enumerator" in t.markup for t in tokens):
+        # law `ol_enumerators`: the number an `<ol>` item is printed with is free, as a footnote mark is:
+        # a gold that writes it meets it, a gold that does not leaves it out
+        out = [c._replace(free=True) if "enumerator" in tokens[c.tok].markup else c for c in out]
     return out

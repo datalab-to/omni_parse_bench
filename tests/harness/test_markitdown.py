@@ -1,5 +1,4 @@
 """The MarkItDown adapter's request, HTML conversion, deadlines, and missing-package handling."""
-from __future__ import annotations
 
 import json
 import subprocess
@@ -9,8 +8,8 @@ import pytest
 pytest.importorskip("httpx")
 pytest.importorskip("openai")
 
-from omni_parse_bench.harness import errors  # noqa: E402
-from omni_parse_bench.harness.providers import markitdown  # noqa: E402
+from omni_parse_bench.harness import errors
+from omni_parse_bench.harness.providers import markitdown
 
 
 class FakeProcess:

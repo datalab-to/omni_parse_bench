@@ -1,13 +1,12 @@
 """pdf-inspector: its Markdown as html, and its two modes' calls, from recorded answers (no OCR runtime)."""
-from __future__ import annotations
 
 import pytest
 
 pytest.importorskip("httpx")
 pytest.importorskip("pypdfium2")
 
-from omni_parse_bench.harness import contract  # noqa: E402
-from omni_parse_bench.harness.providers import pdf_inspector as pi  # noqa: E402
+from omni_parse_bench.harness import contract
+from omni_parse_bench.harness.providers import pdf_inspector as pi
 
 PIPE = "# Title\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\ntext"
 
@@ -51,9 +50,15 @@ def _fake(monkeypatch, tmp_path, ocr, calls):
     def run(script, args, deadline, stage):
         function = "process_pdf" if args[1] == "off" else "process_pdf_with_ocr"
         calls.append((function, args))
-        raw = ({"markdown": "hi", "pdf_type": "text_based", "confidence": 1.0} if ocr == "off" else
-               {"markdown": "ocr text", "routed_to_ocr": [1],
-                "pages": [{"page": 1, "source": "ocr", "confidence": 0.9}]})
+        raw = (
+            {"markdown": "hi", "pdf_type": "text_based", "confidence": 1.0}
+            if ocr == "off"
+            else {
+                "markdown": "ocr text",
+                "routed_to_ocr": [1],
+                "pages": [{"page": 1, "source": "ocr", "confidence": 0.9}],
+            }
+        )
         return pi.subprocess.CompletedProcess([], 0, json.dumps(raw), "")
 
     monkeypatch.setattr(pi, "run_python", run)
@@ -89,11 +94,15 @@ def test_image_pdf_embedding_preserves_exact_pixels_and_alpha(mode, tmp_path):
     if mode == "L":
         pixels = [(x * 7 + y * 3) % 256 for y in range(height) for x in range(width)]
     elif mode == "RGB":
-        pixels = [((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256)
-                  for y in range(height) for x in range(width)]
+        pixels = [
+            ((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256) for y in range(height) for x in range(width)
+        ]
     else:
-        pixels = [((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256,
-                   (x * 13 + y * 17) % 256) for y in range(height) for x in range(width)]
+        pixels = [
+            ((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256, (x * 13 + y * 17) % 256)
+            for y in range(height)
+            for x in range(width)
+        ]
     image.putdata(pixels)
     source = tmp_path / f"{mode}.png"
     dest = tmp_path / "page.pdf"
@@ -110,8 +119,9 @@ def test_image_pdf_embedding_preserves_exact_pixels_and_alpha(mode, tmp_path):
         if mode == "RGBA":
             alpha = xobject.SMask.read_bytes()
             assert len(alpha) == width * height
-            decoded = bytes(channel for i in range(width * height)
-                            for channel in (*color[i * 3:(i + 1) * 3], alpha[i]))
+            decoded = bytes(
+                channel for i in range(width * height) for channel in (*color[i * 3 : (i + 1) * 3], alpha[i])
+            )
         else:
             decoded = color
         assert decoded == image.tobytes()
@@ -133,18 +143,22 @@ def test_production_subprocess_passes_lossless_image_pdf_to_vendor(ocr, mode, tm
     if mode == "L":
         pixels = [(x * 7 + y * 3) % 256 for y in range(height) for x in range(width)]
     elif mode == "RGB":
-        pixels = [((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256)
-                  for y in range(height) for x in range(width)]
+        pixels = [
+            ((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256) for y in range(height) for x in range(width)
+        ]
     else:
-        pixels = [((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256,
-                   (x * 13 + y * 17) % 256) for y in range(height) for x in range(width)]
+        pixels = [
+            ((x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256, (x * 13 + y * 17) % 256)
+            for y in range(height)
+            for x in range(width)
+        ]
     image.putdata(pixels)
     source = tmp_path / f"{mode}.png"
     image.save(source)
 
     # The child imports this fake vendor module, which inspects the exact temporary PDF it receives.
     fake_vendor = tmp_path / "pdf_inspector.py"
-    fake_vendor.write_text('''
+    fake_vendor.write_text("""
 import base64, json, pikepdf
 from types import SimpleNamespace
 def process_pdf(path):
@@ -163,7 +177,7 @@ def process_pdf(path):
                            pages_routed_to_ocr=[], pages=[])
 def process_pdf_with_ocr(path, mode):
     return process_pdf(path)
-''')
+""")
     inherited = os.environ.get("PYTHONPATH", "")
     monkeypatch.setenv("PYTHONPATH", str(tmp_path) + (os.pathsep + inherited if inherited else ""))
     monkeypatch.setattr(pi, "version", lambda _: pi.PACKAGE.split("==")[1])
@@ -176,8 +190,9 @@ def process_pdf_with_ocr(path, mode):
     alpha = base64.b64decode(embedded["alpha"])
     channels = 1 if mode == "L" else 3
     if mode == "RGBA":
-        decoded = bytes(channel for i in range(width * height)
-                        for channel in (*color[i * 3:(i + 1) * 3], alpha[i]))
+        decoded = bytes(
+            channel for i in range(width * height) for channel in (*color[i * 3 : (i + 1) * 3], alpha[i])
+        )
     else:
         decoded = color
     assert embedded["width"] == width and embedded["height"] == height
@@ -239,7 +254,8 @@ def test_missing_package_has_install_hint_without_package_installed(monkeypatch)
 def test_missing_ocr_runtime_has_actionable_library_hint(monkeypatch, tmp_path):
     monkeypatch.setattr(pi, "version", lambda _: pi.PACKAGE.split("==")[1])
     monkeypatch.setattr(
-        pi, "run_python",
+        pi,
+        "run_python",
         lambda *a: pi.subprocess.CompletedProcess([], 1, "", "OSError: libonnxruntime not found"),
     )
     pdf = tmp_path / "p.pdf"

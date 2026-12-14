@@ -16,7 +16,10 @@ BREAKS = [
 
 def found(gold, page, k=0, cell=False):
     return chain.match(
-        chain.tokens_of_gold(gold, in_cell=cell), chain.tokens_of_output(page, in_cell=cell), "Words", k,
+        chain.tokens_of_gold(gold, in_cell=cell),
+        chain.tokens_of_output(page, in_cell=cell),
+        "Words",
+        k,
     )
 
 
@@ -51,7 +54,8 @@ def test_a_gold_with_no_blank_costs_the_blank(shape, cell):
 
 @pytest.mark.parametrize("cell", [False, True])
 @pytest.mark.parametrize(
-    "page", ["<p>−<br>0.688</p>", "<p>+<br>0.687</p>", "<p>0.687</p>", "<p>−</p><p>0.68</p>"],
+    "page",
+    ["<p>−<br>0.688</p>", "<p>+<br>0.687</p>", "<p>0.687</p>", "<p>−</p><p>0.68</p>"],
 )
 def test_another_number_or_sign_fails(page, cell):
     assert not found("− 0.687", page, cell=cell)

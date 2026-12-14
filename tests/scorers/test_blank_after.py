@@ -1,7 +1,6 @@
-# ruff: noqa: E501
-"""`present` with `{"blank_after": true}`: what a gold file may say, and the verdicts it gives on blank fields,
+"""`present` with `{"blank_after": true}`: what a gold file may say, and the verdicts it gives on
+blank fields,
 invented values, tables of three layouts, and the places the label can hide (docs/scoring/present-text.md)."""
-from __future__ import annotations
 
 import pytest
 
@@ -28,9 +27,22 @@ def args(label: str = DOB, printed: str | None = MASK, stops: list[str] | None =
 
 
 def gold_of(a: dict, settings: dict | None = None, test_type: str = "present") -> tuple[gold.Test, ...]:
-    return gold.parse("p", {"tests": [{"id": "a", "test_type": test_type, "output_type": "html",
-                                       "derivation": "authored", "tags": ["form"], "args": a,
-                                       "settings": SETTING if settings is None else settings}]})
+    return gold.parse(
+        "p",
+        {
+            "tests": [
+                {
+                    "id": "a",
+                    "test_type": test_type,
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": ["form"],
+                    "args": a,
+                    "settings": SETTING if settings is None else settings,
+                }
+            ]
+        },
+    )
 
 
 def verdict(html: str, **kw) -> tuple[bool, str]:
@@ -50,7 +62,7 @@ def rows(*rs: str) -> str:
 
 
 def test_a_blank_after_test_loads_with_its_roles():
-    t, = gold_of(args())
+    (t,) = gold_of(args())
     p = t.params
     assert p.blank_after and p.content == text_claims.Text(DOB, 0) and p.printed == text_claims.Text(MASK, 0)
     assert p.stops == (text_claims.Text("Name:", 0), text_claims.Text("Place of birth:", 0))
@@ -72,8 +84,16 @@ def test_the_roles_need_the_setting(role):
         gold_of({"content": text(DOB), **{k: v for k, v in args().items() if k == role}}, {})
 
 
-@pytest.mark.parametrize("settings", [{"blank_after": False}, {"blank_after": 1}, {"blank_after": "true"},
-                                      {"blank_after": True, "x": 1}, {"other": True}])
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {"blank_after": False},
+        {"blank_after": 1},
+        {"blank_after": "true"},
+        {"blank_after": True, "x": 1},
+        {"other": True},
+    ],
+)
 def test_the_setting_is_exactly_true(settings):
     with pytest.raises(ValueError, match="settings"):
         gold_of(args(), settings)
@@ -85,23 +105,36 @@ def test_the_setting_is_refused_on_other_test_types(test_type):
         gold_of({"content": text(DOB)}, SETTING, test_type)
 
 
-@pytest.mark.parametrize("bad", [
-    {"content": {"number": "5"}}, {"content": {"latex": "x"}},
-    {"content": {"text": DOB, "max_diffs": 1}}, {"content": {"text": DOB, "max_diffs": 0, "exact_case": True}},
-    {"content": {"text": DOB, "max_diffs": 0, "exact_case": False}},
-    {"content": {"text": DOB, "max_diffs": 0, "place": [[0, 0, 1, 1]]}},
-])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"content": {"number": "5"}},
+        {"content": {"latex": "x"}},
+        {"content": {"text": DOB, "max_diffs": 1}},
+        {"content": {"text": DOB, "max_diffs": 0, "exact_case": True}},
+        {"content": {"text": DOB, "max_diffs": 0, "exact_case": False}},
+        {"content": {"text": DOB, "max_diffs": 0, "place": [[0, 0, 1, 1]]}},
+    ],
+)
 def test_the_label_is_exact_text(bad):
     with pytest.raises(ValueError):
         gold_of(bad)
 
 
-@pytest.mark.parametrize("role, bad", [
-    ("printed", {"number": "5"}), ("printed", {"text": MASK, "max_diffs": 1}),
-    ("printed", {"text": "x", "max_diffs": 0, "exact_case": False}),
-    ("stops", [{"text": "Name:", "max_diffs": 2}]), ("stops", [{"number": "5"}]), ("stops", "Name:"),
-    ("printed", [text(MASK)]), ("stops", [text(DOB)]), ("stops", [text("Name:"), text("name:")]),
-])
+@pytest.mark.parametrize(
+    "role, bad",
+    [
+        ("printed", {"number": "5"}),
+        ("printed", {"text": MASK, "max_diffs": 1}),
+        ("printed", {"text": "x", "max_diffs": 0, "exact_case": False}),
+        ("stops", [{"text": "Name:", "max_diffs": 2}]),
+        ("stops", [{"number": "5"}]),
+        ("stops", "Name:"),
+        ("printed", [text(MASK)]),
+        ("stops", [text(DOB)]),
+        ("stops", [text("Name:"), text("name:")]),
+    ],
+)
 def test_the_other_roles_are_exact_text_too(role, bad):
     with pytest.raises(ValueError):
         gold_of({"content": text(DOB), role: bad})
@@ -109,7 +142,10 @@ def test_the_other_roles_are_exact_text_too(role, bad):
 
 def test_a_label_that_folds_to_nothing_is_refused():
     with pytest.raises(ValueError):
-        gold_of({"content": text("___")})
+        gold_of({"content": text("....")})
+    # 3 dots (ellipsis) and 3 underscores (fill line) are content under P16, so they load
+    assert gold_of({"content": text("...")})[0].test_type == "present"
+    assert gold_of({"content": text("___")})[0].test_type == "present"
 
 
 def test_arg_kinds_counts_text_once():
@@ -144,7 +180,9 @@ BLANKS = {
     "an empty checkbox (a box glyph)": "<p>Date of birth: <input type=checkbox></p>",
     "a lone dash": "<p>Date of birth: -</p><p>Place of birth: Paris</p>",
     "an empty list item": "<p>Date of birth: </p><ul><li></li></ul>",
-    "a table after it, whose first cell is a stop": "<p>Date of birth:</p><table><tr><td>Name:</td><td>Ann</td></tr></table>",
+    "a table after it, whose first cell is a stop": "<p>Date of birth:</p><table><tr><td>"
+    "Name:</td><td>Ann</td>"
+    "</tr></table>",
 }
 FILLED = {
     "a date": "<p>Date of birth: 01/02/1990</p><p>Place of birth: Paris</p>",
@@ -175,7 +213,8 @@ def test_a_blank_field_passes(name):
 
 def test_a_glued_page_costs_one_edit_per_deleted_gold_blank():
     # SP: a deleted gold space between letters is charged, so the two blanks
-    # of 'Date of birth:' glued to 'Dateofbirth:' cost 2 and the field fails at budget 0 (the rule's own wording:
+    # of 'Date of birth:' glued to 'Dateofbirth:' cost 2 and the field fails at budget 0 (the rule's
+    # own wording:
     # "deleting two gold blanks under SP costs 2. This is the law")
     glued = "<p>Dateofbirth:____Placeofbirth:Paris</p>"
     assert not passes(glued), verdict(glued)
@@ -198,7 +237,7 @@ def test_a_missing_label_fails_with_the_plain_reason():
 
 def test_the_label_inside_a_longer_word_fails():
     ok, why = verdict("<p>Surnames: Ann</p>", label="Name", printed=None, stops=[])
-    assert not ok and "word_edges" in why     # the reason names the rule that would have found it (bucket A)
+    assert not ok and "word_edges" in why  # the reason names the rule that would have found it (bucket A)
 
 
 def test_the_label_split_over_two_cells_fails():
@@ -228,7 +267,9 @@ def test_the_printed_mask_is_allowed_once_and_only_when_named():
 def test_a_copy_inside_a_longer_stop_is_that_stop():
     page = "<p>Last Name: ____</p><p>Name: ____</p>"
     assert passes(page, label="Name:", printed=None, stops=["Last Name:"])
-    assert not passes("<p>Last Name: Roe</p><p>Name: Ann</p>", label="Name:", printed=None, stops=["Last Name:"])
+    assert not passes(
+        "<p>Last Name: Roe</p><p>Name: Ann</p>", label="Name:", printed=None, stops=["Last Name:"]
+    )
 
 
 def test_a_repeated_label_passes_only_when_every_copy_is_blank():
@@ -257,26 +298,53 @@ def test_markdown_and_html_agree():
 
 TABLES = {
     # name: (blank page, filled page)
-    "two columns": (rows(f"<td>{DOB}</td><td></td>", "<td>Place of birth:</td><td>Paris</td>"),
-                    rows(f"<td>{DOB}</td><td>01/02/1990</td>", "<td>Place of birth:</td><td>Paris</td>")),
-    "two columns, the mask": (rows(f"<td>{DOB}</td><td>{MASK}</td>"), rows(f"<td>{DOB}</td><td>{MASK} 12</td>")),
-    "two columns, leaders": (rows(f"<td>{DOB}</td><td>......</td>"), rows(f"<td>{DOB}</td><td>......  x</td>")),
+    "two columns": (
+        rows(f"<td>{DOB}</td><td></td>", "<td>Place of birth:</td><td>Paris</td>"),
+        rows(f"<td>{DOB}</td><td>01/02/1990</td>", "<td>Place of birth:</td><td>Paris</td>"),
+    ),
+    "two columns, the mask": (
+        rows(f"<td>{DOB}</td><td>{MASK}</td>"),
+        rows(f"<td>{DOB}</td><td>{MASK} 12</td>"),
+    ),
+    "two columns, leaders": (
+        rows(f"<td>{DOB}</td><td>......</td>"),
+        rows(f"<td>{DOB}</td><td>......  x</td>"),
+    ),
     "the rest of the cell": (rows(f"<td>{DOB} ____</td><td></td>"), rows(f"<td>{DOB} 5</td><td></td>")),
-    "header row": (rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td></td><td>Paris</td>"),
-                   rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>01/02/1990</td><td>Paris</td>")),
-    "header row, th": (rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td></td><td>Paris</td>"),
-                       rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td>1990</td><td>Paris</td>")),
-    "header row, a third field": (rows(f"<td>{DOB}</td><td>Name:</td><td>Place of birth:</td>", "<td> </td><td>Ann</td><td>Paris</td>"),
-                                  rows(f"<td>{DOB}</td><td>Name:</td><td>Place of birth:</td>", "<td>1990</td><td>Ann</td><td>Paris</td>")),
-    "read across": (rows(f"<td>{DOB}</td><td></td><td>Name:</td><td>Ann</td>"),
-                    rows(f"<td>{DOB}</td><td>1990</td><td>Name:</td><td>Ann</td>")),
-    "the value shifted in": (rows(f"<td>{DOB}</td><td></td>", "<td>Place of birth:</td><td>Paris</td>"),
-                             rows(f"<td>{DOB}</td><td>Paris</td>", "<td>Place of birth:</td><td></td>")),
-    "a merged label": (f"<table><tr><td rowspan=2>{DOB}</td><td></td></tr><tr><td></td></tr></table>",
-                       f"<table><tr><td rowspan=2>{DOB}</td><td></td></tr><tr><td>1990</td></tr></table>"),
-    "a merged value": (rows(f"<td>{DOB}</td><td colspan=2></td>"), rows(f"<td>{DOB}</td><td colspan=2>1990</td>")),
-    "a short row": (rows(f"<td>{DOB}</td>", "<td>Place of birth:</td><td>Paris</td>"),
-                    rows(f"<td>{DOB}</td><td>1990</td>", "<td>Place of birth:</td><td>Paris</td>")),
+    "header row": (
+        rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td></td><td>Paris</td>"),
+        rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>01/02/1990</td><td>Paris</td>"),
+    ),
+    "header row, th": (
+        rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td></td><td>Paris</td>"),
+        rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td>1990</td><td>Paris</td>"),
+    ),
+    "header row, a third field": (
+        rows(f"<td>{DOB}</td><td>Name:</td><td>Place of birth:</td>", "<td> </td><td>Ann</td><td>Paris</td>"),
+        rows(
+            f"<td>{DOB}</td><td>Name:</td><td>Place of birth:</td>", "<td>1990</td><td>Ann</td><td>Paris</td>"
+        ),
+    ),
+    "read across": (
+        rows(f"<td>{DOB}</td><td></td><td>Name:</td><td>Ann</td>"),
+        rows(f"<td>{DOB}</td><td>1990</td><td>Name:</td><td>Ann</td>"),
+    ),
+    "the value shifted in": (
+        rows(f"<td>{DOB}</td><td></td>", "<td>Place of birth:</td><td>Paris</td>"),
+        rows(f"<td>{DOB}</td><td>Paris</td>", "<td>Place of birth:</td><td></td>"),
+    ),
+    "a merged label": (
+        f"<table><tr><td rowspan=2>{DOB}</td><td></td></tr><tr><td></td></tr></table>",
+        f"<table><tr><td rowspan=2>{DOB}</td><td></td></tr><tr><td>1990</td></tr></table>",
+    ),
+    "a merged value": (
+        rows(f"<td>{DOB}</td><td colspan=2></td>"),
+        rows(f"<td>{DOB}</td><td colspan=2>1990</td>"),
+    ),
+    "a short row": (
+        rows(f"<td>{DOB}</td>", "<td>Place of birth:</td><td>Paris</td>"),
+        rows(f"<td>{DOB}</td><td>1990</td>", "<td>Place of birth:</td><td>Paris</td>"),
+    ),
     "an image": (rows(f"<td>{DOB}</td><td></td>"), rows(f"<td>{DOB}</td><td><img src='a.png'></td>")),
 }
 
@@ -305,7 +373,7 @@ def test_a_cell_that_begins_with_a_label_is_another_field_not_a_value():
     assert passes(rows(f"<td>{DOB}</td><td>Name:</td>", "<td></td><td></td>"))
     assert passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>"))
     assert passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>", "<td></td><td></td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Ann Name:</td>"))    # a label inside the text, not at its start
+    assert not passes(rows(f"<td>{DOB}</td><td>Ann Name:</td>"))  # a label inside the text, not at its start
     # below: the same
     assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name:</td><td></td>"))
     assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name: Ann</td><td></td>"))
@@ -316,16 +384,27 @@ def test_a_field_number_before_a_label_is_no_value_and_does_not_hide_the_label()
     stops = ["9F. Home telephone no.", "9G. Mobile telephone no."]
     below = rows("<td>9B. City</td><td></td>", "<td>9G. Mobile telephone no. (708) 330</td><td></td>")
     assert passes(below, label="City", printed=None, stops=stops)
-    assert passes(rows("<td>9B. City</td><td></td>", "<td>9G. Mobile telephone no. (708) 330</td><td></td>"),
-                  label="9B. City", printed=None, stops=stops)
+    assert passes(
+        rows("<td>9B. City</td><td></td>", "<td>9G. Mobile telephone no. (708) 330</td><td></td>"),
+        label="9B. City",
+        printed=None,
+        stops=stops,
+    )
     assert not passes(rows("<td>9B. City</td><td>Chicago</td>"), label="City", printed=None, stops=stops)
-    assert passes(rows("<td>NAME (print)</td><td>SIGNATURE Barnaby Thorne</td>", "<td>INSPECTOR ID NO. QE 53</td><td></td>"),
-                  label="NAME (print)", printed=None, stops=["SIGNATURE", "INSPECTOR ID NO."])
+    assert passes(
+        rows(
+            "<td>NAME (print)</td><td>SIGNATURE Barnaby Thorne</td>",
+            "<td>INSPECTOR ID NO. QE 53</td><td></td>",
+        ),
+        label="NAME (print)",
+        printed=None,
+        stops=["SIGNATURE", "INSPECTOR ID NO."],
+    )
 
 
 def test_a_one_column_table_has_no_value_column():
     assert passes(rows(f"<td>{DOB}</td>", "<td>Name: Ann</td>"))
-    assert passes(rows(f"<td>{DOB}</td>", "<td>1990</td>"))    # a blind spot: the next row is not read
+    assert passes(rows(f"<td>{DOB}</td>", "<td>1990</td>"))  # a blind spot: the next row is not read
     assert not passes(rows(f"<td>{DOB} 1990</td>", "<td>Name: Ann</td>"))
 
 
@@ -355,12 +434,17 @@ def test_a_label_in_both_a_cell_and_a_paragraph_passes_only_when_both_are_blank(
 
 def test_the_why_names_the_value_and_where():
     assert verdict("<p>Date of birth: 01/02/1990</p><p>Name: Ann</p>")[1] == (
-        "'Date of birth:' is followed by '01/02/1990' before the next field")
-    assert verdict("<p>Date of birth: 5</p>")[1] == "'Date of birth:' is followed by '5' to the end of the page"
+        "'Date of birth:' is followed by '01/02/1990' before the next field"
+    )
+    assert (
+        verdict("<p>Date of birth: 5</p>")[1] == "'Date of birth:' is followed by '5' to the end of the page"
+    )
     assert verdict(rows(f"<td>{DOB}</td><td>1990</td>"))[1] == (
-        "'Date of birth:' cell's value cell (right) holds '1990'")
+        "'Date of birth:' cell's value cell (right) holds '1990'"
+    )
     assert verdict(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>1990</td><td></td>"))[1] == (
-        "'Date of birth:' cell's value cell (below) holds '1990'")
+        "'Date of birth:' cell's value cell (below) holds '1990'"
+    )
     assert verdict(rows(f"<td>{DOB} 5</td><td></td>"))[1] == "'Date of birth:' is followed by '5' in its cell"
 
 
@@ -373,15 +457,21 @@ def test_a_table_with_cells_outside_a_row_is_parsed_with_an_implied_row():
     assert not passes(f"<table><td>{DOB}</td><td>1990</td></table>")
 
 
-@pytest.mark.parametrize("valid", ["", "<table><tr><td>Name:</td><td>Ann</td></tr></table>", "<p>Name: Ann</p>"])
+@pytest.mark.parametrize(
+    "valid", ["", "<table><tr><td>Name:</td><td>Ann</td></tr></table>", "<p>Name: Ann</p>"]
+)
 @pytest.mark.parametrize("before", [False, True])
 def test_an_unparseable_table_is_read_as_text_whatever_else_is_on_the_page(valid, before):
     def page(inner: str) -> str:
         odd = f"<table><td>{inner}</td><td></td></table>"
         return valid + odd if before else odd + valid
+
     assert passes(page(DOB))
-    assert not passes(f"<table><td>{DOB}</td><td>1990</td></table>" if not before else
-                      "<table><tr><td>other</td></tr></table><table><td>" + DOB + "</td><td>1990</td></table>")
+    assert not passes(
+        f"<table><td>{DOB}</td><td>1990</td></table>"
+        if not before
+        else "<table><tr><td>other</td></tr></table><table><td>" + DOB + "</td><td>1990</td></table>"
+    )
 
 
 # ------------------------------------------------------------------------- every copy, and the region's edges
@@ -389,12 +479,14 @@ def test_an_unparseable_table_is_read_as_text_whatever_else_is_on_the_page(valid
 
 def test_a_value_before_the_label_fails_unless_another_field_comes_first():
     assert not passes(f"<p>12/03/1985 {DOB} {MASK}</p>")
-    assert passes(f"<p>Name: Ann Lee {DOB} {MASK}</p>")    # that value is Name:'s
+    assert passes(f"<p>Name: Ann Lee {DOB} {MASK}</p>")  # that value is Name:'s
     assert passes(f"<p>____ {DOB} {MASK}</p>")
     assert verdict(f"<p>12/03/1985 {DOB}</p>")[1] == "'Date of birth:' has '12/03/1985' before it"
     assert not passes(rows(f"<td>12/03/1985 {DOB}</td><td></td>"))
-    assert passes(rows(f"<td>12/03/1985</td><td>{DOB}</td><td></td>"))    # the cell to the left is never its value
-    assert passes(rows("<td>Name:</td><td>Ann</td><td>" + DOB + "</td><td></td>"))    # Name:'s value
+    assert passes(
+        rows(f"<td>12/03/1985</td><td>{DOB}</td><td></td>")
+    )  # the cell to the left is never its value
+    assert passes(rows("<td>Name:</td><td>Ann</td><td>" + DOB + "</td><td></td>"))  # Name:'s value
 
 
 def test_every_cell_to_the_right_is_read_up_to_another_label():
@@ -405,7 +497,9 @@ def test_every_cell_to_the_right_is_read_up_to_another_label():
 
 def test_the_cells_below_are_read_down_to_another_label_when_the_right_is_blank():
     assert not passes(rows(f"<td>{DOB}</td><td></td>", "<td>1990</td><td></td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td></td><td>Paris</td>", "<td>1990</td><td></td>"))
+    assert not passes(
+        rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td></td><td>Paris</td>", "<td>1990</td><td></td>")
+    )
     assert passes(rows(f"<td>{DOB}</td><td></td>", "<td></td><td></td>", "<td>Name:</td><td>Ann</td>"))
     assert passes(rows(f"<td>{DOB}</td><td></td>", "<td>Name:</td><td>Ann</td>"))
 
@@ -416,7 +510,9 @@ def test_the_text_after_a_table_that_ends_with_the_label_is_the_fields_region():
     assert not passes(table + "<p>1990</p>")
     assert passes(table + "<p>Place of birth: Paris</p>")
     assert passes(table)
-    assert passes(rows(f"<td>{DOB}</td><td></td>", "<td>Name:</td><td>Ann</td>") + "<p>footer</p>")    # a label below: not the end
+    assert passes(
+        rows(f"<td>{DOB}</td><td></td>", "<td>Name:</td><td>Ann</td>") + "<p>footer</p>"
+    )  # a label below: not the end
     assert "after its table" in verdict(table + "<p>1990</p>")[1]
 
 
@@ -449,14 +545,14 @@ def test_the_value_may_be_in_the_blank_right_cells_column_below():
 def test_a_one_column_table_does_not_read_below_but_its_tail_is_the_region():
     assert not passes(rows(f"<td>{DOB}</td>") + "<p>1990</p>")
     assert passes(rows(f"<td>{DOB}</td>") + "<p>Place of birth: Paris</p>")
-    assert passes(rows(f"<td>{DOB}</td>", "<td>Name:</td>") + "<p>1990</p>")    # a label below: not the end
+    assert passes(rows(f"<td>{DOB}</td>", "<td>Name:</td>") + "<p>1990</p>")  # a label below: not the end
 
 
 def test_a_literal_slash_pair_is_not_the_markdown_mask():
-    assert passes(f"<p>{DOB} //</p>")    # punctuation alone is no value
+    assert passes(f"<p>{DOB} //</p>")  # punctuation alone is no value
     assert passes(f"<p>{DOB} {MASK}</p>")
     assert passes(markdown.to_html(f"{DOB} {MASK}"))
-    assert not passes(markdown.to_html(f"{DOB} {MASK}") .replace("</p>", " //12</p>"))
+    assert not passes(markdown.to_html(f"{DOB} {MASK}").replace("</p>", " //12</p>"))
 
 
 def test_the_markdown_mask_is_the_mask_only_where_the_converter_wrote_it():
@@ -480,17 +576,31 @@ def test_a_value_before_a_starred_stop_still_fails():
     assert not passes(html, label="Complément d'adresse :", printed=None, stops=["Code postal* :"])
 
 
-CELL = "<table><tr><td><p>Vu les pièces ☐</p><p>{}</p><p>Usage (veuillez cocher) : Oui ☐ Non ☐</p></td></tr></table>"
+CELL = (
+    "<table><tr><td><p>Vu les pièces ☐</p><p>{}</p><p>Usage (veuillez cocher) : Oui ☐ "
+    "Non ☐</p></td></tr></table>"
+)
 
 
 def test_a_label_paragraph_in_a_cell_has_nothing_before_it_on_its_line():
     assert passes(CELL.format("Motif :"), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
-    assert not passes(CELL.format("Motif : travaux"), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+    assert not passes(
+        CELL.format("Motif : travaux"), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"]
+    )
 
 
 def test_a_br_line_of_a_cell_is_a_line_of_its_own():
+    """The `<br>` line holds the label and the stop's value stays on its own line; the text on the
+    line above never
+    counts, as in a paragraph (`blank-value-line-above`): the verdict is the paragraph's."""
     html = "<table><tr><td>Vu<br>Motif :<br>Usage (veuillez cocher) : Oui</td></tr></table>"
     assert passes(html, label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
+    assert passes(
+        html.replace("Vu<br>", ""), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"]
+    )
+    assert not passes(
+        html.replace("Vu<br>", "Vu "), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"]
+    )
 
 
 def test_text_before_the_label_on_its_own_line_still_fails():
@@ -507,17 +617,24 @@ def test_repeated_blank_fields_share_stop_searches_on_the_page(monkeypatch):
 
     def counted(gold, out, *args, **kwargs):
         nonlocal calls
-        if ''.join(t.text for t in gold) == 'Next:':
+        if "".join(t.text for t in gold) == "Next:":
             calls += 1
         return original(gold, out, *args, **kwargs)
 
-    monkeypatch.setattr(chain, 'windows', counted)
-    def one(name, label):
-        return {'id': name, 'test_type': 'present', 'output_type': 'html', 'derivation': 'authored',
-                'tags': [], 'args': {'content': text(label), 'stops': [text('Next:')]},
-                'settings': {'blank_after': True}}
+    monkeypatch.setattr(chain, "windows", counted)
 
-    tests = gold.parse('p', {'tests': [one('a', 'First:'), one('b', 'Second:')]})
-    verdicts = score({'html': '<p>First: ___ Next: x</p><p>Second: ___ Next: y</p>'}, tests)
-    assert [v.result for v in verdicts] == ['pass', 'pass']
+    def one(name, label):
+        return {
+            "id": name,
+            "test_type": "present",
+            "output_type": "html",
+            "derivation": "authored",
+            "tags": [],
+            "args": {"content": text(label), "stops": [text("Next:")]},
+            "settings": {"blank_after": True},
+        }
+
+    tests = gold.parse("p", {"tests": [one("a", "First:"), one("b", "Second:")]})
+    verdicts = score({"html": "<p>First: ___ Next: x</p><p>Second: ___ Next: y</p>"}, tests)
+    assert [v.result for v in verdicts] == ["pass", "pass"]
     assert calls == 2  # plain and printed-symbol readings, shared by both tests

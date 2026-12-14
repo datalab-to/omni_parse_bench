@@ -9,6 +9,8 @@ from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
+
+
 def rep(content, page, n):
     return repeat.repeat(repeat.Repeat(content, n), views.html(page))[0]
 

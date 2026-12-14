@@ -1,7 +1,6 @@
 """Characterization of the table grid and reading seams (refactor step 8): each input maps to the exact
 `Table` the code produced before the grid and the readers were moved into their own modules. Nothing here is a
 new rule."""
-from __future__ import annotations
 
 import json
 
@@ -16,10 +15,16 @@ GOLDEN = json.loads((TESTS_DIR / "characterisation" / "tbl_structure_golden.json
 SPECS = {
     "plain": [[("Year", 1, 1, True), ("Total", 1, 1, True)], [("2024", 1, 1, False), ("1,240", 1, 1, False)]],
     "rowspan": [[("a", 2, 1, False), ("b", 1, 1, False)], [("c", 1, 1, False)]],
-    "overlap": [[("h", 1, 3, True)], [("a", 2, 1, False), ("e", 8, 1, False), ("v", 1, 1, False)],
-                [("w", 1, 1, False)], [("p", 2, 2, False), ("x", 1, 1, False)]],
-    "section": [[("S", 1, 1, False), ("", 1, 1, False), ("", 1, 1, False)],
-                [("x", 1, 1, False), ("1", 1, 1, False), ("2", 1, 1, False)]],
+    "overlap": [
+        [("h", 1, 3, True)],
+        [("a", 2, 1, False), ("e", 8, 1, False), ("v", 1, 1, False)],
+        [("w", 1, 1, False)],
+        [("p", 2, 2, False), ("x", 1, 1, False)],
+    ],
+    "section": [
+        [("S", 1, 1, False), ("", 1, 1, False), ("", 1, 1, False)],
+        [("x", 1, 1, False), ("1", 1, 1, False), ("2", 1, 1, False)],
+    ],
     "ragged_fig": [[("a", 1, 2, False, True)], [("b", 1, 1, False), ("c", 1, 1, False), ("d", 1, 1, False)]],
     "empty": [[]],
     "blank": [[("", 1, 1, False)]],
@@ -28,8 +33,8 @@ HTML = {
     "surya": (DATA / "tbl_whatwg_surya_pm10.html").read_text(),
     "education": (DATA / "tbl_whatwg_education.html").read_text(),
     "mixed": "<table><thead><tr><th>A</th><th>B</th></tr></thead><tr><td "
-             "rowspan=0>x<br>y</td><td>1<sup>2</sup></td></tr>"
-             "<tr><td><img src=a></td></tr></table><p>t</p><table><tr><td>z</td></tr></table>",
+    "rowspan=0>x<br>y</td><td>1<sup>2</sup></td></tr>"
+    "<tr><td><img src=a></td></tr></table><p>t</p><table><tr><td>z</td></tr></table>",
 }
 
 
@@ -53,11 +58,17 @@ def _readings() -> dict:
         for i, t in enumerate(tables.parse(h)):
             for c in sorted(t.text):
                 out[f"{name}/all/{i}/{c}"] = repr(
-                    [sorted(tables.heading(t, c, d)) for d in ("up", "down", "left", "right")])
-                out[f"{name}/all/{i}/{c}/ab"] = repr((tables.above(t, c), tables.beside(t, c),
-                                                      tables.section(t, c),
-                                                      tables.section(t, c, lambda s: True),
-                                                      tables.spanning_rows(t, c)))
+                    [sorted(tables.heading(t, c, d)) for d in ("up", "down", "left", "right")]
+                )
+                out[f"{name}/all/{i}/{c}/ab"] = repr(
+                    (
+                        tables.above(t, c),
+                        tables.beside(t, c),
+                        tables.section(t, c),
+                        tables.section(t, c, lambda s: True),
+                        len(t.covers[c][0]) > 1,
+                    )
+                )
     return out
 
 

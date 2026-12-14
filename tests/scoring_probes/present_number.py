@@ -1,5 +1,5 @@
-# ruff: noqa: E501
 """Cases for docs/scoring/present-number.md."""
+
 from cases import gold_number, number, table
 
 TABLES = [
@@ -12,26 +12,63 @@ TABLES = [
         gold_number("gold-point-three", "one `.` and three digits: a decimal point too", "1.240", "1.240"),
         gold_number("gold-comma-three", "one `,` and three digits: a thousands mark", "1,240", "1240"),
         gold_number("gold-comma-zero", "the same after `0`: a decimal comma", "0,250", "0.250"),
-        gold_number("gold-comma-short", "one `,` and one or two digits: ambiguous, it may be two numbers", "16,17", "refused"),
-        gold_number("gold-comma-long", "one `,` and four or more digits: a decimal comma", "1,2345", "1.2345"),
-        gold_number("gold-two-seps", "two kinds of separator: the last is the decimal point", "1.240,5", "1240.5"),
+        gold_number(
+            "gold-comma-short",
+            "one `,` and one or two digits: ambiguous, it may be two numbers",
+            "16,17",
+            "refused",
+        ),
+        gold_number(
+            "gold-comma-long", "one `,` and four or more digits: a decimal comma", "1,2345", "1.2345"
+        ),
+        gold_number(
+            "gold-two-seps", "two kinds of separator: the last is the decimal point", "1.240,5", "1240.5"
+        ),
         gold_number("gold-sign-percent", "a sign and a percent", "-4.8%", "-4.8%"),
     ),
     table(
         "number-ignored",
-        number("num-space-width", "I", "a no-break or narrow space for the gold's space", "1 240", "1&nbsp;240"),
+        number(
+            "num-space-width", "I", "a no-break or narrow space for the gold's space", "1 240", "1&nbsp;240"
+        ),
         number("num-percent-space", "I", "a space before `%`", "-4.8%", "-4.8 %"),
-        number("num-exponent", "I", "digits split by a superscript: a raised digit is the plain digit", "42", "<p>4<sup>2</sup></p>"),
+        number(
+            "num-exponent",
+            "I",
+            "digits split by a superscript: a raised digit is the plain digit",
+            "42",
+            "<p>4<sup>2</sup></p>",
+        ),
         number("num-minus", "I", "a minus sign or an en dash for `-`", "-4.8%", "–4.8%"),
         number("num-parens", "I", "parentheses around it", "4.8", "(4.8)"),
         number("num-stop", "I", "a full stop after it", "5", "5."),
         number("num-latex", "I", "spaced digits in math", "42", "$$4 2$$"),
         number("num-sup", "I", "a footnote marker after it", "42", "<p>42<sup>1</sup></p>"),
-        number("num-sup-letter", "I", "a raised letter after a decimal number is a footnote mark, as a raised digit is", "0.003", "<p><b>0.003</b><sup>e</sup></p>"),
-        number("num-cjk-glued", "I", "a Han character glued after it bounds it as a space would", "1.115", "<p>市场1.115亿美元</p>"),
-        number("num-slash", "I", "a slash between two numbers bounds both as a space would", "0.23", "<p>0.23/0.14</p>"),
+        number(
+            "num-sup-letter",
+            "I",
+            "a raised letter after a decimal number is a footnote mark, as a raised digit is",
+            "0.003",
+            "<p><b>0.003</b><sup>e</sup></p>",
+        ),
+        number(
+            "num-cjk-glued",
+            "I",
+            "a Han character glued after it bounds it as a space would",
+            "1.115",
+            "<p>市场1.115亿美元</p>",
+        ),
+        number(
+            "num-slash",
+            "I",
+            "a slash between two numbers bounds both as a space would",
+            "0.23",
+            "<p>0.23/0.14</p>",
+        ),
         number("num-sup-before", "I", "a footnote marker before it", "-4.8", "<p><sup>1</sup>-4.8</p>"),
-        number("num-stop-decimals", "I", "a full stop or comma, then a word", "12.5", "12.5. Next, 12.5, then"),
+        number(
+            "num-stop-decimals", "I", "a full stop or comma, then a word", "12.5", "12.5. Next, 12.5, then"
+        ),
         number("num-leaders", "I", "leaders before a negative", "-4.8", "Total ....... -4.8"),
     ),
     table(
@@ -41,6 +78,11 @@ TABLES = [
     ),
     table(
         "number-penalized",
+        number(
+            "num-quantity-percent", "P", "a gold with a percent sign, on a page that drops it", "4.8%", "4.8"
+        ),
+        number("num-quantity-sign", "P", "a signed gold on a page that drops the sign", "-4.8", "4.8"),
+        number("num-quantity-glued", "P", "a letter glued to the digits makes one word", "123", "x123y"),
         number("num-digit", "P", "a changed digit", "-4.8%", "-4.9%", why=True),
         number("num-thousands-none", "P", "a thousands separator dropped", "1,240", "1240", why=True),
         number("num-thousands-added", "P", "a thousands separator added", "1240", "1,240"),
@@ -66,21 +108,83 @@ TABLES = [
     table(
         "number-in-quantity",
         number("num-qty-currency", "I", "a currency sign before it (law: number_in_qty)", "677", "$677"),
-        number("num-qty-currency-grouped", "I", "a currency sign before a grouped number (law: number_in_qty)", "8,072", "$8,072"),
-        number("num-qty-currency-decimals", "I", "a currency sign before a number with decimals (law: number_in_qty)", "1,240.00", "$1,240.00"),
-        number("num-qty-currency-space", "I", "a currency sign and a space before it, the gold's comma after the number (law: number_in_qty)", "5.477.500,", "$ 5.477.500,"),
-        number("num-qty-currency-code", "I", "an ISO currency code before it, a word after (law: number_in_qty)", "150", "USD 150 billion"),
+        number(
+            "num-qty-currency-grouped",
+            "I",
+            "a currency sign before a grouped number (law: number_in_qty)",
+            "8,072",
+            "$8,072",
+        ),
+        number(
+            "num-qty-currency-decimals",
+            "I",
+            "a currency sign before a number with decimals (law: number_in_qty)",
+            "1,240.00",
+            "$1,240.00",
+        ),
+        number(
+            "num-qty-currency-space",
+            "I",
+            "a currency sign and a space before it, the gold's comma after the number (law: number_in_qty)",
+            "5.477.500,",
+            "$ 5.477.500,",
+        ),
+        number(
+            "num-qty-currency-code",
+            "I",
+            "an ISO currency code before it, a word after (law: number_in_qty)",
+            "150",
+            "USD 150 billion",
+        ),
         number("num-qty-currency-after", "I", "a currency sign after it (law: number_in_qty)", "12", "12 €"),
-        number("num-qty-grouped-currency-after", "I", "a currency sign after a number grouped by blanks (law: number_in_qty)", "12 345", "12 345 €"),
-        number("num-qty-grouped-code-after", "I", "an ISO code after a number grouped by dots and a comma (law: number_in_qty)", "1.234,5", "1.234,5 USD"),
+        number(
+            "num-qty-grouped-currency-after",
+            "I",
+            "a currency sign after a number grouped by blanks (law: number_in_qty)",
+            "12 345",
+            "12 345 €",
+        ),
+        number(
+            "num-qty-grouped-code-after",
+            "I",
+            "an ISO code after a number grouped by dots and a comma (law: number_in_qty)",
+            "1.234,5",
+            "1.234,5 USD",
+        ),
         number("num-qty-euro", "I", "a currency sign glued before it (law: number_in_qty)", "12", "€12"),
         number("num-qty-percent", "I", "a percent sign after it (law: number_in_qty)", "4.8", "4.8%"),
         number("num-qty-unit", "I", "a unit after it (law: number_in_qty)", "12", "12 kg"),
-        number("num-qty-unit-after-pm", "I", "a number after a plus-minus sign, with a unit (law: number_in_qty)", "0.178", "1.72 ± 0.178 mg/mL"),
-        number("num-qty-cell", "I", "a quantity alone in a table cell (law: number_in_qty)", "12", "<table><tr><td>$12</td></tr></table>"),
-        number("num-qty-comma-lost", "P", "the gold's comma after the number is not on the page (law: number_in_qty)", "5.477.500,", "$ 5.477.500"),
-        number("num-qty-longer-after", "P", "a digit continues it (a number is matched whole)", "677", "6770"),
-        number("num-qty-grouped-currency-longer", "P", "a digit continues the last group before the currency sign (a number is matched whole)", "12 345", "12 3456 €"),
+        number(
+            "num-qty-unit-after-pm",
+            "I",
+            "a number after a plus-minus sign, with a unit (law: number_in_qty)",
+            "0.178",
+            "1.72 ± 0.178 mg/mL",
+        ),
+        number(
+            "num-qty-cell",
+            "I",
+            "a quantity alone in a table cell (law: number_in_qty)",
+            "12",
+            "<table><tr><td>$12</td></tr></table>",
+        ),
+        number(
+            "num-qty-comma-lost",
+            "P",
+            "the gold's comma after the number is not on the page (law: number_in_qty)",
+            "5.477.500,",
+            "$ 5.477.500",
+        ),
+        number(
+            "num-qty-longer-after", "P", "a digit continues it (a number is matched whole)", "677", "6770"
+        ),
+        number(
+            "num-qty-grouped-currency-longer",
+            "P",
+            "a digit continues the last group before the currency sign (a number is matched whole)",
+            "12 345",
+            "12 3456 €",
+        ),
         number("num-qty-longer-before", "P", "a digit before it", "677", "1677"),
         number("num-qty-fraction", "P", "a fraction after it", "677", "677.5"),
         number("num-qty-fraction-before", "P", "the same digits with the point inside", "677", "67.7"),
@@ -89,15 +193,64 @@ TABLES = [
         number("num-qty-group-after", "P", "a thousands group after it", "150", "150,000"),
         number("num-qty-decimal-longer", "P", "another decimal digit", "0.178", "0.1785"),
         number("num-qty-decimal-unit", "P", "another decimal digit, a unit after it", "12", "12.5 kg"),
-        number("num-qty-letters", "P", "letters glued before the quantity make one word (law: word_edges)", "12", "x12kg"),
-        number("num-qty-minus", "P", "a minus sign before it: a negative number is another number (law: qty_atomic)", "12", "-12 kg"),
+        number(
+            "num-qty-letters",
+            "P",
+            "letters glued before the quantity make one word (law: word_edges)",
+            "12",
+            "x12kg",
+        ),
+        number(
+            "num-qty-minus",
+            "P",
+            "a minus sign before it: a negative number is another number (law: qty_atomic)",
+            "12",
+            "-12 kg",
+        ),
         number("num-qty-minus-sign", "P", "a minus sign (U+2212) before it (law: qty_atomic)", "12", "−12"),
         number("num-qty-plus-minus", "P", "a plus-minus sign glued before it (law: qty_atomic)", "12", "±12"),
-        number("num-qty-letter-glued", "P", "a single letter glued after it is not a unit (law: number_in_qty)", "5", "5m"),
-        number("num-qty-letter-glued-year", "P", "a single letter glued after a year (law: number_in_qty)", "2023", "2023b"),
-        number("num-qty-letter-blank", "I", "the same letter after a blank is a unit (law: number_in_qty)", "5", "5 m"),
-        number("num-qty-units-glued", "I", "a unit of several letters glued after it (law: number_in_qty)", "12", "12kg"),
-        number("num-qty-plus", "P", "a plus sign before it: a signed number is another number (law: qty_atomic)", "12", "+$12"),
-        number("num-qty-gold-sign", "P", "a gold with a sign is read whole: its number alone is not enough (law: qty_atomic)", "-4.8", "4.8 kg"),
+        number(
+            "num-qty-letter-glued",
+            "P",
+            "a single letter glued after it is not a unit (law: number_in_qty)",
+            "5",
+            "5m",
+        ),
+        number(
+            "num-qty-letter-glued-year",
+            "P",
+            "a single letter glued after a year (law: number_in_qty)",
+            "2023",
+            "2023b",
+        ),
+        number(
+            "num-qty-letter-blank",
+            "I",
+            "the same letter after a blank is a unit (law: number_in_qty)",
+            "5",
+            "5 m",
+        ),
+        # Expected-flip: A2, reader.md:166
+        number(
+            "num-qty-units-glued",
+            "P",
+            "letters glued after a bare number do not expose it (law: number_in_qty)",
+            "12",
+            "12kg",
+        ),
+        number(
+            "num-qty-plus",
+            "P",
+            "a plus sign before it: a signed number is another number (law: qty_atomic)",
+            "12",
+            "+$12",
+        ),
+        number(
+            "num-qty-gold-sign",
+            "P",
+            "a gold with a sign is read whole: its number alone is not enough (law: qty_atomic)",
+            "-4.8",
+            "4.8 kg",
+        ),
     ),
 ]

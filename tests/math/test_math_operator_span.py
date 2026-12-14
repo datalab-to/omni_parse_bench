@@ -10,8 +10,17 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 from omni_parse_bench.scorers.unit_tests import text_claims
 
-PM = ["1.46<math>\\pm</math>0.28", "1.46 $\\pm$0.28", "5.48 $ \\pm $1.22", "1.46$\\pm$0.28",
-      "1.46 <math>\\pm</math> 0.28", "1.46$\\pm$ 0.28", "1.46 \\(\\pm\\) 0.28", "1.46±0.28", "1.46 ± 0.28"]
+PM = [
+    "1.46<math>\\pm</math>0.28",
+    "1.46 $\\pm$0.28",
+    "5.48 $ \\pm $1.22",
+    "1.46$\\pm$0.28",
+    "1.46 <math>\\pm</math> 0.28",
+    "1.46$\\pm$ 0.28",
+    "1.46 \\(\\pm\\) 0.28",
+    "1.46±0.28",
+    "1.46 ± 0.28",
+]
 
 
 def found(gold: str, out: str, point: str = "Words", k: int = 0) -> bool:
@@ -34,23 +43,29 @@ def test_the_same_in_a_table_cell_and_as_present_and_order(page):
     assert R.present(text_claims.Present(text_claims.Text("1.46 ± 0.28", 0)), views.html(f"<p>{page}</p>"))[0]
 
 
-@pytest.mark.parametrize("gold, page", [
-    ("PA 7.5 (± 0.22)", "PA 7.5 ($\\pm$ 0.22)"),
-    ("PA 7.5 (±0.22)", "PA 7.5 ($\\pm$0.22)"),
-    ("≥0.30 g/L", "$\\ge0.30$ g/L"),
-    ("≥0.30 g/L", "$\\ge$0.30 g/L"),
-    ("p ≤ 0.05", "p $\\le 0.05$"),
-])
+@pytest.mark.parametrize(
+    "gold, page",
+    [
+        ("PA 7.5 (± 0.22)", "PA 7.5 ($\\pm$ 0.22)"),
+        ("PA 7.5 (±0.22)", "PA 7.5 ($\\pm$0.22)"),
+        ("≥0.30 g/L", "$\\ge0.30$ g/L"),
+        ("≥0.30 g/L", "$\\ge$0.30 g/L"),
+        ("p ≤ 0.05", "p $\\le 0.05$"),
+    ],
+)
 def test_a_sign_or_relation_span_reads_as_written_inline(gold, page):
     assert found(gold, f"<p>{page}</p>")
 
 
-@pytest.mark.parametrize("gold, page", [
-    ("1.46 ± 0.28", "1.46<math>\\pm</math>0.29"),
-    ("1.46 ± 0.28", "1.46<math>\\mp</math>0.28"),
-    ("≥0.30 g/L", "$\\ge0.31$ g/L"),
-    ("≥0.30 g/L", "$\\le0.30$ g/L"),
-])
+@pytest.mark.parametrize(
+    "gold, page",
+    [
+        ("1.46 ± 0.28", "1.46<math>\\pm</math>0.29"),
+        ("1.46 ± 0.28", "1.46<math>\\mp</math>0.28"),
+        ("≥0.30 g/L", "$\\ge0.31$ g/L"),
+        ("≥0.30 g/L", "$\\le0.30$ g/L"),
+    ],
+)
 def test_a_changed_number_or_operator_still_fails(gold, page):
     assert not found(gold, f"<p>{page}</p>")
 
@@ -59,4 +74,4 @@ def test_a_span_with_a_letter_or_an_exponent_stays_a_formula():
     # superseded by the raised-digit rule (raised = plain at Cased/Words): `$10^5$` is `105` there
     assert found("105", "<p>$10^5$</p>")
     assert not found("106", "<p>$10^5$</p>")
-    assert not found("1 2", "<p>$1^2$</p>")
+    assert found("1 2", "<p>$1^2$</p>")  # two boxes are a comb, read joined: `12`

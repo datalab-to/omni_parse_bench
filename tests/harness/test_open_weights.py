@@ -4,7 +4,6 @@ Each fixture in fixtures/open_weights/ is one answer from the October 2026 runs 
 trimmed of fields no adapter reads), with the provider and options of the run. No adapter imports
 its vendor's code (that runs on the model's server, providers/serve/), so every fixture is read here.
 """
-from __future__ import annotations
 
 import json
 from pathlib import Path
@@ -105,8 +104,16 @@ def test_indra_ocr_120_tracks_the_package_defaults_and_model_revision():
     assert request.sent["package"] == indra_ocr.PACKAGE
     assert request.sent["settings"]["math"] is True
     assert set(indra_ocr.LABELS) == {
-        "Text", "Table-Of-Contents", "Section-Header", "Page-Header", "Page-Footer",
-        "List-Group", "Caption", "Footnote", "Table", "Form",
+        "Text",
+        "Table-Of-Contents",
+        "Section-Header",
+        "Page-Header",
+        "Page-Footer",
+        "List-Group",
+        "Caption",
+        "Footnote",
+        "Table",
+        "Form",
     }
 
 
@@ -152,9 +159,13 @@ def test_a_chandra_diagram_is_alt_text_not_page_text_nor_dropped():
     from omni_parse_bench.harness.providers import chandra_ocr
 
     request = chandra_ocr.ChandraOcr().requests(frozenset({"html"}))[0]
-    raw = {"completion": {"choices": [{"message": {"content": "..."}, "finish_reason": "stop"}]},
-           "blocks": [{"label": "Text", "raw": "Intro", "html": "<p>Intro</p>"},
-                      {"label": "Diagram", "raw": "<p>Model Series</p>", "html": "<p>Model Series</p>"}]}
+    raw = {
+        "completion": {"choices": [{"message": {"content": "..."}, "finish_reason": "stop"}]},
+        "blocks": [
+            {"label": "Text", "raw": "Intro", "html": "<p>Intro</p>"},
+            {"label": "Diagram", "raw": "<p>Model Series</p>", "html": "<p>Model Series</p>"},
+        ],
+    }
     outs, _ = chandra_ocr.parse(raw, request)
     assert "Model Series" in views.text(outs["html"])
     assert "Model Series" not in views.text(outs["html"], alt=False)
@@ -163,9 +174,12 @@ def test_a_chandra_diagram_is_alt_text_not_page_text_nor_dropped():
 def test_a_hunyuan_chart_is_alt_text_not_page_text():
     from omni_parse_bench.harness.providers import hunyuan
 
-    said = json.dumps([
-        {"layout_type": "paragraph", "bbox": "(0,0),(9,0),(9,9),(0,9)", "text": "Sales by year"},
-        {"layout_type": "chart", "bbox": "(0,10),(9,10),(9,90),(0,90)", "text": "| 2024 | 12 |"}])
+    said = json.dumps(
+        [
+            {"layout_type": "paragraph", "bbox": "(0,0),(9,0),(9,9),(0,9)", "text": "Sales by year"},
+            {"layout_type": "chart", "bbox": "(0,10),(9,10),(9,90),(0,90)", "text": "| 2024 | 12 |"},
+        ]
+    )
     page = hunyuan.page_text(said)
     assert "Sales by year" in page and "<img alt=" in page
     assert "12" not in views.text(page, alt=False)
@@ -174,10 +188,17 @@ def test_a_hunyuan_chart_is_alt_text_not_page_text():
 def test_a_nemotron_picture_or_chart_is_alt_text_not_page_text():
     from omni_parse_bench.harness.providers import nemotron_parse
 
-    doc = {"blocks": [{"class": "Title", "bbox": [0, 0, 1, 0.1], "content": "Sales"},
-                      {"class": "Picture", "bbox": [0, 0.1, 1, 0.5], "content": "LOGO TEXT"},
-                      {"class": "Chart", "bbox": [0, 0.5, 1, 0.9],
-                       "content": "<table><tr><td>2024</td><td>12</td></tr></table>"}]}
+    doc = {
+        "blocks": [
+            {"class": "Title", "bbox": [0, 0, 1, 0.1], "content": "Sales"},
+            {"class": "Picture", "bbox": [0, 0.1, 1, 0.5], "content": "LOGO TEXT"},
+            {
+                "class": "Chart",
+                "bbox": [0, 0.5, 1, 0.9],
+                "content": "<table><tr><td>2024</td><td>12</td></tr></table>",
+            },
+        ]
+    }
     request = nemotron_parse.requests(frozenset({"html", "blocks"}), nemotron_parse.NemotronParse())[0]
     outs, errs = nemotron_parse.parse({"document": doc}, request)
     assert errs == {} and [b["label"] for b in outs["blocks"]] == ["heading", "figure", "figure"]
@@ -207,11 +228,13 @@ def test_a_nemotron_reply_cut_at_the_token_limit_has_no_document_and_keeps_its_a
     from omni_parse_bench.harness import http
     from omni_parse_bench.harness.providers import nemotron_parse
 
-    answer = {"error": "fullpage generation failed or is incomplete (finish_reason='length')",
-              "stage": "fullpage", "response": {"raw_out": "a a a", "finish_reason": "length"},
-              "responses": [{"finish_reason": "length",
-                             "usage": {"prompt_tokens": 9, "completion_tokens": 8744}}],
-              "served": {"weights": "nvidia/Nemotron-3.5-Parse", "revision": "62cb1e4"}}
+    answer = {
+        "error": "fullpage generation failed or is incomplete (finish_reason='length')",
+        "stage": "fullpage",
+        "response": {"raw_out": "a a a", "finish_reason": "length"},
+        "responses": [{"finish_reason": "length", "usage": {"prompt_tokens": 9, "completion_tokens": 8744}}],
+        "served": {"weights": "nvidia/Nemotron-3.5-Parse", "revision": "62cb1e4"},
+    }
     monkeypatch.setattr(http, "post", lambda *a, **k: answer)
     Image.new("RGB", (64, 64), "white").save(page := tmp_path / "p.png")
     config = nemotron_parse.NemotronParse()
@@ -224,8 +247,9 @@ def test_a_nemotron_reply_cut_at_the_token_limit_has_no_document_and_keeps_its_a
 def test_an_unknown_label_fails_the_blocks_only():
     from omni_parse_bench.harness.providers import unlimited
 
-    reply = ("<|det|>text [0, 0, 500, 100]<|/det|>Kept\n"
-             "<|det|>no_such_label [0, 100, 500, 200]<|/det|>Also kept")
+    reply = (
+        "<|det|>text [0, 0, 500, 100]<|/det|>Kept\n<|det|>no_such_label [0, 100, 500, 200]<|/det|>Also kept"
+    )
     request = unlimited.UnlimitedOcr().requests(frozenset({"html", "blocks"}))[0]
     raw = {"completion": {"choices": [{"message": {"content": reply}, "finish_reason": "stop"}]}}
     outs, errs = unlimited.parse(raw, request)
@@ -238,15 +262,22 @@ def test_unlimited_ocr_2_reads_the_servers_markdown_and_its_block_markers():
     api = harness.system("unlimited-ocr-2")
     request = api.requests(frozenset({"html", "blocks"}))[0]
     assert request.sent["model"] == "baidu/Unlimited-OCR-2" and api.served["weights"] == unlimited_ocr2.MODEL
-    reply = ("<PAGE><BLOCK>title<LEVEL1>[100, 50, 900, 80]<FORK>Heading\n"
-             "<BLOCK>cross_text[100, 100, 500, 900]<FORK>Body $x$<MERGE>\n"
-             "<BLOCK>page_number[861, 959, 880, 970]<FORK>21")
-    raw = {"completion": {"choices": [{"message": {"content": reply}, "finish_reason": "stop"}]},
-           "markdown": "# Heading\n\nBody $x$\n\n21"}
+    reply = (
+        "<PAGE><BLOCK>title<LEVEL1>[100, 50, 900, 80]<FORK>Heading\n"
+        "<BLOCK>cross_text[100, 100, 500, 900]<FORK>Body $x$<MERGE>\n"
+        "<BLOCK>page_number[861, 959, 880, 970]<FORK>21"
+    )
+    raw = {
+        "completion": {"choices": [{"message": {"content": reply}, "finish_reason": "stop"}]},
+        "markdown": "# Heading\n\nBody $x$\n\n21",
+    }
     outs, errs = api.parse(raw, request)
     assert errs == {} and "<h1>" in outs["html"] and "BLOCK" not in outs["html"]
-    assert [(b["label"], b["text"]) for b in outs["blocks"]] == \
-        [("heading", "Heading"), ("text", "Body $x$"), ("page_furniture", "21")], outs["blocks"]
+    assert [(b["label"], b["text"]) for b in outs["blocks"]] == [
+        ("heading", "Heading"),
+        ("text", "Body $x$"),
+        ("page_furniture", "21"),
+    ], outs["blocks"]
     assert outs["blocks"][0]["bbox"] == [0.1, 0.05, 0.9, 0.08]
 
 
@@ -282,8 +313,11 @@ def test_an_open_models_malformed_block_or_unknown_label_fails_the_blocks_only()
         outs, errs = mineru.parse(raw | {"blocks": blocks}, request)
         assert "Kept" in views.text(outs["html"]) and "blocks" in errs and "blocks" not in outs, blocks
     request = dots.Dots().requests(frozenset({"html", "blocks"}))[0]
-    raw = {"markdown": "Kept", "image_size": [100, 100],
-           "cells": [{"category": "Text", "bbox": [0, 0, 50], "text": "Kept"}]}
+    raw = {
+        "markdown": "Kept",
+        "image_size": [100, 100],
+        "cells": [{"category": "Text", "bbox": [0, 0, 50], "text": "Kept"}],
+    }
     outs, errs = dots.parse(raw, request)
     assert "Kept" in views.text(outs["html"]) and "blocks" in errs and "blocks" not in outs
     with pytest.raises(KeyError):
@@ -292,8 +326,13 @@ def test_an_open_models_malformed_block_or_unknown_label_fails_the_blocks_only()
 
 def test_an_api_vendors_malformed_blocks_fail_the_blocks_only():
     request = harness.system("datalab").requests(frozenset({"html", "blocks"}))[0]
-    raw = {"html": "<p>Kept</p>", "chunks": {"page_info": {"0": {"bbox": [0, 0, 10, 10]}},
-                                           "blocks": [{"block_type": "Text", "bbox": [0, 0, 5], "page": 0}]}}
+    raw = {
+        "html": "<p>Kept</p>",
+        "chunks": {
+            "page_info": {"0": {"bbox": [0, 0, 10, 10]}},
+            "blocks": [{"block_type": "Text", "bbox": [0, 0, 5], "page": 0}],
+        },
+    }
     outs, errs = harness.system("datalab").parse(raw, request)
     assert outs["html"] == "<p>Kept</p>" and "blocks" in errs and "blocks" not in outs
 
@@ -303,8 +342,11 @@ def test_an_infinity_reply_cut_at_the_token_limit_keeps_its_complete_elements():
     from omni_parse_bench.harness.providers import infinity
 
     request = infinity.Infinity().requests(frozenset({"html", "blocks"}))[0]
-    raw = {"completion": {"choices": [{"message": {"content": "..."}, "finish_reason": "length"}]},
-           "json": '[{"bbox": [0, 0, 500, 100], "category": "text", "text": "Whole"}]', "markdown": "Whole"}
+    raw = {
+        "completion": {"choices": [{"message": {"content": "..."}, "finish_reason": "length"}]},
+        "json": '[{"bbox": [0, 0, 500, 100], "category": "text", "text": "Whole"}]',
+        "markdown": "Whole",
+    }
     outs, errs = infinity.parse(raw, request)
     assert "Whole" in views.text(outs["html"]) and len(outs["blocks"]) == 1
 
@@ -329,8 +371,11 @@ def test_a_model_without_layout_is_never_asked_for_blocks(tmp_path, monkeypatch)
     monkeypatch.setattr(llm, "image", lambda *a: b"png")
     served = {"weights": "org/model", "revision": "main"}
     monkeypatch.setattr(http, "served", lambda *a: ("org/model@main", served))
-    monkeypatch.setattr(llm, "chat", lambda *a, **k: {"choices": [{"message": {"content": "# Title"},
-                                                                   "finish_reason": "stop"}]})
+    monkeypatch.setattr(
+        llm,
+        "chat",
+        lambda *a, **k: {"choices": [{"message": {"content": "# Title"}, "finish_reason": "stop"}]},
+    )
     record = core.predict(harness.system("nanonets-ocr"), harness.Input(pdf, frozenset({"html", "blocks"})))
     [page] = record["output"]["pages"]
     assert list(page) == ["html"] and "Title" in views.text(page["html"])
@@ -349,24 +394,47 @@ def test_an_llm_run_is_named_after_its_model():
 
 def _adapter(mod):
     """The adapter class a provider module defines."""
-    return next(v for v in vars(mod).values()
-                if isinstance(v, type) and issubclass(v, harness.Parser)
-                and v.__module__ == mod.__name__)
+    return next(
+        v
+        for v in vars(mod).values()
+        if isinstance(v, type) and issubclass(v, harness.Parser) and v.__module__ == mod.__name__
+    )
 
 
 def _changed(config):
     """`config` with every number among its settings changed."""
     import dataclasses
 
-    new = {f.name: getattr(config, f.name) * 2 + (0.5 if f.type == "float" else 1)
-           for f in dataclasses.fields(config) if f.type in ("int", "float")}
+    new = {
+        f.name: getattr(config, f.name) * 2 + (0.5 if f.type in (float, "float") else 1)
+        for f in dataclasses.fields(config)
+        if f.type in (int, float, "int", "float")
+    }
     return dataclasses.replace(config, **new)
 
 
-@pytest.mark.parametrize("name", ["chandra_ocr", "deepseek_ocr", "dots", "granite_docling", "hunyuan",
-                                  "infinity", "lighton", "nemotron_parse", "olmocr", "ovisocr", "ovisocr2",
-                                  "ovisocr3", "paddleocr_vl", "surya_ocr", "surya_ocr25", "unlimited",
-                                  "unlimited_ocr2"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "chandra_ocr",
+        "deepseek_ocr",
+        "dots",
+        "granite_docling",
+        "hunyuan",
+        "infinity",
+        "lighton",
+        "nemotron_parse",
+        "olmocr",
+        "ovisocr",
+        "ovisocr2",
+        "ovisocr3",
+        "paddleocr_vl",
+        "surya_ocr",
+        "surya_ocr25",
+        "unlimited",
+        "unlimited_ocr2",
+    ],
+)
 def test_a_server_gets_every_setting_from_the_config(name, tmp_path, monkeypatch):
     """The server holds no setting of its own: the adapter sends its options, so an option changes it,
     and the request records it, so the run is named for it."""
@@ -404,23 +472,49 @@ def test_nanonets_asks_vllm_with_its_config(tmp_path, monkeypatch):
     call = nanonets.call(page, nanonets.requests(frozenset({"html"}), config)[0], config=config)
     # vLLM serves the weights under <weights>@<revision>: the request names it, and the answer records it
     assert got["model"] == "org/model@main" and call.raw["served"] == served
-    assert (got["temperature"], got["top_p"], got["max_tokens"]) == (config.temperature, config.top_p,
-                                                                      config.max_tokens)
+    assert (got["temperature"], got["top_p"], got["max_tokens"]) == (
+        config.temperature,
+        config.top_p,
+        config.max_tokens,
+    )
     assert got["extra_body"] == {"repetition_penalty": config.repetition_penalty}
 
 
-@pytest.mark.parametrize("provider", ["chandra-ocr", "deepseek-ocr", "dots-mocr", "glm-ocr",
-                                      "granite-docling", "hunyuan-ocr", "infinity-parser2", "lightonocr",
-                                      "mineru", "monkeyocr", "nanonets-ocr", "nemotron-parse", "ocria-1",
-                                      "olmocr", "ovisocr", "ovisocr2", "ovisocr3", "paddleocr-vl",
-                                      "surya-ocr", "surya-ocr-2.5", "unlimited-ocr", "unlimited-ocr-2"])
+@pytest.mark.parametrize(
+    "provider",
+    [
+        "chandra-ocr",
+        "deepseek-ocr",
+        "dots-mocr",
+        "glm-ocr",
+        "granite-docling",
+        "hunyuan-ocr",
+        "infinity-parser2",
+        "lightonocr",
+        "mineru",
+        "monkeyocr",
+        "nanonets-ocr",
+        "nemotron-parse",
+        "ocria-1",
+        "olmocr",
+        "ovisocr",
+        "ovisocr2",
+        "ovisocr3",
+        "paddleocr-vl",
+        "surya-ocr",
+        "surya-ocr-2.5",
+        "unlimited-ocr",
+        "unlimited-ocr-2",
+    ],
+)
 def test_a_served_model_run_is_named_by_every_option(provider):
     """Every option names the run but the server's address: the same model at another address is the same
     question, and other weights another."""
     a = folder(provider)
     assert folder(provider, base_url="https://one.example") == a
     assert folder(provider, served={"weights": "org/other", "revision": "main"}) != a
-    if "max_tokens" in harness.system(provider).options(): assert folder(provider, max_tokens=7) != a
+    if "max_tokens" in harness.system(provider).options():
+        assert folder(provider, max_tokens=7) != a
 
 
 @pytest.mark.parametrize("provider", ["chandra-ocr", "nanonets-ocr", "ocria-1"])
@@ -431,12 +525,12 @@ def test_a_server_that_refuses_the_connection_stops_the_run(provider, tmp_path):
 
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]   # Note: closed on leaving, so nothing listens there.
+        port = s.getsockname()[1]  # Note: closed on leaving, so nothing listens there.
     from PIL import Image
 
     Image.new("RGB", (64, 64), "white").save(pdf := tmp_path / "p.png")
     api = harness.system(provider, {"base_url": f"http://127.0.0.1:{port}"})
-    with pytest.raises(Exception) as e:      # the connection error itself, with a note saying how to start it
+    with pytest.raises(Exception) as e:  # the connection error itself, with a note saying how to start it
         core.predict(api, harness.Input(pdf, frozenset({"html"})))
     note = "\n".join(getattr(e.value, "__notes__", []))
     assert f"no server at http://127.0.0.1:{port}" in note and f"providers/serve/{api.SERVE}" in note, note
@@ -480,8 +574,9 @@ def test_vllm_is_asked_what_it_serves_with_the_endpoint_key(monkeypatch):
     def get(url, timeout, headers):
         seen.update(headers)
         status = 200 if headers.get("Authorization") == "Bearer k" else 401
-        return httpx.Response(status, json={"data": [{"id": "org/model@main"}]},
-                              request=httpx.Request("GET", url))
+        return httpx.Response(
+            status, json={"data": [{"id": "org/model@main"}]}, request=httpx.Request("GET", url)
+        )
 
     monkeypatch.setattr(httpx, "get", get)
     monkeypatch.setenv("OPB_ENDPOINT_KEY", "k")
@@ -554,8 +649,11 @@ def test_ovisocr3_server_post_processes_the_markdown_reply_alone(tmp_path, monke
     replies = iter(["  a\n\n" + tag + "\n\nb  ", structured])
 
     class Reply:
-        def raise_for_status(self): pass
-        def json(self): return {"choices": [{"message": {"content": next(replies)}, "finish_reason": "stop"}]}
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": next(replies)}, "finish_reason": "stop"}]}
 
     sent = {}
     monkeypatch.setattr(server.httpx, "post", lambda url, json, timeout: sent.update(json) or Reply())
@@ -572,12 +670,22 @@ def test_ovisocr3_server_post_processes_the_markdown_reply_alone(tmp_path, monke
 def test_ovisocr3_blocks_come_from_the_structured_reply():
     from omni_parse_bench.harness.providers import ovisocr3
 
-    said = json.dumps([
-        {"bbox": [100, 50, 900, 120], "category": "doc_title", "content": "# A Title"},
-        {"bbox": [100, 150, 900, 400], "category": "table", "content": "<table><tr><td>1</td></tr></table>"},
-        {"bbox": [100, 450, 500, 700], "category": "image",
-         "content": '<img src="images/bbox_1_2_3_4.jpg" />'},
-        {"bbox": [100, 750, 900, 800], "category": "number", "content": "7"}])
+    said = json.dumps(
+        [
+            {"bbox": [100, 50, 900, 120], "category": "doc_title", "content": "# A Title"},
+            {
+                "bbox": [100, 150, 900, 400],
+                "category": "table",
+                "content": "<table><tr><td>1</td></tr></table>",
+            },
+            {
+                "bbox": [100, 450, 500, 700],
+                "category": "image",
+                "content": '<img src="images/bbox_1_2_3_4.jpg" />',
+            },
+            {"bbox": [100, 750, 900, 800], "category": "number", "content": "7"},
+        ]
+    )
     request = ovisocr3.requests(frozenset({"blocks"}), ovisocr3.OvisOcr3())[0]
     outputs, errs = ovisocr3.parse({"text": said, "task": "document_structured"}, request)
     assert not errs
@@ -612,18 +720,23 @@ def test_the_ovis_prompts_are_the_cards(name, sha):
 def test_ovis_server_asks_vllm_as_the_card_does(name, monkeypatch):
     server = _ovis_server(name)
     tag = '<img src="images/bbox_1_2_3_4.jpg" />'
-    reply = {"choices": [{"message": {"content": " a\n\n" + tag + "\n\nb "}, "finish_reason": "stop"}],
-             "usage": {"completion_tokens": 3}}
+    reply = {
+        "choices": [{"message": {"content": " a\n\n" + tag + "\n\nb "}, "finish_reason": "stop"}],
+        "usage": {"completion_tokens": 3},
+    }
 
     class Reply:
-        def raise_for_status(self): pass
-        def json(self): return reply
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return reply
 
     sent = {}
     monkeypatch.setattr(server.httpx, "post", lambda url, json, timeout: sent.update(json) or Reply())
     s = {"temperature": 0.0, "max_tokens": 5, "min_pixels": 1, "max_pixels": 2, "filter_imgtags": True}
     got = server.parse(b"png", s)
-    assert got["text"] == "a\n\nb" and got["completion"] == reply   # the raw completion is kept
+    assert got["text"] == "a\n\nb" and got["completion"] == reply  # the raw completion is kept
     parts = sent["messages"][0]["content"]
     assert [p["type"] for p in parts] == ["image_url", "text"] and parts[1]["text"] == server.PROMPT
     assert sent["model"] == name
@@ -654,16 +767,20 @@ def test_ovisocr3_a_malformed_structured_reply_fails_blocks_unless_cut_at_the_to
 
 
 @pytest.mark.parametrize("name", ["ovisocr2", "ovisocr3"])
-@pytest.mark.parametrize("compute_cap,override,expect", [
-    ("9.0", "", ""),                       # Hopper: vLLM's own choice, as the card runs it
-    ("8.0", "", ""),
-    ("10.0", "", "TORCH_SDPA"),            # Blackwell: vLLM 0.22.1's default fails to compile there
-    ("12.0", "", "TORCH_SDPA"),
-    ("9.0", "TORCH_SDPA", "TORCH_SDPA"),   # an explicit choice wins
-    ("10.0", "default", ""),
-])
+@pytest.mark.parametrize(
+    "compute_cap,override,expect",
+    [
+        ("9.0", "", ""),  # Hopper: vLLM's own choice, as the card runs it
+        ("8.0", "", ""),
+        ("10.0", "", "TORCH_SDPA"),  # Blackwell: vLLM 0.22.1's default fails to compile there
+        ("12.0", "", "TORCH_SDPA"),
+        ("9.0", "TORCH_SDPA", "TORCH_SDPA"),  # an explicit choice wins
+        ("10.0", "default", ""),
+    ],
+)
 def test_ovis_qwen35_servers_choose_the_vision_encoders_attention(
-        name, compute_cap, override, expect, tmp_path):
+    name, compute_cap, override, expect, tmp_path
+):
     """On Blackwell vLLM 0.22.1's vision-encoder attention fails to compile, so start.sh passes torch SDPA
     there and leaves vLLM's choice elsewhere; `MM_ENCODER_ATTN_BACKEND` overrides either."""
     import subprocess
@@ -673,8 +790,9 @@ def test_ovis_qwen35_servers_choose_the_vision_encoders_attention(
     (tmp_path / "nvidia-smi").write_text(f"#!/bin/sh\necho {compute_cap}\n")
     (tmp_path / "nvidia-smi").chmod(0o755)
     env = {"PATH": f"{tmp_path}:/usr/bin:/bin"} | ({"MM_ENCODER_ATTN_BACKEND": override} if override else {})
-    out = subprocess.run(["bash", "-c", snippet + '\necho "${ENC[*]:-}"'], env=env, capture_output=True,
-                         text=True, check=True).stdout.strip()
+    out = subprocess.run(
+        ["bash", "-c", snippet + '\necho "${ENC[*]:-}"'], env=env, capture_output=True, text=True, check=True
+    ).stdout.strip()
     assert out == (f"--mm-encoder-attn-backend {expect}" if expect else "")
     assert '"${ENC[@]}"' in text.split("vllm.entrypoints.cli.main serve", 1)[1]
 
@@ -686,8 +804,19 @@ def test_monkeyocr_reads_its_markdown_and_blocks_with_labels_and_page_frame():
     assert "synthetic" in fx and not errs
     assert "Methods" in views.text(outs["html"]) and "<table>" in outs["html"]
     got = [(b["label"], b["text"]) for b in outs["blocks"]]
-    assert [label for label, _ in got] == ["page_furniture", "heading", "text", "list", "equation",
-                                           "caption", "table", "figure", "caption", "text", "page_furniture"]
+    assert [label for label, _ in got] == [
+        "page_furniture",
+        "heading",
+        "text",
+        "list",
+        "equation",
+        "caption",
+        "table",
+        "figure",
+        "caption",
+        "text",
+        "page_furniture",
+    ]
     assert all(0 <= x <= 1 for b in outs["blocks"] for x in b["bbox"])
     assert outs["blocks"][1]["bbox"] == pytest.approx([72 / 612, 80 / 792, 250 / 612, 100 / 792])
     assert "Journal of Examples" in views.text(outs["html"])
@@ -719,8 +848,10 @@ def _load_server(name: str, fakes: dict):
         return mod
     finally:
         for k, v in saved.items():
-            if v is None: sys.modules.pop(k, None)
-            else: sys.modules[k] = v
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
 
 
 def _module(name: str, attrs: dict):
@@ -733,16 +864,22 @@ def _module(name: str, attrs: dict):
 
 def test_the_monkeyocr_server_flattens_image_and_table_blocks_into_their_parts():
     """server.py's `blocks`: a page's `para_blocks` as typed boxes; the vendor's text merge is faked here."""
+
     def merge(block):
         return " ".join(s["content"] for ln in block["lines"] for s in ln["spans"])
 
     noop = type("X", (), {})
     fakes = {
-        "magic_pdf": {}, "magic_pdf.data": {}, "magic_pdf.dict2md": {}, "magic_pdf.model": {},
+        "magic_pdf": {},
+        "magic_pdf.data": {},
+        "magic_pdf.dict2md": {},
+        "magic_pdf.model": {},
         "magic_pdf.data.data_reader_writer": {"FileBasedDataWriter": noop},
         "magic_pdf.data.dataset": {"ImageDataset": noop, "PymuDocDataset": noop},
-        "magic_pdf.dict2md.ocr_mkcontent": {"get_title_level": lambda b: b.get("level", 1),
-                                            "merge_para_with_text": merge},
+        "magic_pdf.dict2md.ocr_mkcontent": {
+            "get_title_level": lambda b: b.get("level", 1),
+            "merge_para_with_text": merge,
+        },
         "magic_pdf.model.custom_model": {"MonkeyOCR": noop},
         "magic_pdf.model.doc_analyze_by_custom_model_llm": {"doc_analyze_llm": noop},
     }
@@ -751,20 +888,42 @@ def test_the_monkeyocr_server_flattens_image_and_table_blocks_into_their_parts()
     def lines(text):
         return [{"spans": [{"type": "text", "content": text}]}]
 
-    page = {"para_blocks": [
-        {"type": "title", "level": 2, "bbox": [0, 0, 1, 1], "lines": lines("Head")},
-        {"type": "table", "bbox": [0, 2, 3, 4], "blocks": [
-            {"type": "table_caption", "bbox": [0, 2, 3, 3], "lines": lines("Cap")},
-            {"type": "table_body", "bbox": [0, 3, 3, 4],
-             "lines": [{"spans": [{"type": "table", "html": "<table/>"}]}]}]},
-        {"type": "image", "bbox": [5, 5, 6, 6], "blocks": [
-            {"type": "image_body", "bbox": [5, 5, 6, 6],
-             "lines": [{"spans": [{"type": "image", "image_path": "a.jpg"}]}]}]},
-    ], "discarded_blocks": [{"type": "discarded", "bbox": [9, 9, 9, 9]}]}
+    page = {
+        "para_blocks": [
+            {"type": "title", "level": 2, "bbox": [0, 0, 1, 1], "lines": lines("Head")},
+            {
+                "type": "table",
+                "bbox": [0, 2, 3, 4],
+                "blocks": [
+                    {"type": "table_caption", "bbox": [0, 2, 3, 3], "lines": lines("Cap")},
+                    {
+                        "type": "table_body",
+                        "bbox": [0, 3, 3, 4],
+                        "lines": [{"spans": [{"type": "table", "html": "<table/>"}]}],
+                    },
+                ],
+            },
+            {
+                "type": "image",
+                "bbox": [5, 5, 6, 6],
+                "blocks": [
+                    {
+                        "type": "image_body",
+                        "bbox": [5, 5, 6, 6],
+                        "lines": [{"spans": [{"type": "image", "image_path": "a.jpg"}]}],
+                    }
+                ],
+            },
+        ],
+        "discarded_blocks": [{"type": "discarded", "bbox": [9, 9, 9, 9]}],
+    }
+
     class Inferred:
         def get_infer_res(self):
-            dets = [{"original_label": "header", "poly": [0, 0, 10, 0, 10, 4, 0, 4]},
-                    {"original_label": "text", "poly": [0, 0, 1, 0, 1, 1, 0, 1]}]
+            dets = [
+                {"original_label": "header", "poly": [0, 0, 10, 0, 10, 4, 0, 4]},
+                {"original_label": "text", "poly": [0, 0, 1, 0, 1, 1, 0, 1]},
+            ]
             return [{"page_info": {"width": 20, "height": 8}, "layout_dets": dets}]
 
     regions = server.abandoned(Inferred(), [10, 4])
@@ -785,8 +944,10 @@ def test_paddleocr_vl_16_is_the_default_and_its_request_is_unchanged():
     from omni_parse_bench.harness.providers import paddleocr_vl
 
     config = paddleocr_vl.PaddleOcrVl()
-    assert config.served == {"weights": "PaddlePaddle/PaddleOCR-VL-1.6",
-                             "revision": "c5630abae1d940eafe0697512a0325494b02ab42"}
+    assert config.served == {
+        "weights": "PaddlePaddle/PaddleOCR-VL-1.6",
+        "revision": "c5630abae1d940eafe0697512a0325494b02ab42",
+    }
     sent = config.requests(frozenset({"html"}))[0].sent
     assert sent["weights"] == paddleocr_vl.WEIGHTS
     assert (sent["pipeline"], sent["layout"]) == ("PaddleOCRVL v1.6 (paddleocr 3.7.0)", "PP-DocLayoutV3")
@@ -798,15 +959,20 @@ def test_paddleocr_vl_18_is_chosen_by_its_served_weights():
     from omni_parse_bench.harness import http
     from omni_parse_bench.harness.providers import paddleocr_vl
 
-    served = {"weights": "PaddlePaddle/PaddleOCR-VL-1.8",
-              "revision": "ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f"}
+    served = {
+        "weights": "PaddlePaddle/PaddleOCR-VL-1.8",
+        "revision": "ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f",
+    }
     config = paddleocr_vl.PaddleOcrVl(served=served)
     (request,) = config.requests(frozenset({"html", "blocks"}))
     sent = request.sent
     assert sent["weights"] == f"PaddlePaddle/PaddleOCR-VL-1.8@{served['revision']}"
     assert sent["pipeline"] == "PaddleOCRVL v1.8 (paddleocr 3.8.0)"
     assert (sent["layout"], sent["use_layout_deform"], sent["markdown_ignore_labels"]) == (
-        "PP-DocLayoutV4", True, [])
+        "PP-DocLayoutV4",
+        True,
+        [],
+    )
     assert sent["settings"] == http.settings(config) == {"dpi": 144}
     assert request.outputs == frozenset({"html", "blocks"})
 
@@ -824,6 +990,7 @@ def _surya_supervision(tmp_path, vllm_body, provider="surya-ocr", **extra):
     and a server.py stand-in that records its pid."""
     import os
     import subprocess
+
     bins = tmp_path / "bin"
     bins.mkdir()
 
@@ -833,17 +1000,29 @@ def _surya_supervision(tmp_path, vllm_body, provider="surya-ocr", **extra):
 
     executable("vllm", f'echo x >> "{tmp_path}/starts"\n{vllm_body}')
     # Note: /health answers 503 while the `degenerate` file exists; /reset is recorded.
-    executable("curl", f'''case "$*" in
+    executable(
+        "curl",
+        f'''case "$*" in
   *POST*/reset*) echo reset >> "{tmp_path}/resets"; exit 0;;
   *-w*/health*) if [ -e "{tmp_path}/degenerate" ]; then printf 503; else printf 200; fi; exit 0;;
 esac
 [ -e "{tmp_path}/up" ]
-''')
+''',
+    )
     executable("server", f'echo $$ > "{tmp_path}/server.pid"\nexec sleep 60\n')
     script = Path(harness.__file__).parent / "providers" / "serve" / provider / "start.sh"
-    env = dict(os.environ, PATH=f"{bins}:{os.environ['PATH']}", VLLM_PY=str(bins / "vllm"),
-               SERVER_PY=str(bins / "server"), SERVER_SCRIPT="x", PORT="8765",
-               VLLM_LOG=str(tmp_path / "vllm.log"), POLL="0.1", FAILS="2", **{"MAX_RESTARTS": "2", **extra})
+    env = dict(
+        os.environ,
+        PATH=f"{bins}:{os.environ['PATH']}",
+        VLLM_PY=str(bins / "vllm"),
+        SERVER_PY=str(bins / "server"),
+        SERVER_SCRIPT="x",
+        PORT="8765",
+        VLLM_LOG=str(tmp_path / "vllm.log"),
+        POLL="0.1",
+        FAILS="2",
+        **{"MAX_RESTARTS": "2", **extra},
+    )
     done = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=60)
     starts = len((tmp_path / "starts").read_text().split())
     return done, starts, tmp_path / "server.pid"
@@ -851,32 +1030,39 @@ esac
 
 def test_surya_ocr_restarts_vllm_echoes_its_log_and_stops_the_server_when_it_cannot_recover(tmp_path):
     done, starts, pid = _surya_supervision(
-        tmp_path, f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n')
+        tmp_path, f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n'
+    )
     assert done.returncode == 1
     assert starts == 3  # the first start plus MAX_RESTARTS
     assert done.stdout.count("[vllm] boom: CUDA error") >= 3
     assert "restart 2 of 2" in done.stderr.replace("restarting vllm (2 of 2)", "restart 2 of 2")
     assert "stopping" in done.stderr
     import os
+
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid.read_text()), 0)
 
 
 def test_surya_ocr_restarts_a_vllm_that_stops_answering_while_still_running(tmp_path):
     done, starts, _ = _surya_supervision(
-        tmp_path, f'if [ "$(wc -l < "{tmp_path}/starts")" -eq 1 ]; then touch "{tmp_path}/up"; sleep 0.5; '
-                  f'rm "{tmp_path}/up"; exec sleep 60; fi\nexit 1\n')
+        tmp_path,
+        f'if [ "$(wc -l < "{tmp_path}/starts")" -eq 1 ]; then touch "{tmp_path}/up"; sleep 0.5; '
+        f'rm "{tmp_path}/up"; exec sleep 60; fi\nexit 1\n',
+    )
     assert "failed 2 health checks in a row" in done.stderr
     assert starts >= 2 and done.returncode == 1
 
 
 def test_chandra_ocr_supervises_vllm_as_surya_ocr_does(tmp_path):
     done, starts, pid = _surya_supervision(
-        tmp_path, f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n',
-        provider="chandra-ocr")
+        tmp_path,
+        f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n',
+        provider="chandra-ocr",
+    )
     assert done.returncode == 1 and starts == 3
     assert done.stdout.count("[vllm] boom: CUDA error") >= 3 and "stopping" in done.stderr
     import os
+
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid.read_text()), 0)
 
@@ -884,7 +1070,8 @@ def test_chandra_ocr_supervises_vllm_as_surya_ocr_does(tmp_path):
 def test_chandra_ocr_restarts_a_vllm_whose_server_reports_degenerate_replies_and_resets_the_server(tmp_path):
     (tmp_path / "degenerate").touch()
     done, starts, _ = _surya_supervision(
-        tmp_path, f'touch "{tmp_path}/up"\nexec sleep 60\n', provider="chandra-ocr", MAX_RESTARTS="1")
+        tmp_path, f'touch "{tmp_path}/up"\nexec sleep 60\n', provider="chandra-ocr", MAX_RESTARTS="1"
+    )
     assert "failed 2 health checks in a row" in done.stderr and "restarting vllm (1 of 1)" in done.stderr
     assert starts == 2 and done.returncode == 1
     assert (tmp_path / "resets").read_text().split() == ["reset"]  # once: after the restart
@@ -892,31 +1079,45 @@ def test_chandra_ocr_restarts_a_vllm_whose_server_reports_degenerate_replies_and
 
 def test_granite_docling_supervises_vllm_as_chandra_ocr_does(tmp_path):
     done, starts, pid = _surya_supervision(
-        tmp_path, f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n',
-        provider="granite-docling")
+        tmp_path,
+        f'touch "{tmp_path}/up"\necho "boom: CUDA error"\nsleep 0.5\nrm "{tmp_path}/up"\nexit 3\n',
+        provider="granite-docling",
+    )
     assert done.returncode == 1 and starts == 3
     assert done.stdout.count("[vllm] boom: CUDA error") >= 3 and "stopping" in done.stderr
     import os
+
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid.read_text()), 0)
 
 
 def test_granite_docling_restarts_a_vllm_that_stops_answering_while_still_running(tmp_path):
     done, starts, _ = _surya_supervision(
-        tmp_path, f'if [ "$(wc -l < "{tmp_path}/starts")" -eq 1 ]; then touch "{tmp_path}/up"; sleep 0.5; '
-                  f'rm "{tmp_path}/up"; exec sleep 60; fi\nexit 1\n', provider="granite-docling")
+        tmp_path,
+        f'if [ "$(wc -l < "{tmp_path}/starts")" -eq 1 ]; then touch "{tmp_path}/up"; sleep 0.5; '
+        f'rm "{tmp_path}/up"; exec sleep 60; fi\nexit 1\n',
+        provider="granite-docling",
+    )
     assert "failed 2 health checks in a row" in done.stderr
     assert starts >= 2 and done.returncode == 1
 
 
 def test_granite_docling_start_script_keeps_the_cards_flags_and_runs_the_server_with_faulthandler():
     import subprocess
+
     path = Path(harness.__file__).parent / "providers" / "serve" / "granite-docling" / "start.sh"
     assert subprocess.run(["bash", "-n", str(path)]).returncode == 0
     text = path.read_text()
-    for flag in ("--model-impl transformers", "--max-model-len 32768", "--max-num-batched-tokens 16384",
-                 "--limit-mm-per-prompt", "--speculative-config", "--api-server-count",
-                 "--served-model-name granite-docling", "--host 127.0.0.1 --port 8000"):
+    for flag in (
+        "--model-impl transformers",
+        "--max-model-len 32768",
+        "--max-num-batched-tokens 16384",
+        "--limit-mm-per-prompt",
+        "--speculative-config",
+        "--api-server-count",
+        "--served-model-name granite-docling",
+        "--host 127.0.0.1 --port 8000",
+    ):
         assert flag in text
     assert "MAX_RESTARTS" in text and "tail -n 200" in text and "-X faulthandler" in text
 
@@ -929,19 +1130,30 @@ def _chandra_server(monkeypatch, pages_in_a_row="3"):
     import types
 
     for name, attrs in {
-        "httpx": {"HTTPError": Exception, "TimeoutException": TimeoutError, "HTTPStatusError": Exception,
-                  "post": None},
+        "httpx": {
+            "HTTPError": Exception,
+            "TimeoutException": TimeoutError,
+            "HTTPStatusError": Exception,
+            "post": None,
+        },
         "bs4": {"BeautifulSoup": None},
-        "chandra": {}, "chandra.input": {"load_image": None, "load_pdf_images": None},
-        "chandra.model": {}, "chandra.model.util": {"detect_repeat_token": lambda *a, **k: False,
-                                                    "scale_to_fit": lambda image: image},
+        "chandra": {},
+        "chandra.input": {"load_image": None, "load_pdf_images": None},
+        "chandra.model": {},
+        "chandra.model.util": {
+            "detect_repeat_token": lambda *a, **k: False,
+            "scale_to_fit": lambda image: image,
+        },
         "chandra.output": {"parse_html": None, "parse_markdown": None},
-        "chandra.prompts": {"PROMPT_MAPPING": {"ocr_layout": "x"}}, "PIL": {}, "PIL.Image": {},
+        "chandra.prompts": {"PROMPT_MAPPING": {"ocr_layout": "x"}},
+        "PIL": {},
+        "PIL.Image": {"Image": None},
     }.items():
         monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(__name__=name, **attrs))
     sys.modules["PIL"].Image = sys.modules["PIL.Image"]
-    monkeypatch.setattr(importlib.metadata, "distribution",
-                        lambda name: types.SimpleNamespace(read_text=lambda f: "{}"))
+    monkeypatch.setattr(
+        importlib.metadata, "distribution", lambda name: types.SimpleNamespace(read_text=lambda f: "{}")
+    )
     monkeypatch.setenv("OPB_DEGENERATE_PAGES", pages_in_a_row)
     path = Path(harness.__file__).parent / "providers" / "serve" / "chandra-ocr" / "server.py"
     spec = importlib.util.spec_from_file_location("chandra_server_under_test", path)
@@ -961,8 +1173,11 @@ def test_chandra_ocr_server_turns_unhealthy_after_consecutive_degenerate_pages_a
     server = _chandra_server(monkeypatch)
     replies = iter(["!" * 500, "!" * 500, "<div>fine</div>", "!" * 500, "!" * 500, "!" * 500])
     monkeypatch.setattr(server, "page", lambda *a: types_image())
-    monkeypatch.setattr(server, "ask", lambda *a: {"choices": [{"message": {"content": next(replies)},
-                                                               "finish_reason": "stop"}]})
+    monkeypatch.setattr(
+        server,
+        "ask",
+        lambda *a: {"choices": [{"message": {"content": next(replies)}, "finish_reason": "stop"}]},
+    )
     monkeypatch.setattr(server, "blocks", lambda said: [])
     monkeypatch.setattr(server, "scale_to_fit", lambda image: image)
     settings = {"temperature": 0.0, "top_p": 0.95, "max_tokens": 10, "dpi": 192, "max_retries": 0}
@@ -978,7 +1193,29 @@ def test_chandra_ocr_server_turns_unhealthy_after_consecutive_degenerate_pages_a
 
 def types_image():
     class Img:
-        def save(self, buf, format):  # noqa: A002
+        def save(self, buf, format):
             buf.write(b"png")
 
     return Img()
+
+
+def test_an_infinity_reply_that_is_a_list_of_elements_is_never_the_pages_text():
+    """A page of empty figures comes back from the SDK as its own JSON text; the elements' text is the page,
+    so a blank page is blank. A reply that is no JSON list (cut mid-string) stays as the SDK read it."""
+    from omni_parse_bench.harness.providers import infinity
+
+    request = infinity.Infinity().requests(frozenset({"html", "blocks"}))[0]
+    done = {"choices": [{"message": {"content": "..."}, "finish_reason": "stop"}]}
+    figures = '[{"bbox": [0, 0, 500, 100], "category": "figure", "text": ""}]'
+    outs, errs = infinity.parse({"completion": done, "json": figures, "markdown": figures}, request)
+    assert (outs["html"], len(outs["blocks"])) == ("", 1) and errs == {}
+    mixed = (
+        '[{"bbox": [0, 0, 5, 1], "category": "figure", "text": ""}, '
+        '{"bbox": [0, 2, 5, 3], "category": "text", "text": "Whole"}, '
+        '{"bbox": [0, 4, 5, 5], "category": "text", "text": " Second "}]'
+    )
+    outs, _ = infinity.parse({"completion": done, "json": mixed, "markdown": mixed}, request)
+    assert views.text(outs["html"]).split() == ["Whole", "Second"]
+    broken = '[{"bbox": [0, 0, 5, 1], "category": "text", "text": "cut mid-str'
+    outs, errs = infinity.parse({"completion": done, "json": broken, "markdown": broken}, request)
+    assert "cut mid-str" in views.text(outs["html"]) and "blocks" in errs

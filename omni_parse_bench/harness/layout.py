@@ -5,34 +5,41 @@
 - `guess`: a free-text block type (an LLM's), by its words; and
 - `block` and `unturned`: one block, and a box on a page the vendor turned upright.
 """
-from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
 
 from . import errors
 
-FIGURE = re.compile(r"fig|pic|image|graphic|photo|chart|drawing|diagram|logo", re.I)
-TABLE = re.compile(r"table", re.I)
-FORM = re.compile(r"form|key.?value", re.I)
-
 
 def label(labels: Mapping[str, str], vendor_type: str) -> str:
     """A vendor's block type as one of views.LABELS, from the adapter's table."""
     if vendor_type not in labels:
-        raise errors.SystemFailed(f"block type {vendor_type!r} isn't in the adapter's LABELS: decide its "
-                                 f"label and add it (docs/providers.md)", status=200)
+        raise errors.SystemFailed(
+            f"block type {vendor_type!r} isn't in the adapter's LABELS: decide its "
+            f"label and add it (docs/providers.md)",
+            status=200,
+        )
     return labels[vendor_type]
 
 
 # Note: tried in order, so a "table caption" is a caption, a "running title" page furniture, and a
 # "section header" a heading.
-GUESSES = (("caption", re.compile(r"caption|legend", re.I)), ("footnote", re.compile(r"foot.?note", re.I)),
-           ("page_furniture",
-            re.compile(r"page.?(?:header|footer|number)|running|furniture|^(?:header|footer)$", re.I)),
-           ("heading", re.compile(r"title|heading|section.?head", re.I)),
-           ("list", re.compile(r"list", re.I)), ("equation", re.compile(r"equation|formula|math", re.I)),
-           ("code", re.compile(r"code", re.I)), ("figure", FIGURE), ("form", FORM), ("table", TABLE))
+GUESSES = (
+    ("caption", re.compile(r"caption|legend", re.I)),
+    ("footnote", re.compile(r"foot.?note", re.I)),
+    (
+        "page_furniture",
+        re.compile(r"page.?(?:header|footer|number)|running|furniture|^(?:header|footer)$", re.I),
+    ),
+    ("heading", re.compile(r"title|heading|section.?head", re.I)),
+    ("list", re.compile(r"list", re.I)),
+    ("equation", re.compile(r"equation|formula|math", re.I)),
+    ("code", re.compile(r"code", re.I)),
+    ("figure", re.compile(r"fig|pic|image|graphic|photo|chart|drawing|diagram|logo", re.I)),
+    ("form", re.compile(r"form|key.?value", re.I)),
+    ("table", re.compile(r"table", re.I)),
+)
 
 
 def guess(vendor_type: str) -> str:
@@ -51,8 +58,10 @@ def block(label: str, box: Sequence[float], frame: Sequence[float], text: str) -
 def unturned(box: Sequence[float], turned: int) -> list[float]:
     """A box `[x0, y0, x1, y1]` (fractions) in a frame turned `turned` degrees clockwise, in the frame
     before: for a vendor that turned the page upright and gave its boxes on the upright page."""
-    if turned % 90: raise errors.SystemFailed(f"a turn of {turned} degrees isn't a quarter turn", status=200)
+    if turned % 90:
+        raise errors.SystemFailed(f"a turn of {turned} degrees isn't a quarter turn", status=200)
     x0, y0, x1, y1 = box
     # Note: undoing one clockwise quarter turn sends the upright point (u, v) to (v, 1 - u) on the page.
-    for _ in range(turned // 90 % 4): x0, y0, x1, y1 = y0, 1 - x1, y1, 1 - x0
+    for _ in range(turned // 90 % 4):
+        x0, y0, x1, y1 = y0, 1 - x1, y1, 1 - x0
     return [x0, y0, x1, y1]

@@ -13,8 +13,9 @@ reading. Text the page hides is not read; what a reader draws on screen is: `ari
     alt text   is not text; a figure contributes its caption
     cells      a table cell is its own block, tagged (table, row, column); a window never crosses one
 
-This is the Id reading: the Text fold (compatibility forms, typography) is a later stage between the
-quantity scan and word tokenization, so a Word here is not yet a Text token.
+The tokens are already read at the Text fold: it runs between the quantity scan and word tokenization (rule
+`text_fold`), so a token is fixed once per output. The chain's scoring points (docs/scoring/chain.md)
+differ only in the edits they make free; a footnote mark is free at every point unless `marks_free` is off.
 
 Tokens (classes below) are fixed for an output: no later step splits or joins one. Text is cut into grapheme
 clusters (UAX #29, at the Unicode version of the pinned `regex`), and each cluster takes its script's class:
@@ -23,98 +24,83 @@ cluster. A quantity (`Qty`) is read once, on the raw characters, before any fold
 
 The reader's rules are named (`RULES`); it reads all of them, unless it is given `rules`.
 
-This package is the entry point (`read`, `tokenize`, and the public names below); the work is in its modules,
-each a concern:
+This package is the entry point (`read`, `tokenize`, and the public names in `__all__`); the work is in its
+modules, each a concern:
 
     records      the token classes, `Token`, `Block`, `Document`, `RULES`
     charscripts  script classes of a cluster (`script_class`) and letter, mark and digit tests
-    qtyscan      the quantity scanner: unit and magnitude tables, signs, units, exponents
+    qtyscan      the quantity scanner: signs, short trailing letter runs, exponents
     wraps        line-end hyphen joins, renumbering after a join, the source of a math element
     linescan     the line scanner: a line of text into tokens
     foldmap      the Id to Text fold of a line and its offset map
     builder      emits blocks, lines and tokens, with offsets in the text and in the markup
-    htmltree     the html5lib parse, hidden-node filter, traversal and `visible_html`
+    htmltree     the html5lib parse, hidden-node filter, serialization and `visible_html`
+    htmlwalk     DOM traversal into `Builder`
+    htmltext     HTML text views and source-tracked text extraction
 
-Code outside the package reads the names below as `reader.X`; every other name is read from its module.
+Code outside the package reads the names in `__all__` as `reader.X`; every other name is read from its module.
 """
-
-from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-
+from typing import TYPE_CHECKING
 
 from ... import work
-from ..views import MalformedOutput
-from .records import (  # noqa: F401
-    BREAK,
-    Block,
-    CLASSES,
-    CONTENT,
-    Document,
-    MARK,
-    MATH,
-    QTY,
-    RULES,
-    SPACE,
-    SYM,
-    Token,
-    WORD,
-    WRAP,
-    _rules,
-)
-from .charscripts import CHARACTER, HANGUL, PHRASE, SPACED, script_class  # noqa: F401
-from .qtyscan import QTY_SUFFIX, SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _spec_spaced_end  # noqa: F401
-from .builder import _Builder  # noqa: F401
-from .htmltree import _prepare_tree, _traverse, has_cdata, visible_html  # noqa: F401
+from ..views import BREAK as _VIEW_BREAK, MalformedOutput
+from . import builder, htmlwalk, records
+from .charscripts import PHRASE, SPACED, script_class
+from .htmltree import CELL_BLOCK_TAGS, visible_html
+from .records import BREAK, CONTENT, MARK, MATH, QTY, RULES, SPACE, SYM, WORD, WRAP, Token
 
-# ------------------------------------------------------------------------------------------- the HTML walk
+if TYPE_CHECKING:
+    from .records import Document
+
+__all__ = [
+    "BREAK",
+    "CELL_BLOCK_TAGS",
+    "CONTENT",
+    "MARK",
+    "MATH",
+    "PHRASE",
+    "QTY",
+    "RULES",
+    "SPACE",
+    "SPACED",
+    "SYM",
+    "Token",
+    "WORD",
+    "WRAP",
+    "read",
+    "script_class",
+    "tokenize",
+    "visible_html",
+]
 
 
-def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> Document:
+def read(h: str, *, rules: Iterable[str] | None = None, output: bool = True) -> "Document":
     """The document D of an output's HTML. Raises `MalformedOutput` when `h` is not a string. `rules`
     names the reader's rules in force (default: all of `RULES`)."""
     if not isinstance(h, str):
         raise MalformedOutput(f"html must be a string, not {type(h).__name__}: {h!r:.80}")
-    rules = _rules(rules)
+    active = records.resolve_rules(rules)
     before = work.snapshot()
-    h, root, maths, hidden, bare = _prepare_tree(h, rules)
-    b = _Builder(rules, output)
-    _traverse(root, hidden, b, rules, maths, bare)
+    h, root, maths, hidden, bare, text_maths = htmlwalk.prepare_tree_with_math_text(h, active)
+    b = builder.Builder(active, output)
+    htmlwalk.traverse(root, hidden, b, active, maths, bare, text_maths=text_maths)
     doc = b.finish()
     work.check_read(len(h), before)
     return doc
 
 
-# ---------------------------------------------------------------------------------------------- gold text
-
-
 def tokenize(s: str, *, output: bool = False, rules: Iterable[str] | None = None) -> list[Token]:
-    """The tokens of a plain string (a test's gold, or text that carries no markup): lines split at "\\n" and
+    """The tokens of a plain string (a test's gold, or text that carries no markup): lines split at "\n" and
     U+2029, `Break` between them, the same classes as `read`. A gold string has no `Wrap`."""
-    rules = _rules(rules)
-    b = _Builder(rules, output)
-    for k, piece in enumerate(re.split("[\n ]", s)):
+    active = records.resolve_rules(rules)
+    b = builder.Builder(active, output)
+    for k, piece in enumerate(re.split(f"[\n{_VIEW_BREAK}]", s)):
         if k:
             b.line_break()
         b.text(piece, frozenset(), pre=True)
     b.flush()
     toks = b.finish().tokens
-    return [
-        t if t.block < 0
-        else Token(
-            t.cls,
-            t.text,
-            t.canon,
-            -1,
-            -1,
-            t.start,
-            t.end,
-            t.markup,
-            None,
-            t.script,
-            math=t.math,
-            soft=t.soft,
-        )
-        for t in toks
-    ]
+    return [t if t.block < 0 else t.replace(block=-1, line=-1, cell=None) for t in toks]

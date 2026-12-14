@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -63,8 +62,13 @@ def start() -> list[subprocess.Popen]:
     for i in range(SERVERS):
         port = BASE_PORT + i
         (p := Path(f"/tmp/glmocr_{port}.yaml")).write_text(yaml.safe_dump(config(port)))
-        procs.append(subprocess.Popen([sys.executable, "-m", "glmocr.server", "--config", str(p)],
-                                      stdout=open(f"/tmp/glmocr_{port}.log", "w"), stderr=subprocess.STDOUT))
+        procs.append(
+            subprocess.Popen(
+                [sys.executable, "-m", "glmocr.server", "--config", str(p)],
+                stdout=open(f"/tmp/glmocr_{port}.log", "w"),
+                stderr=subprocess.STDOUT,
+            )
+        )
         time.sleep(3)
     for i, proc in enumerate(procs):
         port = BASE_PORT + i
@@ -73,7 +77,8 @@ def start() -> list[subprocess.Popen]:
                 log = Path(f"/tmp/glmocr_{port}.log").read_text()[-3000:]
                 raise SystemExit(f"SDK server {port} exited:\n{log}")
             try:
-                if httpx.get(f"http://127.0.0.1:{port}/health", timeout=5).status_code == 200: break
+                if httpx.get(f"http://127.0.0.1:{port}/health", timeout=5).status_code == 200:
+                    break
             except httpx.HTTPError:
                 pass
             time.sleep(2)
@@ -143,8 +148,10 @@ class Handler(BaseHTTPRequestHandler):
                                            failed to read a region, which it would leave out silently
 
     It exits when an SDK server does."""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -158,8 +165,9 @@ class Handler(BaseHTTPRequestHandler):
         except Dropped as exc:
             self._send(503, {"error": str(exc)})
         except httpx.HTTPStatusError as exc:
-            self._send(502, {"error": f"the SDK answered {exc.response.status_code}: "
-                                      f"{exc.response.text[:300]}"})
+            self._send(
+                502, {"error": f"the SDK answered {exc.response.status_code}: {exc.response.text[:300]}"}
+            )
         except Exception as exc:  # noqa: BLE001 - every failure goes back to the client as an answer
             self._send(500, {"error": f"{type(exc).__name__}: {exc}"[:500]})
 

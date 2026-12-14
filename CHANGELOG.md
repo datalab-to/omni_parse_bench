@@ -11,6 +11,79 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-14
+
+### Score impact
+
+Scores are not comparable with 1.11.x. The dataset grew (the README has the counts), the scorer reads text, numbers, equations and tables by new rules, and the test schema changed. Regrade every system with 1.12.0.
+
+Direction of the rule changes, by test type:
+
+- Up: `present`, `order`, `repeat`, `verbatim` and `table_cell` tests of text that carries a leader run after a full stop, an invisible character inside a code, a bracket left open around a number list, a unit after a run of spaces, a vulgar fraction, a struck run, a number written by an `<ol>` item, a footnote mark after a heading or neighbor text, or a Persian yeh or kaf written in its Arabic form; an `order` test whose text before ends in `;` or `:`; a `table_cell` test of a long cell in an Indic script; `present.latex` tests of equations with `\surd` spacing, a prime after a subscript, CJK text beside the equation, a sentence's full stop before a text group, or a vulgar fraction; `heading_levels` tests of numbered headings; `blank_field` tests whose entry is struck; `empty_cell_ratio` tests of tables with group-heading rows; `no_invented_text`, `absent`, `no_excess_repeats`, `layout_absent`, `max_tables`, `empty_cell_ratio` and `no_block_in_cell` tests of an output with nothing in it; `layout_absent` tests of a blank page that has no `blocks` output; `no_excess_repeats` tests of outputs that write a figure's text both as `<p class="img-text">` and in the body.
+- Down: `present` tests of a raised run or fraction that the output continues (`x²` is not found in `x²y`, `x^23` or `x²³`; `1/2` is not found in `21/2`; `x=1` is not found in `$x=1\%$`); `present.latex` tests of an equation the output writes as a fraction (`1/23`, `11/2`) that is not the gold's; every test of a degenerate output, which now fails all the tests of its page; a gold that writes a number an `<ol>` item is not drawn with.
+- Unchanged: `layout_kind` (except on a blank page without `blocks`), `min_alt_images` and `figure_text`.
+
+### Changed
+
+Text (`present`, `order`, `repeat`, `verbatim`, `no_excess_repeats`, `no_invented_text`)
+
+- A raised run (`<sup>`, Unicode superscripts, or a typed caret exponent outside math) is one atom and acts as a letter at a word edge. `10^2`, `10²` and `10<sup>2</sup>` read alike, and so do `x^4`, `x⁴`, `m^-1` and `m⁻¹`; `x²` is found in none of `x²y`, `x^23`, `x²³` or `x<sup>23</sup>`. A caret with no base, with a space after it, or in code stays literal.
+- A struck run of any length is optional: a claim passes if the page, read as written or without the struck run, satisfies it. A `blank_field` test reads a struck entry beside its label as no value (`Date of birth: <s>N/A</s>` passes).
+- A leader run after the text's own full stop does not swallow it (`Alpha.` is found in `Alpha. ......`; `Alpha.......7` is still one leader). A soft hyphen, a left-to-right or right-to-left mark, a word joiner or a byte-order mark inside a code of letters and digits is no text. A bracket left open or unmatched around a number list is matched by the page that closes it.
+- Arabic yeh (ي) and Persian yeh (ی), and Arabic kaf (ك) and Persian keheh (ک), are one letter at the start and in the middle of a word; alef maksura (ى) and ی are one letter at the end of a word and alone. Elsewhere they stay two letters, and a zero-width non-joiner is no text.
+- An `<ol>` item's number is an optional token in every reading: a text that opens on it finds the item, a text that runs across the list passes with the number left out, and a wrong number fails. The number opens no copy that `repeat` counts and is no digit of a number written before the list. A letter followed by digits (`a2`, `B7`) is one token. A comb of digits followed by a possessive (`8 1 0’s`) reads with its number.
+- A unicode vulgar fraction (`½`) and the fraction slash (U+2044) read as the fraction they stand for, in text and in math.
+- A sign before a number does not change how the unit glued to it reads in another case: `±100PPM` meets `±100ppm` as `100PPM` meets `100ppm`.
+- `repeat` counts the words of a text group (`\text`, `\textbf`) in a math span as prose, once per place: `Armijo` in `$a \xleftarrow{\text{Armijo conditions}} b$` is a copy, and a place the page's own reading already counts is not counted again.
+- `verbatim`: a start or end anchor written inside the `\text` group of a math span closes its region; a raised or lowered run of digits reads the same in `<sup>`, `$^{2}$` and `²` (and in the lowered forms); a gold of only dots is a blank region.
+- `blank_field`: a field number before the label (`8)`, `(8)`, `[8]`, `a)`, `iv.`, `A.`, `a2`, `1.1`, `8:`) leaves the label blank; a value before the label still fills it.
+- `order`: when the text before ends in `;`, `:` or `、` and a number starts the next block, the list separator is one character for the page's number reading and the gold's trailing mark, so a page that writes the answer exactly passes.
+- `no_invented_text` passes an output with no letters; an output with some letters but under a quarter of the page's still fails. `no_excess_repeats` does not read text taken out of a figure region (`<p class="img-text">`). An `absent` test of a single symbol glyph (a checkbox, a tick) needs no 20 characters.
+
+Equations (`present.latex`)
+
+- An equation is a whole expression, read at edit budget 0. Spacing between `\surd` and its radicand, and an empty script on the radicand, are free; a Unicode prime after a subscript (`L_i′`) reads as `L_i'`.
+- A full stop before a text group, or ending a text word, is a sentence's point and no multiplication dot.
+- A fraction is a whole expression: `1/2`, `\frac12`, `\tfrac12`, `\dfrac{1}{2}` and `½` read alike, and `11/2`, `1/23`, `1/2/2020` and `21/2` do not hold `\frac12`. A postfix `%`, `\%`, `‰` or `\permil` continues the expression.
+- KaTeX runs in QuickJS (`quickjs-ng>=0.18.0,<0.19`) in place of an embedded V8 (`mini-racer`, no longer a dependency), with limits per call of 1024 KB of stack, 256 MB of memory and 5 seconds; a call that reaches a limit reads as no math. A missing or unstartable math runtime raises `equations.MathRuntimeError` at first use.
+
+Tables (`table_cell`, `empty_cell_ratio`, `no_block_in_cell`, `max_tables`)
+
+- A row of its own that labels the rows under it (one cell across the table, bold or not, or the only text of its row) is their outermost row group, up to the next such row.
+- `empty_cell_ratio` excuses the empty cells of group-heading rows (the first cell has text and spans nothing, the other cells are empty) one for one against the filled cells outside such rows: the share is `(empty - excused) / (cells - excused)`. The 20-cell minimum counts all cells, and adding empty cells never makes a failing table pass.
+- A cell of more than 64 characters counts letters as grapheme clusters, not code points, in the early exit that bounds its cost: a cell in Hindi, Bengali, Malayalam or Telugu (conjuncts) that holds the gold's text exactly passes.
+- A heading, section or neighbor text followed in the page by a footnote mark (`GBMSM)ᵃ`) is read without the mark.
+
+Format and layout
+
+- `heading_levels` finds a heading behind a section number (`3.2 `, `1 `, `§ 4 `); a prefix with a letter run (`Chapter 3 `) or of 13 characters or more is text.
+- A gold file may declare `"blank": true` beside `tests`. On a blank page a missing `blocks` output reads as no blocks, so `layout_absent` passes and `layout_kind` fails for want of a block. A page with no output at all fails every test.
+
+Empty output
+
+- A test that only says what the output must not hold (`absent`, `no_excess_repeats`, `no_invented_text`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) passes an output with nothing in it, on a blank page or not. Every other test type needs its text, cell, anchor or label and fails an empty output.
+
+Test schema
+
+- Test types `absent` (was `present` with `absent`) and `blank_field` (was `present` with `blank_after`; its `content` is named `label`) replace the earlier forms. A threshold, kinds, marks and depths are one arg `{value}`; `max_diffs` is gone from `format`, `verbatim`, `layout_kind`, `no_excess_repeats` and `no_invented_text`; `format`'s `marks` maps each mark to true (on the span) or false (off it). A test's family follows from its type alone. The loader reads the earlier forms to the same parameters; `unit_tests.check` refuses them in new gold.
+
+### Added
+
+- Provider row `liteparse-ocria-nano-1.5` (`ocr: true`, `ocr_backend: ocria-nano-1.5`): LiteParse's ocria-nano backend with the OCRia-nano 1.5 models, pinned to LiteParse 2.23.3 (the other LiteParse rows stay on 2.21.1). It refuses another LiteParse version and models that are not 1.5.x.
+
+### Removed
+
+- `omni_parse_bench.normalize` (the module and its re-export from the package). Use `omni_parse_bench.reading.fold`: `normalize.fold(s)` is now `fold.fold(s)`.
+
+### Performance
+
+- An output is degenerate, and fails every test of its page with `degenerate output: <cap>`, when any of these holds: more than 1,000,000 raw characters; more than 200,000 characters of text; elements nested deeper than 200; more than 50,000 elements; more than 2,000 start tags of one formatting element without an end tag; braces nested deeper than 200; or, in 20,000 characters of text or more, a run of 16 consecutive words written 500 times or more. The check is one linear scan before any reading of the page. Faithful output stays far below every cap.
+- Grading cost is linear in the size of the output on every adversarial family measured: no test costs more than about 20 CPU seconds on one pod core at 32,000 tokens or 48,000 elements, and no verdict changes. Two readings of a page are paired where they differ over at most 250,000 pairs of tokens, and over that only the stretches that no token both readings hold once cuts go unpaired. A window takes in at most 64 free cells (blanks, breaks, raised marks) in a row, so a claim is not found across a run of a hundred or more raised marks. A claim that asks only whether a text is on the page stops at the first window that costs nothing.
+
+### Documentation
+
+- `no_excess_repeats`: the docs state the rule for building the test from born-digital text layers and its measured pass rate. No code or verdict change.
+
 ## [1.11.2] - 2026-12-09
 
 ### Score impact
@@ -828,7 +901,8 @@ These are the changes since 1.0.0rc1. Read 1.0.0rc1 too when upgrading from 0.2.
 
 - Output types `html` and `blocks`, a closed set of derivations, and tag definitions (roles, yes/no tags, script, language) in `vocab.py`.
 
-[Unreleased]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.4...HEAD
+[Unreleased]: https://github.com/datalab-to/omni_parse_bench/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/datalab-to/omni_parse_bench/compare/v1.11.2...v1.12.0
 [1.10.4]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.3...v1.10.4
 [1.10.3]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.2...v1.10.3
 [1.10.2]: https://github.com/datalab-to/omni_parse_bench/compare/v1.10.1...v1.10.2

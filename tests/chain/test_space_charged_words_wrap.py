@@ -9,11 +9,17 @@ import pytest
 from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 from omni_parse_bench.scorers.unit_tests import score
 
+
 def run(gold: str, html: str, k: int = 0, exact_case: bool = False) -> bool:
     content = {"text": gold, "max_diffs": k, **({"exact_case": True} if exact_case else {})}
     t = {
-        "id": "a", "derivation": "authored", "tags": [], "output_type": "html", "test_type": "present",
-        "args": {"content": content}, "settings": {},
+        "id": "a",
+        "derivation": "authored",
+        "tags": [],
+        "output_type": "html",
+        "test_type": "present",
+        "args": {"content": content},
+        "settings": {},
     }
     return score({"html": html, "blocks": []}, gold_tests.parse("p", {"tests": [t]}))[0].result == "pass"
 

@@ -12,9 +12,18 @@ from omni_parse_bench import cli, uncertainty
 def line(document, tests, passed, *, suite="s", tag="t", family="text"):
     """A score line for a page of one document: `tests` tests, `passed` of them passed, all of one family."""
     c = {"tests": tests, "passed": passed}
-    return {"id": f"{document}-p", "status": "scored", "row": {"document": document, "suite": suite},
-            "tests": tests, "passed": passed, "per_family": {family: c}, "per_tag": {tag: c},
-            "per_test_type": {"present": c}, "per_arg_kind": {"text": c}, "per_derivation": {}}
+    return {
+        "id": f"{document}-p",
+        "status": "scored",
+        "row": {"document": document, "suite": suite},
+        "tests": tests,
+        "passed": passed,
+        "per_family": {family: c},
+        "per_tag": {tag: c},
+        "per_test_type": {"present": c},
+        "per_arg_kind": {"text": c},
+        "per_derivation": {},
+    }
 
 
 def together(n_docs, per_doc, p, seed=1):
@@ -106,8 +115,10 @@ def test_bad_options_raise(kw):
 
 def test_a_full_size_run_takes_seconds():
     rng = random.Random(0)
-    pages = [line(f"d{i}", 9, rng.randint(0, 9), suite=f"s{i % 8}", tag=f"t{i % 40}", family=f"f{i % 6}")
-             for i in range(1800)]
+    pages = [
+        line(f"d{i}", 9, rng.randint(0, 9), suite=f"s{i % 8}", tag=f"t{i % 40}", family=f"f{i % 6}")
+        for i in range(1800)
+    ]
     start = time.perf_counter()
     uncertainty.intervals(pages, resamples=1000)
     assert time.perf_counter() - start < 30
@@ -120,11 +131,19 @@ def graded(folder, pages):
 
 
 def test_the_commands_print_json(tmp_path, capsys):
-    failed = {"id": "dz-p", "status": "failed", "cause": "system", "row": {"document": "dz", "suite": "s"},
-              "tests": 2, "passed": 0, "per_family": {"text": {"tests": 2, "passed": 0}},
-              "per_tag": {"t": {"tests": 2, "passed": 0}},
-              "per_test_type": {"present": {"tests": 2, "passed": 0}}, "per_arg_kind": {},
-              "per_derivation": {}}
+    failed = {
+        "id": "dz-p",
+        "status": "failed",
+        "cause": "system",
+        "row": {"document": "dz", "suite": "s"},
+        "tests": 2,
+        "passed": 0,
+        "per_family": {"text": {"tests": 2, "passed": 0}},
+        "per_tag": {"t": {"tests": 2, "passed": 0}},
+        "per_test_type": {"present": {"tests": 2, "passed": 0}},
+        "per_arg_kind": {},
+        "per_derivation": {},
+    }
     a = graded(tmp_path / "a", [*together(20, 2, 0.8), failed])
     b = graded(tmp_path / "b", [*together(20, 2, 0.4, seed=2), {**failed, "id": "dz-q"}])
     assert cli.main(["intervals", a, "--resamples", "100", "--seed", "1", "--level", "0.9"]) == 0
@@ -144,8 +163,10 @@ def test_a_folder_that_is_not_a_graded_run_is_refused(tmp_path):
 def test_the_scores_are_the_summarys():
     from omni_parse_bench.scorers.unit_tests import unit_tests
 
-    pages = [line(f"d{i}", 3, i % 4, suite=f"s{i % 3}", tag=f"t{i % 2}", family="text" if i % 2 else "tables")
-             for i in range(20)]
+    pages = [
+        line(f"d{i}", 3, i % 4, suite=f"s{i % 3}", tag=f"t{i % 2}", family="text" if i % 2 else "tables")
+        for i in range(20)
+    ]
     want, got = unit_tests._summary(pages), uncertainty.intervals(pages, resamples=100)
     assert got["headline"]["score"] == pytest.approx(want["score"])
     for s in ("families", "per_tag", "per_suite", "per_test_type", "per_arg_kind", "per_derivation"):
@@ -172,11 +193,11 @@ def test_a_slice_of_one_or_two_documents_has_no_interval():
 
 def test_a_slice_absent_from_many_draws_has_no_interval_but_a_common_one_does():
     pages = [line(f"d{i}", 2, 1, tag="t") for i in range(40)]
-    pages += [line(f"e{i}", 2, 1, tag="six") for i in range(6)]   # 6 of 46 documents: absent ~ 0.1% of draws
+    pages += [line(f"e{i}", 2, 1, tag="six") for i in range(6)]  # 6 of 46 documents: absent ~ 0.1% of draws
     pages += [line(f"f{i}", 2, 1, tag="five") for i in range(5)]
     got = uncertainty.intervals(pages, resamples=300)["per_tag"]
     assert got["six"]["low"] is not None and got["six"]["draws"] >= 285
-    assert got["five"]["low"] is not None   # 5 documents is enough
+    assert got["five"]["low"] is not None  # 5 documents is enough
 
 
 def test_all_documents_passing_gives_a_zero_width_interval_when_there_are_enough():
@@ -186,7 +207,7 @@ def test_all_documents_passing_gives_a_zero_width_interval_when_there_are_enough
 
 def test_the_headline_needs_every_family_in_a_draw():
     pages = [line(f"d{i}", 2, 1, family="tables") for i in range(30)]
-    pages.append(line("rare", 2, 2, family="text"))     # one document holds the text family
+    pages.append(line("rare", 2, 2, family="text"))  # one document holds the text family
     got = uncertainty.intervals(pages, resamples=200)
     assert got["headline"]["draws"] < 190 and got["headline"]["low"] is None
     assert got["families"]["tables"]["low"] is not None
@@ -254,7 +275,7 @@ def test_the_format_family_has_an_interval_beside_the_headline_and_is_not_in_it(
     fmt = [line(f"f{i}", 4, 4 * (i % 2), family="format") for i in range(30)]
     got = uncertainty.intervals(text + fmt, resamples=100, seed=1)
     assert set(got["families"]) == {"text", "format"}
-    assert got["headline"]["score"] == got["families"]["text"]["score"]    # the headline families only
+    assert got["headline"]["score"] == got["families"]["text"]["score"]  # the headline families only
     assert got["families"]["format"]["score"] == 0.5
     both = uncertainty.paired(text + fmt, text + fmt, resamples=100, seed=1)
     assert both["headline_families"] == ["text"]

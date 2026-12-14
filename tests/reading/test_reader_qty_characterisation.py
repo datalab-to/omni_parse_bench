@@ -1,16 +1,14 @@
 """Characterization of the quantity recognizer `qtyscan._qty_one` / `_qty_end` before its refactor: every
 start of a fixed corpus under every flag combination, pinned by hash of the (end, core) pairs."""
 
-from __future__ import annotations
-
 import hashlib
 import itertools
 
 from omni_parse_bench.reading import reader
+from omni_parse_bench.reading.reader import qtyscan, tags
 from omni_parse_bench.reading.reader import linescan
-from omni_parse_bench.reading.reader import qtyscan
 
-SUP_OPEN, SUP_CLOSE, SB = reader.SUP_OPEN, reader.SUP_CLOSE, reader.SOFT_BREAK
+SUP_OPEN, SUP_CLOSE, SB = tags.SUP_OPEN, tags.SUP_CLOSE, tags.SOFT_BREAK
 CORPUS = [
     "12.5 kg",
     "-5",
@@ -131,7 +129,7 @@ def test_qty_end_is_pinned():
     assert digest(qtyscan._qty_end, FLAGS[:-1]) == PINNED["end"]
 
 
-PINNED = {"line": "7206323845457a64", "one": "d81d8bbb1f1667e1", "end": "885c7b72d9d61ef6"}
+PINNED = {"line": "d74fde16bd79a840", "one": "44b1e132c66be596", "end": "55ce01a89d36db7c"}
 
 
 LINES = CORPUS + [
@@ -146,10 +144,17 @@ LINES = CORPUS + [
     f"  a \u00a0 b{SB}c  ",
     "日本 語 5万3千 12 ℃",
     "12，345 1。13，3。99 (1，2)",
-    "- 5 -5 - x 5 -- 6 +5 ± 3", "$30price $+2KG 5$ 5 €", "១២៣ ទី១", "word　word", "",
+    "- 5 -5 - x 5 -- 6 +5 ± 3",
+    "$30price $+2KG 5$ 5 €",
+    "១២៣ ទី១",
+    "word　word",
+    "",
 ]
 RULE_SETS = {
-    "all": reader.RULES, "none": (), "spec": (*reader.RULES, "in_cell"), "fold": (*reader.RULES, "math_fold"),
+    "all": reader.RULES,
+    "none": (),
+    "spec": (*reader.RULES, "in_cell"),
+    "fold": (*reader.RULES, "math_fold"),
 }
 
 
@@ -159,14 +164,15 @@ def lines_digest() -> str:
         for name, rules in RULE_SETS.items():
             for output, cut in itertools.product((False, True), repeat=2):
                 recs: list = []
-                linescan._tokenize_line(
+                linescan.tokenize_line(
                     s,
                     [frozenset()] * len(s),
                     lambda *r, recs=recs: recs.append(r),
                     output=output,
                     rules=frozenset(rules),
                     cut=cut,
-                    printed=frozenset({1}), no_wrap=frozenset({3}),
+                    printed=frozenset({1}),
+                    no_wrap=frozenset({3}),
                 )
                 h.update(repr((s, name, output, cut, recs)).encode())
     return h.hexdigest()[:16]

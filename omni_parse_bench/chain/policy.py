@@ -5,10 +5,10 @@ anchor, the label of a blank field) is LOCATED, not scored, so it reads those ru
 left out are an explicit option of the adapter (`locator_rules`), not a set expression at each call site.
 """
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 from dataclasses import dataclass
+
+from .core import rules_now
 
 
 @dataclass(frozen=True)
@@ -20,9 +20,7 @@ class Policy:
 
 def current() -> Policy:
     """The policy in force: `chain.rules_now()` named."""
-    from .. import chain  # imported where used: `chain.policy` already loads the chain package
-
-    return Policy(chain.rules_now())
+    return Policy(rules_now())
 
 
 # Scoped locator options. A locator (a `verbatim` anchor, the label of a blank field) ends at a token edge and

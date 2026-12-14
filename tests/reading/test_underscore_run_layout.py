@@ -15,12 +15,11 @@ def least(gold, out, point, top=4):
 
 
 @pytest.mark.parametrize(
-    "gold, out", [("because .", "because _____."), ("a b", "a _____ b"), ("a b", "a ___ b")],
+    "gold, out",
+    [("because .", "because _____."), ("a b", "a _____ b"), ("a b", "a ___ b")],
 )
 def test_a_run_of_three_or_more_is_layout(gold, out):
     assert least(gold, out, "Cased") == 0 and least(gold, out, "Words") == 0 and least(gold, out, "Text") == 1
-
-
 
 
 def test_two_glued_underscores_are_one_unit_of_content():

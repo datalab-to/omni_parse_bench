@@ -1,5 +1,4 @@
 """The pdftotext adapter: its request, its html, an image page and a failing binary (no binary needed)."""
-from __future__ import annotations
 
 import subprocess
 
@@ -8,8 +7,8 @@ import pytest
 pytest.importorskip("httpx")
 pytest.importorskip("openai")
 
-from omni_parse_bench.harness import errors  # noqa: E402
-from omni_parse_bench.harness.providers import pdftotext  # noqa: E402
+from omni_parse_bench.harness import errors
+from omni_parse_bench.harness.providers import pdftotext
 
 
 def test_pdftotext_asks_for_html_only_and_sends_no_options():
@@ -48,8 +47,9 @@ def test_a_pdf_page_is_read_at_the_documented_default_without_layout(monkeypatch
 
 def test_a_pdftotext_that_exits_with_an_error_fails_the_page(monkeypatch, tmp_path):
     monkeypatch.setattr(pdftotext.shutil, "which", lambda _: "/bin/pdftotext")
-    monkeypatch.setattr(pdftotext.subprocess, "run",
-                        lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1, "", "Syntax Error"))
+    monkeypatch.setattr(
+        pdftotext.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1, "", "Syntax Error")
+    )
     [r] = pdftotext.Pdftotext().requests(frozenset({"html"}))
     with pytest.raises(errors.SystemFailed, match="exited 1: Syntax Error"):
         pdftotext.call(tmp_path / "p.pdf", r)

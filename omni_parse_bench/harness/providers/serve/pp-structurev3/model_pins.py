@@ -6,6 +6,7 @@ downloads nothing. The list is the 13 models the pipeline created on a first run
 region, orientation, unwarping, OCR, table and formula models); the commits are each repository's head on
 2026-11-25.
 """
+
 MODELS = {
     "PP-DocLayout_plus-L": "aa52b8528c84f9b1a34ac3a88fe0e576edb9d11d",
     "PP-DocBlockLayout": "f270657da59d956ab69ffc2c4722fe1f557bf17b",

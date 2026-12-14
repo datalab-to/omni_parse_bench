@@ -1,5 +1,4 @@
 """pdftext (datalab-to/pdftext, Marker's text-layer extractor): the page's embedded text, no OCR."""
-from __future__ import annotations
 
 import dataclasses
 import html as _html
@@ -60,8 +59,11 @@ class PdfText(Parser):
 
 def requests(wants: frozenset[str], config: PdfText) -> list[contract.Request]:
     """One call, for html."""
-    return [contract.Request(wants & SUPPORTS,
-                             {"package": PACKAGE, "settings": {"sort": False, "hyphens": False}})]
+    return [
+        contract.Request(
+            wants & SUPPORTS, {"package": PACKAGE, "settings": {"sort": False, "hyphens": False}}
+        )
+    ]
 
 
 def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: PdfText) -> contract.Call:
@@ -70,11 +72,18 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
     ver = version(deadline)
     if page.suffix.lower() != ".pdf":
         return contract.Call({"text": None, "version": ver}, cost=contract.Cost(usd=0.0))
-    script = ("import json,sys; from pdftext.extraction import plain_text_output; "
-              "print(json.dumps(plain_text_output(sys.argv[1], sort=False, hyphens=False)))")
+    script = (
+        "import json,sys; from pdftext.extraction import plain_text_output; "
+        "print(json.dumps(plain_text_output(sys.argv[1], sort=False, hyphens=False)))"
+    )
     try:
-        out = subprocess.run([sys.executable, "-c", script, str(page)], capture_output=True, text=True,
-                             errors="replace", timeout=deadline.remaining())
+        out = subprocess.run(
+            [sys.executable, "-c", script, str(page)],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=deadline.remaining(),
+        )
     except subprocess.TimeoutExpired as exc:
         raise errors.SystemTimeout(f"pdftext extraction ran past the call's {deadline.total:g} s") from exc
     if out.returncode:
@@ -99,11 +108,17 @@ def version(deadline: budget.Budget) -> str:
     if not _VERSION:
         script = "from importlib.metadata import version; print(version('pdftext'))"
         try:
-            out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
-                                 errors="replace", timeout=deadline.remaining())
+            out = subprocess.run(
+                [sys.executable, "-c", script],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=deadline.remaining(),
+            )
         except subprocess.TimeoutExpired as exc:
             raise errors.SystemTimeout(
-                f"pdftext version lookup ran past the call's {deadline.total:g} s") from exc
+                f"pdftext version lookup ran past the call's {deadline.total:g} s"
+            ) from exc
         if out.returncode:
             raise FileNotFoundError("pdftext isn't installed or importable: uv pip install pdftext==0.7.1")
         _VERSION.append(out.stdout.strip())

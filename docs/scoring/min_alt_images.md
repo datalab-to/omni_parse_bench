@@ -34,7 +34,7 @@ dataset: <!-- count:type.min_alt_images -->0<!-- /count -->.
 
 The output is read with its image alt text kept, hidden markup (`<template>`, `hidden`, `display:none`, a script)
 taken out as for every html test. An image counts when it is an `<img>` element, or a markdown image
-`![alt](src)`, whose alt is not blank. An alt of white space only is blank (case ma-space-alt), as is no alt attribute
+`![alt](src)`, whose alt is not blank. An alt of white space only is blank (case ma-space-alt), and so is an alt of characters that draw nothing (cases ma-zwsp-alt, ma-invisible-alt, relation M706); a markdown image written inside `<code>` or `<pre>` is literal text, not an image (cases ma-code-image, ma-pre-image); as is no alt attribute
 (case ma-no-alt) and an empty one (cases ma-empty-alt, ma-markdown-empty). The count is of images, not of different
 descriptions or of words (cases ma-two, ma-more). The test passes at `min` or more (case ma-too-few).
 
@@ -65,6 +65,10 @@ What the test ignores, and what it penalizes:
 | P | an alt of white space only is empty | `min` 1 | `<img alt="   ">` | fail: `0 images carry alt text, fewer than 1` | `ma-space-alt` |
 | P | fewer images with alt text than asked | `min` 2 | `<img alt="a chart"><img alt="">` | fail: `1 images carry alt text, fewer than 2` | `ma-too-few` |
 | P | a markdown image with no alt text | `min` 1 | `![](chart.png)` | fail: `0 images carry alt text, fewer than 1` | `ma-markdown-empty` |
+| P | an alt of a zero-width space draws nothing, so it is no description | `min` 1 | `<img alt="​">` | fail | `ma-zwsp-alt` (M706) |
+| P | an alt of characters that draw nothing (a combining grapheme joiner, a word joiner) is blank | `min` 1 | `<img alt="͏ ⁠">` | fail | `ma-invisible-alt` (M706) |
+| P | a markdown image written inside `<code>` is literal text, not an image | `min` 1 | `<p><code>![a chart](chart.png)</code></p>` | fail | `ma-code-image` (M706) |
+| P | a markdown image written inside `<pre>` is literal text, not an image | `min` 1 | `<pre>![a chart](chart.png)</pre>` | fail | `ma-pre-image` (M706) |
 | P | the description written as page text, with no image | `min` 1 | `<p>A chart of revenue.</p>` | fail: `0 images carry alt text, fewer than 1` | `ma-text-only` |
 <!-- /cases -->
 
@@ -75,7 +79,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:min-alt-images -->
 | reason | rule | cases |
 |---|---|---|
-| `{n} images carry alt text, fewer than {n}` | [How it reads](#how-it-reads) | `ma-no-output`, `ma-no-alt`, `ma-empty-alt`, `ma-space-alt`, `ma-too-few` (+2 more) |
+| `{n} images carry alt text, fewer than {n}` | [How it reads](#how-it-reads) | `ma-no-output`, `ma-no-alt`, `ma-empty-alt`, `ma-space-alt`, `ma-too-few` (+6 more) |
 <!-- /why -->
 
 ## See also

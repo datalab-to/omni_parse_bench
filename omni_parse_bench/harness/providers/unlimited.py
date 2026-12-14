@@ -1,5 +1,4 @@
 """Unlimited-OCR (baidu/Unlimited-OCR), served from providers/serve/unlimited-ocr/ on any GPU host."""
-from __future__ import annotations
 
 import dataclasses
 import hashlib
@@ -24,12 +23,28 @@ SPECIAL = re.compile(r"<[|｜][^<>]{0,40}[|｜]>")
 # The labels the model emits (DeepSeek-OCR's layout set and those seen in its answers) onto
 # views.LABELS.
 LABELS = {
-    "text": "text", "aside_text": "text", "ref_text": "text", "title": "heading", "sub_title": "heading",
-    "list": "list", "image_caption": "caption", "table_caption": "caption", "caption": "caption",
-    "footnote": "footnote", "table_footnote": "footnote", "image_footnote": "footnote",
-    "page_footnote": "footnote", "header": "page_furniture", "footer": "page_furniture",
-    "page_number": "page_furniture", "equation": "equation", "code": "code", "algorithm": "code",
-    "table": "table", "image": "figure", "chart": "figure",
+    "text": "text",
+    "aside_text": "text",
+    "ref_text": "text",
+    "title": "heading",
+    "sub_title": "heading",
+    "list": "list",
+    "image_caption": "caption",
+    "table_caption": "caption",
+    "caption": "caption",
+    "footnote": "footnote",
+    "table_footnote": "footnote",
+    "image_footnote": "footnote",
+    "page_footnote": "footnote",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "page_number": "page_furniture",
+    "equation": "equation",
+    "code": "code",
+    "algorithm": "code",
+    "table": "table",
+    "image": "figure",
+    "chart": "figure",
 }
 
 
@@ -74,9 +89,12 @@ class UnlimitedOcr(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "baidu/Unlimited-OCR",
-                                 "revision": "07dea832e22aefee32ad281d4b80551282e1c168"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "baidu/Unlimited-OCR",
+            "revision": "07dea832e22aefee32ad281d4b80551282e1c168",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     top_p: float = 1.0
     max_tokens: int = 28000
@@ -101,15 +119,22 @@ class UnlimitedOcr(Served):
 
 def requests(wants: frozenset[str], config: UnlimitedOcr) -> list[contract.Request]:
     """One call answers every output."""
-    if not wants: return []
+    if not wants:
+        return []
     sha = hashlib.sha256(PROMPT.encode()).hexdigest()[:12]
-    sent = {"model": MODEL, "prompt": PROMPT, "prompt_sha": sha, "settings": http.settings(config),
-            "page": "the file, loaded as its pipeline loads one"}
+    sent = {
+        "model": MODEL,
+        "prompt": PROMPT,
+        "prompt_sha": sha,
+        "settings": http.settings(config),
+        "page": "the file, loaded as its pipeline loads one",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: UnlimitedOcr) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: UnlimitedOcr
+) -> contract.Call:
     raw = http.parse(config, page, timeout)
     with adapter.reading("the server's answer"):
         completion = raw["completion"]
@@ -121,15 +146,20 @@ def strip(said: str) -> str:
     blocks, cur = [], None
     for line in said.splitlines():
         line = line.rstrip()
-        if not line: continue
+        if not line:
+            continue
         if m := DET.match(line):
-            if m[1].strip() == "image": continue
-            if cur is not None: blocks.append(cur)
+            if m[1].strip() == "image":
+                continue
+            if cur is not None:
+                blocks.append(cur)
             cur = [m[2].strip()] if m[2].strip() else []
             continue
-        if cur is None: cur = []
+        if cur is None:
+            cur = []
         cur.append(line)
-    if cur is not None: blocks.append(cur)
+    if cur is not None:
+        blocks.append(cur)
     return SPECIAL.sub("", "\n\n".join("\n".join(b) for b in blocks)).strip()
 
 
@@ -143,9 +173,15 @@ def blocks(said: str) -> list[dict]:
             out.append(cur)
         elif cur is not None and line.strip():
             cur[2].append(line.strip())
-    return [layout.block(layout.label(LABELS, kind), box, (GRID, GRID),
-                         " ".join(views.text(markdown.to_html(SPECIAL.sub("", "\n".join(lines)))).split()))
-            for kind, box, lines in out]
+    return [
+        layout.block(
+            layout.label(LABELS, kind),
+            box,
+            (GRID, GRID),
+            " ".join(views.text(markdown.to_html(SPECIAL.sub("", "\n".join(lines)))).split()),
+        )
+        for kind, box, lines in out
+    ]
 
 
 def parse(raw: dict, request: contract.Request, config: UnlimitedOcr | None = None) -> tuple[dict, dict]:

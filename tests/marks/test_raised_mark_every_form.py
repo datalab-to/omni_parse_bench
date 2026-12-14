@@ -12,6 +12,8 @@ from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
+
+
 def at(gold, out, point, k=0):
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(out), point, k)
 
@@ -44,27 +46,34 @@ def test_the_digits_glued_stay_digits():
     assert not at("Browser", "<p>x Browser24 Many</p>", "Cased")
 
 
-@pytest.mark.parametrize("page",
-    ["<p>C-Reactive Protein, Cardiac b $ \\textbf{C-Reactive Protein, Cardiac}^{02} $ x</p>",
-    "<p>C-Reactive Protein, Cardiac b $\\textbf{C-Reactive Protein, Cardiac}^{2}$. x</p>",
-                                  "<td>C-Reactive Protein, Cardiac</td><td>$ \\textbf{C-Reactive Protein, "
-                                  "Cardiac}^{02} $</td>"])
+@pytest.mark.parametrize(
+    "page",
+    [
+        "<p>C-Reactive Protein, Cardiac b $ \\textbf{C-Reactive Protein, Cardiac}^{02} $ x</p>",
+        "<p>C-Reactive Protein, Cardiac b $\\textbf{C-Reactive Protein, Cardiac}^{2}$. x</p>",
+        "<td>C-Reactive Protein, Cardiac</td><td>$ \\textbf{C-Reactive Protein, Cardiac}^{02} $</td>",
+    ],
+)
 def test_a_bold_math_word_then_its_raised_digits_is_not_a_second_copy(page):
     # the raised digits of a math exponent are exact (droppable in HTML, exact as
     # a math exponent), so `present` does not find the word there at Words k0, and repeat counts the places
     # `present` finds: the plain copy only
-    assert (
-        count_ok("C-Reactive Protein, Cardiac", page, 1)
-        and not count_ok("C-Reactive Protein, Cardiac", page, 2)
+    assert count_ok("C-Reactive Protein, Cardiac", page, 1) and not count_ok(
+        "C-Reactive Protein, Cardiac", page, 2
     )
 
 
-@pytest.mark.parametrize("out", ["<p>1.57<sup>***</sup> (0.83–2.98)</p>",
-    "<p>1.57$^{***}$ (0.83–2.98)</p>",
-    "<p>1.57\\(^{***}\\) (0.83–2.98)</p>",
-    "<p>1.57$^{*}$ (0.83–2.98)</p>",
-                                 "<td>1.57<sup>***</sup>(0.83–2.98)</td>",
-                                 "<p>1.57 <sup>***</sup> (0.83–2.98)</p>"])
+@pytest.mark.parametrize(
+    "out",
+    [
+        "<p>1.57<sup>***</sup> (0.83–2.98)</p>",
+        "<p>1.57$^{***}$ (0.83–2.98)</p>",
+        "<p>1.57\\(^{***}\\) (0.83–2.98)</p>",
+        "<p>1.57$^{*}$ (0.83–2.98)</p>",
+        "<td>1.57<sup>***</sup>(0.83–2.98)</td>",
+        "<p>1.57 <sup>***</sup> (0.83–2.98)</p>",
+    ],
+)
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 def test_stars_raised_after_a_number_are_an_inserted_mark(out, point):
     assert at("1.57 (0.83–2.98)", out, point)

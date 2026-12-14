@@ -1,5 +1,4 @@
 """The registry behind CERTIFICATE.md, the tests the relations run on, and the helpers several files use."""
-from __future__ import annotations
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
@@ -16,6 +15,7 @@ from pathlib import Path
 import pytest
 from support.answers import answer
 from support.answers import LIVE, TESTS
+from support import shard
 
 from omni_parse_bench import data
 from omni_parse_bench.reading import views
@@ -25,6 +25,7 @@ from omni_parse_bench.scorers.unit_tests import no_invented
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 if os.environ.get("OPB_DATASET") and not LIVE:
     raise RuntimeError(f"OPB_DATASET={os.environ['OPB_DATASET']!r} holds no dataset (no manifest)")
 
@@ -35,23 +36,42 @@ INTENDED = "DEVIATES (intended, documented)"
 LIMITATION = "DEVIATES (known limitation)"
 BUG = "DEVIATES (bug)"
 # The same statuses as known_deviations.json writes them.
+pool_shard = shard.pool_shard  # the slow real-pool loops of several files
+sharded = shard.sharded
+
 DEVIATION_STATUS = {INTENDED: "intended and documented", LIMITATION: "known limitation", BUG: "bug"}
 
 DEVIATIONS = json.loads((Path(__file__).parent / "known_deviations.json").read_text())
 
-RELATIONS: dict[str, dict] = {}     # label -> its promise, its status and the test that states it
-CHECKS: list[dict] = []             # every registered test function, in the order the files define them
+RELATIONS: dict[str, dict] = {}  # label -> its promise, its status and the test that states it
+CHECKS: list[dict] = []  # every registered test function, in the order the files define them
 
 
-def _register(fn, role: str, status: str | None = None, over: str | None = None, note: str | None = None,
-              pool: str | None = None, case_of: dict[str, dict] | None = None):
+def _register(
+    fn,
+    role: str,
+    status: str | None = None,
+    over: str | None = None,
+    note: str | None = None,
+    pool: str | None = None,
+    case_of: dict[str, dict] | None = None,
+):
     """Reads the docstring: '<promise> [<labels>]', then a line 'Why it matters for a score: ...'."""
     first, why, _ = inspect.cleandoc(fn.__doc__).partition("\nWhy it matters for a score: ")
     found = re.fullmatch(r"(.*\S) \[(M\d+[a-z]?(?:, M\d+[a-z]?)*)\]", " ".join(first.split()))
     assert found and why, f"{fn.__name__}: the docstring opens '<promise> [M1a]', then 'Why it matters ...'"
     promise, labels = found[1], found[2].split(", ")
-    CHECKS.append({"fn": fn, "role": role, "labels": labels, "over": over, "note": note, "pool": pool,
-                   "case_of": case_of or {}})
+    CHECKS.append(
+        {
+            "fn": fn,
+            "role": role,
+            "labels": labels,
+            "over": over,
+            "note": note,
+            "pool": pool,
+            "case_of": case_of or {},
+        }
+    )
     if role == "relation":
         assert len(labels) == 1 and labels[0] not in RELATIONS, f"{fn.__name__}: one new label per relation"
         RELATIONS[labels[0]] = {"promise": promise, "status": status, "fn": fn}
@@ -81,15 +101,20 @@ def every_real_test(over: str | dict[str, str], note: str | None = None):
 
 def deviation(label: str):
     """The strict xfail of a relation the scorer does not keep: it must fail, by an assertion."""
-    return pytest.mark.xfail(strict=True, raises=AssertionError,
-                             reason=f"{DEVIATIONS[label]['description']} See known_deviations.json, {label}.")
+    return pytest.mark.xfail(
+        strict=True,
+        raises=AssertionError,
+        reason=f"{DEVIATIONS[label]['description']} See known_deviations.json, {label}.",
+    )
 
 
 def known_ids(label: str) -> set[str]:
     """The real ids listed as deviating for one relation in known_deviations.json (none when it holds)."""
     return set(DEVIATIONS.get(label, {}).get("real_ids", []))
 
+
 # ---------------------------------------------------------------------------------------- the tests
+
 
 def is_exact(p) -> bool:
     """Whether a test's params ask for `exact_case` (only a `present` text arg can)."""
@@ -116,10 +141,16 @@ REPEAT = [t for t in of(repeat.Repeat) if isinstance(t.params.content, text_clai
 REPEAT_NUMBER = [t for t in of(repeat.Repeat) if isinstance(t.params.content, text_claims.Number)]
 CELL, LAYOUT = of(table_cells.TableCell), of(layout_format.LayoutKind)
 
-NO_INVENTED = [t for t in TESTS if isinstance(t.params, no_invented.NoInventedText)]    # none in the fixtures
+NO_INVENTED = [t for t in TESTS if isinstance(t.params, no_invented.NoInventedText)]  # none in the fixtures
 
-for _name, _tests in [("text", TEXT), ("number", NUMBER), ("order", ORDER), ("repeat", REPEAT),
-                      ("table_cell", CELL), ("layout_kind", LAYOUT)]:
+for _name, _tests in [
+    ("text", TEXT),
+    ("number", NUMBER),
+    ("order", ORDER),
+    ("repeat", REPEAT),
+    ("table_cell", CELL),
+    ("layout_kind", LAYOUT),
+]:
     assert _tests, f"no {_name} tests: check tests/fixtures/invariants/ or OPB_DATASET"
 
 
@@ -147,24 +178,24 @@ CELL_DIGIT = [t for t in CELL if any(c.isdigit() for x in text_strings(t.params)
 DATASET_REVISION = "d70182b9f901d1660a27e60bf6be6d6e6ea83013"
 # The sha256 of that revision's manifest.parquet (the Hugging Face file's LFS sha256). `--run` and
 # test_certificate.py check it when OPB_DATASET is set. It pins the list of pages, not the gold files.
-MANIFEST_SHA256 = "5cc5611ad6e1d32e0e39c91ce23da913e63ba775e414a7734c7d9c1768139c6b"
+MANIFEST_SHA256 = "fb8ee996fb07c01ae491ee18a60188acf60ca92d1458ad6b1ccc145f33ea5507"
 # test_certificate.py checks these sizes against the dataset when OPB_DATASET is set.
 # The loaded tests examples are drawn from: how many the fixtures hold (CI) and the dataset (checked by
 # test_certificate.py, the fixtures always and the dataset when OPB_DATASET is set).
 POOLS = {
-    "text, order, table_cell": ("text, order and table_cell tests", 10, 10_259),
-    "repeat": ("repeat tests with text", 1, 35),
-    "repeat number": ("repeat tests with a number", 6, 0),
-    "text, number": ("text and number tests", 7, 4_007),
-    "layout": ("layout_kind tests", 3, 2_403),
-    "number": ("number tests", 2, 323),
-    "digit-edged text, repeat": ("text and repeat tests with a digit at an end", 2, 431),
-    "exact text": ("text tests with max_diffs 0", 4, 2_314),
-    "text, order, repeat, table_cell": ("text, order, repeat and table_cell tests", 11, 10_294),
-    "batch": ("text, number, order, repeat and table_cell tests", 19, 10_617),
-    "latex": ("equation tests (present with a latex arg)", 3, 3_268),
-    "order digit": ("order tests with a digit", 1, 633),
-    "table_cell digit": ("table_cell tests with a digit", 4, 4_660),
+    "text, order, table_cell": ("text, order and table_cell tests", 10, 70_734),
+    "repeat": ("repeat tests with text", 1, 8_241),
+    "repeat number": ("repeat tests with a number", 6, 2_098),
+    "text, number": ("text and number tests", 7, 46_356),
+    "layout": ("layout_kind tests", 3, 12_110),
+    "number": ("number tests", 2, 13_803),
+    "digit-edged text, repeat": ("text and repeat tests with a digit at an end", 2, 5_200),
+    "exact text": ("text tests with max_diffs 0", 4, 30_693),
+    "text, order, repeat, table_cell": ("text, order, repeat and table_cell tests", 11, 78_975),
+    "batch": ("text, number, order, repeat and table_cell tests", 19, 94_876),
+    "latex": ("equation tests (present with a latex arg)", 3, 6_365),
+    "order digit": ("order tests with a digit", 1, 5_941),
+    "table_cell digit": ("table_cell tests with a digit", 4, 20_818),
 }
 
 # The Hypothesis tests whose input space runs out in CI before the profile's max_examples, and how many
@@ -177,32 +208,40 @@ RUN_IN_CI = {
     "test_changing_one_digit_of_a_number_fails_its_test": 72,
     "test_a_digit_glued_to_a_number_fails_its_test": 40,
     "test_deleting_a_character_of_an_exact_text_fails_its_test": 4,
-    "test_a_page_in_another_case_passes_every_text_test": 22,
+    "test_a_page_in_another_case_passes_every_text_test": 20,
     "test_a_digit_glued_to_a_loaded_digit_edged_test_fails_it": 10,
 }
 
 REAL = {
-    "number": ("real number tests", 323),
-    "order": ("real order tests", 1_189),
-    "exact text": ("real text tests with max_diffs 0", 2_314),
-    "digit-edged text": ("real text tests with an ASCII string starting or ending with a digit", 427),
-    "digit-edged repeat": ("real repeat tests with an ASCII string starting or ending with a digit", 4),
-    "digit-edged order": ("real order tests with an ASCII string starting or ending with a digit", 197),
-    "text strings": ("text strings of the real text, order, repeat and table_cell tests", 24_682),
-    "text tests": ("real text, order, repeat and table_cell tests", 10_294),
-    "latex tests": ("real equation tests (present with a latex arg)", 3_268),
-    "fuzzy numbered text": ("real text tests with edits to spend and a digit", 467),
-    "numbered text": ("real text tests with a digit", 1_375),
-    "table sides": ("real table_cell tests with an up, down, left or right neighbor unlike the cell", 307),
-    "table tests": ("real table_cell tests", 5_386),
-    "present tests": ("real present tests (text, number and equation)", 7_275),
-    "no_invented_text tests": ("real no_invented_text tests (none in the published dataset yet)", 0),
-    "repeat number": ("real repeat tests over a number (none in the published dataset yet)", 0),
-    "verbatim tests": ("real verbatim tests (none in the published dataset yet)", 0),
-    "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 5),
+    "number": ("real number tests", 13_803),
+    "order": ("real order tests", 13_832),
+    "exact text": ("real text tests with max_diffs 0", 30_693),
+    "digit-edged text": ("real text tests with an ASCII string starting or ending with a digit", 4_423),
+    "digit-edged repeat": ("real repeat tests with an ASCII string starting or ending with a digit", 777),
+    "digit-edged order": ("real order tests with an ASCII string starting or ending with a digit", 1_529),
+    "text strings": ("text strings of the real text, order, repeat and table_cell tests", 153_062),
+    "text tests": ("real text, order, repeat and table_cell tests", 78_975),
+    "latex tests": ("real equation tests (present with a latex arg)", 6_365),
+    "fuzzy numbered text": ("real text tests with edits to spend and a digit", 286),
+    "numbered text": ("real text tests with a digit", 9_049),
+    "table sides": ("real table_cell tests with an up, down, left or right neighbor unlike the cell", 2_073),
+    "table tests": ("real table_cell tests", 24_349),
+    "present tests": ("real present tests (text, number and equation)", 57_772),
+    "no_invented_text tests": ("real no_invented_text tests", 542),
+    "repeat number": ("real repeat tests over a number", 2_098),
+    "verbatim tests": ("real verbatim tests", 6_271),
+    "heading tests": ("real heading_levels tests", 220),
+    "list tests": ("real list_markers tests (none in the published dataset yet)", 0),
+    "table-shape tests": ("real max_tables, empty_cell_ratio and no_block_in_cell tests", 2_127),
+    "present text tests": ("real present tests with a text arg that are not absent", 36_630),
+    "all tests": ("real tests of every type", 140_974),
+    "all-claim tests": ("real verbatim and blank_field tests", 6_608),
+    "repeat tests of one": ("real repeat tests with a text and a count of one", 1_011),
+    "fraction text": ("real text, order, repeat and table_cell tests with a vulgar fraction", 148),
 }
 
 # --------------------------------------------------------------------------------------------- helpers
+
 
 def manifest_sha256(dataset: str | Path) -> str:
     """The sha256 of a dataset folder's manifest file."""
@@ -234,22 +273,20 @@ def unit_case_is_exact(x: str) -> bool:
     unit only when exactly one member of the unit table U has their case fold and no reserved form does
     (`775 nm` is `775 NM`, but `b`/`B`, `s`/`S` and `ft`/`fT` have two members, and `A` and `N` are reserved
     forms), and letters that carry a raised exponent (`m²`, `K⁻¹`), which are exact at every level."""
-    from omni_parse_bench.math import quantity
+    from omni_parse_bench.reading.reader import qtyscan
 
-    def key(u: str) -> str:
-        return unicodedata.normalize("NFKC", u).lower()
-
-    for m in re.finditer(r"([^\W\d_²³¹⁰⁴-⁹⁻]+)([²³¹⁻⁰⁴-⁹^]|<sup>)?", x):
+    # (a signed exponent in ASCII, `kg-1`, `min-1`, is a raised one for the chain: `kg-1` is not `KG-1`)
+    for m in re.finditer(r"([^\W\d_²³¹⁰⁴-⁹⁻]+)([²³¹⁻⁰⁴-⁹^]|<sup>|(?<=[A-Za-z])[-\u2212]\d)?", x):
         before = x[: m.start(1)].rstrip(" \u00a0")
-        after_number = before[-1:] in tuple("0123456789°/·⋅") and (
-            m.start(1) == len(before) or before[-1:].isdigit())
+        # a vulgar fraction (`24½ m`) is a number (chain.md, "Units are exact, letter by letter")
+        number_end = before[-1:].isdigit() or unicodedata.category(before[-1:] or " ") == "No"
+        after_number = (before[-1:] in tuple("°/·⋅") or number_end) and (
+            m.start(1) == len(before) or number_end
+        )
         raised = bool(m.group(2))
         if not (after_number or raised):
             continue
-        low = key(m.group(1))
-        members = {u for u in quantity.UNITS if key(u) == low}
-        reserved = {u for u in quantity.RESERVED if key(u) == low}
-        if (members or reserved) and (raised or not (len(members) == 1 and not reserved)):
+        if raised or qtyscan.is_short_letter_run(m.group(1)):
             return True
     return False
 
@@ -264,15 +301,8 @@ def comb_case_is_open(x: str) -> bool:
 
 
 def iso_suffix_case_is_open(x: str) -> bool:
-    """Whether a string holds three letters after a number that spell a currency code in MIXED case (`7 All`,
-    `3 uSd`). A code is all uppercase, or all lowercase at Words (quantity_spec v1.5k): `7 ALL`, `7 all`: a
-    number and a currency, `7 All` a number and a word, so a mixed case is another role."""
-    from omni_parse_bench.math import quantity
-
-    return any(
-        m.group(1).upper() in quantity.ISO4217 and not (m.group(1).isupper() or m.group(1).islower())
-        for m in re.finditer(r"\d[ \u00a0]?([A-Za-z]{3})\b", x)
-    )
+    """No ISO currency-code dictionary under Option A2."""
+    return False
 
 
 _GREEK_CAPITAL_LOOKALIKES = frozenset("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ")

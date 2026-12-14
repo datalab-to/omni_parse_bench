@@ -3,7 +3,6 @@ and its repository's post-processing.
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -30,8 +29,11 @@ EOS_TOKEN_ID = 1
 SETTINGS = ("temperature", "max_tokens", "dpi", "crop_mode", "ngram_size", "window_size", "max_page_tokens")
 TIMEOUT_S = 900.0
 KEY = os.environ.get("OPB_ENDPOINT_KEY")
-COMMIT = subprocess.run(["git", "-C", os.path.dirname(process_unlimitedOCR2.__file__), "rev-parse", "HEAD"],
-                        capture_output=True, text=True).stdout.strip()
+COMMIT = subprocess.run(
+    ["git", "-C", os.path.dirname(process_unlimitedOCR2.__file__), "rev-parse", "HEAD"],
+    capture_output=True,
+    text=True,
+).stdout.strip()
 # Note: PyMuPDF isn't thread-safe; requests arrive on many threads, so pages load one at a time.
 LOAD = threading.Lock()
 
@@ -59,18 +61,32 @@ def image_part(data: bytes, suffix: str, dpi: int) -> dict:
 
 def parse(data: bytes, suffix: str, s: dict) -> dict:
     content = [image_part(data, suffix, s["dpi"]), {"type": "text", "text": PROMPT}]
-    body = {"model": MODEL, "messages": [{"role": "user", "content": content}],
-            "temperature": s["temperature"], "max_tokens": s["max_tokens"], "skip_special_tokens": False,
-            "images_config": {"crop_mode": s["crop_mode"]}, "custom_logit_processor": NGRAM,
-            "custom_params": {"ngram_size": s["ngram_size"], "window_size": s["window_size"],
-                              "page_token_id": PAGE_TOKEN_ID, "eos_token_id": EOS_TOKEN_ID,
-                              "max_page_tokens": s["max_page_tokens"]}}
+    body = {
+        "model": MODEL,
+        "messages": [{"role": "user", "content": content}],
+        "temperature": s["temperature"],
+        "max_tokens": s["max_tokens"],
+        "skip_special_tokens": False,
+        "images_config": {"crop_mode": s["crop_mode"]},
+        "custom_logit_processor": NGRAM,
+        "custom_params": {
+            "ngram_size": s["ngram_size"],
+            "window_size": s["window_size"],
+            "page_token_id": PAGE_TOKEN_ID,
+            "eos_token_id": EOS_TOKEN_ID,
+            "max_page_tokens": s["max_page_tokens"],
+        },
+    }
     r = httpx.post(f"{SGLANG}/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     completion = r.json()
     said = completion["choices"][0]["message"]["content"] or ""
-    return {"completion": completion, "markdown": process_unlimitedOCR2.convert(said), "model": MODEL,
-            "vendor": {"Unlimited-OCR": COMMIT}}
+    return {
+        "completion": completion,
+        "markdown": process_unlimitedOCR2.convert(said),
+        "model": MODEL,
+        "vendor": {"Unlimited-OCR": COMMIT},
+    }
 
 
 def settings(body: dict) -> dict:
@@ -95,8 +111,10 @@ class Handler(BaseHTTPRequestHandler):
                         -> {"completion": the model's chat completion, "markdown": its conversion,
                         "model", "vendor": {"Unlimited-OCR": its commit}}
     """
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -106,8 +124,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
-                             "served": SERVED})
+            self._send(
+                200,
+                {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)), "served": SERVED},
+            )
         except httpx.TimeoutException as exc:
             self._send(504, {"error": f"SGLang timed out: {exc}"})
         except httpx.HTTPStatusError as exc:

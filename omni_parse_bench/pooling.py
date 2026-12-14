@@ -1,7 +1,5 @@
 """How much a set of documents is worth, when they hold different numbers of tests."""
 
-from __future__ import annotations
-
 from collections.abc import Iterable
 
 

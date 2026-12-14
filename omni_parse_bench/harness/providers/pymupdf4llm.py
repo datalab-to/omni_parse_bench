@@ -6,7 +6,6 @@ uses it under the AGPL-3.0 and never ships it: it is an optional extra, installe
 Its layout model's weights (ONNX, shipped in the wheel) carry the same license. Pinned: pymupdf4llm 2.1
 (`pip install 'omni-parse-bench[pymupdf4llm]'`).
 """
-from __future__ import annotations
 
 import dataclasses
 import json
@@ -30,9 +29,17 @@ SUPPORTS = frozenset({"html", "blocks"})
 # mapped: each is plainly the same kind as its label. The model has no class for code, a form or a key-value
 # pair, so it never gives them.
 LABELS = {
-    "text": "text", "title": "heading", "section-header": "heading", "list-item": "list",
-    "page-header": "page_furniture", "page-footer": "page_furniture", "footnote": "footnote",
-    "caption": "caption", "formula": "equation", "table": "table", "picture": "figure",
+    "text": "text",
+    "title": "heading",
+    "section-header": "heading",
+    "list-item": "list",
+    "page-header": "page_furniture",
+    "page-footer": "page_furniture",
+    "footnote": "footnote",
+    "caption": "caption",
+    "formula": "equation",
+    "table": "table",
+    "picture": "figure",
 }
 # PyMuPDF documents that it isn't thread-safe; keep one page per worker. Each page is isolated in a child.
 _SPACE = re.compile(r"\s+")
@@ -72,9 +79,14 @@ class PyMuPDF4LLM(Parser):
         opb run --config config.yaml --set system.pymupdf4llm.use_ocr=true     # the OCR row
     """
 
-    use_ocr: bool = dataclasses.field(default=False, metadata={
-        "help": "the package's `use_ocr` (its own default is True): False is the text-layer row; True OCRs a "
-                "page with no text layer, if an OCR engine (RapidOCR or the tesseract binary) is installed"})
+    use_ocr: bool = dataclasses.field(
+        default=False,
+        metadata={
+            "help": "the package's `use_ocr` (its own default is True): False is the text-layer row; "
+            "True OCRs a "
+            "page with no text layer, if an OCR engine (RapidOCR or the tesseract binary) is installed"
+        },
+    )
 
     name: ClassVar[str] = "pymupdf4llm"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -108,12 +120,13 @@ def requests(wants: frozenset[str], config: PyMuPDF4LLM) -> list[contract.Reques
     return out
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: PyMuPDF4LLM | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: PyMuPDF4LLM | None = None
+) -> contract.Call:
     """Run the package's function on the page; the answer is its markdown, or its boxes, and the engines."""
     fn, use_ocr = request.sent["function"], request.sent["use_ocr"]
     deadline = budget.Budget(timeout)
-    script = r'''import contextlib, importlib.metadata, importlib.util, json, shutil, sys
+    script = r"""import contextlib, importlib.metadata, importlib.util, json, shutil, sys
 fn, page, use_ocr = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
 try:
     with contextlib.redirect_stdout(sys.stderr):
@@ -129,17 +142,20 @@ except (ModuleNotFoundError, importlib.metadata.PackageNotFoundError) as exc:
     sys.exit(2)
 with contextlib.redirect_stdout(sys.stderr):
     answer = getattr(pymupdf4llm, fn)(page, use_ocr=use_ocr)
-print(json.dumps({"version": version, "engines": engines, "answer": answer}))'''
+print(json.dumps({"version": version, "engines": engines, "answer": answer}))"""
     out = run_python(script, [fn, str(page), "1" if use_ocr else "0"], deadline, fn)
     if out.returncode:
         try:
             setup_error = json.loads(out.stdout).get("setup_error", {})
         except json.JSONDecodeError:
             setup_error = {}
-        if (setup_error.get("type") == "PackageNotFoundError" or
-                setup_error.get("name") in {"pymupdf4llm", "pymupdf"}):
+        if setup_error.get("type") == "PackageNotFoundError" or setup_error.get("name") in {
+            "pymupdf4llm",
+            "pymupdf",
+        }:
             raise FileNotFoundError(
-                "pymupdf4llm isn't installed or importable: pip install 'omni-parse-bench[pymupdf4llm]'")
+                "pymupdf4llm isn't installed or importable: pip install 'omni-parse-bench[pymupdf4llm]'"
+            )
         raise errors.SystemFailed(f"pymupdf4llm.{fn} failed on the page: {out.stderr.strip()}", status=None)
     result = json.loads(out.stdout)
     raw: dict = {"version": result["version"], "engines": result["engines"]}
@@ -150,12 +166,19 @@ print(json.dumps({"version": version, "engines": engines, "answer": answer}))'''
     return contract.Call(raw, cost=contract.Cost(usd=0.0))
 
 
-def run_python(script: str, args: list[str], deadline: budget.Budget,
-               stage: str) -> subprocess.CompletedProcess:
+def run_python(
+    script: str, args: list[str], deadline: budget.Budget, stage: str
+) -> subprocess.CompletedProcess:
     """Run vendor setup and page work within the remaining budget; kill child processes on timeout."""
     command = [sys.executable, "-c", script, *args]
-    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            errors="replace", start_new_session=True)
+    proc = subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    )
     try:
         stdout, stderr = proc.communicate(timeout=deadline.remaining())
     except subprocess.TimeoutExpired as exc:
@@ -173,13 +196,22 @@ def trimmed(page: dict) -> dict:
     are made of, without the fonts and word lists."""
     boxes = []
     for b in page["boxes"]:
-        lines = [_SPACE.sub(" ", "".join(s["text"] for s in line["spans"])).strip()
-                 for line in b.get("textlines") or []]
+        lines = [
+            _SPACE.sub(" ", "".join(s["text"] for s in line["spans"])).strip()
+            for line in b.get("textlines") or []
+        ]
         if b.get("table"):
-            lines += [_SPACE.sub(" ", " ".join(str(c) for c in row if c)).strip()
-                      for row in b["table"].get("extract") or []]
-        boxes.append({"boxclass": b["boxclass"], "bbox": [b["x0"], b["y0"], b["x1"], b["y1"]],
-                      "lines": [x for x in lines if x]})
+            lines += [
+                _SPACE.sub(" ", " ".join(str(c) for c in row if c)).strip()
+                for row in b["table"].get("extract") or []
+            ]
+        boxes.append(
+            {
+                "boxclass": b["boxclass"],
+                "bbox": [b["x0"], b["y0"], b["x1"], b["y1"]],
+                "lines": [x for x in lines if x],
+            }
+        )
     return {"width": page["width"], "height": page["height"], "boxes": boxes}
 
 
@@ -202,5 +234,7 @@ def parse(raw: dict, request: contract.Request, config: PyMuPDF4LLM | None = Non
 def layout_blocks(page: dict) -> list[dict]:
     """The page's boxes as the `blocks` output, in the page's own frame."""
     frame = (page["width"], page["height"])
-    return [layout.block(layout.label(LABELS, b["boxclass"]), b["bbox"], frame, " ".join(b["lines"]))
-            for b in page["boxes"]]
+    return [
+        layout.block(layout.label(LABELS, b["boxclass"]), b["bbox"], frame, " ".join(b["lines"]))
+        for b in page["boxes"]
+    ]

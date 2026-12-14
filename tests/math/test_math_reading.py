@@ -27,8 +27,12 @@ ALIGNED = "$$\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}$$"
         ("α+β", "$\\alpha + \\beta$"),
         ("≤ 5", "$\\leq 5$"),
         ("α ≤ β", "$\\alpha \\leq \\beta$"),
-        ("x + y", "$x+y$"), ("x+y", "$x + y$"), ("a = b c", ALIGNED), ("a =b", ALIGNED),
-        ("x²", "<math><msup><mi>x</mi><mn>2</mn></msup></math>"), ("x²", "$x^2$"),
+        ("x + y", "$x+y$"),
+        ("x+y", "$x + y$"),
+        ("a = b c", ALIGNED),
+        ("a =b", ALIGNED),
+        ("x²", "<math><msup><mi>x</mi><mn>2</mn></msup></math>"),
+        ("x²", "$x^2$"),
     ],
 )
 def test_a_math_span_reads_its_symbols_and_its_blanks_are_not_content(gold, out, point):

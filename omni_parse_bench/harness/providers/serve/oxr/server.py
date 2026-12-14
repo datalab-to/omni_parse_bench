@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -17,8 +16,11 @@ KEY = os.environ.get("OPB_ENDPOINT_KEY")
 SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff"}
 # Note: everything the API defaults, but page furniture, which it drops unless asked; opb scores it as
 # layout.
-FORM = {"api_key": "opb", "output_formats": ["markdown", "json"],
-        "feature_config": json.dumps({"keep_header_footer": True})}
+FORM = {
+    "api_key": "opb",
+    "output_formats": ["markdown", "json"],
+    "feature_config": json.dumps({"keep_header_footer": True}),
+}
 # Note: the API holds a page for as long as its layout and recognition retries take; opb's budget bounds
 # the call.
 TIMEOUT = httpx.Timeout(None, connect=10.0)
@@ -40,8 +42,11 @@ def parse(data: bytes, suffix: str) -> tuple[int, dict]:
     if body.get("code"):
         error = f"OXR API {body['code']}: {body.get('message')}"
         return 400 if body["code"] == 1133 else 500, {"error": error}
-    return 200, {"outputs": body["data"]["result"]["outputs"], "metadata": body["data"]["metadata"],
-                 "warnings": body.get("warnings", [])}
+    return 200, {
+        "outputs": body["data"]["result"]["outputs"],
+        "metadata": body["data"]["metadata"],
+        "warnings": body.get("warnings", []),
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -56,8 +61,10 @@ class Handler(BaseHTTPRequestHandler):
                         "warnings"}
 
     A client error keeps its HTTP status."""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):

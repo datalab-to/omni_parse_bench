@@ -1,5 +1,9 @@
-"""U+3001 '、' equals ',' at EVERY point, like the U+FF0C fold (and U+3002
-'。' = '.' already); the roles are unchanged: '、' never joins digits."""
+"""U+3001 '、' and U+3002 '。' are marks of their own (principle P16): the fold makes them `,` and
+`.` only between
+two digits (a decimal point or a separator), never elsewhere; the full-width compatibility forms
+(U+FF0C) are the
+ASCII marks as NFKC says. Between two digits (R3) both are the ASCII mark: `1、234` = `1,234`,
+`12。34` = `12.34`."""
 
 import pytest
 
@@ -17,18 +21,27 @@ def least(gold: str, out: str, point: str, top: int = 2):
 @pytest.mark.parametrize(
     "gold, out",
     [
-        ("a、b", "a,b"),
-        ("a,b", "a、b"),
-        ("x a、 b", "x a, b"),
-        ("a。b", "a.b"),
-        ("a.b", "a。b"),
         ("a、b", "a、b"),
+        ("a。b", "a。b"),
+        ("a，b", "a,b"),
+        ("a．b", "a.b"),
     ],
 )
-def test_the_ideographic_comma_and_full_stop_equal_their_ascii_marks(gold, out, point):
+def test_the_marks_that_are_one_mark_in_two_forms_are_equal(gold, out, point):
     assert least(gold, out, point) == 0
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-def test_the_ideographic_comma_never_joins_digits(point):
-    assert least("1、234", "1,234", point) is None
+@pytest.mark.parametrize(
+    "gold, out", [("a、b", "a,b"), ("a,b", "a、b"), ("a。b", "a.b"), ("a.b", "a。b"), ("x a、 b", "x a, b")]
+)
+def test_the_ideographic_comma_and_full_stop_are_their_own_marks_outside_digits(gold, out, point):
+    assert least(gold, out, point) != 0  # one substitution at a budget, no match without one
+
+
+@pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
+@pytest.mark.parametrize(
+    "gold, out", [("1、234", "1,234"), ("1,234", "1、234"), ("12。34", "12.34"), ("12.34", "12。34")]
+)
+def test_the_ideographic_comma_and_full_stop_between_two_digits_are_the_ascii_marks(gold, out, point):
+    assert least(gold, out, point) == 0

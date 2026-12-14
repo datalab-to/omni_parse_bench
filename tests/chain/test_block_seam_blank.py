@@ -24,7 +24,8 @@ TD = "<table><tr><td>the hydro-</td><td>gen mass x</td></tr></table>"
 
 
 @pytest.mark.parametrize(
-    "page", [P, D, "<p>the hydro‐</p><p>gen mass x</p>", "<p>the hydro‑</p><p>gen mass x</p>"],
+    "page",
+    [P, D, "<p>the hydro‐</p><p>gen mass x</p>", "<p>the hydro‑</p><p>gen mass x</p>"],
 )
 def test_block_seam_costs_two_for_the_joined_word(rules_on, page):
     assert _cost("hydrogen mass", page, "Words") == 2

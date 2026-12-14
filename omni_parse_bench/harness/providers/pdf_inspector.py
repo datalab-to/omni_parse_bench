@@ -1,5 +1,4 @@
 """pdf-inspector (firecrawl/pdf-inspector), run locally on the CPU: html only, a text mode and an OCR mode."""
-from __future__ import annotations
 
 import dataclasses
 import json
@@ -68,9 +67,13 @@ class PdfInspector(Parser):
     `process_pdf_with_ocr(path, mode=ocr)`.
     """
 
-    ocr: str = dataclasses.field(default="off", metadata={
-        "help": "off is the text mode, with no OCR; auto OCRs the pages its native extraction rejects; "
-                "force OCRs every page"})
+    ocr: str = dataclasses.field(
+        default="off",
+        metadata={
+            "help": "off is the text mode, with no OCR; auto OCRs the pages its native extraction rejects; "
+            "force OCRs every page"
+        },
+    )
 
     name: ClassVar[str] = "pdf-inspector"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -98,21 +101,26 @@ class PdfInspector(Parser):
 
 def requests(wants: frozenset[str], config: PdfInspector) -> list[contract.Request]:
     """One call, for html."""
-    if not wants: return []
-    sent = {"package": PACKAGE, "function": "process_pdf" if config.ocr == "off" else "process_pdf_with_ocr",
-            "ocr": config.ocr}
+    if not wants:
+        return []
+    sent = {
+        "package": PACKAGE,
+        "function": "process_pdf" if config.ocr == "off" else "process_pdf_with_ocr",
+        "ocr": config.ocr,
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: PdfInspector | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: PdfInspector | None = None
+) -> contract.Call:
     """Process the page; the answer is its Markdown, its type and, in OCR mode, the pages OCR read."""
     config = config or PdfInspector()
     deadline = budget.Budget(timeout)
     installed = version(deadline)
     if installed != PACKAGE.split("==")[1]:
         raise RuntimeError(f"pdf-inspector {installed} is installed; this adapter is for {PACKAGE}")
-    script = r'''import json, sys, tempfile
+    script = r"""import json, sys, tempfile
 from pathlib import Path
 import pdf_inspector
 from omni_parse_bench.harness.providers.pdf_inspector import as_pdf
@@ -128,17 +136,21 @@ with tempfile.TemporaryDirectory() as tmp:
         raw = {"markdown": got.markdown, "routed_to_ocr": list(got.pages_routed_to_ocr),
                "pages": [{"page": p.page_number, "source": p.provenance.source,
                           "confidence": p.provenance.ocr_confidence} for p in got.pages]}
-print(json.dumps(raw))'''
+print(json.dumps(raw))"""
     out = run_python(script, [str(page), config.ocr, str(DPI)], deadline, "page extraction")
     if out.returncode:
-        if any(f"No module named '{module}'" in out.stderr for module in
-               ("pdf_inspector", "img2pdf", "pikepdf")):
+        if any(
+            f"No module named '{module}'" in out.stderr for module in ("pdf_inspector", "img2pdf", "pikepdf")
+        ):
             raise FileNotFoundError(
-                "pdf-inspector isn't installed or importable: pip install 'omni-parse-bench[pdf-inspector]'")
+                "pdf-inspector isn't installed or importable: pip install 'omni-parse-bench[pdf-inspector]'"
+            )
         runtime_markers = ("pdfium", "onnxruntime", "ort_dylib_path", "pdfium_lib_path", "dlopen")
         if config.ocr != "off" and any(x in out.stderr.lower() for x in runtime_markers):
-            raise RuntimeError("pdf-inspector OCR runtime is unavailable; install PDFium and ONNX Runtime "
-                               "1.27.0 and set PDFIUM_LIB_PATH and ORT_DYLIB_PATH. " + out.stderr.strip())
+            raise RuntimeError(
+                "pdf-inspector OCR runtime is unavailable; install PDFium and ONNX Runtime "
+                "1.27.0 and set PDFIUM_LIB_PATH and ORT_DYLIB_PATH. " + out.stderr.strip()
+            )
         raise errors.SystemFailed(f"pdf-inspector failed: {out.stderr.strip()}", status=None)
     return contract.Call(json.loads(out.stdout) | {"version": installed}, cost=contract.Cost(usd=0.0))
 
@@ -158,20 +170,29 @@ def version(deadline: budget.Budget) -> str:
             script = "from importlib.metadata import version; print(version('pdf-inspector'))"
             out = run_python(script, [], deadline, "version lookup")
             if out.returncode:
-                raise FileNotFoundError("pdf-inspector isn't installed or importable: "
-                                        "pip install 'omni-parse-bench[pdf-inspector]'")
+                raise FileNotFoundError(
+                    "pdf-inspector isn't installed or importable: "
+                    "pip install 'omni-parse-bench[pdf-inspector]'"
+                )
             _VERSION.append(out.stdout.strip())
         return _VERSION[0]
     finally:
         _VERSION_LOCK.release()
 
 
-def run_python(script: str, args: list[str], deadline: budget.Budget,
-               stage: str) -> subprocess.CompletedProcess:
+def run_python(
+    script: str, args: list[str], deadline: budget.Budget, stage: str
+) -> subprocess.CompletedProcess:
     """Run a Python child within the page deadline; kill its process group when it times out."""
     command = [sys.executable, "-c", script, *args]
-    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            errors="replace", start_new_session=True)
+    proc = subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    )
     try:
         stdout, stderr = proc.communicate(timeout=deadline.remaining())
     except subprocess.TimeoutExpired as exc:

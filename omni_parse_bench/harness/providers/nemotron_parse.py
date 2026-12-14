@@ -1,6 +1,5 @@
 """Nemotron 3.5 Parse (nvidia/Nemotron-3.5-Parse), served from providers/serve/nemotron-parse/ on a GPU
 host."""
-from __future__ import annotations
 
 import base64
 import dataclasses
@@ -21,12 +20,21 @@ MODES = ("single", "double", "triple")
 # The model's class tokens (its tokenizer's <class_*> entries, and <class_Chart>) onto views.LABELS, as
 # the Datalab types of the same names map.
 LABELS = {
-    "Text": "text", "TOC": "text", "Bibliography": "text",
-    "Title": "heading", "Section-header": "heading",
-    "Page-header": "page_furniture", "Page-footer": "page_furniture",
-    "List-item": "list", "Caption": "caption", "Footnote": "footnote", "Formula": "equation",
-    "Code": "code", "Table": "table",
-    "Picture": "figure", "Chart": "figure",
+    "Text": "text",
+    "TOC": "text",
+    "Bibliography": "text",
+    "Title": "heading",
+    "Section-header": "heading",
+    "Page-header": "page_furniture",
+    "Page-footer": "page_furniture",
+    "List-item": "list",
+    "Caption": "caption",
+    "Footnote": "footnote",
+    "Formula": "equation",
+    "Code": "code",
+    "Table": "table",
+    "Picture": "figure",
+    "Chart": "figure",
 }
 PICTURES = frozenset({"Picture", "Chart"})
 
@@ -87,13 +95,21 @@ class NemotronParse(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "nvidia/Nemotron-3.5-Parse",
-                                 "revision": "62cb1e4ba153d113ff64aaf2be6e068c377cf53c"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
-    mode: str = dataclasses.field(default="triple", metadata={
-        "choices": list(MODES),
-        "help": "triple (NVIDIA's ParseBench setting): full page, detection, and Table/Chart crops; double: "
-                "full page and its own Table/Chart crops; single: one full-page request"})
+        default_factory=lambda: {
+            "weights": "nvidia/Nemotron-3.5-Parse",
+            "revision": "62cb1e4ba153d113ff64aaf2be6e068c377cf53c",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
+    mode: str = dataclasses.field(
+        default="triple",
+        metadata={
+            "choices": list(MODES),
+            "help": "triple (NVIDIA's ParseBench setting): full page, detection, and Table/Chart "
+            "crops; double: "
+            "full page and its own Table/Chart crops; single: one full-page request",
+        },
+    )
     temperature: float = 0.2
     top_k: int = dataclasses.field(default=50, metadata={"help": "sample from the k likeliest tokens only"})
     top_p: float = 1.0
@@ -123,26 +139,38 @@ class NemotronParse(Served):
 
 def requests(wants: frozenset[str], config: NemotronParse) -> list[contract.Request]:
     """One call answers every output."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "client": "nemotron_parse.inference.DocumentParser (3.5.0.post7)",
-            "settings": http.settings(config), "triple_regions": "union", "merge_policy": "alternatives",
-            "postprocess": "PostprocessOptions() defaults", "page": "llm png"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "client": "nemotron_parse.inference.DocumentParser (3.5.0.post7)",
+        "settings": http.settings(config),
+        "triple_regions": "union",
+        "merge_policy": "alternatives",
+        "postprocess": "PostprocessOptions() defaults",
+        "page": "llm png",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: NemotronParse) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: NemotronParse
+) -> contract.Call:
     # Note: the client takes images only, so the page goes as opb's PNG, in the body every server takes.
-    body = {"page": base64.b64encode(llm.image(page, config.long_edge)).decode("ascii"), "suffix": ".png",
-            "settings": http.settings(config)}
+    body = {
+        "page": base64.b64encode(llm.image(page, config.long_edge)).decode("ascii"),
+        "suffix": ".png",
+        "settings": http.settings(config),
+    }
     raw = http.parse(config, page, timeout, body=body)
     with adapter.reading("the server's answer"):
         failed, cost = raw.get("error"), llm.tokens(raw.get("responses") or [])
     if failed and not blank(raw):
         # Note: the client's GenerationError (cut at its token limit, empty, or failed): the client
         # returns no document, so the page has none; the reply is kept in the record.
-        raise errors.SystemFailed(f"the client returned no document: {failed}"[:300], status=200,
-                                  body=json.dumps(raw), cost=cost)
+        raise errors.SystemFailed(
+            f"the client returned no document: {failed}"[:300], status=200, body=json.dumps(raw), cost=cost
+        )
     return contract.Call(raw, cost=cost)
 
 
@@ -194,9 +222,12 @@ def parse(raw: dict, request: contract.Request, config: NemotronParse | None = N
         outputs["html"] = markdown.to_html(page_markdown(doc))
     if "blocks" in request.outputs:
         try:
-            outputs["blocks"] = [layout.block(layout.label(LABELS, b["class"]), b["bbox"], (1, 1),
-                                              _plain(b.get("content") or ""))
-                                 for b in doc.get("blocks") or []]
+            outputs["blocks"] = [
+                layout.block(
+                    layout.label(LABELS, b["class"]), b["bbox"], (1, 1), _plain(b.get("content") or "")
+                )
+                for b in doc.get("blocks") or []
+            ]
         except (errors.SystemFailed, KeyError, TypeError, ValueError) as exc:
             errs["blocks"] = errors.unread(exc)
     return outputs, errs

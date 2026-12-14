@@ -1,7 +1,6 @@
 """In a glued word with a digit only the digit
 run and the letter touching it are protected; a letter edit elsewhere in the word is an ordinary edit,
 wherever the digit sits (leading, middle, trailing alike)."""
-from __future__ import annotations
 
 import pytest
 
@@ -83,9 +82,10 @@ def test_a_letter_glued_after_a_quantity_unit_fails_at_every_budget(gold, out, k
         ("AB7QD", "AB7QE"),
     ],
 )
-# the unit lexicon is case-sensitive
+# Option A2: without a unit dictionary, glued 1-3 letter tails after a standalone digit (`7CD`, `7KG`, `7QD`)
+# are exact at every budget (M937), while codes with letters before digits (`AB7CD` vs `AB7CE`) stay editable
 def test_upper_case_letters_after_a_digit_are_code_letters(gold, out, k, point):
-    assert found(gold, out, k, point)
+    assert found(gold, out, k, point) is (not gold[0].isdigit())
 
 
 @pytest.mark.parametrize("point", POINTS)

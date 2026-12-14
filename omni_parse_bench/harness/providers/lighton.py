@@ -1,6 +1,5 @@
 """LightOnOCR-3 (lightonai/LightOnOCR-3-4B, -0.8B), served from providers/serve/lightonocr/ on any GPU
 host."""
-from __future__ import annotations
 
 import dataclasses
 import hashlib
@@ -22,18 +21,32 @@ PROMPT = "grounding"
 # The model card's labels onto views.LABELS, and those LightOn's own ParseBench parser also reads
 # (github.com/lightonai/LightOnOCR, benchmarks/ocr_bench/providers/loocr_grounding.py).
 LABELS = {
-    "text": "text", "paragraph": "text", "aside_text": "text", "title": "heading", "list": "list",
-    "header": "page_furniture", "footer": "page_furniture", "page_number": "page_furniture",
-    "page_header": "page_furniture", "page_footer": "page_furniture",
-    "footnote": "footnote", "page_footnote": "footnote", "caption": "caption", "figure_title": "caption",
-    "formula": "equation", "code": "code", "table": "table",
-    "image": "figure", "figure": "figure", "chart": "figure", "header_image": "figure",
+    "text": "text",
+    "paragraph": "text",
+    "aside_text": "text",
+    "title": "heading",
+    "list": "list",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "page_number": "page_furniture",
+    "page_header": "page_furniture",
+    "page_footer": "page_furniture",
+    "footnote": "footnote",
+    "page_footnote": "footnote",
+    "caption": "caption",
+    "figure_title": "caption",
+    "formula": "equation",
+    "code": "code",
+    "table": "table",
+    "image": "figure",
+    "figure": "figure",
+    "chart": "figure",
+    "header_image": "figure",
     "footer_image": "figure",
 }
 PICTURES = frozenset({"image", "figure", "chart", "header_image", "footer_image"})
 # Note: a block's content follows its placeholder on the same line or the next.
 _PLACEHOLDER = re.compile(r"^!\[([a-z_]+)\+?\]\((-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\)[ \t]*", re.M)
-
 
 
 @dataclasses.dataclass(frozen=True)
@@ -89,9 +102,12 @@ class LightOn(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "lightonai/LightOnOCR-3-4B",
-                                 "revision": "b71010f095dc3735de7ee6b9969bff8f8f50b39a"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "lightonai/LightOnOCR-3-4B",
+            "revision": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.1
     top_p: float = 1.0
     max_tokens: int = 12288
@@ -115,12 +131,17 @@ class LightOn(Served):
 
 def requests(wants: frozenset[str], config: LightOn) -> list[contract.Request]:
     """One call answers every output."""
-    if not wants: return []
+    if not wants:
+        return []
     sha = hashlib.sha256(PROMPT.encode()).hexdigest()[:12]
-    sent = {"prompt": PROMPT, "prompt_sha": sha,
-            "page": "the file, rendered as its benchmark renders one",
-            "fix_dollars": True, "settings": http.settings(config),
-            "render": "loocr_grounding _render_block"}
+    sent = {
+        "prompt": PROMPT,
+        "prompt_sha": sha,
+        "page": "the file, rendered as its benchmark renders one",
+        "fix_dollars": True,
+        "settings": http.settings(config),
+        "render": "loocr_grounding _render_block",
+    }
     if "html" in wants:
         sent["derived"] = {"html": "each block's markdown joined; a picture's block as an <img>'s alt text"}
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
@@ -137,10 +158,10 @@ def split(text: str) -> list[tuple[str, tuple[float, ...], str]]:
     """The reply's blocks as (label, box, markdown). Text before the first placeholder is a block
     with no label."""
     marks = list(_PLACEHOLDER.finditer(text))
-    out = [("", (), head)] if (head := text[:marks[0].start() if marks else len(text)].strip()) else []
+    out = [("", (), head)] if (head := text[: marks[0].start() if marks else len(text)].strip()) else []
     for i, m in enumerate(marks):
         end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
-        out.append((m[1], tuple(float(v) for v in m.groups()[1:]), text[m.end():end].strip()))
+        out.append((m[1], tuple(float(v) for v in m.groups()[1:]), text[m.end() : end].strip()))
     return out
 
 
@@ -179,13 +200,17 @@ def parse(raw: dict, request: contract.Request, config: LightOn | None = None) -
     parts = split(text)
     outputs, errs = {}, {}
     if "html" in request.outputs:
-        outputs["html"] = markdown.to_html("\n\n".join(_alt(md) if label in PICTURES else render(label, md)
-                                                       for label, _, md in parts if md))
+        outputs["html"] = markdown.to_html(
+            "\n\n".join(_alt(md) if label in PICTURES else render(label, md) for label, _, md in parts if md)
+        )
     if "blocks" in request.outputs:
         try:
             with adapter.reading("the reply's blocks"):
-                outputs["blocks"] = [layout.block(layout.label(LABELS, label), box, (1000, 1000), _plain(md))
-                                     for label, box, md in parts if label]
+                outputs["blocks"] = [
+                    layout.block(layout.label(LABELS, label), box, (1000, 1000), _plain(md))
+                    for label, box, md in parts
+                    if label
+                ]
         except errors.SystemFailed as exc:
             errs["blocks"] = errors.unread(exc)
     return outputs, errs

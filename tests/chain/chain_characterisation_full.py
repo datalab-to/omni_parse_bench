@@ -8,10 +8,10 @@ It sits beside `chain_characterisation.py` (which stays as it is: it leaves out 
   included without a change here. Same inputs as the original (gold and output sides, each variant, each
   scoring point, `keep_marks` and `free_marks`);
 * records operation costs on a deterministic sample of cell pairs, calling the chain's own functions as the
-  search does: substitution `cost._sub(g, o, rules)` (which routes to `_box_sub`), gold deletion
+  search does: substitution `cost.sub(g, o, rules)` (which routes to `_box_sub`), gold deletion
   `search._gone(spec, g)`, and output insertion through `search._Rows.close` (insertion is inline there, so
   the real code is run on a one-cell row). Every distinct cell shape (all fields but `tok` and `group`,
-  which no cost reads; `start` and `end` are kept, `cost._sub` reads them in its q/n and q/d cases) is priced
+  which no cost reads; `start` and `end` are kept, `cost.sub` reads them in its q/n and q/d cases) is priced
   for deletion and insertion; substitutions cover each (gold kind, output kind) bucket plus same-symbol pairs,
   chosen by a fixed stride over the sorted shapes.
 
@@ -21,7 +21,6 @@ too, so a refactor cannot silently lose a kind.
 Regenerate the pins only for a commit that is allowed to change behavior: `python
 tests/chain/chain_characterisation_full.py --write`.
 """
-from __future__ import annotations
 
 import hashlib
 import json
@@ -31,7 +30,7 @@ from chain_characterisation import golds, rows, variants
 
 from omni_parse_bench import chain
 from omni_parse_bench.chain.core import INF, Cell
-from omni_parse_bench.chain.cost import _sub
+from omni_parse_bench.chain.cost import sub
 from omni_parse_bench.chain.search import _gone, _Rows
 
 PINS = Path(__file__).resolve().parent / "chain_characterisation_full_pins.json"
@@ -75,8 +74,17 @@ def _row_cells(texts: list[str], html_in: str, shapes: dict[str, set]) -> str:
                     gc = chain.cells(g, point, gold=True, keep_marks=keep)
                     oc = chain.cells(o, point, gold=False, keep_marks=keep)
                     fc = chain.cells(o, point, gold=False, keep_marks=keep, free_marks=True)
-                    parts.append([text[:20], vname, point, keep,
-                                  [_full(c) for c in gc], [_full(c) for c in oc], [_full(c) for c in fc]])
+                    parts.append(
+                        [
+                            text[:20],
+                            vname,
+                            point,
+                            keep,
+                            [_full(c) for c in gc],
+                            [_full(c) for c in oc],
+                            [_full(c) for c in fc],
+                        ]
+                    )
                     shapes["gold"].update(_shape(c) for c in gc)
                     shapes["out"].update(_shape(c) for c in oc)
                     shapes["out"].update(_shape(c) for c in fc)
@@ -141,7 +149,7 @@ def _pairs(gold: list[tuple], out: list[tuple]) -> list[tuple[tuple, tuple]]:
 
 
 def _synthetic() -> tuple[set, set]:
-    """Cells the data rows may not reach but `cost._sub` reads edges and touch on: a signed digit `-1` (q) and
+    """Cells the data rows may not reach but `cost.sub` reads edges and touch on: a signed digit `-1` (q) and
     the bare digit `1` (n or d), glued (`touch`) or not, each with every combination of `start` and `end`."""
     gold: set = set()
     out: set = set()
@@ -170,7 +178,7 @@ def costs(shapes: dict[str, set]) -> dict:
     for name, rules in rule_sets.items():
         per: dict[str, list] = {}
         for g, o in pairs:
-            per.setdefault(_kind(g) + _kind(o), []).append(_sub(_cell(g), _cell(o), rules))
+            per.setdefault(_kind(g) + _kind(o), []).append(sub(_cell(g), _cell(o), rules))
         rec["sub_" + name] = _h(sorted(per.items()))
         rec["sub_buckets_" + name] = {k: _h(v) for k, v in sorted(per.items())}
     cov = {"gold": {k: 0 for k in KINDS}, "out": {k: 0 for k in KINDS}}

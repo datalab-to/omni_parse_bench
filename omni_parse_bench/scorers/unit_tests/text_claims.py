@@ -1,16 +1,18 @@
 """Text-claim test families: content found in the output (`present`, `absent`) and `order`."""
-from __future__ import annotations
 
 import html as html_lib
 import os
 import re
+import unicodedata
 from collections.abc import Iterable
 from typing import NamedTuple
 
-from omni_parse_bench.reading import normalize, views
+from omni_parse_bench.math import katexread
+from omni_parse_bench.reading import fold, views
+from omni_parse_bench.reading.classes import NON_ASCII_GROUP_SPACES
+from omni_parse_bench.reading.reader import htmltree
 
-Box = views.Box
-Mark = tuple[bool, str]                            # passed, and why not
+Mark = tuple[bool, str]  # passed, and why not
 
 
 def _mark(passed: bool, why: str) -> Mark:
@@ -20,17 +22,19 @@ def _mark(passed: bool, why: str) -> Mark:
 
 class Text(NamedTuple):
     text: str
-    max_diffs: int      # edits allowed, read on the chain at Words (at Cased with exact_case)
-    place: tuple[Box, ...] = ()     # where it is printed: a box per line, page fractions; () when not pinned
-    exact_case: bool = False    # compare with case kept (the chain's Cased point); a `present` content only
+    max_diffs: int  # edits allowed, read on the chain at Words (at Cased with exact_case)
+    place: tuple[
+        views.Box, ...
+    ] = ()  # where it is printed: a box per line, page fractions; () when not pinned
+    exact_case: bool = False  # compare with case kept (the chain's Cased point); a `present` content only
 
 
 class Number(NamedTuple):
-    number: str         # as printed, e.g. "1,240.00" or "-4.8%"
+    number: str  # as printed, e.g. "1,240.00" or "-4.8%"
 
 
 class Latex(NamedTuple):
-    latex: str          # the equation, as LaTeX
+    latex: str  # the equation, as LaTeX
 
 
 # A piece of content a test compares; its kind says how (`found`).
@@ -48,11 +52,12 @@ def found(a: Arg, v: views.Html, bare: bool = False) -> Mark:
     if isinstance(a, Number):
         # a number claim is a text claim with no budget (row R17)
         return _chain_found(Text(a.number, 0), v, number=True, bare=bare)
-    if isinstance(a, Latex): return _latex_found(a.latex, v)
+    if isinstance(a, Latex):
+        return _latex_found(a.latex, v)
     return _chain_found(a, v, bare=bare)
 
 
-_BLANK_GROUP = re.compile(r"\d[\u00a0\u202f\u2009]\d")
+_BLANK_GROUP = re.compile(rf"\d[{NON_ASCII_GROUP_SPACES}]\d")
 
 
 def claim_rules(text: str, number: bool = False) -> frozenset[str]:
@@ -61,6 +66,7 @@ def claim_rules(text: str, number: bool = False) -> frozenset[str]:
     ASCII space separates does not (O3: an ASCII space never groups; R2 item 6: nothing binds across cells),
     so `123 456` is found in `<td>123</td><td>456</td>` as `12 34` is."""
     from omni_parse_bench import chain
+
     on = chain.rules_now()
     return on if number or _BLANK_GROUP.search(text) else on - {"group_seam"}
 
@@ -70,6 +76,7 @@ def _blame(gold, out, point: str, k: int, rules=None) -> str:
     computed only when asked for (`OPB_EXPLAIN=1`: the review and explain tools, the test suite); a grade run
     says `[chain]`."""
     from omni_parse_bench import chain
+
     if os.environ.get("OPB_EXPLAIN") != "1":
         return "chain"
     return ",".join(chain.blame(gold, out, point, k, rules=rules)) or "chain"
@@ -79,6 +86,7 @@ def _chain_found(a: Text, v: views.Html, number: bool = False, bare: bool = Fals
     """A text claim on the normalizer chain (`chain.py`): Words, or Cased with `exact_case`. A failure
     names the rules whose removal alone would have passed it, as `[word_edges]`, else `[chain]`."""
     from omni_parse_bench import chain
+
     point = chain.CASED if a.exact_case else chain.WORDS
     with chain.slash_bounds(a.text):
         gold, out = chain.tokens_of_gold(a.text), chain.tokens_of_output(v.html)
@@ -95,26 +103,41 @@ class Present(NamedTuple):
     content: Arg
     # `{"blank_after": true}`: the content is a form field's label, and nothing follows it (`blank_after`)
     blank_after: bool = False
-    printed: Text | None = None     # the field's printed placeholder (`__/__/____`), allowed once
-    stops: tuple[Text, ...] = ()    # every other field label on the page: where a field's region ends
+    printed: Text | None = None  # the field's printed placeholder (`__/__/____`), allowed once
+    stops: tuple[Text, ...] = ()  # every other field label on the page: where a field's region ends
     # `{"absent": true}`: the content is a reading the page does not print, and is not found (`absent`)
     absent: bool = False
 
 
-# Note: the loader refuses an absent text (a present test with `{"absent": true}`) shorter than this, so
-# that a test names a specific reading (a name with its initial, a whole line). It is a floor, not a
-# certificate: an absent test is authored only where the reading is not found in any reading of the page
-# (`absent_collisions`).
-ABSENT_MIN_CHARS = 20
+# Note: the loader refuses an absent text (a present test with `{"absent": true}`) shorter than this floor, so
+# that a test names a specific reading (a name with its initial, a line's tail) and not a stray word: it holds
+# at least ABSENT_MIN_WORDS words, or at least ABSENT_MIN_CHARS folded characters (one long word). It is a
+# floor, not a certificate: an absent test is authored only where the reading is not found in any reading of
+# the page (`absent_collisions`), and the shorter it is the likelier a model prints it by chance.
+ABSENT_MIN_WORDS = 2
+ABSENT_MIN_CHARS = 8
+
+
+def absent_floor_ok(text: object) -> bool:
+    """Whether `text` is long enough for an absent test: ABSENT_MIN_WORDS words or ABSENT_MIN_CHARS folded
+    characters (the folded text, as the scorer reads it)."""
+    if not isinstance(text, str):
+        return False
+    folded = fold.fold(text)
+    return len(folded.split()) >= ABSENT_MIN_WORDS or len(folded) >= ABSENT_MIN_CHARS
+
+
+def is_glyph(text: object) -> bool:
+    """Whether `text` is one symbol glyph and nothing else (a checkbox, a tick: one character of category So
+    or Sm, no letter or digit): an absent test of it needs no floor of words or characters, as it names the
+    glyph (docs/scoring/present-absent.md)."""
+    s = text.strip() if isinstance(text, str) else ""
+    return len(s) == 1 and unicodedata.category(s) in ("So", "Sm")
 
 
 # Note: an absent text's edit budget is at most this share of its folded length, so that the budget catches a
 # near copy without reaching the page's own text; the loader refuses a larger one.
 ABSENT_MAX_DIFFS_SHARE = 0.25
-
-
-# An image in html or markdown: an absent test does not read its description.
-_IMAGE = re.compile(rf"<img\b{views._ATTRS}>|{views._MD_IMAGE.pattern}", re.I)
 
 
 def absent(t: Present, v: views.Html) -> Mark:
@@ -130,7 +153,8 @@ def absent(t: Present, v: views.Html) -> Mark:
 
 def _visible(v: views.Html) -> views.Html:
     """The output without its images, so that no view of it holds an image description."""
-    return views.html(_IMAGE.sub(" ", v.html)) if _IMAGE.search(v.html) else v
+    stripped = htmltree.strip_images(v.html)
+    return views.html(stripped) if stripped != v.html else v
 
 
 def absent_collisions(readings: Iterable[str], content: Text) -> list[int]:
@@ -146,7 +170,7 @@ def absent_collisions(readings: Iterable[str], content: Text) -> list[int]:
 class Order(NamedTuple):
     before: str
     after: str
-    max_diffs: int                  # the budget of `before`, and of `after` unless `after_diffs` is given
+    max_diffs: int  # the budget of `before`, and of `after` unless `after_diffs` is given
     after_diffs: int | None = None  # the budget of `after`, when it differs
 
     @property
@@ -155,17 +179,12 @@ class Order(NamedTuple):
 
 
 def order(t: Order, v: views.Html) -> Mark:
-    """`before` comes before `after`: each is a claim on the chain at Words within its own budget, and some
-    copy of `before` ends before some copy of `after` begins (`_chain_order`)."""
-    return _chain_order(t, v)
-
-
-def _chain_order(t: Order, v: views.Html) -> Mark:
     """`before` and `after` are two claims on the chain at Words, each within the test's budget, and some copy
     of `before` ends before some copy of `after` begins (exists over copies, decision 2). A pass that needs a
     copy other than the first of either is marked `[copy]`; a failure names the claim that is missing, or the
     rules whose removal alone would have found it, as `present` does."""
     from omni_parse_bench import chain
+
     out = chain.tokens_of_output(v.html)
     gold = [chain.tokens_of_gold(x) for x in (t.before, t.after)]
     rules = [claim_rules(x) for x in (t.before, t.after)]
@@ -176,8 +195,11 @@ def _chain_order(t: Order, v: views.Html) -> Mark:
         if not w:
             code = _blame(g, out, chain.WORDS, d, rules[0 if name == "before" else 1])
             return False, f"[{code}] {name!r} text {x[:40]!r} not found within {d} edits"
-    pairs = [(b, a) for b in wins[0] for a in wins[1] if chain.before(b, a)]
-    if not pairs:
+    # some copy of `before` ends before some copy of `after` begins (`chain.before`: the pair of the end and
+    # the high edge of one is at most the pair of the start and the low edge of the other), found from the
+    # earliest end and the latest start, not from every pair
+    earliest = min((w.last, w.hi) for w in wins[0])
+    if not earliest <= max((w.first, w.lo) for w in wins[1]):
         return False, f"[order] {t.before[:34]!r} does not appear before {t.after[:34]!r}"
     first = (min(wins[0], key=lambda w: w.first), min(wins[1], key=lambda w: w.first))
     if chain.before(first[0], first[1]):
@@ -192,43 +214,22 @@ def _latex_found(latex: str, v: views.Html) -> Mark:
     from omni_parse_bench.math import equations
 
     ok, why = equations.appears(latex, v.html)
+    if not ok:
+        # struck text is optional, in maths as in prose: the page is read as it is and without it (a struck
+        # run beside or inside a span, `<del>` or `\sout{..}`); a positive claim passes on either
+        from omni_parse_bench.reading.reader.htmltree import without_struck_math
+
+        for bare in without_struck_math(v.html):
+            if equations.appears(latex, bare)[0]:
+                return True, ""
     # Note: "3σ" and "α = 0.05" are faithful transcriptions of $3\sigma$ and $\alpha = 0.05$, as a text
-    # test already accepts $3\sigma$ for "3σ"; a fraction or a root written as text loses its structure.
-    if ok or not plain(latex): return ok, why
+    # test already accepts $3\sigma$ for "3σ"; a root written as text loses its structure. A fraction is its
+    # slash form, as equations reads it (law `fraction-slash`): `1/2` and `(a+b)/c`, not `a+b/c`.
+    if ok or not plain(latex):
+        return ok, why
     return (True, "") if equations.in_text(latex, v.html) else (False, why)
 
 
-# LaTeX commands whose rendering plain text writes exactly: letters, operators, relations, spacing.
-_PLAIN_COMMANDS = frozenset("""
-    alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi varpi
-    rho varrho sigma varsigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma
-    Upsilon Phi Psi Omega
-    pm mp times cdot div ast star circ bullet le leq ge geq neq ne approx sim simeq equiv propto ll gg
-    in notin subset subseteq supset supseteq cup cap infty partial nabla prime degree ldots cdots dots
-    to rightarrow leftarrow leftrightarrow Rightarrow Leftarrow mid
-    left right big Big bigl bigr Bigl Bigr quad qquad mathrm text textrm operatorname
-    int iint iiint oint sum prod bigcup bigcap bigoplus bigotimes bigodot bigvee bigwedge bigsqcup
-    langle rangle lfloor rfloor lceil rceil vert lvert rvert Vert lVert rVert
-""".split())
-
-
-_COMMAND = re.compile(r"\\([A-Za-z]+)")
-
-
-# A command-free script or symbol: what makes a span mathematics rather than a plain word or number.
-_MATH_MARK = re.compile(r"[\\^_=<>+±×·−]")
-
-
 def plain(latex: str) -> bool:
-    """Whether plain text writes the equation without loss: every command is a symbol (`_PLAIN_COMMANDS`),
-    its scripts are single characters or braced plain text (its commands included), and it is more than a bare
-    word or number."""
-    # A transpose command inside a superscript has a faithful plain-text T spelling.
-    def transpose(m: re.Match) -> str:
-        return re.sub(r"\\(?:top|intercal)(?![A-Za-z])", "T", m.group())
-    latex = re.sub(r"\^(?:\{[^{}]*\}|\\(?:top|intercal)(?![A-Za-z]))", transpose, latex)
-    if any(c not in _PLAIN_COMMANDS for c in _COMMAND.findall(latex)): return False
-    if re.search(r"[\^_]\{[^{}]*[{^_]", latex): return False
-    # `\|` is read by the text reading as an escaped bar, which it drops; the length test is of the symbol.
-    text = latex.replace("\\|", "\\Vert ")
-    return bool(_MATH_MARK.search(latex)) and len(normalize.squeeze(f"${text}$")) >= 2
+    """Whether plain text writes the equation without loss, decided from the KaTeX MathML tree."""
+    return katexread.is_plain_text(latex)

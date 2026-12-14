@@ -13,8 +13,6 @@ of their own: they extend an origin cell, which becomes ``rowspan``/``colspan``
 in the emitted HTML.
 """
 
-from __future__ import annotations
-
 import re
 from dataclasses import dataclass
 
@@ -120,7 +118,7 @@ def parse_grid(otsl: str) -> tuple[list[list[str]], list[list[str]]]:
         for chunk in chunks:
             tag = _tag_of(chunk)
             tags.append(tag)
-            texts.append(chunk[len(tag):] if tag == CELL else "")
+            texts.append(chunk[len(tag) :] if tag == CELL else "")
         tag_rows.append(tags)
         text_rows.append(texts)
 
@@ -131,9 +129,7 @@ def parse_grid(otsl: str) -> tuple[list[list[str]], list[list[str]]]:
     return tag_rows, text_rows
 
 
-def resolve_cells(
-    tag_rows: list[list[str]], text_rows: list[list[str]]
-) -> list[Cell]:
+def resolve_cells(tag_rows: list[list[str]], text_rows: list[list[str]]) -> list[Cell]:
     """Turn origin tags into cells, measuring spans from the continuation tags."""
     height = len(tag_rows)
     cells: list[Cell] = []
@@ -144,10 +140,7 @@ def resolve_cells(
                 continue
 
             colspan = 1
-            while (
-                column + colspan < len(tags)
-                and tags[column + colspan] in RIGHT_CONTINUATION
-            ):
+            while column + colspan < len(tags) and tags[column + colspan] in RIGHT_CONTINUATION:
                 colspan += 1
 
             rowspan = 1
@@ -182,9 +175,7 @@ def render_html(cells: list[Cell], num_rows: int, num_cols: int) -> str:
     if not cells:
         return ""
 
-    grid: list[list[Cell | None]] = [
-        [None] * num_cols for _ in range(num_rows)
-    ]
+    grid: list[list[Cell | None]] = [[None] * num_cols for _ in range(num_rows)]
     for cell in cells:
         for row in range(cell.row, min(cell.row + cell.rowspan, num_rows)):
             for column in range(cell.column, min(cell.column + cell.colspan, num_cols)):
@@ -210,16 +201,12 @@ def render_html(cells: list[Cell], num_rows: int, num_cols: int) -> str:
                 continue
 
             colspan = 1
-            while (
-                column + colspan < num_cols
-                and grid[row][column + colspan] is cell
-            ):
+            while column + colspan < num_cols and grid[row][column + colspan] is cell:
                 colspan += 1
 
             rowspan = 1
             while row + rowspan < num_rows and all(
-                grid[row + rowspan][offset] is cell
-                for offset in range(column, column + colspan)
+                grid[row + rowspan][offset] is cell for offset in range(column, column + colspan)
             ):
                 rowspan += 1
 
@@ -231,9 +218,7 @@ def render_html(cells: list[Cell], num_rows: int, num_cols: int) -> str:
             parts.append(f"<td{attributes}>{cell.text}</td>")
 
             for offset in range(column, column + colspan):
-                covered_until[offset] = max(
-                    covered_until.get(offset, 0), row + rowspan
-                )
+                covered_until[offset] = max(covered_until.get(offset, 0), row + rowspan)
             column += colspan
         parts.append("</tr>")
     return "<table>" + "".join(parts) + "</table>"

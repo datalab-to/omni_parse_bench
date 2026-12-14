@@ -1,14 +1,12 @@
-# ruff: noqa: E501
 """The checkbox rules: a box's state is indivisible; the complete glyph lists; what is no box;
 a lone X or × read where the gold has a box; a tick (✓) is not a cross (✗)."""
-from __future__ import annotations
 
 import html as _html
 
 import pytest
 from metamorphic import gate1 as G
 
-from omni_parse_bench.reading import normalize, views
+from omni_parse_bench.reading import fold, views
 from omni_parse_bench.scorers.unit_tests import verbatim as verbatim_runner
 
 BUDGETS = (0, 1, 2, 3)
@@ -16,16 +14,81 @@ BUDGETS = (0, 1, 2, 3)
 # ----------------------------------------------------------------------------- the glyph lists (rule 2)
 
 # a text view of a page, as a text claim reads it: glyphs and brackets a gold may write too
-CHECKED_TEXT = ["☑", "☒", "✓", "✔", "✗", "✘", "✕", "✖", "☓", "❌", "✅", "🗹", "■", "◼", "⬛", "▣",
-                "[x]", "[X]", "[v]", "[V]", "[*]", "[ x ]", "[☑]", "[✔]", "[■]", "[checked]", "✔️", "☑️", "√"]
-UNCHECKED_TEXT = ["☐", "□", "▢", "◻", "❏", "❑", "❒", "⬜", "▫", "◽", "⬚", "🔲", "[ ]", "[]", "[_]", "[□]",
-                  "[unchecked]", "⬜️", "☐️"]
+CHECKED_TEXT = [
+    "☑",
+    "☒",
+    "✓",
+    "✔",
+    "✗",
+    "✘",
+    "✕",
+    "✖",
+    "☓",
+    "❌",
+    "✅",
+    "🗹",
+    "■",
+    "◼",
+    "⬛",
+    "▣",
+    "[x]",
+    "[X]",
+    "[v]",
+    "[V]",
+    "[*]",
+    "[ x ]",
+    "[☑]",
+    "[✔]",
+    "[■]",
+    "[checked]",
+    "✔️",
+    "☑️",
+    "√",
+]
+UNCHECKED_TEXT = [
+    "☐",
+    "□",
+    "▢",
+    "◻",
+    "❏",
+    "❑",
+    "❒",
+    "⬜",
+    "▫",
+    "◽",
+    "⬚",
+    "🔲",
+    "[ ]",
+    "[]",
+    "[_]",
+    "[□]",
+    "[unchecked]",
+    "⬜️",
+    "☐️",
+]
 # written by a page, not by a gold: markup, maths, a private-use Wingdings character
-CHECKED_PAGE = ["<input type=checkbox checked>", "<input type=radio checked>", "$\\boxtimes$", "$\\blacksquare$",
-                "$\\boxed{\\times}$", "", "", "",
-                '<span role="checkbox" aria-checked="true"></span>', '<div role=radio aria-checked=TRUE></div>']
-UNCHECKED_PAGE = ["<input type=checkbox>", "<input type=radio>", "$\\square$", "$\\Box$", "", "",
-                  '<span role="checkbox" aria-checked="false"></span>', '<div role=radio aria-checked=false></div>']
+CHECKED_PAGE = [
+    "<input type=checkbox checked>",
+    "<input type=radio checked>",
+    "$\\boxtimes$",
+    "$\\blacksquare$",
+    "$\\boxed{\\times}$",
+    "",
+    "",
+    "",
+    '<span role="checkbox" aria-checked="true"></span>',
+    "<div role=radio aria-checked=TRUE></div>",
+]
+UNCHECKED_PAGE = [
+    "<input type=checkbox>",
+    "<input type=radio>",
+    "$\\square$",
+    "$\\Box$",
+    "",
+    "",
+    '<span role="checkbox" aria-checked="false"></span>',
+    "<div role=radio aria-checked=false></div>",
+]
 TICKS, CROSSES = "✓✔✅", "✗✘✕✖☓❌"
 
 
@@ -37,7 +100,7 @@ def _page(glyph: str, rest: str = "Yes") -> str:
 @pytest.mark.parametrize("glyph", CHECKED_TEXT + CHECKED_PAGE)
 def test_every_checked_form_is_the_checked_box(glyph):
     if glyph in (TICKS + CROSSES) or glyph[:1] in (TICKS + CROSSES + "√"):
-        return    # a tick and a cross: see their own tests
+        return  # a tick and a cross: see their own tests
     for gold in ("☒", "☑", "■", "[x]"):
         assert G.present(f"Q {gold} Yes", _page(glyph)), (gold, glyph)
         assert not G.present(f"Q {gold} Yes", _page("☐")), (gold, glyph)
@@ -54,7 +117,7 @@ def test_every_unchecked_form_is_the_unchecked_box(glyph):
 @pytest.mark.parametrize("glyph", ["✔️", "☑️", "⬜️", "✘️", "❌️"])
 def test_a_variation_selector_is_no_part_of_a_glyph(glyph):
     base = glyph[0]
-    assert normalize.fold(f"{glyph} Yes") == normalize.fold(f"{base} Yes")
+    assert fold.fold(f"{glyph} Yes") == fold.fold(f"{base} Yes")
     state = "☒" if base in (TICKS + CROSSES + "☑") else "☐"
     assert G.present(f"Q {state} Yes", _page(glyph))
 
@@ -68,8 +131,8 @@ def test_a_radio_button_is_a_box_inside_a_form_line(radio):
 
 
 def test_a_wingdings_character_is_a_box_not_an_invisible_one():
-    assert normalize.fold(" Yes") == "☒ yes"
-    assert normalize.fold(" Yes") == "☐ yes"
+    assert fold.fold(" Yes") == "☒ yes"
+    assert fold.fold(" Yes") == "☐ yes"
     assert G.present("☒ Yes", "<p> Yes</p>") and not G.present("☐ Yes", "<p> Yes</p>")
 
 
@@ -85,7 +148,7 @@ WRONG = ["Yes ☐ No ☐", "Yes ☒ No ☒", "Yes ☐ No ☒", "Yes No ☐", "Ye
 @pytest.mark.parametrize("page", WRONG)
 def test_a_flipped_missing_or_added_box_fails_a_present_test_at_every_budget(page, k):
     if page == "Yes ☒ ☒ No ☐" and k == 3:
-        return    # a budget of three deletes the word `Yes` and starts after it
+        return  # a budget of three deletes the word `Yes` and starts after it
     assert not G.present(GOLD, G.para(page), k), page
     assert G.present(GOLD, G.para(GOLD), k)
 
@@ -133,7 +196,9 @@ def test_a_wrong_box_fails_a_table_cell_test_at_every_budget(page, k):
 def test_a_wrong_box_fails_a_verbatim_test_at_every_budget(page, k):
     def verdict(text: str) -> bool:
         out = f"<p>Name: Ann</p><p>{_html.escape(text)}</p><p>Place: Paris</p>"
-        return verbatim_runner.verbatim(verbatim_runner.Verbatim("Name: Ann", "Place:", GOLD, k), views.html(out))[0]
+        return verbatim_runner.verbatim(
+            verbatim_runner.Verbatim("Name: Ann", "Place:", GOLD, k), views.html(out)
+        )[0]
 
     assert not verdict(page)
     assert verdict(GOLD)
@@ -147,10 +212,20 @@ def test_other_words_still_spend_the_budget_and_a_box_spends_none(k):
 
 # ------------------------------------------------------------------------------- what is no box (rule 3)
 
-@pytest.mark.parametrize("bullet", ["<ul><li>• Optional filters</li></ul>", "<p>- Optional filters</p>",
-                                    "<p>* Optional filters</p>", "<p>▪ Optional filters</p>",
-                                    "<ul><li>Optional filters</li></ul>", "<p>■ Optional filters</p>",
-                                    "<p>■Optional filters</p>", "<ul><li>◼ Optional filters</li></ul>"])
+
+@pytest.mark.parametrize(
+    "bullet",
+    [
+        "<ul><li>• Optional filters</li></ul>",
+        "<p>- Optional filters</p>",
+        "<p>* Optional filters</p>",
+        "<p>▪ Optional filters</p>",
+        "<ul><li>Optional filters</li></ul>",
+        "<p>■ Optional filters</p>",
+        "<p>■Optional filters</p>",
+        "<ul><li>◼ Optional filters</li></ul>",
+    ],
+)
 def test_a_square_that_opens_a_list_item_is_a_bullet_not_a_box(bullet):
     for gold in ("■ Optional filters", "■Optional filters", "• Optional filters", "▪ Optional filters"):
         assert G.present(gold, bullet), (gold, bullet)
@@ -159,20 +234,34 @@ def test_a_square_that_opens_a_list_item_is_a_bullet_not_a_box(bullet):
 def test_a_square_before_a_label_in_a_form_line_is_a_box():
     assert G.present("■ Yes ☐ No", "<p>☒ Yes ☐ No</p>")
     assert not G.present("■ Yes ☐ No", "<p>- Yes ☐ No</p>")
-    assert not G.present("☒", "<p>-</p>")    # a box alone in a block stays a box, not a bullet
+    assert not G.present("☒", "<p>-</p>")  # a box alone in a block stays a box, not a bullet
     assert G.present("☒", "<p>■</p>")
-    assert normalize.fold("■") == "☒"
-    assert normalize.fold("Q ■ Yes") == "q ☒ yes"
+    assert fold.fold("■") == "☒"
+    assert fold.fold("Q ■ Yes") == "q ☒ yes"
 
 
-@pytest.mark.parametrize("text", ["a[x]", "f[X]", "m[i][j]", "a = []", "x = [ ]", "xs += []", "t[v]", "(a)[x]"])
+@pytest.mark.parametrize(
+    "text", ["a[x]", "f[X]", "m[i][j]", "a = []", "x = [ ]", "xs += []", "t[v]", "(a)[x]"]
+)
 def test_a_bracket_after_a_word_or_an_operator_is_code_not_a_box(text):
-    assert normalize.fold(text) == text.lower().replace("[ ]", "[ ]")
+    assert fold.fold(text) == text.lower().replace("[ ]", "[ ]")
     assert G.present(text, G.para(text))
-    assert not G.present(text, G.para(text.replace("[x]", "☒").replace("[X]", "☒").replace("[]", "☐").replace("[ ]", "☐").replace("[i]", "☒").replace("[v]", "☒")))
+    assert not G.present(
+        text,
+        G.para(
+            text.replace("[x]", "☒")
+            .replace("[X]", "☒")
+            .replace("[]", "☐")
+            .replace("[ ]", "☐")
+            .replace("[i]", "☒")
+            .replace("[v]", "☒")
+        ),
+    )
 
 
-@pytest.mark.parametrize("text", ["[x] Yes", "Name: [x] Yes", "- [x] Yes", "Yes [x]", "[] No", "No: [ ] Maybe"])
+@pytest.mark.parametrize(
+    "text", ["[x] Yes", "Name: [x] Yes", "- [x] Yes", "Yes [x]", "[] No", "No: [ ] Maybe"]
+)
 def test_a_bracket_box_that_stands_alone_is_a_box(text):
     assert G.present(text, G.para(text.replace("[x]", "☒").replace("[]", "☐").replace("[ ]", "☐")))
 
@@ -184,6 +273,7 @@ def test_a_cross_between_two_operands_and_a_letter_in_a_word_are_no_box():
 
 
 # ------------------------------------------------------------- a lone X or × read by a gold's box (rule 4)
+
 
 @pytest.mark.parametrize("mark", ["X", "×"])
 def test_a_lone_cross_letter_reads_as_the_checked_box_the_gold_has(mark):
@@ -204,6 +294,7 @@ def test_a_lone_cross_letter_is_a_letter_where_the_gold_has_no_box(mark):
 
 
 # ----------------------------------------------------------------------- a tick is not a cross (rule 5)
+
 
 @pytest.mark.parametrize("tick", list(TICKS))
 @pytest.mark.parametrize("cross", list(CROSSES))
@@ -227,11 +318,11 @@ def test_the_tick_and_the_cross_are_not_a_chain_through_the_neutral_box():
     """Non-transitive by design, as the raised/lowered rule is: ✓ = ☒ and ☒ = ✗, but ✓ is not ✗."""
     assert G.present("✓ A", G.para("☒ A")) and G.present("☒ A", G.para("✗ A"))
     assert not G.present("✓ A", G.para("✗ A"))
-    assert normalize.fold("✓ ✗ ✔ ❌") == "☒ ☒ ☒ ☒"    # the other folds still read one checked box
+    assert fold.fold("✓ ✗ ✔ ❌") == "✓ ✗ ✓ ✗"  # the one fold keeps ticks and crosses apart
 
 
 def test_a_page_written_tick_or_cross_is_the_same_mark():
     assert G.present("✓ Yes", "<p>$\\checkmark$ Yes</p>")
     assert not G.present("✗ Yes", "<p>$\\checkmark$ Yes</p>")
-    assert G.present("✓ Yes", "<p>√ Yes</p>")    # a `√` tick is the neutral checked box: equal to both
+    assert G.present("✓ Yes", "<p>√ Yes</p>")  # a `√` tick is the neutral checked box: equal to both
     assert G.present("✗ Yes", "<p>√ Yes</p>")

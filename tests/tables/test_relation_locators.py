@@ -1,7 +1,6 @@
 """table_cell relations are locators: the text of `headings`, `section`, `row_groups`, a heading cell or a
 neighbor is read with blanks free (a blank the gold has and the page lacks, or the reverse), except between
 digits. The pivot cell (`cell`) is content and keeps every rule."""
-from __future__ import annotations
 
 import pytest
 
@@ -36,8 +35,7 @@ KINDS = {
     "row_groups": (lambda label: rows(td(label, "v")), lambda g: {"row_groups": (g,)}),
     "top_heading": (lambda label: rows(th(label), td("v")), lambda g: {"relations": {"top_heading": g}}),
     "left_heading": (lambda label: rows(th(label) + td("v")), lambda g: {"relations": {"left_heading": g}}),
-    "right_heading": (lambda label: rows(td("v") + th(label)),
-                      lambda g: {"relations": {"right_heading": g}}),
+    "right_heading": (lambda label: rows(td("v") + th(label)), lambda g: {"relations": {"right_heading": g}}),
     "up": (lambda label: rows(td(label), td("v")), lambda g: {"relations": {"up": g}}),
     "down": (lambda label: rows(td("v"), td(label)), lambda g: {"relations": {"down": g}}),
     "left": (lambda label: rows(td(label, "v")), lambda g: {"relations": {"left": g}}),
@@ -112,9 +110,15 @@ def test_a_locator_in_a_math_form_is_still_found_as_before():
 
 
 DIGIT_LETTER = [
-    ("10 y", "10y"), ("55 events", "55events"), ("75\u201384 n (%)", "75\u201384n (%)"),
-    ("35838 MIC", "35838MIC"), ("Stage 1 Pre-Op", "Stage 1Pre-Op"), ("B 2023", "B2023"), ("B 23", "B23"),
-    ("300 m g", "300 mg"), ("300 mg", "300 m g"),
+    ("10 y", "10y"),
+    ("55 events", "55events"),
+    ("75\u201384 n (%)", "75\u201384n (%)"),
+    ("35838 MIC", "35838MIC"),
+    ("Stage 1 Pre-Op", "Stage 1Pre-Op"),
+    ("B 2023", "B2023"),
+    ("B 23", "B23"),
+    ("300 m g", "300 mg"),
+    ("300 mg", "300 m g"),
     ("CATHGEN MI Logistic regression\u2020", "CATHGENMI Logistic regression\u2020"),
 ]
 
@@ -136,8 +140,9 @@ def test_a_changed_digit_or_letter_beside_a_digit_letter_blank_still_fails(kind)
 
 
 def test_the_pivot_cell_digit_letter_blank_keeps_its_verdict():
-    assert not run("10 y", rows(td("10y")))
-    assert not run("10y", rows(td("10 y")))
+    # Option A2 (reader.md:166, M937): 1-3 trailing letters after a standalone number (`10 y` == `10y`)
+    assert run("10 y", rows(td("10y")))
+    assert run("10y", rows(td("10 y")))
 
 
 def test_a_math_header_with_blanks_locates_the_cell():

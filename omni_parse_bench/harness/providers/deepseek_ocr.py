@@ -1,5 +1,4 @@
 """DeepSeek-OCR-2 (deepseek-ai/DeepSeek-OCR-2), served from providers/serve/deepseek-ocr/ on any GPU host."""
-from __future__ import annotations
 
 import ast
 import dataclasses
@@ -23,14 +22,30 @@ SPECIAL = re.compile(r"<[|｜][^<>]{0,40}[|｜]>")
 _TAG = re.compile(r"<[^>]+>")
 # DeepSeek-OCR's layout labels (as it emits them) onto views.LABELS.
 LABELS = {
-    "text": "text", "aside_text": "text", "ref_text": "text", "title": "heading", "sub_title": "heading",
-    "list": "list", "image_caption": "caption", "table_caption": "caption", "caption": "caption",
+    "text": "text",
+    "aside_text": "text",
+    "ref_text": "text",
+    "title": "heading",
+    "sub_title": "heading",
+    "list": "list",
+    "image_caption": "caption",
+    "table_caption": "caption",
+    "caption": "caption",
     "figure_title": "caption",
-    "footnote": "footnote", "table_footnote": "footnote", "image_footnote": "footnote",
-    "page_footnote": "footnote", "header": "page_furniture", "footer": "page_furniture",
-    "page_number": "page_furniture", "equation": "equation", "formula_number": "equation", "code": "code",
+    "footnote": "footnote",
+    "table_footnote": "footnote",
+    "image_footnote": "footnote",
+    "page_footnote": "footnote",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "page_number": "page_furniture",
+    "equation": "equation",
+    "formula_number": "equation",
+    "code": "code",
     "algorithm": "code",
-    "table": "table", "image": "figure", "chart": "figure",
+    "table": "table",
+    "image": "figure",
+    "chart": "figure",
 }
 
 
@@ -74,9 +89,12 @@ class DeepseekOcr(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "deepseek-ai/DeepSeek-OCR-2",
-                                 "revision": "aaa02f3811945a91062062994c5c4a3f4c0af2b0"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "deepseek-ai/DeepSeek-OCR-2",
+            "revision": "aaa02f3811945a91062062994c5c4a3f4c0af2b0",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     top_p: float = 1.0
     max_tokens: int = 8192
@@ -101,15 +119,24 @@ class DeepseekOcr(Served):
 
 def requests(wants: frozenset[str], config: DeepseekOcr) -> list[contract.Request]:
     """One call answers both outputs."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "prompt": PROMPT, "vllm": "0.8.5 (V0 engine)",
-            "settings": http.settings(config), "skip_special_tokens": False, "crop_mode": True,
-            "ngram_whitelist_token_ids": [128821, 128822], "page": "the file, loaded as its scripts load one"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "prompt": PROMPT,
+        "vllm": "0.8.5 (V0 engine)",
+        "settings": http.settings(config),
+        "skip_special_tokens": False,
+        "crop_mode": True,
+        "ngram_whitelist_token_ids": [128821, 128822],
+        "page": "the file, loaded as its scripts load one",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: DeepseekOcr) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: DeepseekOcr
+) -> contract.Call:
     raw = http.parse(config, page, timeout)
     return contract.Call(raw, cost=contract.Cost(tokens_out=raw.get("tokens")))
 
@@ -131,8 +158,9 @@ def blocks(said: str) -> list[dict]:
             boxes = ast.literal_eval(m.group(3).strip())
         except (ValueError, SyntaxError):
             continue
-        if boxes and isinstance(boxes[0], (int, float)): boxes = [boxes]
-        body = said[m.end(): marks[i + 1].start() if i + 1 < len(marks) else len(said)]
+        if boxes and isinstance(boxes[0], (int, float)):
+            boxes = [boxes]
+        body = said[m.end() : marks[i + 1].start() if i + 1 < len(marks) else len(said)]
         text = " ".join(_TAG.sub(" ", SPECIAL.sub("", body)).split())
         kind = layout.label(LABELS, m.group(2).strip())
         for box in boxes:

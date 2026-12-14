@@ -1,5 +1,4 @@
 """No-invented-text test family."""
-from __future__ import annotations
 
 import collections
 import functools
@@ -7,7 +6,10 @@ import re
 import unicodedata
 from typing import NamedTuple
 
-from omni_parse_bench.reading import views
+from omni_parse_bench.chain import search as chain_search
+from omni_parse_bench.math import mathspans
+from omni_parse_bench.reading import fold, views
+from omni_parse_bench.reading.reader import htmlquery, htmltree
 
 Mark = tuple[bool, str]
 
@@ -29,50 +31,80 @@ EMPTY_SHARE = 0.25
 # A cell is checked against at most this many places a piece of it occurs in the support.
 CHECKED_CAP = 40
 
-# U+2029: where the text view ends a block and a table cell.
-BREAK = " "
-_FIGURE = re.compile(r"<figure\b.*?</figure\s*>", re.S | re.I)
-_FIGCAP = re.compile(r"<figcaption\b.*?</figcaption\s*>", re.S | re.I)
 _COMMAND = re.compile(r"\\[A-Za-z]+")
 
 
+def _math_letters(plain: str) -> str:
+    """The text with each math span the reader finds (`$`, `$$`, `\\(..\\)`, `\\[..\\]`) as its letters
+    (`$\\alpha$` is α, `$\\mathrm{kg}$` is kg), as `present` reads math; a span that does not render is left
+    as written (its commands are dropped below)."""
+    from omni_parse_bench.math import equations, mathread
+
+    out, pos = [], 0
+    for a, b in mathread.spans(plain):
+        if a < pos:
+            continue
+        span = plain[a:b]
+        tex = mathspans.strip_delimiters(span)
+        syms = equations.symbols(tex)
+        out.append(plain[pos:a])
+        out.append(
+            span
+            if syms is None
+            else " " + "".join(c for x in syms if len(c := x.split(":")[-1]) == 1 and c.isalpha()) + " "
+        )
+        pos = b
+    return "".join(out) + plain[pos:]
+
+
 class NoInventedText(NamedTuple):
-    content: str                    # the page's full text, in any order
-    extra: tuple[str, ...] = ()     # strings the page prints (cells, headings, captions) content may lack
+    content: str  # the page's full text, in any order
+    extra: tuple[str, ...] = ()  # strings the page prints (cells, headings, captions) content may lack
 
 
 def letters(text: str) -> str:
-    """The letter stream of `text`: LaTeX commands removed, NFKC, case folded, only letters and marks kept.
-    Digits, spaces and punctuation are not in it."""
-    s = unicodedata.normalize("NFKC", _COMMAND.sub(" ", text)).casefold()
+    """The letter stream of `text`: LaTeX commands removed, the reader's Text fold (the one every text claim
+    reads: NFKC, Arabic yeh and kaf, chillus, invisible characters ...), case folded, only letters and marks
+    kept. Digits, spaces and punctuation are not in it."""
+    s = fold.fold_case(fold.fold_gap(_COMMAND.sub(" ", _math_letters(text))))
     return "".join(c for c in s if c.isalpha() or unicodedata.category(c)[0] == "M")
 
 
 def no_invented_text(t: NoInventedText, v: views.Html) -> Mark:
-    """No run of `INVENTED_RUN` letters in the output is text the page does not hold, and the output is not
-    empty. The page's text is the support: `content` and the `extra` strings it lacks. A short block or cell
+    """No run of `INVENTED_RUN` letters in the output is text the page does not hold, and an output with
+    letters has at least a quarter of the page's (one with none passes: nothing written is nothing invented).
+    The page's text is the support: `content` and the `extra` strings it lacks. A short block or cell
     is held when it occurs in the support, up to one edit per ten letters; longer text is aligned against
     the support in pieces, in any order. Letters not held add up across neighbouring blocks and cells, and
     held text ends the run. Reads the text view, figures but their caption. See
     docs/scoring/no_invented_text.md."""
+    mark = _no_invented_text(t, v.html)
+    # a short struck run is optional, as for `present`: the page as it is, or without it (add-only)
+    if not mark[0] and (bare := htmltree.strike_free_html(v.html)) is not None:
+        again = _no_invented_text(t, bare)
+        if again[0]:
+            return again
+    return mark
+
+
+def _no_invented_text(t: NoInventedText, html: str) -> Mark:
     sup = _support(t)
-    out, best, run = sup.score(segments(v.html))
+    out, best, run = sup.score(segments(html))
     if best >= INVENTED_RUN:
         return False, f"{best} letters in a row that the page's text does not hold: {run[:INVENTED_RUN]!r}"
-    if out < EMPTY_SHARE * sup.glen:
+    if 0 < out < EMPTY_SHARE * sup.glen:
         return False, f"no output: {out} letters, under a quarter of the page's {sup.glen}"
     return True, ""
 
 
 @functools.lru_cache(maxsize=16)
-def _support(t: NoInventedText) -> Support:
+def _support(t: NoInventedText) -> "Support":
     return Support(t.content, t.extra)
 
 
 def segments(html: str) -> list[str]:
     """The text view's blocks and cells, figures but their caption left out, empty ones dropped."""
-    h = _FIGURE.sub(lambda m: " ".join(_FIGCAP.findall(m.group(0))), html)
-    return [s for s in views.html(h).text.split(BREAK) if s.strip()]
+    return [s for s in views.html(htmlquery.figures_as_captions(html)).text.split(views.BREAK) if s.strip()]
 
 
 class Support:
@@ -89,7 +121,7 @@ class Support:
         self.S = s + "".join(more)
         index = collections.defaultdict(list)
         for j in range(len(self.S) - SEED + 1):
-            index[self.S[j:j + SEED]].append(j)
+            index[self.S[j : j + SEED]].append(j)
         self.index = {k: p for k, p in index.items() if len(p) <= SEED_CAP}
 
     def supported(self, c: str) -> bool:
@@ -105,13 +137,13 @@ class Support:
         step = len(c) // n
         checked = 0
         for p in range(n):
-            piece = c[p * step:(p + 1) * step if p < n - 1 else len(c)]
+            piece = c[p * step : (p + 1) * step if p < n - 1 else len(c)]
             pos = S.find(piece)
             while pos >= 0 and checked < CHECKED_CAP:
                 checked += 1
                 lo = max(0, pos - p * step - e)
                 hi = min(len(S), pos - p * step + len(c) + e)
-                if sellers(c, S[lo:hi]) <= e:
+                if chain_search.substring_within(c, S[lo:hi], e):
                     return True
                 pos = S.find(piece, pos + 1)
         return False
@@ -128,7 +160,7 @@ class Support:
                 i += 1
                 continue
             best = None
-            for j in idx.get(o[i:i + SEED], ()):
+            for j in idx.get(o[i : i + SEED], ()):
                 if used[j]:
                     continue
                 s = sum(1 if o[i + k] == S[j + k] else MISS for k in range(SEED))
@@ -195,19 +227,8 @@ class Support:
                         start = k
                     r += 1
                     if r > best:
-                        best, best_txt = r, o[start:k + 1]
-            cur, cur_txt = trail, o[n - trail:]
+                        best, best_txt = r, o[start : k + 1]
+            cur, cur_txt = trail, o[n - trail :]
             if cur > best:
                 best, best_txt = cur, cur_txt
         return out, best, best_txt
-
-
-def sellers(c: str, W: str) -> int:
-    """The fewest edits that turn `c` into some substring of `W`."""
-    prev = [0] * (len(W) + 1)
-    for i, ch in enumerate(c, 1):
-        cur = [i] + [0] * len(W)
-        for j, wc in enumerate(W, 1):
-            cur[j] = min(prev[j - 1] + (ch != wc), prev[j] + 1, cur[j - 1] + 1)
-        prev = cur
-    return min(prev)

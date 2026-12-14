@@ -15,17 +15,21 @@ POINTS = ["Text", "Cased", "Words"]
 
 
 @pytest.mark.parametrize("point", POINTS)
-@pytest.mark.parametrize("gold, page", [
-    ("40°C", "<p>\\( 40^{\\circ} \\)C</p>"),
-    ("40°C", "<p>$40^{\\circ}$C</p>"),
-    ("40°F", "<p>$40^{\\circ}$F</p>"),
-    ("40°C", "<p>$40^{\\circ}C$</p>"),
-    ("40°C", "<p>40°C</p>"),
-])
+@pytest.mark.parametrize(
+    "gold, page",
+    [
+        ("40°C", "<p>\\( 40^{\\circ} \\)C</p>"),
+        ("40°C", "<p>$40^{\\circ}$C</p>"),
+        ("40°F", "<p>$40^{\\circ}$F</p>"),
+        ("40°C", "<p>$40^{\\circ}C$</p>"),
+        ("40°C", "<p>40°C</p>"),
+    ],
+)
 def test_a_degree_span_glued_to_its_unit_reads_as_the_plain_form(gold, page, point):
     assert _hit(gold, page, point)
 
 
 @pytest.mark.parametrize("point", POINTS)
 def test_a_blank_between_the_degree_span_and_the_unit_still_splits_it(point):
-    assert not _hit("40°C", "<p>\\( 40^{\\circ} \\) C</p>", point)
+    # Option A2 (reader.md:166): `°` is a symbol (Join 1: symbol|letter space free)
+    assert _hit("40°C", "<p>\\( 40^{\\circ} \\) C</p>", point)

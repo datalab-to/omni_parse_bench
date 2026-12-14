@@ -2,7 +2,6 @@
 has now: the region is compared with case kept, a line to write on is no part of it, an anchor is a copy at
 budget 0, a failed text claim names itself and its budget, and an anchor's copies are counted under the
 folded reading (`verbatim_anchor_copies`)."""
-from __future__ import annotations
 
 from metamorphic.common import HOLDS, escaped, passes, relation
 from omni_parse_bench.reading import views
@@ -49,9 +48,11 @@ def test_an_anchor_with_a_letter_changed_is_not_found():
     for content in ("Results of the trial", "We study parsing", "Rent paid"):
         test = verbatim.Verbatim("Abstract", "Introduction", content, 1)
         assert passes(test, f"<p>Abstract</p><p>{content}</p><h2>Introduction</h2>"), content
-        for page in (f"<p>Abstrect</p><p>{content}</p><h2>Introduction</h2>",
-                     f"<p>Abstract</p><p>{content}</p><h2>Introductian</h2>",
-                     f"<p>Abstrect</p><p>{content}</p><h2>Introductian</h2>"):
+        for page in (
+            f"<p>Abstrect</p><p>{content}</p><h2>Introduction</h2>",
+            f"<p>Abstract</p><p>{content}</p><h2>Introductian</h2>",
+            f"<p>Abstrect</p><p>{content}</p><h2>Introductian</h2>",
+        ):
             assert not passes(test, page), page
 
 

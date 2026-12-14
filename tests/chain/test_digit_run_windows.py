@@ -1,5 +1,6 @@
 """A number is never merged with the next one by deleting what separates them: `5: 5` does not match the
 page's `55: 5` at any budget, as `5, 5` does not."""
+
 import pytest
 
 from omni_parse_bench import chain

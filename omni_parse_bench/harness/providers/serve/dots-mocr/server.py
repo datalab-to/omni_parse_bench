@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -40,8 +39,9 @@ def commit() -> str | None:
     """The dots.mocr commit this server runs."""
     here = os.path.dirname(os.path.dirname(prompts.__file__))
     try:
-        return subprocess.run(["git", "-C", here, "rev-parse", "HEAD"], capture_output=True, text=True,
-                              check=True).stdout.strip()
+        return subprocess.run(
+            ["git", "-C", here, "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return None
 
@@ -51,9 +51,19 @@ def ask(img: Image.Image, s: dict) -> dict:
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-    body = {"model": MODEL, **{k: s[k] for k in SAMPLING}, "messages": [{"role": "user", "content": [
-        {"type": "image_url", "image_url": {"url": url}},
-        {"type": "text", "text": PLACEHOLDER + prompts.dict_promptmode_to_prompt[MODE]}]}]}
+    body = {
+        "model": MODEL,
+        **{k: s[k] for k in SAMPLING},
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": url}},
+                    {"type": "text", "text": PLACEHOLDER + prompts.dict_promptmode_to_prompt[MODE]},
+                ],
+            }
+        ],
+    }
     r = httpx.post(f"{VLLM}/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     return r.json()
@@ -87,8 +97,13 @@ def read(text: str, origin: Image.Image, image: Image.Image) -> dict:
     if filtered:
         return {"cells": None, "markdown": cells}
     ft = format_transformer
-    page = [ft.get_formula_in_markdown(c.get("text") or "") if c.get("category") == "Formula"
-            else ft.clean_text(c.get("text") or "") for c in cells if c.get("category") != "Picture"]
+    page = [
+        ft.get_formula_in_markdown(c.get("text") or "")
+        if c.get("category") == "Formula"
+        else ft.clean_text(c.get("text") or "")
+        for c in cells
+        if c.get("category") != "Picture"
+    ]
     return {"cells": cells, "markdown": "\n\n".join(page)}
 
 
@@ -124,8 +139,10 @@ class Handler(BaseHTTPRequestHandler):
                         the page as loaded, "completion": the model's chat completion, "vendor"}
 
     Boxes are in the pixels of the page as loaded (`image_size`)."""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -135,8 +152,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
-                             "served": SERVED})
+            self._send(
+                200,
+                {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)), "served": SERVED},
+            )
         except httpx.HTTPStatusError as exc:
             self._send(502, {"error": f"vLLM answered {exc.response.status_code}: {exc.response.text[:300]}"})
         except Exception as exc:  # noqa: BLE001 - every failure goes back to the client as an answer

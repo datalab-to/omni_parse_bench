@@ -1,6 +1,5 @@
 """OXR-1.0 (SoMarkAI/OXR-1.0), through SoMark's own parsing API, served from providers/serve/oxr/ on any GPU
 host."""
-from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
@@ -18,10 +17,19 @@ API = "SoMarkAI/OXR@c1a1dcb312ee9f691404f127785510453c0d9350"
 SUPPORTS = frozenset({"html", "markdown", "blocks"})
 # The API's block types (oxr/pipeline/models.py's BlockType, and "Chemical Equation", a formula with \ce).
 LABELS = {
-    "Text": "text", "Title": "heading", "Caption": "caption", "Footnote": "footnote",
-    "Formula": "equation", "Chemical Equation": "equation", "Code Block": "code", "Table": "table",
-    "Picture": "figure", "Stamp": "figure", "Chemical Structure": "figure",
-    "Page-header": "page_furniture", "Page-footer": "page_furniture",
+    "Text": "text",
+    "Title": "heading",
+    "Caption": "caption",
+    "Footnote": "footnote",
+    "Formula": "equation",
+    "Chemical Equation": "equation",
+    "Code Block": "code",
+    "Table": "table",
+    "Picture": "figure",
+    "Stamp": "figure",
+    "Chemical Structure": "figure",
+    "Page-header": "page_furniture",
+    "Page-footer": "page_furniture",
 }
 
 
@@ -54,7 +62,8 @@ class Oxr(Served):
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
         default_factory=lambda: {"weights": WEIGHTS, "revision": REVISION},
-        metadata={"help": "the weights and revision, checked against the server"})
+        metadata={"help": "the weights and revision, checked against the server"},
+    )
 
     name: ClassVar[str] = "oxr"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -75,10 +84,14 @@ class Oxr(Served):
 
 
 def requests(wants: frozenset[str]) -> list[contract.Request]:
-    if not (outputs := wants & SUPPORTS): return []
-    sent = {"api": API, "output_formats": ["markdown", "json"],
-            "feature_config": {"keep_header_footer": True},
-            "page": "the file, loaded by the API (PDF: sopdf at 150 DPI)"}
+    if not (outputs := wants & SUPPORTS):
+        return []
+    sent = {
+        "api": API,
+        "output_formats": ["markdown", "json"],
+        "feature_config": {"keep_header_footer": True},
+        "page": "the file, loaded by the API (PDF: sopdf at 150 DPI)",
+    }
     return [contract.Request(outputs, sent)]
 
 
@@ -88,8 +101,10 @@ def parse(raw: dict, request: contract.Request) -> tuple[dict, dict]:
         text = raw["outputs"]["markdown"]
         if not isinstance(text, str):
             raise errors.SystemFailed("OXR's markdown must be a string", status=200)
-        if "markdown" in request.outputs: outputs["markdown"] = text
-        if "html" in request.outputs: outputs["html"] = markdown.to_html(text)
+        if "markdown" in request.outputs:
+            outputs["markdown"] = text
+        if "html" in request.outputs:
+            outputs["html"] = markdown.to_html(text)
     if "blocks" in request.outputs:
         try:
             with adapter.reading("OXR's layout blocks"):
@@ -100,9 +115,14 @@ def parse(raw: dict, request: contract.Request) -> tuple[dict, dict]:
                 if not all(n > 0 for n in frame):
                     raise errors.SystemFailed("OXR's page dimensions must be positive", status=200)
                 outputs["blocks"] = [
-                    layout.block(layout.label(LABELS, b["type"]), b["bbox"], frame,
-                                 views.text(markdown.to_html(b["content"])))
-                    for b in pages[0]["blocks"]]
+                    layout.block(
+                        layout.label(LABELS, b["type"]),
+                        b["bbox"],
+                        frame,
+                        views.text(markdown.to_html(b["content"])),
+                    )
+                    for b in pages[0]["blocks"]
+                ]
         except errors.SystemFailed as exc:
             errs["blocks"] = errors.unread(exc)
     return outputs, errs

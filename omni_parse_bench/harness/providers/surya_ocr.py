@@ -1,5 +1,4 @@
 """Surya OCR 2 (datalab-to/surya-ocr-2), served from providers/serve/surya-ocr/ on any GPU host."""
-from __future__ import annotations
 
 import dataclasses
 import re
@@ -17,11 +16,23 @@ PACKAGE = "surya-ocr==0.22.1"
 # Surya's canonical labels (surya/layout/label.py: LAYOUT_PRED_RELABEL) onto views.LABELS, as the
 # datalab adapter maps the same types. BlankPage marks an empty page and holds no block.
 LABELS = {
-    "Text": "text", "SectionHeader": "heading", "ListGroup": "list", "Caption": "caption",
-    "Footnote": "footnote", "PageHeader": "page_furniture", "PageFooter": "page_furniture",
-    "Equation": "equation", "Code": "code", "TableOfContents": "text", "Bibliography": "text",
-    "Table": "table", "Form": "form",
-    "Picture": "figure", "Figure": "figure", "Diagram": "figure", "ChemicalBlock": "figure",
+    "Text": "text",
+    "SectionHeader": "heading",
+    "ListGroup": "list",
+    "Caption": "caption",
+    "Footnote": "footnote",
+    "PageHeader": "page_furniture",
+    "PageFooter": "page_furniture",
+    "Equation": "equation",
+    "Code": "code",
+    "TableOfContents": "text",
+    "Bibliography": "text",
+    "Table": "table",
+    "Form": "form",
+    "Picture": "figure",
+    "Figure": "figure",
+    "Diagram": "figure",
+    "ChemicalBlock": "figure",
 }
 _TAG = re.compile(r"<[^>]+>")
 
@@ -67,9 +78,12 @@ class SuryaOcr(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "datalab-to/surya-ocr-2",
-                                 "revision": "3b3d4cdf88d6928b0acdc75181b13206ea67c4a3"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "datalab-to/surya-ocr-2",
+            "revision": "3b3d4cdf88d6928b0acdc75181b13206ea67c4a3",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     dpi: int = 192
 
     name: ClassVar[str] = "surya-ocr"
@@ -89,10 +103,16 @@ class SuryaOcr(Served):
 
 def requests(wants: frozenset[str], config: SuryaOcr) -> list[contract.Request]:
     """One call answers both outputs."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "package": PACKAGE, "mode": "RecognitionPredictor(full_page=True)",
-            "fullpage_regen": True,
-            "settings": http.settings(config), "page": "the file, loaded as its surya_ocr command loads one"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "package": PACKAGE,
+        "mode": "RecognitionPredictor(full_page=True)",
+        "fullpage_regen": True,
+        "settings": http.settings(config),
+        "page": "the file, loaded as its surya_ocr command loads one",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
@@ -110,9 +130,16 @@ def parse(raw: dict, request: contract.Request, config: SuryaOcr | None = None) 
     if "blocks" in request.outputs:
         try:
             with adapter.reading("the result's blocks"):
-                outputs["blocks"] = [layout.block(layout.label(LABELS, b["label"]), b["bbox"], (w, h),
-                                                  " ".join(_TAG.sub(" ", b.get("html") or "").split()))
-                                     for b in blocks if b.get("label") != "BlankPage"]
+                outputs["blocks"] = [
+                    layout.block(
+                        layout.label(LABELS, b["label"]),
+                        b["bbox"],
+                        (w, h),
+                        " ".join(_TAG.sub(" ", b.get("html") or "").split()),
+                    )
+                    for b in blocks
+                    if b.get("label") != "BlankPage"
+                ]
         except errors.SystemFailed as exc:
             errs["blocks"] = errors.unread(exc)
     return outputs, errs

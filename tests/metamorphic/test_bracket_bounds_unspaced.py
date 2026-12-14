@@ -1,6 +1,5 @@
-# ruff: noqa: E501
-"""Relation of a bracket or quote glued to unspaced-script text (M402): it bounds a word in every script, as in Latin."""
-from __future__ import annotations
+"""Relation of a bracket or quote glued to unspaced-script text (M402): it bounds a word in every
+script, as in Latin."""
 
 from hypothesis import given
 from hypothesis import strategies as st
@@ -13,12 +12,20 @@ PAIRS = st.sampled_from([("(", ")"), ("[", "]"), ("{", "}"), ("«", "»"), ("“
 LEAD = st.sampled_from(["", "x ", "Miss Universe "])
 
 
-@relation(HOLDS, domain="8 words (Khmer, Lao, Thai, Burmese, Latin), 6 bracket or quote pairs, 3 lead-ins; the bracket glued, or spaced inside, or spaced outside", pool=None)
+@relation(
+    HOLDS,
+    domain="8 words (Khmer, Lao, Thai, Burmese, Latin), 6 bracket or quote pairs, 3 lead-ins; the bracket "
+    "glued, or spaced inside, or spaced outside",
+    pool=None,
+)
 @given(WORDS, WORDS, PAIRS, LEAD, st.sampled_from(["", " "]), st.sampled_from(["", " "]))
 def test_a_bracket_glued_to_a_word_never_changes_a_verdict(w1, w2, pair, lead, inner, outer):
-    """A present text test whose gold is a word or two passes a page that writes them inside brackets or quotes, glued or with
-    a space inside or outside, exactly when it passes the page that writes them bare; a changed letter still fails. [M402]
-    Why it matters for a score: a Khmer or Lao passage in parentheses is the same text as outside them, as a Latin one is."""
+    """A present text test whose gold is a word or two passes a page that writes them inside
+    brackets or quotes, glued or with
+    a space inside or outside, exactly when it passes the page that writes them bare; a changed
+    letter still fails. [M402]
+    Why it matters for a score: a Khmer or Lao passage in parentheses is the same text as outside
+    them, as a Latin one is."""
     o, c = pair
     gold = f"{w1} {w2}"
     assert passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{lead}{gold}</p>")

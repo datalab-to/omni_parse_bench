@@ -29,13 +29,16 @@ def test_a_gold_with_a_break_before_each_accent_matches_itself(accent, base, poi
     assert at(gold, f"<p>{gold}</p>", point)
 
 
-@pytest.mark.parametrize("gold, out", [
-    (f"a\n{M}", "<p>ä</p>"),
-    (f"a\n{M}", f"<p>a {M}</p>"),
-    (f"a\n{M}", f"<p>a<br>{M}</p>"),
-    (f"a {M}", f"<p>a<br>{M}</p>"),
-    (f"a\n{M} x", f"<p>a {M} x</p>"),
-])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        (f"a\n{M}", "<p>ä</p>"),
+        (f"a\n{M}", f"<p>a {M}</p>"),
+        (f"a\n{M}", f"<p>a<br>{M}</p>"),
+        (f"a {M}", f"<p>a<br>{M}</p>"),
+        (f"a\n{M} x", f"<p>a {M} x</p>"),
+    ],
+)
 def test_a_break_and_a_blank_before_a_mark_read_alike(gold, out):
     assert at(gold, out, "Cased") and at(gold, out, "Words")
 
@@ -44,12 +47,13 @@ def test_text_still_counts_the_edit():
     assert not at(f"a\n{M}", "<p>ä</p>", "Text", 0)
 
 
-@pytest.mark.parametrize("gold, out", [
-    (f"a\n{M}", f"<p>e\n{M}</p>"),     # another base
-    (f"a\n{M}", "<p>a</p>"),           # the mark is missing
-    ("ab\nc", "<p>ab̈c</p>"),     # a mark the gold does not have
-])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        (f"a\n{M}", f"<p>e\n{M}</p>"),  # another base
+        (f"a\n{M}", "<p>a</p>"),  # the mark is missing
+        ("ab\nc", "<p>ab̈c</p>"),  # a mark the gold does not have
+    ],
+)
 def test_the_neighbouring_things_still_fail(gold, out):
     assert not at(gold, out, "Cased") and not at(gold, out, "Words")
-
-

@@ -2,6 +2,7 @@
 separator as it is after a letter: gold `iMyc-2` meets `iMyc-₂`, `iMyc-<sub>2</sub>`, `iMyc-$_2$` and
 `iMyc-²`, in `present` and in `table_cell`, as `H2O` meets `H₂O`. What stays: the sign of a raised
 exponent (`x⁻²`), a changed digit, and a lowered digit after a blank or an operator."""
+
 import pytest
 
 from omni_parse_bench.reading import views
@@ -20,9 +21,17 @@ def cell(gold: str, page: str) -> bool:
 
 
 LOWERED = [
-    ("iMyc-2", "iMyc-₂"), ("iMyc-2", "iMyc-<sub>2</sub>"), ("iMyc-2", "iMyc-$_2$"), ("iMyc-2", "iMyc-$_{2}$"),
-    ("x/2", "x/₂"), ("x.2", "x.₂"), ("x_2", "x_₂"), ("a-5", "a-₅"), ("x-12", "x-₁₂"),
-    ("x-12", "x-<sub>12</sub>"), ("x-1-2", "x-₁-₂"),
+    ("iMyc-2", "iMyc-₂"),
+    ("iMyc-2", "iMyc-<sub>2</sub>"),
+    ("iMyc-2", "iMyc-$_2$"),
+    ("iMyc-2", "iMyc-$_{2}$"),
+    ("x/2", "x/₂"),
+    ("x.2", "x.₂"),
+    ("x_2", "x_₂"),
+    ("a-5", "a-₅"),
+    ("x-12", "x-₁₂"),
+    ("x-12", "x-<sub>12</sub>"),
+    ("x-1-2", "x-₁-₂"),
 ]
 
 

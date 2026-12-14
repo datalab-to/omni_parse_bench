@@ -1,5 +1,4 @@
 """The package's public surface: what a user imports and the command a user types."""
-from __future__ import annotations
 
 import tomllib
 
@@ -9,15 +8,39 @@ import omni_parse_bench
 from omni_parse_bench import cli
 from support.paths import ROOT
 
-COMMANDS = ("check", "compare", "grade", "init", "intervals", "predict", "reliability", "reread", "resume",
-            "run", "score", "systems", "tests")
+COMMANDS = (
+    "check",
+    "compare",
+    "grade",
+    "init",
+    "intervals",
+    "predict",
+    "reliability",
+    "reread",
+    "resume",
+    "run",
+    "score",
+    "systems",
+    "tests",
+)
 
 
 def test_the_package_exports_its_public_names():
-    assert sorted(omni_parse_bench.__all__) == sorted([
-        "check", "data", "gold", "lines", "markdown", "normalize", "score", "scorers", "summarize",
-        "UnitTests", "Verdict", "views",
-    ])
+    assert sorted(omni_parse_bench.__all__) == sorted(
+        [
+            "check",
+            "data",
+            "gold",
+            "lines",
+            "markdown",
+            "score",
+            "scorers",
+            "summarize",
+            "UnitTests",
+            "Verdict",
+            "views",
+        ]
+    )
     for name in omni_parse_bench.__all__:
         assert getattr(omni_parse_bench, name) is not None, name
 

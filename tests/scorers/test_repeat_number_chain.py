@@ -9,6 +9,8 @@ from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
+
+
 def repeats(number: str, page: str, expected: int) -> bool:
     return repeat.repeat(repeat.Repeat(text_claims.Number(number), expected), views.html(f"<p>{page}</p>"))[0]
 
@@ -30,9 +32,9 @@ def test_fraction_parts_are_not_number_copies(fraction):
         ("100%", "100 and 100", 2, False),
         ("1,500", "$1,500 and later 1,500", 2, True),
         ("1,500", "$1,500 and later 1,500", 1, False),
-        ("100", "USD100 and USD100", 2, True),
+        ("100", "USD100 and USD100", 2, False),
         ("100", "100 USD and 100 USD", 2, True),
-        ("100", "100USD and 100 EUR", 2, True),
+        ("100", "100USD and 100 EUR", 2, False),
         ("100", "₹100 and ₹100", 2, True),
         ("100", "100€ and 100 €", 2, True),
         ("100", "100 and later 100", 2, True),
@@ -83,7 +85,7 @@ def test_the_case_of_a_word_after_a_number_decides_whether_it_binds(number, page
         ("220803", "SNUVR220803 and 220803", 1, True),
         ("220803", "SNUVR220803 and 220803", 2, False),
         ("220803", "SNUVR220803", 1, False),
-        ("75", "75亿", 1, True),     # a Han character bounds the number as a space does
+        ("75", "75亿", 1, True),  # a Han character bounds the number as a space does
         ("75", "75亿 and 75 亿", 2, True),
         ("75", "No. 75 and 75", 2, True),
         ("12345", "No.12345", 1, True),

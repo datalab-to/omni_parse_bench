@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -78,8 +77,10 @@ class Handler(BaseHTTPRequestHandler):
                         -> the package's result for the page (its `model_dump`), with "vendor": the
                         surya-ocr version
     """
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -89,8 +90,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
-                             "served": SERVED})
+            self._send(
+                200,
+                {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)), "served": SERVED},
+            )
         except Exception as exc:  # noqa: BLE001 - every failure goes back to the client as an answer
             self._send(500, {"error": f"surya failed: {type(exc).__name__}: {exc}"[:500]})
 

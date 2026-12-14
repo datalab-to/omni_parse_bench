@@ -1,13 +1,13 @@
-# ruff: noqa: E501
 """The reasons a failed test gives, as templates, and the cases that give them.
 
-A reason names the page's own text (a quoted string), numbers and a few words that vary (a rule name, a relation, a
+A reason names the page's own text (a quoted string), numbers and a few words that vary (a rule
+name, a relation, a
 block label). `template` writes each of those as `{x}`, `{n}` or a named placeholder, so a reason is one of a
-fixed set of templates. `collect` runs the scoring reference's cases (it reads their record, `observed.txt`, which
+fixed set of templates. `collect` runs the scoring reference's cases (it reads their record,
+`observed.txt`, which
 `tests/package/test_scoring_reference.py` keeps equal to a fresh run) and the page-level failures, and returns
 each template with the cases that give it. The `Why it fails` tables of docs/scoring are checked against this.
 """
-from __future__ import annotations
 
 import collections
 import re
@@ -32,7 +32,7 @@ def template(why: str) -> list[str]:
     why = re.sub(r", \.\.\.", "", why)
     prefix = ""
     if why.startswith(CELLS):
-        prefix, why = CELLS, why[len(CELLS):]
+        prefix, why = CELLS, why[len(CELLS) :]
     return list(dict.fromkeys(prefix + part for part in re.split(r"; (?!the output's math)", why)))
 
 
@@ -46,16 +46,24 @@ def _normalize(why: str) -> str:
     why = re.sub(r"-?\d+(?:\.\d+)?", "{n}", why)
     why = re.sub(r"\bat (?:Id|Text|Cased|Words)$", "at {point}", why)
     why = re.sub(r"^no (?:html|blocks|markdown) output$", "no {output} output", why)
-    why = re.sub(r"^malformed (?:html|blocks|markdown) output: .*$", "malformed {output} output: {detail}", why)
-    why = re.sub(r"\bis (?:marked \{x\}|unmarked|a bullet list item), not numbered", "is {how}, not numbered", why)
+    why = re.sub(
+        r"^malformed (?:html|blocks|markdown) output: .*$", "malformed {output} output: {detail}", why
+    )
+    why = re.sub(
+        r"\bis (?:marked \{x\}|unmarked|a bullet list item), not numbered", "is {how}, not numbered", why
+    )
     why = re.sub(r"\(h\{n\}\) is not (?:above|below|at the level of) ", "(h{n}) is not {relation} ", why)
     why = re.sub(r"\ba \w+ block at ", "a {label} block at ", why)
     why = re.sub(r"\ba <\S+ in a cell", "a {block} in a cell", why)
     why = re.sub(r"\((?:right|below|left|above)\) holds", "({side}) holds", why)
     why = re.sub(r"\bholds nothing where\b", "holds {x} where", why)
     why = re.sub(r"\bgold has nothing\b", "gold has {x}", why)
-    why = re.sub(r"(?:between \{x\} and \{x\}|after \{x\} to the page end|from the page start to \{x\}|the page) holds",
-                 "{where} holds", why)
+    why = re.sub(
+        r"(?:between \{x\} and \{x\}|after \{x\} to the page end|from the page start to \{x\}|the "
+        r"page) holds",
+        "{where} holds",
+        why,
+    )
     why = re.sub(rf"(?<![\w])(?:{RELATIONS})(?=[ :]| cell)", "{relation}", why)
     return why
 
@@ -64,10 +72,25 @@ def page_level() -> dict[str, str]:
     """The failures that need no test type: an output the system did not give, or gave in the wrong shape.
     {name: why}, from the scorer itself."""
     from omni_parse_bench.scorers import unit_tests as U
-    doc = {"tests": [{"id": "a", "test_type": "present", "output_type": "html", "derivation": "authored", "tags": [],
-                      "args": {"content": {"text": "Hello", "max_diffs": 0}}, "settings": {}}]}
+
+    doc = {
+        "tests": [
+            {
+                "id": "a",
+                "test_type": "present",
+                "output_type": "html",
+                "derivation": "authored",
+                "tags": [],
+                "args": {"content": {"text": "Hello", "max_diffs": 0}},
+                "settings": {},
+            }
+        ]
+    }
     tests = U.tests.parse("page", doc)
-    return {"score-failed-page": U.score({}, tests)[0].why, "score-malformed": U.score({"html": 5}, tests)[0].why}
+    return {
+        "score-failed-page": U.score({}, tests)[0].why,
+        "score-malformed": U.score({"html": 5}, tests)[0].why,
+    }
 
 
 def collect(tables_by_page: dict[str, list[str]] | None = None) -> dict[str, dict[str, list[str]]]:
@@ -95,9 +118,24 @@ def collect(tables_by_page: dict[str, list[str]] | None = None) -> dict[str, dic
 def extra() -> dict[str, str]:
     """Failures the cases do not show, from tests run on the scorer here: {name: why}."""
     from omni_parse_bench.scorers import unit_tests as U
-    doc = {"tests": [{"id": "v", "test_type": "verbatim", "output_type": "html", "derivation": "authored",
-                      "tags": [], "args": {"content": {"text": "x", "max_diffs": 0}, "start": {"text": "A", "max_diffs": 0},
-                                           "end": {"text": "Z", "max_diffs": 0}}, "settings": {}}]}
+
+    doc = {
+        "tests": [
+            {
+                "id": "v",
+                "test_type": "verbatim",
+                "output_type": "html",
+                "derivation": "authored",
+                "tags": [],
+                "args": {
+                    "content": {"text": "x", "max_diffs": 0},
+                    "start": {"text": "A", "max_diffs": 0},
+                    "end": {"text": "Z", "max_diffs": 0},
+                },
+                "settings": {},
+            }
+        ]
+    }
     tests = U.tests.parse("page", doc)
     return {"verbatim-reopened": U.score({"html": "<p>A one A two Z</p>"}, tests)[0].why}
 
@@ -105,7 +143,7 @@ def extra() -> dict[str, str]:
 # ---------------------------------------------------------------------------------------- the tables
 
 WHY = re.compile(r"(<!-- why:([a-z0-9-]+) -->\n)(.*?)(<!-- /why -->)", re.S)
-SHOWN = 5   # case ids a row shows; the rest are counted
+SHOWN = 5  # case ids a row shows; the rest are counted
 
 
 def cases_cell(labels: list[str]) -> str:
@@ -119,13 +157,19 @@ def rows(table: str) -> list[tuple[str, str, str]]:
     out = []
     for line in table.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
-        if line.startswith("|") and len(cells) == 3 and cells[0] not in ("reason",) and not set(cells[0]) <= set("-: "):
+        if (
+            line.startswith("|")
+            and len(cells) == 3
+            and cells[0] not in ("reason",)
+            and not set(cells[0]) <= set("-: ")
+        ):
             out.append((cells[0].strip("`"), cells[1], cells[2]))
     return out
 
 
 def cases_for(found: dict[str, dict[str, list[str]]], tmpl: str, own_tables: set[str]) -> list[str]:
-    """The case ids a row of `tmpl` lists: those of the page's own tables, or, when it has none, every case."""
+    """The case ids a row of `tmpl` lists: those of the page's own tables, or, when it has none,
+    every case."""
     by = found[tmpl]
     own = [x for tid in by if tid in own_tables for x in by[tid]]
     return own or [x for v in by.values() for x in v]
@@ -134,22 +178,31 @@ def cases_for(found: dict[str, dict[str, list[str]]], tmpl: str, own_tables: set
 def write() -> int:
     """Rewrite the `cases` cell of every row of every why table in docs/; 1 when a row's reason is unknown."""
     import render
+
     found = collect()
     pages = render.load()
     docs = HERE.parent.parent / "docs"
     for path in sorted(docs.rglob("*.md")):
         text = path.read_text(encoding="utf-8")
-        own = {t.id for p, (ts, _) in pages.items() if (render.DOCS / p).resolve() == path.resolve() for t in ts}
+        own = {
+            t.id for p, (ts, _) in pages.items() if (render.DOCS / p).resolve() == path.resolve() for t in ts
+        }
 
         def one(m: re.Match[str], own: set[str] = own) -> str:
             lines = []
             for line in m[3].splitlines():
                 cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
-                if line.startswith("|") and len(cells) == 3 and cells[0].startswith("`") and cells[0].strip("`") in found:
+                if (
+                    line.startswith("|")
+                    and len(cells) == 3
+                    and cells[0].startswith("`")
+                    and cells[0].strip("`") in found
+                ):
                     ids = cases_for(found, cells[0].strip("`"), own)
                     line = f"| {cells[0]} | {cells[1]} | {cases_cell(ids)} |"
                 lines.append(line)
             return m[1] + "\n".join(lines) + "\n" + m[4]
+
         new = WHY.sub(one, text)
         if new != text:
             path.write_text(new, encoding="utf-8")
@@ -158,5 +211,6 @@ def write() -> int:
 
 if __name__ == "__main__":
     import sys
+
     sys.path[:0] = [str(HERE)]
     sys.exit(write() if sys.argv[1:] == ["--write"] else print(__doc__) or 2)

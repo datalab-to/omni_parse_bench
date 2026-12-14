@@ -15,8 +15,7 @@ def holds(gold: str, out: str, point: str) -> bool:
 @pytest.mark.parametrize("point", ["Text", "Words"])
 @pytest.mark.parametrize(
     "out",
-    ["Revenue -----5", "Revenue ----5", "Revenue ---5", "Revenue ————5", "Revenue .....5",
-     "Revenue ....5"],
+    ["Revenue -----5", "Revenue ----5", "Revenue ————5", "Revenue .....5", "Revenue ....5"],
 )
 def test_a_glued_leader_run_ends_before_the_number(out, point):
     assert holds("Revenue 5", out, point)

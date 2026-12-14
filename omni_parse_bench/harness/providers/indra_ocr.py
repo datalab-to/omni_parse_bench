@@ -1,5 +1,4 @@
 """Indra OCR (datalab-to/indra-ocr), served from providers/serve/indra-ocr/ on any host; it needs no GPU."""
-from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
@@ -17,9 +16,16 @@ SUPPORTS = frozenset({"html", "blocks"})
 PACKAGE = "indra-ocr==1.2.0"
 # Indra OCR's block classes (its order_post.BLOCK_CLASSES, chandra's labels) onto views.LABELS.
 LABELS = {
-    "Text": "text", "Table-Of-Contents": "text", "Section-Header": "heading", "Page-Header": "page_furniture",
-    "Page-Footer": "page_furniture", "List-Group": "list", "Caption": "caption", "Footnote": "footnote",
-    "Table": "table", "Form": "form",
+    "Text": "text",
+    "Table-Of-Contents": "text",
+    "Section-Header": "heading",
+    "Page-Header": "page_furniture",
+    "Page-Footer": "page_furniture",
+    "List-Group": "list",
+    "Caption": "caption",
+    "Footnote": "footnote",
+    "Table": "table",
+    "Form": "form",
 }
 
 
@@ -63,14 +69,19 @@ class IndraOcr(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "datalab-to/indra-ocr",
-                                 "revision": "v1.2.0"},
-        metadata={"help": "the weights its server serves and their revision; by default its package's"})
-    mode: str = dataclasses.field(default="auto", metadata={
-        "help": "auto reads a PDF's text layer where it passes the checks and OCRs elsewhere; ocr never "
-                "reads it; text reads it even when the checks fail"})
-    math: bool = dataclasses.field(default=True, metadata={
-        "help": "write math as LaTeX (slower); off reads it as plain text"})
+        default_factory=lambda: {"weights": "datalab-to/indra-ocr", "revision": "v1.2.0"},
+        metadata={"help": "the weights its server serves and their revision; by default its package's"},
+    )
+    mode: str = dataclasses.field(
+        default="auto",
+        metadata={
+            "help": "auto reads a PDF's text layer where it passes the checks and OCRs elsewhere; ocr never "
+            "reads it; text reads it even when the checks fail"
+        },
+    )
+    math: bool = dataclasses.field(
+        default=True, metadata={"help": "write math as LaTeX (slower); off reads it as plain text"}
+    )
     dpi: int = 200
     furniture: bool = dataclasses.field(default=True, metadata={"help": "keep page headers and footers"})
 
@@ -91,9 +102,9 @@ class IndraOcr(Served):
 
 def requests(wants: frozenset[str], config: IndraOcr) -> list[contract.Request]:
     """One call answers both outputs."""
-    if not wants: return []
-    sent = {"package": PACKAGE, "settings": http.settings(config),
-            "page": "the file, read by its Converter"}
+    if not wants:
+        return []
+    sent = {"package": PACKAGE, "settings": http.settings(config), "page": "the file, read by its Converter"}
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
@@ -114,8 +125,12 @@ def parse(raw: dict, request: contract.Request, config: IndraOcr | None = None) 
         found = raw["blocks"]
         try:
             with adapter.reading("the Converter's blocks"):
-                blocks = [layout.block(layout.label(LABELS, b["label"]), b["bbox"], upright,
-                                       " ".join(b["text"].split())) for b in found]
+                blocks = [
+                    layout.block(
+                        layout.label(LABELS, b["label"]), b["bbox"], upright, " ".join(b["text"].split())
+                    )
+                    for b in found
+                ]
                 outputs["blocks"] = [x | {"bbox": layout.unturned(x["bbox"], turned)} for x in blocks]
         except errors.SystemFailed as exc:
             errs["blocks"] = errors.unread(exc)

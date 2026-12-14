@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -55,14 +54,19 @@ def page(data: bytes, suffix: str, dpi: int) -> Image.Image:
 
 
 def parse(data: bytes, suffix: str, s: dict) -> dict:
-    b64, _ = encode_image_to_base64(page(data, suffix, s["dpi"]), min_pixels=s["min_pixels"],
-                                    max_pixels=s["max_pixels"])
+    b64, _ = encode_image_to_base64(
+        page(data, suffix, s["dpi"]), min_pixels=s["min_pixels"], max_pixels=s["max_pixels"]
+    )
     buf = io.BytesIO()
     Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB").save(buf, format="PNG")
     url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
     content = [{"type": "image_url", "image_url": {"url": url}}, {"type": "text", "text": PROMPT_DOC2JSON}]
-    body = {"model": MODEL, "messages": [{"role": "user", "content": content}],
-            **{k: s[k] for k in SAMPLING}, "chat_template_kwargs": {"enable_thinking": False}}
+    body = {
+        "model": MODEL,
+        "messages": [{"role": "user", "content": content}],
+        **{k: s[k] for k in SAMPLING},
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
     r = httpx.post(f"{VLLM}/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     completion = r.json()
@@ -94,8 +98,10 @@ class Handler(BaseHTTPRequestHandler):
                         it, "markdown": the page, "vendor", "served"}; an empty reply gives no "json" or
                         "markdown"
     """
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -105,8 +111,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
-                             "served": SERVED})
+            self._send(
+                200,
+                {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)), "served": SERVED},
+            )
         except httpx.TimeoutException as exc:
             self._send(504, {"error": f"vLLM timed out: {exc}"})
         except httpx.HTTPStatusError as exc:

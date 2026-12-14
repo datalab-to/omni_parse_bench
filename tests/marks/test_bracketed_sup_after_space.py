@@ -1,6 +1,5 @@
 """A bracketed raised call mark after a space reads as the inline one: gold `pas (2)`
 finds `pas <sup>(2)</sup>` as it finds `pas<sup>(2)</sup>`."""
-from __future__ import annotations
 
 import pytest
 

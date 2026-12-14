@@ -3,7 +3,6 @@ text-layer mode, a Tesseract OCR mode and an ocria-nano OCR and table-model mode
 
 Based on the adapter proposed by Logan Markewich in datalab-to/omni_parse_bench#80, reworked.
 """
-from __future__ import annotations
 
 import atexit
 import dataclasses
@@ -26,7 +25,23 @@ from ..adapter import Parser
 
 SUPPORTS = frozenset({"html", "blocks"})
 PACKAGE = "liteparse==2.21.1"
-BACKENDS = frozenset({"tesseract", "ocria-nano"})
+BACKENDS = frozenset({"tesseract", "ocria-nano", "ocria-nano-1.5"})
+# The row `liteparse-ocria-nano-1.5` is LiteParse's ocria-nano backend with the 1.5 model package, which needs
+# the 2.23 package: its own pin, so that the other rows stay on the package they were run with.
+PACKAGES = {"ocria-nano-1.5": "liteparse==2.23.3"}
+MODEL_VERSIONS = {"ocria-nano": "1.0", "ocria-nano-1.5": "1.5"}
+
+
+def package(backend: str) -> str:
+    """The LiteParse pin of a row (`PACKAGE` unless the row has its own)."""
+    return PACKAGES.get(backend, PACKAGE)
+
+
+def engine(backend: str) -> str:
+    """The backend name LiteParse itself takes (`ocria-nano` for both ocria-nano rows)."""
+    return "ocria-nano" if backend.startswith("ocria-nano") else backend
+
+
 # The model package `liteparse.models.pull` installs for the ocria-nano backend (README, "OCR with
 # ocria-nano").
 MODEL_PACKAGE = "ocria-nano"
@@ -43,9 +58,16 @@ MODEL_PACKAGE = "ocria-nano"
 # kinds fail for it as they do for any system with no type for the kind. A kind not in this table (one the
 # package may add) fails the page's blocks with its name (`layout.label`), to be decided by a person.
 LABELS = {
-    "heading": "heading", "paragraph": "text", "grid_fallback": "text", "list_item": "list", "code": "code",
-    "table": "table", "merged_table": "table", "figure": "figure",
-    "page_header": "page_furniture", "page_footer": "page_furniture",
+    "heading": "heading",
+    "paragraph": "text",
+    "grid_fallback": "text",
+    "list_item": "list",
+    "code": "code",
+    "table": "table",
+    "merged_table": "table",
+    "figure": "figure",
+    "page_header": "page_furniture",
+    "page_footer": "page_furniture",
 }
 # `rule` is a ruled line or stroke: it carries no text (`text`, `lines` and `rows` are None) and no content to
 # test, so it is not a block. It stays in the saved answer.
@@ -53,7 +75,7 @@ NO_BLOCK = frozenset({"rule"})
 # Note: an infrastructure setting, not a quality one: a page that takes longer is killed and fails as a
 # timeout; it equals the default time per page.
 PARSE_TIMEOUT = 900.0
-_PARSERS: dict[LiteParse, Any] = {}
+_PARSERS: dict["LiteParse", Any] = {}
 _LOCK = threading.Lock()
 
 
@@ -126,13 +148,23 @@ class LiteParse(Parser):
                               their text is still in the html.
     """
 
-    ocr: bool = dataclasses.field(default=False, metadata={
-        "help": "false is the text-layer row, with no OCR; true is OCR for what the text layer lacks, with "
-                "ocr_backend"})
-    ocr_backend: str = dataclasses.field(default="tesseract", metadata={
-        "choices": ["tesseract", "ocria-nano"],
-        "help": "with ocr=true: the built-in OCR engine; ocria-nano needs its model package pulled and its "
-                "weights license accepted"})
+    ocr: bool = dataclasses.field(
+        default=False,
+        metadata={
+            "help": "false is the text-layer row, with no OCR; true is OCR for what the text layer "
+            "lacks, with "
+            "ocr_backend"
+        },
+    )
+    ocr_backend: str = dataclasses.field(
+        default="tesseract",
+        metadata={
+            "choices": ["tesseract", "ocria-nano", "ocria-nano-1.5"],
+            "help": "with ocr=true: the built-in OCR engine; ocria-nano needs its model package "
+            "pulled and its "
+            "weights license accepted",
+        },
+    )
 
     def __post_init__(self):
         if self.ocr_backend not in BACKENDS:
@@ -162,14 +194,26 @@ class LiteParse(Parser):
 
 def requests(wants: frozenset[str], config: LiteParse) -> list[contract.Request]:
     """One parse answers both outputs."""
-    if not wants: return []
-    return [contract.Request(frozenset(wants) & SUPPORTS, {
-        "package": PACKAGE, "ocr_enabled": config.ocr, "ocr_backend": config.ocr_backend,
-        "keep_headers_footers": True, "output_format": "markdown", "extract_blocks": True})]
+    if not wants:
+        return []
+    return [
+        contract.Request(
+            frozenset(wants) & SUPPORTS,
+            {
+                "package": package(config.ocr_backend),
+                "ocr_enabled": config.ocr,
+                "ocr_backend": config.ocr_backend,
+                "keep_headers_footers": True,
+                "output_format": "markdown",
+                "extract_blocks": True,
+            },
+        )
+    ]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: LiteParse | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: LiteParse | None = None
+) -> contract.Call:
     """Parse in one killable process group under the page's total budget."""
     config = config or LiteParse()
     deadline = budget.Budget(timeout)
@@ -185,7 +229,8 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
             raise FileNotFoundError(result["model_error"])
         if "version_error" in result:
             raise RuntimeError(
-                f"liteparse {result['version_error']} is installed; this adapter is for {PACKAGE}"
+                f"liteparse {result['version_error']} is installed; this row is for "
+                f"{package(config.ocr_backend)}"
             )
         if "timeout" in result:
             raise errors.SystemTimeout(f"liteparse timed out: {result['timeout']}")
@@ -194,12 +239,19 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
     return contract.Call(json.loads(out.stdout), cost=contract.Cost(usd=0.0))
 
 
-def run_python(script: str, args: list[str], deadline: budget.Budget,
-               stage: str) -> subprocess.CompletedProcess:
+def run_python(
+    script: str, args: list[str], deadline: budget.Budget, stage: str
+) -> subprocess.CompletedProcess:
     """Run imports, version/model lookup, LiteParse's pool and conversion under one killable page budget."""
     command = [sys.executable, "-c", script, *args]
-    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            errors="replace", start_new_session=True)
+    proc = subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    )
     try:
         stdout, stderr = proc.communicate(timeout=deadline.remaining())
     except subprocess.TimeoutExpired as exc:
@@ -212,14 +264,14 @@ def run_python(script: str, args: list[str], deadline: budget.Budget,
     return subprocess.CompletedProcess(command, proc.returncode, stdout, stderr)
 
 
-_WORKER = r'''import contextlib, importlib.metadata, json, sys
+_WORKER = r"""import contextlib, importlib.metadata, json, sys
 from pathlib import Path
 
 liteparse = None
 try:
     from omni_parse_bench.harness.providers import liteparse as adapter
     installed = importlib.metadata.version("liteparse")
-    if installed != "2.21.1":
+    if installed != json.loads(sys.argv[2])["package"].split("==")[1]:
         print(json.dumps({"version_error": installed}))
         sys.exit(4)
     with contextlib.redirect_stdout(sys.stderr):
@@ -247,7 +299,7 @@ except Exception as exc:
         print(json.dumps({"model_error": str(exc)}))
         sys.exit(6)
     raise
-print(json.dumps(raw))'''
+print(json.dumps(raw))"""
 
 
 def parse(raw: dict, request: contract.Request, config: LiteParse | None = None) -> tuple[dict, dict]:
@@ -261,7 +313,9 @@ def parse(raw: dict, request: contract.Request, config: LiteParse | None = None)
                 frame = (raw["width"], raw["height"])
                 outputs["blocks"] = [
                     layout.block(layout.label(LABELS, b["kind"]), corners(b["bbox"]), frame, block_text(b))
-                    for b in raw["blocks"] if b["kind"] not in NO_BLOCK and b.get("bbox")]
+                    for b in raw["blocks"]
+                    if b["kind"] not in NO_BLOCK and b.get("bbox")
+                ]
         except errors.SystemFailed as exc:
             errs["blocks"] = errors.unread(exc)
     return outputs, errs
@@ -274,8 +328,10 @@ def corners(r: dict) -> tuple[float, float, float, float]:
 
 def block_text(b: dict) -> str:
     """A block's text: its text, its lines, or a table's cells row by row."""
-    if b.get("text"): return b["text"]
-    if b.get("lines"): return "\n".join(b["lines"])
+    if b.get("text"):
+        return b["text"]
+    if b.get("lines"):
+        return "\n".join(b["lines"])
     rows = ([b["header"]] if b.get("header") else []) + (b.get("rows") or [])
     return "\n".join(" | ".join(c.get("text") or "" for c in row) for row in rows)
 
@@ -286,17 +342,30 @@ def parser(config: LiteParse) -> Any:
     with _LOCK:
         if config not in _PARSERS:
             installed = metadata.version("liteparse")
-            if installed != PACKAGE.split("==")[1]:
-                raise RuntimeError(f"liteparse {installed} is installed; this adapter is for {PACKAGE}")
+            pin = package(config.ocr_backend)
+            if installed != pin.split("==")[1]:
+                raise RuntimeError(f"liteparse {installed} is installed; this row is for {pin}")
             from liteparse import LiteParse as _LiteParse
 
-            if config.ocr_backend == "ocria-nano":
-                model_version(required=True)
+            if config.ocr_backend.startswith("ocria-nano"):
+                got = model_version(required=True)
+                want = MODEL_VERSIONS[config.ocr_backend]
+                if not str(got).startswith(want):
+                    raise RuntimeError(
+                        f"the ocria-nano models are {got}; the row {config.provider} is for {want}.x"
+                    )
 
             _PARSERS[config] = _LiteParse(
-                ocr_enabled=config.ocr, ocr_backend=config.ocr_backend, keep_headers_footers=True,
-                output_format="markdown", extract_blocks=True, quiet=True, num_workers=1,
-                pool_size=config.workers, parse_timeout=PARSE_TIMEOUT)
+                ocr_enabled=config.ocr,
+                ocr_backend=engine(config.ocr_backend),
+                keep_headers_footers=True,
+                output_format="markdown",
+                extract_blocks=True,
+                quiet=True,
+                num_workers=1,
+                pool_size=config.workers,
+                parse_timeout=PARSE_TIMEOUT,
+            )
         return _PARSERS[config]
 
 
@@ -317,15 +386,20 @@ def model_version(required: bool = False) -> str | None:
         if m.name == MODEL_PACKAGE and m.complete:
             return m.version
     if required:
-        raise RuntimeError('the ocria-nano models are not installed: run `python -c "from liteparse import '
-                           'models; models.pull(\'ocria-nano\')"` once (read its LICENSE first)')
+        raise RuntimeError(
+            'the ocria-nano models are not installed: run `python -c "from liteparse import '
+            "models; models.pull('ocria-nano')\"` once (read its LICENSE first)"
+        )
     return None
 
 
 @functools.cache
 def version(ocr: bool = False, backend: str = "tesseract") -> str:
     """The package's version and the mode it ran in, recorded with each answer."""
-    if not ocr: mode = "text layer, no OCR"
-    elif backend == "ocria-nano": mode = f"OCR: ocria-nano {model_version()}"
-    else: mode = f"OCR: {backend}"
+    if not ocr:
+        mode = "text layer, no OCR"
+    elif backend.startswith("ocria-nano"):
+        mode = f"OCR: ocria-nano {model_version()}"
+    else:
+        mode = f"OCR: {backend}"
     return f"liteparse {metadata.version('liteparse')}, {mode}"

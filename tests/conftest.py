@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import os
 from pathlib import Path
 
@@ -8,10 +6,12 @@ from hypothesis import HealthCheck, settings
 
 # ci replays the same fixed examples every run (derandomized, no database); only deep explores new ones
 HEALTH = [HealthCheck.too_slow, HealthCheck.data_too_large]
-settings.register_profile("ci", max_examples=300, deadline=None, derandomize=True, database=None,
-                          suppress_health_check=HEALTH)
-settings.register_profile("deep", max_examples=5000, deadline=None, database=None,
-                          suppress_health_check=HEALTH)
+settings.register_profile(
+    "ci", max_examples=300, deadline=None, derandomize=True, database=None, suppress_health_check=HEALTH
+)
+settings.register_profile(
+    "deep", max_examples=5000, deadline=None, database=None, suppress_health_check=HEALTH
+)
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 
 # a scorer bug fails the suite; in a grade run it fails one test with a logged reason (see compare.py)
@@ -46,7 +46,8 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         for label in _DEVIATION_ENDED:
             item.own_markers[:] = [
-                m for m in item.own_markers
+                m
+                for m in item.own_markers
                 if not (
                     m.name == "xfail"
                     and f"known_deviations.json, {label}." in str(m.kwargs.get("reason", ""))
@@ -72,3 +73,30 @@ def _expected_flips() -> dict[str, str]:
             node, _, why = line.partition("#")
             out[node.strip()] = why.strip() or "listed in tests/expected_flips.txt"
     return out
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """A whole-suite run fails when a certificate relation has no test that ran."""
+    cfg = session.config
+    narrowed = cfg.option.keyword or cfg.option.markexpr or cfg.option.collectonly
+    if narrowed or os.environ.get("OPB_NO_RAN_CHECK"):
+        return
+    reporter = cfg.pluginmanager.get_plugin("terminalreporter")
+    if reporter is None:
+        return
+    from metamorphic import ran_check
+
+    ran, seen = set(), set()
+    for kind in ("passed", "failed", "xfailed", "xpassed", "skipped", "error"):
+        for rep in reporter.stats.get(kind, []):
+            path, _, rest = rep.nodeid.partition("::")
+            seen.add(path)
+            if kind not in ("skipped", "error") and rest:
+                ran.add(rest.split("[")[0].split("::")[-1])
+    if not ran_check.whole_suite(seen):
+        return
+    holes = ran_check.unbacked(ran)
+    if holes:
+        reporter.write_sep("=", "relations with no test that ran")
+        reporter.write_line("every test of these relations was skipped or deselected: " + ", ".join(holes))
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED

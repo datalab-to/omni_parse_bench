@@ -1,8 +1,6 @@
 """The reader (reading/reader/): visibility, cells, alt text, tokens, scripts and quantities.
 Fixtures here; the relations over loaded tests are in metamorphic/test_reader.py."""
 
-from __future__ import annotations
-
 import pytest
 
 from omni_parse_bench.reading import reader, views
@@ -156,8 +154,9 @@ def test_the_classes_of_the_design_table():
         ("Sym", ";"),
         ("Qty", "45%"),
         ("Qty", "$45"),
-        ("Qty", "10kg"),
-        ("Qty", "3万"),
+        ("Word", "10kg"),
+        ("Qty", "3"),
+        ("Word", "万"),
         ("Qty", "1/2"),
         ("Qty", "1.2.3"),
         ("Qty", "10^2"),
@@ -169,10 +168,24 @@ def test_the_classes_of_the_design_table():
 
 def _hyphens_in_a_word():
     assert toks("<p>self-aware don't l\u2019eau</p>") == [
-        ("Word", "self-aware"), ("Word", "don't"), ("Word", "l\u2019eau")]
+        ("Word", "self-aware"),
+        ("Word", "don't"),
+        ("Word", "l\u2019eau"),
+    ]
     assert toks("<p>-aware a- x-5 COVID-19 it's-</p>") == [
-        ("Sym", "-"), ("Word", "aware"), ("Word", "a"), ("Sym", "-"), ("Word", "x"), ("Sym", "-"),
-        ("Qty", "5"), ("Word", "COVID"), ("Sym", "-"), ("Qty", "19"), ("Word", "it's"), ("Sym", "-")]
+        ("Sym", "-"),
+        ("Word", "aware"),
+        ("Word", "a"),
+        ("Sym", "-"),
+        ("Word", "x"),
+        ("Sym", "-"),
+        ("Qty", "5"),
+        ("Word", "COVID"),
+        ("Sym", "-"),
+        ("Qty", "19"),
+        ("Word", "it's"),
+        ("Sym", "-"),
+    ]
 
 
 def test_token_edges_are_fixed_per_output():
@@ -218,9 +231,10 @@ def test_a_math_element_is_a_math_token_with_its_source():
 
 def test_checkboxes_and_numbered_lists_are_read():
     html = "<input type=checkbox checked><input type=radio><ol start=3><li>a<li>b</ol>"
-    # the 1.9.0 reading: the number a browser draws is read as text
-    # restated: an <ol> number is not printed text
-    assert toks(html) == [("Sym", "☒"), ("Sym", "☐"), ("Word", "a"), ("Word", "b")]
+    # law `ol_enumerators` (1.11.3): the number a browser draws is read, as a token flagged `enumerator`
+    got = toks(html)
+    assert [t for t in got if t[1] not in "34."] == [("Sym", "☒"), ("Sym", "☐"), ("Word", "a"), ("Word", "b")]
+    assert [t[1] for t in got].count("3") == 1 and [t[1] for t in got].count("4") == 1
 
 
 # --------------------------------------------------------------------------------------------- marks
@@ -276,7 +290,7 @@ def qtys(s: str) -> list[str]:
         ("−5", ["-5"]),
         ("－5", ["-5"]),
         ("3．14", ["3.14"]),
-        ("1e3 and 10^2", ["1e3", "10", "2"]),
+        ("1e3 and 10^2", ["1e3", "10^2"]),
         ("1e-3", ["1e-3"]),
         ("2E5", ["2E5"]),
         ("10²", ["10^2"]),
@@ -286,16 +300,16 @@ def qtys(s: str) -> list[str]:
         ("-$45", ["-$45"]),
         ("45%", ["45%"]),
         ("5‰", ["5‰"]),
-        ("1M and 1m", ["1M", "1m"]),
-        ("10kg", ["10kg"]),
-        ("3千 3万", ["3千", "3万"]),
-        ("12 3万", ["12", "3万"]),
+        ("1M and 1m", []),
+        ("10kg", []),
+        ("3千 3万", ["3", "3"]),
+        ("12 3万", ["12", "3"]),
         ("1/2 and 1/3", ["1/2", "1/3"]),
         ("12/05/2024", ["12/05/2024"]),
         ("1 / 2", ["1", "2"]),
         ("+1.55 ±0.3", ["+1.55", "0.3"]),
-        ("5kg/m", ["5kg/m"]),  # a unit chain
-        ("3/4kg", ["3/4kg"]),
+        ("5kg/m", []),
+        ("3/4kg", ["3"]),
     ],
 )
 def test_quantities(s, want):
@@ -331,7 +345,7 @@ def test_digits_glued_to_letters_of_a_spaced_script_make_one_word(s):
 
 
 def test_digits_glued_to_a_unit_are_a_quantity_and_to_cjk_are_not_glued():
-    assert gold("10 kg") == [("Qty", "10 kg")]  # unit_after_number binds it (Gate 1, row R12)
+    assert gold("10 kg") == [("Qty", "10"), ("Word", "kg")]
     assert gold("3章") == [("Qty", "3"), ("Word", "章")]
     assert gold("第3章") == [("Word", "第"), ("Qty", "3"), ("Word", "章")]
 
@@ -421,8 +435,14 @@ def test_a_rowspan_holds_its_column_in_the_rows_below():
         "<table><tr><td rowspan=2>A</td><td>B</td></tr><tr><td>C</td></tr>"
         "<tr><td colspan=2 rowspan=2>D</td><td>E</td></tr><tr><td>F</td></tr></table>"
     )
-    assert [(t.text, t.cell[1:]) for t in c] == [("A", (0, 0)), ("B", (0, 1)), ("C", (1, 1)), ("D", (2, 0)),
-                                                 ("E", (2, 2)), ("F", (3, 2))]
+    assert [(t.text, t.cell[1:]) for t in c] == [
+        ("A", (0, 0)),
+        ("B", (0, 1)),
+        ("C", (1, 1)),
+        ("D", (2, 0)),
+        ("E", (2, 2)),
+        ("F", (3, 2)),
+    ]
 
 
 def test_a_grouping_space_is_part_of_a_quantity_and_a_sign_gap_is_not():
@@ -432,9 +452,20 @@ def test_a_grouping_space_is_part_of_a_quantity_and_a_sign_gap_is_not():
 
 def _check_fold():
     assert toks("<p>ﬁx the “quote” – x ① ＡＢＣ 12 ３４ a…b</p>") == [
-        ("Word", "fix"), ("Word", "the"), ("Sym", '"'), ("Word", "quote"), ("Sym", '"'), ("Sym", "-"),
-        ("Word", "x"), ("Sym", "①"), ("Word", "ABC"), ("Qty", "12"), ("Qty", "34"), ("Word", "a"),
-        ("Word", "b")]
+        ("Word", "fix"),
+        ("Word", "the"),
+        ("Sym", '"'),
+        ("Word", "quote"),
+        ("Sym", '"'),
+        ("Sym", "-"),
+        ("Word", "x"),
+        ("Sym", "①"),
+        ("Word", "ABC"),
+        ("Qty", "12"),
+        ("Qty", "34"),
+        ("Word", "a"),
+        ("Word", "b"),
+    ]
     # B17: the bullet is text, free to leave out
     assert toks("<p>• Bullet</p>") == [("Sym", "•"), ("Word", "Bullet")]
 
@@ -495,8 +526,14 @@ def test_a_scorer_error_fails_one_test_and_not_the_run(monkeypatch, caplog):
     def run_bad(*a):
         raise ValueError("zip mismatch")
 
-    spec = {"test_type": "present", "output_type": "html", "derivation": "publisher_markup", "tags": [],
-            "args": {"content": {"text": "hello", "max_diffs": 0}}, "settings": {}}
+    spec = {
+        "test_type": "present",
+        "output_type": "html",
+        "derivation": "publisher_markup",
+        "tags": [],
+        "args": {"content": {"text": "hello", "max_diffs": 0}},
+        "settings": {},
+    }
     boom = {"content": {"text": "boom", "max_diffs": 0}}
     bad, ok = tests.parse("p", {"tests": [{**spec, "id": "bad", "args": boom}, {**spec, "id": "ok"}]})
     monkeypatch.setattr(runners, "run", lambda *a: real(*a) if a[1] == ok.params else run_bad(*a))
@@ -515,33 +552,35 @@ def test_a_scorer_error_fails_one_test_and_not_the_run(monkeypatch, caplog):
 
 
 def test_one_space_before_a_cjk_magnitude_is_not_part_of_the_quantity_when_the_rule_is_on():
-    # a spaced magnitude is a Number and a Word, not one quantity
-    assert gold("2100万") == [("Qty", "2100万")]
+    # Option A2: an unspaced-script character bounds a quantity without gluing; glued spaced letters are a
+    # Word
+    assert gold("2100万") == [("Qty", "2100"), ("Word", "万")]
     assert gold("2100 万") == [("Qty", "2100"), ("Word", "万")]
     a, b = reader.tokenize("3.5 億"), reader.tokenize("3.5億")
-    assert [t.canon for t in a] == ["3.5", " ", "億"] and [t.canon for t in b] == ["3.5億"]
-    assert [t.cls for t in reader.tokenize("2100  万")] == ["Qty", "Space", "Word"]  # one space only
-    assert [t.cls for t in reader.tokenize("5kg")] == ["Qty"]
-    assert [t.cls for t in reader.tokenize("5s")] == ["Qty"]
+    assert [t.canon for t in a] == ["3.5", " ", "億"] and [t.canon for t in b] == ["3.5", "億"]
+    assert [t.cls for t in reader.tokenize("2100  万")] == ["Qty", "Space", "Word"]
+    assert [t.cls for t in reader.tokenize("5kg")] == ["Word"]
+    assert [t.cls for t in reader.tokenize("5s")] == ["Word"]
 
 
 def test_the_dash_of_a_unit_exponent_is_a_symbol_when_the_rule_is_on():
-    kinds = lambda s: [t.cls for t in reader.tokenize(s)]  # noqa: E731
-    assert kinds("kg -1") == ["Word", "Space", "Qty"]  # a space keeps it a sign
-    assert kinds("kg{-1}") == ["Word", "Sym", "Sym", "Qty", "Sym"]
-    assert kinds("kg^{-1}") == ["Word", "Sym", "Sym", "Sym", "Qty", "Sym"]
-    assert kinds("kg-1") == ["Word", "Sym", "Qty"]  # unchanged
-    assert kinds("temperature -1") == ["Word", "Space", "Qty"]  # not a unit word: a negative number
-    assert kinds("5 kg -1")[-1] == "Qty" and kinds("5 kg -1")[-2] == "Space"  # a digit before the unit
+    kinds = lambda s: [t.cls for t in reader.tokenize(s)]
+    assert kinds("kg -1") == ["Word", "Space", "Qty"]
+    assert kinds("kg{-1}") == ["Word", "Sym", "Qty", "Sym"]
+    # a raised signed run is one atom (reader.md `raised-run-whole`)
+    assert kinds("kg^{-1}") == kinds("kg\u207b\u00b9") == ["Word", "Qty"]
+    assert kinds("kg-1") == ["Word", "Sym", "Qty"]
+    assert kinds("temperature -1") == ["Word", "Space", "Qty"]
+    assert kinds("5 kg -1")[-1] == "Qty" and kinds("5 kg -1")[-2] == "Space"
 
 
 def test_a_unit_after_the_exponent_of_a_unit_is_its_own_word_when_the_rule_is_on():
     html = "<p>kon (M<sup>−1</sup>s<sup>−1</sup>)</p>"
     got = [(t.cls, t.text, t.canon) for t in reader.read(html).tokens if t.cls not in ("Space", "Sym")]
-    assert ("Qty", "1", "-1") in got and ("Word", "s", "s") in got
+    assert ("Qty", "−1", "-1") in got and ("Word", "s", "s") in got
     assert [t.canon for t in reader.read(html).tokens if t.cls == "Qty"] == ["-1", "-1"]
-    assert [t.canon for t in reader.tokenize("M-1s-1") if t.cls == "Qty"] == ["-1", "-1"]
-    # a word that only starts like a suffix is not split off, and a unit exponent keeps its sign
+    assert [t.canon for t in reader.tokenize("M-1s-1") if t.cls == "Qty"] == ["1", "1"]
+    # Expected-flip: A2, reader.md:166
     assert [t.cls for t in reader.tokenize("kg-1st")] == ["Word", "Sym", "Word"]
     assert [t.canon for t in reader.tokenize("kg{-1}") if t.cls == "Qty"] == ["-1"]
     assert [t.canon for t in reader.tokenize("kg{1}") if t.cls == "Qty"] == ["1"]

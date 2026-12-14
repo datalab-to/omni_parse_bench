@@ -1,8 +1,8 @@
-# ruff: noqa: E501
-"""Relations of inline math inside running text (M374, M375): a passage of words, numbers and operators reads the same
-typed plainly and written inside `$..$` with the LaTeX spelling, in a verbatim region as in a present text, however the
+"""Relations of inline math inside running text (M374, M375): a passage of words, numbers and
+operators reads the same
+typed plainly and written inside `$..$` with the LaTeX spelling, in a verbatim region as in a
+present text, however the
 passage is split between the two."""
-from __future__ import annotations
 
 from hypothesis import given
 from hypothesis import strategies as st
@@ -20,7 +20,15 @@ SPLITS = st.integers(0, 4)
 
 def parts(var: str, num: str, word: str, num2: str, op: tuple[str, str]) -> list[tuple[str, str]]:
     """The passage `var = num <op> word + num2`, each part as (plain, LaTeX)."""
-    return [(var, var), ("=", "="), (num, num), (op[0], op[1]), (word, f"\\text{{{word}}}"), ("+", "+"), (num2, num2)]
+    return [
+        (var, var),
+        ("=", "="),
+        (num, num),
+        (op[0], op[1]),
+        (word, f"\\text{{{word}}}"),
+        ("+", "+"),
+        (num2, num2),
+    ]
 
 
 def plain(ps: list[tuple[str, str]]) -> str:
@@ -29,7 +37,9 @@ def plain(ps: list[tuple[str, str]]) -> str:
 
 def mixed(ps: list[tuple[str, str]], lo: int, hi: int, text_var: bool = False) -> str:
     """The passage with the parts lo..hi inside one inline math span (LaTeX spelling), the others plain."""
-    inside = " ".join(f"\\text{{{p}}}" if text_var and i == 0 and lo == 0 else t for i, (p, t) in enumerate(ps[lo:hi], lo))
+    inside = " ".join(
+        f"\\text{{{p}}}" if text_var and i == 0 and lo == 0 else t for i, (p, t) in enumerate(ps[lo:hi], lo)
+    )
     return " ".join([*(p for p, _ in ps[:lo]), f"${inside}$", *(p for p, _ in ps[hi:])]).strip()
 
 
@@ -42,13 +52,21 @@ def present(text: str) -> text_claims.Present:
     return text_claims.Present(text_claims.Text(text, 0))
 
 
-@relation(HOLDS, domain="5 variables, 6 numbers, 4 word groups, 4 operators, every run of the passage inside the math (any start and end), the variable plain or in \\text", pool=None)
+@relation(
+    HOLDS,
+    domain="5 variables, 6 numbers, 4 word groups, 4 operators, every run of the passage inside the math "
+    "(any start and end), the variable plain or in \\text",
+    pool=None,
+)
 @given(VARIABLES, NUMBERS, WORDS, NUMBERS, OPERATORS, SPLITS, SPLITS, st.booleans())
 def test_inline_math_reads_as_the_text_typed_plainly(var, num, word, num2, op, a, b, text_var):
-    """A verbatim test and a present test whose text is a passage of words, numbers and operators pass a page that writes any
-    run of the passage inside an inline `$..$` span, spelled in LaTeX (`\\times`, `\\text{..}`), whenever they pass the page that
+    """A verbatim test and a present test whose text is a passage of words, numbers and operators
+    pass a page that writes any
+    run of the passage inside an inline `$..$` span, spelled in LaTeX (`\\times`, `\\text{..}`),
+    whenever they pass the page that
     types it plainly. [M374]
-    Why it matters for a score: `(p = 0.068)` and `($p = 0.068$)` print the same text; the dollars are a markup choice of the
+    Why it matters for a score: `(p = 0.068)` and `($p = 0.068$)` print the same text; the dollars
+    are a markup choice of the
     system, not a difference in what it read."""
     ps = parts(var, num, word, num2, op)
     lo, hi = spans(ps, a, b)
@@ -60,11 +78,18 @@ def test_inline_math_reads_as_the_text_typed_plainly(var, num, word, num2, op, a
     assert passes(present(plain(ps)), f"<p>Begin {page} Finish</p>"), page
 
 
-@relation(HOLDS, domain="5 variables, 6 numbers, 4 word groups, 4 operators, the passage plain in the page and the gold inside the math in the same ways, a number or a word changed inside the math", pool=None)
+@relation(
+    HOLDS,
+    domain="5 variables, 6 numbers, 4 word groups, 4 operators, the passage plain in the page and the "
+    "gold inside the math in the same ways, a number or a word changed inside the math",
+    pool=None,
+)
 @given(VARIABLES, NUMBERS, WORDS, NUMBERS, OPERATORS, SPLITS, SPLITS)
 def test_a_changed_number_or_word_inside_inline_math_still_fails(var, num, word, num2, op, a, b):
-    """The same tests fail when the page changes a number (or a word) inside the math span, exactly as they fail when it
-    changes it in plain text; a gold typed with its math in `$..$` is met by the page that types it plainly. [M375]
+    """The same tests fail when the page changes a number (or a word) inside the math span, exactly
+    as they fail when it
+    changes it in plain text; a gold typed with its math in `$..$` is met by the page that types it
+    plainly. [M375]
     Why it matters for a score: reading the dollars away must not read the content away."""
     ps = parts(var, num, word, num2, op)
     lo, hi = spans(ps, a, b)

@@ -1,7 +1,7 @@
 # Leaderboard details
 
 The README shows one comparable table. This page holds the rest: every column, the per-slice scores, the price
-chart, and the notes on how each row was run. Scores are percentages on all <!-- count:pages -->2,937<!-- /count --> pages. A page the system failed
+chart, and the notes on how each row was run. Scores are percentages on all <!-- count:pages -->7,089<!-- /count --> pages. A page the system failed
 or refused counts with all its tests failed. Differences under about one point are not meaningful.
 
 Datalab builds this benchmark and has systems on it. Rows for Datalab's systems are marked **(Datalab)**. Every
@@ -104,8 +104,8 @@ comparable with the rows above.
 ### Starred rows
 
 Gemini 3.8 Flash, Claude Opus 5.5 and Claude Sonnet 5.5 (\*) were among the models used to help build or verify
-tests. Of the <!-- count:family.text -->8,499<!-- /count --> text tests, <!-- count:text_derivation.model -->1,312<!-- /count --> (<!-- count:share.model_of_text -->15%<!-- /count -->) have a model-derived answer (derivation `model_panel`, <!-- count:text_derivation.model_panel -->1,210<!-- /count -->, or `model_review`, <!-- count:text_derivation.model_review -->102<!-- /count -->); the public data does not record which model
-worked on which test. All <!-- count:family.layout -->2,403<!-- /count --> layout tests have derivation `model_panel` (see
+tests. Of the <!-- count:family.text -->92,756<!-- /count --> text tests, <!-- count:text_derivation.model -->40,994<!-- /count --> (<!-- count:share.model_of_text -->44%<!-- /count -->) have a model-derived answer (derivation `model_panel`, <!-- count:text_derivation.model_panel -->40,516<!-- /count -->, or `model_review`, <!-- count:text_derivation.model_review -->478<!-- /count -->); the public data does not record which model
+worked on which test. All <!-- count:family.layout -->13,847<!-- /count --> layout tests have derivation `model_panel` (see
 [building-tests.md](contributors/building-tests.md#arg-content-and-derivation-from-the-source)). No table test is model-derived. This may favor the
 starred models.
 

@@ -1,7 +1,8 @@
 """Struck-through text is optional in every text-family test: text inside `<s>`,
 `<strike>`, `<del>` or written with a strike overlay (U+0335, U+0336) may be present or absent in the output.
 A gold `Name: Ann Lee` passes `Name: <s>Ann Le</s> Ann Lee` and `Name: Ann Lee`; a gold that holds the
-struck text passes an output with it. A copy written only in struck text is no copy for a repeat test,
+struck text passes an output with it. A repeat count is the count of either reading (as printed, or
+without the struck copies),
 and absent negates present. The format
 family still tests the strike as a mark."""
 
@@ -43,8 +44,9 @@ def test_what_is_not_struck_is_still_compared():
     assert present("Total 41", "<p>Total <s>40</s> 41</p>")
 
 
-def test_a_page_that_only_strikes_the_claim_does_not_hold_it_unless_the_gold_writes_it_struck():
-    # the struck copy is optional text: a claim made of it alone is found there, as it is when written
+def test_a_page_that_only_strikes_the_claim_still_holds_it_on_the_printed_reading():
+    # either reading (D6): a positive claim passes on the printed reading,
+    # so a claim made of struck text alone is found there
     assert present("Ann Lee", "<p><s>Ann Lee</s></p>")
 
 
@@ -58,10 +60,14 @@ def test_absent_is_the_negation_of_present_so_it_sees_a_struck_copy():
     assert runners.present(t, views.html("<p>Ann Lee at 12 Main</p>"))[0] is True
 
 
-def test_repeat_counts_the_page_without_its_struck_copies():
+def test_repeat_counts_either_reading_of_the_struck_copies():
+    # either reading (c4232ee5, P10): the count of the page as printed (2) and of the page without
+    # its struck copy
+    # (1) are both the page's count; no other count is
     page = views.html("<p>Ann Lee</p><p><s>Ann Lee</s></p>")
     assert repeat.repeat(repeat.Repeat(text_claims.Text("Ann Lee", 0), 1), page)[0]
-    assert not repeat.repeat(repeat.Repeat(text_claims.Text("Ann Lee", 0), 2), page)[0]
+    assert repeat.repeat(repeat.Repeat(text_claims.Text("Ann Lee", 0), 2), page)[0]
+    assert not repeat.repeat(repeat.Repeat(text_claims.Text("Ann Lee", 0), 3), page)[0]
 
 
 def test_order_reads_through_a_struck_run():

@@ -1,7 +1,5 @@
-# ruff: noqa: E501
 """table_cell's `{"empty": true}` and `{"end": true}` args: what they accept in a gold file, and the verdicts
 they give on blank encodings, invented content, shifted and merged cells (docs/scoring/table_cell.md)."""
-from __future__ import annotations
 
 import pytest
 
@@ -18,8 +16,22 @@ def text(s: str) -> dict:
 
 
 def gold_of(args: dict, test_type: str = "table_cell") -> tuple[gold.Test, ...]:
-    return gold.parse("p", {"tests": [{"id": "a", "test_type": test_type, "output_type": "html",
-                                       "derivation": "authored", "tags": [], "args": args, "settings": {}}]})
+    return gold.parse(
+        "p",
+        {
+            "tests": [
+                {
+                    "id": "a",
+                    "test_type": test_type,
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": args,
+                    "settings": {},
+                }
+            ]
+        },
+    )
 
 
 def verdict(args: dict, html: str) -> bool:
@@ -41,7 +53,7 @@ RIGHT = {"cell": text("100"), "right": EMPTY, "top_heading": text("Q1")}
 @pytest.mark.parametrize("role", ["up", "down", "left", "right"])
 @pytest.mark.parametrize("flag", [EMPTY, END])
 def test_a_flag_is_an_arg_of_a_neighbour(role, flag):
-    t, = gold_of({"cell": text("100"), role: flag})
+    (t,) = gold_of({"cell": text("100"), role: flag})
     assert t.params.shapes == {role: next(iter(flag))}
     assert role not in t.params.relations
 
@@ -65,9 +77,19 @@ def test_a_flag_is_refused_on_other_test_types(test_type):
         gold_of({"content": EMPTY}, test_type)
 
 
-@pytest.mark.parametrize("bad", [{"empty": False}, {"end": False}, {"empty": 1}, {"empty": "true"},
-                                 {"empty": True, "end": True}, {"empty": True, "text": "x"},
-                                 {"empty": True, "max_diffs": 0}, {"blank": True}])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"empty": False},
+        {"end": False},
+        {"empty": 1},
+        {"empty": "true"},
+        {"empty": True, "end": True},
+        {"empty": True, "text": "x"},
+        {"empty": True, "max_diffs": 0},
+        {"blank": True},
+    ],
+)
 def test_a_malformed_flag_is_refused(bad):
     with pytest.raises(ValueError):
         gold_of({"cell": text("100"), "right": bad})
@@ -81,8 +103,9 @@ def test_a_flag_is_no_arg_kind_and_does_not_set_max_diffs():
 
 
 def test_a_flag_and_a_text_role_combine():
-    t, = gold_of({"cell": text("100"), "left": text("Rent"), "right": EMPTY, "down": END,
-                   "top_heading": text("Q1")})
+    (t,) = gold_of(
+        {"cell": text("100"), "left": text("Rent"), "right": EMPTY, "down": END, "top_heading": text("Q1")}
+    )
     assert t.params.relations == {"left": "Rent", "top_heading": "Q1"}
     assert t.params.shapes == {"right": "empty", "down": "end"}
 
@@ -90,15 +113,39 @@ def test_a_flag_and_a_text_role_combine():
 # ------------------------------------------------------------------------------------- empty: verdicts
 
 
-@pytest.mark.parametrize("blank", ["<td></td>", "<td> </td>", "<td>&nbsp;</td>", "<td><br></td>",
-                                   "<td>​</td>", "<td><p></p></td>", "<td>...</td>", "<td>.....</td>",
-                                   "<td><b></b></td>", "", "<th></th>"])
+@pytest.mark.parametrize(
+    "blank",
+    [
+        "<td></td>",
+        "<td> </td>",
+        "<td>&nbsp;</td>",
+        "<td><br></td>",
+        "<td>​</td>",
+        "<td><p></p></td>",
+        "<td>....</td>",
+        "<td>.....</td>",
+        "<td><b></b></td>",
+        "",
+        "<th></th>",
+    ],
+)
 def test_every_blank_encoding_is_empty(blank):
     assert verdict(RIGHT, rows(HEAD, ROW.format(blank)))
 
 
-@pytest.mark.parametrize("filled", ["<td>100</td>", "<td>200</td>", "<td>0</td>", "<td>-</td>",
-                                    "<td><img alt='chart'></td>", "<td>x</td>", "<th>Q2</th>"])
+@pytest.mark.parametrize(
+    "filled",
+    [
+        "<td>100</td>",
+        "<td>200</td>",
+        "<td>0</td>",
+        "<td>-</td>",
+        "<td>...</td>",
+        "<td><img alt='chart'></td>",
+        "<td>x</td>",
+        "<th>Q2</th>",
+    ],
+)
 def test_any_text_in_the_cell_is_not_empty(filled):
     assert not verdict(RIGHT, rows(HEAD, ROW.format(filled)))
 
@@ -106,15 +153,20 @@ def test_any_text_in_the_cell_is_not_empty(filled):
 def test_a_text_arg_reads_the_stand_in_but_empty_does_not():
     html = rows(HEAD, ROW.format("<td>100</td>"))
     # Left of an empty cell reads the value above it (a heading), so a copy passes a text arg...
-    assert score({"html": rows(HEAD, "<td>Rent</td><td>100</td><td></td>")},
-                 gold_of({"cell": text("100"), "right": text("Q2")}))[0].result == "pass"
+    assert (
+        score(
+            {"html": rows(HEAD, "<td>Rent</td><td>100</td><td></td>")},
+            gold_of({"cell": text("100"), "right": text("Q2")}),
+        )[0].result
+        == "pass"
+    )
     # ...and the same copy of the neighbor fails `empty`.
     assert not verdict(RIGHT, html)
 
 
 def test_a_missing_trailing_cell_is_empty_but_the_table_edge_is_not():
     assert verdict(RIGHT, rows(HEAD, ROW.format("")))
-    assert not verdict(RIGHT, rows("<th>Item</th><th>Q1</th>", ROW.format("")))   # no third column anywhere
+    assert not verdict(RIGHT, rows("<th>Item</th><th>Q1</th>", ROW.format("")))  # no third column anywhere
 
 
 def test_empty_on_each_side():
@@ -138,8 +190,8 @@ def test_the_mirror_swaps_left_and_right():
 def test_values_shifted_by_one_row_or_column_fail():
     gold_args = {"cell": text("100"), "right": EMPTY, "top_heading": text("Q1")}
     assert verdict(gold_args, rows(HEAD, ROW.format("<td></td>")))
-    assert not verdict(gold_args, rows(HEAD, "<td>Rent</td><td></td><td>100</td>"))      # shifted right
-    assert not verdict(gold_args, rows(HEAD, "<td>100</td><td></td><td></td>"))          # shifted left
+    assert not verdict(gold_args, rows(HEAD, "<td>Rent</td><td></td><td>100</td>"))  # shifted right
+    assert not verdict(gold_args, rows(HEAD, "<td>100</td><td></td><td></td>"))  # shifted left
     assert not verdict(gold_args, rows(HEAD, "<td></td><td>100</td><td>x</td>"))
     assert not verdict(gold_args, rows(HEAD, "<td>Rent</td><td>100</td><td></td>").replace("Q1", "Q0"))
 
@@ -182,11 +234,15 @@ def test_empty_follows_the_html_order_in_a_right_to_left_table():
 
 
 def test_empty_reasons():
-    ok, why = table_cells.table_cell(gold_of({"cell": text("100"), "right": EMPTY})[0].params,
-                           views.html(rows(HEAD, ROW.format("<td>200</td>"))))
+    ok, why = table_cells.table_cell(
+        gold_of({"cell": text("100"), "right": EMPTY})[0].params,
+        views.html(rows(HEAD, ROW.format("<td>200</td>"))),
+    )
     assert not ok and "right '200' isn't empty" in why
-    ok, why = table_cells.table_cell(gold_of({"cell": text("80"), "right": EMPTY})[0].params,
-                           views.html(rows(HEAD, "<td>a</td><td>b</td><td>80</td>")))
+    ok, why = table_cells.table_cell(
+        gold_of({"cell": text("80"), "right": EMPTY})[0].params,
+        views.html(rows(HEAD, "<td>a</td><td>b</td><td>80</td>")),
+    )
     assert not ok and "no right cell" in why
 
 
@@ -202,10 +258,17 @@ def test_the_last_row_and_column_end():
     assert not verdict({"cell": text("Fuel"), "right": END}, rows(*BODY))
 
 
-@pytest.mark.parametrize("extra", ["<tr><td></td><td></td></tr>", "<tr><td>&nbsp;</td><td><br></td></tr>",
-                                   "<tr></tr><tr><td>...</td></tr>"])
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "<tr><td></td><td></td></tr>",
+        "<tr><td>&nbsp;</td><td><br></td></tr>",
+        "<tr></tr><tr><td>....</td></tr>",
+    ],
+)
 def test_empty_trailing_rows_pass(extra):
-    assert verdict(LAST, rows(*BODY) .replace("</table>", extra + "</table>"))
+    assert verdict(LAST, rows(*BODY).replace("</table>", extra + "</table>"))
+    assert not verdict(LAST, rows(*BODY).replace("</table>", "<tr><td>...</td></tr></table>"))
 
 
 def test_an_empty_trailing_column_passes():
@@ -213,8 +276,15 @@ def test_an_empty_trailing_column_passes():
     assert verdict(LAST, rows("<td>Rent</td><td>100</td><td></td>", "<td>Fuel</td><td>70</td>"))
 
 
-@pytest.mark.parametrize("row", ["<tr><td>Tax</td><td>9</td></tr>", "<tr><td></td><td>9</td></tr>",
-                                 "<tr><td>9</td></tr>", "<tr><td></td><td></td></tr><tr><td>x</td></tr>"])
+@pytest.mark.parametrize(
+    "row",
+    [
+        "<tr><td>Tax</td><td>9</td></tr>",
+        "<tr><td></td><td>9</td></tr>",
+        "<tr><td>9</td></tr>",
+        "<tr><td></td><td></td></tr><tr><td>x</td></tr>",
+    ],
+)
 def test_an_invented_row_fails_end(row):
     ok = verdict({"cell": text("70"), "down": END}, rows(*BODY).replace("</table>", row + "</table>"))
     assert not ok
@@ -235,18 +305,20 @@ def test_an_invented_header_row_or_label_column_fails_up_and_left_end():
 
 def test_end_reads_any_column_for_down_and_any_row_for_right():
     out = rows("<td>a</td><td>b</td>", "<td></td><td>c</td>")
-    assert not verdict({"cell": text("a"), "down": END}, out)          # `c` is in another column
+    assert not verdict({"cell": text("a"), "down": END}, out)  # `c` is in another column
     assert verdict({"cell": text("c"), "down": END}, out)
     assert not verdict({"cell": text("a"), "right": END}, rows("<td>a</td><td></td>", "<td>b</td><td>c</td>"))
 
 
 def test_a_cell_spanning_rows_or_columns_ends_past_its_last_slot():
     assert verdict({"cell": text("m"), "down": END}, rows("<td rowspan=2>m</td><td>1</td>", "<td>2</td>"))
-    assert not verdict({"cell": text("m"), "down": END},
-                       rows("<td rowspan=2>m</td><td>1</td>", "<td>2</td>", "<td>3</td>"))
+    assert not verdict(
+        {"cell": text("m"), "down": END}, rows("<td rowspan=2>m</td><td>1</td>", "<td>2</td>", "<td>3</td>")
+    )
     assert verdict({"cell": text("m"), "right": END}, rows("<td colspan=2>m</td>", "<td>1</td><td></td>"))
-    assert not verdict({"cell": text("m"), "right": END},
-                       rows("<td colspan=2>m</td>", "<td>1</td><td>2</td><td>3</td>"))
+    assert not verdict(
+        {"cell": text("m"), "right": END}, rows("<td colspan=2>m</td>", "<td>1</td><td>2</td><td>3</td>")
+    )
 
 
 def test_end_reasons_name_the_row_or_column():
@@ -258,8 +330,17 @@ def test_end_reasons_name_the_row_or_column():
     assert not ok and "right: column 3 holds 'x'" in why
 
 
-@pytest.mark.parametrize("figure", ["<img src=chart.png>", "<img alt=''>", "<img alt='chart'>", "<svg></svg>",
-                                    "<p><img src=a.png></p>", "<picture><img src=a.png></picture>"])
+@pytest.mark.parametrize(
+    "figure",
+    [
+        "<img src=chart.png>",
+        "<img alt=''>",
+        "<img alt='chart'>",
+        "<svg></svg>",
+        "<p><img src=a.png></p>",
+        "<picture><img src=a.png></picture>",
+    ],
+)
 def test_a_figure_is_not_empty_with_or_without_alt_text(figure):
     assert not verdict(RIGHT, rows(HEAD, ROW.format(f"<td>{figure}</td>")))
     below = rows("<td>Fuel</td><td>70</td>", f"<td></td><td>{figure}</td>")
@@ -276,10 +357,14 @@ def test_a_figure_does_not_change_a_text_verdict():
     assert verdict(t, plain) == verdict(t, drawn)
 
 
-# ------------------------------------------------------------------ every matching cell, every continuing table
+# ------------------------------------------------------------------ every matching cell, every
+# continuing table
 
 ONE = {"cell": text("100"), "right": EMPTY}
-TWO = f"<table><tr>{HEAD}</tr><tr>{ROW.format('<td></td>')}</tr><tr><td>Fuel</td><td>70</td><td>80</td></tr></table>"
+TWO = (
+    f"<table><tr>{HEAD}</tr><tr>{ROW.format('<td></td>')}</tr><tr><td>Fuel</td><td>70</td>"
+    f"<td>80</td></tr></table>"
+)
 
 
 def test_every_cell_that_matches_must_be_empty_beside_it():
@@ -306,14 +391,24 @@ def test_end_reads_a_table_that_goes_on_from_the_anchors():
     args = {"cell": text("70"), "down": END}
     assert verdict(args, TWO)
     assert not verdict(args, TWO + cont) and not verdict(args, TWO + "\n" + cont)
-    assert verdict(args, TWO + f"<table><tr>{HEAD}</tr><tr><td>Tax</td><td>9</td><td>8</td></tr></table>")    # a limit: a second table with a header
+    assert verdict(
+        args, TWO + f"<table><tr>{HEAD}</tr><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
+    )  # a limit: a second table with a header
     assert verdict(args, TWO + TWO) and verdict(args, TWO + TWO.replace("100", "110").replace("70", "71"))
-    assert not verdict(args, TWO + TWO.replace("<td>80</td>", "<td>80</td></tr><tr><td>Tax</td><td>9</td><td>8</td>"))
+    assert not verdict(
+        args, TWO + TWO.replace("<td>80</td>", "<td>80</td></tr><tr><td>Tax</td><td>9</td><td>8</td>")
+    )
     assert not verdict(args, TWO + f"<div>{cont}</div>") and not verdict(args, TWO + f"<!-- x -->{cont}")
-    assert not verdict(args, f"<div>{TWO}</div><div>{cont}</div>") and not verdict(args, TWO + f"<p></p>\n{cont}")
+    assert not verdict(args, f"<div>{TWO}</div><div>{cont}</div>") and not verdict(
+        args, TWO + f"<p></p>\n{cont}"
+    )
     assert verdict(args, TWO + "<p>Note</p>" + cont) and verdict(args, TWO + f"<div><p>Note</p>{cont}</div>")
     assert verdict(args, TWO + "<p>Note</p>" + cont)
-    assert verdict(args, TWO + "<table><tr><th>Cost</th><th>Q3</th><th>Q4</th></tr><tr><td>Tax</td><td>9</td><td>8</td></tr></table>")
+    assert verdict(
+        args,
+        TWO + "<table><tr><th>Cost</th><th>Q3</th><th>Q4</th></tr><tr><td>Tax</td><td>9</td>"
+        "<td>8</td></tr></table>",
+    )
     assert verdict(args, TWO + "<table><tr><td>Tax</td><td>9</td></tr></table>")
     assert "continuing" in score({"html": TWO + cont}, gold_of(args))[0].why
 
@@ -322,16 +417,18 @@ def test_end_up_and_left_read_the_table_before_a_continuation():
     first = "<table><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
     assert not verdict({"cell": text("70"), "up": END}, rows(HEAD, "<td>Fuel</td><td>70</td><td>80</td>"))
     assert not verdict({"cell": text("Fuel"), "up": END}, first + rows("<td>Fuel</td><td>70</td><td>80</td>"))
-    assert verdict({"cell": text("Fuel"), "up": END}, first + "<p>x</p>" + rows("<td>Fuel</td><td>70</td><td>80</td>"))
+    assert verdict(
+        {"cell": text("Fuel"), "up": END}, first + "<p>x</p>" + rows("<td>Fuel</td><td>70</td><td>80</td>")
+    )
 
 
 def test_a_second_table_excuses_only_a_full_anchor_candidate():
     extra = "<table><tr><td>Tax</td><td>70</td><td>9</td></tr></table>"
     args = {"cell": text("70"), "down": END}
-    assert verdict(args, TWO + extra)    # a second full candidate (no relations): judged as its own table, ends
+    assert verdict(args, TWO + extra)  # a second full candidate (no relations): judged as its own table, ends
     left = {"cell": text("70"), "left": text("Fuel"), "down": END}
-    assert not verdict(left, TWO + extra)    # not the anchor as the test names it: an invented continuation
-    assert verdict(left, TWO + extra.replace("Tax", "Fuel"))    # a second Fuel / 70 row ends too
+    assert not verdict(left, TWO + extra)  # not the anchor as the test names it: an invented continuation
+    assert verdict(left, TWO + extra.replace("Tax", "Fuel"))  # a second Fuel / 70 row ends too
 
 
 def test_invisible_text_and_row_headers_do_not_change_what_goes_on():
@@ -344,8 +441,11 @@ def test_invisible_text_and_row_headers_do_not_change_what_goes_on():
 
 def test_a_blank_corner_before_column_headers_is_a_header_row_and_row_headers_are_not():
     args = {"cell": text("70"), "down": END}
-    corner = "<table><tr><td></td><th scope=col>Plan</th><th scope=col>Actual</th></tr><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
-    assert verdict(args, TWO + corner)    # an independent table with a header row
+    corner = (
+        "<table><tr><td></td><th scope=col>Plan</th><th scope=col>Actual</th></tr><tr>"
+        "<td>Tax</td><td>9</td><td>8</td></tr></table>"
+    )
+    assert verdict(args, TWO + corner)  # an independent table with a header row
     assert verdict(args, TWO + corner.replace("<td></td>", "<td><br></td>"))
     rowhead = "<table><tr><th scope=row>Tax</th><th scope=row>9</th><th scope=row>8</th></tr></table>"
     assert not verdict(args, TWO + rowhead)
@@ -356,18 +456,29 @@ def test_a_blank_corner_before_column_headers_is_a_header_row_and_row_headers_ar
 def test_what_a_page_does_not_draw_is_not_between_tables():
     cont = "<table><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
     args = {"cell": text("70"), "down": END}
-    for hidden in ("<template><span>Hidden</span></template>", "<template><img src=x></template>",
-                   "<script>1</script>", "<style>p{}</style>", "<template><div><p>deep</p></div></template>"):
+    for hidden in (
+        "<template><span>Hidden</span></template>",
+        "<template><img src=x></template>",
+        "<script>1</script>",
+        "<style>p{}</style>",
+        "<template><div><p>deep</p></div></template>",
+    ):
         assert not verdict(args, TWO + hidden + cont), hidden
     assert verdict(args, TWO + "<template><table><tr><td>a</td><td>b</td><td>c</td></tr></table></template>")
-    assert not verdict(args, TWO + "<template><table><tr><td>a</td><td>b</td><td>c</td></tr></table></template>" + cont)
+    assert not verdict(
+        args, TWO + "<template><table><tr><td>a</td><td>b</td><td>c</td></tr></table></template>" + cont
+    )
 
 
 def test_a_table_the_page_does_not_draw_is_not_an_anchor_of_a_shape_guard():
     args = {"cell": text("70"), "left": text("Fuel"), "down": END}
-    hidden = "<template>" + TWO.replace("</table>", "<tr><td>Tax</td><td>9</td><td>8</td></tr></table>") + "</template>"
+    hidden = (
+        "<template>"
+        + TWO.replace("</table>", "<tr><td>Tax</td><td>9</td><td>8</td></tr></table>")
+        + "</template>"
+    )
     assert verdict(args, TWO + hidden)
-    assert not verdict(args, hidden)    # its anchor is not drawn
+    assert not verdict(args, hidden)  # its anchor is not drawn
     assert not verdict({"cell": text("100"), "right": EMPTY}, hidden)
     # a plain cell test keeps reading it, unless `visibility` hides the <template> and all inside it
     assert verdict({"cell": text("70")}, hidden) is not True

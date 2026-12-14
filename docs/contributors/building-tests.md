@@ -34,7 +34,7 @@ first.
 - page: one PDF page or one image. Its id is `<suite>-<name>-p<n>`;
 - suite: the collection a page belongs to (`tables_derived`, `olmo_arxiv_math`, ...). It records
   provenance only and is never evidence for a tag;
-- gold file: `gold/<page_id>.json`, which holds a page's tests under `tests`;
+- gold file: `gold/<page_id>.json`, which holds a page's tests under `tests` (and `"blank": true` on a blank page, one the tests do not say is blank with a `page_near_empty` test);
 - test: one fact checked about one page's output. It has seven keys: `id`, `test_type`,
   `output_type`, `derivation`, `tags`, `args` and `settings`;
 - test type: the check. One runner function per test type, in its family module under `scorers/unit_tests/` and registered in `runners.TYPES`. A new
@@ -108,9 +108,8 @@ It reads as: "some table in the output has a cell `167.8`, under the column head
 | layout_kind | `content`, with its `place` | `kind` | the smallest block covering at least half of the place is labeled `kind` (one of `views.LABELS`); for `text`, a `list` or `form` block (a list item, or a form field or key-value pair) passes too |
 | layout_absent | none | `kinds` | no block of the page is labeled one of `kinds` (labels of `views.LABELS` other than `text`, compared as written) ([layout_absent.md](../scoring/layout_absent.md)) |
 
-A test of what the output must not hold (`present` with `absent`, `no_excess_repeats`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) fails an output
-with nothing in it (no visible character, or no block at all; one stray character passes), unless the page's gold holds a `page_near_empty` test: author one on every blank page, and
-its negative tests then pass an empty output ([scoring/README.md](../scoring/README.md#empty-output)).
+A test of what the output must not hold (`present` with `absent`, `no_excess_repeats`, `no_invented_text`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) passes an output
+with nothing in it (no visible character, or no block at all) on any page, blank or not; on a blank page (holding a `page_near_empty` test or `"blank": true`), a missing `blocks` output is also read as no blocks ([scoring/README.md](../scoring/README.md#empty-output)).
 
 `page_near_empty` takes no args and settings exactly `{"max_chars": N}`, where N is a whole number,
 0 or more. Judge it from the page: it prints nothing a reader would transcribe beyond what the limit
@@ -162,7 +161,7 @@ Which kinds each type accepts (`scorers/unit_tests/tests.py`):
 - `verbatim`: `text` only (`start` and `end` with `max_diffs` 0, no `place`, no `exact_case`);
 - `no_excess_repeats`: `text` only (`content`, the page's full text, `max_diffs` 0, no `place`, no `exact_case`);
 - `no_invented_text`: `text` only (`content` and the list `extra`, `max_diffs` 0, no `place`, no `exact_case`);
-- `present`: `text`, `number` or `latex`; with `{"absent": true}`, `text` with at least 20 folded characters and
+- `present`: `text`, `number` or `latex`; with `{"absent": true}`, `text` with at least 2 words or 8 folded characters and
   `max_diffs` at most a quarter of them (no `place`, no `exact_case`);
 - `format`: `text` (`span`, `before`, `after`), each with `max_diffs` 0 (the context is found as written, no `place`, no `exact_case`);
 - `order`, `repeat` and `table_cell`: `text`; and
@@ -305,3 +304,53 @@ derivation is `model_panel`.
    let any output pass. Fix or drop what it rejects.
 5. Tag the new tests from the page and its sources, as [`tagging.md`](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/tagging.md) describes, never
    from what the test claims.
+
+## Gold lint
+
+`unit_tests.check` refuses a gold that breaks one of these rules (`omni_parse_bench/scorers/unit_tests/lint.py`), except for the claims its root's `lint_exempt.json` lists with their source:
+
+| rule | the gold does not |
+|---|---|
+| `ignorable` | write a character the fold deletes (zero-width, soft hyphen, bidi marks, the tatweel) in a claim |
+| `forbidden-char` | hold a control character, a bidi control, a private-use glyph or U+FFFD in a claim (a `layout_kind` text only labels a place) |
+| `duplicate` | repeat a test of one page with the same type, args and settings |
+| `layout-source` | write a `layout_kind` test with derivation `source_transcription` in a suite whose source provides no boxes (`SOURCE_BOX_SUITES`, empty until the gold build confirms a suite) |
+| `duplicate-layout` | write two `layout_kind` tests of one page with the same kind and a pair of boxes that overlap by more than half (intersection over union above 0.5) |
+| `exact-case` (release gate) | on a short `present` claim (three words or fewer, no sentence punctuation, a cased letter): set `exact_case` only with a derivation that verifies the case (`text_layer`, `publisher_markup`, `source_transcription`, `authored`, `model_panel`, `extractor_agreement`, `human_review`), and set it on a claim with no budget from `text_layer`, `publisher_markup`, `source_transcription` or `authored` (P12) |
+| `budget-rule` (release gate) | give a text arg more `max_diffs` than its ceiling: handwriting `min(3, G//25)`, a degraded or rotated scan `min(2, G//40)`, otherwise 0, and 0 for a math claim or a claim under 12 graphemes; G counts graphemes, halved for CJK (P15) |
+| `order-containment` | write an order test whose spans are one inside the other |
+| `latex-exact` | write `$...\cmd...$` in a text claim with `max_diffs` 0 |
+| `max-tables-scope` | put a `max_tables` test on a page with a figure or in a form suite |
+| `max-tables-positive` | give a `max_tables` test a count below 1 (a page with no table is a layout_absent test of kind table) |
+| `max-tables-vs-absent` | put a `max_tables` test on a page whose layout_absent test lists `table` |
+| `absent-floor` | write an `absent` text of fewer than 2 words and 8 folded characters (a single symbol glyph is the exception) |
+| `absent-unique` | write an `absent` text that the page's own gold transcription (the text of its other tests) holds, as the scorer finds it |
+| `repeat-zero` | state an absence as a repeat of count 0 (write a `present` with `absent`; a single symbol glyph needs no floor) |
+| `nxr-source` | take a `no_excess_repeats` test from the text layer of a math suite, a model panel's reading of an old math scan, handwriting or newspapers |
+| `heading-count` | write a `heading_levels` test of fewer than two headings |
+| `unclosed-list` | end a text claim in a parenthesis opened on a list of numbers (`(7, 8`) |
+| `digit-sub` | write `digit<sub>digit` in a claim |
+
+## Test schema
+
+A test says its type, its args (what it claims) and, only for a switch that cuts across types (`equiv`), its settings. The loader reads this form and the older one (a threshold, kinds, marks or depths in `settings`; `absent` and `blank_after` as settings of `present`; a `max_diffs` on a type with no budget; the table_cell flag `end`); the gold lint refuses the older one (rule `legacy-form`), so a release holds one form.
+
+| type | args | notes |
+|---|---|---|
+| `present` | `content` (text, number or latex arg), `equiv` | found in the output |
+| `absent` | `content` (text arg with `max_diffs`) | a reading the page does not print; 2 words or 8 folded characters, or one symbol glyph; passes an output with nothing in it |
+| `blank_field` | `label` (text arg), `printed`, `stops` | a form field's label followed by nothing |
+| `order` | `before`, `after` | |
+| `repeat` | `content`, `count` `{"value": N}`, N 1 or more | an absence is an `absent` test |
+| `verbatim` | `start`, `end`, `content` (text args with no `max_diffs`: they are exact) | |
+| `no_excess_repeats`, `no_invented_text` | `content` (and `extra`), text args with no `max_diffs` | |
+| `table_cell` | `cell`, the relation roles; a side may be `{"empty": true}` or `{"edge": true}` | |
+| `layout_kind` | `content` (a place label, no `max_diffs`), `kind` `{"value": ...}` | |
+| `layout_absent` | `kinds` `{"value": [...]}` | |
+| `format` | `span`, `before`, `after` (text args, no `max_diffs`); `marks` `{"value": {mark: true or false}}` | a true mark is on the span, a false one is off it; both may be given |
+| `max_tables`, `empty_cell_ratio`, `page_near_empty` | `max` `{"value": n}` | |
+| `min_alt_images` | `min` `{"value": n}` | |
+| `heading_levels` | `headings`, `depths` `{"value": [...]}` | |
+| `list_markers`, `figure_text`, `no_block_in_cell` | as before | |
+
+A threshold, kind, mark or depth is an arg of the kind `{"value": v}`. One test is one form: the target form reads as the older one (relation M514).

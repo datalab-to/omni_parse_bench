@@ -15,7 +15,7 @@ This test asks whether a number appears on the page, digit for digit and separat
 **Asks:** this number appears somewhere on the page, digit for digit and separator for separator, as the gold
 writes it, with its sign and its percent sign or unit.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_number -->323<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_number -->13,803<!-- /count -->.
 
 ## How it reads
 
@@ -46,7 +46,7 @@ A gold number grouped by blanks or by dots and a comma (`12 345`, `1.234,5`) is 
 <!-- cases:number-in-quantity -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| I | a currency sign before it (law: number_in_qty) | `677` | `$677` | pass | `num-qty-currency` |
+| I | a currency sign before it (law: number_in_qty) | `677` | `$677` | pass | `num-qty-currency` (M112) |
 | I | a currency sign before a grouped number (law: number_in_qty) | `8,072` | `$8,072` | pass | `num-qty-currency-grouped` |
 | I | a currency sign before a number with decimals (law: number_in_qty) | `1,240.00` | `$1,240.00` | pass | `num-qty-currency-decimals` |
 | I | a currency sign and a space before it, the gold's comma after the number (law: number_in_qty) | `5.477.500,` | `$ 5.477.500,` | pass | `num-qty-currency-space` |
@@ -77,7 +77,7 @@ A gold number grouped by blanks or by dots and a comma (`12 345`, `1.234,5`) is 
 | P | a single letter glued after it is not a unit (law: number_in_qty) | `5` | `5m` | fail | `num-qty-letter-glued` |
 | P | a single letter glued after a year (law: number_in_qty) | `2023` | `2023b` | fail | `num-qty-letter-glued-year` |
 | I | the same letter after a blank is a unit (law: number_in_qty) | `5` | `5 m` | pass | `num-qty-letter-blank` |
-| I | a unit of several letters glued after it (law: number_in_qty) | `12` | `12kg` | pass | `num-qty-units-glued` |
+| P | letters glued after a bare number do not expose it (law: number_in_qty) | `12` | `12kg` | fail | `num-qty-units-glued` |
 | P | a plus sign before it: a signed number is another number (law: qty_atomic) | `12` | `+$12` | fail | `num-qty-plus` |
 | P | a gold with a sign is read whole: its number alone is not enough (law: qty_atomic) | `-4.8` | `4.8 kg` | fail | `num-qty-gold-sign` |
 <!-- /cases -->
@@ -87,7 +87,9 @@ A gold number grouped by blanks or by dots and a comma (`12 345`, `1.234,5`) is 
 A gold that is ambiguous is refused when the dataset is loaded, so no test in the dataset has one. The reading
 decides only whether a gold loads; the page must still write the gold's separators.
 The number-arg parser requires a leading digit, so `.79` and `·79` are not accepted as number golds. A
-text arg can compare these forms; the page's text fold recognizes a leading raised decimal point.
+text arg can compare these forms; the page's text fold recognizes a leading raised decimal point. For a comma before
+four or more digits, the number-arg loader reads it as a decimal comma (`1,2345`, case `gold-comma-long`), whereas a
+text claim reads it as punctuation ([present-text.md](present-text.md#numbers-are-exact)).
 
 <!-- cases:number-gold -->
 | rule | input | reads as | case |
@@ -147,6 +149,9 @@ What it penalizes:
 <!-- cases:number-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| P | a gold with a percent sign, on a page that drops it | `4.8%` | `4.8` | fail | `num-quantity-percent` |
+| P | a signed gold on a page that drops the sign | `-4.8` | `4.8` | fail | `num-quantity-sign` |
+| P | a letter glued to the digits makes one word | `123` | `x123y` | fail | `num-quantity-glued` |
 | P | a changed digit | `-4.8%` | `-4.9%` | fail: `[chain] '-4.8%' not found within 0 edits at Words` | `num-digit` |
 | P | a thousands separator dropped | `1,240` | `1240` | fail: `[chain] '1,240' not found within 0 edits at Words` | `num-thousands-none` |
 | P | a thousands separator added | `1240` | `1,240` | fail | `num-thousands-added` |
@@ -180,7 +185,7 @@ What it penalizes:
 - **A quantity is read whole, for a gold that carries more than its digits.** A gold with a sign, a percent sign,
   a currency sign or a unit is not found where the page drops them (`4.8%` on `4.8`, `-4.8` on `4.8`). A bare number gold
   is found in the number part of a quantity (see above), but a letter glued to the digits still makes one word
-  (`123` on `x123y`). One space or no-break space inside a quantity is no edit either way (`-4.8%` on `-4.8 %`,
+  (`123` on `x123y`; cases num-quantity-percent, num-quantity-sign, num-quantity-glued). One space or no-break space inside a quantity is no edit either way (`-4.8%` on `-4.8 %`,
   `$45` on `$ 45`, `4.8 kg` on `4.8kg`).
 - **Percent and parentheses.** A lost percent sign fails. Parentheses around a bare number are free, and never make
   it negative (cases num-parens, num-percent-lost, num-parens-negative).
@@ -198,3 +203,48 @@ A failed `present` test with a number arg gives the reasons of a text arg, liste
 ## See also
 
 [present-text.md](present-text.md), [repeat.md](repeat.md), [reader.md](reader.md).
+
+## The number classes
+
+Every class of number the gold uses (a survey of the dataset) has one named rule. Each rule is pinned by rows of `tests/numbers/test_number_classes.py` (gold, page, verdict, both directions, a text claim and a number claim), and a row that names no rule here fails the test. A `number` argument is checked by the loader as the section on `number` arguments in [reader.md](reader.md) says; a number claim and a text claim of the same gold give one verdict; a gold the loader refuses (`1 234,56`, `1,23,456`, `5‰`, `12:30`) is a text claim.
+
+| Rule | Law | Example (gold / page) |
+|---|---|---|
+| `num-group-us` | A US-grouped number (`1,234.56`) is read as spelled: the same grouping passes; no grouping, the EU grouping or a space grouping is another number. | `1,234.56 / 1,234.56` |
+| `num-group-eu` | A EU-grouped number (`1.234,56`) is read as spelled; a currency sign beside it is free; the US grouping or none is another number. | `1.234,56 / 1.234,56 €` |
+| `num-group-space` | A space, a no-break space, a thin space and a narrow no-break space are one group mark; no group mark, another mark or a different gap is another number. | `1 234,56 / 1 234,56` |
+| `num-group-apostrophe` | The Swiss group mark `'` and `’` are one mark; a space or no mark is another number. | `1'234.56 / 1’234.56` |
+| `num-group-lakh` | Indian lakh grouping (`1,23,456`) is read as spelled; western grouping or none is another number. | `1,23,456 / 1,23,456` |
+| `num-decimal-comma` | A decimal comma is read as spelled: `12,5` is not `12.5` and not `12, 5`. | `12,5 / 12,5` |
+| `num-arabic-separators` | The Arabic thousands and decimal separators (`٬` `٫`) are read as spelled; ASCII separators are other marks. | `١٬٢٣٤٫٥٦ / ١٬٢٣٤٫٥٦` |
+| `num-digit-script` | A digit script is matched as spelled and never by value: Arabic-Indic, Persian, Devanagari, Khmer, Bengali and Thai digits fail on the ASCII digits and on each other (P11). | `१०.५ / १०.५` |
+| `num-fullwidth` | Full-width digits are the ASCII digits (NFKC): `１２３` and `123` agree both ways. | `１２３ / 123` |
+| `num-sign` | A minus sign (`-`, `−`, `－`, `﹣`) or an en dash before a number are one sign; a dropped sign or a space after it is another number. | `−5 / -5` |
+| `num-plus-minus` | `±5`, `∓5` and `+5` are read as spelled (a full-width `＋` is `+`, and `∓` is its own value like `±`); a dropped sign or `+/-` for `±` is another number. | `+5 / ＋5` |
+| `num-accounting-parens` | An accounting parenthesis (`(1,234)`) is read as spelled; the scorer infers no sign from it. | `(1,234) / (1,234)` |
+| `num-trailing-minus` | A trailing minus (`5-`) and `5−` agree; a leading `-5` is another number. | `5- / 5−` |
+| `num-percent` | A percent sign (`%`, `％`) may be spaced (a space, a no-break space, a thin space or a narrow no-break space is free); a spelled-out `percent` or a leading `%` is another text. | `5% / 5 %` |
+| `num-percent-leading` | A leading percent sign (Turkish `%5`) agrees with `% 5`; a trailing `5%` is another text. | `%5 / % 5` |
+| `num-per-mille` | A per mille sign (`‰`) may be spaced; `%` is another sign. | `5‰ / 5 ‰` |
+| `num-basis-points` | A per ten thousand sign (`‱`) and a basis point (`bp`) are read as spelled (`50 bp` == `50bp` via the 1–3 trailing-letters join); `‰`, `bps` and a percent are other quantities. | `5‱ / 5‱` |
+| `num-currency-placement` | A currency sign may stand before or after its number, with or without a space (`€5`, `5 €`, `5€`); a currency code is another spelling. | `€5 / 5 €` |
+| `num-currency-code` | A currency code is a 1–3 letter run beside its number (`US$5` is not `$5` and not `USD 5`; `CHF 5.00` agrees with `CHF5.00` as the space is free on either side, and does not swap order to `5.00 CHF`). | `CHF 5.00 / CHF5.00` |
+| `num-scientific` | A scientific number (`1.2E-5`) accepts `e` and `E−5`; the times-ten form is another spelling. | `1.2E-5 / 1.2e-5` |
+| `num-times-ten` | A times-ten number (`1.2×10⁻⁵`) agrees with `1.2×10^-5`; `E`, `x` and `·` spellings are other forms. | `1.2×10⁻⁵ / 1.2×10^-5` |
+| `num-circled` | A circled number (`①`) is a symbol of its own: it is not `1` in either direction (P11, `enclosed`). | `① / ①` |
+| `num-roman` | A Roman numeral glyph (`Ⅻ`, `ⅷ`, U+2160 to U+217F) reads as its letters (`XII`, `viii`), which it looks like (unlike `①`); case is the letters' case, folded at Words like any word (a word of capitals is exact only with `exact_case`). Relation M700. | `Ⅻ / XII` |
+| `num-raised-lowered` | A raised or lowered digit is the same text as `<sup>`, `<sub>` and `^` forms and as the plain digit (the exponent lexicon of reader.md). | `m² / m<sup>2</sup>` |
+| `num-vulgar-fraction` | A vulgar fraction (`½`) agrees with `1/2`, `1⁄2` and the TeX `\frac`; `0.5` is another number. | `½ / 1/2` |
+| `num-mixed-fraction` | A mixed fraction (`1½`) agrees with `1 ½` and `1 1/2`; `11/2` and `3/2` are other numbers. | `1½ / 1 1/2` |
+| `num-cjk-numerals` | CJK numerals are read as spelled: `二〇二四年` is not `2024年`, and `一` is not `壹`. | `二〇二四年 / 二〇二四年` |
+| `num-cjk-magnitude` | A CJK magnitude (`万`, `億`) is read as spelled: `億` is not `亿` and not the plain number. | `1.5万 / 1.5万` |
+| `num-ordinal` | An ordinal suffix follows the general 1–3 trailing-letters join (`1st` == `1 st`, `1st` == `1ST` at Words); `1º` for `1.º` and `1°` are other texts. | `1st / 1 st` |
+| `num-ordinal-dot` | A German ordinal dot (`1. Mai`) is a full stop followed by a word; `1.Mai` agrees, `1 Mai` does not. | `1. Mai / 1.Mai` |
+| `num-range` | A range joiner is a dash (`–`, `-`, `—`, `−`) or a tilde (`~`, `～`); the wave dash `〜` is kept (R4: it is no tilde); a dash is not a tilde and `to` is a word. | `5–10 / 5-10` |
+| `num-approx` | An approximation sign `~` agrees with `∼`; `≈` is another sign, `ca.` is a word. | `~5 / ∼5` |
+| `num-time-ratio` | A time or a ratio (`12:30`, `1:2`) is read as spelled and found in a longer one (`12:30:00`, `12:30 PM`); `12.30`, `1 : 2` and `1/2` are other texts. | `12:30 / 12:30:00` |
+| `num-duration` | A duration (`1.5h`) agrees with `1.5 h`; `1,5h` and `1h30` are other quantities. | `1.5h / 1.5 h` |
+| `num-unit-glue` | A unit glued or spaced after a number (`5kg`, `5 kg`, `5 kg`) is one quantity. | `5kg / 5 kg` |
+| `num-date` | A date is read as spelled: another separator or order is another date. | `12/31/2020 / 12/31/2020` |
+| `num-digit-run` | A run of digits (`1234567`) is not its grouped spellings (`1 234 567`, `1,234,567`, `1.234.567`). | `1234567 / 1234567` |
+| `num-comma-glyphs` | An ideographic comma `、`, a half-width `､` and a small ideographic comma `﹑` between two digits are a thousands comma when exactly three digits follow (`1、234` is `1,234`) and their own mark otherwise (`1、23`, `1、2345`); the full-width comma `，` is `,` everywhere; the ideographic full stop `。` is `.` between two digits (R3). | `1、234 / 1,234` |

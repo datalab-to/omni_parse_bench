@@ -6,7 +6,6 @@ evaluation only", and any commercial or production use needs a separate written 
 The weights' model card says the same ("academic research and non-commercial use only"). The image holds the
 code only; the weights download when the server starts.
 """
-from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
@@ -35,14 +34,24 @@ CODE = "Yuliang-Liu/MonkeyOCR@73dee40fef504ed73ba70f5a43038f692bd4b329"
 #   - a footnote, a figure title or a reference is a plain `text` block already in the layout model's fold,
 #     so it is text here, not footnote or caption.
 LABELS = {
-    "text": "text", "index": "text",
+    "text": "text",
+    "index": "text",
     "title": "heading",
     "list": "list",
     "interline_equation": "equation",
-    "image_body": "figure", "image_caption": "caption", "image_footnote": "footnote",
-    "table_body": "table", "table_caption": "caption", "table_footnote": "footnote",
-    "header": "page_furniture", "footer": "page_furniture", "number": "page_furniture",
-    "header_image": "figure", "footer_image": "figure", "seal": "figure", "formula_number": "equation",
+    "image_body": "figure",
+    "image_caption": "caption",
+    "image_footnote": "footnote",
+    "table_body": "table",
+    "table_caption": "caption",
+    "table_footnote": "footnote",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "number": "page_furniture",
+    "header_image": "figure",
+    "footer_image": "figure",
+    "seal": "figure",
+    "formula_number": "equation",
 }
 
 
@@ -95,7 +104,8 @@ class MonkeyOcr(Served):
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
         default_factory=lambda: {"weights": WEIGHTS, "revision": REVISION},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
 
     name: ClassVar[str] = "monkeyocr"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -114,15 +124,22 @@ class MonkeyOcr(Served):
 
 def requests(wants: frozenset[str], config: MonkeyOcr) -> list[contract.Request]:
     """One end-to-end parse answers both outputs."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "code": CODE, "backend": "lmdeploy 0.9.2", "mode": "end-to-end parse",
-            "pred_abandon": True,
-            "page": "the file, rendered by MonkeyOCR (200 DPI, at most 4500 px)"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "code": CODE,
+        "backend": "lmdeploy 0.9.2",
+        "mode": "end-to-end parse",
+        "pred_abandon": True,
+        "page": "the file, rendered by MonkeyOCR (200 DPI, at most 4500 px)",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: MonkeyOcr) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: MonkeyOcr
+) -> contract.Call:
     return contract.Call(http.parse(config, page, timeout, body=http.page(page)))
 
 
@@ -135,9 +152,15 @@ def parse(raw: dict, request: contract.Request, config: MonkeyOcr | None = None)
         try:
             with adapter.reading("MonkeyOCR's blocks"):
                 found, frame = raw["blocks"], tuple(raw["page_size"])
-                outputs["blocks"] = [layout.block(layout.label(LABELS, b["type"]), b["bbox"], frame,
-                                                  " ".join(views.text(b.get("content") or "").split()))
-                                     for b in found]
+                outputs["blocks"] = [
+                    layout.block(
+                        layout.label(LABELS, b["type"]),
+                        b["bbox"],
+                        frame,
+                        " ".join(views.text(b.get("content") or "").split()),
+                    )
+                    for b in found
+                ]
         except errors.SystemFailed as exc:
             errs["blocks"] = errors.unread(exc)
     return outputs, errs

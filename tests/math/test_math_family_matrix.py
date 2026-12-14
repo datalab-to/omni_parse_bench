@@ -3,10 +3,12 @@
 The projections intentionally differ: equations require a math witness and format does
 not read markup inside a MathML tree (docs/scoring/present-latex.md, format.md).
 """
+
 import pytest
 
-from omni_parse_bench.math import equations, marks
-from omni_parse_bench.reading import views
+from omni_parse_bench.math import equations
+from omni_parse_bench.reading import reader, views
+from omni_parse_bench.reading.reader import markmap
 from omni_parse_bench.scorers.unit_tests import runners, text_claims
 
 
@@ -26,7 +28,7 @@ def test_raised_digit_has_each_familys_reading(body, equation, superscript):
     assert runners.present(text_claims.Present(text_claims.Text("x2", 0)), views.html(page))[0]
     if equation is not None:
         assert equations.appears("x^2", page)[0] is equation
-    marked = marks.read(page)
+    marked = markmap.tokens_to_marked(reader.read(page).tokens)
     assert marked.text == "x2"
     assert ("sup" in marked.marks[1]) is superscript
 
@@ -47,7 +49,7 @@ def test_lowered_digit_has_each_familys_reading(body, equation, subscript):
     assert runners.present(text_claims.Present(text_claims.Text("H2O", 0)), views.html(page))[0]
     if equation is not None:
         assert equations.appears("H_2O", page)[0] is equation
-    marked = marks.read(page)
+    marked = markmap.tokens_to_marked(reader.read(page).tokens)
     assert marked.text == "h2o"
     assert ("sub" in marked.marks[1]) is subscript
 

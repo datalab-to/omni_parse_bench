@@ -1,5 +1,4 @@
 """A small chain probe the tests share."""
-from __future__ import annotations
 
 from omni_parse_bench import chain
 

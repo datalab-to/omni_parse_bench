@@ -1,6 +1,6 @@
 [project]
 name = "omni-parse-bench"
-version = "1.11.2"
+version = "1.12.0"
 description = "A document-parsing benchmark: yes/no tests on single pages, graded against a provider's outputs."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -8,11 +8,7 @@ license = { text = "Apache-2.0" }
 authors = [{ name = "Datalab" }]
 dependencies = [
     "omni-bench-core>=0.14,<0.15",  # the shared core: tasks, adapters, scorers, runs and the loop over them
-    "beautifulsoup4>=4.12",  # table structure
-    "fuzzysearch>=0.8.1,<0.9",  # positional near-matches for order tests; _near uses its internals
-    "mini-racer>=0.14",      # an embedded V8 that runs KaTeX, which equations are compared by
-    "pylatexenc>=2.10",      # LaTeX spans -> text in the fold
-    "rapidfuzz>=3.0",        # fuzzy containment for text and table cells
+    "quickjs-ng>=0.18.0,<0.19",  # QuickJS that runs KaTeX (math/_pykatex), with per-call time, memory and stack limits
     "html5lib>=1.1,<2",      # the WHATWG html parser: one reading of malformed html (reading/reader/)
     "regex>=2026.11.25,<2027",  # grapheme clusters (\\X) and script properties; the Unicode version is its own
 ]
@@ -21,6 +17,7 @@ dependencies = [
 # Producing predictions: the provider adapters. Scoring reads JSON off a disk and needs none of it.
 harness = [
     "httpx>=0.27",
+    "beautifulsoup4>=4.12",  # the Chandra adapter reads its image blocks
     "markdown-it-py>=3.0",   # a vendor's markdown -> HTML, one converter for every provider
     "openai>=1.0",
     "pypdfium2>=4.30",

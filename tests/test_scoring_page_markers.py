@@ -1,11 +1,10 @@
-# ruff: noqa: E501
 """Each type page of docs/scoring opens with a plain-English summary and carries the markers a site reads.
 
 The marker names are a contract: `<!-- summary:NAME -->` right under the page's title, and `<!-- cases:..-->`
-and `<!-- why:NAME -->` further down, where NAME is the page's main name (the cases markers' shared prefix before
+and `<!-- why:NAME -->` further down, where NAME is the page's main name (the cases markers' shared
+prefix before
 `-ignored`, `-blind` or `-penalized`, or their only name).
 """
-from __future__ import annotations
 
 import re
 from pathlib import Path
@@ -18,8 +17,11 @@ SUMMARY = re.compile(r"<!-- summary:([a-z0-9-]+) -->\n(.*?)<!-- /summary -->", r
 
 def type_pages() -> list[Path]:
     """Pages with a cases marker, apart from the index and the concept pages."""
-    return [p for p in sorted(SCORING.glob("*.md"))
-            if p.name != "README.md" and "<!-- cases:" in p.read_text(encoding="utf-8")]
+    return [
+        p
+        for p in sorted(SCORING.glob("*.md"))
+        if p.name != "README.md" and "<!-- cases:" in p.read_text(encoding="utf-8")
+    ]
 
 
 def main_name(text: str) -> str:
@@ -45,7 +47,11 @@ def test_every_type_page_opens_with_a_summary_under_its_title():
         bullets = re.findall(r"^- \*\*(Free|Costs an edit|Always fails):\*\* \S", body, re.M)
         if m[1] != main_name(text):
             bad.append(f"{p.name}: summary:{m[1]} but the page's name is {main_name(text)}")
-        if "**Passes:** " not in body or "**Fails:** " not in body or bullets != ["Free", "Costs an edit", "Always fails"]:
+        if (
+            "**Passes:** " not in body
+            or "**Fails:** " not in body
+            or bullets != ["Free", "Costs an edit", "Always fails"]
+        ):
             bad.append(f"{p.name}: the summary needs Passes, Fails and the three bullets")
     assert not bad, "\n".join(bad)
 
@@ -62,13 +68,20 @@ def test_the_why_block_of_a_type_page_has_its_name():
 def test_the_readme_contents_link_every_scoring_page():
     readme = (SCORING / "README.md").read_text(encoding="utf-8")
     contents = readme.split("## Contents", 1)[1].split("\n## ", 1)[0]
-    missing = [p.name for p in sorted(SCORING.glob("*.md")) if p.name != "README.md" and f"]({p.name})" not in contents]
+    missing = [
+        p.name
+        for p in sorted(SCORING.glob("*.md"))
+        if p.name != "README.md" and f"]({p.name})" not in contents
+    ]
     assert not missing, f"README contents lack: {missing}"
     for p in sorted((DOCS / "contributors").glob("*.md")):
         assert f"]({'../contributors/' + p.name})" in contents, p.name
 
 
 def test_the_how_a_score_is_built_anchor_is_unique():
-    heads = [p.name for p in DOCS.rglob("*.md")
-             if re.search(r"^#{1,6} How a score is built$", p.read_text(encoding="utf-8"), re.M)]
+    heads = [
+        p.name
+        for p in DOCS.rglob("*.md")
+        if re.search(r"^#{1,6} How a score is built$", p.read_text(encoding="utf-8"), re.M)
+    ]
     assert heads == ["README.md"], heads

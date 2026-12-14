@@ -1,6 +1,7 @@
 """When the gold has a plain digit by itself, a raised digit in that place of the output reads as that digit,
 not as a free footnote mark: `a. 2 Au` is found in `a. <sup>2</sup> Au`. A footnote mark
 the gold does not write stays free, and a raised digit that is not the gold's digit still fails."""
+
 import pytest
 
 from omni_parse_bench.reading import views
@@ -12,9 +13,15 @@ def present(gold: str, html: str, k: int = 0) -> bool:
     return R.present(TC.Present(TC.Text(gold, k)), views.html(html))[0]
 
 
-@pytest.mark.parametrize("page", [
-    "<p>a. <sup>2</sup> Au</p>", "<p>a. $^{2}$ Au</p>", "<p>a. \\( ^{2} \\) Au</p>", "<p>a. ² Au</p>",
-])
+@pytest.mark.parametrize(
+    "page",
+    [
+        "<p>a. <sup>2</sup> Au</p>",
+        "<p>a. $^{2}$ Au</p>",
+        "<p>a. \\( ^{2} \\) Au</p>",
+        "<p>a. ² Au</p>",
+    ],
+)
 def test_a_raised_digit_meets_the_gold_digit_after_punctuation(page):
     assert present("a. 2 Au", page)
 

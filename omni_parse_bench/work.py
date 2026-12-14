@@ -5,8 +5,6 @@ in units that do not change between machines, so a test can assert that the wors
 page that goes over `BOUNDS` is logged (a warning, never a changed verdict).
 """
 
-from __future__ import annotations
-
 import logging
 from collections import Counter
 

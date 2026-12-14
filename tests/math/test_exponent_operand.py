@@ -13,7 +13,8 @@ def cost(gold: str, out: str, point: str = "Words", top: int = 3):
     g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>")
     return (
         next((k for k in range(top + 1) if chain.match(g, o, point, 0 if point == "Cased" else k)), None)
-        if point != "Cased" else (0 if chain.match(g, o, point, 0) else None)
+        if point != "Cased"
+        else (0 if chain.match(g, o, point, 0) else None)
     )
 
 
@@ -31,7 +32,8 @@ def cost(gold: str, out: str, point: str = "Words", top: int = 3):
         ("x + y", "$x^2 + y^2$"),
         ("x + y", "<math>x^{2} + y^{2}</math>"),
         ("x + y", "x + y²"),
-        ("x = y", "x = y²"), ("a < b", "a² < b"),
+        ("x = y", "x = y²"),
+        ("a < b", "a² < b"),
     ],
 )
 def test_an_exponent_on_an_operand_is_not_a_free_mark(gold, out, point):

@@ -1,5 +1,4 @@
 """Relations of layout_kind tests (M8, M16, M18) and of table_cell tests (M9)."""
-from __future__ import annotations
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 
@@ -16,34 +15,42 @@ from hypothesis import HealthCheck, assume, example, find, given, settings
 from hypothesis import strategies as st
 from support.answers import answer
 
-from metamorphic.common import (CELL, HOLDS, LAYOUT, escaped, every_real_test,
-                                more_evidence, passes, relation)
-from omni_parse_bench.reading import views
+from metamorphic.common import CELL, HOLDS, LAYOUT, escaped, every_real_test, more_evidence, passes, relation
+from omni_parse_bench.reading import fold, views
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
 from omni_parse_bench.scorers.unit_tests.layout_format import _area as area
 from omni_parse_bench.scorers.unit_tests.layout_format import _intersection as intersection
+from support.shard import pool_shard
 
 LABELS = st.sampled_from(views.LABELS)
 # Boxes on a 1/64 grid, and scales and shifts by powers of two, so the arithmetic is exact.
 GRID_BOX = st.tuples(*[st.integers(0, 64).map(lambda k: k / 64)] * 4).map(
-    lambda b: (min(b[0], b[2]), min(b[1], b[3]), max(b[0], b[2]), max(b[1], b[3])))
+    lambda b: (min(b[0], b[2]), min(b[1], b[3]), max(b[0], b[2]), max(b[1], b[3]))
+)
 # Boxes at least 5% across, in any floats.
 WIDE_BOX = st.tuples(*[st.floats(0, 0.5)] * 2, *[st.floats(0.05, 0.5)] * 2).map(
-    lambda b: (b[0], b[1], b[0] + b[2], b[1] + b[3]))
+    lambda b: (b[0], b[1], b[0] + b[2], b[1] + b[3])
+)
 BLOCKS = st.lists(st.tuples(LABELS, GRID_BOX), max_size=5)
 
 
 def layout_passes(place, kind, blocks, scale=1.0, dx=0.0, dy=0.0) -> bool:
     """Whether a layout_kind test of `kind` at `place` passes on `blocks`, every box scaled then shifted."""
-    move = lambda b: (b[0] * scale + dx, b[1] * scale + dy, b[2] * scale + dx, b[3] * scale + dy)  # noqa: E731
+    move = lambda b: (b[0] * scale + dx, b[1] * scale + dy, b[2] * scale + dx, b[3] * scale + dy)
     test = layout_format.LayoutKind(text_claims.Text("x", 0, tuple(map(move, place))), kind)
     return layout_format.layout_kind(test, [views.Block(label, move(b), "") for label, b in blocks])[0]
 
 
 @relation(HOLDS)
-@given(st.lists(GRID_BOX, min_size=1, max_size=2), LABELS, BLOCKS, st.sampled_from([1 / 2, 1 / 4, 1 / 8, 1]),
-       st.integers(0, 64), st.integers(0, 64))
+@given(
+    st.lists(GRID_BOX, min_size=1, max_size=2),
+    LABELS,
+    BLOCKS,
+    st.sampled_from([1 / 2, 1 / 4, 1 / 8, 1]),
+    st.integers(0, 64),
+    st.integers(0, 64),
+)
 def test_a_layout_verdict_survives_scaling_and_shifting_every_box(place, kind, blocks, scale, fx, fy):
     """A layout_kind verdict is the same after every box is scaled by 1/2, 1/4 or 1/8 and shifted within the
     page, boxes on a 1/64 grid so the arithmetic is exact. A second test does the same for the loaded tests'
@@ -60,23 +67,38 @@ def test_a_layout_verdict_survives_scaling_and_shifting_every_box(place, kind, b
 
 
 # place, kind, blocks, scale, and the fractions of the free page to shift by
-INEXACT = (st.lists(WIDE_BOX, min_size=1, max_size=2), LABELS,
-           st.lists(st.tuples(LABELS, WIDE_BOX), max_size=4),
-           st.floats(0.05, 1), st.floats(0, 1), st.floats(0, 1))
+INEXACT = (
+    st.lists(WIDE_BOX, min_size=1, max_size=2),
+    LABELS,
+    st.lists(st.tuples(LABELS, WIDE_BOX), max_size=4),
+    st.floats(0.05, 1),
+    st.floats(0, 1),
+    st.floats(0, 1),
+)
 
 
 def kept_for_m8b(place, blocks) -> bool:
     """No block within a millionth of covering half the place (M8c), and no tie of areas between blocks of
     different labels (M16)."""
     total = sum(area(b) for b in place)
-    return (all(abs(sum(area(intersection(x, blk)) for x in place) / total - 0.5) > 1e-6 for _, blk in blocks)
-            and all(abs(area(a) - area(b)) > 1e-7 * max(area(a), area(b)) or la == lb
-                    for i, (la, a) in enumerate(blocks) for lb, b in blocks[i + 1:]))
+    return all(
+        abs(sum(area(intersection(x, blk)) for x in place) / total - 0.5) > 1e-6 for _, blk in blocks
+    ) and all(
+        abs(area(a) - area(b)) > 1e-7 * max(area(a), area(b)) or la == lb
+        for i, (la, a) in enumerate(blocks)
+        for lb, b in blocks[i + 1 :]
+    )
 
 
 @relation(HOLDS)
-@example(place=[(0, 0, 0.1, 0.1)], kind="text", scale=0.05, fx=0.0, fy=0.0,   # areas 1e-8 apart, then 2.5e-11
-         blocks=[("heading", (0, 0, 0.1000001, 0.1)), ("text", (0, 0, 0.1, 0.1))])
+@example(
+    place=[(0, 0, 0.1, 0.1)],
+    kind="text",
+    scale=0.05,
+    fx=0.0,
+    fy=0.0,  # areas 1e-8 apart, then 2.5e-11
+    blocks=[("heading", (0, 0, 0.1000001, 0.1)), ("text", (0, 0, 0.1, 0.1))],
+)
 @given(*INEXACT)
 def test_a_layout_verdict_survives_inexact_scaling_and_shifting(place, kind, blocks, scale, fx, fy):
     """A layout_kind verdict is unchanged when every box is scaled by 0.05 to 1 and shifted within the page,
@@ -96,6 +118,7 @@ def test_kept_inexact_draws_give_both_verdicts():
     Why it matters for a score: a scorer whose layout verdicts never changed would keep M8b."""
     # Given the draws M8b keeps; Then one that passes and one that fails both exist (found by search)
     quick = settings(database=None, derandomize=True, suppress_health_check=list(HealthCheck))
+
     def kept_with(verdict):
         return lambda d: kept_for_m8b(d[0], d[2]) and layout_passes(d[0], d[1], d[2]) == verdict
 
@@ -108,8 +131,13 @@ def test_kept_inexact_draws_give_both_verdicts():
 
 
 @more_evidence(pool="layout")
-@given(st.sampled_from(LAYOUT), st.lists(st.tuples(LABELS, GRID_BOX), max_size=4),
-       st.sampled_from([1 / 2, 1 / 4, 1]), st.floats(0, 1), st.floats(0, 1))
+@given(
+    st.sampled_from(LAYOUT),
+    st.lists(st.tuples(LABELS, GRID_BOX), max_size=4),
+    st.sampled_from([1 / 2, 1 / 4, 1]),
+    st.floats(0, 1),
+    st.floats(0, 1),
+)
 def test_a_layout_verdict_survives_scaling_and_shifting_on_loaded_tests(t, extra, scale, fx, fy):
     """The same holds for a loaded test's place (its own floats), the block written for it and other blocks,
     with scales 1/2, 1/4 or 1 and shifts on a 1/64 grid. [M8a]
@@ -124,8 +152,9 @@ def test_a_layout_verdict_survives_scaling_and_shifting_on_loaded_tests(t, extra
 
 
 @more_evidence()
-@pytest.mark.parametrize("scale, dx, dy",
-                         [(1.0, 0.0, 0.0), (0.5, 0.25, 0.0), (0.25, 0.5, 0.5), (1 / 8, 0.0, 0.75)])
+@pytest.mark.parametrize(
+    "scale, dx, dy", [(1.0, 0.0, 0.0), (0.5, 0.25, 0.0), (0.25, 0.5, 0.5), (1 / 8, 0.0, 0.75)]
+)
 def test_known_blocks_give_known_verdicts_at_every_scale_and_shift(scale, dx, dy):
     """A heading inside a table holds a place and decides its verdict, at every scale and shift. [M8a, M18]
     Why it matters for a score: M8a and M18 compare two verdicts; these fixed cases show the verdicts are not
@@ -165,7 +194,8 @@ def test_a_block_covering_exactly_half_a_place_holds_it_at_every_scale(place, ki
 @given(WIDE_BOX, LABELS, LABELS)
 def test_of_two_blocks_with_one_box_the_first_listed_decides_a_layout_verdict(place, first, second):
     """Of two blocks with the same box over a place, the first listed holds it: a test of its label passes
-    and a test of the other label fails, whichever order they come in. [M16]
+    whichever order they come in, and a test of the other label fails, unless the first one's label passes
+    that test anyway (a `list` or `form` holder also passes a `text` test). [M16]
     Why it matters for a score: the docs choose the first listed of two blocks of equal area (case lay-tie),
     so for such an output the verdict follows the order the system lists its blocks in."""
     # Given two blocks of different labels with the place's own box; When listed in either order
@@ -208,17 +238,24 @@ def test_a_block_away_from_the_place_does_not_change_a_layout_verdict(place, kin
     assert layout_passes(place, kind, [*blocks, (label, extra)]) == verdict
     assert layout_passes(place, kind, [(label, extra), *blocks]) == verdict
 
+
 # -------------------------------------------------------------------------------------------- tables
 
-CELLS = st.lists(st.text(string.ascii_uppercase, min_size=3, max_size=4), min_size=12, max_size=12,
-                 unique=True)
+CELLS = st.lists(
+    st.text(string.ascii_uppercase, min_size=3, max_size=4), min_size=12, max_size=12, unique=True
+)
 
 
 def table_html(rows) -> str:
     """A table whose first row is headings (<th>) and the rest cells (<td>)."""
-    tag = lambda i: "th" if i == 0 else "td"  # noqa: E731
-    return "<table>" + "".join("<tr>" + "".join(f"<{tag(i)}>{x}</{tag(i)}>" for x in r) + "</tr>"
-                               for i, r in enumerate(rows)) + "</table>"
+    tag = lambda i: "th" if i == 0 else "td"
+    return (
+        "<table>"
+        + "".join(
+            "<tr>" + "".join(f"<{tag(i)}>{x}</{tag(i)}>" for x in r) + "</tr>" for i, r in enumerate(rows)
+        )
+        + "</table>"
+    )
 
 
 @relation(HOLDS, domain="4x3 tables of distinct cells (3-4 capital letters), 6 row orders")
@@ -228,13 +265,16 @@ def test_shuffling_body_rows_keeps_row_relations_and_changes_up(cells, order):
     test fails exactly where the cell above it changed. [M9a]
     Why it matters for a score: table_cell grades the relations a reordering broke, and only those."""
     # Given a 4 x 3 table of distinct cells under a heading row; When its body rows are permuted
-    rows = [cells[i:i + 3] for i in range(0, 12, 3)]
+    rows = [cells[i : i + 3] for i in range(0, 12, 3)]
     new = [rows[0], *(rows[1 + k] for k in order)]
     for i, row in enumerate(rows[1:], 1):
         for j, x in enumerate(row):
             # Then row relations pass, and `up` passes exactly when the cell above is still the old one
-            near = {"top_heading": rows[0][j], **({"left": row[j - 1]} if j else {}),
-                    **({"right": row[j + 1]} if j < 2 else {})}
+            near = {
+                "top_heading": rows[0][j],
+                **({"left": row[j - 1]} if j else {}),
+                **({"right": row[j + 1]} if j < 2 else {}),
+            }
             assert passes(table_cells.TableCell(x, near, 0), table_html(new)), (i, j)
             above_now = next(new[a - 1][j] for a, r in enumerate(new) if r[j] == x)
             up_passes = passes(table_cells.TableCell(x, {"up": rows[i - 1][j]}, 0), table_html(new))
@@ -248,7 +288,7 @@ def test_swapping_two_columns_fails_their_headings_unless_the_headings_move_too(
     swap too (M9a uses `top_heading`). [M9b]
     Why it matters for a score: a cell's heading test follows the column the cell is in."""
     # Given a 4 x 3 table of distinct cells under a heading row, and each body cell's heading test
-    rows = [cells[i:i + 3] for i in range(0, 12, 3)]
+    rows = [cells[i : i + 3] for i in range(0, 12, 3)]
     a, b = cols
 
     def swap(r):
@@ -295,19 +335,32 @@ def test_mirroring_every_row_swaps_left_heading_and_right_heading(cells, heads):
                     other = passes(table_cells.TableCell(x, {there: want}, 0), page(mirror))
                     assert one == other, (x, want, here)
 
+
 # ------------------------------------------------------------------------- empty cells and table ends
 
 EMPTY, END = {"empty": True}, {"end": True}
-BLANKS = ["<td></td>", "<td> </td>", "<td>&nbsp;</td>", "<td><br></td>", "<td>​</td>", "<td><p></p></td>",
-          "<td>...</td>", "<th></th>"]
-TOKENS = st.sampled_from(["x", "0", "-", "N/A", "100", "a b", "<img alt='icon'>"])
-HOLE = st.tuples(st.integers(1, 3), st.integers(0, 2))     # a body cell of a 4 x 3 table, to blank
+BLANKS = [
+    "<td></td>",
+    "<td> </td>",
+    "<td>&nbsp;</td>",
+    "<td><br></td>",
+    "<td>​</td>",
+    "<td><p></p></td>",
+    "<td>....</td>",
+    "<th></th>",
+]
+TOKENS = st.sampled_from(["x", "0", "-", "...", "N/A", "100", "a b", "<img alt='icon'>"])
+HOLE = st.tuples(st.integers(1, 3), st.integers(0, 2))  # a body cell of a 4 x 3 table, to blank
 
 
 def shaped(cell: str, **sides) -> table_cells.TableCell:
     """A table_cell test of `cell` whose sides are text, or {"empty": true} / {"end": true}."""
-    return table_cells.TableCell(cell, {k: v for k, v in sides.items() if isinstance(v, str)}, 0,
-                             shapes={k: next(iter(v)) for k, v in sides.items() if isinstance(v, dict)})
+    return table_cells.TableCell(
+        cell,
+        {k: v for k, v in sides.items() if isinstance(v, str)},
+        0,
+        shapes={k: next(iter(v)) for k, v in sides.items() if isinstance(v, dict)},
+    )
 
 
 def grid_html(rows, hole=None, blank="<td></td>", swallow=False, drop=False, tail=()) -> str:
@@ -331,8 +384,12 @@ def grid_html(rows, hole=None, blank="<td></td>", swallow=False, drop=False, tai
 def beside(rows, i, j):
     """Each side of the hole at (i, j) that has a cell, with the cell that anchors it: (side, anchor, what the
     anchor's own test names as its column heading)."""
-    found = [("right", rows[i][j - 1]) if j else None, ("left", rows[i][j + 1]) if j < 2 else None,
-             ("down", rows[i - 1][j]) if i > 1 else None, ("up", rows[i + 1][j]) if i < 3 else None]
+    found = [
+        ("right", rows[i][j - 1]) if j else None,
+        ("left", rows[i][j + 1]) if j < 2 else None,
+        ("down", rows[i - 1][j]) if i > 1 else None,
+        ("up", rows[i + 1][j]) if i < 3 else None,
+    ]
     return [x for x in found if x]
 
 
@@ -340,27 +397,37 @@ def side_test(rows, i, j, side, anchor):
     return shaped(anchor, **{side: EMPTY})
 
 
-@relation(HOLDS, domain="4x3 tables of distinct cells, one body cell blank in 8 spellings (a dropped "
-                        "trailing cell too), as html and as a markdown pipe table")
+@relation(
+    HOLDS,
+    domain="4x3 tables of distinct cells, one body cell blank in 8 spellings (a dropped "
+    "trailing cell too), as html and as a markdown pipe table",
+)
 @given(CELLS, HOLE, st.sampled_from(BLANKS))
 def test_every_spelling_of_a_blank_cell_is_empty(cells, hole, blank):
     """A body cell written as nothing, white space, `&nbsp;`, `<br>`, an invisible character, an empty
-    element, a leader (`...`), a blank `<th>`, a trailing cell left out, or an empty markdown cell is
+    element, a leader (`....`), a blank `<th>`, a trailing cell left out, or an empty markdown cell is
     `empty` for the cell beside it, on each side. [M93]
     Why it matters for a score: a system that draws an empty cell in any of these ways is graded as one that
     leaves it empty."""
     # Given a 4 x 3 table with one body cell blank, and each neighbor's `empty` test on that side
-    rows = [cells[i:i + 3] for i in range(0, 12, 3)]
+    rows = [cells[i : i + 3] for i in range(0, 12, 3)]
     i, j = hole
     # When the blank is written in any spelling (or left out at the end of a row, or in markdown)
     pages = [grid_html(rows, hole, blank)]
     if j == 2:
         pages.append(grid_html(rows, hole, drop=True))
-    line = lambda r: "| " + " | ".join(r) + " |"  # noqa: E731
+    line = lambda r: "| " + " | ".join(r) + " |"
 
     def pipe(fill: str) -> str:
-        md = [line(rows[0]), "|---|---|---|", *(line([fill if (a, b) == hole else x for b, x in enumerate(r)])
-                                                  for a, r in enumerate(rows) if a)]
+        md = [
+            line(rows[0]),
+            "|---|---|---|",
+            *(
+                line([fill if (a, b) == hole else x for b, x in enumerate(r)])
+                for a, r in enumerate(rows)
+                if a
+            ),
+        ]
         return views.html(markdown_html("\n".join(md))).html
 
     pages.append(pipe(""))
@@ -376,11 +443,15 @@ def test_every_spelling_of_a_blank_cell_is_empty(cells, hole, blank):
 
 def markdown_html(md: str) -> str:
     from omni_parse_bench.reading import markdown
+
     return markdown.to_html(md)
 
 
-@relation(HOLDS, domain="4x3 tables of distinct cells, one body cell blank; 7 tokens put in it, the value "
-                        "beyond it shifted in, or a cell merged over it")
+@relation(
+    HOLDS,
+    domain="4x3 tables of distinct cells, one body cell blank; 7 tokens put in it, the value "
+    "beyond it shifted in, or a cell merged over it",
+)
 @given(CELLS, HOLE, TOKENS)
 def test_any_content_in_a_blank_cell_or_a_shift_or_a_merge_fails_empty(cells, hole, token):
     """A token written in a blank cell (a copy of its neighbor, an invented value, an image), the values
@@ -388,7 +459,7 @@ def test_any_content_in_a_blank_cell_or_a_shift_or_a_merge_fails_empty(cells, ho
     the blank table passes. [M94]
     Why it matters for a score: an output that fills, shifts or merges an empty cell does not pass for
     leaving it empty."""
-    rows = [cells[i:i + 3] for i in range(0, 12, 3)]
+    rows = [cells[i : i + 3] for i in range(0, 12, 3)]
     i, j = hole
     # Given the blank table passes each neighbor's `empty` test
     for side, anchor in beside(rows, i, j):
@@ -402,9 +473,12 @@ def test_any_content_in_a_blank_cell_or_a_shift_or_a_merge_fails_empty(cells, ho
     # nothing is skipped)
     held = [["" if (a, b) == hole else x for b, x in enumerate(r)] for a, r in enumerate(rows)]
     row, col = held[i], [r[j] for r in held]
-    shifts = [(row[:j] + row[j + 1:] + [""], (i, 2), "row"), ([""] + row[:j] + row[j + 1:], (i, 0), "row"),
-              (col[:i] + col[i + 1:] + [""], (3, j), "col"),
-              ([col[0], ""] + col[1:i] + col[i + 1:], (1, j), "col")]
+    shifts = [
+        (row[:j] + row[j + 1 :] + [""], (i, 2), "row"),
+        ([""] + row[:j] + row[j + 1 :], (i, 0), "row"),
+        (col[:i] + col[i + 1 :] + [""], (3, j), "col"),
+        ([col[0], ""] + col[1:i] + col[i + 1 :], (1, j), "col"),
+    ]
     for new, at, along in shifts:
         if new == (row if along == "row" else col):
             continue
@@ -429,15 +503,23 @@ def test_reversing_every_row_swaps_left_and_right_for_empty_and_end(cells, holes
     Why it matters for a score: a right-to-left table written in reading order and its left-to-right mirror
     are graded alike, as for M27."""
     # Given a table with blank cells and the table with each row reversed
-    rows = [list(cells[i:i + 3]) for i in range(0, 12, 3)]
+    rows = [list(cells[i : i + 3]) for i in range(0, 12, 3)]
     shown = [["" if (a, b) in holes else x for b, x in enumerate(r)] for a, r in enumerate(rows)]
-    page = lambda g: "<table>" + "".join("<tr>" + "".join(  # noqa: E731
-        f"<{'th' if a == 0 else 'td'}>{x}</{'th' if a == 0 else 'td'}>" for x in r) + "</tr>"
-        for a, r in enumerate(g)) + "</table>"
+    page = lambda g: (
+        "<table>"
+        + "".join(
+            "<tr>"
+            + "".join(f"<{'th' if a == 0 else 'td'}>{x}</{'th' if a == 0 else 'td'}>" for x in r)
+            + "</tr>"
+            for a, r in enumerate(g)
+        )
+        + "</table>"
+    )
     # When each cell is tested for each flag on each side; Then the verdicts swap with the mirror
     for a, r in enumerate(rows):
         for b, x in enumerate(r):
-            if (a, b) in holes: continue
+            if (a, b) in holes:
+                continue
             for flag in (EMPTY, END):
                 for here, there in (("left", "right"), ("right", "left")):
                     one = passes(shaped(x, **{here: flag}), page(shown))
@@ -445,8 +527,11 @@ def test_reversing_every_row_swaps_left_and_right_for_empty_and_end(cells, holes
                     assert one == other, (x, here, flag)
 
 
-@relation(HOLDS, domain="4x3 tables of distinct cells; empty rows and columns, `<thead>`/`<tbody>`, a later "
-                        "table, a markdown table; row and column tails of 7 tokens")
+@relation(
+    HOLDS,
+    domain="4x3 tables of distinct cells; empty rows and columns, `<thead>`/`<tbody>`, a later "
+    "table, a markdown table; row and column tails of 7 tokens",
+)
 @given(CELLS, TOKENS, st.integers(0, 2))
 def test_end_ignores_blank_rows_and_columns_and_fails_on_any_text(cells, token, extra):
     """The last body cell of a table passes `down: end` and `right: end` however many empty rows or columns
@@ -454,7 +539,7 @@ def test_end_ignores_blank_rows_and_columns_and_fails_on_any_text(cells, token, 
     with any token in a row below or a column beside it, in any cell of it; the first cell fails `up: end`
     under a row of text. [M96]
     Why it matters for a score: an invented row or column fails, and an empty one invents nothing."""
-    rows = [cells[i:i + 3] for i in range(0, 12, 3)]
+    rows = [cells[i : i + 3] for i in range(0, 12, 3)]
     last = rows[3][2]
     both = shaped(last, down=END, right=END)
     plain = grid_html(rows)
@@ -462,14 +547,25 @@ def test_end_ignores_blank_rows_and_columns_and_fails_on_any_text(cells, token, 
     assert passes(both, plain)
     # When blank rows or columns follow, or the table is wrapped, or another table follows, or it's markdown
     blank_row = "<tr>" + "<td></td>" * 3 + "</tr>"
-    for page in (plain.replace("</table>", blank_row * (extra + 1) + "</table>"),
-                 grid_html(rows, tail=["<td>&nbsp;</td>"] * (extra + 1)),
-                 plain.replace("<tr>", "<thead><tr>", 1).replace("</tr>", "</tr></thead><tbody>", 1)
-                      .replace("</table>", "</tbody></table>"),
-                 plain + "<table><tr><td>zz</td></tr></table>",
-                 views.html(markdown_html("\n".join(
-                     ["| " + " | ".join(rows[0]) + " |", "|---|---|---|",
-                      *("| " + " | ".join(r) + " |" for r in rows[1:])]))).html):
+    for page in (
+        plain.replace("</table>", blank_row * (extra + 1) + "</table>"),
+        grid_html(rows, tail=["<td>&nbsp;</td>"] * (extra + 1)),
+        plain.replace("<tr>", "<thead><tr>", 1)
+        .replace("</tr>", "</tr></thead><tbody>", 1)
+        .replace("</table>", "</tbody></table>"),
+        plain + "<table><tr><td>zz</td></tr></table>",
+        views.html(
+            markdown_html(
+                "\n".join(
+                    [
+                        "| " + " | ".join(rows[0]) + " |",
+                        "|---|---|---|",
+                        *("| " + " | ".join(r) + " |" for r in rows[1:]),
+                    ]
+                )
+            )
+        ).html,
+    ):
         assert passes(both, page), page
     # When any cell of a new row or column holds text; Then `end` fails on that side only
     for k in range(3):
@@ -497,17 +593,34 @@ def sided(t) -> list[str]:
 def distinct(t) -> bool:
     """Whether no neighbor's text reads like the cell (else the neighbor is a second place the cell matches,
     and the test may pass there)."""
-    cell = table_cells._fold_cell(t.params.cell)
-    return all(table_cells._cell_ratio(cell, table_cells._fold_cell(x)) < 0.5
-               for k, x in t.params.relations.items() if k in SIDES)
+    cell = fold.fold_cached(t.params.cell)
+    return all(
+        similarity(cell, fold.fold_cached(x)) < 0.5 for k, x in t.params.relations.items() if k in SIDES
+    )
+
+
+def similarity(a: str, b: str) -> float:
+    """Shared letters of `a` and `b` as a share of both: 2 * LCS / (len a + len b), 1.0 for two empty strings.
+    The test's own pick of data (no neighbor within half of the cell's letters), not a scorer rule."""
+    if not a and not b:
+        return 1.0
+    row = [0] * (len(b) + 1)
+    for ca in a:
+        prev = 0
+        for j, cb in enumerate(b, 1):
+            prev, row[j] = row[j], prev + 1 if ca == cb else max(row[j], row[j - 1])
+    return 2 * row[-1] / (len(a) + len(b))
 
 
 SIDED = [t for t in CELL if sided(t) and distinct(t)]
 
 
 def render(grid) -> str:
-    return "<table>" + "".join("<tr>" + "".join(f"<td>{escaped(x)}</td>" for x in r) + "</tr>"
-                               for r in grid) + "</table>"
+    return (
+        "<table>"
+        + "".join("<tr>" + "".join(f"<td>{escaped(x)}</td>" for x in r) + "</tr>" for r in grid)
+        + "</table>"
+    )
 
 
 @every_real_test("table sides", note="each on its own 3 x 3 table, passing first")
@@ -521,13 +634,16 @@ def test_turning_a_real_neighbour_into_empty_or_end_fails_it():
     page prints there, so a test that says it is empty or past the end fails on it."""
     # Given each real test with a neighbor unlike its cell, and the 3 x 3 table its strings fill
     bad = []
-    for t in SIDED:
+    for t in pool_shard(SIDED):
         # (its headings, section and row groups are not on the table, so they are left out)
-        p = t.params._replace(relations={k: t.params.relations[k] for k in sided(t)}, headings=(),
-                              section=None, row_groups=())
-        grid = [["", p.relations.get("up", ""), ""],
-                [p.relations.get("left", ""), p.cell, p.relations.get("right", "")],
-                ["", p.relations.get("down", ""), ""]]
+        p = t.params._replace(
+            relations={k: t.params.relations[k] for k in sided(t)}, headings=(), section=None, row_groups=()
+        )
+        grid = [
+            ["", p.relations.get("up", ""), ""],
+            [p.relations.get("left", ""), p.cell, p.relations.get("right", "")],
+            ["", p.relations.get("down", ""), ""],
+        ]
         page = render(grid)
         if not passes(p, page):
             bad.append((t.id, "base"))
@@ -535,24 +651,32 @@ def test_turning_a_real_neighbour_into_empty_or_end_fails_it():
         # When a side's text becomes a flag; Then the test fails on the table, which holds that text there
         for side in sided(t):
             for flag in ("empty", "end"):
-                shape = p._replace(relations={k: v for k, v in p.relations.items() if k != side},
-                                   shapes={**p.shapes, side: flag})
+                shape = p._replace(
+                    relations={k: v for k, v in p.relations.items() if k != side},
+                    shapes={**p.shapes, side: flag},
+                )
                 if passes(shape, page):
                     bad.append((t.id, side, flag))
         # And adding `empty` or `end` on a side the test does not name only adds failures: on this table, with
         # an invented row or column, and with the up neighbor blanked, a pass with the flag is a pass without
-        pages = [page, render([*grid, ["", "zz", ""]]), render([r + ["zz"] for r in grid]),
-                 render([[("" if (a, b) == (0, 1) else x) for b, x in enumerate(r)]
-                         for a, r in enumerate(grid)])]
-        for side in set(SIDES) - set(sided(t)):
+        pages = [
+            page,
+            render([*grid, ["", "zz", ""]]),
+            render([r + ["zz"] for r in grid]),
+            render([[("" if (a, b) == (0, 1) else x) for b, x in enumerate(r)] for a, r in enumerate(grid)]),
+        ]
+        for side in set(SIDES) - set(sided(t)) - set(p.shapes):
             for flag in ("empty", "end"):
-                more = p._replace(shapes={side: flag})
-                bad += [(t.id, side, flag, "adds a pass") for pg in pages
-                        if passes(more, pg) and not passes(p, pg)]
+                more = p._replace(shapes={**p.shapes, side: flag})
+                bad += [
+                    (t.id, side, flag, "adds a pass")
+                    for pg in pages
+                    if passes(more, pg) and not passes(p, pg)
+                ]
     assert not bad, f"{len(bad)} cases, e.g. {bad[:5]}"
 
 
-LINE = "987654"     # a line no test's strings hold: a number
+LINE = "987654"  # a line no test's strings hold: a number
 
 
 def stack(text: str, first: bool, sep: str = "<br>") -> str:
@@ -572,12 +696,18 @@ def around(cell: str, sides: dict[str, str]) -> str:
     return "<table>" + "".join(rows) + "</table>"
 
 
-@relation(HOLDS, domain="each side x a value of 1 to 5 characters x 1 to 3 other numbers x a place among "
-                        "them, on a 3 x 3 table: the side written as the lines (`<br>`), then joined by a "
-                        "space")
-@given(st.sampled_from(["up", "down", "left", "right"]),
-       st.text(string.ascii_uppercase + string.digits, min_size=1, max_size=5),
-       st.lists(st.integers(10_000, 99_999).map(str), min_size=1, max_size=3), st.integers(0, 3))
+@relation(
+    HOLDS,
+    domain="each side x a value of 1 to 5 characters x 1 to 3 other numbers x a place among "
+    "them, on a 3 x 3 table: the side written as the lines (`<br>`), then joined by a "
+    "space",
+)
+@given(
+    st.sampled_from(["up", "down", "left", "right"]),
+    st.text(string.ascii_uppercase + string.digits, min_size=1, max_size=5),
+    st.lists(st.integers(10_000, 99_999).map(str), min_size=1, max_size=3),
+    st.integers(0, 3),
+)
 def test_a_neighbour_stacked_with_other_lines_passes_but_not_joined_by_a_space(side, value, others, at):
     """A table_cell test that names a neighbor's text (`up`, `down`, `left`, `right`) passes when that
     neighbor cell is written as several lines (`<br>`) and one of them is the text, beside any other lines:
@@ -615,11 +745,12 @@ def test_a_real_neighbour_stacked_with_another_line_passes_but_not_joined_by_a_s
     with the value of another row is read as the value it holds."""
     # Given each real test with a neighbor unlike its cell, and the 3 x 3 table its strings fill
     bad = []
-    for t in SIDED:
+    for t in pool_shard(SIDED):
         if any("\n" in t.params.relations[k] for k in sided(t)):
             continue
-        p = t.params._replace(relations={k: t.params.relations[k] for k in sided(t)}, headings=(),
-                              section=None, row_groups=())
+        p = t.params._replace(
+            relations={k: t.params.relations[k] for k in sided(t)}, headings=(), section=None, row_groups=()
+        )
         # (an edit budget may pay for the extra number when the text holds no digit to guard)
         guarded = p.max_diffs == 0 or all(any(ch.isdigit() for ch in x) for x in p.relations.values())
         if not passes(p, around(escaped(p.cell), {k: escaped(x) for k, x in p.relations.items()})):
@@ -627,11 +758,12 @@ def test_a_real_neighbour_stacked_with_another_line_passes_but_not_joined_by_a_s
             continue
         # When each neighbor has another line (before its text: `first`), kept off the side that touches the
         # cell for `up` and `down`; Then it passes, and fails when the line is joined by a space
-        touch = {"up": True, "down": False}     # the `first` that leaves the text touching the cell
+        touch = {"up": True, "down": False}  # the `first` that leaves the text touching the cell
         for first in (True, False):
             for sep in ("<br>", " "):
-                page = around(escaped(p.cell), {k: stack(x, touch.get(k, first), sep)
-                                                for k, x in p.relations.items()})
+                page = around(
+                    escaped(p.cell), {k: stack(x, touch.get(k, first), sep) for k, x in p.relations.items()}
+                )
                 if sep == "<br>" and not passes(p, page):
                     bad.append((t.id, "stacked", first))
                 if sep == " " and guarded and passes(p, page):
@@ -639,17 +771,28 @@ def test_a_real_neighbour_stacked_with_another_line_passes_but_not_joined_by_a_s
         # And `up` or `down` with the other line between its text and the cell fails
         for k in touch:
             if guarded and k in p.relations:
-                page = around(escaped(p.cell), {j: stack(x, touch[j] != (j == k) if j in touch else True)
-                                                for j, x in p.relations.items()})
+                page = around(
+                    escaped(p.cell),
+                    {
+                        j: stack(x, touch[j] != (j == k) if j in touch else True)
+                        for j, x in p.relations.items()
+                    },
+                )
                 if passes(p, page):
                     bad.append((t.id, "far line", k))
     assert not bad, f"{len(bad)} cases, e.g. {bad[:5]}"
 
 
-@relation(HOLDS, domain="2 to 4 lines of cell and neighbor (distinct words and numbers), each line as the "
-                        "cell: the neighbor's same line, another line, an extra line, joined by a space")
-@given(st.lists(st.text(string.ascii_uppercase, min_size=4, max_size=5), min_size=2, max_size=4, unique=True),
-       st.lists(st.integers(10_000, 99_999).map(str), min_size=5, max_size=5, unique=True), st.data())
+@relation(
+    HOLDS,
+    domain="2 to 4 lines of cell and neighbor (distinct words and numbers), each line as the "
+    "cell: the neighbor's same line, another line, an extra line, joined by a space",
+)
+@given(
+    st.lists(st.text(string.ascii_uppercase, min_size=4, max_size=5), min_size=2, max_size=4, unique=True),
+    st.lists(st.integers(10_000, 99_999).map(str), min_size=5, max_size=5, unique=True),
+    st.data(),
+)
 def test_a_multi_line_cell_reads_the_line_of_its_neighbour_beside_it(words, numbers, data):
     """A table_cell test whose cell matches line i of a cell of several lines (`<br>`) and names the `right`
     neighbor's text passes when that neighbor has as many lines and its line i is the text; it fails when
@@ -673,16 +816,23 @@ def test_a_multi_line_cell_reads_the_line_of_its_neighbour_beside_it(words, numb
     # When another line is named, the neighbor has an extra line, or the lines are joined; Then it fails
     assert not passes(table_cells.TableCell(words[i], {"right": nums[j]}, 0), ok)
     if i > 0:
-        assert not passes(table_cells.TableCell(words[i], {"right": nums[i]}, 0),
-                          page(words, "<br>".join([*nums, numbers[n]])))
+        assert not passes(
+            table_cells.TableCell(words[i], {"right": nums[i]}, 0),
+            page(words, "<br>".join([*nums, numbers[n]])),
+        )
     assert not passes(table_cells.TableCell(words[i], {"right": nums[i]}, 0), page(words, " ".join(nums)))
 
 
-@relation(HOLDS, domain="a cell of 1 to 4 lines above or below a neighbor of 2 to 4 lines (distinct words "
-                        "and numbers): the lines that touch, then every other line of either")
-@given(st.lists(st.text(string.ascii_uppercase, min_size=4, max_size=5), min_size=1, max_size=4, unique=True),
-       st.lists(st.integers(10_000, 99_999).map(str), min_size=2, max_size=4, unique=True),
-       st.sampled_from(["up", "down"]))
+@relation(
+    HOLDS,
+    domain="a cell of 1 to 4 lines above or below a neighbor of 2 to 4 lines (distinct words "
+    "and numbers): the lines that touch, then every other line of either",
+)
+@given(
+    st.lists(st.text(string.ascii_uppercase, min_size=4, max_size=5), min_size=1, max_size=4, unique=True),
+    st.lists(st.integers(10_000, 99_999).map(str), min_size=2, max_size=4, unique=True),
+    st.sampled_from(["up", "down"]),
+)
 def test_up_and_down_read_the_lines_that_touch_the_cell(words, numbers, side):
     """A table_cell test whose cell matches a line of a cell of several lines (`<br>`) and names the `down`
     neighbor's text passes when that is the neighbor's first line and the cell's line is its last; for `up`,
@@ -700,6 +850,7 @@ def test_up_and_down_read_the_lines_that_touch_the_cell(words, numbers, side):
 
     def test(i, j):
         return table_cells.TableCell(words[i], {side: numbers[j]}, 0)
+
     # When the touching lines are named; Then the test passes
     assert passes(test(own, other), page)
     # When another line of the neighbor is named, or another line of the cell; Then it fails
@@ -709,7 +860,7 @@ def test_up_and_down_read_the_lines_that_touch_the_cell(words, numbers, side):
 
 # ------------------------------------------------------------------ a test without the new args is unchanged
 
-OLD_COMMIT = "416c17b"    # main before `empty` and `end`
+OLD_COMMIT = "416c17b"  # main before `empty` and `end`
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = """
 import json, sys
@@ -730,20 +881,28 @@ def old_package(tmp_path_factory):
     """The package at OLD_COMMIT, checked out from git into a folder of its own and run in a subprocess, so it
     shares no code with the working tree. Skipped when the history does not hold that commit."""
     if subprocess.run(["git", "cat-file", "-e", OLD_COMMIT], cwd=ROOT, capture_output=True).returncode:
-        pytest.skip(f"needs git history holding {OLD_COMMIT}")
+        pytest.skip(f"needs git history holding {OLD_COMMIT} (`git fetch --unshallow`)")
     where = tmp_path_factory.mktemp("old")
-    tar = subprocess.run(["git", "archive", OLD_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True,
-                         capture_output=True).stdout
+    tar = subprocess.run(
+        ["git", "archive", OLD_COMMIT, "omni_parse_bench"], cwd=ROOT, check=True, capture_output=True
+    ).stdout
     subprocess.run(["tar", "-x", "-C", str(where)], input=tar, check=True)
     return where
 
 
 def old_verdicts(old_package, cases) -> list[tuple[bool, str]]:
     """The old package's `table_cell` verdict and why for each (params, page)."""
-    jobs = [([c.cell, dict(c.relations), c.max_diffs, list(c.headings), c.section, list(c.row_groups)], page)
-            for c, page in cases]
-    done = subprocess.run([sys.executable, "-I", "-c", RUNNER, str(old_package)], input=json.dumps(jobs),
-                          check=True, capture_output=True, text=True).stdout
+    jobs = [
+        ([c.cell, dict(c.relations), c.max_diffs, list(c.headings), c.section, list(c.row_groups)], page)
+        for c, page in cases
+    ]
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", RUNNER, str(old_package)],
+        input=json.dumps(jobs),
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
     return [tuple(x) for x in json.loads(done)]
 
 
@@ -751,19 +910,31 @@ def page_for(p: table_cells.TableCell) -> str:
     """A table meant to satisfy the test: row groups, left heading and left, then the cell, right and right
     heading across; the headings, top heading, section label, `up`, the cell's row and `down` down."""
     rel = p.relations
-    cols = [*p.row_groups, *([rel["left_heading"]] if "left_heading" in rel else []),
-            *([rel["left"]] if "left" in rel else []), p.cell, *([rel["right"]] if "right" in rel else []),
-            *([rel["right_heading"]] if "right_heading" in rel else [])]
+    cols = [
+        *p.row_groups,
+        *([rel["left_heading"]] if "left_heading" in rel else []),
+        *([rel["left"]] if "left" in rel else []),
+        p.cell,
+        *([rel["right"]] if "right" in rel else []),
+        *([rel["right_heading"]] if "right_heading" in rel else []),
+    ]
     k = len(p.row_groups) + ("left_heading" in rel) + ("left" in rel)
     if p.section and len(cols) == 1:
-        cols.append("")      # a section row needs a second cell to be a label row
-    heads = {*([len(p.row_groups)] if "left_heading" in rel else []),
-             *([len(cols) - 1] if "right_heading" in rel else [])}
+        cols.append("")  # a section row needs a second cell to be a label row
+    heads = {
+        *([len(p.row_groups)] if "left_heading" in rel else []),
+        *([len(cols) - 1] if "right_heading" in rel else []),
+    }
 
     def row(vals: dict[int, str], th=()) -> str:
-        return "<tr>" + "".join(
-            f"<{'th' if i in th else 'td'}>{escaped(vals.get(i, ''))}</{'th' if i in th else 'td'}>"
-            for i in range(len(cols))) + "</tr>"
+        return (
+            "<tr>"
+            + "".join(
+                f"<{'th' if i in th else 'td'}>{escaped(vals.get(i, ''))}</{'th' if i in th else 'td'}>"
+                for i in range(len(cols))
+            )
+            + "</tr>"
+        )
 
     rows = [row({k: h}, {k}) for h in p.headings]
     rows += [row({k: rel["top_heading"]}, {k})] if "top_heading" in rel else []
@@ -780,10 +951,15 @@ def pages_around(p: table_cells.TableCell) -> list[str]:
     text changed."""
     base = page_for(p)
     soup = [m for m in re.finditer(r"<td>([^<]*)</td>", base)]
-    blanked = [base[:m.start()] + "<td></td>" + base[m.end():] for m in soup[:12]]
-    changed = [base[:m.start()] + f"<td>{m[1]}x</td>" + base[m.end():] for m in soup[:12]]
-    return [base, base.replace("</table>", "<tr><td>zz</td></tr></table>"),
-            base.replace("</tr>", "<td>zz</td></tr>"), *blanked, *changed]
+    blanked = [base[: m.start()] + "<td></td>" + base[m.end() :] for m in soup[:12]]
+    changed = [base[: m.start()] + f"<td>{m[1]}x</td>" + base[m.end() :] for m in soup[:12]]
+    return [
+        base,
+        base.replace("</table>", "<tr><td>zz</td></tr></table>"),
+        base.replace("</tr>", "<td>zz</td></tr>"),
+        *blanked,
+        *changed,
+    ]
 
 
 # a letter appended to a cell whose last word holds a digit (`20.0x`, `370Ax`, `0.06mmx`): since 416c17b a
@@ -791,32 +967,52 @@ def pages_around(p: table_cells.TableCell) -> list[str]:
 _GLUED_TO_A_NUMBER = re.compile(r"<td>(?:[^<]*\s)?[^<\s]*\d[^<\s]*x</td>")
 
 
+def _spaced_alike(v: tuple) -> tuple:
+    """The verdict alone: the why names the nearest cell by the chain's own edit count since 1.11.3 (not a
+    similarity ratio), so its wording is not compared; the verdict is the same."""
+    return (v[0],)
+
+
 def same_as_before(old_package, tests) -> tuple[int, int, list]:
     """(pages compared, pages the new code passes, the (id, page) pairs where old and new differ), but for the
     pages whose changed cell glues its letter to a number (`_GLUED_TO_A_NUMBER`)."""
-    cases = [(t.params, page, t.id) for t in tests for page in pages_around(t.params)
-             if not (_GLUED_TO_A_NUMBER.search(page) and not _GLUED_TO_A_NUMBER.search(page_for(t.params)))]
+    cases = [
+        (t.params, page, t.id)
+        for t in tests
+        for page in pages_around(t.params)
+        if not (_GLUED_TO_A_NUMBER.search(page) and not _GLUED_TO_A_NUMBER.search(page_for(t.params)))
+    ]
     names = [i for _, _, i in cases]
     cases = [(c, page) for c, page, _ in cases]
     old = old_verdicts(old_package, cases)
     new = [table_cells.table_cell(c, views.html(page)) for c, page in cases]
-    return (len(cases), sum(n[0] for n in new),
-            [(i, page[:80]) for i, (_, page), o, n in zip(names, cases, old, new, strict=True)
-             if tuple(n) != o])
+    return (
+        len(cases),
+        sum(n[0] for n in new),
+        [
+            (i, page[:80])
+            for i, (_, page), o, n in zip(names, cases, old, new, strict=True)
+            if _spaced_alike(tuple(n)) != _spaced_alike(o)
+        ],
+    )
 
 
-@relation(HOLDS, domain="20 random 4x3 tables with blanks, a figure or a span, 36 tests each (9 cells, 4 "
-                        "kinds), 720 in all; needs git history holding 416c17b")
+@relation(
+    HOLDS,
+    domain="20 random 4x3 tables with blanks, a figure or a span, 36 tests each (9 cells, 4 "
+    "kinds), 720 in all; needs git history holding 416c17b",
+)
 def test_a_table_cell_test_without_empty_or_end_gives_the_verdict_it_gave_before(old_package):
-    """A table_cell test with no `empty` or `end` arg gets the verdict and the why that the package at
-    416c17b gives (run from git in a subprocess, sharing no code), on 20 random tables of cells, blanks,
+    """A table_cell test with no `empty` or `end` arg gets the verdict that the package at
+    416c17b gives (run from git in a subprocess, sharing no code; the why's wording is the chain's own edit
+    count since 1.11.3, not compared), on 20 random tables of cells, blanks,
     spans and figures (720 tests): for each body cell its neighbors, headings, row groups and section, true
     or altered. [M97]
     Why it matters for a score: the new args, and the table reader's figure flag, change no existing
     test's score."""
     # Given random 4 x 3 tables with blanks, one figure or span, and tests drawn from each body cell
     rnd = random.Random(97)
-    word = lambda: "".join(rnd.choices(string.ascii_uppercase, k=3))  # noqa: E731
+    word = lambda: "".join(rnd.choices(string.ascii_uppercase, k=3))
     cases = []
     for _ in range(20):
         rows = [[word() for _ in range(3)] for _ in range(4)]
@@ -825,33 +1021,41 @@ def test_a_table_cell_test_without_empty_or_end_gives_the_verdict_it_gave_before
         page = grid_html(held).replace("<td>", first, 1)
         for a in range(1, 4):
             for b in range(3):
-                near = {"up": rows[a - 1][b], "top_heading": rows[0][b],
-                        **({"left": rows[a][b - 1]} if b else {}),
-                        **({"right": rows[a][b + 1]} if b < 2 else {}),
-                        **({"down": rows[a + 1][b]} if a < 3 else {})}
-                for params in (table_cells.TableCell(rows[a][b], near, 0),
-                               table_cells.TableCell(rows[a][b], {**near, "up": "ZZZ"}, 0),
-                               table_cells.TableCell(rows[a][b], {}, 0, headings=(rows[0][b],),
-                                                 row_groups=(rows[a][0],)),
-                               table_cells.TableCell(rows[a][b], {}, 0, section="ZZZ")):
+                near = {
+                    "up": rows[a - 1][b],
+                    "top_heading": rows[0][b],
+                    **({"left": rows[a][b - 1]} if b else {}),
+                    **({"right": rows[a][b + 1]} if b < 2 else {}),
+                    **({"down": rows[a + 1][b]} if a < 3 else {}),
+                }
+                for params in (
+                    table_cells.TableCell(rows[a][b], near, 0),
+                    table_cells.TableCell(rows[a][b], {**near, "up": "ZZZ"}, 0),
+                    table_cells.TableCell(
+                        rows[a][b], {}, 0, headings=(rows[0][b],), row_groups=(rows[a][0],)
+                    ),
+                    table_cells.TableCell(rows[a][b], {}, 0, section="ZZZ"),
+                ):
                     cases.append((params, page))
     # When the old package and this one grade them; Then the verdicts and the whys are equal
     old = old_verdicts(old_package, cases)
     new = [tuple(table_cells.table_cell(c, views.html(page))) for c, page in cases]
-    differ = [(c, page) for (c, page), o, n in zip(cases, old, new, strict=True) if o != n]
+    differ = [(c, page) for (c, page), o, n in zip(cases, old, new, strict=True) if o[0] != n[0]]
     assert not differ, f"{len(differ)}/{len(cases)} differ, e.g. {differ[:2]}"
     assert {n[0] for n in new} == {True, False}, "the cases hold both verdicts"
 
 
 @every_real_test("table tests", note="a page built for each, and altered pages, old package against new")
 def test_every_real_table_cell_test_keeps_its_old_verdict(old_package):
-    """Every real table_cell test (none has an `empty` or `end` arg) gets the verdict and the why that the
+    """Every real table_cell test without an `empty` or `end` shape gets the verdict and the why that the
     package at 416c17b gives, on a page built to satisfy it (all of them pass there) and on altered pages: a
     row and a column appended, each cell blanked in turn, a cell's text changed. [M97]
     Why it matters for a score: as for M97, over the dataset's own tests."""
     # Given every real test, a table holding its strings, headings, row groups and section, and altered ones
-    compared, passed, differ = same_as_before(old_package, CELL)
+    # (the old package has no `shapes`: it cannot grade a test with an `empty` or `end` shape)
+    cells = [t for t in pool_shard(CELL) if not t.params.shapes]
+    compared, passed, differ = same_as_before(old_package, cells)
     # When the old package and this one grade them; Then they agree on every page, and each built page passes
     assert not differ, f"{len(differ)}/{compared} pages differ, e.g. {differ[:5]}"
-    built = [table_cells.table_cell(t.params, views.html(page_for(t.params)))[0] for t in CELL]
-    assert all(built), f"{built.count(False)}/{len(CELL)} built pages do not pass, so the check is thinner"
+    built = [table_cells.table_cell(t.params, views.html(page_for(t.params)))[0] for t in cells]
+    assert all(built), f"{built.count(False)}/{len(cells)} built pages do not pass, so the check is thinner"

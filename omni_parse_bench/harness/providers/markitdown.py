@@ -3,7 +3,6 @@
 License: the package is MIT; its PDF dependencies are pdfminer.six (MIT) and pdfplumber (MIT). It has no model
 weights at its defaults. Pinned: markitdown 0.1.9 (`pip install 'omni-parse-bench[markitdown]'`).
 """
-from __future__ import annotations
 
 import dataclasses
 import json
@@ -69,20 +68,24 @@ def requests(wants: frozenset[str], config: MarkItDown) -> list[contract.Request
     return [contract.Request(wants & SUPPORTS, {"derived": derived})]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: MarkItDown | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: MarkItDown | None = None
+) -> contract.Call:
     """Convert the page; the answer is its Markdown, the package version and whether exiftool was there."""
     deadline = budget.Budget(timeout)
     ver = version(deadline)
-    script = ("import json,shutil,sys; from markitdown import MarkItDown; "
-              "result=MarkItDown().convert(sys.argv[1]); "
-              "print(json.dumps({'markdown': result.markdown, "
-              "'exiftool': shutil.which('exiftool') is not None}))")
+    script = (
+        "import json,shutil,sys; from markitdown import MarkItDown; "
+        "result=MarkItDown().convert(sys.argv[1]); "
+        "print(json.dumps({'markdown': result.markdown, "
+        "'exiftool': shutil.which('exiftool') is not None}))"
+    )
     out = run_python(script, [str(page)], deadline, "conversion")
     if out.returncode:
         if "ModuleNotFoundError" in out.stderr or "ImportError" in out.stderr:
             raise FileNotFoundError(
-                "markitdown isn't installed or importable: pip install 'omni-parse-bench[markitdown]'")
+                "markitdown isn't installed or importable: pip install 'omni-parse-bench[markitdown]'"
+            )
         raise errors.SystemFailed(f"markitdown failed on the page: {out.stderr.strip()}", status=None)
     result = json.loads(out.stdout)
     answer = {"markdown": result["markdown"], "version": ver, "exiftool": result["exiftool"]}
@@ -111,19 +114,27 @@ def version(deadline: budget.Budget) -> str:
             out = run_python(script, [], deadline, "version lookup")
             if out.returncode:
                 raise FileNotFoundError(
-                    "markitdown isn't installed or importable: pip install 'omni-parse-bench[markitdown]'")
+                    "markitdown isn't installed or importable: pip install 'omni-parse-bench[markitdown]'"
+                )
             _VERSION.append(f"markitdown {out.stdout.strip()}")
         return _VERSION[0]
     finally:
         _VERSION_LOCK.release()
 
 
-def run_python(script: str, args: list[str], deadline: budget.Budget,
-               stage: str) -> subprocess.CompletedProcess:
+def run_python(
+    script: str, args: list[str], deadline: budget.Budget, stage: str
+) -> subprocess.CompletedProcess:
     """Run a Python child within the page deadline; kill its entire process group on timeout."""
     command = [sys.executable, "-c", script, *args]
-    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            errors="replace", start_new_session=True)
+    proc = subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    )
     try:
         stdout, stderr = proc.communicate(timeout=deadline.remaining())
     except subprocess.TimeoutExpired as exc:

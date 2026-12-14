@@ -1,4 +1,5 @@
 """Offline checks for the paid runner's selection and confirmation boundaries."""
+
 import importlib.util
 import json
 import sys
@@ -18,8 +19,10 @@ def test_staged_reproducer_preserves_successes_and_keeps_all_retry_outcomes(tmp_
     monkeypatch.setattr(module.llm, "__file__", str(tmp_path / "installed/llm.py"))
     monkeypatch.setattr(module.llm, "as_blocks", lambda text: None)
     monkeypatch.setattr(module.harness, "system", lambda model, options: model)
-    original = [{"id": "successful", "status": "ok", "score": 1},
-                {"id": "failed", "status": "failed", "score": 0}]
+    original = [
+        {"id": "successful", "status": "ok", "score": 1},
+        {"id": "failed", "status": "failed", "score": 0},
+    ]
     if mode == "no-failures":
         original = original[:1]
     retry_line = {"id": "failed", "status": "failed", "score": 0, "retry": True}

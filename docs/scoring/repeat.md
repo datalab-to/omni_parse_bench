@@ -15,11 +15,11 @@ This test asks whether a line appears exactly N times on the page, no fewer and 
 **Asks:** this line, or this number, appears exactly N times on the page, no fewer and no more; N may be 0, so the test also asks that something is absent. It is the test for loops, duplicated headers,
 dropped repeats and a figure merged or invented in a table.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.repeat -->35<!-- /count --> with a text arg, none with a number arg.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.repeat -->10,339<!-- /count --> with a text arg, none with a number arg.
 
 ## How it reads
 
-The test folds the gold and the page text, drops the gold's spaces and allows any spacing between its characters.
+The test is a chain claim (the same reader and folds as `present`, [reader.md](reader.md)). It folds the gold and the page text, drops the gold's spaces and allows any spacing between its characters, so a space the gold has between letters is charged to no one.
 It counts matches that are whole words: no letter or digit may be glued to either end, except one of a script
 written without spaces between words (Han, kana, Hangul, Thai, Lao, Khmer, Myanmar, Tibetan), where no space ends a word, so `一年里的第` counts in `一年里的第一季` (case
 rep-cjk-neighbor) while `Тест` does not count in `Тестов` (case rep-cyrillic-glued). Latin, Cyrillic, Greek,
@@ -29,12 +29,14 @@ again with each hyphen a line broke after (on the page or in the gold) read kept
 copies there pass too, so a hyphenated compound broken at a line end counts (case rep-compound; detail in
 [internals.md](../contributors/internals.md#the-hyphen-rule)).
 
+The words of a text-mode group (`\\text`, `\\textbf`, `\\mbox` and the like) in a math span that also holds math are prose wherever they stand (law `text_groups_are_prose`, [present-text.md](present-text.md)): each copy of the claim inside one is counted once: where the page's own reading already counts a place in that span (`\\underline{\\text{Marcus Thompson}}`), the span adds only the copies its text groups hold beyond those. `an Armijo rule` and `$a \\xleftarrow{\\text{Armijo conditions}} b$` hold two copies of `Armijo`.
+
 A repeat test with a **number** arg (`{"number": "1,240"}`) counts the copies the way `present` finds one
 ([present-number.md](present-number.md)): digit for digit, separators as the gold writes them, sign and percent
 as in that page, and it takes the same gold (a number that reads as two numbers, `12,5`, is refused when the
 test loads). It differs from `present` in what it reads: **line by line** (a block, a table cell and a `<br>`
 each end a line, so a space-grouped number is never counted across two cells), **without image descriptions**
-(`present` reads them), and without the digits a footnote mark (`<sup>2</sup>`, `[2]`) or the numbers a browser
+(`present` does not read them either), and without the digits a footnote mark (`<sup>2</sup>`, `[2]`) or the numbers a browser
 draws for an ordered list would add (but a footnote mark between the groups of a number written with spaces is
 kept, so `12 500` is no copy in `12<sup>2</sup> 500`, which `present` reads as two numbers too: case
 repn-footnote-between-groups). Only prose has such marks: a bracketed number list in a `<pre>` or `<code>` is a value of the code, so `torch.Size([1, 832, 3, 3])` holds one copy of `832` (case repn-code-brackets), while the same list in a paragraph is a citation and holds none. A gold of plain or space-grouped digits is a copy after or before another
@@ -57,6 +59,14 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 <!-- cases:repeat-rules -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| B | a copy in a heading counts: the test cannot tell a printed repeat from a loop | `Total` ×2 | `<h1>Total</h1><p>Total</p>` | pass | `rep-heading-copy` |
+| I | a struck copy is a copy on the page as written: plain and struck count two | `Ann Lee` ×2 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | pass | `rep-struck-copy-printed` |
+| I | and none on the page without it: plain and struck count one | `Ann Lee` ×1 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | pass | `rep-struck-copy-out` |
+| P | neither reading gives three | `Ann Lee` ×3 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | fail | `rep-struck-copy-three` |
+| I | a raised `∗` is a footnote mark in the marks reading of a repeat, and adds no copy: two copies, two expected | `Wells score` ×2 | `<p>Adjusted<sup>∗</sup> HR Wells score and the Wells score again.</p>` | pass | `rep-mark-glyph-copies` (M644) |
+| P | and not three | `Wells score` ×3 | `<p>Adjusted<sup>∗</sup> HR Wells score and the Wells score again.</p>` | fail | `rep-mark-glyph-not-three` (M644) |
+| I | the same for a number repeated after the mark | `0.067` ×2 | `<p>p<sup>∗</sup> 0.067</p><p>and 0.067</p><p>end</p>` | pass | `rep-mark-glyph-number` (M644) |
+| I | a page whose marks-out reading differs in glyphs from the page (math `$\beta$` in a subscript, `[83]` marks) places no window where its letters are not the page's: one copy | `0.067` ×1 | `<p>-SP ($p=0.042$) and SOA<sub>$\beta$PIN</sub>-SP ($p=0.048$). This indicated the involvement of DNA damage as well as angiogenesis [83], as demonstrated by the secondary genotoxicity [21]. Taken together, these findings indicate that exposure to SP, SOA<sub>$\beta$PIN</sub></p><table><tr><td>0.067</td></tr></table><p>The pathways are shown, as is the media exposed to SOA</p>` | pass | `rep-mark-alt-places-on-text` (M645) |
 | I | two copies, two expected | `Total` ×2 | `<p>Total</p><p>Total</p>` | pass | `rep-pass` |
 | I | letter case | `Total` ×1 | `TOTAL` | pass | `rep-case` |
 | P | a space inside a word costs an edit (law: space_charged_words) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
@@ -90,6 +100,8 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 <!-- cases:repeat-number-rules -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| B | the 12 of a time is a 12 | `12` ×1 | `<p>at 12:30</p>` | pass | `repn-time` |
+| B | the 10 of a range is a 10 | `10` ×1 | `<p>10-12</p>` | pass | `repn-range` |
 | I | two copies, two expected | `1,240` ×2 | `<p>1,240</p><p>1,240</p>` | pass | `repn-pass` |
 | I | a copy in a table cell | `1,240` ×1 | `<table><tr><td>1,240</td></tr></table>` | pass | `repn-cell` |
 | I | a no-break space for the gold's space | `12 500` ×1 | `12&nbsp;500` | pass | `repn-space` |
@@ -129,13 +141,13 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 
 ## Blind spots
 
-- **Any copy counts**, in a heading, a cell or a running header. The test cannot tell a printed repeat from a loop.
+- **Any copy counts**, in a heading, a cell or a running header (case rep-heading-copy). The test cannot tell a printed repeat from a loop.
 - **Blocks join.** A heading followed by a paragraph that starts with the next word is a copy of the two-word line
   (case rep-blocks-glue).
 - **An underscore, hyphen or full stop is an edge**, so `Total_x` holds a `Total` (case rep-underscore), and a
   sign before a number makes another Quantity, so `-4.8` holds no `4.8` (case rep-sign).
 - **Image descriptions never count**, in either direction (cases rep-alt-ignored, rep-alt-only).
-- **Digits that are not a number count**: a time (`12:30` holds a 12), a range (`10-12`), an ordinal (`2nd`), a
+- **Digits that are not a number count**: a time (`12:30` holds a 12, case repn-time), a range (`10-12`, case repn-range), a
   unit, the digits of LaTeX source (`$10^{3}$` holds no 10, `$x_2$` holds a 2) and a version (`1.2.3` holds no
   `1.2`, but a 3). Choose a number the page does not repeat by chance.
 - **A number counts anywhere on the page**, as `present` finds it: a page number or a year is a copy
@@ -151,7 +163,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:repeat-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-spacing`, `rep-sign`, `rep-missing`, `rep-extra`, `rep-longer-word` (+26 more) |
+| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-struck-copy-three`, `rep-mark-glyph-not-three`, `rep-spacing`, `rep-sign`, `rep-missing` (+28 more) |
 <!-- /why -->
 
 ## See also

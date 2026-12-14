@@ -1,5 +1,4 @@
 """The PyMuPDF4LLM adapter: its requests, its html, its layout boxes as blocks, and a failing call."""
-from __future__ import annotations
 
 import json
 import os
@@ -7,17 +6,47 @@ import time
 
 import pytest
 
-from omni_parse_bench.reading import views  # noqa: E402
-from omni_parse_bench.harness import errors  # noqa: E402
-from omni_parse_bench.harness.providers import pymupdf4llm as p4  # noqa: E402
+from omni_parse_bench.reading import views
+from omni_parse_bench.harness import errors
+from omni_parse_bench.harness.providers import pymupdf4llm as p4
 
-JSON_PAGE = {"pages": [{"width": 200.0, "height": 400.0, "words": ["x"], "boxes": [
-    {"boxclass": "section-header", "x0": 20, "y0": 40, "x1": 100, "y1": 60,
-     "textlines": [{"spans": [{"text": " Big", "font": "A"}, {"text": " title"}]}]},
-    {"boxclass": "table", "x0": 0, "y0": 100, "x1": 200, "y1": 200, "textlines": None,
-     "table": {"extract": [["a", ""], ["b", "c"]], "markdown": "|a||"}},
-    {"boxclass": "picture", "x0": 0, "y0": 300, "x1": 200, "y1": 400, "textlines": None, "table": None},
-]}]}
+JSON_PAGE = {
+    "pages": [
+        {
+            "width": 200.0,
+            "height": 400.0,
+            "words": ["x"],
+            "boxes": [
+                {
+                    "boxclass": "section-header",
+                    "x0": 20,
+                    "y0": 40,
+                    "x1": 100,
+                    "y1": 60,
+                    "textlines": [{"spans": [{"text": " Big", "font": "A"}, {"text": " title"}]}],
+                },
+                {
+                    "boxclass": "table",
+                    "x0": 0,
+                    "y0": 100,
+                    "x1": 200,
+                    "y1": 200,
+                    "textlines": None,
+                    "table": {"extract": [["a", ""], ["b", "c"]], "markdown": "|a||"},
+                },
+                {
+                    "boxclass": "picture",
+                    "x0": 0,
+                    "y0": 300,
+                    "x1": 200,
+                    "y1": 400,
+                    "textlines": None,
+                    "table": None,
+                },
+            ],
+        }
+    ]
+}
 
 
 def fake_package(tmp_path, monkeypatch, source):
@@ -35,8 +64,10 @@ def test_every_label_is_a_real_label():
 
 def test_html_and_blocks_are_two_calls_and_html_is_derived():
     rs = p4.PyMuPDF4LLM().requests(frozenset({"html", "blocks"}))
-    assert [(sorted(r.outputs), r.sent["function"]) for r in rs] == [(["html"], "to_markdown"),
-                                                                    (["blocks"], "to_json")]
+    assert [(sorted(r.outputs), r.sent["function"]) for r in rs] == [
+        (["html"], "to_markdown"),
+        (["blocks"], "to_json"),
+    ]
     assert "derived" in rs[0].sent and "derived" not in rs[1].sent
     assert [r.sent["use_ocr"] for r in rs] == [False, False]  # the text-layer row
     assert len(p4.PyMuPDF4LLM().requests(frozenset({"html"}))) == 1
@@ -85,8 +116,11 @@ def {fn}(path, use_ocr):
 
 
 def test_a_class_the_table_lacks_fails_the_blocks_only():
-    page = {"width": 10, "height": 10, "boxes": [{"boxclass": "mystery", "x0": 0, "y0": 0,
-                                                     "x1": 1, "y1": 1, "textlines": []}]}
+    page = {
+        "width": 10,
+        "height": 10,
+        "boxes": [{"boxclass": "mystery", "x0": 0, "y0": 0, "x1": 1, "y1": 1, "textlines": []}],
+    }
     [r] = p4.PyMuPDF4LLM().requests(frozenset({"blocks"}))
     outs, errs = p4.parse({"json": json.dumps({"pages": [page]})}, r)
     assert outs == {} and "mystery" in errs["blocks"]

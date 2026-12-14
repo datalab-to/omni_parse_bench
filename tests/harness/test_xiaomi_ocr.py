@@ -1,5 +1,4 @@
 """Vendor request, OTSL table conversion and raw completion retention, without model weights."""
-from __future__ import annotations
 
 import base64
 import hashlib
@@ -28,20 +27,23 @@ def test_vendor_request_and_table_conversion(server, monkeypatch, tmp_path):
     from PIL import Image
 
     # An origin spanning two rows and two columns, plus an empty cell.
-    text = ("# Title\n\n" + r"\(x^2\)" + "\n\n"
-            "<fcel>A<lcel><fcel>B<nl><ucel><xcel><ecel><nl>")
+    text = "# Title\n\n" + r"\(x^2\)" + "\n\n<fcel>A<lcel><fcel>B<nl><ucel><xcel><ecel><nl>"
     completion = {"choices": [{"message": {"content": text}, "finish_reason": "stop"}]}
     bodies = []
 
     class Reply:
-        def raise_for_status(self): pass
-        def json(self): return completion
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return completion
 
     def post(url, json, timeout):
         bodies.append(json)
         return Reply()
 
     monkeypatch.setattr(server.httpx, "post", post)
+
     # Exercise the adapter's image encoding, server's exact settings check, vendor postprocess,
     # and the benchmark HTML reader together. The stand-in replaces only the inference request.
     def parse(config, page, timeout, body):
@@ -67,8 +69,12 @@ def test_vendor_request_and_table_conversion(server, monkeypatch, tmp_path):
     assert body["messages"][0]["content"][0]["text"] == server.PROMPT
     assert body["chat_template_kwargs"] == {"enable_thinking": False}
     assert {key: body[key] for key in server.SETTINGS} == {
-        "temperature": 0.0, "top_p": 0.8, "presence_penalty": 0.0,
-        "repetition_penalty": 1.0, "max_tokens": 16384}
+        "temperature": 0.0,
+        "top_p": 0.8,
+        "presence_penalty": 0.0,
+        "repetition_penalty": 1.0,
+        "max_tokens": 16384,
+    }
     assert hashlib.sha256(server.PROMPT.encode()).hexdigest()[:12] == request.sent["prompt_sha"]
     assert config.requests(frozenset({"blocks"})) == []
 
@@ -77,14 +83,16 @@ def test_empty_response_is_a_blank_page_and_raw_truncation_is_retained(server, m
     completion = {"choices": [{"message": {"content": "  "}, "finish_reason": "stop"}]}
 
     class Reply:
-        def raise_for_status(self): pass
-        def json(self): return completion
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return completion
 
     monkeypatch.setattr(server.httpx, "post", lambda *args, **kwargs: Reply())
     settings = http.settings(xiaomi_ocr.XiaomiOcr())
     assert server.parse(b"png", settings)["text"] == ""
-    completion["choices"][0] = {"message": {"content": "intro " + "abcd" * 3000},
-                                "finish_reason": "length"}
+    completion["choices"][0] = {"message": {"content": "intro " + "abcd" * 3000}, "finish_reason": "length"}
     raw = server.parse(b"png", settings)
     assert raw["text"] == "intro abcd" and raw["finish_reason"] == "length"
     assert len(raw["completion"]["choices"][0]["message"]["content"]) > 8000

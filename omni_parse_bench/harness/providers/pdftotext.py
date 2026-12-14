@@ -3,7 +3,6 @@
 License: poppler, and so `pdftotext`, is GPL-2.0-or-later. It has no model weights. OPB runs the binary as a
 subprocess and links nothing from it.
 """
-from __future__ import annotations
 
 import dataclasses
 import html as _html
@@ -62,20 +61,27 @@ def requests(wants: frozenset[str], config: Pdftotext) -> list[contract.Request]
     return [contract.Request(wants & SUPPORTS, {})]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: Pdftotext | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: Pdftotext | None = None
+) -> contract.Call:
     """The page's text layer; the answer is its text and the binary's version."""
     if page.suffix.lower() != ".pdf":
-        return contract.Call({"text": "", "version": None, "note": "an image has no text layer"},
-                             cost=contract.Cost(usd=0.0))
+        return contract.Call(
+            {"text": "", "version": None, "note": "an image has no text layer"}, cost=contract.Cost(usd=0.0)
+        )
     if not shutil.which("pdftotext"):
         raise FileNotFoundError("pdftotext isn't installed: brew install poppler")
     deadline = budget.Budget(timeout)
     ver = version(deadline)
     deadline.check("pdftotext was still to run")
     try:
-        out = subprocess.run(["pdftotext", str(page), "-"], capture_output=True, errors="replace", text=True,
-                             timeout=deadline.remaining())
+        out = subprocess.run(
+            ["pdftotext", str(page), "-"],
+            capture_output=True,
+            errors="replace",
+            text=True,
+            timeout=deadline.remaining(),
+        )
     except subprocess.TimeoutExpired as exc:
         raise errors.SystemTimeout(f"pdftotext ran past the call's {deadline.total:g} s") from exc
     if out.returncode != 0:
@@ -98,8 +104,13 @@ def version(deadline: budget.Budget) -> str:
     if not _VERSION:
         deadline.check("pdftotext's version was still to be read")
         try:
-            out = subprocess.run(["pdftotext", "-v"], capture_output=True, text=True, errors="replace",
-                                 timeout=deadline.remaining())
+            out = subprocess.run(
+                ["pdftotext", "-v"],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=deadline.remaining(),
+            )
         except subprocess.TimeoutExpired as exc:
             raise errors.SystemTimeout(f"pdftotext -v ran past the call's {deadline.total:g} s") from exc
         _VERSION.append((out.stderr or out.stdout).split("\n")[0].strip())

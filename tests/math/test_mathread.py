@@ -16,8 +16,11 @@ exact), so `exponents` changed.
 A fourth: a span
 padded inside its dollars whose body is plain text that is a formula (`$ n=15 $`, `$p < 0.05 $`) is math, as
 it renders (one corpus string, `$p < 0.05 $`), so `reading`, `exponents` and `segments` changed.
+A fifth: Step 7c routes `mathread._read` through the one KaTeX reader (`math/katexread.py`, deleting
+`pylatexenc`), changing 102/11,070 corpus readings (matrices, `\\tag`, `\\over`, `\\coloneqq`, `\\|`,
+`\\colon`, `\\R`/`\\Z`, `\\widehat`, plain vs mathematical-alphanumeric glyphs), so `reading`, `exponents`
+and `project` changed with 0 flips in `observed.txt`.
 """
-from __future__ import annotations
 
 import itertools
 import json
@@ -26,7 +29,7 @@ import hashlib
 
 from omni_parse_bench.math import mathread
 from omni_parse_bench.reading import reader
-from omni_parse_bench.reading.reader import builder
+from omni_parse_bench.reading.reader import tags
 from support.paths import ROOT
 
 
@@ -37,7 +40,7 @@ MARKUPS = [
     frozenset({"sup"}),
     frozenset({"b"}),
     frozenset({"b", "sup"}),
-    frozenset({builder._SOFT}),
+    frozenset({tags.SOFT_TAG}),
 ]
 
 
@@ -113,11 +116,12 @@ def test_segments_scripts_across_are_frozen():
                 continue
             esc = frozenset(i for i, c in enumerate(s) if c == "$")
             for segs in splits(s):
-                yield mathread.scripts(segs)
+                yield mathread.scripts(segs)[0]
                 for across, escaped in itertools.product(
-                    (False, True), (frozenset(), esc, frozenset(list(esc)[:1])),
+                    (False, True),
+                    (frozenset(), esc, frozenset(list(esc)[:1])),
                 ):
-                    yield mathread.segments(segs, across, escaped)
+                    yield mathread.segments(segs, across, escaped)[:2]
 
     assert digest(out()) == GOLDEN["digest"]["segments"]
 

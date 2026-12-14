@@ -19,26 +19,36 @@ def stream(html):
 
 def test_sup_then_sub_is_two_tokens():
     assert stream("<p>z<sup>n</sup><sub>m</sub> k</p>") == [
-        ("z", ()), ("n", ("sup",)), ("m", ("sub",)), ("k", ()),
+        ("z", ()),
+        ("n", ("sup",)),
+        ("m", ("sub",)),
+        ("k", ()),
     ]
 
 
 def test_sub_then_sup_is_two_tokens():
     assert stream("<p>z<sub>n</sub><sup>m</sup> k</p>") == [
-        ("z", ()), ("n", ("sub",)), ("m", ("sup",)), ("k", ()),
+        ("z", ()),
+        ("n", ("sub",)),
+        ("m", ("sup",)),
+        ("k", ()),
     ]
 
 
 def test_idx_23_like_line():
     got = stream("<p>x<sup>2</sup> y<sub>1</sub> z<sup>n</sup><sub>m</sub> 10<sup>-3</sup> m<sup>2</sup></p>")
-    assert [("n", ("sup",)), ("m", ("sub",))] == [t for t in got if t[0] in ("n", "m")]
+    # Option A2: `m` after `10<sup>-3</sup>` is a separate Word token (`('m', ())`), not absorbed into Qty
+    assert [("n", ("sup",)), ("m", ("sub",)), ("m", ())] == [t for t in got if t[0] in ("n", "m")]
     assert "nm" not in [t[0] for t in got]
 
 
-@pytest.mark.parametrize("html, want", [
-    ("<p>z<sub>a</sub><sub>b</sub> k</p>", [("z", ()), ("ab", ("sub",)), ("k", ())]),
-    ("<p>z<sup>a</sup><sup>b</sup> k</p>", [("z", ()), ("ab", ("sup",)), ("k", ())]),
-])
+@pytest.mark.parametrize(
+    "html, want",
+    [
+        ("<p>z<sub>a</sub><sub>b</sub> k</p>", [("z", ()), ("ab", ("sub",)), ("k", ())]),
+        ("<p>z<sup>a</sup><sup>b</sup> k</p>", [("z", ()), ("ab", ("sup",)), ("k", ())]),
+    ],
+)
 def test_same_form_runs_stay_one_word(html, want):
     assert stream(html) == want
 
@@ -51,7 +61,8 @@ def verdicts(gold, out):
         p = {"Text": chain.TEXT, "Words": chain.WORDS}[point]
         return next(
             (
-                k for k in range(4)
+                k
+                for k in range(4)
                 if chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), p, k)
             ),
             None,

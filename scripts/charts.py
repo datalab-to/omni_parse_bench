@@ -7,8 +7,6 @@ POINTS holds each plotted system: its headline (the README's results table), its
 and its price per 1,000 pages. Update it with the table, then run this again.
 """
 
-from __future__ import annotations
-
 import math
 from pathlib import Path
 
@@ -41,7 +39,7 @@ Y0, Y1 = 80, 100
 BLUE, INK, MUTED, FAINT, GRID, BG = "#001dbe", "#3a3d44", "#595e66", "#9a9fa7", "#e9ebf0", "#f9fafd"
 
 STYLE = """<style>@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap');
-/* Datalab design system -- tokens from svelte/src/styles/datalab-system.css, converted from
+/* Datalab design system tokens, converted from
    oklch to hex so the figures render identically outside a browser. The system is light-only;
    this guard stops a viewer's auto dark mode inverting them on its own. */
 :root{color-scheme:only light}
@@ -152,7 +150,9 @@ def chart(title: str, caption: str, xlabel: str, xs: list[tuple[float, str]], x,
 
 
 def main() -> None:
-    lat = lambda s: LEFT + s / 35 * (RIGHT - LEFT)
+    def lat(s):
+        return LEFT + s / 35 * (RIGHT - LEFT)
+
     (ASSETS / "latency.svg").write_text(
         chart(
             "Headline against latency",
@@ -163,7 +163,10 @@ def main() -> None:
             lambda p: p[2],
         )
     )
-    cost = lambda c: LEFT + math.log10(c) / 2 * (RIGHT - LEFT)
+
+    def cost(c):
+        return LEFT + math.log10(c) / 2 * (RIGHT - LEFT)
+
     (ASSETS / "cost.svg").write_text(
         chart(
             "Headline against cost",

@@ -46,7 +46,9 @@ def test_a_blank_separated_raised_run_is_an_inserted_mark_too(sup, point):
 
 @pytest.mark.parametrize("sup", ["D.J.u", "Dr Ju", "wrong text"])
 @pytest.mark.parametrize("point", ["Cased", "Words"])
-def test_a_raised_run_of_more_than_three_characters_is_page_text(sup, point):
-    """It reverses the earlier law that any raised run is free (`D.J.u`, `Dr Ju`)."""
-    assert not at("apples on the ninth of", f"<p>apples on the <sup>{sup}</sup> ninth of</p>", point)
-    assert not at("Smith et al", f"<p>Smith<sup>{sup}</sup> et al</p>", point)
+def test_a_raised_run_of_more_than_three_characters_is_read_as_text_and_as_a_mark(sup, point):
+    """A raised run of any length has two readings, as a mark (removed) and as page text, and a positive claim
+    passes on either: the gold without the run passes, and the gold with it passes (M572)."""
+    assert at("apples on the ninth of", f"<p>apples on the <sup>{sup}</sup> ninth of</p>", point)
+    assert at("Smith et al", f"<p>Smith<sup>{sup}</sup> et al</p>", point)
+    assert at(f"Smith{sup} et al", f"<p>Smith<sup>{sup}</sup> et al</p>", point)

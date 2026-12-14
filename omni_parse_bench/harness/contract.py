@@ -1,7 +1,6 @@
 """What one call to a system is and returns: `Request`, `Call` and `Cost`, with `upload_name` and
 `json_object`. It imports nothing from this package, so every adapter can share it.
 """
-from __future__ import annotations
 
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -38,7 +37,7 @@ class Cost(adapter.Cost):
     __slots__ = ()
 
     @classmethod
-    def in_credits(cls, value: Any, source: str, usd_per_credit: float | None = None) -> Cost:
+    def in_credits(cls, value: Any, source: str, usd_per_credit: float | None = None) -> "Cost":
         """A cost the system stated in its own credits, or an empty `Cost` if `value` is not a number. With
         `usd_per_credit`, `usd` is the credits at that rate; without it, `usd` stays None."""
         if not isinstance(value, (int, float)) or isinstance(value, bool):
@@ -47,7 +46,7 @@ class Cost(adapter.Cost):
         return cls(usd=usd, credits=float(value), source=source)
 
     @classmethod
-    def at_rate(cls, pages: Any, usd_per_page: float, source: str) -> Cost:
+    def at_rate(cls, pages: Any, usd_per_page: float, source: str) -> "Cost":
         """A cost of `pages` at a list price per page, or an empty `Cost` if `pages` is not a number."""
         if not isinstance(pages, (int, float)) or isinstance(pages, bool):
             return cls()
@@ -60,4 +59,3 @@ class Call(NamedTuple):
     raw: Any
     cost: adapter.Cost = Cost()
     job_id: str | None = None
-

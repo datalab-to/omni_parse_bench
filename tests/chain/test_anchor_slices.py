@@ -3,7 +3,6 @@ never changes a window: the windows, their costs, their cell bounds and their or
 over the whole group. The property forces slicing on small pages (no size or share threshold) and compares
 the two searches window for window; the work test checks that slicing is on for a long page and cuts its
 work."""
-from __future__ import annotations
 
 import contextlib
 import random
@@ -18,15 +17,16 @@ from omni_parse_bench.chain.core import Cell, Window
 
 @contextlib.contextmanager
 def _slicing(on: bool, *, forced: bool = True):
-    """ANCHOR_SLICES on or off; `forced` drops the size and share thresholds, so a small page is sliced."""
-    saved = search.ANCHOR_SLICES, search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE
-    search.ANCHOR_SLICES = on
-    if forced:
+    """Run with anchor slicing on or bypassed (whole-group reference); `forced` drops the size/share caps."""
+    saved = search._anchor_slices, search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE
+    if not on:
+        search._anchor_slices = lambda *a, **kw: None
+    elif forced:
         search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = 0, 1.0
     try:
         yield
     finally:
-        search.ANCHOR_SLICES, search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = saved
+        search._anchor_slices, search._SLICE_MIN_CELLS, search._SLICE_MAX_SHARE = saved
 
 
 def _both(gold_text: str, html: str, k: int, point: str = chain.WORDS):
@@ -45,10 +45,34 @@ LETTERS = "abcdefghijklmnopqrstuvwxyzéüçßαβγабв"
 WORDS = st.text(alphabet=LETTERS, min_size=1, max_size=9).map(
     lambda w: w.upper() if len(w) % 3 == 0 else (w.capitalize() if len(w) % 3 == 1 else w)
 )
-SEPARATORS = st.sampled_from([
-    " ", " ", " ", " ", "", "-", "­", "\n", "<br>", "</p><p>", "<sup>1</sup> ", "¹ ", " [2] ",
-    ", ", ". ", " 12 ", " 3.5 kg ", " (", ") ", "<b>", "</b>", " $x^2$ ", "</td><td>", "‐\n",
-])
+SEPARATORS = st.sampled_from(
+    [
+        " ",
+        " ",
+        " ",
+        " ",
+        "",
+        "-",
+        "­",
+        "\n",
+        "<br>",
+        "</p><p>",
+        "<sup>1</sup> ",
+        "¹ ",
+        " [2] ",
+        ", ",
+        ". ",
+        " 12 ",
+        " 3.5 kg ",
+        " (",
+        ") ",
+        "<b>",
+        "</b>",
+        " $x^2$ ",
+        "</td><td>",
+        "‐\n",
+    ]
+)
 
 
 def _page(words: list[str], seps: list[str]) -> str:
@@ -63,15 +87,15 @@ def _edit(text: str, rng: random.Random, n: int) -> str:
         i = rng.randrange(len(text))
         op = rng.randrange(5)
         if op == 0:
-            text = text[:i] + text[i + 1:]
+            text = text[:i] + text[i + 1 :]
         elif op == 1:
             text = text[:i] + rng.choice("aeiou x") + text[i:]
         elif op == 2:
-            text = text[:i] + rng.choice("aeiouq") + text[i + 1:]
+            text = text[:i] + rng.choice("aeiouq") + text[i + 1 :]
         elif op == 3 and i + 1 < len(text):
-            text = text[:i] + text[i + 1] + text[i] + text[i + 2:]
+            text = text[:i] + text[i + 1] + text[i] + text[i + 2 :]
         else:
-            text = text[:i] + text[i].swapcase() + text[i + 1:]
+            text = text[:i] + text[i].swapcase() + text[i + 1 :]
     return text
 
 
@@ -97,7 +121,9 @@ def test_sliced_search_gives_the_windows_of_the_whole_search(words, data, k, edi
 
 @settings(max_examples=150, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(
-    words=st.lists(WORDS, min_size=4, max_size=40), data=st.data(), k=st.integers(min_value=0, max_value=3),
+    words=st.lists(WORDS, min_size=4, max_size=40),
+    data=st.data(),
+    k=st.integers(min_value=0, max_value=3),
 )
 def test_a_gold_from_elsewhere_finds_what_the_whole_search_finds(words, data, k):
     # a claim the page need not hold at all: the slices may be empty
@@ -161,7 +187,7 @@ def test_a_long_page_is_searched_in_slices_with_less_work():
 
 def test_too_few_anchors_search_the_whole_group():
     cell = Cell("a", "c", 0, True, True, False, 0)
-    gold = [cell._replace(sym=ch, tok=i) for i, ch in enumerate("ab")]   # one anchor
+    gold = [cell._replace(sym=ch, tok=i) for i, ch in enumerate("ab")]  # one anchor
     out = [cell._replace(sym=ch, tok=i) for i, ch in enumerate("ab" * 10)]
     assert search._anchor_slices(gold, out, 0) is not None
     assert search._anchor_slices(gold, out, 1) is None

@@ -1,7 +1,6 @@
 """Infinity-Parser2 (infly/Infinity-Parser2-Pro, -Flash), served from providers/serve/infinity-parser2/ on a
 GPU host.
 """
-from __future__ import annotations
 
 import dataclasses
 import json
@@ -18,15 +17,26 @@ from . import llm
 SUPPORTS = frozenset({"html", "blocks"})
 # The doc2json prompt's categories onto views.LABELS.
 LABELS = {
-    "text": "text", "title": "heading", "header": "page_furniture", "footer": "page_furniture",
-    "figure": "figure", "table": "table", "formula": "equation", "figure_caption": "caption",
-    "table_caption": "caption", "formula_caption": "caption", "figure_footnote": "footnote",
-    "table_footnote": "footnote", "page_footnote": "footnote",
+    "text": "text",
+    "title": "heading",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "figure": "figure",
+    "table": "table",
+    "formula": "equation",
+    "figure_caption": "caption",
+    "table_caption": "caption",
+    "formula_caption": "caption",
+    "figure_footnote": "footnote",
+    "table_footnote": "footnote",
+    "page_footnote": "footnote",
     # Note: not in the prompt's list, but the models emit them. `label` held form field labels ("8.
     # Interest Rate"), `table_text` held table captions, and a signature is a figure, as for Reducto.
-    "form": "form", "label": "form", "table_text": "caption", "signature": "figure",
+    "form": "form",
+    "label": "form",
+    "table_text": "caption",
+    "signature": "figure",
 }
-
 
 
 @dataclasses.dataclass(frozen=True)
@@ -58,7 +68,11 @@ class Infinity(Served):
       5. Mapping to opb outputs  html is that markdown through `markdown.to_html`; blocks are the
                               elements `{bbox, category, text}`, each label from LABELS, boxes on a 0-1000
                               grid, none when the reply is not a JSON list of elements. The prompt asks for
-                              a figure's text to be empty.
+                              a figure's text to be empty. A reply that is a JSON list of elements is always
+                              read as one: when the SDK hands such a reply back as the page's markdown (a
+                              page of empty figures), the markdown is the elements' text, so a blank page
+                              is blank. A reply that is no list (cut mid-string, an unescaped quote) is
+                              the SDK's reading, as it is.
 
     Differences from the vendor:
 
@@ -77,9 +91,12 @@ class Infinity(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "infly/Infinity-Parser2-Pro",
-                                 "revision": "b27d470100514329fc6439aada8f16ccea5f9e2a"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "infly/Infinity-Parser2-Pro",
+            "revision": "b27d470100514329fc6439aada8f16ccea5f9e2a",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     top_p: float = 1.0
     max_tokens: int = 32768
@@ -104,10 +121,15 @@ class Infinity(Served):
 
 def requests(wants: frozenset[str], config: Infinity) -> list[contract.Request]:
     """One call answers every output."""
-    if not wants: return []
-    sent = {"prompt": "doc2json", "sdk": "infinity_parser2==0.4.0",
-            "settings": http.settings(config), "keep_header_footer": True,
-            "page": "the file, loaded by the SDK"}
+    if not wants:
+        return []
+    sent = {
+        "prompt": "doc2json",
+        "sdk": "infinity_parser2==0.4.0",
+        "settings": http.settings(config),
+        "keep_header_footer": True,
+        "page": "the file, loaded by the SDK",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
@@ -131,14 +153,25 @@ def _items(text: str) -> list[dict] | None:
     return [x for x in items if isinstance(x, dict)]
 
 
+def _markdown(raw: dict) -> str:
+    """The page's markdown: the SDK's, or, when a reply that is a JSON list of elements came back as its own
+    text (the SDK's `convert_json_to_markdown` hands the reply back when it makes nothing of it, as for
+    a list of empty figures), the elements' own text, in order, one block each: nothing for a list of empty
+    figures. A reply that is no list of elements stays as the SDK read it."""
+    markdown_ = raw["markdown"]
+    if (items := _items(markdown_)) is None:
+        return markdown_
+    return "\n\n".join(t for x in items if (t := str(x.get("text") or "").strip()))
+
+
 def parse(raw: dict, request: contract.Request, config: Infinity | None = None) -> tuple[dict, dict]:
     """The SDK's reading, headers and footers kept; the elements as blocks."""
-    llm.content(raw["completion"])     # the reply finished, or was cut at its token limit
+    llm.content(raw["completion"])  # the reply finished, or was cut at its token limit
     if "json" not in raw:
         return llm.blank(request)
     outputs, errs = {}, {}
     if "html" in request.outputs:
-        outputs["html"] = markdown.to_html(raw["markdown"])
+        outputs["html"] = markdown.to_html(_markdown(raw))
     if "blocks" in request.outputs:
         items = _items(raw["json"])
         if items is None:
@@ -147,9 +180,15 @@ def parse(raw: dict, request: contract.Request, config: Infinity | None = None) 
             try:
                 with adapter.reading("the reply's elements"):
                     outputs["blocks"] = [
-                        layout.block(layout.label(LABELS, str(x.get("category"))), x["bbox"], (1000, 1000),
-                                     " ".join(views.text(str(x.get("text") or "")).split()))
-                        for x in items if isinstance(x.get("bbox"), list) and len(x["bbox"]) == 4]
+                        layout.block(
+                            layout.label(LABELS, str(x.get("category"))),
+                            x["bbox"],
+                            (1000, 1000),
+                            " ".join(views.text(str(x.get("text") or "")).split()),
+                        )
+                        for x in items
+                        if isinstance(x.get("bbox"), list) and len(x["bbox"]) == 4
+                    ]
             except errors.SystemFailed as exc:
                 errs["blocks"] = errors.unread(exc)
     return outputs, errs

@@ -2,6 +2,7 @@
 
 `parse` says what the server answers and how it runs.
 """
+
 import argparse
 import asyncio
 import base64
@@ -34,22 +35,28 @@ KEY = os.environ.get("OPB_ENDPOINT_KEY")
 # Note: the vendor's renderer (pdfium, PyMuPDF) isn't thread-safe, and its own tools load one page at a
 # time; requests arrive on many threads, so pages load one at a time here too.
 LOAD = threading.Lock()
-COMMIT = subprocess.run(["git", "-C", "/opt/dsocr2", "rev-parse", "HEAD"], capture_output=True,
-                        text=True).stdout.strip() or None
+COMMIT = (
+    subprocess.run(
+        ["git", "-C", "/opt/dsocr2", "rev-parse", "HEAD"], capture_output=True, text=True
+    ).stdout.strip()
+    or None
+)
 # run_dpsk_ocr2_eval_batch.py: LLM(...) arguments and SamplingParams, verbatim, but for the values the
 # request sets (the adapter's options, the script's by default)
-ENGINE = AsyncLLMEngine.from_engine_args(AsyncEngineArgs(
-    model=MODEL_PATH,
-    hf_overrides={"architectures": ["DeepseekOCR2ForCausalLM"]},
-    block_size=256,
-    enforce_eager=False,
-    trust_remote_code=True,
-    max_model_len=8192,
-    swap_space=0,
-    max_num_seqs=MAX_CONCURRENCY,
-    tensor_parallel_size=1,
-    gpu_memory_utilization=0.7,
-))
+ENGINE = AsyncLLMEngine.from_engine_args(
+    AsyncEngineArgs(
+        model=MODEL_PATH,
+        hf_overrides={"architectures": ["DeepseekOCR2ForCausalLM"]},
+        block_size=256,
+        enforce_eager=False,
+        trust_remote_code=True,
+        max_model_len=8192,
+        swap_space=0,
+        max_num_seqs=MAX_CONCURRENCY,
+        tensor_parallel_size=1,
+        gpu_memory_utilization=0.7,
+    )
+)
 SAMPLING = ("temperature", "top_p", "max_tokens")
 # Note: every request sets these, from the adapter's options (the vendor's values by default).
 SETTINGS = SAMPLING + ("dpi", "ngram_size", "window_size")
@@ -62,14 +69,16 @@ SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVI
 def sampling(s: dict) -> SamplingParams:
     return SamplingParams(
         **{k: s[k] for k in SAMPLING},
-        logits_processors=[NoRepeatNGramLogitsProcessor(ngram_size=s["ngram_size"],
-                                                        window_size=s["window_size"],
-                                                        whitelist_token_ids={128821, 128822})],
+        logits_processors=[
+            NoRepeatNGramLogitsProcessor(
+                ngram_size=s["ngram_size"], window_size=s["window_size"], whitelist_token_ids={128821, 128822}
+            )
+        ],
         skip_special_tokens=False,
     )
 
 
-POOL = ThreadPoolExecutor(NUM_WORKERS)   # the vendor pre-processes images on NUM_WORKERS threads
+POOL = ThreadPoolExecutor(NUM_WORKERS)  # the vendor pre-processes images on NUM_WORKERS threads
 
 
 def load(data: bytes, suffix: str, dpi: int) -> Image.Image:
@@ -98,8 +107,9 @@ def page(data: bytes, suffix: str, dpi: int) -> Image.Image:
 
 def features(data: bytes, suffix: str, dpi: int):
     image = page(data, suffix, dpi).convert("RGB")
-    return DeepseekOCR2Processor().tokenize_with_images(images=[image], bos=True, eos=True,
-                                                        cropping=CROP_MODE)
+    return DeepseekOCR2Processor().tokenize_with_images(
+        images=[image], bos=True, eos=True, cropping=CROP_MODE
+    )
 
 
 def settings(body: dict) -> dict:
@@ -129,17 +139,25 @@ async def parse(request: web.Request) -> web.Response:
         return web.json_response({"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"}, status=401)
     body = await request.json()
     s = settings(body)
-    feats = await asyncio.get_running_loop().run_in_executor(POOL, features, base64.b64decode(body["page"]),
-                                                             body["suffix"], s["dpi"])
+    feats = await asyncio.get_running_loop().run_in_executor(
+        POOL, features, base64.b64decode(body["page"]), body["suffix"], s["dpi"]
+    )
     final = None
-    async for out in ENGINE.generate({"prompt": PROMPT, "multi_modal_data": {"image": feats}},
-                                     sampling(s),
-                                     f"req-{uuid.uuid4().hex}"):
+    async for out in ENGINE.generate(
+        {"prompt": PROMPT, "multi_modal_data": {"image": feats}}, sampling(s), f"req-{uuid.uuid4().hex}"
+    ):
         final = out
     o = final.outputs[0]
-    return web.json_response({"served": SERVED,
-                              "raw": o.text, "tokens": len(o.token_ids), "finish_reason": o.finish_reason,
-                              "prompt": PROMPT, "vendor": {"DeepSeek-OCR-2": COMMIT}})
+    return web.json_response(
+        {
+            "served": SERVED,
+            "raw": o.text,
+            "tokens": len(o.token_ids),
+            "finish_reason": o.finish_reason,
+            "prompt": PROMPT,
+            "vendor": {"DeepSeek-OCR-2": COMMIT},
+        }
+    )
 
 
 async def served(request: web.Request) -> web.Response:

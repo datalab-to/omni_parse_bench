@@ -1,7 +1,6 @@
 """The parse task: `Parse`, and `Input`, what a system is sent: a document. It imports nothing of the
 harness.
 """
-from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
@@ -34,5 +33,6 @@ class Parse(task.Task[data.Page, Input]):
     def input(self, row: data.Page) -> Input:
         """The page file and the outputs its tests read. Raises `FileNotFoundError` when the file is
         missing."""
-        if not row.doc_path.is_file(): raise FileNotFoundError(f"no page file at {row.doc_path}")
+        if not row.doc_path.is_file():
+            raise FileNotFoundError(f"no page file at {row.doc_path}")
         return Input(row.doc_path, frozenset(row.outputs))

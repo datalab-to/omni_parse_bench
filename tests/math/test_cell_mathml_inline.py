@@ -8,6 +8,8 @@ from omni_parse_bench.reading import views
 
 
 from omni_parse_bench.scorers.unit_tests import table_cells
+
+
 def found(cell, td):
     page = f"<table><tr><td>H</td><td>L</td></tr><tr><td>{td}</td><td>9</td></tr></table>"
     return table_cells.table_cell(table_cells.TableCell(cell, {}, 0), views.html(page))[0]

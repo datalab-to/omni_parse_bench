@@ -1,5 +1,4 @@
 """Xiaomi-OCR-0 whole-page parsing, served from providers/serve/xiaomi_ocr/."""
-from __future__ import annotations
 
 import base64
 import dataclasses
@@ -48,13 +47,19 @@ class XiaomiOcr(Served):
     """
 
     base_url: str = "http://127.0.0.1:8001"
-    served: dict[str, Any] = dataclasses.field(default_factory=lambda: {
-        "weights": "xiaomi-research/Xiaomi-OCR-0", "revision": "bbd8cf8d21f256b3644b44cb860f3a7cecb93c30"},
-        metadata={"help": "checkpoint and revision served, checked against the server before a run"})
+    served: dict[str, Any] = dataclasses.field(
+        default_factory=lambda: {
+            "weights": "xiaomi-research/Xiaomi-OCR-0",
+            "revision": "bbd8cf8d21f256b3644b44cb860f3a7cecb93c30",
+        },
+        metadata={"help": "checkpoint and revision served, checked against the server before a run"},
+    )
     temperature: float = 0.0
     top_p: float = 0.8
-    presence_penalty: float = dataclasses.field(default=0.0, metadata={
-        "help": "penalty for tokens already present in the response; vendor default is zero"})
+    presence_penalty: float = dataclasses.field(
+        default=0.0,
+        metadata={"help": "penalty for tokens already present in the response; vendor default is zero"},
+    )
     repetition_penalty: float = 1.0
     max_tokens: int = 16384
     long_edge: int = dataclasses.field(default=llm.LONG_EDGE, metadata={"local": True})
@@ -75,15 +80,29 @@ class XiaomiOcr(Served):
 
 
 def requests(wants: frozenset[str], config: XiaomiOcr) -> list[contract.Request]:
-    if "html" not in wants: return []
-    return [contract.Request(SUPPORTS, {"weights": WEIGHTS, "prompt_sha": PROMPT_SHA,
-                                      "settings": http.settings(config), "page": "llm png"})]
+    if "html" not in wants:
+        return []
+    return [
+        contract.Request(
+            SUPPORTS,
+            {
+                "weights": WEIGHTS,
+                "prompt_sha": PROMPT_SHA,
+                "settings": http.settings(config),
+                "page": "llm png",
+            },
+        )
+    ]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: XiaomiOcr) -> contract.Call:
-    body = {"page": base64.b64encode(llm.image(page, config.long_edge)).decode("ascii"), "suffix": ".png",
-            "settings": http.settings(config)}
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: XiaomiOcr
+) -> contract.Call:
+    body = {
+        "page": base64.b64encode(llm.image(page, config.long_edge)).decode("ascii"),
+        "suffix": ".png",
+        "settings": http.settings(config),
+    }
     return contract.Call(http.parse(config, page, timeout, body=body))
 
 

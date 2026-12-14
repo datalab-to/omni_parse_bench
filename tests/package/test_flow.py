@@ -5,9 +5,9 @@ Each page has one html test, that the page's html holds "alpha", and one blocks 
 text holds it; a page made `blocks_only` has the blocks test alone. The stub system answers html only, with
 "alpha" in it.
 """
-from __future__ import annotations
 
 import dataclasses
+import importlib
 import json
 import socket
 import subprocess
@@ -22,12 +22,13 @@ pytest.importorskip("openai")
 pa = pytest.importorskip("pyarrow")
 pq = pytest.importorskip("pyarrow.parquet")
 
-from omni_bench_core import config  # noqa: E402
-
-from omni_parse_bench import benchmark, cli, harness  # noqa: E402
-from omni_parse_bench import data as opb_data  # noqa: E402
-from omni_parse_bench.harness import contract  # noqa: E402
-from omni_parse_bench.harness import errors as harness_errors  # noqa: E402
+config = importlib.import_module("omni_bench_core.config")
+benchmark = importlib.import_module("omni_parse_bench.benchmark")
+cli = importlib.import_module("omni_parse_bench.cli")
+harness = importlib.import_module("omni_parse_bench.harness")
+opb_data = importlib.import_module("omni_parse_bench.data")
+contract = importlib.import_module("omni_parse_bench.harness.contract")
+harness_errors = importlib.import_module("omni_parse_bench.harness.errors")
 
 
 def configured(system: str, data: str, *sets: str) -> list[str]:
@@ -35,8 +36,14 @@ def configured(system: str, data: str, *sets: str) -> list[str]:
     `sets` (`path=value`) given as `--set`."""
     import yaml
 
-    c = config.template(harness.system, system, dataset=data, manifest="manifest.parquet",
-                        scorers={"unit_tests": {}}, timeout=900)
+    c = config.template(
+        harness.system,
+        system,
+        dataset=data,
+        manifest="manifest.parquet",
+        scorers={"unit_tests": {}},
+        timeout=900,
+    )
     path = Path(data).parent / f"{system}.yaml"
     path.write_text(yaml.safe_dump(c, sort_keys=False))
     return ["run", "--config", str(path), *[x for kv in sets for x in ("--set", kv)]]
@@ -48,10 +55,11 @@ def raised(argv: list[str], kind: type[BaseException] = ValueError) -> str:
         cli.main(argv)
     return "\n".join([str(got.value), *getattr(got.value, "__notes__", [])])
 
+
 CALLS: list[str] = []
-WANTS: list[frozenset[str]] = []   # what each `requests` was given
-BROKEN: set[str] = set()           # pages whose answer `parse` crashes on: a bug in `parse`
-WRONG: set[str] = set()            # pages `parse` reads wrongly, without raising
+WANTS: list[frozenset[str]] = []  # what each `requests` was given
+BROKEN: set[str] = set()  # pages whose answer `parse` crashes on: a bug in `parse`
+WRONG: set[str] = set()  # pages `parse` reads wrongly, without raising
 
 
 def failed(**n: int) -> dict[str, int]:
@@ -75,8 +83,10 @@ class Alpha(harness.Parser):
         return contract.Call({"html": "<p>alpha beta</p>", "page": page.stem}, cost=contract.Cost(usd=0.01))
 
     def parse(self, raw, request):
-        if raw.get("page") in BROKEN: raise KeyError("html")
-        if raw.get("page") in WRONG: return {"html": "<p>wrong</p>"}, {}
+        if raw.get("page") in BROKEN:
+            raise KeyError("html")
+        if raw.get("page") in WRONG:
+            return {"html": "<p>wrong</p>"}, {}
         return {"html": raw["html"]}, {}
 
 
@@ -89,16 +99,40 @@ def dataset(root, n: int = 3, blocks_only: int = 0) -> str:
     for i in range(n + blocks_only):
         pid = f"a-p{i}"
         (root / "pages" / f"{pid}.pdf").write_bytes(b"%PDF")
-        html = [{"id": f"h{i}", "test_type": "present", "output_type": "html", "derivation": "authored",
-                 "tags": [], "args": {"content": {"text": "alpha", "max_diffs": 0}}, "settings": {}}]
-        tests = [*(html if i < n else []),
-                 {"id": f"b{i}", "test_type": "layout_kind", "output_type": "blocks",
-                  "derivation": "authored", "tags": [],
-                  "args": {"content": {"text": "alpha", "max_diffs": 0, "place": [[0.1, 0.1, 0.4, 0.2]]}},
-                  "settings": {"kind": "text"}}]
+        html = [
+            {
+                "id": f"h{i}",
+                "test_type": "present",
+                "output_type": "html",
+                "derivation": "authored",
+                "tags": [],
+                "args": {"content": {"text": "alpha", "max_diffs": 0}},
+                "settings": {},
+            }
+        ]
+        tests = [
+            *(html if i < n else []),
+            {
+                "id": f"b{i}",
+                "test_type": "layout_kind",
+                "output_type": "blocks",
+                "derivation": "authored",
+                "tags": [],
+                "args": {"content": {"text": "alpha", "max_diffs": 0, "place": [[0.1, 0.1, 0.4, 0.2]]}},
+                "settings": {"kind": "text"},
+            },
+        ]
         (root / "gold" / f"{pid}.json").write_text(json.dumps({"tests": tests}))
-        rows.append({"page_id": pid, "document": f"d{i}", "suite": "s", "doc_path": f"pages/{pid}.pdf",
-                     "gt_path": f"gold/{pid}.json", "outputs": ["blocks", "html"] if i < n else ["blocks"]})
+        rows.append(
+            {
+                "page_id": pid,
+                "document": f"d{i}",
+                "suite": "s",
+                "doc_path": f"pages/{pid}.pdf",
+                "gt_path": f"gold/{pid}.json",
+                "outputs": ["blocks", "html"] if i < n else ["blocks"],
+            }
+        )
     pq.write_table(pa.Table.from_pylist(rows), root / "manifest.parquet")
     return str(root)
 
@@ -144,8 +178,9 @@ def test_details_lines_are_test_lines_that_summarize_reads(tmp_path):
     name = (g := b.run(Alpha(), tmp_path / "runs"))["run"]
     folder = tmp_path / "runs" / name / b.scorers[0].folder_name / "details"
     lines = [json.loads(x) for f in sorted(folder.iterdir()) for x in f.read_text().splitlines()]
-    assert {(x["page_id"], x["suite"], x["document"]) for x in lines} == {(f"a-p{i}", "s", f"d{i}")
-                                                                          for i in range(3)}
+    assert {(x["page_id"], x["suite"], x["document"]) for x in lines} == {
+        (f"a-p{i}", "s", f"d{i}") for i in range(3)
+    }
     [s] = g["scorers"].values()
     got = unit_tests.summarize(lines)
     assert (got["score"], got["families"]) == (s["headline"], s["families"])
@@ -165,7 +200,8 @@ def test_an_unfinished_run_is_refused_unless_graded_partial(tmp_path, capsys):
     data = dataset(tmp_path / "data")
     name = benchmark.default(data).run(Alpha(), tmp_path / "runs")["run"]
     run = tmp_path / "runs" / name
-    for d in ("records", "predictions"): (run / d / "a-p2.json").unlink()
+    for d in ("records", "predictions"):
+        (run / d / "a-p2.json").unlink()
     err = raised(["grade", str(run)])
     assert "isn't finished" in err and "a-p2" in err and "--partial" in err, err
     assert cli.main(["grade", str(run), "--partial"]) == 0
@@ -237,7 +273,7 @@ def test_a_missing_key_is_refused_before_any_call_and_any_folder(tmp_path, capsy
     assert "export OPB_TEST_KEY=..." in err and CALLS == [], err
 
 
-ORG_M = {"weights": "org/m", "revision": "main"}   # what the stand-in model servers serve
+ORG_M = {"weights": "org/m", "revision": "main"}  # what the stand-in model servers serve
 
 
 @dataclasses.dataclass(frozen=True)
@@ -260,14 +296,18 @@ def test_a_server_that_isnt_running_stops_the_run_before_any_folder(tmp_path, ca
         s.bind(("127.0.0.1", 0))
         url = f"http://127.0.0.1:{s.getsockname()[1]}"
     monkeypatch.setitem(harness.ADAPTERS, "served", Served)
-    argv = [*configured("served", dataset(tmp_path / "data"), f"system.served.base_url={url}"), "--out",
-            str(tmp_path / "runs"), "-y"]
-    err = raised(argv, Exception)     # the connection error itself (httpx.ConnectError), with notes
+    argv = [
+        *configured("served", dataset(tmp_path / "data"), f"system.served.base_url={url}"),
+        "--out",
+        str(tmp_path / "runs"),
+        "-y",
+    ]
+    err = raised(argv, Exception)  # the connection error itself (httpx.ConnectError), with notes
     assert f"no server at {url}" in err and "providers/serve/chandra-ocr" in err, err
     assert not (tmp_path / "runs").exists()
 
 
-NOW: dict[str, Any] = {}   # what the stand-in model server says it serves; {} for a server with no /served
+NOW: dict[str, Any] = {}  # what the stand-in model server says it serves; {} for a server with no /served
 
 
 @dataclasses.dataclass(frozen=True)
@@ -294,15 +334,20 @@ def test_how_a_model_is_served_is_its_runs_question_and_its_server_must_say_so(t
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *args): pass
+        def log_message(self, *args):
+            pass
 
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{srv.server_address[1]}"
     monkeypatch.setitem(harness.ADAPTERS, "checked", Checked)
     data = dataset(tmp_path / "data", 1)
-    argv = [*configured("checked", data, f"system.checked.base_url={url}"), "--out", str(tmp_path / "runs"),
-            "-y"]
+    argv = [
+        *configured("checked", data, f"system.checked.base_url={url}"),
+        "--out",
+        str(tmp_path / "runs"),
+        "-y",
+    ]
     try:
         NOW.update(weights="org/m", revision="main")
         assert cli.main(argv) == 0
@@ -363,8 +408,13 @@ def test_opb_help_lists_no_hidden_command_and_takes_no_abbreviation(capsys):
 def test_opb_check_says_a_dataset_is_runnable_or_names_a_missing_page(tmp_path, capsys):
     data = dataset(tmp_path / "data")
     assert cli.main(["check", "--dataset", data]) == 0
-    assert json.loads(capsys.readouterr().out) == {"ok": True, "manifest": "manifest.parquet", "pages": 3,
-                                                   "suites": 1, "inputs": 3}
+    assert json.loads(capsys.readouterr().out) == {
+        "ok": True,
+        "manifest": "manifest.parquet",
+        "pages": 3,
+        "suites": 1,
+        "inputs": 3,
+    }
     (tmp_path / "data" / "pages" / "a-p1.pdf").unlink()
     assert "a-p1" in raised(["check", "--dataset", data])
 
@@ -373,8 +423,11 @@ def test_opb_tests_writes_every_test_with_its_page(tmp_path, capsys):
     assert cli.main(["tests", "--dataset", dataset(tmp_path / "data", 2)]) == 0
     rows = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
     assert [(r["id"], r["page_id"], r["suite"], r["document"]) for r in rows] == [
-        ("h0", "a-p0", "s", "d0"), ("b0", "a-p0", "s", "d0"),
-        ("h1", "a-p1", "s", "d1"), ("b1", "a-p1", "s", "d1")]
+        ("h0", "a-p0", "s", "d0"),
+        ("b0", "a-p0", "s", "d0"),
+        ("h1", "a-p1", "s", "d1"),
+        ("b1", "a-p1", "s", "d1"),
+    ]
 
 
 def test_opb_predict_prints_the_record_and_fails_on_a_failed_page(tmp_path, capsys, monkeypatch):
@@ -386,8 +439,9 @@ def test_opb_predict_prints_the_record_and_fails_on_a_failed_page(tmp_path, caps
     assert rec["error"] is None and "raw" not in rec
 
     def refused(self, page, request, *, timeout):
-        raise harness_errors.SystemFailed("bad page", status=400, body={"why": "bad"},
-                                         cost=contract.Cost(usd=0.02))
+        raise harness_errors.SystemFailed(
+            "bad page", status=400, body={"why": "bad"}, cost=contract.Cost(usd=0.02)
+        )
 
     monkeypatch.setattr(Alpha, "send", refused)
     assert cli.main(["predict", "--system", "alpha", "--page", str(pdf), "--raw"]) == 1
@@ -419,8 +473,11 @@ def test_old_commands_still_work_and_say_what_replaced_them(tmp_path, capsys, mo
     [folder] = (tmp_path / "runs").iterdir()
     CALLS.clear()
     assert cli.main(["reparse", str(folder)]) == 0
-    assert CALLS == [] and "`opb reparse` is deprecated and will be removed in a later release; use `opb " \
-        "reread`" in capsys.readouterr().err
+    assert (
+        CALLS == []
+        and "`opb reparse` is deprecated and will be removed in a later release; use `opb reread`"
+        in capsys.readouterr().err
+    )
     raised(["reparse", str(folder), "--add", "blocks"])
     capsys.readouterr()
 
@@ -532,7 +589,7 @@ def test_a_prediction_that_isnt_an_object_counts_0_with_its_traceback(tmp_path):
     lines = (run / b.scorers[0].folder_name / "scores.jsonl").read_text().splitlines()
     line = next(x for x in map(json.loads, lines) if x["id"] == "a-p0")
     assert "a row is one page" in line["error"] and "in prediction" in line["traceback"], line
-    for page in ("a-p0", "a-p1"):     # a failed page's details and a scored page's both say which page
+    for page in ("a-p0", "a-p1"):  # a failed page's details and a scored page's both say which page
         details = (run / b.scorers[0].folder_name / "details" / f"{page}.jsonl").read_text().splitlines()
         assert all(json.loads(x)["page_id"] == page and "document" in json.loads(x) for x in details), details
 
@@ -611,8 +668,14 @@ def test_a_page_with_no_suite_is_in_other():
 
     from omni_parse_bench import data
 
-    row = {"page_id": "p1", "document": "d", "outputs": ["html"], "doc_path": Path("pages/p1.pdf"),
-           "gt_path": Path("gold/p1.json"), "extra": {}}
+    row = {
+        "page_id": "p1",
+        "document": "d",
+        "outputs": ["html"],
+        "doc_path": Path("pages/p1.pdf"),
+        "gt_path": Path("gold/p1.json"),
+        "extra": {},
+    }
     assert data.page(row).suite == data.NO_SUITE == "other"
     assert data.page(row | {"extra": {"suite": "  "}}).suite == "other"
     assert data.page(row | {"extra": {"suite": "tables", "lang": "en"}}).suite == "tables"
@@ -626,8 +689,14 @@ def test_a_page_may_ask_for_markdown_but_not_an_unknown_output():
 
     from omni_parse_bench import data
 
-    row = {"page_id": "p1", "document": "d", "outputs": ["markdown"], "doc_path": Path("pages/p1.pdf"),
-           "gt_path": Path("gold/p1.json"), "extra": {}}
+    row = {
+        "page_id": "p1",
+        "document": "d",
+        "outputs": ["markdown"],
+        "doc_path": Path("pages/p1.pdf"),
+        "gt_path": Path("gold/p1.json"),
+        "extra": {},
+    }
     assert data.page(row).outputs == ("markdown",)
     with pytest.raises(ValueError, match="outputs must be a non-empty list of distinct output types"):
         data.page(row | {"outputs": ["htlm"]})
@@ -638,13 +707,21 @@ def test_a_mixed_page_is_predicted_once_with_the_union_of_outputs(tmp_path):
     dataset(root, n=1)
     path = root / "gold" / "a-p0.json"
     gold = json.loads(path.read_text())
-    gold["tests"].append({"id": "format0", "test_type": "format", "output_type": "html",
-                          "derivation": "authored", "tags": [],
-                          "args": {"span": {"text": "alpha", "max_diffs": 0}},
-                          "settings": {"marks": ["bold"]}})
+    gold["tests"].append(
+        {
+            "id": "format0",
+            "test_type": "format",
+            "output_type": "html",
+            "derivation": "authored",
+            "tags": [],
+            "args": {"span": {"text": "alpha", "max_diffs": 0}},
+            "settings": {"marks": ["bold"]},
+        }
+    )
     path.write_text(json.dumps(gold))
     CALLS.clear()
     WANTS.clear()
+
     @dataclasses.dataclass(frozen=True)
     class Both(Alpha):
         SUPPORTS: ClassVar[frozenset[str]] = frozenset({"html", "blocks"})
@@ -661,10 +738,18 @@ def test_a_format_only_run_keeps_its_fallback_headline(tmp_path):
     root = tmp_path / "data"
     dataset(root, n=1)
     path = root / "gold" / "a-p0.json"
-    tests = [{"id": f"f{i}", "test_type": "format", "output_type": "html", "derivation": "authored",
-              "tags": [], "args": {"span": {"text": text, "max_diffs": 0}},
-              "settings": {"marks": ["bold"]}}
-             for i, text in enumerate(("alpha", "beta"))]
+    tests = [
+        {
+            "id": f"f{i}",
+            "test_type": "format",
+            "output_type": "html",
+            "derivation": "authored",
+            "tags": [],
+            "args": {"span": {"text": text, "max_diffs": 0}},
+            "settings": {"marks": ["bold"]},
+        }
+        for i, text in enumerate(("alpha", "beta"))
+    ]
     path.write_text(json.dumps({"tests": tests}))
     table = pq.read_table(root / "manifest.parquet").to_pylist()
     table[0]["outputs"] = ["html"]
@@ -690,10 +775,17 @@ def test_a_failed_mixed_page_counts_both_families(tmp_path):
     dataset(root, n=1)
     path = root / "gold" / "a-p0.json"
     gold = json.loads(path.read_text())
-    gold["tests"].append({"id": "f", "test_type": "format", "output_type": "html",
-                          "derivation": "authored", "tags": [],
-                          "args": {"span": {"text": "alpha", "max_diffs": 0}},
-                          "settings": {"marks": ["bold"]}})
+    gold["tests"].append(
+        {
+            "id": "f",
+            "test_type": "format",
+            "output_type": "html",
+            "derivation": "authored",
+            "tags": [],
+            "args": {"span": {"text": "alpha", "max_diffs": 0}},
+            "settings": {"marks": ["bold"]},
+        }
+    )
     path.write_text(json.dumps(gold))
     score = unit_tests.UnitTests().score_failure(gold_tests.read(path))
     summary = unit_tests.UnitTests().summarize([{"row": {"document": "d", "suite": "s"}, **score.result}])
@@ -705,9 +797,13 @@ def test_a_failed_mixed_page_counts_both_families(tmp_path):
 
 def test_a_safety_block_is_the_pages_and_not_the_accounts():
     body = str({"error": {"message": "Gemini blocked the request: SAFETY", "code": 403}})
-    blocked = harness_errors.SystemFailed("HTTP 403: Gemini blocked the request: SAFETY",
-                                          status=403, body=body)
+    blocked = harness_errors.SystemFailed(
+        "HTTP 403: Gemini blocked the request: SAFETY", status=403, body=body
+    )
     assert not Alpha().account_failure(blocked)
     assert not Alpha().account_failure(harness_errors.SystemFailed("HTTP 403", status=403, body=body))
-    assert Alpha().account_failure(harness_errors.SystemFailed("HTTP 403: Key limit exceeded", status=403,
-                                                               body=str({"error": {"code": 403}})))
+    assert Alpha().account_failure(
+        harness_errors.SystemFailed(
+            "HTTP 403: Key limit exceeded", status=403, body=str({"error": {"code": 403}})
+        )
+    )

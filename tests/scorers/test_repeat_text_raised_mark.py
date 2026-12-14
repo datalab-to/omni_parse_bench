@@ -9,6 +9,8 @@ from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
+
+
 def count_ok(text, page, n):
     return repeat.repeat(repeat.Repeat(text_claims.Text(text, 0), n), views.html(page))[0]
 
@@ -28,7 +30,11 @@ def test_a_raised_mark_after_the_word_is_no_glue(page):
 
 
 def test_a_unit_keeps_its_exponent():
-    assert not count_ok("m", "<p>m² and m</p>", 2) or count_ok("m", "<p>m² and m</p>", 1)
+    # Option A2: without a unit dictionary, standalone `m²` (no preceding number) has `²` as an optional
+    # raised mark,
+    # whereas after a number (`3250 m²`) it stays an exact exponent (test_unit_exponent_math_raised.py)
+    assert count_ok("m", "<p>m² and m</p>", 2)
+    assert count_ok("3250 m", "<p>3250 m² and 3250 m</p>", 1)
 
 
 def test_digits_after_the_word_still_glue():

@@ -3,7 +3,6 @@
 The model (`mark_law_model.py`, an independent model: cell-by-cell pricing of spaces) works on
 one-letter words and marks `[1]`, `[2]`. No case is left out.
 """
-from __future__ import annotations
 
 import random
 

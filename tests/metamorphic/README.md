@@ -52,6 +52,12 @@ and point `OPB_DATASET` at it:
 
 Python 3.12 or later (CI runs 3.12, 3.13 and 3.14).
 
+To freeze a new dataset (the constants `REAL`, `POOLS`, `MANIFEST_SHA256` and `DATASET_REVISION` in common.py,
+docs/counts.json, and the certificate all describe the published revision), run one command, then the suite with
+`OPB_DATASET` set:
+
+    PYTHONPATH=.:tests uv run python tests/metamorphic/freeze.py DATASET_DIR --revision FULL_COMMIT_SHA --write
+
 ## Read a certificate row
 
 Each row has: the relation's label, its promise, its status, the evidence, and the tests.

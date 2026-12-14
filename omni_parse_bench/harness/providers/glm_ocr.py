@@ -1,5 +1,4 @@
 """GLM-OCR (zai-org/GLM-OCR), through its SDK's self-hosted pipeline, served from providers/serve/glm-ocr/."""
-from __future__ import annotations
 
 import dataclasses
 import json
@@ -17,14 +16,30 @@ SUPPORTS = frozenset({"html", "blocks"})
 WEIGHTS = "zai-org/GLM-OCR"
 # PP-DocLayoutV3's labels (the SDK's id2label) onto views.LABELS.
 LABELS = {
-    "text": "text", "abstract": "text", "content": "text", "reference_content": "text",
+    "text": "text",
+    "abstract": "text",
+    "content": "text",
+    "reference_content": "text",
     "reference": "text",
-    "vertical_text": "text", "aside_text": "text", "doc_title": "heading", "paragraph_title": "heading",
-    "figure_title": "caption", "footnote": "footnote", "vision_footnote": "footnote",
-    "header": "page_furniture", "footer": "page_furniture", "number": "page_furniture",
-    "display_formula": "equation", "inline_formula": "equation", "formula_number": "equation",
-    "algorithm": "code", "table": "table",
-    "image": "figure", "chart": "figure", "seal": "figure", "header_image": "figure",
+    "vertical_text": "text",
+    "aside_text": "text",
+    "doc_title": "heading",
+    "paragraph_title": "heading",
+    "figure_title": "caption",
+    "footnote": "footnote",
+    "vision_footnote": "footnote",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "number": "page_furniture",
+    "display_formula": "equation",
+    "inline_formula": "equation",
+    "formula_number": "equation",
+    "algorithm": "code",
+    "table": "table",
+    "image": "figure",
+    "chart": "figure",
+    "seal": "figure",
+    "header_image": "figure",
     "footer_image": "figure",
 }
 _IMAGE_PLACEHOLDER = re.compile(r"!\[Image \d+-\d+\]\(imgs/[^)]*\)")
@@ -75,9 +90,12 @@ class GlmOcr(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "zai-org/GLM-OCR",
-                                 "revision": "2e85a62840ccac27daa451df36c736c4636b8628"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "zai-org/GLM-OCR",
+            "revision": "2e85a62840ccac27daa451df36c736c4636b8628",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
 
     name: ClassVar[str] = "glm-ocr"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -96,9 +114,13 @@ class GlmOcr(Served):
 
 def requests(wants: frozenset[str], config: GlmOcr) -> list[contract.Request]:
     """One call answers both outputs."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "pipeline": "glmocr SDK 0.1.5 self-hosted",
-            "page": "the file, loaded by the SDK (a PDF at 200 DPI, at most 3500 px)"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "pipeline": "glmocr SDK 0.1.5 self-hosted",
+        "page": "the file, loaded by the SDK (a PDF at 200 DPI, at most 3500 px)",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
@@ -111,7 +133,7 @@ def _regions(raw: dict) -> list[dict]:
     pages = raw.get("json_result") or []
     if isinstance(pages, str):
         pages = json.loads(pages)
-    if pages and isinstance(pages[0], dict):   # one page given as its regions
+    if pages and isinstance(pages[0], dict):  # one page given as its regions
         pages = [pages]
     return [r for p in pages for r in (p or [])]
 

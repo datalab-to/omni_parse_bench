@@ -1,6 +1,5 @@
 """Relations of the form of a page: markdown against HTML, inline styling and footnote marks, an
 added paragraph (M22a, M22b) and the text view."""
-from __future__ import annotations
 
 import re
 from itertools import zip_longest
@@ -9,18 +8,18 @@ from hypothesis import assume, example, given
 from hypothesis import strategies as st
 from support.strategies import MARK, WORD
 
-from metamorphic.common import (HOLDS, NUMBER, TEXT, escaped, more_evidence, passes,
-                                relation)
-from omni_parse_bench.math import quantity
+from metamorphic.common import HOLDS, NUMBER, TEXT, escaped, more_evidence, passes, relation
 from omni_parse_bench.reading import markdown, views
-from omni_parse_bench.reading.normalize import fold
+from omni_parse_bench.reading.fold import fold
 
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import empty_page
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 CELL_TEXT = st.one_of(WORD, MARK).map(str.strip).filter(bool)
 GRID = st.integers(2, 3).flatmap(
-    lambda w: st.lists(st.lists(CELL_TEXT, min_size=w, max_size=w), min_size=2, max_size=4))
+    lambda w: st.lists(st.lists(CELL_TEXT, min_size=w, max_size=w), min_size=2, max_size=4)
+)
 
 
 def as_markdown_and_html(paragraphs) -> tuple[str, str]:
@@ -36,7 +35,7 @@ def test_a_table_as_markdown_or_html_gets_the_same_cell_verdicts(rows):
     marks written in HTML, and gets the same verdict when the table is a markdown pipe table. [M6a]
     Why it matters for a score: a system that answers in markdown is graded like one that answers in HTML."""
     # Given a grid of cells, as a markdown table and as the HTML table it stands for (header row of <th>)
-    line = lambda r: "| " + " | ".join(r) + " |"  # noqa: E731
+    line = lambda r: "| " + " | ".join(r) + " |"
     md = markdown.to_html("\n".join([line(rows[0]), "|" + "---|" * len(rows[0]), *map(line, rows[1:])]))
     head = "<thead><tr>" + "".join(f"<th>{escaped(x)}</th>" for x in rows[0]) + "</tr></thead>"
     body = "".join("<tr>" + "".join(f"<td>{escaped(x)}</td>" for x in r) + "</tr>" for r in rows[1:])
@@ -44,17 +43,26 @@ def test_a_table_as_markdown_or_html_gets_the_same_cell_verdicts(rows):
     # When each body cell is tested with its neighbors and its column heading; Then both tables agree
     for i, row in enumerate(rows[1:], 1):
         for j, x in enumerate(row):
-            near = {"top_heading": rows[0][j], "up": rows[i - 1][j], "left": row[j - 1] if j else None,
-                    "right": row[j + 1] if j + 1 < len(row) else None,
-                    "down": rows[i + 1][j] if i + 1 < len(rows) else None}
+            near = {
+                "top_heading": rows[0][j],
+                "up": rows[i - 1][j],
+                "left": row[j - 1] if j else None,
+                "right": row[j + 1] if j + 1 < len(row) else None,
+                "down": rows[i + 1][j] if i + 1 < len(rows) else None,
+            }
             p = table_cells.TableCell(x, {k: v for k, v in near.items() if v is not None}, 0)
-            assert passes(p, html), (html, p)    # the answer itself passes, so agreement is not two failures
+            assert passes(p, html), (html, p)  # the answer itself passes, so agreement is not two failures
             assert passes(p, md) == passes(p, html), (md, html, p)
 
 
 @relation(HOLDS)
-@given(st.lists(st.lists(st.one_of(WORD, MARK), min_size=1, max_size=6).map(" ".join)
-                .map(str.strip).filter(bool), min_size=1, max_size=3))
+@given(
+    st.lists(
+        st.lists(st.one_of(WORD, MARK), min_size=1, max_size=6).map(" ".join).map(str.strip).filter(bool),
+        min_size=1,
+        max_size=3,
+    )
+)
 def test_paragraphs_as_markdown_or_html_get_the_same_text_verdicts(paragraphs):
     """Paragraphs of words and marks (`$5.00`, `x_1`, `[1]`, `...`, `—`, ...) get the same text verdicts
     written as markdown or as HTML. A paragraph of only words also passes on both; one with marks has no such
@@ -77,7 +85,7 @@ def test_paragraphs_as_markdown_or_html_get_the_same_text_verdicts(paragraphs):
             )
             assert passes(p, md) == among_text, (md, html, x)
             continue
-        if re.fullmatch(r"[A-Za-z0-9 ]+", x):    # only words: the answer itself passes on both
+        if re.fullmatch(r"[A-Za-z0-9 ]+", x):  # only words: the answer itself passes on both
             assert passes(p, html) and passes(p, md), (md, html, x)
         assert passes(p, md) == passes(p, html), (md, html, x)
 
@@ -95,7 +103,7 @@ def test_a_paragraph_opening_with_a_bullet_gets_the_same_verdict_as_markdown_or_
     md, html = as_markdown_and_html(paragraphs)
     for x in paragraphs:
         p = text_claims.Present(text_claims.Text(x, 0))
-        if x in ("ipsum", "\u2022 dolor"):    # the answer itself passes, so agreement is not two failures
+        if x in ("ipsum", "\u2022 dolor"):  # the answer itself passes, so agreement is not two failures
             assert passes(p, md) and passes(p, html), (md, html, x)
     for x in paragraphs:
         p = text_claims.Present(text_claims.Text(x, 0))
@@ -104,8 +112,11 @@ def test_a_paragraph_opening_with_a_bullet_gets_the_same_verdict_as_markdown_or_
 
 @relation(HOLDS)
 @example(words=["Revenue", "12"], marker="-", at=1)
-@given(st.lists(st.sampled_from(["Revenue", "lorem", "ipsum", "12", "x9"]), min_size=1, max_size=3),
-       st.sampled_from("-*+"), st.integers(0, 3))
+@given(
+    st.lists(st.sampled_from(["Revenue", "lorem", "ipsum", "12", "x9"]), min_size=1, max_size=3),
+    st.sampled_from("-*+"),
+    st.integers(0, 3),
+)
 def test_a_paragraph_that_is_only_a_list_marker_keeps_it_in_markdown(words, marker, at):
     """A paragraph that is only `-`, `*` or `+`, among paragraphs of words, passes its text test written as
     markdown and as HTML; so does each paragraph of words. [M6d]
@@ -119,25 +130,36 @@ def test_a_paragraph_that_is_only_a_list_marker_keeps_it_in_markdown(words, mark
         p = text_claims.Present(text_claims.Text(x, 0))
         assert passes(p, md) and passes(p, html), (md, html, x)
 
+
 @more_evidence()
 def test_a_trailing_underscore_beside_a_bullet_blank_passes_as_markdown_and_as_html():
     """'lorem _' before '• ____' passes as markdown and as HTML: markdown removes the bullet that opens a line
     and HTML keeps it, but either way the block break stops the '_' joining '____'. It passes on both before
     '• dolor' or '• x ____', and 'lorem' passes on both before '• ____'. [M6c]
     Why it matters for a score: the case M6c once failed in markdown only stays fixed."""
+
     # Given 'lorem _' (or 'lorem') before a bullet paragraph, as markdown and as HTML
     def verdicts(first, second):
         md, html = as_markdown_and_html([first, second])
         p = text_claims.Present(text_claims.Text(first, 0))
         return passes(p, md), passes(p, html)
+
     # When the bullet paragraph is a blank of '_', has no blank, or a word stops the run; Then both pass
-    for first, second in (("lorem _", "\u2022 ____"), ("lorem _", "\u2022 dolor"),
-                          ("lorem _", "\u2022 x ____"), ("lorem", "\u2022 ____")):
+    for first, second in (
+        ("lorem _", "\u2022 ____"),
+        ("lorem _", "\u2022 dolor"),
+        ("lorem _", "\u2022 x ____"),
+        ("lorem", "\u2022 ____"),
+    ):
         assert verdicts(first, second) == (True, True), (first, second)
+
 
 # ------------------------------------------------------------------------------------- inline style
 
-ANSWERS = [t.params for t in [*TEXT, *NUMBER]]
+# an absent test is left out: a page that writes its reading makes it fail, whatever the styling around it
+# (a blank field's label is no answer: a mark after it reads as the field's value:
+# ledger entry blank-field-label-with-a-footnote-mark, 1.10.1)
+ANSWERS = [t.params for t in [*TEXT, *NUMBER] if not t.params.absent and not t.params.blank_after]
 
 
 def answer_text(p) -> str:
@@ -145,8 +167,12 @@ def answer_text(p) -> str:
 
 
 @relation(HOLDS, pool="text, number")
-@given(st.sampled_from(ANSWERS), st.sampled_from(["b", "i", "span", "em", "strong", "u", "small", "a"]),
-       st.sampled_from(["all", "head", "tail"]), st.integers(0, 500))
+@given(
+    st.sampled_from(ANSWERS),
+    st.sampled_from(["b", "i", "span", "em", "strong", "u", "small", "a"]),
+    st.sampled_from(["all", "head", "tail"]),
+    st.integers(0, 500),
+)
 def test_inline_styling_does_not_change_a_present_verdict(p, tag, where, cut):
     """A text or number test passes with all, a head or a tail of its answer in `<b>`, `<i>`, `<span>`,
     `<em>`, `<strong>`, `<u>`, `<small>` or `<a>`. [M7a]
@@ -155,8 +181,11 @@ def test_inline_styling_does_not_change_a_present_verdict(p, tag, where, cut):
     s = answer_text(p)
     cut = cut % (len(s) + 1)
     a, b = escaped(s[:cut]), escaped(s[cut:])
-    styled = {"all": f"<{tag}>{escaped(s)}</{tag}>", "head": f"<{tag}>{a}</{tag}>{b}",
-              "tail": f"{a}<{tag}>{b}</{tag}>"}
+    styled = {
+        "all": f"<{tag}>{escaped(s)}</{tag}>",
+        "head": f"<{tag}>{a}</{tag}>{b}",
+        "tail": f"{a}<{tag}>{b}</{tag}>",
+    }
     # When all of it, the head or the tail is wrapped in an inline tag; Then the test passes
     assert passes(p, f"<p>{styled[where]}</p>")
 
@@ -170,7 +199,7 @@ def test_a_footnote_mark_after_the_answer_does_not_change_a_present_verdict(p):
     # not as a mark:,, M3)
     last = re.search(r"\w+$", answer_text(p))
     assume(last is None or not any(c.isdigit() for c in last.group()))
-    assume(last is None or quantity.identity(last.group(), fold=False) is None)
+    # Expected-flip: A2, reader.md:166 (no unit dictionary; dropped quantity.identity exclusion)
     # (and a word beside an operator (`+ = × ÷ < > ≤ ≥`, or an ASCII `-` with a blank on both sides; an en or
     # em dash is not one) is an operand, whose raised digit is an exponent)
     assume(not re.search(r"[+\u2212=×÷<>≤≥]| - ", answer_text(p)))
@@ -190,8 +219,11 @@ def test_a_footnote_mark_before_the_answer_does_not_change_a_present_verdict(p):
     assert passes(p, f"<p><sup>1</sup>{escaped(answer_text(p))}</p>")
 
 
-PHRASE = st.lists(st.sampled_from(["Smith", "and", "Jones", "Probiotic", "strains", "lorem", "ipsum"]),
-                  min_size=2, max_size=4)
+PHRASE = st.lists(
+    st.sampled_from(["Smith", "and", "Jones", "Probiotic", "strains", "lorem", "ipsum"]),
+    min_size=2,
+    max_size=4,
+)
 
 
 @relation(HOLDS)
@@ -226,11 +258,13 @@ def test_a_superscript_footnote_mark_inside_a_phrase_is_ignored(words, at, n):
     # When the text test runs; Then it passes
     assert passes(text_claims.Present(text_claims.Text(" ".join(words), 0)), f"<p>{' '.join(marked)}</p>")
 
+
 # ------------------------------------------------------------------------------------- the text view
 
 LETTERS = st.text("abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=4)
-ANSWER = st.lists(st.sampled_from(["Total", "due", "lorem", "ipsum", "12", "x9"]), min_size=1, max_size=3) \
-    .map(" ".join)
+ANSWER = st.lists(
+    st.sampled_from(["Total", "due", "lorem", "ipsum", "12", "x9"]), min_size=1, max_size=3
+).map(" ".join)
 
 
 @relation(HOLDS)
@@ -279,8 +313,12 @@ def test_a_namespaced_tag_is_dropped_like_any_tag(answer, tag, at):
 
 @relation(HOLDS)
 @example(answer="Total", tag="span", value="a>b", quote='"')
-@given(ANSWER, st.sampled_from(["span", "a", "p", "div", "td"]), st.text("ab> =", max_size=6),
-       st.sampled_from(["'", '"']))
+@given(
+    ANSWER,
+    st.sampled_from(["span", "a", "p", "div", "td"]),
+    st.text("ab> =", max_size=6),
+    st.sampled_from(["'", '"']),
+)
 def test_a_greater_than_sign_inside_a_quoted_attribute_does_not_end_the_tag(answer, tag, value, quote):
     """A page whose answer sits in a tag with a quoted attribute holding `>` (`<span title="a>b">`) reads the
     same as the answer alone. [M24d]
@@ -320,8 +358,10 @@ def test_an_added_paragraph_does_not_join_a_leader_run():
     a paragraph, a run of three '_' still folds away and two do not. [M22a]
     Why it matters for a score: a test grades its own text, and the leader rule still holds inside a
     paragraph."""
+
     def text(x):
         return text_claims.Present(text_claims.Text(x, 0))
+
     # Given a text test that ends in one '_'; When the next paragraph holds '__'; Then it passes
     assert passes(text("a _"), "<p>a _</p><p>__</p>") and passes(text("a _"), "<p>__</p><p>a _</p>")
     # When the run is inside one paragraph; Then three '_' are a leader and two are not
@@ -343,8 +383,22 @@ def test_adding_a_paragraph_does_not_join_a_text_tests_line_end_hyphen(text, ext
     assert passes(p, f"<p>{text}</p><p>{extra}</p>")
 
 
-NOTHING = ["", " ", "\n", " ", "​", "﻿", "­", "<br>", "<!-- c -->", "<p> </p>", "<math></math>",
-           "<img alt='stamp'>", "<input type=hidden value=v>", "<ol><li></li></ol>"]
+NOTHING = [
+    "",
+    " ",
+    "\n",
+    " ",
+    "​",
+    "﻿",
+    "­",
+    "<br>",
+    "<!-- c -->",
+    "<p> </p>",
+    "<math></math>",
+    "<img alt='stamp'>",
+    "<input type=hidden value=v>",
+    "<ol><li></li></ol>",
+]
 
 
 @relation(HOLDS, domain="a page of 0-6 letters with 0-4 things that show nothing added, limits 0-6")

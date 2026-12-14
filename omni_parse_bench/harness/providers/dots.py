@@ -1,5 +1,4 @@
 """dots.mocr (rednote-hilab/dots.mocr), served from providers/serve/dots-mocr/ on any GPU host."""
-from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
@@ -16,9 +15,17 @@ SUPPORTS = frozenset({"html", "blocks"})
 MODEL = "rednote-hilab/dots.mocr"
 # dots.mocr's categories (the prompt's list) onto views.LABELS.
 LABELS = {
-    "Text": "text", "Title": "heading", "Section-header": "heading", "List-item": "list",
-    "Caption": "caption", "Footnote": "footnote", "Page-header": "page_furniture",
-    "Page-footer": "page_furniture", "Formula": "equation", "Table": "table", "Picture": "figure",
+    "Text": "text",
+    "Title": "heading",
+    "Section-header": "heading",
+    "List-item": "list",
+    "Caption": "caption",
+    "Footnote": "footnote",
+    "Page-header": "page_furniture",
+    "Page-footer": "page_furniture",
+    "Formula": "equation",
+    "Table": "table",
+    "Picture": "figure",
 }
 
 
@@ -63,9 +70,12 @@ class Dots(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "rednote-hilab/dots.mocr",
-                                 "revision": "e539fbb52280393adc081b289ec597430a0f9031"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "rednote-hilab/dots.mocr",
+            "revision": "e539fbb52280393adc081b289ec597430a0f9031",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.1
     top_p: float = 1.0
     max_tokens: int = 32768
@@ -88,8 +98,12 @@ class Dots(Served):
 
 def requests(wants: frozenset[str], config: Dots) -> list[contract.Request]:
     """One call answers every output."""
-    return [contract.Request(wants, {"model": MODEL, "settings": http.settings(config),
-                                     "page": "the file, loaded by its parser"})]
+    return [
+        contract.Request(
+            wants,
+            {"model": MODEL, "settings": http.settings(config), "page": "the file, loaded by its parser"},
+        )
+    ]
 
 
 def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: Dots) -> contract.Call:
@@ -114,9 +128,15 @@ def parse(raw: dict, request: contract.Request, config: Dots | None = None) -> t
             try:
                 with adapter.reading("the reply's cells"):
                     outputs["blocks"] = [
-                        layout.block(layout.label(LABELS, c["category"]), c["bbox"], frame,
-                                     " ".join(views.text(str(c.get("text") or "")).split()))
-                        for c in cells if c.get("bbox")]
+                        layout.block(
+                            layout.label(LABELS, c["category"]),
+                            c["bbox"],
+                            frame,
+                            " ".join(views.text(str(c.get("text") or "")).split()),
+                        )
+                        for c in cells
+                        if c.get("bbox")
+                    ]
             except errors.SystemFailed as exc:
                 errs["blocks"] = errors.unread(exc)
     return outputs, errs

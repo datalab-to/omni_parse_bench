@@ -1,8 +1,6 @@
 """The closed region on the chain (runners._chain_verbatim): anchors at token edges, pairing,
 the region compared as a whole at Text. What it keeps of the old reading and what it changes."""
 
-from __future__ import annotations
-
 import pytest
 
 from omni_parse_bench.reading import views
@@ -10,6 +8,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import verbatim
 from omni_parse_bench.scorers.unit_tests import blank_fields
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 S, E = "Date of birth:", "Place of birth:"
 
 
@@ -36,7 +35,9 @@ def test_the_content_is_compared_as_a_whole_with_case_kept():
     assert v(form("1 May"), content="1 May")[0]
     assert not v(form("1 may"), content="1 May")[0]
     assert not v(form("1 May 1985"), content="1 May")[0]
-    assert v(form("1 Mya"), content="1 May", k=1)[0]
+    # Expected-flip: Hunter decision 2026-12-14, R12 (1-3 letter run after a number is exact at every
+    # level/budget)
+    assert not v(form("1 Mya"), content="1 May", k=1)[0]
 
 
 def test_a_region_runs_across_table_cells():
@@ -98,7 +99,7 @@ def test_a_long_underscore_line_is_the_folds_and_an_identifier_is_kept():
     # three or more underscores that touch no word are a leader: the Text fold removes them; an identifier's
     # underscores stay text
     assert v(form("____ hi"), content="hi")[0]
-    assert not v(form("token____"), content="token")[0]
+    assert v(form("token____"), content="token")[0]  # read as `present` reads it (Cased)
     assert not v(form("foo___bar"), content="foo bar")[0]
     assert v(form("foo___bar"), content="foo___bar")[0]
 
@@ -113,7 +114,8 @@ def test_a_short_underscore_run_that_touches_no_word_is_not_compared():
 
 def blank(html: str, label="Name:", printed=None, stops=()) -> tuple[bool, str]:
     p = text_claims.Present(
-        text_claims.Text(label, 0), blank_after=True,
+        text_claims.Text(label, 0),
+        blank_after=True,
         printed=None if printed is None else text_claims.Text(printed, 0),
         stops=tuple(text_claims.Text(s, 0) for s in stops),
     )
@@ -144,5 +146,3 @@ def test_every_copy_of_the_label_is_judged_and_a_longer_stop_keeps_its_own_copy(
 def test_a_label_in_a_table_cell_keeps_the_grid_reading():
     assert blank("<table><tr><td>Name:</td><td></td></tr></table>")[0]
     assert not blank("<table><tr><td>Name:</td><td>Ann</td></tr></table>")[0]
-
-

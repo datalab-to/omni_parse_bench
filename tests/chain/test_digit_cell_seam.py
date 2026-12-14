@@ -19,11 +19,14 @@ def found(arg, page):
 # (a block break between two digit runs stays a charged blank, `12 34` over two paragraphs is not found: that
 # pin is unchanged)
 @pytest.mark.parametrize("gold", ["123 456", "12 34", "1 000", "999 100", "2 345"])
-@pytest.mark.parametrize("make", [
-    lambda a, b: CELLS.format(a, b),
-    lambda a, b: f"<p>{a}<br>{b}</p>",
-    lambda a, b: f"<p>{a} {b}</p>",
-])
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda a, b: CELLS.format(a, b),
+        lambda a, b: f"<p>{a}<br>{b}</p>",
+        lambda a, b: f"<p>{a} {b}</p>",
+    ],
+)
 def test_a_text_claims_ascii_spaced_digits_are_found_across_cells_and_lines(gold, make):
     a, b = gold.split(" ")
     assert found(Text(gold, 0), make(a, b))

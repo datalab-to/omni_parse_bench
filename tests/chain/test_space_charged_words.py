@@ -2,8 +2,6 @@
 any script. A space beside punctuation, a bracket or a symbol is free in both directions at every point and in
 every test type (1.10.0)."""
 
-from __future__ import annotations
-
 import contextlib
 
 import pytest
@@ -13,10 +11,22 @@ from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 from omni_parse_bench.scorers.unit_tests import score
 
 POINTS = ["Text", "Cased", "Words"]
-FREE = [("M (SD)", "M(SD)"), ("8.8 ± 9.7", "8.8±9.7"), ("( n = 2878)", "(n=2878)"), ("a / b", "a/b"),
-        ("x = 5", "x=5"), ("up - down", "up-down"), ("see: this", "see:this")]
-CHARGED = [("Total Due", "TotalDue"), ("therapist", "the rapist"), ("مرحبا بك", "مرحبابك"),
-           ("Дом мир", "Доммир"), ("á b", "áb")]
+FREE = [
+    ("M (SD)", "M(SD)"),
+    ("8.8 ± 9.7", "8.8±9.7"),
+    ("( n = 2878)", "(n=2878)"),
+    ("a / b", "a/b"),
+    ("x = 5", "x=5"),
+    ("up - down", "up-down"),
+    ("see: this", "see:this"),
+]
+CHARGED = [
+    ("Total Due", "TotalDue"),
+    ("therapist", "the rapist"),
+    ("مرحبا بك", "مرحبابك"),
+    ("Дом мир", "Доммир"),
+    ("á b", "áb"),
+]
 BOTH = [True]
 
 
@@ -66,7 +76,8 @@ def test_a_digit_and_a_letter_stay_charged_and_nothing_is_cheaper_than_the_defau
     with words(sc):
         for point in POINTS:
             assert not ok("30 price", "<p>30price</p>", point) and not ok("30price", "<p>30 price</p>", point)
-        assert not ok("a 1", "<p>a1</p>", "Words") and ok("a 1", "<p>a1</p>", "Words", k=1)
+        # Expected-flip: decision (a), reader.md:166
+    assert ok("a 1", "<p>a1</p>", "Words") and ok("a 1", "<p>a1</p>", "Words", k=1)
 
 
 @pytest.mark.parametrize("sc", BOTH)

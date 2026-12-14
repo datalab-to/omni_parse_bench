@@ -244,7 +244,7 @@ after the fix costs nothing for the pages already answered. So:
 my-dataset/
   manifest.parquet        one row per page: page_id, document, suite, doc_path, gt_path, outputs
   pages/<page_id>.pdf     the page that is sent (or .png)
-  gold/<page_id>.json     its tests: {"tests": [...]}
+  gold/<page_id>.json     its tests: {"tests": [...]}, and "blank": true for a blank page
 ```
 
 Paths are relative to the dataset's folder and stay inside it. A gold file is named for its page, `<page_id>.json`,

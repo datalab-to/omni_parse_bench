@@ -1,8 +1,6 @@
-# ruff: noqa: E501
 """Relations of text matching: the edit budget (M3, M23), order (M4, M25), repeat (M5), words broken at a
 hyphen (M11), digits glued to an answer (M13), numbers kept exact (M88, M89), vulgar fractions (M90) and
 checkbox glyphs (M91, M92), a root sign (M195) and comb fields (M270, M271)."""
-from __future__ import annotations
 
 import random
 import re
@@ -13,19 +11,35 @@ import pytest
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
-from metamorphic.common import (CELL, HOLDS, ORDER, REPEAT, TEXT, answer_page,
-                                escaped, every_real_test, more_evidence, passes, relation,
-                                text_strings)
+from metamorphic.common import (
+    CELL,
+    HOLDS,
+    ORDER,
+    REPEAT,
+    TEXT,
+    answer_page,
+    escaped,
+    every_real_test,
+    more_evidence,
+    passes,
+    relation,
+    text_strings,
+)
 from omni_parse_bench import chain
 from omni_parse_bench.reading import views
-from omni_parse_bench.reading.normalize import fold
+from omni_parse_bench.reading.fold import fold
+from omni_parse_bench.reading.reader import combs
 
 
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
+from support.shard import pool_shard, sharded
+
+
 def phrase(words):
     return st.lists(st.sampled_from(words), min_size=1, max_size=3).map(" ".join)
+
 
 # ------------------------------------------------------------------------------------- edit budget
 
@@ -36,23 +50,28 @@ def with_edits(text: str, rnd: random.Random, k: int) -> str:
     for _ in range(min(k, len(out))):
         i = rnd.randrange(len(out))
         match rnd.choice("sid"):
-            case "s": out[i] = "#"
-            case "i": out.insert(i, "#")
-            case _: del out[i]
+            case "s":
+                out[i] = "#"
+            case "i":
+                out.insert(i, "#")
+            case _:
+                del out[i]
     return "".join(out)
 
 
 ANCHOR = "lorem ipsum dolor sit amet"
-FIXED = (1, 8, 14)    # the letters M3 edits: none at an end of ANCHOR, none next to another
-INNER = [i for i, c in enumerate(ANCHOR) if c != " " and 0 < i < len(ANCHOR) - 1]    # its 22 inner letters
+FIXED = (1, 8, 14)  # the letters M3 edits: none at an end of ANCHOR, none next to another
+INNER = [i for i, c in enumerate(ANCHOR) if c != " " and 0 < i < len(ANCHOR) - 1]  # its 22 inner letters
 KINDS = ("present", "order", "table_cell")
 
 
 def edited(mode: str, positions) -> str:
     """ANCHOR with the letters at `positions` replaced by '#' (`sub`), each preceded by an inserted 'z'
     (`insert`), or deleted (`delete`)."""
-    return "".join({"sub": "#", "insert": "z" + c, "delete": ""}[mode] if i in positions else c
-                   for i, c in enumerate(ANCHOR))
+    return "".join(
+        {"sub": "#", "insert": "z" + c, "delete": ""}[mode] if i in positions else c
+        for i, c in enumerate(ANCHOR)
+    )
 
 
 def verdicts(kind: str, written: str, padded: bool = False) -> list[bool]:
@@ -60,11 +79,17 @@ def verdicts(kind: str, written: str, padded: bool = False) -> list[bool]:
     in a paragraph (`padded`: between other words, for present), before a paragraph 'tail' (order), or as
     the one cell of a table (table_cell)."""
     pad = "qq vv " if padded else ""
-    make, page = {"present": (lambda k: text_claims.Present(text_claims.Text(ANCHOR, k)),
-                              f"<p>{pad}{written}{pad[::-1]}</p>"),
-                  "order": (lambda k: text_claims.Order(ANCHOR, "tail", k), f"<p>{written}</p><p>tail</p>"),
-                  "table_cell": (lambda k: table_cells.TableCell(ANCHOR, {}, k),
-                                 f"<table><tr><td>{written}</td></tr></table>")}[kind]
+    make, page = {
+        "present": (
+            lambda k: text_claims.Present(text_claims.Text(ANCHOR, k)),
+            f"<p>{pad}{written}{pad[::-1]}</p>",
+        ),
+        "order": (lambda k: text_claims.Order(ANCHOR, "tail", k), f"<p>{written}</p><p>tail</p>"),
+        "table_cell": (
+            lambda k: table_cells.TableCell(ANCHOR, {}, k),
+            f"<table><tr><td>{written}</td></tr></table>",
+        ),
+    }[kind]
     return [passes(make(k), page) for k in range(7)]
 
 
@@ -92,10 +117,15 @@ def test_a_test_that_passes_with_k_edits_allowed_passes_with_more(t, edits, rnd)
     else:
         garbled = p._replace(cell=with_edits(p.cell, rnd, edits))
     page = answer_page(garbled)
+
     # When the test is run with max_diffs 0, 1, ..., 6
     def budget(k):
-        return p._replace(content=p.content._replace(max_diffs=k)) if isinstance(p, text_claims.Present) \
+        return (
+            p._replace(content=p.content._replace(max_diffs=k))
+            if isinstance(p, text_claims.Present)
             else p._replace(max_diffs=k)
+        )
+
     got = [passes(budget(k), page) for k in range(7)]
     # Then once it passes it keeps passing; with no edit it passes at its own budget (the gold's max_diffs)
     assert got == sorted(got), got
@@ -104,8 +134,12 @@ def test_a_test_that_passes_with_k_edits_allowed_passes_with_more(t, edits, rnd)
     # And on the fixed text j = `edits` edits off, no budget below j passes ("always pass" fails here) and
     # budget j passes (table_cell too: it gets the same float slack as present)
     at = FIXED[:edits]
-    exact = [*((k, "sub", False) for k in KINDS), ("order", "insert", False), ("order", "delete", False),
-             ("present", "delete", True)]
+    exact = [
+        *((k, "sub", False) for k in KINDS),
+        ("order", "insert", False),
+        ("order", "delete", False),
+        ("present", "delete", True),
+    ]
     for kind, mode, padded in exact:
         assert needs_exactly(got := verdicts(kind, edited(mode, at), padded), edits), (kind, mode, got)
 
@@ -114,7 +148,10 @@ def forgives(kind: str, mode: str, positions, padded: bool) -> None:
     """The budget a `kind` test needs for ANCHOR with the letters at `positions` inserted or deleted is
     exactly their number."""
     got = verdicts(kind, edited(mode, positions), padded)
-    assert needs_exactly(got, len(positions) + whole_words_deleted(mode, positions)), (edited(mode, positions), got)
+    assert needs_exactly(got, len(positions) + whole_words_deleted(mode, positions)), (
+        edited(mode, positions),
+        got,
+    )
 
 
 def whole_words_deleted(mode: str, positions) -> int:
@@ -129,14 +166,18 @@ def whole_words_deleted(mode: str, positions) -> int:
     return sum(all(i in positions for i in span) for span in spans)
 
 
-EDITS_DOMAIN = ("1-4 of the 22 inner letters of a fixed 26-character text, each deleted or with a 'z' "
-                "inserted before it")
+EDITS_DOMAIN = (
+    "1-4 of the 22 inner letters of a fixed 26-character text, each deleted or with a 'z' inserted before it"
+)
 
 
 @relation(HOLDS, domain=EDITS_DOMAIN + "; the page holds the text alone or between other words")
 @example(mode="insert", positions={7, 15, 24}, padded=False)
-@given(st.sampled_from(["insert", "delete"]), st.sets(st.sampled_from(INNER), min_size=1, max_size=4),
-       st.booleans())
+@given(
+    st.sampled_from(["insert", "delete"]),
+    st.sets(st.sampled_from(INNER), min_size=1, max_size=4),
+    st.booleans(),
+)
 def test_present_needs_one_edit_per_inserted_or_deleted_letter(mode, positions, padded):
     """A present test for a fixed 26-character text, on a page with j = 1 to 4 letters inserted into it or
     deleted from it, fails with every budget below j and passes with budget j, one more when the deletion
@@ -155,8 +196,10 @@ def test_present_charges_the_edits_it_once_forgave():
     page text need 3, as with a word on each side; a letter moved 3 places needs 2; two adjacent letters
     swapped need 1. [M23a]
     Why it matters for a score: a text at the edge of the page, or a moved letter, gets no larger budget."""
+
     def verdicts(gold, page):
         return [passes(text_claims.Present(text_claims.Text(gold, k)), f"<p>{page}</p>") for k in range(5)]
+
     # Given a gold, and a page that edits it; When the budget runs from 0 to 4
     # Then letters inserted, or deleted at its end, need one edit each
     assert needs_exactly(verdicts(ANCHOR, "lorem izpsum dolqor sit amjet"), 3)
@@ -180,6 +223,7 @@ def test_table_cell_needs_one_edit_per_inserted_or_deleted_letter(mode, position
     # Given the cell with j letters inserted or deleted; When the table_cell test runs with budgets 0..6
     # Then it fails below j and passes from j on
     forgives("table_cell", mode, positions, False)
+
 
 # ------------------------------------------------------------------------------------------- order
 
@@ -210,8 +254,11 @@ def test_every_real_order_test_fails_on_its_items_swapped():
     """Every real order test fails on a page holding its `after` text before its `before` text. [M4]
     Why it matters for a score: as for M4, over the whole dataset."""
     # Given every real order test; When the page holds `after` then `before`; Then the test fails
-    bad = [t.id for t in ORDER
-           if passes(t.params, f"<p>{escaped(t.params.after)}</p><p>{escaped(t.params.before)}</p>")]
+    bad = [
+        t.id
+        for t in pool_shard(ORDER)
+        if passes(t.params, f"<p>{escaped(t.params.after)}</p><p>{escaped(t.params.before)}</p>")
+    ]
     assert not bad, f"{len(bad)}/{len(ORDER)} real order tests pass swapped, e.g. {bad[:5]}"
 
 
@@ -221,12 +268,17 @@ def test_every_real_order_item_is_present_in_either_order():
     Why it matters for a score: as for M4, over the whole dataset."""
     # Given every real order test; When the page holds its items in either order; Then each passes present
     bad = []
-    for t in ORDER:
+    for t in pool_shard(ORDER):
         p = t.params
-        for page in (f"<p>{escaped(p.before)}</p><p>{escaped(p.after)}</p>",
-                     f"<p>{escaped(p.after)}</p><p>{escaped(p.before)}</p>"):
-            bad += [(t.id, x[:40]) for x in (p.before, p.after)
-                    if not passes(text_claims.Present(text_claims.Text(x, p.max_diffs)), page)]
+        for page in (
+            f"<p>{escaped(p.before)}</p><p>{escaped(p.after)}</p>",
+            f"<p>{escaped(p.after)}</p><p>{escaped(p.before)}</p>",
+        ):
+            bad += [
+                (t.id, x[:40])
+                for x in (p.before, p.after)
+                if not passes(text_claims.Present(text_claims.Text(x, p.max_diffs)), page)
+            ]
     assert not bad, f"{len(bad)} item/page pairs fail present, e.g. {bad[:5]}"
 
 
@@ -236,8 +288,10 @@ AB = st.lists(st.text("ab", min_size=1, max_size=3), min_size=1, max_size=2).map
 def order_verdicts(before: str, after: str, page: str) -> list[bool]:
     """The verdicts of order(before, after) on a paragraph `page`, at each budget below both items'
     lengths."""
-    return [passes(text_claims.Order(before, after, k), f"<p>{page}</p>")
-            for k in range(min(len(fold(before)), len(fold(after))))]
+    return [
+        passes(text_claims.Order(before, after, k), f"<p>{page}</p>")
+        for k in range(min(len(fold(before)), len(fold(after))))
+    ]
 
 
 FILLER = st.lists(st.text("ab", min_size=1, max_size=3), max_size=2).map(" ".join)
@@ -270,6 +324,7 @@ def test_an_order_test_that_passes_with_k_edits_passes_with_more(before, after, 
     got = order_verdicts(before, after, page)
     assert got == sorted(got), got
 
+
 # ------------------------------------------------------------------------------------------ repeat
 
 
@@ -281,8 +336,11 @@ def page_with_lines(text: str, n: int, rnd: random.Random) -> str:
 
 
 @relation(HOLDS)
-@given(phrase(["lorem", "ipsum", "dolor", "amet", "sed", "ut", "A7", "x9"]), st.integers(1, 4),
-       st.randoms(use_true_random=False))
+@given(
+    phrase(["lorem", "ipsum", "dolor", "amet", "sed", "ut", "A7", "x9"]),
+    st.integers(1, 4),
+    st.randoms(use_true_random=False),
+)
 def test_repeat_needs_exactly_its_count(text, n, rnd):
     """A repeat test of n passes on a page with its text on n lines, and fails with n + 1 or n - 1. [M5]
     Why it matters for a score: repeat is the one test that catches a duplicated or a dropped line."""
@@ -295,9 +353,13 @@ def test_repeat_needs_exactly_its_count(text, n, rnd):
 
 
 @relation(HOLDS, domain="9 texts x 5 neighbors, 2 sides, 1 to 3 copies")
-@given(st.sampled_from(["一年里的第", "资料来源", "ประเทศ", "ការ", "ありがとう", "안녕", "ab", "1", "第12"]),
-       st.sampled_from(["一", "か", "한", "ก", "ក"]), st.sampled_from(["x", "Я", "7", "é", "Ω"]),
-       st.booleans(), st.integers(1, 3))
+@given(
+    st.sampled_from(["一年里的第", "资料来源", "ประเทศ", "ការ", "ありがとう", "안녕", "ab", "1", "第12"]),
+    st.sampled_from(["一", "か", "한", "ก", "ក"]),
+    st.sampled_from(["x", "Я", "7", "é", "Ω"]),
+    st.booleans(),
+    st.integers(1, 3),
+)
 def test_repeat_counts_a_copy_beside_a_script_written_without_spaces(text, unspaced, spaced, before, n):
     """A repeat test counts each copy of its text that has a letter of a script written without spaces (Han,
     kana, Hangul, Thai, Khmer) glued to either end, and counts exactly the copies `present` finds that have a
@@ -307,7 +369,7 @@ def test_repeat_counts_a_copy_beside_a_script_written_without_spaces(text, unspa
     (chain windows), so a text whose glued end is itself of an unspaced script (`一年里的第x`) is found and
     counted there."""
     # Given n lines each holding the text with a neighbor glued before or after it
-    glue = lambda c: f"{c}{text}" if before else f"{text}{c}"  # noqa: E731
+    glue = lambda c: f"{c}{text}" if before else f"{text}{c}"
     r = repeat.Repeat(text_claims.Text(text, 0), n)
 
     def counted(neighbor: str) -> bool:
@@ -322,7 +384,8 @@ def test_repeat_counts_a_copy_beside_a_script_written_without_spaces(text, unspa
     # Khmer text after a Han, kana or Hangul letter glued before it, so there none counts)
     unspaced_counts = counted(unspaced)
     assert unspaced_counts or (before and text[0] in "ประเทศការ")
-    # When it is of a spaced script; Then it counts where `present` finds the text on that line, and nowhere else
+    # When it is of a spaced script; Then it counts where `present` finds the text on that line, and
+    # nowhere else
     counted(spaced)
 
 
@@ -338,6 +401,7 @@ def test_repeat_needs_exactly_its_count_on_loaded_tests(t, rnd):
     assert not passes(p, page_with_lines(p.content.text, p.expected_count + 1, rnd))
     assert not passes(p, page_with_lines(p.content.text, p.expected_count - 1, rnd))
 
+
 # ------------------------------------------------------------------------- a word broken at a hyphen
 
 LOWER = st.text(string.ascii_lowercase, min_size=2, max_size=6)
@@ -350,11 +414,12 @@ def broken_word_check(kind: str, left: str, right: str, glue: str, in_gold: bool
     word, broken = f"{left}-{right}", f"{left}-{glue}{right}"
     if in_gold:
         word, broken = f"{left}- {right}" if glue else word, word
-    return {"present": (text_claims.Present(text_claims.Text(word, 0)), f"<p>{broken}</p>"),
-            "order": (text_claims.Order(word, "tail", 0), f"<p>{broken}</p><p>tail</p>"),
-            "repeat": (repeat.Repeat(text_claims.Text(word, 0), 1), f"<p>{broken}</p>"),
-            "table_cell": (table_cells.TableCell(word, {}, 0), f"<table><tr><td>{broken}</td></tr></table>"),
-            }[kind]
+    return {
+        "present": (text_claims.Present(text_claims.Text(word, 0)), f"<p>{broken}</p>"),
+        "order": (text_claims.Order(word, "tail", 0), f"<p>{broken}</p><p>tail</p>"),
+        "repeat": (repeat.Repeat(text_claims.Text(word, 0), 1), f"<p>{broken}</p>"),
+        "table_cell": (table_cells.TableCell(word, {}, 0), f"<table><tr><td>{broken}</td></tr></table>"),
+    }[kind]
 
 
 @relation(HOLDS)
@@ -384,13 +449,11 @@ def test_other_text_tests_find_a_hyphenated_word_broken_at_its_hyphen(kind, left
     break is an artifact of its source, not what a page must write."""
     # Given a test for 'left-right'; When the page holds it whole, then broken after the hyphen
     # Then both pass; and a test for 'left- right' passes on 'left-right'
-    from omni_parse_bench.math.quantity import WRAP_CLOSED
-    # a right word in the closed class (wrap_closed_class.json) is not joined across the break, so the pin
-    # does not apply to it
-    assume(right not in WRAP_CLOSED)
+    # Expected-flip: A2, reader.md:166 (no WRAP_CLOSED dictionary; dropped WRAP_CLOSED exclusion)
     for g, in_gold in (("", False), (glue, False), (glue, True)):
         params, page = broken_word_check(kind, left, right, g, in_gold)
         assert passes(params, page), (params, page)
+
 
 # -------------------------------------------------------------------- a digit glued to an answer
 
@@ -406,19 +469,31 @@ def glued_pages(p, d: str) -> list[str]:
     if isinstance(p, text_claims.Present):
         return [f"<p>{escaped(g)}</p>" for g in digit_glued(p.content.text, d)]
     if isinstance(p, text_claims.Order):
-        return [*(f"<p>{escaped(g)}</p><p>{escaped(p.after)}</p>" for g in digit_glued(p.before, d)),
-                *(f"<p>{escaped(p.before)}</p><p>{escaped(g)}</p>" for g in digit_glued(p.after, d))]
-    return ["".join(f"<p>{escaped(g)}</p>" for _ in range(p.expected_count))
-            for g in digit_glued(p.content.text, d)]
+        return [
+            *(f"<p>{escaped(g)}</p><p>{escaped(p.after)}</p>" for g in digit_glued(p.before, d)),
+            *(f"<p>{escaped(p.before)}</p><p>{escaped(g)}</p>" for g in digit_glued(p.after, d)),
+        ]
+    return [
+        "".join(f"<p>{escaped(g)}</p>" for _ in range(p.expected_count))
+        for g in digit_glued(p.content.text, d)
+    ]
 
 
 def digit_edged(tests):
     """The tests with an ASCII string that starts or ends with a digit."""
+
     def edged(p):
-        strings = [p.content.text] if isinstance(p, text_claims.Present) else \
-            [p.before, p.after] if isinstance(p, text_claims.Order) else [p.content.text]
+        strings = (
+            [p.content.text]
+            if isinstance(p, text_claims.Present)
+            else [p.before, p.after]
+            if isinstance(p, text_claims.Order)
+            else [p.content.text]
+        )
         return any((x := s.strip()) and x.isascii() and (x[0].isdigit() or x[-1].isdigit()) for s in strings)
-    return [t for t in tests if edged(t.params)]
+
+    # an absent test is left out: a glued digit makes the reading not found, so an absent test passes it
+    return [t for t in tests if edged(t.params) and not getattr(t.params, "absent", False)]
 
 
 DIGIT_EDGED = {"present": digit_edged(TEXT), "order": digit_edged(ORDER), "repeat": digit_edged(REPEAT)}
@@ -453,8 +528,9 @@ def test_a_digit_glued_to_a_line_that_ends_in_a_digit_fails_repeat(n, count, fro
     assert not passes(r, "".join(f"<p>{glued}</p>" for _ in range(count)))
 
 
-@more_evidence(pool="digit-edged text, repeat",
-               case_of={"M13a": {"kind": "present"}, "M13b": {"kind": "repeat"}})
+@more_evidence(
+    pool="digit-edged text, repeat", case_of={"M13a": {"kind": "present"}, "M13b": {"kind": "repeat"}}
+)
 @pytest.mark.parametrize("kind", ["present", "repeat"])
 @given(d=st.sampled_from("0123456789"), data=st.data())
 def test_a_digit_glued_to_a_loaded_digit_edged_test_fails_it(kind, d, data):
@@ -468,8 +544,11 @@ def test_a_digit_glued_to_a_loaded_digit_edged_test_fails_it(kind, d, data):
     assert not any(passes(t.params, page) for page in glued_pages(t.params, d))
 
 
-@relation(HOLDS, domain="drawn from 320 combinations (n 1-8, digit 0-9, front or back, which item), so CI "
-                        "may not run every one")
+@relation(
+    HOLDS,
+    domain="drawn from 320 combinations (n 1-8, digit 0-9, front or back, which item), so CI "
+    "may not run every one",
+)
 @example(n=1, d="1", front=True, glue_before=True)
 @given(st.integers(1, 8), st.sampled_from("0123456789"), st.booleans(), st.booleans())
 def test_a_digit_glued_to_an_order_item_that_ends_in_a_digit_fails_order(n, d, front, glue_before):
@@ -493,11 +572,17 @@ def test_every_real_digit_edged_test_fails_with_a_digit_glued(kind):
     max_diffs, with any ASCII digit glued to that end. [M13a, M13b, M13c]
     Why it matters for a score: as for M13a to M13c, over the whole dataset."""
     # Given every real test with a digit at an end; When each digit 0-9 is glued there; Then it fails
-    tests = DIGIT_EDGED[kind]
-    assert tests, f"no digit-edged {kind} tests in the dataset"
-    bad = [(t.id, page[:60]) for t in tests for d in "0123456789" for page in glued_pages(t.params, d)
-           if passes(t.params, page)]
-    assert not bad, f"{kind}: {len(bad)} glued digits still pass over {len(tests)} tests, e.g. {bad[:6]}"
+    whole = DIGIT_EDGED[kind]
+    tests = pool_shard(whole)
+    assert whole, f"no digit-edged {kind} tests in the dataset"
+    bad = [
+        (t.id, page[:60])
+        for t in tests
+        for d in "0123456789"
+        for page in glued_pages(t.params, d)
+        if passes(t.params, page)
+    ]
+    assert not bad, f"{kind}: {len(bad)} glued digits still pass over {len(whole)} tests, e.g. {bad[:6]}"
 
 
 @relation(HOLDS)
@@ -511,8 +596,11 @@ def test_a_digit_glued_to_a_number_fails_present_when_a_word_breaks_at_its_hyphe
     must not pass on '400'."""
     # Given a text test for a hyphenated word and a number, and the page with the word broken at its hyphen
     word, broken = f"{left}-{right}", f"{left}- {right}"
-    text, page, glued = ((f"{n} {word}", f"{n} {broken}", f"{d}{n} {broken}") if front else
-                         (f"{word} {n}", f"{broken} {n}", f"{broken} {n}{d}"))
+    text, page, glued = (
+        (f"{n} {word}", f"{n} {broken}", f"{d}{n} {broken}")
+        if front
+        else (f"{word} {n}", f"{broken} {n}", f"{broken} {n}{d}")
+    )
     p = text_claims.Present(text_claims.Text(text, 0))
     # When the number is as written; Then it passes. When a digit is glued to it; Then it fails
     assert passes(p, f"<p>{page}</p>")
@@ -521,8 +609,13 @@ def test_a_digit_glued_to_a_number_fails_present_when_a_word_breaks_at_its_hyphe
 
 @relation(HOLDS)
 @example(word="Total", n=40, d="0", k=1, glued_first=True)
-@given(st.sampled_from(["Total", "Fee", "Item no", "x"]), st.integers(10, 999), st.sampled_from("0123456789"),
-       st.integers(1, 2), st.booleans())
+@given(
+    st.sampled_from(["Total", "Fee", "Item no", "x"]),
+    st.integers(10, 999),
+    st.sampled_from("0123456789"),
+    st.integers(1, 2),
+    st.booleans(),
+)
 def test_a_copy_with_a_digit_glued_does_not_veto_a_match_elsewhere(word, n, d, k, glued_first):
     """A text test with 1 or 2 edits allowed (`Total: 40`) that passes on a paragraph one letter off
     (`qotal: 40`) still passes when another paragraph holds its text with a digit glued (`Total: 400`), before
@@ -541,56 +634,78 @@ def test_a_copy_with_a_digit_glued_does_not_veto_a_match_elsewhere(word, n, d, k
 
 # ------------------------------------------------------------------------ numbers within an edit budget
 
-WORDS = ["Total", "page", "Item", "Figure", "Room"]     # longer than any budget, so no word is edited away
+WORDS = ["Total", "page", "Item", "Figure", "Room"]  # longer than any budget, so no word is edited away
 PART = st.one_of(st.sampled_from(WORDS), st.integers(0, 9999).map(str))
 
 
 def number_changes(s: str, budget: int = 0) -> list[str]:
     """`s` with one ASCII number (a maximal run of 0-9) changed: its last digit changed, a digit added or
     dropped, split by a space or a point, or joined to the next number one character after it; every way. With
-    an edit to spend (`budget`), a lone character that is no blank is one ordinary cell to drop or add, so those
+    an edit to spend (`budget`), a lone character that is no blank is one ordinary cell to drop or
+    add, so those
     two ways are left out."""
     runs = list(re.finditer(r"[0-9]+", s))
     out = []
     for m in runs:
         a, b = m.span()
-        out += [s[:b - 1] + str((int(s[b - 1]) + 1) % 10) + s[b:], s[:b] + "0" + s[b:], s[:b - 1] + s[b:]]
+        out += [s[: b - 1] + str((int(s[b - 1]) + 1) % 10) + s[b:], s[:b] + "0" + s[b:], s[: b - 1] + s[b:]]
         # (a point inside a code (`GAO-14-7.04G`) is one more separator: an ordinary cell, as a lone one is)
-        in_a_code = budget and (s[a - 1:a] == "-" or s[b:b + 1].isalpha())
-        out += [s[:a + 1] + sep + s[a + 1:] for sep in " ." if b - a > 1 and not (sep == "." and in_a_code)]
+        in_a_code = budget and (s[a - 1 : a] == "-" or s[b : b + 1].isalpha())
+        # (a space between the two digits of a two-digit number is two boxes, a comb read joined:
+        # the same number)
+        out += [
+            s[: a + 1] + sep + s[a + 1 :]
+            for sep in " ."
+            if b - a > 1 and not (sep == "." and in_a_code) and not (sep == " " and b - a == 2)
+        ]
     # (a lone character that is no blank between two numbers is an ordinary cell, one edit to drop:
     # docs/scoring/chain.md, "What stands between two digits", so `1-2` for `12` is one edit and no changed
     # number; a space or a break is exact)
-    out += [s[:x.end()] + s[y.start():] for x, y in zip(runs, runs[1:], strict=False)
-            if y.start() - x.end() == 1 and not (budget and not s[x.end()].isspace())]
+    out += [
+        s[: x.end()] + s[y.start() :]
+        for x, y in zip(runs, runs[1:], strict=False)
+        if y.start() - x.end() == 1 and not (budget and not s[x.end()].isspace())
+    ]
     return out
 
 
 def glued_to_a_digit(s: str, i: int) -> bool:
-    """Whether the run of letters and marks around `s[i]` has a digit right before or after it (`9th`, `C3`)."""
+    """Whether the run of letters and marks around `s[i]` has a digit right before or after it
+    (`9th`, `C3`)."""
     a, b = i, i + 1
     while a and (s[a - 1].isalpha() or unicodedata.category(s[a - 1])[0] == "M"):
         a -= 1
     while b < len(s) and (s[b].isalpha() or unicodedata.category(s[b])[0] == "M"):
         b += 1
-    return s[a - 1:a].isdigit() and a > 0 or s[b:b + 1].isdigit()
+    return s[a - 1 : a].isdigit() and a > 0 or s[b : b + 1].isdigit()
 
 
 def letters_changed(s: str, k: int) -> str | None:
     """`s` with up to k of its letters, spread through it, each replaced by another letter of its case (`q`,
     or `z` for a `q`; in Greek `ψ`, or `ξ` for a `ψ`); None when it has no letter that folds to one
     character."""
-    # a word a digit touches is an identifier's (`2011թ`, `C3`, `코로나19`: never cut, glue_edges, docs/scoring/chain.md);
-    # a letter inside a quantity is its unit (`kV`, `ppm`, `S·m²`: another unit is another quantity); a letter with a
+    # a word a digit touches is an identifier's (`2011թ`, `C3`, `코로나19`: never cut, glue_edges,
+    # docs/scoring/chain.md);
+    # a letter inside a quantity is its unit (`kV`, `ppm`, `S·m²`: another unit is another
+    # quantity); a letter with a
     # mark after it (a Khmer subscript sign) is one cluster, and `q` + the sign is no letter of that script
     in_quantity = {i for t in chain.tokens_of_gold(s) if t.cls == chain.QTY for i in range(t.start, t.end)}
-    at = [i for i, c in enumerate(s) if c.isalpha() and len(fold(c)) == 1 and i not in in_quantity
-          and not glued_to_a_digit(s, i)
-          and unicodedata.category(s[i + 1:i + 2] or "a")[0] != "M"]
+    at = [
+        i
+        for i, c in enumerate(s)
+        if c.isalpha()
+        and len(fold(c)) == 1
+        and i not in in_quantity
+        and not glued_to_a_digit(s, i)
+        and (
+            i == 0 or s[i - 1] != "\u17d2"
+        )  # a letter after a coeng is a subscript cluster: `q` there costs two edits
+        and unicodedata.category(s[i + 1 : i + 2] or "a")[0] != "M"
+    ]
     if not at:
         return None
     out = list(s)
-    for i in at[::max(1, len(at) // k)][:k]:
+    for i in at[:: max(1, len(at) // k)][:k]:
         if unicodedata.name(s[i], "").startswith("GREEK"):
             # a Latin letter inside a Greek word reads that word's look-alikes as Latin (M268): one of its own
             q = "ξ" if s[i] in "ψΨ" else "ψ"
@@ -598,6 +713,21 @@ def letters_changed(s: str, k: int) -> str | None:
             q = "z" if s[i] in "qQ" else "q"
         out[i] = q.upper() if s[i].isupper() else q
     return "".join(out)
+
+
+def _runs_beside_a_number(text: str) -> list[str]:
+    """The 1-3 letter runs of `text` that stand beside a number, glued or across one blank (decision (a))."""
+    import re
+
+    toks = re.findall(r"\d+|[^\W\d_]+|\s|.", text)
+    found = []
+    for i, t in enumerate(toks):
+        if t.isalpha() and len(t) <= 3:
+            left = next((x for x in reversed(toks[max(0, i - 2) : i]) if not x.isspace()), "")
+            right = next((x for x in toks[i + 1 : i + 3] if not x.isspace()), "")
+            if left.isdigit() or right[:1].isdigit():
+                found.append(t)
+    return found
 
 
 @relation(HOLDS)
@@ -614,23 +744,33 @@ def test_letter_edits_within_the_budget_keep_a_text_with_numbers_passing(parts, 
     assert passes(p, f"<p>{text}</p>")
     # When up to k of its letters are substituted, inserted before, or deleted; Then it still passes
     letters = [i for i, c in enumerate(text) if c.isalpha()]
-    edits = data.draw(st.lists(st.tuples(st.sampled_from(letters), st.sampled_from("sid")), max_size=k,
-                               unique_by=lambda e: e[0]))
+    edits = data.draw(
+        st.lists(
+            st.tuples(st.sampled_from(letters), st.sampled_from("sid")), max_size=k, unique_by=lambda e: e[0]
+        )
+    )
     out = list(text)
     for i, kind in sorted(edits, reverse=True):
         match kind:
-            case "s": out[i] = "z" if out[i] == "q" else "q"
-            case "i": out.insert(i, "q")
-            case _: del out[i]
+            case "s":
+                out[i] = "z" if out[i] == "q" else "q"
+            case "i":
+                out.insert(i, "q")
+            case _:
+                del out[i]
+    # Expected-flip: decision (a): a 1-3 letter run beside a number is part of its quantity and any
+    # letter change
+    # in it fails at every budget, so an edit that changes or makes such a run is no letter typo of the budget
+    assume(_runs_beside_a_number(text) == _runs_beside_a_number("".join(out)))
     assert passes(p, f"<p>{''.join(out)}</p>"), "".join(out)
 
 
 @relation(HOLDS)
 @example(parts=["Total", "41"], sep=": ", k=1, at=0)
 @example(parts=["Item", "1", "2"], sep=" ", k=3, at=0)
-@example(parts=["Item", "21"], sep=" ", k=0, at=3)
-@given(st.lists(PART, min_size=2, max_size=5), st.sampled_from([" ", ": "]), st.integers(0, 3),
-       st.integers(0))
+@given(
+    st.lists(PART, min_size=2, max_size=5), st.sampled_from([" ", ": "]), st.integers(0, 3), st.integers(0)
+)
 def test_changing_a_number_fails_a_text_test_at_any_budget(parts, sep, k, at):
     """A text test with 0 to 3 edits allowed whose text holds a number fails on its text with one number
     changed: a digit changed, added or dropped, the number split by a space or a point, or joined to the next
@@ -641,6 +781,8 @@ def test_changing_a_number_fails_a_text_test_at_any_budget(parts, sep, k, at):
     text = sep.join(parts)
     changes = number_changes(text)
     assume(changes)
+    # (a gold of single characters apart is a comb, read joined as well: `0 0` is `00`, found in `00 0`)
+    assume(not combs.has_comb(text))
     p = text_claims.Present(text_claims.Text(text, k))
     # Given the text: it passes; When one of its numbers is changed; Then it fails
     assert passes(p, f"<p>{text}</p>")
@@ -655,8 +797,10 @@ def test_a_glued_copy_and_a_changed_number_do_not_add_up_to_a_pass():
     still fail. A copy one letter off beside the glued one passes. [M89]
     Why it matters for a score: the edit budget and the number must be met by one stretch of the page, not
     one each."""
-    for gold, glued, changed, near in [("price 1", "price 1,000", "price 2", "prise 1"),
-                                       ("total 4", "total 4.5", "total 7", "totl 4")]:
+    for gold, glued, changed, near in [
+        ("price 1", "price 1,000", "price 2", "prise 1"),
+        ("total 4", "total 4.5", "total 7", "totl 4"),
+    ]:
         p = text_claims.Present(text_claims.Text(gold, 1))
         # Given a glued copy and a changed number: each fails, and together they fail
         for page in (glued, changed, f"{glued} and {changed}", f"{changed} and {glued}"):
@@ -666,7 +810,8 @@ def test_a_glued_copy_and_a_changed_number_do_not_add_up_to_a_pass():
 
 
 # The loaded text tests whose folded text holds a digit, and those of them with an edit to spend.
-NUMBERED = [t for t in TEXT if any(c.isdigit() for c in fold(t.params.content.text))]
+# (an absent test is left out: a changed number makes its reading not found, so it passes)
+NUMBERED = [t for t in TEXT if any(c.isdigit() for c in fold(t.params.content.text)) and not t.params.absent]
 FUZZY_NUMBERED = [t for t in NUMBERED if t.params.content.max_diffs > 0]
 
 
@@ -679,13 +824,20 @@ def test_every_real_text_test_with_a_number_keeps_it_exact():
     # Given every real text test with a number
     assert FUZZY_NUMBERED, "no text test with a budget and a number in the dataset"
     # When up to its budget of letters is substituted; Then it passes
-    lettered = [(t, x) for t in FUZZY_NUMBERED
-                if (x := letters_changed(t.params.content.text, t.params.content.max_diffs)) is not None]
+    lettered = [
+        (t, x)
+        for t in pool_shard(FUZZY_NUMBERED)
+        if (x := letters_changed(t.params.content.text, t.params.content.max_diffs)) is not None
+    ]
     lost = [(t.id, x[:60]) for t, x in lettered if not passes(t.params, f"<p>{escaped(x)}</p>")]
     assert not lost, f"{len(lost)} letter edits within budget fail, e.g. {lost[:6]}"
     # When one of its numbers is changed; Then it fails
-    kept = [(t.id, x[:60]) for t in NUMBERED for x in number_changes(t.params.content.text, t.params.content.max_diffs)
-            if passes(t.params, f"<p>{escaped(x)}</p>")]
+    kept = [
+        (t.id, x[:60])
+        for t in pool_shard(NUMBERED)
+        for x in number_changes(t.params.content.text, t.params.content.max_diffs)
+        if passes(t.params, f"<p>{escaped(x)}</p>")
+    ]
     assert not kept, f"{len(kept)} changed numbers still pass, e.g. {kept[:6]}"
 
 
@@ -694,8 +846,10 @@ def test_every_real_text_test_with_a_number_keeps_it_exact():
 VULGAR = re.compile("[\u00bc-\u00be\u2150-\u215e\u2189]")
 
 
-# A vulgar fraction glued to a letter, or to a letter or digit after it, is no longer free to write in ASCII: a letter next to
-# a digit is an identifier that is never cut (glue_edges; docs/scoring/chain.md:29), so `Total½` and `Total1/2` are different words, and `½0` is a fraction and a number, never 1/20
+# A vulgar fraction glued to a letter, or to a letter or digit after it, is no longer free to write
+# in ASCII: a letter next to
+# a digit is an identifier that is never cut (glue_edges; docs/scoring/chain.md:29), so `Total½` and
+# `Total1/2` are different words, and `½0` is a fraction and a number, never 1/20
 # (and `0½` is one mixed number, which the lone `0` of another test is not found in, though it is in `0 1/2`)
 GLUED_GLYPH = re.compile("[^\\W\\d_]\\d*" + VULGAR.pattern + "|" + VULGAR.pattern + "[^\\W_]")
 GLUED_TO_A_DIGIT = re.compile("\\d" + VULGAR.pattern)
@@ -704,19 +858,29 @@ GLUED_TO_A_DIGIT = re.compile("\\d" + VULGAR.pattern)
 def ascii_fractions(s: str) -> str:
     """`s` with each vulgar fraction written in ASCII (`½` -> `1/2`), set apart from a digit before it by a
     space (`1½` -> `1 1/2`)."""
-    return VULGAR.sub(lambda m: (" " if m.start() and s[m.start() - 1].isdigit() else "")
-                      + unicodedata.normalize("NFKC", m[0]).replace("\u2044", "/"), s)
+    return VULGAR.sub(
+        lambda m: (
+            (" " if m.start() and s[m.start() - 1].isdigit() else "")
+            + unicodedata.normalize("NFKC", m[0]).replace("\u2044", "/")
+        ),
+        s,
+    )
 
 
-FRACTION_PART = st.one_of(PART, st.sampled_from("½¼¾⅓⅔⅛⅞↉"),
-                          st.builds("{}{}".format, st.integers(0, 99), st.sampled_from("½¼¾⅓⅛")))
+FRACTION_PART = st.one_of(
+    PART, st.sampled_from("½¼¾⅓⅔⅛⅞↉"), st.builds("{}{}".format, st.integers(0, 99), st.sampled_from("½¼¾⅓⅛"))
+)
 
 
 @relation(HOLDS)
 # hypothesis derives the (derandomized) examples from the test's source, so wrapping its lines changed them;
 @example(gold=["1½", "Total"], other=["11", "/2", "Total"], sep=" ", k=0)
-@given(st.lists(FRACTION_PART, min_size=1, max_size=4), st.lists(FRACTION_PART, min_size=1, max_size=4),
-       st.sampled_from([" ", ""]), st.integers(0, 2))
+@given(
+    st.lists(FRACTION_PART, min_size=1, max_size=4),
+    st.lists(FRACTION_PART, min_size=1, max_size=4),
+    st.sampled_from([" ", ""]),
+    st.integers(0, 2),
+)
 def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep, k):
     """A text test gives the same verdict when a vulgar fraction in its text or in the page is written in
     spaced ASCII (`1½` as `1 1/2`, `½` as `1/2`), on its own text and on another text. [M90]
@@ -725,7 +889,8 @@ def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep
     text = sep.join(gold)
     # Given a text test and two pages: its text, and another text
     # With `chain` on, `½0` (the fraction and a digit) and `1/20` (one number) are two different values
-    # (an earlier reading made a fraction glyph one cell with no digit seam); the old reading holds with `chain` off. The pin wraps the verdicts only.
+    # (an earlier reading made a fraction glyph one cell with no digit seam); the old reading holds
+    # with `chain` off. The pin wraps the verdicts only.
     assume(not GLUED_GLYPH.search(text))
     for page in (text, sep.join(other)):
         if GLUED_GLYPH.search(page) or (page != text and GLUED_TO_A_DIGIT.search(page)):
@@ -735,9 +900,13 @@ def test_a_vulgar_fraction_written_in_ascii_keeps_every_verdict(gold, other, sep
         # When the page's, or the test's, fractions are written in spaced ASCII; Then the verdict is the
         # same
         assert passes(p, f"<p>{ascii_fractions(page)}</p>") is verdict, page
-        assert passes(
-            text_claims.Present(text_claims.Text(ascii_fractions(text), k)), f"<p>{page}</p>",
-        ) is verdict
+        assert (
+            passes(
+                text_claims.Present(text_claims.Text(ascii_fractions(text), k)),
+                f"<p>{page}</p>",
+            )
+            is verdict
+        )
 
 
 @every_real_test("fraction text")
@@ -746,9 +915,25 @@ def test_every_real_test_with_a_vulgar_fraction_passes_it_written_in_ascii():
     answer with each fraction written in spaced ASCII. [M90]
     Why it matters for a score: as for M90, on the fractions the tests really hold."""
     # Given every real test with a vulgar fraction; When its answer writes them in ASCII; Then it passes
-    tests = [t for t in TEXT + ORDER + REPEAT + CELL if any(VULGAR.search(x) for x in text_strings(t.params))]
-    assert tests, "no test with a vulgar fraction in the dataset"
-    bad = [t.id for t in tests if not passes(t.params, ascii_fractions(answer_page(t.params)))]
+    tests = [
+        t
+        for t in pool_shard(TEXT + ORDER + REPEAT + CELL)
+        if any(VULGAR.search(x) for x in text_strings(t.params))
+    ]
+    assert tests or sharded(), "no test with a vulgar fraction in the dataset"
+    # a fraction glued to a letter or a digit after it (`Abends ½8`) is no longer free to write in
+    # ASCII: `1/28` is one number (the
+    # property test above assumes the same away)
+    # and a fraction after `<digit>-` (`1974-¾`) is left out too: `1974-3/4` is one hyphenated
+    # number token, not `1974-` and a fraction,
+    # whatever space is put after the hyphen (a space before it, `1974 -3/4`, would make the 3/4 signed)
+    bad = [
+        t.id
+        for t in tests
+        if not GLUED_GLYPH.search(answer_page(t.params))
+        and not re.search("\\d-" + VULGAR.pattern, answer_page(t.params))
+        and not passes(t.params, ascii_fractions(answer_page(t.params)))
+    ]
     assert not bad, bad
 
 
@@ -758,19 +943,67 @@ def test_every_real_test_with_a_vulgar_fraction_passes_it_written_in_ascii():
 # each other (M91, M258).
 TICK_GLYPHS = ["✓", "✔", "✅"]
 CROSS_GLYPHS = ["✗", "✘", "✕", "✖", "☓", "❌"]
-CHECKED_GLYPHS = ["☒", "☑", "■", "◼", "▣", "⬛", "🗹", "●", "◉", "√", "[x]", "[X]", "[v]", "[V]", "[*]", "[ x ]", "[☑]", "[■]",
-                  "✔️", *TICK_GLYPHS, *CROSS_GLYPHS, "<input type=checkbox checked>", "<input type=radio checked>",
-                  "$\\boxtimes$", "<span role=checkbox aria-checked=true></span>"]
-UNCHECKED_GLYPHS = ["☐", "□", "◻", "❏", "▢", "⬜", "❑", "❒", "▫", "◽", "⬚", "🔲", "○", "◯", "[ ]", "[]", "[_]", "[□]",
-                    "<input type=checkbox>", "$\\square$", "<span role=checkbox aria-checked=false></span>"]
+CHECKED_GLYPHS = [
+    "☒",
+    "☑",
+    "■",
+    "◼",
+    "▣",
+    "⬛",
+    "🗹",
+    "●",
+    "◉",
+    "√",
+    "[x]",
+    "[X]",
+    "[v]",
+    "[V]",
+    "[*]",
+    "[ x ]",
+    "[☑]",
+    "[■]",
+    "✔️",
+    *TICK_GLYPHS,
+    *CROSS_GLYPHS,
+    "<input type=checkbox checked>",
+    "<input type=radio checked>",
+    "$\\boxtimes$",
+    "<span role=checkbox aria-checked=true></span>",
+]
+UNCHECKED_GLYPHS = [
+    "☐",
+    "□",
+    "◻",
+    "❏",
+    "▢",
+    "⬜",
+    "❑",
+    "❒",
+    "▫",
+    "◽",
+    "⬚",
+    "🔲",
+    "○",
+    "◯",
+    "[ ]",
+    "[]",
+    "[_]",
+    "[□]",
+    "<input type=checkbox>",
+    "$\\square$",
+    "<span role=checkbox aria-checked=false></span>",
+]
 # Note: a test's text is plain text, so only a page can write a box as an input, in maths or as an element.
 TEXT_GLYPHS = [g for g in CHECKED_GLYPHS + UNCHECKED_GLYPHS if not g.startswith(("<", "$"))]
 
 
 def _swap(a: str, b: str) -> bool:
     """A tick and a cross are the one pair of checked forms that differ (a yes-mark and a no-mark)."""
-    return {a[:1] in TICK_GLYPHS, b[:1] in TICK_GLYPHS, a[:1] in CROSS_GLYPHS, b[:1] in CROSS_GLYPHS} >= {True} and (
-        (a[:1] in TICK_GLYPHS and b[:1] in CROSS_GLYPHS) or (a[:1] in CROSS_GLYPHS and b[:1] in TICK_GLYPHS))
+    return {a[:1] in TICK_GLYPHS, b[:1] in TICK_GLYPHS, a[:1] in CROSS_GLYPHS, b[:1] in CROSS_GLYPHS} >= {
+        True
+    } and (
+        (a[:1] in TICK_GLYPHS and b[:1] in CROSS_GLYPHS) or (a[:1] in CROSS_GLYPHS and b[:1] in TICK_GLYPHS)
+    )
 
 
 PAIRS = [(g, w) for g in TEXT_GLYPHS for w in CHECKED_GLYPHS + UNCHECKED_GLYPHS]
@@ -808,7 +1041,7 @@ def test_flipping_a_checkbox_flips_the_verdict_of_a_test_that_reads_it(checked, 
     # Given an exact test for each state and a page of each
     for gold, page in ((checked, unchecked), (unchecked, checked)):
         if gold.startswith(("<", "$")):
-            gold = "☒" if gold in CHECKED_GLYPHS else "☐"    # a test's text is plain text
+            gold = "☒" if gold in CHECKED_GLYPHS else "☐"  # a test's text is plain text
         # When the page has the other state; Then the test fails, and it passes on its own state
         p = text_claims.Present(text_claims.Text(f"Q {gold} Yes", 0))
         assert not passes(p, f"<p>Q {page} Yes</p>")
@@ -828,8 +1061,11 @@ def test_a_squared_times_sign_is_not_a_box():
 
 
 @relation(HOLDS, domain="6 operands x 2 roots x 2 spacings")
-@given(st.sampled_from(["2", "x", "(a+b)", "{x}", "-1", "2.5"]), st.sampled_from(["√", "√√"]),
-       st.sampled_from(["", " "]))
+@given(
+    st.sampled_from(["2", "x", "(a+b)", "{x}", "-1", "2.5"]),
+    st.sampled_from(["√", "√√"]),
+    st.sampled_from(["", " "]),
+)
 @example(operand="2", root="√", space=" ")
 def test_a_square_root_sign_with_an_operand_is_not_a_checked_box(operand, root, space):
     """A `√` with an operand after it (`√2`, `√x`, `√(a+b)`, `√{x}`, `√-1`, and a digit or bracket after a
@@ -859,21 +1095,31 @@ def combed(chars: str, joiner: str) -> str:
 
 
 def comb_pages(kind: str, g: str, page_text: str):
-    """(test params, page) of a `kind` test whose gold text is `g`, on a page that writes `page_text` where the
+    """(test params, page) of a `kind` test whose gold text is `g`, on a page that writes
+    `page_text` where the
     gold has it."""
     return {
         "present": (text_claims.Present(text_claims.Text(g, 0)), f"<p>No {page_text} fin</p>"),
         "order": (text_claims.Order("No", g, 0), f"<p>No</p><p>{page_text}</p>"),
         "repeat": (repeat.Repeat(text_claims.Text(g, 0), 2), f"<p>{page_text}</p><p>No {page_text}</p>"),
-        "table_cell": (table_cells.TableCell(g, {}, 0), f"<table><tr><th>No</th></tr><tr><td>{page_text}</td></tr></table>"),
+        "table_cell": (
+            table_cells.TableCell(g, {}, 0),
+            f"<table><tr><th>No</th></tr><tr><td>{page_text}</td></tr></table>",
+        ),
     }[kind]
 
 
 @relation(HOLDS, domain="3 to 14 letters or digits x 6 separators in the gold x 6 in the page x 4 test types")
-@given(COMB, st.sampled_from(JOINERS), st.sampled_from(JOINERS), st.sampled_from(list(("present", "order", "repeat", "table_cell"))))
+@given(
+    COMB,
+    st.sampled_from(JOINERS),
+    st.sampled_from(JOINERS),
+    st.sampled_from(list(("present", "order", "repeat", "table_cell"))),
+)
 @example(chars="185052505611913", gold_joiner=" ", page_joiner="", kind="present")
 def test_rewriting_the_separators_of_a_comb_never_changes_a_verdict(chars, gold_joiner, page_joiner, kind):
-    """A text, order, repeat or table_cell test whose text holds a comb (three or more single letters or digits
+    """A text, order, repeat or table_cell test whose text holds a comb (three or more single
+    letters or digits
     written one per box) gives the same verdict whether the gold and the page write its boxes joined, one
     space apart, or between `|`: it passes on the same characters however separated, and fails when one
     character changes. [M270]
@@ -881,7 +1127,8 @@ def test_rewriting_the_separators_of_a_comb_never_changes_a_verdict(chars, gold_
     and by another as `185`; the verdict must follow the characters, not the separators."""
     # a capital after digits at the end is a unit or label letter, no box (rule `comb_runs`)
     assume(not (chars[-1].isupper() and chars[-2].isdigit()))
-    # Given a comb written with one separator in the gold; When the page writes it with another; Then it passes
+    # Given a comb written with one separator in the gold; When the page writes it with another;
+    # Then it passes
     p, page = comb_pages(kind, combed(chars, gold_joiner), combed(chars, page_joiner))
     assert passes(p, page), (chars, gold_joiner, page_joiner, kind)
     # And when one character of the page differs, it fails
@@ -895,18 +1142,31 @@ SEPARATORS = ("/", ",", ".")
 
 
 def segmented(parts, sep: str, spaced: str, boxed: bool) -> str:
-    """The pieces joined by the printed separator `sep`: `none`, one space either side (`both`), and the digits of
+    """The pieces joined by the printed separator `sep`: `none`, one space either side (`both`), and
+    the digits of
     each piece one per box (`boxed`)."""
     pieces = [" ".join(x) if boxed else x for x in parts]
     return {"none": sep, "both": f" {sep} "}[spaced].join(pieces)
 
 
-@relation(HOLDS, domain="2 to 4 pieces of 1 to 4 digits x 3 printed separators x with and without spaces round "
-                        "them x one digit per box or joined x gold and page")
-@given(SEGMENT, st.sampled_from(SEPARATORS), st.sampled_from(("none", "both")), st.sampled_from((False, True)),
-       st.sampled_from(("none", "both")), st.sampled_from((False, True)))
-def test_spaces_round_a_printed_separator_of_a_segmented_field_never_change_a_verdict(parts, sep, gs, gb, ps, pb):
-    """A present test whose text is a segmented field (`12 / 03 / 1980`, `1 2 / 0 3`, `35 , 000`) passes on the
+@relation(
+    HOLDS,
+    domain="2 to 4 pieces of 1 to 4 digits x 3 printed separators x with and without spaces round "
+    "them x one digit per box or joined x gold and page",
+)
+@given(
+    SEGMENT,
+    st.sampled_from(SEPARATORS),
+    st.sampled_from(("none", "both")),
+    st.sampled_from((False, True)),
+    st.sampled_from(("none", "both")),
+    st.sampled_from((False, True)),
+)
+def test_spaces_round_a_printed_separator_of_a_segmented_field_never_change_a_verdict(
+    parts, sep, gs, gb, ps, pb
+):
+    """A present test whose text is a segmented field (`12 / 03 / 1980`, `1 2 / 0 3`, `35 , 000`)
+    passes on the
     same field written with or without spaces round the printed `/`, `,` or `.`, and with its digits joined or
     one per box, and fails when a digit changes. A comma or point needs a space either side; a one-sided
     space (`1, 2`, `3.31 .31`) keeps today's reading. [M271]
@@ -914,7 +1174,8 @@ def test_spaces_round_a_printed_separator_of_a_segmented_field_never_change_a_ve
     read by one model with spaces and by another without; the verdict must follow the characters."""
     # a comma or point with no space before it is a list or a decimal, never a box separator
     assume((gs == "both" or not gb) and (ps == "both" or not pb))
-    # a spaced slash between two plain numbers is no fraction, so a slash field needs a second slash or a comb on both sides
+    # a spaced slash between two plain numbers is no fraction, so a slash field needs a second slash
+    # or a comb on both sides
     assume(sep != "/" or len(parts) > 2 or (gb and pb))
     g, o = segmented(parts, sep, gs, gb), segmented(parts, sep, ps, pb)
     p = text_claims.Present(text_claims.Text(g, 0))
@@ -923,7 +1184,9 @@ def test_spaces_round_a_printed_separator_of_a_segmented_field_never_change_a_ve
     assert not passes(p, f"<p>No {segmented(flipped, sep, ps, pb)} fin</p>"), (g, o)
 
 
-DIGIT_RUN = re.compile(r"(?<![\w.,/%+\-])\d{3,}(?![\w.,/%\-])")
+# a run glued to a sign (`-196`, `\u2212196`) or to a word that ends in a combining mark
+# (`ឆ្នាំ១៩៦០`, `é1960`) is no comb (reader.md:210)
+DIGIT_RUN = re.compile(r"(?<![\w.,/%+\-\u2212])\d{3,}(?![\w.,/%\-])")
 
 
 NEIGHBOUR_BEFORE = re.compile(r"(?:(?<!\w)[A-Z]|\d(?: [/\-.,])?) $")
@@ -931,20 +1194,37 @@ NEIGHBOUR_AFTER = re.compile(r"(?: [/\-.,])? (?:\d|[A-Z](?!\w))")
 
 
 def spaced_digits(html_text: str) -> str:
-    """The page with every isolated run of three or more digits in its text written one digit per box, except a
-    run that a single space (or a spaced `/ - . ,`) joins to another digit group or to a single capital letter: boxes beside those are
-    one longer comb (rule `comb_runs`: `11111 11111` is not `1 1 1 1 1 1 1 1 1 1`, `A 563` is not `A 5 6 3`)."""
+    """The page with every isolated run of three or more digits in its text written one digit per
+    box, except a
+    run that a single space (or a spaced `/ - . ,`) joins to another digit group or to a single
+    capital letter: boxes beside those are
+    one longer comb (rule `comb_runs`: `11111 11111` is not `1 1 1 1 1 1 1 1 1 1`, `A 563` is not
+    `A 5 6 3`)."""
     out = []
     for piece in re.split(r"(<[^>]*>)", html_text):
         if piece.startswith("<"):
             out.append(piece)
             continue
-        out.append(DIGIT_RUN.sub(lambda m, piece=piece: m[0] if NEIGHBOUR_BEFORE.search(piece[:m.start()])
-                                 or NEIGHBOUR_AFTER.match(piece, m.end()) else " ".join(m[0]), piece))
+        out.append(
+            DIGIT_RUN.sub(
+                lambda m, piece=piece: (
+                    m[0]
+                    if NEIGHBOUR_BEFORE.search(piece[: m.start()])
+                    or NEIGHBOUR_AFTER.match(piece, m.end())
+                    or (m.start() and unicodedata.category(piece[m.start() - 1])[0] == "M")
+                    else " ".join(m[0])
+                ),
+                piece,
+            )
+        )
     return "".join(out)
 
 
-@every_real_test("text tests", note="each test that passes on its answer page, with every digit run of that page written one digit per box")
+@every_real_test(
+    "text tests",
+    note="each test that passes on its answer page, with every digit run of that page written one digit "
+    "per box",
+)
 def test_every_real_test_passing_on_its_answer_still_passes_with_its_digits_spaced():
     """Every real text, order, repeat or table_cell test that passes on the page that writes its answer still
     passes when that page writes each run of three or more digits one digit per box. [M270]
@@ -952,9 +1232,13 @@ def test_every_real_test_passing_on_its_answer_still_passes_with_its_digits_spac
     boxes must not lose a test that its joined answer passes."""
     # Given each real test that passes on its answer page; When the digit runs of that page are spaced out
     bad = []
-    for t in [*TEXT, *ORDER, *REPEAT, *CELL]:
+    for t in pool_shard([*TEXT, *ORDER, *REPEAT, *CELL]):
         page = answer_page(t.params)
-        if passes(t.params, page) and (spaced := spaced_digits(page)) != page and not passes(t.params, spaced):
+        if (
+            passes(t.params, page)
+            and (spaced := spaced_digits(page)) != page
+            and not passes(t.params, spaced)
+        ):
             bad.append(t.id)
     # Then it still passes
     assert not bad, f"{len(bad)} real tests fail with their digits spaced, e.g. {bad[:6]}"

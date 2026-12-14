@@ -1,5 +1,4 @@
 """Mistral OCR: one POST /v1/ocr, answered in the same response."""
-from __future__ import annotations
 
 import base64
 import dataclasses
@@ -20,10 +19,19 @@ SUPPORTS = frozenset({"html", "blocks"})
 MEDIA = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 # Note: Mistral's documented block types.
 LABELS = {
-    "text": "text", "title": "heading", "list": "list", "caption": "caption", "code": "code",
-    "references": "text", "aside_text": "text", "header": "page_furniture", "footer": "page_furniture",
+    "text": "text",
+    "title": "heading",
+    "list": "list",
+    "caption": "caption",
+    "code": "code",
+    "references": "text",
+    "aside_text": "text",
+    "header": "page_furniture",
+    "footer": "page_furniture",
     "equation": "equation",
-    "table": "table", "image": "figure", "signature": "figure",
+    "table": "table",
+    "image": "figure",
+    "signature": "figure",
 }
 _TABLE = re.compile(r"\[(tbl-\d+\.\w+)\]\(\1\)")
 _IMAGE = re.compile(r"!\[(img-\d+\.\w+)\]\(\1\)")
@@ -50,9 +58,12 @@ class Mistral(Parser):
     model: str = dataclasses.field(default="mistral-ocr-4-1", metadata={"help": "Mistral's OCR model"})
     usd_per_page: float = dataclasses.field(
         default=0.004,
-        metadata={"help": "Mistral's list price per page for OCR (mistral.ai/pricing, $4 per 1,000 "
-                          "pages); the cost recorded is pages_processed times this. This is a list price; "
-                          "a contract rate can be set with --set system.mistral.usd_per_page=..."})
+        metadata={
+            "help": "Mistral's list price per page for OCR (mistral.ai/pricing, $4 per 1,000 "
+            "pages); the cost recorded is pages_processed times this. This is a list price; "
+            "a contract rate can be set with --set system.mistral.usd_per_page=..."
+        },
+    )
     base_url: str = DEFAULT_BASE_URL
 
     name: ClassVar[str] = "mistral"
@@ -71,27 +82,41 @@ class Mistral(Parser):
 
 def requests(wants: frozenset[str], config: Mistral) -> list[contract.Request]:
     """One call for every output: the header and footer come apart, and are put back for html."""
-    sent = {"model": config.model, "table_format": "html", "extract_header": True, "extract_footer": True,
-            "include_blocks": True, "include_image_base64": False}
+    sent = {
+        "model": config.model,
+        "table_format": "html",
+        "extract_header": True,
+        "extract_footer": True,
+        "include_blocks": True,
+        "include_image_base64": False,
+    }
     if "html" in wants:
         sent["derived"] = {"html": "Mistral's header, markdown and footer, joined in that order"}
     return [contract.Request(wants & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: Mistral | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: Mistral | None = None
+) -> contract.Call:
     """Send the page inline, and return the OCR response."""
     config = config or Mistral()
     key = os.environ["MISTRAL_API_KEY"]
     deadline = budget.Budget(timeout)
     media = MEDIA.get(page.suffix.lower(), "application/pdf")
     url = f"data:{media};base64,{base64.b64encode(page.read_bytes()).decode()}"
-    document = ({"type": "image_url", "image_url": url} if media.startswith("image/")
-                else {"type": "document_url", "document_url": url})
+    document = (
+        {"type": "image_url", "image_url": url}
+        if media.startswith("image/")
+        else {"type": "document_url", "document_url": url}
+    )
     body = {k: v for k, v in request.sent.items() if k != "derived"} | {"document": document}
     try:
-        r = httpx.post(f"{config.base_url.rstrip('/')}/v1/ocr", json=body,
-                       headers={"Authorization": f"Bearer {key}"}, timeout=max(1.0, deadline.remaining()))
+        r = httpx.post(
+            f"{config.base_url.rstrip('/')}/v1/ocr",
+            json=body,
+            headers={"Authorization": f"Bearer {key}"},
+            timeout=max(1.0, deadline.remaining()),
+        )
     except httpx.TimeoutException as exc:
         raise errors.SystemTimeout(f"no answer within the call's {deadline.total:g} s") from exc
     if r.status_code != 200:
@@ -103,8 +128,11 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
 
 def _cost(body: dict, config: Mistral) -> contract.Cost:
     """The pages the response states, at the list price per page; empty when it states none."""
-    return contract.Cost.at_rate((body.get("usage_info") or {}).get("pages_processed"), config.usd_per_page,
-                                 "usage_info.pages_processed x usd_per_page")
+    return contract.Cost.at_rate(
+        (body.get("usage_info") or {}).get("pages_processed"),
+        config.usd_per_page,
+        "usage_info.pages_processed x usd_per_page",
+    )
 
 
 def page_markdown(page: dict) -> str:
@@ -123,8 +151,11 @@ def layout_blocks(page: dict) -> list[dict]:
     for b in page.get("blocks") or []:
         corners = (b["top_left_x"], b["top_left_y"], b["bottom_right_x"], b["bottom_right_y"])
         plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", b.get("content") or "")).strip()
-        out.append(layout.block(layout.label(LABELS, b.get("type") or ""), corners,
-                                (dims["width"], dims["height"]), plain))
+        out.append(
+            layout.block(
+                layout.label(LABELS, b.get("type") or ""), corners, (dims["width"], dims["height"]), plain
+            )
+        )
     return out
 
 
@@ -137,7 +168,8 @@ def parse(raw: dict, request: contract.Request, config: Mistral | None = None) -
         md = page_markdown(page)
     outputs, errs = {}, {}
     for o in request.outputs:
-        if o == "html": outputs[o] = markdown.to_html(md)
+        if o == "html":
+            outputs[o] = markdown.to_html(md)
         if o == "blocks":
             try:
                 with adapter.reading("the page's blocks"):

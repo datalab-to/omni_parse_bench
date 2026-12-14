@@ -24,7 +24,10 @@ def test_a_math_gold_matches_its_own_page(text, point):
 def test_atoms_of_a_math_span_match_themselves(point):
     atoms = ["0", "1", "-", "+", "^", "_", "{", "}", "y", "S"]
     bad = [
-        t for n in (3, 4) for c in itertools.product(atoms, repeat=n) if "^" in (t := "$" + "".join(c) + "$")
-        or "_" in t if not same(t, point)
+        t
+        for n in (3, 4)
+        for c in itertools.product(atoms, repeat=n)
+        if "^" in (t := "$" + "".join(c) + "$") or "_" in t
+        if not same(t, point)
     ]
     assert not bad[:5], bad[:5]

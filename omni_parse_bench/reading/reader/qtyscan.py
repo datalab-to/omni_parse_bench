@@ -1,251 +1,164 @@
-"""The reader's quantity scanner: the unit and magnitude tables, and where a number, its sign, its unit
-and its exponent begin and end.
-"""
-
-from __future__ import annotations
+"""The reader's quantity scanner: where a number, its sign, its unit and its exponent begin and end."""
 
 import re
 import unicodedata
 
 import regex
 
-from ...math import quantity
+from .tags import SOFT_BREAK, SUP_CLOSE, SUP_OPEN
 from .charscripts import (
     SPACED,
-    _digit_zero,
-    _glues,
-    _glues_or_underscore,
-    _is_digit,
-    _is_letter,
+    digit_zero,
+    glues,
+    is_digit,
+    is_letter,
+    is_zero_digit,
     script_class,
 )
-
-
-# Note: the suffixes a number may carry glued to its digits (no space): a published table. SI base units with
-# every SI prefix, common units, and magnitudes. Letters glued to digits that are not in it make the whole run
-# a `Word` (`5pm`, `A4`, `10kgs`).
-_SI_UNITS = (
-    "m",
-    "g",
-    "s",
-    "A",
-    "K",
-    "mol",
-    "cd",
-    "Hz",
-    "N",
-    "Pa",
-    "J",
-    "W",
-    "C",
-    "V",
-    "F",
-    "Ω",
-    "S",
-    "Wb",
-    "T",
-    "H",
-    "lm",
-    "lx",
-    "Bq",
-    "Gy",
-    "Sv",
-    "L",
-    "l",
-    "B",
-    "b",
-    "bit",
-    "Wh",
-    "eV",
-    "bar",
+from omni_parse_bench.reading.classes import (
+    APOSTROPHE_GROUP_MARKS,
+    ASCII_CLOSERS,
+    ELLIPSIS,
+    ARITHMETIC_SIGNS,
+    CURRENCY_SIGNS,
+    DASH_FAMILY,
+    DECIMAL_POINTS,
+    DIGIT_MARKS,
+    FOOTNOTE_MARKS,
+    FULLWIDTH_CLOSERS,
+    GROUP_MARKS,
+    GROUP_SPACES,
+    HYPHENS,
+    LEADER_DOTS,
+    MINUS_SIGNS,
+    PER_MILLE,
+    PERCENT_SIGNS,
+    PLUS_MINUS_SIGNS,
+    RAISED_DOTS,
+    SIGNS,
+    SIGN_BEFORE,
+    SIGN_BEFORE_OPENERS,
+    SIGN_SCRIPT_FORMS,
+    SUPERSCRIPT_DIGITS,
+    THIN_SPACES,
+    TIMES_LETTERS,
 )
 
 
-_SI_PREFIXES = (
-    "",
-    "Y",
-    "Z",
-    "E",
-    "P",
-    "T",
-    "G",
-    "M",
-    "k",
-    "h",
-    "da",
-    "d",
-    "c",
-    "m",
-    "µ",
-    "μ",
-    "n",
-    "p",
-    "f",
-    "a",
-    "z",
-    "y",
-)
+# docs/scoring/reader.md:170: "a standalone number|1 to 3 trailing letters in any script"
+MAX_TRAILING_UNIT_LETTERS = 3
 
 
-_COMMON_UNITS = (
-    "kg",
-    "mm",
-    "km",
-    "ml",
-    "lb",
-    "oz",
-    "in",
-    "ft",
-    "mi",
-    "yd",
-    "cm",
-    "min",
-    "sec",
-    "hr",
-    "h",
-    "yr",
-    "px",
-    "pt",
-    "dpi",
-    "rpm",
-    "mph",
-    "kph",
-    "psi",
-    "atm",
-    "cal",
-    "kcal",
-    "ppm",
-    "ppb",
-    "mmHg",
-    "°C",
-    "°F",
-    "°",
-    "KB",
-    "MB",
-    "GB",
-    "TB",
-    "KiB",
-    "MiB",
-    "GiB",
-    "TiB",
-    "gal",
-    "pc",
-    "ha",
-    "rad",
-    "sr",
-)
+def is_short_letter_run(text: str) -> bool:
+    """Whether `text` is 1 to `MAX_TRAILING_UNIT_LETTERS` base letters (with optional combining marks) in ANY
+    script (docs/scoring/reader.md:170)."""
+    if not text:
+        return False
+    n_letters = 0
+    for ch in text:
+        cat = unicodedata.category(ch)[0]
+        if cat == "L":
+            n_letters += 1
+            if n_letters > MAX_TRAILING_UNIT_LETTERS:
+                return False
+        elif cat != "M":
+            return False
+    return 1 <= n_letters <= MAX_TRAILING_UNIT_LETTERS
 
 
-_MAGNITUDES = ("k", "K", "M", "B", "bn", "mn", "十", "百", "千", "万", "億", "兆")
+SIGNS_SET = frozenset(SIGNS)
 
 
-QTY_SUFFIX: frozenset[str] = frozenset(
-    {p + u for u in _SI_UNITS for p in _SI_PREFIXES} | set(_COMMON_UNITS) | set(_MAGNITUDES)
-)
+_MINUS = frozenset(MINUS_SIGNS)
 
 
-_CJK_MAGNITUDES = frozenset(s for s in _MAGNITUDES if not s.isascii())
+_PERCENT = frozenset(PERCENT_SIGNS + PER_MILLE)
 
 
-_SPEC_UNITS = ("mM", "\u03bcM", "nM")  # the unit table adds these to U
+_THIN = frozenset(THIN_SPACES)
 
 
-_TRADITIONAL_MAGNITUDES = ("萬", "亿")  # with qty_spaced_suffix the other CJK spellings bind too
+_RAISED_DOTS = frozenset(RAISED_DOTS)
+_CLOSERS = frozenset(
+    ASCII_CLOSERS + FULLWIDTH_CLOSERS
+)  # the full-width closers fold to the ASCII ones (NFKC)
 
 
-_CJK_MAGNITUDES_SPACED = _CJK_MAGNITUDES | frozenset(_TRADITIONAL_MAGNITUDES)
+_LEAD_DOTS = frozenset(DECIMAL_POINTS)  # DOT in decimal position, a leading one too
 
 
-_CJK_FIRST = frozenset(s[0] for s in _CJK_MAGNITUDES_SPACED)
+_DECIMAL_POINTS = frozenset(
+    DECIMAL_POINTS + DIGIT_MARKS
+)  # between two digits; decimal-point and group variants
 
 
-def _blank(c: str) -> bool:
-    """A space the number and its CJK magnitude may be written with: a plain or no-break space, or the line
-    break of the source text (HTML reads it as a space); a `<br>` is not one."""
-    return (c.isspace() and c not in "\n\r\u2028\u2029") or c == SOFT_BREAK
+SUP_DIGITS = {c: str(i) for i, c in enumerate(SUPERSCRIPT_DIGITS)}
 
 
-_SUFFIX_BY_LENGTH = tuple(sorted(QTY_SUFFIX, key=lambda s: (-len(s), s)))
+SUP_MINUS = SIGN_SCRIPT_FORMS["-"][0]
 
 
-_SUFFIX_FIRST = frozenset(s[0] for s in QTY_SUFFIX)
-
-
-_SIGNS = frozenset("-−－﹣+＋±∓")
-
-
-_MINUS = frozenset("-−－﹣")
-
-
-_PERCENT = frozenset("%‰％")
-
-
-_THIN = frozenset("  ")
-
-
-_RAISED_DOTS = frozenset("·∙・･")
-_CLOSERS = frozenset(")]}）］｝")  # the full-width closers fold to the ASCII ones (NFKC)
-
-
-_LEAD_DOTS = frozenset(".．·∙・･")  # DOT in decimal position, a leading one too
-
-
-_DECIMAL_POINTS = frozenset(".,'．·∙")  # between two digits; the last three are decimal-point variants
-
-
-_SUP_DIGITS = quantity._SUP_GLYPHS
-
-
-_SUP_MINUS = "⁻"
-
-
-_SUP_GLYPH_CHARS = frozenset("⁻" + quantity.SUP_DIGITS)
+SUP_GLYPH_CHARS = frozenset(SIGN_SCRIPT_FORMS["-"][0] + SUPERSCRIPT_DIGITS)
 
 
 # the squared and cubed unit symbols read as unit + Exponent (`㎡` is `m²`), not as NFKC's `m2`
 _SQUARED_UNITS = {
-    ord(k): v for k,
-    v in {
-        "㎡": "m²", "㎥": "m³", "㎠": "cm²", "㎢": "km²", "㎟": "mm²", "㎦": "km³", "㎤": "cm³", "㎣": "mm³",
+    ord(k): v
+    for k, v in {
+        "㎡": "m²",
+        "㎥": "m³",
+        "㎠": "cm²",
+        "㎢": "km²",
+        "㎟": "mm²",
+        "㎦": "km³",
+        "㎤": "cm³",
+        "㎣": "mm³",
     }.items()
 }
 
 
 # A character that, directly before a sign, makes it a sign: a start of line, space, opening bracket, "=", an
 # operator or a CJK character. After a letter or a digit with no space a sign is a `Sym`.
-_SIGN_BEFORE = frozenset("([{<=:;,/*×÷^|&~\"'“‘«¿¡")
-
-
-# The scan alphabet: characters of `u`, the line the scanner reads, that no text can be (a literal one in a
-# line is replaced by an unassigned stand-in the line does not hold, and takes its own character back in each
-# token).
-SUP_OPEN, SUP_CLOSE = "﷐", "﷑"  # wrap a <sup> run on the raw line, so a scan sees it
-
-
-# a source line break inside a text node (not a <br>); before the scan it is a segment tagged `_SOFT`
-SOFT_BREAK = "﷒"
+_SIGN_BEFORE = frozenset(SIGN_BEFORE)
 
 
 _FOOTNOTE_BRACKET = regex.compile(r"\[\^\s*\w{1,3}\s*\]|\[\s*\d{1,3}\s*\]")
 
 
-_FOOTNOTE_LIST = regex.compile(r"\[\s*\d{1,3}(?:\s*[,;\u2013-]\s*\d{1,3})+\s*\]")  # `[12, 13]`, `[3-5]`
+_FOOTNOTE_LIST = regex.compile(
+    rf"\[\s*\d{{1,3}}(?:\s*[{re.escape(',;' + DASH_FAMILY)}]\s*\d{{1,3}})+\s*\]"
+)  # `[12, 13]`, `[3-5]`
 
 
 _FOOTNOTE_ANY = regex.compile(_FOOTNOTE_BRACKET.pattern + "|" + _FOOTNOTE_LIST.pattern)
 
 
-_SUP_MARK = regex.compile(rf"{SUP_OPEN}\s*(?:\d{{1,3}}|[*†‡§¶#]{{1,3}})\s*{SUP_CLOSE}")
+# the footnote marks of the reading in which a digit run has no limit (`marks_any`; a page is read in it
+# beside the reading with a mark of at most three digits):
+# a raised run of any length and content (digits, letters, symbols), `[12345]`, `[12, 13, 14, 15]`
+_FOOTNOTE_ANY_LENGTH = regex.compile(
+    rf"\[\^\s*\w{{1,3}}\s*\]|\[\s*\d+\s*\]|\[\s*\d+(?:\s*[{re.escape(',;' + DASH_FAMILY)}]\s*\d+)+\s*\]"
+)
 
 
-_SUP_EXPONENT = regex.compile(rf"{SUP_OPEN}\s*([-−]?\d+)\s*{SUP_CLOSE}")
+_SUP_MARK_ANY = regex.compile(rf"{SUP_OPEN}[^{SUP_OPEN}{SUP_CLOSE}]+{SUP_CLOSE}")
+
+
+_SUP_MARK = regex.compile(rf"{SUP_OPEN}\s*(?:\d{{1,3}}|[{re.escape(FOOTNOTE_MARKS)}]{{1,3}})\s*{SUP_CLOSE}")
+
+
+_SUP_EXPONENT = regex.compile(rf"{SUP_OPEN}\s*([{re.escape(MINUS_SIGNS)}]?\d+)\s*{SUP_CLOSE}")
+
+
+_COMPAT_CURRENCY = frozenset(CURRENCY_SIGNS)
 
 
 def _canon_digit(ch: str) -> str:
     return "0123456789"[ord(ch) - 0xFF10] if "０" <= ch <= "９" else ch
 
 
-_DOUBLE_BLANK = regex.compile(r"\u00a0 | \u00a0")
+_NBSP = "\u00a0"
+_DOUBLE_BLANK = regex.compile(rf"{_NBSP} | {_NBSP}")
 
 
 def qty_canon(text: str) -> str:
@@ -262,24 +175,26 @@ def qty_canon(text: str) -> str:
             j = text.find(SUP_CLOSE, i)
             body = text[i + 1 : j].strip()
             out.append(
-                "^" + ("-" if body[:1] in _MINUS else "") + "".join(map(_canon_digit, body.lstrip("-−")))
+                "^"
+                + ("-" if body[:1] in _MINUS else "")
+                + "".join(map(_canon_digit, body.lstrip(MINUS_SIGNS)))
             )
             i = j + 1
             continue
-        if c in _SUP_DIGITS or c == _SUP_MINUS:
+        if c in SUP_DIGITS or c == SUP_MINUS:
             j = i
-            while j < n and (text[j] in _SUP_DIGITS or (j == i and text[j] == _SUP_MINUS)):
+            while j < n and (text[j] in SUP_DIGITS or (j == i and text[j] == SUP_MINUS)):
                 j += 1
             out.append(
                 "^"
-                + ("-" if c == _SUP_MINUS else "")
-                + "".join(_SUP_DIGITS[x] for x in text[i:j] if x in _SUP_DIGITS)
+                + ("-" if c == SUP_MINUS else "")
+                + "".join(SUP_DIGITS[x] for x in text[i:j] if x in SUP_DIGITS)
             )
             i = j
             continue
         if c.isspace():
             # the gap of a spaced sign; a grouping space is content
-            if "".join(out) in ("-", "+", "±", "∓"):
+            if "".join(out) in ("-", "+") or "".join(out) in PLUS_MINUS_SIGNS:
                 i += 1
                 continue
             out.append(c)
@@ -287,11 +202,13 @@ def qty_canon(text: str) -> str:
             continue
         if c in _MINUS:
             out.append("-")
-        elif c in "＋":
+        elif c == "\uff0b":
             out.append("+")
         elif c == "％":
             out.append("%")
-        elif c in "．·∙・･":
+        elif c in _COMPAT_CURRENCY:
+            out.append(unicodedata.normalize("NFKC", c))  # `￥` is `¥`, `＄` is `$`, `￡` is `£` (NFKC)
+        elif c in DECIMAL_POINTS:
             out.append(".")
         elif c == "\u2019" and out and out[-1].isdigit() and text[i + 1 : i + 2].isdigit():
             out.append("'")  # inside a number the typographic apostrophe is the grouping apostrophe
@@ -304,10 +221,10 @@ def qty_canon(text: str) -> str:
 def _digit_run(u: str, i: int) -> int:
     """The end of the digits of one script starting at `i` (== `i` when there are none)."""
     n = len(u)
-    if i >= n or not _is_digit(u[i]):
+    if i >= n or not is_digit(u[i]):
         return i
-    zero, j = _digit_zero(u[i]), i + 1
-    while j < n and _is_digit(u[j]) and _digit_zero(u[j]) == zero:
+    zero, j = digit_zero(u[i]), i + 1
+    while j < n and is_digit(u[j]) and digit_zero(u[j]) == zero:
         j += 1
     return j
 
@@ -318,7 +235,7 @@ _DATE = re.compile(
 
 
 def _date_fields(m) -> bool:
-    """ a date has a month of 1-12 and a day of 1-31 (either order, no calendar check) and a
+    """a date has a month of 1-12 and a day of 1-31 (either order, no calendar check) and a
     year of two to four digits (exactly four when it comes first); both separators are one of `/`, `-`,
     `.`."""
     if m["y1"]:
@@ -328,17 +245,36 @@ def _date_fields(m) -> bool:
     return (1 <= x <= 12 and 1 <= y <= 31) or (1 <= x <= 31 and 1 <= y <= 12)
 
 
-# a decimal point, or a decimal comma (not a thousands comma: exactly three digits after it)
-_DECIMAL = regex.compile(r"\d[.\u2019']\d|\d,(?:\d{1,2}|\d{4,})(?!\d)")
+# a decimal point, or a decimal comma (not a thousands comma: exactly three digits after it, unless the
+# integer part is a single zero digit of its script, e.g. `0,250` or `٠,٢٥٠`)
+_DECIMAL = regex.compile(rf"\d[.{APOSTROPHE_GROUP_MARKS}]\d|\d,(?:\d{{1,2}}|\d{{4,}})(?!\d)")
+
+
+def _has_decimal(s: str) -> bool:
+    """Whether `s` carries a decimal point or decimal comma (including leading-zero `0,ddd` in any digit
+    script)."""
+    if _DECIMAL.search(s):
+        return True
+    for k, ch in enumerate(s):
+        if (
+            ch == ","
+            and k > 0
+            and is_zero_digit(s[k - 1])
+            and (k < 2 or not is_digit(s[k - 2]))
+            and k + 1 < len(s)
+            and is_digit(s[k + 1])
+        ):
+            return True
+    return False
 
 
 def _decimal_slash(u, i, j, dot, sup_exponent, spaced_suffix, spaced_unit, spec) -> bool:
     """Whether the slash at `u[j]` stands between two numbers of which one is written with a decimal point or
-    comma (`0.23/0.14`, `1.5/2`)."""
+    comma (`0.23/0.14`, `0,250/10`, `1.5/2`)."""
     r, _ = _qty_one(u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, spec, True)
     if r is None:
         return False
-    return bool(_DECIMAL.search(u[i:j]) or _DECIMAL.search(u[j + 1 : r]))
+    return _has_decimal(u[i:j]) or _has_decimal(u[j + 1 : r])
 
 
 def _qty_end(
@@ -359,16 +295,28 @@ def _qty_end(
     slash between two numbers, one of them with a decimal point or comma, ends the quantity: it bounds both
     numbers as a space would. A fraction of two integers stays one value."""
     code_tail = (
-        spec and not exponent and i >= 2 and u[i - 1] in _MINUS and _is_letter(u[i - 2]) and u[i] != u[i - 1]
+        spec and not exponent and i >= 2 and u[i - 1] in _MINUS and is_letter(u[i - 2]) and u[i] != u[i - 1]
     )
     j, core = _qty_one(
-        u, i, sign_ok, sup_exponent, spaced_ok, dot, spaced_suffix, exponent, spaced_unit, spec,
+        u,
+        i,
+        sign_ok,
+        sup_exponent,
+        spaced_ok,
+        dot,
+        spaced_suffix,
+        exponent,
+        spaced_unit,
+        spec,
     )
     if j is None:
         return None, core
     if (
-        code_tail and j > core
-        and regex.fullmatch(r"[ \u00a0\u202f\u2009]\p{L}[\u00b2\u00b3\u00b9\u2070-\u2079\u207b]+", u[core:j])
+        code_tail
+        and j > core
+        and regex.fullmatch(
+            rf"[{GROUP_SPACES}]\p{{L}}[{re.escape(SUPERSCRIPT_DIGITS)}{SUP_MINUS}]+", u[core:j]
+        )
     ):
         # H2: a one-letter unit with an exponent glyph after the digits of a code is no unit of them (`Q-3
         # m²`); a multi-letter one binds (W6: `RNA-400 mL`)
@@ -377,7 +325,9 @@ def _qty_end(
             return None, core
     n = len(u)
     if (
-        slash_bounds and j < n and u[j] in "/\u2044"
+        slash_bounds
+        and j < n
+        and u[j] in "/\u2044"
         and _decimal_slash(u, i, j, dot, sup_exponent, spaced_suffix, spaced_unit, spec)
     ):
         return j, core
@@ -389,7 +339,17 @@ def _qty_end(
         return j, core
     while j < n and u[j] in "/\u2044":
         r, _ = _qty_one(
-            u, j + 1, False, sup_exponent, False, dot, spaced_suffix, False, spaced_unit, spec, True,
+            u,
+            j + 1,
+            False,
+            sup_exponent,
+            False,
+            dot,
+            spaced_suffix,
+            False,
+            spaced_unit,
+            spec,
+            True,
         )
         if r is None:
             break
@@ -402,10 +362,10 @@ def _qty_end(
 def _qty_prefix(
     u: str, i: int, sign_ok: bool, spaced_ok: bool, dot: bool, spaced_unit: bool, spec: bool
 ) -> int | None:
-    """Phase 1 of `_qty_one`: where the number of the quantity starting at `i` begins, after its sign, ISO
-    code or currency sign and a leading dot; None when a sign is there that may not start a quantity."""
+    """Phase 1 of `_qty_one`: where the number of the quantity starting at `i` begins, after its sign,
+    currency sign (Unicode Sc) and a leading dot; None when a sign is there that may not start a quantity."""
     n, j = len(u), i
-    if j < n and u[j] in _SIGNS:
+    if j < n and u[j] in SIGNS_SET:
         if not sign_ok:
             return None
         j += 1
@@ -414,50 +374,55 @@ def _qty_prefix(
             while k < n and u[k].isspace():
                 k += 1
             if k < n and (
-                _is_digit(u[k])
+                is_digit(u[k])
                 or unicodedata.category(u[k]) == "Sc"
-                or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1]))
+                or (dot and u[k] in _LEAD_DOTS and k + 1 < n and is_digit(u[k + 1]))
             ):
                 j = k
-    if (
-        spec and j > i and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper()
-        and _digit_after_code(u, j + 3, dot)
-    ):
-        # a sign before an ISO code before its number (`-USD5`) is the sign of that quantity,
-        # as `-$5`
-        j += 3
-        if j < n and u[j] in _SPACE_BEFORE_UNIT:
-            j += 1
-    elif j < n and unicodedata.category(u[j]) == "Sc":
+    if j < n and unicodedata.category(u[j]) == "Sc":
         j += 1
         if (
             spaced_unit
             and j + 1 < n
             and u[j] in _SPACE_BEFORE_UNIT
             and (
-                _is_digit(u[j + 1])
-                or (dot and u[j + 1] in _LEAD_DOTS and j + 2 < n and _is_digit(u[j + 2]))
-                or (spec and u[j + 1] in _SIGNS and j + 2 < n and _is_digit(u[j + 2]))
+                is_digit(u[j + 1])
+                or (dot and u[j + 1] in _LEAD_DOTS and j + 2 < n and is_digit(u[j + 2]))
+                or (spec and u[j + 1] in SIGNS_SET and j + 2 < n and is_digit(u[j + 2]))
                 # SS1b: `$ − 5`
                 or (
-                    spec and u[j + 1] in _SIGNS and j + 3 < n and u[j + 2] in _SPACE_BEFORE_UNIT
-                    and _is_digit(u[j + 3])
+                    spec
+                    and u[j + 1] in SIGNS_SET
+                    and j + 3 < n
+                    and u[j + 2] in _SPACE_BEFORE_UNIT
+                    and is_digit(u[j + 3])
                 )
             )
         ):
             # `$ 45`, `$ .5`, `$ -5`: one space between a currency sign and its number (signed or not) is
-            # inside the quantity 
+            # inside the quantity
             j += 1
-    if j > i and j < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS and j + 1 < n and _is_digit(u[j + 1]):
+    if (
+        j > i
+        and j < n
+        and u[j] in SIGNS_SET
+        and u[j - 1] not in SIGNS_SET
+        and j + 1 < n
+        and is_digit(u[j + 1])
+    ):
         j += 1  # a sign after the currency sign: `$-5` is the quantity `-$5`
     elif (
-        spec and j > i and j + 2 < n and u[j] in _SIGNS and u[j - 1] not in _SIGNS
-        and u[j + 1] in _SPACE_BEFORE_UNIT and _is_digit(u[j + 2])
+        spec
+        and j > i
+        and j + 2 < n
+        and u[j] in SIGNS_SET
+        and u[j - 1] not in SIGNS_SET
+        and u[j + 1] in _SPACE_BEFORE_UNIT
+        and is_digit(u[j + 2])
     ):
-        # SS1b: a sign, one blank and the number after a currency sign: `$ − 5` (no left operand: the
-        # currency)
+        # SS1b: a sign, one blank and the number after a currency sign: `$ − 5`
         j += 2
-    if dot and j + 1 < n and u[j] in _LEAD_DOTS and _is_digit(u[j + 1]):
+    if dot and j + 1 < n and u[j] in _LEAD_DOTS and is_digit(u[j + 1]):
         j += 1  # a leading-dot decimal: `.5`
     return j
 
@@ -467,7 +432,7 @@ def _qty_date(u: str, i: int, j: int, spec: bool, second: bool) -> int | None:
     (`j == i`), else None. The second part of a fraction is no date."""
     if spec and j == i and not second:
         m = _DATE.match(u, j)
-        if m and _date_fields(m) and not (m.end() < len(u) and _glues(u[m.end()])):
+        if m and _date_fields(m) and not (m.end() < len(u) and glues(u[m.end()])):
             return m.end()
     return None
 
@@ -479,15 +444,15 @@ def _qty_digits(u: str, j: int, spec: bool) -> int | None:
     d = _digit_run(u, j)
     if d == j:
         return None
-    zero = _digit_zero(u[j])
+    zero = digit_zero(u[j])
     first_len = d - j
     j = d
     seen_point = False
     while (
         j + 1 < n
         and (u[j] in _DECIMAL_POINTS or u[j] in _THIN or (spec and u[j] == "\u2019"))
-        and _is_digit(u[j + 1])
-        and _digit_zero(u[j + 1]) == zero
+        and is_digit(u[j + 1])
+        and digit_zero(u[j + 1]) == zero
     ):
         if spec:
             if u[j] == "," and seen_point:
@@ -496,7 +461,7 @@ def _qty_digits(u: str, j: int, spec: bool) -> int | None:
         elif u[j] == "," and _digit_run(u, j + 1) - (j + 1) >= 4:
             break  # a comma before four digits or more is no number separator (`7,2016`): punctuation
         seen_point |= u[j] in _DECIMAL_POINTS and u[j] != ","
-        if spec and u[j] in "'\u2019" and (first_len > 3 or _digit_run(u, j + 1) - (j + 1) != 3):
+        if spec and u[j] in APOSTROPHE_GROUP_MARKS and (first_len > 3 or _digit_run(u, j + 1) - (j + 1) != 3):
             # an apostrophe groups only a 1-3 digit first group and exactly three
             # digits
             break
@@ -510,17 +475,17 @@ def _qty_exponent(u: str, j: int, sup_exponent: bool) -> int:
     n = len(u)
     if j < n and u[j] in "eE":
         k = j + 1
-        if k < n and u[k] in "+-−":
+        if k < n and u[k] in ARITHMETIC_SIGNS:
             k += 1
         e = _digit_run(u, k)
         if e > k:
             j = e
     elif sup_exponent and j < n and u[j] == SUP_OPEN and (m := _SUP_EXPONENT.match(u, j)):
         j = m.end()
-    elif sup_exponent and j < n and (u[j] in _SUP_DIGITS or u[j] == _SUP_MINUS):
-        k = j + 1 if u[j] == _SUP_MINUS else j
+    elif sup_exponent and j < n and (u[j] in SUP_DIGITS or u[j] == SUP_MINUS):
+        k = j + 1 if u[j] == SUP_MINUS else j
         e = k
-        while e < n and u[e] in _SUP_DIGITS:
+        while e < n and u[e] in SUP_DIGITS:
             e += 1
         if e > k:
             j = e
@@ -538,86 +503,18 @@ def _qty_suffix(
     spaced_unit: bool,
     spec: bool,
 ) -> tuple[int, bool]:
-    """Phase 5 of `_qty_one`: the end of the quantity after the suffix (percent, currency, ISO code, unit,
-    magnitude) of the number whose core ends at `core`, and whether that end is final (a `return` of the
-    recognizer: the next unit or the prefix of the next number, not a suffix)."""
+    """Phase 5 of `_qty_one`: the end of the quantity after its trailing symbol (`%`, `‰`, or Unicode `Sc`
+    currency sign, glued or after one space)."""
     n = len(u)
     if exponent and j < n and u[j] == SUP_CLOSE:
         return j, True  # the end of a superscript exponent: what follows is the next unit
-    if exponent and any(
-        u.startswith(x, j) and not (j + len(x) < n and _glues(u[j + len(x)])) for x in _SUFFIX_BY_LENGTH
+    if j < n and (
+        u[j] in _PERCENT
+        or (unicodedata.category(u[j]) == "Sc" and not (spec and _digit_after_symbol(u, j + 1, dot)))
     ):
-        return j, True
-    if (
-        j < n and (
-            u[j] in _PERCENT
-            or (unicodedata.category(u[j]) == "Sc" and not (spec and _digit_after_code(u, j + 1, dot)))
-        )
-    ):
-        # (not before a number, whose prefix it is) (a currency sign glued after
-        # a number binds too)
         j += 1
-    elif (
-        spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper()
-        and _digit_after_code(u, j + 3, dot)
-    ):
-        # `100USD12` is `100$12`: the code is the prefix of the number that follows, not a
-        # suffix
-        return j, True
-    elif spec and u[j : j + 3] in quantity.ISO4217 and u[j : j + 3].isupper() and not _glues_or_underscore(
-        u[_visible(u, j + 3) : _visible(u, j + 3) + 1]
-    ) and not (
-        u[j + 3 : j + 4] in _SPACE_BEFORE_UNIT and (u[j + 4 : j + 5].isdigit() or u[j + 4 : j + 5] in _SIGNS)
-    ):
-        # a glued ISO 4217 code after a number binds as a glued symbol does (`10USD` as `10€`)
-        j += 3
-    elif spec and spaced_unit and (e := _spec_spaced_end(u, j)) is not None:
-        # one space, then a percent sign, or a unit outside P, or a P member continued
+    elif spaced_unit and (e := _spec_spaced_end(u, j)) is not None:
         j = e
-    elif spaced_unit and not spec and (e := _spaced_unit_end(u, j)) is not None:
-        j = e  # `4.8 %`, `4.8 kg`: one space or no-break space, then a percent sign or an unambiguous unit
-    elif j < n and (
-        u[j] in _SUFFIX_FIRST
-        or (spaced_suffix and u[j] in _TRADITIONAL_MAGNITUDES)
-        # (no spaced magnitude)
-        or (spaced_suffix and not spec and _blank(u[j]) and j + 1 < n and u[j + 1] in _CJK_FIRST)
-    ):
-        # one space may stand between a number and a CJK magnitude
-        spaced = _blank(u[j])
-        at = j + 1 if spaced else j
-        for s in _SUFFIX_BY_LENGTH + (_TRADITIONAL_MAGNITUDES if spaced_suffix else ()) + (
-            _SPEC_UNITS if spec else ()
-        ):
-            if spaced and s not in _CJK_MAGNITUDES_SPACED:
-                continue  # after a space only a CJK magnitude binds: a spaced unit stays a word of its own
-            if u.startswith(s, at) and (
-                not (at + len(s) < n and _glues(u[at + len(s)]))
-                or (
-                    spec and s in quantity.LENGTH_UNITS and u[at + len(s)] in "23"
-                    and not _word_after(u, at + len(s) + 1)
-                )
-                or (  # `3千5百万` is one run of (digits magnitude) pairs
-                    spec
-                    and not spaced
-                    and s in _CJK_MAGNITUDES_SPACED
-                    and (d := _digit_run(u, at + len(s))) > at + len(s)
-                    and d < n
-                    and u[d] in _CJK_MAGNITUDES_SPACED
-                )
-            ):
-                j = at + len(s)
-                if spec and not spaced and s not in _CJK_MAGNITUDES_SPACED:
-                    j = quantity.chain_end(u, j, s)  # exponents and a chain of units
-                break
-        while spec and j > core and u[j - 1] in _CJK_MAGNITUDES_SPACED:
-            # a glued run of magnitude characters, or of (digits magnitude) pairs, is one
-            # span
-            if j < n and u[j] in _CJK_MAGNITUDES_SPACED:
-                j += 1
-            elif (d := _digit_run(u, j)) > j and d < n and u[d] in _CJK_MAGNITUDES_SPACED:
-                j = d + 1
-            else:
-                break
     return j, False
 
 
@@ -652,47 +549,58 @@ def _qty_one(
     j, done = _qty_suffix(u, j, core, sup_exponent, dot, spaced_suffix, exponent, spaced_unit, spec)
     if done:
         return j, core
-    if spec and j == core and j + 1 < n and u[j] in "xX\u00d7\u0445\u0425" and _operand_start(u, j + 1, dot):
-        return j, core  # `3x4` is two numbers and an operator
-    if j == core and j < n and _glues(u[j]) and not (script_class(u[j]) != SPACED and _is_letter(u[j])):
+    if spec and j == core and j + 1 < n and u[j] in TIMES_LETTERS and _operand_start(u, j + 1, dot):
+        # `3x4` is two numbers and an operator, but `0x1F` (hex: digits glued to a non-operator letter)
+        # is a Word.
+        op_d = _digit_run(u, j + 1 + (1 if u[j + 1] in SIGNS_SET else 0))
+        if not (
+            u[j] in "xX"
+            and j == i + 1
+            and u[i] == "0"
+            and op_d < n
+            and is_letter(u[op_d])
+            and script_class(u[op_d]) == SPACED
+            and u[op_d] not in TIMES_LETTERS
+        ):
+            return j, core  # `3x4` is two numbers and an operator
+    if exponent and j == core and core == i + 1 and j + 1 < n and is_letter(u[j]) and u[j + 1] in _MINUS:
+        return core, core  # exponent of a unit (`M-1s-1`): trailing unit letter starts the next unit+exponent
+    if j == core and j < n and glues(u[j]) and not (script_class(u[j]) != SPACED and is_letter(u[j])):
         return None, core  # letters, digits or marks glued on: a Word
     return j, core
 
 
-_AMBIGUOUS_UNITS = frozenset({"in"})  # words that are also units: they bind only glued
-
-
-_SEPARATOR_HYPHENS = frozenset("-\u2010\u2011")
+_SEPARATOR_HYPHENS = frozenset(HYPHENS)
 
 
 # W2a: a source newline reads as a Space in the Quantity scan
-_SPACE_BEFORE_UNIT = frozenset(" \u00a0\u202f\u2009" + SOFT_BREAK)
+_SPACE_BEFORE_UNIT = frozenset(GROUP_SPACES + SOFT_BREAK)
 
 
 def _operand_start(u: str, k: int, dot: bool) -> bool:
     """Whether a numeric operand starts at `u[k]`: a digit, a sign and a digit, or a leading dot and a
     digit."""
     n = len(u)
-    if k < n and u[k] in _SIGNS:
+    if k < n and u[k] in SIGNS_SET:
         k += 1
     if k < n and u[k] in _LEAD_DOTS and dot:
         k += 1
-    return k < n and _is_digit(u[k])
+    return k < n and is_digit(u[k])
 
 
-_LEADER_DASHES = frozenset("-\u2010\u2011\u2012\u2013\u2014\u2015\u2212")
+_LEADER_DASHES = frozenset(DASH_FAMILY)
 
 
-_LEADER_DOTS = frozenset(".\u2026\u00b7\u3002")
+_LEADER_DOTS = frozenset(LEADER_DOTS + ELLIPSIS)
 
 
 def _ends_leader_run(u: str, i: int) -> bool:
     """Whether the dash or dot at `u[i]` is the last character of a glued run that is layout before a number:
     three dashes, or dots that weigh three (an ellipsis weighs three; a leader folds from four, but a run of
     three dots is no more a decimal point than a longer one: `...2 000` is the number `2 000` after dots, not
-    `.2 000`). No sign or decimal point is taken from it (`normalize._leader_run_sp`)."""
+    `.2 000`). No sign or decimal point is taken from it (`fold.leaders_sp`)."""
     c = u[i]
-    if i + 1 >= len(u) or not _is_digit(u[i + 1]):
+    if i + 1 >= len(u) or not is_digit(u[i + 1]):
         return False  # only the last character of a run, before a digit, can end one: no scan back otherwise
     if c in _LEADER_DASHES:
         run, family = 0, _LEADER_DASHES
@@ -702,13 +610,13 @@ def _ends_leader_run(u: str, i: int) -> bool:
         return False
     k = i
     while k >= 0 and (u[k] in family or (family is _LEADER_DOTS and u[k] in _LEAD_DOTS)):
-        run += 3 if u[k] == "\u2026" else 1
+        run += 3 if u[k] == ELLIPSIS else 1
         k -= 1
     return run >= 3
 
 
 def _spec_sign_ok(u: str, j: int) -> bool:
-    """ a dash glued to a number is a sign after the start, a space, an opening bracket, an
+    """a dash glued to a number is a sign after the start, a space, an opening bracket, an
     operator or punctuation, not directly after a letter or digit, a dot that follows a digit, or a percent
     sign; a closing bracket that ends a numeric group (`(3)`) ends a value, so the dash after it is binary."""
     p = u[j]
@@ -716,7 +624,9 @@ def _spec_sign_ok(u: str, j: int) -> bool:
         return True
     if p in ")]}":
         k = j - 1
-        while k >= 0 and (u[k].isdigit() or u[k] in " \u00a0.,+-\u2212%％"):
+        while k >= 0 and (
+            u[k].isdigit() or u[k] in GROUP_SPACES + GROUP_MARKS + ARITHMETIC_SIGNS + PERCENT_SIGNS
+        ):
             k -= 1
         if p == "]" and k >= 0 and u[k] == "[" and (m := _FOOTNOTE_ANY.match(u, k)) and m.end() == j + 1:
             # the `]` that closes a citation Mark is punctuation: a dash after it is a sign
@@ -724,7 +634,7 @@ def _spec_sign_ok(u: str, j: int) -> bool:
         return not (
             k >= 0 and u[k] == {")": "(", "]": "[", "}": "{"}[p] and any(x.isdigit() for x in u[k + 1 : j])
         )
-    if p == "." and j >= 1 and _is_digit(u[j - 1]):
+    if p == "." and j >= 1 and is_digit(u[j - 1]):
         return False
     if p in _PERCENT:
         return False
@@ -732,19 +642,21 @@ def _spec_sign_ok(u: str, j: int) -> bool:
     if cat[0] == "L" and script_class(p) != SPACED:
         # after a letter of an unspaced script (Han, kana, Hangul, Thai, ...) the dash is a sign
         return True
-    return cat.startswith("P") or cat == "Sm" or p in "x\u00d7X" and _number_before_operator(u, j, True, True)
+    return (
+        cat.startswith("P") or cat == "Sm" or p in TIMES_LETTERS and _number_before_operator(u, j, True, True)
+    )
 
 
 def _blank_before_binary_pm(u: str, i: int) -> bool:
     """Number-notation law N1: a `±` whose figure follows glued and whose left operand is a number past a
     blank (`2.14 ±0.14`) is the binary operator, as with no blank (`2.14±0.14`) or a blank on both sides:
     the blank before it is typography, never the gap of a signed number."""
-    if u[i] != "±" or i + 1 >= len(u) or not _is_digit(u[i + 1]):
+    if u[i] != "±" or i + 1 >= len(u) or not is_digit(u[i + 1]):
         return False
     k = i - 1
     while k >= 0 and u[k] in _SPACE_BEFORE_UNIT:
         k -= 1
-    return 0 <= k < i - 1 and (_is_digit(u[k]) or u[k] in _PERCENT)
+    return 0 <= k < i - 1 and (is_digit(u[k]) or u[k] in _PERCENT)
 
 
 def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bool = False) -> bool:
@@ -761,10 +673,12 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bo
             # \u00b1 2.6`); with no left operand it is a Sign (SS1)
             return False
     if not (
-        i + 2 < n and u[i + 1] in _SPACE_BEFORE_UNIT
+        i + 2 < n
+        and u[i + 1] in _SPACE_BEFORE_UNIT
         and (
-            _is_digit(u[i + 2]) or unicodedata.category(u[i + 2]) == "Sc"
-            or (dot and u[i + 2] in _LEAD_DOTS and i + 3 < n and _is_digit(u[i + 3]))
+            is_digit(u[i + 2])
+            or unicodedata.category(u[i + 2]) == "Sc"
+            or (dot and u[i + 2] in _LEAD_DOTS and i + 3 < n and is_digit(u[i + 3]))
         )
     ):
         return False
@@ -774,8 +688,11 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bo
     # (amends SS1): a separator hyphen with a blank on both sides, after a Word or a Number, is a
     # separator
     if (
-        separator and u[i] in _SEPARATOR_HYPHENS and 0 <= j < i - 1 and u[i - 1] in _SPACE_BEFORE_UNIT
-        and (u[j].isalnum() or u[j] in "%\u2030％")
+        separator
+        and u[i] in _SEPARATOR_HYPHENS
+        and 0 <= j < i - 1
+        and u[i - 1] in _SPACE_BEFORE_UNIT
+        and (u[j].isalnum() or u[j] in _PERCENT)
     ):
         return False
     if j < 0:
@@ -783,35 +700,29 @@ def _spaced_sign(u: str, i: int, dot: bool, in_cell: bool = False, separator: bo
         # the other signs are signs
         return in_cell or u[i] != "-"
     p = u[j]
-    if p in "([{,;:=\uff08\uff1a\uff1b\uff0c":
+    if p in SIGN_BEFORE_OPENERS:
         return True
-    if not (_is_letter(p) and script_class(p) == SPACED):
+    if not (is_letter(p) and script_class(p) == SPACED):
         return False
     e = j + 1
-    while j >= 0 and _is_letter(u[j]) and script_class(u[j]) == SPACED:
+    while j >= 0 and is_letter(u[j]) and script_class(u[j]) == SPACED:
         j -= 1
-    k = j
-    while k >= 0 and (u[k].isspace() or u[k] in (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)):
-        k -= 1
-    bound = k >= 0 and (_is_digit(u[k]) or u[k] in "%\u2030％") and u[j + 1 : e] in QTY_SUFFIX
-    return not bound  # a unit after a number is the left operand; any other word is not
+    # only a short letter run glued to a preceding digit or percent (`10kg − 5`, `10% − 5`) is a left
+    # operand; a spaced word like `to` in `− 42.0 to − 23.4` leaves the following minus a sign
+    bound = j >= 0 and (is_digit(u[j]) or u[j] in _PERCENT) and is_short_letter_run(u[j + 1 : e])
+    return not bound
 
 
-def _word_after(u: str, k: int) -> bool:
-    return k < len(u) and (u[k].isalnum() or u[k] == "_")
-
-
-def _digit_after_code(u: str, k: int, dot: bool) -> bool:
-    """Whether a number starts at `u[k]` after an ISO code ends there, one blank allowed (a sign: `USD-5`,
-    `USD 5`)."""
+def _digit_after_symbol(u: str, k: int, dot: bool) -> bool:
+    """Whether a number starts at `u[k]` after a currency symbol ends there, one blank allowed."""
     n = len(u)
     if k < n and u[k] in _SPACE_BEFORE_UNIT:
         k += 1
-    if k < n and u[k] in _SIGNS and k + 1 < n:
+    if k < n and u[k] in SIGNS_SET and k + 1 < n:
         k += 1
-        if k + 1 < n and u[k] in _SPACE_BEFORE_UNIT and _is_digit(u[k + 1]):
-            k += 1  # SS1b: `USD − 5`, the blank after the sign
-    return k < n and (_is_digit(u[k]) or (dot and u[k] in _LEAD_DOTS and k + 1 < n and _is_digit(u[k + 1])))
+        if k + 1 < n and u[k] in _SPACE_BEFORE_UNIT and is_digit(u[k + 1]):
+            k += 1
+    return k < n and (is_digit(u[k]) or (dot and u[k] in _LEAD_DOTS and k + 1 < n and is_digit(u[k + 1])))
 
 
 def _spec_spaced_end(u: str, j: int) -> int | None:
@@ -822,39 +733,10 @@ def _spec_spaced_end(u: str, j: int) -> int | None:
         spaced = after in _SPACE_BEFORE_UNIT
         if spaced:
             after = u[j + 3 : j + 4]
-        if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
+        if not (after and (is_digit(after) or after in SIGNS_SET or after in _LEAD_DOTS)):
             # one blank and a currency sign after a number (`45 $`), unless a digit, dot or
             # sign follows (a letter does not stop it: `2020 $n`)
             return j + 2
-    code = u[j + 1 : j + 4]
-    if j + 3 < len(u) and u[j] in _SPACE_BEFORE_UNIT and code in quantity.ISO4217 and code.isupper():
-        e = j + 4
-        # past invisible format characters: `EUR<ZWSP>OPE` is a word
-        if not _glues_or_underscore(u[_visible(u, e) : _visible(u, e) + 1]):
-            after = u[e : e + 1]
-            if after in _SPACE_BEFORE_UNIT:
-                after = u[e + 1 : e + 2]
-            if not (after and (_is_digit(after) or after in _SIGNS or after in _LEAD_DOTS)):
-                # an ISO 4217 code, a whole word, one blank after a number binds as the symbol
-                # does 
-                return e
-    return quantity.spaced_end(u, j)
-
-
-def _spaced_unit_end(u: str, j: int) -> int | None:
-    """Where a unit or percent sign written after one space (or no-break space) at `u[j]` ends, or None:
-    `%`, `‰`, and a unit of the glued table of two letters or more that is no ordinary word (`kg`, `°C`)."""
-    n = len(u)
-    if j + 1 >= n or u[j] not in _SPACE_BEFORE_UNIT:
-        return None
-    at = j + 1
-    if u[at] in _PERCENT:
-        return at + 1
-    for s in _SUFFIX_BY_LENGTH:
-        if len(s) >= 2 and s not in _AMBIGUOUS_UNITS and u.startswith(s, at):
-            e = at + len(s)
-            if not (e < n and _glues(u[e])):
-                return e
     return None
 
 
@@ -867,123 +749,22 @@ def _number_before_operator(u: str, j: int, spec: bool = False, exponent: bool =
     if k >= 1 and u[k] == ")":  # `(3)x`, `( 3 )x`: a group of one number that no name or digit stands before
         close = k
         k -= 1
-        while k >= 0 and (u[k] in _SPACE_BEFORE_UNIT or _is_digit(u[k]) or u[k] in ".,"):
+        while k >= 0 and (u[k] in _SPACE_BEFORE_UNIT or is_digit(u[k]) or u[k] in GROUP_MARKS):
             k -= 1
-        if k < 0 or u[k] != "(" or not any(_is_digit(x) for x in u[k + 1 : close]):
+        if k < 0 or u[k] != "(" or not any(is_digit(x) for x in u[k + 1 : close]):
             return False
         k -= 1
-        return not (k >= 0 and (_is_letter(u[k]) or _is_digit(u[k]) or u[k] == "_"))
-    if k < 0 or not _is_digit(u[k]):
+        return not (k >= 0 and (is_letter(u[k]) or is_digit(u[k]) or u[k] == "_"))
+    if k < 0 or not is_digit(u[k]):
         return False
-    while k >= 0 and (_is_digit(u[k]) or u[k] in ".,"):
+    while k >= 0 and (is_digit(u[k]) or u[k] in GROUP_MARKS):
         k -= 1
-    if spec and k >= 0 and u[k] in "xX\u00d7\u0445\u0425":
+    if spec and k >= 0 and u[k] in TIMES_LETTERS:
         return _number_before_operator(u, k, spec)  # `3.2x1.5x-1`: the first x is an operator too
-    if exponent and k >= 1 and (u[k] in _MINUS or u[k] == _SUP_MINUS) and _is_letter(u[k - 1]):
+    if exponent and k >= 1 and (u[k] in _MINUS or u[k] == SUP_MINUS) and is_letter(u[k - 1]):
         # the digits are the exponent of the unit before (`x-1 x-1`), no number stands before this x
         return False
-    return not (k >= 0 and (_is_letter(u[k]) or u[k] == "_"))
-
-
-def _unit_exponent_dash(u: str, i: int, cut: bool = False, glyph: bool = False) -> bool:
-    """Whether the minus at `u[i]` is the dash of a unit exponent: directly after a unit word (after a number
-    too: `24 h-1`, as the superscript form `24 h⁻¹` reads), perhaps with a `{` (or `^{`) between (`kg{-1}`,
-    `kg^{-1}`). A space before the dash keeps it a sign (`dm -3` beside `dm$^{-3}$`)."""
-    j = i - 1
-    while j >= 0 and u[j] in (SUP_OPEN, SUP_CLOSE):
-        j -= 1
-    if j >= 0 and u[j] == "{":
-        j -= 1
-        if j >= 0 and u[j] == "^":
-            j -= 1
-    end = j + 1
-    while j >= 0 and u[j].isalpha() and script_class(u[j]) == SPACED:
-        j -= 1
-    word = u[j + 1 : end]
-    if word not in QTY_SUFFIX or word == "in":  # "in -5" is a word and a number
-        return False
-    d = j
-    while d >= 0 and _is_digit(u[d]):
-        d -= 1
-    if d < j and d >= 0 and u[d].isalpha():
-        # the letters follow the digits of a code (`X9kg-3`, `H2a-24`, `B5s-7`): a word's tail, not a unit
-        return False
-    m = i + 1
-    while m < len(u) and _is_digit(u[m]):
-        m += 1
-    if m > i + 1 and m < len(u) and u[m].isalpha() and script_class(u[m]) == SPACED:
-        w = m
-        while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
-            w += 1
-        if u[m:w] in QTY_SUFFIX and not (w < len(u) and (u[w] in _MINUS or u[w] == SUP_OPEN)):
-            # rule D: unit letters right after the exponent digit make the token a code (`PL-8W`), unless a
-            # unit with its own exponent follows (`M-1s-1`); other letters (`kg-1st`) leave a Word with no
-            # exponent
-            return False
-    if len(word) == 1:
-        # a one-letter unit symbol is also the letter of a code (`F-16`, `B-7`, `model m-3`): an explicit
-        # superscript is always its exponent; a dash is one only when a number or another unit stands before
-        # the symbol (a space, `·`, `⋅`, `×` or `/` between) and the exponent is one digit (`W·K-1`, `5 m-3`);
-        # the unit that follows the exponent glued to it (`M-1s-1`) says the same
-        if u[i - 1] == SUP_OPEN or glyph:  # `glyph`: the dash was printed as a raised minus (`s⁻¹`)
-            return True
-        m = i + 1
-        while m < len(u) and (_is_digit(u[m]) or u[m] in _SUP_DIGITS):
-            m += 1
-        if m - (i + 1) != 1:
-            return False
-        s0 = m
-        while s0 < len(u) and u[s0] in _UNIT_SEPARATORS:
-            s0 += 1
-        w = s0
-        while w < len(u) and u[w].isalpha() and script_class(u[w]) == SPACED:
-            w += 1
-        own = w < len(u) and (u[w] in _MINUS or u[w] == SUP_OPEN)
-        if w > s0 and u[s0:w] in QTY_SUFFIX and u[s0:w] != "in" and own:
-            return True  # a chain of units, each with its own exponent (`M-1s-1`, `M-1 s-1`, `M-1/s-1`)
-        k = j
-        while k >= 0 and u[k] in _UNIT_SEPARATORS:
-            k -= 1
-        if k < 0:
-            return cut  # the start of a cut stretch: what stood before is unknown
-        # U2: `10⁵·K-1`: a number with a superscript exponent stands before the symbol
-        if _is_digit(u[k]) or u[k] in _SUP_DIGITS:
-            d = k
-            while d >= 0 and (_is_digit(u[d]) or u[d] in _SUP_DIGITS):
-                d -= 1
-            if (
-                d >= 1 and (u[d] in _MINUS or u[d] == _SUP_MINUS)
-                and (u[d - 1].isalpha() or u[d - 1] in (SUP_OPEN, SUP_CLOSE)) and k != j
-                and word in ("x", "X")
-            ):
-                # the digit is the exponent of the unit before (`x-1 x-1`): no number stands before this
-                # symbol
-                return False
-            return True
-        if k == j:
-            return False
-        e = k + 1
-        while k >= 0 and u[k].isalpha() and script_class(u[k]) == SPACED:
-            k -= 1
-        before = u[k + 1 : e]
-        if before in quantity.RESERVED and word in quantity.RESERVED and not u[e : j + 1].strip(" \u00a0"):
-            # two reserved units joined by a space and no number: `W K-1` is a Code, not a
-            # chain
-            return False
-        return before in QTY_SUFFIX and before != "in"
-    return True
-
-
-_UNIT_SEPARATORS = frozenset(" \u00a0·⋅×/")
-
-
-def _visible(u: str, k: int) -> int:
-    """The index of the first character at or after `k` that is not an invisible format character (zero-width
-    space, soft hyphen, BOM): the scorer strips those, so what stands past them is what the letters before
-    them glue to."""
-    while k < len(u) and unicodedata.category(u[k]) == "Cf":
-        k += 1
-    return k
+    return not (k >= 0 and (is_letter(u[k]) or u[k] == "_"))
 
 
 def _unit_characters() -> dict[int, str]:
@@ -998,4 +779,4 @@ def _unit_characters() -> dict[int, str]:
 
 
 # + U+FF64 is U+3001 (NFKC); + `㎡` is `m²`
-_UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"} | _SQUARED_UNITS
+UNIT_CHARACTERS = _unit_characters() | {0xFF64: "\u3001"} | _SQUARED_UNITS

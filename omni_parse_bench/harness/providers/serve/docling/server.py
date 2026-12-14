@@ -2,7 +2,6 @@
 
 `parse` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import base64
 import contextlib
@@ -37,8 +36,10 @@ TABLES = ("docling-project/docling-models", "fc0f2d45e2218ea24bce5045f58a389aed1
 CODE_FORMULA = ("docling-project/CodeFormulaV2", "ecedbe111d15c2dc60bfd4a823cbe80127b58af4")
 # What it serves, in every reply: those models and the package whose version names the rest. The image holds
 # all three for both modes; the default mode never loads CodeFormulaV2.
-SERVED = {"weights": ", ".join(f"{repo}@{sha}" for repo, sha in (LAYOUT, TABLES, CODE_FORMULA)),
-          "revision": f"docling=={importlib.metadata.version('docling')}"}
+SERVED = {
+    "weights": ", ".join(f"{repo}@{sha}" for repo, sha in (LAYOUT, TABLES, CODE_FORMULA)),
+    "revision": f"docling=={importlib.metadata.version('docling')}",
+}
 
 
 def no_cudnn_attention_in_formula_stage():
@@ -60,7 +61,8 @@ def no_cudnn_attention_in_formula_stage():
     from torch.nn.attention import SDPBackend, sdpa_kernel
 
     call = CodeFormulaVlmModel.__call__
-    if getattr(call, "_opb_no_cudnn", False): return
+    if getattr(call, "_opb_no_cudnn", False):
+        return
 
     def __call__(self, *args, **kwargs):
         with sdpa_kernel([SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.MATH]):
@@ -82,7 +84,8 @@ def make_converter(formula: bool = False):
     # (Dockerfile), downloaded when it was built. Their device is Docling's default, `auto` (start.sh).
     options = ThreadedPdfPipelineOptions()
     options.layout_options.model_spec = options.layout_options.model_spec.model_copy(
-        update={"revision": LAYOUT[1]})
+        update={"revision": LAYOUT[1]}
+    )
     if formula:
         # Note: Docling's documented option (docs/usage/enrichments.md, "Formula understanding"), with its
         # model at the commit in CODE_FORMULA. Code enrichment (`do_code_enrichment`, the same model) is its
@@ -92,8 +95,12 @@ def make_converter(formula: bool = False):
         spec = options.code_formula_options.model_spec.model_copy(update={"revision": CODE_FORMULA[1]})
         options.code_formula_options = options.code_formula_options.model_copy(update={"model_spec": spec})
         no_cudnn_attention_in_formula_stage()
-    return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options),
-                                             InputFormat.IMAGE: ImageFormatOption(pipeline_options=options)})
+    return DocumentConverter(
+        format_options={
+            InputFormat.PDF: PdfFormatOption(pipeline_options=options),
+            InputFormat.IMAGE: ImageFormatOption(pipeline_options=options),
+        }
+    )
 
 
 @contextlib.asynccontextmanager
@@ -131,20 +138,33 @@ def items(doc, layers: set) -> list[dict]:
     out = []
     for item, _ in doc.iterate_items(included_content_layers=layers):
         provs = [p for p in item.prov if p.page_no in doc.pages]
-        if not provs: continue
+        if not provs:
+            continue
         page_no = provs[0].page_no
         height = doc.pages[page_no].size.height
         boxes = [p.bbox.to_top_left_origin(height) for p in provs if p.page_no == page_no]
-        box = [min(b.l for b in boxes), min(b.t for b in boxes),
-               max(b.r for b in boxes), max(b.b for b in boxes)]
+        box = [
+            min(b.l for b in boxes),
+            min(b.t for b in boxes),
+            max(b.r for b in boxes),
+            max(b.b for b in boxes),
+        ]
         if isinstance(item, TableItem):
-            cells = sorted(item.data.table_cells,
-                           key=lambda c: (c.start_row_offset_idx, c.start_col_offset_idx))
+            cells = sorted(
+                item.data.table_cells, key=lambda c: (c.start_row_offset_idx, c.start_col_offset_idx)
+            )
             text = " ".join(c.text for c in cells if c.text)
         else:
             text = getattr(item, "text", "") or ""
-        out.append({"label": item.label.value, "text": text, "bbox": box, "page_no": page_no,
-                    "layer": item.content_layer.value})
+        out.append(
+            {
+                "label": item.label.value,
+                "text": text,
+                "bbox": box,
+                "page_no": page_no,
+                "layer": item.content_layer.value,
+            }
+        )
     return out
 
 
@@ -158,13 +178,19 @@ def result_payload(result, layers: set) -> dict:
     try:
         doc = result.document
         first = doc.pages[min(doc.pages)]
-        payload.update({"html": doc.export_to_html(included_content_layers=layers),
-                        "markdown": doc.export_to_markdown(included_content_layers=layers),
-                        "items": items(doc, layers), "page": {"width": first.size.width,
-                                                                  "height": first.size.height},
-                        "docling_document": doc.export_to_dict(),
-                        "vendor": {p: importlib.metadata.version(p) for p in (
-                            "docling", "docling-core", "docling-ibm-models", "docling-parse", "rapidocr")}})
+        payload.update(
+            {
+                "html": doc.export_to_html(included_content_layers=layers),
+                "markdown": doc.export_to_markdown(included_content_layers=layers),
+                "items": items(doc, layers),
+                "page": {"width": first.size.width, "height": first.size.height},
+                "docling_document": doc.export_to_dict(),
+                "vendor": {
+                    p: importlib.metadata.version(p)
+                    for p in ("docling", "docling-core", "docling-ibm-models", "docling-parse", "rapidocr")
+                },
+            }
+        )
     except Exception as exc:
         payload["errors"] = [*raw_errors, {"stage": "server_export", "error": str(exc)}]
     return payload
@@ -206,6 +232,7 @@ def parse(page: Page, authorization: str | None = Header(default=None)) -> dict:
         f.flush()
         with _LOCK:
             mode = page.settings.formula
-            if mode not in _converters: _converters[mode] = make_converter(mode)
+            if mode not in _converters:
+                _converters[mode] = make_converter(mode)
             result = _converters[mode].convert(f.name, page_range=(1, 1), raises_on_error=False)
     return result_payload(result, layers)

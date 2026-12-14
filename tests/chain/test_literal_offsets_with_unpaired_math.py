@@ -2,6 +2,7 @@
 every math span of the page is a paired `Math` token. A span the paired reading leaves as plain text (a
 digit-only `<math>31 + 0</math>`) used to shift what followed it, so a window of the literal reading was
 placed on tokens before it and an anchor seemed to occur twice."""
+
 import pytest
 
 from omni_parse_bench import chain

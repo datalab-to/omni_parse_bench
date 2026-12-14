@@ -14,7 +14,7 @@ This test asks whether an equation that renders like the gold appears in the pag
 
 **Asks:** an equation that renders like this one appears in the page's math, as a whole expression.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_latex -->3,268<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_latex -->6,365<!-- /count -->.
 
 ## How it reads
 
@@ -62,7 +62,7 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   `\overset` is not a stack.
 - `\surd` before one symbol or one braced group is `\sqrt` of it: `\surd 2` and `\surd{x+1}` match `\sqrt{2}` and
   `\sqrt{x+1}` (case tex-surd). One symbol followed by another operand, or by a script, is not: `\surd 2x` is not
-  `\sqrt{2x}` (case tex-surd-run). `\overset{\circ}{A}` and `\overset{\circ}A` are the ring `\mathring{A}`
+  `\sqrt{2x}` (case tex-surd-run). A blank between the sign, its radicand and what follows (`\,`, `\;`, `\quad`, `\ `), or a full stop, comma, semicolon or colon right after the radicand, is no operand: `a \surd 2 \, = 0` matches `a \surd 2 = 0` and `x \surd q .` matches `x \surd q`, as for every other symbol (relations M434 and M435). `\overset{\circ}{A}` and `\overset{\circ}A` are the ring `\mathring{A}`
   (case tex-ring), over the whole base: `\overset{\circ}{AB}` is not `\mathring{A}B` (case tex-ring-product), and a
   degree sign `A^\circ` is not a ring.
 - A display is also read as its top-level pieces, and a gold that is one whole piece, or a run of consecutive whole
@@ -89,12 +89,13 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
 - The Unicode characters of LaTeX's fences match them in plain text, as in math: ⟨ ⟩ for `\langle \rangle`,
   ⌊ ⌋ for `\lfloor \rfloor`, ⌈ ⌉ for `\lceil \rceil`, ‖ for `\|` and `\lVert \rVert`, | for `\vert` and `\lvert \rvert`
   (case tex-unicode-fence). Parentheses are not angle fences (case tex-unicode-fence-parens).
-- Unicode prime marks ′, ″ and ‴ match one, two and three LaTeX primes. A raw `%` in math reads as `\%`
+- Unicode prime marks ′, ″ and ‴ match one, two and three LaTeX primes, before or after a subscript (`L_i′` is `L_i'`; relations M458, M459). A raw `%` in math reads as `\%`
   when that renders; otherwise the original TeX is tried.
 - ϱ/ρ and ϰ/κ match; ϖ (`\varpi`) is drawn differently from π and stays distinct. ∬ and ∭ match two and three consecutive ∫ symbols.
 - Top-level `\\` in display math marks a row, as in an aligned or gathered environment. Empty superscripts
   and subscripts are dropped. If the row-aware match fails, the matcher also tries the earlier reading that
   ignored top-level row breaks; similarly, it can retry the earlier reading of a TeX percent comment.
+- **A vulgar-fraction glyph is the fraction it stands for** (law `vulgar-fraction-glyph`): ½ ⅓ ⅔ ¼ ¾ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅐ ⅛ ⅜ ⅝ ⅞ ⅑ ⅒ ↉ read as `1/2`, ..., `0/3`, so `\frac{1}{2}`, `\tfrac12` and `\dfrac{1}{2}` are found in `½`, in `$½$`, in `$x=½y$` (cases tex-fraction-glyph, tex-fraction-glyph-in), and on a line of its own outside `$` (case tex-fraction-glyph-bare); another fraction's glyph is not found (case tex-fraction-glyph-other). U+2044 (FRACTION SLASH) is the `/` of a fraction, as the text fold reads it (one definition, `normalize.FRACTION_SLASH`), so `1⁄2` and `$1⁄2$` hold `\frac12` too (cases tex-fraction-slash-char, tex-fraction-slash-char-math). A fraction is a whole expression: `11/2`, `1/23`, `1/2/2020` and `21/2` do not hold `\frac12` (cases tex-fraction-edge-*). A glyph reads as the slash form below, so it also finds `1/2`. A fraction written as plain text outside `$` is its slash form too: `<p>1/2</p>` and `<p>(a+b)/c</p>` hold `\frac{1}{2}` and `\frac{a+b}{c}` (cases tex-fraction-plain, tex-fraction-plain-parenthesized), and `a+b/c` does not (case tex-fraction-plain-unparenthesized); the plain-text reading applies to the output's text as it does to other symbols, so a fraction inside a sentence is found.
 - A stacked fraction equals its slash form: `\frac{X}{Y}` is `X/Y` when X and Y are each one
   atom (a symbol, a number, or a group written in its own parentheses) and `(X)/(Y)` otherwise, each non-atom part
   in parentheses: `\frac{a}{b}` is `a/b`, `\frac{a+b}{c}` is `(a+b)/c` and not `a+b/c`. Either may be the gold
@@ -104,13 +105,21 @@ bars compare as a double bar, so `||x||` and `\lVert x\rVert` match. This also f
   `\sum_{i=1}^{n} x_{i}` (ᵢ₌₁ is `_{i=1}`, ⁿ is `^n`), in the output and in the gold alike (cases
   tex-unicode-root, tex-unicode-sum). Like any bare line, it must have no prose word.
 - The plain-text fallback uses the same arrow, triangle and subset glyph aliases as math.
+- **A percent or per mille sign after the match continues it**: it changes the value, so the edge rule that fails `a=b` in `a=b+c` fails `x=1` in `$x=1\%$`, `$x=1‰$`, `$x=1\permil$` and `x=\frac12` in `x=1/2%` (cases tex-percent-after, tex-percent-after-frac, tex-percent-after-plain, tex-permille-after). A raw `%` in math is a printed sign whenever the escaped form renders (case tex-percent-raw); the TeX-comment reading is only the fallback when it does not (case tex-percent-comment), never a second chance to match. A test that itself ends in the sign is not asked for another (case tex-percent-gold), and a sign outside the span is outside the expression. `\permil` and `\textperthousand` are read as ‰. Plain-text `present`'s number rule is separate.
 - **Math nested more than 64 groups deep is not read.** KaTeX reads nested groups (`{`, `\left`, `\begin`) by
   recursion, and a span that nests thousands of them (or loops thousands of `\dots`) overran the stack of the
   embedded engine and killed the whole scoring process. A span nested deeper than `equations.MAX_NESTING` (64)
   now renders as no math, so a test whose equation is on the page's other spans still passes, and one that
   needed that span fails with `no math in the output` (case tex-too-deep). A gold equation that deep is refused
   as one that does not render. A run of unbraced commands (`\sqrt\sqrt...`, `\dots\dots...`) is bounded by the
-  engine's own stack limit (256 KB), with the same result.
+  engine's own stack limit (1024 KB), with the same result.
+- **One KaTeX call has a bounded cost.** KaTeX runs in QuickJS (`quickjs-ng`, through the vendored pykatex runtime
+  in `omni_parse_bench/math/_pykatex/`), one context per worker thread and no lock between threads. Each call is
+  limited to 1024 KB of stack (`equations.STACK_KB`), 256 MB of memory (`MEMORY_MB`) and 5 seconds of CPU time
+  (`TIME_MS`); a call that reaches a limit is cut off, its context is dropped, and its span reads as no math, as
+  for a span with an error (case tex-too-big, a span of five million characters). So one huge or looping output
+  costs at most 5 seconds and 256 MB per span, never a hung or killed run. Real equations are far below the
+  limits.
 
 These glyph folds do not infer mathematical meaning: for example a long arrow can match a short arrow, and
 an explicitly limited Σ can match a summation sign. Angle brackets stay distinct from inequality signs, and ℓ from `l`.
@@ -125,7 +134,8 @@ Script, double-struck and fraktur letters, Greek and Latin lookalikes, check and
    (a longer product), and two spans may join when only spaces or block breaks lie between them.
 3. **Plain text fallback.** When the gold uses only symbols plain text can write (Greek letters, operators,
    relations, simple scripts) and reads as at least 2 characters, its text reading may also appear in the page
-   text: `α = 0.05` for `\alpha=0.05`.
+   text: `α = 0.05` for `\alpha=0.05`. Equation binary operators are `+ ＋ - − － ﹣ ± ∓ · × ÷ * / ∘`; equation relations and operators are the operators of [chain.md](chain.md) plus `, ; :` and arrows.
+   Law `cjk_word_edge`: a CJK ideograph, kana or hangul character beside the equation is a word edge on either side (CJK text writes no blank: `因为x²+(2m-4)x<0`), and a full-width form (`（`, `）`, `＜`, `＝`, `＋`, `ｘ`) is the ASCII it widens, as the text fold reads it. Latin letters glued before it, a different exponent and a raised exponent written on the line (`x2`) still fail (relations M482 to M485).
 4. **Before rendering**, an unknown command in the output is dropped (up to four distinct ones per span), and so
    are equation tags and labels.
 
@@ -137,6 +147,11 @@ What the test ignores:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | inline or display, braces | `x^2` | `$$x^{2}$$` | pass | `tex-display` |
+| I | a full stop after the equation is no added term | `a=b` | `$a=b.$` | pass | `tex-full-stop-after` |
+| I | another statement before it (`x=1, a=b`): the comma ends the first | `a=b` | `$x=1, a=b$` | pass | `tex-prefix-statement` |
+| I | the border of a span is the border of an expression: a signed equation after another span | `-a=b` | `$x$ $-a=b$` | pass | `tex-border-before` |
+| I | an operator that opens the next span does not continue the equation before it | `a=b` | `$a=b$ $+c$` | pass | `tex-border-after` |
+| I | `\not=` is the not-equal sign | `a\neq b` | `$a\not= b$` | pass | `tex-not-equal` |
 | I | `\(..\)` for `$..$` | `x=1` | `\(x=1\)` | pass | `tex-delimiters` |
 | I | an equation environment and its tag | `x=1` | `\begin{equation}x=1\tag{3}\end{equation}` | pass | `tex-environment` |
 | I | MathML with a TeX annotation | `x=1` | `<math>` with annotation `x=1` | pass | `tex-mathml` |
@@ -194,6 +209,21 @@ What the test ignores:
 | I | plain text for a plain equation | `\alpha=0.05` | `α = 0.05` | pass | `tex-plain-text` |
 | I | a fraction written with a slash | `\frac{a}{b}` | `$a/b$` | pass | `tex-fraction-text` |
 | I | a slash fraction with its parentheses | `\frac{a+b}{c}` | `$(a+b)/c$` | pass | `tex-fraction-parenthesized` |
+| I | a vulgar-fraction glyph for a typeset fraction | `\frac{1}{2}` | `$½$` | pass | `tex-fraction-glyph` |
+| I | a glyph inside an equation | `x=\frac{1}{2}y` | `$x=½y$` | pass | `tex-fraction-glyph-in` |
+| I | a glyph on a line of its own, outside `$` | `\dfrac{1}{2}` | `<p>½</p>` | pass | `tex-fraction-glyph-bare` |
+| I | a case fraction in glyphs (a raised numerator, a lowered denominator) is the fraction | `\frac{1}{4}` | `<p>¹/₄</p>` | pass | `tex-fraction-case-glyph` |
+| I | a case fraction in `<sup>` and `<sub>` | `\frac{1}{4}` | `<p><sup>1</sup>/<sub>4</sub></p>` | pass | `tex-fraction-case-sup` |
+| P | a case fraction of another denominator | `\frac{1}{4}` | `<p>¹/₂₄</p>` | fail | `tex-fraction-case-other` |
+| I | a typed caret with a signed exponent is the signed exponent, as `m⁻¹` is | `x^{-1}` | `<p>x^-1</p>` | pass | `tex-exponent-caret-signed` |
+| P | and another exponent is another | `x^{-1}` | `<p>x^-2</p>` | fail | `tex-exponent-caret-signed-other` |
+| P | inside `$` the delimiters keep TeX's reading: `x^-1` is `x^{-}1` | `x^{-1}` | `<p>$x^-1$</p>` | fail | `tex-exponent-caret-signed-math` |
+| I | a fraction written as plain text, in its slash form | `\frac{1}{2}` | `<p>1/2</p>` | pass | `tex-fraction-plain` |
+| I | a plain-text fraction with parentheses on its sum | `\frac{a+b}{c}` | `<p>(a+b)/c</p>` | pass | `tex-fraction-plain-parenthesized` |
+| I | U+2044 is the `/` of a fraction, as the text fold reads it | `\frac12` | `<p>1⁄2</p>` | pass | `tex-fraction-slash-char` |
+| I | U+2044 inside math | `\frac12` | `<p>$1⁄2$</p>` | pass | `tex-fraction-slash-char-math` |
+| I | a test that ends in a percent sign is not asked for another edge | `x=1\%` | `$x=1\%$` | pass | `tex-percent-gold` |
+| I | a raw percent whose escaped form does not render is a TeX comment: the fallback reading | `x=1` | `$x=1 % \frac{$` | pass | `tex-percent-comment` |
 | I | a stacked fraction for a slash form | `(a+b)/c` | `$\frac{a+b}{c}$` | pass | `tex-fraction-stacked` |
 | I | a root sign in plain text | `\sqrt{x}` | `<p>√x</p>` | pass | `tex-unicode-root` |
 | I | a summation sign with Unicode scripts in plain text | `\sum_{i=1}^n x_i` | `<p>∑ᵢ₌₁ⁿ xᵢ</p>` | pass | `tex-unicode-sum` |
@@ -215,6 +245,15 @@ What it does not look at, so a wrong output passes:
 | B | digits just after the span | `x^2` | `$x^2$.5` | pass | `tex-outside-span` |
 | B | a bare line read as LaTeX | `x^2` | `<p>x^23</p>` | pass | `tex-bare-line` |
 | B | an equation split over two cells | `x=1` | `<table><tr><td>$x</td><td>=1$</td></tr></table>` | pass | `tex-split-cells` |
+| B | a term struck out with `\cancel` still counts | `a=b` | `$\cancel{a}=b$` | pass | `tex-cancel` |
+| B | a term struck out with `\bcancel` still counts | `a=b` | `$\bcancel{a}=b$` | pass | `tex-bcancel` |
+| B | a term struck out with `\xcancel` still counts | `a=b` | `$\xcancel{a}=b$` | pass | `tex-xcancel` |
+| I | a struck run inside the span is optional, as in prose (`<del>`) | `\frac{a}{c}=1` | `<p>$\frac{a}{c}<del>b</del>=1$</p>` | pass | `tex-struck-del-inside` |
+| I | a `\sout` term with its operator is optional | `a+c` | `<p>$a+\sout{b}+c$</p>` | pass | `tex-struck-sout-term` |
+| I | a `<del>` term with its operator is optional | `a+c` | `<p>$a+<del>b</del>+c$</p>` | pass | `tex-struck-del-term` |
+| I | the page as printed holds the struck term too | `a+b+c` | `<p>$a+\sout{b}+c$</p>` | pass | `tex-struck-sout-both` |
+| P | a struck term does not stand for another symbol | `a+x` | `<p>$a+\sout{b}+c$</p>` | fail | `tex-struck-other-term` |
+| B | a term struck through with `\sout` still counts | `a=b` | `$\sout{a}=b$` | pass | `tex-sout` |
 <!-- /cases -->
 
 What it penalizes:
@@ -222,8 +261,37 @@ What it penalizes:
 <!-- cases:latex-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| P | a term added after the equation: the match ends at the expression's edge | `a=b` | `$a=b+c$` | fail | `tex-added-plus` |
+| P | a term subtracted after it | `a=b` | `$a=b-c$` | fail | `tex-added-minus` |
+| P | a divisor after it | `a=b` | `$a=b/c$` | fail | `tex-added-quotient` |
+| P | a factor after it | `a=b` | `$a=b\cdot c$` | fail | `tex-added-product` |
+| P | a term and a sign before the equation: the match starts at the expression's edge | `a=b` | `$x+a=b$` | fail | `tex-prefix-plus` |
+| P | a minus after an operand is the subtraction, not the sign of the gold's `-a` | `-a=b` | `$x-a=b$` | fail | `tex-prefix-minus-binary` |
+| P | a factor and a product sign before the equation | `a=b` | `$x\cdot a=b$` | fail | `tex-prefix-product` |
+| P | case counts in an equation: the same `x^2` as a text arg would pass `X^2` | `x^2` | `$X^2$` | fail | `tex-case-counts` |
 | P | letter case | `x^2` | `$X^2$` | fail: `equation not found (4 symbols; the output's math has 4)` | `tex-case` |
 | P | math nested more than 64 groups deep is not read | `x` | `$\frac{1}{\frac{1}{…x…}}$`, 65 levels | fail | `tex-too-deep` |
+| P | a span of five million characters is cut off by the time or memory limit and not read | `x` | `$x+x+…$`, 5 million characters | fail | `tex-too-big` |
+| P | another fraction's glyph | `\frac{1}{2}` | `$⅓$` | fail | `tex-fraction-glyph-other` |
+| P | a plain-text slash without the parentheses is another fraction | `\frac{a+b}{c}` | `<p>a+b/c</p>` | fail | `tex-fraction-plain-unparenthesized` |
+| P | a fraction is a whole expression: `11/2` does not hold `\frac12` | `\frac12` | `<p>11/2</p>` | fail | `tex-fraction-edge-left` |
+| P | a fraction is a whole expression: `1/23` does not hold `\frac12` | `\frac12` | `<p>1/23</p>` | fail | `tex-fraction-edge-right` |
+| P | a fraction is a whole expression: `1/2/2020` does not hold `\frac12` | `\frac12` | `<p>1/2/2020</p>` | fail | `tex-fraction-edge-date` |
+| P | a fraction is a whole expression: `21/2` does not hold `\frac12` | `\frac12` | `<p>21/2</p>` | fail | `tex-fraction-edge-tens` |
+| P | a percent sign after the equation continues it: it changes the value | `x=1` | `$x=1\%$` | fail | `tex-percent-after` |
+| P | the same, for a fraction written stacked | `x=\frac12` | `$x=\frac12\%$` | fail | `tex-percent-after-frac` |
+| P | the same, written as plain text | `x=\frac12` | `<p>x=1/2%</p>` | fail | `tex-percent-after-plain` |
+| P | a per mille sign continues it too | `x=1` | `$x=1‰$` | fail | `tex-permille-after` |
+| I | a gold's own raw percent has the comment as its fallback reading: `x=1% \text{.}` passes `$x=1$` | `x=1% \text{.}` | `$x=1$` | pass | `tex-percent-gold-comment` |
+| I | and its printed reading: the same gold passes `$x=1\%\text{.}$` | `x=1% \text{.}` | `$x=1\%\text{.}$` | pass | `tex-percent-gold-printed` |
+| I | a full stop before a text group ends a sentence: the word after it is no factor | `x=0` | `$$x = 0. \text{ In conclusion}$$` | pass | `tex-stop-before-text` (M631) |
+| I | the full stop that ends a text word (`d. i.`) is no multiplication dot before the equation | `N(1+\Omega)\equiv 1` | `$\text{d. i.}\quad N(1+\Omega) \equiv 1$` | pass | `tex-stop-after-text-word` (M631) |
+| P | a point between single letters stays a product (a.x is not x) | `x=1` | `$a.x=1$` | fail | `tex-stop-between-letters-kept` (M631) |
+| I | a point set off by thin spaces before a number is the gold's multiplication dot, not a sentence's stop | `\frac{m}{1 \cdot 2} z` | `$\frac{m}{1 \, . \, 2} z$` | pass | `tex-stop-spaced-dot-gold-cdot` (M631) |
+| I | a prime after a braced subscripted base is the prime of `L_i'` | `L_i'` | `${L_i}'$` | pass | `tex-prime-braced-base` |
+| I | and the other way: the gold's braced base, the page's bare one | `{L_i}'` | `$L_i'$` | pass | `tex-prime-braced-gold` |
+| P | another subscript or another prime count is another symbol | `L_i'` | `${L_j}''$` | fail | `tex-prime-braced-other` |
+| P | a raw percent in math is a printed sign when the escaped form renders, not a comment | `x=1` | `$x=1%$` | fail | `tex-percent-raw` |
 | P | a different exponent | `x^2` | `$x^3$` | fail | `tex-symbol` |
 | P | another number of primes before an exponent | `{p'}^2` | `$p''^2$` | fail | `tex-prime-count` |
 | P | a nested exponent for a joined one | `{p^a}^b` | `$p^{ab}$` | fail | `tex-nested-exponent` |
@@ -267,10 +335,17 @@ What it penalizes:
 | P | two displays joined by prose | `a=1 \\ b=2` | `$$a=1$$ and $$b=2$$` | fail | `tex-displays-prose` |
 <!-- /cases -->
 
+The astronomical body signs match as printed, in plain text and in maths: ☉/⊙ (sun) and ♁/🜨/⊕ (earth),
+because LaTeX has no such signs and writes `\odot` and `\oplus`. ⊙ and ○ stay distinct.
+
 ## Blind spots
 
 - **Letters around the match are free** (case tex-letter-beside), and so is a prefix in the same span (case
-  tex-prefix).
+  tex-prefix), unless it is an operand and an arithmetic operator that continue the equation's first term (`x+a=b`: cases
+  tex-prefix-plus, tex-prefix-minus-binary, tex-prefix-product).
+- **A struck-out term still counts, by design**: `\cancel`, `\bcancel`, `\xcancel` and `\sout` are not read as a deletion, so
+  `a=b` is found in `$\cancel{a}=b$` (cases tex-cancel, tex-bcancel, tex-xcancel, tex-sout). By design: struck math is optional,
+  as struck text is (reader.md).
 - **Unknown commands are dropped**, so an invented command costs nothing (case tex-unknown-macro).
 - **A raised dot and a decimal point are one symbol**: `2.5` is found in `$2\cdot 5$` (case tex-dot).
 - **Adjacent bars are a double bar** even between absolute values: `|a||b|` is found in `$|a\|b|`
@@ -280,7 +355,7 @@ What it penalizes:
   `so x^23 grows` (cases tex-bare-line, tex-bare-prose).
 - **The plain-text fallback can join cells**: `x=1` is found in `$x` and `=1$` written in two cells (case
   tex-split-cells).
-- **Case counts here and not in text tests.** The same `x^2` written as a text arg would pass `X^2`.
+- **Case counts here and not in text tests.** The same `x^2` written as a text arg would pass `X^2` (case tex-case-counts).
 
 ## Why it fails
 
@@ -293,8 +368,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:latex -->
 | reason | rule | cases |
 |---|---|---|
-| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-case`, `tex-symbol`, `tex-prime-count`, `tex-nested-exponent`, `tex-stack-underset-rows` (+31 more) |
-| `no math in the output` | [How it reads](#how-it-reads) | `tex-too-deep`, `tex-unicode-fence-parens`, `tex-unknown-five`, `tex-no-math`, `tex-one-symbol` (+2 more) |
+| `equation not found ({n} symbols; the output's math has {n})` | [How it reads](#how-it-reads) | `tex-exponent-caret-signed-other`, `tex-exponent-caret-signed-math`, `tex-struck-other-term`, `tex-added-plus`, `tex-added-minus` (+49 more) |
+| `no math in the output` | [How it reads](#how-it-reads) | `tex-fraction-case-other`, `tex-too-deep`, `tex-too-big`, `tex-fraction-plain-unparenthesized`, `tex-fraction-edge-left` (+10 more) |
 <!-- /why -->
 
 ## See also

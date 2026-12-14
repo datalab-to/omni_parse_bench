@@ -10,7 +10,6 @@
 Defaults to five evenly spaced pages. API calls require OPENROUTER_API_KEY and confirmation.
 The stock 1.5.0 scorer is retained; only the reviewed reader function is loaded from this checkout.
 """
-from __future__ import annotations
 
 import argparse
 import ast
@@ -35,8 +34,9 @@ def main() -> None:
     p.add_argument("model", choices=["google/gemini-4-argon", "google/gemini-4-carbon"])
     p.add_argument("--full", action="store_true", help="all 2,937 pages; otherwise five evenly spaced pages")
     p.add_argument("--plan", action="store_true", help="validate and show the selection, with no model calls")
-    p.add_argument("--yes", action="store_true",
-                   help="explicitly approve the original pass and its failed-page rerun")
+    p.add_argument(
+        "--yes", action="store_true", help="explicitly approve the original pass and its failed-page rerun"
+    )
     p.add_argument("--out", type=Path, default=Path("runs/gemini4"))
     a = p.parse_args()
     # Refuse a current editable checkout, whose scorer may differ despite its unchanged package version.
@@ -48,8 +48,14 @@ def main() -> None:
     s = UnitTests()
     b = benchmark.Benchmark(task.Parse(), DATASET, [s])
     system = harness.system(a.model, {})
-    first = b.plan(system, a.out / "initial", sample=0 if a.full else 5, timeout=900, workers=32,
-                   launch={"protocol": "original 1.5.0 pass, then every failure with the generic bbox alias"})
+    first = b.plan(
+        system,
+        a.out / "initial",
+        sample=0 if a.full else 5,
+        timeout=900,
+        workers=32,
+        launch={"protocol": "original 1.5.0 pass, then every failure with the generic bbox alias"},
+    )
     print(f"{a.model}: {len(first.rows)} pages; default reasoning, max 32000 tokens, 32 page workers")
     if a.plan:
         return
@@ -61,19 +67,29 @@ def main() -> None:
     original = b.grade(first.run)
     before = lines(first.run.folder / "unit_tests/scores.jsonl")
     failed = [x["id"] for x in before if x["status"] == "failed"]
-    result = {"initial": original, "failed_page_rerun": None,
-              "full_summary": original["scorers"]["unit_tests"]}
+    result = {
+        "initial": original,
+        "failed_page_rerun": None,
+        "full_summary": original["scorers"]["unit_tests"],
+    }
     if failed:
         source = checkout / "omni_parse_bench/harness/providers/llm.py"
         text = source.read_text()
-        function = next(n for n in ast.parse(text).body
-                        if isinstance(n, ast.FunctionDef) and n.name == "as_blocks")
+        function = next(
+            n for n in ast.parse(text).body if isinstance(n, ast.FunctionDef) and n.name == "as_blocks"
+        )
         digest = hashlib.sha256(ast.get_source_segment(text, function).encode()).hexdigest()
         exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), "exec"), vars(llm))
         probe = '{"type":"text","bbox":[100,200,400,700],"text":"a"}'
-        assert llm.as_blocks(probe)[0]["bbox"] == [.2, .1, .7, .4]
-        retry = b.plan(system, a.out / "failed-page-rerun", only=failed, timeout=900, workers=32,
-                       launch={"initial_run": first.run.name, "reader_function_sha256": digest})
+        assert llm.as_blocks(probe)[0]["bbox"] == [0.2, 0.1, 0.7, 0.4]
+        retry = b.plan(
+            system,
+            a.out / "failed-page-rerun",
+            only=failed,
+            timeout=900,
+            workers=32,
+            launch={"initial_run": first.run.name, "reader_function_sha256": digest},
+        )
         b.predict(retry)
         result["failed_page_rerun"] = b.grade(retry.run)
         after = {x["id"]: x for x in lines(retry.run.folder / "unit_tests/scores.jsonl")}

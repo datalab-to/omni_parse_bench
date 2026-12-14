@@ -1,4 +1,5 @@
 """Shared whole-page postprocessing, preserved from the evaluation pipeline."""
+
 import re
 from .otsl import convert_otsl_to_html
 
@@ -114,7 +115,7 @@ def _clean_truncated_repeats(
         tail_len = total_len % unit_len
 
         if repeat_times >= min_repeat_times and total_len >= min_repeat_chars:
-            return text[: n - total_len + unit_len] + text[n - tail_len:]
+            return text[: n - total_len + unit_len] + text[n - tail_len :]
 
     return text
 

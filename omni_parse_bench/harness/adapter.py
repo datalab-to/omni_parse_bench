@@ -3,7 +3,6 @@
 - `Parser`: the base class of every adapter; and
 - `OPTION_HELP` and `option_help`: the help of options many adapters have.
 """
-from __future__ import annotations
 
 import abc
 import dataclasses
@@ -134,12 +133,14 @@ class Parser(adapter.Adapter[Input]):
                             url = getattr(self, "base_url", "its address")
                             errors.no_server(exc, url, self.provider, self.SERVE)
                         raise
-                    answers.append({"outputs": sorted(r.outputs), "sent": r.sent, "raw": got.raw,
-                                    "job_id": got.job_id})
+                    answers.append(
+                        {"outputs": sorted(r.outputs), "sent": r.sent, "raw": got.raw, "job_id": got.job_id}
+                    )
                     costs.append(got.cost)
                     job = job or got.job_id
-        return adapter.Call(raw=pages, cost=adapter.Cost.total(costs), job_id=job,
-                            sent=[a["sent"] for p in pages for a in p])
+        return adapter.Call(
+            raw=pages, cost=adapter.Cost.total(costs), job_id=job, sent=[a["sent"] for p in pages for a in p]
+        )
 
     def account_failure(self, e: errors.SystemFailed) -> bool:
         """The core's rule, and a 403 too, unless it is a moderation flag or a safety block on this page's
@@ -169,7 +170,8 @@ def _send(a: Parser, page: Path, r: contract.Request, timeout: float) -> contrac
     try:
         return a.send(page, r, timeout=timeout)
     except httpx.TransportError as exc:
-        if errors.refused(exc): raise
+        if errors.refused(exc):
+            raise
         raise errors.transport(exc, "the request failed") from exc
     except httpx.HTTPStatusError as exc:
         status, body = exc.response.status_code, exc.response.text
@@ -188,5 +190,6 @@ class Served(Parser, adapter.Served[Input]):
         try:
             return http.served_by(self.base_url, budget.Budget(timeout))
         except Exception as exc:
-            if errors.refused(exc): errors.no_server(exc, self.base_url, self.provider, self.SERVE)
+            if errors.refused(exc):
+                errors.no_server(exc, self.base_url, self.provider, self.SERVE)
             raise

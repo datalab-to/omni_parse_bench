@@ -1,5 +1,4 @@
 """OvisOCR3 (ATH-MaaS/OvisOCR3), served from providers/serve/ovisocr3/ on any GPU host."""
-from __future__ import annotations
 
 import base64
 import dataclasses
@@ -22,15 +21,29 @@ MARKDOWN, STRUCTURED = "document_markdown", "document_structured"
 # The categories of document_structured.txt onto views.LABELS: its list is PP-DocLayout's, the same one
 # PaddleOCR-VL's layout model draws on, and they map alike. A category not here fails `blocks` only.
 LABELS = {
-    "text": "text", "abstract": "text", "content": "text", "reference_content": "text",
-    "aside_text": "text", "vertical_text": "text",
-    "paragraph_title": "heading", "doc_title": "heading",
-    "footnote": "footnote", "vision_footnote": "footnote", "figure_title": "caption",
-    "algorithm": "code", "display_formula": "equation", "inline_formula": "equation",
+    "text": "text",
+    "abstract": "text",
+    "content": "text",
+    "reference_content": "text",
+    "aside_text": "text",
+    "vertical_text": "text",
+    "paragraph_title": "heading",
+    "doc_title": "heading",
+    "footnote": "footnote",
+    "vision_footnote": "footnote",
+    "figure_title": "caption",
+    "algorithm": "code",
+    "display_formula": "equation",
+    "inline_formula": "equation",
     "formula_number": "equation",
-    "header": "page_furniture", "footer": "page_furniture", "number": "page_furniture",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "number": "page_furniture",
     "table": "table",
-    "image": "figure", "chart": "figure", "seal": "figure", "header_image": "figure",
+    "image": "figure",
+    "chart": "figure",
+    "seal": "figure",
+    "header_image": "figure",
     "footer_image": "figure",
 }
 _TAG = re.compile(r"<[^>]+>")
@@ -86,16 +99,23 @@ class OvisOcr3(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "ATH-MaaS/OvisOCR3",
-                                 "revision": "4833d5d2afa6e769ee933f024504d67ace80a24c"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "ATH-MaaS/OvisOCR3",
+            "revision": "4833d5d2afa6e769ee933f024504d67ace80a24c",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     max_tokens: int = 16384
     min_pixels: int = 448 * 448
     max_pixels: int = 2880 * 2880
-    filter_imgtags: bool = dataclasses.field(default=True, metadata={
-        "help": "drop blocks that are only a visual region's image tag from the markdown reply, as the "
-                "card's post-processing does"})
+    filter_imgtags: bool = dataclasses.field(
+        default=True,
+        metadata={
+            "help": "drop blocks that are only a visual region's image tag from the markdown reply, as the "
+            "card's post-processing does"
+        },
+    )
     long_edge: int = dataclasses.field(default=llm.LONG_EDGE, metadata={"local": True})
 
     name: ClassVar[str] = "ovisocr3"
@@ -124,8 +144,12 @@ def requests(wants: frozenset[str], config: OvisOcr3) -> list[contract.Request]:
 
 
 def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: OvisOcr3) -> contract.Call:
-    body = {"page": base64.b64encode(llm.image(page, config.long_edge)).decode("ascii"), "suffix": ".png",
-            "task": request.sent["task"], "settings": http.settings(config)}
+    body = {
+        "page": base64.b64encode(llm.image(page, config.long_edge)).decode("ascii"),
+        "suffix": ".png",
+        "task": request.sent["task"],
+        "settings": http.settings(config),
+    }
     return contract.Call(http.parse(config, page, timeout, body=body))
 
 
@@ -138,14 +162,16 @@ def items(said: str, cut: bool = False) -> list[dict]:
     try:
         got = json.loads(said)
     except ValueError:
-        if not cut: raise
+        if not cut:
+            raise
         out, dec, i = [], json.JSONDecoder(), said.find("{")
         while 0 <= i < len(said):
             try:
                 obj, end = dec.raw_decode(said, i)
             except ValueError:
                 break
-            if isinstance(obj, dict): out.append(obj)
+            if isinstance(obj, dict):
+                out.append(obj)
             i = said.find("{", end)
         return out
     if not (isinstance(got, list) and all(isinstance(x, dict) for x in got)):
@@ -160,8 +186,14 @@ def blocks(said: str, cut: bool = False) -> list[dict]:
         if not (isinstance(box, list) and len(box) == 4 and all(isinstance(v, (int, float)) for v in box)):
             continue
         kind = str(x.get("category") or "").strip().lower()
-        out.append(layout.block(layout.label(LABELS, kind), [float(v) for v in box], (1000, 1000),
-                                " ".join(_TAG.sub(" ", str(x.get("content") or "")).split())))
+        out.append(
+            layout.block(
+                layout.label(LABELS, kind),
+                [float(v) for v in box],
+                (1000, 1000),
+                " ".join(_TAG.sub(" ", str(x.get("content") or "")).split()),
+            )
+        )
     return out
 
 

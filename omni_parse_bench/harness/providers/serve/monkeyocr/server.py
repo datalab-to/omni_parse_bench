@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -29,8 +28,10 @@ _lock = threading.Lock()
 SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVISION")}
 
 # The sub-blocks of an image or a table block, in the middle JSON's own names.
-_GROUPED = {"image": ("image_body", "image_caption", "image_footnote"),
-            "table": ("table_body", "table_caption", "table_footnote")}
+_GROUPED = {
+    "image": ("image_body", "image_caption", "image_footnote"),
+    "table": ("table_body", "table_caption", "table_footnote"),
+}
 
 
 def model() -> MonkeyOCR:
@@ -44,15 +45,20 @@ def model() -> MonkeyOCR:
 
 def table_html(block: dict) -> str:
     """A table body's html (its span's `html`), as `ocr_mk_markdown_with_para_core_v2` reads it."""
-    return " ".join(s.get("html") or s.get("latex") or "" for ln in block.get("lines", [])
-                    for s in ln.get("spans", []) if s.get("type") == "table")
+    return " ".join(
+        s.get("html") or s.get("latex") or ""
+        for ln in block.get("lines", [])
+        for s in ln.get("spans", [])
+        if s.get("type") == "table"
+    )
 
 
 # What PP-DocLayoutV2 labels that MonkeyOCR folds into its "abandon" category (PaddleXLayoutModel's
 # category_mapping): with `--pred-abandon` they are read as text blocks, so the middle JSON no longer
 # says which they were; `abandoned` recovers it from the layout model's own detections.
-ABANDONED = frozenset({"number", "header", "header_image", "footer", "footer_image", "seal",
-                       "formula_number"})
+ABANDONED = frozenset(
+    {"number", "header", "header_image", "footer", "footer_image", "seal", "formula_number"}
+)
 
 
 def abandoned(inferred, page_size) -> list[tuple[str, list[float]]]:
@@ -74,7 +80,8 @@ def overlap(a: list[float], b: list[float]) -> float:
     """Intersection over union of two boxes."""
     w = min(a[2], b[2]) - max(a[0], b[0])
     h = min(a[3], b[3]) - max(a[1], b[1])
-    if w <= 0 or h <= 0: return 0.0
+    if w <= 0 or h <= 0:
+        return 0.0
     inter = w * h
     return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
 
@@ -89,7 +96,7 @@ def blocks(page: dict, regions: list[tuple[str, list[float]]] = ()) -> list[dict
     out = []
     for b in page.get("para_blocks", []):
         parts = _GROUPED.get(b["type"])
-        for s in (b.get("blocks", []) if parts else [b]):
+        for s in b.get("blocks", []) if parts else [b]:
             kind = s["type"]
             if kind == "table_body":
                 content = table_html(s)
@@ -99,9 +106,11 @@ def blocks(page: dict, regions: list[tuple[str, list[float]]] = ()) -> list[dict
                 content = merge_para_with_text(s)
             if kind == "text" and regions:
                 best = max(regions, key=lambda r: overlap(r[1], s["bbox"]))
-                if overlap(best[1], s["bbox"]) >= 0.5: kind = best[0]
+                if overlap(best[1], s["bbox"]) >= 0.5:
+                    kind = best[0]
             row = {"type": kind, "bbox": s["bbox"], "content": content}
-            if kind == "title": row["level"] = get_title_level(s)
+            if kind == "title":
+                row["level"] = get_title_level(s)
             out.append(row)
     return out
 
@@ -133,8 +142,10 @@ class Handler(BaseHTTPRequestHandler):
                         "page_size": [w, h], the frame of the boxes, "middle": its middle JSON, "served"}
 
     An error is a 500 with its message."""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):

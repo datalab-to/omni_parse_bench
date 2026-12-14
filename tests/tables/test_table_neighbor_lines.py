@@ -1,6 +1,5 @@
 """table_cell neighbors (`up`, `down`, `left`, `right`) match by one of their lines (`<br>`), as the cell
 does."""
-from __future__ import annotations
 
 import pytest
 
@@ -11,10 +10,26 @@ EMPTY, END = {"empty": True}, {"end": True}
 
 
 def verdict(cell: str, html: str, **sides) -> bool:
-    args = {"cell": {"text": cell, "max_diffs": 0},
-            **{k: ({"text": v, "max_diffs": 0} if isinstance(v, str) else v) for k, v in sides.items()}}
-    tests = gold.parse("p", {"tests": [{"id": "a", "test_type": "table_cell", "output_type": "html",
-                                        "derivation": "authored", "tags": [], "args": args, "settings": {}}]})
+    args = {
+        "cell": {"text": cell, "max_diffs": 0},
+        **{k: ({"text": v, "max_diffs": 0} if isinstance(v, str) else v) for k, v in sides.items()},
+    }
+    tests = gold.parse(
+        "p",
+        {
+            "tests": [
+                {
+                    "id": "a",
+                    "test_type": "table_cell",
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": args,
+                    "settings": {},
+                }
+            ]
+        },
+    )
     return score({"html": html}, tests)[0].result == "pass"
 
 
@@ -23,8 +38,9 @@ def table(*rows: str) -> str:
 
 
 # sop_00056's IR: values 5 (25 °C) and 50 (125 °C), written as two rows or as one stacked cell
-SPLIT = table("<td>TA=25°C</td><td rowspan=2>IR</td><td>5</td><td>µA</td>",
-              "<td>TA=125°C</td><td>50</td><td>µA</td>")
+SPLIT = table(
+    "<td>TA=25°C</td><td rowspan=2>IR</td><td>5</td><td>µA</td>", "<td>TA=125°C</td><td>50</td><td>µA</td>"
+)
 STACKED = table("<td>TA=25°C<br>TA=125°C</td><td>IR</td><td>5<br>50</td><td>µA</td>")
 SPACED = table("<td>TA=25°C TA=125°C</td><td>IR</td><td>5 50</td><td>µA</td>")
 
@@ -47,8 +63,8 @@ def test_a_neighbour_matches_by_one_of_its_lines(cell, sides):
 
 def test_up_and_down_match_the_line_that_touches_the_cell():
     assert verdict("1.8", SPLIT_COL, up="50", down="6")
-    assert verdict("1.8", STACKED_COL, up="50", down="6")      # the last line above, the first line below
-    assert not verdict("1.8", STACKED_COL, up="5")             # a line two rows away
+    assert verdict("1.8", STACKED_COL, up="50", down="6")  # the last line above, the first line below
+    assert not verdict("1.8", STACKED_COL, up="5")  # a line two rows away
     assert not verdict("1.8", STACKED_COL, down="7")
 
 
@@ -99,8 +115,9 @@ def test_empty_and_end_are_unchanged():
 MERGED = table("<td>A<br>B</td><td>5<br>50</td>")
 
 
-@pytest.mark.parametrize("cell,right,ok", [("A", "5", True), ("B", "50", True), ("A", "50", False),
-                                           ("B", "5", False)])
+@pytest.mark.parametrize(
+    "cell,right,ok", [("A", "5", True), ("B", "50", True), ("A", "50", False), ("B", "5", False)]
+)
 def test_a_multi_line_cell_reads_its_neighbours_line_beside_it(cell, right, ok):
     assert verdict(cell, MERGED, right=right) is ok
 
@@ -109,7 +126,7 @@ def test_a_neighbour_of_another_length_fails_for_a_later_line_of_the_cell():
     page = table("<td>A<br>B</td><td>5<br>50<br>7</td>")
     assert not verdict("B", page, right="50")
     assert not verdict("B", page, right="5")
-    assert verdict("A", page, right="5")      # the first line still sits beside the first line
+    assert verdict("A", page, right="5")  # the first line still sits beside the first line
     assert not verdict("A", page, right="50")
 
 
@@ -120,17 +137,17 @@ def test_a_single_line_neighbour_beside_a_multi_line_cell_is_read_whole_as_befor
 
 
 def test_a_whole_cell_match_reads_any_line_of_the_neighbour():
-    page = table("<td>A B</td><td>5<br>50</td>")     # the cell is one line (a lost break): any line
+    page = table("<td>A B</td><td>5<br>50</td>")  # the cell is one line (a lost break): any line
     assert verdict("A B", page, right="50")
     assert verdict("A B", page, right="5")
 
 
 def test_a_multi_line_cell_reads_the_line_that_touches_its_neighbour_above_or_below():
-    above = table("<td>5<br>50</td>", "<td>A<br>B</td>")      # A is the line under 50
+    above = table("<td>5<br>50</td>", "<td>A<br>B</td>")  # A is the line under 50
     assert verdict("A", above, up="50")
     assert not verdict("A", above, up="5")
-    assert not verdict("B", above, up="50")                   # B is two lines from 50
-    below = table("<td>A<br>B</td>", "<td>5<br>50</td>")      # B is the line over 5
+    assert not verdict("B", above, up="50")  # B is two lines from 50
+    below = table("<td>A<br>B</td>", "<td>5<br>50</td>")  # B is the line over 5
     assert verdict("B", below, down="5")
     assert not verdict("B", below, down="50")
     assert not verdict("A", below, down="5")

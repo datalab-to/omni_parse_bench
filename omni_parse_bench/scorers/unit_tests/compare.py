@@ -4,7 +4,6 @@ output is missing or malformed. A test that raises on a well-formed output is a 
 with the reason `scorer error: ...` and is logged at ERROR with its id, so one bad test never ends a grade
 run (set `OPB_RAISE_SCORER_ERRORS=1`, as the test suite does, to raise it instead).
 """
-from __future__ import annotations
 
 import logging
 import os
@@ -14,8 +13,9 @@ from typing import Any, Literal, NamedTuple
 from omni_parse_bench import chain
 from omni_parse_bench.chain import equiv
 from omni_parse_bench.reading import views
+from omni_parse_bench.tables import reads as tablereads
 
-from . import runners
+from . import degenerate, runners
 from . import tests as _tests
 
 log = logging.getLogger("omni_parse_bench.scorer")
@@ -38,13 +38,18 @@ class Verdict(NamedTuple):
 def score(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Verdict]:
     """One verdict per test of `gold`, the page's tests. `pred` maps an output type to its value, or to None
     when it errored. A test whose output is missing fails."""
-    with chain.page_run():
+    with chain.page_run(), tablereads.page_run():
         return _score_page(pred, gold)
 
 
 def _score_page(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Verdict]:
-    blank = None    # whether the page's gold says it is blank (a page_near_empty test), read when needed
-    built: dict[str, Any] = {}   # output type -> its view, or the Verdict its tests all get
+    # A page is blank when its gold holds a `page_near_empty` test or declares `"blank": true`. On one
+    # a missing blocks output is read as no blocks, when the page has another output (a failed page, with
+    # none, fails every test); see docs/scoring/README.md, "Empty output"
+    blank = any(g.blank or g.test_type == "page_near_empty" for g in gold)
+    if blank and pred.get("blocks") is None and any(v is not None for v in pred.values()):
+        pred = {**pred, "blocks": []}
+    built: dict[str, Any] = {}  # output type -> its view, or the Verdict its tests all get
     out = []
     for t in gold:
         if pred.get(t.output_type) is None:
@@ -55,8 +60,6 @@ def _score_page(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Ve
         if isinstance(v := built[t.output_type], Verdict):
             out.append(v._replace(id=t.id))
             continue
-        if blank is None:
-            blank = any(g.test_type == "page_near_empty" for g in gold)
         try:
             with equiv.using(t.equiv):  # the test's own letters, for this test only
                 passed, why = runners.run(t.test_type, t.params, v, blank)
@@ -74,6 +77,8 @@ def _score_page(pred: Mapping[str, Any], gold: Sequence[_tests.Test]) -> list[Ve
 def _view(output_type: str, value: Any) -> Any:
     """The output's view; or, when it is of the wrong shape (the provider's fault), the `fail` each of its
     tests gets. Building it raising otherwise is a bug of ours, raised."""
+    if (over := degenerate.check(value)) is not None:
+        return Verdict("", "fail", f"degenerate output: {over}")
     try:
         return VIEWS[output_type](value)
     except views.MalformedOutput as e:

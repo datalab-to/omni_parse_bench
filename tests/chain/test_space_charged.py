@@ -1,7 +1,5 @@
 """Rule `space_charged` (SP1-SP3): every space edit costs one, both directions, except the SP2 contexts."""
 
-from __future__ import annotations
-
 import contextlib
 
 import pytest
@@ -20,8 +18,14 @@ def charged():
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_sp3_the_three_examples_fail_at_k0_and_pass_at_k1_both_ways(point):
     with charged():
-        for gold, out in [("therapist", "the rapist"), ("the rapist", "therapist"), ("atypical", "a typical"),
-                          ("a typical", "atypical"), ("Total Due", "TotalDue"), ("TotalDue", "Total Due")]:
+        for gold, out in [
+            ("therapist", "the rapist"),
+            ("the rapist", "therapist"),
+            ("atypical", "a typical"),
+            ("a typical", "atypical"),
+            ("Total Due", "TotalDue"),
+            ("TotalDue", "Total Due"),
+        ]:
             html = f"<p>{out}</p>"
             assert not ok(gold, html, point), (gold, out)
             assert ok(gold, html, point, k=1), (gold, out)
@@ -57,9 +61,8 @@ def test_an_ordinary_inner_space_costs_one_between_words():
 
 def test_a_cased_claim_has_no_budget_so_the_dropped_space_fails_there():
     with charged():
-        assert (
-            not ok("Total Due", "<p>TotalDue</p>", "Cased")
-            and not ok("TotalDue", "<p>Total Due</p>", "Cased")
+        assert not ok("Total Due", "<p>TotalDue</p>", "Cased") and not ok(
+            "TotalDue", "<p>Total Due</p>", "Cased"
         )
 
 
@@ -67,10 +70,9 @@ def test_a_cased_claim_has_no_budget_so_the_dropped_space_fails_there():
 # en dash is typographic: free both ways from Cased on, 1 at Text
 @pytest.mark.parametrize("point", ["Words"])
 def test_w4_a_deleted_gold_word_also_costs_its_gold_space(point):
-    assert (
-        not any(ok("pay 10 now", "<p>pay 10</p>", point, k) for k in range(4))
-        and ok("pay 10 now", "<p>pay 10</p>", point, 4)
-    )
+    # Option A2: `now` (3 letters after `10`) is a free trailing unit join and glued at Words, so deleting
+    # `now` fails
+    assert not any(ok("pay 10 now", "<p>pay 10</p>", point, k) for k in range(5))
 
 
 @pytest.mark.parametrize("gold, out", [("(1, 2)", "(1，2)"), ("(1，2)", "(1, 2)"), ("(1,2)", "(1，2)")])
@@ -78,16 +80,20 @@ def test_d9_a_fullwidth_comma_in_brackets_stays_a_comma_with_its_typographic_spa
     assert ok(gold, f"<p>{out}</p>", "Cased") and ok(gold, f"<p>{out}</p>", "Words"), (gold, out)
 
 
-# N3 / P3: a circled numeral is its plain number; a parenthesized or full-stop one folds
+# N3 / P3: a circled numeral is not its number (it meets itself only); a parenthesized or full-stop one folds
 # as NFKC folds it, to what it prints (`⑴` is `(1)`, `⒈` is `1.`), so the plain digit costs the brackets
 @pytest.mark.parametrize(
-    "gold, out", [("see ⑴", "see (1)"), ("⑴ here", "(1) here"), ("see ⒈", "see 1."), ("see ①", "see 1")],
+    "gold, out",
+    [("see ⑴", "see (1)"), ("⑴ here", "(1) here"), ("see ⒈", "see 1.")],
 )
 def test_p3_an_enclosed_numeral_is_what_it_prints(gold, out):
     assert ok(gold, f"<p>{out}</p>", "Words", 0) and ok(out, f"<p>{gold}</p>", "Words", 0), (gold, out)
 
 
-@pytest.mark.parametrize("gold, out", [("see ⑴", "see 1"), ("⑴ here", "1 here"), ("see ①", "see ②")])
+@pytest.mark.parametrize(
+    "gold, out",
+    [("see ⑴", "see 1"), ("⑴ here", "1 here"), ("see ①", "see ②"), ("see ①", "see 1"), ("see 1", "see ①")],
+)
 def test_n3_a_different_number_or_the_bare_digit_for_brackets_is_an_edit(gold, out):
     assert not ok(gold, f"<p>{out}</p>", "Words", 0), (gold, out)
 
@@ -95,13 +101,15 @@ def test_n3_a_different_number_or_the_bare_digit_for_brackets_is_an_edit(gold, o
 # A Mark-adjacent blank is free only when no gold word is deleted next to it; a deleted gold
 # word always pays one blank
 @pytest.mark.parametrize(
-    "gold, out", [("x [1] a a", "x [1] a"), ("x [1] q q", "x [1] q"), ("x [1] b c", "x [1] b")],
+    "gold, out",
+    [("x [1] a a", "x [1] a"), ("x [1] q q", "x [1] q"), ("x [1] b c", "x [1] b")],
 )
 def test_a_deleted_gold_word_beside_a_mark_still_pays_its_blank(gold, out):
     for point in ("Words",):
-        assert (
-            not ok(gold, f"<p>{out}</p>", point, 0) and not ok(gold, f"<p>{out}</p>", point, 1)
-        ), (gold, out)
+        assert not ok(gold, f"<p>{out}</p>", point, 0) and not ok(gold, f"<p>{out}</p>", point, 1), (
+            gold,
+            out,
+        )
         assert ok(gold, f"<p>{out}</p>", point, 2), (gold, out)
     assert ok(gold, f"<p>{out}</p>", "Text", 2), (gold, out)
 
@@ -199,8 +207,7 @@ def test_an_en_or_em_dash_is_no_separator_a_blank_for_it_costs_two(dash):
             assert not ok(gold, f"<p>{out}</p>", pt, 1) and ok(gold, f"<p>{out}</p>", pt, 2)
 
 
-def test_a_standalone_unit_hyphen_digit_is_a_code_the_separator_law_applies_and_a_unit_exponent_is_protected(
-):
+def test_a_standalone_unit_hyphen_digit_is_a_code_the_separator_law_applies_and_a_unit_exponent_is_kept():
     for a, b in (("kg-1", "kg 1"), ("kg 1", "kg-1")):
         for pt in ("Text", "Words"):
             assert not ok(a, f"<p>{b}</p>", pt) and ok(a, f"<p>{b}</p>", pt, 1)
@@ -229,17 +236,20 @@ def test_an_output_mark_inside_a_word_costs_one_at_every_point(gold, out):
 
 
 # Only a listed unit's raised digit is its exponent; after any other word it is a Mark
-def test_a_raised_digit_after_an_unlisted_word_is_a_mark_a_listed_unit_s_is_an_exponent():
+def test_a_raised_digit_after_any_word_is_a_mark_and_read_as_one():
     assert ok("⁹", "<p>P⁹</p>", "Words") and ok("⁹", "<p>P⁹</p>", "Text")
-    assert not any(ok("⁹", "<p>m⁹</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
+    # (`m⁹` is also read with its run as a mark, as `P⁹` is: a raised run after any host has both readings)
+    assert ok("⁹", "<p>m⁹</p>", "Words") and ok("⁹", "<p>m⁹</p>", "Text")
 
 
 # A letter added after a unit's first letter glues to that letter, not to the Number: an
 # ordinary insertion; one glued to the Number still fails
 @pytest.mark.parametrize("gold, out", [("5x", "5xm"), ("pay 5x now", "pay 5xm now")])
 def test_a_letter_after_a_units_first_letter_is_an_ordinary_insertion(gold, out):
+    # Option A2 (M937): glued 1-3 letter tails after a standalone number (`5xm`) are all glued (exact at every
+    # budget)
     for pt in ("Text", "Words"):
-        assert not ok(gold, f"<p>{out}</p>", pt) and ok(gold, f"<p>{out}</p>", pt, 1)
+        assert not ok(gold, f"<p>{out}</p>", pt) and not ok(gold, f"<p>{out}</p>", pt, 1)
 
 
 @pytest.mark.parametrize("gold, out", [("5", "5m"), ("pay 5 now", "pay 5m now")])
@@ -250,16 +260,22 @@ def test_a_letter_glued_to_the_number_still_fails_every_k(gold, out):
 # A letter glued to a Number that is no listed unit's is an ordinary character: a blank for it
 # costs 2, and a bare gold Number still refuses a glued letter
 def test_a_blank_for_an_unlisted_letter_glued_to_a_number_costs_two():
+    # Option A2: `0P+` has `P` glued to `0` (`glue=True`), so substituting a blank for `P` is infinite
     for a, b in (("0 +", "0P+"), ("0P+", "0 +")):
         for pt in ("Text", "Words"):
-            assert not ok(a, f"<p>{b}</p>", pt, 1) and ok(a, f"<p>{b}</p>", pt, 2)
+            assert not ok(a, f"<p>{b}</p>", pt, 1) and not ok(a, f"<p>{b}</p>", pt, 2)
     assert not any(ok("40", "<p>40a</p>", pt, k) for pt in ("Text", "Words") for k in range(4))
 
 
-@pytest.mark.parametrize("gold, out", [
-    ("the cat sat", "the cat;sat"), ("cat sat", "catxsat"),
-    ("a b c d", "a b=c d"), ("the cat sat", "the c t sat"),
-])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("the cat sat", "the cat;sat"),
+        ("cat sat", "catxsat"),
+        ("a b c d", "a b=c d"),
+        ("the cat sat", "the c t sat"),
+    ],
+)
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_a_blank_is_never_substituted_it_costs_two(gold, out, point):
     assert not ok(gold, f"<p>{out}</p>", point, 0)

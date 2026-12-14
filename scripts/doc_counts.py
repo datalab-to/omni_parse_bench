@@ -1,16 +1,17 @@
-# ruff: noqa: E501
 """The counts the docs quote (tests, pages, tests per type, shares), generated from the dataset.
 
-    python scripts/doc_counts.py --dataset PATH --write   # count the dataset; write docs/counts.json and every marker
+    python scripts/doc_counts.py --dataset PATH --write   # count the dataset; write docs/counts.json and
+    every marker
     python scripts/doc_counts.py --write                  # rewrite the markers from docs/counts.json
     python scripts/doc_counts.py --check                  # fail when a marker differs from docs/counts.json
 
-A page writes a count as `<!-- count:KEY -->16,288<!-- /count -->`; the text between the markers is generated, so
-do not edit it by hand. `docs/counts.json` holds the numbers of the published dataset. CI has no dataset, so it
+A page writes a count as `<!-- count:KEY -->16,288<!-- /count -->`; the text between the markers is
+generated, so
+do not edit it by hand. `docs/counts.json` holds the numbers of the published dataset. CI has no dataset,
+so it
 checks the markers against that file (tests/package/test_doc_counts.py); with `OPB_DATASET` set, the same test
 also counts the dataset and checks the file.
 """
-from __future__ import annotations
 
 import argparse
 import collections
@@ -29,19 +30,42 @@ PAGES = ("README.md", "docs")
 MODEL_DERIVATIONS = ("model_panel", "model_review")
 HEADLINE_FAMILIES = ("text", "tables", "layout")
 # The rows of the scoring reference; a row the dataset has no test of counts 0.
-ROWS = ("present_text", "present_number", "present_latex", "present_absent", "order", "repeat", "page_near_empty",
-        "verbatim", "no_excess_repeats", "no_invented_text", "table_cell", "max_tables", "empty_cell_ratio", "no_block_in_cell",
-        "layout_kind", "layout_absent", "format", "list_markers", "heading_levels", "figure_text", "min_alt_images")
+ROWS = (
+    "present_text",
+    "present_number",
+    "present_latex",
+    "present_absent",
+    "order",
+    "repeat",
+    "page_near_empty",
+    "verbatim",
+    "no_excess_repeats",
+    "no_invented_text",
+    "table_cell",
+    "max_tables",
+    "empty_cell_ratio",
+    "no_block_in_cell",
+    "layout_kind",
+    "layout_absent",
+    "format",
+    "list_markers",
+    "heading_levels",
+    "figure_text",
+    "min_alt_images",
+)
 OUTPUTS = ("html", "blocks")
 
 
 def row(test) -> str:
-    """The row of the scoring reference a test belongs to: its type, with `present` split by what it compares."""
-    if test.test_type != "present":
+    """The row of the scoring reference a test belongs to: its type, with `present` split by what it
+    compares."""
+    if test.test_type == "absent":
+        return "present_absent"
+    if test.test_type not in ("present", "blank_field"):
         return test.test_type
     if "absent" in test.settings:
         return "present_absent"
-    content = test.args["content"]
+    content = test.args.get("content") or test.args["label"]  # a blank_field counts with the text tests
     return "present_" + next(k for k in ("number", "latex", "text") if k in content)
 
 
@@ -54,8 +78,11 @@ def count(dataset: str | Path) -> dict[str, float]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         tests = unit_tests.check(pages)
-    out: dict[str, float] = {"pages": len(pages), "documents": len({p.document for p in pages}),
-                             "tests": len(tests)}
+    out: dict[str, float] = {
+        "pages": len(pages),
+        "documents": len({p.document for p in pages}),
+        "tests": len(tests),
+    }
     seen = collections.Counter(row(t) for t in tests)
     assert set(seen) <= set(ROWS), f"a row the docs do not list: {sorted(set(seen) - set(ROWS))}"
     out |= {f"type.{r}": seen[r] for r in ROWS}
@@ -73,7 +100,8 @@ def count(dataset: str | Path) -> dict[str, float]:
         out[f"derivation.{d}"] = c
     text_present = [t for t in tests if row(t) == "present_text"]
     out["present_text.edits_1_to_4"] = sum(
-        1 <= t.args["content"].get("max_diffs", 0) <= 4 for t in text_present)
+        1 <= (t.args.get("content") or t.args["label"]).get("max_diffs", 0) <= 4 for t in text_present
+    )
     return out | shares(out)
 
 
@@ -123,7 +151,9 @@ def stale(counts: dict[str, float]) -> list[str]:
         text = path.read_text(encoding="utf-8")
         new, unknown = rewrite(text, counts)
         if new != text or unknown:
-            out.append(f"{path.relative_to(ROOT)}" + (f" (unknown keys {sorted(set(unknown))})" if unknown else ""))
+            out.append(
+                f"{path.relative_to(ROOT)}" + (f" (unknown keys {sorted(set(unknown))})" if unknown else "")
+            )
     return out
 
 
@@ -133,7 +163,9 @@ def load() -> dict[str, float]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dataset", default=os.environ.get("OPB_DATASET"), help="a dataset folder (default: $OPB_DATASET)")
+    ap.add_argument(
+        "--dataset", default=os.environ.get("OPB_DATASET"), help="a dataset folder (default: $OPB_DATASET)"
+    )
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")

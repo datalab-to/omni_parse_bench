@@ -6,7 +6,6 @@ The sample is DocLang as docling-core's own serializer writes it in compact form
 tokens (`<location value="40"/>` and the tags are single tokens); it is not an answer recorded from the model.
 Its raw answer is what the server returns for it (`server.convert`, docling-core 2.109.0).
 """
-from __future__ import annotations
 
 import importlib.util
 import json
@@ -62,7 +61,8 @@ def test_the_request_asks_only_the_outputs_the_adapter_supports():
 
 def test_weights_its_server_does_not_serve_are_refused():
     config = granite_docling.GraniteDocling(
-        served={"weights": "ibm-granite/granite-docling-v2-500m", "revision": "main"})
+        served={"weights": "ibm-granite/granite-docling-v2-500m", "revision": "main"}
+    )
     with pytest.raises(ValueError, match="granite-docling-v2-500m"):
         config.requests(frozenset({"html"}))
 
@@ -72,14 +72,31 @@ def test_html_is_doclings_export_and_blocks_are_its_items_on_the_pages_grid():
     outs, errs = _parse(raw)
     assert errs == {}
     text = views.text(outs["html"])
-    for said in ("Annual Report 2026", "1. Results", "Revenue grew 12%", "First point", "Sales", "Figure 1",
-                 "Page 1"):
+    for said in (
+        "Annual Report 2026",
+        "1. Results",
+        "Revenue grew 12%",
+        "First point",
+        "Sales",
+        "Figure 1",
+        "Page 1",
+    ):
         assert said in text
     # a formula's LaTeX annotation is read as the formula, as for Docling's own export
     assert 'encoding="application/x-tex"' in outs["html"] and 'encoding="TeX"' not in outs["html"]
     labels = [b["label"] for b in outs["blocks"]]
-    assert labels == ["page_furniture", "heading", "text", "equation", "list", "list", "table", "caption",
-                      "figure", "page_furniture"]
+    assert labels == [
+        "page_furniture",
+        "heading",
+        "text",
+        "equation",
+        "list",
+        "list",
+        "table",
+        "caption",
+        "figure",
+        "page_furniture",
+    ]
     assert outs["blocks"][1]["bbox"] == [40 / 512, 60 / 512, 240 / 512, 80 / 512]
     assert all(0 <= x <= 1 for b in outs["blocks"] for x in b["bbox"])
 
@@ -119,8 +136,10 @@ def test_the_server_converts_the_sample_as_the_saved_answer_says():
     assert not server.blank(doclang)
 
 
-@pytest.mark.parametrize("said", ["", "  ", "<doclang></doclang>", '<doclang version="0.10"> </doclang>',
-                                  "<doclang></doclang>" + EOS])
+@pytest.mark.parametrize(
+    "said",
+    ["", "  ", "<doclang></doclang>", '<doclang version="0.10"> </doclang>', "<doclang></doclang>" + EOS],
+)
 def test_the_server_calls_a_reply_with_no_content_blank(said):
     server = _server()
     assert server.blank(said.removesuffix(EOS).strip())
@@ -134,20 +153,25 @@ class _Reply:
         pass
 
     def json(self):
-        return {"id": "c1", "choices": [{"finish_reason": "stop", "message": {"content": self.content}}],
-                "usage": {"prompt_tokens": 5, "completion_tokens": 7}}
+        return {
+            "id": "c1",
+            "choices": [{"finish_reason": "stop", "message": {"content": self.content}}],
+            "usage": {"prompt_tokens": 5, "completion_tokens": 7},
+        }
 
 
 def _ask(server, monkeypatch, tmp_path, content, name="page.png", settings=None):
     from PIL import Image
 
     sent = {}
-    monkeypatch.setattr(server.httpx, "post", lambda url, json, timeout: sent.update(url=url, body=json)
-                        or _Reply(content))
+    monkeypatch.setattr(
+        server.httpx, "post", lambda url, json, timeout: sent.update(url=url, body=json) or _Reply(content)
+    )
     monkeypatch.setattr(server, "vllm_version", lambda: "0.35.0rc1")
     Image.new("RGB", (64, 32), "white").save(page := tmp_path / name)
-    out = server.parse(page.read_bytes(), page.suffix,
-                       settings or {"temperature": 0.0, "max_tokens": 16384, "dpi": 144})
+    out = server.parse(
+        page.read_bytes(), page.suffix, settings or {"temperature": 0.0, "max_tokens": 16384, "dpi": 144}
+    )
     return sent, out
 
 
@@ -202,11 +226,14 @@ def test_the_server_renders_one_page_at_a_time_so_threads_can_share_pdfium(tmp_p
 
     class Spy:
         """The server's lock, noting whether it is held when a page is opened."""
+
         def __init__(self, lock):
             self.lock = lock
+
         def __enter__(self):
             self.lock.acquire()
             held.append(True)
+
         def __exit__(self, *exc):
             self.lock.release()
 

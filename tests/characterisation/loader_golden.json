@@ -52,7 +52,7 @@
    "error": "ValueError: pg: test 'x': format's args are text and max_diffs only (no place, no exact_case): ['span']"
   },
   "fmt_settings/all": {
-   "error": "ValueError: pg: test 'x': format's settings are exactly {marks} (what the span carries) or {absent} (what it must not carry), a list of ('bold', 'italic', 'underline', 'strike', 'sup', 'sub', 'inserted', 'code'), not ['zz']"
+   "error": "ValueError: pg: test 'x': format's settings are {marks} (what the span carries), {absent} (what it must not carry) or both, lists of ('bold', 'italic', 'underline', 'strike', 'sup', 'sub', 'inserted', 'code'), not ['zz']"
   },
   "la_dup/all": {
    "error": "ValueError: pg: test 'x': layout_absent's kinds repeat a label"
@@ -181,7 +181,7 @@
    "error": "ValueError: pg: test 'x': an absent content is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'number': '1'}"
   },
   "present_absent_short/all": {
-   "error": "ValueError: pg: test 'x': an absent content must have at least 20 characters after folding (it has 5), so that it names a specific reading"
+   "error": "ValueError: pg: test 'x': an absent content must have at least 2 words or 8 characters after folding (it has 5), so that it names a specific reading"
   },
   "present_bad_arg/all": {
    "error": "ValueError: pg: test 'x': content={'txt': 'a'} isn't an arg: the fields {text, max_diffs[, place][, exact_case]}, {number} or {latex}"
@@ -208,19 +208,19 @@
    "error": "ValueError: pg: test 'x': blank_after's stops repeat a label"
   },
   "present_diffs_big/all": {
-   "error": "ValueError: pg: test 'x': content's max_diffs must be a whole number from 0 to 2 (its folded text has 3 characters), not 3"
+   "error": "ValueError: pg: test 'x': content's max_diffs 3 reaches the cost of deleting the whole claim (3 edits): any output would pass"
   },
   "present_diffs_bool/all": {
-   "error": "ValueError: pg: test 'x': content's max_diffs must be a whole number from 0 to 2 (its folded text has 3 characters), not True"
+   "error": "ValueError: pg: test 'x': content's max_diffs must be a non-negative whole number, not True"
   },
   "present_diffs_claim/all": {
    "ok": "Present(content=Text(text='12.5 kg', max_diffs=4, place=(), exact_case=False), blank_after=False, printed=None, stops=(), absent=False)"
   },
   "present_diffs_empty_fold/all": {
-   "error": "ValueError: pg: test 'x': content's text must be a string with something left after folding, not '...'"
+   "ok": "Present(content=Text(text='...', max_diffs=0, place=(), exact_case=False), blank_after=False, printed=None, stops=(), absent=False)"
   },
   "present_diffs_neg/all": {
-   "error": "ValueError: pg: test 'x': content's max_diffs must be a whole number from 0 to 2 (its folded text has 3 characters), not -1"
+   "error": "ValueError: pg: test 'x': content's max_diffs must be a non-negative whole number, not -1"
   },
   "present_extra_roles/all": {
    "error": "ValueError: pg: test 'x': present's ['printed'] are roles of {blank_after: true} only"
@@ -363,7 +363,7 @@
    "error": "ValueError: pg: test 'x': content's exact_case and max_diffs 1 exclude each other: a changed letter case costs one edit, so a budget would let the wrong case pass. Set max_diffs to 0, or drop exact_case"
   },
   "exact_case_false/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'Hello', 'max_diffs': 0, 'exact_case': False}, 'after': {'text': 'World', 'max_diffs': 0}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'Hello', 'max_diffs': 0, 'exact_case': False}, 'after': {'text': 'World', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "exact_case_nonbool/all": {
    "error": "ValueError: pg: test 'x': content's exact_case must be true or false, not 1"
@@ -372,7 +372,7 @@
    "error": "ValueError: pg: test 'x': content: exact_case compares text only, not a number"
   },
   "exact_case_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Hello', 'max_diffs': 0, 'exact_case': True}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Hello', 'max_diffs': 0, 'exact_case': True}}, settings={}, blank=False)"
   },
   "exact_case_other_role/all": {
    "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on repeat's content"
@@ -387,7 +387,7 @@
    "error": "ValueError: pg: test 'x': content={'empty': True}: {empty: true} and {end: true} are args of table_cell's ['up', 'down', 'left', 'right'] only"
   },
   "fmt_absent/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='format', output_type='html', derivation='text_layer', tags=(), args={'span': {'text': 'bold part', 'max_diffs': 0}}, settings={'absent': ['bold']})"
+   "ok": "Test(id='x', page_id='pg', test_type='format', output_type='html', derivation='text_layer', tags=(), args={'span': {'text': 'bold part', 'max_diffs': 0}}, settings={'absent': ['bold']}, blank=False)"
   },
   "fmt_diffs/all": {
    "error": "ValueError: pg: test 'x': its args must share max_diffs, not [1, 2]"
@@ -402,13 +402,13 @@
    "error": "ValueError: pg: test 'x': format's args are text and max_diffs only (no place, no exact_case): ['span']"
   },
   "fmt_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='format', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'pre text', 'max_diffs': 0}, 'span': {'text': 'bold part', 'max_diffs': 0}, 'after': {'text': 'post text', 'max_diffs': 0}}, settings={'marks': ['bold']})"
+   "ok": "Test(id='x', page_id='pg', test_type='format', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'pre text', 'max_diffs': 0}, 'span': {'text': 'bold part', 'max_diffs': 0}, 'after': {'text': 'post text', 'max_diffs': 0}}, settings={'marks': ['bold']}, blank=False)"
   },
   "fmt_place/all": {
    "error": "ValueError: pg: test 'x': format's args are text and max_diffs only (no place, no exact_case): ['span']"
   },
   "fmt_settings/all": {
-   "error": "ValueError: pg: test 'x': format's settings are exactly {marks} (what the span carries) or {absent} (what it must not carry), a list of ('bold', 'italic', 'underline', 'strike', 'sup', 'sub', 'inserted', 'code'), not ['zz']"
+   "error": "ValueError: pg: test 'x': format's settings are {marks} (what the span carries), {absent} (what it must not carry) or both, lists of ('bold', 'italic', 'underline', 'strike', 'sup', 'sub', 'inserted', 'code'), not ['zz']"
   },
   "la_dup/all": {
    "error": "ValueError: pg: test 'x': layout_absent's kinds repeat a label"
@@ -435,7 +435,7 @@
    "error": "ValueError: pg: test 'x': content takes one arg"
   },
   "lk_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='layout_kind', output_type='blocks', derivation='text_layer', tags=(), args={'content': {'text': 'a place', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}}, settings={'kind': 'table'})"
+   "ok": "Test(id='x', page_id='pg', test_type='layout_kind', output_type='blocks', derivation='text_layer', tags=(), args={'content': {'text': 'a place', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}}, settings={'kind': 'table'}, blank=False)"
   },
   "lk_settings/all": {
    "error": "ValueError: pg: test 'x': layout_kind's settings are exactly {kind}"
@@ -447,10 +447,10 @@
    "error": "ValueError: pg: test 'x': no_excess_repeats's content is the page's full text, a text arg {text, max_diffs: 0} (no place, no exact_case; its words are counted, not matched), not {'text': 'some words', 'max_diffs': 1}"
   },
   "ner_noword/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='no_excess_repeats', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '123 456', 'max_diffs': 0}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='no_excess_repeats', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '123 456', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "ner_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='no_excess_repeats', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page', 'max_diffs': 0}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='no_excess_repeats', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "ner_place/all": {
    "error": "ValueError: pg: test 'x': no_excess_repeats's content is the page's full text, a text arg {text, max_diffs: 0} (no place, no exact_case; its words are counted, not matched), not {'text': 'some words', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}"
@@ -465,13 +465,13 @@
    "error": "ValueError: pg: test 'x': no_invented_text's content is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'some words', 'max_diffs': 1}"
   },
   "nit_extra/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words', 'max_diffs': 0}, 'extra': [{'text': 'a cell', 'max_diffs': 0}, {'text': 'Another cell', 'max_diffs': 0}]}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words', 'max_diffs': 0}, 'extra': [{'text': 'a cell', 'max_diffs': 0}, {'text': 'Another cell', 'max_diffs': 0}]}, settings={}, blank=False)"
   },
   "nit_extra_diffs/all": {
    "error": "ValueError: pg: test 'x': no_invented_text's extra is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'a cell', 'max_diffs': 1}"
   },
   "nit_extra_empty/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words', 'max_diffs': 0}, 'extra': []}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words', 'max_diffs': 0}, 'extra': []}, settings={}, blank=False)"
   },
   "nit_extra_number/all": {
    "error": "ValueError: pg: test 'x': no_invented_text's extra is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'number': '12'}"
@@ -486,7 +486,7 @@
    "error": "ValueError: pg: test 'x': no_invented_text's content has no letter to read"
   },
   "nit_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page', 'max_diffs': 0}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "nit_place/all": {
    "error": "ValueError: pg: test 'x': no_invented_text's content is a text arg {text, max_diffs: 0} (no place, no exact_case; its letters are read, not matched), not {'text': 'some words', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}"
@@ -495,19 +495,19 @@
    "error": "ValueError: pg: test 'x': no settings expected, got ['a']"
   },
   "nit_unspaced/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '日本語のテキスト', 'max_diffs': 0}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '日本語のテキスト', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "one_for_list/all": {
    "error": "ValueError: pg: test 'x': headings takes a list of args"
   },
   "order_diffs_differ/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'first thing', 'max_diffs': 1}, 'after': {'text': 'second thing', 'max_diffs': 2}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'first thing', 'max_diffs': 1}, 'after': {'text': 'second thing', 'max_diffs': 2}}, settings={}, blank=False)"
   },
   "order_number/all": {
    "error": "KeyError: 'max_diffs'"
   },
   "order_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'first thing', 'max_diffs': 1}, 'after': {'text': 'second thing', 'max_diffs': 1}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'first thing', 'max_diffs': 1}, 'after': {'text': 'second thing', 'max_diffs': 1}}, settings={}, blank=False)"
   },
   "order_settings/all": {
    "error": "ValueError: pg: test 'x': no settings expected, got ['x']"
@@ -516,13 +516,13 @@
    "error": "ValueError: pg: test 'x': max_chars must be a whole number, 0 or more"
   },
   "pne_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='page_near_empty', output_type='html', derivation='text_layer', tags=(), args={}, settings={'max_chars': 20})"
+   "ok": "Test(id='x', page_id='pg', test_type='page_near_empty', output_type='html', derivation='text_layer', tags=(), args={}, settings={'max_chars': 20}, blank=False)"
   },
   "pne_settings/all": {
    "error": "ValueError: pg: test 'x': page_near_empty's settings are exactly {max_chars}"
   },
   "present_absent/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'a long enough unusual reading', 'max_diffs': 2}}, settings={'absent': True})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'a long enough unusual reading', 'max_diffs': 2}}, settings={'absent': True}, blank=False)"
   },
   "present_absent_diffs/all": {
    "error": "ValueError: pg: test 'x': an absent content's max_diffs must be at most 7 (a quarter of its 29 folded characters), not 20"
@@ -537,13 +537,13 @@
    "error": "ValueError: pg: test 'x': an absent content is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'number': '1'}"
   },
   "present_absent_short/all": {
-   "error": "ValueError: pg: test 'x': an absent content must have at least 20 characters after folding (it has 5), so that it names a specific reading"
+   "error": "ValueError: pg: test 'x': an absent content must have at least 2 words or 8 characters after folding (it has 5), so that it names a specific reading"
   },
   "present_bad_arg/all": {
    "error": "ValueError: pg: test 'x': content={'txt': 'a'} isn't an arg: the fields {text, max_diffs[, place][, exact_case]}, {number} or {latex}"
   },
   "present_blank_after/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Label:', 'max_diffs': 0}, 'printed': {'text': 'x y', 'max_diffs': 0}, 'stops': [{'text': 'Next:', 'max_diffs': 0}]}, settings={'blank_after': True})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Label:', 'max_diffs': 0}, 'printed': {'text': 'x y', 'max_diffs': 0}, 'stops': [{'text': 'Next:', 'max_diffs': 0}]}, settings={'blank_after': True}, blank=False)"
   },
   "present_blank_after_diffs/all": {
    "error": "ValueError: pg: test 'x': blank_after's content is matched exactly: max_diffs must be 0, since a fuzzy match has no exact boundary"
@@ -552,7 +552,7 @@
    "error": "ValueError: pg: test 'x': present's settings are {}, exactly {\"blank_after\": true} or exactly {\"absent\": true}, not {'blank_after': False}"
   },
   "present_blank_after_min/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Label:', 'max_diffs': 0}}, settings={'blank_after': True})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Label:', 'max_diffs': 0}}, settings={'blank_after': True}, blank=False)"
   },
   "present_blank_after_number/all": {
    "error": "ValueError: pg: test 'x': blank_after's content is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'number': '1'}"
@@ -564,25 +564,25 @@
    "error": "ValueError: pg: test 'x': blank_after's stops repeat a label"
   },
   "present_diffs_big/all": {
-   "error": "ValueError: pg: test 'x': content's max_diffs must be a whole number from 0 to 2 (its folded text has 3 characters), not 3"
+   "error": "ValueError: pg: test 'x': content's max_diffs 3 reaches the cost of deleting the whole claim (3 edits): any output would pass"
   },
   "present_diffs_bool/all": {
-   "error": "ValueError: pg: test 'x': content's max_diffs must be a whole number from 0 to 2 (its folded text has 3 characters), not True"
+   "error": "ValueError: pg: test 'x': content's max_diffs must be a non-negative whole number, not True"
   },
   "present_diffs_claim/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '12.5 kg', 'max_diffs': 4}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '12.5 kg', 'max_diffs': 4}}, settings={}, blank=False)"
   },
   "present_diffs_empty_fold/all": {
-   "error": "ValueError: pg: test 'x': content's text must be a string with something left after folding, not '...'"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '...', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "present_diffs_neg/all": {
-   "error": "ValueError: pg: test 'x': content's max_diffs must be a whole number from 0 to 2 (its folded text has 3 characters), not -1"
+   "error": "ValueError: pg: test 'x': content's max_diffs must be a non-negative whole number, not -1"
   },
   "present_extra_roles/all": {
    "error": "ValueError: pg: test 'x': present's ['printed'] are roles of {blank_after: true} only"
   },
   "present_latex/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'latex': 'x^2'}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'latex': 'x^2'}}, settings={}, blank=False)"
   },
   "present_latex_blank/all": {
    "error": "ValueError: pg: test 'x': content's latex must be a non-empty string, not ' '"
@@ -591,13 +591,13 @@
    "error": "ValueError: pg: test 'x': content's latex '\\\\quad' renders to nothing (only spacing or invisible marks); give it the equation's symbols or remove the test"
   },
   "present_number/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'number': '1,240'}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'number': '1,240'}}, settings={}, blank=False)"
   },
   "present_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'hello world', 'max_diffs': 1}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'hello world', 'max_diffs': 1}}, settings={}, blank=False)"
   },
   "present_place/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'hello world', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'hello world', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}}, settings={}, blank=False)"
   },
   "present_place_bad/all": {
    "error": "ValueError: pg: test 'x': content's place must be a list of [x0, y0, x1, y1] boxes from 0 to 1, not [[0.5, 0, 0.1, 1]]"
@@ -621,13 +621,13 @@
    "error": "ValueError: pg: test 'x': repeat's content compares text or a number, not latex"
   },
   "repeat_number/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='repeat', output_type='html', derivation='text_layer', tags=(), args={'content': {'number': '1,240.00'}}, settings={'expected_count': 2})"
+   "ok": "Test(id='x', page_id='pg', test_type='repeat', output_type='html', derivation='text_layer', tags=(), args={'content': {'number': '1,240.00'}}, settings={'expected_count': 2}, blank=False)"
   },
   "repeat_number_bad/all": {
    "error": "ValueError: pg: test 'x': repeat's number must read as one number, e.g. 1,240.00 or -4.8%"
   },
   "repeat_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='repeat', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'abc def', 'max_diffs': 0}}, settings={'expected_count': 3})"
+   "ok": "Test(id='x', page_id='pg', test_type='repeat', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'abc def', 'max_diffs': 0}}, settings={'expected_count': 3}, blank=False)"
   },
   "repeat_settings/all": {
    "error": "ValueError: pg: test 'x': repeat's settings are exactly {expected_count}, how many times its content appears, not ['expected_count', 'z']"
@@ -639,7 +639,7 @@
    "error": "ValueError: pg: test 'x': its args must share max_diffs, not [1, 2]"
   },
   "tc_diffs_flag/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abcd', 'max_diffs': 1}, 'up': {'empty': True}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abcd', 'max_diffs': 1}, 'up': {'empty': True}}, settings={}, blank=False)"
   },
   "tc_flag_cell/all": {
    "error": "ValueError: pg: test 'x': cell={'empty': True}: {empty: true} and {end: true} are args of table_cell's ['up', 'down', 'left', 'right'] only"
@@ -657,19 +657,19 @@
    "error": "ValueError: pg: test 'x': table_cell's headings compares text only"
   },
   "tc_min/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abc', 'max_diffs': 0}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abc', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "tc_number_cell/all": {
    "error": "ValueError: pg: test 'x': table_cell's cell compares text only"
   },
   "tc_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': '32 (40.0)', 'max_diffs': 0}, 'headings': [{'text': 'No. (%)', 'max_diffs': 0}], 'up': {'text': 'Head', 'max_diffs': 0}, 'section': {'text': 'Sec', 'max_diffs': 0}, 'row_groups': [{'text': 'Grp', 'max_diffs': 0}], 'left': {'empty': True}, 'right': {'end': True}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': '32 (40.0)', 'max_diffs': 0}, 'headings': [{'text': 'No. (%)', 'max_diffs': 0}], 'up': {'text': 'Head', 'max_diffs': 0}, 'section': {'text': 'Sec', 'max_diffs': 0}, 'row_groups': [{'text': 'Grp', 'max_diffs': 0}], 'left': {'empty': True}, 'right': {'end': True}}, settings={}, blank=False)"
   },
   "tc_settings/all": {
    "error": "ValueError: pg: test 'x': no settings expected, got ['a']"
   },
   "tc_top_heading/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abc', 'max_diffs': 0}, 'top_heading': {'text': 'Top', 'max_diffs': 0}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abc', 'max_diffs': 0}, 'top_heading': {'text': 'Top', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "unknown_role/all": {
    "error": "ValueError: pg: test 'x': present has no role ['zzz']; its roles: ['content', 'printed', 'stops']"
@@ -690,7 +690,7 @@
    "error": "ValueError: pg: test 'x': verbatim test's start is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'number': '1'}"
   },
   "verb_ok/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='verbatim', output_type='html', derivation='text_layer', tags=(), args={'start': {'text': 'Start:', 'max_diffs': 0}, 'end': {'text': 'End:', 'max_diffs': 0}, 'content': {'text': 'inside text', 'max_diffs': 2}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='verbatim', output_type='html', derivation='text_layer', tags=(), args={'start': {'text': 'Start:', 'max_diffs': 0}, 'end': {'text': 'End:', 'max_diffs': 0}, 'content': {'text': 'inside text', 'max_diffs': 2}}, settings={}, blank=False)"
   },
   "verb_place/all": {
    "error": "ValueError: pg: test 'x': verbatim test's start is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'text': 'Start:', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}"
@@ -705,7 +705,7 @@
    "error": "ValueError: pg: test 'x': verbatim test's start is matched exactly: max_diffs must be 0, since a fuzzy match has no exact boundary"
   },
   "verb_start_only/all": {
-   "ok": "Test(id='x', page_id='pg', test_type='verbatim', output_type='html', derivation='text_layer', tags=(), args={'start': {'text': 'Start:', 'max_diffs': 0}}, settings={})"
+   "ok": "Test(id='x', page_id='pg', test_type='verbatim', output_type='html', derivation='text_layer', tags=(), args={'start': {'text': 'Start:', 'max_diffs': 0}}, settings={}, blank=False)"
   },
   "verb_wrap_hyphen/all": {
    "error": "ValueError: pg: test 'x': verbatim test's start 'Self-aware:' holds a hyphen after a letter, which an output may join or split ('Self-aware' written 'Selfaware' or 'Self aware' loses the anchor, so the test would fail on the layout, not the region); choose an anchor without one"

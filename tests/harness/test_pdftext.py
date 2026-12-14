@@ -1,5 +1,4 @@
 """The pdftext adapter: its request, its html, a page with no text layer, and a real one-page PDF read."""
-from __future__ import annotations
 
 import pytest
 import subprocess
@@ -7,9 +6,9 @@ import subprocess
 pytest.importorskip("httpx")
 pytest.importorskip("openai")
 
-from omni_parse_bench import harness  # noqa: E402
-from omni_parse_bench.harness import contract, errors  # noqa: E402
-from omni_parse_bench.harness.providers import pdftext_plain  # noqa: E402
+from omni_parse_bench import harness
+from omni_parse_bench.harness import contract, errors
+from omni_parse_bench.harness.providers import pdftext_plain
 
 
 def test_pdftext_asks_html_only_at_the_packages_defaults():
@@ -31,6 +30,7 @@ def test_an_image_has_no_text_layer(tmp_path):
     cfg = harness.system("pdftext")
     (r,) = cfg.requests(frozenset({"html"}))
     from omni_parse_bench.harness.providers import pdftext_plain
+
     pdftext_plain._VERSION[:] = ["0.7.1"]
     got = pdftext_plain.call(tmp_path / "scan.png", r, config=cfg)
     assert got.raw["text"] is None and got.cost.usd == 0.0
@@ -38,10 +38,14 @@ def test_an_image_has_no_text_layer(tmp_path):
 
 def _pdf(text: str) -> bytes:
     """A one-page PDF whose text layer is `text`, in Helvetica."""
-    objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
-            "/Resources << /Font << /F1 5 0 R >> >> >>", None,
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R "
+        "/Resources << /Font << /F1 5 0 R >> >> >>",
+        None,
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
     stream = f"BT /F1 12 Tf 10 50 Td ({text}) Tj ET"
     objs[3] = f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream"
     out, offsets = "%PDF-1.4\n", []
@@ -79,6 +83,7 @@ def test_a_pdf_pdftext_cannot_open_is_the_pages_failure(tmp_path):
 
 def test_version_timeout_is_a_page_system_timeout_with_a_cold_cache(monkeypatch, tmp_path):
     from omni_parse_bench.harness.providers import pdftext_plain
+
     pdftext_plain._VERSION.clear()
     seen = []
 
@@ -95,6 +100,7 @@ def test_version_timeout_is_a_page_system_timeout_with_a_cold_cache(monkeypatch,
 
 def test_extraction_timeout_is_a_page_system_timeout(monkeypatch, tmp_path):
     from omni_parse_bench.harness.providers import pdftext_plain
+
     pdftext_plain._VERSION[:] = ["0.7.1"]
     seen = []
 
@@ -111,9 +117,13 @@ def test_extraction_timeout_is_a_page_system_timeout(monkeypatch, tmp_path):
 
 def test_a_missing_or_unimportable_pdftext_package_is_reported(monkeypatch, tmp_path):
     from omni_parse_bench.harness.providers import pdftext_plain
+
     pdftext_plain._VERSION.clear()
-    monkeypatch.setattr(pdftext_plain.subprocess, "run", lambda *a, **k:
-                        subprocess.CompletedProcess(a[0], 1, "", "PackageNotFoundError: pdftext"))
+    monkeypatch.setattr(
+        pdftext_plain.subprocess,
+        "run",
+        lambda *a, **k: subprocess.CompletedProcess(a[0], 1, "", "PackageNotFoundError: pdftext"),
+    )
     (r,) = harness.system("pdftext").requests(frozenset({"html"}))
     with pytest.raises(FileNotFoundError, match="pdftext isn't installed or importable"):
         pdftext_plain.call(tmp_path / "page.pdf", r, config=harness.system("pdftext"))

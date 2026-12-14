@@ -1,5 +1,4 @@
 """MiniCPM's SDK result contract, using synthetic responses (no live model response is claimed)."""
-from __future__ import annotations
 
 import copy
 import importlib.util
@@ -25,7 +24,8 @@ SERVE = Path(model.__file__).parent / "serve" / "minicpm-ocr"
 def test_start_script_exposes_the_vllm_build_tools_to_runtime_subprocesses(tmp_path):
     """FlashInfer finds ninja installed in vLLM's venv, even with a minimal inherited PATH."""
     vllm_env, sdk_env, tools = (tmp_path / p for p in ("vllm", "sdk", "tools"))
-    for p in (vllm_env / "bin", sdk_env / "bin", tools): p.mkdir(parents=True)
+    for p in (vllm_env / "bin", sdk_env / "bin", tools):
+        p.mkdir(parents=True)
 
     def executable(path, body):
         path.write_text("#!/bin/sh\nset -e\n" + body)
@@ -47,15 +47,21 @@ def test_start_script_exposes_the_vllm_build_tools_to_runtime_subprocesses(tmp_p
 
 @pytest.fixture
 def answer():
-    table = '<table><tr><th>Year</th><th>Sales</th></tr><tr><td>2025</td><td>12</td></tr></table>'
-    text = '# Results\n\n' + table + '\n\n$$E=mc^2$$\n\nPage 1'
-    return {"markdown": text, "html_markdown": text, "image_width": 200, "image_height": 400,
-            "crop_blocks": [
-                {"label": "footer", "order": 3, "bbox": [0, 380, 200, 400], "content": "Page 1"},
-                {"label": "doc_title", "order": 0, "bbox": [0, 0, 200, 40], "content": "Results"},
-                {"label": "table", "order": 1, "bbox": [0, 40, 200, 200], "content": table},
-                {"label": "display_formula", "order": 2, "bbox": [0, 200, 200, 240], "content": "E=mc^2"}],
-            "served": {"weights": model.WEIGHTS, "revision": model.REVISION}}
+    table = "<table><tr><th>Year</th><th>Sales</th></tr><tr><td>2025</td><td>12</td></tr></table>"
+    text = "# Results\n\n" + table + "\n\n$$E=mc^2$$\n\nPage 1"
+    return {
+        "markdown": text,
+        "html_markdown": text,
+        "image_width": 200,
+        "image_height": 400,
+        "crop_blocks": [
+            {"label": "footer", "order": 3, "bbox": [0, 380, 200, 400], "content": "Page 1"},
+            {"label": "doc_title", "order": 0, "bbox": [0, 0, 200, 40], "content": "Results"},
+            {"label": "table", "order": 1, "bbox": [0, 40, 200, 200], "content": table},
+            {"label": "display_formula", "order": 2, "bbox": [0, 200, 200, 240], "content": "E=mc^2"},
+        ],
+        "served": {"weights": model.WEIGHTS, "revision": model.REVISION},
+    }
 
 
 def test_registered_pipeline_keeps_markdown_tables_math_furniture_and_real_layout(answer):
@@ -80,12 +86,15 @@ def test_native_markdown_and_html_picture_contents_are_separate(answer):
     assert "321" in views.text(out["html"]) and "321" not in views.text(out["html"], alt=False)
 
 
-@pytest.mark.parametrize("broken", [
-    {"crop_blocks": [{"label": "unknown", "order": 0, "bbox": [0, 0, 1, 1], "content": "kept"}]},
-    {"crop_blocks": [{"label": "text", "order": 0, "content": "missing box"}]},
-    {"crop_blocks": [{"label": "text", "order": 0, "bbox": [0, 0, 1], "content": "bad box"}]},
-    {"image_width": 0},
-])
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"crop_blocks": [{"label": "unknown", "order": 0, "bbox": [0, 0, 1, 1], "content": "kept"}]},
+        {"crop_blocks": [{"label": "text", "order": 0, "content": "missing box"}]},
+        {"crop_blocks": [{"label": "text", "order": 0, "bbox": [0, 0, 1], "content": "bad box"}]},
+        {"image_width": 0},
+    ],
+)
 def test_malformed_layout_fails_blocks_only(answer, broken):
     out, errs = model.parse(answer | broken, model.MiniCpmOcr().requests(model.SUPPORTS)[0])
     assert out["markdown"] == answer["markdown"] and "Results" in out["html"]
@@ -220,24 +229,36 @@ def test_worker_runs_the_real_sdk_pipeline_with_standin_models(tmp_path, monkeyp
     stopped = {"detector": 0, "engine": 0}
 
     class Detector:
-        def start(self): pass
-        def stop(self): stopped["detector"] += 1
+        def start(self):
+            pass
+
+        def stop(self):
+            stopped["detector"] += 1
 
         def detect(self, images):
-            return [[{"label": label, "class_id": i, "score": 1.0, "bbox": [0, i * 40, 200, i * 40 + 40]}
-                     for i, label in enumerate(("header", "table", "chart", "footer"))]]
+            return [
+                [
+                    {"label": label, "class_id": i, "score": 1.0, "bbox": [0, i * 40, 200, i * 40 + 40]}
+                    for i, label in enumerate(("header", "table", "chart", "footer"))
+                ]
+            ]
 
         def crop(self, image, detections):
-            return [d | {"image": np.asarray(image)[d["bbox"][1]:d["bbox"][3], :]} for d in detections]
+            return [d | {"image": np.asarray(image)[d["bbox"][1] : d["bbox"][3], :]} for d in detections]
 
     class Engine:
         name = "standin"
-        def start(self): pass
-        def stop(self): stopped["engine"] += 1
+
+        def start(self):
+            pass
+
+        def stop(self):
+            stopped["engine"] += 1
 
         def recognize(self, image, *, prompt, **kwargs):
-            text = ("Page furniture" if prompt == "Text Recognition:"
-                    else '<table><tr><td>123</td></tr></table>')
+            text = (
+                "Page furniture" if prompt == "Text Recognition:" else "<table><tr><td>123</td></tr></table>"
+            )
             return {"text": text, "output_token_count": 3}
 
     def detector(cfg):
@@ -278,4 +299,4 @@ def test_worker_runs_the_real_sdk_pipeline_with_standin_models(tmp_path, monkeyp
     assert raw["markdown"].count("<table>") == 2  # native chart output is untouched
     outputs, errs = model.parse(raw, model.MiniCpmOcr().requests(model.SUPPORTS)[0])
     assert not errs and outputs["html"].count("<table>") == 1
-    assert '<img alt=' in outputs["html"]
+    assert "<img alt=" in outputs["html"]

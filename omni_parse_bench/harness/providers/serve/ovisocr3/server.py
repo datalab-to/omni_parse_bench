@@ -3,7 +3,6 @@ post-processing do them.
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -28,8 +27,14 @@ def load_prompt(name: str) -> str:
         return f.read()
 
 
-def clean_truncated_repeats(text: str, min_text_len: int = 8000, max_period: int = 200, min_period: int = 1,
-                            min_repeat_chars: int = 100, min_repeat_times: int = 5) -> str:
+def clean_truncated_repeats(
+    text: str,
+    min_text_len: int = 8000,
+    max_period: int = 200,
+    min_period: int = 1,
+    min_repeat_chars: int = 100,
+    min_repeat_times: int = 5,
+) -> str:
     """The card's `_clean_truncated_repeats`, verbatim."""
     n = len(text)
     if n < min_text_len:
@@ -47,7 +52,7 @@ def clean_truncated_repeats(text: str, min_text_len: int = 8000, max_period: int
         repeat_times = total_len // unit_len
         tail_len = total_len % unit_len
         if repeat_times >= min_repeat_times and total_len >= min_repeat_chars:
-            return text[: n - total_len + unit_len] + text[n - tail_len:]
+            return text[: n - total_len + unit_len] + text[n - tail_len :]
     return text
 
 
@@ -59,12 +64,24 @@ def drop_image_tags(text: str) -> str:
 
 def parse(png: bytes, s: dict, task: str) -> dict:
     url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-    body = {"model": "ovisocr3", "temperature": s["temperature"], "max_tokens": s["max_tokens"],
-            "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}},
-                                                      {"type": "text", "text": load_prompt(task)}]}],
-            "mm_processor_kwargs": {"images_kwargs": {"min_pixels": s["min_pixels"],
-                                                       "max_pixels": s["max_pixels"]}},
-            "chat_template_kwargs": {"enable_thinking": False}}
+    body = {
+        "model": "ovisocr3",
+        "temperature": s["temperature"],
+        "max_tokens": s["max_tokens"],
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": url}},
+                    {"type": "text", "text": load_prompt(task)},
+                ],
+            }
+        ],
+        "mm_processor_kwargs": {
+            "images_kwargs": {"min_pixels": s["min_pixels"], "max_pixels": s["max_pixels"]}
+        },
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
     r = httpx.post(f"{VLLM}/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     completion = r.json()
@@ -76,8 +93,12 @@ def parse(png: bytes, s: dict, task: str) -> dict:
         if s["filter_imgtags"]:
             text = drop_image_tags(text)
         text = clean_truncated_repeats(text)
-    return {"text": text, "finish_reason": choice.get("finish_reason"), "task": task,
-            "completion": completion}
+    return {
+        "text": text,
+        "finish_reason": choice.get("finish_reason"),
+        "task": task,
+        "completion": completion,
+    }
 
 
 def settings(body: dict) -> dict:
@@ -99,8 +120,10 @@ class Handler(BaseHTTPRequestHandler):
                         "max_pixels", "filter_imgtags"}}
                         -> {"text": the reply (the markdown one cleaned), "finish_reason", "task",
                         "completion": vLLM's reply as it came}"""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -112,8 +135,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if body["task"] not in TASKS:
                 return self._send(400, {"error": f"task must be one of {TASKS}, not {body['task']!r}"})
-            self._send(200, {**parse(base64.b64decode(body["page"]), settings(body), body["task"]),
-                             "served": SERVED})
+            self._send(
+                200, {**parse(base64.b64decode(body["page"]), settings(body), body["task"]), "served": SERVED}
+            )
         except KeyError as exc:
             self._send(400, {"error": f"{exc}"})
         except httpx.TimeoutException as exc:

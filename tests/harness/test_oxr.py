@@ -1,5 +1,4 @@
 """OXR's API contract, using synthetic answers (no live model answer is claimed)."""
-from __future__ import annotations
 
 import copy
 import importlib.util
@@ -23,11 +22,17 @@ def answer():
         {"idx": 0, "type": "Title", "bbox": [0, 0, 200, 40], "content": "Results", "format": "text"},
         {"idx": 1, "type": "Table", "bbox": [0, 40, 200, 200], "content": table, "format": "html"},
         {"idx": 2, "type": "Formula", "bbox": [0, 200, 200, 240], "content": "E=mc^2", "format": "latex"},
-        {"idx": 3, "type": "Page-footer", "bbox": [0, 380, 200, 400], "content": "Page 1", "format": "text"}]
+        {"idx": 3, "type": "Page-footer", "bbox": [0, 380, 200, 400], "content": "Page 1", "format": "text"},
+    ]
     md = f"# Results\n\n{table}\n\n$$E=mc^2$$\n\nPage 1"
-    return {"outputs": {"markdown": md, "json": {"pages": [
-                {"page_num": 0, "page_size": {"w": 200, "h": 400}, "blocks": blocks}]}},
-            "metadata": {"page_num": 1}, "served": {"weights": model.WEIGHTS, "revision": model.REVISION}}
+    return {
+        "outputs": {
+            "markdown": md,
+            "json": {"pages": [{"page_num": 0, "page_size": {"w": 200, "h": 400}, "blocks": blocks}]},
+        },
+        "metadata": {"page_num": 1},
+        "served": {"weights": model.WEIGHTS, "revision": model.REVISION},
+    }
 
 
 def test_registered_adapter_keeps_markdown_tables_math_furniture_and_layout(answer):
@@ -58,10 +63,20 @@ def server(monkeypatch):
 
 
 def test_server_asks_for_furniture_and_maps_the_api_codes(server, monkeypatch):
-    sent, replies = [], iter([
-        {"code": 0, "warnings": [], "data": {"result": {"outputs": {"markdown": "x"}}, "metadata": {}}},
-        {"code": 1137, "message": "model timed out", "data": None},
-        {"code": 1133, "message": "bad parameter", "data": None}])
+    sent, replies = (
+        [],
+        iter(
+            [
+                {
+                    "code": 0,
+                    "warnings": [],
+                    "data": {"result": {"outputs": {"markdown": "x"}}, "metadata": {}},
+                },
+                {"code": 1137, "message": "model timed out", "data": None},
+                {"code": 1133, "message": "bad parameter", "data": None},
+            ]
+        ),
+    )
 
     def post(url, *, data, files, timeout):
         sent.append((data, files))
