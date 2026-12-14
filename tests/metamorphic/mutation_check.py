@@ -30,6 +30,18 @@ sys.path[:0] = [str(ROOT / "tests")]  # as pytest puts it: conftest, test_invari
 # (relation label, file under omni_parse_bench, text to find, text to put there)
 MUTATIONS: list[tuple[str, str, str, str]] = [
     (
+        "M963",
+        "chain/cost.py",
+        '        and g.sym == o.sym.lower()\n        and "quantity_spec" in rules\n    ):\n        # a gold claim',
+        '        and g.sym == o.sym.lower()\n        and False\n    ):\n        # a gold claim',
+    ),
+    (
+        "M964",
+        "chain/cost.py",
+        "        and not g.glue\n        and o.glue\n        and o.touch\n        and g.sym != o.sym\n",
+        "        and o.glue\n        and o.touch\n        and g.sym != o.sym\n",
+    ),
+    (
         "M961",
         "math/katexread.py",
         '                parts[:] = [head, " "]\n',
