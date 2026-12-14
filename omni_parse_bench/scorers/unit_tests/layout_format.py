@@ -509,7 +509,13 @@ def _alnum_cells(toks, *, gold: bool) -> list:
     for c in chain.cells(toks, chain.WORDS, gold=gold, keep_marks=True):
         if not gold and "enumerator" in toks[c.tok].markup:
             continue
-        if c.kind == "c" and len(c.sym) == 1 and c.sym.isalnum() and not _script_digit(c.sym):
+        if (
+            c.kind == "c"
+            and c.sym[:1].isalnum()
+            and not _script_digit(c.sym[:1])
+            and sum(ch.isalnum() for ch in markmap.fold_chars(c.sym)) == 1
+        ):
+            # a letter with its accents (`i̇`, the dotted capital İ) stays one cell, its casing fields intact
             out.append(c._replace(glue=False, apart=False, role=0, touch=False))
         else:
             # one cell per alphanumeric code point, as `pp` counts them: a conjunct (`ल्क`, a cluster of two
@@ -530,7 +536,12 @@ def _letter_cells(cells) -> list:
     (a virama conjunct) is split into its letters, as the page's alnum positions count them."""
     out = []
     for c in cells:
-        if c.sym.isalnum():
+        if c.sym.isalnum() or (
+            c.kind == "c"
+            and c.sym[:1].isalnum()
+            and not _script_digit(c.sym[:1])
+            and sum(ch.isalnum() for ch in markmap.fold_chars(c.sym)) == 1
+        ):
             out.append(c)
         elif c.kind == "c":
             out.extend(c._replace(sym=ch) for ch in markmap.fold_chars(c.sym) if ch.isalnum())

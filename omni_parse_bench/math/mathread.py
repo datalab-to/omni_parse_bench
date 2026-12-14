@@ -219,19 +219,18 @@ def project_math(
         if pos_map is not None:
             proj_spans = [(pos_map[a], pos_map[b]) for a, b in proj_spans]
         found = list(found)
-        return (
-            [
-                (
-                    exponents(src := found.pop(0), reading(src, keep_blanks="math_blanks" in rules)),
-                    (m - {tags.MATH_SEG_TAG}) | {tags.MATH_FOLD_TAG},
-                )
-                if tags.MATH_SEG_TAG in m
-                else (t, m)
-                for t, m in segs
-            ],
-            [],
-            proj_spans,
-        )
+        out: list = []
+        last = ""  # the last character written before a segment
+        for t, m in segs:
+            if tags.MATH_SEG_TAG in m:
+                src = found.pop(0)
+                t = exponents(src, reading(src, keep_blanks="math_blanks" in rules))
+                if last.isdigit() and re.fullmatch(r"\d+/\d+", t):
+                    t = " " + t  # `1$\frac{1}{2}$` is the mixed number `1 1/2`, not `11/2` (P22)
+                m = (m - {tags.MATH_SEG_TAG}) | {tags.MATH_FOLD_TAG}
+            out.append((t, m))
+            last = t[-1:] or last
+        return out, [], proj_spans
     return segs, [], []
 
 

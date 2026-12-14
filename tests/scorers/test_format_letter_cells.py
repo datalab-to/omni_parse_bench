@@ -44,3 +44,16 @@ def test_a_maths_script_digit_is_the_digit_of_the_sub_and_sup_forms(end):
 def test_a_wrong_script_digit_still_differs(end):
     assert _cells(f"x{end}$_{{3}}$", gold=False) != _cells(f"x{end}<sub>2</sub>", gold=False)
     assert not found(f"<p>ab<i>x</i>{end}$_{{3}}$ y</p>", "ab", "x", f"{end}₂ y")
+
+
+def test_a_dotted_capital_i_is_not_the_plain_capital_i():
+    assert not found("<p>a <b>ISTANBUL</b> y</p>", "a ", "İSTANBUL", " y")
+    assert found("<p>a <b>ıstanbul</b> y</p>", "a ", "ISTANBUL", " y")
+
+
+@pytest.mark.parametrize("accented", ["é", "é"])
+def test_a_letter_with_its_accent_stays_one_cell(accented):
+    cells = _cells(f"a {accented}", gold=True)
+    assert len(cells) == 2
+    assert not found("<p>a <b>e</b> y</p>", "a ", accented, " y")
+    assert found(f"<p>a <b>{accented}</b> y</p>", "a ", accented, " y")

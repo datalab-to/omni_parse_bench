@@ -14,6 +14,7 @@ from omni_parse_bench.math import _pykatex, tex_prepass
 from omni_parse_bench.math.tex_prepass import MAX_NESTING, too_deep
 from omni_parse_bench.reading.classes import (
     ARITHMETIC_SIGNS,
+    GROUP_SPACES,
     MATH_BIG_OPERATORS,
     MATH_INVISIBLES,
     MATH_LARGE_OPERATORS,
@@ -551,7 +552,13 @@ def _mml_text(el: ET.Element, glyph_scripts: bool = False, src: str = "") -> str
     if el.text:
         parts.append(_clean_text(el.text, _TEXT_ALIASES))
     for c in el:
-        parts.append(_mml_text(c, glyph_scripts, src))
+        piece = _mml_text(c, glyph_scripts, src)
+        inner = c[0] if c.tag.removeprefix(NS) == "mstyle" and len(c) == 1 else c  # `\dfrac` wraps its mfrac
+        if inner.tag.removeprefix(NS) == "mfrac" and piece[:1].isdigit():
+            head = "".join(parts).rstrip(GROUP_SPACES)
+            if head[-1:].isdigit():  # `1\frac{1}{2}`, `1\,\frac{1}{2}`: the mixed number, not `11/2` (P22)
+                parts[:] = [head, " "]
+        parts.append(piece)
         if c.tail:
             parts.append(_clean_text(c.tail, _TEXT_ALIASES))
     return "".join(parts)

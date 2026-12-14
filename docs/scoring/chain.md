@@ -180,6 +180,10 @@ the chain reads a free blank between the integer and the fraction, so it is `1 1
 the seam (the mixed number is one protected value). `11/2` stays a different number. A fraction written with the
 fraction slash U+2044 (`1⁄2`) is the same fraction as `1/2`.
 
+Every spelling of a mixed number is the same value (P22, P4; relations M961, M962): `1½`, `1 1/2`, `1$\frac{1}{2}$`,
+`$1\frac{1}{2}$`, `$1\frac12$`, `\tfrac`, `\dfrac`, `$1\,\frac{1}{2}$` and `\(1\frac{1}{2}\)` read as `1 1/2`, and none is
+`11/2`.
+
 ## Units are exact, letter by letter (rule `quantity_spec`)
 
 There is no unit dictionary (`reading/reader/qtyscan.py:is_short_letter_run`, `chain/cell_build/units.py`, `chain/cell_build/quantities.py`): a 1 to 3 letter spaced-script run adjacent to a number (glued or across one plain space within a line) is read as exact cells, one per letter, at `Text`, `Cased`, and `Words` (decision (a): case is exact for trailing units and codes alike, so `12 V` is not `12 W`, `mV` is not `MV`, `775 nm` is not `775 NM` or `775 nM` (cases `text-unit-caps-lower`, `text-unit-mixed-case`), and `9A1B` is not `9q1B`; relation M689). A sign before the number (`-`, `−`, `+`, `±`) changes none of this (relation M511). A source line break between a number and its unit matches the gold's blank, and the unit stays exact letter by letter (`50 W/kg` is found in `50\nW/kg`, not in `50\nW/g`); a `<br>` is a break, and does not bind. A short letter run with a negative exponent written in a math span (`24 $h^{-1}$`, `$kg^{-1}$`) reads as `24 h-1` and `kg-1` do.

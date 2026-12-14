@@ -30,6 +30,19 @@ sys.path[:0] = [str(ROOT / "tests")]  # as pytest puts it: conftest, test_invari
 # (relation label, file under omni_parse_bench, text to find, text to put there)
 MUTATIONS: list[tuple[str, str, str, str]] = [
     (
+        "M961",
+        "math/katexread.py",
+        '                parts[:] = [head, " "]\n',
+        "                pass\n",
+    ),
+    (
+        "M961",
+        "math/mathread.py",
+        '                    t = " " + t  # `1$\\frac{1}{2}$` is the mixed number '
+        "`1 1/2`, not `11/2` (P22)\n",
+        "                    pass\n",
+    ),
+    (
         "M955",
         "reading/classes.py",
         'FORMULA_CORE_OPERATORS = COMPARISON_SIGNS + "\\u2264\\u2265\\u2260\\u2248" + PLUS_MINUS_SIGNS',
