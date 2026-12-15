@@ -275,17 +275,18 @@ def math_tags_to_tex(markup: str) -> str:
     root = copy.deepcopy(parse_readonly(markup))
     changed = False
     for parent in list(root.iter()):
-        for idx, child in enumerate(list(parent)):
+        prev = None
+        for child in list(parent):
             if isinstance(child.tag, str) and child.tag == "math":
-                rep = math_element_text(child)
-                tail = child.tail or ""
-                if idx:
-                    prev = list(parent)[idx - 1]
-                    prev.tail = (prev.tail or "") + rep + tail
+                text = math_element_text(child) + (child.tail or "")
+                if prev is not None:
+                    prev.tail = (prev.tail or "") + text
                 else:
-                    parent.text = (parent.text or "") + rep + tail
+                    parent.text = (parent.text or "") + text
                 parent.remove(child)
                 changed = True
+            else:
+                prev = child
     if not changed:
         return markup
     body = root.find("body")
