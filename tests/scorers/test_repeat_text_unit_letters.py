@@ -14,7 +14,9 @@ def count_ok(gold: str, n: int, html: str) -> bool:
 
 def test_a_gold_without_the_number_finds_the_word_beside_a_number():
     assert count_ok(
-        "pcr and culture results", 2, "<p>The PCR and culture results</p><p>Table 2 PCR and culture results</p>"
+        "pcr and culture results",
+        2,
+        "<p>The PCR and culture results</p><p>Table 2 PCR and culture results</p>",
     )
 
 
@@ -55,5 +57,8 @@ def test_uppercase_gold_without_number_folds_with_lowercase_number_bound_letters
     # the fold is symmetric: a gold `PCR` meets a page's `2 pcr` as it meets `The pcr`
     from omni_parse_bench.reading import views
     from omni_parse_bench.scorers.unit_tests import repeat as rr, text_claims as tc
-    page = views.html("<html><body><p>The pcr and culture results</p><p>Table 2 pcr and culture results</p></body></html>")
+
+    page = views.html(
+        "<html><body><p>The pcr and culture results</p><p>Table 2 pcr and culture results</p></body></html>"
+    )
     assert rr.repeat(rr.Repeat(tc.Text("PCR and culture results", 0), 2), page)[0]

@@ -1,4 +1,5 @@
-"""Relations of a short letter run beside a number (M963, M964): chain.md, "Units are exact, letter by letter":
+"""Relations of a short letter run beside a number (M963, M964): chain.md,
+"Units are exact, letter by letter":
 a unit binding decides only the number, so a gold claim that does not hold the number meets the page's
 number-bound letters as ordinary words, and a claim that holds the number keeps them exact."""
 
@@ -27,7 +28,8 @@ def found(gold: str, page: str) -> bool:
 
 @relation(
     HOLDS,
-    domain="8 lower-case word runs (3 of them a 1 to 3 letter word, `pcr`, `nm`, `kg`) x 5 numbers x 3 places "
+    domain="8 lower-case word runs (3 of them a 1 to 3 letter word, `pcr`, `nm`, `kg`) "
+    "x 5 numbers x 3 places "
     "(a paragraph, after a word, a table cell), the number set before the run, in the page's case and in "
     "capitals",
     pool=None,
@@ -52,13 +54,15 @@ UNITS = ["pcr", "nm", "kg", "uk", "ml"]
 
 @relation(
     HOLDS,
-    domain="5 units x 5 numbers x 3 places: the claim holds the number and the unit, the page spells the unit "
+    domain="5 units x 5 numbers x 3 places: the claim holds the number and the unit, "
+    "the page spells the unit "
     "in its case, in another case, or with another unit's letters",
     pool=None,
 )
 @pytest.mark.parametrize("unit", UNITS)
 def test_a_claim_holding_the_number_keeps_its_unit_exact(unit):
-    """A claim that holds a number and its unit letters is found with the unit in its own case only: the unit's
+    """A claim that holds a number and its unit letters is found with the unit in its own case only:
+    the unit's
     capitals, or another unit, fail, whichever words come after. [M964]
     Why it matters for a score: the fold for a claim without the number must not reach a claim with it
     (`775 nm` is not `775 NM`, `12 V` is not `12 W`)."""

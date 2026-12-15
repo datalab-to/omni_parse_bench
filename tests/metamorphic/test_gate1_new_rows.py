@@ -420,7 +420,8 @@ def test_gate1_R15_an_x_between_numbers_is_an_operator_so_a_sign_after_it_is_a_s
 def test_gate1_M2_an_all_caps_page_unit_carries_no_case_but_the_gold_in_capitals_keeps_it(gold, out):
     """The signed rule of the all-caps unit (chain.md, cases text-unit-caps-lower/-molar, M573): a unit
     next to a number keeps its case, so the gold `nm` after a number is not found in the page `NM`, and the
-    gold `NM` is not found in the page `nm`, both ways (the claim without the number is another rule: M963)."""
+    gold `NM` is not found in the page `nm`, both ways (the claim without the number is another rule:
+    M963)."""
     # Expected-flip: decision (a), reader.md:166
     for point in ("words",):
         assert not at(gold, para(out), point, 0)

@@ -32,14 +32,14 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     (
         "M963",
         "chain/cost.py",
-        '        and o.touch\n        and "quantity_spec" in rules\n    ):\n        # a gold claim',
-        '        and o.touch\n        and False\n    ):\n        # a gold claim',
+        'and o.glue and o.touch and "quantity_spec" in rules:',
+        "and o.glue and o.touch and False:",
     ),
     (
         "M964",
         "chain/cost.py",
-        "        and not g.glue\n        and o.glue\n        and o.touch\n        and \"quantity_spec\" in rules\n",
-        "        and o.glue\n        and o.touch\n        and \"quantity_spec\" in rules\n",
+        'and not g.glue and o.glue and o.touch and "quantity_spec" in rules:',
+        'and o.glue and o.touch and "quantity_spec" in rules:',
     ),
     (
         "M961",

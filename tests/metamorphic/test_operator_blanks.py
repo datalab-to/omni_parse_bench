@@ -3,7 +3,6 @@ double space or a line
 break next to `× ÷ · ≤ ≥ ≠ ≈` (and `± = < >` between numbers) never changes a verdict, and
 changing the sign does."""
 
-import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -15,7 +14,8 @@ from support.shard import pool_shard
 ANYWHERE = ["×", "÷", "≤", "≥", "≠", "≈"]
 SIGNS = st.sampled_from(ANYWHERE)
 SEVEN = ["±", *ANYWHERE]  # M386 puts every sign between two numbers
-# law N1 (chain.md): the blanks of `±` are free between two numbers only; after a word, `x ±5` is a signed number
+# law N1 (chain.md): the blanks of `±` are free between two numbers only;
+# after a word, `x ±5` is a signed number
 BETWEEN_NUMBERS = st.sampled_from(["±", "=", "<", ">"])
 # a context is (before, after) around the sign; the digits are numbers, the letters words
 CONTEXTS = st.sampled_from(
@@ -44,7 +44,8 @@ def written(lead, before, sign, after, tail, left, right):
 
 @relation(
     HOLDS,
-    domain="6 signs anywhere and 4 between numbers (± among them, law N1), 11 operand pairs, 5 kinds of blank (none, space, "
+    domain="6 signs anywhere and 4 between numbers (± among them, law N1), 11 operand pairs, "
+    "5 kinds of blank (none, space, "
     "no-break space, two spaces, line break) on each side of the sign in the gold and in the page, "
     "3 lead-ins, 3 tails; verbatim, present and repeat tests",
     pool=None,
