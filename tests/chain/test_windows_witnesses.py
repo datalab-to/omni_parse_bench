@@ -1,5 +1,6 @@
 """`chain.windows` returns every witness of the gold in the output, not only the first ones: each
 paragraph that passes `present` alone is a window, and `repeat` counts them."""
+
 import pytest
 
 from omni_parse_bench import chain

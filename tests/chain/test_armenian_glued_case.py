@@ -9,10 +9,16 @@ from omni_parse_bench import chain
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
 def test_a_glued_capital_is_no_seam(point):
     assert not chain.match(
-        chain.tokens_of_gold("միավորները"), chain.tokens_of_output("<p>միավորներըՄարզեր</p>"), point, 0,
+        chain.tokens_of_gold("միավորները"),
+        chain.tokens_of_output("<p>միավորներըՄարզեր</p>"),
+        point,
+        0,
     )
     assert chain.match(
-        chain.tokens_of_gold("միավորները"), chain.tokens_of_output("<p>միավորները Մարզեր</p>"), point, 0,
+        chain.tokens_of_gold("միավորները"),
+        chain.tokens_of_output("<p>միավորները Մարզեր</p>"),
+        point,
+        0,
     )
 
 

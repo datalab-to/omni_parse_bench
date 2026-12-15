@@ -63,72 +63,77 @@ A table cell is read the same way, on the cell alone; an image in it adds no tex
 
 ## The fold
 
-The Id to Text fold (`fold.FOLD`) runs on the gold and on the page's tokens before the chain compares them;
-`normalize.fold` is the same fold on a plain string (the loader's length check, `repeat`, and the cases below),
-with the case of words folded too. The steps run in this order: math spans read as text; a line-end hyphen joined before a lowercase letter or between two words in
-capitals; a superscript digit after
-a digit set apart; compatibility forms unified (NFKC) and invisible characters removed; checkboxes unified;
-footnote brackets and line-start bullets removed; leaders removed (runs of 3 or more dots, ideographic full stops
-`。` among them, even though full-width punctuation is made ASCII only later); dash, quote, space and arrow
-families unified, then two single quotes in a row read as a double quote (TeX's ``` `` ``` and `''`, or a mixed
-pair `'’`, so an apostrophe next to a quote mark reads as a double quote too: `Smiths'’` is `smiths"`); full-width punctuation made ASCII; a decimal middle dot made a point; spacing collapsed;
-lowercase. A run of three single quotes reads its first two as the double quote (`'''` is `"'`).
+There is one fold (`omni_parse_bench/reading/fold.py`, `fold.FOLD`): the Id to Text fold runs on the gold and on
+the page's tokens before the chain compares them (`fold.fold_gap`), and `fold.fold` / `fold.fold_cased` runs the
+same `FOLD` table on a plain string (with math spans projected first by `math/mathread.py`, and case folded in
+`fold.fold`). The steps of `FOLD` run in this order: NFC composition; primes and CJK middle dots before NFKC;
+compatibility forms unified (NFKC, keeping enclosed alphanumerics); Wingdings private-use boxes mapped; Malayalam legacy chillus composed; Arabic/Persian yeh and kaf unified by
+joining position; invisible characters removed; checkboxes unified (ticks `✓` and crosses `✗` kept apart, neutral
+checked boxes `☒`, unchecked `☐`; a `■ ◼ ●` starting a line with text becomes a bullet); line-start bullets
+removed; leaders removed (runs of 4 or more dots or dashes at a line end or before a number, `…` weighing 3;
+`...` and `---` stay content; runs of 3+ underscores stay as fill lines; `***` folds only as a whole-line
+thematic break); dash, quote, space, fraction-slash and arrow families unified, then two single quotes in a row
+read as a double quote (TeX's ``` `` ``` and `''`, or a mixed pair `'’`, so an apostrophe next to a quote mark
+reads as a double quote too: `Smiths'’` is `smiths"`); full-width compatibility punctuation made ASCII and `。` /
+`、` folded only between digits; a decimal middle dot between digits made a point; look-alike symbols unified;
+white space collapsed; NFKC repeated to a fixed point. A run of three single quotes reads its first two as the
+double quote (`'''` is `"'`).
 
-Math is read by pylatexenc, plus a table of symbols it leaves out (`omni_parse_bench/math/texsymbols.py`): each command
-there reads as the character the equation test renders it as, so `$\neg p$`, `$a \ne b$` and `$a \leqslant b$` read
-as `¬p`, `a≠b` and `a≤b`, and the text and equation tests agree on what a command means. `\mbox`, `\texttt`,
-`\textsf`, `\textmd` and `\textup` read their words, as `\text` does. The fold also unifies the slanted and
-double-line forms of ≤ and ≥ (⩽ ≦, ⩾ ≧), n-ary operators with their binary ones (⨁ and ⊕, and the other four), the
-set relations ⫅ ⫆ ⫋ ⫌ with ⊆ ⊇ ⊊ ⊋, and ⊲ ⊳ with ◃ ▹. Left as they were, on purpose: `\dots` and `\ldots` (dots are
-leaders: `...` and `…` fold to a space on both sides), `\circ` (a degree sign), `\preceq` and `\succeq` (≼ ≽, KaTeX's ⪯ ⪰)
-and `\diamond` (◊, KaTeX's ⋄), so a gold in the other glyph does not match them (a blind spot), and `\xrightarrow{f}`
-(its arrow and its label are left out).
+What the fold does not do belongs to the reader: a line-end hyphen is a `Wrap` token, a footnote marker (`[1]`,
+`<sup>1</sup>`) is a `Mark` token, and a superscript digit or vulgar fraction after a digit (`1,240¹`, `1½`) is
+read by the quantity scanner. The chain has no wrap across block breaks: the seam after a block-end hyphen is a
+blank, charged like a cell seam (`wellknown` against `<p>well-</p><p>known</p>` costs 2, while `<p>well-<br>known</p>`
+is a line wrap and costs nothing).
 
-White space may sit inside a leader run, and a `<br>` or a newline is white space. A block break (the end of a
-paragraph, cell or other block tag) is not: a leader run stops at it. For a line-end hyphen a block break is a
-line break like any other, so the hyphen joins across it: outputs that write one paragraph per printed line
-(`<p>Head-</p><p>quarters</p>`) rely on it. A text that ends in a hyphen before a paragraph that starts with
-a lowercase letter is then read joined (`well-` before `known` reads `wellknown`).
+Math is read by `omni_parse_bench/math/katexread.py`, the one LaTeX reader (KaTeX, run in QuickJS): each command
+reads as the character the equation test renders it as,
+so `$\neg p$`, `$a \ne b$` and `$a \leqslant b$` read as `¬p`, `a≠b` and `a≤b`, and the text and equation tests
+agree on what a command means. `\mbox`, `\texttt`, `\textsf`, `\textmd` and `\textup` read their words, as `\text`
+does. The fold also unifies the slanted and double-line forms of ≤ and ≥ (⩽ ≦, ⩾ ≧), n-ary operators with their
+binary ones (⨁ and ⊕, and the other four), the set relations ⫅ ⫆ ⫋ ⫌ with ⊆ ⊇ ⊊ ⊋, and ⊲ ⊳ with ◃ ▹. Left as they
+were, on purpose: `\dots` and `\ldots` (three dots are an ellipsis, content; four or more at a line end or before
+a number are a leader), `\circ` (a degree sign), `\preceq` and `\succeq` (≼ ≽, KaTeX's ⪯ ⪰) and `\diamond` (◊,
+KaTeX's ⋄), so a gold in the other glyph does not match them (a blind spot), and `\xrightarrow{f}` (its arrow and
+its label are left out).
 
-This join is the plain-string fold's only. The chain, which every text test reads, has no wrap across blocks: the
-seam after a block-end hyphen is a blank, charged like a cell seam. So `wellknown` against
-`<p>well-</p><p>known</p>` costs 2 (it fails at one edit), `well-known` and `well known` cost 1, and `well- known`
-costs nothing; a `<br>` after the hyphen is a line wrap, so `wellknown` against `<p>well-<br>known</p>` costs nothing.
-
-The chain applies a narrower leader law than this plain-string fold ([chain.md](../scoring/chain.md#underscores-and-leaders)).
+White space may sit inside a leader run, and a `<br>` or a newline is white space (a dot/dash leader run does not
+cross a newline or a block break). Runs of 3 or more underscores are fill lines, kept as bare underscores (a spaced
+run closes up; underscores touching a letter or digit stay as written). See
+[chain.md](../scoring/chain.md#underscores-and-leaders).
 
 <!-- cases:internals-fold -->
 | rule | input | reads as | case |
 |---|---|---|---|
 | math is read as text | `$c_{\text{MC}}$ and $$2 . 5 5$$` | `cmc and 2.55` | `fold-math` |
 | a LaTeX symbol reads as its character | `$\neg p$ and $a \ne b$` | `¬p and a≠b` | `fold-math-symbol` |
-| a line-end hyphen before a lowercase letter joins; a capital after a word in mixed case keeps it | `develop- ers, Anglo- Saxon` | `developers, anglo- saxon` | `fold-hyphen` |
-| so does one between two words in capitals | `DEVELOP- ERS, RE- M` | `developers, rem` | `fold-hyphen-caps` |
-| a block break is a line break for a hyphen: it joins, as a `<br>` does | `<p>Head-</p><p>quarters</p><p>develop-<br>ers</p>` | `headquarters developers` | `fold-hyphen-block` |
-| a superscript digit after a digit is set apart | `1,240¹` | `1,240 1` | `fold-superscript` |
-| a vulgar fraction after a digit is set apart | `1½` | `1 1/2` | `fold-fraction` |
+| line-end hyphens stay in the fold (the reader reads them as `Wrap` tokens) | `develop- ers, Anglo- Saxon` | `develop- ers, anglo- saxon` | `fold-hyphen` |
+| so does one between two words in capitals | `DEVELOP- ERS, RE- M` | `develop- ers, re- m` | `fold-hyphen-caps` |
+| a block break is a space, not a hyphen join | `<p>Head-</p><p>quarters</p><p>develop-<br>ers</p>` | `head- quarters develop- ers` | `fold-hyphen-block` |
+| a superscript digit folds by NFKC (the quantity reader sets it apart) | `1,240¹` | `1,2401` | `fold-superscript` |
+| a vulgar fraction folds by NFKC (the quantity reader sets it apart from a leading digit) | `1½` | `11/2` | `fold-fraction` |
 | a vulgar fraction alone | `¾` | `3/4` | `fold-fraction-alone` |
 | compatibility forms (ligatures, full width, sub- and superscripts) | `ﬁnal １２ m² H₂O ½ №` | `final 12 m2 h2o 1/2 no` | `fold-nfkc` |
 | zero-width and soft hyphen characters vanish | `a` U+200B `b a` U+00AD `b` | `ab ab` | `fold-invisible` |
 | a `√` with no operand is a tick (a checked box); with an operand it is a root | `√ Done （ √ ） √2 √x √(a+b) √ 2` | `☒ done ( ☒ ) √2 √x √(a+b) √ 2` | `fold-root-tick` |
 | checkboxes become ☒ or ☐ (`⊠`, a maths operator, stays as written) | `[x] Yes [ ] No ☑ ok ⊠ ◼ ◻` | `☒ yes ☐ no ☒ ok ⊠ ☒ ☐` | `fold-checkbox` |
-| every listed glyph, bracket and Wingdings form is a box; a variation selector is dropped | `Q ✕ ❌ ⬛ ● [v] [☑] ✔️ ○ ▫ [_]` and U+F0FE | `q ☒ ☒ ☒ ☒ ☒ ☒ ☒ ☐ ☐ ☐ ☒` | `fold-checkbox-forms` |
+| every listed glyph, bracket and Wingdings form is a box (ticks ✓ and crosses ✗ stay apart); a variation selector is dropped | `Q ✕ ❌ ⬛ ● [v] [☑] ✔️ ○ ▫ [_]` and U+F0FE | `q ✗ ✗ ☒ ☒ ☒ ☒ ✓ ☐ ☐ ☐ ☒` | `fold-checkbox-forms` |
 | a ■ ◼ ● that opens a line with text is a bullet, unless the line has another box | `■ Optional\n■ Yes ☐ No` | `optional ☒ yes ☐ no` | `fold-checkbox-bullet` |
 | a bracket glued to a word or after an operator is code; `×` and `x` stay | `a[x] f[X] a = [] 2 × 3` | `a[x] f[x] a = [] 2 × 3` | `fold-checkbox-code` |
-| a bracketed footnote marker becomes a spaced number | `Smith[1] and [12] Jones` | `smith 1 and 12 jones` | `fold-footnote` |
+| bracketed footnote markers stay in the fold (the reader reads them as `Mark` tokens) | `Smith[1] and [12] Jones` | `smith[1] and [12] jones` | `fold-footnote` |
 | a bullet starting a line goes; one inside a line stays | `• one • two` | `one • two` | `fold-bullet` |
-| runs of 3 or more dots, dashes, `_`, `=`, `*` become a space | `Name ........ 5 a --- b ___ c *** d` | `name 5 a b c d` | `fold-leaders` |
-| a leader run stops at a block break; a `<br>` does not stop it | `<p>a _</p><p>__</p><p>b _<br>__ c</p>` | `a _ __ b c` | `fold-leaders-block` |
-| a run of 3 or more ideographic full stops is a leader too | `目次。。。。5 第一章｡｡｡8` | `目次 5 第一章 8` | `fold-leader-cjk` |
+| runs of 4 or more dots/dashes at line end or before a number become a space; 3 dashes, fill underscores and mid-line asterisks stay | `Name ........ 5 a --- b ___ c *** d` | `name 5 a --- b ___ c *** d` | `fold-leaders` |
+| a fill line of underscores stops at a block break; a `<br>` closes up a spaced run | `<p>a _</p><p>__</p><p>b _<br>__ c</p>` | `a _ __ b ___ c` | `fold-leaders-block` |
+| 4 or more ideographic full stops before a number are a leader; 3 stay text | `目次。。。。5 第一章｡｡｡8` | `目次 5 第一章。。。8` | `fold-leader-cjk` |
 | a dash run before a spaced digit keeps its sign | `Revenue ....... -4.8` | `revenue -4.8` | `fold-leader-sign` |
 | two underscores are not a leader | `Name: __` | `name: __` | `fold-blank` |
 | dash, quote, space and arrow families | `a–b a−b it’s «hi» a`(nbsp)`b ⇒` | `a-b a-b it's "hi" a b →` | `fold-typography` |
 | then two single quotes of any mix are a double quote, as TeX writes one | `` ``Yes'' '’No’' `` | `"yes" "no"` | `fold-tex-quote` |
-| full-width punctuation becomes ASCII | `日本語。３％` | `日本語.3%` | `fold-cjk` |
-| a middle dot between digits is a decimal point; `⋅` is not | `2·3 2⋅3` | `2.3 2⋅3` | `fold-middot` |
-| a leading raised decimal folds unless a letter, digit or closing bracket comes before it | `(·5) £·5 p<·05 (a)·1 A·1` | `(.5) £.5 p<.05 (a)·1 a·1` | `fold-middot-leading` |
+| full-width compatibility punctuation becomes ASCII | `日本語．３％` | `日本語.3%` | `fold-cjk` (M552) |
+| the ideographic full stop and comma are marks of their own: the stop becomes `.` between two digits, the comma `,` between two digits when exactly three follow | `日本語。 3。5 3、500 3、5` | `日本語。 3.5 3,500 3、5` | `fold-cjk-ideographic` (M552) |
+| a middle dot between digits is a decimal point; `⋅` is not | `2·3 2⋅3` | `2.3 2⋅3` | `fold-middot` (M551) |
+| a raised dot that is not between two digits stays a raised dot (the quantity scan reads a leading one as a decimal) | `(·5) £·5 p<·05 (a)·1 A·1` | `(·5) £·5 p<·05 (a)·1 a·1` | `fold-middot-leading` (M551) |
 | case is folded, but no letter is changed into others | `STRASSE straße Α` | `strasse straße α` | `fold-case` |
-| a Greek look-alike inside a word that is at least half ASCII Latin is that letter; a Greek word is kept | `NFκB ΝΟΡ Στρας` | `nfkb νορ στρας` | `fold-greek` |
+| every Greek letter (including kappa) and every Greek word is kept as written | `NFκB ΝΟΡ Στρας aρi` | `nfκb νορ στρας aρi` | `fold-greek` |
 | the Arabic tatweel is removed | `كـتـاب` | `كتاب` | `fold-tatweel` |
 | kept apart: diacritics, punctuation, currency, `**` | `naïve Mr. $5.00 **x**` | `naïve mr. $5.00 **x**` | `fold-kept` |
 <!-- /cases -->

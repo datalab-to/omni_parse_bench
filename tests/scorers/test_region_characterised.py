@@ -1,7 +1,6 @@
 """Characterization of the closed region on the chain (`runners._chain_verbatim`, refactor step 8): each
 (page, anchors, content, budget) maps to the exact verdict and reason it gave before its anchor search,
 pairing, scoped reading and comparison were split into helpers. Nothing here is a new rule."""
-from __future__ import annotations
 
 import json
 
@@ -11,6 +10,7 @@ from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import verbatim
 from support.paths import TESTS_DIR
+
 GOLDEN = json.loads((TESTS_DIR / "characterisation" / "region_golden.json").read_text())
 S, E = "Date of birth:", "Place of birth:"
 
@@ -20,6 +20,8 @@ CASES = {
     "filled": (f"<p>{S} N/A</p><p>{E} Paris</p>", S, E, None, 0),
     "content": (f"<p>{S} 1 May</p><p>{E} Paris</p>", S, E, "1 May", 0),
     "content_case": (f"<p>{S} 1 may</p><p>{E} Paris</p>", S, E, "1 May", 0),
+    # Expected-flip: Hunter decision 2026-12-14, R12 (1-3 letter run after a number is exact at every
+    # level/budget)
     "content_edit": (f"<p>{S} 1 Mya</p><p>{E} Paris</p>", S, E, "1 May", 1),
     "content_long": (f"<p>{S} 1 May 1985 in Rome</p><p>{E} Paris</p>", S, E, "1 May", 2),
     "table": (
@@ -64,11 +66,16 @@ CASES = {
     "nul": ("<p>Na\x00me: v</p><p>End: x</p>", "End:", None, None, 0),
     "unicode": ("<p>Nom: Éric</p><p>Fin: x</p>", "Nom:", "Fin:", "Éric", 0),
     "nested": (
-        f"<div><p>{S}</p><table><tr><td>a</td><td>b</td></tr></table><p>{E}</p></div>", S, E, "a b", 0,
+        f"<div><p>{S}</p><table><tr><td>a</td><td>b</td></tr></table><p>{E}</p></div>",
+        S,
+        E,
+        "a b",
+        0,
     ),
     "end_before_start": (f"<p>{E} 1</p><p>{S} 2</p>", S, E, "2", 0),
     "word_edge": ("<p>xName: v</p><p>End: x</p>", "Name:", "End:", "v", 0),
 }
+
 
 def run(html, start, end, content, k):
     out = verbatim._chain_verbatim(verbatim.Verbatim(start, end, content, k), views.html(html))

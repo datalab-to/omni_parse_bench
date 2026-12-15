@@ -6,8 +6,6 @@ symbols that look alike but are not the same stay two. Each relation below check
 equivalence is tried with the gold in each spelling against the page in each other spelling, and a
 distinction fails in both orders."""
 
-from __future__ import annotations
-
 from omni_parse_bench.scorers.unit_tests import layout_format
 
 import re
@@ -19,8 +17,17 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 from support.answers import TESTS
 
-from metamorphic.common import HOLDS, escaped, every_real_test, passes, relation
-from omni_parse_bench.reading.normalize import fold
+from metamorphic.common import (
+    HOLDS,
+    escaped,
+    every_real_test,
+    more_evidence,
+    passes,
+    pool_shard,
+    relation,
+    sharded,
+)
+from omni_parse_bench.reading.fold import fold
 
 from omni_parse_bench.scorers.unit_tests import text_claims
 # ----------------------------------------------------------------------------------------- equations
@@ -57,6 +64,8 @@ EQUIVALENT: dict[str, tuple[list[str], bool]] = {
     "direct sum with a limit": (["⊕_i", "⨁_i", r"\oplus_i", r"\bigoplus_i"], False),
     "tensor product with a limit": (["⊗_i", "⨂_i", r"\otimes_i", r"\bigotimes_i"], False),
     "circled dot with a limit": (["⊙_i", "⨀_i", r"\odot_i", r"\bigodot_i"], False),
+    "sun sign": ([r"M_\odot", "M_{☉}", "M_{⊙}"], False),
+    "earth sign": ([r"M_\oplus", "M_{♁}", "M_{🜨}", "M_{⊕}"], False),
     "or with a limit": (["∨_i", "⋁_i", r"\vee_i", r"\bigvee_i"], False),
     "and with a limit": (["∧_i", "⋀_i", r"\wedge_i", r"\bigwedge_i"], False),
     "square union with a limit": (["⊔_i", "⨆_i", r"\sqcup_i", r"\bigsqcup_i"], False),
@@ -111,7 +120,7 @@ def in_context(context: str, spelling: str) -> str:
 @relation(HOLDS, domain=f"{len(EQUIVALENT)} folds, each spelling as the gold and as the page, 4 contexts")
 @pytest.mark.parametrize("fold", list(EQUIVALENT))
 def test_equation_spellings_that_render_alike_pass_each_others_tests(fold):
-    """For each of 52 folds of the equation test (transposes, double bars and brackets, bars and arrows over a
+    """For each of 54 folds of the equation test (transposes, double bars and brackets, bars and arrows over a
     symbol, long arrows, binary and big operators with limits, Σ and Π with a relation in the lower limit,
     triangles, subsets, angle fences, Unicode letters and primes, Greek variants, double integrals, top-level
     row breaks, empty scripts, a raw percent), a test written with any spelling passes on a page written with
@@ -295,7 +304,7 @@ NOT_SIZED = "".join(
 )
 # The relations the scorer reads in a sum's or product's lower limit to make Σ and ∑ one symbol:
 # `=`, `\neq`, `\in`, `\notin`, `\not\in`, `\leq`, `\geq` (docs/scoring/present-latex.md).
-RELATION = r"(?:=|\\(?:neq|ne|in|notin|not|leq|le|geq|ge)(?![A-Za-z]))"
+RELATION = r"(?:=|\\(?:neq|ne|in|notin|not|leq|le|geq|ge|leqslant|geqslant|leqq|geqq)(?![A-Za-z]))"
 # Not a relation to the scorer, but one to a reader (`<`, `\sim`, `\subset`): left out of the rewrites that
 # turn a sum with no relation into Σ, since the verdict there is the scorer's to give.
 OTHER_RELATION = (
@@ -409,7 +418,8 @@ FIXED_LATEX = [
     r"\langle x, y \rangle \cdot z",
 ]
 LATEX = [
-    t for t in TESTS
+    t
+    for t in TESTS
     if isinstance(t.params, text_claims.Present) and isinstance(t.params.content, text_claims.Latex)
 ]
 
@@ -424,7 +434,7 @@ def _applies(rewrites: dict, expect: bool):
     """Runs every rewrite on the loaded equations and on FIXED_LATEX, in both directions (the gold rewritten,
     the page rewritten); returns how many rewrites ran and the failures."""
     ran, bad = 0, []
-    golds = [(t.id, t.params.content.latex) for t in LATEX] + [
+    golds = [(t.id, t.params.content.latex) for t in pool_shard(LATEX)] + [
         (f"fixed {i}", g) for i, g in enumerate(FIXED_LATEX)
     ]
     for name, rewrite in rewrites.items():
@@ -599,16 +609,22 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
     and fails when it ends in a letter, a digit or a closing bracket (and the other way round). [M80, M81]
     Why it matters for a score: it is M80 and M81 on the dataset's own strings, so the fold meets real
     text, not only generated words."""
-    from omni_parse_bench.math import quantity
+
     # Given every real text string, with its end classified
     n, bad = 0, []
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         p = t.params
         if not isinstance(p, text_claims.Present) or not isinstance(p.content, text_claims.Text):
             continue
         x = t.params.content.text
         # (a string with a dollar, a backslash or a tag would be read as maths or markup, not as text)
         if not x or re.search(r"[$\\<>&]", x) or x[-1] in "·∙.":
+            continue
+        # (an invisible character is no text wherever it stands, present-text.md "A soft hyphen, ...":
+        # the string ends on the last visible one; `™` and `℠` are symbols that no raised dot joins,
+        # format.md; a bar ends a comb, reader.md rule `comb_runs`, and is this relation's own sentinel)
+        x = "".join(ch for ch in x if unicodedata.category(ch) != "Cf")
+        if not x or x[-1] in "™℠|":
             continue
         n += 1
         # When a decimal with a raised dot follows the string; Then the relation holds, by its last character
@@ -619,8 +635,7 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
         last = shown[-2:-1] if shown.endswith("|") else ""
         if not last:
             continue
-        if re.search(r"(?<![A-Za-z])([A-Z]{3})$", x) and x[-3:] in quantity.ISO4217:
-            continue  # a currency code before a number is its prefix form: `USD.5` is USD 0.5, no dot
+        # Expected-flip: A2, reader.md:166 (no ISO-4217 dictionary; dropped ISO4217 exclusion)
         # (a combining mark or a modifier letter ends a word as a letter does: `isalnum` misses a vowel sign,
         # and the fold turns the saltillo `ꞌ` into an apostrophe, so the string's own last character is read
         # too; B6: the dot after a letter, mark or closing bracket is a separator, docs/scoring/reader.md)
@@ -635,7 +650,7 @@ def test_every_real_text_string_beside_a_leading_decimal_or_a_separator_dot_keep
             continue  # `3·5` is the number 3.5 either way (a digit before the dot)
         if got != ((not joined),) * 2:
             bad.append((x[-20:], got))
-    assert n and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
+    assert (n or sharded()) and not bad, f"{len(bad)}/{n} real strings: {bad[:6]}"
 
 
 # ------------------------------------------------------------------------------------- maths scripts
@@ -842,7 +857,7 @@ def test_every_real_text_string_as_the_base_of_a_script_in_maths_or_markup_gives
     real text, not only generated words."""
     # Given every real text string that can be a context (no dollar, tag, backslash or entity in it)
     n, bad = 0, []
-    for t in TESTS:
+    for t in pool_shard(TESTS):
         p = t.params
         if not isinstance(p, text_claims.Present) or not isinstance(p.content, text_claims.Text):
             continue
@@ -880,7 +895,40 @@ def test_every_real_equation_passes_on_its_answer_in_each_equivalent_spelling_an
         ran, bad = _applies(rewrites, expect)
         # Then the verdicts are as M78 and M79 say
         assert not bad, bad[:5]
-        used = [name for name, rw in rewrites.items() if any(rw(t.params.content.latex) for t in LATEX)]
-        assert ran and len(used) >= len(rewrites) // 2, (len(used), len(rewrites))
-    for t in LATEX:
+        if not sharded():
+            used = [name for name, rw in rewrites.items() if any(rw(t.params.content.latex) for t in LATEX)]
+            assert ran and len(used) >= len(rewrites) // 2, (len(used), len(rewrites))
+    for t in pool_shard(LATEX):
         assert passes(t.params, f"<p>$${escaped(t.params.content.latex)}$$</p>"), t.id
+
+
+SUN_EARTH_TEXT = [("M⊙", "M☉"), ("M⊕", "M♁"), ("M⊕", "M🜨"), ("M♁", "M🜨"), ("M☉", "M⊙")]
+
+
+@more_evidence()
+@pytest.mark.parametrize("gold, page", SUN_EARTH_TEXT)
+def test_astronomical_body_signs_are_one_text_glyph(gold, page):
+    """The sun signs ☉ and ⊙ and the earth signs ♁, 🜨 and ⊕ are one plain-text glyph each, as LaTeX writes
+    \\odot and \\oplus: a test written with one passes on a page that writes another, in both orders. [M76]
+    Why it matters for a score: models print the proper Unicode body sign where a paper has a symbol."""
+    assert passes(text_claims.Present(text_claims.Text(gold, 0)), f"<p>{page}</p>")
+    assert passes(text_claims.Present(text_claims.Text(page, 0)), f"<p>{gold}</p>")
+
+
+@more_evidence()
+@pytest.mark.parametrize("tex", [r"$M_\odot$", r"$M_\oplus$"])
+def test_astronomical_body_sign_in_markup_script(tex):
+    """An equation test for M_\\odot or M_\\oplus passes on a page that writes the body sign as text in a
+    lowered script. [M76]
+    Why it matters for a score: one symbol is a LaTeX command in the paper and a Unicode sign on the page."""
+    page = "M<sub>☉</sub>" if "odot" in tex else "M<sub>♁</sub>"
+    assert passes(text_claims.Present(text_claims.Latex(tex.strip("$"))), f"<p>{page}</p>")
+
+
+@more_evidence()
+@pytest.mark.parametrize("gold, page", [("⊙", "○"), ("⊕", "○"), ("☉", "♁"), ("⊙", "⊕")])
+def test_astronomical_body_signs_stay_apart(gold, page):
+    """A sun sign does not match an earth sign or a plain circle, and an earth sign does not match a plain
+    circle. [M77]
+    Why it matters for a score: the sign folds must not join two symbols a reader tells apart."""
+    assert not passes(text_claims.Present(text_claims.Text(f"M{gold}", 0)), f"<p>M{page}</p>")

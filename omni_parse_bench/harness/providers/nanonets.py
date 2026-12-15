@@ -1,7 +1,6 @@
 """Nanonets-OCR2-3B (nanonets/Nanonets-OCR2-3B), served by vLLM from providers/serve/nanonets-ocr/ on a GPU
 host.
 """
-from __future__ import annotations
 
 import dataclasses
 import hashlib
@@ -65,9 +64,12 @@ class Nanonets(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "nanonets/Nanonets-OCR2-3B",
-                                 "revision": "c3886ff00bb037ce7da24988c9eafaf1fe2bed72"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "nanonets/Nanonets-OCR2-3B",
+            "revision": "c3886ff00bb037ce7da24988c9eafaf1fe2bed72",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     top_p: float = 1.0
     max_tokens: int = 15000
@@ -96,16 +98,20 @@ class Nanonets(Served):
         try:
             return http.served(self.base_url, budget.Budget(timeout))[1]
         except Exception as exc:
-            if errors.refused(exc): errors.no_server(exc, self.base_url, self.provider, self.SERVE)
+            if errors.refused(exc):
+                errors.no_server(exc, self.base_url, self.provider, self.SERVE)
             raise
 
 
 def requests(wants: frozenset[str], config: Nanonets) -> list[contract.Request]:
     """One call, for the page as markdown; the model draws no layout."""
-    if "html" not in wants: return []
-    sent = {"prompt_sha": hashlib.sha256(PROMPT.encode()).hexdigest()[:12],
-            "settings": http.settings(config),
-            "page": "llm png"}
+    if "html" not in wants:
+        return []
+    sent = {
+        "prompt_sha": hashlib.sha256(PROMPT.encode()).hexdigest()[:12],
+        "settings": http.settings(config),
+        "page": "llm png",
+    }
     return [contract.Request(frozenset({"html"}), sent)]
 
 
@@ -115,16 +121,28 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
     # the request and for the run's record, whatever started it.
     name, served = http.served(config.base_url, deadline)
     content = [llm.image_part(llm.image(page, config.long_edge)), {"type": "text", "text": PROMPT}]
-    body = {"model": name, "messages": [{"role": "user", "content": content}],
-            "temperature": config.temperature, "top_p": config.top_p, "max_tokens": config.max_tokens,
-            "extra_body": {"repetition_penalty": config.repetition_penalty}}
+    body = {
+        "model": name,
+        "messages": [{"role": "user", "content": content}],
+        "temperature": config.temperature,
+        "top_p": config.top_p,
+        "max_tokens": config.max_tokens,
+        "extra_body": {"repetition_penalty": config.repetition_penalty},
+    }
     body = llm.chat(f"{config.base_url.rstrip('/')}/v1", body, deadline)
     return contract.Call({**body, "served": served}, cost=llm.tokens([body]), job_id=body.get("id"))
 
 
 def page(said: str) -> str:
     """The model's tags as plain HTML: a description as an image's alt text, the rest unwrapped."""
-    said = _IMG.sub(lambda m: f'<img alt="{_html.escape(" ".join(m[1].split()), quote=True)}">', said)
+    said = _IMG.sub(
+        lambda m: markdown.inserted(
+            f'<img alt="{_html.escape(" ".join(m[1].split()), quote=True)}">',
+            m.string[: m.start()],
+            m.string[m.end() :],
+        ),
+        said,
+    )
     return _UNWRAP.sub("", said)
 
 

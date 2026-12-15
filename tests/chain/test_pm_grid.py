@@ -18,9 +18,12 @@ def _hit(gold, page, point="Words", k=0):
 
 # (gold, page, source): binary plus-minus between Numbers: the blanks are typographic
 EQUAL_K0 = [
-    ("34.8±2.6", "34.8 ± 2.6", "H"), ("34.8 ± 2.6", "34.8±2.6", "H"),
-    ("mean 4.81±0.26 SD", "mean 4.81 ± 0.26 SD", "A"), ("3∓1", "3 ∓ 1", "A"),
-    ("34.8± 2.6", "34.8±2.6", "H"), ("34.8±2.6", "34.8± 2.6", "H"),
+    ("34.8±2.6", "34.8 ± 2.6", "H"),
+    ("34.8 ± 2.6", "34.8±2.6", "H"),
+    ("mean 4.81±0.26 SD", "mean 4.81 ± 0.26 SD", "A"),
+    ("3∓1", "3 ∓ 1", "A"),
+    ("34.8± 2.6", "34.8±2.6", "H"),
+    ("34.8±2.6", "34.8± 2.6", "H"),
 ]
 UNEQUAL_EVERY_K = [  # operator versus Sign (SS2); a ± after a number is the operator at any spacing (N1)
     ("3∓1", "3 ∓1", "H"),

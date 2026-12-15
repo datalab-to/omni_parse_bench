@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -18,17 +17,25 @@ KEY = os.environ.get("OPB_ENDPOINT_KEY")
 SETTINGS = ("temperature", "max_tokens", "min_pixels", "max_pixels", "filter_imgtags")
 SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVISION")}
 # The model card's prompt, verbatim: it begins with a newline, which follows the image in the chat template.
-PROMPT = ('\nExtract all readable content from the image in natural human reading order and output the '
-          'result as a single Markdown document. For charts or images, represent them using an HTML image '
-          'tag: <'
-          'img src="images/bbox_{left}_{top}_{right}_{bottom}.jpg" />, where left, top, right, bottom are '
-          'bounding box coordinates scaled to [0, 1000). Format formulas as LaTeX. Format tables as HTML: '
-          '<table>...</table>. Transcribe all other text as standard Markdown. Preserve the original text '
-          'without translation or paraphrasing.')
+PROMPT = (
+    "\nExtract all readable content from the image in natural human reading order and output the "
+    "result as a single Markdown document. For charts or images, represent them using an HTML image "
+    "tag: <"
+    'img src="images/bbox_{left}_{top}_{right}_{bottom}.jpg" />, where left, top, right, bottom are '
+    "bounding box coordinates scaled to [0, 1000). Format formulas as LaTeX. Format tables as HTML: "
+    "<table>...</table>. Transcribe all other text as standard Markdown. Preserve the original text "
+    "without translation or paraphrasing."
+)
 
 
-def clean_truncated_repeats(text: str, min_text_len: int = 8000, max_period: int = 200, min_period: int = 1,
-                            min_repeat_chars: int = 100, min_repeat_times: int = 5) -> str:
+def clean_truncated_repeats(
+    text: str,
+    min_text_len: int = 8000,
+    max_period: int = 200,
+    min_period: int = 1,
+    min_repeat_chars: int = 100,
+    min_repeat_times: int = 5,
+) -> str:
     """The card's `_clean_truncated_repeats`, verbatim."""
     n = len(text)
     if n < min_text_len:
@@ -46,7 +53,7 @@ def clean_truncated_repeats(text: str, min_text_len: int = 8000, max_period: int
         repeat_times = total_len // unit_len
         tail_len = total_len % unit_len
         if repeat_times >= min_repeat_times and total_len >= min_repeat_chars:
-            return text[: n - total_len + unit_len] + text[n - tail_len:]
+            return text[: n - total_len + unit_len] + text[n - tail_len :]
     return text
 
 
@@ -58,12 +65,24 @@ def drop_image_tags(text: str) -> str:
 
 def parse(png: bytes, s: dict) -> dict:
     url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-    body = {"model": "ovisocr2", "temperature": s["temperature"], "max_tokens": s["max_tokens"],
-            "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": url}},
-                                                      {"type": "text", "text": PROMPT}]}],
-            "mm_processor_kwargs": {"images_kwargs": {"min_pixels": s["min_pixels"],
-                                                       "max_pixels": s["max_pixels"]}},
-            "chat_template_kwargs": {"enable_thinking": False}}
+    body = {
+        "model": "ovisocr2",
+        "temperature": s["temperature"],
+        "max_tokens": s["max_tokens"],
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": url}},
+                    {"type": "text", "text": PROMPT},
+                ],
+            }
+        ],
+        "mm_processor_kwargs": {
+            "images_kwargs": {"min_pixels": s["min_pixels"], "max_pixels": s["max_pixels"]}
+        },
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
     r = httpx.post(f"{VLLM}/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     completion = r.json()
@@ -71,8 +90,11 @@ def parse(png: bytes, s: dict) -> dict:
     text = (choice["message"]["content"] or "").strip()
     if s["filter_imgtags"]:
         text = drop_image_tags(text)
-    return {"text": clean_truncated_repeats(text), "finish_reason": choice.get("finish_reason"),
-            "completion": completion}
+    return {
+        "text": clean_truncated_repeats(text),
+        "finish_reason": choice.get("finish_reason"),
+        "completion": completion,
+    }
 
 
 def settings(body: dict) -> dict:
@@ -93,8 +115,10 @@ class Handler(BaseHTTPRequestHandler):
                         "min_pixels", "max_pixels", "filter_imgtags"}}
                         -> {"text": the cleaned reply, "finish_reason",
                         "completion": vLLM's reply as it came}"""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):

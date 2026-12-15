@@ -1,17 +1,24 @@
-# ruff: noqa: E501
 """Gate 1, row B6: a raised decimal point equals a full stop (`·79` = `.79`, `p < ·05` = `p < .05`), in either
 direction, at Text, Cased and Words with no budget, in present, order and repeat. A raised dot that is no
 decimal point (a middle dot between words or units, `a·b`, `mol·kg-1`) stays a different character. The digits
 after the point stay exact. Probe `text-leading-middot`; normalize Note 97."""
+
 import pytest
 
 from metamorphic.gate1 import at, order, para, present, repeat
 
 pytestmark = pytest.mark.row("B6")
 
-DOTS = ["·", "∙", "・", "･", "．"]      # DOT of spec v1 §1: `.`, `．`, `·`, `∙`, `・`, `･` in decimal position
-PAIRS = [("p < .05", "p < {d}05"), ("p<.05", "p<{d}05"), ("r = .79", "r = {d}79"), ("area .5 ha", "area {d}5 ha"),
-         ("(.25, .75)", "({d}25, {d}75)"), ("-.5 mg", "-{d}5 mg"), ("p = .2480550383", "p = {d}2480550383")]
+DOTS = ["·", "∙", "・", "･", "．"]  # DOT of spec v1 §1: `.`, `．`, `·`, `∙`, `・`, `･` in decimal position
+PAIRS = [
+    ("p < .05", "p < {d}05"),
+    ("p<.05", "p<{d}05"),
+    ("r = .79", "r = {d}79"),
+    ("area .5 ha", "area {d}5 ha"),
+    ("(.25, .75)", "({d}25, {d}75)"),
+    ("-.5 mg", "-{d}5 mg"),
+    ("p = .2480550383", "p = {d}2480550383"),
+]
 MID = ["·"]
 
 
@@ -27,7 +34,9 @@ def test_gate1_B6_and_a_full_stop_is_read_as_a_raised_point_output_to_gold(gold,
     assert at(gold, para(out), point)
 
 
-@pytest.mark.parametrize("gold, out", [(g, o.format(d="·")) for g, o in PAIRS] + [(o.format(d="·"), g) for g, o in PAIRS])
+@pytest.mark.parametrize(
+    "gold, out", [(g, o.format(d="·")) for g, o in PAIRS] + [(o.format(d="·"), g) for g, o in PAIRS]
+)
 def test_gate1_B6_present_order_and_repeat(gold, out):
     assert present(gold, para(out))
     assert order("alpha", gold, f"<p>alpha</p>{para(out)}")
@@ -49,11 +58,21 @@ def test_gate1_B6_R8_a_bullet_or_dot_operator_is_no_decimal_point(d, k):
     assert not present(f"r = {d}79", para("r = .79"), k)
 
 
-@pytest.mark.parametrize("gold, out", [
-    ("r = .79", "r = ·78"), ("r = .79", "r = ·7"), ("r = .79", "r = ·790"), ("r = .79", "r = 0·79"),
-    ("p < .05", "p < ·06"), ("r = .79", "r = 79"), ("r = .79", "r = -·79"), ("r = -.79", "r = ·79"),
-    ("r = .79", "r = · 79"), ("r = .79", "r = 7·9"),
-])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("r = .79", "r = ·78"),
+        ("r = .79", "r = ·7"),
+        ("r = .79", "r = ·790"),
+        ("r = .79", "r = 0·79"),
+        ("p < .05", "p < ·06"),
+        ("r = .79", "r = 79"),
+        ("r = .79", "r = -·79"),
+        ("r = -.79", "r = ·79"),
+        ("r = .79", "r = · 79"),
+        ("r = .79", "r = 7·9"),
+    ],
+)
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_gate1_B6_one_changed_digit_or_sign_fails_at_every_budget(gold, out, k):
     assert not present(gold, para(out), k)

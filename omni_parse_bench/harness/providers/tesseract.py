@@ -1,5 +1,4 @@
 """Tesseract: plain OCR with no model of the page beyond its characters, the benchmark's floor."""
-from __future__ import annotations
 
 import dataclasses
 import functools
@@ -17,12 +16,48 @@ from ..adapter import Parser
 
 SUPPORTS = frozenset({"html"})
 # Tesseract's script names, as its detection prints them, to its script models.
-SCRIPTS = {s: f"script/{s}" for s in (
-    "Latin", "Cyrillic", "Greek", "Arabic", "Thai", "Hebrew", "Ethiopic", "Armenian", "Bengali", "Devanagari",
-    "Kannada", "Georgian", "Khmer", "Hangul", "Lao", "Malayalam", "Myanmar", "Gurmukhi", "Gujarati", "Oriya",
-    "Tamil", "Telugu", "Sinhala", "Tibetan", "Thaana", "Syriac", "Fraktur", "Vietnamese", "Japanese")}
-SCRIPTS |= {"Han": "script/HanS+script/HanT", "HanS": "script/HanS", "HanT": "script/HanT",
-            "Katakana": "script/Japanese", "Hiragana": "script/Japanese", "Korean": "script/Hangul"}
+SCRIPTS = {
+    s: f"script/{s}"
+    for s in (
+        "Latin",
+        "Cyrillic",
+        "Greek",
+        "Arabic",
+        "Thai",
+        "Hebrew",
+        "Ethiopic",
+        "Armenian",
+        "Bengali",
+        "Devanagari",
+        "Kannada",
+        "Georgian",
+        "Khmer",
+        "Hangul",
+        "Lao",
+        "Malayalam",
+        "Myanmar",
+        "Gurmukhi",
+        "Gujarati",
+        "Oriya",
+        "Tamil",
+        "Telugu",
+        "Sinhala",
+        "Tibetan",
+        "Thaana",
+        "Syriac",
+        "Fraktur",
+        "Vietnamese",
+        "Japanese",
+    )
+}
+SCRIPTS |= {
+    "Han": "script/HanS+script/HanT",
+    "HanS": "script/HanS",
+    "HanT": "script/HanT",
+    "Katakana": "script/Japanese",
+    "Hiragana": "script/Japanese",
+    "Korean": "script/Hangul",
+}
 FALLBACK = "eng"
 _SCRIPT = re.compile(r"Script: (\w+)")
 
@@ -40,10 +75,15 @@ class Tesseract(Parser):
         opb run --config config.yaml --set rows.sample=20
     """
 
-    render_dpi: int = dataclasses.field(default=300,
-                                        metadata={"help": "a PDF page is rendered at this resolution"})
-    model: str = dataclasses.field(default="auto", metadata={
-        "help": "auto detects the page's script and uses its model; or a Tesseract model, e.g. eng"})
+    render_dpi: int = dataclasses.field(
+        default=300, metadata={"help": "a PDF page is rendered at this resolution"}
+    )
+    model: str = dataclasses.field(
+        default="auto",
+        metadata={
+            "help": "auto detects the page's script and uses its model; or a Tesseract model, e.g. eng"
+        },
+    )
 
     name: ClassVar[str] = "tesseract"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -64,8 +104,9 @@ def requests(wants: frozenset[str], config: Tesseract) -> list[contract.Request]
     return [contract.Request(wants & SUPPORTS, {"render_dpi": config.render_dpi, "model": config.model})]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: Tesseract | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: Tesseract | None = None
+) -> contract.Call:
     """Read the page; the answer is its text, the script detected and the model used."""
     config = config or Tesseract()
     if not shutil.which("tesseract"):
@@ -81,8 +122,9 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
             script = detect(image, deadline)
             model = SCRIPTS.get(script, FALLBACK)
         text = run(["tesseract", str(image), "-", "-l", model], deadline).stdout
-    return contract.Call({"text": text, "script": script, "model": model, "version": version()},
-                         cost=contract.Cost(usd=0.0))
+    return contract.Call(
+        {"text": text, "script": script, "model": model, "version": version()}, cost=contract.Cost(usd=0.0)
+    )
 
 
 def parse(raw: dict, request: contract.Request, config: Tesseract | None = None) -> tuple[dict, dict]:
@@ -100,8 +142,9 @@ def detect(image: Path, deadline: budget.Budget) -> str | None:
 def run(cmd: list[str], deadline: budget.Budget, check: bool = True) -> subprocess.CompletedProcess:
     """Runs tesseract within the page's time, its output decoded with `errors="replace"`."""
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, errors="replace",
-                             timeout=max(1.0, deadline.remaining()))
+        out = subprocess.run(
+            cmd, capture_output=True, text=True, errors="replace", timeout=max(1.0, deadline.remaining())
+        )
     except subprocess.TimeoutExpired as exc:
         raise errors.SystemTimeout(f"tesseract ran past the call's {deadline.total:g} s") from exc
     if check and out.returncode != 0:
@@ -112,6 +155,7 @@ def run(cmd: list[str], deadline: budget.Budget, check: bool = True) -> subproce
 @functools.cache
 def version() -> str:
     """Tesseract's version line, recorded with each answer."""
-    out = subprocess.run(["tesseract", "--version"], capture_output=True, text=True, errors="replace",
-                         timeout=60).stdout
+    out = subprocess.run(
+        ["tesseract", "--version"], capture_output=True, text=True, errors="replace", timeout=60
+    ).stdout
     return out.split("\n")[0].strip()

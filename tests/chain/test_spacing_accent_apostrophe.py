@@ -30,10 +30,13 @@ def test_a_spacing_accent_for_another_accent_is_free_as_before():
     assert least("ab` cd", "ab' cd") == 0
 
 
-@pytest.mark.parametrize("gold, out", [
-    ("ab\u1fbf cd", "ab cd"),    # dropping the mark
-    ("ab\u1fbf cd", "abcd"),     # dropping the mark: the blank beside it is free, as beside an apostrophe
-    ("ab' cd", "abcd"),
-])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("ab\u1fbf cd", "ab cd"),  # dropping the mark
+        ("ab\u1fbf cd", "abcd"),  # dropping the mark: the blank beside it is free, as beside an apostrophe
+        ("ab' cd", "abcd"),
+    ],
+)
 def test_dropping_the_mark_costs_one(gold, out):
     assert least(gold, out) == 1

@@ -1,5 +1,4 @@
 """Azure Content Understanding: the prebuilt layout analyzer, POST :analyzeBinary, poll."""
-from __future__ import annotations
 
 import dataclasses
 import os
@@ -22,10 +21,16 @@ PAGE_MARKER = re.compile(r'<!--\s*Page(?:Header|Footer|Number)\s*[:=]\s*"?(.*?)"
 SOURCE = re.compile(r"D\((\d+),([^)]*)\)")
 # Note: Azure's documented paragraph roles; a paragraph with no role is body text.
 LABELS = {
-    "": "text", "title": "heading", "sectionHeading": "heading", "pageHeader": "page_furniture",
-    "pageFooter": "page_furniture", "pageNumber": "page_furniture", "footnote": "footnote",
+    "": "text",
+    "title": "heading",
+    "sectionHeading": "heading",
+    "pageHeader": "page_furniture",
+    "pageFooter": "page_furniture",
+    "pageNumber": "page_furniture",
+    "footnote": "footnote",
     "formulaBlock": "equation",
-    "table": "table", "figure": "figure",
+    "table": "table",
+    "figure": "figure",
 }
 TERMINAL = frozenset({"succeeded", "failed", "canceled", "cancelled"})
 
@@ -50,17 +55,22 @@ class Azure(Parser):
     """
 
     endpoint: str = dataclasses.field(
-        default="", metadata={"help": "the Azure resource, e.g. https://<resource>.services.ai.azure.com"})
-    analyzer: str = dataclasses.field(default="prebuilt-layout",
-                                      metadata={"help": "Content Understanding's layout analyzer"})
+        default="", metadata={"help": "the Azure resource, e.g. https://<resource>.services.ai.azure.com"}
+    )
+    analyzer: str = dataclasses.field(
+        default="prebuilt-layout", metadata={"help": "Content Understanding's layout analyzer"}
+    )
     usd_per_page: float = dataclasses.field(
         default=0.005,
-        metadata={"help": "Microsoft's list price per page for document content extraction at the Standard "
-                          "(layout) meter, which prebuilt-layout bills ($5.00 per 1,000 pages; "
-                          "learn.microsoft.com/azure/ai-services/content-understanding/pricing-explainer, "
-                          "rates: azure.microsoft.com/pricing/details/content-understanding). A list price, "
-                          "excluding any discount: set a contract rate with "
-                          "--set system.azure.usd_per_page=..."})
+        metadata={
+            "help": "Microsoft's list price per page for document content extraction at the Standard "
+            "(layout) meter, which prebuilt-layout bills ($5.00 per 1,000 pages; "
+            "learn.microsoft.com/azure/ai-services/content-understanding/pricing-explainer, "
+            "rates: azure.microsoft.com/pricing/details/content-understanding). A list price, "
+            "excluding any discount: set a contract rate with "
+            "--set system.azure.usd_per_page=..."
+        },
+    )
     api_version: str = API_VERSION
     poll_interval: float = 2.0
 
@@ -86,14 +96,17 @@ def requests(wants: frozenset[str], config: Azure) -> list[contract.Request]:
     """One call for every output: headers are comments in Azure's markdown, unwrapped for html."""
     sent = {"analyzer": config.analyzer, "api_version": config.api_version}
     if "html" in wants:
-        sent["derived"] = {"html": "Azure's markdown with its PageHeader, PageFooter and PageNumber "
-                                   "comments unwrapped in place"}
+        sent["derived"] = {
+            "html": "Azure's markdown with its PageHeader, PageFooter and PageNumber "
+            "comments unwrapped in place"
+        }
     return [contract.Request(wants & SUPPORTS, sent)]
 
 
 def box(source: str) -> tuple[int, tuple[float, float, float, float]] | None:
     """The page and bounding box `[x0, y0, x1, y1]` of a `D(page,x1,y1,...)` source."""
-    if not (m := SOURCE.match(source or "")): return None
+    if not (m := SOURCE.match(source or "")):
+        return None
     xy = [float(v) for v in m[2].split(",")]
     xs, ys = xy[0::2], xy[1::2]
     return int(m[1]), (min(xs), min(ys), max(xs), max(ys))
@@ -111,40 +124,52 @@ def layout_blocks(content: dict) -> list[dict]:
         o = span.get("offset", -1)
         return any(t.get("offset", 0) <= o < t.get("offset", 0) + t.get("length", 0) for t in tables)
 
-    kinds = [("", p, p.get("content") or "") for p in content.get("paragraphs") or []
-             if not inside(p.get("span") or {})]
-    kinds += [("table", t, " ".join(c.get("content") or "" for c in t.get("cells") or []))
-              for t in content.get("tables") or []]
+    kinds = [
+        ("", p, p.get("content") or "")
+        for p in content.get("paragraphs") or []
+        if not inside(p.get("span") or {})
+    ]
+    kinds += [
+        ("table", t, " ".join(c.get("content") or "" for c in t.get("cells") or []))
+        for t in content.get("tables") or []
+    ]
     kinds += [("figure", f, "") for f in content.get("figures") or []]
     out = []
     for kind, x, text in kinds:
-        if not (found := box(x.get("source") or "")) or found[0] != 1: continue
+        if not (found := box(x.get("source") or "")) or found[0] != 1:
+            continue
         vendor_type = kind or x.get("role") or ""
         plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
         out.append(layout.block(layout.label(LABELS, vendor_type), found[1], frame, plain))
     return out
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: Azure | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: Azure | None = None
+) -> contract.Call:
     """Analyze the page, poll until it is done, return the analysis."""
     config = config or Azure()
     key = os.environ["AZURE_CU_KEY"]
     if not config.endpoint:
         raise ValueError(
-"azure needs its resource, which is an option, not an environment variable: "
-"--set system.azure.endpoint=https://<resource>.services.ai.azure.com")
+            "azure needs its resource, which is an option, not an environment variable: "
+            "--set system.azure.endpoint=https://<resource>.services.ai.azure.com"
+        )
     deadline = budget.Budget(timeout)
-    url = (f"{config.endpoint}/contentunderstanding/analyzers/{config.analyzer}:analyzeBinary"
-           f"?api-version={config.api_version}")
+    url = (
+        f"{config.endpoint}/contentunderstanding/analyzers/{config.analyzer}:analyzeBinary"
+        f"?api-version={config.api_version}"
+    )
     polls = 0
     with httpx.Client(headers={"Ocp-Apim-Subscription-Key": key}, timeout=120) as client:
         media = MEDIA.get(page.suffix.lower(), "application/pdf")
-        r = client.post(url, content=page.read_bytes(), headers={"Content-Type": media},
-                        timeout=deadline.timeout(300))
+        r = client.post(
+            url, content=page.read_bytes(), headers={"Content-Type": media}, timeout=deadline.timeout(300)
+        )
         if r.status_code >= 400 or not (op := r.headers.get("Operation-Location")):
-            raise errors.SystemFailed(f"analyze HTTP {r.status_code}: {r.text}",
-                                     status=r.status_code, body=r.text)
+            raise errors.SystemFailed(
+                f"analyze HTTP {r.status_code}: {r.text}", status=r.status_code, body=r.text
+            )
         with adapter.reading("the analysis's id"):
             job_id = contract.json_object(r).get("id")
         retry = budget.PollRetry(deadline)
@@ -154,21 +179,26 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
                 try:
                     r = client.get(op, timeout=deadline.timeout(120))
                 except httpx.TransportError as exc:
-                    if retry.again(): continue
+                    if retry.again():
+                        continue
                     raise errors.transport(exc, "polling failed") from exc
                 if r.status_code != 200:
-                    if retry.again(r.status_code): continue
-                    raise errors.SystemFailed(f"HTTP {r.status_code}: {r.text}",
-                                             status=r.status_code, body=r.text)
+                    if retry.again(r.status_code):
+                        continue
+                    raise errors.SystemFailed(
+                        f"HTTP {r.status_code}: {r.text}", status=r.status_code, body=r.text
+                    )
                 retry.reset()
                 polls += 1
                 with adapter.reading("the analysis's status"):
                     body = contract.json_object(r)
-                if str(body.get("status")).lower() in TERMINAL: break
+                if str(body.get("status")).lower() in TERMINAL:
+                    break
                 time.sleep(min(config.poll_interval, deadline.remaining()))
             if str(body.get("status")).lower() != "succeeded":
-                raise errors.SystemFailed(f"analysis {body.get('status')}: {str(body.get('error'))}",
-                                         status=200, body=body)
+                raise errors.SystemFailed(
+                    f"analysis {body.get('status')}: {str(body.get('error'))}", status=200, body=body
+                )
     return contract.Call(body, cost=_cost(body, config), job_id=job_id)
 
 
@@ -194,7 +224,8 @@ def parse(raw: dict, request: contract.Request, config: Azure | None = None) -> 
         md = PAGE_MARKER.sub(lambda m: m[1], contents[0].get("markdown") or "")
     outputs, errs = {}, {}
     for o in request.outputs:
-        if o == "html": outputs[o] = markdown.to_html(md)
+        if o == "html":
+            outputs[o] = markdown.to_html(md)
         if o == "blocks":
             try:
                 with adapter.reading("the analysis's paragraphs, tables and figures"):

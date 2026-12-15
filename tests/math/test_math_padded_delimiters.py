@@ -23,16 +23,20 @@ def least(gold: str, out: str, point: str = chain.WORDS, top: int = 3):
         ("r = 0.16", "where \\( r = 0.16 \\) is"),
         ("see abc", "see \\( abc \\)"),
         ("see AB", "see \\( AB \\)"),
-        ("including PbO/PbCO₃ [25] and CaO/CaCO₃",
-         "including \\( PbO/PbCO_{3} \\) [25] and \\( CaO/CaCO_{3} \\)"),
+        (
+            "including PbO/PbCO₃ [25] and CaO/CaCO₃",
+            "including \\( PbO/PbCO_{3} \\) [25] and \\( CaO/CaCO_{3} \\)",
+        ),
     ],
 )
 def test_a_padded_backslash_paren_span_costs_nothing(gold, out, point):
     assert least(gold, out, point) == 0
 
 
-@pytest.mark.parametrize("gold, out", [("see abcd", "see \\(abcd\\)"), ("see abcd", "see \\( abcd\\)"),
-                                       ("see abcd", "see \\(abcd \\)")])
+@pytest.mark.parametrize(
+    "gold, out",
+    [("see abcd", "see \\(abcd\\)"), ("see abcd", "see \\( abcd\\)"), ("see abcd", "see \\(abcd \\)")],
+)
 def test_every_padding_of_the_same_span_agrees(gold, out):
     assert least(gold, out) == 0
 

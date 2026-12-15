@@ -1,7 +1,6 @@
 """Mutants that an earlier Mark-position rework rejected and the current one accepts (mutation check):
 markup, no-break spaces, entities, dashes beside a Mark must stay free edits (marks are
 compared on the aligned cells after free folds)."""
-from __future__ import annotations
 
 import json
 
@@ -11,10 +10,7 @@ from omni_parse_bench import score
 from omni_parse_bench.scorers.unit_tests import tests as gold
 from support.paths import TESTS_DIR
 
-ROWS = [
-    json.loads(line)
-    for line in (TESTS_DIR / "data" / "mark_rework_rows.jsonl").read_text().splitlines()
-]
+ROWS = [json.loads(line) for line in (TESTS_DIR / "data" / "mark_rework_rows.jsonl").read_text().splitlines()]
 BASE = {"output_type": "html", "derivation": "authored", "settings": {}, "tags": ["eng"]}
 
 

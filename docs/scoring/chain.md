@@ -2,10 +2,11 @@
 
 A text claim is read at one scoring point of the chain (see [Terms](README.md#terms)), and matched by one distance. The code is `omni_parse_bench/chain/__init__.py`
 (the points and the entry points), with `chain/core.py` (the shared vocabulary), `chain/cell_build/` (the cells),
-`chain/cost.py` (the substitution cost), `chain/search.py` (the window search) and `math/mark_lattice.py` (footnote
+`chain/cost.py` (the substitution cost), `chain/search.py` (the window search) and `chain/windows.py` (footnote
 marks in a window); the tokens come from `reading/reader/`, and `reading/fold.py` is the Id to Text fold, as a table of
-operations. Every rule below is named, and every rule is always applied. `present`, `order`, `table_cell` and
-`verbatim` text claims are matched this way.
+operations. Every rule below is named, and every rule is always applied. `present`, `order`, `repeat`, `table_cell` and
+`verbatim` text claims are matched this way (a `blank_field` and a `no_invented_text` read the same tokens with
+their own rule; `format`, `list_markers` and `heading_levels` are off the chain, see [reader.md](reader.md), "Who reads how").
 
 ## The scoring points
 
@@ -15,8 +16,11 @@ The gold and the output are read at the same scoring point, and the point fixes 
 |---|---|---|
 | Id | every character the reader holds | nothing |
 | Text | typography folded (the reader's fold); footnote marks kept | a wrapped hyphen of the output |
-| Cased | footnote marks deleted | a space of the gold; a space between two Hangul syllables or two phrase-spaced clusters (both sides); a line break; a block break, except between two letters or digits |
-| Words | case of words folded, `İ` as `i` first; a quantity keeps its case | the same as Cased |
+| Cased | output footnote marks free | a space of the gold; a space between two Hangul syllables or two phrase-spaced clusters (both sides); a line break; a block break, except between two letters or digits |
+| Words | case of words folded (`İ` is the lower case `i̇`, `i` and a dot above, and is no `I`; `ı` is the lower case of `I` only: `İSTANBUL` is not `ISTANBUL`, `Istanbul` is `istanbul`). A word in capitals is folded like any other (`US` meets `us`); its case is exact only where the gold sets `exact_case` (the Cased point). A quantity keeps its case | the same as Cased |
+
+The tokens are folded to Text when the output is read, so the points differ only in the edits they make free. An output footnote mark is free at every point unless `marks_free` is off for the test;
+no chain matcher calls Id (`page_near_empty` is listed at Id in `schema.py:77` and counts visible characters directly on `views.text` in `scorers/unit_tests/empty_page.py:30-42`).
 
 A claim that needs its case (`exact_case`) is read at Cased with no budget: case-protected edits with a budget
 would be defeated by deleting a letter and inserting its other case.
@@ -27,6 +31,12 @@ OSA (Damerau-Levenshtein without repeated edits of one stretch) over grapheme cl
 
 | rule | what it does |
 |---|---|
+| `window_edges` | a match may start or end at a letter / non-letter boundary inside a glued run (`¾` is found in `a¾`), never inside a digit run or at a letter / digit seam (`5` is not found in `a105`, `kg` not in `5kg`). |
+| `qty_space_free` | the blank between a quantity and its unit is free in the output from Cased on, in the gold always (`5 kg` and `5kg` find each other; case `text-qty-space`). |
+| `final_sigma` | `ς` at the end of a word is `σ`, either way round, from Cased on (a claim that keeps its case, `exact_case`, too) and not at Text: it is a positional letterform, not a case (cases `text-final-sigma`, `text-final-sigma-exact`; relation M603). |
+| `sup_digits` | a mark of 1 to 3 digits glued after a letter (`m<sup>2</sup>`) is read as either a footnote mark or the gold's glued digit (`m²`, `Leng¹`); a different digit does not match (cases `text-sup-digit-glued`, `text-sup-digit-other`). |
+| `group_seam` | a cell seam is the blank of a gold digit group (`1 000` finds `<td>1</td><td>000</td>`), never a glued gold's (`1000` does not; cases `text-group-seam-spaced`, `text-group-seam-glued`). |
+| `currency_join`, `sign_join` | a currency sign or a sign and its number split by a cell or block break read as the gold's blank, which is not free (`$ 5` finds `<p>$</p><p>5</p>`, `$5` does not; a `<br>` is not such a break). Add-only: a join only turns a fail into a pass. |
 | `word_edges` | a match starts and ends at token edges: `Total` is not found in `Totally`, nor `cat` in `concatenate`; an inner hyphen is a word edge too when the part on each side begins with an upper-case letter or the part before it is one capital or an all-caps run (`Surgeon` is found in `Art-Surgeon`, `Direktur` in `U-Direktur`, `Report` in `ABC-Report`), never in a lower-case compound or at a line-end wrap (`toxic` is not found in `non-toxic` or `peace- makers`); a letter glued on the match's other side still holds the word; in Han, kana, Hangul, Thai, Lao, Khmer, Myanmar and Tibetan each cluster is a token, and the seam of two of these unspaced scripts is no word boundary, so `ไทย` is found in `漢ไทย` and `한ไทย`; a Thai, Lao, Khmer, Myanmar or Tibetan cluster glued to a letter of a spaced script or to a sign does not start a match (`ไทย` is not found in `Bไทย` or `-ไทย`) |
 | `cjk_latin_space` | from Cased on a space of the output between a Han, kana or Hangul character and a Latin letter or a digit (by the Unicode script of the character on each side of the space, so Arabic, Hebrew, Cyrillic, Greek, Indic or Thai text next to CJK keeps its space as a difference) is free, as the gold's spaces are (`5个 Inception 块` is `5个Inception块`); Text keeps it, so a verbatim claim can still hold the printed spacing; two Latin words keep the one-sided space |
 | `glue_edges` | with `word_edges`: a match may also start or end inside an output word at the seam of two glued words, a lower-case letter then an upper-case one of a cased script that is not Latin (`ПостачальникТовариство`, `ΕλλάδαΓρεκία`); Latin camel case and a letter next to a digit are identifiers and are never cut (`Total` is not found in `TotalDue` or `Total2`, `cat` not in `catDog` or `concatenate`); the two halves of one word are ordered by where they sit in it |
@@ -35,7 +45,7 @@ OSA (Damerau-Levenshtein without repeated edits of one stretch) over grapheme cl
 | `osa` | a swap of two neighboring characters is one edit |
 | `qty_atomic` | a quantity matches its own spelling for nothing and any other edit touching one costs more than any budget: `10kg` never matches `10mg`, `45%` does not match `45`; a bare number claim is the exception `number_in_qty` |
 | `number_in_qty` | read by every claim that finds text (`present`, `repeat`, `order`, `table_cell` and the locators): a claim that is a bare number (a number claim, or a text of digits and separators, at most a `,` `.` `;` or `:` after it) may start and end at the edges of the number part of an output quantity that carries a currency sign or code, a percent sign or a unit: `677` is found in `$677`, `12` in `12 kg` and `12%`, never in `6770`, `677.5`, `$678`, `-12` or `x12kg`; a gold that carries any of these itself is read whole ([present-number.md](present-number.md#a-number-inside-a-quantity-rule-number_in_qty)) |
-| `marks_free` | from Cased on a footnote mark is deleted from the gold and the output (a gold that is only marks keeps them) |
+| `marks_free` | from Cased on an output-only footnote mark is free to drop (`chain/cell_build/words.py:312`, `chain/cell_build/spacing.py:604`); a mark the gold writes is kept and compared positionally ([reader.md](reader.md#a-footnote-mark-in-the-gold-rule-marks_compared)) |
 | `wrap_free` | a hyphen wrapped over a line end is free in the output, or equal to a gold `-` |
 | `break_free` | from Cased on a line break (`<br>`, a newline inside a block) may be deleted; a block break (the end of a paragraph, cell or other block) may be deleted too, except between two letters or digits, where deleting it costs one, as a space there does (`<p>Total</p><p>Due</p>` against `TotalDue`); a break always matches a gold space |
 | `cell_windows`, `row_windows` | a window never joins two table rows, nor a cell and text outside every table; a `present` or `order` window may run across adjacent cells of one row, the seam reading as one blank (`Total 40` is found in `<td>Total</td><td>40</td>`); a `table_cell` claim reads one cell |
@@ -48,11 +58,20 @@ tools and the test suite) it names instead the rules whose removal alone would h
 
 Tokens are fixed per output, so a window at one point is a window at every coarser point (the raw candidates only
 grow along the chain). Each law is a test: inclusion of windows across Text, Cased and Words; the fold applied
-twice is the fold applied once; a swap of gold and output gives the same whole-string verdict at Text.
+twice is the fold applied once, except on four documented shapes; a swap of gold and output gives the same
+whole-string verdict at Text.
+
+The four shapes where a second fold changes the text (relations M1a to M1c and M1e, each pinned by a fixed case):
+a line-end hyphen (a letter, a hyphen, a blank, a letter: kept before a capital, joined before a lowercase letter);
+a dash at a line end (kept, written as `-`, joined by the second fold); an elision `[...]` or `[x...]` (the leader
+step makes a box that a second fold reads as a checkbox); and two bullets separated by blanks (fold removes a bullet
+that starts a line, so the second then starts the text). Each is a rule that reads a neighbour the first fold
+changed, so making the fold idempotent would change those readings and is not a small fix; the law is stated with its
+exceptions. A scored comparison folds each side once.
 
 ## Enclosed digits, whole mode and fold spans
 
-- An enclosed numeral is its plain number: the circled, negative, double-circled and dingbat forms (U+2460 to U+2473, U+24EA to U+24FF, U+2776 to U+2793, U+3251 to U+325F, U+32B1 to U+32BF) read as the digits they number, in the gold and in the output, with a blank on each side (`⑪` is `11`, `③` is `3`, `Page⑪` is `Page 11`). The parenthesized and full-stop forms fold as NFKC folds them, to what they print (`⑴` is `(1)`, `⒈` is `1.`), so the bare `1` for `⑴` costs the two brackets. A different number still fails (`①` against `②`), and another enclosed alphanumeric (`Ⓐ`, `⒜`) is still a symbol of its own: NFKC is skipped for it (`normalize.enclosed`).
+- An enclosed numeral is not its number: the circled, negative, double-circled and dingbat forms (U+2460 to U+2473, U+24EA to U+24FF, U+2776 to U+2793, U+3251 to U+325F, U+32B1 to U+32BF) are symbols of their own, so `①` is not `1` and `⑪` is not `11`, in the gold and in the output (cases `text-enclosed-numeral`, `text-enclosed-not-digit`, `text-enclosed-not-number`); NFKC is skipped for them (`normalize.enclosed`). The parenthesized and full-stop forms still fold as NFKC folds them, to what they print (`⑴` is `(1)`, `⒈` is `1.`), so the bare `1` for `⑴` costs the two brackets; the other compatibility forms (`™` is `TM`, `℃` is `°C`, `¼` is `1/4`, `ﬀ` is `ff`) fold too. Another enclosed alphanumeric (`Ⓐ`, `⒜`) is likewise a symbol of its own.
 - Whole mode (`equal`) compares the entire supplied unit. An empty gold equals an empty unit (free spaces and breaks aside); a unit whose content spans more than one table cell is refused, not narrowed to one cell.
 - A token the fold rewrites keeps the markup and source span of the characters it came from, not of the run it sat in: `<p>ﬁ <b>X</b></p>` still reads `X` as bold.
 
@@ -61,20 +80,45 @@ twice is the fold applied once; a swap of gold and output gives the same whole-s
 - The chain is the reading of the rows of `schema.md` whose point is Id, Text, Cased or Words: `present` (text and number content, `absent` included), `order`, the `verbatim` region and the other text rows. `present.latex`, `layout_kind` and `layout_absent` are off the chain.
 - A gold that is nothing but footnote marks (`[25]`) keeps them at Cased, and so does the output it is read against: with the marks free the gold would be empty and unmatchable. A gold with any other content treats marks as free from Cased on.
 
+## Cost of a page (a bound, not a rule)
+
+Grading time is linear in the size of the page, with no per-start rescan: the reader's unit chains of a line
+are one shared walk (`quantity.bare_chain`; `a b a b ...` of N units cost N squared before), a long math span
+or raised run is classified once per token and once per run, not once per cell or character. The constant on
+the development laptop (one core, a `Text` claim): about 40 µs per character for a page of symbols
+(`+2+2...`, `,=,=...`), about 100 µs per caret for `$x^2^2...$` read as written, under 50 µs per character
+for words; at the 200,000-character guard that is 10 to 20 CPU seconds, the bound of the paper. A page that
+doubles in size at most about doubles the time: `tests/scorers/test_symbol_dense_cost.py`,
+`tests/math/test_bare_chain_linear.py`.
+
+## Free cells in a window
+
+A window of the page that a claim is found in takes in at most 64 free cells (blanks, breaks and raised marks) in a row between two cells it matches or after its last, and opens on at most 3 free cells before the first cell it matches (law `free_run`; relations M466 and M467). The count of free cells starts again at each cell the search matches, never at a cell it passed as a free one: the search's work along a wall is bounded by the bound for each cell, not by the square of the wall. A page that writes more of them in a row, a wall of raised marks or of blanks, is not text the claim is found across: `alpha <sup>1</sup> <sup>1</sup> ... beta` with a hundred marks between the words does not hold `alpha beta`, and with twenty it does. The bound exists so that grading time and memory depend on the page's size alone.
+
+## Readings of one page
+
+A page is read more than once (the math spans read as text, as math, as written), and the readings are paired so that a token of one carries the offsets of its twin in the other: the tokens they share, in order, are aligned. Where the readings differ over at most 250,000 pairs of tokens (a stretch of about 500 tokens on each side) the alignment is difflib's. Over that, the stretch is cut at the tokens both readings hold exactly once (the longest chain of them in order), and each part between two such tokens is aligned the same way. Such a token is a place the readings share only if an item beside it is the same in both (`4.90` before `(` in one reading and between two backslashes of a math span in the other is a chance twin, which would carry the offsets of the wrong place: relation M501); where no single token cuts a part, the runs of 2, 4, 8 and 16 tokens that each reading holds once cut it the same way. A part over the bound that no such token cuts is not aligned: its tokens have no twin and keep the layout of the twin before them, as any token the other reading does not have does (law `bounded_pages`; the alignment is quadratic in such a stretch). A page that repeats one string over a stretch (a loop) has no such token in it; a page of prose or tables has many.
+
+
+## Runs of spaces in a gold
+
+A run of ASCII spaces in a gold is one blank, as a run of white space on a page is: `x 20  °C y` is `x 20 °C y`, and a unit after a number is read as it is with one space (relations M462, M463). A word after a date (`13.02.1999 all`) is a word as after a number, and after a degree sign and a blank (`45° min`) too: the blank is granted between a number and its unit alone (relations M692, M693).
+
 ## Underscores and leaders
 
 A run of three or more underscores folds to a space at Text, except underscores alone that touch a letter or a digit on either side (`token____`, `foo___bar`, `____init`): part of an identifier, which Text keeps.
 
 A run of three or more underscores with a blank or a boundary on each side (`Code Postal _____ Commune :`) is a blank-line fill, and the gold's is read as absent as the page's is: the gold written with or without it, against a page written with or without it, holds the same copies and passes alike (cases `text-gold-fill-run`, `text-gold-underscores-glued`). A gold that is nothing but a fill keeps it.
 
-Dots, dashes and equals signs are leaders only where a leader stands. A leader is a run of four or more dots (`…` counts three), or of three or more dashes or equals signs (`Total---40`, `Total===40` are `Total 40`; `Total--40` is not), at the end of a line or cell or between text and a number on the same line (`Total........40` is `Total 40`, `Total....` is `Total`). Between two words a run of three or more dots, or `…`, with or without blanks between, is the blank the gold writes there, for every claim and for a table cell and its locators (`Regulation Typ.` is found in `Regulation ..... Typ.`, `Regulation....Typ.` and `Regulation … Typ.`); one or two dots there are content, a gold with no blank there (`ab` for `a.....b`) or another character (`a-b`) is not met by the run, and a run before a number keeps the law above (`Revenue ...5`). A gold that writes a run of dots itself (`x... a b`) meets the page's run of dots as it writes it, and the page's other interior run is the gold's blank (`x... a ... b`), whichever of the page's runs the gold's dots meet; not read under exact case. Elsewhere the run is content (`Total ---- x` is not `Total x`), and a run of asterisks is always content.
+Dots, dashes and equals signs are leaders only where a leader stands. A leader is a run of four or more of one kind of leader glyph: dots, the middle dot `·`, or the dash family `- ‐ ‑ ‒ – — ― −` (`…` counts three; the glyphs and their weights are one constant, `reading/leaders.py`), or a run of three or more equals signs (`Total----40`, `Total===40` are `Total 40`; `Total---40` and `Total--40` are not: three dashes are text, as three dots are an ellipsis), at the end of a line or cell or between text and a number on the same line (`Total........40` is `Total 40`, `Total....` is `Total`). Between two words a run of four or more of those glyphs (`…` counts three), with or without blanks between, is layout, on the gold's side and on the page's alike: it is the blank the gold writes there, and a gold that writes it itself is met by a page without it (`Regulation Typ.` is found in `Regulation ..... Typ.`, `Regulation....Typ.` and `Regulation …. Typ.`, and `Regulation ..... Typ.` is found in `Regulation Typ.`, cases `text-leader-four-dots-interior`, `text-leader-gold-four-dots-interior`, `text-leader-gold-eight-dots-interior`; relation M561); the law is the same in a `verbatim` content (read at the case-keeping point, where the chain's interior-leader reading is off, so `verbatim` reads both sides' runs as blanks itself: `chain.leader_blanked`) and in every locator of a table cell (headings, the three heading relations, the four neighbors, section, row groups: a gold that writes three or fewer glyphs there is read as written, `table_cells._has_run`; cases `cell-locator-*-3`, `cell-locator-*-4`, `vb-leader-*`); the readings compose: a leader run the gold writes and one the page writes are each layout at its own place (gold `a .... b c d` meets page `a b c .... d`), and the page read without its short struck text keeps the leader reading (cases `text-leader-both-sides-apart`, `text-leader-gold-struck-page`; relation M567); one to three glyphs there are content (three dots are an ellipsis: cases `text-leader-three-dots-interior`, `text-leader-gold-three-dots-interior`; the same for `·`, hyphens, en and em dashes: cases `text-leader-page-middot-3`, `text-leader-gold-hyphen-3` and their four-glyph partners), a gold with no blank there (`ab` for `a.....b`) or another character (`a-b`) is not met by the run, and a run before a number keeps the law above (`Revenue ...5`). A gold that writes a run of dots itself (`x... a b`) meets the page's run of dots as it writes it, and the page's other interior run is the gold's blank (`x... a ... b`), whichever of the page's runs the gold's dots meet; not read under exact case. A full stop glued to the word before, then a blank, then a leader run, is the text's own full stop and the run follows it (law `leader_after_period`; relations M428 and M429): a gold `Alpha.`, `Alpha 12.` or `(52) U.S. Cl.` is found in `Alpha. ......`, `Alpha 12. ......` and `(52) U.S. Cl. ..... 705/41`, as a gold `Alpha` is (a number before the full stop makes no difference); the gold `Alpha.` is not found in `Alpha ......`, which writes no full stop. A run glued to the word (`Alpha.......7`) is one leader, whose first dot is not read as a full stop. Elsewhere the run is content (`Total --- x` is not `Total x`), and a run of asterisks is always content.
 
 A run of three dots or an ellipsis (`…`) glued directly before a number is layout too: it is a word edge, and it is never the leading point of a decimal (`...2 000` holds the number `2 000`, as `....2 000` and `... 2 000` do; a run of one or two dots stays a decimal point, `.2`). A leader after the text (`2 000 ......`, `2 000.`) is a word edge as before; a letter glued to the text still is not (`n2 000`, `2 000x`).
 
 ## Combs read joined (reader rule `comb_runs`)
 
 The reader joins a filled comb before the chain sees it ([reader.md](reader.md#a-filled-comb-rule-comb_runs)), in
-the gold and in the output. The chain then compares `1 8 5 0 5` and `18505` as one token, so every claim that reads
+the gold and in the output, and reads both as written too (a positive claim passes on either reading, whatever the
+run's length). The chain then compares `1 8 5 0 5` and `18505` as one token, so every claim that reads
 the chain (`present`, `absent`, `order`, `repeat`, `table_cell`, `verbatim`) treats them alike. Spaces between groups
 of two or more characters, or beside two single characters, are unchanged and stay governed by `digit_runs` and
 `space_charged`.
@@ -93,7 +137,7 @@ Spacing in the notation of a number is typography, free both ways, when it canno
 says. Digits, signs and values stay exact, and each law is narrow:
 
 - **N1, a plus-minus sign.** The blanks around `±` between two numbers are free: `2.14 ±0.14`, `2.14± 0.14`, `2.14±0.14` and `2.14 ± 0.14` are one reading. A `±` glued to its figure after a blank is the binary operator, not the sign of a number (a `±` with no number before it is still a Sign).
-  The same holds for the other operator signs `× ÷ · ≤ ≥ ≠ ≈` anywhere, and for `=` `<` `>` between two numbers (`·` glued between two digits is a decimal point, not an operator), and the blank may be a space, a no-break space or a line break: a gold that wraps its line after `38.4 ±` finds `38.4±38.8` as it finds `38.4 ± 38.8` (law `operator_blanks`; relations M385 and M386). A line break or tab before a `±` is the start of a line, where it is a Sign.
+  The same holds for the other operator signs `× ÷ · ≤ ≥ ≠ ≈` anywhere, and for `=` `<` `>` between two numbers (`·` glued between two digits is a decimal point, not an operator), and the blank may be a space, a no-break space or a line break: a gold that wraps its line after `38.4 ±` finds `38.4±38.8` as it finds `38.4 ± 38.8` (law `operator_blanks`; relations M385 and M386). A line break or tab before a `±` is the start of a line, where it is a Sign. The operators across the scorer are `= < > ≤ ≥ ≠ ≈ ∼ ≃ ≅ ≡ ∝ ≪ ≫ ∈ ∉ ∋ ⊂ ⊆ ⊃ ⊇ + ＋ - − － ﹣ ± ∓ · × ÷ * / ^ ∘ ∪ ∩ ∧ ∨ ⊕ ⊗`.
 - **N2, a range dash.** A dash with one blank on each side between two numbers (`36 – 50`, `0.81 - 0.90`) is the dash with no blanks (`36-50`); the dash stays exact. A one-sided blank (`36 -50`, `36- 50`) is not this gap and keeps its reading: a negative number, or a dangling dash. A dash that is a sign keeps SS1 (the one blank between a sign and its number costs one: `− 0.018` is not `−0.018`).
 - **N3, a list.** A blank after a `;` or a `:` between two numbers is free (`(3828;10778)` and `(3828; 10778)`, `48:105-9.` and `48: 105-9.`; relation M329), except the colon of a time (an hour and exactly two digits of minutes, `12:30`), which is one quantity and keeps its blank. So is a blank before a `(` after a number (`37(30;44)` and `37 (30; 44)`). A `,` is not covered: `32,24,22` and `32, 24, 22` differ (the blank of a comma can be a digit group or a decimal mark), and the blank of a digit group (`1 000` and `1000`) is exact.
 
@@ -114,7 +158,7 @@ protected span.
 A gold that writes such a number as one (a decimal comma: `47,5%`, `12,5 μ`) finds it inside a closed bracket of the
 output too, whether it stands alone or in a longer passage: `47,5%` is found in `population (47,5% en 2020).` as it is
 in `population 47,5% en 2020.` (law `bracket_decimal`; relations M383 and M384). The number is still matched whole: `47,5`
-is not found in `(47,55)`, `(147,5)` or `(47, 5)`. Before, the bracket's reading as a list replaced the one-number
+is not found in `(47,55)`, `(147,5)` or `(47, 5)`. The same holds for a number list written with blanks (`7, 8`) that the gold leaves outside a closed bracket, because the gold opens it or closes it unmatched: `(7, 8` is found in `(7, 8)`, `7, 8) and` in `(7, 8) and`, and `(1000, 2500 and` in `(1000, 2500 and 5000 cd)` (relations M432 and M433); a changed number still fails. Before, the bracket's reading as a list replaced the one-number
 reading, so the claim failed as soon as the number stood between a `(` and a `)` of its line.
 
 ## A bracket or quote beside an unspaced script (rule `word_edges`)
@@ -122,7 +166,7 @@ reading, so the claim failed as soon as the number stood between a `(` and a `)`
 An opening or closing bracket or quote (`( [ { « » ) ] }`, the quotation marks) glued to Khmer, Lao or another
 unspaced-script word bounds it as it does a Latin one: a window may start right after the `(` of `(ការ)`, so a gold that
 starts there is found (law `bracket_bounds`; relation M402). A letter, a digit or another sign glued before such a
-word still makes the page's extra character an insertion.
+word still makes the page's extra character an insertion. The quotation marks are single quotes ``‘ ’ ‚ ‛ ʼ ` ´ ′ ꞌ Ꞌ ˈ``, double quotes `“ ” „ ‟ « »`, ASCII `'` `"` and angle quote `›`.
 
 ## The marker of a scientific exponent (rule `quantity_spec`)
 
@@ -136,15 +180,13 @@ the chain reads a free blank between the integer and the fraction, so it is `1 1
 the seam (the mixed number is one protected value). `11/2` stays a different number. A fraction written with the
 fraction slash U+2044 (`1⁄2`) is the same fraction as `1/2`.
 
+Every spelling of a mixed number is the same value (P22, P4; relations M961, M962): `1½`, `1 1/2`, `1$\frac{1}{2}$`,
+`$1\frac{1}{2}$`, `$1\frac12$`, `\tfrac`, `\dfrac`, `$1\,\frac{1}{2}$` and `\(1\frac{1}{2}\)` read as `1 1/2`, and none is
+`11/2`.
+
 ## Units are exact, letter by letter (rule `quantity_spec`)
 
-A unit is a run of exact cells, one per letter, and a word written after a number across one plain space that names
-a unit (an exact member of U; at Words a unique case-fold of one, for a spelling that is no member) is also read as
-that unit (`quantity.identity`). A reserved form (`quantity.RESERVED`, set P: `V`, `in`, `at`, `m`...) stays a word
-too: its cells equal the letters of the same word and the unit's. So `12 V` is not `12 W` at any budget, `mV` is
-not `MV`, `775 nm` is found in `775 NM` at Words (the fold is add-only: the bare number `775` also passes), and
-`4.8 at home` still equals `4.8 At home` at Words. The vocabulary is `math/quantity_tables.json`: the signed U (778
-spellings) and P v2 (92 forms). A source line break between a number and its unit matches the gold's blank, and the unit stays exact letter by letter (`50 W/kg` is found in `50\nW/kg`, not in `50\nW/g`); a `<br>` is a break, and does not bind. A listed unit with a negative exponent written in a math span (`24 $h^{-1}$`, `$kg^{-1}$`) reads as `24 h-1` and `kg-1` do.
+There is no unit dictionary (`reading/reader/qtyscan.py:is_short_letter_run`, `chain/cell_build/units.py`, `chain/cell_build/quantities.py`): a 1 to 3 letter spaced-script run adjacent to a number (glued or across one plain space within a line) is read as exact cells, one per letter, at `Text`, `Cased`, and `Words` (decision (a): case is exact for trailing units and codes alike, so `12 V` is not `12 W`, `mV` is not `MV`, `775 nm` is not `775 NM` or `775 nM` (cases `text-unit-caps-lower`, `text-unit-mixed-case`), and `9A1B` is not `9q1B`; relation M689). A sign before the number (`-`, `−`, `+`, `±`) changes none of this (relation M511). A source line break between a number and its unit matches the gold's blank, and the unit stays exact letter by letter (`50 W/kg` is found in `50\nW/kg`, not in `50\nW/g`); a `<br>` is a break, and does not bind. A short letter run with a negative exponent written in a math span (`24 $h^{-1}$`, `$kg^{-1}$`) reads as `24 h-1` and `kg-1` do. A unit binding decides only the number, so the letters are exact only for a gold claim that holds the number next to them: a gold claim without the number (`pcr and culture results`) meets the letters the page binds to a number (`Table 2 PCR`) as it meets the same word elsewhere, by the claim's own case rule (relations M963, M964). A quantity with a superscript glyph (`3250m²`, `10 m²/s`) is the same text on the claim and on the page, at every point (relation M965).
 
 ## A decade adds an edge (rule `quantity_spec`)
 
@@ -152,3 +194,36 @@ A number of four digits from 1000 to 2099 ending in 0 with a glued `s` (`1990s`)
 a glued `s` after an apostrophe (`'80s`), is also a decade candidate: the number is a witness of its own, and the
 reading with the unit stays (`1200 s` is `1200s`). A bare `30s` is seconds: `30` is not found in it. The space before
 a word that is also a unit is free both ways inside the quantity (R19).
+
+## Edit cost bound
+
+A window that takes in a whole unit (a table cell, or a locator's text) pays for every cell it takes in that the
+gold does not match. The search prices a substitution at one gold cell for one output cell, a swap two for two,
+a deletion at one gold cell (0 if free), and an insertion of one output cell at 1 (0 if free, never if exact).
+So (with no `equiv` declaration in force: a declared equivalence lets one gold cell stand for several output cells, and the exits are off) each gold cell accounts for at most one output cell, every other cell of the unit that is not free costs at
+least 1, and the cost of any window that covers the unit is at least `covered - m`, where `covered` is the unit's
+cells that are not free and `m` the gold's cells. A unit with `covered - m > k` is not within `k` edits of the
+gold in any reading, and the search is not run for it (`chain.align.too_long`, and, before the unit's cells are built,
+`chain.align.letters`: the letters of its plain words, each a cell that no reading leaves out for free). For a table
+cell of plain markup (tags that draw nothing but their text: no raised, struck, listed, hidden, math or image
+text) the letters of the cell's text are counted before the cell is read at all
+(`table_cells._too_many_letters`). The exits only spare work the search would have spent to say no: a page of
+nested tables, whose outer cells hold everything below them, is graded in the time of its small cells. Relation
+M563 runs every cell with the exits on and off and the verdicts agree; M562 bounds the cost of reading the
+nested tables.
+
+## Symbol classes
+
+- Edge signs at a word boundary are `- : ‐ ‑`.
+- Code separators inside an identifier or code run are `- / . , : ; _ ‐ ‑`.
+- Openers before a signed number are `( [ { , ; : = （ ： ； ，`.
+- Multiplication-letter marks between operands are `x`, `X`, `×`, `х`, `Х`.
+- Code punctuation inside a quantity code token is `- · / _`.
+- Exponent operators before a raised digit are `+ − = < > × ÷ ≤ ≥` (ASCII `-` is guarded separately for surrounding spaces so hyphenated words stay marks).
+- Inline math marks in a text claim are `\ ^ _ = < > + ± × · −` (LaTeX syntax and math symbols; excludes ASCII `-` and `/`); plain-math span operators are `± ∓ × ÷ ≤ ≥ ≠ ≈ < > = + − -` (excludes `/` so fractions stay math spans; padded formula spans add `/`).
+- Formula core operators are `= < > ≤ ≥ ≠ ≈ ± ∓` (non-price formula operators needing no digit operands); multiply/divide signs are `× ÷` (require digit operands in padded formula detection).
+- Gold lint math operators are `= < > ≤ ≥ ± ∓ × ÷ − + / ^ ≈ ≠` (excludes ASCII `-` so hyphenated words in parens do not warn).
+- Closing quotes before a raised footnote mark are `" ' ” ’ » › “`.
+- Footnote-list range dashes are `- –`; plain leader/placeholder dots are `. ·`; plain spaces are a space and a no-break space; unit slash/dot separators are `/ ·`.
+- Signs after a raised run that make it an exponent (outside the single-letter ASCII `-` rule) are `+ ＋ − － ﹣`; inline dagger symbols whose leading space is free are `† ‡ § ¶`.
+- Digit marks between two digits in a quantity are `. ． · ∙ , '`.

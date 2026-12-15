@@ -1,7 +1,6 @@
 """Docling's adapter: its label table covers every label the package can give, and a block it cannot place
 is left out or fails the page, never guessed. The server's reading of a document is checked where docling is
 installed (it is not an opb dependency)."""
-from __future__ import annotations
 
 import importlib.util
 import json
@@ -76,8 +75,11 @@ def test_html_only_asks_for_no_blocks():
 
 
 def test_partial_success_with_errors_fails_the_page_and_keeps_the_raw_reply():
-    raw = {**_raw(), "status": "PARTIAL_SUCCESS",
-           "errors": [{"component_type": "ocr", "error_message": "stage failed"}]}
+    raw = {
+        **_raw(),
+        "status": "PARTIAL_SUCCESS",
+        "errors": [{"component_type": "ocr", "error_message": "stage failed"}],
+    }
     with pytest.raises(docling.errors.SystemFailed) as exc:
         _parse(raw)
     assert exc.value.body == raw
@@ -110,26 +112,39 @@ def test_codeformula_is_pinned_and_served_names_what_the_server_says(monkeypatch
 
 
 def test_a_formulas_tex_annotation_is_read_as_its_latex_and_the_rest_of_the_html_is_kept():
-    mathml = ('<div><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>E</mi>'
-              '<mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></mrow>'
-              '<annotation encoding="TeX">E = mc^2</annotation></math></div>')
+    mathml = (
+        '<div><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>E</mi>'
+        "<mo>=</mo><mi>m</mi><msup><mi>c</mi><mn>2</mn></msup></mrow>"
+        '<annotation encoding="TeX">E = mc^2</annotation></math></div>'
+    )
     raw = {**_raw(), "html": _raw()["html"].replace("</body>", mathml + "</body>")}
     outs, errs = _parse(raw, frozenset({"html"}), formula=True)
     assert errs == {}
     assert outs["html"] == raw["html"].replace('encoding="TeX"', 'encoding="application/x-tex"')
     assert "$$E = mc^2$$" in views.text(outs["html"])
-    assert "Em" not in views.text(outs["html"])    # the MathML's own text is not read as well
+    assert "Em" not in views.text(outs["html"])  # the MathML's own text is not read as well
     # Docling's other formula output, "Formula not decoded", and html with no formula are left as they are.
     undecoded = '<div class="formula-not-decoded">Formula not decoded</div>'
     assert _parse({**raw, "html": undecoded}, frozenset({"html"}))[0]["html"] == undecoded
     assert _parse(_raw(), frozenset({"html"}))[0]["html"] == _raw()["html"]
 
 
-@pytest.mark.skipif(not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
-                    reason="docling and fastapi are the server's, not opb's")
+@pytest.mark.skipif(
+    not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
+    reason="docling_core or fastapi not installed (optional)",
+)
 def test_the_server_reads_a_documents_boxes_from_the_top_left_and_its_tables_cells(monkeypatch):
-    from docling_core.types.doc import (BoundingBox, CoordOrigin, ContentLayer, DocItemLabel, DoclingDocument,
-                                        ProvenanceItem, Size, TableCell, TableData)
+    from docling_core.types.doc import (
+        BoundingBox,
+        CoordOrigin,
+        ContentLayer,
+        DocItemLabel,
+        DoclingDocument,
+        ProvenanceItem,
+        Size,
+        TableCell,
+        TableData,
+    )
 
     monkeypatch.setattr("importlib.metadata.version", lambda package: f"{package}==test")
     spec = importlib.util.spec_from_file_location("docling_server", SERVER)
@@ -138,38 +153,66 @@ def test_the_server_reads_a_documents_boxes_from_the_top_left_and_its_tables_cel
     doc = DoclingDocument(name="d")
     doc.add_page(page_no=1, size=Size(width=100, height=200))
     box = BoundingBox(l=10, b=150, r=60, t=190, coord_origin=CoordOrigin.BOTTOMLEFT)
-    doc.add_text(label=DocItemLabel.TEXT, text="hello",
-                 prov=ProvenanceItem(page_no=1, bbox=box, charspan=(0, 5)))
-    doc.add_text(label=DocItemLabel.PAGE_FOOTER, text="foot", content_layer=ContentLayer.FURNITURE,
-                 prov=ProvenanceItem(page_no=1, bbox=box, charspan=(0, 4)))
-    cells = [TableCell(text=t, start_row_offset_idx=0, end_row_offset_idx=1, start_col_offset_idx=i,
-                       end_col_offset_idx=i + 1) for i, t in enumerate("ab")]
-    doc.add_table(data=TableData(table_cells=cells, num_rows=1, num_cols=2),
-                  prov=ProvenanceItem(page_no=1, bbox=box, charspan=(0, 0)))
+    doc.add_text(
+        label=DocItemLabel.TEXT, text="hello", prov=ProvenanceItem(page_no=1, bbox=box, charspan=(0, 5))
+    )
+    doc.add_text(
+        label=DocItemLabel.PAGE_FOOTER,
+        text="foot",
+        content_layer=ContentLayer.FURNITURE,
+        prov=ProvenanceItem(page_no=1, bbox=box, charspan=(0, 4)),
+    )
+    cells = [
+        TableCell(
+            text=t,
+            start_row_offset_idx=0,
+            end_row_offset_idx=1,
+            start_col_offset_idx=i,
+            end_col_offset_idx=i + 1,
+        )
+        for i, t in enumerate("ab")
+    ]
+    doc.add_table(
+        data=TableData(table_cells=cells, num_rows=1, num_cols=2),
+        prov=ProvenanceItem(page_no=1, bbox=box, charspan=(0, 0)),
+    )
     body = server.items(doc, {ContentLayer.BODY})
     assert [i["label"] for i in body] == ["text", "table"]
     assert body[0]["bbox"] == [10, 10, 60, 50] and body[1]["text"] == "a b"
     assert [i["label"] for i in server.items(doc, {ContentLayer.BODY, ContentLayer.FURNITURE})] == [
-        "text", "page_footer", "table"]
+        "text",
+        "page_footer",
+        "table",
+    ]
     import json
     from types import SimpleNamespace
 
     result = SimpleNamespace(document=doc, status=SimpleNamespace(value="success"), errors=[])
     raw = server.result_payload(result, {ContentLayer.BODY, ContentLayer.FURNITURE})
     reread = DoclingDocument.model_validate(json.loads(json.dumps(raw["docling_document"])))
-    labels = [item.label.value for item, _ in reread.iterate_items(
-        included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE})]
+    labels = [
+        item.label.value
+        for item, _ in reread.iterate_items(
+            included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE}
+        )
+    ]
     assert labels == ["text", "page_footer", "table"]
 
 
-@pytest.mark.skipif(not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
-                    reason="docling and fastapi are the server's, not opb's")
-@pytest.mark.parametrize(("status", "errors", "pages", "raise_export"), [
-    ("partial_success", [{"stage": "ocr", "error": "failed"}], {}, False),
-    ("success", [], {1: object()}, True),
-])
+@pytest.mark.skipif(
+    not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
+    reason="docling_core or fastapi not installed (optional)",
+)
+@pytest.mark.parametrize(
+    ("status", "errors", "pages", "raise_export"),
+    [
+        ("partial_success", [{"stage": "ocr", "error": "failed"}], {}, False),
+        ("success", [], {1: object()}, True),
+    ],
+)
 def test_parse_route_returns_failure_status_and_errors_before_document_export(
-        monkeypatch, status, errors, pages, raise_export):
+    monkeypatch, status, errors, pages, raise_export
+):
     from fastapi.testclient import TestClient
     import sys
     from types import SimpleNamespace
@@ -185,7 +228,8 @@ def test_parse_route_returns_failure_status_and_errors_before_document_export(
             self.pages = pages
 
         def export_to_html(self, **kwargs):
-            if raise_export: raise RuntimeError("HTML export exploded")
+            if raise_export:
+                raise RuntimeError("HTML export exploded")
 
         def export_to_markdown(self, **kwargs):
             return ""
@@ -200,8 +244,9 @@ def test_parse_route_returns_failure_status_and_errors_before_document_export(
             return result
 
     monkeypatch.setattr(server, "_converters", {False: FakeConverter()})
-    response = TestClient(server.app).post("/parse", json={"page": "eA==", "suffix": ".pdf",
-                                                           "settings": {"furniture": True, "formula": False}})
+    response = TestClient(server.app).post(
+        "/parse", json={"page": "eA==", "suffix": ".pdf", "settings": {"furniture": True, "formula": False}}
+    )
     assert response.status_code == 200
     raw = response.json()
     assert raw["status"] == status
@@ -225,8 +270,9 @@ def _start(tmp_path: Path, monkeypatch, *, cuda: bool, **env) -> list[str]:
     monkeypatch.delenv("WORKERS", raising=False)
     monkeypatch.delenv("DOCLING_DEVICE", raising=False)
     environ = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}", **env}
-    out = subprocess.run(["bash", str(SERVER.parent / "start.sh")], env=environ, capture_output=True,
-                         text=True, check=True).stdout
+    out = subprocess.run(
+        ["bash", str(SERVER.parent / "start.sh")], env=environ, capture_output=True, text=True, check=True
+    ).stdout
     return out.split()
 
 
@@ -237,11 +283,19 @@ def test_the_image_leaves_the_device_to_docling_and_its_torch_has_cuda():
     assert "whl/cu128" in dockerfile and "torch==2.11.0+cu128" in dockerfile
 
 
-@pytest.mark.parametrize(("cuda", "env", "workers"), [
-    (True, {}, "4"), (False, {}, "2"), (True, {"DOCLING_DEVICE": "cpu"}, "2"), (True, {"WORKERS": "3"}, "3"),
-    (False, {"WORKERS": "1"}, "1")])
-def test_the_server_starts_4_workers_on_a_gpu_2_on_the_cpu_or_the_workers_asked(tmp_path, monkeypatch, cuda,
-                                                                                   env, workers):
+@pytest.mark.parametrize(
+    ("cuda", "env", "workers"),
+    [
+        (True, {}, "4"),
+        (False, {}, "2"),
+        (True, {"DOCLING_DEVICE": "cpu"}, "2"),
+        (True, {"WORKERS": "3"}, "3"),
+        (False, {"WORKERS": "1"}, "1"),
+    ],
+)
+def test_the_server_starts_4_workers_on_a_gpu_2_on_the_cpu_or_the_workers_asked(
+    tmp_path, monkeypatch, cuda, env, workers
+):
     args = _start(tmp_path, monkeypatch, cuda=cuda, **env)
     assert args[args.index("--workers") + 1] == workers
 
@@ -260,8 +314,10 @@ def test_the_servers_converter_is_on_doclings_default_device_auto(monkeypatch):
     assert options.accelerator_options.device == "auto"
 
 
-@pytest.mark.skipif(not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
-                    reason="docling and fastapi are the server's, not opb's")
+@pytest.mark.skipif(
+    not all(importlib.util.find_spec(m) for m in ("docling_core", "fastapi")),
+    reason="docling_core or fastapi not installed (optional)",
+)
 def test_the_server_makes_one_converter_per_mode_when_a_request_first_asks_for_it(monkeypatch):
     from fastapi.testclient import TestClient
     import sys
@@ -283,8 +339,9 @@ def test_the_server_makes_one_converter_per_mode_when_a_request_first_asks_for_i
             return SimpleNamespace(status=SimpleNamespace(value="failure"), errors=[{"e": "stop here"}])
 
     monkeypatch.setattr(server, "_converters", {False: FakeConverter(False)})
-    monkeypatch.setattr(server, "make_converter",
-                        lambda formula=False: made.append(formula) or FakeConverter(formula))
+    monkeypatch.setattr(
+        server, "make_converter", lambda formula=False: made.append(formula) or FakeConverter(formula)
+    )
     client = TestClient(server.app)
     for formula in (False, True, True, False):
         body = {"page": "eA==", "suffix": ".pdf", "settings": {"furniture": True, "formula": formula}}
@@ -301,8 +358,9 @@ def test_the_formula_row_turns_on_formula_enrichment_alone_with_codeformula_pinn
     from docling.datamodel.pipeline_options import ThreadedPdfPipelineOptions
 
     server = _server()
-    default, formula = (server.make_converter(f).format_to_options[InputFormat.PDF].pipeline_options
-                        for f in (False, True))
+    default, formula = (
+        server.make_converter(f).format_to_options[InputFormat.PDF].pipeline_options for f in (False, True)
+    )
     assert not default.do_formula_enrichment and formula.do_formula_enrichment
     assert not default.do_code_enrichment and not formula.do_code_enrichment
     assert formula.code_formula_options.model_spec.default_repo_id == server.CODE_FORMULA[0]
@@ -333,6 +391,6 @@ def test_the_formula_stage_runs_without_cudnn_attention_and_restores_it(monkeypa
     server = _server()
     assert torch.backends.cuda.cudnn_sdp_enabled()
     server.no_cudnn_attention_in_formula_stage()
-    server.no_cudnn_attention_in_formula_stage()    # once only: no wrapper around the wrapper
+    server.no_cudnn_attention_in_formula_stage()  # once only: no wrapper around the wrapper
     assert list(CodeFormulaVlmModel.__call__(object(), None, [1, 2])) == [1, 2]
     assert seen == [False, False] and torch.backends.cuda.cudnn_sdp_enabled()

@@ -1,5 +1,4 @@
 """Omni Parse Bench: the parse task (`task.Parse`) on a dataset, graded by its unit tests (`UnitTests`)."""
-from __future__ import annotations
 
 from pathlib import Path
 

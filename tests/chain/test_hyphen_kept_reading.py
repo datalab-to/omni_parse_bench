@@ -11,8 +11,13 @@ from omni_parse_bench.scorers.unit_tests import tests as gold_tests
 def run(gold: str, html: str, exact_case: bool = False) -> bool:
     content = {"text": gold, "max_diffs": 0, **({"exact_case": True} if exact_case else {})}
     t = {
-        "id": "a", "derivation": "authored", "tags": [], "output_type": "html", "test_type": "present",
-        "args": {"content": content}, "settings": {},
+        "id": "a",
+        "derivation": "authored",
+        "tags": [],
+        "output_type": "html",
+        "test_type": "present",
+        "args": {"content": content},
+        "settings": {},
     }
     return score({"html": html, "blocks": []}, gold_tests.parse("p", {"tests": [t]}))[0].result == "pass"
 
@@ -60,6 +65,8 @@ def test_a_closed_class_word_after_a_hyphen_keeps_the_hyphen_reading(hyphenated,
 
 @pytest.mark.parametrize("hyphenated, spaced", CLOSED)
 def test_a_closed_class_word_is_still_not_joined_across_the_break(hyphenated, spaced):
+    # Option A2 (M938): WRAP_CLOSED dictionary deleted; `foo- and` joins as a flat wrap like any other
+    # lowercase word
     joined = hyphenated.replace("-", "")
-    assert not run(joined, f"<p>{spaced}</p>")
-    assert not run(spaced, f"<p>{joined}</p>")
+    assert run(joined, f"<p>{spaced}</p>")
+    assert run(spaced, f"<p>{joined}</p>")

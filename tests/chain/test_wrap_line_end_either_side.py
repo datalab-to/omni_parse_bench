@@ -39,22 +39,28 @@ def test_a_gold_line_end_hyphen_matches_a_page_wrap_either_way(rules_on, point):
     assert _cost("wellknown method", "<p>well-\nknown method</p>", point) == 0
 
 
-@pytest.mark.parametrize("gold, page", [
-    ("pri-mary", "primary"),  # a hyphen mid-line in the gold is a hyphen
-    ("primary", "pri-mary"),
-    ("pri- mary", "pri-mary x"),
-])
+@pytest.mark.parametrize(
+    "gold, page",
+    [
+        ("pri-mary", "primary"),  # a hyphen mid-line in the gold is a hyphen
+        ("primary", "pri-mary"),
+        ("pri- mary", "pri-mary x"),
+    ],
+)
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 def test_a_hyphen_inside_a_line_is_no_wrap(rules_on, gold, page, point):
     assert _cost(gold, f"<p>{page}</p>", point) != 0 or gold == "pri- mary"
 
 
-@pytest.mark.parametrize("gold, page", [
-    ("Foo-\nBar", "<p>FooBar</p>"),
-    ("foo-\nBar", "<p>fooBar</p>"),
-    ("FOO-\nbar", "<p>FOObar</p>"),
-    ("foo-\nβar", "<p>fooβar</p>"),
-])
+@pytest.mark.parametrize(
+    "gold, page",
+    [
+        ("Foo-\nBar", "<p>FooBar</p>"),
+        ("foo-\nBar", "<p>fooBar</p>"),
+        ("FOO-\nbar", "<p>FOObar</p>"),
+        ("foo-\nβar", "<p>fooβar</p>"),
+    ],
+)
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 def test_a_line_end_hyphen_between_letters_of_different_case_or_script_is_no_wrap(
     rules_on, gold, page, point
@@ -73,8 +79,6 @@ def test_a_gold_wrap_never_joins_across_table_cells(rules_on, point):
 
 def test_a_gold_line_end_hyphen_is_still_an_edit_at_text(rules_on):
     assert _cost("pri-\nmary", "<p>primary</p>", "Text") != 0
-
-
 
 
 BENGALI = "পঢ়ি"  # a word ending in a vowel sign (a Mark)

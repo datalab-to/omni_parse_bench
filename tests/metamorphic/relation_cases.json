@@ -1,0 +1,292 @@
+{
+ "M112": [
+  "num-qty-currency"
+ ],
+ "M135": [
+  "cell-heading-span-not-edge",
+  "cell-heading-span-reached"
+ ],
+ "M15a": [
+  "text-exact-case",
+  "text-exact-case-folds",
+  "text-exact-case-kept",
+  "text-exact-case-line-hyphen",
+  "text-exact-case-line-hyphen-wrong"
+ ],
+ "M208": [
+  "text-word-swapped-into-unit"
+ ],
+ "M247": [
+  "ec-group-rows",
+  "ec-group-values-blank"
+ ],
+ "M265": [
+  "text-overlay-struck-words"
+ ],
+ "M317": [
+  "text-unit-exponent-other",
+  "text-unit-exponent-raised"
+ ],
+ "M323": [
+  "text-sup-interlined",
+  "text-sup-long-run",
+  "text-sup-unit"
+ ],
+ "M328": [
+  "text-unit-chain-raised"
+ ],
+ "M330": [
+  "text-chillu-legacy"
+ ],
+ "M331": [
+  "text-cdot-text-group"
+ ],
+ "M332": [
+  "text-tilde-sim"
+ ],
+ "M333": [
+  "text-subscript-bracket"
+ ],
+ "M334": [
+  "text-unit-chain-raised"
+ ],
+ "M436": [
+  "hl-folded"
+ ],
+ "M437": [
+  "hl-folded"
+ ],
+ "M438": [
+  "vb-footnote"
+ ],
+ "M439": [
+  "vb-footnote",
+  "vb-lowered-glyph-not-raised-element",
+  "vb-lowered-glyph-not-raised-glyph"
+ ],
+ "M442": [
+  "fm-persian-kaf-context",
+  "text-arabic-yeh-initial"
+ ],
+ "M443": [
+  "text-arabic-yeh-initial"
+ ],
+ "M472": [
+  "cell-interior-leader",
+  "cell-locator-blanks",
+  "cell-locator-leader",
+  "cell-locator-raised-other-digit",
+  "cell-locator-two-dots"
+ ],
+ "M473": [
+  "cell-interior-leader",
+  "cell-locator-blanks",
+  "cell-locator-leader",
+  "cell-locator-raised-other-digit",
+  "cell-locator-two-dots"
+ ],
+ "M494": [
+  "ec-group-rows",
+  "ec-group-values-blank"
+ ],
+ "M508": [
+  "cell-row-group-row",
+  "cell-row-group-row-above"
+ ],
+ "M509": [
+  "cell-row-group-row",
+  "cell-row-group-row-above"
+ ],
+ "M525": [
+  "fm-wrong-letter"
+ ],
+ "M534": [
+  "ni-struck-short"
+ ],
+ "M535": [
+  "blank-struck-css",
+  "cell-struck-css",
+  "text-strike-css",
+  "vb-struck-css"
+ ],
+ "M550": [
+  "text-gershayim-kept"
+ ],
+ "M551": [
+  "fold-middot",
+  "fold-middot-leading"
+ ],
+ "M552": [
+  "fold-cjk",
+  "fold-cjk-ideographic"
+ ],
+ "M569": [
+  "cell-nested-down-edge",
+  "cell-nested-heading",
+  "cell-nested-heading-other"
+ ],
+ "M57b": [
+  "fm-class",
+  "fm-hyphen-break"
+ ],
+ "M581": [
+  "text-comb-inline-markup"
+ ],
+ "M583": [
+  "text-greek-kappa",
+  "text-greek-nu-capital",
+  "text-greek-rho"
+ ],
+ "M584": [
+  "text-enclosed-not-digit",
+  "text-enclosed-not-number"
+ ],
+ "M591": [
+  "text-caret-alone",
+  "text-caret-braced",
+  "text-caret-glyph",
+  "text-caret-other",
+  "text-caret-sign",
+  "text-caret-spaced",
+  "text-caret-sup",
+  "text-caret-sup-gold",
+  "text-caret-unit"
+ ],
+ "M593": [
+  "text-raised-longer-caret-edit",
+  "text-raised-longer-glyph-edit",
+  "text-raised-longer-sup-edit"
+ ],
+ "M615": [
+  "text-wave-dash-kept",
+  "text-wave-dash-kept-reverse",
+  "text-wave-dash-same"
+ ],
+ "M616": [
+  "text-asterisk-operator-is-asterisk",
+  "text-asterisk-operator-is-asterisk-reverse"
+ ],
+ "M631": [
+  "tex-stop-after-text-word",
+  "tex-stop-before-text",
+  "tex-stop-between-letters-kept",
+  "tex-stop-spaced-dot-gold-cdot"
+ ],
+ "M644": [
+  "rep-mark-glyph-copies",
+  "rep-mark-glyph-not-three",
+  "rep-mark-glyph-number"
+ ],
+ "M645": [
+  "rep-mark-alt-places-on-text"
+ ],
+ "M646": [
+  "vb-comb-gold-cells"
+ ],
+ "M660": [
+  "ab-struck-only"
+ ],
+ "M661": [
+  "ab-struck-between"
+ ],
+ "M680": [
+  "cell-indic-bengali",
+  "cell-indic-bengali-heading",
+  "cell-indic-conjunct-wrong",
+  "cell-indic-hindi",
+  "cell-indic-hindi-heading",
+  "cell-indic-malayalam",
+  "cell-indic-malayalam-heading",
+  "cell-indic-sentence",
+  "cell-indic-telugu",
+  "cell-indic-telugu-heading",
+  "vb-indic-bengali",
+  "vb-indic-hindi",
+  "vb-indic-malayalam",
+  "vb-indic-telugu"
+ ],
+ "M681": [
+  "ord-colon-before-number",
+  "ord-semicolon-before-number"
+ ],
+ "M685": [
+  "text-raised-glyph-before-hyphen",
+  "text-raised-inserted-head",
+  "text-raised-inserted-sign"
+ ],
+ "M687": [
+  "text-raised-mark-before-dash",
+  "text-raised-mark-before-hyphen",
+  "text-raised-inserted-sign",
+  "text-raised-glyph-before-hyphen"
+ ],
+ "M688": [
+  "text-raised-longer-glyph",
+  "text-raised-longer-sup"
+ ],
+ "M689": [
+  "text-code-end-letter",
+  "text-code-middle-letter"
+ ],
+ "M690": [
+  "text-raised-equal-plain-gold",
+  "text-raised-extra-letter"
+ ],
+ "M691": [
+  "text-ordinal-range-caps",
+  "text-unit-range-caps"
+ ],
+ "M692": [
+  "text-code-after-date-caps"
+ ],
+ "M693": [
+  "text-degree-blank-word"
+ ],
+ "M694": [
+  "mt-figure-table",
+  "nb-bare-table-in-cell",
+  "nb-figure-table",
+  "nb-figure-table-in-cell",
+  "ec-figure-table"
+ ],
+ "M696": [
+  "text-glyph-exponent-in-sub",
+  "text-glyph-exponent-in-sub-line"
+ ],
+ "M704": [
+  "lm-br-before-unmarked-item",
+  "lm-br-in-li",
+  "lm-br-in-marked-p"
+ ],
+ "M706": [
+  "ma-code-image",
+  "ma-invisible-alt",
+  "ma-pre-image",
+  "ma-zwsp-alt"
+ ],
+ "M707": [
+  "blank-checkbox-lines",
+  "blank-value-line-above",
+  "blank-value-after-label-line",
+  "blank-value-same-line-before"
+ ],
+ "M800": [
+  "fm-across-math",
+  "fm-caret-plain",
+  "fm-caret-sup",
+  "fm-context-final-period",
+  "fm-context-other-letters",
+  "fm-edge-symbols"
+ ],
+ "M801": [
+  "fm-span-blank-digits",
+  "fm-span-caps-words",
+  "fm-span-dagger",
+  "fm-span-fn-bracket",
+  "fm-span-fn-sup",
+  "fm-span-kaf",
+  "fm-span-math",
+  "fm-span-separator",
+  "fm-span-sign"
+ ]
+}

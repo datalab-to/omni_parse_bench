@@ -1,5 +1,4 @@
 """Single-shot LLM parsing: the page image goes to the model, one call per output."""
-from __future__ import annotations
 
 import base64
 import dataclasses
@@ -23,7 +22,7 @@ from ..adapter import Parser
 
 SUPPORTS = frozenset({"html", "blocks"})
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
-LONG_EDGE = 2048      # pixels on the page image's long edge
+LONG_EDGE = 2048  # pixels on the page image's long edge
 
 TRANSCRIBE = """\
 Transcribe this document page into HTML, faithfully and completely, in natural reading order.
@@ -57,8 +56,22 @@ printed inside them, or "" if none. Blocks must not overlap and must be tight ar
 Every block on the page, nothing else."""
 PROMPTS = {"html": TRANSCRIBE, "blocks": LAYOUT}
 # The layout prompt names its types by the block kinds (views.LABELS).
-LABELS = {k: k for k in ("heading", "page_furniture", "text", "list", "caption", "footnote", "equation",
-                         "code", "table", "form", "figure")}
+LABELS = {
+    k: k
+    for k in (
+        "heading",
+        "page_furniture",
+        "text",
+        "list",
+        "caption",
+        "footnote",
+        "equation",
+        "code",
+        "table",
+        "form",
+        "figure",
+    )
+}
 
 
 @dataclasses.dataclass(frozen=True)
@@ -85,21 +98,32 @@ class LLM(Parser):
     """
 
     model: str = dataclasses.field(metadata={"help": "an OpenRouter org/model id"})
-    max_output_tokens: int = dataclasses.field(default=32000, metadata={
-        "help": "the most tokens the model may write for one output; a reply cut there fails the page"})
+    max_output_tokens: int = dataclasses.field(
+        default=32000,
+        metadata={
+            "help": "the most tokens the model may write for one output; a reply cut there fails the page"
+        },
+    )
     base_url: str = DEFAULT_BASE_URL
-    attempts: int = dataclasses.field(default=3, metadata={
-        "help": "how many times one output is asked for when a reply is unusable (it doesn't parse)"})
+    attempts: int = dataclasses.field(
+        default=3,
+        metadata={
+            "help": "how many times one output is asked for when a reply is unusable (it doesn't parse)"
+        },
+    )
 
     name: ClassVar[str] = "llm"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
     keys: ClassVar[tuple[str, ...]] = ("OPENROUTER_API_KEY",)
-    ENV: ClassVar[str] = ("OPENAI_API_KEY can stand in for OPENROUTER_API_KEY; with another base_url, no key "
-                          "is needed, and OPB_ENDPOINT_KEY, if set, is sent as the endpoint's bearer token")
+    ENV: ClassVar[str] = (
+        "OPENAI_API_KEY can stand in for OPENROUTER_API_KEY; with another base_url, no key "
+        "is needed, and OPB_ENDPOINT_KEY, if set, is sent as the endpoint's bearer token"
+    )
 
     def missing_keys(self) -> list[str]:
         """None for an endpoint other than OpenRouter, or when OPENAI_API_KEY stands in for its key."""
-        if self.base_url != DEFAULT_BASE_URL or os.environ.get("OPENAI_API_KEY"): return []
+        if self.base_url != DEFAULT_BASE_URL or os.environ.get("OPENAI_API_KEY"):
+            return []
         return super().missing_keys()
 
     @property
@@ -120,10 +144,15 @@ class LLM(Parser):
 
 def requests(wants: frozenset[str], config: LLM) -> list[contract.Request]:
     """One call per output, each with its own prompt."""
+
     # Note: the prompt's digest is part of what was sent, so a changed prompt is a different run.
-    sha = lambda o: hashlib.sha256(PROMPTS[o].encode()).hexdigest()[:12]  # noqa: E731
-    return [contract.Request(frozenset({o}), {"model": config.model, "prompt": o, "prompt_sha": sha(o)})
-            for o in sorted(wants)]
+    def sha(o):
+        return hashlib.sha256(PROMPTS[o].encode()).hexdigest()[:12]
+
+    return [
+        contract.Request(frozenset({o}), {"model": config.model, "prompt": o, "prompt_sha": sha(o)})
+        for o in sorted(wants)
+    ]
 
 
 def image(page: Path, long_edge: int = LONG_EDGE) -> bytes:
@@ -159,7 +188,8 @@ def as_html(text: str) -> str:
     **bold**) means markdown, which markdown.to_html converts with any HTML in it kept; only a reply
     with none is taken as HTML as it is."""
     text = reply(text)
-    if text.startswith("<"): return text
+    if text.startswith("<"):
+        return text
     return markdown.to_html(text) if _MARKDOWN.search(text) or "<" not in text else text
 
 
@@ -197,24 +227,42 @@ def as_blocks(text: str) -> list[dict] | None:
             box = re.search(r'"(?:bbox_2d|box_2d|bbox)"\s*:\s*\[([^\]]+)\]', obj)
             kind = re.search(r'"type"\s*:\s*"([^"]*)"', obj)
             said = re.search(r'"text"\s*:\s*"(.*)"', obj)
-            if not box: continue
-            obj = {"type": kind.group(1) if kind else "text", "text": said.group(1) if said else "",
-                   "bbox_2d": re.findall(r"-?[\d.]+", box.group(1))}
-        if not isinstance(obj, dict): continue
+            if not box:
+                continue
+            obj = {
+                "type": kind.group(1) if kind else "text",
+                "text": said.group(1) if said else "",
+                "bbox_2d": re.findall(r"-?[\d.]+", box.group(1)),
+            }
+        if not isinstance(obj, dict):
+            continue
         box = obj.get("bbox_2d", obj.get("box_2d", obj.get("bbox")))
         # Note: a block given as a box per line ([[ymin, xmin, ymax, xmax], ...]) is one block, over their
         # union.
         if isinstance(box, list) and box and all(isinstance(b, list) and len(b) == 4 for b in box):
-            box = [min(b[0] for b in box), min(b[1] for b in box),
-                   max(b[2] for b in box), max(b[3] for b in box)]
+            box = [
+                min(b[0] for b in box),
+                min(b[1] for b in box),
+                max(b[2] for b in box),
+                max(b[3] for b in box),
+            ]
         # Note: a malformed box costs its block, not the page.
-        if not isinstance(box, list) or len(box) != 4: continue
-        try: y0, x0, y1, x1 = (float(v) for v in box)
-        except (TypeError, ValueError): continue  # one malformed box costs its block, not the page
+        if not isinstance(box, list) or len(box) != 4:
+            continue
+        try:
+            y0, x0, y1, x1 = (float(v) for v in box)
+        except (TypeError, ValueError):
+            continue  # one malformed box costs its block, not the page
         kind = str(obj.get("type", "text"))
         # Note: the prompt names our kinds; a type outside them (a model's own word) is read by its words.
-        out.append(layout.block(LABELS.get(kind) or layout.guess(kind), [x0, y0, x1, y1], (1000, 1000),
-                                str(obj.get("text", ""))))
+        out.append(
+            layout.block(
+                LABELS.get(kind) or layout.guess(kind),
+                [x0, y0, x1, y1],
+                (1000, 1000),
+                str(obj.get("text", "")),
+            )
+        )
     return out or None
 
 
@@ -226,13 +274,13 @@ def _cost(usage: dict) -> contract.Cost:
     upstream = (usage.get("cost_details") or {}).get("upstream_inference_cost")
     fee = usage.get("cost")
     if usage.get("is_byok") and isinstance(upstream, (int, float)) and isinstance(fee, (int, float)):
-        return contract.Cost.reported(fee + upstream, "usage.cost + cost_details.upstream_inference_cost",
-                                      **tokens)
+        return contract.Cost.reported(
+            fee + upstream, "usage.cost + cost_details.upstream_inference_cost", **tokens
+        )
     return contract.Cost.reported(usage.get("cost"), "usage.cost", **tokens)
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: LLM) -> contract.Call:
+def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: LLM) -> contract.Call:
     """One completion for one output, asked again only while the reply isn't usable: one cut off by an
     error is asked again; one cut at `max_output_tokens` or refused (`content_filter`, or a 403 safety
     block) is final. An empty reply is a blank page: asked again once, then accepted as an empty page,
@@ -243,13 +291,19 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
     usage = {"extra_body": {"usage": {"include": True}}} if config.base_url == DEFAULT_BASE_URL else {}
     b64 = base64.b64encode(image(page)).decode("ascii")
     (output,) = request.outputs
-    messages = [{"role": "user", "content": [
-        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}", "detail": "high"}},
-        {"type": "text", "text": PROMPTS[output]}]}]
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}", "detail": "high"}},
+                {"type": "text", "text": PROMPTS[output]},
+            ],
+        }
+    ]
     last, spent, cut, blank = None, [], False, None
     for attempt in range(config.attempts):
         if attempt:
-            time.sleep(min((2 ** attempt) + random.uniform(0, 1), deadline.remaining()))
+            time.sleep(min((2**attempt) + random.uniform(0, 1), deadline.remaining()))
         deadline.check(f"after {attempt} attempt(s) that produced no usable answer")
         ask = {"model": config.model, "messages": messages, "max_tokens": config.max_output_tokens, **usage}
         try:
@@ -258,31 +312,49 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
             # Note: a provider's safety block (HTTP 403, "Gemini blocked the request: SAFETY") refuses the
             # page like `content_filter` does: final, and worded alike. Any other 403 is the account's.
             if exc.status == 403 and not errors.account_403(exc):
-                raise errors.SystemFailed(f"the provider refused the page (HTTP 403: {exc.body})", status=403,
-                                          body=exc.body, cost=exc.cost) from exc
+                raise errors.SystemFailed(
+                    f"the provider refused the page (HTTP 403: {exc.body})",
+                    status=403,
+                    body=exc.body,
+                    cost=exc.cost,
+                ) from exc
             raise
         with adapter.reading("the reply's usage and finish reason"):
             spent.append(_cost(body.get("usage") or {}))
             finish = ((body.get("choices") or [{}])[0]).get("finish_reason")
         if finish == "length":
-            raise errors.SystemFailed(f"the reply hit max_output_tokens ({config.max_output_tokens})",
-                                     status=200, body=body, cost=contract.Cost.total(spent),
-                                     job_id=body.get("id"))
+            raise errors.SystemFailed(
+                f"the reply hit max_output_tokens ({config.max_output_tokens})",
+                status=200,
+                body=body,
+                cost=contract.Cost.total(spent),
+                job_id=body.get("id"),
+            )
         if finish == "content_filter":
-            raise errors.SystemFailed("the provider refused the page (content_filter)", status=200, body=body,
-                                     cost=contract.Cost.total(spent), job_id=body.get("id"))
+            raise errors.SystemFailed(
+                "the provider refused the page (content_filter)",
+                status=200,
+                body=body,
+                cost=contract.Cost.total(spent),
+                job_id=body.get("id"),
+            )
         cut = cut or finish != "stop"
         if finish == "stop" and (state := _state(body, output)) == "usable":
             return contract.Call(body, cost=contract.Cost.total(spent), job_id=body.get("id"))
         if finish == "stop" and state == "blank":
             # Note: an empty reply may be transient, so it is asked for once more; a second one is the answer.
-            if blank: break
+            if blank:
+                break
             blank = body
     if blank:
         return contract.Call(blank, cost=contract.Cost.total(spent), job_id=blank.get("id"))
-    raise errors.SystemFailed(f"no usable {output} after {config.attempts} attempts"
-                             + (" (a reply was cut off by an error)" if cut else ""),
-                             status=200, body=last, cost=contract.Cost.total(spent))
+    raise errors.SystemFailed(
+        f"no usable {output} after {config.attempts} attempts"
+        + (" (a reply was cut off by an error)" if cut else ""),
+        status=200,
+        body=last,
+        cost=contract.Cost.total(spent),
+    )
 
 
 def key(base_url: str) -> str:
@@ -302,20 +374,28 @@ def chat(base_url: str, body: dict, deadline: budget.Budget, spent: Sequence[con
     try:
         return client.chat.completions.create(**body, timeout=max(1.0, deadline.remaining())).model_dump()
     except openai.APITimeoutError as exc:
-        raise errors.SystemTimeout(f"no answer within {deadline.total:g} s",
-                                   cost=contract.Cost.total(list(spent))) from exc
+        raise errors.SystemTimeout(
+            f"no answer within {deadline.total:g} s", cost=contract.Cost.total(list(spent))
+        ) from exc
     except openai.APIStatusError as exc:
-        raise errors.SystemFailed(f"HTTP {exc.status_code}: {str(exc)}", status=exc.status_code,
-                                 body=str(exc.body), cost=contract.Cost.total(list(spent))) from exc
+        raise errors.SystemFailed(
+            f"HTTP {exc.status_code}: {str(exc)}",
+            status=exc.status_code,
+            body=str(exc.body),
+            cost=contract.Cost.total(list(spent)),
+        ) from exc
     except openai.APIConnectionError as exc:
-        if errors.refused(exc): raise
-        raise errors.SystemUnreachable(f"connection failed: {exc}",
-                                       cost=contract.Cost.total(list(spent))) from exc
+        if errors.refused(exc):
+            raise
+        raise errors.SystemUnreachable(
+            f"connection failed: {exc}", cost=contract.Cost.total(list(spent))
+        ) from exc
     except json.JSONDecodeError as exc:
         # Note: a reply whose body isn't JSON (cut off in transit) is an answer that never came back whole;
         # the page fails, and a later run with `retry_failed` asks it again.
-        raise errors.SystemUnreachable(f"the reply wasn't JSON: {exc}",
-                                       cost=contract.Cost.total(list(spent))) from exc
+        raise errors.SystemUnreachable(
+            f"the reply wasn't JSON: {exc}", cost=contract.Cost.total(list(spent))
+        ) from exc
 
 
 def image_part(png: bytes) -> dict:
@@ -347,8 +427,12 @@ def blank(request: contract.Request) -> tuple[dict, dict]:
 def tokens(bodies: list[dict]) -> contract.Cost:
     """The tokens of several chat completions, summed where any states them."""
     usages = [b.get("usage") or {} for b in bodies]
-    return contract.Cost.total([contract.Cost(tokens_in=u.get("prompt_tokens"),
-                                         tokens_out=u.get("completion_tokens")) for u in usages])
+    return contract.Cost.total(
+        [
+            contract.Cost(tokens_in=u.get("prompt_tokens"), tokens_out=u.get("completion_tokens"))
+            for u in usages
+        ]
+    )
 
 
 def _state(body: dict, output: str) -> str:
@@ -383,11 +467,13 @@ def parse(raw: dict, request: contract.Request, config: LLM | None = None) -> tu
     # Note: an empty reply is a blank page, a valid answer: no blocks, or "" for html. A reply with text that
     # holds no blocks, or content that isn't text, is unusable.
     if output == "blocks":
-        if not reply(text or ""): return {output: []}, {}
+        if not reply(text or ""):
+            return {output: []}, {}
         value = as_blocks(text)
     else:
         value = as_html(text or "")
-        if _blank(value): return {output: ""}, {}
+        if _blank(value):
+            return {output: ""}, {}
     if not value:
         raise errors.SystemFailed(f"no usable {output} in the reply", status=200)
     return {output: value}, {}

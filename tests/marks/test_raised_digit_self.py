@@ -21,9 +21,14 @@ def test_a_page_with_a_glyph_superscript_after_a_blank_matches_itself(text, poin
     assert at(text, text, point)
 
 
-@pytest.mark.parametrize("page", [
-    "Name <sup>1</sup>", "Name $^{1}$", "Name \u00b9",
-])
+@pytest.mark.parametrize(
+    "page",
+    [
+        "Name <sup>1</sup>",
+        "Name $^{1}$",
+        "Name \u00b9",
+    ],
+)
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
 def test_a_spaced_plain_digit_meets_the_same_raised_digit(page, k):
     # A raised digit where the gold has that digit reads as the digit

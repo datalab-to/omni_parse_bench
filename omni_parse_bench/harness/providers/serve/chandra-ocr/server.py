@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -33,8 +32,11 @@ SETTINGS = ("temperature", "top_p", "max_tokens", "dpi", "max_retries")
 # time; requests arrive on many threads, so pages load one at a time here too.
 LOAD = threading.Lock()
 # Note: the package is installed from git, so pip's record of where it came from names the commit.
-COMMIT = (json.loads(importlib.metadata.distribution("chandra-ocr").read_text("direct_url.json") or "{}")
-          .get("vcs_info", {}).get("commit_id"))
+COMMIT = (
+    json.loads(importlib.metadata.distribution("chandra-ocr").read_text("direct_url.json") or "{}")
+    .get("vcs_info", {})
+    .get("commit_id")
+)
 
 
 # A reply that is one character repeated (as a vLLM gone bad answers "!!!!...") is degenerate: over at least
@@ -70,10 +72,17 @@ SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVI
 def ask(png: bytes, temperature: float, top_p: float, max_tokens: int, deadline: float) -> dict:
     """One chat completion at these settings."""
     url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-    content = [{"type": "image_url", "image_url": {"url": url}},
-               {"type": "text", "text": PROMPT_MAPPING["ocr_layout"]}]
-    body = {"model": MODEL, "max_tokens": max_tokens, "temperature": temperature, "top_p": top_p,
-            "messages": [{"role": "user", "content": content}]}
+    content = [
+        {"type": "image_url", "image_url": {"url": url}},
+        {"type": "text", "text": PROMPT_MAPPING["ocr_layout"]},
+    ]
+    body = {
+        "model": MODEL,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "top_p": top_p,
+        "messages": [{"role": "user", "content": content}],
+    }
     r = httpx.post(f"{VLLM}/chat/completions", json=body, timeout=max(1.0, deadline - time.monotonic()))
     r.raise_for_status()
     return r.json()
@@ -92,9 +101,14 @@ def blocks(said: str) -> list[dict]:
     readings of it, headers and footers kept."""
     out = []
     for div in BeautifulSoup(said, "html.parser").find_all("div", recursive=False):
-        out.append({"label": div.get("data-label"), "raw": div.decode_contents(),
-                    "html": parse_html(str(div), include_headers_footers=True, include_images=True),
-                    "markdown": parse_markdown(str(div), include_headers_footers=True, include_images=True)})
+        out.append(
+            {
+                "label": div.get("data-label"),
+                "raw": div.decode_contents(),
+                "html": parse_html(str(div), include_headers_footers=True, include_images=True),
+                "markdown": parse_markdown(str(div), include_headers_footers=True, include_images=True),
+            }
+        )
     return out
 
 
@@ -123,24 +137,32 @@ def parse(data: bytes, suffix: str, s: dict) -> dict:
     scale_to_fit(page(data, suffix, s["dpi"])).save(buf, format="PNG")
     deadline, kept, usage = time.monotonic() + TIMEOUT_S, None, {"prompt_tokens": 0, "completion_tokens": 0}
     for attempt in range(s["max_retries"] + 1):
-        temperature, top_p = ((min(0.2 * attempt, 0.8), 0.95) if attempt
-                              else (s["temperature"], s["top_p"]))
+        temperature, top_p = (min(0.2 * attempt, 0.8), 0.95) if attempt else (s["temperature"], s["top_p"])
         try:
             kept = ask(buf.getvalue(), temperature, top_p, s["max_tokens"], deadline)
         except httpx.TimeoutException:
             raise
         except httpx.HTTPError:
-            if attempt == s["max_retries"]: raise
+            if attempt == s["max_retries"]:
+                raise
             continue
-        for k in usage: usage[k] += (kept.get("usage") or {}).get(k) or 0
+        for k in usage:
+            usage[k] += (kept.get("usage") or {}).get(k) or 0
         said = text(kept)
         repeat = detect_repeat_token(said) or (len(said) > 50 and detect_repeat_token(said, cut_from_end=50))
-        if not repeat and finish(kept) != "length": break
+        if not repeat and finish(kept) != "length":
+            break
     # Note: the reply is kept and read as the package reads it, degenerate or not; the flag only reports it.
     bad = degenerate(text(kept))
     note(bad)
-    return {"completion": kept, "attempts": attempt + 1, "usage": usage, "degenerate": bad,
-            "blocks": blocks(text(kept)), "vendor": {"chandra-ocr": COMMIT}}
+    return {
+        "completion": kept,
+        "attempts": attempt + 1,
+        "usage": usage,
+        "degenerate": bad,
+        "blocks": blocks(text(kept)),
+        "vendor": {"chandra-ocr": COMMIT},
+    }
 
 
 def settings(body: dict) -> dict:
@@ -171,8 +193,10 @@ class Handler(BaseHTTPRequestHandler):
                         block's inner HTML as the model wrote it,
                         "html": parse_html of the block, "markdown": parse_markdown of the block}],
                         "vendor": {"chandra-ocr": its commit}}"""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         if self.path == "/health":
             bad = unhealthy()
             return self._send(503 if bad else 200, {"ok": not bad, "degenerate_pages": STREAK["pages"]})
@@ -188,8 +212,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
-                             "served": SERVED})
+            self._send(
+                200,
+                {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)), "served": SERVED},
+            )
         except httpx.TimeoutException as exc:
             self._send(504, {"error": f"vLLM timed out: {exc}"})
         except httpx.HTTPStatusError as exc:

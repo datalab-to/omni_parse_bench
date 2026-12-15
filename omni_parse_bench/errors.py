@@ -14,6 +14,7 @@ harness or an adapter is raised as it is, with a note naming the class and the p
 not raised by default: `unit_tests.compare` logs it and fails that test with a "scorer error" verdict, and
 raises it only when `OPB_RAISE_SCORER_ERRORS` is set. `counted` writes a count in a message.
 """
+
 from omni_bench_core.errors import (
     SystemFailed,
     SystemTimeout,

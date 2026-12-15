@@ -1,6 +1,8 @@
-"""A leader run between two words (three or more dots, `…` counting three, with or without blanks) is the
-blank the gold writes there, for every claim alike. One or two dots, a gold with no blank and a gold with
-another character are not met by it."""
+"""A leader run between two words (four or more dots, `…` counting three, with or without blanks) is the
+blank the gold writes there, for every claim alike, on the gold's side as on the page's. One to
+three dots (three
+dots and a lone `…` are an ellipsis), a gold with no blank and a gold with another character are
+not met by it."""
 
 import pytest
 
@@ -15,14 +17,15 @@ def found(gold, page, k=0):
 
 @pytest.mark.parametrize(
     "run",
-    ["..... ", " ..... ", " .....", "... ", " ... ", "… ", " … ", " . . . ", " … ... ", ".....", "...."],
+    ["..... ", " ..... ", " .....", " . . . . ", " …. ", " … ... ", ".....", "...."],
 )
 def test_a_leader_run_between_two_words_is_the_gold_blank(run):
     assert found(GOLD, f"<p>Excellent Line Regulation{run}Typ. 0.02%/V</p>")
     assert found("a b", f"<p>a{run}b</p>")
+    assert found(f"a{run}b", "<p>a b</p>")  # the same on the gold's side
 
 
-@pytest.mark.parametrize("run", [" . ", " .. ", ".", "..", " . . "])
+@pytest.mark.parametrize("run", [" . ", " .. ", ".", "..", " . . ", "... ", " ... ", "… ", " … ", " . . . "])
 def test_one_or_two_dots_are_not_the_blank(run):
     assert not found(GOLD, f"<p>Excellent Line Regulation{run}Typ. 0.02%/V</p>")
 

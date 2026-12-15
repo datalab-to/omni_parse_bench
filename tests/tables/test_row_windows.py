@@ -11,9 +11,11 @@ from omni_parse_bench.scorers.unit_tests.text_claims import claim_rules
 
 def table(*rows: list[str]) -> str:
     return (
-        "<table>" + "".join(
+        "<table>"
+        + "".join(
             "<tr>" + "".join(f"<td>{html.escape(c, quote=False)}</td>" for c in r) + "</tr>" for r in rows
-        ) + "</table>"
+        )
+        + "</table>"
     )
 
 
@@ -62,17 +64,27 @@ def test_a_text_claims_ascii_space_between_digits_never_groups_so_a_seam_is_its_
     assert least("12 34", table(["12", "34"])) == 0
 
 
-
-
 def test_a_colspan_cell_is_one_cell_so_the_seam_after_it_is_one_blank():
     """'Part B Totals' across `<td colspan=2>Part B</td><td>Totals</td>` passes as it
     does without the colspan; an empty cell between still adds a blank."""
     spanning = "<table><tr><td colspan=2>Part B</td><td>Totals</td></tr></table>"
     assert least("Part B Totals", spanning) == 0
     assert least("Part B Totals", spanning, "Cased", 0) == 0
-    assert least(
-        "Part B Totals", "<table><tr><td>Part B</td><td></td><td>Totals</td></tr></table>", "Cased", 0,
-    ) is None
-    assert least(
-        "Part B Totals", "<table><tr><td colspan=3>Part B</td><td>Totals</td></tr></table>", "Cased", 0,
-    ) == 0
+    assert (
+        least(
+            "Part B Totals",
+            "<table><tr><td>Part B</td><td></td><td>Totals</td></tr></table>",
+            "Cased",
+            0,
+        )
+        is None
+    )
+    assert (
+        least(
+            "Part B Totals",
+            "<table><tr><td colspan=3>Part B</td><td>Totals</td></tr></table>",
+            "Cased",
+            0,
+        )
+        == 0
+    )

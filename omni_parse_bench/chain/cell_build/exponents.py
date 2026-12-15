@@ -2,20 +2,33 @@
 exponent's sign, and the passes that mark them.
 """
 
-from __future__ import annotations
-
-import dataclasses
-
 import regex
 
-from ...math import quantity
-from ..core import _SUPERSCRIPTS, Cell
+from ...math import katexread
+from ..core import Cell
 from ...reading.reader import MARK, MATH, QTY, SPACE, SYM, WORD, Token
-from .raised import MATH_LETTER_EXPONENT, raised_glyph_run, raised_run
+from .raised import raised_glyph_run, raised_run
+from .units import is_short_letter_run
+from omni_parse_bench.reading.classes import (
+    ARITHMETIC_SIGNS,
+    CODE_SEPARATORS,
+    EXPONENT_OPERATORS,
+    MATH_ROOTS,
+    MINUS_SIGNS,
+    SCRIPT_SIGN_MAP,
+    SIGN_SCRIPT_FORMS,
+    SUBSCRIPT_DIGITS,
+    SUPERSCRIPT_DIGITS,
+    UNIT_PRODUCT_SIGNS,
+)
 
 
 def raised_exponent_pass(
-    out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str], pieces: list,
+    out: list[Cell],
+    tokens: list[Token],
+    gold: bool,
+    rules: frozenset[str],
+    pieces: list,
 ) -> None:
     """Make an output operand's raised digits one unit with the operand, not a free mark.
 
@@ -45,11 +58,14 @@ def math_unit_exponents(out: list[Cell], tokens: list[Token]) -> None:
             out[x + 1] = Cell("-" + d.sym, "q", d.tok, False, True, False, d.group)
         elif w < x and out[w].tok == b.tok:
             after_number = (
-                w >= 2 and out[w - 1].sym == " " and out[w - 1].kind == "s" and out[w - 2].kind in ("n", "d")
+                w >= 2
+                and out[w - 1].sym == " "
+                and out[w - 1].kind == "s"
+                and out[w - 2].kind in ("n", "d")
                 and all(c.kind in ("u", "p", "x") for c in out[w:x])
             )
             if after_number:
-                out[x:x + 2] = [Cell("-" + d.sym, "q", b.tok, False, True, False, b.group)]
+                out[x : x + 2] = [Cell("-" + d.sym, "q", b.tok, False, True, False, b.group)]
                 return math_unit_exponents(out, tokens)
             out[x + 1] = d._replace(touch=True)
 
@@ -62,24 +78,35 @@ def _unit_exponents(out: list[Cell], tokens: list[Token]) -> list[tuple[int, int
     for x in range(1, len(out) - 1):
         b, d = out[x], out[x + 1]
         if not (
-            b.kind == "c" and b.sym in ("-", "\u2212") and d.kind == "n" and len(d.sym) == 1
-            and d.sym.isdigit() and b.tok == d.tok and tokens[b.tok].cls == MATH and d.end
+            b.kind == "c"
+            and b.sym in MINUS_SIGNS
+            and d.kind == "n"
+            and len(d.sym) == 1
+            and d.sym.isdigit()
+            and b.tok == d.tok
+            and tokens[b.tok].cls == MATH
+            and d.end
         ):
             continue
         w = x
         while (
-            w > 0 and out[w - 1].tok == b.tok and out[w - 1].kind in ("c", "u", "p", "x")
+            w > 0
+            and out[w - 1].tok == b.tok
+            and out[w - 1].kind in ("c", "u", "p", "x")
             and out[w - 1].sym.isalpha()
         ):
             w -= 1
         if w == x and tokens[b.tok].text.lstrip("$ \\()").startswith("^"):
             while (
-                w > 0 and out[w - 1].tok != b.tok and out[w - 1].kind in ("c", "u", "p", "x")
-                and out[w - 1].sym.isalpha() and tokens[out[w - 1].tok].end == tokens[b.tok].start
+                w > 0
+                and out[w - 1].tok != b.tok
+                and out[w - 1].kind in ("c", "u", "p", "x")
+                and out[w - 1].sym.isalpha()
+                and tokens[out[w - 1].tok].end == tokens[b.tok].start
             ):
                 w -= 1
         word = "".join(c.sym for c in out[w:x])
-        if word and word != "in" and word in quantity.UNITS:
+        if word and is_short_letter_run(word):
             found.append((w, x, word))
     return found
 
@@ -87,23 +114,33 @@ def _unit_exponents(out: list[Cell], tokens: list[Token]) -> list[tuple[int, int
 def _bare_math_exponents(out: list[Cell], tokens: list[Token], pieces: list) -> None:
     """Make the raised digit of a math span that is only a letter with it (`$x^2$`) a digit of the word,
     as in `x<sup>2</sup>`. An operator beside the operand keeps it an exponent."""
-    for tok in {c.tok for c in out if c.kind == "m"}:
+    # the cells and pieces of each token, found once (a page of many math spans re-read per span is quadratic)
+    cells_of: dict[int, list[int]] = {}
+    for p, c in enumerate(out):
+        if c.kind == "m":
+            cells_of.setdefault(c.tok, []).append(p)
+    pieces_of: dict[int, list[int]] = {}
+    for x, (i, _) in enumerate(pieces):
+        if i in cells_of:
+            pieces_of.setdefault(i, []).append(x)
+    for tok in cells_of:
         t = tokens[tok]
-        if t.cls != MATH or not MATH_LETTER_EXPONENT.fullmatch(t.text):
+        if t.cls != MATH or not katexread.is_letter_exponent(t.text):
             continue
-        at = [x for x, (i, _) in enumerate(pieces) if i == tok]
+        at = pieces_of.get(tok)
         if not at:
             continue
         after = at[-1] + 1 + (at[-1] + 1 < len(pieces) and pieces[at[-1] + 1][1].cls == SPACE)
         bef = at[0] - 1 - (at[0] - 1 >= 0 and pieces[at[0] - 1][1].cls == SPACE)
         if _operator_at(pieces, after, False) or _operator_at(pieces, bef, True):
             continue
-        for p, c in enumerate(out):
-            if c.tok == tok and c.kind == "m" and len(c.sym) == 1 and c.sym in _SUPERSCRIPTS:
+        for p in cells_of[tok]:
+            c = out[p]
+            if len(c.sym) == 1 and c.sym in SUPERSCRIPT_DIGITS:
                 out[p] = c._replace(cont=True)
 
 
-_OPERATORS = frozenset("+\u2212=\u00d7\u00f7<>\u2264\u2265")
+_OPERATORS = frozenset(EXPONENT_OPERATORS)
 
 
 def _operator_at(pieces, j: int, before: bool) -> bool:
@@ -128,9 +165,8 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
     run on any other word is a mark."""
     found: set[tuple[int, str]] = set()
     for x, (i, t) in enumerate(pieces):
-        raised = (
-            (t.cls == SYM and raised_run(t.text))
-            or (t.cls == MARK and ("sup" in t.markup or t.text.isdigit()))
+        raised = (t.cls == SYM and raised_run(t.text)) or (
+            t.cls == MARK and ("sup" in t.markup or t.text.isdigit())
         )
         if not raised or x == 0 or pieces[x - 1][1].cls != WORD:
             continue
@@ -145,10 +181,7 @@ def _exponents(pieces, tokens: list[Token], strict: bool = False) -> set[tuple[i
 
 
 # Marker of a scientific-notation exponent, such as the `e` in `1e-5`
-EXPONENT = regex.compile(r"(?<=\d)()[eE](?=[-+]?\d)")
-
-
-_ROOTS = "\u221a\u221b\u221c"
+EXPONENT = regex.compile(rf"(?<=\d)()[eE](?=[{regex.escape(ARITHMETIC_SIGNS)}]?\d)")
 
 
 def closing_bracket_base(tokens: list[Token], p: int, t: Token) -> bool:
@@ -162,98 +195,132 @@ def closing_bracket_base(tokens: list[Token], p: int, t: Token) -> bool:
     for k in range(p, -1, -1):
         depth += (tokens[k].text == ")") - (tokens[k].text == "(")
         if depth == 0 and tokens[k].text == "(":
-            return not (k and tokens[k - 1].text[-1:] in _ROOTS)
+            return not (k and tokens[k - 1].text[-1:] in MATH_ROOTS)
     return True
 
 
-def exp_context(tokens: list[Token], i: int) -> bool:
-    """Whether a hyphen (token `i`) after a unit reads as a unit exponent. That needs unit context: the unit
-    is in a Quantity (after a Number) or in a run of 2+ units joined by a space, a middle dot or `/`.
-    Elsewhere `X-d` is a code (`Room B-7`, a standalone `m-2`) and its hyphen an ordinary edit."""
-    joiners = ("\u00b7", "\u22c5", "/")
-    in_context = False
-    if i >= 3:
-        before, pw = tokens[i - 2], tokens[i - 3]
-        if before.cls == SPACE or (before.cls == SYM and before.text in joiners):
-            in_context = pw.cls == QTY or (pw.cls == WORD and pw.text in quantity.UNITS)
-        elif before.cls == WORD or before.cls == SYM:
-            return False  # a letter or symbol glued before the unit (`xm-2`) makes a word or code
-    elif i == 2 and tokens[0].cls == WORD:
-        return False
-    j = i + 2
-    if (
-        not in_context and j + 1 < len(tokens)
-        and (tokens[j].cls == SPACE or (tokens[j].cls == SYM and tokens[j].text in joiners))
-    ):
-        in_context = (
-            tokens[j + 1].cls == WORD and tokens[j + 1].text in quantity.UNITS and tokens[j + 1].text != "in"
-        )
-    return in_context
-
-
-def _exponent_run_follows(tokens: list[Token], j: int) -> bool:
-    """Whether `tokens[j:]` is the next unit and its signed one-digit exponent of a run glued to the one
-    before (`s-1` in `M-1s-1`): a listed unit, a hyphen and one digit, glued, so the exponent before it is
-    no code."""
-    if j + 2 >= len(tokens):
-        return False
-    u, s, d = tokens[j], tokens[j + 1], tokens[j + 2]
-    if not (u.cls == WORD and u.text in quantity.UNITS and u.text != "in"):
-        return False
-    digit = d.canon.lstrip("-\u2212")
+def _next_unit_has_exp(tokens: list[Token], k: int) -> bool:
+    """Whether `tokens[k]` is a short unit word immediately followed by a signed 1-digit exponent (`s-1`)."""
     return (
-        s.cls == SYM and s.text in ("-", "\u2212") and s.start == u.end and d.cls == QTY and d.start == s.end
-        and len(digit) == 1 and digit.isdigit()
-        and not (j + 3 < len(tokens) and tokens[j + 3].start == d.end and tokens[j + 3].cls in (WORD, QTY))
+        k + 2 < len(tokens)
+        and tokens[k].cls == WORD
+        and is_short_letter_run(tokens[k].text)
+        and tokens[k + 1].cls == SYM
+        and tokens[k + 1].text in MINUS_SIGNS
+        and tokens[k + 1].start == tokens[k].end
+        and tokens[k + 2].cls == QTY
+        and tokens[k + 2].start == tokens[k + 1].end
+        and len(tokens[k + 2].canon.lstrip(MINUS_SIGNS)) == 1
+        and tokens[k + 2].canon.lstrip(MINUS_SIGNS).isdigit()
     )
 
 
+def exp_context(tokens: list[Token], i: int) -> bool:
+    """Whether a hyphen (token `i`) after a short letter run reads as an exponent (after a number, or
+    beside another short letter run joined by a space or unit joiner in `UNIT_PRODUCT_SIGNS`). A one-letter
+    capital (`H-2`, `K-1`, `T-1`, `Q-3`, docs/scoring/reader.md, rule `unit_exponent_dash`) requires a
+    number, or a short letter run joined by a unit joiner (`·`, `×`, `/`), before it, or a following unit
+    with its own exponent (`M-1s-1`, `M-1 s-1`)."""
+    unit_word = tokens[i - 1].text if i > 0 else ""
+    one_letter = len(unit_word) == 1 and unit_word.isupper()
+    in_context = False
+    if i >= 3:
+        before, pw = tokens[i - 2], tokens[i - 3]
+        if before.cls == QTY and before.end == tokens[i - 1].start:
+            in_context = True
+        elif before.cls == SPACE or (before.cls == SYM and before.text in UNIT_PRODUCT_SIGNS):
+            if one_letter:
+                in_context = (before.cls == SPACE and pw.cls == QTY) or (
+                    before.cls == SYM
+                    and before.text in UNIT_PRODUCT_SIGNS
+                    and pw.cls == WORD
+                    and is_short_letter_run(pw.text)
+                )
+            else:
+                in_context = pw.cls == QTY or (pw.cls == WORD and is_short_letter_run(pw.text))
+        elif before.cls == WORD or before.cls == SYM:
+            return False
+    elif i == 2 and tokens[0].cls == WORD:
+        return False
+    j = i + 2
+    if not in_context and j < len(tokens):
+        if tokens[j].start == tokens[i + 1].end and _next_unit_has_exp(tokens, j):
+            in_context = True
+        elif j + 1 < len(tokens) and (
+            tokens[j].cls == SPACE or (tokens[j].cls == SYM and tokens[j].text in UNIT_PRODUCT_SIGNS)
+        ):
+            if one_letter:
+                in_context = _next_unit_has_exp(tokens, j + 1)
+            else:
+                in_context = tokens[j + 1].cls == WORD and is_short_letter_run(tokens[j + 1].text)
+    return in_context
+
+
+def _number_and_unit_word(text: str) -> bool:
+    """Whether `text` is a number glued to a 1-3 letter trailing unit (`5kg`, `10.5m`)."""
+    k = len(text)
+    while k > 0 and not text[k - 1].isdigit():
+        k -= 1
+    return 0 < k < len(text) and text[0].isdigit() and is_short_letter_run(text[k:])
+
+
 def protect_exponent_sign(tokens: list[Token], out: list[Cell]) -> None:
-    """Protect the hyphen of a unit exponent sign, so no edit touches it. The sign is a listed unit in its
-    exact spelling, then a hyphen and ONE digit ending the token (`m-2`, `A-2`, `pL-8`), since losing or
-    adding it changes the value. Two digits (`A-12`), a letter after the digit (`PL-8W`), a word that is no
-    unit (`x-2`), and two reserved units joined by a space (`W K-1`) stay ordinary hyphens."""
+    """Protect the hyphen of a unit exponent sign, so no edit touches it. The sign is a short letter run
+    (`is_short_letter_run`) in exponent context (`5 kg-1`, `5kg-1`, `W·K-1`), then a hyphen and ONE digit
+    ending the token, since losing or adding it changes the value. Standalone `kg-1` (no exponent context)
+    stays an ordinary hyphen."""
     for x, c in enumerate(out):
-        if c.kind != "c" or c.sym not in ("-", "\u2212"):
+        if c.kind != "c" or c.sym not in MINUS_SIGNS:
             continue
         i = c.tok
         t = tokens[i]
         if t.cls != SYM or i == 0 or i + 1 >= len(tokens):
             continue
         prev, nxt = tokens[i - 1], tokens[i + 1]
-        if not (
-            prev.cls == WORD and prev.end == t.start and prev.text in quantity.UNITS and prev.text != "in"
+        glued_num_unit = (
+            prev.cls == WORD
+            and prev.end == t.start
+            and _number_and_unit_word(prev.text)
+            and not (
+                i >= 2
+                and tokens[i - 2].cls == SYM
+                and tokens[i - 2].text == "_"
+                and tokens[i - 2].end == prev.start
+            )
+        )
+        if not glued_num_unit and not (
+            prev.cls == WORD and prev.end == t.start and is_short_letter_run(prev.text)
         ):
             continue
         if not (
-            nxt.cls == QTY and nxt.start == t.end and len(nxt.canon.lstrip("-\u2212")) == 1
-            and nxt.canon.lstrip("-\u2212").isdigit()
+            nxt.cls == QTY
+            and nxt.start == t.end
+            and len(nxt.canon.lstrip(MINUS_SIGNS)) == 1
+            and nxt.canon.lstrip(MINUS_SIGNS).isdigit()
         ):
-            continue
-        if i + 2 < len(tokens) and tokens[i + 2].start == nxt.end and tokens[i + 2].cls in (WORD, QTY):
-            if not _exponent_run_follows(tokens, i + 2):
-                continue
-        if i + 3 < len(tokens) and tokens[i + 2].cls == SYM and tokens[i + 2].text == "/" and tokens[
-            i + 2
-        ].start == nxt.end and not (
-            tokens[i + 3].cls == WORD and tokens[i + 3].text in quantity.UNITS
-        ):
-            # a `/` after the digit separates units only when a listed unit follows (`m-2/s`); `T-1/E`
-            # is a code
-            continue
-        if not exp_context(tokens, i):
             continue
         if (
-            prev.text in quantity.RESERVED and i >= 3 and tokens[i - 2].cls == SPACE
-            and tokens[i - 3].cls == WORD and tokens[i - 3].text in quantity.RESERVED
+            i + 2 < len(tokens)
+            and tokens[i + 2].start == nxt.end
+            and tokens[i + 2].cls in (WORD, QTY)
+            and not _next_unit_has_exp(tokens, i + 2)
         ):
             continue
-        out[x] = c._replace(kind="n")
+        if not glued_num_unit and not exp_context(tokens, i):
+            continue
+        # Number-bound 1-letter unit (`5 K-1`, `5 m-3`): `-1` is part of the quantity,
+        # not a standalone bare number
+        bound = glued_num_unit or (
+            len(prev.text) == 1 and i >= 3 and tokens[i - 2].cls == SPACE and tokens[i - 3].cls == QTY
+        )
+        out[x] = c._replace(kind="n", end=False, start=False if bound else c.start)
+        if x + 1 < len(out) and out[x + 1].tok == i + 1:
+            out[x + 1] = out[x + 1]._replace(start=False)
 
 
 # the symbols a raised or lowered digit after them has no operand to stand on: a hyphen, a slash, a point,
 # a comma, a colon, a semicolon or an underscore is a separator (`iMyc-₂`), not a base (the raised-digit rule)
-_SEPARATORS = frozenset("-/.,:;_\u2010\u2011")
+_SEPARATORS = frozenset(CODE_SEPARATORS)
 
 
 def _separator(t: Token) -> bool:
@@ -264,28 +331,27 @@ def _separator(t: Token) -> bool:
 
 
 def _exact_exponents(
-    tokens: list[Token], sup: str, flat: bool = False,
+    tokens: list[Token],
+    sup: str,
+    flat: bool = False,
 ) -> dict[int, tuple[str, dict[str, str]]]:
     """Map the token index of each raised or lowered exponent on a number, symbol or closing bracket to its
     printed text and digit table. Such an exponent is printed exactly, never flattened, so its sign and
     digits stay exact cells. After a letter the exponent may flatten (`x⁻¹` reads as `x-1` at Cased and
     Words), which `glyph_exponents` handles. With `flat` (Cased and Words, either side), a run on a
     separator has no base and is left out: the raised-digit rule reads its digits as plain ones."""
-    subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
+    subs = SUBSCRIPT_DIGITS
     tables = {"sup": {str(d): g for d, g in enumerate(sup)}, "sub": {str(d): g for d, g in enumerate(subs)}}
-    signs = {"sup": "\u207b", "sub": "\u208b"}
+    signs = {"sup": SIGN_SCRIPT_FORMS["-"][0], "sub": SIGN_SCRIPT_FORMS["-"][1]}
     found: dict[int, tuple[str, dict[str, str]]] = {}
     base: dict[int, Token] = {}  # the token that a run of raised or lowered glyphs stands on
     for i in range(1, len(tokens)):
         t, a = tokens[i], tokens[i - 1]
         if t.cls not in (SYM, QTY) or a.end != t.start:
             continue
-        glyph = (
-            bool(t.text)
-            and (
-                all(ch in sup or ch == "\u207b" for ch in t.text)
-                or all(ch in subs or ch == "\u208b" for ch in t.text)
-            )
+        glyph = bool(t.text) and (
+            all(ch in sup or ch == signs["sup"] for ch in t.text)
+            or all(ch in subs or ch == signs["sub"] for ch in t.text)
         )
         form = "sub" if "sub" in t.markup else "sup"
         raised = ("sup" in t.markup or "sub" in t.markup) and (t.canon.isdecimal() or t.canon == "-")
@@ -297,9 +363,12 @@ def _exact_exponents(
         base[i] = root
         if root.cls == WORD:
             continue
-        if root.cls == SYM and root.text == ")" and (
-            all(ch in subs or ch == "\u208b" for ch in t.text) if glyph else form == "sub"
-        ) and closing_bracket_base(tokens, next(k for k, u in enumerate(tokens) if u is root), t):
+        if (
+            root.cls == SYM
+            and root.text == ")"
+            and (all(ch in subs or ch == signs["sub"] for ch in t.text) if glyph else form == "sub")
+            and closing_bracket_base(tokens, next(k for k, u in enumerate(tokens) if u is root), t)
+        ):
             continue  # a lowered digit after a closing bracket counts the group, as after a letter
         if flat and _separator(root):
             continue
@@ -308,9 +377,10 @@ def _exact_exponents(
             # like the inline `pas<sup>(2)</sup>`, and a gold's `(2)` meets it
             continue
         if glyph:
-            printed, table = t.text, tables[
-                "sub" if all(ch in subs or ch == "\u208b" for ch in t.text) else "sup"
-            ]
+            printed, table = (
+                t.text,
+                tables["sub" if all(ch in subs or ch == signs["sub"] for ch in t.text) else "sup"],
+            )
         else:
             printed = signs[form] if t.canon == "-" else "".join(tables[form].get(ch, ch) for ch in t.canon)
             table = tables[form]
@@ -323,8 +393,8 @@ def _printed_cell(c: Cell, printed: str, table: dict[str, str]) -> str:
     cell stands for all of it, else the glyph of its own digit or sign."""
     if len(c.sym) != 1:
         return printed
-    if c.sym in "-\u2212\u207b\u208b":
-        return printed[0] if printed[:1] in ("\u207b", "\u208b") else c.sym
+    if SCRIPT_SIGN_MAP.get(c.sym, c.sym) in MINUS_SIGNS:
+        return printed[0] if printed[:1] in SIGN_SCRIPT_FORMS["-"] else c.sym
     return table.get(c.sym, c.sym)
 
 
@@ -332,7 +402,7 @@ def _plain_after_separator(tokens: list[Token], out: list[Cell], sup: str, exact
     """The raised-digit rule after a separator (`iMyc-₂`, `x/<sup>2</sup>`): the raised or lowered digits that
     `_exact_exponents` left out read as the plain digits they stand for, as after a letter. A run with a sign
     keeps its cells."""
-    subs = "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089"
+    subs = SUBSCRIPT_DIGITS
     flat: set[int] = set()  # the tokens of the runs on a separator
     for i in range(1, len(tokens)):
         t = tokens[i]
@@ -340,14 +410,17 @@ def _plain_after_separator(tokens: list[Token], out: list[Cell], sup: str, exact
             continue
         form = "sup" if "sup" in t.markup else "sub" if "sub" in t.markup else ""
         if t.cls == MATH:
-            run = _LOWERED_MATH.fullmatch(t.text) is not None
+            run = katexread.is_lowered_digits(t.text)
         else:
             run = t.cls in (SYM, QTY) and (
                 all(ch in sup or ch in subs for ch in t.text) or bool(form and t.canon.isdecimal())
             )
             # (the reader keeps one glyph of a raised run that is a word of its own: `x-¹²` is `¹2`)
-            run = run or (t.cls == WORD and any(ch in sup for ch in t.text) and all(
-                ch in sup or ch.isdecimal() for ch in t.text))
+            run = run or (
+                t.cls == WORD
+                and any(ch in sup for ch in t.text)
+                and all(ch in sup or ch.isdecimal() for ch in t.text)
+            )
         root = tokens[i - 1]
         if run and (i - 1 in flat or _separator(root)):
             flat.add(i)
@@ -359,14 +432,12 @@ def _plain_after_separator(tokens: list[Token], out: list[Cell], sup: str, exact
                 out[x] = c._replace(sym=digit, kind="n", up=True, free=False)
 
 
-_LOWERED_MATH = regex.compile(r"(?:\$|\\\()_(?:\d+|\{\d+\})(?:\$|\\\))")
-
-
 def glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None:
     """Turn the printed glyphs of raised or lowered exponents into glyph cells. At Text, the printed form of
     a letter's negative exponent counts (`x⁻¹` is not `x-1`, and `<sup>-1</sup>` is the glyph form). At
     Cased and Words the folded reading is used, where the two forms are equal."""
-    sup = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079"
+    sup = SUPERSCRIPT_DIGITS
+    sup_minus = SIGN_SCRIPT_FORMS["-"][0]
     marked: dict[int, str] = {}
     for i in range(1, len(tokens) - 1):
         a, s, d = tokens[i - 1], tokens[i], tokens[i + 1]
@@ -374,12 +445,11 @@ def glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None
             continue
         if not (s.start == a.end and d.start == s.end):
             continue
-        glyph = (
-            (s.text == "\u207b" and d.text and all(ch in sup for ch in d.text))
-            or ("sup" in s.markup and "sup" in d.markup)
+        glyph = (s.text == sup_minus and d.text and all(ch in sup for ch in d.text)) or (
+            "sup" in s.markup and "sup" in d.markup
         )
         if glyph:
-            marked[i] = "\u207b"
+            marked[i] = sup_minus
             marked[i + 1] = d.canon
     exponent = _exact_exponents(tokens, sup, not at_text)
     if not at_text:
@@ -390,18 +460,29 @@ def glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None
                 out[x] = c._replace(sym=_printed_cell(c, *exponent[c.tok]), kind="g", free=False, start=False)
     if not at_text:
         for x, c in enumerate(out):
-            if c.sym == "\u207b" and c.kind in ("c", "n") and (
-                tokens[c.tok].canon == "-"
-                # (a formula's pieces share a token: a raised minus after a digit is a charge's)
-                or (tokens[c.tok].cls == MATH and x and (out[x - 1].sym.isdigit() or out[x - 1].sym in sup))
+            if (
+                c.sym == sup_minus
+                and c.kind in ("c", "n")
+                and (
+                    tokens[c.tok].canon == "-"
+                    # (a formula's pieces share a token: a raised minus after a digit is a charge's)
+                    or (
+                        tokens[c.tok].cls == MATH
+                        and x
+                        and (out[x - 1].sym.isdigit() or out[x - 1].sym in sup)
+                    )
+                )
             ):
                 out[x] = c._replace(sym="-")  # Cased and Words read the folded sign
     if at_text:
         for x, c in enumerate(out):  # at Text, `12m²` is not `12m2`: keep the printed exponent form
-            if c.kind == "u" and c.sym[:1] == "^" and c.sym[1:].lstrip("-").isdecimal() and tokens[
-                c.tok
-            ].cls == QTY \
-                    and any(ch in sup for ch in tokens[c.tok].text):
+            if (
+                c.kind == "u"
+                and c.sym[:1] == "^"
+                and c.sym[1:].lstrip("-").isdecimal()
+                and tokens[c.tok].cls == QTY
+                and any(ch in sup for ch in tokens[c.tok].text)
+            ):
                 digits = "".join(sup[int(ch)] if ch.isdecimal() else ch for ch in c.sym[1:])
                 out[x] = c._replace(sym="^" + digits)
     if not marked:
@@ -410,7 +491,7 @@ def glyph_exponents(tokens: list[Token], out: list[Cell], at_text: bool) -> None
         m = marked.get(c.tok)
         if m is None:
             continue
-        if m == "\u207b":
+        if m == sup_minus:
             out[x] = c._replace(sym=m if at_text else "-", kind="g", between=True, free=False, start=False)
         elif at_text and c.sym.isdecimal():
             out[x] = c._replace(sym=sup[int(c.sym)], kind="g", between=True, start=False)
@@ -423,14 +504,19 @@ def glyph_marks(pieces, tokens):
     joined = []
     # the glyphs of one raised run (`Browser²⁴`, held whole by the reader) form one token, as
     # `<sup>24</sup>` does
+    glyphs_only = False  # joined[-1] is all raised glyphs (kept: no re-read per piece)
     for i, t in pieces:
-        if (joined and t.cls == SYM and raised_run(t.text)
-                and joined[-1][1].cls == SYM
-                and joined[-1][1].end == t.start and all(ch in _SUPERSCRIPTS for ch in joined[-1][1].text)):
+        if (
+            joined
+            and t.cls == SYM
+            and raised_run(t.text)
+            and joined[-1][1].cls == SYM
+            and joined[-1][1].end == t.start
+            and glyphs_only
+        ):
             joined[-1] = (
                 joined[-1][0],
-                dataclasses.replace(
-                    joined[-1][1],
+                joined[-1][1].replace(
                     text=joined[-1][1].text + t.text,
                     canon=joined[-1][1].canon + t.canon,
                     end=t.end,
@@ -438,23 +524,31 @@ def glyph_marks(pieces, tokens):
             )
         else:
             joined.append((i, t))
+            glyphs_only = all(ch in SUPERSCRIPT_DIGITS for ch in t.text)
     pieces = joined
     # a math span's `$^1$` after a word is a mark like a glyph; an operator beside it still makes an exponent
     raised = _exponents(pieces, tokens, strict=True)
-    out = []
+    out, glyph_runs = [], {}
     for x, (i, t) in enumerate(pieces):
-        if (t.cls in (SYM, MARK) and raised_run(t.text) and x > 0
-                and pieces[x - 1][1].cls == WORD
-                and not any((i, ch) in raised for ch in t.text) and t.cell == pieces[x - 1][1].cell):
-            digits = "".join(str(_SUPERSCRIPTS.index(ch)) for ch in t.text)
-            t = dataclasses.replace(t, cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
+        if (
+            t.cls in (SYM, MARK)
+            and raised_run(t.text)
+            and x > 0
+            and pieces[x - 1][1].cls == WORD
+            and not any((i, ch) in raised for ch in t.text)
+            and t.cell == pieces[x - 1][1].cell
+        ):
+            digits = "".join(str(SUPERSCRIPT_DIGITS.index(ch)) for ch in t.text)
+            t = t.replace(cls=MARK, text=digits, canon=digits, markup=t.markup | {"sup"})
         elif (
-            t.cls in (SYM, SPACE) and tokens[i].cls == MATH and tokens[i].text.startswith(("$^", "\\(^"))
-            and raised_glyph_run(pieces, x, i)
+            t.cls in (SYM, SPACE)
+            and tokens[i].cls == MATH
+            and tokens[i].text.startswith(("$^", "\\(^"))
+            and raised_glyph_run(pieces, x, i, glyph_runs)
         ):
             # a math span that is only a raised glyph (`$^{\\ddagger}$`, or a run such as `$^{***}$`)
             # is a mark like `<sup>‡</sup>`, after a number too
-            t = dataclasses.replace(t, cls=MARK) if t.cls == SYM else t
+            t = t.replace(cls=MARK) if t.cls == SYM else t
         out.append((i, t))
     return out
 

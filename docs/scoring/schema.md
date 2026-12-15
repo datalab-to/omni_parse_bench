@@ -10,7 +10,7 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
   keeping the leftmost candidate and, among those starting there, the longest, and dropping overlaps
   (`quantifiers.select`).
 - **Gate on an empty output** (an output supplied but holding nothing a reader sees): `fail` fails it; `blank`
-  (a bare negative test) passes it only on a page whose gold holds a `page_near_empty` test; `count` lets the
+  (a bare negative test) passes it, as it passes any output without the reading it forbids; `count` lets the
   statistic decide (`repeat` fails it, `page_near_empty` passes it).
 - **Scoring point.** The point of the chain a claim is read at ([chain.md](chain.md)); locators read Words with
   budget 0.
@@ -21,14 +21,14 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | present | html | flat | Words (Cased with exact_case) | match_k(content) | exists | content | fail |
 | present.number | html | flat | Words | match_0(one Qty) | exists | 0 | fail |
 | present.latex | html | math, then flat with math as symbols | off chain (KaTeX) | contiguous symbol sequence at symbol edges | exists | 0 | fail |
-| present.absent | html | flat | Words | match_k(content) | not_exists | at most a quarter of the content | blank |
-| present.blank_field | html | flat + grid | Text | anchors = copies of the label; region(label to next stop) eq_0 empty or printed | all | 0 | fail |
+| absent | html | flat | Words | match_k(content) | not_exists | at most a quarter of the content | blank |
+| blank_field | html | flat + grid | Text | anchors = copies of the label; region(label to next stop) eq_0 empty or printed | all | 0 | fail |
 | order | html | flat | Words | (w_b, w_a), w_b before w_a, each match at its own budget | exists | before, after | fail |
 | repeat | html | flat | Words | match_0(content); selection | count | 0 | count |
 | page_near_empty | html | flat | Id | visible characters | count | - | count |
 | verbatim | html | flat | Text | anchors = copies of start; region(start to its paired end) eq_k content | all | content | fail |
-| no_excess_repeats | html | flat minus math | Words | 16-word runs repeated over their gold count; spaced scripts only | not_exists | 0 | blank |
-| no_invented_text | html | flat, figures but their caption | Letters | 40-letter runs of the output that the page's text (content, extra) does not hold | not_exists | one edit per ten letters of a cell | fail |
+| no_excess_repeats | html | flat minus math | Words (own run count) | 16-word runs repeated over their gold count; spaced scripts only | not_exists | 0 | blank |
+| no_invented_text | html | flat, figures but their caption | off chain (letters, after the Text fold) | 40-letter runs of the output that the page's text (content, extra) does not hold | not_exists | one edit per ten letters of a cell | blank |
 | table_cell | html | grid | Words | anchor line eq_k cell; every role has a witness line | exists | one, shared by the cell and its roles | fail |
 | table_cell.shape | html | grid | Words | as table_cell, plus a blank side (`empty`) or no text beyond (`end`) for each anchor | all | one, shared by the cell and its roles | fail |
 | layout_kind | blocks | blocks | off chain (label order) | the holder of place has label <= expected | unique | - | fail |
@@ -36,12 +36,12 @@ roles from it, the runner reads the gate on an empty output from it, and this pa
 | max_tables | html | markup | off chain | table elements | not_exists | - | blank |
 | empty_cell_ratio | html | grid | off chain | empty cells over all cells of a table (20 or more) | not_exists | - | blank |
 | no_block_in_cell | html | markup | off chain | block markup in a cell | not_exists | - | blank |
-| list_markers | html | markup lines | off chain | each item is a line, in order, of an ol item or after a written marker | all | 0 | fail |
-| heading_levels | html | markup headings | off chain | each text is a heading element; the levels order as the gold's depths | all | 0 | fail |
+| list_markers | html | markup lines | Words (text located by the chain; levels and markers are markup) | each item is a line, in order, of an ol item or after a written marker | all | 0 | fail |
+| heading_levels | html | markup headings | Words (text located by the chain; levels and markers are markup) | each text is a heading element; the levels order as the gold's depths | all | 0 | fail |
 | figure_text | html | flat with image alt text | Words (Cased with exact_case) | match_k(content), as present; a number or latex as present reads it | exists | content | fail |
 | min_alt_images | html | markup | off chain | images with non-blank alt text | count | - | fail |
-| format | html | marks | Words | context match; the span carries the marks; no spill | exists | 0 | fail |
-| format.absent | html | marks | Words | context match (locator); the span carries a forbidden mark (claim) | locator_and_not_exists | 0 | fail |
+| format | html | marks | Words (the context located by the chain; marks are markup) | context match; the span carries the marks; no spill | exists | 0 | fail |
+| format.absent | html | marks | Words (the context located by the chain; marks are markup) | context match (locator); the span carries a mark the test says is off (claim) | locator_and_not_exists | 0 | fail |
 
 ## What the contract adds
 

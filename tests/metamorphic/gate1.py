@@ -8,7 +8,6 @@ one scorer.
 Points: `text` is the chain at Text (spacing and marks kept); `words` is what `present` runs by default;
 `cased` is `present` with `exact_case` (budget 0 only, a chain rule).
 """
-from __future__ import annotations
 
 import html as _html
 
@@ -19,6 +18,7 @@ from omni_parse_bench.scorers.unit_tests import runners as R
 from omni_parse_bench.scorers.unit_tests import repeat as repeat_runner
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 BUDGETS = (0, 1, 2, 3)
 
 
@@ -63,9 +63,11 @@ def cell(gold: str, page_text: str, k: int = 0) -> bool:
 
 def types(gold: str, text: str, k: int = 0) -> dict[str, bool]:
     """Present, order (gold before a marker paragraph) and table_cell on a page that writes `text`."""
-    return {"present": present(gold, para(text), k),
-            "order": order(gold, "zzzz", f"{para(text)}<p>zzzz</p>", k),
-            "cell": cell(gold, text, k)}
+    return {
+        "present": present(gold, para(text), k),
+        "order": order(gold, "zzzz", f"{para(text)}<p>zzzz</p>", k),
+        "cell": cell(gold, text, k),
+    }
 
 
 def all_types(gold: str, text: str, k: int = 0) -> bool:

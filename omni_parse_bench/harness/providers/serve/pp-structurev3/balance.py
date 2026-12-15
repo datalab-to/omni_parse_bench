@@ -4,7 +4,6 @@ Each connection goes to the backend with the fewest open connections, and to the
 backend is down (a server that is restarting), so a restart costs the requests it held, not the run.
 Standard library only.
 """
-from __future__ import annotations
 
 import asyncio
 import sys

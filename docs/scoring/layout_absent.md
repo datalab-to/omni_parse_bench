@@ -3,13 +3,13 @@
 <!-- summary:layout-absent -->
 This test asks whether no block on the page has one of the listed labels; it is meant for a blank page.
 
-**Passes:** no blocks at all, on a page whose gold holds a `page_near_empty` test (case `la-none`).
+**Passes:** no blocks at all, on any page (case `la-no-blocks`).
 
 **Fails:** a `heading` block with text on the same page (case `la-heading`).
 
 - **Free:** a `figure` block (a stain, a stamp, a plate, case `la-figure`).
 - **Costs an edit:** nothing: labels are compared as written and the test has no edit budget.
-- **Always fails:** a block with a listed label, however small, and no blocks on a page that is not blank.
+- **Always fails:** a block with a listed label, however small, .
 <!-- /summary -->
 
 **Asks:** no layout block on the page has one of these labels. It is the layout
@@ -17,7 +17,7 @@ test for a page that holds nothing a reader would mark up: a blank page, a plate
 a folio or a stain, where a system that invents a heading, a table or an equation is wrong. The published
 dataset holds no tests of this type yet.
 
-Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_absent -->0<!-- /count -->.
+Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_absent -->1,737<!-- /count -->.
 
 ## Gold example
 
@@ -37,8 +37,7 @@ Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_ab
 **The rule.** The test fails when any block of the output, anywhere and of any size, carries a label in `kinds`,
 and passes otherwise. Labels are compared as written: the rule of `layout_kind` that a `list` or `form` block
 passes a `text` test is not applied, so a `list` block fails a test that forbids `list` (case la-list). A block's
-text and box are never read, beyond naming the block in the why. An empty block list is an output with nothing read: it fails (case la-no-blocks), unless the page is blank, when
-its gold holds a `page_near_empty` test, and an empty block list is the right answer (case la-none).
+text and box are never read, beyond naming the block in the why. An empty block list passes on any page, blank or not (cases `la-no-blocks`, `la-none`): nothing written is nothing wrong written ([README.md](README.md#empty-output)). On a blank page (holding a `page_near_empty` test or `"blank": true`), a missing `blocks` key is also read as an empty block list (see *Without blocks* below).
 
 **The set for blank pages** forbids `heading`, `table`, `caption`, `equation`, `footnote`, `list` and `code`,
 and allows `text`, `figure`, `page_furniture` and `form`. A blank page's folio or running head is page
@@ -47,7 +46,9 @@ form (cases la-folio, la-figure, la-form). Page furniture is allowed because a f
 printed: a system that marks it as furniture reads the page right.
 
 **Without blocks.** A system that returns no `blocks` output fails every layout test with `no blocks output`,
-this one included (layout_kind.md), so it scores 0 on the layout family. A page is asked for the output types
+this one included (layout_kind.md), so it scores 0 on the layout family. The exception is a blank page (its gold holds a
+`page_near_empty` test or declares `"blank": true`): there a missing `blocks` output is read as no blocks, so this test
+passes and a `layout_kind` test, which needs a block, fails. A page with no output at all fails every test. A page is asked for the output types
 its tests read: a page with a `layout_absent` test is asked for `blocks`.
 
 ## Rules
@@ -63,6 +64,7 @@ What the test ignores:
 | I | a figure (a stain, a stamp, a plate) | none of the blank-page set | `figure [0, 0, 1, 1] ''` | pass | `la-figure` |
 | I | ruled lines read as a form | none of the blank-page set | `form [0, 0, 1, 1] ''` | pass | `la-form` |
 | I | a heading, when the test forbids only tables | no `table` | `heading [0.2, 0.4, 0.8, 0.5] 'SAMPLE HEADING'` | pass | `la-other-kinds` |
+| I | no blocks at all: nothing written is nothing wrong written | none of the blank-page set | no blocks | pass | `la-no-blocks` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -79,7 +81,6 @@ What it penalizes:
 <!-- cases:layout-absent-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | no blocks at all, on a page that is not blank: nothing was read | none of the blank-page set | no blocks | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `la-no-blocks` |
 | P | a heading block | none of the blank-page set | `heading [0.2, 0.4, 0.8, 0.5] 'SAMPLE HEADING'` | fail: `a heading block at [0.20, 0.40, 0.80, 0.50]: 'SAMPLE HEADING'` | `la-heading` |
 | P | an empty table | none of the blank-page set | `table [0.2, 0.4, 0.8, 0.5] ''` | fail: `a table block at [0.20, 0.40, 0.80, 0.50]: ''` | `la-table` |
 | P | a list block (labels are compared as written: a list is not text here) | none of the blank-page set | `list [0.2, 0.4, 0.8, 0.5] '- item'` | fail | `la-list` |
@@ -98,9 +99,8 @@ What it penalizes:
   a line of text). A faithful system that labels such a mark `heading` would fail.
 - **Pair it with `page_near_empty`** for the text on the page: this test allows text blocks. The loader does not
   require the pairing, so `layout_absent` may stand alone: kinds `["table"]` on a text page is a 'no table block'
-  test. What the pairing decides is the empty output: an output with no block fails `layout_absent` (case
-  la-no-blocks) unless the page's gold holds a `page_near_empty` test, which makes the page blank, and then an empty
-  block list passes (case la-none). Add the pairing where the page is blank by its gold.
+  test. An output with no block passes `layout_absent` (cases la-no-blocks, la-none): nothing written is nothing wrong
+  written. Add the pairing where the page is blank by its gold.
 
 ## Blind spots
 

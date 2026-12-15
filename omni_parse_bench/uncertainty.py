@@ -11,8 +11,6 @@ splits the documents at random into two halves, many times, and compares how the
 They take score lines, as `scores.jsonl` holds them and as the summary reads them, and use the standard
 library only. The summary itself is unchanged."""
 
-from __future__ import annotations
-
 import collections
 import itertools
 import random
@@ -25,10 +23,18 @@ from omni_parse_bench.scorers.unit_tests import tests as _tests
 
 SLICES = ("families", "per_tag", "per_suite", "per_test_type", "per_arg_kind", "per_derivation")
 AUX_SLICES = {f: f"auxiliary_suite:{f}" for f in vocab.AUXILIARY_FAMILIES}
-_ORDER = {"families": vocab.FAMILY_ORDER, "per_test_type": tuple(vocab.FAMILIES),
-          "per_arg_kind": tuple(_tests.KINDS)}
-_COUNTS = {"families": "per_family", "per_tag": "per_tag", "per_test_type": "per_test_type",
-           "per_arg_kind": "per_arg_kind", "per_derivation": "per_derivation"}
+_ORDER = {
+    "families": vocab.FAMILY_ORDER,
+    "per_test_type": tuple(vocab.FAMILIES),
+    "per_arg_kind": tuple(_tests.KINDS),
+}
+_COUNTS = {
+    "families": "per_family",
+    "per_tag": "per_tag",
+    "per_test_type": "per_test_type",
+    "per_arg_kind": "per_arg_kind",
+    "per_derivation": "per_derivation",
+}
 
 # Note: a slice's counts, `{slice: {key: {document: [tests, passed]}}}`.
 Table = dict[str, dict[str, dict[str, list[int]]]]
@@ -48,8 +54,10 @@ def _table(pages: Iterable[Mapping[str, Any]]) -> Table:
     for x in pages:
         row = x.get("row") or {}
         if "document" not in row:
-            raise ValueError(f"a score line ({x.get('id', '?')!r}) has no row.document; intervals resample "
-                             "documents, so each line needs the document its page came from")
+            raise ValueError(
+                f"a score line ({x.get('id', '?')!r}) has no row.document; intervals resample "
+                "documents, so each line needs the document its page came from"
+            )
         if "suite" in row:
             for family, c in x.get("per_family", {}).items():
                 if family in vocab.HEADLINE_FAMILIES:
@@ -81,8 +89,11 @@ def _keys(slice_: str, table: Table) -> list[str]:
 
 def _sparse(table: Table, index: Mapping[str, int]) -> dict[tuple[str, str], list[tuple[int, int, int]]]:
     """Each (slice, key)'s (document index, tests, passed) triples, over the documents in `index`."""
-    return {(s, k): [(index[d], c[0], c[1]) for d, c in v.items() if d in index and c[0]]
-            for s, ks in table.items() for k, v in ks.items()}
+    return {
+        (s, k): [(index[d], c[0], c[1]) for d, c in v.items() if d in index and c[0]]
+        for s, ks in table.items()
+        for k, v in ks.items()
+    }
 
 
 def _weights(rng: random.Random, n: int) -> list[int]:
@@ -96,8 +107,11 @@ def _weights(rng: random.Random, n: int) -> list[int]:
 HEADLINE = ("headline", "")
 
 
-def _scores(sparse: Mapping[tuple[str, str], Sequence[tuple[int, int, int]]], m: Sequence[int],
-            families: Sequence[str]) -> dict[tuple[str, str], float]:
+def _scores(
+    sparse: Mapping[tuple[str, str], Sequence[tuple[int, int, int]]],
+    m: Sequence[int],
+    families: Sequence[str],
+) -> dict[tuple[str, str], float]:
     """Each (slice, key)'s score under the weights `m`, left out when it has no tests there. The headline,
     under `HEADLINE`, is the mean of the scores of `families`, and is left out when any of them has no
     tests in the draw, so it is always a mean over the same families."""
@@ -112,11 +126,8 @@ def _scores(sparse: Mapping[tuple[str, str], Sequence[tuple[int, int, int]]], m:
             out[sk] = k / n
     fam = [out.get(("families", f)) for f in families]
     if fam and None not in fam:
-        out[HEADLINE] = statistics.fmean(fam)   # type: ignore[arg-type]
+        out[HEADLINE] = statistics.fmean(fam)  # type: ignore[arg-type]
     return out
-
-
-_effective = pooling.effective_documents   # see there
 
 
 def _quantile(xs: Sequence[float], q: float) -> float:
@@ -127,13 +138,14 @@ def _quantile(xs: Sequence[float], q: float) -> float:
     return xs[lo] + (xs[hi] - xs[lo]) * (at - lo)
 
 
-MIN_DOCUMENTS = 5     # below this many documents an entry has no interval
-MAX_ABSENT = 0.05     # an entry absent from more than this share of the draws has no interval
+MIN_DOCUMENTS = 5  # below this many documents an entry has no interval
+MAX_ABSENT = 0.05  # an entry absent from more than this share of the draws has no interval
 MIN_RESAMPLES = 100
 
 
-def _bounds(draws: list[float], resamples: int, documents: int, level: float
-            ) -> tuple[float | None, float | None]:
+def _bounds(
+    draws: list[float], resamples: int, documents: int, level: float
+) -> tuple[float | None, float | None]:
     """The central `level` of the draws, or None for both when the entry has fewer than `MIN_DOCUMENTS`
     documents, or was absent (no tests, or for a gap, none in one system) from more than `MAX_ABSENT` of
     the `resamples` draws: the draws that are left are then those where it was present, and say too little."""
@@ -148,20 +160,28 @@ def _check(resamples: int, level: float) -> None:
     if isinstance(resamples, bool) or not isinstance(resamples, int):
         raise ValueError(f"resamples must be an integer, not {resamples!r}")
     if resamples < MIN_RESAMPLES:
-        raise ValueError(f"resamples must be at least {MIN_RESAMPLES}, not {resamples}; fewer draws give "
-                         "bounds too rough to read")
+        raise ValueError(
+            f"resamples must be at least {MIN_RESAMPLES}, not {resamples}; fewer draws give "
+            "bounds too rough to read"
+        )
     if not 0 < level < 1:
         raise ValueError(f"level must be between 0 and 1, not {level}")
 
 
 def _method(resamples: int, seed: int, level: float) -> dict[str, Any]:
-    return {"method": "cluster bootstrap over documents, percentile interval", "level": level,
-            "resamples": resamples, "seed": seed, "min_documents": MIN_DOCUMENTS,
-            "max_absent": MAX_ABSENT}
+    return {
+        "method": "cluster bootstrap over documents, percentile interval",
+        "level": level,
+        "resamples": resamples,
+        "seed": seed,
+        "min_documents": MIN_DOCUMENTS,
+        "max_absent": MAX_ABSENT,
+    }
 
 
-def intervals(pages: Iterable[Mapping[str, Any]], *, resamples: int = 1000, seed: int = 0,
-              level: float = 0.95) -> dict[str, Any]:
+def intervals(
+    pages: Iterable[Mapping[str, Any]], *, resamples: int = 1000, seed: int = 0, level: float = 0.95
+) -> dict[str, Any]:
     """The summary's headline (here `headline`), `families` and slices (`per_tag`, `per_suite`,
     `per_test_type`, `per_arg_kind`, `per_derivation`), each entry now `{"score", "low", "high", "tests",
     "documents", "draws"}`: its score and the central `level` of its scores over `resamples` draws of the
@@ -204,19 +224,35 @@ def intervals(pages: Iterable[Mapping[str, Any]], *, resamples: int = 1000, seed
                 per_doc[i] += t
         n, d = sum(per_doc.values()), len(per_doc)
         low, high = _bounds(draws[sk], resamples, d, level)
-        return {"score": point[sk], "low": low, "high": high, "tests": n, "documents": d,
-                "effective_documents": round(_effective(per_doc.values()), 1), "draws": len(draws[sk])}
+        return {
+            "score": point[sk],
+            "low": low,
+            "high": high,
+            "tests": n,
+            "documents": d,
+            "effective_documents": round(pooling.effective_documents(per_doc.values()), 1),
+            "draws": len(draws[sk]),
+        }
 
     out: dict[str, Any] = {"headline": entry(HEADLINE) if HEADLINE in point else None}
     for s in SLICES:
         out[s] = {k: entry((s, k)) for k in _keys(s, table) if (s, k) in point}
-    out["auxiliary"] = {f: {"per_suite": {k: entry((s, k)) for k in _keys(s, table) if (s, k) in point}}
-                        for f, s in AUX_SLICES.items() if table[s]}
+    out["auxiliary"] = {
+        f: {"per_suite": {k: entry((s, k)) for k in _keys(s, table) if (s, k) in point}}
+        for f, s in AUX_SLICES.items()
+        if table[s]
+    }
     return out | {"interval": _method(resamples, seed, level)}
 
 
-def paired(pages_a: Iterable[Mapping[str, Any]], pages_b: Iterable[Mapping[str, Any]], *,
-           resamples: int = 1000, seed: int = 0, level: float = 0.95) -> dict[str, Any]:
+def paired(
+    pages_a: Iterable[Mapping[str, Any]],
+    pages_b: Iterable[Mapping[str, Any]],
+    *,
+    resamples: int = 1000,
+    seed: int = 0,
+    level: float = 0.95,
+) -> dict[str, Any]:
     """Two systems' score lines compared over the documents both have: for the headline (`headline`), each
     family and each slice, `{"a", "b", "gap", "low", "high", "documents", "effective_documents", "draws",
     "excludes_zero"}`. `gap`
@@ -245,9 +281,11 @@ def paired(pages_a: Iterable[Mapping[str, Any]], pages_b: Iterable[Mapping[str, 
     da, db = set(_documents(ta)), set(_documents(tb))
     both = sorted(da & db)
     if not both:
-        raise ValueError(f"the two systems have no document in common ({len(da)} in the first, {len(db)} "
-                         "in the second), so there is nothing to pair; check both runs are of the same "
-                         "dataset and manifest")
+        raise ValueError(
+            f"the two systems have no document in common ({len(da)} in the first, {len(db)} "
+            "in the second), so there is nothing to pair; check both runs are of the same "
+            "dataset and manifest"
+        )
     index = {d: i for i, d in enumerate(both)}
     sa, sb = _sparse(ta, index), _sparse(tb, index)
     ones = [1] * len(both)
@@ -271,7 +309,7 @@ def paired(pages_a: Iterable[Mapping[str, Any]], pages_b: Iterable[Mapping[str, 
 
     def counts_of(sp: Mapping[tuple[str, str], Any], sk: tuple[str, str]) -> dict[int, int]:
         out: dict[int, int] = collections.Counter()
-        for key in ([("families", k) for k in fams] if sk == HEADLINE else [sk]):
+        for key in [("families", k) for k in fams] if sk == HEADLINE else [sk]:
             for i, t, _ in sp.get(key, ()):
                 out[i] += t
         return out
@@ -280,10 +318,17 @@ def paired(pages_a: Iterable[Mapping[str, Any]], pages_b: Iterable[Mapping[str, 
         da_, db_ = docs_of(sa, sk), docs_of(sb, sk)
         low, high = _bounds(draws[sk], resamples, min(len(da_), len(db_)), level)
         cnt = [(counts_of(sa, sk).get(i, 0) + counts_of(sb, sk).get(i, 0)) / 2 for i in da_ | db_]
-        return {"a": pa[sk], "b": pb[sk], "gap": pa[sk] - pb[sk], "low": low, "high": high,
-                "documents": len(da_ | db_), "effective_documents": round(_effective(cnt), 1),
-                "draws": len(draws[sk]),
-                "excludes_zero": low is not None and high is not None and (low > 0 or high < 0)}
+        return {
+            "a": pa[sk],
+            "b": pb[sk],
+            "gap": pa[sk] - pb[sk],
+            "low": low,
+            "high": high,
+            "documents": len(da_ | db_),
+            "effective_documents": round(pooling.effective_documents(cnt), 1),
+            "draws": len(draws[sk]),
+            "excludes_zero": low is not None and high is not None and (low > 0 or high < 0),
+        }
 
     def total(sp: Mapping[tuple[str, str], Any]) -> dict[int, int]:
         out: dict[int, int] = collections.Counter()
@@ -294,18 +339,27 @@ def paired(pages_a: Iterable[Mapping[str, Any]], pages_b: Iterable[Mapping[str, 
         return out
 
     ca, cb = total(sa), total(sb)
-    out: dict[str, Any] = {"headline": entry(HEADLINE) if HEADLINE in keys else None,
-                           "headline_families": fams}
+    out: dict[str, Any] = {
+        "headline": entry(HEADLINE) if HEADLINE in keys else None,
+        "headline_families": fams,
+    }
     for s in SLICES:
         out[s] = {k: entry((s, k)) for k in _keys(s, ta) if (s, k) in draws}
-    out["auxiliary"] = {f: {"per_suite": {k: entry((s, k)) for k in _keys(s, ta) if (s, k) in draws}}
-                        for f, s in AUX_SLICES.items() if any(kind == s for kind, _ in draws)}
-    return out | {"documents_paired": len(both),
-                  "documents_unpaired": {"a": len(da - db), "b": len(db - da)},
-                  "documents_mismatched": sum(ca[i] != cb[i] for i in range(len(both))),
-                  "entries_unpaired": {"a": sum(sk not in pb for sk in pa if sk != HEADLINE),
-                                       "b": sum(sk not in pa for sk in pb if sk != HEADLINE)},
-                  "interval": _method(resamples, seed, level)}
+    out["auxiliary"] = {
+        f: {"per_suite": {k: entry((s, k)) for k in _keys(s, ta) if (s, k) in draws}}
+        for f, s in AUX_SLICES.items()
+        if any(kind == s for kind, _ in draws)
+    }
+    return out | {
+        "documents_paired": len(both),
+        "documents_unpaired": {"a": len(da - db), "b": len(db - da)},
+        "documents_mismatched": sum(ca[i] != cb[i] for i in range(len(both))),
+        "entries_unpaired": {
+            "a": sum(sk not in pb for sk in pa if sk != HEADLINE),
+            "b": sum(sk not in pa for sk in pb if sk != HEADLINE),
+        },
+        "interval": _method(resamples, seed, level),
+    }
 
 
 def _ranks(xs: Sequence[float]) -> list[float]:
@@ -357,8 +411,8 @@ def _residuals(y: Sequence[float], x: Sequence[float]) -> list[float] | None:
     return [b - my - slope * (a - mx) for a, b in zip(x, y, strict=True)]
 
 
-MIN_SYSTEMS = 5      # Spearman over fewer systems takes too few values to say anything
-MAX_SKIPPED = 0.2     # a number undefined in more than this share of the splits is left out
+MIN_SYSTEMS = 5  # Spearman over fewer systems takes too few values to say anything
+MAX_SKIPPED = 0.2  # a number undefined in more than this share of the splits is left out
 
 
 def _halves(sizes: Sequence[int], splits: int, rng: random.Random, balanced: bool) -> list[list[int]]:
@@ -380,14 +434,21 @@ def _halves(sizes: Sequence[int], splits: int, rng: random.Random, balanced: boo
             if n % 2:
                 flags[order[-1]] = rng.randrange(2)
         else:
-            for i in order[:n // 2]:
+            for i in order[: n // 2]:
                 flags[i] = 1
         out.append(flags)
     return out
 
 
-def reliability(runs: Mapping[str, Iterable[Mapping[str, Any]]], *, splits: int = 100, seed: int = 0,
-                threshold: float = 0.7, min_documents: int = 10, balanced: bool = True) -> dict[str, Any]:
+def reliability(
+    runs: Mapping[str, Iterable[Mapping[str, Any]]],
+    *,
+    splits: int = 100,
+    seed: int = 0,
+    threshold: float = 0.7,
+    min_documents: int = 10,
+    balanced: bool = True,
+) -> dict[str, Any]:
     """Whether each slice ranks the systems in `runs` (name: score lines) reproducibly, and whether it does
     so beyond what the rest of the benchmark does, by split-half over documents. For each of `splits`
     random halves of the documents (the same for every slice and system), each system's pass rate on the
@@ -405,8 +466,9 @@ def reliability(runs: Mapping[str, Iterable[Mapping[str, Any]]], *, splits: int 
     "agreement", "beyond_headline", "flag", "splits_used": {"agreement", "beyond_headline"}}}}`, with
     `kind` when flagged. An entry without a number says why in `reason`, and is not flagged: fewer than
     `min_documents` effective documents (`effective_documents`: the documents' worth when they hold unequal
-    numbers of tests, see `_effective`; `documents` is the raw count), a test count that differs between
-    systems, no tests outside the slice, or the number undefined in more than 20% of the splits. A split
+    numbers of tests, see `pooling.effective_documents`; `documents` is the raw count), a test count that
+    differs between systems, no tests outside the slice, or the number undefined in more than 20% of the
+    splits. A split
     is undefined for `agreement` when a half has no slice tests or the systems' pass rates in it have no
     variance, and for `beyond_headline` also when a half has no tests outside the slice or the systems'
     pass rates on them have no variance; each number counts its own splits (`splits_used`). Raises
@@ -429,8 +491,10 @@ def reliability(runs: Mapping[str, Iterable[Mapping[str, Any]]], *, splits: int 
     if isinstance(min_documents, bool) or not isinstance(min_documents, int) or min_documents < 2:
         raise ValueError(f"min_documents must be an integer of at least 2, not {min_documents!r}")
     if len(runs) < MIN_SYSTEMS:
-        raise ValueError(f"reliability needs at least {MIN_SYSTEMS} systems, got {len(runs)}: a rank "
-                         "correlation over fewer takes too few values to say anything")
+        raise ValueError(
+            f"reliability needs at least {MIN_SYSTEMS} systems, got {len(runs)}: a rank "
+            "correlation over fewer takes too few values to say anything"
+        )
     lines = {name: list(pages) for name, pages in runs.items()}
     tables = {name: _table(pages) for name, pages in lines.items()}
     totals: dict[str, dict[str, list[int]]] = {}
@@ -443,8 +507,10 @@ def reliability(runs: Mapping[str, Iterable[Mapping[str, Any]]], *, splits: int 
     names = list(runs)
     common = set.intersection(*(set(t) for t in totals.values()))
     if not common:
-        raise ValueError("the systems have no document in common, so there is nothing to split; check "
-                         "the runs are of the same dataset and manifest")
+        raise ValueError(
+            "the systems have no document in common, so there is nothing to split; check "
+            "the runs are of the same dataset and manifest"
+        )
     every = {d for t in totals.values() for d in t}
     docs = sorted(d for d in common if len({t[d][0] for t in totals.values()}) == 1)
     if len(docs) < 2:
@@ -457,8 +523,13 @@ def reliability(runs: Mapping[str, Iterable[Mapping[str, Any]]], *, splits: int 
     in_a = _halves(total_n, splits, random.Random(seed), balanced)
     in_b = [[1 - f for f in flags] for flags in in_a]
     # Note: a half's totals per system, once per split, for the tests outside each slice.
-    whole = [[(sum(itertools.compress(total_n, h)), [sum(itertools.compress(total_p[s], h)) for s in names])
-              for h in (fa, fb)] for fa, fb in zip(in_a, in_b, strict=True)]
+    whole = [
+        [
+            (sum(itertools.compress(total_n, h)), [sum(itertools.compress(total_p[s], h)) for s in names])
+            for h in (fa, fb)
+        ]
+        for fa, fb in zip(in_a, in_b, strict=True)
+    ]
 
     out: dict[str, Any] = {}
     for kind in SLICES:
@@ -467,21 +538,31 @@ def reliability(runs: Mapping[str, Iterable[Mapping[str, Any]]], *, splits: int 
         keys = [*(k for k in order if k in present), *sorted(present - set(order))]
         out[kind] = {}
         for key in keys:
-            per = {s: {d: c for d, c in tables[s][kind].get(key, {}).items() if d in index and c[0]}
-                   for s in names}
+            per = {
+                s: {d: c for d, c in tables[s][kind].get(key, {}).items() if d in index and c[0]}
+                for s in names
+            }
             idx = sorted({index[d] for p in per.values() for d in p})
             n = [per[names[0]].get(docs[i], (0, 0))[0] for i in idx]
-            eff = round(_effective(n), 1)
-            entry: dict[str, Any] = {"documents": len(idx), "effective_documents": eff, "tests": sum(n),
-                                     "agreement": None,
-                                     "beyond_headline": None, "flag": False,
-                                     "splits_used": {"agreement": 0, "beyond_headline": 0}}
+            raw_eff = pooling.effective_documents(n)
+            eff = round(raw_eff, 1)
+            entry: dict[str, Any] = {
+                "documents": len(idx),
+                "effective_documents": eff,
+                "tests": sum(n),
+                "agreement": None,
+                "beyond_headline": None,
+                "flag": False,
+                "splits_used": {"agreement": 0, "beyond_headline": 0},
+            }
             reason = None
             if any([per[s].get(docs[i], (0, 0))[0] for i in idx] != n for s in names):
                 reason = "the systems do not have the same tests for this slice"
-            elif _effective(n) < min_documents:
-                reason = (f"fewer than {min_documents} effective documents (it has {len(idx)} documents "
-                          f"worth {eff})")
+            elif raw_eff < min_documents:
+                reason = (
+                    f"fewer than {min_documents} effective documents (it has {len(idx)} documents "
+                    f"worth {eff})"
+                )
             elif sum(n) >= sum(total_n):
                 reason = "no tests outside the slice"
             if reason:
@@ -500,8 +581,11 @@ def reliability(runs: Mapping[str, Iterable[Mapping[str, Any]]], *, splits: int 
                         break
                     sp = [sum(itertools.compress(passed[s], keep)) for s in names]
                     rates.append([x / sn for x in sp])
-                    resid.append(_residuals(rates[-1], [(tp[j] - x) / (tn - sn) for j, x in enumerate(sp)])
-                                 if tn > sn else None)
+                    resid.append(
+                        _residuals(rates[-1], [(tp[j] - x) / (tn - sn) for j, x in enumerate(sp)])
+                        if tn > sn
+                        else None
+                    )
                 if rates is None:
                     continue
                 if (r := _brown(_spearman(rates[0], rates[1]))) is not None:
@@ -516,19 +600,34 @@ def reliability(runs: Mapping[str, Iterable[Mapping[str, Any]]], *, splits: int 
                 entry["beyond_headline"] = statistics.median(beyond)
             late = [m for m in ("agreement", "beyond_headline") if entry[m] is None]
             if late:
-                entry["reason"] = (f"{' and '.join(late)} undefined in more than 20% of the splits (no "
-                                   "variance between the systems in a half)")
+                entry["reason"] = (
+                    f"{' and '.join(late)} undefined in more than 20% of the splits (no "
+                    "variance between the systems in a half)"
+                )
             if entry["beyond_headline"] is not None:
                 entry["flag"] = entry["beyond_headline"] < threshold
                 if entry["flag"]:
-                    entry["kind"] = ("noisy" if entry["agreement"] is None or entry["agreement"] < threshold
-                                     else "redundant")
+                    entry["kind"] = (
+                        "noisy"
+                        if entry["agreement"] is None or entry["agreement"] < threshold
+                        else "redundant"
+                    )
             out[kind][key] = entry
     kinds = [e for k in SLICES for e in out[k].values()]
-    return out | {"systems": len(names), "documents_used": n_docs, "documents_dropped": len(every) - n_docs,
-                  "slices_with_numbers": sum(e["beyond_headline"] is not None for e in kinds),
-                  "slices_without_numbers": sum(e["beyond_headline"] is None for e in kinds),
-                  "reliability": {"method": "split-half over documents, Spearman-Brown corrected, median "
-                                  "over splits; beyond_headline on residuals from the other tests' "
-                                  "pass rate", "splits": splits, "seed": seed, "threshold": threshold,
-                                  "min_documents": min_documents, "balanced": balanced}}
+    return out | {
+        "systems": len(names),
+        "documents_used": n_docs,
+        "documents_dropped": len(every) - n_docs,
+        "slices_with_numbers": sum(e["beyond_headline"] is not None for e in kinds),
+        "slices_without_numbers": sum(e["beyond_headline"] is None for e in kinds),
+        "reliability": {
+            "method": "split-half over documents, Spearman-Brown corrected, median "
+            "over splits; beyond_headline on residuals from the other tests' "
+            "pass rate",
+            "splits": splits,
+            "seed": seed,
+            "threshold": threshold,
+            "min_documents": min_documents,
+            "balanced": balanced,
+        },
+    }

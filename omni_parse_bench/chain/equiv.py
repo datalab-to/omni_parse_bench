@@ -21,14 +21,11 @@ witness.
 
 The declaration is read where the test is loaded (`parse`, `load`: an error names the test and the class),
 and applied while the test runs, in the test-local context `using` sets: the chain's cells
-(`cell_build.words`), the Mark lattice (`math.mark_lattice`), the equation's symbols
-(`math.equations._search`) and the cell cache of `table_cell` ask for `current()` / `key()`. It is
-gold-controlled and never derived from an output.
+(`cell_build.words`), the equation's symbols (`math.equations`), and the cell cache of `table_cell`
+ask for `current()` / `key()`. It is gold-controlled and never derived from an output.
 """
-from __future__ import annotations
 
 import contextlib
-import contextvars
 import dataclasses
 import functools
 import json
@@ -38,7 +35,12 @@ from typing import Any
 
 import regex
 
-TEXT, CASED, WORDS = "Text", "Cased", "Words"
+from ..math import equations
+from ..reading import fold, views
+from ..reading.classes import FOOTNOTE_MARKS, PER_MILLE, PER_TEN_THOUSAND, PERCENT_SIGNS
+from ..reading.reader import SYM, WORD
+from .core import CASED, TEXT, WORDS, read_gold, reader_rules
+
 POINTS = (TEXT, CASED, WORDS)
 FIELD = "equiv"
 # The test types that take the field; every other refuses it at load.
@@ -47,11 +49,9 @@ _CLUSTER = regex.compile(r"\X")
 # Punctuation a class may hold: one grapheme of category Po (dashes, brackets, quotes and connectors are
 # Pd, Ps, Pe, Pi, Pf and Pc), less the marks that carry a role of their own: a percent or per mille sign, a
 # footnote mark, a number sign.
-_PROTECTED_PUNCT = frozenset("%\u2030\u2031*\u2020\u2021\u00a7\u00b6#")
+_PROTECTED_PUNCT = frozenset(PERCENT_SIGNS + PER_MILLE + PER_TEN_THOUSAND + FOOTNOTE_MARKS)
 # the fonts `equations.symbols` keeps, as `style:letter`
 _STYLES = ("fraktur", "script", "double-struck")
-
-_CURRENT: contextvars.ContextVar[Equiv | None] = contextvars.ContextVar("opb_equiv", default=None)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -62,7 +62,9 @@ class Equiv:
 
     classes: tuple[tuple[str, ...], ...]
     _maps: Mapping[str, Mapping[str, str]] = dataclasses.field(
-        compare=False, repr=False, default_factory=dict,
+        compare=False,
+        repr=False,
+        default_factory=dict,
     )
     _math: Mapping[str, str] = dataclasses.field(compare=False, repr=False, default_factory=dict)
     _inside: Mapping[str, Any] = dataclasses.field(compare=False, repr=False, default_factory=dict)
@@ -102,7 +104,7 @@ class Mapped(str):
 
     orig: str
 
-    def __new__(cls, rep: str, orig: str) -> Mapped:
+    def __new__(cls, rep: str, orig: str) -> "Mapped":
         self = super().__new__(cls, rep)
         self.orig = orig
         return self
@@ -115,23 +117,23 @@ def spelled(sym: str) -> str:
 
 def current() -> Equiv | None:
     """The declaration of the test that is running, or None."""
-    return _CURRENT.get()
+    return views.EQUIV_CURRENT.get()
 
 
 def key() -> tuple | None:
     """What a cache that reads the declaration is keyed by."""
-    e = _CURRENT.get()
+    e = views.EQUIV_CURRENT.get()
     return None if e is None else e.classes
 
 
 @contextlib.contextmanager
 def using(eq: Equiv | None) -> Iterator[None]:
     """Reads every comparison inside the block under `eq` (or under none)."""
-    token = _CURRENT.set(eq)
+    token = views.EQUIV_CURRENT.set(eq)
     try:
         yield
     finally:
-        _CURRENT.reset(token)
+        views.EQUIV_CURRENT.reset(token)
 
 
 # ----------------------------------------------------------- the declaration
@@ -154,55 +156,52 @@ def _shape(where: str, decl: Any) -> None:
         raise ValueError(f"{where}: equiv must be a non-empty list of classes")
     for cls in decl:
         if isinstance(cls, str) or not isinstance(cls, list) or not all(isinstance(m, str) for m in cls):
-            raise ValueError(f"{where}: equiv class {cls!r:.80}: a class is a list of members (strings), "
-                             "each one letter")
+            raise ValueError(
+                f"{where}: equiv class {cls!r:.80}: a class is a list of members (strings), each one letter"
+            )
 
 
 @functools.lru_cache(maxsize=512)
-def _parse(where: str, decl: Any) -> Equiv:
-    if isinstance(decl, str) or not isinstance(decl, tuple):
-        raise ValueError(f"{where}: equiv is a list of classes, each a list of members, not {decl!r:.80}")
-    if not decl:
-        raise ValueError(f"{where}: equiv must be a non-empty list of classes")
+def _parse(where: str, decl: tuple[tuple[str, ...], ...]) -> Equiv:
     classes: list[tuple[str, ...]] = []
     spelled: dict[tuple[str, ...], list] = {}
     for cls in decl:
-        if isinstance(cls, str) or not isinstance(cls, tuple) or not all(isinstance(m, str) for m in cls):
-            raise ValueError(f"{where}: equiv class {_thaw(cls)!r}: a class is a list of members (strings), "
-                             "each one letter")
         if len(cls) < 2:
             raise ValueError(f"{where}: equiv class {list(cls)!r} needs at least two members")
         resolved = [_resolve(where, cls, m) for m in cls]
         if len({_letter(s) for s in resolved}) > 1:
-            raise ValueError(f"{where}: equiv class {list(cls)!r} mixes letters and punctuation: a class is "
-                             "all ordinary letters or all punctuation marks")
+            raise ValueError(
+                f"{where}: equiv class {list(cls)!r} mixes letters and punctuation: a class is "
+                "all ordinary letters or all punctuation marks"
+            )
         if len(set(resolved)) != len(resolved):
-            raise ValueError(f"{where}: equiv class {list(cls)!r}: its members must be distinct symbols "
-                             f"(a duplicate, or two spellings of one symbol, resolve to {resolved!r})")
+            raise ValueError(
+                f"{where}: equiv class {list(cls)!r}: its members must be distinct symbols "
+                f"(a duplicate, or two spellings of one symbol, resolve to {resolved!r})"
+            )
         classes.append(tuple(sorted(resolved)))
         spelled[classes[-1]] = list(cls)
     seen: dict[str, int] = {}
     for n, cls in enumerate(classes):
         for s in cls:
             if s in seen and seen[s] != n:
-                raise ValueError(f"{where}: equiv classes {spelled[classes[seen[s]]]!r} and "
-                                 f"{spelled[cls]!r} overlap in {s!r}; classes are disjoint")
+                raise ValueError(
+                    f"{where}: equiv classes {spelled[classes[seen[s]]]!r} and "
+                    f"{spelled[cls]!r} overlap in {s!r}; classes are disjoint"
+                )
             seen[s] = n
     maps = {pt: _point_map(where, classes, spelled, pt) for pt in POINTS}
     math = {s: min(cls) for cls in classes if _letter(cls[0]) for s in cls}
     inside = {
         pt: regex.compile("|".join(regex.escape(m) for m in sorted(mp, key=lambda m: (-len(m), m))))
-        for pt, mp in maps.items() if mp
+        for pt, mp in maps.items()
+        if mp
     }
     return Equiv(tuple(sorted(classes)), maps, math, inside)
 
 
 def _frozen(v: Any) -> Any:
     return tuple(_frozen(x) for x in v) if isinstance(v, list) else v
-
-
-def _thaw(v: Any) -> Any:
-    return [_thaw(x) for x in v] if isinstance(v, tuple) else v
 
 
 def _resolve(where: str, cls: tuple[str, ...], member: str) -> str:
@@ -218,8 +217,10 @@ def _resolve(where: str, cls: tuple[str, ...], member: str) -> str:
                 f"{label} is an unknown KaTeX command (a member is one symbol command, like \\nu)"
             )
         if got is False:
-            raise ValueError(f"{label} is not one symbol: a member is one letter, or one command that "
-                             "renders as one letter, never a structure, a font or several symbols")
+            raise ValueError(
+                f"{label} is not one symbol: a member is one letter, or one command that "
+                "renders as one letter, never a structure, a font or several symbols"
+            )
         sym = got
     else:
         if len(_CLUSTER.findall(member)) != 1:
@@ -228,17 +229,17 @@ def _resolve(where: str, cls: tuple[str, ...], member: str) -> str:
             )
         sym = member
     if not _letter(sym) and not punctuation(sym):
-        raise ValueError(f"{label} is not an ordinary letter or a punctuation mark: digits, signs, dashes, "
-                         "currency, separators, whitespace, format characters, brackets, quotes, "
-                         "footnote and percent marks and script markers are protected")
+        raise ValueError(
+            f"{label} is not an ordinary letter or a punctuation mark: digits, signs, dashes, "
+            "currency, separators, whitespace, format characters, brackets, quotes, "
+            "footnote and percent marks and script markers are protected"
+        )
     return sym
 
 
 def _command(member: str) -> str | bool | None:
     """The symbol a KaTeX command renders as; False when it renders as anything but one symbol, None when
     KaTeX does not know it."""
-    from omni_parse_bench.math import equations
-
     if not regex.fullmatch(r"\\[A-Za-z]+", member):
         return False
     got = equations.symbols(member, False)
@@ -257,31 +258,34 @@ def _letter(sym: str) -> bool:
     combining marks (`é`, and the Khmer conjunct `ទ្ប`, whose subscript sign is a mark): the domain of the
     field."""
     cs = _CLUSTER.findall(sym)
-    return (len(cs) == 1 and unicodedata.category(cs[0][0]).startswith("L")
-            and all(unicodedata.category(c)[0] in "LM" for c in cs[0][1:]))
+    return (
+        len(cs) == 1
+        and unicodedata.category(cs[0][0]).startswith("L")
+        and all(unicodedata.category(c)[0] in "LM" for c in cs[0][1:])
+    )
 
 
 def punctuation(sym: str) -> bool:
     """Whether `sym` is one punctuation mark a class may hold: one grapheme of Unicode category Po that
     carries no role of its own (not a percent sign, a footnote mark or a number sign)."""
-    return (len(sym) == 1 and unicodedata.category(sym) == "Po" and sym not in _PROTECTED_PUNCT)
+    return len(sym) == 1 and unicodedata.category(sym) == "Po" and sym not in _PROTECTED_PUNCT
 
 
 def _level(sym: str, point: str) -> str:
     """What the point's own fold makes of the letter `sym`: the reader's fold at Text and Cased, with the
     case of a word folded at Words, as `chain.cells` reads a letter of a Word token."""
     from omni_parse_bench.chain.cell_build.words import lower
-    from omni_parse_bench.reading import normalize
 
-    folded = normalize.fold_cased(sym)
+    folded = fold.fold_cased(sym)
     if point == WORDS:
         folded = "".join(lower(c) for c in _CLUSTER.findall(folded))
         folded = "σ" if folded == "ς" else folded
     return folded
 
 
-def _point_map(where: str, classes: Sequence[tuple[str, ...]], spelled: Mapping[tuple[str, ...], list],
-               point: str) -> dict[str, str]:
+def _point_map(
+    where: str, classes: Sequence[tuple[str, ...]], spelled: Mapping[tuple[str, ...], list], point: str
+) -> dict[str, str]:
     """The composed map at one point: each member as the point reads it, to the class's representative (the
     least of its normalized members). A class the point's fold already makes one symbol is redundant, and two
     classes the fold makes meet are one class in disguise: both are refused, never merged."""
@@ -291,20 +295,28 @@ def _point_map(where: str, classes: Sequence[tuple[str, ...]], spelled: Mapping[
         norm = {m: _level(m, point) for m in cls}
         for m, n in norm.items():
             if len(_CLUSTER.findall(n)) != 1:
-                raise ValueError(f"{where}: equiv class {spelled[cls]!r}: {m!r} is not one symbol at {point} "
-                                 f"(its fold is {n!r}), so the map would move a boundary")
+                raise ValueError(
+                    f"{where}: equiv class {spelled[cls]!r}: {m!r} is not one symbol at {point} "
+                    f"(its fold is {n!r}), so the map would move a boundary"
+                )
             if _level(n, point) != n:
-                raise ValueError(f"{where}: equiv class {spelled[cls]!r}: the {point} fold of {m!r} is not "
-                                 "closed (folding it again moves it)")
+                raise ValueError(
+                    f"{where}: equiv class {spelled[cls]!r}: the {point} fold of {m!r} is not "
+                    "closed (folding it again moves it)"
+                )
         members = set(norm.values())
         if len(members) < 2:
-            raise ValueError(f"{where}: equiv class {spelled[cls]!r} is redundant at {point}: the built-in "
-                             f"fold already makes its members one symbol, {min(members)!r}")
+            raise ValueError(
+                f"{where}: equiv class {spelled[cls]!r} is redundant at {point}: the built-in "
+                f"fold already makes its members one symbol, {min(members)!r}"
+            )
         rep = min(members)
         for n in members:
             if n in owner and owner[n] != cls:
-                raise ValueError(f"{where}: equiv classes {spelled[owner[n]]!r} and {spelled[cls]!r} collide "
-                                 f"after the {point} fold (case folding): both hold {n!r}")
+                raise ValueError(
+                    f"{where}: equiv classes {spelled[owner[n]]!r} and {spelled[cls]!r} collide "
+                    f"after the {point} fold (case folding): both hold {n!r}"
+                )
             owner[n] = cls
             out[n] = rep
     return out
@@ -335,8 +347,10 @@ def load(where: str, test_type: str, args: Mapping[str, Any], settings: Mapping[
     if FIELD not in args:
         return None
     if test_type not in TYPES:
-        raise ValueError(f"{where}: equiv is an arg of {', '.join(TYPES)} only, not of {test_type} (its "
-                         "format, verbatim, layout and page tests have no per-test equivalence)")
+        raise ValueError(
+            f"{where}: equiv is an arg of {', '.join(TYPES)} only, not of {test_type} (its "
+            "format, verbatim, layout and page tests have no per-test equivalence)"
+        )
     if test_type == "present" and (settings.get("blank_after") or "printed" in args or "stops" in args):
         raise ValueError(f"{where}: equiv is not an arg of a blank_after test (it reads exact labels)")
     eq = parse(where, args[FIELD])
@@ -344,31 +358,33 @@ def load(where: str, test_type: str, args: Mapping[str, Any], settings: Mapping[
     atoms = {pt: _atoms(texts, pt) for pt in POINTS}
     symbols = _math_atoms(latex)
     for cls in eq.classes:
-        if not any(any(_level(m, pt) in a for a in atoms[pt]) or (m in symbols and _letter(m))
-                   for m in cls for pt in POINTS):
-            raise ValueError(f"{where}: equiv class {list(cls)!r} does not occur in the test's text or "
-                             "equation claims: no member is an ordinary letter or a punctuation mark of one "
-                             "of them")
+        if not any(
+            any(_level(m, pt) in a for a in atoms[pt]) or (m in symbols and _letter(m))
+            for m in cls
+            for pt in POINTS
+        ):
+            raise ValueError(
+                f"{where}: equiv class {list(cls)!r} does not occur in the test's text or "
+                "equation claims: no member is an ordinary letter or a punctuation mark of one "
+                "of them"
+            )
     return eq
 
 
 def _atoms(texts: Iterable[str], point: str) -> set[str]:
     """The ordinary letters of the texts' Word tokens, as the point reads them."""
-    from omni_parse_bench import chain
-
+    rules = reader_rules()
     out: set[str] = set()
     for text in texts:
-        for t in chain.tokens_of_gold(text):
-            if t.cls == chain.WORD:
+        for t in read_gold(text, rules):
+            if t.cls == WORD:
                 out.update(_level(c, point) for c in _CLUSTER.findall(t.text))
-            elif t.cls == chain.SYM and punctuation(t.text):
+            elif t.cls == SYM and punctuation(t.text):
                 out.add(_level(t.text, point))
     return out
 
 
 def _math_atoms(latex: Iterable[str]) -> set[str]:
-    from omni_parse_bench.math import equations
-
     out: set[str] = set()
     for tex in latex:
         for tok in equations.symbols(tex, True) or ():

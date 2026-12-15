@@ -2,7 +2,6 @@
 
 `parse` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import base64
 import contextlib
@@ -42,8 +41,10 @@ _failures = 0
 _retiring = False
 # What it serves, in every reply: the pipeline's models at the commits the image holds (model_pins.py), and
 # the package whose version names the pipeline.
-SERVED = {"weights": ", ".join(f"PaddlePaddle/{name}@{sha}" for name, sha in MODELS.items()),
-          "revision": f"paddleocr=={importlib.metadata.version('paddleocr')}"}
+SERVED = {
+    "weights": ", ".join(f"PaddlePaddle/{name}@{sha}" for name, sha in MODELS.items()),
+    "revision": f"paddleocr=={importlib.metadata.version('paddleocr')}",
+}
 
 
 @contextlib.asynccontextmanager
@@ -134,6 +135,9 @@ def parse(page: Page, authorization: str | None = Header(default=None)) -> dict:
     for heavy in ("layout_det_res", "overall_ocr_res", "doc_preprocessor_res"):
         out.pop(heavy, None)
     out["markdown"] = res.markdown["markdown_texts"]
-    out["vendor"] = {"paddleocr": importlib.metadata.version("paddleocr"),
-                     "paddlex": importlib.metadata.version("paddlex"), "paddlepaddle": _paddle_version()}
+    out["vendor"] = {
+        "paddleocr": importlib.metadata.version("paddleocr"),
+        "paddlex": importlib.metadata.version("paddlex"),
+        "paddlepaddle": _paddle_version(),
+    }
     return {**out, "served": SERVED}

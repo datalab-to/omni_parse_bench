@@ -1,18 +1,20 @@
-# ruff: noqa: E501
 """Gate 1, row CDATA (blocks CI): in an HTML body `<![CDATA[aaa]]>` is a bogus comment (design §2, the WHATWG
-parser) and is HIDDEN: every text path (present, absent, order, repeat) and the format reader drop it, in both states of
-`alt_text_out`, and the text and the marks next to it stay intact. In SVG and MathML foreign content CDATA is a real section:
+parser) and is HIDDEN: every text path (present, absent, order, repeat) and the format reader drop
+it, in both states of
+`alt_text_out`, and the text and the marks next to it stay intact. In SVG and MathML foreign content
+CDATA is a real section:
 its text is visible there, to every reader. The fix is the format reader (`marks.read`), not `views`."""
 
 from omni_parse_bench.scorers.unit_tests import layout_format
 import pytest
 
-from omni_parse_bench.math import marks
-from omni_parse_bench.reading import views
+from omni_parse_bench.reading import reader, views
+from omni_parse_bench.reading.reader import markmap
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 pytestmark = pytest.mark.row("CDATA")
 
 LIT = "<![CDATA[aaa]]>"
@@ -28,10 +30,20 @@ def present(gold, html, alt, k=0, absent=False):
 
 
 def texts(html, alt):
-    return views.html(html).text, marks.fold(views.html(html).text), marks.read(html).text
+    return (
+        views.html(html).text,
+        markmap.fold_chars(views.html(html).text),
+        markmap.tokens_to_marked(reader.read(html).tokens).text,
+    )
 
 
-HTML_PAGES = [f"<p>x {LIT} y</p>", f"<p>x</p>{LIT}<p>y</p>", f"{LIT}<p>x y</p>", f"<p>x {LIT}y</p>", f"<p>x <b>tot</b>{LIT}<i>al</i> y</p>"]
+HTML_PAGES = [
+    f"<p>x {LIT} y</p>",
+    f"<p>x</p>{LIT}<p>y</p>",
+    f"{LIT}<p>x y</p>",
+    f"<p>x {LIT}y</p>",
+    f"<p>x <b>tot</b>{LIT}<i>al</i> y</p>",
+]
 
 
 @BOTH

@@ -1,5 +1,4 @@
 """Xiaomi whole-page inference and vendor post-processing, behind the opb HTTP contract."""
-from __future__ import annotations
 
 import argparse
 import base64
@@ -16,26 +15,41 @@ TIMEOUT_S = 900.0
 KEY = os.environ.get("OPB_ENDPOINT_KEY")
 SETTINGS = ("temperature", "top_p", "presence_penalty", "repetition_penalty", "max_tokens")
 SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVISION")}
-PROMPT = ('Extract all information from the main body of the document image and represent it '
-          'in markdown format, ignoring headers and footers. Tables should be expressed in OTSL '
-          'format, formulas in the document should be represented using LATEX format, and the '
-          'parsing should be organized according to the reading order.')
+PROMPT = (
+    "Extract all information from the main body of the document image and represent it "
+    "in markdown format, ignoring headers and footers. Tables should be expressed in OTSL "
+    "format, formulas in the document should be represented using LATEX format, and the "
+    "parsing should be organized according to the reading order."
+)
 
 
 def parse(png: bytes, s: dict) -> dict:
     url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-    body = {"model": "xiaomi_ocr", **s,
-            "messages": [{"role": "user", "content": [{"type": "text", "text": PROMPT},
-                {"type": "image_url", "image_url": {"url": url}}]}],
-            "chat_template_kwargs": {"enable_thinking": False}}
+    body = {
+        "model": "xiaomi_ocr",
+        **s,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": PROMPT},
+                    {"type": "image_url", "image_url": {"url": url}},
+                ],
+            }
+        ],
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
     r = httpx.post(f"{VLLM}/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     completion = r.json()
     choice = completion["choices"][0]
     text = (choice["message"]["content"] or "").strip()
     # Note: an empty reply is a blank page, a valid answer, so it is returned as "" rather than refused.
-    return {"text": finalize_document(text) if text else "", "finish_reason": choice.get("finish_reason"),
-            "completion": completion}
+    return {
+        "text": finalize_document(text) if text else "",
+        "finish_reason": choice.get("finish_reason"),
+        "completion": completion,
+    }
 
 
 def settings(body: dict) -> dict:
@@ -56,8 +70,10 @@ class Handler(BaseHTTPRequestHandler):
                         "top_p", "presence_penalty", "repetition_penalty"}}
                         -> {"text": the cleaned reply, "finish_reason",
                         "completion": vLLM's reply as it came}"""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):

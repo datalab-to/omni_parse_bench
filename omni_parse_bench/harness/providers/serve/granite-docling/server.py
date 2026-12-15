@@ -3,7 +3,6 @@ card's client does and converting the reply with docling-core.
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -77,15 +76,21 @@ def convert(doclang: str) -> dict:
     items = []
     for item, _ in doc.iterate_items():
         provs = [p for p in item.prov if p.page_no in doc.pages]
-        if not provs: continue
+        if not provs:
+            continue
         page_no = provs[0].page_no
         height = doc.pages[page_no].size.height
         boxes = [p.bbox.to_top_left_origin(height) for p in provs if p.page_no == page_no]
-        box = [min(b.l for b in boxes), min(b.t for b in boxes),
-               max(b.r for b in boxes), max(b.b for b in boxes)]
+        box = [
+            min(b.l for b in boxes),
+            min(b.t for b in boxes),
+            max(b.r for b in boxes),
+            max(b.b for b in boxes),
+        ]
         if isinstance(item, TableItem):
-            cells = sorted(item.data.table_cells,
-                           key=lambda c: (c.start_row_offset_idx, c.start_col_offset_idx))
+            cells = sorted(
+                item.data.table_cells, key=lambda c: (c.start_row_offset_idx, c.start_col_offset_idx)
+            )
             text = " ".join(c.text for c in cells if c.text)
         else:
             text = getattr(item, "text", "") or ""
@@ -112,11 +117,18 @@ def vllm_version() -> str | None:
 
 
 def parse(data: bytes, suffix: str, s: dict) -> dict:
-    content = [{"type": "image_url", "image_url": {"url": data_url(data, suffix, s["dpi"])}},
-               {"type": "text", "text": PROMPT}]
+    content = [
+        {"type": "image_url", "image_url": {"url": data_url(data, suffix, s["dpi"])}},
+        {"type": "text", "text": PROMPT},
+    ]
     # Note: `skip_special_tokens` false is the card's: DocLang's tags and locations are special tokens.
-    body = {"model": MODEL, "messages": [{"role": "user", "content": content}],
-            "temperature": s["temperature"], "max_tokens": s["max_tokens"], "skip_special_tokens": False}
+    body = {
+        "model": MODEL,
+        "messages": [{"role": "user", "content": content}],
+        "temperature": s["temperature"],
+        "max_tokens": s["max_tokens"],
+        "skip_special_tokens": False,
+    }
     r = httpx.post(f"{VLLM}/v1/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     completion = r.json()
@@ -149,8 +161,10 @@ class Handler(BaseHTTPRequestHandler):
                         (each one's label, text and box from the top left, in the units of "page", the first
                         page's {"width", "height"}), "vendor": package versions, "served"}
     """
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -160,8 +174,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
-                             "served": SERVED})
+            self._send(
+                200,
+                {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)), "served": SERVED},
+            )
         except httpx.TimeoutException as exc:
             self._send(504, {"error": f"vLLM timed out: {exc}"})
         except httpx.HTTPStatusError as exc:

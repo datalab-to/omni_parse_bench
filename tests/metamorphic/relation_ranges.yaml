@@ -1,0 +1,16 @@
+# Reserved ranges of relation ids, per area: a new relation numbered M601 or more takes its id from its area's range, so two changes never
+# mint the same id. An area that runs out asks for a new range. (The ids below M601 were minted before the ranges.)
+ranges:
+  laws: [[601, 609], [720, 799]]       # generated and cross-cutting laws (M602 is the format relation until it is relabelled M800)
+  format: [[800, 819]]
+  text: [[610, 619], [680, 699]]
+  math: [[620, 639]]
+  numbers: [[640, 659]]
+  reader: [[660, 679]]
+  principles: [[700, 719]]
+  forms: [[820, 829]]                  # blank fields and table cells of a form
+  pipeline: [[900, 979]]               # one reader, one class table, one fold, one chain: invariance matrices and shared-path relations
+# ids minted outside their area's range before the ranges existed: kept, named with their area
+grandfathered:
+  M603: text          # final sigma
+  M604: text          # case fractions after a word

@@ -1,7 +1,7 @@
-# ruff: noqa: E501
-"""Negative tests need an output: `present` with `{"absent": true}`, `no_excess_repeats` and `layout_absent` fail an output that
-writes nothing, unless the page's gold says it is blank (a `page_near_empty` test). docs/scoring/README.md, "Empty output"."""
-from __future__ import annotations
+"""Negative tests pass silence: `present` with `{"absent": true}`, `no_excess_repeats` and
+`layout_absent` pass an output that
+writes nothing (nothing written is nothing wrong written), blank page or not; a missing output
+still fails. docs/scoring/README.md, "Empty output"."""
 
 import pytest
 
@@ -13,8 +13,15 @@ PAGE = "The committee met on Monday to review the budget and the plans for the n
 
 
 def t(test_type, args, settings=None, output="html", i="a"):
-    return {"id": i, "test_type": test_type, "output_type": output, "derivation": "authored", "tags": [],
-            "args": args, "settings": settings or {}}
+    return {
+        "id": i,
+        "test_type": test_type,
+        "output_type": output,
+        "derivation": "authored",
+        "tags": [],
+        "args": args,
+        "settings": settings or {},
+    }
 
 
 NEGATIVE = {
@@ -34,15 +41,16 @@ def verdict(name, pred, blank=False):
 
 
 @pytest.mark.parametrize("name", NEGATIVE)
-def test_an_empty_output_fails_on_a_normal_page(name):
-    r = verdict(name, EMPTY)
-    assert r.result == "fail" and r.why.startswith("no output")
+def test_an_empty_output_passes_on_a_normal_page(name):
+    assert verdict(name, EMPTY).result == "pass"
 
 
 @pytest.mark.parametrize("name", ["absent", "no_excess_repeats"])
-@pytest.mark.parametrize("html", [" ", "<p> </p><br>", "<img src='scan.png' alt='a long description of a scan'>"])
+@pytest.mark.parametrize(
+    "html", [" ", "<p> </p><br>", "<img src='scan.png' alt='a long description of a scan'>"]
+)
 def test_an_output_with_nothing_to_read_is_empty(name, html):
-    assert verdict(name, {"html": html}).result == "fail"
+    assert verdict(name, {"html": html}).result == "pass"
 
 
 @pytest.mark.parametrize("name", NEGATIVE)

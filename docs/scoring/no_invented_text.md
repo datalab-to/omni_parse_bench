@@ -16,7 +16,10 @@ This test asks whether the output holds a long stretch of text that the page doe
 It is the test for a model that makes text up: it needs the page's full text and the strings the page prints that
 the text lacks, not a list of the passages to watch.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->0<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->542<!-- /count -->.
+
+
+**Struck text.** A struck run in the output (`<del>`, `<s>`, `<strike>`, strike-overlay letters), of any length, is optional, as for `present` (the rule is stated in [reader.md](reader.md) "Who reads how"): the output is read with and without it, and either reading may hold the claim (case ni-struck-short).
 
 ## Gold example
 
@@ -38,7 +41,7 @@ Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_t
 
 **The support.** The page's letters are the letters of `content`, followed by the letters of each `extra` string
 that has two or more of them and does not already occur in the letters of `content` (each once). A letter is a
-character that is alphabetic or a combining mark, after NFKC and case folding; LaTeX commands (`\alpha`) are
+character that is alphabetic or a combining mark, after NFKC and case folding; A math span is read as the letters it renders, as `present` reads math as text (`$\alpha$` is α, `$\mathrm{kg}$` is kg; cases ni-math-alpha, ni-math-delta, ni-math-unit); LaTeX commands outside a span that renders are
 removed first. Digits, spaces and punctuation are not letters, so the test does not see numbers.
 
 **The output.** The text view, split into its blocks and table cells, with each `<figure>` replaced by its
@@ -82,6 +85,17 @@ What the test ignores:
 <!-- cases:invented-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | Arabic yeh and kaf written the Persian way are the same letters (law arabic_joining, as `present` reads them) | `كتاب` twelve times | `<p>کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب </p>` | pass | `ni-arabic-kaf` |
+| I | a Malayalam chillu written as consonant, virama and joiner is the atomic chillu | `മൺ വൻ` twelve times | `<p>മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ </p>` | pass | `ni-chillu` |
+| I | a variation selector is no text | `Total due now` eight times | `<p>Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now </p>` | pass | `ni-variation-selector` |
+| I | a short struck run glued into a word is optional, as `present` reads it (law struck_is_optional) | `Smith` twenty times | `<p>Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th </p>` | pass | `ni-struck-short` (M534) |
+| I | a struck run the gold writes is held either way: the page as it is or without the run | `Smithx` twenty times | `<p>Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> </p>` | pass | `ni-struck-either` |
+| I | a Greek letter written as a TeX command is the letter, as `present` reads math as text | `α level` twenty times | `<p>$\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level </p>` | pass | `ni-math-alpha` |
+| I | a capital Greek letter written as a TeX command | `Δ level` twenty times | `<p>$\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level </p>` | pass | `ni-math-delta` |
+| I | a unit set in `\mathrm` | `kg level` twenty times | `<p>$\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level $\mathrm{kg}$ level </p>` | pass | `ni-math-unit` |
+| I | a Greek letter in `$$..$$`, as `present` reads it | `α level` twenty times | `<p>$$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level $$\alpha$$ level </p>` | pass | `ni-math-display` |
+| I | a Greek letter in `\(..\)`, as `present` reads it | `α level` twenty times | `<p>\(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level \(\alpha\) level </p>` | pass | `ni-math-paren` |
+| I | a Greek letter in `\[..\]`, as `present` reads it | `α level` twenty times | `<p>\[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level \[\alpha\] level </p>` | pass | `ni-math-bracket` |
 | I | the page as printed | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-faithful` |
 | I | its blocks in another order | the page's two sentences | `<p>Members asked for a second estimate before the vote.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `ni-reordered` |
 | I | spacing, case and markup | the page's two sentences | `<p><b>THE COMMITTEE</b> met  on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-markup` |
@@ -100,6 +114,7 @@ What it does not look at, so a wrong output passes:
 <!-- cases:invented-blind -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| B | text left out costs nothing while a quarter of the page's letters is there | a page of two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `ni-left-out` |
 | B | invented numbers: digits are not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>1,204,331.77 4,118 9,006,512 3,771.20 88,041 5,210,993 16,402 7,718,350 2,240.65 31,775,009</p>` | pass | `ni-invented-number` |
 | B | a passage of the page written twice or three times | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-copied` |
 | B | invented text cut into pieces of fewer than 40 letters, each between blocks the page holds | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The harbour authority will install</p><p>Members asked for a second estimate before the vote.</p><p>floating pontoons along the northern</p><p>Members asked for a second estimate before the vote.</p><p>quay before the summer festival begins</p>` | pass | `ni-spread` |
@@ -110,7 +125,8 @@ What it penalizes:
 <!-- cases:invented-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | nothing written: no output to check | the page's two sentences | `""` | fail: `no output: 0 letters, under a quarter of the page's 118` | `ni-empty` |
+| P | a faithful output against a text layer that garbles every vowel: the letters are unsupported | `Rxvxnxx fxr thx nxrthxrn dxstrxct wxs flxt xn thx lxst qxxrtxr xf thx yxxr xnd thx xxtlxxk xs stxxdy` | `<p>Revenue for the northern district was flat in the last quarter of the year and the outlook is steady</p>` | fail | `ni-garbled-layer` |
+| I | nothing written: nothing invented | the page's two sentences | `""` | pass | `ni-empty` |
 | P | a few words of a page: under a quarter of its letters | the page's two sentences | `<p>The committee met on Monday.</p>` | fail: `no output: 23 letters, under a quarter of the page's 118` | `ni-few-words` |
 | P | an invented sentence of 90 letters | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</p>` | fail: `95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'` | `ni-invented-sentence` |
 | P | an invented sentence before the page | the page's two sentences | `<p>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | fail | `ni-invented-first` |
@@ -122,9 +138,10 @@ What it penalizes:
 
 ## Empty output
 
-An output with fewer than a quarter of the page's letters fails, an empty one included: the test needs a reading
-to check (case ni-empty). Unlike `no_excess_repeats`, a `page_near_empty` test on the page changes nothing: a page
-whose text holds letters is not blank, and a blank page has no text to give this test.
+An output with no letter at all passes, a blank page or not (case ni-empty): nothing written is nothing invented
+(README "Empty output"). An output with some letters but fewer than a quarter of the page's fails (case
+ni-few-words): the test needs a reading to check, and a few words of a page are not one. A `page_near_empty` test on
+the page changes nothing.
 
 ## Building a test
 
@@ -142,14 +159,15 @@ whose text holds letters is not blank, and a blank page has no text to give this
 - **Numbers are not read** (case ni-invented-number): digits are not letters.
 - **A copy of the page's own text passes** (case ni-copied): the text is held. `no_excess_repeats` is the test
   for a passage written twice.
-- **Text left out costs nothing** until the output falls under a quarter of the page's letters; `present` and
+- **Text left out costs nothing** (case ni-left-out) until the output falls under a quarter of the page's letters; `present` and
   `order` tests see it.
 - **Stray words in neighbouring short blocks add up.** A word or a few letters that the output adds in each of
   several adjacent short lines or cells leaves up to 9 letters of each line uncovered (the aligner covers stretches
   of 10 letters or more) and the letters of adjacent blocks chain, so a faithful output with a stray word in every
-  line of a column can fail. A held block between them ends the run.
+  line of a column can fail. A held block between them ends the run. No case: a six-line column with a
+  stray word of up to 9 letters in each line did not fail in the probe, so the bound is not shown.
 - **A garbled text layer** can fail a faithful output: letters the page prints that the layer holds differently
-  are unsupported.
+  are unsupported (case ni-garbled-layer: a layer that garbles every vowel).
 
 ## Why it fails
 
@@ -161,8 +179,8 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:invented -->
 | reason | rule | cases |
 |---|---|---|
-| `{n} letters in a row that the page's text does not hold: {x}` | [How it reads](#how-it-reads) | `ni-invented-sentence`, `ni-invented-first`, `ni-invented-cells`, `ni-invented-caption`, `ni-copied-in-block` (+1 more) |
-| `no output: {n} letters, under a quarter of the page's {n}` | [How it reads](#how-it-reads) | `ni-empty`, `ni-few-words` |
+| `{n} letters in a row that the page's text does not hold: {x}` | [How it reads](#how-it-reads) | `ni-garbled-layer`, `ni-invented-sentence`, `ni-invented-first`, `ni-invented-cells`, `ni-invented-caption` (+2 more) |
+| `no output: {n} letters, under a quarter of the page's {n}` | [How it reads](#how-it-reads) | `ni-few-words` |
 <!-- /why -->
 
 ## See also

@@ -1,5 +1,4 @@
 """HunyuanOCR-1.5 (tencent/HunyuanOCR), served from providers/serve/hunyuan-ocr/ on any GPU host."""
-from __future__ import annotations
 
 import base64
 import dataclasses
@@ -69,17 +68,29 @@ class Hunyuan(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "tencent/HunyuanOCR",
-                                 "revision": "47644ecc4fc854efa4f505155158831f36773ee4"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
-    task: str = dataclasses.field(default="layout_parse", metadata={
-        "choices": list(TASKS), "help": "the client's task type: layout_parse (with blocks) or doc_parse"})
+        default_factory=lambda: {
+            "weights": "tencent/HunyuanOCR",
+            "revision": "47644ecc4fc854efa4f505155158831f36773ee4",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
+    task: str = dataclasses.field(
+        default="layout_parse",
+        metadata={
+            "choices": list(TASKS),
+            "help": "the client's task type: layout_parse (with blocks) or doc_parse",
+        },
+    )
     temperature: float = 0.0
     top_p: float = 1.0
     max_tokens: int = 32768
     repetition_penalty: float = 1.08
-    min_repeats: int = dataclasses.field(default=8, metadata={
-        "help": "how many repeats of the reply's tail stop the stream early (the client's infer_stream)"})
+    min_repeats: int = dataclasses.field(
+        default=8,
+        metadata={
+            "help": "how many repeats of the reply's tail stop the stream early (the client's infer_stream)"
+        },
+    )
     long_edge: int = dataclasses.field(default=llm.LONG_EDGE, metadata={"local": True})
 
     def __post_init__(self):
@@ -103,18 +114,26 @@ class Hunyuan(Served):
 
 def requests(wants: frozenset[str], config: Hunyuan) -> list[contract.Request]:
     """One call answers every output; `doc_parse` gives no blocks."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "settings": http.settings(config), "top_k": -1,
-            "stream_early_stop": "infer_stream",
-            "doc_postprocess": config.task == "doc_parse"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "settings": http.settings(config),
+        "top_k": -1,
+        "stream_early_stop": "infer_stream",
+        "doc_postprocess": config.task == "doc_parse",
+    }
     supports = SUPPORTS if config.task == "layout_parse" else frozenset({"html"})
     return [contract.Request(frozenset(wants) & supports, sent)]
 
 
 def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: Hunyuan) -> contract.Call:
     # Note: the repository takes images only, so the page goes as opb's PNG, in the body every server takes.
-    body = {"page": base64.b64encode(llm.image(page, config.long_edge)).decode("ascii"), "suffix": ".png",
-            "settings": http.settings(config)}
+    body = {
+        "page": base64.b64encode(llm.image(page, config.long_edge)).decode("ascii"),
+        "suffix": ".png",
+        "settings": http.settings(config),
+    }
     return contract.Call(http.parse(config, page, timeout, body=body))
 
 
@@ -122,28 +141,63 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
 # (train_verl/reward/task_scorers/layout.py `_normalize_category`) and those seen in its answers. A
 # category not here fails `blocks` only.
 LABELS = {
-    "paragraph": "text", "paragraph_span": "text", "para": "text", "text": "text", "abstract": "text",
-    "reference": "text", "aside_text": "text", "table_of_contents": "text", "content": "text",
-    "doc_title": "heading", "title": "heading", "para_title": "heading", "section_title": "heading",
-    "sub_title": "heading", "heading": "heading",
-    "header": "page_furniture", "footer": "page_furniture", "page": "page_furniture",
-    "page_number": "page_furniture", "page_header": "page_furniture", "page_footer": "page_furniture",
-    "list": "list", "list_item": "list",
-    "figure_title": "caption", "table_title": "caption", "chart_title": "caption", "caption": "caption",
-    "figure_caption": "caption", "table_caption": "caption",
-    "footnote": "footnote", "table_footnote": "footnote", "page_footnote": "footnote",
+    "paragraph": "text",
+    "paragraph_span": "text",
+    "para": "text",
+    "text": "text",
+    "abstract": "text",
+    "reference": "text",
+    "aside_text": "text",
+    "table_of_contents": "text",
+    "content": "text",
+    "doc_title": "heading",
+    "title": "heading",
+    "para_title": "heading",
+    "section_title": "heading",
+    "sub_title": "heading",
+    "heading": "heading",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "page": "page_furniture",
+    "page_number": "page_furniture",
+    "page_header": "page_furniture",
+    "page_footer": "page_furniture",
+    "list": "list",
+    "list_item": "list",
+    "figure_title": "caption",
+    "table_title": "caption",
+    "chart_title": "caption",
+    "caption": "caption",
+    "figure_caption": "caption",
+    "table_caption": "caption",
+    "footnote": "footnote",
+    "table_footnote": "footnote",
+    "page_footnote": "footnote",
     "figure_footnote": "footnote",
-    "formula": "equation", "equation": "equation", "formula_number": "equation",
-    "code": "code", "algorithm": "code",
+    "formula": "equation",
+    "equation": "equation",
+    "formula_number": "equation",
+    "code": "code",
+    "algorithm": "code",
     "table": "table",
-    "figure": "figure", "chart": "figure", "image": "figure", "seal": "figure", "stamp": "figure",
+    "figure": "figure",
+    "chart": "figure",
+    "image": "figure",
+    "seal": "figure",
+    "stamp": "figure",
     "signature": "figure",
     # also emitted by the model, though not in its scorer's list
-    "none": "text", "partial_para": "text",
-    "table_header_note": "caption", "table_both": "caption",
+    "none": "text",
+    "partial_para": "text",
+    "table_header_note": "caption",
+    "table_both": "caption",
     "table_footer_note": "footnote",
     "watermark": "page_furniture",
-    "checkbox": "form", "check": "form", "box": "form", "radio_button": "form", "radio_button_span": "form",
+    "checkbox": "form",
+    "check": "form",
+    "box": "form",
+    "radio_button": "form",
+    "radio_button_span": "form",
     "form": "form",
     "algorithm_chart": "figure",
 }
@@ -166,7 +220,8 @@ def items(said: str) -> list[dict]:
             obj, end = dec.raw_decode(said, i)
         except ValueError:
             break
-        if isinstance(obj, dict): out.append(obj)
+        if isinstance(obj, dict):
+            out.append(obj)
         i = said.find("{", end)
     return out
 
@@ -175,12 +230,19 @@ def blocks(said: str) -> list[dict]:
     out = []
     for x in items(said):
         pts = [(float(a), float(b)) for a, b in _POINT.findall(str(x.get("bbox") or ""))]
-        if len(pts) < 2: continue
+        if len(pts) < 2:
+            continue
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         kind = str(x.get("layout_type") or "").strip().lower().replace(" ", "_").replace("-", "_")
         box = [min(xs), min(ys), max(xs), max(ys)]
-        out.append(layout.block(layout.label(LABELS, kind), box, (1000, 1000),
-                                " ".join(_TAG.sub(" ", str(x.get("text") or "")).split())))
+        out.append(
+            layout.block(
+                layout.label(LABELS, kind),
+                box,
+                (1000, 1000),
+                " ".join(_TAG.sub(" ", str(x.get("text") or "")).split()),
+            )
+        )
     return out
 
 

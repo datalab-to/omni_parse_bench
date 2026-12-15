@@ -1,7 +1,6 @@
 """The repository states what the scorer does and why, not the process that produced a rule.
 
 Fails, listing file:line, when a tracked text file holds one of the phrases below."""
-from __future__ import annotations
 
 import re
 import subprocess

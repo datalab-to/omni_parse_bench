@@ -17,7 +17,6 @@ docstring. The client takes images only, so this takes the page as an image file
 With OPB_ENDPOINT_KEY set, a request needs it as its bearer token. It runs in this folder's image,
 beside the vLLM serving the model (start.sh); the Dockerfile says how to build and run it.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -50,8 +49,12 @@ def parser_for(s: dict) -> DocumentParser:
     key = tuple(s[k] for k in SAMPLING)
     with _LOCK:
         if key not in _PARSERS:
-            _PARSERS[key] = DocumentParser(VLLM, "nemotron-parse", timeout=TIMEOUT_S,
-                                           fullpage=GenerationSettings(**{k: s[k] for k in SAMPLING}))
+            _PARSERS[key] = DocumentParser(
+                VLLM,
+                "nemotron-parse",
+                timeout=TIMEOUT_S,
+                fullpage=GenerationSettings(**{k: s[k] for k in SAMPLING}),
+            )
         return _PARSERS[key]
 
 
@@ -62,21 +65,38 @@ def _summary(r: dict) -> dict:
 def parse(data: bytes, s: dict) -> dict:
     with Image.open(io.BytesIO(data)) as img:
         image = img.convert("RGB")
-    vendor = {"nemotron-parse": importlib.metadata.version("nemotron-parse"),
-              "vllm": importlib.metadata.version("vllm"), "weights_revision": REVISION}
+    vendor = {
+        "nemotron-parse": importlib.metadata.version("nemotron-parse"),
+        "vllm": importlib.metadata.version("vllm"),
+        "weights_revision": REVISION,
+    }
     try:
         doc = parser_for(s).parse(image, mode=s["mode"], triple_regions="union")
     except GenerationError as exc:
-        return {"error": str(exc), "stage": exc.stage, "response": exc.response,
-                "responses": [_summary(exc.response)], "mode": s["mode"], "image_size": list(image.size),
-                "vendor": vendor, "served": SERVED}
+        return {
+            "error": str(exc),
+            "stage": exc.stage,
+            "response": exc.response,
+            "responses": [_summary(exc.response)],
+            "mode": s["mode"],
+            "image_size": list(image.size),
+            "vendor": vendor,
+            "served": SERVED,
+        }
     stages = doc.pop("stages")
     info = doc.pop("inference")
     detection = [stages["detection"]] if "detection" in stages else []
     responses = [stages["fullpage"], *detection, *stages["crops"]]
-    return {"document": doc, "responses": [_summary(r) for r in responses], "requests": info["requests"],
-            "regions": len(info["regions"]), "mode": s["mode"], "image_size": list(image.size),
-            "vendor": vendor, "served": SERVED}
+    return {
+        "document": doc,
+        "responses": [_summary(r) for r in responses],
+        "requests": info["requests"],
+        "regions": len(info["regions"]),
+        "mode": s["mode"],
+        "image_size": list(image.size),
+        "vendor": vendor,
+        "served": SERVED,
+    }
 
 
 def settings(body: dict) -> dict:
@@ -89,7 +109,8 @@ def settings(body: dict) -> dict:
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):

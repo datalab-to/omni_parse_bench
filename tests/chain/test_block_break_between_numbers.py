@@ -31,14 +31,16 @@ def test_the_real_case():
 
 
 @pytest.mark.parametrize(
-    "page", ["<p>AB 12</p><p>14 CD</p>", "<p>AB 12<br>14 CD</p>", "<ul><li>AB 12</li><li>14 CD</li></ul>"],
+    "page",
+    ["<p>AB 12</p><p>14 CD</p>", "<p>AB 12<br>14 CD</p>", "<ul><li>AB 12</li><li>14 CD</li></ul>"],
 )
 def test_a_gold_without_a_blank_is_not_met_by_a_break(page):
     assert not found("AB 1214 CD", page)
 
 
 @pytest.mark.parametrize(
-    "page", ["<p>AB 12</p><p>15 CD</p>", "<p>AB 13</p><p>14 CD</p>", "<p>AB 12</p><p>1 CD</p>"],
+    "page",
+    ["<p>AB 12</p><p>15 CD</p>", "<p>AB 13</p><p>14 CD</p>", "<p>AB 12</p><p>1 CD</p>"],
 )
 def test_a_changed_digit_still_fails(page):
     assert not found("AB 12 14 CD", page)

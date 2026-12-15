@@ -13,7 +13,8 @@ def verdicts(gold, out):
     return tuple(
         next(
             (
-                k for k in (range(1) if p == "Cased" else range(5))
+                k
+                for k in (range(1) if p == "Cased" else range(5))
                 if chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), p, k)
             ),
             None,
@@ -22,19 +23,22 @@ def verdicts(gold, out):
     )
 
 
-@pytest.mark.parametrize("gold, out, want", [
-    ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),
-    ("steady p H2 values", "steady pH2 values", (3, None, 3)),
-    ("steady pH₂ values", "steady p H₂ values", (1, None, 1)),
-    ("steady pH2 values", "steady p H2 values", (1, None, 1)),
-    ("steady p Hx values", "steady pHx values", (1, None, 1)),
-    ("steady p H₂ values", "steady p<sub>H₂</sub> values", (1, 0, 0)),
-    ("steady p H₂ values", "steady p<sub>H<sub>2</sub></sub> values", (1, 0, 0)),
-    ("steady p H₂ values", "steady $p_{H_2}$ values", (1, 0, 0)),
-    ("steady pH₂ values", "steady p<sub>H₂</sub> values", (0, 0, 0)),
-    ("steady pH₂ values", "steady p<sub>H<sub>2</sub></sub> values", (0, 0, 0)),
-    ("steady pH₂ values", "steady $p_{H_2}$ values", (0, 0, 0)),
-])
+@pytest.mark.parametrize(
+    "gold, out, want",
+    [
+        ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),
+        ("steady p H2 values", "steady pH2 values", (3, None, 3)),
+        ("steady pH₂ values", "steady p H₂ values", (1, None, 1)),
+        ("steady pH2 values", "steady p H2 values", (1, None, 1)),
+        ("steady p Hx values", "steady pHx values", (1, None, 1)),
+        ("steady p H₂ values", "steady p<sub>H₂</sub> values", (1, 0, 0)),
+        ("steady p H₂ values", "steady p<sub>H<sub>2</sub></sub> values", (1, 0, 0)),
+        ("steady p H₂ values", "steady $p_{H_2}$ values", (1, 0, 0)),
+        ("steady pH₂ values", "steady p<sub>H₂</sub> values", (0, 0, 0)),
+        ("steady pH₂ values", "steady p<sub>H<sub>2</sub></sub> values", (0, 0, 0)),
+        ("steady pH₂ values", "steady $p_{H_2}$ values", (0, 0, 0)),
+    ],
+)
 def test_h_rows(gold, out, want):
     assert verdicts(gold, out) == want
 

@@ -1,7 +1,6 @@
 """One to three of `† ‡ * § ¶` glued to the end of a word or number is a footnote Mark, free from Cased on
 like a raised one. Between operands, alone or opening a list item the symbol is text;
 at Text it is kept."""
-from __future__ import annotations
 
 import pytest
 
@@ -64,4 +63,5 @@ def test_a_raised_symbol_in_a_region_keeps_its_blank():
 
     html = "<p>Zqstart:</p><p>x<sup>*</sup></p><p>Zqend:</p>"
     assert verbatim.verbatim(verbatim.Verbatim("Zqstart:", "Zqend:", "x *", 0), views.html(html))[0]
-    assert not verbatim.verbatim(verbatim.Verbatim("Zqstart:", "Zqend:", "x*", 0), views.html(html))[0]
+    # the region reads at present's level (Cased): a raised symbol glued after a word is the same mark
+    assert verbatim.verbatim(verbatim.Verbatim("Zqstart:", "Zqend:", "x*", 0), views.html(html))[0]

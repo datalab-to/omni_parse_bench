@@ -5,7 +5,6 @@
 - `lines`: a page's verdicts as test lines; and
 - `summarize`: test lines as one summary.
 """
-from __future__ import annotations
 
 import collections
 import concurrent.futures as cf
@@ -23,11 +22,13 @@ from omni_bench_core import scorer
 
 from omni_parse_bench import data, errors, pooling, vocab
 
+from . import _cache
 from . import compare
+from . import lint as _lint
 from . import tests as _tests
 from .compare import Verdict
 
-Line = Mapping[str, Any]   # a test line (`lines`)
+Line = Mapping[str, Any]  # a test line (`lines`)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -80,8 +81,11 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
     def _scored(self, ready):
         if not ready or not isinstance(ready[0][1], _PageFile):
             return super()._scored(ready)
-        jobs = sorted(((dataclasses.replace(row, extra={}), page) for row, page, _ in ready),
-                      key=lambda x: x[1].size, reverse=True)
+        jobs = sorted(
+            ((dataclasses.replace(row, extra={}), page) for row, page, _ in ready),
+            key=lambda x: x[1].size,
+            reverse=True,
+        )
         try:
             with cf.ProcessPoolExecutor(min(self.workers, len(jobs))) as pool:
                 return dict(pool.map(functools.partial(_score_page_file, self), jobs, chunksize=1))
@@ -92,6 +96,7 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
         """Score long outputs first in one process pool, returning results in page order."""
         if self.pool != "process" or min(self.workers, len(rows)) <= 1:
             return super().score_all(rows, preds, golds)
+
         def size(i):
             html = preds[i].get("html")
             return len(html.encode("utf-8", errors="surrogatepass")) if isinstance(html, str) else 0
@@ -99,17 +104,21 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
         order = sorted(range(len(rows)), key=size, reverse=True)
         try:
             with cf.ProcessPoolExecutor(min(self.workers, len(rows))) as pool:
-                results = list(pool.map(
-                    functools.partial(scorer._score_one, self),
-                    (rows[i].id for i in order), (preds[i] for i in order), (golds[i] for i in order),
-                    chunksize=1,
-                ))
+                results = list(
+                    pool.map(
+                        functools.partial(scorer._score_one, self),
+                        (rows[i].id for i in order),
+                        (preds[i] for i in order),
+                        (golds[i] for i in order),
+                        chunksize=1,
+                    )
+                )
         except BrokenProcessPool as exc:
             raise ValueError(
                 f"{self.name} scores in {min(self.workers, len(rows))} processes, "
                 "and they couldn't start or died. "
                 "In a script, put the code that runs the benchmark under `if __name__ == "
-                "\"__main__\":`, because each process imports the script again (macOS and Windows); "
+                '"__main__":`, because each process imports the script again (macOS and Windows); '
                 "otherwise a process ran out of memory"
             ) from exc
         out = [None] * len(rows)
@@ -128,22 +137,48 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
         pages = output.get("pages") if isinstance(output, dict) else None
         if not (isinstance(pages, list) and len(pages) == 1 and isinstance(pages[0], dict)):
             got = f"{len(pages)} pages" if isinstance(pages, list) else f"a JSON {type(output).__name__}"
-            raise errors.SystemFailed(f"the prediction is {got}, not {{\"pages\": [the page's outputs]}}: "
-                                      "a row is one page")
+            raise errors.SystemFailed(
+                f'the prediction is {got}, not {{"pages": [the page\'s outputs]}}: a row is one page'
+            )
         return pages[0]
 
     def score(self, pred: Mapping[str, Any], tests: Sequence[_tests.Test]) -> scorer.Score:
         vs = compare.score(pred, tests)
         by_id = {t.id: t for t in tests}
-        result = {"tests": len(vs), "passed": sum(v.result == "pass" for v in vs),
-                  "ids": _ids(v.id for v in vs),
-                  "scorer_errors": sum(v.why.startswith(compare.SCORER_ERROR) for v in vs)}
-        result |= _count((v.result == "pass", (t := by_id[v.id]).test_type, t.derivation, t.tags,
-                          _tests.arg_kinds(t.test_type, t.args), t.id) for v in vs)
-        return scorer.Score(result, [{"test_id": v.id, "test_type": (t := by_id[v.id]).test_type,
-                                      "output_type": t.output_type, "derivation": t.derivation,
-                                      "tags": list(t.tags), "args": t.args, "settings": t.settings,
-                                      "result": v.result, "why": v.why} for v in vs])
+        result = {
+            "tests": len(vs),
+            "passed": sum(v.result == "pass" for v in vs),
+            "ids": _ids(v.id for v in vs),
+            "scorer_errors": sum(v.why.startswith(compare.SCORER_ERROR) for v in vs),
+        }
+        result |= _count(
+            (
+                v.result == "pass",
+                (t := by_id[v.id]).test_type,
+                t.derivation,
+                t.tags,
+                _tests.arg_kinds(t.test_type, t.args),
+                t.id,
+            )
+            for v in vs
+        )
+        return scorer.Score(
+            result,
+            [
+                {
+                    "test_id": v.id,
+                    "test_type": (t := by_id[v.id]).test_type,
+                    "output_type": t.output_type,
+                    "derivation": t.derivation,
+                    "tags": list(t.tags),
+                    "args": t.args,
+                    "settings": t.settings,
+                    "result": v.result,
+                    "why": v.why,
+                }
+                for v in vs
+            ],
+        )
 
     def score_failure(self, tests: Sequence[_tests.Test]) -> scorer.Score:
         """A failed page: the score of a prediction with no outputs, so every test fails and the page costs
@@ -173,14 +208,20 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
 def gold(page: data.Page) -> tuple[_tests.Test, ...]:
     """The page's tests, from its gold file (`page.gt_path`) alone; refuses a page whose manifest `outputs`
     disagree with what its tests read."""
+    if (cached := _cache.lookup_page(page)) is not None:
+        return cached
     ts = _tests.read(page.gt_path)
     if not ts:
-        raise ValueError(f"page {page.page_id!r}: its gold {page.gt_path} has no tests; give it tests, "
-                        "or drop the page from the manifest")
+        raise ValueError(
+            f"page {page.page_id!r}: its gold {page.gt_path} has no tests; give it tests, "
+            "or drop the page from the manifest"
+        )
     if frozenset(page.outputs) != _tests.wants(ts):
-        raise ValueError(f"page {page.page_id!r}: the manifest says it is asked for "
-                        f"{list(page.outputs)}, but its tests read {sorted(_tests.wants(ts))}; the "
-                        "manifest is out of step with the gold")
+        raise ValueError(
+            f"page {page.page_id!r}: the manifest says it is asked for "
+            f"{list(page.outputs)}, but its tests read {sorted(_tests.wants(ts))}; the "
+            "manifest is out of step with the gold"
+        )
     return ts
 
 
@@ -190,23 +231,43 @@ def check(pages: Sequence[data.Page], references: Mapping[str, str] | None = Non
 
     Note: a gold file no manifest names isn't refused, since a dataset may hold several manifests, each naming
     some of the gold files."""
+    root = pages[0].gt_path.parent.parent if pages else None
+    if references is None and (hit := _cache.load_check(pages, root)) is not None:
+        every, order_warnings = hit
+        for msg in order_warnings:
+            warnings.warn(msg, stacklevel=2)
+        return every
     every = tuple(t for p in pages for t in gold(p))
     if twice := [i for i, n in collections.Counter(t.id for t in every).items() if n > 1]:
-        raise ValueError(f"test ids used more than once, across the dataset: "
-                         f"{errors.counted(len(twice), 'id')}, e.g. {twice[:3]}; each test's id is "
-                         "unique in its dataset")
+        raise ValueError(
+            f"test ids used more than once, across the dataset: "
+            f"{errors.counted(len(twice), 'id')}, e.g. {twice[:3]}; each test's id is "
+            "unique in its dataset"
+        )
     if empty := sorted({p.page_id for p in pages} - {t.page_id for t in every}):
-        raise ValueError(f"pages with no tests: {errors.counted(len(empty), 'page')}, e.g. "
-                         f"{empty[:3]}; remove them or give them tests")
+        raise ValueError(
+            f"pages with no tests: {errors.counted(len(empty), 'page')}, e.g. "
+            f"{empty[:3]}; remove them or give them tests"
+        )
     # `references` maps a page id to the transcription its tests were written from; a dataset ships none
     # today, so the loader's own run lints only the text of each pair (the repeated-copy check needs one)
     by_page = collections.defaultdict(list)
     for t in every:
         by_page[t.page_id].append(t)
     lint = [x for pid, ts in by_page.items() for x in _tests.order_lint(ts, (references or {}).get(pid))]
+    order_warnings: list[str] = []
     if lint:
-        warnings.warn(f"order tests that may pass on unrelated copies: {errors.counted(len(lint), 'test')}, "
-                      f"e.g. {lint[:3]}", stacklevel=2)
+        msg = (
+            f"order tests that may pass on unrelated copies: {errors.counted(len(lint), 'test')}, "
+            f"e.g. {lint[:3]}"
+        )
+        order_warnings.append(msg)
+        warnings.warn(msg, stacklevel=2)
+    # the gold lint (lint.py): a gold that breaks a rule is refused, but for the claims its root lists as kept
+    if hits := _lint.lint(pages, every, _lint.exemptions(root) if root else None):
+        raise ValueError(f"gold lint: {_lint.counts(hits)}; e.g. {[tuple(h) for h in hits[:3]]}")
+    if references is None:
+        _cache.save_check(pages, root, every, order_warnings)
     return every
 
 
@@ -216,10 +277,21 @@ def lines(verdicts: Iterable[Verdict], tests: Iterable[_tests.Test], page: data.
     `result` and `why`. `summarize` reads any set of them."""
     by_id = {t.id: t for t in tests}
     on = {"page_id": page.page_id, "suite": page.suite, "document": page.document}
-    return [on | {"test_id": (t := by_id[v.id]).id, "test_type": t.test_type, "output_type": t.output_type,
-                  "derivation": t.derivation, "tags": list(t.tags), "args": t.args, "settings": t.settings,
-                  "result": v.result, "why": v.why}
-            for v in verdicts]
+    return [
+        on
+        | {
+            "test_id": (t := by_id[v.id]).id,
+            "test_type": t.test_type,
+            "output_type": t.output_type,
+            "derivation": t.derivation,
+            "tags": list(t.tags),
+            "args": t.args,
+            "settings": t.settings,
+            "result": v.result,
+            "why": v.why,
+        }
+        for v in verdicts
+    ]
 
 
 def summarize(lines: Iterable[Line]) -> dict[str, Any]:
@@ -255,17 +327,29 @@ def summarize(lines: Iterable[Line]) -> dict[str, Any]:
     for x in lines:
         by_page[x.get("page_id", x["document"])].append(x)
     return _summary(
-        {"row": {"document": xs[0]["document"], **({"suite": xs[0]["suite"]} if "suite" in xs[0] else {})},
-         "tests": len(xs), "passed": sum(x["result"] == "pass" for x in xs)}
+        {
+            "row": {"document": xs[0]["document"], **({"suite": xs[0]["suite"]} if "suite" in xs[0] else {})},
+            "tests": len(xs),
+            "passed": sum(x["result"] == "pass" for x in xs),
+        }
         | ({"ids": _ids(x["test_id"] for x in xs)} if all("test_id" in x for x in xs) else {})
-        | _count((x["result"] == "pass", x["test_type"], x.get("derivation", ""), x.get("tags", ()),
-                  _tests.arg_kinds(x["test_type"], x.get("args", {})), x.get("test_id"))
-                 for x in xs)
-        for xs in by_page.values())
+        | _count(
+            (
+                x["result"] == "pass",
+                x["test_type"],
+                x.get("derivation", ""),
+                x.get("tags", ()),
+                _tests.arg_kinds(x["test_type"], x.get("args", {})),
+                x.get("test_id"),
+            )
+            for x in xs
+        )
+        for xs in by_page.values()
+    )
 
 
-MASK = 2 ** 64
-TWINS = ("per_tag", "per_arg_kind")   # the slices whose keys can select the same tests
+MASK = 2**64
+TWINS = ("per_tag", "per_arg_kind")  # the slices whose keys can select the same tests
 
 
 def _ids(test_ids: Iterable[str]) -> int:
@@ -273,6 +357,7 @@ def _ids(test_ids: Iterable[str]) -> int:
     each (blake2b, not `hash()`, which changes between runs). Two sets of tests with the same count and
     digest have the same tests, up to a collision of 64 bits. A test id that is a lone surrogate still
     encodes (`surrogatepass`)."""
+
     def one(i: str) -> int:
         digest = hashlib.blake2b(i.encode("utf-8", "surrogatepass"), digest_size=8).digest()
         return int.from_bytes(digest, "big")
@@ -280,8 +365,9 @@ def _ids(test_ids: Iterable[str]) -> int:
     return sum(map(one, test_ids)) % MASK
 
 
-def _count(marks: Iterable[tuple[bool, str, str, Iterable[str], Iterable[str], str | None]]
-           ) -> dict[str, dict[str, dict[str, int]]]:
+def _count(
+    marks: Iterable[tuple[bool, str, str, Iterable[str], Iterable[str], str | None]],
+) -> dict[str, dict[str, dict[str, int]]]:
     """One page's counts, each as `{key: {"tests", "passed"}}`: `per_family`, `per_tag`,
     `per_test_type`, `per_arg_kind` and `per_derivation`, from its tests' (passed, test type, derivation,
     tags, arg kinds, test id). A test counts once under each of its tags and of its arg kinds; a blank
@@ -290,15 +376,24 @@ def _count(marks: Iterable[tuple[bool, str, str, Iterable[str], Iterable[str], s
     test ids (`_ids`), the only slices that can have twins; it is left out when a test has no id."""
     marks = list(marks)
     with_ids = all(m[5] is not None for m in marks)
-    out: dict[str, dict[str, dict[str, int]]] = {"per_family": {}, "per_tag": {}, "per_test_type": {},
-                                                 "per_arg_kind": {}, "per_derivation": {}}
+    out: dict[str, dict[str, dict[str, int]]] = {
+        "per_family": {},
+        "per_tag": {},
+        "per_test_type": {},
+        "per_arg_kind": {},
+        "per_derivation": {},
+    }
     for ok, test_type, derivation, tags, arg_kinds, test_id in marks:
         # Note: the format family is reported as a family, a suite and a test type, and in none of the slices
         # a text test's tags, arg kind and derivation pool: those are for what the headline families measure
         own = vocab.FAMILIES[test_type] not in vocab.HEADLINE_FAMILIES
-        keys = {"per_family": [vocab.FAMILIES[test_type]], "per_tag": {} if own else dict.fromkeys(tags),
-                "per_test_type": [test_type], "per_arg_kind": {} if own else dict.fromkeys(arg_kinds),
-                "per_derivation": [derivation] if derivation and not own else []}
+        keys = {
+            "per_family": [vocab.FAMILIES[test_type]],
+            "per_tag": {} if own else dict.fromkeys(tags),
+            "per_test_type": [test_type],
+            "per_arg_kind": {} if own else dict.fromkeys(arg_kinds),
+            "per_derivation": [derivation] if derivation and not own else [],
+        }
         for slice_, ks in keys.items():
             for k in ks:
                 c = out[slice_].setdefault(k, {"tests": 0, "passed": 0})
@@ -309,8 +404,9 @@ def _count(marks: Iterable[tuple[bool, str, str, Iterable[str], Iterable[str], s
     return out
 
 
-def _entries(counts: Iterable[tuple[Any, ...]], order: Sequence[str] = (), twins: bool = False
-             ) -> dict[str, Any]:
+def _entries(
+    counts: Iterable[tuple[Any, ...]], order: Sequence[str] = (), twins: bool = False
+) -> dict[str, Any]:
     """From (key, document, passed, tests[, ids]) counts, each key's `score`, `tests`, `documents` (a raw
     count), `effective_documents` (what the documents are worth as equal-sized ones, `pooling`, from each
     document's tests summed over its pages) and, when `twins`, `same_tests_as`: the other keys selecting
@@ -331,9 +427,16 @@ def _entries(counts: Iterable[tuple[Any, ...]], order: Sequence[str] = (), twins
         else:
             missing.add(key)
     keys = [*order, *sorted(tests.keys() - set(order))]
-    out = {k: {"score": passed[k] / n, "tests": n, "documents": len(per_doc[k]),
-               "effective_documents": round(pooling.effective_documents(per_doc[k].values()), 1)}
-           for k in keys if (n := tests[k])}
+    out = {
+        k: {
+            "score": passed[k] / n,
+            "tests": n,
+            "documents": len(per_doc[k]),
+            "effective_documents": round(pooling.effective_documents(per_doc[k].values()), 1),
+        }
+        for k in keys
+        if (n := tests[k])
+    }
     if twins:
         same: dict[tuple[int, int], list[str]] = collections.defaultdict(list)
         for k in out:
@@ -357,34 +460,48 @@ def _summary(pages: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     twins = all("ids" in x for x in pages)
 
     def counted(name: str) -> Iterable[tuple[str, str, int, int, int | None]]:
-        return ((k, x["row"]["document"], c["passed"], c["tests"], c.get("ids"))
-                for x in pages for k, c in x.get(name, {}).items())
+        return (
+            (k, x["row"]["document"], c["passed"], c["tests"], c.get("ids"))
+            for x in pages
+            for k, c in x.get(name, {}).items()
+        )
 
     families = _entries(counted("per_family"), vocab.FAMILY_ORDER)
-    head = ([x["score"] for k, x in families.items() if k in vocab.HEADLINE_FAMILIES]
-            or [x["score"] for x in families.values()])
-    suites = _entries((x["row"]["suite"], x["row"]["document"], c["passed"], c["tests"])
-                      for x in pages if "suite" in x["row"]
-                      for k, c in x.get("per_family", {}).items() if k in vocab.HEADLINE_FAMILIES)
+    head = [x["score"] for k, x in families.items() if k in vocab.HEADLINE_FAMILIES] or [
+        x["score"] for x in families.values()
+    ]
+    suites = _entries(
+        (x["row"]["suite"], x["row"]["document"], c["passed"], c["tests"])
+        for x in pages
+        if "suite" in x["row"]
+        for k, c in x.get("per_family", {}).items()
+        if k in vocab.HEADLINE_FAMILIES
+    )
     auxiliary = {}
     for family in vocab.AUXILIARY_FAMILIES:
         if family not in families:
             continue
-        per_suite = _entries((x["row"]["suite"], x["row"]["document"], c["passed"], c["tests"])
-                             for x in pages if "suite" in x["row"]
-                             for k, c in x.get("per_family", {}).items() if k == family)
+        per_suite = _entries(
+            (x["row"]["suite"], x["row"]["document"], c["passed"], c["tests"])
+            for x in pages
+            if "suite" in x["row"]
+            for k, c in x.get("per_family", {}).items()
+            if k == family
+        )
         auxiliary[family] = families[family] | {"per_suite": per_suite}
     errors_by_suite: dict[str, int] = collections.Counter()
     for x in pages:
         if "suite" in x["row"]:
             errors_by_suite[x["row"]["suite"]] += x.get("scorer_errors", 0)
-    return {"score": float(statistics.fmean(head)) if head else None,
-            "scorer_errors": sum(x.get("scorer_errors", 0) for x in pages),
-            "scorer_errors_by_suite": {k: errors_by_suite.get(k, 0) for k in sorted(suites)},
-            "families": families,
-            "auxiliary": auxiliary,
-            "per_tag": _entries(counted("per_tag"), twins=twins),
-            "per_suite": dict(sorted(suites.items())),
-            "per_test_type": _entries(counted("per_test_type"), tuple(vocab.FAMILIES)),
-            "per_arg_kind": _entries(counted("per_arg_kind"), tuple(_tests.KINDS), twins=twins),
-            "per_derivation": _entries(counted("per_derivation"))}
+    return {
+        "score": statistics.fmean(head) if head else None,
+        "scorer_errors": sum(x.get("scorer_errors", 0) for x in pages),
+        "scorer_errors_by_suite": {k: errors_by_suite.get(k, 0) for k in sorted(suites)},
+        "families": families,
+        "auxiliary": auxiliary,
+        "per_tag": _entries(counted("per_tag"), twins=twins),
+        "per_suite": dict(sorted(suites.items())),
+        "per_test_type": _entries(counted("per_test_type"), tuple(vocab.FAMILIES)),
+        "per_arg_kind": _entries(counted("per_arg_kind"), tuple(_tests.KINDS), twins=twins),
+        "per_derivation": _entries(counted("per_derivation")),
+    }

@@ -1,0 +1,2050 @@
+{
+"\n        \\begin{array}{ccc}\n        \\mathbb{C} & \\longrightarrow & \\mathbb{C} \\\\\n        \\uparrow & & \\uparrow \\\\\n        \\mathbb{C} & \\longrightarrow & \\mathbb{C},\n        \\end{array}\n        ": {
+"False": "5aa30f0972586781",
+"True": "2e22f7dce1aaf274"
+},
+"\nP = \\frac{1}{2} \\left( d + \\frac{1}{2}d(d + 1) \\right) \\log N, \\tag{5}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "01cafed01225c2f3"
+},
+"\nV = \\{ u \\in H^1(\\Omega, \\mathbb{R}^3) \\mid u = g \\text{ on } \\Gamma_{\\mathrm{D}} \\}, \\tag{3.9}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "467929b9437b03a9"
+},
+"\n\\begin{aligned}\n& |\\max - \\min_{\\text{l}}| > \\alpha\\sigma \\\\\n& \\text{and} \\\\\n& |\\max - \\min_{\\text{r}}| > \\alpha\\sigma,\n\\end{aligned}\n\\tag{2}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "13c11d4d7c06aba7"
+},
+"\n\\begin{aligned}\n\\hat{x}_{1,0}(t,r) &\\equiv r \\operatorname{sn} \\left( \\frac{t}{\\sqrt{k_r^2+1}}, k_r \\right) \\sqrt{k_r^2+1}, \\\\\n\\hat{x}_{2,0}(t,r) &\\equiv r \\operatorname{cn} \\left( \\frac{t}{\\sqrt{k_r^2+1}}, k_r \\right) \\operatorname{dn} \\left( \\frac{t}{\\sqrt{k_r^2+1}}, k_r \\right), \\\\\nT(r) &\\equiv 4\\mathcal{K}(k_r)\\sqrt{k_r^2+1}, \\quad \\nu(r) \\equiv \\frac{2\\pi}{T(r)},\n\\end{aligned}\n\\tag{8}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "1eeb5527e941750a"
+},
+"\n\\begin{aligned}\n\\mathcal{I}_E(z) &= \\frac{1}{(2\\pi)^3}\\int_{\\mathbb{S}^2}\\int_0^{+\\infty}\\mathcal{F}[J](k\\hat{x})e^{ik\\hat{x}\\cdot z}k^2 dkds_{\\hat{x}} \\\\\n&= \\mathcal{F}^{-1}\\mathcal{F}[J] \\\\\n&= J(z),\\ z\\in\\mathbb{R}^3.\n\\end{aligned}\n": {
+"False": "7b48fe74bba1736d",
+"True": "f3c757be38b16aec"
+},
+"\n\\begin{aligned}\n\\min_{x \\in \\mathcal{X}} \\ & f(x) \\\\\n\\text{s.t.} \\ & g(x, u) \\le 0, \\ \\forall u \\in \\mathcal{U}\n\\end{aligned}\n\\tag{$P_{rob}$}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "897013f3273f4812"
+},
+"\n\\begin{aligned}\n\\text{Accuracy} &= 100 \\times \\\\\n&\\times \\frac{\\text{number of true speaker changes} - \\text{number of MD}}{\\text{number of true speaker changes}}\\ [\\%],\n\\end{aligned}\n\\tag{7}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "9ba39954461cb81d"
+},
+"\n\\begin{aligned}\na_i(r, \\varphi, S, t) &\\equiv t^{-\\frac{n}{4}} a_{i,n}(r, \\varphi, S) + t^{-\\frac{p}{2}} a_{i,2p}^\\varepsilon(r, \\varphi, S), \\quad i \\in \\{1,2\\}, \\\\\n\\alpha_{i,j}(r, \\varphi, S, t) &\\equiv t^{-\\frac{p}{4}} \\alpha_{i,j,p}(r, \\varphi, S), \\quad i, j \\in \\{1,2\\},\n\\end{aligned}\n\\tag{10}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "b24aeb9506aa3db0"
+},
+"\n\\begin{aligned}\nx_{k+1} &= Ax_k + Bw_k\\text{, initial condition } x_0 \\text{ is not known with } \\bar{x}_0 \\text{ its best estimate} \\\\\ny_k &= Cx_k + v_k\n\\end{aligned}\n\\tag{1}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "6d255227e910024b"
+},
+"\n\\begin{aligned}\n|\\xi_1(q)| &\\le MR^n \\left\\{ \\sum_{j=1}^k (|\\alpha_{n_j} - \\alpha_{n_{j-1}}| + |\\beta_{n_j} - \\beta_{n_{j-1}}|) + |\\alpha_{n_0}| + |\\beta_{n_0}| \\right\\} \\\\\n&\\le MR^n \\left\\{ (\\alpha_{n_k} - \\alpha_{n_0} + |\\alpha_{n_0}|) + 2\\sum_{j=0}^{k-1} |\\beta_{n_j}| \\right\\}\n\\end{aligned}\n\\tag{4.23}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "164e010ee9746970"
+},
+"\n\\begin{align}\n\\frac{1}{\\tau}(\\phi_h^{n+1} - \\phi_h^n, \\chi_h)^h + (m(\\phi_h^n)\\nabla \\mu_h^{n+1}, \\nabla \\chi_h)^h &= (S_\\varepsilon(\\phi_h^n), \\chi_h)^h \\quad \\forall \\chi_h \\in S^h, \\tag{6.1a} \\\\\n\\beta\\varepsilon(\\nabla \\phi_h^{n+1}, \\nabla \\eta_h) + \\frac{\\beta}{\\varepsilon}(\\psi'(\\phi_h^{n+1}), \\eta_h)^h - (\\mu_h^{n+1}, \\eta_h)^h &= 0 \\qquad\\qquad\\quad\\;\\, \\forall \\eta_h \\in S^h. \\tag{6.1b}\n\\end{align}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: {align} can be used only in display mode.",
+"True": "33381fd64845593c"
+},
+"\n\\frac{d\\mathrm{R}}{dt} + \\frac{d\\mathrm{R}}{dg} = 0.\n": {
+"False": "f28f125655d09e7c",
+"True": "74053e7182a1e654"
+},
+"\n\\left\\{ \\mathbf{e}(\\tfrac{1}{n}, \\xi) = (0, ..., 0, 1, 0, ..., 0) \\mid \\xi = 1, n \\right\\}, \\tag{93}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "1cf13caed3eda753"
+},
+"\n\\limsup_n \\left| \\int_{t_0}^{t_n} u_n'(t) \\mathrm{d}t \\right|^2 \\leq \\limsup_n \\Gamma(\\theta - 1)\\, t_0^{1-\\theta} E^\\theta(u_n) = 0 \\ ,\n": {
+"False": "98cae4f2bc5f37c9",
+"True": "241e1b41b134ceb5"
+},
+"\n\\ln \\lambda_{s,E} = \\lim_{n \\to \\infty} \\frac{\\ln \\|F_E^n \\tilde{u}\\|_1}{n}. \\tag{1.12}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "2b21abdd6f0dbf29"
+},
+"\n\\mathcal{C} \\equiv \\frac{\\Phi_0 - \\Phi_1}{\\Phi_1 - \\Phi_2}, \\tag{D9}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "c885d300227f2e27"
+},
+"\n\\mathcal{D}_k[\\cdot] = 4^{-1} \\sum_{\\alpha \\in \\{I, \\sigma^x, \\sigma^y, \\sigma^z\\}} (\\alpha_{2L})^{\\otimes k} \\cdot (\\alpha_{2L})^{\\otimes k}. \\tag{A2}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "887c0f5e77578190"
+},
+"\n\\mathcal{I}_H(z) := \\frac{\\sqrt{\\mu}}{2\\pi^2}\\int_{\\mathbb{S}^2}\\int_0^{+\\infty} H_\\infty(\\hat{x}, k)e^{ik\\hat{x}\\cdot z}k^2 dkds_{\\hat{x}},\\ z\\in\\mathbb{R}^3, \\tag{3.18}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "34d07998d468466f"
+},
+"\n\\rho_\\infty^{(k)} = \\lim_{t\\to\\infty} \\rho_t^{(k)}, \\tag{A4}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "614f08fc4c652076"
+},
+"\n\\tilde{u}(x) = (t^2 \\ln K)^{-1} \\cdot \\mathbb{1}\\{|x| \\le C t^2\\} + |x|^{-(2-s)} \\cdot \\mathbb{1}\\{Ct^2 \\le |x|\\}. \\tag{1.10}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "c3a92eee54bde3e1"
+},
+"\n\\zeta_j(z) = \\begin{cases}\n\\zeta(m\\eta^{-1}|z|^{-2}|(z - \\xi_j|z|)|), & \\text{if}\\quad |z| > 1, \\\\\n\\zeta(m\\eta^{-1}|z - \\xi_j|), & \\text{if}\\quad |z| \\le 1.\n\\end{cases}\n": {
+"False": "03c24784c405b6a4",
+"True": "ace9579daf74997f"
+},
+"\nd(\\varnothing, \\sigma) = \\left( \\sum_{j=1}^d \\frac{|\\sigma^{(j)}|}{|\\sigma| - 1} w_{\\emptyset, j} \\right) \\binom{|\\sigma| - 1}{|\\sigma^{(1)}|, \\ldots, |\\sigma^{(d)}|} \\prod_{k=1}^d d_k(\\varnothing, \\sigma^{(k)}), \\tag{4.17}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "527c3558b784c76e"
+},
+"\nf = \\sum_{l=0}^\\infty \\sum_{m=-l}^l \\langle f, Y_l^m \\rangle Y_l^m, \\tag{3.1}\n": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "9b248c1638d92380"
+},
+" J(v) := \\frac{1}{2}a(v,v) - f(v). \\tag{7.2.12b} ": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "617aa01973c77224"
+},
+" \\alpha = 0,19226461, ": {
+"False": "9012af4676926af2",
+"True": "c1a57633e4a61225"
+},
+" \\frac{\\mathrm{mfi}(G) - 1}{2} \\le \\mathrm{adc}(G) \\le 16 \\cdot \\mathrm{mfi}(G) + 10, ": {
+"False": "bb06efdc6dbb41fd",
+"True": "109697752632c98a"
+},
+" \\mathrm{mfi}(G) \\le \\mathrm{mci}(G) \\le 4 \\cdot \\mathrm{mfi}(G) + 3, ": {
+"False": "2a7516fcb1d25c33",
+"True": "85693af411c2e42d"
+},
+" \\operatorname{div} \\mathfrak{D} = \\varrho_l, ": {
+"False": "87d04b03999c9f3a",
+"True": "8275bc931aeda851"
+},
+" \\|L^{-1}\\|_{H_0^m(\\Omega) \\leftarrow H^{-m}(\\Omega)} \\le C := 1/C_E. \\tag{7.2.11'} ": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "c5339d6b2d22d853"
+},
+"(-\\infty, -\\tau)": {
+"False": "1a70da80b2ae4d12",
+"True": "afa1324e3a3c142c"
+},
+"(0,\\infty)\\ni s\\mapsto\\dfrac{\\Phi(x,s)}{s^{r-1}}": {
+"False": "402d7cf88b02544e",
+"True": "654089b836ea5dcb"
+},
+"(3y^{2} + 3 xy + x^{2}) dx = (x^{2} + 2 xy) dy": {
+"False": "d8df9d054ac1c943",
+"True": "7b7cebca6f73872c"
+},
+"(F_*\\hat{\\nabla}^M)_XY=W": {
+"False": "32a5e229d980c3a4",
+"True": "8e3ce5734e82d9d6"
+},
+"(\\frac{1}{2}, \\frac{1}{6})": {
+"False": "579e595c447d7186",
+"True": "a05b93ff892349d9"
+},
+"(\\overline{W})=Ae^{\\frac{2\\pi(\\mu'y+\\nu'z)}{\\omega T'}}\\sin\\frac{2\\pi t}{T'},\\text{ wo wiederum }T'=\\frac{T}{1-\\frac{\\varkappa^{2}}{\\omega^{2}}}\\text{ ist,}": {
+"False": "6f73caca6d40b1ea",
+"True": "046eb8ec8e1a1463"
+},
+"(\\phi_h^{n+1}, \\mu_h^{n+1}) \\in S^h \\times S^h": {
+"False": "ac2671f0221135aa",
+"True": "204c9c0fdff760a1"
+},
+"(\\pi_{2,1,1}(v_0) + \\epsilon_{v_0,-,j}, a_{v_0,-,j}) \\in F_{D_{\\{S_{0,c_G}\\}},1}": {
+"False": "b8ead8bb6e8caf45",
+"True": "eeb4a5b40b8323fa"
+},
+"(\\tilde{\\gamma}''_1(z_1,z_2), \\tilde{\\gamma}''_2(z_1,z_2))": {
+"False": "b1fb1a47407253f8",
+"True": "b49f532a465abc0e"
+},
+"(\\varepsilon = \\pm 1). \\tag{4.5}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "6f70db44e07ff222"
+},
+"(a')' \\star a' \\star a": {
+"False": "1779ff4b9f42e4eb",
+"True": "89b2bea9024a0a77"
+},
+"(g,h)=t_1^n\\otimes t_2^m\\in\\mathcal{A}": {
+"False": "8db7b37dfe1603f9",
+"True": "8c46b5c84953face"
+},
+"(w, u^\\perp)\\mapsto \\Bigl(u, v, w\\Bigr)": {
+"False": "4f5205305256f04f",
+"True": "c50a1cb63147d1b2"
+},
+"(x, \\alpha, \\mu) \\mapsto \\partial_\\alpha(b, f)": {
+"False": "b8d73bbb8243c3a8",
+"True": "e73b9d92a76a5fb0"
+},
+"(x^4+1) = (x^2-2x \\cos \\frac{\\pi}{4}+1)(x^2-2x \\cos \\frac{3\\pi}{4}+1)": {
+"False": "9823b2ab614fd811",
+"True": "ba3ff916495f3890"
+},
+"(x_1,x_2,x_3,\\ldots)": {
+"False": "9f372b63710cea5f",
+"True": "fe8cab552f535982"
+},
+"- r^{1-k} \\left(r^k \\frac{d^2 r}{ds\\,ds'} + k r^{k-1} \\frac{dr}{ds}\\frac{dr}{ds'}\\right)": {
+"False": "8389680cb1e755f4",
+"True": "dfad8aacbd834eee"
+},
+"-\\beta_j=\\tau_*(\\beta_j)": {
+"False": "cfcf716a03d18c41",
+"True": "a7a5b74074f7960d"
+},
+"-b_0": {
+"False": "1ae0b0e452f7abe8",
+"True": "47145a089dee41d6"
+},
+"0 < \\bar{\\gamma} < 1": {
+"False": "44f461ec51225fdd",
+"True": "69051700a2c64dbb"
+},
+"0 < \\overline{\\epsilon} \\leq \\epsilon^*": {
+"False": "3c7a6ce49d34c4be",
+"True": "707db4d43a6ea007"
+},
+"0 < t_j+t_p <t<t_{j +1}": {
+"False": "682fc35bddfe5c59",
+"True": "711bbacf38d9307c"
+},
+"0 \\leq x \\perp y \\geq 0": {
+"False": "e40323f77c050079",
+"True": "372726bb587a855e"
+},
+"0<y_n=G(x_n)< f(x_n) < f(x)+\\varepsilon": {
+"False": "8b16cd92dbb23245",
+"True": "bae47d65242cfdc4"
+},
+"0=N_0\\subset N_1\\subset \\cdots \\subset N_k=N": {
+"False": "ccc75e29d41b1775",
+"True": "e06be5160d641e1b"
+},
+"0=\\frac{\\partial P}{\\partial x}+A\\left(-v\\frac{\\partial\\mathfrak{S}}{\\partial x}\\varrho^{2}+\\frac{\\partial\\psi}{\\partial x}\\left[3\\mathfrak{S}+x\\frac{\\partial\\mathfrak{S}}{\\partial z}+\\varrho\\frac{\\partial\\mathfrak{S}}{\\partial\\varrho}\\right]\\right).": {
+"False": "bffed798026dedf7",
+"True": "433abf5cebd52e5d"
+},
+"1.262 \\cdot \\left(\\lvert e \\rvert\\right)^{\\frac{1}{5}} + 2": {
+"False": "ed50eee41d9e17ab",
+"True": "958cd30ad07a0c4f"
+},
+"2\\left(x^2-\\frac{1}{2}x+\\frac{1}{16}-\\frac{1}{16}\\right)-6=0 \\Rightarrow 2\\left(x-\\frac{1}{4}\\right)^2=\\frac{49}{8} \\therefore \\left(x-\\frac{1}{4}\\right)^2=\\frac{49}{16} \\text{ 解得 } x=2 \\text{ 或 } -\\frac{3}{2}. \\therefore 2x^2-x-2m=0 \\text{ 的根为 } 2 \\text{ 或 } -\\frac{3}{2}.": {
+"False": "1f0e1ab272030dfb",
+"True": "fd4121a0f6c4213d"
+},
+"2\\mathrm{SO_2(g)} + \\mathrm{O_2(g)} = 2\\mathrm{SO_3(g)}": {
+"False": "bbace1cf1fd18683",
+"True": "bab0b4eeb84cbb8b"
+},
+"2^{\\frac{D-2}{2}}": {
+"False": "2b2d4d8f7f859791",
+"True": "ee5798e8bef8ab78"
+},
+"3 \\le n \\le 7": {
+"False": "d68716337c910dce",
+"True": "3b2aeda2cc66d1da"
+},
+"= \\frac{\\pi}{a}(a^2b + 3ab + 2b^3 - a^2b)": {
+"False": "37151ce563fb8e12",
+"True": "fc325c23e19b4ecb"
+},
+"=1.2.3\\ldots n": {
+"False": "ff0277a9bc60a32d",
+"True": "37bb801299cca274"
+},
+"=\\scriptstyle -r^{1-k}\\Bigg(r^k\\frac{d^2r}{ds\\,ds'}+kr^{k-1}\\frac{dr}{ds}\\frac{dr}{ds'}\\Bigg)": {
+"False": "1ae75274fb8d846d",
+"True": "4153d61cc2f356c6"
+},
+"=u+\\frac11du+\\frac1{1.2}d^2u+\\frac1{1.2.3}d^3u+\\ldots+\\frac1{1.2.3\\ldots n}d^nu.": {
+"False": "9f9b63ab67ffc978",
+"True": "383f20db4aa98907"
+},
+"A= (\\mathbb{Z}/N\\mathbb{Z})^{d_1} \\times \\mathbb{R}^{d_2}": {
+"False": "f407c7f29ba38ba2",
+"True": "6433b9888301d425"
+},
+"A\\setminus\\{w_1,w_2,\\dots,w_{k-\\ell}\\}": {
+"False": "1f90eea7f35e43be",
+"True": "6b54de12ce19b82c"
+},
+"A_B(T_{\\sigma}, P_{\\sigma})": {
+"False": "d8f612a96a693669",
+"True": "ea9619fffb441403"
+},
+"A_F f = \\sum_{\\alpha\\in \\mathbb N^n} \\left( \\sum_{\\beta\\in\\mathbb N^n} {A_F}_{\\alpha,\\beta} f_\\beta \\right)e_\\alpha\\\\": {
+"False": "9a62717c0aa68431",
+"True": "28f1897041d6b0af"
+},
+"A_I(T_{\\sigma}, P_{\\sigma})": {
+"False": "d6134719045f6ec3",
+"True": "8660ffcf56f1fde5"
+},
+"A_{23},\\;B_{23},\\;R,\\;Y": {
+"False": "d2fbe8757e18e744",
+"True": "230e6830ad743b2e"
+},
+"A_{\\Delta_n}^{-1} = (a^{-1}_{i,j})": {
+"False": "b3fb38abfcb85838",
+"True": "e0b585578d9a9514"
+},
+"B = \\begin{bmatrix} 1 & 2 & 4 \\\\ 6 & 5 & 3 \\end{bmatrix}. \\tag{23}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "37f8bd1e21762dac"
+},
+"BS_n\\backslash (BS_{n-1}^1\\oplus BS_{n-1}^2\\oplus BS_{n-1}^3)": {
+"False": "cded527768c90aec",
+"True": "6466504ba1ef229d"
+},
+"B_\\infty=\\begin{bmatrix} 0 & 1 \\\\ 0 & 0 \\end{bmatrix}": {
+"False": "cdbf4b847457451e",
+"True": "1f03a7072ecf4017"
+},
+"B_\\perp := W_\\perp^T B W_\\perp, \\quad \\forall B \\in \\mathbb{R}^{n \\times n}. \\tag{4.2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "77f07dc1dfc7fe29"
+},
+"C'' := C_{\\mathrm{Nash},d}^{-2}\\, |||E |||^{-2 - \\frac4d}": {
+"False": "a927022d7f7b97cd",
+"True": "cc733d14784e5b6f"
+},
+"CCHP": {
+"False": "63201ff1261ad46a",
+"True": "11d3f782b745f00b"
+},
+"C\\left([0, T] ; L^2(I ; \\mathbb{R} \\otimes \\mathbb{R})\\right)": {
+"False": "372a5e0257b0f2a2",
+"True": "2be4cebb07bfd3c1"
+},
+"C^\\bullet(E) \\simeq R\\text{Hom}(C^\\bullet(E), \\mathbb{Q}/\\mathbb{Z}(1))[1]": {
+"False": "3d194bab84a2e439",
+"True": "f9aaa2fcb8cf83f1"
+},
+"D(\\widetilde{M})=\\Omega\\times Y": {
+"False": "8c4ad29eac209bc3",
+"True": "c10c0333da50e9bb"
+},
+"D^1(V_2)\\subset B_{d+1}\\otimes V_2": {
+"False": "29f760472492cfad",
+"True": "58d65330cfe8c48d"
+},
+"D_t \\neq C_{j,t}": {
+"False": "97ddf5b259e14fd5",
+"True": "8a43ced656017672"
+},
+"E = 41.9 log_2(B)^{-1}-1.92": {
+"False": "cacb1ebd48b3f19e",
+"True": "0ac301139f9dca68"
+},
+"E(\\Psi) = A(\\Psi)/C(\\Psi)": {
+"False": "49158f93858c4e42",
+"True": "b389fe59ecf3b56c"
+},
+"E=\\int\\limits _{0}^{\\frac{\\pi}{2}}\\frac{d\\varphi}{\\sqrt{1-\\varkappa^{2}\\sin^{3}\\varphi}}.": {
+"False": "b2ae41f58a96dbc2",
+"True": "fc32c80d12724faa"
+},
+"F(\\bm{y})=G(u^s(\\cdot,\\bm{y}))=u^s(x_0,\\bm{y})": {
+"False": "f0304574dc8a91a5",
+"True": "9f945082df624c3e"
+},
+"F(q,r)=\\gamma _{J\\nu (q)}(r)": {
+"False": "4f882d457d6d145d",
+"True": "fea62eda3bb9eae0"
+},
+"F^M : \\mathbb{R}^3 \\to \\mathbb{R}^3": {
+"False": "c1dc642466a62a62",
+"True": "7e3e3a8238897110"
+},
+"F_{\\text{cost}} = F_{\\text{angle}} + F_{\\text{velocity}} + F_{\\text{path}} \\tag{3}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "69e4b83af59109d7"
+},
+"F_{\\text{path}} = \\int |\\theta| + |\\psi|\\,\\mathrm{d}t \\tag{6}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "4315894cfa8d3912"
+},
+"G := (Q \\ltimes C) \\ltimes N.": {
+"False": "f9a179418f36f860",
+"True": "e3af04e9e99b6593"
+},
+"G = P^c": {
+"False": "866b6fa43818b882",
+"True": "95d3c7cffdef2314"
+},
+"G'(A(H^=))": {
+"False": "969ad5eeb765cd8a",
+"True": "831acc7eb51199bd"
+},
+"G[V_0\\cup \\dots\\cup V_{r-1}]": {
+"False": "9f49e7adda52b4bc",
+"True": "a3a5a5dc41df8ff7"
+},
+"H(x,p,t) = p\\dot{x} - L = \\frac{1}{2m(t)}p^2 + \\frac{1}{2}m(t)\\omega^2(t)x^2. \\tag{24}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "cfdd7abfe24a75ab"
+},
+"H^1_b(\\mathbb{R}) \\colon= \\left\\{ \\phi \\in H^1(\\mathbb{R}) \\text{ such that } \\langle \\phi, b \\rangle = 0 \\right\\}.": {
+"False": "2a25bfe7417b3bcd",
+"True": "e9b646026b1311d8"
+},
+"H^2(X) \\times \\mathbb{C}^\\times": {
+"False": "59a78ac1a0893c12",
+"True": "055ef87904cdff8c"
+},
+"I \\in \\mathcal{U}_{ad}": {
+"False": "57b304c0a0a801b0",
+"True": "afb7133f94c7ca68"
+},
+"I(C_n^{\\boxtimes d}, x) \\equiv (x+1)^m \\pmod{p}": {
+"False": "461d4420f8cb7ed8",
+"True": "c454a31cfad5fb07"
+},
+"I_{ij} = [L_{ij}, U_{ij}]": {
+"False": "c57ebbd886dcb002",
+"True": "2b2470eba334ec0d"
+},
+"J = \\frac{l_\\rho}{l_v}. \\tag{26}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "e8a5a2590663d159"
+},
+"J_R(\\theta) := w_I \\int_\\Omega \\left( \\frac{1}{2} |\\nabla U(\\mathbf{x}; \\theta)|^2 - f(\\mathbf{x}) U(\\mathbf{x}; \\theta) \\right) d\\mathbf{x} + w_B \\int_{\\partial\\Omega} (U(\\mathbf{x}; \\theta) - g(\\mathbf{x}))^2 \\, ds(\\mathbf{x}). \\tag{2.8}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "e91c38f4f04b5580"
+},
+"J_{R,M}(\\theta) := \\frac{w_I}{|X(\\Omega)|} \\sum_{\\mathbf{x} \\in X(\\Omega)} \\left( \\frac{1}{2} |\\nabla U(\\mathbf{x}; \\theta)|^2 - f(\\mathbf{x}) U(\\mathbf{x}; \\theta) \\right) + \\frac{w_B}{|X(\\partial\\Omega)|} \\sum_{\\mathbf{x} \\in X(\\partial\\Omega)} (U(\\mathbf{x}; \\theta) - g(\\mathbf{x}))^2. \\tag{2.7}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "1c4e3c613e9b4b7b"
+},
+"K_{t\\times n}": {
+"False": "2c8c28be24f60ae6",
+"True": "c2bb28d2f5f04aef"
+},
+"L'=Z_n(L')\\leq Z_i(L)": {
+"False": "41b37d44c0f9cb69",
+"True": "a191834279c94751"
+},
+"LV_{M, \\ell^p}(\\lambda)": {
+"False": "2369c3722558ac17",
+"True": "655a8e2f5e5852ba"
+},
+"L^2((s,\\mathfrak{T});H^1_\\omega(\\mathbb{R}^n))": {
+"False": "f4ab90275c142e1a",
+"True": "e8cde25ed5ed9d7e"
+},
+"M(3, 2d + 1) = 3\\cdot 2^d - 2 > 4d^2 + 6d + \\frac{11}{2}": {
+"False": "8ef2fc17ca7413ab",
+"True": "d3ef978e06736cf1"
+},
+"M_{\\dot{\\theta}} = 2\\pi \\left[ -\\frac{k}{2}\\left(\\frac{1}{2}-a\\right) + kF\\left(a+\\frac{1}{2}\\right)\\left(\\frac{1}{2}-a\\right) + +\\frac{G}{k}\\left(\\frac{1}{2}+a\\right) \\right] \\tag{39}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "f7fef90b459d3e0c"
+},
+"M_{\\text{solvent}}(\\mathbf{r}_g) = 1.0 - M_{\\text{solute}}(\\mathbf{r}_g). \\tag{15}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "8377a12f71cb0100"
+},
+"N = p + \\eta, \\tag{1.2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "231568a64b9c527f"
+},
+"N(v)\\cap D\\subseteq A_D": {
+"False": "5157db69efd0fe08",
+"True": "1cec9e263ee21a68"
+},
+"N/C \\simeq \\mathbb{R}^k": {
+"False": "b32aaa55c2e60f29",
+"True": "9683683002605dab"
+},
+"N_f = 8N_c = 2^{3+k} L_d": {
+"False": "c94ae2baaffebfb8",
+"True": "83fb50a0cdab1445"
+},
+"P_i^{\\pm}=(\\pm\\sqrt{\\alpha_i},0)": {
+"False": "2310b459b9b50172",
+"True": "c7a3231634979ed2"
+},
+"Q(a e^{i \\frac{\\varphi}{h}}) = Q'_\\varphi({a}) e^{i \\frac{\\varphi}{h}} + R(a), \\tag{3.12}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "98a8c695e7e1acb0"
+},
+"Q=\\{x\\in\\mathbb{R}^n:Mx\\leq b\\}": {
+"False": "304fdb8902e2ac01",
+"True": "3ed7d566d1f39132"
+},
+"Q_t(x, a_t)": {
+"False": "13dc6db1edb79f44",
+"True": "2634b0922650e64c"
+},
+"R\\Gamma(\\mathbb{Q}_v, \\mathcal{D}_v) \\simeq R\\text{Hom}(R\\Gamma(\\mathbb{Q}_v, \\mathcal{D}_v), \\mathbb{Q}/\\mathbb{Z}(1))[1]": {
+"False": "b349c1a1852068ca",
+"True": "d4014ebcd028b2d4"
+},
+"R_1 = \\{(\\alpha, \\beta, \\gamma \\in R : \\Delta(\\alpha, \\beta, \\gamma) \\geq 0)\\}": {
+"False": "48806cdfbfe57cde",
+"True": "6ad58f46796a3d08"
+},
+"R_{1}', \\dots, R'_{m}": {
+"False": "f8f1ec2bac4a05d1",
+"True": "de13682fae6dec50"
+},
+"R_{i,j}(m)": {
+"False": "3a0a11b1ce6812c5",
+"True": "3ce1a086b21437e9"
+},
+"S=\\bigcup_{n\\in \\mathbb{N}}S_n": {
+"False": "6c285c963fd2b405",
+"True": "e02d7cb717a60351"
+},
+"SOEC": {
+"False": "54c1a13a85d71e9c",
+"True": "c7b116f825bfbaea"
+},
+"S^{\\lambda^{+3}}_\\lambda": {
+"False": "f68b795c6e16623a",
+"True": "6882bedc63659a80"
+},
+"T = T_{\\epsilon} \\in [1-\\delta , 1+\\delta]": {
+"False": "b1ccce711f13e373",
+"True": "f532a699b21f3f66"
+},
+"T_{min}(\\alpha,\\beta,\\gamma) = 2\\sqrt{\\alpha\\beta(1-\\gamma)}+2\\gamma-2": {
+"False": "8cfac6270b2f8b7f",
+"True": "0a9c0b5d33ff2640"
+},
+"U \\otimes V \\otimes W[\\![\\hbar]\\!][\\![z, w]\\!][z^{-1}, w^{-1}, (z + w)^{-1}]": {
+"False": "177b09bb82564406",
+"True": "b143e3efd43fda7d"
+},
+"U(0) = U^{\\mathrm{in}} := (u_a^{\\mathrm{in}}, u_b^{\\mathrm{in}}, v^{\\mathrm{in}}) \\,. \\tag{A.2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "1f71b3c4ab932568"
+},
+"U_0(x)=U_\\mathrm{b}(x)+U_\\mathrm{r}^\\omega(x)": {
+"False": "13adc1ab360cb36f",
+"True": "af9c16608bcc46de"
+},
+"V : D \\to \\mathbb{R}": {
+"False": "b4853a43d0baa638",
+"True": "b7ed1dc9c660bff4"
+},
+"V = \\iint {A \\frac{1}{r} dydz} + \\iint {B \\frac{1}{r} dxdz} + \\iint {C \\frac{1}{r} dxdy}": {
+"False": "c368cd2721fd6583",
+"True": "6441dd5d41d42d8c"
+},
+"V_0\\cup \\dots\\cup V_{r-1}": {
+"False": "312dc14cc6cbc470",
+"True": "744c13fa57e873ab"
+},
+"V_t(s) = \\sum_{\\phi_t \\in \\Phi_t} \\mathbb{P}\\left\\{O_t = \\phi_t\\right\\} \\left(c_s(\\phi_t) + \\min_{a_t \\in A_t(x)} \\left\\{c_x(a_t) + V_{t+1}(s')\\right\\}\\right).": {
+"False": "73689a211e5ecc6d",
+"True": "11fdfeb46b4d85c0"
+},
+"W^\\varepsilon(\\rho_{AB}; \\sigma_{A'B'}) := \\frac{1}{\\beta_b} \\inf_{\\substack{A_0, A_1, \\\\ \\mathcal{N}_{A_0AB \\to A_1A'B'} \\in \\mathrm{CUCO}}} \\left\\{ \\log_2 |A_0| - \\log_2 |A_1| : \\Delta(|0\\rangle\\!\\langle 0|_{A_1} \\otimes \\sigma_{A'B'}, \\mathcal{N}_{A_0AB \\to A_1A'B'}[|0\\rangle\\!\\langle 0|_{A_0} \\otimes \\rho_{AB}]) \\le \\varepsilon \\right\\}, \\tag{40}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "0416448faa12d306"
+},
+"X \\subset \\mathbb{R}^n": {
+"False": "cd86a48be3f414d6",
+"True": "789e35aa2ebe2b4e"
+},
+"X(t) := \\sum_{j=0}^{+\\infty} \\sum_{k=0}^{2^j-1} \\left( \\int_0^1 (t-s)_+^{H_j(k/2^j)-1/2} h_{j,k}(s) ds \\right) \\varepsilon_{j,k}, \\tag{6}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "b9045715e13587d6"
+},
+"Z' =\\beta\\left(Z+\\frac{v}{V}M\\right),": {
+"False": "b12fc39b7a47e427",
+"True": "09b52deb3dfafcf1"
+},
+"Z(\\sigma, t) = W_\\perp(W_\\perp^T (A(\\sigma) - tM)W_\\perp)^{-1} W_\\perp^T \\delta A(\\sigma) \\tag{4.5}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "b129c7e52271b3ff"
+},
+"Z=-\\frac{\\partial\\Phi}{\\partial z}": {
+"False": "db82ae05e14218c0",
+"True": "ddbf350619a369d9"
+},
+"Z_2(\\bar{x}_{\\text{F}}) = 14.980732463866438": {
+"False": "f62d0f301e2d39af",
+"True": "6b612027b49ca0dd"
+},
+"[(N) / (Z)]^{1/2}": {
+"False": "5c85c6cf9e3f859f",
+"True": "0a04f9fa5c16b864"
+},
+"[m^2] = [L^2 F] = \\left[L^2 \\frac{ML}{T^2} \\right]": {
+"False": "05efaefb683141ac",
+"True": "ab6b85204f9fe53b"
+},
+"\\Delta = \\begin{vmatrix}\nb & a \\\\\nd & c\n\\end{vmatrix}\n= bc - ad = -D.": {
+"False": "51edba50d56bb865",
+"True": "026ae3a8af8fd4a9"
+},
+"\\Delta u(x) + k^2 n(x)u(x) = 0 \\quad \\text{in } \\mathbb{R}^2, \\tag{2.1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "38d4c490fdcf3ad1"
+},
+"\\Delta\\frac{\\partial\\mathrm Z}{\\partial\\psi'}=\\frac{\\partial\\mathrm Z}{\\partial\\psi}\\Delta\\mathrm K,\\qquad\\ldots.": {
+"False": "f161722062e0e02b",
+"True": "ce5aa0ad48436c91"
+},
+"\\Omega := B_d(0,R) \\cap \\{ (x',x_d) \\in \\mathbb{R}^d : x_d > \\phi(x') \\}": {
+"False": "03e875a9c8d381d8",
+"True": "30599ed3d1483123"
+},
+"\\Omega \\subset \\mathbb{R}^{d}": {
+"False": "a8696eac85b6f275",
+"True": "a1e2d369560b907c"
+},
+"\\Pi^\\pi(t) = \\pi + \\int_0^t a \\, \\Pi^\\pi(s)(1 - \\Pi^\\pi(s)) \\, dB(s), \\quad 0 \\leqslant t < \\infty. \\tag{3.5}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "4cfdba5010503951"
+},
+"\\Sigma(x, y', \\xi') = \\int_0^1 \\varphi'_{x'} (x_1, y' + t(x' - y'), \\xi')  dt \\tag{3.13}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "a3345e864d7c3c93"
+},
+"\\Sigma\\in\\mathbb{R}^{r\\times r}": {
+"False": "ae6afaf5d08f392c",
+"True": "350e5309d09a7dbd"
+},
+"\\Theta: {\\Sigma_\\vartheta} \\times \\mathbb{T} \\to {\\Sigma_\\vartheta} \\times \\mathbb{T}": {
+"False": "43790c94c7a76156",
+"True": "7073abbbfa8434e2"
+},
+"\\Vert u-u_{N}^{M} \\Vert_{L^{2}}": {
+"False": "c9e3c3db73817531",
+"True": "0f78fcbf67ca9425"
+},
+"\\Xi(a) = \\Xi_0(g(\\sigma^0))": {
+"False": "721f2339d3db48b6",
+"True": "db633fd1ff8104a3"
+},
+"\\alpha \\geq p": {
+"False": "d4d194cb4af0df80",
+"True": "e78f9854b4c6095d"
+},
+"\\alpha1(\\text{I})、\\alpha2(\\text{I})": {
+"False": "589a49a9d34f3702",
+"True": "166c37505e63872e"
+},
+"\\alpha_1 = \\frac{1}{2} \\pm i \\frac{1}{2 \\sqrt{3}}": {
+"False": "c48cd10e76948c84",
+"True": "f925853acf748f6a"
+},
+"\\alpha_m, \\beta_m>0, \\forall m": {
+"False": "53da391beae322e1",
+"True": "9aedf62763a24555"
+},
+"\\bar{L}^{\\mathrm{lo}}_{i,\\max}=\\min\\left\\{\\sum_{n=1}^{N-1}L^{\\mathrm{lo}}_{i,\\max}[n],(N-1)\\frac{\\delta}{C_i}f_{u,\\max}\\right\\}": {
+"False": "27a0c50676ed1f67",
+"True": "c49fde19097c14ad"
+},
+"\\begin{CD} H^k(E^\\bullet, \\mathbb{E}^0) @>\\mathbb{H}^k>> H^k(E^\\bullet, \\mathbb{E}^0) \\otimes_{A^0} A^1 \\\\ @Ve^0VV @VVe^0 \\otimes 1V \\\\ H^k(F^\\bullet, \\mathbb{F}^0) @>\\mathbb{H}^k>> H^k(F^\\bullet, \\mathbb{F}^0) \\otimes_{A^0} A^1 \\end{CD}": {
+"False": "ERR:KaTeXError:KaTeX parse error: {CD} can be used only in display mode.",
+"True": "a9da864f3c43e417"
+},
+"\\begin{align*}\ndX_t &= \\tilde{b}(t, X_t, Y_t)dt + \\sigma(t, X_t, Y_t)dB_t(\\omega) + f(t, X_t, Y_t)dB_t^\\perp(\\omega) \\\\\n&= b(t, X_t, Y_t)dt + \\sigma(t, X_t, Y_t)dB_t(\\omega) + f(t, X_t, Y_t)dY_t(\\omega). \\tag{2.1}\n\\end{align*}": {
+"False": "ERR:KaTeXError:KaTeX parse error: {align*} can be used only in display mode.",
+"True": "40b960e363fd948f"
+},
+"\\begin{aligned}\n      \\log(ILI_t) ={} & \\text{intercept} + \\sum\\nolimits_{l=0}^2 \\alpha_l UTCI_{t-l} + \\sum\\nolimits_{l=0}^2 \\beta_l PM_{t-l} \\\\\n      & + f_{seas}(t \\bmod 48 + 1) + f_{long}(t) \\\\\n      & + \\gamma_{=1}\\log(pt_t) \\tag{3}\n      \\end{aligned}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "8fca7c7c6365d102"
+},
+"\\begin{aligned}\nL(\\xi,\\dot{\\xi},t) &= \\frac{m(t)}{2}\\left[\\rho^2\\dot{\\xi}^2 - \\rho(\\ddot{\\rho}+\\gamma(t)\\dot{\\rho}+\\omega^2(t)\\rho)\\xi^2\\right] \\\\\n&= \\frac{m(t)}{2}\\left[\\rho^2\\dot{\\xi}^2 - \\left(\\frac{\\Omega^2}{m^2(t)\\rho^2}\\right)\\xi^2\\right],\n\\end{aligned} \\tag{27}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "e62b968cbba4065f"
+},
+"\\begin{aligned}\n\\frac{\\partial}{\\partial t}\\Omega(t,s) &= A(t)\\Omega(t,s), \\\\\n\\frac{\\partial}{\\partial s}\\Omega(t,s) &= -A(s)\\Omega(t,s).\n\\end{aligned} \\tag{3}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "58ff05022b0e1b3f"
+},
+"\\begin{aligned}\n\\mathcal{L}(u(\\boldsymbol{x}); \\boldsymbol{g}(\\boldsymbol{x})) &= f(\\boldsymbol{x}) \\quad &&\\forall\\; \\boldsymbol{x} \\in \\Omega, \\\\\n\\mathcal{B}(u(\\boldsymbol{x}); \\boldsymbol{g}(\\boldsymbol{x})) &= \\eta(\\boldsymbol{x}) \\quad &&\\forall\\; \\boldsymbol{x} \\in \\Gamma_\\eta, \\\\\nu(\\boldsymbol{x}) &= 0 \\quad &&\\forall\\; \\boldsymbol{x} \\in \\Gamma_D,\n\\end{aligned} \\tag{2.1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "a6be1aafcdae9bcf"
+},
+"\\begin{aligned}\n\\rho_{i,j,0} &= \\frac{(\\mathbf{s}_i - \\mathbf{s}_j)^T \\mathbf{s}_j}{|\\mathbf{s}_i - \\mathbf{s}_j|} \\\\\n\\rho_{i,j,1} &= \\frac{(\\mathbf{s}_i + \\mathbf{s}_j)^T \\mathbf{s}_j}{|\\mathbf{s}_i + \\mathbf{s}_j|}.\n\\end{aligned} \\tag{78}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "bee5e21aa5d5d693"
+},
+"\\begin{aligned}\n\\|\\Omega_i(t,s)\\| &\\le \\alpha_i(t)\\beta_i(s), \\quad t \\ge s \\ge \\tau, \\\\\n\\|\\Omega_i(t,s)\\| &\\le (\\gamma_i(t))^{-1}(\\delta_i(s))^{-1}, \\quad s \\ge t \\ge \\tau,\n\\end{aligned} \\tag{8}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "4d596ebfc09bb69f"
+},
+"\\begin{aligned}\ny_{k,c} &= \\mathbf{h}_{k,c} \\mathbf{x}_{k,c} + z_{k,c} \\\\\n&= \\mathbf{h}_{k,c} \\mathbf{p}_k^c x_{k,c} + \\mathbf{h}_{k,c} \\sum_{l \\neq k}^K \\mathbf{p}_l^c x_{l,c} + z_{k,c}\n\\end{aligned} \\tag{2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "dc443427b128f807"
+},
+"\\begin{align}\n\\dot{x} &= f(x) + g(x).u \\tag{1} \\\\\ny &= h(x) \\tag{2}\n\\end{align}": {
+"False": "ERR:KaTeXError:KaTeX parse error: {align} can be used only in display mode.",
+"True": "e5310b27b16c7277"
+},
+"\\begin{equation}\n[\\hat{A} \\otimes \\hat{A}]_{\\Delta E} \\approx A_{\\text{th}}^2 \\, \\hat{\\mathbb{1}} \\otimes \\hat{\\mathbb{1}}.  \n\\end{equation}": {
+"False": "ERR:KaTeXError:KaTeX parse error: {equation} can be used only in display mode.",
+"True": "bcca3c97887229d9"
+},
+"\\begin{equation}\n\\tilde{\\Delta}_\\mu u := \\operatorname{div}_\\mu (V(u)Du) = 0, \\tag{1.1}\n\\end{equation}": {
+"False": "ERR:KaTeXError:KaTeX parse error: {equation} can be used only in display mode.",
+"True": "4b3f243a61ac64ce"
+},
+"\\begin{equation}\nk_\\rho(x) = \\lambda e^{(A^2 - B^2)x/2} = \\lambda e^{-\\theta_+ \\theta_- x / 2}. \\tag{5.27}\n\\end{equation}": {
+"False": "ERR:KaTeXError:KaTeX parse error: {equation} can be used only in display mode.",
+"True": "19451ef2f8cf8cf9"
+},
+"\\begin{split} T_{\\Lambda}: &\\left(c_{1,0}, c_{1,1}, \\ldots, c_{1, m_1-1} ; c_{2,0}, c_{2,1}, \\ldots, c_{2, m_2-1} ; \\ldots ; c_{\\ell, 0}, c_{\\ell, 1}, \\ldots, c_{\\ell, m_{\\ell}-1}\\right)\\mapsto\\\\ &\\left(\\lambda_1 c_{1, m_1-1},c_{1,0}, \\ldots, c_{1, m_1-2} ; \\lambda_2 c_{2, m_2-1}, c_{2,0}, \\ldots, c_{2, m_2-2} ; \\ldots ; \\lambda_{\\ell} c_{\\ell, m_{\\ell}-1}, c_{\\ell, 0}, \\ldots, c_{\\ell, m_{\\ell}-2}\\right). \\end{split}": {
+"False": "ERR:KaTeXError:KaTeX parse error: {split} can be used only in display mode.",
+"True": "da457d0c79bbfedb"
+},
+"\\begin{split} \\big(D^X(s-)+\\tfrac12 \\gamma(s) \\Delta X(s)\\big)^\\top \\Delta X(s) & = D^X(s-)\\Delta X(s-) + \\tfrac12 (\\Delta X(s))^\\top \\gamma(s) \\Delta X(s) . \\end{split}": {
+"False": "ERR:KaTeXError:KaTeX parse error: {split} can be used only in display mode.",
+"True": "8799709a1849a709"
+},
+"\\beta (r\\wedge s)^{-\\gamma} (r\\vee s)^{\\gamma-1}": {
+"False": "b29f70b2565ff0cd",
+"True": "70535b5280994b01"
+},
+"\\beta = 0": {
+"False": "20d1afb8f678b126",
+"True": "88eefd4f69d60d53"
+},
+"\\bigcup_{e \\in E} eRe = R": {
+"False": "90c9538ffa610c9c",
+"True": "4e0e589f0105335f"
+},
+"\\bigcup_{n \\in \\mathbb{Z}} I_n": {
+"False": "8f4780ceb5ed4562",
+"True": "403be929bf8381c2"
+},
+"\\bigwedge_{(a,b) \\in R} (\\neg a \\vee \\neg b). \\tag{2.3}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "48a815a21d2f3732"
+},
+"\\bigwedge_{a \\in A} (a \\rightarrow \\bigwedge_{b:(b,a) \\in R} \\neg b); \\tag{2.1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "0975297101063630"
+},
+"\\boldsymbol{\\sigma}_\\theta(\\theta, \\phi) = r_\\theta(\\theta, \\phi)\\boldsymbol{r}(\\theta, \\phi) + r(\\theta, \\phi)\\boldsymbol{r}_\\theta(\\theta, \\phi). \\tag{27}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "e52d8edae7e5b64f"
+},
+"\\boldsymbol{\\tau} \\mapsto \\boldsymbol{\\kappa} \\otimes \\boldsymbol{\\tau}": {
+"False": "ecfe51936a5f78a1",
+"True": "56a51cb98140936a"
+},
+"\\boldsymbol{r}(\\hat{\\theta}, \\hat{\\phi}) = \\left[\\sin(\\hat{\\phi}) \\cos(\\hat{\\theta}), \\sin(\\hat{\\phi}) \\sin(\\hat{\\theta}), \\cos(\\hat{\\phi})\\right]. \\tag{24}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "a61ecb8e622b0d7d"
+},
+"\\chi _{2k+1}(f)^2\\leq \\lambda _k(f)\\lambda _{k+1}(f)": {
+"False": "6443857e34d546f2",
+"True": "62fd8becad13e35a"
+},
+"\\chi_D f_1 + \\chi_{I \\setminus D} f_2 \\in K. \\tag{2.12}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "5bf6e78a78fd478f"
+},
+"\\delta P = \\epsilon P^{(1)}(t, x, y) + \\epsilon^2 P^{(2)}(t, x, y) + O(\\epsilon)^3 \\tag{A.6}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "4c1ddfce4dd2d60f"
+},
+"\\delta'= \\widehat\\alpha": {
+"False": "cef3c022c7f96916",
+"True": "6fa6058f5c2401e6"
+},
+"\\det A_{n;3}(x,\\sqrt{x})=\\delta_n^3+p_n(x,\\sqrt{x})\\delta_n+q_n(x,\\sqrt{x})=0": {
+"False": "f7fcd7363c96bc09",
+"True": "dbfc9accee5d7ea3"
+},
+"\\dfrac{\\mathfrak{s_{w}}-\\left|\\mathfrak{w}\\right|\\varrho}{\\sqrt{1-\\mathfrak{w}^{2}}}=\\sigma(\\mathfrak{E}+[\\mathfrak{wM}])_{\\mathfrak{w}},": {
+"False": "ad39ea8d43694026",
+"True": "715c1823261e0801"
+},
+"\\dim_{\\mathbb{F}_n} \\cap_n \\ker \\tilde{F}_n \\geq 1": {
+"False": "0ec2cf3b0926e6c2",
+"True": "f7c895641a9a7213"
+},
+"\\dot{H} = \\frac{\\Gamma \\cdot A}{r^2} \\tag{1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "29bf3b0192303eda"
+},
+"\\dot{P}_n(t) = \\frac{\\beta(n-1)(n-2)}{2} P_{n-1}(t) - \\frac{\\beta n(n-1)}{2} P_n(t), \\tag{4}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "6b73edbc85509aaf"
+},
+"\\dot{n}(t) = \\beta n^2(t), \\quad \\beta > 0, \\tag{1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "073ba91fff1f6276"
+},
+"\\emptyset \\neq T \\cap \\Gamma_h \\subset S": {
+"False": "94a055102880973d",
+"True": "fbb49a11901e2c9b"
+},
+"\\eta_p^2 = .349": {
+"False": "36eef7a716a854f8",
+"True": "7f6c012f3d0d5df7"
+},
+"\\exp\\left\\{-\\frac{\\beta_+^2b^2\\log^{2/3}n}{4n^{2/3}}-\\frac{\\beta_+^2b\\log^{{1}/{3}}n}{12n^{4/3}}\\right\\}\\to 1 \\text{, for } n\\to\\infty": {
+"False": "772d7ea99d26872c",
+"True": "e85065c9184c0fe0"
+},
+"\\forall t \\in [0,T],": {
+"False": "40898fa457ff936a",
+"True": "c16a0c44e7c50c54"
+},
+"\\frac{1}{(1 - z)^{m}}\n  = 1 + mz + \\frac{m(m + 1)}{1 \\cdot 2} z^{2} + \\dots\n      + \\frac{m(m + 1) \\dots (m + n - 1)}{1 \\cdot 2 \\dots n} z^{n} + \\dots.": {
+"False": "aab776b98e800c19",
+"True": "05439b04974126ae"
+},
+"\\frac{1}{2}\\frac{d}{dt}\\Vert u_{m} \\Vert_{L^{2}}^{2} + va(u,u) = (B(u_{2})-B(u_{1}),u_{2}-u_{1})": {
+"False": "ba9eb282901bb9f9",
+"True": "1623173a21bff89b"
+},
+"\\frac{1}{\\pi}\\varphi\\pi": {
+"False": "f70952f61758e0e6",
+"True": "4a2c12fed0e4d933"
+},
+"\\frac{1}{q} > \\frac{2}{3p} - \\frac{1}{6}, \\text{for } q \\geq 3p';": {
+"False": "0e2587bd49553cb9",
+"True": "9acd265686c48200"
+},
+"\\frac{3\\mu}{a(1-\\varepsilon^2)c^2} = \\frac{\\gamma}{c^2},": {
+"False": "e78e76c8e1191a4a",
+"True": "7b47152fc2c5b440"
+},
+"\\frac{4}{3}\\frac{v}{c^{2}}\\frac{\\partial}{\\partial v}\\left\\{ \\frac{vK\\left(\\frac{\\pi}{2},v\\right)}{\\left(1-\\left(\\frac{v}{c}\\right)^{2}\\right)^{3}}\\right\\} =\\frac{\\partial}{\\partial v}\\left\\{ \\frac{\\left(1+\\frac{1}{3}\\left(\\frac{v}{c}\\right)^{2}\\right)K\\left(\\frac{\\pi}{2},v\\right)}{\\left(1-\\left(\\frac{v}{c}\\right)^{2}\\right)^{3}}\\right\\};": {
+"False": "8100603ca66a5b7d",
+"True": "3640a7c06eb54723"
+},
+"\\frac{\\mathrm{ T+L}}{\\sqrt{x^2+y^2+z^2}}+\\frac{m'}{\\sqrt{(x'-x)^2+(y'-y)^2+z^2}}-\\frac{m'(xx'+yy')}{r'^3},": {
+"False": "2d0b3f4ea8f31158",
+"True": "071e28350040955c"
+},
+"\\frac{\\partial . \\rho \\mathrm{P}}{\\partial y} = \\frac{\\partial . \\rho \\mathrm{Q}}{\\partial x},\\ \\frac{\\partial . \\rho \\mathrm{P}}{\\partial z} = \\frac{\\partial . \\rho \\mathrm{R}}{\\partial x},\\ \\frac{\\partial . \\rho \\mathrm{Q}}{\\partial z} = \\frac{\\partial . \\rho \\mathrm{R}}{\\partial y},": {
+"False": "33e1346797c5d06b",
+"True": "5c9c860c7a8e662d"
+},
+"\\frac{\\partial n}{\\partial t} = \\mathrm{D} \\frac{\\partial^2 n}{\\partial x^2} - \\lambda n.": {
+"False": "c5f2ce956de4cfc6",
+"True": "e9b9e1fab50ce94b"
+},
+"\\frac{\\partial u}{\\partial t}(t, x, y) - \\frac{\\partial^2 u}{\\partial x^2}(t, x, y) - \\frac{\\partial^2 u}{\\partial y^2}(t, x, y) = \\frac{1}{1 + u(t, x, y)^2} + \\frac{1}{1 + u(\\frac{t}{2} - \\frac{1}{2}, x, y)^2}, \\tag{6.63}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "260860ab1cbbd64d"
+},
+"\\frac{\\partial\\Omega}{\\partial\\mathrm K}dt=\\xi'\\delta\\frac{\\partial\\mathrm Z}{\\partial\\xi'}+\\psi'\\delta\\frac{\\partial\\mathrm Z}{\\partial\\psi'}+\\varphi'\\delta\\frac{\\partial\\mathrm Z}{\\partial\\varphi'}+\\ldots-\\frac{\\partial\\mathrm Z}{\\partial\\xi}\\delta\\xi-\\frac{\\partial\\mathrm Z}{\\partial\\psi}\\delta\\psi-\\frac{\\partial\\mathrm Z}{\\partial\\varphi}\\delta\\varphi-\\ldots.": {
+"False": "c29cd9e59db3b38c",
+"True": "6db3063dca464162"
+},
+"\\frac{\\partial\\rho}{\\partial t}+\\sum\\rho\\frac{d\\xi}{dx}=0,\\quad\\frac{\\partial\\rho}{\\partial t}=\\frac{d\\rho}{dt}+\\sum\\xi\\frac{d\\rho}{dx},\\quad\\frac{d\\rho}{dt}+\\sum\\frac{d\\rho\\xi}{dx}=0.": {
+"False": "2adbba5f4c69f45a",
+"True": "c351221a315980be"
+},
+"\\frac{\\sin A + \\sin B}{\\cos A + \\cos B} = \\frac{\\sin a + \\sin b}{\\sin (a+b)} \\frac{1 + \\cos C}{\\sin C},": {
+"False": "a688d7d99045b4ae",
+"True": "692519a44c765b46"
+},
+"\\frac{\\text{F}(x+h)-\\text{F}x}{\\text{f}(x+h)-\\text{f}x} = \\varphi(k),": {
+"False": "0cedbab5160014b7",
+"True": "3f7059b8b35991be"
+},
+"\\frac{a^{2}n^{4}}{8\\pi vr_{0}^{2}}": {
+"False": "d2c41a364e4f8cd5",
+"True": "bcffbffb4c25fe83"
+},
+"\\frac{d\\mathfrak{I}}{dl}=-\\frac{\\varepsilon a}{\\varepsilon^\\prime}, \\qquad \\mathfrak{I}=\\mathfrak{I}_0 \\, ;": {
+"False": "19cda1c7cb1a70d3",
+"True": "f5681ca3259165c0"
+},
+"\\frac{d\\mathrm{F}}{d\\Gamma} = \\frac{d\\mathrm{F}}{d\\mathrm{G}} \\frac{d\\mathrm{G}}{d\\Gamma}\n                            + \\frac{d\\mathrm{F}}{d\\Theta} \\frac{d\\Theta}{d\\Gamma}\n                            + \\frac{d\\mathrm{F}}{d\\Theta'} \\frac{d\\Theta'}{d\\Gamma}": {
+"False": "7ecb4851c99872bb",
+"True": "0f3d352b143b3476"
+},
+"\\frac{du+dvi}{dx+dyi} =\\frac{1}{2}\\left(\\frac{\\partial u}{\\partial x}+\\frac{\\partial v}{\\partial y}\\right)+\\frac{1}{2}\\left(\\frac{\\partial v}{\\partial x}-\\frac{\\partial u}{\\partial y}\\right)i+\\frac{1}{2}\\left[\\frac{\\partial u}{\\partial x}-\\frac{\\partial v}{\\partial y}+\\left(\\frac{\\partial v}{\\partial x}+\\frac{\\partial u}{\\partial y}\\right)i\\right]\\frac{dx-dyi}{dx+dyi}": {
+"False": "d67f10db4185aa96",
+"True": "6e6dc9f69e0cedfd"
+},
+"\\frac{dx_1}{dt} =     -\\frac{d(m_1 \\mathrm{R})}{dy_1},": {
+"False": "61dc902c451cbec1",
+"True": "5e8d335c9c780a12"
+},
+"\\frac{dx_2}{dt} =     -\\frac{d(m_1 \\mathrm{R})}{dy_2} \\cdot": {
+"False": "9dc654357b985c4d",
+"True": "c776ca2e2bc3a18d"
+},
+"\\frac{g\\textrm{D}^3\\textrm{Y}}{4\\textrm{X}^2la} = \\textrm{V}": {
+"False": "a20690cd2d63b8f6",
+"True": "0ade41b1289749bd"
+},
+"\\frac{k}{2\\omega}\\int_{0}^{\\pi}\\frac{\\sin\\theta\\ d\\theta}{\\left(1-\\dfrac{u^{2}}{v^{2}}\\sin^{2}\\theta\\right)^{\\frac{3}{2}}}=\\frac{e}{\\left(1-\\dfrac{u^{2}}{v^{2}}\\right)^{\\frac{3}{2}}} ;": {
+"False": "5b05688d6f1e2061",
+"True": "38d7a47fd60d7817"
+},
+"\\frac{x + \\sqrt{-1}y - (a + \\sqrt{-1}b)}{x + \\sqrt{-1}y - \\frac{1}{a - \\sqrt{-1}b}} \\frac{1}{a - \\sqrt{-1}b}": {
+"False": "22c4651f6c1a59a6",
+"True": "ade903982324645e"
+},
+"\\frac{x^2}{(x^2 + 1)(x^2 + 4)} = \\frac{A}{(x^2 + 1)} + \\frac{B}{(x^2 + 4)}": {
+"False": "38b7d366a4e2197d",
+"True": "cbcf51fa22a05e8c"
+},
+"\\frac{|(x-x')y - (y-y')x|}{|y| \\cdot |y'|} < \\varepsilon": {
+"False": "f2ca942da4fe5af4",
+"True": "fbe5c6370cd9d082"
+},
+"\\gamma^a_{ab}": {
+"False": "3cea3732e3565ed9",
+"True": "41e8b1ffac9171d8"
+},
+"\\gamma_1^*+\\gamma_2^*": {
+"False": "0d23109faa2e16d1",
+"True": "1e4fd16585332f43"
+},
+"\\gamma_1^*+\\gamma_2^* < \\overline\\gamma_1+\\overline\\gamma_2": {
+"False": "f2359a9cef816f51",
+"True": "aade43fac1c8a738"
+},
+"\\hat A_{r}:=\\{y\\in A_r\\ :\\ \\Phi_r(y)\\not\\in B_{R_0}\\}": {
+"False": "4e5ff91a6c7fde0f",
+"True": "6972cefa78026f92"
+},
+"\\hat q = (0.5,0.5,0,0)": {
+"False": "7bcdaf8603da6718",
+"True": "c07850a484e0a8f5"
+},
+"\\hat{\\mu}_n=\\pi_*(\\hat{\\eta}_n)": {
+"False": "c614d8a3f0993707",
+"True": "bfc19b3bc13bbe6e"
+},
+"\\hat{\\nabla}\\in[\\overline{\\nabla}]": {
+"False": "13ade62ab7b510b0",
+"True": "1c75e509d2ed1eb7"
+},
+"\\iint\\limits_{\\,|z| \\leqq \\mathrm{R}}| \\operatorname{F}(z) -1 |^2 du\\,dv > n\\log \\frac{r + \\mathrm{R}}{2r} \\int_{\\frac{r + \\mathrm{R}}{2}}^{\\mathrm{R}} \\rho\\,d\\rho = \\frac{n}{\\mathrm{K}_2}.": {
+"False": "76ae54847bc0cd5f",
+"True": "f035282a848ca694"
+},
+"\\in NP": {
+"False": "5703d365e47d7fd9",
+"True": "e810dcb505c159d6"
+},
+"\\int \\frac{d x}{a + b x^2} = \\frac{1}{\\sqrt{ab}} \\tan^{-1} \\left( x \\sqrt{\\frac{b}{a}} \\right)": {
+"False": "5695f4aeb5cc5f35",
+"True": "15b955c7e2bc3b18"
+},
+"\\int \\frac{dx}{a^2+x^2} = \\frac{1}{a}\\tan^{-1}\\frac{x}{a}": {
+"False": "0dac22d309503d64",
+"True": "36db0fa6e8f5763b"
+},
+"\\int \\tan^{2k} \\theta \\sec^3 \\theta \\rm{d} \\theta = \\int (sec^2 \\theta - 1)^k sec^2 \\theta \\rm{d} \\theta": {
+"False": "6749efbdb0d8e7f2",
+"True": "86dfa5d8a97d32cb"
+},
+"\\int e^{az}\\sin bzdz =\\frac{a\\sin bz-b\\cos bz}{a^2+b^2}e^{az}+\\mathfrak{E}.": {
+"False": "fda040d3a1048d1c",
+"True": "efbc94d5210ed535"
+},
+"\\int\\delta_{2}Q\\ dS=0": {
+"False": "d7bf5e94c8543808",
+"True": "3ce8a035908b5561"
+},
+"\\int\\mathrm Mz\\frac{dy}{dt}dt,\\quad\\int\\mathrm Nz\\frac{d^2y}{dt^2}dt,\\quad\\int\\mathrm Pz\\frac{d^3y}{dt^3}dt,\\ldots,": {
+"False": "ae62f1888c366f32",
+"True": "7d30c73ace6a04bf"
+},
+"\\int_0^t \\lambda_r(x)\\, e^{\\mu_\\Delta(x)}\\, (e^{\\mu_\\Delta(x)} - 1)^r\\, dx = \\frac{\\left(\\frac{\\rho}{\\gamma} + r\\right)}{r+1}\\, (e^{\\mu_\\Delta(t)} - 1)^{r+1}. \\tag{A.5}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "ed599cf631ef9fd8"
+},
+"\\int_{0}^{\\phi} \\frac{\\sec^2 \\phi}{\\Delta}\\, d\\phi = \\frac{\\Delta \\tan \\phi + (1 - k^2)F - E}{1 - k^2};": {
+"False": "2817f42f8b1a1575",
+"True": "2acf273c9885daea"
+},
+"\\int_{\\tau_\\mathrm{min}}^\\infty p(x,y;t)dt<\\infty": {
+"False": "f75951435360afe8",
+"True": "12448a260ee85f39"
+},
+"\\int_{\\tau_{\\min}}^{\\tau_{\\max}} p(x, y; t)\\, dt \\propto \\ln(\\tau_{\\min}/\\tau_{\\max}), \\tag{1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "2cef939ae31458e9"
+},
+"\\kappa = 1.178": {
+"False": "219e3ca52ba549f5",
+"True": "a040a7f94923413f"
+},
+"\\ker \\tilde F_n\\subset \\ker \\tilde F_{n-1}": {
+"False": "5a99695258f4a446",
+"True": "00e14fbd4c68a2b9"
+},
+"\\lambda=\\lambda+ \\alpha \\nabla_{\\lambda} L_{P,M}": {
+"False": "53920f863a671feb",
+"True": "459600915e79c66b"
+},
+"\\lambda_i^{(n)}-\\lambda_{i+1}^{(n)}": {
+"False": "0e3657d8d9e0c763",
+"True": "f4300f210d7f2ac3"
+},
+"\\langle A(w^*), w - w^* \\rangle + g(w) - g(w^*) \\ge 0 \\ \\forall w \\in \\mathcal{H}, \\tag{1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "1cd20a35db95d023"
+},
+"\\langle [q^it^j]\\tilde{H}_{\\mu[n]},h_{\\eta[n]}\\rangle": {
+"False": "d78a86bfb2de109b",
+"True": "0a0869348ab14c56"
+},
+"\\left(-\\frac{1}{2},0\\right)": {
+"False": "0d0980b4bad2f5c8",
+"True": "2d47b851d8628836"
+},
+"\\left(-\\infty,-\\frac{1}{2}\\right)\\cup\\left(\\frac{1}{2},+\\infty\\right)": {
+"False": "0f85f631036ecac9",
+"True": "6a484764d256e00f"
+},
+"\\left(0,\\frac{1}{2}\\right)": {
+"False": "7e99f9d9fec9396c",
+"True": "5e3aca0281b57295"
+},
+"\\left(\\frac{\\varkappa,\\,\\pi}{\\mathfrak{l}}\\right)=+1": {
+"False": "e35571a54babefbf",
+"True": "5ce49ff0015169db"
+},
+"\\left({n^{1/3}}\\middle/{\\log^{{1}/{3}}}\\right)\\exp\\left\\{-g_n\\right\\}\\to\\infty": {
+"False": "b05bd11a43788a57",
+"True": "b109e5f081468e1d"
+},
+"\\left.\\begin{matrix}\n  e_{11} x_1 &+& e_{21} x_2 &+& \\cdots &+& e_{\\frac{l-1}{2}, 1} x_{\\frac{l-1}{2}} &\\equiv& 0,\\\\\n  \\vdots     & &  \\vdots    & & \\ddots & & \\vdots & \\vdots \\\\\n  e_{1r^*} x_1 &+& e_{2r^*} x_2 &+& \\cdots &+& e_{\\frac{l-1}{2}, r^*} x_{\\frac{l-1}{2}} &\\equiv& 0,\n\\end{matrix}\\right\\} (l).": {
+"False": "54806d4d562047c6",
+"True": "a478838509323d31"
+},
+"\\leq \\sup_{\\theta, U(\\boldsymbol{x}, 0)} K_{T, U(\\cdot, 0), \\theta} \\lambda_{N+1}^{-1}(\\theta). \\tag{D.17}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "ea0f295989fbe2a6"
+},
+"\\lesssim_{b,\\Omega} |W^{\\frac{1}{p}}(x)|_{op}^p \\frac{1}{|x|^{dp}} \\left(\\int_Q |\\vec{f}(y)|\\,\\mathrm{d}y\\right)^p": {
+"False": "b6a149ce058dd925",
+"True": "b71032cb3a3dc07c"
+},
+"\\lim_{k \\rightarrow \\infty} \\hat x(k) = x(k)": {
+"False": "9679320578e807c5",
+"True": "4585ea90464417d5"
+},
+"\\lim_{k\\to\\infty}\\int_{0}^{1}fdg_{n_{k}}=\\int_{0}^{1}fdg": {
+"False": "b37b8ce65778511e",
+"True": "eb7f0e04d95483e9"
+},
+"\\ln q_e": {
+"False": "2138a74d1ab3b167",
+"True": "2ce4281a8511aabd"
+},
+"\\lnot c=\\bigvee\\{a_k : k \\neq i\\}": {
+"False": "b3eb850640713759",
+"True": "4bde92b4ebae4fc8"
+},
+"\\log \\cos \\theta_{00} = 9.999988": {
+"False": "af36f73b8bd436b8",
+"True": "8adf65b4c87a03f1"
+},
+"\\mathbb{C}^{x\\times y}": {
+"False": "d89e020bafab4d3a",
+"True": "413db79a4445c5ba"
+},
+"\\mathbb{C}_{\\mathbf{k}\\approx\\mathbf{K}_\\star}(t; v, \\theta)": {
+"False": "dc246bce48982760",
+"True": "09830b20ebb7b370"
+},
+"\\mathbb{E}[h(\\hat{x}_\\eta)] - h^* + \\eta(\\mathbb{E}[f(\\hat{x}_\\eta)] - f^*) \\le \\mathbf{Err}_\\eta. \\tag{2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "0fa340360a86a216"
+},
+"\\mathbb{E}\\left( {\\cdot} \\right)": {
+"False": "a66d6e2f5c5c788d",
+"True": "d974b2e2f1556615"
+},
+"\\mathbb{E}_1^3": {
+"False": "71f0532223262309",
+"True": "2eba1fa2cbce1b67"
+},
+"\\mathbb{E}_{\\bm{y}}[F(\\bm{y})]": {
+"False": "1bff91db94e6c6e4",
+"True": "d3aa4bac0843dc01"
+},
+"\\mathbb{E}_{t_1}\\otimes\\mathbb{E}_{t_2}(a)(h_1t_1^{2n}h_1^{-1}\\otimes h_2t_2^{2m}h_2^{-1})=\\sum_{k,l\\in\\mathbb{Z}}c_{t_1^k,t_2^l}t_1^kh_1t_1^{2n}h_1^{-1}\\otimes t_2^lh_2t_2^{2m}h_2^{-1}": {
+"False": "b7811974b4715d9f",
+"True": "6ff9614aaa0c58b0"
+},
+"\\mathbb{P}_{\\mathcal{S}}\\left(\\left|O_s^{\\mathrm{cont}} - \\frac{R}{\\lambda^* + R} t\\right| < K \\log t \\text{ for all } s \\in [\\underline{r}(t), \\overline{r}(t)]\\right) \\geq 1 - \\mathbb{P}_{\\mathcal{S}}\\left(O_{\\underline{r}(t)}^{\\mathrm{cont}} \\leq \\ell_t\\right) - \\mathbb{P}_{\\mathcal{S}}\\left(O_{\\overline{r}(t)}^{\\mathrm{cont}} \\geq u_t\\right). \\tag{6.27}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "d48874d3deac0218"
+},
+"\\mathbf{A} = \\left\\{ 1 + (p/v\\nabla)^2 + (p/v\\nabla)^4 + \\dots \\right\\} \\mathbf{A}_0. \\tag{20}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "8bba691bb8ec586c"
+},
+"\\mathbf{G}, N_r, N_{\\text{init}}, \\Delta n": {
+"False": "4b9e64113af2d934",
+"True": "27bc7130d919504a"
+},
+"\\mathbf{\\tilde{u}}_2 = \\mathbf{A}_{22}^{-1} \\mathbf{f}_2": {
+"False": "b0c69ce7e023777f",
+"True": "277abe98887d5a72"
+},
+"\\mathbf{a_m}\\mathbf{\\ddot{q}} + (\\rho V\\mathbf{b} + \\mathbf{d})\\,\\mathbf{\\dot{q}} + \\left(\\rho V^2\\mathbf{c} + \\mathbf{e}\\right)\\mathbf{q} = \\mathbf{0} \\tag{37}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "6f1784126ed7080b"
+},
+"\\mathbf{b}(x_1,\\ldots,x_k) = t_{10}(-x_1)\\cdots t_{10}(-x_k)v_o, \\tag{8.31}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "d1da0c76e73b8484"
+},
+"\\mathbf{prox}_{\\gamma\\varphi}(x) := \\underset{y\\in\\mathbb{R}^n}{\\arg\\min} \\left(\\varphi(y) + \\frac{1}{2\\gamma}\\|x - y\\|^2\\right). \\tag{1.2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "17c15af65197d123"
+},
+"\\mathbf{r} = \\mathbf{r}_i - \\mathbf{r}_j": {
+"False": "19c9f457f7b4830f",
+"True": "5659c074240b75b4"
+},
+"\\mathcal{C}^{\\mathrm{NS}}(P) = \\mathcal{C}(P) = \\left\\{(R_1, \\dots, R_K) \\in \\mathbb{R}_+^K \\;\\middle|\\; R_1 + R_2 + \\dots + R_K \\le C_1(P)\\right\\},": {
+"False": "780a3f63992c0d63",
+"True": "56504f007137df3e"
+},
+"\\mathcal{D}(F,E) := \\int_{\\mathbb{T}^2} |\\nabla U_{F,E}|^2\\, dx. \\tag{3.3}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "7ed92ffb981dbd2d"
+},
+"\\mathcal{F}_{n+1}": {
+"False": "e177778fd3a9e653",
+"True": "7054356dd7ebd1e4"
+},
+"\\mathcal{I}_2(\\theta)": {
+"False": "46e2bef1f0cd0a44",
+"True": "cb42080068cef413"
+},
+"\\mathcal{L}=\\Delta x\\mathbb{Z}^d": {
+"False": "bf1712f253d96f5e",
+"True": "33e2c189e5391ec6"
+},
+"\\mathcal{L}_{total} = \\mathcal{L}_{DRPL} + \\gamma_t \\mathcal{L}_{GSAM},": {
+"False": "1fca1ea52911aa74",
+"True": "c8d5a1042f6ee855"
+},
+"\\mathcal{M}' = \\overline{S}_{\\mathbf{F}}(\\overline{E}_2^{(0)}, \\overline{E}_1^{(1)})": {
+"False": "7c25d4c99e4a5de9",
+"True": "1bd387b112cec639"
+},
+"\\mathcal{P}_\\ell(\\mathcal{T}_h, \\mathbb{R}^{m\\times n})": {
+"False": "48fbdc41c7cb0899",
+"True": "7ab6e19b3f4176ce"
+},
+"\\mathcal{W} \\subset \\mathcal{L}": {
+"False": "cdc1408626984b22",
+"True": "ad8fbf8cf8b68907"
+},
+"\\mathfrak F_{W,r/100}": {
+"False": "4feb453ed82afce7",
+"True": "fd64948b32b5f3aa"
+},
+"\\mathfrak{E}=\\frac{2\\pi V}{c}\\overset{\\pi}{\\underset{0}{\\int}}\\mathfrak{K}\\left(\\nu,\\frac{\\pi}{2},v+\\Delta v\\right)d\\nu\\frac{\\sin\\vartheta\\ d\\vartheta}{\\left(1-\\frac{v+\\Delta v}{c}\\cos\\vartheta\\right)^{2}}.": {
+"False": "61ccb5a76aa06255",
+"True": "9983bf4f740e9faf"
+},
+"\\mathfrak{F} : \\mathcal{C}^\\infty(\\mathbf{B}_r(0) \\setminus \\{0\\}) \\to \\mathcal{C}^\\infty((-\\log r, \\infty) \\times \\mathbf{S}^{n-1}), \\qquad \\mathfrak{F}(u)(t, \\theta) = e^{\\frac{4-n}{2}t} u(e^{-t}\\theta). \\tag{2.2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "13cf20a2c8fc0fe5"
+},
+"\\mathfrak{F}=-\\frac1{12}\\left(1-\\zeta^2\\right)^2-\\frac{k\\sqrt\\mathrm{B}}{40}\\left(1-\\frac73\\zeta^2+\\frac53\\zeta^4-\\frac13\\zeta^6\\right),": {
+"False": "5d295c1b73af309e",
+"True": "6f893896ec0f683c"
+},
+"\\mathfrak{H}=(K-1)[\\mathfrak{uE}]": {
+"False": "f75d471cfb032d67",
+"True": "e87148a636363e3e"
+},
+"\\mathfrak{I}=\\frac{1}{2} \\int_0^x \\mathrm{K} c\\rho s \\ dx \\ e^{-\\mu x}=\\frac{\\mathrm{K} cs\\rho}{2\\mu} \\left(1-e^{-\\mu x}\\right).": {
+"False": "72036a503f8a42f7",
+"True": "a2200b4aeacc9fed"
+},
+"\\mathfrak{e} + [\\mathfrak{w}\\mathfrak{m}]": {
+"False": "3956edb28289efbf",
+"True": "0fa02bd5744cbdce"
+},
+"\\mathfrak{e}+[\\mathfrak{wm}]=\\varepsilon(\\mathfrak{E}+[\\mathfrak{wM}]).": {
+"False": "37834a933fc725cb",
+"True": "ab6521bb4bc6e826"
+},
+"\\mathfrak{g}\\supset \\mathfrak{g}^{\\prime}": {
+"False": "ea2725e5eaeb30aa",
+"True": "b4284196c799c796"
+},
+"\\mathfrak{n} \\leq \\mathfrak{m}'": {
+"False": "646d2cde81b1e15b",
+"True": "c493425f1b6bdd07"
+},
+"\\mathfrak{w} \\cdot \\frac{r}{c}": {
+"False": "64e46c547e80ee34",
+"True": "f9184aa5a6b5e717"
+},
+"\\mathrm{A_1,\\quad A_2,\\quad A_3},\\quad\\ldots\\quad\\mathrm A_n,": {
+"False": "0374caa3a7c58fa1",
+"True": "1d7fe0b6905eee28"
+},
+"\\mathrm{Det}^{\\frac{1}{2}} f": {
+"False": "4bd2fdcbbbbb3c79",
+"True": "4a24c875e18dc8e5"
+},
+"\\mathrm{Fitt}_\\Lambda(\\mathrm{Sel}_{p^\\infty}^\\pm(E/K_\\infty)^\\vee) = \\mathrm{char}_\\Lambda(\\mathrm{Sel}_{p^\\infty}^\\pm(E/K_\\infty)^\\vee). \\tag{3.1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "ed3267807a2383ec"
+},
+"\\mathrm{GL}_n(\\mathbb{A}_E)": {
+"False": "f7e4abfc0e44c34f",
+"True": "8512fb61d41e09f4"
+},
+"\\mathrm{SINR} = \\sigma_s^2 |\\mathbf{w}^{\\mathrm{H}}\\mathbf{a}(\\theta_s)|^2 / \\mathbf{w}^{\\mathrm{H}}\\mathbf{R}_{i+n}\\mathbf{w}, \\tag{2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "168465bff2a6d0f7"
+},
+"\\mathrm{V} = - (10,8105)\\frac{\\mathrm{A}}{g^2 t^5}": {
+"False": "9385aae54ff2af69",
+"True": "5793f39edc3bd785"
+},
+"\\mathrm{col}(x_1, ..., x_m) = [x_1^{\\mathrm{T}}, ..., x_m^{\\mathrm{T}}]^{\\mathrm{T}}": {
+"False": "418ab9d93fb26201",
+"True": "5b37b03409b5fac5"
+},
+"\\mathscr{C}_p(G)": {
+"False": "8df6187ac6ff94f7",
+"True": "1c00603e6da100bd"
+},
+"\\max _{j=0,\\ldots ,n}\\lambda _j(Fr_q^s\\circ f^t)": {
+"False": "ff07d8e51cfcfc02",
+"True": "3bb3ba56c0deb76c"
+},
+"\\max_{\\mathbf{V}} \\quad \\sum_{k=1}^K R_k \\tag{1a}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "ef4cc8ce9019f1ed"
+},
+"\\min(\\delta(X_0(N)/\\mathbb{Q}))": {
+"False": "8a937d33a75fb1ad",
+"True": "907fed30d354a0fd"
+},
+"\\mu^* \\in P(X\\times Y)": {
+"False": "3cf0f413feb46068",
+"True": "a34fc158d1a70cf1"
+},
+"\\nabla \\cdot (\\rho_0 z_v) + \\frac{g_0'}{c^2} \\cdot \\nabla \\times (\\rho_0 w_v) + \\frac{\\rho_0 g_0'}{c^2} \\cdot z_v = 0 ,": {
+"False": "a7aec4757cb9675b",
+"True": "0bfbdef08fe5f0ac"
+},
+"\\nabla h_j(x^*, \\xi_i)^T s < 0": {
+"False": "95b506dd373f18b2",
+"True": "5c822f3644fc2bcf"
+},
+"\\nabla\\cdot(\\bm{u}\\otimes \\bm{u})=(\\bm{u}\\cdot \\nabla)\\bm{u}+(\\nabla\\cdot\\bm{u})\\bm{u}=(\\bm{u}\\cdot \\nabla)\\bm{u}": {
+"False": "ecd05c6f0a028dea",
+"True": "48c5626198c030bb"
+},
+"\\nabla_{\\partial_{t_j}} \\left( L(\\tau,z) \\alpha \\right) =0": {
+"False": "cd505c314ccbe9a3",
+"True": "dd0525f9eaff06c0"
+},
+"\\omega(i) < \\omega(i+1)": {
+"False": "2ac218c3aeb6d192",
+"True": "fc8ae43f0dffae54"
+},
+"\\omega_0\\omega_1\\dotsb": {
+"False": "6923d72609dab306",
+"True": "9dfd85b72d279387"
+},
+"\\omega_{\\mathcal{A}^\\vee/X,\\tau_i}": {
+"False": "78b508746ba4e935",
+"True": "e075114bda457e66"
+},
+"\\operatorname{F}(\\alpha)=f(x+\\alpha dx,y+\\alpha dy,z+\\alpha dz,\\ldots),": {
+"False": "c4a022ed62dce49d",
+"True": "1f3f3ccd55609961"
+},
+"\\operatorname{Inj}(F(\\Sigma))": {
+"False": "84f5b2e60cc045a9",
+"True": "7bb698560e39d4e1"
+},
+"\\operatorname{cr}(G) \\le \\frac{km}{2}, \\tag{S}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "dab6b80840d71a20"
+},
+"\\operatorname{ex}(n, P_2, H) =": {
+"False": "e9d7a98de7b1af17",
+"True": "c09c017529117074"
+},
+"\\operatorname{tang} \\frac{\\mathrm{A - B}}{2}\\ =\\ \\operatorname{tang} \\frac{\\mathrm{A + B}}{2} \\times \\frac{1 -\\frac{b}{a}}{1 + \\frac{b}{a}}": {
+"False": "0b69692841d34450",
+"True": "2b43c2b1c9c2fe4b"
+},
+"\\operatorname{tang} \\mathrm{A} + \\operatorname{tang} \\mathrm{B} + \\operatorname{tang} \\mathrm{C} = \\operatorname{tang} \\mathrm{A} \\operatorname{tang} \\mathrm{B} \\operatorname{tang} \\mathrm{C}": {
+"False": "01b6f072d4fb6842",
+"True": "6e689e95d1f75a9c"
+},
+"\\overline{E}_{\\leq\\rho\\Lambda}": {
+"False": "9801f766b4a91912",
+"True": "06b2bbb664299e6f"
+},
+"\\partial\\left(\\cdot\\right)": {
+"False": "4e4a0373d668121f",
+"True": "c190c08ee8151550"
+},
+"\\partial_t \\rho - \\nabla_x \\cdot (D \\nabla_x \\rho) = 0, \\tag{1.5}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "31e9920152403d78"
+},
+"\\partial_t u - \\Delta u = f. \\tag{1.6}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "4f27b4cdf27f6cdf"
+},
+"\\phantom{\\pi(h \\cdot v)} = \\sum_{g \\in G} (hh^{-1}g) \\cdot \\pi_1((h^{-1}g)^{-1} \\cdot v)": {
+"False": "e69bf1b710945f32",
+"True": "370e20745e497a7d"
+},
+"\\phi \\in C_c^\\infty([0, T) \\times (\\mathcal{X} \\times \\mathbb{R}^d))": {
+"False": "e1bd863ee5ea6afc",
+"True": "5d7ae0db2b25b56c"
+},
+"\\phi(x)=ax+b": {
+"False": "80192f72457b4c3e",
+"True": "0167e1f1325b1bc2"
+},
+"\\phi_g: E_{g^{-1}} \\rightarrow E_g": {
+"False": "a4b18a3afcaf03c7",
+"True": "c69347685775395a"
+},
+"\\pi:G\\rightarrow U(L^2(M,\\mu))": {
+"False": "b0947f50e5f3c5ae",
+"True": "8c342af858bd7963"
+},
+"\\pi_{ji}(t_0)=2\\sup_{t\\ge t_0}\\omega_i(t)\\beta_i^2(t)\\times\\int_t^\\infty\\alpha_i(s)\\|A_{ji}(s)\\|\\beta_j(s)\\int_s^\\infty\\frac{\\alpha_i(p)\\alpha_j(p)\\|A_{ji}(p)\\|}{\\omega_j(p)}\\,dp\\,ds,\\tag{11}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "ebc5cde6922e472d"
+},
+"\\prod\\limits_{(\\mathfrak{w})}\\left.\\right.^\\prime\\left(\\frac{\\nu,\\,\\mu}{\\mathfrak{w}}\\right)=\n\\prod\\limits_{(\\mathfrak{w})}\\left.\\right.^\\prime\\left(\\frac{\\nu^*,\\,\\mu^*}{\\mathfrak{w}}\\right)": {
+"False": "f14c6ad8766021b4",
+"True": "e3399a3c2b56d41e"
+},
+"\\psi: \\mathrm{M} \\to \\mathbb{R}^n": {
+"False": "e1e47c8951b2218b",
+"True": "cdd000df943b5737"
+},
+"\\qquad=\\frac{3}{4}\\frac{c^{2}}{v}\\left(1-\\left(\\frac{v}{c}\\right)^{2}\\right)\\frac{1}{\\nu^{3}}\\frac{\\partial\\mathfrak{K}\\left(\\nu,\\frac{\\pi}{2},v\\right)}{\\partial v}.": {
+"False": "e6f115b67d0b161b",
+"True": "1a5c1e3927a95dd0"
+},
+"\\rho \\in \\mathbb{Z}^{I}": {
+"False": "db4b6f7056fd7f0e",
+"True": "afa971e43ad13606"
+},
+"\\rho^{(k)}_{\\infty}=\\rho^{(k)}_{H}": {
+"False": "71d4babb41da8ba8",
+"True": "5d02dbd2f6d56ba7"
+},
+"\\rho_k^{RBB} = 1/\\sqrt{\\alpha_k^{RBB} \\beta_k^{RBB}}. \\tag{30}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "67c7a7a896924c0f"
+},
+"\\scriptstyle\\varphi(x)=\\frac{1}{2\\pi i}\\int_{(L)}\\left[\\Phi(\\alpha)\\right]^{n}e^{\\alpha x}d\\alpha.": {
+"False": "19b3e50efa545b03",
+"True": "440a470959b73f96"
+},
+"\\sigma \\in S": {
+"False": "086c842bef03eee1",
+"True": "c6d28852e8e29d2b"
+},
+"\\smash{\\mathcal{O}(\\epsilon^{-1})}": {
+"False": "4a86a58f6e14b770",
+"True": "799402ce42971c45"
+},
+"\\sum \\sum \\varepsilon \\varepsilon' \\frac{rr}{cc} \\frac{d d' \\frac{1}{r}}{dt \\, dt}": {
+"False": "353fc8385e2cde29",
+"True": "0a0bf5fade07f15b"
+},
+"\\sum_{0}^{\\infty} \\binom{m}{n} z^{n} = \\exp\\{\\tfrac{1}{2}m \\log(1 + 2r\\cos\\theta + r^{2})\\}\n     \\operatorname{Cis} \\left\\{m\\operatorname{arc\\,tan}\\left(\\frac{r\\sin\\theta}{1 + r\\cos\\theta}\\right)\\right\\}": {
+"False": "31c3758f17458721",
+"True": "5ca81b79a0980a89"
+},
+"\\sum_{k=0}^{\\infty}\\alpha_k\\bigg( |\\Theta(x^k)|+\\frac{\\|t^k\\|^2}{2}\\bigg)<\\infty": {
+"False": "1c2829c2c858df8b",
+"True": "c13253ab272643e3"
+},
+"\\sum_{n=2}^{N}\\frac{\\delta}{C_i}\\left[\\sqrt{\\frac{\\left[\\xi_i-\\sum_{k=n}^{N}\\lambda_{i,k}\\right]^{+}}{3\\theta_2\\kappa_u C_i}}\\right]_0^{f_{u,\\max}}=I_i-\\frac{T}{C_i}\\left[\\sqrt{\\frac{[\\rho_i]^{+}}{3\\theta_1\\kappa_i C_i}}\\right]_0^{f_{\\max}}": {
+"False": "6ea0d5061be927eb",
+"True": "0cd072a524d94fe5"
+},
+"\\tau = \\rho c_\\mathrm{p}": {
+"False": "a355e16acdce5213",
+"True": "84cbf1c0f8b97244"
+},
+"\\tau \\partial_t u - \\alpha \\Delta u + B u = f,": {
+"False": "3f8a085f510a68f7",
+"True": "4b6f758e3a61630f"
+},
+"\\tau_{ij}(t) = \\varepsilon |q_i(t) - q_j(t)| + \\varepsilon^2 (q_i(t) - q_j(t)) \\cdot \\dot{q}_j(t) + O(\\varepsilon^3). \\tag{62}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "d286ffec96063c77"
+},
+"\\textit{for every } w \\in W_i;": {
+"False": "293adc8ab033a5e6",
+"True": "28bf41fe667514c4"
+},
+"\\text{C} = 0": {
+"False": "481f755e03f33181",
+"True": "b654feed3134b0b7"
+},
+"\\text{alpha}_t": {
+"False": "b3b98ea24f2fdf28",
+"True": "8dd1c6cf8883528b"
+},
+"\\text{sensitivity} = \\text{recall} = \\frac{\\text{True\\_Positives}}{\\text{True\\_Positives } + \\text{False\\_Negatives}} \\tag{14}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "ed034e1b8f237d9c"
+},
+"\\text{st}(\\sigma)(u),\\text{st}(\\sigma)(w),\\text{st}(\\sigma)(v)": {
+"False": "07f8ea9c86b89aca",
+"True": "814d914d91277d9b"
+},
+"\\tfrac{1}{2}\\left(\\frac{dr}{dt}\\right)^2\\left(1 + \\tfrac{16}{15}\\,A^2\\,\\frac{\\varepsilon\\,M}{r}\\right)": {
+"False": "22318c948d3d323f",
+"True": "5554edc4e4d8a46c"
+},
+"\\therefore \\int \\frac{dx}{(1 + x)\\sqrt{1 - x - x^2}} = -\\int \\frac{dz}{z^2\\frac{1}{z}\\sqrt{1 + \\frac{1}{z} - \\frac{1}{z^2}}}": {
+"False": "b2b35a3c539ac8e6",
+"True": "e384dd53f4670a66"
+},
+"\\therefore q = \\int \\frac{x dx}{(2ax - x)^{\\frac{3}{2}}} = \\int (2a - x)^{-\\frac{3}{2}} x^{\\frac{1}{2}} dx =": {
+"False": "ffd29e8bf37ec5dd",
+"True": "14e4a56c45ded6a4"
+},
+"\\theta : \\mathcal{H}_c \\to \\mathcal{H}_c \\tag{1.20}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "3cd1e589ddc33415"
+},
+"\\theta = \\frac{p_1}{p_2}, \\tag{1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "453373985f5bc597"
+},
+"\\theta_{13}=0{,}979.": {
+"False": "0e779f25fafaf651",
+"True": "23d2c62b77e58835"
+},
+"\\theta_{23}=0{,}53.": {
+"False": "55fbc010b34508aa",
+"True": "2d8579ab1ddb6d0d"
+},
+"\\tilde\\rho_1\\neq \\sum_{i,k,j}L_{ikj}(1,0)\\tilde\\rho_0L_{ikj}(1,0)^\\dagger": {
+"False": "b822af0f611a876d",
+"True": "bfee74b15cc4a5a5"
+},
+"\\tilde{J}_1(x, \\lambda, u) = \\phi(q(T), v(T)) + \\int_0^T \\left[ C(q(t), v(t), u(t)) + \\langle (\\lambda_q(t), \\lambda_v(t)), (\\dot{q}(t) - v(t), \\dot{v}(t) - f(q(t), v(t), u(t))) \\rangle_{T\\mathcal{Q}} \\right] dt\\,. \\tag{7}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "dd130d2cd08e5064"
+},
+"\\tilde{\\rho}_0 = \\sum_i \\tilde{\\alpha}_i |x_0^i\\rangle\\langle x_0^i| \\quad \\text{and} \\quad \\tilde{\\rho}_1 = \\sum_j \\tilde{\\beta}_j |y_1^j\\rangle\\langle y_1^j|, \\tag{7}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "b4c8a63729a41920"
+},
+"\\tilde{a}_0 = 0": {
+"False": "4754ca4a373bd7b3",
+"True": "51e55ba94ecee980"
+},
+"\\tilde{b}_k = -a_k k, \\text{for } k = 1, 2, \\ldots, r": {
+"False": "4d361b0eadd8633c",
+"True": "3b677ec416c57b60"
+},
+"\\tilde{f}(x)=f(e^{i x})": {
+"False": "9878d0dce8ba0fda",
+"True": "28513fa866d5480a"
+},
+"\\varepsilon\\mathbb{Z}^{d}": {
+"False": "96988c9ec9ba0991",
+"True": "69be392b39891f0c"
+},
+"\\varkappa\\in\\mathbb Z_+": {
+"False": "ec7c0ae9bd77e21d",
+"True": "009ae6e2707bffd6"
+},
+"\\varphi\\colon S^2\\to X": {
+"False": "11bfde2959fc610f",
+"True": "cd695deeea5a276b"
+},
+"\\vdash \\varphi \\quad \\text{iff} \\quad M \\vdash g \\tag{\\text{$\\dagger$}}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "0b0f6db56cae786b"
+},
+"\\widehat{A/H}": {
+"False": "f1fab9cadf4dc269",
+"True": "48a346ca76591f16"
+},
+"\\widehat{\\Pi^+} - \\mathrm{int}(\\Pi)": {
+"False": "87cd9cb5ff150f78",
+"True": "13520ef4294c25da"
+},
+"\\widetilde{G}(tX,t^\\beta Y) = t^{d-e}\\widetilde{G}(X,Y)": {
+"False": "76eb0972eb6d7079",
+"True": "6006e5b3eb423bde"
+},
+"\\widetilde{K} \\cap (\\widetilde{P_1} \\times \\widetilde{P_2}) \\lhd \\widetilde{P_1} \\times \\widetilde{P_2}": {
+"False": "3347630720189b03",
+"True": "33078d8857fee834"
+},
+"\\xi = -\\frac{1}{2}\\sqrt{2},": {
+"False": "0b3fa409b22d715c",
+"True": "f5c53bda19b82f4b"
+},
+"\\xi = \\text{const}": {
+"False": "e5c6059f1dd7a7d2",
+"True": "79b43add66b34422"
+},
+"\\xi\\mapsto y(T,\\cdot;\\xi;y_0;u)": {
+"False": "1c85389b1aa5e6f2",
+"True": "21e462fbf7293ebf"
+},
+"\\{1,3\\}^\\uparrow={\\{1\\}\\vee\\{3\\}}^\\uparrow": {
+"False": "b16927ab238443ab",
+"True": "f0736078a5645685"
+},
+"\\{3, 4\\} \\leadsto_{\\mu} \\{3\\}^{\\uparrow}": {
+"False": "e998ad1d819451c2",
+"True": "d38fff42761e9fe3"
+},
+"\\{E_n\\}_{n \\in \\mathbb{N}}": {
+"False": "6300edfc3e60f2f3",
+"True": "953a6a2e70ab3c5f"
+},
+"\\{\\beta_i\\}_{i\\leq n}": {
+"False": "aa22792e85a74b25",
+"True": "d5070dbd834a2c05"
+},
+"\\{\\widehat{Z}^{W_0^{l\\top} dh_s^l(\\xi_i)}\\}_{i\\in[m], s\\in[t], 2\\le l\\le L}.\\tag{C.2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "dd8e6f3e1a92e5b4"
+},
+"\\{b_1^{(n)}\\}_{n=1}^\\infty": {
+"False": "90aa8aa9997d2ed0",
+"True": "7180baa0322f6e2f"
+},
+"\\{e_1,e_2,\\ldots,e_n\\}": {
+"False": "6d7d21538a16a3f8",
+"True": "5fb9384197badc48"
+},
+"\\|F^M(U)\\|_p \\le \\|F^M(0)\\|_p + L_M \\|U\\|_p = L_M \\|U\\|_p \\,, \\quad \\forall \\; U \\in X_p \\,. \\tag{A.5}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "2b3316037a3d8c99"
+},
+"\\|\\mathcal{Z}^{t+1}-\\mathcal{Z}^t\\| < \\min\\{(2\\hat{\\lambda}_4(1-p))^{1/(2-p)}, \\nu\\}": {
+"False": "9e7e71f941ca742b",
+"True": "12debd43d27b5c0f"
+},
+"\\|a\\& b\\|=T(\\|a\\|, \\|b\\|)=\\|a\\|\\ast\\|b\\|": {
+"False": "51568452fda228f0",
+"True": "e9f615240417c1a7"
+},
+"\\|v\\|_2 \\leq \\|v\\|_q": {
+"False": "dca2a2fadbf9253c",
+"True": "ccf2136e6d9beeb2"
+},
+"\\|x-x^{k+1}\\|^2\\leq \\|x-x^{k}\\|^2+ \\|x^k-x^{k+1}\\|^2~~\\text{for all}~ k=0,1,2 \\ldots": {
+"False": "7f795f98c95fdb1a",
+"True": "f2edc8b835d4faf8"
+},
+"\\|x^\\pm\\| \\le a_K \\|x\\|. \\tag{4}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "9f3bd96ed1713f1e"
+},
+"a < \\xi < b": {
+"False": "5c01d68d6c84c009",
+"True": "32d409178943e9db"
+},
+"a = 1, b = 2": {
+"False": "00afe08ca41b905c",
+"True": "73b17ccf64b3eceb"
+},
+"a \\in \\{a, b\\}": {
+"False": "ea140efd13600f1c",
+"True": "23c79c7eb924e555"
+},
+"a\\,b\\,c\\,d": {
+"False": "57e8d7afad899271",
+"True": "33f0e2fcae550f64"
+},
+"a_n,b_n \\in \\mathbb{N}_0": {
+"False": "1f0bb781217d3d0f",
+"True": "c7a573b965431ad1"
+},
+"a_{ij} \\frac{\\partial^2 f}{\\partial x_i \\partial x_j} = g \\,, \\tag{1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "f4f6a91b7dcb3473"
+},
+"b_n=\\beta_n\\sqrt{n}": {
+"False": "f00e63aeffd83067",
+"True": "d3aa5e46f55414e4"
+},
+"c^2(n_0)\\geq \\begin{cases} \\frac{\\sigma^2}{|z|^2}, & \\text{if }x_0\\leq \\frac{1}{n_0+2}, \\\\ f\\left(\\frac{1}{n_0+2}\\right), & \\text{if }x_0> \\frac{1}{n_0+2}. \\end{cases}": {
+"False": "6cd0d8890911c197",
+"True": "003a8fdf93d7cb74"
+},
+"c_1 \\neq \\bar{c}_1": {
+"False": "7c6268646a68ec7c",
+"True": "4f97a8264ff75504"
+},
+"d\\mathrm{Z}=\\frac{\\mathrm{Z}(au-t^2)dt}{t(a+t)(t+u)}+\\frac{\\mathrm{Z}(tx-u^2)du}{u(t+u)(u+x)}+\\frac{\\mathrm{Z}(uy-x^2)dx}{x(u+x)(x+y)}+\\ldots": {
+"False": "33c08b8225ad2aff",
+"True": "5ee13f437a0eb10d"
+},
+"d_1 \\cdots d_{2k}0 \\in \\mathfrak{C}_\\beta": {
+"False": "22dd9afafcde95c0",
+"True": "e6648dd60bcf9711"
+},
+"d_G(V(H_v),V(H_u))< K": {
+"False": "40a0c3249d4185c6",
+"True": "80a61193c607f388"
+},
+"d_p= d_q \\Rightarrow p=q": {
+"False": "5c17a48aa02beac3",
+"True": "2edc519e925c3512"
+},
+"d_{\\text{min}}^{\\mathcal{C}} = 6": {
+"False": "256b7928895cdbd5",
+"True": "6ab83894aa60040a"
+},
+"dt=\\frac{r^{2}}{L}d\\vartheta=\\frac{a^{\\frac{3}{2}}(1-\\epsilon^{2})^{\\frac{3}{2}}}{\\mu^{\\frac{1}{2}}(1+\\epsilon\\cos\\alpha)^{2}}(d\\alpha+d\\omega)": {
+"False": "2b52f26780a0f718",
+"True": "0b44a166d4e607f0"
+},
+"dy = f(x)\\,dx": {
+"False": "6682315e522153d0",
+"True": "ae9a63eaf3a5c460"
+},
+"e = p/q": {
+"False": "89dbd82557f7c4a6",
+"True": "a2831d1b1b3233b5"
+},
+"e\\in\\operatorname{int}\\left(\\mathcal{B}_G\\right)": {
+"False": "64e8fde447ffe711",
+"True": "3eb32a22ae372d25"
+},
+"e\\leq 6(n-n_1)-4\\sqrt{6(n-n_1)-6}+6 \\leq 6n-\\sqrt{96n-63} \\text{ for }n_1=2,3 \\text{ if }n\\geq 6": {
+"False": "9476d03c91848573",
+"True": "adcdb05e210ce376"
+},
+"e_{NO\\_CaL} = \\frac{0.59(D_{NO})}{D_{NO} + 0.007},": {
+"False": "6873c9ff7aefda8a",
+"True": "955619eeaf33947f"
+},
+"f(1)": {
+"False": "3e689a1899bac12a",
+"True": "3d86f10472b3e957"
+},
+"f(m, z) f(m', z) = f(m + m', z).": {
+"False": "a6869b0241155761",
+"True": "b85d9dfbe7ecd102"
+},
+"f(x)=e^x+2\\cos x+e^{-x},": {
+"False": "0cce8121efcf6b7c",
+"True": "f2f689696af104df"
+},
+"f(x_0 + i)": {
+"False": "1dce9d6a694ba44d",
+"True": "44b8711ac1835275"
+},
+"f, g\\in J_\\xi^\\infty": {
+"False": "a75269168dbed367",
+"True": "6d3ac5803eb52854"
+},
+"f:\\mathbb{R}^{D}\\rightarrow \\mathbb{R}^{D}": {
+"False": "70ebd633635a2e13",
+"True": "2bde5211b79b2a4f"
+},
+"f_\\alpha + f_\\beta + f_{\\mathrm{R}} = 1\\tag{1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "9a68b3bbc42407b2"
+},
+"f_\\beta = \\langle f, e_\\beta\\rangle": {
+"False": "7f99b925f7d08e23",
+"True": "0fc1563081b0312c"
+},
+"f_\\pm(x_1,x_2)=\\pm \\Delta(x_1,x_2)(x_1,x_2,1)": {
+"False": "deb9e7518c19a413",
+"True": "3f8f55799290b4fb"
+},
+"f_i \\in C^{1,\\frac{1}{2}}(L_i)": {
+"False": "7bb79c1f39bfea51",
+"True": "ddcf3ab46e5f55e7"
+},
+"f_r = \\omega_1^{(r)}u_1 + \\cdots + \\omega_m^{(r)}u_m": {
+"False": "961111305948d6ab",
+"True": "92a48e0d3a7b1c97"
+},
+"g \\in G": {
+"False": "a8dba668b2769971",
+"True": "49242d52f4b2225e"
+},
+"g \\in \\Lambda": {
+"False": "de6cf3168569dd9c",
+"True": "8c641d40d766cbb6"
+},
+"g(v,m) := \\frac{H_\\Phi(\\mathbb{E}[f|Y])}{H_\\Phi(f)} = \\frac{(1-s(1-d))\\Phi\\left(\\frac{1-s}{1-s(1-d)}u + \\frac{sd}{1-s(1-d)}v\\right) + s(1-d)\\Phi(v) - \\Phi((1-s)u + sv)}{(1-s)\\Phi(u) + s\\Phi(v) - \\Phi((1-s)u + sv)} \\tag{13}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "d130652ef6a6c951"
+},
+"g= u^{\\frac{4}{n-4}} g_{\\rm euc}": {
+"False": "7db7d74ab307fc95",
+"True": "35ba403c74c985d0"
+},
+"g_l: \\mathbb{R} \\mapsto \\mathbb{R}": {
+"False": "b9925c563d09b3aa",
+"True": "a7211f40b3fc0574"
+},
+"h''(x) > 0": {
+"False": "06ebcec5c4f2645c",
+"True": "c8fab2edc22cbc8e"
+},
+"h^{\\mathrm{BdG}}_8(\\mathbf{k})=\\frac{1}{2}\\left[\\sin k_x\\sigma^x+\\sin k_y \\sigma^z +\\sin k_z\\tau^z\\sigma^y\\right]": {
+"False": "5735e731ed8de8f1",
+"True": "5d39b832413860c6"
+},
+"i \\in \\{i_0, i_0+1, \\dots, n \\}": {
+"False": "88ed6f5249d55f4f",
+"True": "92cc0500128cb2f9"
+},
+"i e^{i\\phi} t_2": {
+"False": "8b11043941b7ba31",
+"True": "bcfb37e567a88a4f"
+},
+"i\\bm{l}/(\\bm{k}^2+\\bm{l}^2)\\tilde{s}": {
+"False": "c7aa5d8565416880",
+"True": "6fb3e3c58ef4ffb0"
+},
+"id:\\mathbb{R}^3\\rightarrow\\mathbb{R}^3": {
+"False": "7f42a5df5fdff386",
+"True": "6b07221fdf6dfd14"
+},
+"k \\equiv \\sum_{i=1}^{N}a_i=: A": {
+"False": "74ea2e7f0b0cc947",
+"True": "df857a0c06f8323b"
+},
+"k \\in [\\![1, q]\\!],^1 \\tag{2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "b027c477c6d166b0"
+},
+"k \\sim N^{2(1-a)/3}": {
+"False": "a483708bed0511c7",
+"True": "daf44141f669eb8e"
+},
+"k+1": {
+"False": "459d66983176fb69",
+"True": "050bcbae6772b561"
+},
+"k_1, \\ldots, k_n": {
+"False": "e0a6adcac7892598",
+"True": "bd1381293876e1fc"
+},
+"k_1, k_2 \\dots, k_n": {
+"False": "da95a0ae63c711a7",
+"True": "e188057f0451d8a3"
+},
+"k_{\\text{fixed\\_subtraction}}": {
+"False": "d50f9e2df53cecdf",
+"True": "cfe6f10625da6dea"
+},
+"l = 1120 \\pm 56": {
+"False": "712fa4608ed42ca4",
+"True": "5392d5d7ceba9b50"
+},
+"l^\\star/R": {
+"False": "58e96bfa4c985942",
+"True": "c95c541912e7f316"
+},
+"l_\\rho \\approx l_v": {
+"False": "ee325d6f9e93537a",
+"True": "e23de52640490f79"
+},
+"m < k": {
+"False": "d88289f9e694a814",
+"True": "2b76a41392687c1c"
+},
+"m \\le p^d": {
+"False": "2e8069564c2a309f",
+"True": "0ded51267d2b7bb2"
+},
+"m(u,v)=(u^2+v^2+1)^{-\\frac{1}{2}(n-1)}": {
+"False": "2b240b228a3b60b8",
+"True": "6516938d6ee312f1"
+},
+"m\\left(1-\\frac{1}{p_1}\\right)\\left(1-\\frac{1}{p_2}\\right)\\dots\\left(1-\\frac{1}{p_{i+1}}\\right).": {
+"False": "3c494cff9941a831",
+"True": "af7c23d1596ce0a4"
+},
+"m^\\nu([1, R]) \\leqslant C \\log R. \\tag{2.2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "7e3aeaa39e322268"
+},
+"meg(G)=\\vert Man(G)\\vert": {
+"False": "d0790f191ee25ac4",
+"True": "b8b74284a9b7211a"
+},
+"n \\ge n_0": {
+"False": "f69155d2ec2e2173",
+"True": "b8ce86494c29424a"
+},
+"n\\delta'=\\delta,": {
+"False": "9a4b4e65129a513f",
+"True": "ff665972720eab36"
+},
+"n^{\\mathrm{I}\\mathrm{V}}t - n^{\\mathrm{v}}t": {
+"False": "598aaa42bc001130",
+"True": "847284d1b2c34798"
+},
+"n^{\\text{ième}}": {
+"False": "4571ce878013563a",
+"True": "116a12fb9dd31241"
+},
+"p \\gg n^{-2/3}\\log^{2/3} n": {
+"False": "9aa2dc687a63c44a",
+"True": "c3e8e6542e9b73c2"
+},
+"p \\neq 2, 3": {
+"False": "5947b923813d1fb9",
+"True": "75caf2ac6ded79bd"
+},
+"p^+(C^\\sigma) = p^+(G^\\sigma)": {
+"False": "b24ff45c2c6a80e6",
+"True": "8c6482c5fb0da37c"
+},
+"p_1 = \\delta \\pm jk_1": {
+"False": "32906f205b1a4481",
+"True": "1b3d88f53e18bc2f"
+},
+"q = - \\mathrm{D}\\frac{\\partial n}{\\partial r},": {
+"False": "43e511daec728a83",
+"True": "608d1dd75a0843a8"
+},
+"q > n": {
+"False": "04a24422c0060e5d",
+"True": "583e44f1708b23c3"
+},
+"q(x)=x^{\\intercal} A x": {
+"False": "d281269a0a247507",
+"True": "7096b83c1c129410"
+},
+"q^{(6)}_2(f_1)= b_1b_{12345}f_6 + b_{12345}(f_1 + b_1f_6) + P_1f_6 + w^{(1)}_2(\\hat{e}_1) = (b_1b_{12345}+2P_1)f_6": {
+"False": "428afa9b492d0a5d",
+"True": "2d110a1ae8e6578c"
+},
+"r \\in (H^\\perp)^\\perp": {
+"False": "dd4c47cde15b84e5",
+"True": "6654a4c811d7a17e"
+},
+"s_{ij} = p^{(i)} \\cdot p^{(j)}": {
+"False": "4f326aaa39679068",
+"True": "dacd09187f51530a"
+},
+"t_2^mh_2t_2^{2m}h_2^{-1}\\in\\langle v'\\rangle": {
+"False": "0b8815e6955c99e7",
+"True": "f3f6cbc647bda268"
+},
+"u = \\arg\\min_{w \\in g + W_0^{1,\\infty}(\\Omega)} \\|\\nabla w\\|_{L^\\infty}.": {
+"False": "b920067485f8391c",
+"True": "044b51b4139b11eb"
+},
+"u \\neq \\rho": {
+"False": "f604c0d32b46fef0",
+"True": "ce40b6e4f24b694d"
+},
+"u^x = U(y) + \\partial_y \\Phi(t, x, y), \\tag{A.2}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "526830b897a01639"
+},
+"u^y = 0 - \\partial_x \\Phi(t, x, y), \\tag{A.3}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "4d98555074584d20"
+},
+"u_{0} + u_{1} + \\dots + u_{n_{1} - 1} \\geqq n_{1}u_{n_{1}} \\geqq \\delta,": {
+"False": "c954ac8f74580936",
+"True": "f2d1a72521bba8ff"
+},
+"v=(4, 16, \\{(L_2, L_3), (R_1, R_2)\\})": {
+"False": "214814c91519cbb0",
+"True": "182eeb6cad263b99"
+},
+"v^Td<b~\\forall d\\in Conv\\bigg\\{\\displaystyle \\bigcup_{j\\in \\Lambda}\\partial H_j(x^*)\\bigg\\}": {
+"False": "f7d876614a72c4b6",
+"True": "53aefe1a9f70b40c"
+},
+"w_i \\ge 0 \\qquad i \\in \\{1, \\dots, n\\} \\tag{8}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "6f5e7194cf2f3ba6"
+},
+"w_n = o(t_n)": {
+"False": "866234936eded27e",
+"True": "cd885d038b337c89"
+},
+"x - a": {
+"False": "063abaaa0e6fa6b3",
+"True": "4081a976c61272e2"
+},
+"x = \\frac{k v_{\\rm i}}{\\omega_{\\rm k}}, \\tag{14}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "e11cc375bc43b6e8"
+},
+"x = a": {
+"False": "c7f48cb6ea6f2966",
+"True": "43f543cf7fab2287"
+},
+"x = x +\\frac{\\mathrm{F} x}{k x^n},": {
+"False": "a3413b79456eaa2e",
+"True": "2676c17bfcd38509"
+},
+"x \\in S": {
+"False": "792ed7d19421f222",
+"True": "048e08f7cd2bd091"
+},
+"x \\in \\{g(t), h(t)\\},": {
+"False": "c9c1010e7d350b12",
+"True": "27c5622117592de0"
+},
+"x' =\\varphi(-v)\\beta(-v)\\left\\{ \\xi+v\\tau\\right\\} =\\varphi(v)\\varphi(-v)x,": {
+"False": "b904de11173bdb41",
+"True": "0d60eaede4685782"
+},
+"x(0) = x_0 \\tag{4}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "28f45dfb939ac6f7"
+},
+"x\\to\\xi(x,t)=x/\\rho(t)": {
+"False": "3ff907fd9445a2f3",
+"True": "b78c01e28565810b"
+},
+"x^*=\\arg\\displaystyle \\min_{x\\in D}\\breve{H}(x)": {
+"False": "3cb00c3d5e32e117",
+"True": "4889984decc99f60"
+},
+"x^2 + \\tfrac{1}{2}bx + \\tfrac{1}{2}y = -mx-n.": {
+"False": "f0ad76e5402d7777",
+"True": "e299f3ab3e5d2c44"
+},
+"x^{2} + 3 xy + y^{2}": {
+"False": "7f8eae123d06bfce",
+"True": "cfd69923d360bea5"
+},
+"x_1,x_2,\\ldots,x_n": {
+"False": "2a2a0cc1e44dcd5d",
+"True": "066a76929ea04744"
+},
+"x_1,x_2,x_3": {
+"False": "4080f929553bdbb8",
+"True": "57e5a7d671d855e1"
+},
+"x_\\ell = e^{i\\theta_\\ell}": {
+"False": "67b10c2a63390863",
+"True": "b96f9977392060f3"
+},
+"x_i \\in \\{0, 1\\}": {
+"False": "6f36e96e8837d968",
+"True": "175bbc3e92a72e1d"
+},
+"x_m = \\frac{r_1 \\tan \\theta_1 - r_2 \\tan \\theta_2 - (u_1 - u_2)}{\\tan \\theta_1 + \\tan \\theta_2} \\tag{130}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "87d2fd6f82d0fbae"
+},
+"x_n/t_n\\to \\zeta\\in \\partial\\widetilde{W}": {
+"False": "1223c66c77510041",
+"True": "36b12ab47d717daa"
+},
+"x_{1}=\\alpha_{11}x'_{1}+\\alpha_{12}x'_{2}+\\alpha_{13}x'_{3}+\\alpha_{14}x'_{4},": {
+"False": "07b92bd366c5c282",
+"True": "c72e8d808ad5769c"
+},
+"y (e^{x} + 2) dx + (e^{x} + 2x) dy = 0": {
+"False": "abb7a1768155de57",
+"True": "7078fb8742203c2c"
+},
+"y = X\\beta_0 + \\varepsilon. \\tag{1.1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "2aa62cc22006728e"
+},
+"y = \\frac{1}{3}": {
+"False": "65e33e4a27d894dc",
+"True": "1c13c835a3a9a134"
+},
+"y = \\mathcal{F}(x) + \\eta, \\tag{2.1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "3b6c3c9bcbac3dcf"
+},
+"y = h(\\xi, \\eta)": {
+"False": "bb79ce0ad88e2f27",
+"True": "9781e2ecdc28e738"
+},
+"y = u_1 \\quad, = u_2 , = u_3 , \\ldots , = u_n": {
+"False": "a16c22b6847850e6",
+"True": "65bb3762f5525eb6"
+},
+"y' = f(y)": {
+"False": "bca8423219c77720",
+"True": "513e54cc96ac9dea"
+},
+"y^3 - cy^2 + (bd - 4e)y - b^{2}e + 4ce - d^2 = 0.": {
+"False": "0fa6a3b98ace2edd",
+"True": "e620a249928bf098"
+},
+"z = iy": {
+"False": "88bdf6c64af0912b",
+"True": "eded4cc676464664"
+},
+"z \\in (-2\\pi, 2\\pi) \\tag{71}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "54d429196027f899"
+},
+"{\\bf T}=\\lambda+\\Phi+\\omega": {
+"False": "0f9d8c8a669304f3",
+"True": "e600fe49a1b08615"
+},
+"{\\epsilon}_{v_0,+,j} <{\\epsilon}^{\\prime}<\\epsilon": {
+"False": "99c327efe4e4f9e7",
+"True": "d53737ed98bc3d70"
+},
+"|B| = k\\ell + 2": {
+"False": "e88f3c56a0e0a84f",
+"True": "18aa0b48c87edac2"
+},
+"|K(x,y)-K(x,z)|\\leq C|y-z|^{\\delta}|x-y|^{-n-\\delta}": {
+"False": "12344c5a6b00eb88",
+"True": "d42cf87e9232e889"
+},
+"|K(x,y)|\\leq C|x-y|^{-n}": {
+"False": "8078f4d46ece8842",
+"True": "aef32ad4124340b3"
+},
+"|\\cdot|_p": {
+"False": "ec3e3c4bb96b0e4a",
+"True": "85365415e65b9f0e"
+},
+"|\\nabla D^m\\psi(x_1,\\dots,x_m)|^2=\\sum_{i=1}^m\\left|\\nabla \\psi(x_i) - \\nabla \\psi\\left(-\\sum_{i=1}^m x_i\\right)\\right|^2": {
+"False": "c8a882746b0a5752",
+"True": "560efc3242d36d51"
+},
+"|\\nabla u|(x) \\geq k, \\qquad \\forall x \\in u^{-1}(0).": {
+"False": "d44267bb9a1b1063",
+"True": "f926555cd1ca01b7"
+},
+"|\\omega(T)| \\leqslant C\\mathbf{N}(T)^{1-\\alpha}\\mathbf{F}(T)^{\\alpha} \\tag{1}": {
+"False": "ERR:KaTeXError:KaTeX parse error: \\tag works only in display equations",
+"True": "b06341bd6248c821"
+},
+"|\\partial G_e^{2t}| \\le (2k\\lambda+2)^t \\log n": {
+"False": "54b79e9b2418e794",
+"True": "2af5e38c0248dffa"
+},
+"|\\sigma(\\mathbf{u})|^2=\\sum_{k=1}^{m}|\\sigma_k(\\mathbf{u})|^2\\leq B_0,\\text{ for all }\\mathbf{u}\\in H;": {
+"False": "56077855a25461c5",
+"True": "bd723beec8d024cc"
+},
+"|f_1| \\leqq \\varkappa_1,\\ \\ldots,\\ |f_m| \\leqq \\varkappa_m": {
+"False": "1b9569ed8befe6ac",
+"True": "618b9889b8166076"
+}
+}

@@ -3,6 +3,7 @@
 either direction (docs/scoring/reader.md, the vulgar fraction U9). After a digit it is a mixed number
 (`1¹/₄` is `1 1/4`, `1¼`). Digits only, raised numerator and lowered denominator: an exponent
 (`m<sup>2</sup>/s`, `x²/₄`) is none."""
+
 import pytest
 
 from omni_parse_bench.reading import views
@@ -16,7 +17,13 @@ def present(gold: str, page: str, k: int = 0) -> bool:
 
 # every spelling of one quarter (and of one and a quarter) is the same value
 QUARTER = [
-    "1/4", "¼", "¹/₄", "¹⁄₄", "<sup>1</sup>/<sub>4</sub>", "<sup>1</sup>⁄<sub>4</sub>", "$\\frac{1}{4}$",
+    "1/4",
+    "¼",
+    "¹/₄",
+    "¹⁄₄",
+    "<sup>1</sup>/<sub>4</sub>",
+    "<sup>1</sup>⁄<sub>4</sub>",
+    "$\\frac{1}{4}$",
 ]
 MIXED = ["1 1/4", "1¼", "1¹/₄", "1<sup>1</sup>/<sub>4</sub>", "1<sup>1</sup>⁄<sub>4</sub>"]
 
@@ -40,14 +47,17 @@ def test_a_longer_case_fraction_is_one_fraction():
     assert present("a ¹²/₃₄ b", "a 12/34 b")
 
 
-@pytest.mark.parametrize("gold,page", [
-    ("a 1/4 b", "a ¹/₅ b"),  # a changed denominator
-    ("a 1/4 b", "a ²/₄ b"),  # a changed numerator
-    ("a ¹/₄ b", "a <sup>1</sup>/<sub>5</sub> b"),
-    ("a 1 1/4 b", "a 1<sup>1</sup>/<sub>5</sub> b"),
-    ("a 1 1/4 b", "a 2<sup>1</sup>/<sub>4</sub> b"),
-    ("a 1/4 b", "a ³/₄ b"),
-])
+@pytest.mark.parametrize(
+    "gold,page",
+    [
+        ("a 1/4 b", "a ¹/₅ b"),  # a changed denominator
+        ("a 1/4 b", "a ²/₄ b"),  # a changed numerator
+        ("a ¹/₄ b", "a <sup>1</sup>/<sub>5</sub> b"),
+        ("a 1 1/4 b", "a 1<sup>1</sup>/<sub>5</sub> b"),
+        ("a 1 1/4 b", "a 2<sup>1</sup>/<sub>4</sub> b"),
+        ("a 1/4 b", "a ³/₄ b"),
+    ],
+)
 def test_a_changed_digit_is_a_changed_value(gold, page):
     assert not present(gold, page)
 
@@ -59,7 +69,8 @@ def test_an_exponent_over_a_unit_keeps_its_verdict():
 
 
 @pytest.mark.parametrize(
-    "page", ["a x²/₄ b", "a m<sup>2</sup>/<sub>4</sub> b", "a ¹ /₄ b", "a ¹/ ₄ b", "a ¹/4 b"],
+    "page",
+    ["a x²/₄ b", "a m<sup>2</sup>/<sub>4</sub> b", "a ¹ /₄ b", "a ¹/ ₄ b", "a ¹/4 b"],
 )
 def test_it_is_narrow(page):
     # a numerator glued to a word, a blank inside, or a plain denominator is no case fraction

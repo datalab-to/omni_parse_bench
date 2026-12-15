@@ -6,7 +6,6 @@
 page's tests; this checks what only the folder can say: that it loads, and that pages/ holds each
 page's file and nothing else.
 """
-from __future__ import annotations
 
 import os
 from pathlib import Path
@@ -18,8 +17,9 @@ from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 ROOT = Path(os.environ.get("OPB_DATASET", "")).expanduser()
-pytestmark = pytest.mark.skipif(not (ROOT / data.MANIFEST).exists(),
-                                reason="set OPB_DATASET to a dataset root")
+pytestmark = pytest.mark.skipif(
+    not (ROOT / data.MANIFEST).exists(), reason="set OPB_DATASET to a dataset root"
+)
 
 
 @pytest.fixture(scope="module")

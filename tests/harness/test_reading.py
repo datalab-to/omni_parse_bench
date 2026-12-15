@@ -18,7 +18,6 @@ It is a guard, not a type checker. `parse` isn't walked: it reads the answer thr
 failures itself, by raising `SystemFailed` or reading the system's structures inside `reading`; anything else
 it raises stops the run as a bug, with the answer kept unread (tests/package/test_flow.py).
 """
-from __future__ import annotations
 
 import ast
 import dataclasses
@@ -30,14 +29,14 @@ import pytest
 pytest.importorskip("httpx")
 pytest.importorskip("openai")
 
-from omni_bench_core import adapter as core  # noqa: E402
+from omni_bench_core import adapter as core
 
-from omni_parse_bench import harness  # noqa: E402
-from omni_parse_bench.harness import contract  # noqa: E402
+from omni_parse_bench import harness
+from omni_parse_bench.harness import contract
 
 HARNESS = Path(harness.__file__).parent
 MODULES = sorted([*(HARNESS / "providers").glob("*.py"), HARNESS / "http.py"])
-ANSWERS = {"json", "json_object", "parse", "post", "chat"}   # calls whose result is a system's answer
+ANSWERS = {"json", "json_object", "parse", "post", "chat"}  # calls whose result is a system's answer
 
 
 def roots(path: Path) -> set[str]:
@@ -50,10 +49,17 @@ def reached(tree: ast.Module, start: set[str]) -> list[ast.FunctionDef]:
     defs = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
     seen, todo = set(), [n for n in start if n in defs]
     while todo:
-        if (name := todo.pop()) in seen: continue
+        if (name := todo.pop()) in seen:
+            continue
         seen.add(name)
-        todo += [c.func.id for c in ast.walk(defs[name]) if isinstance(c, ast.Call)
-                 and isinstance(c.func, ast.Name) and c.func.id in defs and c.func.id != "parse"]
+        todo += [
+            c.func.id
+            for c in ast.walk(defs[name])
+            if isinstance(c, ast.Call)
+            and isinstance(c.func, ast.Name)
+            and c.func.id in defs
+            and c.func.id != "parse"
+        ]
     return [defs[n] for n in seen]
 
 
@@ -63,15 +69,22 @@ def is_reading(node: ast.With) -> bool:
 
 
 def answer_call(node: ast.AST) -> bool:
-    return any(isinstance(c, ast.Call) and getattr(c.func, "attr", getattr(c.func, "id", None)) in ANSWERS
-               for c in ast.walk(node))
+    return any(
+        isinstance(c, ast.Call) and getattr(c.func, "attr", getattr(c.func, "id", None)) in ANSWERS
+        for c in ast.walk(node)
+    )
 
 
 def outside(fn: ast.FunctionDef) -> list[str]:
     """Each read of an answer in `fn` that isn't inside a `reading` block, as `line: what`."""
-    bound = {t.id for n in ast.walk(fn) for t in (n.targets if isinstance(n, ast.Assign) else
-             [n.target] if isinstance(n, ast.NamedExpr) else []) if isinstance(t, ast.Name)
-             and answer_call(n.value)}
+    bound = {
+        t.id
+        for n in ast.walk(fn)
+        for t in (
+            n.targets if isinstance(n, ast.Assign) else [n.target] if isinstance(n, ast.NamedExpr) else []
+        )
+        if isinstance(t, ast.Name) and answer_call(n.value)
+    }
     out = []
 
     def visit(node: ast.AST, inside: bool) -> None:
@@ -79,8 +92,12 @@ def outside(fn: ast.FunctionDef) -> list[str]:
         if not inside:
             if isinstance(node, ast.Call) and getattr(node.func, "attr", None) == "json":
                 out.append(f"{node.lineno}: .json()")
-            if (isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load)
-                    and isinstance(node.value, ast.Name) and node.value.id in bound):
+            if (
+                isinstance(node, ast.Subscript)
+                and isinstance(node.ctx, ast.Load)
+                and isinstance(node.value, ast.Name)
+                and node.value.id in bound
+            ):
                 out.append(f"{node.lineno}: {node.value.id}[...]")
         for child in ast.iter_child_nodes(node):
             visit(child, inside)

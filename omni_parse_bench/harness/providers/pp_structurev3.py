@@ -7,7 +7,6 @@ of the 13 models in PINNED: PP-DocLayout_plus-L, PP-DocBlockLayout, PP-OCRv5_ser
 PP-LCNet_x1_0_doc_ori, _textline_ori and _table_cls, UVDoc, SLANet_plus, SLANeXt_wired, RT-DETR-L wired and
 wireless table cell detection, and PP-FormulaNet_plus-L).
 """
-from __future__ import annotations
 
 import dataclasses
 import re
@@ -46,14 +45,27 @@ WEIGHTS = ", ".join(f"PaddlePaddle/{name}@{sha}" for name, sha in PINNED.items()
 # labels map: the same names mean the same kinds. Every label the layout model has is here; the pipeline gives
 # no other.
 LABELS = {
-    "text": "text", "abstract": "text", "content": "text", "reference": "text", "reference_content": "text",
+    "text": "text",
+    "abstract": "text",
+    "content": "text",
+    "reference": "text",
+    "reference_content": "text",
     "aside_text": "text",
-    "paragraph_title": "heading", "doc_title": "heading",
-    "footnote": "footnote", "vision_footnote": "footnote", "figure_title": "caption", "algorithm": "code",
-    "formula": "equation", "formula_number": "equation",
-    "header": "page_furniture", "footer": "page_furniture", "number": "page_furniture",
+    "paragraph_title": "heading",
+    "doc_title": "heading",
+    "footnote": "footnote",
+    "vision_footnote": "footnote",
+    "figure_title": "caption",
+    "algorithm": "code",
+    "formula": "equation",
+    "formula_number": "equation",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "number": "page_furniture",
     "table": "table",
-    "image": "figure", "chart": "figure", "seal": "figure",
+    "image": "figure",
+    "chart": "figure",
+    "seal": "figure",
 }
 _TAG = re.compile(r"<[^>]+>")
 
@@ -108,10 +120,15 @@ class PpStructureV3(Served):
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
         default_factory=lambda: {"weights": WEIGHTS, "revision": "paddleocr==3.7.0"},
-        metadata={"help": "what its server serves: its models at their commits, and the package"})
-    furniture: bool = dataclasses.field(default=True, metadata={
-        "help": "keep page numbers, headers, footers, footnotes and side text in the markdown (the "
-                "pipeline's default leaves them out)"})
+        metadata={"help": "what its server serves: its models at their commits, and the package"},
+    )
+    furniture: bool = dataclasses.field(
+        default=True,
+        metadata={
+            "help": "keep page numbers, headers, footers, footnotes and side text in the markdown (the "
+            "pipeline's default leaves them out)"
+        },
+    )
 
     name: ClassVar[str] = "pp-structurev3"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -130,15 +147,21 @@ class PpStructureV3(Served):
 
 def requests(wants: frozenset[str], config: PpStructureV3) -> list[contract.Request]:
     """One call answers both outputs."""
-    if not wants: return []
-    sent = {"package": PACKAGE, "pipeline": "PPStructureV3() (documented defaults)",
-            "layout": "PP-DocLayout_plus-L", "settings": http.settings(config),
-            "page": "the file, loaded by its pipeline"}
+    if not wants:
+        return []
+    sent = {
+        "package": PACKAGE,
+        "pipeline": "PPStructureV3() (documented defaults)",
+        "layout": "PP-DocLayout_plus-L",
+        "settings": http.settings(config),
+        "page": "the file, loaded by its pipeline",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: PpStructureV3) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: PpStructureV3
+) -> contract.Call:
     return contract.Call(http.parse(config, page, timeout))
 
 

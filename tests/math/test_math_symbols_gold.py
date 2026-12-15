@@ -11,6 +11,7 @@ from omni_parse_bench.scorers.unit_tests import runners as R
 
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 PAIRS = [
     ("$\\alpha + \\beta$", "α + β"),
     ("$\\leq 5$", "≤ 5"),

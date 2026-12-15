@@ -1,5 +1,4 @@
 """Surya OCR 2.5 (datalab-to/surya-ocr-2.5), served from providers/serve/surya-ocr-2.5/ on any GPU host."""
-from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
@@ -60,7 +59,8 @@ class SuryaOcr25(Served):
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
         default_factory=lambda: {"weights": WEIGHTS, "revision": "00c843e9cae45611dca0a6dc2c9bbbf2dadaaed3"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     dpi: int = 192
 
     name: ClassVar[str] = "surya-ocr-2.5"
@@ -80,15 +80,22 @@ class SuryaOcr25(Served):
 
 def requests(wants: frozenset[str], config: SuryaOcr25) -> list[contract.Request]:
     """One call answers both outputs."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "package": PACKAGE, "mode": "RecognitionPredictor(full_page=True)",
-            "fullpage_regen": True,
-            "settings": http.settings(config), "page": "the file, loaded as its surya_ocr command loads one"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "package": PACKAGE,
+        "mode": "RecognitionPredictor(full_page=True)",
+        "fullpage_regen": True,
+        "settings": http.settings(config),
+        "page": "the file, loaded as its surya_ocr command loads one",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: SuryaOcr25) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: SuryaOcr25
+) -> contract.Call:
     return contract.Call(http.parse(config, page, timeout))
 
 

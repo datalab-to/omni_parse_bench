@@ -5,7 +5,6 @@ A refactor of `chain.cells`, `chain._search` or the Mark lattice moves code, nev
 behavior change. Regenerate the pins only for a commit that is allowed to change output: `python
 tests/chain/chain_characterisation.py --write`.
 """
-from __future__ import annotations
 
 import json
 

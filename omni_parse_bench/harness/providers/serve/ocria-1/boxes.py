@@ -18,7 +18,6 @@ The weights and the package come from the model repository at REVISION and the d
 repository at DETECTOR_REVISION; none of their code is in this repository. OCRia-1 and `ocria_grounding` are
 under the OCRia-1 Model and Code License (LlamaIndex, Inc.); Heron is Apache-2.0.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -56,13 +55,18 @@ def load() -> None:
     raw = (Path(root) / "prompt.txt").read_bytes()
     prompt = raw.decode("utf-8")
     STATE["og"] = ocria_grounding
-    STATE["g"] = ocria_grounding.load(root, device=os.environ.get("BOXES_DEVICE", "cuda"),
-                                      system_prompt=prompt)
+    STATE["g"] = ocria_grounding.load(
+        root, device=os.environ.get("BOXES_DEVICE", "cuda"), system_prompt=prompt
+    )
     STATE["det"] = ocria_grounding.load_detector(snapshot_download(DETECTOR, revision=DETECTOR_REVISION))
-    STATE["served"] = {"weights": WEIGHTS, "revision": REVISION, "detector": DETECTOR,
-                       "detector_revision": DETECTOR_REVISION,
-                       "prompt_sha256": hashlib.sha256(raw).hexdigest(),
-                       "transformers": importlib.metadata.version("transformers")}
+    STATE["served"] = {
+        "weights": WEIGHTS,
+        "revision": REVISION,
+        "detector": DETECTOR,
+        "detector_revision": DETECTOR_REVISION,
+        "prompt_sha256": hashlib.sha256(raw).hexdigest(),
+        "transformers": importlib.metadata.version("transformers"),
+    }
 
 
 def words(req: dict, size: tuple[int, int]) -> list[dict] | None:
@@ -79,16 +83,18 @@ def words(req: dict, size: tuple[int, int]) -> list[dict] | None:
     finally:
         doc.close()
     sx, sy = size[0] / req["render_size"][0], size[1] / req["render_size"][1]
-    return [{**w, "box": [w["box"][0] * sx, w["box"][1] * sy, w["box"][2] * sx, w["box"][3] * sy]}
-            for w in got]
+    return [
+        {**w, "box": [w["box"][0] * sx, w["box"][1] * sy, w["box"][2] * sx, w["box"][3] * sy]} for w in got
+    ]
 
 
 def ground(req: dict) -> dict:
     from PIL import Image
 
     image = Image.open(io.BytesIO(base64.b64decode(req["image_png_b64"]))).convert("RGB")
-    page = STATE["og"].ground_layout(STATE["g"], image, req["answer"], detector=STATE["det"],
-                                     words=words(req, image.size))
+    page = STATE["og"].ground_layout(
+        STATE["g"], image, req["answer"], detector=STATE["det"], words=words(req, image.size)
+    )
     return {**page, "served": STATE["served"]}
 
 
@@ -102,12 +108,15 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:  # noqa: N802
-        if self.path == "/served": return self._send(200, STATE["served"])
-        if self.path == "/health": return self._send(200, {"ok": True})
+        if self.path == "/served":
+            return self._send(200, STATE["served"])
+        if self.path == "/health":
+            return self._send(200, {"ok": True})
         self._send(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
-        if self.path != "/ground": return self._send(404, {"error": "not found"})
+        if self.path != "/ground":
+            return self._send(404, {"error": "not found"})
         try:
             req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             if not isinstance(req.get("answer"), str) or not req.get("image_png_b64"):

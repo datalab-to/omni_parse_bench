@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -18,8 +17,9 @@ VLLM = os.environ.get("VLLM_URL", "http://127.0.0.1:8000/v1")
 TIMEOUT_S = 900.0
 KEY = os.environ.get("OPB_ENDPOINT_KEY")
 REPO = "/opt/hunyuan"
-COMMIT = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True,
-                        text=True).stdout.strip()
+COMMIT = subprocess.run(
+    ["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True, text=True
+).stdout.strip()
 SAMPLING = ("temperature", "top_p", "max_tokens")
 # Note: every request sets these, from the adapter's options (the vendor's values by default).
 SETTINGS = SAMPLING + ("task", "repetition_penalty", "min_repeats")
@@ -33,13 +33,25 @@ SERVED = {"weights": os.environ.get("WEIGHTS"), "revision": os.environ.get("REVI
 def parse(png: bytes, s: dict) -> dict:
     task = s["task"]
     url = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
-    common = {"model": "tencent/HunyuanOCR", **{k: s[k] for k in SAMPLING},
-              "messages": [{"role": "system", "content": ""},
-                           {"role": "user", "content": [
-                               {"type": "image_url", "image_url": {"url": url}},
-                               {"type": "text", "text": tasks.get_prompt(task)}]}],
-              "extra_body": {"top_k": -1, "repetition_penalty": s["repetition_penalty"],
-                             "skip_special_tokens": True}}
+    common = {
+        "model": "tencent/HunyuanOCR",
+        **{k: s[k] for k in SAMPLING},
+        "messages": [
+            {"role": "system", "content": ""},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": url}},
+                    {"type": "text", "text": tasks.get_prompt(task)},
+                ],
+            },
+        ],
+        "extra_body": {
+            "top_k": -1,
+            "repetition_penalty": s["repetition_penalty"],
+            "skip_special_tokens": True,
+        },
+    }
     text, early = output_utils.infer_stream(CLIENT, common, s["min_repeats"])
     text = output_utils.clean_repeated_substrings(text)
     if task == "doc_parse":
@@ -68,8 +80,10 @@ class Handler(BaseHTTPRequestHandler):
                         "min_repeats": the early stop's}}
                         -> {"text": the cleaned reply, "early_stopped", "task",
                         "vendor": {"HunyuanOCR": its commit}}"""
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):

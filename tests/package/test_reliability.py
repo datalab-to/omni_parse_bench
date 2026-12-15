@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from omni_parse_bench import cli, uncertainty
+from omni_parse_bench import cli, pooling, uncertainty
 
 N_SYSTEMS, N_DOCS, PER = 12, 300, 10
 
@@ -15,9 +15,17 @@ def page(document, base, x, *, tests_x=PER, suite="s"):
     and `x` are how many of each passed."""
     cb, cx = {"tests": PER, "passed": base}, {"tests": tests_x, "passed": x}
     total = {"tests": PER + tests_x, "passed": base + x}
-    return {"id": f"{document}-p", "status": "scored", "row": {"document": document, "suite": suite},
-            **total, "per_family": {"text": dict(total)}, "per_tag": {"base": cb, "x": cx},
-            "per_test_type": {}, "per_arg_kind": {}, "per_derivation": {}}
+    return {
+        "id": f"{document}-p",
+        "status": "scored",
+        "row": {"document": document, "suite": suite},
+        **total,
+        "per_family": {"text": dict(total)},
+        "per_tag": {"base": cb, "x": cx},
+        "per_test_type": {},
+        "per_arg_kind": {},
+        "per_derivation": {},
+    }
 
 
 def skill_of(i, n=N_SYSTEMS, low=0.3, high=0.8):
@@ -31,8 +39,14 @@ def systems(px, *, seed=0, n_systems=N_SYSTEMS, n_docs=N_DOCS, low=0.3, high=0.8
     for i in range(n_systems):
         skill = skill_of(i, n_systems, low, high)
         p = px(i, skill)
-        out[f"sys{i}"] = [page(f"d{j}", sum(rng.random() < skill for _ in range(PER)),
-                               sum(rng.random() < p for _ in range(PER))) for j in range(n_docs)]
+        out[f"sys{i}"] = [
+            page(
+                f"d{j}",
+                sum(rng.random() < skill for _ in range(PER)),
+                sum(rng.random() < p for _ in range(PER)),
+            )
+            for j in range(n_docs)
+        ]
     return out
 
 
@@ -87,8 +101,10 @@ def test_fewer_than_five_systems_raises():
 
 
 def test_no_common_document_raises():
-    runs = {k: [{**p, "row": {**p["row"], "document": f"{k}-{p['row']['document']}"}} for p in v]
-            for k, v in systems(lambda i, s: s, n_docs=20).items()}
+    runs = {
+        k: [{**p, "row": {**p["row"], "document": f"{k}-{p['row']['document']}"}} for p in v]
+        for k, v in systems(lambda i, s: s, n_docs=20).items()
+    }
     with pytest.raises(ValueError, match="no document in common"):
         uncertainty.reliability(runs)
 
@@ -97,7 +113,7 @@ def test_documents_not_in_every_system_are_dropped_and_counted():
     runs = systems(lambda i, s: s, n_docs=40)
     runs["sys0"] = runs["sys0"][:30]
     runs["sys1"] = runs["sys1"][5:]
-    runs["sys2"][10] = {**runs["sys2"][10], "tests": 21}     # d10 has another number of tests here
+    runs["sys2"][10] = {**runs["sys2"][10], "tests": 21}  # d10 has another number of tests here
     got = uncertainty.reliability(runs, splits=20)
     assert got["documents_used"] == 24 and got["documents_dropped"] == 16 and got["systems"] == N_SYSTEMS
 
@@ -126,8 +142,18 @@ def test_the_order_of_documents_and_systems_does_not_matter():
 def test_adding_a_constant_to_every_systems_slice_leaves_the_result_unchanged():
     runs = systems(lambda i, s: s + EFFECT[i], n_docs=60)
     # Each x count becomes x + 10 of 20 tests: every system's rate is 0.5 * rate + 0.5, a shift and a scale.
-    moved = {k: [page(p["row"]["document"], p["per_tag"]["base"]["passed"], p["per_tag"]["x"]["passed"] + 10,
-                      tests_x=20) for p in v] for k, v in runs.items()}
+    moved = {
+        k: [
+            page(
+                p["row"]["document"],
+                p["per_tag"]["base"]["passed"],
+                p["per_tag"]["x"]["passed"] + 10,
+                tests_x=20,
+            )
+            for p in v
+        ]
+        for k, v in runs.items()
+    }
     a, b = x_entry(runs), x_entry(moved)
     assert a["beyond_headline"] == pytest.approx(b["beyond_headline"])
     assert a["agreement"] == pytest.approx(b["agreement"])
@@ -154,7 +180,7 @@ def test_spearman_ties_and_the_brown_step():
     assert uncertainty._brown(0.5) == pytest.approx(2 / 3)
     assert uncertainty._brown(-1) == -1 and uncertainty._brown(-1.2) == -1
     assert uncertainty._brown(1) == 1 and uncertainty._brown(None) is None
-    assert uncertainty._brown(-0.9999) == -1     # clipped: 2r / (1 + r) is below -1 here
+    assert uncertainty._brown(-0.9999) == -1  # clipped: 2r / (1 + r) is below -1 here
 
 
 def test_residuals_remove_the_fit_and_need_variance():
@@ -190,9 +216,19 @@ def test_a_test_with_several_tags_counts_under_each_and_stays_in_the_other_tests
                     c = tags.setdefault(t, {"tests": 0, "passed": 0})
                     c["tests"] += 1
                     c["passed"] += ok
-            lines.append({"id": f"d{j}", "row": {"document": f"d{j}", "suite": f"s{j % 4}"}, "tests": per,
-                          "passed": passed, "per_family": {"text": {"tests": per, "passed": passed}},
-                          "per_tag": tags, "per_test_type": {}, "per_arg_kind": {}, "per_derivation": {}})
+            lines.append(
+                {
+                    "id": f"d{j}",
+                    "row": {"document": f"d{j}", "suite": f"s{j % 4}"},
+                    "tests": per,
+                    "passed": passed,
+                    "per_family": {"text": {"tests": per, "passed": passed}},
+                    "per_tag": tags,
+                    "per_test_type": {},
+                    "per_arg_kind": {},
+                    "per_derivation": {},
+                }
+            )
         runs[f"s{s}"] = lines
     got = uncertainty.reliability(runs, splits=60)
     tags = got["per_tag"]
@@ -202,7 +238,7 @@ def test_a_test_with_several_tags_counts_under_each_and_stays_in_the_other_tests
     assert all(e["kind"] == "redundant" for k, e in tags.items() if k != "t0")
     assert len(tags) == 12
     assert got["slices_with_numbers"] == 16 and len(got["per_suite"]) == 4
-    assert got["slices_without_numbers"] == 1     # the family covers every test
+    assert got["slices_without_numbers"] == 1  # the family covers every test
 
 
 @pytest.mark.parametrize("kw", [{"splits": 5}, {"splits": True}, {"splits": 50.0}, {"min_documents": 1}])
@@ -237,8 +273,12 @@ def test_the_command_prints_json_and_can_show_only_the_flagged(tmp_path, capsys)
 def test_the_command_checks_its_options_and_the_run_names(tmp_path):
     runs = systems(lambda i, s: s, n_systems=5, n_docs=20)
     folders = [graded(tmp_path / f"run{i}", lines) for i, lines in enumerate(runs.values())]
-    for flag, value in (("--threshold", "1.5"), ("--threshold", "nan"), ("--threshold", "-1"),
-                        ("--seed", "-1")):
+    for flag, value in (
+        ("--threshold", "1.5"),
+        ("--threshold", "nan"),
+        ("--threshold", "-1"),
+        ("--seed", "-1"),
+    ):
         with pytest.raises(ValueError, match=flag):
             cli.main(["reliability", *folders, flag, value])
     twin = graded(tmp_path / "other" / "run0", runs["sys0"])
@@ -254,17 +294,23 @@ def sized(sizes, px, *, seed=0, n_systems=N_SYSTEMS):
     for i in range(n_systems):
         skill = skill_of(i, n_systems)
         p = px(i, skill)
-        out[f"sys{i}"] = [page(f"d{j}", sum(rng.random() < skill for _ in range(PER)),
-                               sum(rng.random() < p for _ in range(m)), tests_x=m)
-                          for j, m in enumerate(sizes)]
+        out[f"sys{i}"] = [
+            page(
+                f"d{j}",
+                sum(rng.random() < skill for _ in range(PER)),
+                sum(rng.random() < p for _ in range(m)),
+                tests_x=m,
+            )
+            for j, m in enumerate(sizes)
+        ]
     return out
 
 
 def test_effective_documents_is_the_count_for_equal_documents_and_less_for_skewed_ones():
-    assert uncertainty._effective([4, 4, 4, 4, 4]) == 5
-    assert uncertainty._effective([3, 1]) == pytest.approx(1.6)     # 16 / 10
-    assert uncertainty._effective([9, 1, 1, 1]) == pytest.approx(144 / 84)
-    assert uncertainty._effective([]) == 0
+    assert pooling.effective_documents([4, 4, 4, 4, 4]) == 5
+    assert pooling.effective_documents([3, 1]) == pytest.approx(1.6)  # 16 / 10
+    assert pooling.effective_documents([9, 1, 1, 1]) == pytest.approx(144 / 84)
+    assert pooling.effective_documents([]) == 0
     got = uncertainty.intervals([page(f"d{j}", 5, 5) for j in range(10)], resamples=100)
     assert got["per_tag"]["x"]["effective_documents"] == 10 == got["per_tag"]["x"]["documents"]
     assert got["headline"]["effective_documents"] == 10
@@ -274,7 +320,7 @@ def test_intervals_and_paired_report_effective_documents():
     a = [page(f"d{j}", 5, 5, tests_x=1 if j else 40) for j in range(20)]
     b = [page(f"d{j}", 4, 4, tests_x=1 if j else 40) for j in range(20)]
     x = uncertainty.intervals(a, resamples=100)["per_tag"]["x"]
-    assert x["documents"] == 20 and x["effective_documents"] == pytest.approx(59 ** 2 / (1600 + 19), abs=0.05)
+    assert x["documents"] == 20 and x["effective_documents"] == pytest.approx(59**2 / (1600 + 19), abs=0.05)
     p = uncertainty.paired(a, b, resamples=100)
     assert p["per_tag"]["x"]["documents"] == 20
     assert p["per_tag"]["x"]["effective_documents"] == x["effective_documents"]
@@ -282,7 +328,7 @@ def test_intervals_and_paired_report_effective_documents():
 
 
 def test_the_minimum_counts_effective_documents():
-    sizes = [100] + [1] * 9                  # 10 documents, but one holds nearly all the tests
+    sizes = [100] + [1] * 9  # 10 documents, but one holds nearly all the tests
     got = x_entry(sized(sizes, lambda i, s: s), min_documents=10)
     assert got["documents"] == 10 and got["effective_documents"] < 2
     assert got["agreement"] is None and "effective documents" in got["reason"]
@@ -297,15 +343,15 @@ def test_balanced_halves_hold_nearly_equal_numbers_of_tests_and_random_halves_do
     rng = random.Random(1)
     sizes = [max(1, int(3 * rng.paretovariate(1.5))) for _ in range(300)]
 
-    def gap(balanced):     # the mean share of all tests by which the halves differ
+    def gap(balanced):  # the mean share of all tests by which the halves differ
         halves = uncertainty._halves(sizes, 100, random.Random(2), balanced)
         return sum(abs(a - b) for a, b in (totals(f, sizes) for f in halves)) / 100 / sum(sizes)
 
     assert gap(True) < 0.01 and gap(False) > 4 * gap(True)
-    odd = [*sizes, 40]      # the odd one out goes to a random half
+    odd = [*sizes, 40]  # the odd one out goes to a random half
     assert {sum(f) for f in uncertainty._halves(odd, 20, random.Random(2), True)} == {150, 151}
     for flags in uncertainty._halves(sizes, 5, random.Random(3), True):
-        assert sum(flags) == 150                                # also equal in documents
+        assert sum(flags) == 150  # also equal in documents
     even = uncertainty._halves([1, 2, 3, 4], 5, random.Random(0), True)
     assert all(sum(f) == 2 for f in even)
 
@@ -322,12 +368,18 @@ def test_balanced_halves_give_a_skewed_fixture_a_higher_agreement():
         lines = []
         for j, m in enumerate(sizes):
             p = 0.5 + (EFFECT[i] if m < 10 else -EFFECT[i])
-            lines.append(page(f"d{j}", sum(rng.random() < skill for _ in range(PER)),
-                              sum(rng.random() < p for _ in range(m)), tests_x=m))
+            lines.append(
+                page(
+                    f"d{j}",
+                    sum(rng.random() < skill for _ in range(PER)),
+                    sum(rng.random() < p for _ in range(m)),
+                    tests_x=m,
+                )
+            )
         runs[f"sys{i}"] = lines
     on = x_entry(runs, balanced=True, min_documents=5)["agreement"]
     off = x_entry(runs, balanced=False, min_documents=5)["agreement"]
-    assert on > off + 0.05, (on, off)     # 0.73 against 0.63 here; over 8 seeds, balanced won every time
+    assert on > off + 0.05, (on, off)  # 0.73 against 0.63 here; over 8 seeds, balanced won every time
 
 
 def test_the_balanced_option_is_recorded_and_cli_turns_it_off(tmp_path, capsys):

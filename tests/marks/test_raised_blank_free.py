@@ -7,7 +7,6 @@ the ordinary rule (costs at Words). Math `_{2}` glued after a letter reads as th
 Tags: H = hand-written rows; A = a generated grid, frozen:
 minimal budget at (Text, Words, Cased k0 pass)."""
 
-
 import pytest
 
 from omni_parse_bench import chain
@@ -28,40 +27,40 @@ H_ROWS = [  # tag H: (gold, output, min k at Text, min k at Words)
     ("p x", "p$_{x}$", 1, 0),
     ("R merge", "R<sub>merge</sub>", 1, 0),
     ("H₂O", "H$_{2}$O", 0, 0),
-    ("p 1", "p$_{1}$", 2, 1),  # a blank beside a lowered DIGIT run keeps today's rule
+    ("p 1", "p$_{1}$", 2, None),  # decision (a): `p 1` is one quantity, as with `p<sub>1</sub>`
     ("Name ‡", "Name<sup>‡</sup>", 0, 0),  # space_charged_words: free at Text too
     ("Name 1", "Name<sup>1</sup>", 1, 1),  # the raised digit is the gold digit; the blank costs one
 ]
 
 
 A_ROWS = [  # tag A: (gold, output, min k at Text, at Words, at Cased (k0 only: None = fails))
-    ('Name‡', 'Name <sup>‡</sup>', 0, 0, 0),  # space_charged_words
-    ('Non-responders b', 'Non-responders<sup>b</sup>', 1, 0, 0),
-    ('p x', 'p<sub>x</sub>', 1, 0, 0),
-    ('p x', 'p$_{x}$', 1, 0, 0),
-    ('R merge', 'R<sub>merge</sub>', 1, 0, 0),
-    ('H₂O', 'H$_{2}$O', 0, 0, 0),
-    ('p 1', 'p$_{1}$', 2, 1, None),
-    ('Name ‡', 'Name<sup>‡</sup>', 0, 0, 0),  # space_charged_words
-    ('Name 1', 'Name<sup>1</sup>', 1, 1, None),
-    ('Name <sup>‡</sup>', 'Name‡', None, None, None),
-    ('Name‡', 'Name<sup>‡</sup>', 0, 0, 0),
-    ('Name b', 'Name<sup>b</sup>', 1, 0, 0),
-    ('Name b', 'Name <sup>b</sup>', 0, 0, 0),
-    ('Nameb', 'Name <sup>b</sup>', 1, 0, 0),
-    ('Nameb', 'Name<sup>b</sup>', 0, 0, 0),
-    ('p x', 'p $_{x}$', 0, 0, 0),
-    ('p x', 'p<sub>x</sub> y', 1, 0, 0),
-    ('p x y', 'p<sub>x</sub> y', 1, 0, 0),
-    ('p x', 'p $^{x}$', 0, 0, 0),
-    ('p x', 'p$^{x}$', 1, 0, 0),
-    ('p 1', 'p<sub>1</sub>', 2, 1, None),
-    ('p 1', 'p <sub>1</sub>', None, None, None),
-    ('p1', 'p <sub>1</sub>', None, None, None),
-    ('p x', 'p x', 0, 0, 0),
-    ('p ***', 'p<sup>***</sup>', 0, 0, 0),  # space_charged_words
-    ('p***', 'p <sup>***</sup>', 0, 0, 0),  # space_charged_words
-    ('p_x', 'p<sub>x</sub>', 1, 1, None),
+    ("Name‡", "Name <sup>‡</sup>", 0, 0, 0),  # space_charged_words
+    ("Non-responders b", "Non-responders<sup>b</sup>", 1, 0, 0),
+    ("p x", "p<sub>x</sub>", 1, 0, 0),
+    ("p x", "p$_{x}$", 1, 0, 0),
+    ("R merge", "R<sub>merge</sub>", 1, 0, 0),
+    ("H₂O", "H$_{2}$O", 0, 0, 0),
+    ("p 1", "p$_{1}$", 2, None, None),
+    ("Name ‡", "Name<sup>‡</sup>", 0, 0, 0),  # space_charged_words
+    ("Name 1", "Name<sup>1</sup>", 1, 1, None),
+    ("Name <sup>‡</sup>", "Name‡", None, None, None),
+    ("Name‡", "Name<sup>‡</sup>", 0, 0, 0),
+    ("Name b", "Name<sup>b</sup>", 1, 0, 0),
+    ("Name b", "Name <sup>b</sup>", 0, 0, 0),
+    ("Nameb", "Name <sup>b</sup>", 1, 0, 0),
+    ("Nameb", "Name<sup>b</sup>", 0, 0, 0),
+    ("p x", "p $_{x}$", 0, 0, 0),
+    ("p x", "p<sub>x</sub> y", 1, 0, 0),
+    ("p x y", "p<sub>x</sub> y", 1, 0, 0),
+    ("p x", "p $^{x}$", 0, 0, 0),
+    ("p x", "p$^{x}$", 1, 0, 0),
+    ("p 1", "p<sub>1</sub>", 2, None, None),  # Expected-flip: decision (a): `p 1` is one quantity
+    ("p 1", "p <sub>1</sub>", None, None, None),
+    ("p1", "p <sub>1</sub>", None, None, None),
+    ("p x", "p x", 0, 0, 0),
+    ("p ***", "p<sup>***</sup>", 0, 0, 0),  # space_charged_words
+    ("p***", "p <sup>***</sup>", 0, 0, 0),  # space_charged_words
+    ("p_x", "p<sub>x</sub>", 1, 1, None),
 ]
 
 
@@ -85,7 +84,9 @@ def test_h_the_blank_is_free_at_cased_and_words(gold, out):
 
 
 @pytest.mark.parametrize(
-    "gold, out, text_k, words_k, cased_k", A_ROWS, ids=[f"A-{g}~{o}" for g, o, *_ in A_ROWS],
+    "gold, out, text_k, words_k, cased_k",
+    A_ROWS,
+    ids=[f"A-{g}~{o}" for g, o, *_ in A_ROWS],
 )
 def test_a_frozen_grid(gold, out, text_k, words_k, cased_k):
     assert min_k(gold, out, "Text") == text_k

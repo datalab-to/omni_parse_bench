@@ -19,5 +19,3 @@ def test_sign_versus_separator_fails_at_every_budget(gold, out):
 
 def test_the_control():
     assert least("D -1", "D -1") == 0
-
-

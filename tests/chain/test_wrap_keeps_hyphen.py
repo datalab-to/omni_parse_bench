@@ -3,8 +3,6 @@ space: `Anglo- Saxon` is `Anglo-Saxon`, `Self- Aware` is `Self-Aware`. The same-
 words of one case may be a wrap, so the joined reading `distance` is allowed; between mixed cases it is a
 compound hyphen) decides only the JOINED reading: `Self- Aware` still is not `selfaware`."""
 
-from __future__ import annotations
-
 import pytest
 
 from omni_parse_bench import chain
@@ -18,8 +16,14 @@ def found(gold: str, out: str, point: str, k: int = 0) -> bool:
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>"), point, k)
 
 
-PAIRS = [("Anglo- Saxon", "Anglo-Saxon"), ("Self- Aware", "Self-Aware"), ("ANGLO- SAXON", "ANGLO-SAXON"),
-         ("Anglo- saxon", "Anglo-saxon"), ("anglo- Saxon", "anglo-Saxon"), ("well- known", "well-known")]
+PAIRS = [
+    ("Anglo- Saxon", "Anglo-Saxon"),
+    ("Self- Aware", "Self-Aware"),
+    ("ANGLO- SAXON", "ANGLO-SAXON"),
+    ("Anglo- saxon", "Anglo-saxon"),
+    ("anglo- Saxon", "anglo-Saxon"),
+    ("well- known", "well-known"),
+]
 
 
 @pytest.mark.parametrize("point", POINTS)

@@ -262,7 +262,7 @@ that is missing stops a run before any call and says which `export` to type.
 | `pymupdf4llm` (+ `-ocr`) | the local `pymupdf4llm` 2.1 package (AGPL-3.0), text layer plus a layout model | html, blocks | kept (`header=True, footer=True`) | none |
 | `opendataloader` | OpenDataLoader PDF 2.5.24, local Java engine (Apache-2.0) | html, blocks | kept (`include_header_footer`) | none |
 | `opendataloader-hybrid` | the same, `hybrid=full`: every page goes to its CPU Docling backend | html, blocks | kept (`include_header_footer`) | none |
-| `liteparse` | the local LiteParse package: its text-layer mode, or with `ocr` its Tesseract mode or (`ocr_backend=ocria-nano`) its ocria-nano mode | html, blocks | kept (`keep_headers_footers`) | none |
+| `liteparse` | the local LiteParse package: its text-layer mode, or with `ocr` its Tesseract mode or (`ocr_backend=ocria-nano`) its ocria-nano mode, or (`ocr_backend=ocria-nano-1.5`) its ocria-nano 1.5 mode | html, blocks | kept (`keep_headers_footers`) | none |
 
 A vendor's tiers are runs of their own, one config each (or one config and `--set`), with the same pages:
 
@@ -445,6 +445,11 @@ Per vendor:
   package (no `tesseract` binary is needed). `liteparse-ocria-nano` ("LiteParse (ocria-nano)", `ocr: true`,
   `ocr_backend: ocria-nano`) is LiteParse's own OCR and table model package (README, "OCR with ocria-nano": a
   line detector, a script router, four recognizers and LayoutNet, a learned table and layout model; CPU),
+  A fourth row, `liteparse-ocria-nano-1.5` ("LiteParse (ocria-nano 1.5)", `ocr: true`, `ocr_backend: ocria-nano-1.5`), is the same backend with the
+  OCRia-nano 1.5 model package (1.5.0) and so with its own package, LiteParse 2.23.3: install it in an environment of its own
+  (`pip install liteparse==2.23.3`; the `liteparse` extra stays on 2.21.1) and pull `ocria-nano` at revision `333fa66a` of
+  `llamaindex/OCRia-nano`. The row refuses a different LiteParse or models that are not 1.5.x. Its weights' licence allows evaluation
+  and the publishing of results ("Research Purposes").
   enabled by `from liteparse import models; models.pull("ocria-nano")` once and then
   `ocr_backend="ocria-nano"` (its default once pulled). Its documented defaults are kept: pages render at 250
   dpi and `ocr_language` is ignored. The adapter never pulls the models: a machine without them fails before

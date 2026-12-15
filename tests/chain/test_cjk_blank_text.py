@@ -28,5 +28,3 @@ def test_a_blank_between_unspaced_characters_costs_one_at_text_and_nothing_after
     assert cost(gold, out, "Text") == 1
     assert cost(gold, out, "Cased") == 0
     assert cost(gold, out, "Words") == 0
-
-

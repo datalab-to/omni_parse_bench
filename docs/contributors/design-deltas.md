@@ -20,6 +20,4 @@ Each line below is a rule of the scorer that goes beyond the plain reading of a 
   an upper-case one of a cased non-Latin script is a seam, and a region anchor takes no seam at all (M221, M229).
 - **The format guard stays.** A negative `format` test is still failed by a page that writes no mark of that kind
   (`fm-neg-no-marks`); the `format_locator` rule is retired (M230). The contract is in [schema.md](../scoring/schema.md#blank-fields-and-the-negative-format-test).
-- **A gold's space between a number and its unit is free (`gold_glued_units`).** A gold-side space is free and a number with its unit is one atomic quantity, which together would fail `10 kg` against `10kg`. The
-  gold that spaces a number and its unit, `%` or currency sign is also read glued, at Cased and Words: a page that glues
-  them is faithful. A gold that glues them is not matched by a page that spaces them (M234).
+- **The space between a standalone number and its unit (1-3 trailing letters, a symbol, or an unspaced-script character) is free in both directions (`qty_space_free`).** From Cased on, `10kg` and `10 kg` agree in either direction (`docs/scoring/reader.md:166`), and likewise for any script (`10кг` / `10 кг`), symbol (`$5` / `$ 5`, `5%` / `5 %`) or unspaced-script character (`5円` / `5 円`).

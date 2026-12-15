@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """With `sup_exponent` on, a raised digit right after a number reads SET APART from it.
 
 The metamorphic test (metamorphic/test_fold_steps_and_table_rules.py) is the law:
@@ -8,7 +7,6 @@ an explicit exponent (`5^1`, `5e1`) keeps the exponent reading, so a page `5<sup
 leftover digit costs: gold `10 cells` on `10<sup>5</sup> cells` still fails, and so does gold `1.57
 (0.83-2.98)` on `1.57<sup>2</sup> (...)`. Agent-written tests restated under it:
 tests/chain/test_chain.py::test_quantities_are_atomic (rows `10`/`4.2` on a raised digit, True)."""
-from __future__ import annotations
 
 import pytest
 
@@ -17,6 +15,8 @@ from omni_parse_bench.scorers.unit_tests import runners as R
 
 
 from omni_parse_bench.scorers.unit_tests import text_claims
+
+
 def text(gold: str, page: str) -> bool:
     return R.present(text_claims.Present(text_claims.Text(gold, 0)), views.html(page))[0]
 
@@ -34,8 +34,10 @@ GLYPH = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 def test_a_raised_digit_after_a_number_is_set_apart_from_it(figure, d):
     """glyph and `<sup>` forms read as `n d`, in both directions; the glued digits never."""
     # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): the glued digits
-    # never read the raised page (`5` + `¹` != `51`) -> they do for a plain digit run (`51`); a grouped or decimal
-    # figure (`1,240`, `3.14`, `7.5`) is still kept apart from the mark by the code (reported, not in the stated law)
+    # never read the raised page (`5` + `¹` != `51`) -> they do for a plain digit run (`51`); a
+    # grouped or decimal
+    # figure (`1,240`, `3.14`, `7.5`) is still kept apart from the mark by the code (reported, not
+    # in the stated law)
     glued = figure.isdigit()
     for page in (f"<p>{figure}{GLYPH[int(d)]}</p>", f"<p>{figure}<sup>{d}</sup></p>"):
         assert text(figure, page) and number(figure, page)
@@ -80,5 +82,3 @@ def test_a_gold_raised_digit_meets_the_same_raised_digit_only():
 def test_a_unit_exponent_is_not_a_digit_after_a_number():
     assert text("5 m²", "<p>5 m<sup>2</sup></p>")
     assert not text("5 m²", "<p>5 m<sup>3</sup></p>")
-
-

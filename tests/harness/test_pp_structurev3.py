@@ -1,6 +1,5 @@
 """PP-StructureV3's adapter: its label table covers every label of its layout model, its boxes go back onto
 the page as sent, and a block it cannot place fails the blocks, never guessed."""
-from __future__ import annotations
 
 import json
 import re
@@ -18,7 +17,8 @@ FIXTURE = TESTS_DIR / "fixtures" / "open_weights" / "pp_structurev3.json"
 MODEL_LABELS = (
     "paragraph_title image text number abstract content figure_title formula table reference doc_title "
     "footnote vision_footnote header algorithm footer seal chart formula_number aside_text "
-    "reference_content").split()
+    "reference_content"
+).split()
 
 
 def _raw() -> dict:
@@ -48,9 +48,13 @@ def test_html_is_the_markdown_and_blocks_are_the_pipelines_blocks():
 
 
 def _one(angle, box=(102, 93, 320, 116), size=(1224, 1584)):
-    raw = {"markdown": "x", "width": size[0], "height": size[1], "angle": angle,
-           "parsing_res_list": [{"block_label": "header", "block_bbox": list(box),
-                                "block_content": "AUTOPSY"}]}
+    raw = {
+        "markdown": "x",
+        "width": size[0],
+        "height": size[1],
+        "angle": angle,
+        "parsing_res_list": [{"block_label": "header", "block_bbox": list(box), "block_content": "AUTOPSY"}],
+    }
     return _parse(raw, frozenset({"blocks"}))[0]["blocks"][0]["bbox"]
 
 
@@ -59,7 +63,8 @@ def test_a_page_the_pipeline_turned_upright_has_its_boxes_turned_back_onto_the_p
     # as sent's bottom left (checked against the rendered page).
     x0, y0, x1, y1 = _one(270)
     assert (x0, x1) == pytest.approx((93 / 1584, 116 / 1584)) and (y0, y1) == pytest.approx(
-        (1 - 320 / 1224, 1 - 102 / 1224))
+        (1 - 320 / 1224, 1 - 102 / 1224)
+    )
     for none in (None, -1, 0):
         assert _one(none) == pytest.approx([102 / 1224, 93 / 1584, 320 / 1224, 116 / 1584])
     flipped = _one(180)
@@ -133,8 +138,9 @@ def test_server_reads_the_paddle_version_of_the_cpu_or_the_gpu_wheel(monkeypatch
 
     # Note: server.py needs paddleocr at import, so only its version function is run.
     src = (Path(pp.__file__).parent / "serve" / "pp-structurev3" / "server.py").read_text()
-    (func,) = [n for n in ast.parse(src).body
-               if isinstance(n, ast.FunctionDef) and n.name == "_paddle_version"]
+    (func,) = [
+        n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "_paddle_version"
+    ]
     scope = {"importlib": __import__("importlib")}
     exec(compile(ast.Module([func], []), "server.py", "exec"), scope)
 
@@ -143,6 +149,7 @@ def test_server_reads_the_paddle_version_of_the_cpu_or_the_gpu_wheel(monkeypatch
             if dist != name:
                 raise md.PackageNotFoundError(dist)
             return "3.2.2"
+
         return version
 
     for wheel in ("paddlepaddle", "paddlepaddle-gpu"):
@@ -168,6 +175,7 @@ def test_balancer_spreads_connections_and_skips_a_server_that_is_down():
             writer.write(name)
             await writer.drain()
             writer.close()
+
         return await asyncio.start_server(handle, "127.0.0.1", 0)
 
     async def ask(port: int) -> bytes:

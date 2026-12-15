@@ -1,12 +1,9 @@
-"""The near-empty-page test family, and what the text view counts as nothing (`NOTHING`), which the
-blank-field and verbatim runners read the same way."""
-from __future__ import annotations
+"""The near-empty-page test family."""
 
-import re
-import unicodedata
 from typing import NamedTuple
 
-from omni_parse_bench.reading import views
+from omni_parse_bench.reading import invisible, views
+from omni_parse_bench.reading.reader import htmlquery
 
 Mark = tuple[bool, str]
 
@@ -20,12 +17,6 @@ class PageNearEmpty(NamedTuple):
     max_chars: int
 
 
-# Note: marks the text view writes for an element that holds nothing: the `$$` of an empty <math>, the
-# number of an empty list item, the value of a hidden input.
-NOTHING = re.compile(
-    r"<math\b[^<>]*>\s*</math>|<li\b[^<>]*>\s*</li>|<input\b[^<>]*\btype=[\"']?hidden\b[^<>]*>", re.I)
-
-
 def page_near_empty(t: PageNearEmpty, v: views.Html) -> Mark:
     """A blank page yields at most `max_chars` characters a reader sees outside image alt text: no white
     space, no invisible format character (a zero-width space, a byte-order mark, a soft hyphen), and none of
@@ -36,6 +27,6 @@ def page_near_empty(t: PageNearEmpty, v: views.Html) -> Mark:
 
 def characters(v: views.Html) -> int:
     """How many characters a reader sees outside image alt text (`page_near_empty` counts them)."""
-    seen = views.text(NOTHING.sub("", v.html), alt=False).replace("\x00", "\ufffd")
+    seen = views.text(htmlquery.strip_empty_marks(v.html), alt=False).replace("\x00", "\ufffd")
     # blanks, controls and invisibles after the reader (a NUL is already U+FFFD, visible)
-    return sum(unicodedata.category(c) not in ("Cf", "Cc", "Zs", "Zl", "Zp") for c in re.sub(r"\s", "", seen))
+    return sum(not invisible.draws_nothing(c) for c in seen)

@@ -16,7 +16,9 @@ This test asks whether some table has a cell that reads like the gold cell, with
 neighbors (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_heading`, `right_heading`), column headings
 (`headings`), section and row groups.
 
-Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->5,386<!-- /count -->.
+A row group is a cell to the left of the cell that spans its rows, or a group label written as a row of its own over the rows it groups (one cell across the table, bold or not, or the only text of its row): that label is the outermost row group of the rows under it, up to the next such row (cases `cell-row-group-row`, `cell-row-group-row-above`; relations M508 and M509).
+
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->24,348<!-- /count -->.
 
 ## How it reads
 
@@ -37,13 +39,17 @@ is not scored as content: `headings`, `section`, `row_groups`, `top_heading`, `l
 neighbors `up`, `down`, `left`, `right`. A blank the gold has and the page lacks, or the reverse, costs nothing in a
 locator (`Sample size b` over a header written `Sample sizeb`, `10 y` over `10y`, `Stage 1 Pre-Op` over `Stage 1Pre-Op`),
 except between two digits (`10 20` is not `1020`).
+A footnote mark that ends a relation text is free there as in `present` (law `footnote_marks_are_free`, [present-text.md](present-text.md), "Footnote markers"): a raised run (`<sup>a</sup>`, `<sup>a,b</sup>`, Unicode `ᵃ`, `¹`), raised TeX (`$^{a}$`, `\( ^a \)`) or a symbol (`*`, `†`, `‡`, `§`, `¶`, `#`) after a heading, a row group, a section or a neighbor. A plain baseline letter after it (`)b`) stays text, and a mark inside a word still fails (relations M472, M473).
 A raised digit the page sets after a relation text is the gold's plain digit there, glued to its word or after a blank
 (`Alleles (bp) 1` over `Alleles (bp)<sup>1</sup>`, `Bi et al. 16` over `Bi et al.<sup>16</sup>`; case
 cell-locator-raised-digit); another digit fails (case cell-locator-raised-other-digit), and a gold without the mark is
-free of it. A run of three or more dots, or `…`, with or without blanks between, ending the page's text is layout, as
-a leader run is a word edge in `present`: `Hettinger` over `Hettinger...` (case cell-locator-leader); one or two dots
-cost an edit (case cell-locator-two-dots).
-A run of three or more dots, or `…`, between two words of a cell or of a relation text is the blank the gold writes there, as in `present` (case cell-interior-leader).
+free of it. In a relation's text (a locator, `scorers/unit_tests/table_cells.py:181,258`), a trailing run of leader
+glyphs (dots, `…`, middle dot, dashes) of any length is layout and free (`Hettinger` over `Hettinger....`,
+`Hettinger...`, or `Hettinger..`; cases `cell-locator-leader`, `cell-locator-ellipsis`, `cell-locator-ellipsis-th`,
+`cell-locator-two-dots`). In the cell itself (`cell` content), four or more dots are layout (`cell-content-leader-four`)
+while three or fewer dots are content and cost edits (`cell-content-leader`). Relation M560: a cell's text reads the same as a content claim and
+as a heading anchor.
+A run of four or more dots (`…` counts three) between two words of a cell or of a relation text is the blank the gold writes there, as in `present` (case cell-interior-leader).
 Letters, digits, signs, units and marks keep their costs within `max_diffs`, and `{"empty": true}` and
 `{"end": true}` are unchanged (cases cell-locator-blanks, cell-locator-letter, cell-locator-digit-gap,
 cell-locator-digit-letter, cell-pivot-blank).
@@ -68,6 +74,11 @@ cell-locator-digit-letter, cell-pivot-blank).
   `left_heading` and `right_heading`, past a cell that spans rows (case cell-heading-own-row). A cell is never its
   own heading: the last cell of a row has no `right_heading` (case cell-edge-self), and a `<th>` with no other
   heading on its walk reads the cell at the edge (case cell-heading-self).
+- A cell that covers several rows or columns has the heading cells its walk reaches (the cells at the end of the walk only when it reaches none): a plain cell on the top row is no heading while a `<th>` beside it is (cases cell-heading-span-not-edge, cell-heading-span-reached).
+- A table nested in a cell is a table of its own: it holds its own rows, a neighbour (`down`, `right`, `end`) stays
+  inside it and ends at its edge. Its cells
+  are under the `headings` over the cell that holds it, in the table around it, before any of its own (cases
+  cell-nested-heading, cell-nested-heading-other, cell-nested-down-edge).
 - `left`, `right`, `left_heading` and `right_heading` follow the order of the cells in the html, not their place on
   the page, and `dir="rtl"` is not read. A right-to-left row written in reading order has its first cell at the
   right edge, so its `left_heading` is the label at the right edge (cases cell-rtl-reading-order, cell-dir-rtl).
@@ -112,13 +123,45 @@ The fixtures the cases use:
 
 `A[x → y]` is table A with `x` replaced by `y`.
 
+Indic conjuncts (a consonant, a virama and a consonant are one cluster of several letters; the cost bound counts a word's cells, one for each cluster, not its letters):
+
+<!-- cases:cell-indic -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | a cell of Hindi conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `विद्यालय` | `<table><tr><th>Name</th></tr><tr><td>विद्यालय</td></tr></table>` | pass | `cell-indic-hindi` (M680) |
+| I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `विद्यालय`, headings `विद्यालय` | `<table><tr><th>विद्यालय</th></tr><tr><td>विद्यालय</td></tr></table>` | pass | `cell-indic-hindi-heading` (M680) |
+| I | a cell of Bengali conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `ক্ষমা` | `<table><tr><th>Name</th></tr><tr><td>ক্ষমা</td></tr></table>` | pass | `cell-indic-bengali` (M680) |
+| I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `ক্ষমা`, headings `ক্ষমা` | `<table><tr><th>ক্ষমা</th></tr><tr><td>ক্ষমা</td></tr></table>` | pass | `cell-indic-bengali-heading` (M680) |
+| I | a cell of Malayalam conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `ക്ലാസ്` | `<table><tr><th>Name</th></tr><tr><td>ക്ലാസ്</td></tr></table>` | pass | `cell-indic-malayalam` (M680) |
+| I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `ക്ലാസ്`, headings `ക്ലാസ്` | `<table><tr><th>ക്ലാസ്</th></tr><tr><td>ക്ലാസ്</td></tr></table>` | pass | `cell-indic-malayalam-heading` (M680) |
+| I | a cell of Telugu conjuncts (consonant, virama, consonant: one cluster of several letters) written out is found (the early exit counted letters, not the cluster cells) | `విద్యార్థి` | `<table><tr><th>Name</th></tr><tr><td>విద్యార్థి</td></tr></table>` | pass | `cell-indic-telugu` (M680) |
+| I | and the same word as the heading over it is found whole (heading and cell are one chain equality each) | `విద్యార్థి`, headings `విద్యార్థి` | `<table><tr><th>విద్యార్థి</th></tr><tr><td>విద్యార్థి</td></tr></table>` | pass | `cell-indic-telugu-heading` (M680) |
+| P | ...and a different letter in a conjunct cell still fails | `अर्धतशक` | `<table><tr><td>अर्धतशख</td></tr></table>` | fail: `no cell matching 'अर्धतशक' in any table` | `cell-indic-conjunct-wrong` (M680) |
+| I | and a Malayalam sentence of more than 64 characters (the early exit of a cell counted its letters, not its clusters: the identical text failed) | `8)കുട്ടികളെ കോവിഡ് മാനദണ്ഡങ്ങൾ പാലിച്ച് പരീക്ഷയിൽ പങ്കെടുപ്പിക്കേണ്ടതാണ്.` | `<table><tr><th>Name</th></tr><tr><td>8)കുട്ടികളെ കോവിഡ് മാനദണ്ഡങ്ങൾ പാലിച്ച് പരീക്ഷയിൽ പങ്കെടുപ്പിക്കേണ്ടതാണ്.</td></tr></table>` | pass | `cell-indic-sentence` (M680) |
+<!-- /cases -->
+
+Nested tables:
+
+<!-- cases:cell-nested -->
+| | difference | gold | output | verdict | case |
+|---|---|---|---|---|---|
+| I | a cell of a nested table is under the headings over the cell that holds the table | `Wages`, headings `Income` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | pass | `cell-nested-heading` (M569) |
+| P | ...and not under the headings over another column | `Wages`, headings `Costs` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | fail: `cells matching 'Wages' found, but: not under the headings 'Costs'` | `cell-nested-heading-other` (M569) |
+| I | a nested table ends at its last row: nothing is below its cell (the row of the table around it is not) | `Rents`, down `end` | `<table><thead><tr><th>Income</th><th>Costs</th></tr></thead><tr><td><table><tr><td>Wages</td><td>$ 5</td></tr><tr><td>Rents</td><td>$ 7</td></tr></table></td><td>x</td></tr><tr><td>After</td><td>y</td></tr></table>` | pass | `cell-nested-down-edge` (M569) |
+<!-- /cases -->
+
 What the test ignores:
 
 <!-- cases:cell-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | I | the cell as printed | `1,240` | A | pass | `cell-match` |
-| I | letter case | `TOTAL` | A | pass | `cell-case` |
+| I | a short struck run written as an inline `line-through` style is optional in a cell, as `<del>` is | `1,240` | `<table><tr><td>1,240<span style="text-decoration:line-through">x</span></td><td>2</td></tr></table>` | pass | `cell-struck-css` (M535) |
+| I | letter case of a gold word that is not all capitals | `total` | A | pass | `cell-case` |
+| I | a blank beside `=` between a word and a number is free: `n=22464` is `n = 22464` | `Cannabis (n=22464)` | `<table><tr><td>Cannabis (n = 22464)</td></tr></table>` | pass | `cell-op-blank-eq` |
+| I | a blank beside `+` between two numbers is free | `60+ 5432` | `<table><tr><td>60 + 5432</td></tr></table>` | pass | `cell-op-blank-plus` |
+| P | a blank between a word and a number is not free (law: space_charged_words) | `Total 40` | `<table><tr><td>Total40</td></tr></table>` | fail | `cell-op-blank-letters` |
+| I | a gold word of capitals folds like any word: `TOTAL` meets `Total` | `TOTAL` | A | pass | `cell-caps-fold` |
 | I | bold tags | `1,240` | A[`1,240` → `<b>1,240</b>`] | pass | `cell-bold` |
 | I | an image description beside the text | `1,240` | A[`1,240` → `1,240<img alt='icon'>`] | pass | `cell-alt-beside` |
 | I | one line of a cell (`<br>`) | `2024-01` | `<table><tr><td>2024-01<br>2024-02</td></tr></table>` | pass | `cell-line` |
@@ -130,6 +173,13 @@ What the test ignores:
 | I | a later table holds it | `1,240` | a one-cell table, then A | pass | `cell-second-table` |
 | I | a word broken at a line end | `developers` | `<table><tr><td>develop- ers</td></tr></table>` | pass | `cell-line-hyphen` |
 | I | the cell above | `1,300`, up `1,240` | A | pass | `cell-up` |
+| P | a locator's 1-3 letter unit keeps its case: `775 nM` is not `775 nm` | `X`, left `775 nM conc` | `<table><tr><td>775 nm conc</td><td>X</td></tr></table>` | fail | `cell-left-unit-case` |
+| I | the same locator unit in its own case, blanks free | `X`, left `775nm conc` | `<table><tr><td>775 nm conc</td><td>X</td></tr></table>` | pass | `cell-left-unit-same` |
+| P | a heading's 1-3 letter unit keeps its case: `50 mW` is not `50 MW` | `X`, headings `50 mW` | `<table><tr><th>50 MW</th></tr><tr><td>X</td></tr></table>` | fail | `cell-heading-unit-case` |
+| P | a heading's 1-3 letter unit keeps its case: `775 nM` is not `775 NM` | `X`, headings `775 nM conc` | `<table><tr><th>775 NM conc</th></tr><tr><td>X</td></tr></table>` | fail | `cell-heading-unit-caps` |
+| P | a struck cell stays a cell: the value is not in the column its struck neighbour leaves | `5`, headings `ColA` | `<table><tr><th>ColA</th><th>ColB</th></tr><tr><td><s>999</s></td><td>5</td></tr></table>` | fail | `cell-struck-cell-keeps-column` |
+| I | the value under its own column, a struck cell before it | `5`, headings `ColB` | `<table><tr><th>ColA</th><th>ColB</th></tr><tr><td><s>999</s></td><td>5</td></tr></table>` | pass | `cell-struck-cell-own-column` |
+| I | a struck run with a nested element is struck whole: the neighbour is the text before it | `5`, left `ok` | `<table><tr><td>ok <span style="text-decoration:line-through"><span>old</span> junk</span></td><td>5</td></tr></table>` | pass | `cell-struck-nested-left` |
 | I | the cell to the left | `1,240`, left `2024` | A | pass | `cell-left` |
 | I | the heading cell at the end of the row | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Total</th></tr></table>` | pass | `cell-right-heading` |
 | I | no heading cell: the last cell of the row | `1,240`, right_heading `3` | `<table><tr><td>1,240</td><td>3</td></tr></table>` | pass | `cell-right-heading-last` |
@@ -142,15 +192,91 @@ What the test ignores:
 | I | a line of a spanning cell is under the heading that covers the whole span | `13.9`, headings `Analysis` | `<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>` | pass | `cell-span-lines-whole-span` |
 | P | a line of a spanning cell under another column than its own | `13.9`, headings `Analysis` > `df` | `<table><tr><th></th><th colspan="3">Analysis</th></tr><tr><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="3">13.9<br>1<br>&lt; 0.001</td></tr></table>` | fail | `cell-span-lines-other-column` |
 | P | a spanning cell with more lines than columns is under no single column | `13.9`, headings `Analysis` > `P-value` | `<table><tr><th></th><th>Male</th><th colspan="3">Analysis</th></tr><tr><th></th><th></th><th>chi2</th><th>df</th><th>P-value</th></tr><tr><td>Living status</td><td colspan="4">13.9<br>1<br>&lt; 0.001</td></tr></table>` | fail | `cell-span-lines-too-many` |
-| I | blanks of a relation text dropped: a heading, section, row group or neighbor only locates the cell | `5`, headings `Sample size b` | `<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks` |
+| I | blanks of a relation text dropped: a heading, section, row group or neighbor only locates the cell | `5`, headings `Sample size b` | `<table><tr><td>Sample sizeb</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks` (M472, M473) |
 | I | blanks of a relation text added | `5`, up `Sample sizeb` | `<table><tr><td>Sample size b</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-blanks-added` |
 | I | a raised digit glued to a heading word is the gold's digit there | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>1</sup></th></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-raised-digit` |
-| I | a leader run of three dots ending a relation text is layout | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | pass | `cell-locator-leader` |
-| I | a leader run between two words of a cell is the gold's blank | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-interior-leader` |
+| I | a leader run of four dots ending a relation text is layout | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger....</td><td>5</td></tr></table>` | pass | `cell-locator-leader` (M472, M473) |
+| I | three dots ending a relation text are layout in a locator: a run of dots or dashes ending a locator is free at any length (a content claim keeps three = text) | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | pass | `cell-locator-ellipsis` |
+| I | the same on a heading cell: three dots ending a relation text are layout | `5`, left_heading `Hettinger` | `<table><tr><th>Hettinger...</th><td>5</td></tr></table>` | pass | `cell-locator-ellipsis-th` |
+| P | a trailing run of three dots in the cell itself is text, as in a relation's text (chain.md, table_cell.md) | `Hettinger` | `<table><tr><td>Hettinger...</td><td>5</td></tr></table>` | fail | `cell-content-leader` |
+| P | the same on a heading cell: three dots in the cell itself are text | `Hettinger` | `<table><tr><th>Hettinger...</th><td>5</td></tr></table>` | fail | `cell-content-ellipsis-th` |
+| I | a trailing run of four dots in the cell itself is layout, as in a relation's text | `Hettinger` | `<table><tr><td>Hettinger....</td><td>5</td></tr></table>` | pass | `cell-content-leader-four` |
+| P | 3 dots between two words of the page's cell are text (an ellipsis): the gold without them is not found | `Line Regulation` | `<table><tr><td>Line ... Regulation</td></tr></table>` | fail | `cell-leader-page-3` |
+| P | 3 dots between two words of the gold are text (an ellipsis): the page without them does not hold the gold | `Line ... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-3` |
+| I | 4 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line .... Regulation</td></tr></table>` | pass | `cell-leader-page-4` |
+| I | 4 dots between two words of the gold are layout: the page without them holds the gold | `Line .... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-4` |
+| P | 3 middot glyphs between two words of the page's cell are text: the gold without them is not found | `Line Regulation` | `<table><tr><td>Line ··· Regulation</td></tr></table>` | fail | `cell-leader-page-middot-3` |
+| P | 3 middot glyphs between two words of the gold are text: the page without them does not hold the gold | `Line ··· Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-middot-3` |
+| I | 4 middot glyphs between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ···· Regulation</td></tr></table>` | pass | `cell-leader-page-middot-4` |
+| I | 4 middot glyphs between two words of the gold are layout: the page without them holds the gold | `Line ···· Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-middot-4` |
+| P | 3 hyphen glyphs between two words of the page's cell are text: the gold without them is not found | `Line Regulation` | `<table><tr><td>Line --- Regulation</td></tr></table>` | fail | `cell-leader-page-hyphen-3` |
+| P | 3 hyphen glyphs between two words of the gold are text: the page without them does not hold the gold | `Line --- Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-hyphen-3` |
+| I | 4 hyphen glyphs between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ---- Regulation</td></tr></table>` | pass | `cell-leader-page-hyphen-4` |
+| I | 4 hyphen glyphs between two words of the gold are layout: the page without them holds the gold | `Line ---- Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-hyphen-4` |
+| P | 3 emdash glyphs between two words of the page's cell are text: the gold without them is not found | `Line Regulation` | `<table><tr><td>Line ——— Regulation</td></tr></table>` | fail | `cell-leader-page-emdash-3` |
+| P | 3 emdash glyphs between two words of the gold are text: the page without them does not hold the gold | `Line ——— Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | fail | `cell-leader-gold-emdash-3` |
+| I | 4 emdash glyphs between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ———— Regulation</td></tr></table>` | pass | `cell-leader-page-emdash-4` |
+| I | 4 emdash glyphs between two words of the gold are layout: the page without them holds the gold | `Line ———— Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-emdash-4` |
+| P | 3 dots inside the relation text are an ellipsis, text: the other side without them is not found | `Smith`, left_heading `start Line ... Regulation end` | `<table><tr><th>start Line Regulation end</th><td>Smith</td></tr></table>` | fail | `cell-locator-interior-gold-3` |
+| P | 3 dots inside the page's heading cell are an ellipsis, text: the other side without them is not found | `Smith`, left_heading `start Line Regulation end` | `<table><tr><th>start Line ... Regulation end</th><td>Smith</td></tr></table>` | fail | `cell-locator-interior-page-3` |
+| I | 4 dots inside the relation text are layout: the other side without them is found | `Smith`, left_heading `start Line .... Regulation end` | `<table><tr><th>start Line Regulation end</th><td>Smith</td></tr></table>` | pass | `cell-locator-interior-gold-4` |
+| I | 4 dots inside the page's heading cell are layout: the other side without them is found | `Smith`, left_heading `start Line Regulation end` | `<table><tr><th>start Line .... Regulation end</th><td>Smith</td></tr></table>` | pass | `cell-locator-interior-page-4` |
+| P | 3 hyphens inside a headings text the gold writes are text: the page without them does not meet it | `Smith`, headings `start Line --- Regulation end` | `<table><tr><th>start Line Regulation end</th></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-headings-3` |
+| I | 4 hyphens inside a headings text the gold writes are layout: the page without them meets it | `Smith`, headings `start Line ---- Regulation end` | `<table><tr><th>start Line Regulation end</th></tr><tr><td>Smith</td></tr></table>` | pass | `cell-locator-headings-4` |
+| P | 3 dots inside a top heading text the gold writes are text: the page without them does not meet it | `Smith`, top_heading `start Line ... Regulation end` | `<table><tr><th>start Line Regulation end</th></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-top-heading-3` |
+| I | 4 dots inside a top heading text the gold writes are layout: the page without them meets it | `Smith`, top_heading `start Line .... Regulation end` | `<table><tr><th>start Line Regulation end</th></tr><tr><td>Smith</td></tr></table>` | pass | `cell-locator-top-heading-4` |
+| P | 3 dots inside a right heading text the gold writes are text: the page without them does not meet it | `Smith`, right_heading `start Line ... Regulation end` | `<table><tr><td>Smith</td><th>start Line Regulation end</th></tr></table>` | fail | `cell-locator-right-heading-3` |
+| I | 4 dots inside a right heading text the gold writes are layout: the page without them meets it | `Smith`, right_heading `start Line .... Regulation end` | `<table><tr><td>Smith</td><th>start Line Regulation end</th></tr></table>` | pass | `cell-locator-right-heading-4` |
+| P | 3 hyphens inside a left text the gold writes are text: the page without them does not meet it | `Smith`, left `start Line --- Regulation end` | `<table><tr><td>start Line Regulation end</td><td>Smith</td></tr></table>` | fail | `cell-locator-left-3` |
+| I | 4 hyphens inside a left text the gold writes are layout: the page without them meets it | `Smith`, left `start Line ---- Regulation end` | `<table><tr><td>start Line Regulation end</td><td>Smith</td></tr></table>` | pass | `cell-locator-left-4` |
+| P | 3 dots inside a right text the gold writes are text: the page without them does not meet it | `Smith`, right `start Line ... Regulation end` | `<table><tr><td>Smith</td><td>start Line Regulation end</td></tr></table>` | fail | `cell-locator-right-3` |
+| I | 4 dots inside a right text the gold writes are layout: the page without them meets it | `Smith`, right `start Line .... Regulation end` | `<table><tr><td>Smith</td><td>start Line Regulation end</td></tr></table>` | pass | `cell-locator-right-4` |
+| P | 3 dots inside a up text the gold writes are text: the page without them does not meet it | `Smith`, up `start Line ... Regulation end` | `<table><tr><td>start Line Regulation end</td></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-up-3` |
+| I | 4 dots inside a up text the gold writes are layout: the page without them meets it | `Smith`, up `start Line .... Regulation end` | `<table><tr><td>start Line Regulation end</td></tr><tr><td>Smith</td></tr></table>` | pass | `cell-locator-up-4` |
+| P | 3 dots inside a down text the gold writes are text: the page without them does not meet it | `Smith`, down `start Line ... Regulation end` | `<table><tr><td>Smith</td></tr><tr><td>start Line Regulation end</td></tr></table>` | fail | `cell-locator-down-3` |
+| I | 4 dots inside a down text the gold writes are layout: the page without them meets it | `Smith`, down `start Line .... Regulation end` | `<table><tr><td>Smith</td></tr><tr><td>start Line Regulation end</td></tr></table>` | pass | `cell-locator-down-4` |
+| P | 3 dots inside a section text the gold writes are text: the page without them does not meet it | `Smith`, section `start Line ... Regulation end` | `<table><tr><td colspan=2>start Line Regulation end</td></tr><tr><td>Smith</td><td>5</td></tr></table>` | fail | `cell-locator-section-3` |
+| I | 4 dots inside a section text the gold writes are layout: the page without them meets it | `Smith`, section `start Line .... Regulation end` | `<table><tr><td colspan=2>start Line Regulation end</td></tr><tr><td>Smith</td><td>5</td></tr></table>` | pass | `cell-locator-section-4` |
+| P | 3 dots inside a row group text the gold writes are text: the page without them does not meet it | `Smith`, row groups `start Line ... Regulation end` | `<table><tr><td rowspan=2>start Line Regulation end</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | fail | `cell-locator-row-group-3` |
+| I | 4 dots inside a row group text the gold writes are layout: the page without them meets it | `Smith`, row groups `start Line .... Regulation end` | `<table><tr><td rowspan=2>start Line Regulation end</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | pass | `cell-locator-row-group-4` |
+| P | a run of footnote marks in a headings text the gold writes is text: a locator frees blanks, nothing else | `Smith`, headings `[1][2][3][4]` | `<table><tr><th>1234</th></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-headings-footnote-marks` |
+| P | a run of footnote marks in a row group text the gold writes is text: a locator frees blanks, nothing else | `Smith`, row groups `[1][2][3][4]` | `<table><tr><td rowspan=2>1234</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | fail | `cell-locator-row-group-footnote-marks` |
+| P | a fraction glyph for its digits in a headings text the gold writes is text: a locator frees blanks, nothing else | `Smith`, headings `¼/2024` | `<table><tr><th>1/4/2024</th></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-headings-fraction` |
+| P | a fraction glyph for its digits in a row group text the gold writes is text: a locator frees blanks, nothing else | `Smith`, row groups `¼/2024` | `<table><tr><td rowspan=2>1/4/2024</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | fail | `cell-locator-row-group-fraction` |
+| P | a run of asterisks in a headings text the gold writes is text: a locator frees blanks, nothing else | `Smith`, headings `Line **** Regulation` | `<table><tr><th>Line Regulation</th></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-headings-asterisks` |
+| P | a run of asterisks in a row group text the gold writes is text: a locator frees blanks, nothing else | `Smith`, row groups `Line **** Regulation` | `<table><tr><td rowspan=2>Line Regulation</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | fail | `cell-locator-row-group-asterisks` |
+| P | an ellipsis in a headings text the gold writes is text: a locator frees blanks, nothing else | `Smith`, headings `Line … Regulation` | `<table><tr><th>Line Regulation</th></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-headings-ellipsis` |
+| P | an ellipsis in a row group text the gold writes is text: a locator frees blanks, nothing else | `Smith`, row groups `Line … Regulation` | `<table><tr><td rowspan=2>Line Regulation</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | fail | `cell-locator-row-group-ellipsis` |
+| P | a 1-3 letter unit's case in a headings locator is kept: `775 nM` is not `775 nm` | `Smith`, headings `775 nM conc` | `<table><tr><th>775 nm conc</th></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-headings-unit-case` |
+| P | a 1-3 letter unit's case in a row group locator is kept: `775 nM` is not `775 nm` | `Smith`, row groups `775 nM conc` | `<table><tr><td rowspan=2>775 nm conc</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | fail | `cell-locator-row-group-unit-case` |
+| I | a run of dots or a dash ending a headings text is layout at any length, whichever side writes it | `Smith`, headings `Hettinger` | `<table><tr><th>Hettinger...</th></tr><tr><td>Smith</td></tr></table>` | pass | `cell-locator-trail-headings-page` |
+| I | a run of dots or a dash ending a headings text is layout at any length, whichever side writes it | `Smith`, headings `Hettinger...` | `<table><tr><th>Hettinger</th></tr><tr><td>Smith</td></tr></table>` | pass | `cell-locator-trail-headings-gold` |
+| I | a run of dots or a dash ending a headings text is layout at any length, whichever side writes it | `Smith`, headings `Hettinger` | `<table><tr><th>Hettinger —</th></tr><tr><td>Smith</td></tr></table>` | pass | `cell-locator-trail-headings-dash` |
+| I | a run of dots or a dash ending a left heading text is layout at any length, whichever side writes it | `Smith`, left_heading `Hettinger` | `<table><tr><th>Hettinger...</th><td>Smith</td></tr></table>` | pass | `cell-locator-trail-left-heading-page` |
+| I | a run of dots or a dash ending a left heading text is layout at any length, whichever side writes it | `Smith`, left_heading `Hettinger...` | `<table><tr><th>Hettinger</th><td>Smith</td></tr></table>` | pass | `cell-locator-trail-left-heading-gold` |
+| I | a run of dots or a dash ending a left heading text is layout at any length, whichever side writes it | `Smith`, left_heading `Hettinger` | `<table><tr><th>Hettinger —</th><td>Smith</td></tr></table>` | pass | `cell-locator-trail-left-heading-dash` |
+| I | a run of dots or a dash ending a left text is layout at any length, whichever side writes it | `Smith`, left `Hettinger` | `<table><tr><td>Hettinger...</td><td>Smith</td></tr></table>` | pass | `cell-locator-trail-left-page` |
+| I | a run of dots or a dash ending a left text is layout at any length, whichever side writes it | `Smith`, left `Hettinger...` | `<table><tr><td>Hettinger</td><td>Smith</td></tr></table>` | pass | `cell-locator-trail-left-gold` |
+| I | a run of dots or a dash ending a left text is layout at any length, whichever side writes it | `Smith`, left `Hettinger` | `<table><tr><td>Hettinger —</td><td>Smith</td></tr></table>` | pass | `cell-locator-trail-left-dash` |
+| I | a run of dots or a dash ending a section text is layout at any length, whichever side writes it | `Smith`, section `Hettinger` | `<table><tr><td colspan=2>Hettinger...</td></tr><tr><td>Smith</td><td>5</td></tr></table>` | pass | `cell-locator-trail-section-page` |
+| I | a run of dots or a dash ending a section text is layout at any length, whichever side writes it | `Smith`, section `Hettinger...` | `<table><tr><td colspan=2>Hettinger</td></tr><tr><td>Smith</td><td>5</td></tr></table>` | pass | `cell-locator-trail-section-gold` |
+| I | a run of dots or a dash ending a section text is layout at any length, whichever side writes it | `Smith`, section `Hettinger` | `<table><tr><td colspan=2>Hettinger —</td></tr><tr><td>Smith</td><td>5</td></tr></table>` | pass | `cell-locator-trail-section-dash` |
+| I | a run of dots or a dash ending a row group text is layout at any length, whichever side writes it | `Smith`, row groups `Hettinger` | `<table><tr><td rowspan=2>Hettinger...</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | pass | `cell-locator-trail-row-group-page` |
+| I | a run of dots or a dash ending a row group text is layout at any length, whichever side writes it | `Smith`, row groups `Hettinger...` | `<table><tr><td rowspan=2>Hettinger</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | pass | `cell-locator-trail-row-group-gold` |
+| I | a run of dots or a dash ending a row group text is layout at any length, whichever side writes it | `Smith`, row groups `Hettinger` | `<table><tr><td rowspan=2>Hettinger —</td><td>Smith</td></tr><tr><td>x</td></tr></table>` | pass | `cell-locator-trail-row-group-dash` |
+| P | a Greek capital letter in a locator is not its small letter nor a Latin K: `Κ` is read as written | `Smith`, headings `word Κabc end` | `<table><tr><th>word Kabc end</th></tr><tr><td>Smith</td></tr></table>` | fail | `cell-locator-capital-kappa` |
+| I | 5 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-leader-page-5` |
+| I | 5 dots between two words of the gold are layout: the page without them holds the gold | `Line ..... Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-5` |
+| I | 8 dots between two words of the page's cell are layout: the gold without them is found | `Line Regulation` | `<table><tr><td>Line ........ Regulation</td></tr></table>` | pass | `cell-leader-page-8` |
+| I | 8 dots between two words of the gold are layout: the page without them holds the gold | `Line ........ Regulation` | `<table><tr><td>Line Regulation</td></tr></table>` | pass | `cell-leader-gold-8` |
+| I | a leader run between two words of a cell is the gold's blank | `Line Regulation` | `<table><tr><td>Line ..... Regulation</td></tr></table>` | pass | `cell-interior-leader` (M472, M473) |
 | I | the section row above | `6`, section `Cohort 1` | C | pass | `cell-section` |
 | I | a data row that repeats a value does not hide the section above it | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1</td></tr><tr><td>Yes</td><td>Yes</td>`] | pass | `cell-section-then-data` |
 | I | a letter edit beside a number | `Total 1,240` (md 1) | `<table><tr><td>Totel 1,240</td></tr></table>` | pass | `cell-letter-with-number` |
 | I | a section label written in each cell of its row, not merged | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td>Cohort 1</td><td>Cohort 1</td>`] | pass | `cell-section-repeated` |
+| I | a footnote mark on a section row is no text, as on a heading | `6`, section `Cohort 1` | C[`<td colspan=2>Cohort 1</td>` → `<td colspan=2>Cohort 1<sup>a</sup></td>`] | pass | `cell-section-footnote-mark` |
+| I | a group written as a row of its own over its rows is their row group | `$200`, row groups `SERVICE OVER 400 AMPS` | `<table><tr><td>Code</td><td>Fee</td></tr><tr><td colspan=2><b>SERVICE OVER 400 AMPS</b></td></tr><tr><td>NEWC</td><td>$150</td></tr><tr><td>NEWD</td><td><b>$200</b></td></tr></table>` | pass | `cell-row-group-row` (M508, M509) |
+| P | a group row below the cell is not its row group | `$150`, row groups `SERVICE OVER 400 AMPS` | `<table><tr><td>NEWC</td><td>$150</td></tr><tr><td colspan=2>SERVICE OVER 400 AMPS</td></tr><tr><td>NEWD</td><td>$200</td></tr></table>` | fail: `cells matching '$150' found, but: not in the row groups 'SERVICE OVER 400 AMPS'` | `cell-row-group-row-above` (M508, M509) |
 | I | a row-spanning cell to the left | `6`, row groups `Male` | C | pass | `cell-row-group` |
 | I | a footnote marker in the cell is free (law: marks_free) | `1,240` | A[`1,240` → `1,240<sup>a</sup>`] | pass | `cell-sup` |
 | I | a bracketed footnote marker is free (law: marks_free) | `1,240` | A[`1,240` → `1,240 [1]`] | pass | `cell-bracket` |
@@ -179,25 +305,27 @@ What it penalizes:
 | P | markdown stars printed in html | `1,240` | A[`1,240` → `**1,240**`] | fail | `cell-stars` |
 | P | a different digit in a math span | `90.8` | `<table><tr><td>$9 1 . 8$</td></tr></table>` | fail | `cell-math-digit` |
 | P | a text that is none of the list's lines | `Medical (7)` | `<table><tr><td><ul><li>Medical assistant (7)</li><li>Medical technician (1)</li></ul></td></tr></table>` | fail | `cell-list-line-other` |
-| P | a wrong right heading | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Sum</th></tr></table>` | fail: `cells matching '1,240' found, but: right_heading 'sum' doesn't match 'total' (0.00)` | `cell-right-heading-wrong` |
-| P | a right-to-left row copied in page order | `1,240`, left_heading `المجموع` | `<table><tr><td>٣</td><td>1,240</td><th>المجموع</th></tr></table>` | fail: `cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (0.00)` | `cell-rtl-page-order` |
+| P | a wrong right heading | `1,240`, right_heading `Total` | `<table><tr><td>1,240</td><th>Sum</th></tr></table>` | fail: `cells matching '1,240' found, but: right_heading 'sum' doesn't match 'Total' (5 edits, 0 allowed)` | `cell-right-heading-wrong` |
+| P | a right-to-left row copied in page order | `1,240`, left_heading `المجموع` | `<table><tr><td>٣</td><td>1,240</td><th>المجموع</th></tr></table>` | fail: `cells matching '1,240' found, but: left_heading '٣' doesn't match 'المجموع' (over 8 edits)` | `cell-rtl-page-order` |
 | I | a heading cell with no other heading on its walk reads the cell at the edge | `Male`, right_heading `5` | `<table><tr><th>Male</th><td>5</td></tr></table>` | pass | `cell-heading-self` |
+| P | a cell over two columns has the headings it reaches, not the cells at the end of its walk: a plain cell at the top is no heading | `5`, top_heading `z` | `<table><tr><th>A</th><td>z</td></tr><tr><td>1</td><td>x</td></tr><tr><td colspan=2>5</td></tr></table>` | fail: `cells matching '5' found, but: top_heading 'a' doesn't match 'z' (1 edits, 0 allowed)` | `cell-heading-span-not-edge` (M135) |
+| I | ...and the heading it reaches is the heading | `5`, top_heading `A` | `<table><tr><th>A</th><td>z</td></tr><tr><td>1</td><td>x</td></tr><tr><td colspan=2>5</td></tr></table>` | pass | `cell-heading-span-reached` (M135) |
 | P | the last cell of a row is not its own right heading | `5`, right_heading `5` | `<table><tr><td>a</td><td>5</td></tr></table>` | fail: `cells matching '5' found, but: no right_heading cell` | `cell-edge-self` |
 | I | a walk stays in the rows of its cell, past a cell that spans rows | `5`, right_heading `z` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | pass | `cell-heading-own-row` |
-| P | a heading in another row is not the cell's heading | `5`, right_heading `H` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | fail: `cells matching '5' found, but: right_heading 'z' doesn't match 'h' (0.00)` | `cell-heading-other-row` |
+| P | a heading in another row is not the cell's heading | `5`, right_heading `H` | `<table><tr><td>a</td><td rowspan=2>m</td><th>H</th></tr><tr><td>5</td><td>z</td></tr></table>` | fail: `cells matching '5' found, but: right_heading 'z' doesn't match 'H' (1 edits, 0 allowed)` | `cell-heading-other-row` |
 | I | a neighbor matches by one of its lines (`<br>`) | `1.8`, up `50` | `<table><tr><td>5<br>50</td></tr><tr><td>1.8</td></tr></table>` | pass | `cell-neighbour-line` |
-| P | a neighbor whose line break is lost | `1.8`, up `50` | `<table><tr><td>5 50</td></tr><tr><td>1.8</td></tr></table>` | fail: `cells matching '1.8' found, but: up '5 50' doesn't match '50' (0.67)` | `cell-neighbour-line-lost` |
+| P | a neighbor whose line break is lost | `1.8`, up `50` | `<table><tr><td>5 50</td></tr><tr><td>1.8</td></tr></table>` | fail: `cells matching '1.8' found, but: up '5 50' doesn't match '50' (over 8 edits)` | `cell-neighbour-line-lost` |
 | I | a multi-line cell reads the neighbor's line beside it | `A`, right `5` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-aligned` |
 | P | a multi-line cell's line beside another line of its neighbor | `A`, right `50` | `<table><tr><td>A<br>B</td><td>5<br>50</td></tr></table>` | fail | `cell-neighbour-line-misaligned` |
 | I | a multi-line cell's last line reads the first line below it | `B`, down `5` | `<table><tr><td>A<br>B</td></tr><tr><td>5<br>50</td></tr></table>` | pass | `cell-neighbour-line-touching` |
 | P | a single line two lines away from the cell | `1.8`, up `5` | `<table><tr><td>5<br>50</td></tr><tr><td>1.8</td></tr></table>` | fail | `cell-neighbour-line-two-away` |
 | P | a neighbor's line has other numbers | `1.8`, up `5` | `<table><tr><td>50<br>500</td></tr><tr><td>1.8</td></tr></table>` | fail | `cell-neighbour-line-number` |
-| P | a wrong neighbor | `1,300`, up `9` | A | fail: `cells matching '1,300' found, but: up '1,240' doesn't match '9' (0.00)` | `cell-up-wrong` |
-| P | a wrong heading | `1,240`, top_heading `Year` | A | fail: `cells matching '1,240' found, but: top_heading 'total' doesn't match 'year' (0.22)` | `cell-top-heading-wrong` |
+| P | a wrong neighbor | `1,300`, up `9` | A | fail: `cells matching '1,300' found, but: up '1,240' doesn't match '9' (over 8 edits)` | `cell-up-wrong` |
+| P | a wrong heading | `1,240`, top_heading `Year` | A | fail: `cells matching '1,240' found, but: top_heading 'total' doesn't match 'Year' (4 edits, 0 allowed)` | `cell-top-heading-wrong` |
 | P | headings in the wrong order | `5`, headings `A` > `Group` | B | fail: `cells matching '5' found, but: not under the headings 'A > Group'` | `cell-headings-swapped` |
 | P | with an edit to spend, a changed digit | `1,240` (md 1) | A[`1,240` → `1,241`] | fail | `cell-digit` |
 | P | digits transposed | `1,240` (md 2) | A[`1,240` → `1,420`] | fail | `cell-digit-moved` |
-| P | a changed digit in a neighbor | `1,300` (md 1), up `1,240` | A[`1,240` → `1,241`] | fail: `cells matching '1,300' found, but: up '1,241' has other numbers than '1,240'` | `cell-digit-neighbor` |
+| P | a changed digit in a neighbor | `1,300` (md 1), up `1,240` | A[`1,240` → `1,241`] | fail: `cells matching '1,300' found, but: up '1,241' doesn't match '1,240' (over 8 edits)` | `cell-digit-neighbor` |
 | P | a lost minus sign | `-4.8` (md 1) | `<table><tr><td>4.8</td></tr></table>` | fail | `cell-sign-lost` |
 | P | a minus sign added | `4.8` (md 1) | `<table><tr><td>-4.8</td></tr></table>` | fail | `cell-sign-added` |
 | B | brackets round a number are no sign: a budget pays for the pair | `(1,234)` (md 2) | `<table><tr><td>1,234</td></tr></table>` | pass | `cell-accounting-brackets` |
@@ -213,8 +341,8 @@ What it penalizes:
 | P | each extra character costs a whole edit (law: N1) | `abcdefghij` (md 1) | `<table><tr><td>abcdefghijkl</td></tr></table>` | fail | `cell-insertions` |
 | P | a short gold: two extra characters are two edits (law: N1) | `ab` (md 1) | `<table><tr><td>abcd</td></tr></table>` | fail | `cell-short` |
 | P | a relation text with a changed letter: only blanks are free | `5`, headings `P value` | `<table><tr><td>R value</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'P value'` | `cell-locator-letter` |
-| P | a raised digit that is another digit than the gold's heading digit fails | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>2</sup></th></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'Alleles (bp) 1'` | `cell-locator-raised-other-digit` |
-| P | two dots ending a relation text still cost an edit | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger..</td><td>5</td></tr></table>` | fail: `cells matching '5' found, but: left_heading 'hettinger..' doesn't match 'hettinger' (0.90)` | `cell-locator-two-dots` |
+| P | a raised digit that is another digit than the gold's heading digit fails | `5`, headings `Alleles (bp) 1` | `<table><tr><th>Alleles (bp)<sup>2</sup></th></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings 'Alleles (bp) 1'` | `cell-locator-raised-other-digit` (M472, M473) |
+| I | two dots ending a relation text are layout too: a locator frees its trailing run at any length | `5`, left_heading `Hettinger` | `<table><tr><td>Hettinger..</td><td>5</td></tr></table>` | pass | `cell-locator-two-dots` (M472, M473) |
 | P | a blank between two digits of a relation text stays exact (law: digit_runs) | `5`, headings `10 20` | `<table><tr><td>1020</td></tr><tr><td>5</td></tr></table>` | fail: `cells matching '5' found, but: not under the headings '10 20'` | `cell-locator-digit-gap` |
 | I | a blank between a number and its letters of a relation text is free too: `10 y` is `10y` | `5`, headings `Stage 1 Pre-Op` | `<table><tr><td>Stage 1Pre-Op</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter` |
 | I | a blank between a number and its letters added to a relation text | `5`, up `10y` | `<table><tr><td>10 y</td></tr><tr><td>5</td></tr></table>` | pass | `cell-locator-digit-letter-added` |
@@ -320,7 +448,7 @@ Fixture T, used by the cases below:
 - **A test with no relations is a cell-shaped `present`.** Any cell of any table will do (case cell-any-table).
 - **`headings` read any cell above**, not only heading cells (case cell-headings-td).
 - **`empty` and `end` read the markup.** A note printed under a table but moved into its last row fails `down: end`
-  without any invention, so the gold must not use `end` on a table with something printed below. A table the output
+  without any invention (case cell-end-invented-row), so the gold must not use `end` on a table with something printed below. A table the output
   splits in two, a second table right after the first, goes on from it only as described above. Not read: a row
   written as a paragraph after the table (`<p>Tax 9 8</p>`, or the markdown row `Tax | 9 | 8` after a blank line), a
   caption (`<caption>Table 9. Invented</caption>`), a column written as a table with its own header beside it
@@ -343,13 +471,13 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `no tables found` | [How it reads](#how-it-reads) | `cell-no-table` |
-| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-changed`, `cell-format`, `cell-extra-text`, `cell-extra-decimal`, `cell-stars` (+14 more) |
-| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-span-lines-other-column`, `cell-span-lines-too-many`, `cell-headings-swapped`, `cell-locator-letter`, `cell-locator-raised-other-digit` (+1 more) |
-| `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n})` | [How it reads](#how-it-reads) | `cell-right-heading-wrong`, `cell-rtl-page-order`, `cell-heading-other-row`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned` (+5 more) |
+| `no cell matching {x} in any table` | [How it reads](#how-it-reads) | `cell-indic-conjunct-wrong`, `cell-op-blank-letters`, `cell-content-leader`, `cell-content-ellipsis-th`, `cell-leader-page-3` (+26 more) |
+| `cells matching {x} found, but: not under the headings {x}` | [How it reads](#how-it-reads) | `cell-nested-heading-other`, `cell-heading-unit-case`, `cell-heading-unit-caps`, `cell-struck-cell-keeps-column`, `cell-span-lines-other-column` (+12 more) |
+| `cells matching {x} found, but: {relation} {x} doesn't match {x} (over {n} edits)` | [How it reads](#how-it-reads) | `cell-left-unit-case`, `cell-rtl-page-order`, `cell-neighbour-line-lost`, `cell-neighbour-line-misaligned`, `cell-neighbour-line-two-away` (+3 more) |
+| `cells matching {x} found, but: {relation} {x} doesn't match {x} ({n} edits, {n} allowed)` | [How it reads](#how-it-reads) | `cell-locator-interior-gold-3`, `cell-locator-interior-page-3`, `cell-locator-top-heading-3`, `cell-locator-right-heading-3`, `cell-locator-left-3` (+7 more) |
 | `cells matching {x} found, but: no {relation} cell` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-edge-self`, `cell-empty-copy`, `cell-empty-shifted`, `cell-empty-colspan`, `cell-empty-edge` (+1 more) |
-| `cells matching {x} found, but: {relation} {x} has other numbers than {x}` | [How it reads](#how-it-reads) | `cell-digit-neighbor` |
-| `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-section-wrong`, `cell-section-data-row` |
-| `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-row-group-wrong` |
+| `cells matching {x} found, but: not in the section {x} (nearest above: {x})` | [How it reads](#how-it-reads) | `cell-locator-section-3`, `cell-section-wrong`, `cell-section-data-row` |
+| `cells matching {x} found, but: not in the row groups {x}` | [How it reads](#how-it-reads) | `cell-locator-row-group-3`, `cell-locator-row-group-footnote-marks`, `cell-locator-row-group-fraction`, `cell-locator-row-group-asterisks`, `cell-locator-row-group-ellipsis` (+3 more) |
 | `cells matching {x} found, but: {relation} {x} isn't empty` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-empty-copy`, `cell-empty-invented`, `cell-empty-image`, `cell-empty-left-copy`, `cell-empty-twice` |
 | `cells matching {x} found, but: {relation}: row {n} holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-image`, `cell-end-invented-row`, `cell-end-invented-row-far`, `cell-end-up`, `cell-end-anchor` |
 | `cells matching {x} found, but: {relation}: column {n} holds {x}` | [Empty cells and the end of a table](#empty-cells-and-the-end-of-a-table) | `cell-end-invented-column` |

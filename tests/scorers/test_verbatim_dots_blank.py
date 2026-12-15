@@ -8,7 +8,8 @@ from tests.scorers.test_verbatim import form, verdict
 
 
 @pytest.mark.parametrize(
-    "value", ["…", "...", "..", ".", "......", ". . .", "…………", "… …", "<span>…</span>", "<p>...</p>", "·"],
+    "value",
+    ["…", "...", "..", ".", "......", ". . .", "…………", "… …", "<span>…</span>", "<p>...</p>", "·"],
 )
 def test_a_field_of_only_dots_is_blank(value):
     assert verdict(form(value)) == (True, "")

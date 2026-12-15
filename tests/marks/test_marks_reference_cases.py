@@ -1,5 +1,4 @@
 """The Mark law cases of the spec reference (the Mark law), run against the scorer."""
-from __future__ import annotations
 
 import pytest
 

@@ -1,6 +1,5 @@
 """LiteParse: its answer as html and blocks, its two rows, and its settings, from recorded answers (the
 package need not be installed)."""
-from __future__ import annotations
 
 import os
 import time
@@ -8,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from omni_parse_bench.harness import errors  # noqa: E402
-from omni_parse_bench.harness.providers import liteparse as lp  # noqa: E402
+from omni_parse_bench.harness import errors
+from omni_parse_bench.harness.providers import liteparse as lp
 
 BOTH = frozenset({"html", "blocks"})
 
@@ -21,15 +20,21 @@ def box(x, y, w, h):
 # Shaped like the package's `dataclasses.asdict(LayoutBlock)`; the page is 600 x 800 points.
 ANSWER = {
     "markdown": "# Title\n\nBody text\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\nPage 3 of 9",
-    "width": 600.0, "height": 800.0, "version": "liteparse 2.21.1, text layer, no OCR",
+    "width": 600.0,
+    "height": 800.0,
+    "version": "liteparse 2.21.1, text layer, no OCR",
     "blocks": [
         {"kind": "heading", "text": "Title", "bbox": box(60, 80, 300, 40)},
         {"kind": "paragraph", "text": "Body text", "bbox": box(60, 160, 300, 40)},
         {"kind": "list_item", "text": "- one", "bbox": box(60, 200, 120, 20)},
         {"kind": "code", "lines": ["x = 1", "y = 2"], "bbox": box(60, 240, 120, 40)},
         {"kind": "grid_fallback", "lines": ["a   b", "c   d"], "bbox": box(60, 300, 120, 40)},
-        {"kind": "table", "header": [{"text": "a"}, {"text": "b"}], "rows": [[{"text": "1"}, {"text": None}]],
-         "bbox": box(60, 360, 300, 40)},
+        {
+            "kind": "table",
+            "header": [{"text": "a"}, {"text": "b"}],
+            "rows": [[{"text": "1"}, {"text": None}]],
+            "bbox": box(60, 360, 300, 40),
+        },
         {"kind": "figure", "id": "img_1", "format": "png", "bbox": box(300, 400, 300, 400)},
         {"kind": "rule", "bbox": box(0, 700, 600, 1)},
         {"kind": "paragraph", "text": "Page 3 of 9", "bbox": box(250, 760, 100, 20)},
@@ -103,9 +108,11 @@ def test_no_class_maps_to_caption_footnote_equation_or_form_and_page_furniture_i
 
 
 def test_the_kinds_only_ocria_nano_emits_are_mapped_as_documented():
-    nano = [{"kind": "merged_table", "rows": [[{"text": "a"}, {"text": "b"}]], "bbox": box(0, 0, 60, 80)},
-            {"kind": "page_header", "text": "Journal 12", "bbox": box(0, 0, 60, 8)},
-            {"kind": "page_footer", "text": "3", "bbox": box(0, 792, 60, 8)}]
+    nano = [
+        {"kind": "merged_table", "rows": [[{"text": "a"}, {"text": "b"}]], "bbox": box(0, 0, 60, 80)},
+        {"kind": "page_header", "text": "Journal 12", "bbox": box(0, 0, 60, 8)},
+        {"kind": "page_footer", "text": "3", "bbox": box(0, 792, 60, 8)},
+    ]
     blocks = read(ANSWER | {"blocks": nano})[0]["blocks"]
     assert [b["label"] for b in blocks] == ["table", "page_furniture", "page_furniture"]
     assert blocks[0]["text"] == "a | b" and blocks[1]["text"] == "Journal 12"
@@ -128,7 +135,7 @@ def test_a_blocks_only_request_leaves_html_out():
     assert sorted(outs) == ["blocks"]
 
 
-FAKE_LITEPARSE = '''
+FAKE_LITEPARSE = """
 import dataclasses, json, os, subprocess, sys, time
 from pathlib import Path
 
@@ -181,15 +188,16 @@ class LiteParse:
         text = Path(path).read_bytes().hex()
         return Result([Page(text, 600.0, 800.0, [Block("paragraph", text, bbox=Box(0, 0, 6, 8))])])
     def close(self): pass
-'''
+"""
 
-FAKE_MODELS = '''
+FAKE_MODELS = """
 import os
 from types import SimpleNamespace
 def list():
     complete = os.environ.get("LITEPARSE_MODELS_COMPLETE") == "1"
-    return [SimpleNamespace(name="ocria-nano", version="1.0.0", complete=complete)]
-'''
+    version = os.environ.get("LITEPARSE_MODEL_VERSION", "1.0.0")
+    return [SimpleNamespace(name="ocria-nano", version=version, complete=complete)]
+"""
 
 
 def fake_liteparse(tmp_path, monkeypatch, *, version="2.21.1"):
@@ -228,10 +236,17 @@ def test_the_real_child_path_uses_the_fake_vendor_and_preserves_image_bytes(tmp_
     assert result.cost.usd == 0.0
     assert lp.parse(result.raw, request_for(config))[0]["blocks"][0]["bbox"] == [0.0, 0.0, 0.01, 0.01]
     settings = __import__("json").loads(config_file.read_text())
-    assert settings == {"ocr_enabled": True, "ocr_backend": "tesseract", "keep_headers_footers": True,
-                        "output_format": "markdown", "extract_blocks": True, "quiet": True,
-                        "num_workers": 1, "pool_size": lp.LiteParse.workers,
-                        "parse_timeout": lp.PARSE_TIMEOUT}
+    assert settings == {
+        "ocr_enabled": True,
+        "ocr_backend": "tesseract",
+        "keep_headers_footers": True,
+        "output_format": "markdown",
+        "extract_blocks": True,
+        "quiet": True,
+        "num_workers": 1,
+        "pool_size": lp.LiteParse.workers,
+        "parse_timeout": lp.PARSE_TIMEOUT,
+    }
 
 
 def wait_for_file(path, future, timeout=15):
@@ -247,7 +262,7 @@ def wait_for_file(path, future, timeout=15):
 def test_cold_version_lookup_timeout_is_bounded(tmp_path, monkeypatch):
     root = fake_liteparse(tmp_path, monkeypatch)
     started = tmp_path / "version-lookup-started"
-    (root / "sitecustomize.py").write_text('''
+    (root / "sitecustomize.py").write_text("""
 import importlib.metadata, os, pathlib, time
 original = importlib.metadata.version
 def version(name):
@@ -256,7 +271,7 @@ def version(name):
         time.sleep(120)
     return original(name)
 importlib.metadata.version = version
-''')
+""")
     monkeypatch.setenv("LITEPARSE_DELAY_VERSION", "1")
     monkeypatch.setenv("LITEPARSE_VERSION_STARTED", str(started))
     page = tmp_path / "page.pdf"
@@ -310,14 +325,14 @@ def test_vendor_timeout_maps_to_system_timeout_and_parse_errors_fail_the_page(tm
 def test_missing_liteparse_has_an_actionable_hint_without_the_package(tmp_path, monkeypatch):
     site = tmp_path / "block-package"
     site.mkdir()
-    (site / "sitecustomize.py").write_text('''
+    (site / "sitecustomize.py").write_text("""
 import importlib.metadata
 original = importlib.metadata.version
 def version(name):
     if name == "liteparse": raise importlib.metadata.PackageNotFoundError(name)
     return original(name)
 importlib.metadata.version = version
-''')
+""")
     current = os.environ.get("PYTHONPATH")
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, [str(site), current])))
     page = tmp_path / "page.pdf"
@@ -355,5 +370,42 @@ def test_a_different_installed_version_is_rejected_in_the_child(tmp_path, monkey
     page = tmp_path / "page.pdf"
     page.write_bytes(b"%PDF-1.4\\n")
 
-    with pytest.raises(RuntimeError, match="this adapter is for liteparse==2.21.1"):
+    with pytest.raises(RuntimeError, match="this row is for liteparse==2.21.1"):
         lp.call(page, request_for(), timeout=10)
+
+
+def test_the_ocria_nano_1_5_row_is_its_own_row_pinned_to_its_own_package(tmp_path, monkeypatch):
+    nano = lp.LiteParse(ocr=True, ocr_backend="ocria-nano-1.5")
+    assert nano.provider == "liteparse-ocria-nano-1.5"
+    (r,) = nano.requests(BOTH)
+    assert r.sent["package"] == "liteparse==2.23.3" and r.sent["ocr_backend"] == "ocria-nano-1.5"
+    # the v1 rows keep their package
+    v1 = lp.LiteParse(ocr=True, ocr_backend="ocria-nano")
+    assert request_for(v1).sent["package"] == "liteparse==2.21.1"
+    assert request_for().sent["package"] == "liteparse==2.21.1"
+    # the row reads the 2.23.3 package and 1.5 models; LiteParse itself is told `ocria-nano`
+    fake_liteparse(tmp_path, monkeypatch, version="2.23.3")
+    monkeypatch.setenv("LITEPARSE_MODELS_COMPLETE", "1")
+    monkeypatch.setenv("LITEPARSE_MODEL_VERSION", "1.5.0")
+    sent = tmp_path / "config.json"
+    monkeypatch.setenv("LITEPARSE_CONFIG_FILE", str(sent))
+    page = tmp_path / "page.pdf"
+    page.write_bytes(b"%PDF-1.4\\n")
+    result = lp.call(page, request_for(nano), timeout=10, config=nano)
+    assert result.raw["version"] == "liteparse 2.23.3, OCR: ocria-nano 1.5.0"
+    assert __import__("json").loads(sent.read_text())["ocr_backend"] == "ocria-nano"
+
+
+def test_the_1_5_row_refuses_the_v1_package_and_the_v1_models(tmp_path, monkeypatch):
+    nano = lp.LiteParse(ocr=True, ocr_backend="ocria-nano-1.5")
+    page = tmp_path / "page.pdf"
+    page.write_bytes(b"%PDF-1.4\\n")
+    fake_liteparse(tmp_path, monkeypatch, version="2.21.1")
+    with pytest.raises(RuntimeError, match="this row is for liteparse==2.23.3"):
+        lp.call(page, request_for(nano), timeout=10, config=nano)
+    other = tmp_path / "second"
+    other.mkdir()
+    fake_liteparse(other, monkeypatch, version="2.23.3")
+    monkeypatch.setenv("LITEPARSE_MODELS_COMPLETE", "1")
+    with pytest.raises(Exception, match="1.5.x|models are 1.0.0"):
+        lp.call(page, request_for(nano), timeout=10, config=nano)

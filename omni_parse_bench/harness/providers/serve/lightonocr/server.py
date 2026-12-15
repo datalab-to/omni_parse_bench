@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -27,8 +26,11 @@ SETTINGS = SAMPLING + ("dpi", "max_pixels")
 TIMEOUT_S = 900.0
 KEY = os.environ.get("OPB_ENDPOINT_KEY")
 # Note: the client is installed from git, so pip's record of where it came from names the commit.
-COMMIT = (json.loads(importlib.metadata.distribution("lightonocr").read_text("direct_url.json") or "{}")
-          .get("vcs_info", {}).get("commit_id"))
+COMMIT = (
+    json.loads(importlib.metadata.distribution("lightonocr").read_text("direct_url.json") or "{}")
+    .get("vcs_info", {})
+    .get("commit_id")
+)
 
 
 # What it serves, as start.sh started it; in every reply.
@@ -59,16 +61,21 @@ def render(pdf: bytes, dpi: int, max_pixels: int) -> Image.Image:
 def parse(data: bytes, suffix: str, s: dict) -> dict:
     pdf = suffix.lower() == ".pdf"
     img = render(data, s["dpi"], s["max_pixels"]) if pdf else Image.open(io.BytesIO(data))
-    content = [{"type": "image_url", "image_url": {"url": to_data_url(img, None)}},
-               {"type": "text", "text": GROUNDING_PROMPT}]
-    body = {"model": MODEL, "messages": [{"role": "user", "content": content}],
-            **{k: s[k] for k in SAMPLING}, "chat_template_kwargs": {"enable_thinking": False}}
+    content = [
+        {"type": "image_url", "image_url": {"url": to_data_url(img, None)}},
+        {"type": "text", "text": GROUNDING_PROMPT},
+    ]
+    body = {
+        "model": MODEL,
+        "messages": [{"role": "user", "content": content}],
+        **{k: s[k] for k in SAMPLING},
+        "chat_template_kwargs": {"enable_thinking": False},
+    }
     r = httpx.post(f"{VLLM}/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     completion = r.json()
     said = ((completion.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-    return {"completion": completion, "text": fix_escaped_dollars(said),
-            "vendor": {"lightonocr": COMMIT}}
+    return {"completion": completion, "text": fix_escaped_dollars(said), "vendor": {"lightonocr": COMMIT}}
 
 
 def settings(body: dict) -> dict:
@@ -91,8 +98,10 @@ class Handler(BaseHTTPRequestHandler):
                         -> {"completion": the model's chat completion, "text": its content repaired,
                         "vendor": {"lightonocr": the client's commit}, "served"}
     """
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -102,8 +111,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
-                             "served": SERVED})
+            self._send(
+                200,
+                {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)), "served": SERVED},
+            )
         except httpx.TimeoutException as exc:
             self._send(504, {"error": f"vLLM timed out: {exc}"})
         except httpx.HTTPStatusError as exc:

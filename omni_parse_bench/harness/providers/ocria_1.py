@@ -1,5 +1,4 @@
 """OCRia-1 (llamaindex/OCRia-1), served by vLLM from providers/serve/ocria-1/ on a GPU host."""
-from __future__ import annotations
 
 import base64
 import dataclasses
@@ -31,11 +30,21 @@ BOX_MARGIN_S = 10.0
 # and the types of items placed from attention alone) onto views.LABELS, as Docling's own labels map
 # (the docling adapter's table). Heron's checkboxes are dropped by `ocria_grounding` before items are made.
 LABELS = {
-    "Text": "text", "Document Index": "text",
-    "Title": "heading", "Section-header": "heading",
-    "Page-header": "page_furniture", "Page-footer": "page_furniture",
-    "List-item": "list", "Caption": "caption", "Footnote": "footnote", "Formula": "equation", "Code": "code",
-    "Table": "table", "Form": "form", "Key-Value Region": "form", "Picture": "figure",
+    "Text": "text",
+    "Document Index": "text",
+    "Title": "heading",
+    "Section-header": "heading",
+    "Page-header": "page_furniture",
+    "Page-footer": "page_furniture",
+    "List-item": "list",
+    "Caption": "caption",
+    "Footnote": "footnote",
+    "Formula": "equation",
+    "Code": "code",
+    "Table": "table",
+    "Form": "form",
+    "Key-Value Region": "form",
+    "Picture": "figure",
 }
 # The model card's prompt.txt at REVISION ("Use it unchanged; other prompts change the output format"), the
 # system message of every call. It is fetched from the model repository when first needed, as the card does
@@ -125,18 +134,30 @@ class Ocria1(Served):
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
         default_factory=lambda: {"weights": WEIGHTS, "revision": REVISION},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     max_tokens: int = 24576
     dpi: int = dataclasses.field(default=300, metadata={"help": "PDF render resolution (the card's)"})
     pixels: int = dataclasses.field(
-        default=4_100_000, metadata={"help": "the page image's area budget in pixels (the card's)"})
-    layout: bool = dataclasses.field(default=False, metadata={
-        "local": True, "help": "blocks from the card's experimental layout boxes (ocria_grounding with "
-                               "Docling Heron), from the box server at grounding_url"})
-    grounding_url: str = dataclasses.field(default="http://127.0.0.1:8100", metadata={
-        "local": True, "help": "where the box server (serve/ocria-1/boxes.sh) answers, with layout on; "
-                               "several, comma-separated, take pages in turn"})
+        default=4_100_000, metadata={"help": "the page image's area budget in pixels (the card's)"}
+    )
+    layout: bool = dataclasses.field(
+        default=False,
+        metadata={
+            "local": True,
+            "help": "blocks from the card's experimental layout boxes (ocria_grounding with "
+            "Docling Heron), from the box server at grounding_url",
+        },
+    )
+    grounding_url: str = dataclasses.field(
+        default="http://127.0.0.1:8100",
+        metadata={
+            "local": True,
+            "help": "where the box server (serve/ocria-1/boxes.sh) answers, with layout on; "
+            "several, comma-separated, take pages in turn",
+        },
+    )
 
     name: ClassVar[str] = "ocria-1"
     located: ClassVar[tuple[str, ...]] = ("base_url", "grounding_url")
@@ -159,7 +180,8 @@ class Ocria1(Served):
         try:
             return http.served(self.base_url, budget.Budget(timeout))[1]
         except Exception as exc:
-            if errors.refused(exc): errors.no_server(exc, self.base_url, self.provider, self.SERVE)
+            if errors.refused(exc):
+                errors.no_server(exc, self.base_url, self.provider, self.SERVE)
             raise
 
 
@@ -178,12 +200,21 @@ def requests(wants: frozenset[str], config: Ocria1) -> list[contract.Request]:
     """One call, for the page as markdown, and with `layout` on, its blocks from the box server after it; the
     model draws no layout."""
     outputs = wants & (SUPPORTS if config.layout else frozenset({"html"}))
-    if not outputs: return []
-    sent = {"weights": WEIGHTS, "prompt_sha256": PROMPT_SHA256,
-            "settings": http.settings(config), "page": "the file at dpi, within pixels, as a PNG"}
+    if not outputs:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "prompt_sha256": PROMPT_SHA256,
+        "settings": http.settings(config),
+        "page": "the file at dpi, within pixels, as a PNG",
+    }
     if "blocks" in outputs:
-        sent["layout"] = {"grounding": f"{WEIGHTS}@{REVISION}", "detector": f"{DETECTOR}@{DETECTOR_REVISION}",
-                          "method": "accurate-layout", "words": "the PDF's text layer, at dpi, resized"}
+        sent["layout"] = {
+            "grounding": f"{WEIGHTS}@{REVISION}",
+            "detector": f"{DETECTOR}@{DETECTOR_REVISION}",
+            "method": "accurate-layout",
+            "words": "the PDF's text layer, at dpi, resized",
+        }
     return [contract.Request(outputs, sent)]
 
 
@@ -205,8 +236,9 @@ def rendered(page: Path, config: Ocria1) -> tuple[bytes, tuple[int, int]]:
     size = (img.width, img.height)
     scale = min(1.0, (config.pixels / (img.width * img.height)) ** 0.5)
     if scale < 1.0:
-        img = img.convert("RGB").resize((round(img.width * scale), round(img.height * scale)),
-                                        Image.Resampling.LANCZOS)
+        img = img.convert("RGB").resize(
+            (round(img.width * scale), round(img.height * scale)), Image.Resampling.LANCZOS
+        )
     buf = io.BytesIO()
     img.convert("RGB").save(buf, format="PNG")
     return buf.getvalue(), size
@@ -218,11 +250,16 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
     # the request and for the run's record, whatever started it.
     name, served = http.served(config.base_url, deadline)
     png, size = rendered(page, config)
-    body = {"model": name,
-            "messages": [{"role": "system", "content": prompt()},
-                         {"role": "user", "content": [llm.image_part(png)]}],
-            "temperature": config.temperature, "max_tokens": config.max_tokens,
-            "extra_body": {"chat_template_kwargs": {"enable_thinking": False}}}
+    body = {
+        "model": name,
+        "messages": [
+            {"role": "system", "content": prompt()},
+            {"role": "user", "content": [llm.image_part(png)]},
+        ],
+        "temperature": config.temperature,
+        "max_tokens": config.max_tokens,
+        "extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
+    }
     body = llm.chat(f"{config.base_url.rstrip('/')}/v1", body, deadline)
     raw = {**body, "served": served, "prompt_sha256": PROMPT_SHA256}
     if "blocks" in request.outputs:
@@ -230,8 +267,9 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
     return contract.Call(raw, cost=llm.tokens([body]), job_id=body.get("id"))
 
 
-def boxes(page: Path, png: bytes, size: tuple[int, int], answer: str, config: Ocria1,
-          deadline: budget.Budget) -> dict:
+def boxes(
+    page: Path, png: bytes, size: tuple[int, int], answer: str, config: Ocria1, deadline: budget.Budget
+) -> dict:
     """The box server's layout for one answer: `{width, height, items: [{type, label, md, box}], served}`,
     boxes in pixels of `png`. It is sent `png` (the image the answer was generated from), the raw answer
     and, for a PDF, the page and the frame its words are read in (`size`, at `config.dpi`); an empty answer
@@ -239,9 +277,13 @@ def boxes(page: Path, png: bytes, size: tuple[int, int], answer: str, config: Oc
     if not answer.strip():
         return {"width": None, "height": None, "items": [], "served": None}
     pdf = page.suffix.lower() == ".pdf"
-    body = {"image_png_b64": base64.b64encode(png).decode("ascii"), "answer": answer,
-            "pdf_b64": base64.b64encode(page.read_bytes()).decode("ascii") if pdf else None,
-            "dpi": config.dpi, "render_size": list(size) if pdf else None}
+    body = {
+        "image_png_b64": base64.b64encode(png).decode("ascii"),
+        "answer": answer,
+        "pdf_b64": base64.b64encode(page.read_bytes()).decode("ascii") if pdf else None,
+        "dpi": config.dpi,
+        "render_size": list(size) if pdf else None,
+    }
     url = server(config)
     # Note: the chat answer is paid for and its html stands, so a box server that fails (a timeout, a 5xx)
     # fails the page's blocks alone, as an unreadable layout does: it is asked twice, within what the page's
@@ -254,24 +296,34 @@ def boxes(page: Path, png: bytes, size: tuple[int, int], answer: str, config: Oc
             break
         except errors.SystemFailed as exc:
             if exc.status is not None and 400 <= exc.status < 500:
-                raise ValueError(f"the box server at {url} refused the request ({exc}); is it a box "
-                                 "server (serve/ocria-1/boxes.sh)?") from exc
+                raise ValueError(
+                    f"the box server at {url} refused the request ({exc}); is it a box "
+                    "server (serve/ocria-1/boxes.sh)?"
+                ) from exc
             if attempt == 2 or clock.remaining() < 2 * BOX_MARGIN_S:
                 return {"error": f"{type(exc).__name__}: {exc}"[:2000], "url": url, "attempts": attempt}
         except Exception as exc:
             if errors.refused(exc):
-                exc.add_note(f"no box server at {url}: the connection was refused. Start it (how: "
-                             "serve/ocria-1/boxes.sh), or give its address with --set "
-                             "system.ocria-1.grounding_url=<its address>; then run the same command again")
+                exc.add_note(
+                    f"no box server at {url}: the connection was refused. Start it (how: "
+                    "serve/ocria-1/boxes.sh), or give its address with --set "
+                    "system.ocria-1.grounding_url=<its address>; then run the same command again"
+                )
             raise
     # Note: what drew the boxes is what the server says it loaded; other weights or another detector are
     # another question, so they stop the run rather than fail the page.
     said = got.get("served") or {}
-    want = {"weights": WEIGHTS, "revision": REVISION, "detector": DETECTOR,
-            "detector_revision": DETECTOR_REVISION, "prompt_sha256": PROMPT_SHA256}
+    want = {
+        "weights": WEIGHTS,
+        "revision": REVISION,
+        "detector": DETECTOR,
+        "detector_revision": DETECTOR_REVISION,
+        "prompt_sha256": PROMPT_SHA256,
+    }
     if {k: said.get(k) for k in want} != want:
-        raise ValueError(f"the box server at {url} serves {said}, not {want}; start it from "
-                         "serve/ocria-1/boxes.sh")
+        raise ValueError(
+            f"the box server at {url} serves {said}, not {want}; start it from serve/ocria-1/boxes.sh"
+        )
     return got
 
 
@@ -314,7 +366,8 @@ def server(config: Ocria1) -> str:
     """The box server for the next page: `grounding_url` may name several, comma-separated, each running one
     page at a time; pages take them in turn."""
     urls = [u.strip().rstrip("/") for u in config.grounding_url.split(",") if u.strip()]
-    if not urls: raise ValueError("layout is on but grounding_url names no box server")
+    if not urls:
+        raise ValueError("layout is on but grounding_url names no box server")
     with _TURN_LOCK:
         return urls[next(_TURN) % len(urls)]
 
@@ -328,7 +381,8 @@ def blocks(lay: dict) -> list[dict]:
     out = []
     for it in lay["items"]:
         x0, y0, x1, y1 = it["box"]
-        if x1 <= x0 or y1 <= y0: continue
+        if x1 <= x0 or y1 <= y0:
+            continue
         text = " ".join(views.text(markdown.to_html(page(it.get("md") or ""))).split())
         out.append(layout.block(layout.label(LABELS, it["type"]), it["box"], frame, text))
     return out

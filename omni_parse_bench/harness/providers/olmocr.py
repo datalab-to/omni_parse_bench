@@ -1,5 +1,4 @@
 """olmOCR 2 (allenai/olmOCR-2-7B-1025-FP8), served from providers/serve/olmocr/ on any GPU host."""
-from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
@@ -56,13 +55,24 @@ class OlmOcr(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "allenai/olmOCR-2-7B-1025-FP8",
-                                 "revision": "40bd7202494b8264ee17ada08b401b5aab7a9ce1"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
-    target_longest_image_dim: int = dataclasses.field(default=1288, metadata={
-        "help": "the rendered page's long edge, in pixels (the pipeline's --target_longest_image_dim)"})
-    max_page_retries: int = dataclasses.field(default=8, metadata={
-        "help": "how many attempts a page gets before the pipeline gives up (its --max_page_retries)"})
+        default_factory=lambda: {
+            "weights": "allenai/olmOCR-2-7B-1025-FP8",
+            "revision": "40bd7202494b8264ee17ada08b401b5aab7a9ce1",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
+    target_longest_image_dim: int = dataclasses.field(
+        default=1288,
+        metadata={
+            "help": "the rendered page's long edge, in pixels (the pipeline's --target_longest_image_dim)"
+        },
+    )
+    max_page_retries: int = dataclasses.field(
+        default=8,
+        metadata={
+            "help": "how many attempts a page gets before the pipeline gives up (its --max_page_retries)"
+        },
+    )
 
     name: ClassVar[str] = "olmocr"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -81,21 +91,28 @@ class OlmOcr(Served):
 
 def requests(wants: frozenset[str], config: OlmOcr) -> list[contract.Request]:
     """One call: the page as markdown."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "pipeline": "olmocr f7cfe4c, process_page", "settings": http.settings(config),
-            "page": "the file, rendered by the pipeline (pdftoppm)"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "pipeline": "olmocr f7cfe4c, process_page",
+        "settings": http.settings(config),
+        "page": "the file, rendered by the pipeline (pdftoppm)",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
 def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: OlmOcr) -> contract.Call:
     raw = http.parse(config, page, timeout)
-    return contract.Call(raw, cost=contract.Cost(tokens_in=raw.get("input_tokens"),
-                                                 tokens_out=raw.get("output_tokens")))
+    return contract.Call(
+        raw, cost=contract.Cost(tokens_in=raw.get("input_tokens"), tokens_out=raw.get("output_tokens"))
+    )
 
 
 def parse(raw: dict, request: contract.Request, config: OlmOcr | None = None) -> tuple[dict, dict]:
     """The pipeline's `natural_text`, as html."""
     if raw.get("is_fallback"):
-        raise errors.SystemFailed("no attempt read the page (the pipeline would fall back to the PDF's own "
-                                 "text layer)", status=200)
+        raise errors.SystemFailed(
+            "no attempt read the page (the pipeline would fall back to the PDF's own text layer)", status=200
+        )
     return {o: markdown.to_html(raw.get("natural_text") or "") for o in request.outputs}, {}

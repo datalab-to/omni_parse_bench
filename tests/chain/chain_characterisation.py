@@ -6,7 +6,6 @@ actual windows and their budgets) so that moving code out of `chain.cells` / `ch
 lattice can be checked before any verdict is. `record(row)` returns one digest per (gold, output
 variant, point, budget, keep_marks) so a diff names the first change.
 """
-from __future__ import annotations
 
 import hashlib
 import json
@@ -14,7 +13,7 @@ from pathlib import Path
 
 from omni_parse_bench import chain
 
-DATA = Path(__file__).resolve().parents[1] / "data"    # also run as a script: no `support` import
+DATA = Path(__file__).resolve().parents[1] / "data"  # also run as a script: no `support` import
 ROW_FILES = ("reflexive_rows", "mark_rework_rows")
 PINS = Path(__file__).resolve().parent / "chain_characterisation_pins.json"
 
@@ -41,10 +40,8 @@ def variants(html: str):
     yield "id", html
     if len(html) > 12:
         k = len(html) // 2
-        yield "dropchar", html[:k] + html[k + 1:]
+        yield "dropchar", html[:k] + html[k + 1 :]
     yield "table", f"<table><tr><td>{html}</td><td>x</td></tr></table>"
-
-
 
 
 def _h(parts) -> str:
@@ -72,19 +69,39 @@ def record(row: dict) -> str:
             keeps = (False, True)
             for point in chain.POINTS:
                 for keep in keeps:
-                    parts.append([text[:20], vname, point, keep,
-                                  [repr(t) for t in g], [repr(t) for t in o],
-                                  [_cell(c) for c in chain.cells(g, point, gold=True, keep_marks=keep)],
-                                  [_cell(c) for c in chain.cells(o, point, gold=False, keep_marks=keep)],
-                                  [
-                                      _cell(c) for c in chain.cells(
-                                          o, point, gold=False, keep_marks=keep, free_marks=True,
-                                      )
-                                  ]])
-                for k in ((0,) if point == chain.CASED else (0, 1)):
-                    parts.append([text[:20], vname, point, k,
-                                  [tuple(w) for w in chain.windows(g, o, point, k)],
-                                  [tuple(w) for w in chain.windows(g, o, point, k, whole=True)]])
+                    parts.append(
+                        [
+                            text[:20],
+                            vname,
+                            point,
+                            keep,
+                            [repr(t) for t in g],
+                            [repr(t) for t in o],
+                            [_cell(c) for c in chain.cells(g, point, gold=True, keep_marks=keep)],
+                            [_cell(c) for c in chain.cells(o, point, gold=False, keep_marks=keep)],
+                            [
+                                _cell(c)
+                                for c in chain.cells(
+                                    o,
+                                    point,
+                                    gold=False,
+                                    keep_marks=keep,
+                                    free_marks=True,
+                                )
+                            ],
+                        ]
+                    )
+                for k in (0,) if point == chain.CASED else (0, 1):
+                    parts.append(
+                        [
+                            text[:20],
+                            vname,
+                            point,
+                            k,
+                            [tuple(w) for w in chain.windows(g, o, point, k)],
+                            [tuple(w) for w in chain.windows(g, o, point, k, whole=True)],
+                        ]
+                    )
     return _h(parts)
 
 

@@ -1,5 +1,6 @@
 """Downloads each model of model_pins.py at its commit into PaddleX's model folder (`official_models/` under
 PADDLE_PDX_CACHE_HOME), where PaddleX looks before it downloads anything. Run when the image is built."""
+
 import os
 from pathlib import Path
 

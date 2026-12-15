@@ -2,7 +2,6 @@
 
 `parse` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import base64
 import contextlib
@@ -31,7 +30,8 @@ def wait_for_vlm(limit_s: float = 30 * 60) -> None:
     deadline = time.monotonic() + limit_s
     while time.monotonic() < deadline:
         with contextlib.suppress(httpx.HTTPError):
-            if httpx.get(f"{VLM_URL}/health", timeout=5).status_code == 200: return
+            if httpx.get(f"{VLM_URL}/health", timeout=5).status_code == 200:
+                return
         time.sleep(2)
     raise RuntimeError("vLLM never came up")
 
@@ -44,9 +44,14 @@ async def lifespan(_: FastAPI):
     wait_for_vlm()
     # Note: start.sh sets PIPELINE_VERSION (and LAYOUT_DEFORM, 1.8's page correction) for the checkpoint.
     extra = {"use_layout_deform": True} if os.environ.get("LAYOUT_DEFORM") == "1" else {}
-    _pipeline = PaddleOCRVL(pipeline_version=PIPELINE_VERSION, vl_rec_backend="vllm-server",
-                            vl_rec_server_url=f"{VLM_URL}/v1", vl_rec_api_model_name="paddleocr-vl",
-                            device="cpu", **extra)
+    _pipeline = PaddleOCRVL(
+        pipeline_version=PIPELINE_VERSION,
+        vl_rec_backend="vllm-server",
+        vl_rec_server_url=f"{VLM_URL}/v1",
+        vl_rec_api_model_name="paddleocr-vl",
+        device="cpu",
+        **extra,
+    )
     yield
 
 

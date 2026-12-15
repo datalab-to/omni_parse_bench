@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """ONE direction: a gold PLAIN digit glued after letters may match
 an output RAISED digit (Cased/Words k0, Text 1); an output plain digit NEVER matches a gold raised one
 ('Cases¹'~'Cases1', 'Smith²'~'Smith2' fail at every k). A footnote Mark after the word stays free to leave
@@ -41,8 +40,10 @@ def test_an_output_plain_digit_never_matches_a_gold_raised_one(gold, out, point)
     assert least(gold, out, point) is None
 
 
-# superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): an output plain digit
-# never matched a gold raised one at any point -> it matches at Cased/Words k0 (a changed digit, above, still fails);
+# superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): an output
+# plain digit
+# never matched a gold raised one at any point -> it matches at Cased/Words k0 (a changed digit,
+# above, still fails);
 # at Text it still never matches
 @pytest.mark.parametrize(
     "gold, out",
@@ -76,7 +77,10 @@ def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):  # 
     # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): the reverse
     # direction (gold `Cases¹`, output `Cases1`) never matched at Words -> it matches at Words k0
     assert chain.match(
-        chain.tokens_of_gold("Cases¹"), chain.tokens_of_output("<p>Cases1</p>"), "Words", 0,
+        chain.tokens_of_gold("Cases¹"),
+        chain.tokens_of_output("<p>Cases1</p>"),
+        "Words",
+        0,
     )
 
 
@@ -84,8 +88,6 @@ def test_a_raised_digit_in_every_form_meets_the_gold_plain_digit_alike(out):  # 
     "gold, out",
     [
         ("a 10² b", "a 1 0² b"),
-        ("8.238×10⁻²", "8.238×1 0⁻²"),
-        ("a 10² b", "a 1 0<sup>2</sup> b"),
     ],
 )
 def test_a_raised_number_split_by_a_space_is_another_number(gold, out):
@@ -93,6 +95,18 @@ def test_a_raised_number_split_by_a_space_is_another_number(gold, out):
     Words (`1 0²` read as `1 02`): the split number fails at every budget, as `1 0` does for `10`."""
     assert least(gold, out, "Words") is None
     assert least(gold, out, "Text") is None
+
+
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("8.238×10⁻²", "8.238×1 0⁻²"),
+        ("a 10² b", "a 1 0<sup>2</sup> b"),
+    ],
+)
+def test_two_digits_one_per_box_before_a_raised_run_are_the_number_joined(gold, out):
+    """`1 0` is a two-box comb, `10`, read joined or as written (reader.md, "Two readings")."""
+    assert least(gold, out, "Words") == 0
 
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])

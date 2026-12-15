@@ -18,7 +18,6 @@ A run is one config (omni-bench-core's `config`): the dataset, its manifest, the
 one system with every option. `--set path=value` changes one value the file has. To compare systems, write
 one config per system, with the same `rows`. Each run folder keeps its config, resolved, as `config.yaml`.
 """
-from __future__ import annotations
 
 import argparse
 import dataclasses
@@ -32,15 +31,19 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from omni_bench_core import adapter as core_adapter
 from omni_bench_core import config
+from omni_bench_core import errors as core_errors
 from omni_bench_core import run as runs
 
-from omni_parse_bench import data, errors, uncertainty, vocab
+from omni_parse_bench import benchmark, data, errors, task, uncertainty, vocab
 from omni_parse_bench.scorers import unit_tests
 
 EXAMPLE_MODELS = ("openai/gpt-5.6-sol",)
-OUTPUTS_IGNORED = ("each page asks for the outputs its tests read, and the summary's families show each part "
-                   "(html: text, tables; blocks: layout)")
+OUTPUTS_IGNORED = (
+    "each page asks for the outputs its tests read, and the summary's families show each part "
+    "(html: text, tables; blocks: layout)"
+)
 
 
 def deprecated(old: str, new: str) -> None:
@@ -63,7 +66,8 @@ RENAMED = (
 def renamed(a: argparse.Namespace) -> None:
     """Moves each renamed pre-1.0 flag given onto its new name, saying so (`deprecated`)."""
     for old, new, old_flag, new_flag in RENAMED:
-        if getattr(a, old, None) in (None, False): continue
+        if getattr(a, old, None) in (None, False):
+            continue
         deprecated(old_flag, new_flag)
         if getattr(a, new, None) not in (None, False):
             raise ValueError(f"{old_flag} is the old name of {new_flag}; give {new_flag} only")
@@ -72,16 +76,20 @@ def renamed(a: argparse.Namespace) -> None:
 
 def ignore_outputs(a: argparse.Namespace) -> None:
     """Says that `--outputs` and the old `--unsupported` are ignored, when given (`ignored`)."""
-    if getattr(a, "outputs", None): ignored("--outputs", OUTPUTS_IGNORED)
-    if getattr(a, "unsupported", None) is not None: ignored("--unsupported", OUTPUTS_IGNORED)
+    if getattr(a, "outputs", None):
+        ignored("--outputs", OUTPUTS_IGNORED)
+    if getattr(a, "unsupported", None) is not None:
+        ignored("--unsupported", OUTPUTS_IGNORED)
 
 
-def recorded(said: dict[str, Any], dataset: str | None = None,
-             manifest: str | None = None) -> tuple[str, str]:
+def recorded(
+    said: dict[str, Any], dataset: str | None = None, manifest: str | None = None
+) -> tuple[str, str]:
     """The dataset (at the commit it was run on) and the manifest a run's settings.json names, unless given;
     ours for a folder that names none."""
     d = dataset or said.get("dataset") or data.DEFAULT_DATASET
-    if dataset is None and said.get("dataset_commit"): d = f"{d}@{said['dataset_commit']}"
+    if dataset is None and said.get("dataset_commit"):
+        d = f"{d}@{said['dataset_commit']}"
     return d, manifest or said.get("manifest") or data.MANIFEST
 
 
@@ -114,7 +122,8 @@ def read_object(path: str, flag: str) -> dict:
 
 def read_json(value: str | None, flag: str) -> Any:
     """A flag's JSON: inline, or a path to a JSON file."""
-    if not value: return None
+    if not value:
+        return None
     is_file = Path(value).is_file()
     try:
         return json.loads(Path(value).read_text(encoding="utf-8-sig") if is_file else value)
@@ -129,11 +138,14 @@ def bare(name: str, options: Any) -> Any:
 
     if not isinstance(options, dict) or not options or not all(isinstance(v, dict) for v in options.values()):
         return options
-    if list(options) == [name]: return options[name]
+    if list(options) == [name]:
+        return options[name]
     if others := [k for k in options if k != name and (k in harness.ADAPTERS or "/" in k)]:
-        raise ValueError(f"--options is keyed by {', '.join(others)}, but this command runs {name}: "
-                         f"give {name}'s options alone, as {{\"<option>\": <value>}} or "
-                         f"{{\"{name}\": {{...}}}}")
+        raise ValueError(
+            f"--options is keyed by {', '.join(others)}, but this command runs {name}: "
+            f'give {name}\'s options alone, as {{"<option>": <value>}} or '
+            f'{{"{name}": {{...}}}}'
+        )
     return options
 
 
@@ -144,8 +156,14 @@ def cmd_init(a: argparse.Namespace) -> int:
 
     from omni_parse_bench import harness
 
-    c = config.template(harness.system, a.system, dataset=data.DEFAULT_DATASET, manifest=data.MANIFEST,
-                        scorers={unit_tests.UnitTests.name: {}}, timeout=900)
+    c = config.template(
+        harness.system,
+        a.system,
+        dataset=data.DEFAULT_DATASET,
+        manifest=data.MANIFEST,
+        scorers={unit_tests.UnitTests.name: {}},
+        timeout=900,
+    )
     sys.stdout.write(yaml.safe_dump(c, sort_keys=False, width=1000, allow_unicode=True))
     return 0
 
@@ -169,7 +187,7 @@ def cmd_resume(a: argparse.Namespace) -> int:
 def launched(a: argparse.Namespace, c: config.Config, out: Path, resume: str | None = None) -> int:
     """Plans the run `c` asks under `out` (resuming `resume`), shows the plan and asks, predicts, then grades
     it and prints the grading."""
-    from omni_parse_bench import harness, task
+    from omni_parse_bench import harness
 
     b = config.benchmark(c, task.Parse(), {unit_tests.UnitTests.name: unit_tests.UnitTests})
     system = config.system(c, harness.system)
@@ -187,8 +205,6 @@ def launched(a: argparse.Namespace, c: config.Config, out: Path, resume: str | N
 def cmd_grade(a: argparse.Namespace) -> int:
     """Grades a run, or a folder of your own predictions, on every test of its pages. A run is graded on the
     dataset and manifest its settings.json names; a folder of your own, on ours unless given."""
-    from omni_parse_bench import benchmark
-
     ignore_outputs(a)
     run = runs.Run.at(a.run)
     b = benchmark.default(*recorded(run.settings(), a.dataset, a.manifest))
@@ -200,27 +216,35 @@ def cmd_reread(a: argparse.Namespace) -> int:
     """Reads each run's saved answers again with the current adapter code (`Benchmark.reread`), with no call:
     the system is rebuilt from the run's settings.json. Prints how many records changed, then says to grade
     each run again."""
-    from omni_parse_bench import benchmark, harness
+    from omni_parse_bench import harness
 
     if a.cmd == "reparse":
         deprecated("`opb reparse`", "`opb reread`")
         if a.add:
-            raise ValueError("--add is no longer possible: each page asks for the outputs its tests "
-                             "read; run `opb reread` with no --add")
+            raise ValueError(
+                "--add is no longer possible: each page asks for the outputs its tests "
+                "read; run `opb reread` with no --add"
+            )
     for folder in a.runs:
         said = runs.Run.at(folder).settings()
         if not said.get("system"):
-            raise ValueError(f"{folder} has no system in its settings.json, so it is a folder of "
-                             "your own predictions with no answers to read again; grade it with "
-                             "`opb grade`")
+            raise ValueError(
+                f"{folder} has no system in its settings.json, so it is a folder of "
+                "your own predictions with no answers to read again; grade it with "
+                "`opb grade`"
+            )
         # Note: a model id is the system's name, so the LLM adapter's `model` can't also be an option.
-        options = {k: v for k, v in said.get("options", {}).items()
-                   if not ("/" in said["system"] and k == "model")}
+        options = {
+            k: v for k, v in said.get("options", {}).items() if not ("/" in said["system"] and k == "model")
+        }
         system = harness.system(said["system"], options)
         changed = benchmark.default(*recorded(said)).reread(folder, system)
         print(json.dumps({folder.name: {"changed": len(changed)}}))
-        print(f"opb {a.cmd}: {folder}: {errors.counted(len(changed), 'record')} changed; grade it again: "
-              f"opb grade {folder}", file=sys.stderr)
+        print(
+            f"opb {a.cmd}: {folder}: {errors.counted(len(changed), 'record')} changed; grade it again: "
+            f"opb grade {folder}",
+            file=sys.stderr,
+        )
     return 0
 
 
@@ -228,10 +252,15 @@ def cmd_score(a: argparse.Namespace) -> int:
     """One verdict per test of the page."""
     pred = read_object(a.pred, "--pred")
     if pred and not set(pred) & set(vocab.OUTPUT_TYPES):
-        hint = (" It looks like a gold file; --pred is the outputs, {output type: value}." if "tests" in pred
-                else "")
-        raise ValueError(f"--pred {a.pred} holds none of the output types {list(vocab.OUTPUT_TYPES)}, "
-                         f"only {sorted(pred)[:5]}.{hint}")
+        hint = (
+            " It looks like a gold file; --pred is the outputs, {output type: value}."
+            if "tests" in pred
+            else ""
+        )
+        raise ValueError(
+            f"--pred {a.pred} holds none of the output types {list(vocab.OUTPUT_TYPES)}, "
+            f"only {sorted(pred)[:5]}.{hint}"
+        )
     ignore_outputs(a)
     tests = unit_tests.tests.read(a.gold)
     print(json.dumps([v._asdict() for v in unit_tests.score(pred, tests)], indent=2, ensure_ascii=False))
@@ -242,26 +271,27 @@ def cmd_predict(a: argparse.Namespace) -> int:
     """One page through one system: its record as JSON, without the raw answers unless `--raw`; exits 1
     when the page failed. With no manifest row, it asks for every output the system supports, or for
     `--outputs`."""
-    from omni_bench_core import adapter
-    from omni_bench_core import errors as core_errors
-
     from omni_parse_bench import harness
 
     page = Path(a.page)
-    if not page.is_file(): raise ValueError(f"--page {page}: no such file")
+    if not page.is_file():
+        raise ValueError(f"--page {page}: no such file")
     system = harness.system(a.system, bare(a.system, read_json(a.options, "--options")))
     wants = frozenset(a.outputs or system.SUPPORTS)
     if missing := sorted(wants - system.SUPPORTS):
-        raise ValueError(f"{a.system} can't produce {', '.join(missing)}; it produces "
-                         f"{', '.join(sorted(system.SUPPORTS))}: give --outputs "
-                         f"{' '.join(sorted(system.SUPPORTS))}, or leave --outputs out")
+        raise ValueError(
+            f"{a.system} can't produce {', '.join(missing)}; it produces "
+            f"{', '.join(sorted(system.SUPPORTS))}: give --outputs "
+            f"{' '.join(sorted(system.SUPPORTS))}, or leave --outputs out"
+        )
     try:
-        record = adapter.predict(system, harness.Input(page, wants), timeout=a.timeout)
+        record = core_adapter.predict(system, harness.Input(page, wants), timeout=a.timeout)
     except Exception as exc:
         what = "reading the answer of" if hasattr(exc, "unread") else "predicting"
         core_errors.noted(exc, type(system), f"{what} {page}")
         raise
-    if not a.raw: record.pop("raw")
+    if not a.raw:
+        record.pop("raw")
     print(json.dumps(record, indent=2, ensure_ascii=False, default=str))
     return 1 if record["error"] else 0
 
@@ -269,13 +299,20 @@ def cmd_predict(a: argparse.Namespace) -> int:
 def cmd_check(a: argparse.Namespace) -> int:
     """Whether a dataset is one opb can run, stopping at the first problem (`Benchmark.check`): its manifest,
     every page file it names, and every gold. It calls no system and runs no test."""
-    from omni_parse_bench import benchmark
-
     b = benchmark.default(a.dataset, a.manifest)
     got = b.check()
     inputs = len({p.doc_path for p in b.rows()})
-    print(json.dumps({"ok": True, "manifest": a.manifest, "pages": got["rows"],
-                      "suites": len({p.suite for p in b.rows()}), "inputs": inputs}))
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "manifest": a.manifest,
+                "pages": got["rows"],
+                "suites": len({p.suite for p in b.rows()}),
+                "inputs": inputs,
+            }
+        )
+    )
     return 0
 
 
@@ -284,7 +321,7 @@ def cmd_tests(a: argparse.Namespace) -> int:
     args (`arg_kinds`: text, number, latex): a flat table to query (polars, DuckDB, pandas), made from the
     gold files and never stored."""
     _, pages = data.read_manifest(a.dataset, a.manifest)
-    unit_tests.check(pages)   # Note: first, so only a dataset that checks is written out.
+    unit_tests.check(pages)  # Note: first, so only a dataset that checks is written out.
     for p in pages:
         for t in json.loads(Path(p.gt_path).read_text())["tests"]:
             row = {"id": t["id"], "page_id": p.page_id, "suite": p.suite, "document": p.document} | t
@@ -297,24 +334,37 @@ def read_scores(folder: str) -> list[dict[str, Any]]:
     """The score lines of a run's unit tests (`unit_tests/scores.jsonl`), as grading wrote them."""
     path = Path(folder) / "unit_tests" / "scores.jsonl"
     if not path.is_file():
-        raise ValueError(f"{folder} has no unit_tests/scores.jsonl; it is not a graded run (grade it with "
-                         "`opb grade`)")
+        raise ValueError(
+            f"{folder} has no unit_tests/scores.jsonl; it is not a graded run (grade it with `opb grade`)"
+        )
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
 def cmd_intervals(a: argparse.Namespace) -> int:
     """The run's headline, families and slices, each with an interval over its documents (a cluster
     bootstrap), read from its scores.jsonl; the summary is not changed."""
-    print(json.dumps(uncertainty.intervals(read_scores(a.run), resamples=a.resamples, seed=a.seed,
-                                           level=a.level), indent=2, ensure_ascii=False))
+    print(
+        json.dumps(
+            uncertainty.intervals(read_scores(a.run), resamples=a.resamples, seed=a.seed, level=a.level),
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
     return 0
 
 
 def cmd_compare(a: argparse.Namespace) -> int:
     """Two runs' scores compared over the documents both have: each score's gap (A minus B), its interval
     over those documents, and whether the interval excludes 0 (`excludes_zero`)."""
-    print(json.dumps(uncertainty.paired(read_scores(a.run_a), read_scores(a.run_b), resamples=a.resamples,
-                                        seed=a.seed, level=a.level), indent=2, ensure_ascii=False))
+    print(
+        json.dumps(
+            uncertainty.paired(
+                read_scores(a.run_a), read_scores(a.run_b), resamples=a.resamples, seed=a.seed, level=a.level
+            ),
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
     return 0
 
 
@@ -329,12 +379,19 @@ def cmd_reliability(a: argparse.Namespace) -> int:
     names = [Path(r).resolve().name for r in a.runs]
     if len(set(names)) < len(names):
         raise ValueError(f"a run is named by its folder's name, and these runs' folders share one: {names}")
-    got = uncertainty.reliability({n: read_scores(r) for n, r in zip(names, a.runs, strict=True)},
-                                  splits=a.splits, seed=a.seed, threshold=a.threshold,
-                                  min_documents=a.min_documents, balanced=not a.random_halves)
+    got = uncertainty.reliability(
+        {n: read_scores(r) for n, r in zip(names, a.runs, strict=True)},
+        splits=a.splits,
+        seed=a.seed,
+        threshold=a.threshold,
+        min_documents=a.min_documents,
+        balanced=not a.random_halves,
+    )
     if a.flagged:
-        got = {k: ({key: e for key, e in v.items() if e["flag"]} if k in uncertainty.SLICES else v)
-               for k, v in got.items()}
+        got = {
+            k: ({key: e for key, e in v.items() if e["flag"]} if k in uncertainty.SLICES else v)
+            for k, v in got.items()
+        }
     print(json.dumps(got, indent=2, ensure_ascii=False))
     return 0
 
@@ -350,17 +407,23 @@ def cmd_systems(a: argparse.Namespace) -> int:
         for name in (*harness.PROVIDERS, *EXAMPLE_MODELS):
             c = harness.adapter_class(name)
             print(f"{name:24} {', '.join(sorted(c.SUPPORTS)):14} {', '.join(c.keys) or '-'}")
-        print("\nmodel ids are examples: any OpenRouter org/model id works. `opb systems NAME` gives a "
-              "system's options.")
+        print(
+            "\nmodel ids are examples: any OpenRouter org/model id works. `opb systems NAME` gives a "
+            "system's options."
+        )
         return 0
     c = harness.adapter_class(a.system)
     for f in dataclasses.fields(c):
-        if f.default is not dataclasses.MISSING: default = repr(f.default)
-        elif f.default_factory is not dataclasses.MISSING: default = repr(f.default_factory())
-        else: default = "(required)"
+        if f.default is not dataclasses.MISSING:
+            default = repr(f.default)
+        elif f.default_factory is not dataclasses.MISSING:
+            default = repr(f.default_factory())
+        else:
+            default = "(required)"
         print(f"{f.name:24} {default:24} {adapter.option_help(f)}")
     print("\nenvironment: " + (" and ".join(f"export {k}=..." for k in c.keys) or "no key needed"))
-    if c.ENV: print(f"             {c.ENV}")
+    if c.ENV:
+        print(f"             {c.ENV}")
     return 0
 
 
@@ -381,8 +444,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         --unsupported      on `opb grade` and `opb score`: ignored"""
     parser = functools.partial(argparse.ArgumentParser, allow_abbrev=False)
     ap = parser(prog="opb", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", action="version",
-                    version=f"opb {importlib.metadata.version('omni-parse-bench')}")
+    ap.add_argument(
+        "--version", action="version", version=f"opb {importlib.metadata.version('omni-parse-bench')}"
+    )
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND", parser_class=parser)
     dataset_help = "a dataset folder, or hf://datasets/<repo>[@rev] (default: %(default)s)"
     manifest_help = "which of the dataset's manifests (default: %(default)s)"
@@ -391,37 +455,59 @@ def main(argv: Sequence[str] | None = None) -> int:
     n.add_argument("system", help="a system (`opb systems`), or an OpenRouter model id")
 
     r = sub.add_parser("run", help="predict every page with one config's system, then grade; a new run")
-    r.add_argument("--config", required=True, metavar="YAML",
-                   help="the run: a config, as `opb init` writes one")
-    r.add_argument("--set", action="append", default=[], metavar="PATH=VALUE",
-                   help="change one value the config has, read as YAML, e.g. rows.sample=20; repeatable")
-    r.add_argument("--out", type=Path, default=Path("runs"),
-                   help="where run folders go (default: %(default)s)")
+    r.add_argument(
+        "--config", required=True, metavar="YAML", help="the run: a config, as `opb init` writes one"
+    )
+    r.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="PATH=VALUE",
+        help="change one value the config has, read as YAML, e.g. rows.sample=20; repeatable",
+    )
+    r.add_argument(
+        "--out", type=Path, default=Path("runs"), help="where run folders go (default: %(default)s)"
+    )
     r.add_argument("-y", "--yes", action="store_true", help="don't ask before calling systems")
 
     u = sub.add_parser("resume", help="continue a run where it stopped, then grade")
     u.add_argument("folder", help="the run's folder, as opb run made it")
-    u.add_argument("--set", action="append", default=[], metavar="PATH=VALUE",
-                   help="change what a resume may change, timeout or workers, e.g. timeout=1800; repeatable")
-    u.add_argument("--retry-failed", action="store_true",
-                   help="predict again pages whose failure may not recur: timeouts, outages, 429 and 5xx")
+    u.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="PATH=VALUE",
+        help="change what a resume may change, timeout or workers, e.g. timeout=1800; repeatable",
+    )
+    u.add_argument(
+        "--retry-failed",
+        action="store_true",
+        help="predict again pages whose failure may not recur: timeouts, outages, 429 and 5xx",
+    )
     u.add_argument("-y", "--yes", action="store_true", help="don't ask before calling systems")
 
     g = sub.add_parser("grade", help="grade a folder of predictions/<page_id>.json: yours, or a run's")
     g.add_argument("run", help="the folder holding predictions/")
     g.add_argument("--dataset", help="default: the one the folder's settings.json names, else ours")
-    g.add_argument("--manifest",
-                   help="default: the one the folder's settings.json names, else manifest.parquet")
-    g.add_argument("--partial", action="store_true",
-                   help="grade an unfinished run anyway: its pages with no answer (or no score) fail, "
-                        "and the summary counts them under `partial`; scores.jsonl names each")
+    g.add_argument(
+        "--manifest", help="default: the one the folder's settings.json names, else manifest.parquet"
+    )
+    g.add_argument(
+        "--partial",
+        action="store_true",
+        help="grade an unfinished run anyway: its pages with no answer (or no score) fail, "
+        "and the summary counts them under `partial`; scores.jsonl names each",
+    )
     g.add_argument("--outputs", nargs="+", help=argparse.SUPPRESS)
     g.add_argument("--unsupported", nargs="*", help=argparse.SUPPRESS)
 
-    rr = sub.add_parser("reread", help="read each run's saved answers again with the current adapter code, "
-                                       "with no call; then grade it again")
+    rr = sub.add_parser(
+        "reread",
+        help="read each run's saved answers again with the current adapter code, "
+        "with no call; then grade it again",
+    )
     rr.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
-    rp = sub.add_parser("reparse")   # Note: no help, so it is left out of `opb --help`; it is deprecated.
+    rp = sub.add_parser("reparse")  # Note: no help, so it is left out of `opb --help`; it is deprecated.
     rp.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
     rp.add_argument("--add", nargs="+", metavar="OUTPUT", help=argparse.SUPPRESS)
 
@@ -436,13 +522,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     who.add_argument("--system", help="a system (`opb systems`), or an OpenRouter model id")
     who.add_argument("--provider", help=argparse.SUPPRESS)
     d.add_argument("--page", required=True, help="the page, .pdf or .png")
-    d.add_argument("--outputs", nargs="+", choices=vocab.OUTPUT_TYPES,
-                   help="the outputs to ask for, such as html alone to try a page with fewer calls (default: "
-                        "every one the system supports)")
+    d.add_argument(
+        "--outputs",
+        nargs="+",
+        choices=vocab.OUTPUT_TYPES,
+        help="the outputs to ask for, such as html alone to try a page with fewer calls (default: "
+        "every one the system supports)",
+    )
     d.add_argument("--wants", nargs="+", choices=vocab.OUTPUT_TYPES, help=argparse.SUPPRESS)
     d.add_argument("--timeout", type=float, default=900, help="seconds for the page (default: %(default)g)")
-    d.add_argument("--options", metavar="JSON",
-                   help='the system\'s options, inline JSON or a file: {"mode": "fast"}')
+    d.add_argument(
+        "--options", metavar="JSON", help='the system\'s options, inline JSON or a file: {"mode": "fast"}'
+    )
     d.add_argument("--raw", action="store_true", help="also print the system's raw answers")
 
     ck = sub.add_parser("check", help="whether a dataset is one opb can run: its manifest, files and gold")
@@ -459,25 +550,45 @@ def main(argv: Sequence[str] | None = None) -> int:
     cp.add_argument("run_a", help="a graded run's folder; the gap is its score minus the other's")
     cp.add_argument("run_b", help="a graded run's folder")
     for q in (iv, cp):
-        q.add_argument("--resamples", type=int, default=1000,
-                       help="draws of the documents, at least 100 (default: %(default)s)")
+        q.add_argument(
+            "--resamples",
+            type=int,
+            default=1000,
+            help="draws of the documents, at least 100 (default: %(default)s)",
+        )
         q.add_argument("--seed", type=int, default=0, help="the draws' seed (default: %(default)s)")
-        q.add_argument("--level", type=float, default=0.95,
-                       help="the interval's share (default: %(default)s)")
+        q.add_argument(
+            "--level", type=float, default=0.95, help="the interval's share (default: %(default)s)"
+        )
 
-    rl = sub.add_parser("reliability",
-                        help="which slices rank systems reproducibly, and beyond the other tests")
+    rl = sub.add_parser(
+        "reliability", help="which slices rank systems reproducibly, and beyond the other tests"
+    )
     rl.add_argument("runs", nargs="+", help="graded runs' folders, at least 5")
     rl.add_argument("--splits", type=int, default=100, help="random half-splits (default: %(default)s)")
     rl.add_argument("--seed", type=int, default=0, help="the splits' seed (default: %(default)s)")
-    rl.add_argument("--threshold", type=float, default=0.7,
-                    help="flag a slice whose beyond_headline is below this (default: %(default)s)")
-    rl.add_argument("--min-documents", type=int, default=10,
-                    help="fewest effective documents a slice needs for numbers (default: %(default)s)")
-    rl.add_argument("--random-halves", action="store_true",
-                    help="split the documents purely at random, not balanced by test count")
-    rl.add_argument("--flagged", action="store_true",
-                    help="print only the flagged slices (noisy, or redundant with the other tests)")
+    rl.add_argument(
+        "--threshold",
+        type=float,
+        default=0.7,
+        help="flag a slice whose beyond_headline is below this (default: %(default)s)",
+    )
+    rl.add_argument(
+        "--min-documents",
+        type=int,
+        default=10,
+        help="fewest effective documents a slice needs for numbers (default: %(default)s)",
+    )
+    rl.add_argument(
+        "--random-halves",
+        action="store_true",
+        help="split the documents purely at random, not balanced by test count",
+    )
+    rl.add_argument(
+        "--flagged",
+        action="store_true",
+        help="print only the flagged slices (noisy, or redundant with the other tests)",
+    )
 
     pl = sub.add_parser("systems", aliases=["providers"], help="list the systems, or one system's options")
     pl.add_argument("system", nargs="?", help="a system's name, to list its options and environment")
@@ -488,15 +599,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     handler.setFormatter(logging.Formatter("%(message)s"))
     logging.getLogger().handlers[:] = [handler]
     logging.getLogger().setLevel(logging.WARNING)
-    for name in (__package__, "omni_bench_core"): logging.getLogger(name).setLevel(logging.INFO)
+    for name in (__package__, "omni_bench_core"):
+        logging.getLogger(name).setLevel(logging.INFO)
     if a.cmd == "providers":
         deprecated("`opb providers`", "`opb systems`")
         a.cmd = "systems"
-    cmd = {"init": cmd_init, "run": cmd_run, "resume": cmd_resume, "grade": cmd_grade,
-           "score": cmd_score, "predict": cmd_predict, "check": cmd_check,
-           "tests": cmd_tests, "intervals": cmd_intervals, "compare": cmd_compare,
-           "reliability": cmd_reliability,
-           "systems": cmd_systems, "reread": cmd_reread, "reparse": cmd_reread}[a.cmd]
+    cmd = {
+        "init": cmd_init,
+        "run": cmd_run,
+        "resume": cmd_resume,
+        "grade": cmd_grade,
+        "score": cmd_score,
+        "predict": cmd_predict,
+        "check": cmd_check,
+        "tests": cmd_tests,
+        "intervals": cmd_intervals,
+        "compare": cmd_compare,
+        "reliability": cmd_reliability,
+        "systems": cmd_systems,
+        "reread": cmd_reread,
+        "reparse": cmd_reread,
+    }[a.cmd]
     try:
         renamed(a)
         return cmd(a)

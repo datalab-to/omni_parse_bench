@@ -7,16 +7,16 @@ This test asks whether the output repeats a passage more often than the page pri
 
 **Fails:** the same test, output with a sentence written twice (case `rx-duplicate`).
 
-- **Free:** a passage the page itself prints twice, written twice, a table flattened to paragraphs, and a figure's text, which is not read.
+- **Free:** a passage the page itself prints twice, written twice, a table flattened to paragraphs, and a figure's text (including the text a pipeline read out of a figure region), which is not read.
 - **Costs an edit:** nothing: the test has no edit budget.
-- **Always fails:** a sentence, a whole page or a loop written more often than the page prints it, one word repeated, and an empty output on a page that is not blank. A copy with one word changed in every 16 passes (case `rx-near-copy`).
+- **Always fails:** a sentence, a whole page or a loop written more often than the page prints it, one word repeated. A copy with one word changed in every 16 passes (case `rx-near-copy`).
 <!-- /summary -->
 
 **Asks:** the output repeats no passage more often than the page prints its words.
 It is the test for a model that loops or writes a passage twice: it needs the page's full text, not a list of
 the passages to watch.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_repeats -->0<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_repeats -->3,225<!-- /count -->.
 
 ## Gold example
 
@@ -35,7 +35,7 @@ Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_rep
 ## How it reads
 
 **The rule.** The output's words are read from the text view, a table's cells as text, without image
-descriptions (as `repeat`), without figures (a `<figure>` is read for its `<figcaption>` only) and without math,
+descriptions (as `repeat`), without figures (a `<figure>` is read for its `<figcaption>` only), without the text a pipeline read out of a figure region (an element of class `img-text`, such as `<p class="img-text">`) and without math,
 after fold. Figures and `<math>` are elements of the parsed html, so a tag written in a comment or an attribute
 is text; a dollar span is math only where `mathspans` pairs it as math, so a price is text. A word is a run of
 letters, digits and marks, and a hyphen between two letters joins them, so `self-aware`, `self-<br>aware` and
@@ -50,16 +50,18 @@ than in `content`. Otherwise it passes.
   shorter blocks each written twice are found only when a run of 16 repeats across them (written A B A B, not
   A A B B; case rx-short-blocks).
 - Text left out costs nothing here; `present` and `order` tests see it (case rx-dropped). An output with no text at
-  all is not text left out: it fails (case rx-empty), unless the page is blank (case rx-empty-blank), below.
+  all passes on any page, blank or not (cases `rx-empty`, `rx-empty-blank`), below.
 - A table counts as text on both sides: the content holds its cells, and the output's cells are read however
   it writes them, in a `<table>`, as a markdown table or flattened to paragraphs (cases rx-table, rx-table-pipe,
   rx-table-flat). A row the page prints once, written twice, fails (case rx-table-row-twice).
 
 **Which pages.** The gold must be the page's complete text, exact by construction: a page we rendered,
-retypeset or wrote, from the text its build holds. A text layer is not such a gold. On the public pages,
-with each PDF's text layer standing in for the gold, a hand audit of 100 failing outputs found 17 where the
-page does print the repeat: a citation page whose text layer is garbled, tick labels repeated across the
-panels of a chart, notes shared by two drawings of an engineering plan, and a page in Thai. Leave out figure
+retypeset or wrote, from the text its build holds. A born-digital PDF page's text layer counts as complete gold when it has at least 150 words and its
+script is segmented (written with spaces); a page in an unsegmented script is skipped. A layer that is garbled
+(control characters, few `\w` words) or misses printed text is excluded, and its tests are dropped from the
+dataset. The layer is read with pdfium (`get_text_range`, page 1). Known risk: a text layer standing in for the gold can miss a
+repeat the page does print: a citation page whose text layer is garbled, tick labels repeated across the panels of a
+chart, notes shared by two drawings of an engineering plan, and a page in Thai. Leave out figure
 and chart text on both sides (the text view drops a `<figure>`; the gold leaves its text out), and pages in a
 script written without spaces.
 
@@ -85,7 +87,7 @@ elsewhere passes (case rx-common-words).
 
 **What is not read.**
 
-- **Figures** other than their caption, and **image descriptions** (case rx-alt).
+- **Figures** other than their caption, **figure-region text** (an `img-text` element: case rx-img-text), and **image descriptions** (case rx-alt).
 - **Math** (`$..$`, `$$..$$`, `\(..\)`, `\[..\]`, `<math>`): `present` reads equations, and a page's own
   symbols repeat (case rx-math).
 
@@ -100,6 +102,8 @@ What the test ignores:
 | I | its blocks in another order | the page's two sentences | `<p>Members asked for a second estimate before the vote.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-reordered` |
 | I | spacing, case and markup | the page's two sentences | `<p><b>THE COMMITTEE</b> met  on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `rx-markup` |
 | I | a passage the page prints twice, written twice | the first sentence, twice | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-printed-twice` |
+| P | a loop whose second copy holds a raised footnote mark: the mark splits no run | the first sentence | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to<sup>1</sup> review the budget and the plans for the new library downtown.</p>` | fail | `rx-loop-mark-inside-copy` |
+| P | the same with a bracketed mark | the first sentence | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to [2] review the budget and the plans for the new library downtown.</p>` | fail | `rx-loop-bracket-inside-copy` |
 | I | a phrase shorter than 16 words written twice | `Total due on receipt of this invoice.` | `<p>Total due on receipt of this invoice.</p><p>Total due on receipt of this invoice.</p>` | pass | `rx-short-repeat` |
 | I | text left out (other tests miss it) | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-dropped` |
 | I | nothing written, on a blank page (its gold holds a `page_near_empty` test) | the page's two sentences, on a page with a `page_near_empty` test | `""` | pass | `rx-empty-blank` |
@@ -109,7 +113,9 @@ What the test ignores:
 | I | math is not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>$x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x x$</p>` | pass | `rx-math` |
 | I | an image description is not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><img alt='The committee met on Monday to review the budget and the plans for the new library downtown. The committee met on Monday to review the budget and the plans for the new library downtown.'>` | pass | `rx-alt` |
 | I | a figure's text is not read, its caption is | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><figure><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><figcaption>Figure 1.</figcaption></figure>` | pass | `rx-figure` |
+| I | text read out of a figure region (`<p class="img-text">`) is not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p class="img-text">The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-img-text` |
 | I | a compound broken at a line end, written twice where the page prints it twice | the sentence twice | `<p>The self-<br>aware system logs each request it serves and the reply it sends back to the client.</p><p>The self-aware system logs each request it serves and the reply it sends back to the client.</p>` | pass | `rx-wrapped` |
+| I | nothing written: nothing wrong written | the page's two sentences | `""` | pass | `rx-empty` |
 <!-- /cases -->
 
 What it does not look at, so a wrong output passes:
@@ -131,7 +137,6 @@ What it penalizes:
 <!-- cases:repeats-penalized -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| P | nothing written: no output to check | the page's two sentences | `""` | fail: `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | `rx-empty` |
 | P | a sentence written twice | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | fail: `'the committee met on monday to review the budget and the plans for the new libra' appears 2x, and its words more often than the page prints them (e.g. 'the' 9x, the page 5x)` | `rx-duplicate` |
 | P | a loop | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans </p>` | fail: `'the plans and the plans and the plans and the plans and the plans and the' appears 7x, and its words more often than the page prints them (e.g. 'the' 17x, the page 5x)` | `rx-loop` |
 | P | one word repeated | the page's two sentences | `<p>budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget </p>` | fail | `rx-loop-word` |
@@ -144,10 +149,7 @@ What it penalizes:
 
 ## Empty output
 
-The rule is in [Empty output](README.md#empty-output). An output with no text a reader sees (nothing, white space,
-an image alone) fails with `no output: a test of what the page does not hold passes only an output that writes
-something, unless the page is blank (a page_near_empty test)` (case rx-empty). On a blank page, an empty output is
-the right answer and passes (case rx-empty-blank).
+The rule is in [Empty output](README.md#empty-output). An output with no text a reader sees (nothing, white space, an image alone) passes, on a blank page or not (cases rx-empty, rx-empty-blank): nothing written repeats nothing.
 
 ## Building a test
 
@@ -155,7 +157,7 @@ the right answer and passes (case rx-empty-blank).
   the content taken from the text the build drew, its tables' text included and its figures left out. A word the content lacks counts
   as printed zero times, so a gold that misses text the page prints (vector lettering, a scanned figure, a
   filled field) fails a faithful output that writes it twice where the page prints it twice. Text layers of
-  born-digital pages are not used until they can be certified complete (Which pages, above).
+  born-digital pages are complete gold only when they meet the rule in Which pages, above.
 - **Leave out pages in a script written without spaces** (the loader refuses one), and pages whose figures or
   charts hold text the output may write as paragraphs.
 
@@ -180,7 +182,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:repeats -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} appears {n}x, and its words more often than the page prints them (e.g. {x} {n}x, the page {n}x)` | [How it reads](#how-it-reads) | `rx-duplicate`, `rx-loop`, `rx-loop-word`, `rx-page-twice`, `rx-printed-twice-three` (+3 more) |
+| `{x} appears {n}x, and its words more often than the page prints them (e.g. {x} {n}x, the page {n}x)` | [How it reads](#how-it-reads) | `rx-loop-mark-inside-copy`, `rx-loop-bracket-inside-copy`, `rx-duplicate`, `rx-loop`, `rx-loop-word` (+5 more) |
 <!-- /why -->
 
 ## See also

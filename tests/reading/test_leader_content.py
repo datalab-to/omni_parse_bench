@@ -1,6 +1,8 @@
 """Under space_charged: a leader (4+ dots, '…' counts 3) is layout at the end of a line or cell, or between
-text and a following number on that line; between two words a run of 3+ dots (or '…') is the blank the gold
-writes there (M306), and a shorter run is content; a run of asterisks glued to a word is content ('***' vs
+text and a following number on that line; between two words a run of 4+ dots ('…' counts 3) is the
+blank the gold
+writes there on both sides (M306, M561), and a shorter run is content; a run of asterisks glued to a
+word is content ('***' vs
 '**' costs); a spaced fill line stays a leader."""
 
 import pytest
@@ -35,23 +37,27 @@ def test_a_leader_at_a_line_end_or_before_a_number_is_layout(gold, out, point):
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
 def test_three_dots_ending_the_gold_stay_content(point):
-    # was: `Hettinger Smith` over `Hettinger... Smith` cost 3; a run between two words is now the blank (M306)
-    assert least("Hettinger Smith", "Hettinger... Smith", point) == 0
+    # three dots are an ellipsis, text: `Hettinger Smith` over `Hettinger... Smith` costs 3; four
+    # dots are the blank
+    assert least("Hettinger Smith", "Hettinger... Smith", point) == 3
+    assert least("Hettinger Smith", "Hettinger.... Smith", point) == 0
     assert least("Hettinger...", "Hettinger", point) == 3
 
 
 @pytest.mark.parametrize("point", ["Text", "Words"])
-def test_a_mid_text_run_of_three_dots_is_the_gold_blank_but_two_are_content(point):
+def test_a_mid_text_run_of_four_dots_is_the_gold_blank_but_three_are_content(point):
     # was: `a b c` over `a .... b c` failed (a mid-text run was content); now it is layout (M306)
     assert least("a b c", "a .... b c", point, top=0) == 0
-    assert least("a b c", "a ... b c", point, top=0) == 0
+    assert least("a b c", "a ... b c", point, top=0) is None
     assert least("a b c", "a .. b c", point, top=0) is None
     assert least("a b c", "a . b c", point, top=0) is None
     assert least("a bc", "a .... b c", point, top=0) is None
 
 
-def test_a_mid_text_leader_run_is_content_under_exact_case():
-    assert least("a b c", "a .... b c", "Cased", top=0) is None
+def test_a_leader_run_reads_at_every_point_the_cased_one_too():
+    """Four dots between two words are layout at the case-keeping point as at the others (M561);
+    three are text."""
+    assert least("a b c", "a .... b c", "Cased", top=0) == 0
     assert least("a b c", "a ... b c", "Cased", top=0) is None
 
 
@@ -71,9 +77,10 @@ def test_present_and_cell_agree_on_an_asterisk_run(point):
 
 @pytest.mark.parametrize("point", ["Cased", "Words"])
 @pytest.mark.parametrize("c", ["—", "―", "-"])
-@pytest.mark.parametrize("gn, on", [(3, 0), (3, 5), (3, 4), (4, 3), (6, 3), (3, 3)])
-def test_three_dashes_of_the_d_set_are_a_leader_before_a_number(c, gn, on, point):
-    """4+ dots (`…` counts 3) or 3+ dashes, spaced or glued, at a line end or before a number."""
+@pytest.mark.parametrize("gn, on", [(4, 0), (4, 5), (4, 4), (5, 4), (6, 4), (8, 4)])
+def test_four_dashes_of_the_d_set_are_a_leader_before_a_number(c, gn, on, point):
+    """4+ dots (`…` counts 3) or 4+ dashes, spaced or glued, at a line end or before a number
+    (three are text, M561)."""
     run = lambda n: " ".join([c] * n)
     gold = f"Total {run(gn)} 12"
     out = f"Total {run(on)} 12" if on else "Total 12"
@@ -97,9 +104,9 @@ def test_an_en_dash_and_a_hyphen_in_a_range_are_equal_in_the_page_and_in_a_cell(
 
 
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-@pytest.mark.parametrize("out", ["a — — — b c", "a ——— b c", "a - - - b c", "a ---- b c", "a — — — — b c"])
+@pytest.mark.parametrize("out", ["a — — — b c", "a ——— b c", "a - - - b c", "a --- b c", "a — b c"])
 def test_a_mid_line_dash_run_is_content_not_a_leader(out, point):
-    """Dashes are dropped only at a line or cell end or before a number."""
+    """Three dashes between two words are text (four are a leader: M561)."""
     assert least("a b c", out, point, top=0) is None
 
 
@@ -113,32 +120,37 @@ def _left_heading(gold, cell):
     from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import table_cells
+
     page = views.html(
         f"<table><tr><th>Station</th><th>P</th></tr><tr><td>{cell}</td><td>3.12</td></tr><tr><td>Other</td><td>1</td></tr></table>"
     )
     return table_cells.table_cell(table_cells.TableCell("3.12", {"left_heading": gold}, 0), page)[0]
 
 
-def test_a_whole_cell_left_heading_pays_for_the_gold_three_dots():
-    """Three dots the gold writes are content; the output's own run of three dots at the end is layout."""
-    assert not _left_heading("Hettinger...", "Hettinger")
+def test_a_whole_cell_left_heading_frees_the_gold_trailing_dots():
+    """A locator frees a run of dots that ends it, of any length, on the gold's side as on the
+    page's (M565)."""
+    assert _left_heading("Hettinger...", "Hettinger")
 
 
-@pytest.mark.parametrize("cell", ["Hettinger...", "Hettinger\u2026", "Hettinger . . .", "Hettinger ..."])
-def test_a_run_of_three_dots_ending_the_output_left_heading_is_free(cell):
+@pytest.mark.parametrize("cell", ["Hettinger....", "Hettinger\u2026.", "Hettinger . . . .", "Hettinger ...."])
+def test_a_run_of_four_dots_ending_the_output_left_heading_is_free(cell):
     """A leader run at the end of a relation text of the output is layout."""
     assert _left_heading("Hettinger", cell)
 
 
-@pytest.mark.parametrize("cell", ["Hettinger.", "Hettinger.."])
-def test_one_or_two_dots_ending_the_output_left_heading_cost_an_edit(cell):
-    assert not _left_heading("Hettinger", cell)
+@pytest.mark.parametrize(
+    "cell", ["Hettinger.", "Hettinger..", "Hettinger...", "Hettinger\u2026", "Hettinger . . ."]
+)
+def test_one_to_three_dots_ending_the_output_left_heading_are_free_in_a_locator(cell):
+    assert _left_heading("Hettinger", cell)
 
 
 def test_a_four_dot_leader_in_a_left_heading_is_free():
     from omni_parse_bench.reading import views
 
     from omni_parse_bench.scorers.unit_tests import table_cells
+
     page = views.html(
         "<table><tr><th>Station</th><th>P</th></tr><tr><td>Hettinger....</td><td>3.12</td></tr></table>"
     )
@@ -206,7 +218,8 @@ def test_a_decimal_comma_number_inside_an_open_bracket_is_one_number(gold, point
     """A gold ending with ')' whose number sits inside a '(' on the page; `0,0295` is a
     decimal comma, not the list 0, 0295."""
     assert (
-        least(gold, "(p = 0,0295) cor", point, top=0) == 0 if point != "Cased"
+        least(gold, "(p = 0,0295) cor", point, top=0) == 0
+        if point != "Cased"
         else least(gold, "(p = 0,0295) cor", point) == 0
     )
 
@@ -216,6 +229,7 @@ def test_a_number_content_with_a_trailing_paren_is_found_inside_a_bracket():
     from omni_parse_bench.scorers.unit_tests import runners as R
 
     from omni_parse_bench.scorers.unit_tests import text_claims
+
     claim = text_claims.Present(text_claims.Number("0,0295)"))
     assert R.present(claim, views.html("<p>(p = 0,0295) cor</p>"))[0]
     assert R.present(
@@ -238,5 +252,8 @@ def test_a_line_of_only_asterisks_is_a_thematic_break():
     assert [t for t in g if t.text.strip()] == []
     assert [t for t in chain.tokens_of_output("<p>*****</p>") if t.text.strip()] == []
     assert chain.match(
-        chain.tokens_of_gold("Name"), chain.tokens_of_output("<p>Name</p><p>***</p>"), "Words", 0,
+        chain.tokens_of_gold("Name"),
+        chain.tokens_of_output("<p>Name</p><p>***</p>"),
+        "Words",
+        0,
     )

@@ -25,6 +25,8 @@ case that is run against the scorer in CI.
   - [reader.md](reader.md): the reader behind the text views: what it drops (hidden text, alt text), cells, tokens,
     scripts and quantities, and the rules that read them.
   - [equiv.md](equiv.md): a test's own equivalent characters.
+  - [principles.md](principles.md): the principles the scorer and the gold keep, each with its source and what
+    enforces it (tests, relations, lint).
   - [schema.md](schema.md): the claim contract, one row per test type, its quantifier and its gate on an empty
     output; what `order`, the `verbatim` region and the label order add.
 - [Not covered](#not-covered).
@@ -37,36 +39,36 @@ case that is run against the scorer in CI.
 
 1. **A test passes or fails.** Nothing is partial and nothing is weighted. A test that fails has a short reason
    (its why), kept with the run's results in `unit_tests/details/<page_id>.jsonl` ([API.md](../API.md)).
-2. **A family score is the share of its tests that pass.** Text, tables and layout are headline families; format is an auxiliary family.
+2. **A family score is the share of its tests that pass.** A test's family is a function of its test type alone (`vocab.FAMILIES`), never of an arg: `figure_text` is a figure test and `present` a text test, whatever either reads (M524). Text, tables and layout are headline families; format is an auxiliary family.
 3. **The headline is the plain mean of the headline family scores.** Each family weighs a third, however many tests it
    has. A run over part of the dataset averages the headline families it holds; when it holds none, it
    averages the families it has, format included.
 
 | test type | asks | family | tests in the dataset | page |
 |---|---|---|---:|---|
-| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->3,684<!-- /count --> | [present-text.md](present-text.md) |
-| `present`, number arg | this number is on the page | text | <!-- count:type.present_number -->323<!-- /count --> | [present-number.md](present-number.md) |
-| `present`, latex arg | this equation is in the page's math | text | <!-- count:type.present_latex -->3,268<!-- /count --> | [present-latex.md](present-latex.md) |
-| `order` | this string comes before that one | text | <!-- count:type.order -->1,189<!-- /count --> | [order.md](order.md) |
-| `repeat` | this line appears exactly N times | text | <!-- count:type.repeat -->35<!-- /count --> | [repeat.md](repeat.md) |
-| `page_near_empty` | a blank page holds at most N characters | text | <!-- count:type.page_near_empty -->0<!-- /count --> | [page_near_empty.md](page_near_empty.md) |
-| `verbatim` | the text between two anchors is this, verbatim within the test's edit budget | text | <!-- count:type.verbatim -->0<!-- /count --> | [verbatim.md](verbatim.md) |
-| `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | <!-- count:type.no_excess_repeats -->0<!-- /count --> | [no_excess_repeats.md](no_excess_repeats.md) |
-| `no_invented_text` | no run of 40 letters of the output is text the page does not hold | text | <!-- count:type.no_invented_text -->0<!-- /count --> | [no_invented_text.md](no_invented_text.md) |
-| `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | <!-- count:type.present_absent -->0<!-- /count --> | [present-absent.md](present-absent.md) |
-| `table_cell` | a table has this cell, with these neighbors and headings | tables | <!-- count:type.table_cell -->5,386<!-- /count --> | [table_cell.md](table_cell.md) |
-| `max_tables` | the output holds no more than N tables | tables | <!-- count:type.max_tables -->0<!-- /count --> | [max_tables.md](max_tables.md) |
-| `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | <!-- count:type.empty_cell_ratio -->0<!-- /count --> | [empty_cell_ratio.md](empty_cell_ratio.md) |
-| `no_block_in_cell` | no cell holds block markup | tables | <!-- count:type.no_block_in_cell -->0<!-- /count --> | [no_block_in_cell.md](no_block_in_cell.md) |
-| `heading_levels` | these headings keep their relative levels: a parent above its child, siblings at one level | format | <!-- count:type.heading_levels -->0<!-- /count --> | [heading_levels.md](heading_levels.md) |
-| `layout_kind` | the layout block on this line has this label | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> | [layout_kind.md](layout_kind.md) |
-| `layout_absent` | no layout block on the page has one of these labels | layout | <!-- count:type.layout_absent -->0<!-- /count --> | [layout_absent.md](layout_absent.md) |
-| `format` | this span carries (or lacks) these marks | format | <!-- count:type.format -->0<!-- /count --> | [format.md](format.md) |
+| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->36,622<!-- /count --> | [present-text.md](present-text.md) |
+| `present`, number arg | this number is on the page | text | <!-- count:type.present_number -->13,803<!-- /count --> | [present-number.md](present-number.md) |
+| `present`, latex arg | this equation is in the page's math | text | <!-- count:type.present_latex -->6,365<!-- /count --> | [present-latex.md](present-latex.md) |
+| `order` | this string comes before that one | text | <!-- count:type.order -->13,832<!-- /count --> | [order.md](order.md) |
+| `repeat` | this line appears exactly N times | text | <!-- count:type.repeat -->10,339<!-- /count --> | [repeat.md](repeat.md) |
+| `page_near_empty` | a blank page holds at most N characters | text | <!-- count:type.page_near_empty -->775<!-- /count --> | [page_near_empty.md](page_near_empty.md) |
+| `verbatim` | the text between two anchors is this, verbatim within the test's edit budget | text | <!-- count:type.verbatim -->6,271<!-- /count --> | [verbatim.md](verbatim.md) |
+| `no_excess_repeats` | no passage is repeated more often than the page prints its words | text | <!-- count:type.no_excess_repeats -->3,225<!-- /count --> | [no_excess_repeats.md](no_excess_repeats.md) |
+| `no_invented_text` | no run of 40 letters of the output is text the page does not hold | text | <!-- count:type.no_invented_text -->542<!-- /count --> | [no_invented_text.md](no_invented_text.md) |
+| `present`, `{"absent": true}` | a reading the page does not print is not in the output | text | <!-- count:type.present_absent -->973<!-- /count --> | [present-absent.md](present-absent.md) |
+| `table_cell` | a table has this cell, with these neighbors and headings | tables | <!-- count:type.table_cell -->24,348<!-- /count --> | [table_cell.md](table_cell.md) |
+| `max_tables` | the output holds no more than N tables | tables | <!-- count:type.max_tables -->661<!-- /count --> | [max_tables.md](max_tables.md) |
+| `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables | <!-- count:type.empty_cell_ratio -->608<!-- /count --> | [empty_cell_ratio.md](empty_cell_ratio.md) |
+| `no_block_in_cell` | no cell holds block markup | tables | <!-- count:type.no_block_in_cell -->858<!-- /count --> | [no_block_in_cell.md](no_block_in_cell.md) |
+| `heading_levels` | these headings keep their relative levels: a parent above its child, siblings at one level | format | <!-- count:type.heading_levels -->220<!-- /count --> | [heading_levels.md](heading_levels.md) |
+| `layout_kind` | the layout block on this line has this label | layout | <!-- count:type.layout_kind -->12,110<!-- /count --> | [layout_kind.md](layout_kind.md) |
+| `layout_absent` | no layout block on the page has one of these labels | layout | <!-- count:type.layout_absent -->1,737<!-- /count --> | [layout_absent.md](layout_absent.md) |
+| `format` | this span carries (or lacks) these marks | format | <!-- count:type.format -->6,989<!-- /count --> | [format.md](format.md) |
 | `list_markers` | a numbered list keeps its numbers (an ordered list, or written markers) | format | <!-- count:type.list_markers -->0<!-- /count --> | [list_markers.md](list_markers.md) |
-| `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | <!-- count:type.figure_text -->0<!-- /count --> | [figure_text.md](figure_text.md) |
+| `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | <!-- count:type.figure_text -->686<!-- /count --> | [figure_text.md](figure_text.md) |
 | `min_alt_images` | at least N images carry alt text | figure | <!-- count:type.min_alt_images -->0<!-- /count --> | [min_alt_images.md](min_alt_images.md) |
 
-Counts are of the published dataset: <!-- count:tests -->16,288<!-- /count --> tests on <!-- count:pages -->2,937<!-- /count --> pages. Every row but `layout_kind` and
+Counts are of the published dataset: <!-- count:tests -->140,964<!-- /count --> tests on <!-- count:pages -->7,089<!-- /count --> pages. Every row but `layout_kind` and
 `layout_absent` reads the page's `html` output; those two read its `blocks`.
 
 <!-- cases:readme-scoring -->
@@ -81,11 +83,11 @@ Counts are of the published dataset: <!-- count:tests -->16,288<!-- /count --> t
 
 What this means for a reader of scores:
 
-- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->8,499<!-- /count --> tests, of which <!-- count:type.present_latex -->3,268<!-- /count -->
-  are equations, so equations are about <!-- count:share.latex_of_text -->38%<!-- /count --> of the text score and about <!-- count:share.latex_of_headline -->12.8%<!-- /count --> of the headline.
+- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->92,747<!-- /count --> tests, of which <!-- count:type.present_latex -->6,365<!-- /count -->
+  are equations, so equations are about <!-- count:share.latex_of_text -->7%<!-- /count --> of the text score and about <!-- count:share.latex_of_headline -->2.3%<!-- /count --> of the headline.
 - **The headline is not the share of all tests passed.** A system that passes only the layout tests has a
-  headline of 33.3% but passes <!-- count:share.layout_of_tests -->14.8%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->12.8%<!-- /count -->
-  and passes <!-- count:share.latex_of_tests -->20.1%<!-- /count --> of the tests.
+  headline of 33.3% but passes <!-- count:share.layout_of_tests -->9.8%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->2.3%<!-- /count -->
+  and passes <!-- count:share.latex_of_tests -->4.5%<!-- /count --> of the tests.
 - **A missing output costs only the tests that read it.** The scorer gives a system with no layout output 0 on
   layout, which is a third of its headline. The leaderboard shows no headline for such a system and lists its text
   and table scores apart ([leaderboard](../leaderboard.md#no-layout-output-no-headline)).
@@ -107,7 +109,7 @@ These terms mean one thing on every page.
 - **the chain**: the gold and the output are read as tokens by one reader and compared at one scoring point of
   Id < Text < Cased < Words, by one edit distance ([chain.md](chain.md)).
   - Text folds typography (dashes, quotes, ligatures, full-width digits, leaders) and reads math as text.
-  - Cased also drops footnote marks and frees a line break (a block break only beside punctuation or a symbol).
+  - Cased frees a line break (a block break only beside punctuation or a symbol) and the gold's spaces. Footnote marks are free at every point unless a test turns `marks_free` off.
   - Words also folds case. An arg with `exact_case` is read at Cased instead.
   - Diacritics, punctuation and digits are kept at every point.
   - A quantity (`$5.00`, `4.8%`, `10kg`) matches only its own spelling.
@@ -158,14 +160,13 @@ these, before any rule is read:
 | blind spot | example | test types | shown by |
 |---|---|---|---|
 | where on the page the string is | `42` is found in `Page 42 of 100` | `present`, `repeat` | (case num-context) |
-| styling | struck-through text still counts; bold and italic are dropped | every html test but `format` | (case text-strike) |
+| styling | bold and italic are dropped; a struck run of any length is optional: a positive claim passes if the page read as printed or without its struck text satisfies it (reader.md) | every html test but `format` | (case text-strike) |
 | table structure, outside `table_cell` | two adjacent cells read as one string | `present`, `order` | (case text-table-flat) |
 | image alt text | a figure's label written only as an image's `alt` is not found, and an `absent` test passes on one; only `figure_text` reads alt text (and `min_alt_images` counts it) | every html test but `figure_text` and `min_alt_images` | (case ft-absent-in-alt) |
 | the slack of an edit budget | with 1 edit, `ab` is found in `a` | `present` | (case text-short-fuzzy) |
 | letters around an equation | `xy` is found in `$wxy$` | `present` (latex) | (case tex-letter-beside) |
 | unknown LaTeX commands | `x+y` is found in `$x+\foo y$` | `present` (latex) | (case tex-unknown-macro) |
 | a second copy elsewhere | `Alpha` before `Beta` passes on `Beta Alpha Beta` | `order` | (case ord-any-pair) |
-| word edges, for a mark | `total` is bold in `<b>subtotal</b>` | `format` | (case fm-word-edge) |
 | a marked copy elsewhere | a bold test passes on a page with one plain and one bold copy of its phrase | `format` | (case fm-a-copy) |
 | the text of a layout block | a block with the right label and box passes, whatever its text | `layout_kind` | (case lay-text-unread) |
 | one block for the whole page | a page-sized `table` block passes every `table` test | `layout_kind` | (case lay-page-block) |
@@ -173,21 +174,46 @@ these, before any rule is read:
 
 ## Empty output
 
-A test that only says what the output must not hold (`present` with `{"absent": true}`, `no_excess_repeats`,
-`layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) fails an output with nothing in it: html with no character a reader sees outside image
-descriptions (as `page_near_empty` counts), or no block at all. It is a floor, not a guard: one stray character, or
-one block with no text, is an output, and passes. A page with a `layout_absent` test needs no `page_near_empty`
-test, but without one its empty answer fails. Every other test
-type needs its text, cell, anchor or label and already fails an empty output. The exception is a blank page: when
-the page's gold holds a `page_near_empty` test, an empty output is the right answer and passes all of these. So an
-empty output, on a page that is not blank, passes no test but `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks
-the page to be blank). Each type's page gives its cases. The reason such a failure records is:
+A test that only says what the output must not hold (`absent`, `no_excess_repeats`, `no_invented_text`, `layout_absent`, `max_tables`,
+`empty_cell_ratio`, `no_block_in_cell`) passes an output with nothing in it: html with no character a reader sees
+outside image descriptions (as `page_near_empty` counts), or no block at all. Nothing written is nothing wrong
+written, on a blank page or not. (`no_invented_text` still fails an output with some letters but under a quarter of the page's.) Every other test type needs its text, cell, anchor or label and fails an empty
+output. A page is blank when its gold holds a `page_near_empty` test or declares `"blank": true` (a field of the gold
+file, beside `tests`); on a blank page an output with no `blocks` is read as no blocks, so the layout tests see an empty
+list (a system that returns only text is not failed for what it has no way to say about a page with nothing on it). A
+page with no output at all, a failed page, fails every test. So an empty output, on a page that is not blank, passes
+the negative tests and `page_near_empty` (and a `verbatim` test with no anchor and no content, which asks the page to
+be blank), and fails every other test. Each type's page gives its cases.
 
-<!-- why:empty-output -->
-| reason | rule | cases |
+## Degenerate output
+
+Law `bounded_pages`: grading a page costs a bounded amount whatever the output holds. An output is *degenerate* when its raw text is over 1,000,000 characters, its read text (the output without its tags and comments) is over 200,000 characters, its elements nest deeper than 200, or it holds more than 50,000 elements (every start tag, table cells included), or it leaves more than 2,000 start tags of one formatting element (`b`, `i`, `a`, `s`, `u`, `em`, `strong`, `font`, `code`, `small`, `big`, `tt`) without an end tag (the html parser costs the square of them: 0.2 s at 2,000, 2.7 s at 8,000, 18 s at 20,000), or its braces `{ }` nest deeper than 200 (a linear scan of the raw text; math nested more than 64 groups is not read, and a page of `$^{x^{x…}}$` 49,000 deep cost 39 CPU seconds and 827 MB to read), or the text that `no_excess_repeats` reads (the text view without figures, image text and math) is 20,000 characters or more and one run of 16 consecutive words of it occurs 500 times or more (the words are those of `no_excess_repeats`: letters, digits and marks, a Han or kana character a word of its own). This check parses the page once, after the other caps. The measured basis, over every page of the published runs: a faithful output of 20,000 characters of text or more repeats one such run at most 88 times (a margin of 5.7), while the sheets of map labels that repeat one 521 to 868 times are all under 17,000 characters; the loops that cost minutes write one thousands of times (106 of the 117 slowest pages are over the caps). The reason names the count: `degenerate output: a 16-word passage written N times`. A degenerate output fails every test of its page, tests that ask for absence and guards included, with the reason `degenerate output: <the cap>`. The check is one linear scan of the raw text, run before any reading of the page, so it costs the same for any output. The caps sit above every page of the published runs (the largest has 129K characters of text, nesting of 43, 46,903 elements and 503K raw characters): only loops reach them. Writing the right words into a degenerate output does not rescue it (relations M479 to M481, M489 and M490).
+
+### Measured cost at the caps
+
+Grading cost grows linearly with the size of the output on every adversarial family the release was measured on (law `bounded_pages`); no quadratic path was found. The worst page of each family inside the caps (32,000 tokens of text, or up to 48,000 elements) was graded against every kind of test (829 family and test pairs) on one idle core of a cloud pod, about 2.5 times slower than a laptop core. Each row is the slowest test of the family and its seconds of CPU. Peak memory was at most 0.44 GB.
+
+| Family (what the page is) | Slowest test | CPU seconds |
 |---|---|---|
-| `no output: a test of what the page does not hold passes only an output that writes something, unless the page is blank (a page_near_empty test)` | [Empty output](#empty-output) | `rx-empty`, `ab-empty`, `ab-image-only`, `la-no-blocks`, `mt-no-output` (+2 more) |
-<!-- /why -->
+| `math`: 16,000 inline `$x_i$` spans | `verbatim` | 20.0 |
+| `br`: a line break after every few words | blank-field (`present_blank_after`) | 19.3 |
+| `cellwall`: one table row of 8,000 cells | blank-field (`present_blank_after`) | 18.7 |
+| `rowwall`: a table of 16,000 rows | table cell (`section`) | 13.9 |
+| `dot_leaders`: a leader after every word | `verbatim` | 13.6 |
+| `raised_glyph`: a raised glyph after every word | `verbatim` | 11.0 |
+| `echo_paras`, `echo`, `struck`, `bigcell`, `headings` | `verbatim_region`, `present` (k=2), blank-field | 9.4 to 9.9 |
+| every other family (numbers, marks, glyphs, figures, nested tables, lists, inline markup) | any | 6.2 or less |
+
+A page at the caps costs at most about 20 CPU seconds on the pod.
+
+### Measured cost of a whole page
+
+The table above is one test on one adversarial page. A page is graded by all its tests (about a hundred), so its cost is measured over every page of the published runs (59 runs, on the pod):
+
+- The slowest real page takes 45.7 s (`synth_exact` Polish, a loop that repeats a passage 311 times, under the loop cap of 500).
+- Six real pages take 20 to 46 s: three dense newspaper pages and three loops under the loop cap. Every other page takes 13 s or less.
+- On the adversarial families, no test takes more than 20.0 s (table above) and none is killed at the time limit; memory stays at 0.44 GB or less.
+- The guard (law `bounded_pages`) catches 671 outputs of the published runs and no faithful one: every output it catches is a loop.
 
 ## Not covered
 

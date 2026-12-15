@@ -1,6 +1,5 @@
 """Granite Docling V2 2B (ibm-granite/granite-docling-v2-2b), served by vLLM from
 providers/serve/granite-docling/ on a GPU host."""
-from __future__ import annotations
 
 import dataclasses
 import hashlib
@@ -78,7 +77,8 @@ class GraniteDocling(Served):
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
         default_factory=lambda: {"weights": WEIGHTS, "revision": REVISION},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     max_tokens: int = 16384
     dpi: int = 144
@@ -100,20 +100,30 @@ class GraniteDocling(Served):
 
 def requests(wants: frozenset[str], config: GraniteDocling) -> list[contract.Request]:
     """One call answers both outputs."""
-    if not wants: return []
+    if not wants:
+        return []
     if config.served["weights"] != WEIGHTS:
         raise ValueError(f"served weights {config.served['weights']!r}: this adapter knows {WEIGHTS}")
-    sent = {"weights": f"{WEIGHTS}@{config.served['revision']}", "package": PACKAGE,
-            "prompt": PROMPT, "prompt_sha": hashlib.sha256(PROMPT.encode()).hexdigest()[:12],
-            "skip_special_tokens": False, "speculative_decoding": "mtp, 3 draft tokens",
-            "settings": http.settings(config), "page": "the file, rendered as the model card renders one",
-            "derived": {"html": "docling-core's HTML export of the deserialized DocLang, its formula "
-                                "annotations' encoding TeX as application/x-tex"}}
+    sent = {
+        "weights": f"{WEIGHTS}@{config.served['revision']}",
+        "package": PACKAGE,
+        "prompt": PROMPT,
+        "prompt_sha": hashlib.sha256(PROMPT.encode()).hexdigest()[:12],
+        "skip_special_tokens": False,
+        "speculative_decoding": "mtp, 3 draft tokens",
+        "settings": http.settings(config),
+        "page": "the file, rendered as the model card renders one",
+        "derived": {
+            "html": "docling-core's HTML export of the deserialized DocLang, its formula "
+            "annotations' encoding TeX as application/x-tex"
+        },
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: GraniteDocling) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: GraniteDocling
+) -> contract.Call:
     raw = http.parse(config, page, timeout)
     with adapter.reading("the server's answer"):
         completion = raw["completion"]

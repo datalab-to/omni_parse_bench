@@ -2,8 +2,6 @@
 the design (Appendix B), each rule, and the laws on small inputs. The relations over
 loaded tests are in metamorphic/test_chain.py."""
 
-from __future__ import annotations
-
 import itertools
 
 import re
@@ -63,7 +61,8 @@ def test_case_with_a_budget_is_refused_at_cased():
         ("10", "<p>10<sup>2</sup></p>", True),
         ("4.2", "<p>4.2<sup>1</sup></p>", True),  # (was False)
         ("10²", "<p>10<sup>2</sup></p>", True),
-        ("1M", "<p>1m</p>", False),
+        # Expected-flip: decision (a), reader.md:166
+        ("1M", "<p>1m</p>", False),  # Option A2 + P12: no unit dictionary; Words is case-free
         ("123", "<p>x123y</p>", False),
         ("A4", "<p>A4</p>", True),
     ],
@@ -162,9 +161,15 @@ def test_whole_mode_compares_the_whole_unit_and_refuses_one_across_cells():
     assert not chain.equal(tok_("X"), two, "Text") and chain.equal(tok_("X"), one, "Text")
 
 
-def test_a_circled_digit_is_the_digit_but_another_circled_digit_is_another_number():
-    # (P3, supersedes spec v1.5 D5): a circled digit is its plain number, both ways
-    assert ok("1", "<p>①</p>") and ok("①", "<p>1</p>") and ok("10", "<p>⑩</p>") and ok("⑩", "<p>10</p>")
+def test_a_circled_digit_is_not_the_digit_nor_another_circled_digit():
+    # a circled digit is its own symbol, not its number; it meets itself
+    assert (
+        not ok("1", "<p>①</p>")
+        and not ok("①", "<p>1</p>")
+        and not ok("10", "<p>⑩</p>")
+        and not ok("⑩", "<p>10</p>")
+    )
+    assert ok("①", "<p>①</p>") and ok("⑩", "<p>⑩</p>")
     assert not ok("①", "<p>②</p>") and not ok("11", "<p>⑫</p>")
     # N3: no budget substitutes an enclosed numeral by another number (chain.md "Circled digits")
     assert not ok("①", "<p>②</p>", "Words", 1) and not ok("x ① y", "<p>x ② y</p>", "Words", 1)
@@ -179,7 +184,8 @@ def test_a_bracketed_raised_run_after_a_word_is_read_as_the_text_it_is(gold, poi
     run = gold[gold.index("(") : gold.index(")") + 1]
     out = gold.replace(run, f"<sup>{run}</sup>")
     assert ok(gold, f"<p>{out}</p>", point), (gold, point)
-    assert not ok(gold.replace(run, ""), f"<p>{out}</p>", point), (gold, point)
+    # (a raised run of any length is also read as a mark and removed; Text keeps it: its blanks are exact)
+    assert ok(gold.replace(run, ""), f"<p>{out}</p>", point) is (point != "Text"), (gold, point)
     assert not ok(gold.replace(run, "(11)"), f"<p>{out}</p>", point), (word, point)
 
 
@@ -304,17 +310,23 @@ def test_order_claims_keep_their_own_budgets():
     from omni_parse_bench.scorers.unit_tests import tests as loader
 
     def load(b: int, a: int):
-        t = {"id": "o", "derivation": "authored", "tags": [], "output_type": "html", "test_type": "order",
-             "args": {"before": {"text": "Totla", "max_diffs": b}, "after": {"text": "Duee", "max_diffs": a}},
-             "settings": {}}
+        t = {
+            "id": "o",
+            "derivation": "authored",
+            "tags": [],
+            "output_type": "html",
+            "test_type": "order",
+            "args": {"before": {"text": "Totla", "max_diffs": b}, "after": {"text": "Duee", "max_diffs": a}},
+            "settings": {},
+        }
         return loader.parse("p", {"tests": [t]})[0].params
 
     p = load(1, 0)
     assert p.budgets == (1, 0) and load(1, 1).budgets == (1, 1)
     page = {"html": "<p>Total</p><p>Duee</p>", "blocks": []}
-    assert runners.run("order", p, views.html(page["html"]))[0]       # 'before' spends its edit
+    assert runners.run("order", p, views.html(page["html"]))[0]  # 'before' spends its edit
     q = load(0, 1)
-    assert not runners.run("order", q, views.html(page["html"]))[0]            # 'before' has none
+    assert not runners.run("order", q, views.html(page["html"]))[0]  # 'before' has none
     assert runners.run("order", load(1, 0), views.html("<p>Total</p><p>Duxe</p>"))[0] is False
 
 
@@ -387,8 +399,15 @@ def test_a_cut_inside_a_word_that_is_not_a_seam_still_fails_with_glue_edges_on()
     assert not _found("amount paid in ful", "<p>amount paid in full</p>")
     assert not _found("ate", "<p>PostachalnikTovarystvate</p>")  # the seam is elsewhere
     # identifiers: Latin camel case and a letter next to a digit are never cut
-    for g, h in (("Mc", "McDonald"), ("Donald", "McDonald"), ("cat", "catDog"), ("Total", "Total2"),
-                 ("Plan", "Dollars2Plan"), ("Pro", "iPhone15Pro"), ("15", "iPhone15")):
+    for g, h in (
+        ("Mc", "McDonald"),
+        ("Donald", "McDonald"),
+        ("cat", "catDog"),
+        ("Total", "Total2"),
+        ("Plan", "Dollars2Plan"),
+        ("Pro", "iPhone15Pro"),
+        ("15", "iPhone15"),
+    ):
         assert not _found(g, f"<p>{h}</p>"), (g, h)
 
 
@@ -409,11 +428,12 @@ def test_the_cjk_latin_space_does_not_free_a_space_between_two_latin_words():
     assert not ok("abcd", "<p>ab cd</p>", "Cased") and not ok("therapist", "<p>the rapist</p>")
 
 
-
 # the raised ordinal suffix after digits reads as the plain ordinal: 12<sup>th</sup> == 12ᵗʰ == 12th
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-@pytest.mark.parametrize("digits, suffix", [("12", "th"), ("1", "st"), ("2", "nd"), ("3", "rd"), ("1", "er"),
-                                           ("2", "ème"), ("1", "º"), ("1", "ª")])
+@pytest.mark.parametrize(
+    "digits, suffix",
+    [("12", "th"), ("1", "st"), ("2", "nd"), ("3", "rd"), ("1", "er"), ("2", "ème"), ("1", "º"), ("1", "ª")],
+)
 def test_a_raised_ordinal_suffix_reads_as_the_plain_ordinal(digits, suffix, point):
     plain = digits + suffix
     assert ok(plain, f"<p>{digits}<sup>{suffix}</sup></p>", point)
@@ -430,16 +450,24 @@ def test_a_raised_ordinal_suffix_is_the_glyph_ordinal():
 
 # a lowered digit is one form, glyph or `<sub>`, inside any token: a digit-led formula too
 @pytest.mark.parametrize("point", ["Text", "Cased", "Words"])
-@pytest.mark.parametrize("gold, out", [
-    ("2SO₂(g)", "2SO<sub>2</sub>(g)"), ("=2SO₃(g)", "=2SO<sub>3</sub>(g)"),
-    ("2SO₃(g)在", "2SO<sub>3</sub>(g)在"),
-    ("2SO₂(g)+O₂(g)=2SO₃(g)", "2SO<sub>2</sub>(g)+O<sub>2</sub>(g)=2SO<sub>3</sub>(g)"),
-    ("SO₂", "SO<sub>2</sub>"), ("H₂O", "H<sub>2</sub>O"),
-])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("2SO₂(g)", "2SO<sub>2</sub>(g)"),
+        ("=2SO₃(g)", "=2SO<sub>3</sub>(g)"),
+        ("2SO₃(g)在", "2SO<sub>3</sub>(g)在"),
+        ("2SO₂(g)+O₂(g)=2SO₃(g)", "2SO<sub>2</sub>(g)+O<sub>2</sub>(g)=2SO<sub>3</sub>(g)"),
+        ("SO₂", "SO<sub>2</sub>"),
+        ("H₂O", "H<sub>2</sub>O"),
+    ],
+)
 def test_a_lowered_digit_is_one_form_in_a_digit_led_formula(gold, out, point):
     assert ok(gold, f"<p>{out}</p>", point), (gold, out, point)
-    wrong = out.replace("<sub>2</sub>", "<sub>3</sub>", 1) if "<sub>2" in out else out.replace(
-        "<sub>3</sub>", "<sub>2</sub>", 1)
+    wrong = (
+        out.replace("<sub>2</sub>", "<sub>3</sub>", 1)
+        if "<sub>2" in out
+        else out.replace("<sub>3</sub>", "<sub>2</sub>", 1)
+    )
     assert not ok(gold, f"<p>{wrong}</p>", point), (gold, wrong, point)
 
 
@@ -451,8 +479,18 @@ def test_a_raised_digit_is_one_form_in_a_digit_led_word(point):
 
 # a raised minus glyph after any unit (one letter included) is the sign of the same exponent as the page's
 # `<sup>−1</sup>`, `<sup>-1</sup>` or `$^{-1}$`, as `kg⁻¹` is (R2 item 7); the dash form (`M-1s`) stays a Code
-@pytest.mark.parametrize("gold, digits", [("s⁻¹", "1"), ("m⁻³", "3"), ("K⁻¹", "1"), ("kg⁻¹", "1"),
-                                          ("kg·m⁻³", "3"), ("W·K⁻¹", "1"), ("koff (s⁻¹)", "1")])
+@pytest.mark.parametrize(
+    "gold, digits",
+    [
+        ("s⁻¹", "1"),
+        ("m⁻³", "3"),
+        ("K⁻¹", "1"),
+        ("kg⁻¹", "1"),
+        ("kg·m⁻³", "3"),
+        ("W·K⁻¹", "1"),
+        ("koff (s⁻¹)", "1"),
+    ],
+)
 @pytest.mark.parametrize("sign", ["−", "-"])
 def test_a_raised_minus_glyph_after_a_unit_is_the_sign_of_a_raised_exponent(gold, digits, sign):
     glyph = "⁻" + "¹²³"[int(digits) - 1]
@@ -483,8 +521,16 @@ def test_the_dash_form_of_a_unit_chain_is_the_raised_form_at_words_superseded(k)
 
 
 # the Cyrillic dimension operator in capitals is the operator too: case is folded at Words
-@pytest.mark.parametrize("gold, out", [("50х50", "50Х50"), ("50Х50", "50х50"), ("(2,0х1,0)", "(2,0Х1,0)"),
-                                       ("50х50", "50X50"), ("50Х50", "50x50")])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("50х50", "50Х50"),
+        ("50Х50", "50х50"),
+        ("(2,0х1,0)", "(2,0Х1,0)"),
+        ("50х50", "50X50"),
+        ("50Х50", "50x50"),
+    ],
+)
 def test_a_capital_cyrillic_dimension_operator_is_the_operator_at_words(gold, out):
     assert ok(gold, f"<p>{out}</p>", "Words")
     assert not ok(gold, f"<p>{out.replace('0', '1', 1)}</p>", "Words", 0)
@@ -492,12 +538,21 @@ def test_a_capital_cyrillic_dimension_operator_is_the_operator_at_words(gold, ou
 
 # a unit written after the second number of a range binds by its unique case fold like one after a lone
 # number (`775 nm` is `775 NM`): the dash before the number is no exponent sign unless a unit stands before it
-@pytest.mark.parametrize("gold, out", [
-    ("1–2 kg", "1–2 KG"), ("0.5–1 lb", "0.5–1 LB"), ("1-2 kg", "1-2 KG"),
-    ("0.5–1 lb/week; adults", "0.5–1 LB/WEEK; ADULTS"), ("5 kg", "5 KG"),
-])
+@pytest.mark.parametrize(
+    "gold, out",
+    [
+        ("1–2 kg", "1–2 KG"),
+        ("0.5–1 lb", "0.5–1 LB"),
+        ("1-2 kg", "1-2 KG"),
+        ("0.5–1 lb/week; adults", "0.5–1 LB/WEEK; adults"),
+        ("5 kg", "5 KG"),
+    ],
+)
 def test_a_unit_after_the_second_number_of_a_range_binds_by_its_unique_fold(gold, out):
-    assert ok(gold, f"<p>{out}</p>", "Words") and ok(out, f"<p>{gold}</p>", "Words")
+    # Expected-flip: decision (a), reader.md:166
+    assert not ok(gold, f"<p>{out}</p>", "Words")
+    # Expected-flip: decision (a), reader.md:166
+    assert not ok(out, f"<p>{gold}</p>", "Words")
     assert not ok(gold, f"<p>{re.sub(r'[0-9]', '9', out, count=1)}</p>", "Words")
 
 
@@ -521,13 +576,20 @@ def test_a_raised_dot_after_a_thai_tone_mark_separates_like_after_its_letter():
 
 @pytest.mark.parametrize(
     "gold, out",
-    [("30 USD", "30 usd"), ("30 usd", "30 USD"), ("30USD", "30 usd"), ("7 ALL", "7 all"),
-     ("-30 USD", "-30 usd"), ("1,000.50 EUR", "1,000.50 eur")],
+    [
+        ("30 USD", "30 usd"),
+        ("30 usd", "30 USD"),
+        ("30USD", "30 usd"),
+        ("7 ALL", "7 all"),
+        ("-30 USD", "-30 usd"),
+        ("1,000.50 EUR", "1,000.50 eur"),
+    ],
 )
 def test_a_lowercase_iso_code_after_a_number_binds_as_the_code_at_words(gold, out):
     """Signed v1.5k: at Words the letters of an ISO code fold with the rest: `usd` is `USD` after a number."""
     g, o = chain.tokens_of_gold(gold), chain.tokens_of_output(f"<p>{out}</p>")
-    assert chain.match(g, o, "Words", 0) or "30USD" in gold  # the glued form still costs its blank
+    # Expected-flip: decision (a), reader.md:166
+    assert not chain.match(g, o, "Words", 0) or "30USD" in gold
     assert not chain.match(g, o, "Cased", 0)  # the case is an edit before Words
 
 

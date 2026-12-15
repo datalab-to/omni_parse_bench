@@ -2,8 +2,6 @@
 tokens with their offsets in the text and in the markup.
 """
 
-from __future__ import annotations
-
 import bisect
 import re
 import unicodedata
@@ -11,110 +9,124 @@ import unicodedata
 from ... import work
 from ...math import mathread
 from .records import BREAK, CODE_TEXT, MARK, Block, Document, MATH, QTY, SPACE, SYM, Token
-from .charscripts import _is_digit
-from .qtyscan import SOFT_BREAK, SUP_CLOSE, SUP_OPEN, _UNIT_CHARACTERS
-from .wraps import _join_wraps  # noqa: F401
+from .charscripts import is_digit
+from .qtyscan import UNIT_CHARACTERS, is_short_letter_run
+from .wraps import join_wraps
 from .combs import join_combs
-from ..normalize import fold_numerals_mapped, has_numeral
-from .linescan import GLUED_MARKS, _tokenize_line  # noqa: F401
-from .foldmap import _fold_records  # noqa: F401
-
-
-# an em or en dash, and the fullwidth CJK punctuation: a space beside them is typographic
-_TYPOGRAPHIC_SPACING = frozenset(
-    "\u2013\u2014\uff0c\u3002\uff1b\uff1a\uff01\uff1f\u3001\uff08\uff09\uff3b\uff3d\uff5b\uff5d\u3010\u3011\u300c\u300d\u300e\u300f\u3008\u3009\u300a\u300b"
+from .carets import raise_carets
+from ..fold import fold_numerals_mapped, has_numeral
+from .tags import (
+    MATH_FILL,
+    MATH_FOLD_TAG,
+    MATH_SEG_TAG,
+    SCAN_CHARACTERS,
+    SOFT_BREAK,
+    SOFT_TAG,
+    SUP_CLOSE,
+    SUP_OPEN,
+    unassigned,
+)
+from . import markalign, markmap, texmarks
+from .linescan import GLUED_MARKS, tokenize_line
+from .foldmap import fold_records
+from omni_parse_bench.reading.classes import (
+    ARITHMETIC_SIGNS,
+    CJK_SEPARATORS,
+    GROUP_MARKS,
+    PLUS_SIGNS,
+    SIGN_SCRIPT_FORMS,
+    SPLITTING_INVISIBLES,
+    SUBSCRIPT_DIGITS,
+    SUPERSCRIPT_DIGITS,
 )
 
 
-class _Tag:
-    """A marker in the markup of a segment that no page can write: markup names are strings, a tag is not."""
-
-    def __init__(self, name: str) -> None:
-        self.name = name
-
-    def __repr__(self) -> str:
-        return f"<{self.name}>"
+_SPLITTING_INVISIBLE = re.compile(f"[{SPLITTING_INVISIBLES}]")
+# exact Unicode category `Cc` excluding `\t` (0x09), `\n` (0x0a), `\r` (0x0d)
+_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 
 
-_SOFT = _Tag("soft break")  # a segment that is the source line break inside a text node
-
-
-_MATH_SEG = _Tag("math span")  # a segment that stands for one math span
-
-
-# the one character a math span takes in the scan: no role of its own, the tag says what it is
-_MATH_FILL = "\ufdd3"
-
-
-# a segment that is a math span read as the text view reads it 
-_MATH_FOLD = _Tag("folded math span")
-
-
-# a segment written in a `<pre>` block: text in code (this or a `<code>`) holds no footnote marker
-_CODE_TEXT = CODE_TEXT
-
-
-_TAGS_NOT_MARKUP = frozenset({_SOFT, _MATH_SEG, _MATH_FOLD, _CODE_TEXT})
-
-
-_SCAN_CHARACTERS = (SUP_OPEN, SUP_CLOSE, SOFT_BREAK)
-
-
-def _unassigned(taken, count: int) -> list[str]:
-    """`count` unassigned code points (Unicode category Cn, as a stray noncharacter is) that `taken` does not
-    hold and the scan alphabet does not use: stand-ins for the literal characters of the scan alphabet a line
-    holds, so that none of them is ever taken for a sentinel."""
-    seen = set(taken) | set(_SCAN_CHARACTERS)
-    out: list[str] = []
-    for cp in range(0x378, 0x110000):
-        ch = chr(cp)
-        if ch not in seen and unicodedata.category(ch) == "Cn":
-            out.append(ch)
-            if len(out) == count:
-                break
+def _runs_of_marks(text: str, marks: list, kept: list) -> list:
+    """The kept characters of `text` as (text, markup) runs: the characters in a row with one markup.
+    A run is joined once, not grown a character at a time (a page of one comb line is one long run)."""
+    out: list = []
+    run: list = []
+    for x in kept:
+        if out and out[-1][1] == marks[x]:
+            run.append(text[x])
+        else:
+            if run:
+                out[-1] = ("".join(run), out[-1][1])
+            out.append((text[x], marks[x]))
+            run = [text[x]]
+    if run:
+        out[-1] = ("".join(run), out[-1][1])
     return out
 
 
-_SUB_GLYPHS = frozenset("\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
-_SUP_DIGITS = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
-_CHARGE = re.compile(r"([0-9]{1,2})([+\-\u2212])")
-_SUB_DIGITS = str.maketrans("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
+_TAGS_NOT_MARKUP = frozenset({SOFT_TAG, MATH_SEG_TAG, MATH_FOLD_TAG, CODE_TEXT})
+_OWN_MEANING = frozenset(
+    {"sup", "sub", MATH_SEG_TAG}
+)  # markup that has a meaning of its own: no comb crosses it
 
 
-_DECIMAL_END = re.compile(r"\d[.,]\d+$")
-_ORDINAL_SUFFIXES = frozenset({"st", "nd", "rd", "th", "e", "er", "\u00e8me", "\u00ba", "\u00aa"})
+_SUB_GLYPHS = frozenset(SUBSCRIPT_DIGITS)
+_SUB_DIGITS = str.maketrans("0123456789", SUBSCRIPT_DIGITS)
+_DECIMAL_END = re.compile(rf"\d[{re.escape(GROUP_MARKS)}]\d+$")
 
 
-def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozenset[str]], dict[int, str]]:
+def _raised_charge(s: str) -> str | None:
+    """A raised ionic charge: 1-2 decimal digits of any script followed by a plus or minus sign
+    (`2-`, `3−`, `2+`), written as superscript glyphs (no ASCII-only regex)."""
+    if not (2 <= len(s) <= 3) or s[-1] not in ARITHMETIC_SIGNS:
+        return None
+    digits = s[:-1]
+    if not all(is_digit(ch) for ch in digits):
+        return None
+    sup_digits = "".join(SUPERSCRIPT_DIGITS[unicodedata.digit(ch)] for ch in digits)
+    sup_sign = SIGN_SCRIPT_FORMS["+"][0] if s[-1] in PLUS_SIGNS else SIGN_SCRIPT_FORMS["-"][0]
+    return sup_digits + sup_sign
+
+
+def _scan_text(
+    segments: list, rules: frozenset[str], fmt_segs: list | None = None
+) -> tuple[str, list[frozenset[str]], dict[int, str], list[frozenset[str]]]:
     """The scan phase of `_tokenize`: the line's segments as one string `u` for the scanner (the script and
-    soft-break sentinels in place), `mk` the markup of each of its characters, and `back` the map that gives a
-    literal sentinel character back its own in each token."""
+    soft-break sentinels in place), `mk` the markup of each of its characters, `back` the map that gives a
+    literal sentinel character back its own in each token, and `u_fmt` the format marks per char of `u`."""
     u_parts: list[str] = []
     mk: list[frozenset[str]] = []
+    u_fmt: list[frozenset[str]] = []
     in_sup = False
     run_form = ""
     # the scan alphabet (the sentinels of `u`) is never the text's own: a literal one stands in as an
     # unassigned code point the line does not hold, and takes its own character back in each token
-    held = "".join(t for t, m in segments if _SOFT not in m and _MATH_SEG not in m)
-    literal = [c for c in _SCAN_CHARACTERS if c in held]
-    into = dict(zip(map(ord, literal), _unassigned(held, len(literal)), strict=True)) if literal else {}
+    held = "".join(t for t, m in segments if SOFT_TAG not in m and MATH_SEG_TAG not in m)
+    literal = [c for c in SCAN_CHARACTERS if c in held]
+    into = dict(zip(map(ord, literal), unassigned(held, len(literal)), strict=True)) if literal else {}
     back = {ord(v): chr(k) for k, v in into.items()}
-    for text, markup in segments:
+    for idx, (text, markup) in enumerate(segments):
+        fc = fmt_segs[idx][0] if fmt_segs is not None else (frozenset(),) * len(text)
         if (
-            "sup" in markup and not in_sup and text in _ORDINAL_SUFFIXES
-            and u_parts and u_parts[-1][-1:].isdigit()
-            # the French `e` ordinal follows a whole number; after a decimal it is a footnote letter
-            and not (text == "e" and _DECIMAL_END.search("".join(u_parts)[-24:]))
+            "sup" in markup
+            and not in_sup
+            and is_short_letter_run(text)
+            and u_parts
+            and u_parts[-1]
+            and is_digit(u_parts[-1][-1])
+            and not _DECIMAL_END.search("".join(u_parts)[-24:])
         ):
-            markup = markup - {"sup"}  # a raised ordinal suffix after digits is the plain ordinal
+            # bare-number rule: 1-3 raised letters glued after a whole number (`3<sup>e</sup>`,
+            # `1<sup>st</sup>`) are glued letters, never a footnote mark; after a decimal
+            # (`0.003<sup>e</sup>`) they stay a footnote mark (docs/scoring/reader.md:179)
+            markup = markup - {"sup"}
         # a lowered non-digit run is its own token, as a raised one is, so the blank beside
         # it can be free
-        sup = (
-            "sup" in markup
-            or (
-                "sub" in markup and "space_charged" in rules and "quantity_spec" in rules
-                and not any(_is_digit(ch) for ch in text)
-            )
+        sup = "sup" in markup or (
+            "sub" in markup
+            and "space_charged" in rules
+            and "quantity_spec" in rules
+            and not any(is_digit(ch) for ch in text)
         )
         form = "sup" if "sup" in markup else "sub"
         if sup and in_sup and form != run_form and "space_charged" in rules and "quantity_spec" in rules:
@@ -122,31 +134,42 @@ def _scan_text(segments: list, rules: frozenset[str]) -> tuple[str, list[frozens
             # change, the runs stay two tokens
             u_parts.append(SUP_CLOSE)
             mk.append(markup - _TAGS_NOT_MARKUP)
+            u_fmt.append(frozenset())
             in_sup = False
         if sup and not in_sup:
             u_parts.append(SUP_OPEN)
             mk.append(markup - _TAGS_NOT_MARKUP)
+            u_fmt.append(frozenset())
         if not sup and in_sup:
             u_parts.append(SUP_CLOSE)
             mk.append(markup - _TAGS_NOT_MARKUP)
+            u_fmt.append(frozenset())
         in_sup = sup
         run_form = form
-        if _SOFT in markup:
+        if SOFT_TAG in markup:
             u_parts.append(SOFT_BREAK)
-            mk.append((markup - _TAGS_NOT_MARKUP) | {_SOFT})
+            mk.append((markup - _TAGS_NOT_MARKUP) | {SOFT_TAG})
+            u_fmt.append(fc[0] if fc else frozenset())
             continue
-        if _MATH_SEG not in markup:
+        if MATH_SEG_TAG not in markup:
             text = text.translate(into)
         u_parts.append(text)
-        mk.extend([markup - {_SOFT}] * len(text))
+        mk.extend([markup - {SOFT_TAG}] * len(text))
+        u_fmt.extend(fc)
     if in_sup:
         u_parts.append(SUP_CLOSE)
         mk.append(segments[-1][1])
+        u_fmt.append(frozenset())
     u = "".join(u_parts)
-    return u, mk, back
+    return u, mk, back, u_fmt
 
 
-class _Builder:
+# the records of the lines read, by (segments, rules, direction, in a cell): see `Builder._tokenize`
+_LINES: dict = {}
+_LINES_MAX = 20_000
+
+
+class Builder:
     """Collects the text of the page as lines of (text, markup) segments, a block at a time."""
 
     def __init__(self, rules: frozenset[str], output: bool) -> None:
@@ -164,57 +187,150 @@ class _Builder:
         self.flush()
         self._block_kind, self._block_cell = kind, cell
 
-    def text(self, s: str, markup: frozenset[str], pre: bool = False) -> None:
+    def text(
+        self,
+        s: str,
+        markup: frozenset[str],
+        pre: bool = False,
+        *,
+        fmt: frozenset[str] = frozenset(),
+        fmt_chars: tuple[frozenset[str], ...] | None = None,
+        in_code: bool = False,
+        inert: bool = False,
+    ) -> None:
+        if fmt_chars is None:
+            _, fmt_chars = markmap.char_marks(s, fmt, inert)
         if "quantity_spec" in self.rules:
             # controls are deleted
-            s = "".join(c for c in s if c in "\t\n\r" or unicodedata.category(c) != "Cc")
+            if _CTRL_RE.search(s):
+                kept_idx = [i for i, c in enumerate(s) if c in "\t\n\r" or unicodedata.category(c) != "Cc"]
+                s = "".join(s[i] for i in kept_idx)
+                fmt_chars = tuple(fmt_chars[i] for i in kept_idx)
+            if _SPLITTING_INVISIBLE.search(s):
+                # law `invisible_inside_token`: a soft hyphen, a left-to-right or right-to-left mark, a word
+                # joiner or a BOM is no text and splits no token (the fold drops them; so does the reading
+                # of a token)
+                kept_idx = [i for i, c in enumerate(s) if not _SPLITTING_INVISIBLE.fullmatch(c)]
+                s = "".join(s[i] for i in kept_idx)
+                fmt_chars = tuple(fmt_chars[i] for i in kept_idx)
             if "\\" in s and ("\\$" in s or "\\%" in s):
-                s = mathread.escaped_plain(s)
-            s = s.translate(_UNIT_CHARACTERS).replace("\\%", "%")  # `\%` and `\$` read plain
-            if "comb_runs" in self.rules:
-                # one box per character: the characters joined
+                new_s = mathread.escaped_plain(s)
+                if new_s != s:
+                    fmt_chars = markalign.subseq_marks(s, fmt_chars, new_s, fmt)
+                    s = new_s
+            if not s.isascii():
+                parts_u: list[str] = []
+                fc_u: list[frozenset[str]] = []
+                for idx_c, ch in enumerate(s):
+                    rep = UNIT_CHARACTERS.get(ord(ch))
+                    if rep is not None:
+                        parts_u.append(rep)
+                        fc_u.extend([fmt_chars[idx_c]] * len(rep))
+                    else:
+                        parts_u.append(ch)
+                        fc_u.append(fmt_chars[idx_c])
+                s = "".join(parts_u)
+                fmt_chars = tuple(fc_u)
+            if "\\%" in s:
+                parts_p: list[str] = []
+                fc_p: list[frozenset[str]] = []
+                i_p, n_p = 0, len(s)
+                while i_p < n_p:
+                    if s[i_p] == "\\" and i_p + 1 < n_p and s[i_p + 1] == "%":
+                        parts_p.append("%")
+                        fc_p.append(fmt_chars[i_p + 1])
+                        i_p += 2
+                    else:
+                        parts_p.append(s[i_p])
+                        fc_p.append(fmt_chars[i_p])
+                        i_p += 1
+                s = "".join(parts_p)
+                fmt_chars = tuple(fc_p)
+            if "comb_runs" in self.rules and (markup & _OWN_MEANING or has_numeral(s, forms=True)):
+                # one box per character: the characters joined. A text with no markup of its own meaning (a
+                # raised or lowered run, a math span) is read on its whole line, inline markup removed
+                # (`_comb_line`: `1 <b>2</b> 3` is `1 2 3`); an enclosed numeral is read here, on its node
+                before = s
                 if has_numeral(s, forms=True):
                     # an enclosed numeral is a box of its number (`8 A ②` is `8 A 2`): the comb is read on
                     # the folded text, and kept only when it joins something
-                    folded = fold_numerals_mapped(s, signs=False, forms=True)[0]
-                    if (joined := join_combs(folded, "spaced_separators" not in self.rules)) != folded:
+                    # (a blank the fold adds beside a numeral is no box separator: `A①` is not `A 1`)
+                    folded, src_map, pad = fold_numerals_mapped(s, signs=False, forms=True)
+                    guarded = "".join(
+                        "\x00" if p and c == " " else c for c, p in zip(folded, pad, strict=True)
+                    )
+                    joined = join_combs(guarded, "spaced_separators" not in self.rules).replace("\x00", " ")
+                    if joined != folded:
+                        folded_fc = tuple(
+                            fmt_chars[min(src_map[k], len(fmt_chars) - 1)] for k in range(len(folded))
+                        )
+                        fmt_chars = markalign.subseq_marks(folded, folded_fc, joined, fmt)
                         s = joined
                     else:
                         s = join_combs(s, "spaced_separators" not in self.rules)
+                        if s != before:
+                            fmt_chars = markalign.subseq_marks(before, fmt_chars, s, fmt)
                 else:
                     s = join_combs(s, "spaced_separators" not in self.rules)
+                    if s != before:
+                        fmt_chars = markalign.subseq_marks(before, fmt_chars, s, fmt)
+                if s != before:
+                    self.doc.combed = True
             if "sub" in markup:
                 # the digits of a `<sub>` are subscript digits, protected indices
                 s = s.translate(_SUB_DIGITS)
                 if s and all(ch in _SUB_GLYPHS for ch in s) and self._lowered_count_base():
                     markup = markup - {"sub"}  # a lowered count is the glyph run of a gold (`H<sub>2</sub>O`)
-            elif "sup" in markup and (charge := _CHARGE.fullmatch(s)) and self._charge_base():
-                # a raised charge (digits, then a sign) after an element symbol, a closing bracket or a
-                # lowered count is the glyph form (`SO<sub>4</sub><sup>2-</sup>` is `SO₄²⁻`)
-                s = charge[1].translate(_SUP_DIGITS) + ("\u207a" if charge[2] == "+" else "\u207b")
+            elif "sup" in markup and (charge := _raised_charge(s)) is not None and self._charge_base():
+                # a raised charge (1-2 digits of any script + sign) after a letter, closing bracket or
+                # lowered count is the glyph form (`[Fe(CN)<sub>6</sub>]<sup>3−</sup>` -> `³⁻`)
+                s = charge
                 markup = markup - {"sup"}
         if not s:
             return
         if self._open is None:
-            self._open = [self._block_kind, self._block_cell, [[]]]
+            self._open = [self._block_kind, self._block_cell, [[]], [[]]]
         lines = self._open[2]
+        fmt_lines = self._open[3]
         if pre:
-            parts = s.replace("\r\n", "\n").split("\n")
+            s_norm = s.replace("\r\n", "\n")
+            if len(s_norm) != len(s):
+                fc_norm: list[frozenset[str]] = []
+                i_r, n_r = 0, len(s)
+                while i_r < n_r:
+                    if s[i_r] == "\r" and i_r + 1 < n_r and s[i_r + 1] == "\n":
+                        fc_norm.append(fmt_chars[i_r + 1])
+                        i_r += 2
+                    else:
+                        fc_norm.append(fmt_chars[i_r])
+                        i_r += 1
+                fmt_chars = tuple(fc_norm)
+                s = s_norm
+            parts = s.split("\n")
+            pos = 0
             for k, piece in enumerate(parts):
                 if k:
                     lines.append([])
+                    fmt_lines.append([])
+                    pos += 1
                 if piece:
                     lines[-1].append((piece, markup))
+                    fmt_lines[-1].append((fmt_chars[pos : pos + len(piece)], in_code, inert))
+                    pos += len(piece)
             return
+        pos = 0
         for k, piece in enumerate(re.split(r"([ \t\n\f\r]*\n[ \t\n\f\r]*)", s)):
             if k % 2:  # a run of white space holding a line break
-                self._space(lines, markup, soft=True)
+                self._space(lines, fmt_lines, markup, fmt_chars[pos], in_code, inert, soft=True)
+                pos += len(piece)
                 continue
             for j, sub in enumerate(re.split(r"([ \t\f\r]+)", piece)):
                 if j % 2:
-                    self._space(lines, markup)
+                    self._space(lines, fmt_lines, markup, fmt_chars[pos], in_code, inert)
                 elif sub:
                     lines[-1].append((sub, markup))
+                    fmt_lines[-1].append((fmt_chars[pos : pos + len(sub)], in_code, inert))
+                pos += len(sub)
 
     def _lowered_count_base(self) -> bool:
         """Whether a lowered run starting here stands on text of the line that is no lowered run itself and no
@@ -230,52 +346,124 @@ class _Builder:
         return bool(last) and (last.isalpha() or last in ")]" or last in _SUB_GLYPHS)
 
     @staticmethod
-    def _space(lines, markup, soft: bool = False) -> None:
+    def _space(lines, fmt_lines, markup, sp_fmt, in_code: bool, inert: bool, soft: bool = False) -> None:
         seg = lines[-1]
         if seg and seg[-1][0] == " ":
-            if soft and _SOFT not in seg[-1][1]:
-                seg[-1] = (" ", seg[-1][1] | {_SOFT})
+            if soft and SOFT_TAG not in seg[-1][1]:
+                seg[-1] = (" ", seg[-1][1] | {SOFT_TAG})
             return
         if not seg:
             return  # no leading space on a line
-        seg.append((" ", markup | {_SOFT} if soft else markup))
+        seg.append((" ", markup | {SOFT_TAG} if soft else markup))
+        fmt_lines[-1].append(((sp_fmt,), in_code, inert))
 
     def line_break(self) -> None:
         if self._open is None:
-            self._open = [self._block_kind, self._block_cell, [[]]]
+            self._open = [self._block_kind, self._block_cell, [[]], [[]]]
         self._open[2].append([])
+        self._open[3].append([])
 
     def flush(self) -> None:
         if self._open is None:
             return
-        kind, cell, lines = self._open
+        kind, cell, lines, fmt_lines = self._open
         self._open = None
         first = len(self.doc.tokens)
         index = len(self.doc.blocks)
         emitted = False
-        for line in lines:
+        for line, fline in zip(lines, fmt_lines, strict=True):
+            if "comb_runs" in self.rules and "quantity_spec" in self.rules:
+                line[:], fline[:] = self._comb_line(line, fline)
             while line and line[-1][0] == " ":
                 line.pop()
+                fline.pop()
             if line and line[-1][0][-1:] in (" ", "\t", "\f"):
-                line[-1] = (line[-1][0].rstrip(" \t\f"), line[-1][1])
+                trimmed = line[-1][0].rstrip(" \t\f")
+                line[-1] = (trimmed, line[-1][1])
+                fc, ic, inr = fline[-1]
+                fline[-1] = (fc[: len(trimmed)], ic, inr)
             while line and not line[0][0].strip(" \t\f"):
                 line.pop(0)
+                fline.pop(0)
             if line and line[0][0][:1] in (" ", "\t", "\f"):
-                line[0] = (line[0][0].lstrip(" \t\f"), line[0][1])
+                old_len = len(line[0][0])
+                trimmed = line[0][0].lstrip(" \t\f")
+                line[0] = (trimmed, line[0][1])
+                fc, ic, inr = fline[0]
+                fline[0] = (fc[old_len - len(trimmed) :], ic, inr)
             if not line:
                 continue
             if emitted:
-                self._add(BREAK, "\n", "\n", index, self._line, frozenset(), cell)
+                self._add(BREAK, "\n", "\n", index, self._line, frozenset(), cell, marks=(frozenset(),))
             elif self._last_block is not None:
-                self._add(BREAK, "\n", "\n", index, self._line, frozenset(), None)
-            self._tokenize(line, index, cell)
+                self._add(BREAK, "\n", "\n", index, self._line, frozenset(), None, marks=(frozenset(),))
+            self._tokenize(line, fline, index, cell)
             self._line += 1
             emitted = True
         if emitted:
             self.doc.blocks.append(Block(kind, cell, first, len(self.doc.tokens)))
             self._last_block = index
 
-    def _add(self, cls, text, canon, block, line, markup, cell, script="", math=False, soft=False) -> None:
+    def _comb_line(self, line: list, fline: list) -> tuple[list, list]:
+        """A line's segments with each comb joined, read over the text of the line with inline markup removed
+        (reader rule 4: `1 <b>2</b> 3` is `1 2 3`, a comb of `123`). A run of segments that carry a raised or
+        lowered form or a math span is read on its own: that markup has a meaning. Every character keeps the
+        markup it had; the blanks and bars the join deletes take theirs."""
+        out: list = []
+        fout: list = []
+        run: list = []
+        frun: list = []
+        for seg, fseg in [*zip(line, fline, strict=True), (None, None)]:
+            if seg is not None and not (seg[1] & _OWN_MEANING):
+                run.append(seg)
+                frun.append(fseg)
+                continue
+            if run:
+                r_out, f_out = self._comb_run(run, frun)
+                out.extend(r_out)
+                fout.extend(f_out)
+            run, frun = [], []
+            if seg is not None:
+                out.append(seg)
+                fout.append(fseg)
+        return out, fout
+
+    def _comb_run(self, run: list, frun: list) -> tuple[list, list]:
+        text = "".join(t for t, _ in run)
+        joined = join_combs(text, "spaced_separators" not in self.rules)
+        if joined == text:
+            return run, frun
+        self.doc.combed = True  # the page is also read as written (`combed`)
+        marks = [m for t, m in run for _ in t]
+        fmts = [fm for fc, _, _ in frun for fm in fc]
+        codes = [ic for fc, ic, _ in frun for _ in fc]
+        inerts = [inr for fc, _, inr in frun for _ in fc]
+        kept, x = [], 0
+        for ch in joined:
+            while x < len(text) and text[x] != ch:
+                x += 1
+            if x == len(text):
+                return run, frun  # not a deletion of characters: leave the line as it is
+            kept.append(x)
+            x += 1
+        out_segs = _runs_of_marks(text, marks, kept)
+        out_fsegs: list = []
+        pos = 0
+        for seg_t, _ in out_segs:
+            sl = kept[pos : pos + len(seg_t)]
+            out_fsegs.append(
+                (
+                    tuple(fmts[k] for k in sl),
+                    any(codes[k] for k in sl),
+                    any(inerts[k] for k in sl),
+                )
+            )
+            pos += len(seg_t)
+        return out_segs, out_fsegs
+
+    def _add(
+        self, cls, text, canon, block, line, markup, cell, script="", math=False, soft=False, marks=()
+    ) -> None:
         start = self._offset
         self._offset += len(text)
         self._parts.append(text)
@@ -293,40 +481,105 @@ class _Builder:
                 script,
                 math=math,
                 soft=soft,
+                _marks=marks,
             )
         )
 
-    def math(self, tex: str, display: bool, markup: frozenset[str]) -> None:
+    def math(
+        self,
+        tex: str,
+        display: bool,
+        markup: frozenset[str],
+        *,
+        fmt: frozenset[str] = frozenset(),
+        raw_text: str | None = None,
+        inert: bool = False,
+    ) -> None:
         """A math span is a block of its own, holding one `Math` token that carries its source."""
         self.flush()
         cell, index, first = self._block_cell, len(self.doc.blocks), len(self.doc.tokens)
         if self._last_block is not None:
-            self._add(BREAK, "\n", "\n", index, self._line, frozenset(), None)
+            self._add(BREAK, "\n", "\n", index, self._line, frozenset(), None, marks=(frozenset(),))
         read = tex
         if "quantity_spec" in self.rules:
             read = mathread.reading(f"${tex}$", "space_charged" in self.rules)
         shown = markup | ({"display"} if display else frozenset())
-        self._add(MATH, tex, read, index, self._line, shown, cell)
+        if raw_text is not None and not inert:
+            tok_marks: object = texmarks.LazyMathMarks(raw_text, read, fmt, False, False, False)
+        else:
+            tok_marks = (frozenset(),) * len(read)
+        self._add(MATH, tex, read, index, self._line, shown, cell, marks=tok_marks)
         self._line += 1
         self.doc.blocks.append(Block("math", cell, first, len(self.doc.tokens)))
         self._last_block = index
 
-    def _tokenize(self, segments, block, cell) -> None:
-        segments, escaped = mathread.unescape(segments, self.rules)
-        baseline = "quantity_spec" in self.rules and all(
-            "sub" in m or "sup" in m for t, m in segments if t.strip()
-        )
-        segments, maths = mathread.project_math(segments, escaped, self.rules, self.output, baseline)
-        u, mk, back = _scan_text(segments, self.rules)
-        self._emit_line(u, mk, back, maths, block, cell)
+    def _tokenize(self, segments, fmt_segs, block, cell) -> None:
+        # A line's tokens (their classes, texts, markup, scripts, marks) depend on its segments, its format
+        # marks, the rules, the direction and whether it is in a table cell, not on where it is: they are
+        # read once for each of those, and a line met again takes its records from the first reading.
+        key = (tuple(segments), tuple(fmt_segs), self.rules, self.output, cell is not None)
+        records = _LINES.get(key)
+        if records is None:
+            old_segments = segments
+            segments, escaped = mathread.unescape(segments, self.rules)
+            if segments is not old_segments:
+                fmt_segs = markalign.align_unescape(old_segments, segments, fmt_segs)
+            baseline = "quantity_spec" in self.rules and all(
+                "sub" in m or "sup" in m for t, m in segments if t.strip()
+            )
+            pre_math_segs = segments
+            segments, maths, math_spans_out = mathread.project_math(
+                segments, escaped, self.rules, self.output, baseline
+            )
+            fmt_segs, math_meta, has_lazy = markalign.align_project_math(
+                pre_math_segs,
+                segments,
+                fmt_segs,
+                maths,
+                math_spans_out,
+                MATH_SEG_TAG,
+            )
+            if "caret_exponent" in self.rules:
+                pre_caret_segs = segments
+                segments = raise_carets(segments, lambda m: MATH_SEG_TAG in m or MATH_FOLD_TAG in m)
+                if segments is not pre_caret_segs:
+                    fmt_segs = markalign.align_raise_carets(pre_caret_segs, segments, fmt_segs)
+            u, mk, back, u_fmt = _scan_text(segments, self.rules, fmt_segs)
+            self._records = []
+            self._emit_line(u, mk, u_fmt, back, maths, math_meta, has_lazy, block, cell)
+            records = tuple(self._records)
+            if len(_LINES) >= _LINES_MAX:
+                _LINES.clear()
+            _LINES[key] = records
+        for cls, text, canon, markup, script, math, soft, tok_marks in records:
+            self._add(
+                cls,
+                text,
+                canon,
+                block,
+                self._line,
+                markup,
+                cell,
+                script,
+                math=math,
+                soft=soft,
+                marks=tok_marks,
+            )
 
     def _emit_line(
-        self, u: str, mk: list[frozenset[str]], back: dict[int, str], maths: list[str], block: int, cell
+        self,
+        u: str,
+        mk: list[frozenset[str]],
+        u_fmt: list[frozenset[str]],
+        back: dict[int, str],
+        maths: list[str],
+        math_meta: list[tuple[frozenset[str], bool, bool]],
+        has_lazy: bool,
+        block: int,
+        cell,
     ) -> None:
         """The emit phase of `_tokenize`: scans `u`, folds the records, and adds one token per record with
         the markup common to its span, the math sources `maths` going to the math fill in order."""
-        line = self._line
-
         # the markup of `u` as runs, so the markup common to a span costs one step per run, not per character
         run_at: list[int] = []
         run_mk: list[frozenset[str]] = []
@@ -335,33 +588,41 @@ class _Builder:
                 run_at.append(x)
                 run_mk.append(m)
 
-        def emit(cls, text, canon, lo, hi, script) -> None:
-            if hi > lo:
-                seen = run_mk[bisect.bisect_right(run_at, lo) - 1 : bisect.bisect_left(run_at, hi)]
-                work.add("emit_runs", len(seen))
-                ms = set(seen)
+        plain_line = not has_lazy and not any(u_fmt)
+        empty_mark = frozenset()
+
+        def emit(cls, text, canon, lo, hi, script, char_marks=None) -> None:
+            if len(run_mk) == 1:
+                m0 = run_mk[0]
+                both = m0 - _TAGS_NOT_MARKUP
+                has_math_seg = MATH_SEG_TAG in m0
+                has_math_fold = MATH_FOLD_TAG in m0
+                has_soft = cls == SPACE and SOFT_TAG in m0
             else:
-                ms = {frozenset()}
-            both = frozenset.intersection(*ms) - _TAGS_NOT_MARKUP
-            if maths and text == _MATH_FILL and any(_MATH_SEG in m for m in ms):
+                if hi > lo:
+                    seen = run_mk[bisect.bisect_right(run_at, lo) - 1 : bisect.bisect_left(run_at, hi)]
+                    work.add("emit_runs", len(seen))
+                    ms = set(seen)
+                else:
+                    ms = {frozenset()}
+                both = frozenset.intersection(*ms) - _TAGS_NOT_MARKUP
+                has_math_seg = any(MATH_SEG_TAG in m for m in ms)
+                has_math_fold = any(MATH_FOLD_TAG in m for m in ms)
+                has_soft = cls == SPACE and any(SOFT_TAG in m for m in ms)
+            if maths and text == MATH_FILL and has_math_seg:
                 tex = maths.pop(0)
-                self._add(
-                    MATH,
-                    tex,
-                    mathread.reading(tex, "space_charged" in self.rules),
-                    block,
-                    line,
-                    both,
-                    cell,
-                    script,
-                )
+                base_fmt, in_code, inert = math_meta.pop(0) if math_meta else (frozenset(), False, False)
+                canon_read = mathread.reading(tex, "space_charged" in self.rules)
+                tok_marks: object = texmarks.LazyMathMarks(tex, canon_read, base_fmt, in_code, inert, True)
+                self._records.append((MATH, tex, canon_read, both, script, False, False, tok_marks))
                 return
             if back:
                 text, canon = text.translate(back), canon.translate(back)
             if (
-                "quantity_spec" in self.rules and 0 <= lo < hi <= len(u)
+                "quantity_spec" in self.rules
+                and 0 <= lo < hi <= len(u)
                 and (
-                    (cls == SYM and hi == lo + 1 and u[lo] in _TYPOGRAPHIC_SPACING)
+                    (cls == SYM and hi == lo + 1 and u[lo] in CJK_SEPARATORS)
                     or (cls == QTY and "\uff0c" in u[lo:hi])
                 )
             ):
@@ -369,7 +630,10 @@ class _Builder:
                 # typographic (chain: free from Cased on)
                 both = both | {"typo_dash"}
             if (
-                cls == MARK and 0 <= lo < hi <= len(u) and SUP_OPEN not in u[lo:hi] and "sup" not in both
+                cls == MARK
+                and 0 <= lo < hi <= len(u)
+                and SUP_OPEN not in u[lo:hi]
+                and "sup" not in both
                 and all(ch in GLUED_MARKS for ch in text)
             ):
                 # a footnote symbol the page prints on the line (`x*`, not `x<sup>*</sup>`): the text view
@@ -379,25 +643,29 @@ class _Builder:
             if cls == SYM and text == "-" and folded:
                 # only the ASCII `-` is an operator; this one was folded (U+2013/14: typo_dash)
                 both = both | {"folded_dash"}
-            self._add(
-                cls,
-                text,
-                canon,
-                block,
-                line,
-                both,
-                cell,
-                script,
-                math=any(_MATH_FOLD in m for m in ms),
-                soft=cls == SPACE and any(_SOFT in m for m in ms),
-            )
+            if plain_line:
+                tok_marks = (empty_mark,) * len(text)
+            else:
+                raw_marks = (
+                    char_marks
+                    if char_marks is not None
+                    else markalign.slice_marks(u, u_fmt, lo, hi, text, SUP_OPEN, SUP_CLOSE, SOFT_BREAK)
+                )
+                tok_marks = markalign.finalize_marks(raw_marks) if has_lazy else raw_marks
+            self._records.append((cls, text, canon, both, script, has_math_fold, has_soft, tok_marks))
 
         recs: list[tuple] = []
         # in a table cell no `- ` is a list marker
         rules = self.rules | {"in_cell"} if cell is not None else self.rules
-        _tokenize_line(u, mk, lambda *r: recs.append(r), output=self.output, rules=rules)
+        tokenize_line(u, mk, lambda *r: recs.append(r), output=self.output, rules=rules)
         if "text_fold" in self.rules:
-            recs = _fold_records(u, recs, rules, frozenset(x for x, m in enumerate(mk) if _MATH_SEG in m))
+            recs = fold_records(
+                u,
+                recs,
+                rules,
+                frozenset(x for x, m in enumerate(mk) if MATH_SEG_TAG in m),
+                u_fmt=None if plain_line else u_fmt,
+            )
         for r in recs:
             emit(*r)
 
@@ -405,6 +673,6 @@ class _Builder:
         self.flush()
         # a wrapped word across a <br>: "-" ending a line, a lowercase Word beginning the next
         if self.output:
-            _join_wraps(self.doc, "quantity_spec" in self.rules)
+            join_wraps(self.doc, "quantity_spec" in self.rules)
         self.doc.text = "".join(self._parts)
         return self.doc

@@ -2,6 +2,7 @@
 blank beside punctuation, a bracket or a symbol is free both ways (`space_charged_words`): a bracket, a
 comma or a full stop that the page puts in the next cell costs no edit, while a seam between two letters or
 digits still does."""
+
 import pytest
 
 from omni_parse_bench.reading import views
@@ -14,32 +15,41 @@ def present(gold: str, cells: list[str], k: int = 0) -> bool:
     return R.present(TC.Present(TC.Text(gold, k)), views.html(page))[0]
 
 
-@pytest.mark.parametrize("gold,cells", [
-    ("Total (40)", ["Total (40", ")"]),
-    ("Total (x)", ["Total (x", ")"]),
-    ("a (b) c", ["a (b", ") c"]),
-    ("Total 40.", ["Total 40", "."]),
-    ("a, b", ["a", ", b"]),
-    ("a, b", ["a,", "b"]),
-    ("M (SD)", ["M (SD", ")"]),
-])
+@pytest.mark.parametrize(
+    "gold,cells",
+    [
+        ("Total (40)", ["Total (40", ")"]),
+        ("Total (x)", ["Total (x", ")"]),
+        ("a (b) c", ["a (b", ") c"]),
+        ("Total 40.", ["Total 40", "."]),
+        ("a, b", ["a", ", b"]),
+        ("a, b", ["a,", "b"]),
+        ("M (SD)", ["M (SD", ")"]),
+    ],
+)
 @pytest.mark.parametrize("k", [0, 1])
 def test_a_cell_seam_beside_punctuation_is_free(gold, cells, k):
     assert present(gold, cells, k)
 
 
-@pytest.mark.parametrize("gold,cells", [
-    ("Total 40", ["Total", "40"]),
-    ("a b", ["a", "b"]),
-])
+@pytest.mark.parametrize(
+    "gold,cells",
+    [
+        ("Total 40", ["Total", "40"]),
+        ("a b", ["a", "b"]),
+    ],
+)
 def test_a_cell_seam_stands_for_one_blank(gold, cells):
     assert present(gold, cells, 0)
 
 
-@pytest.mark.parametrize("gold,cells", [
-    ("TotalDue", ["Total", "Due"]),
-    ("Total40", ["Total", "40"]),
-])
+@pytest.mark.parametrize(
+    "gold,cells",
+    [
+        ("TotalDue", ["Total", "Due"]),
+        ("Total40", ["Total", "40"]),
+    ],
+)
 def test_a_cell_seam_between_letters_or_digits_is_still_charged(gold, cells):
     assert not present(gold, cells, 0)
     assert present(gold, cells, 1)

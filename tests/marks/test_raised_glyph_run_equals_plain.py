@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Regression (a raised run with no digit equals the plain run
 of the same glyphs at Text k0 (a Mark of its own only against a gold without them)."""
 
@@ -10,6 +9,8 @@ from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import text_claims
+
+
 def at(gold, out, point, k=0):
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(out), point, k)
 
@@ -43,7 +44,8 @@ def test_inserted_stars_stay_free_at_cased(page):
 
 
 @pytest.mark.parametrize(
-    "cell", ["C-Reactive Protein, \\(Cardiac^{02}\\)", "C-Reactive Protein, $Cardiac^{02}$"],
+    "cell",
+    ["C-Reactive Protein, \\(Cardiac^{02}\\)", "C-Reactive Protein, $Cardiac^{02}$"],
 )
 def test_a_math_word_with_its_raised_digits_is_not_a_second_copy(cell):
     page = f"<p>C-Reactive Protein, Cardiac</p><table><tr><td>{cell}</td><td>1.88</td></tr></table>"
@@ -59,7 +61,8 @@ def test_an_operand_exponent_in_math_stays_an_exponent(page):
     assert at("the area is x2", page, "Cased")
     assert not at("the area is x3", page, "Cased")
     # superseded by the raised-digit rule (a raised digit is the plain digit at Cased/Words): the digits of
-    # any other math exponent are exact (`cm2` != `cm^{2}`) -> a raised digit is the plain digit (`cm2` == `cm^{2}`);
+    # any other math exponent are exact (`cm2` != `cm^{2}`) -> a raised digit is the plain digit
+    # (`cm2` == `cm^{2}`);
     # a changed digit and a unit's letter case (`Cm2`) still fail
     assert at("the area is x2 and cm2", page, "Cased")
     assert not at("the area is x2 and Cm2", page, "Cased")

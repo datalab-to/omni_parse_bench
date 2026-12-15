@@ -40,10 +40,10 @@ setting beside `marks` and `absent`.
 
 ## How it reads
 
-**The rule.** The output is read as lines in order: a block element or `<br>` ends a line, and so does a newline inside a block when a written marker or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a marker is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
+**The rule.** The output is read as lines in order: a block element or `<br>` ends a line, and a line that opens no marker continues the item before it with a blank in its place (cases lm-br-in-li, lm-br-in-marked-p, lm-br-before-unmarked-item), a `<br>` right after a hyphen that follows a letter being a word wrapped at a line end, read as `present` reads it (case lm-wrap-break), and so does a newline inside a block when a written marker or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a marker is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
 dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
-begin with the item's text, compared after folding (case, white space and the character forms
-unified; the item may continue after its text), after at most 12 characters that are no text: nothing, a
+begin with the item's text, compared as `present` reads it (the same chain: case, character forms, footnote
+marks and wrapped words folded; white space is read; the item may continue after its text), after at most 12 characters that are no text: nothing, a
 bullet or other symbols, or a written marker. The item is numbered when its line is the first of an `<li>` whose
 nearest list is an `<ol>` (case lm-ol), or when what stands before its text is a written marker (cases lm-dot,
 lm-paren, lm-letter, lm-lines, lm-newlines), also inside a `<ul>` (case lm-in-ul). The test passes when every item is found,
@@ -51,7 +51,7 @@ in order, and numbered.
 
 A written marker is a number of one to three digits, one letter, or a Roman numeral of two to six letters, followed by `.` or `)`, or in
 parentheses, or a number in brackets: `1.`, `1)`, `(1)`, `[1]`, `a)`, `a.`, `(a)`, `iv.`. Its value is never read: `7.`
-before the first item, or `3.` before each, is as good as `1.`, `2.` (cases lm-renumbered, lm-wrong-numbers).
+before the first item, or `3.` before each, is as good as `1.`, `2.` (cases lm-renumbered, lm-wrong-numbers). The markdown unordered list markers are `-`, `+`, `*`, and the wrap hyphens at a line break are `-`, `‐`, `‑`, `‒`, `–`, `—`, soft hyphen, `﹣`, `－` (minus `−` is no wrap).
 
 ## Rules
 
@@ -60,6 +60,22 @@ What the test ignores:
 <!-- cases:list-markers-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
+| I | an item broken at a line end, written with a hyphen and a space | `the introduction`, `beta two` | `<ol><li>the introduc- tion</li><li>beta two</li></ol>` | pass | `lm-wrap-flat` |
+| I | a line break inside an item is a blank, as in every other type | `hello world`, `second item` | `<ol><li>hello<br>world</li><li>second item</li></ol>` | pass | `lm-br-in-li` (M704) |
+| I | a line break inside a written item is a blank | `hello world`, `second item` | `<p>1. hello<br>world<br>2. second item</p>` | pass | `lm-br-in-marked-p` (M704) |
+| P | a line after a break that opens no marker continues the item: the second item is not a line of its own, so it is not numbered | `hello`, `second item` | `<p>1. hello<br>second item</p>` | fail | `lm-br-before-unmarked-item` (M704) |
+| I | an item broken at a line end by a `<br>` after a hyphen is one item, as `present` reads the wrap | `Introduction`, `Next` | `<ol><li>Introduc-<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-break` |
+| I | a hyphen-final item before a marked line: the wrap never swallows the next marker | `Alpha-`, `Beta` | `<p>1. Alpha-<br>2. Beta</p>` | pass | `lm-wrap-marker` |
+| I | a wrap at a `<br>` after U+2010 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‐<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2010` |
+| I | a wrap at a `<br>` after U+2011 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‑<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2011` |
+| I | a wrap at a `<br>` after an en dash is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc–<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-endash` |
+| I | a wrap at a `<br>` after a soft hyphen is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc­<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-shy` |
+| I | a wrap at a `<br>` after U+2012 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc‒<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-u2012` |
+| I | a wrap at a `<br>` after an em dash is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc—<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-emdash` |
+| I | a wrap at a `<br>` after U+FE63 is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc﹣<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-fe63` |
+| I | a wrap at a `<br>` after U+FF0D is one item, as `present` reads it | `Introduction`, `Next` | `<ol><li>Introduc－<br>tion</li><li>Next</li></ol>` | pass | `lm-wrap-ff0d` |
+| P | a minus sign at a `<br>` is no wrap, as for `present` | `Introduction` | `<ol><li>Introduc−<br>tion</li></ol>` | fail | `lm-wrap-minus` |
+| I | a footnote mark inside an item is no text | `alpha one`, `beta two` | `<ol><li>alpha<sup>1</sup> one</li><li>beta two</li></ol>` | pass | `lm-footnote-mark` |
 | I | an ordered list | `alpha one`, `beta two`, `gamma three` | `<ol><li>alpha one</li><li>beta two</li><li>gamma three</li></ol>` | pass | `lm-ol` |
 | I | items that start `1.` | `alpha one`, `beta two`, `gamma three` | `<p>1. alpha one</p><p>2. beta two</p><p>3. gamma three</p>` | pass | `lm-dot` |
 | I | items that start `(1)` | `alpha one`, `beta two`, `gamma three` | `<p>(1) alpha one</p><p>(2) beta two</p><p>(3) gamma three</p>` | pass | `lm-paren` |
@@ -86,7 +102,7 @@ What it penalizes:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | P | a bulleted list | `alpha one`, `beta two`, `gamma three` | `<ul><li>alpha one</li><li>beta two</li><li>gamma three</li></ul>` | fail: `item 1 'alpha one' is a bullet list item, not numbered` | `lm-ul` |
-| P | items that start with a bullet glyph | `alpha one`, `beta two`, `gamma three` | `<p>• alpha one</p><p>• beta two</p><p>• gamma three</p>` | fail: `item 1 'alpha one' is marked '•', not numbered` | `lm-bullet-glyph` |
+| P | items that start with a bullet glyph | `alpha one`, `beta two`, `gamma three` | `<p>• alpha one</p><p>• beta two</p><p>• gamma three</p>` | fail: `item 1 'alpha one' is unmarked, not numbered` | `lm-bullet-glyph` |
 | P | items that start with a dash | `alpha one`, `beta two`, `gamma three` | `<p>- alpha one</p><p>- beta two</p><p>- gamma three</p>` | fail | `lm-dash` |
 | P | items that start with a dash, one paragraph with newlines | `alpha one`, `beta two`, `gamma three` | `<p>- alpha one\n- beta two\n- gamma three</p>` | fail: `item 1 'alpha one' is marked '-', not numbered` | `lm-dash-newlines` |
 | P | items with no marker, one paragraph with newlines | `alpha one`, `beta two`, `gamma three` | `<p>alpha one\nbeta two\ngamma three</p>` | fail: `item 1 'alpha one' is unmarked, not numbered` | `lm-unmarked-newlines` |
@@ -123,7 +139,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 | reason | rule | cases |
 |---|---|---|
 | `item {n} {x} is {how}, not numbered` | [How it reads](#how-it-reads) | `lm-ul`, `lm-bullet-glyph`, `lm-dash`, `lm-dash-newlines`, `lm-unmarked-newlines` (+3 more) |
-| `item {n} {x} is not on a line after the previous item's` | [How it reads](#how-it-reads) | `lm-missing`, `lm-order`, `lm-prefix-word` |
+| `item {n} {x} is not on a line after the previous item's` | [How it reads](#how-it-reads) | `lm-br-before-unmarked-item`, `lm-wrap-minus`, `lm-missing`, `lm-order`, `lm-prefix-word` |
 <!-- /why -->
 
 ## See also

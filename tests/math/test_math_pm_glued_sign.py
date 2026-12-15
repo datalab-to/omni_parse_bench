@@ -10,6 +10,7 @@ from omni_parse_bench.scorers.unit_tests import runners as R
 
 
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 FORMS = [
     ("±7 ppm", "<p>$\\pm$7 ppm</p>"),
     ("±7", "<p>$\\pm$7</p>"),

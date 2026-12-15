@@ -22,8 +22,11 @@ def first(gold: str, html: str, point: str) -> int | None:
         ("alpha", "<p>$\\alpha_{1}$</p>", None),
         ("alpha", "<p>$x + \\alpha$</p>", None),
         ("alpha", "<p>$\\alpha + 1$</p>", None),
-        ("pm", "<p>$\\pm$7</p>", None), ("7", "<p>$\\pm$7</p>", None), ("m", "<p>$\\mathrm{m}$</p>", 0),
-        ("5.44x10", "<p>$p = 5.44x10^{-4}$</p>", 0), ("alpha", "<p>$p = alpha$</p>", 0),
+        ("pm", "<p>$\\pm$7</p>", None),
+        ("7", "<p>$\\pm$7</p>", None),
+        ("m", "<p>$\\mathrm{m}$</p>", 0),
+        ("5.44x10", "<p>$p = 5.44x10^{-4}$</p>", 0),
+        ("alpha", "<p>$p = alpha$</p>", 0),
     ],
 )
 def test_a_span_with_a_tex_command_is_atomic_for_window_edges(gold, html, want, point):

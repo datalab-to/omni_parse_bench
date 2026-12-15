@@ -1,20 +1,31 @@
 """A long page is graded with work linear in its words, the glued-text re-reading of a
 gold space (`chain.role_change`) is done once per distinct pair of neighbors, not once per cell pass (BUG-E
 / N4a: 3000 words took 25 s). Counts calls, so it does not depend on the machine."""
-from __future__ import annotations
 
 import uuid
 
-from omni_parse_bench import chain, score
+from omni_parse_bench import score
+from omni_parse_bench.chain.cell_build import roles
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 
 def _grade(page: str) -> list[str]:
-    g = gold.parse("p", {"tests": [{"id": "a", "test_type": "no_excess_repeats", "output_type": "html",
-                                    "derivation": "text_layer",
-                                    "tags": [],
-                                    "args": {"content": {"text": page, "max_diffs": 0}},
-                                    "settings": {}}]})
+    g = gold.parse(
+        "p",
+        {
+            "tests": [
+                {
+                    "id": "a",
+                    "test_type": "no_excess_repeats",
+                    "output_type": "html",
+                    "derivation": "text_layer",
+                    "tags": [],
+                    "args": {"content": {"text": page, "max_diffs": 0}},
+                    "settings": {},
+                }
+            ]
+        },
+    )
     return [score({"html": h}, g)[0].result for h in (f"<p>{page}</p>", f"<p>{page} {page}</p>")]
 
 
@@ -22,8 +33,8 @@ def _norm_reads(words: int, monkeypatch) -> int:
     tag = uuid.uuid4().hex[:6]  # distinct neighbors, so no earlier test's cache serves them
     page = " ".join(f"w{tag}{i}" for i in range(words))
     calls = []
-    real = chain._norm_read
-    monkeypatch.setattr(chain, "_norm_read", lambda *a, **k: (calls.append(1), real(*a, **k))[1])
+    real = roles.norm_read  # `roles_differ` calls it from its own module
+    monkeypatch.setattr(roles, "norm_read", lambda *a, **k: (calls.append(1), real(*a, **k))[1])
     assert _grade(page) == ["pass", "fail"]
     return len(calls)
 

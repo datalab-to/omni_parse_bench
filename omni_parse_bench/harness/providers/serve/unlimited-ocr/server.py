@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -25,8 +24,9 @@ SAMPLING = ("temperature", "top_p", "max_tokens")
 SETTINGS = SAMPLING + ("dpi", "ngram_size", "window_size")
 TIMEOUT_S = 900.0
 KEY = os.environ.get("OPB_ENDPOINT_KEY")
-COMMIT = subprocess.run(["git", "-C", os.path.dirname(infer.__file__), "rev-parse", "HEAD"],
-                        capture_output=True, text=True).stdout.strip()
+COMMIT = subprocess.run(
+    ["git", "-C", os.path.dirname(infer.__file__), "rev-parse", "HEAD"], capture_output=True, text=True
+).stdout.strip()
 # Note: PyMuPDF isn't thread-safe, and the pipeline renders one document at a time; requests arrive on
 # many threads, so pages load one at a time here too.
 LOAD = threading.Lock()
@@ -51,9 +51,13 @@ def image_part(data: bytes, suffix: str, dpi: int) -> dict:
 
 def parse(data: bytes, suffix: str, s: dict) -> dict:
     content = [{"type": "text", "text": PROMPT}, image_part(data, suffix, s["dpi"])]
-    body = {"model": MODEL, "messages": [{"role": "user", "content": content}],
-            **{k: s[k] for k in SAMPLING}, "skip_special_tokens": False,
-            "vllm_xargs": {"ngram_size": s["ngram_size"], "window_size": s["window_size"]}}
+    body = {
+        "model": MODEL,
+        "messages": [{"role": "user", "content": content}],
+        **{k: s[k] for k in SAMPLING},
+        "skip_special_tokens": False,
+        "vllm_xargs": {"ngram_size": s["ngram_size"], "window_size": s["window_size"]},
+    }
     r = httpx.post(f"{VLLM}/chat/completions", json=body, timeout=TIMEOUT_S)
     r.raise_for_status()
     return {"completion": r.json(), "model": MODEL, "vendor": {"Unlimited": COMMIT}}
@@ -80,8 +84,10 @@ class Handler(BaseHTTPRequestHandler):
                         -> {"completion": the model's chat completion, "model",
                         "vendor": {"Unlimited": its commit}}
     """
+
     def do_GET(self):
-        if self.path == "/served": return self._send(200, SERVED)
+        if self.path == "/served":
+            return self._send(200, SERVED)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -91,8 +97,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(401, {"error": "a bearer token (OPB_ENDPOINT_KEY) is needed"})
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self._send(200, {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)),
-                             "served": SERVED})
+            self._send(
+                200,
+                {**parse(base64.b64decode(body["page"]), body["suffix"], settings(body)), "served": SERVED},
+            )
         except httpx.TimeoutException as exc:
             self._send(504, {"error": f"vLLM timed out: {exc}"})
         except httpx.HTTPStatusError as exc:

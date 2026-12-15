@@ -7,7 +7,6 @@
 
 A chat endpoint is `providers.llm.chat`.
 """
-from __future__ import annotations
 
 import base64
 import dataclasses
@@ -33,22 +32,31 @@ def settings(config: Any) -> dict:
     """An open model adapter's options as its server takes them: every field but `base_url`, `model` and
     `served` (checked against what the server says) and those the adapter applies itself, which its field
     marks `metadata={"local": True}` (an image's size before it is sent, which blocks a reply keeps)."""
-    return {f.name: getattr(config, f.name) for f in dataclasses.fields(config)
-            if f.name not in ("base_url", "model", "served") and not f.metadata.get("local")}
+    return {
+        f.name: getattr(config, f.name)
+        for f in dataclasses.fields(config)
+        if f.name not in ("base_url", "model", "served") and not f.metadata.get("local")
+    }
 
 
 def parse(config: Any, path: Path, timeout: float, body: dict | None = None) -> dict:
     """An opb model server's answer for one page: `body` (by default the page and `settings`) to /parse at
     `config.base_url`, with OPB_ENDPOINT_KEY as its bearer token when set."""
     body = {**page(path), "settings": settings(config)} if body is None else body
-    reply = post(f"{config.base_url.rstrip('/')}/parse", body, budget.Budget(timeout),
-                 key=os.environ.get("OPB_ENDPOINT_KEY"))
+    reply = post(
+        f"{config.base_url.rstrip('/')}/parse",
+        body,
+        budget.Budget(timeout),
+        key=os.environ.get("OPB_ENDPOINT_KEY"),
+    )
     # Note: what answered is what the server says it serves, not what the adapter would ask for, so a run
     # records the weights that answered however the server was started. A server that doesn't say is out of
     # date: a bug of the setup, which stops the run, not a failure of the model.
     if not (isinstance(served := reply.get("served"), dict) and "weights" in served):
-        raise ValueError(f"the server at {config.base_url} doesn't say what it serves (no \"served\" in its "
-                         "reply); rebuild it from its serve folder, whose server.py reports it")
+        raise ValueError(
+            f'the server at {config.base_url} doesn\'t say what it serves (no "served" in its '
+            "reply); rebuild it from its serve folder, whose server.py reports it"
+        )
     return reply
 
 
@@ -57,15 +65,22 @@ def served_by(base_url: str, deadline: budget.Budget) -> dict:
     says."""
     key = os.environ.get("OPB_ENDPOINT_KEY")
     try:
-        r = httpx.get(f"{base_url.rstrip('/')}/served", timeout=max(1.0, deadline.remaining()),
-                      headers={"Authorization": f"Bearer {key}"} if key else {}, follow_redirects=True)
+        r = httpx.get(
+            f"{base_url.rstrip('/')}/served",
+            timeout=max(1.0, deadline.remaining()),
+            headers={"Authorization": f"Bearer {key}"} if key else {},
+            follow_redirects=True,
+        )
     except httpx.TransportError as exc:
-        if errors.refused(exc): raise
+        if errors.refused(exc):
+            raise
         raise errors.transport(exc, "connection failed") from exc
     if r.status_code != 200:
-        raise ValueError(f"the server at {base_url} doesn't say what it serves (GET /served: HTTP "
-                         f"{r.status_code}, {r.text[:200]}); rebuild it from its serve folder, whose "
-                         "server.py has the route")
+        raise ValueError(
+            f"the server at {base_url} doesn't say what it serves (GET /served: HTTP "
+            f"{r.status_code}, {r.text[:200]}); rebuild it from its serve folder, whose "
+            "server.py has the route"
+        )
     return r.json()
 
 
@@ -75,10 +90,14 @@ def served(base_url: str, deadline: budget.Budget) -> tuple[str, dict]:
     # Note: with OPB_ENDPOINT_KEY set, vLLM requires it on all of /v1, this route too.
     key = os.environ.get("OPB_ENDPOINT_KEY")
     try:
-        r = httpx.get(f"{base_url.rstrip('/')}/v1/models", timeout=max(1.0, deadline.remaining()),
-                      headers={"Authorization": f"Bearer {key}"} if key else {})
+        r = httpx.get(
+            f"{base_url.rstrip('/')}/v1/models",
+            timeout=max(1.0, deadline.remaining()),
+            headers={"Authorization": f"Bearer {key}"} if key else {},
+        )
     except httpx.TransportError as exc:
-        if errors.refused(exc): raise
+        if errors.refused(exc):
+            raise
         raise errors.transport(exc, "connection failed") from exc
     if r.status_code != 200:
         raise errors.SystemFailed(f"HTTP {r.status_code}: {r.text[:300]}", status=r.status_code, body=r.text)
@@ -86,8 +105,10 @@ def served(base_url: str, deadline: budget.Budget) -> tuple[str, dict]:
         name = r.json()["data"][0]["id"]
     weights, at, revision = name.partition("@")
     if not at:
-        raise ValueError(f"the server at {base_url} serves {name!r}, not <weights>@<revision>; rebuild it "
-                         "from its serve folder, whose start.sh names it so")
+        raise ValueError(
+            f"the server at {base_url} serves {name!r}, not <weights>@<revision>; rebuild it "
+            "from its serve folder, whose start.sh names it so"
+        )
     return name, {"weights": weights, "revision": revision}
 
 
@@ -97,12 +118,14 @@ def post(url: str, body: dict, deadline: budget.Budget, key: str | None = None) 
     try:
         # Note: some hosts answer a request still running after a while with a 303 to a URL that waits for the
         # result, so a cold start is slow rather than failed.
-        r = httpx.post(url, json=body, headers=headers, timeout=max(1.0, deadline.remaining()),
-                       follow_redirects=True)
+        r = httpx.post(
+            url, json=body, headers=headers, timeout=max(1.0, deadline.remaining()), follow_redirects=True
+        )
     except httpx.TimeoutException as exc:
         raise errors.SystemTimeout(f"no answer within {deadline.total:g} s") from exc
     except httpx.TransportError as exc:
-        if errors.refused(exc): raise
+        if errors.refused(exc):
+            raise
         raise errors.transport(exc, "connection failed") from exc
     if r.status_code != 200:
         raise errors.SystemFailed(f"HTTP {r.status_code}: {r.text}", status=r.status_code, body=r.text)

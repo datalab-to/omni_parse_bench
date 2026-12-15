@@ -1,7 +1,7 @@
-# ruff: noqa: E501
 from omni_parse_bench.tables import _grid
 
-# A rowspan that a later colspan overlaps: e and h each declare 4 rows. Under the old reading the later colspan
+# A rowspan that a later colspan overlaps: e and h each declare 4 rows. Under the old reading the
+# later colspan
 # cut their rowspan to one row; now a cell goes to the first free slot of its
 # row, the earlier cell keeps the slot it covers and "its rowspan is never cut short", so e and h keep 4 rows.
 SPECS = [

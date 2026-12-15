@@ -2,6 +2,7 @@
 no word boundary: a Thai, Lao, Khmer or Myanmar letter is found after a Han, kana or Hangul one as they are
 found after each other. Beside a spaced script's letter or a sign the phrase-script letter is still an
 insertion (grid1 L2)."""
+
 import pytest
 
 from omni_parse_bench import chain

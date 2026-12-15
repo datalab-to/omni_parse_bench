@@ -1,5 +1,4 @@
 """One page's share of the clock: the core's `Budget`, with `timeout` for one request, and `PollRetry`."""
-from __future__ import annotations
 
 from omni_bench_core import adapter
 

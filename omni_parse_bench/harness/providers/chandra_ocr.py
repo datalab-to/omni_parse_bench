@@ -1,5 +1,4 @@
 """chandra-ocr-2 (datalab-to/chandra-ocr-2), served from providers/serve/chandra-ocr/ on any GPU host."""
-from __future__ import annotations
 
 import dataclasses
 import re
@@ -18,12 +17,25 @@ WEIGHTS = "datalab-to/chandra-ocr-2"
 # Chandra's labels (its OCR_LAYOUT_PROMPT list, and Picture) onto views.LABELS, as the datalab
 # adapter maps the same types. Blank-Page marks an empty page and holds no block.
 LABELS = {
-    "Text": "text", "Section-Header": "heading", "List-Group": "list", "Caption": "caption",
-    "Footnote": "footnote", "Page-Header": "page_furniture", "Page-Footer": "page_furniture",
-    "Equation-Block": "equation", "Code-Block": "code", "Table-Of-Contents": "text",
-    "Bibliography": "text", "Table": "table", "Form": "form",
-    "Image": "figure", "Figure": "figure", "Picture": "figure", "Diagram": "figure",
-    "Chemical-Block": "figure", "Complex-Block": "figure",
+    "Text": "text",
+    "Section-Header": "heading",
+    "List-Group": "list",
+    "Caption": "caption",
+    "Footnote": "footnote",
+    "Page-Header": "page_furniture",
+    "Page-Footer": "page_furniture",
+    "Equation-Block": "equation",
+    "Code-Block": "code",
+    "Table-Of-Contents": "text",
+    "Bibliography": "text",
+    "Table": "table",
+    "Form": "form",
+    "Image": "figure",
+    "Figure": "figure",
+    "Picture": "figure",
+    "Diagram": "figure",
+    "Chemical-Block": "figure",
+    "Complex-Block": "figure",
 }
 _DIV = re.compile(r'<div\b[^>]*\bdata-label="([^"]*)"[^>]*>', re.I)
 _BBOX = re.compile(r'data-bbox="\s*(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+)\s*"')
@@ -80,9 +92,12 @@ class ChandraOcr(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "datalab-to/chandra-ocr-2",
-                                 "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "datalab-to/chandra-ocr-2",
+            "revision": "af93b47dba1b47b6640c86ccf487ed2260ab9a09",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     top_p: float = 0.1
     max_tokens: int = 12384
@@ -91,8 +106,11 @@ class ChandraOcr(Served):
     headers_footers: bool = dataclasses.field(
         default=True,
         # Note: local, since the adapter drops the header and footer blocks; the server reads every block.
-        metadata={"local": True,
-                  "help": "keep page headers and footers in html and markdown; false: the package's default"})
+        metadata={
+            "local": True,
+            "help": "keep page headers and footers in html and markdown; false: the package's default",
+        },
+    )
 
     name: ClassVar[str] = "chandra-ocr"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -111,15 +129,21 @@ class ChandraOcr(Served):
 
 def requests(wants: frozenset[str], config: ChandraOcr) -> list[contract.Request]:
     """One call answers every output."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "prompt": "ocr_layout", "settings": http.settings(config),
-            "page": "the file, loaded as its benchmark loads one, then scale_to_fit",
-            "retries": "package: on a repeat or an error, temperature +0.2 (max 0.8), top_p 0.95"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "prompt": "ocr_layout",
+        "settings": http.settings(config),
+        "page": "the file, loaded as its benchmark loads one, then scale_to_fit",
+        "retries": "package: on a repeat or an error, temperature +0.2 (max 0.8), top_p 0.95",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: ChandraOcr) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: ChandraOcr
+) -> contract.Call:
     raw = http.parse(config, page, timeout)
     with adapter.reading("the server's answer"):
         usage = raw.get("usage") or {}
@@ -134,13 +158,16 @@ def blocks(html: str) -> list[dict]:
     out = []
     starts = [(m.start(), m.group(1), m.group(0)) for m in _DIV.finditer(html)]
     for i, (at, label, tag) in enumerate(starts):
-        if label == "Blank-Page": continue
+        if label == "Blank-Page":
+            continue
         box = _BBOX.search(tag)
-        if not box: continue
-        body = html[at + len(tag): starts[i + 1][0] if i + 1 < len(starts) else len(html)]
+        if not box:
+            continue
+        body = html[at + len(tag) : starts[i + 1][0] if i + 1 < len(starts) else len(html)]
         text = " ".join(_TAG.sub(" ", body).split())
-        out.append(layout.block(layout.label(LABELS, label), [float(v) for v in box.groups()],
-                                (1000, 1000), text))
+        out.append(
+            layout.block(layout.label(LABELS, label), [float(v) for v in box.groups()], (1000, 1000), text)
+        )
     return out
 
 

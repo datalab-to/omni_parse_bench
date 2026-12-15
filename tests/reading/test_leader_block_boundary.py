@@ -8,6 +8,8 @@ from metamorphic.common import passes
 
 
 from omni_parse_bench.scorers.unit_tests import text_claims
+
+
 def holds(text: str, html: str) -> bool:
     return passes(text_claims.Present(text_claims.Text(text, 0)), html)
 

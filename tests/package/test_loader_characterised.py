@@ -1,7 +1,6 @@
 """Characterization of the gold loader (`tests.test`, `tests._params`, refactor step 8): each (test type,
 args, settings) maps to the exact parameters it loads to, or to the exact `ValueError` message. Nothing here
 is a new rule."""
-from __future__ import annotations
 
 import json
 
@@ -61,10 +60,14 @@ CASES = {
     "present_blank_after_diffs": ("present", {"content": t("Label:", 1)}, {"blank_after": True}),
     "present_blank_after_number": ("present", {"content": {"number": "1"}}, {"blank_after": True}),
     "present_blank_after_stop_self": (
-        "present", {"content": t("Label:"), "stops": [t("label:")]}, {"blank_after": True},
+        "present",
+        {"content": t("Label:"), "stops": [t("label:")]},
+        {"blank_after": True},
     ),
     "present_blank_after_stops_dup": (
-        "present", {"content": t("Label:"), "stops": [t("Next:"), t("next:")]}, {"blank_after": True},
+        "present",
+        {"content": t("Label:"), "stops": [t("Next:"), t("next:")]},
+        {"blank_after": True},
     ),
     "present_blank_after_false": ("present", {"content": t("Label:")}, {"blank_after": False}),
     "present_extra_roles": ("present", {"content": t("Label:"), "printed": t("x y")}, {}),
@@ -72,11 +75,15 @@ CASES = {
     "present_absent": ("present", {"content": t("a long enough unusual reading", 2)}, {"absent": True}),
     "present_absent_short": ("present", {"content": t("short")}, {"absent": True}),
     "present_absent_diffs": (
-        "present", {"content": t("a long enough unusual reading", 20)}, {"absent": True},
+        "present",
+        {"content": t("a long enough unusual reading", 20)},
+        {"absent": True},
     ),
     "present_absent_number": ("present", {"content": {"number": "1"}}, {"absent": True}),
     "present_absent_extra": (
-        "present", {"content": t("a long enough unusual reading"), "printed": t("x y")}, {"absent": True},
+        "present",
+        {"content": t("a long enough unusual reading"), "printed": t("x y")},
+        {"absent": True},
     ),
     "present_absent_false": ("present", {"content": t("a long enough unusual reading")}, {"absent": False}),
     # order
@@ -117,8 +124,11 @@ CASES = {
     "ner_unsegmented": ("no_excess_repeats", {"content": t("日本語のテキスト words")}, {}),
     # no_invented_text
     "nit_ok": ("no_invented_text", {"content": t("some words on the page")}, {}),
-    "nit_extra": ("no_invented_text",
-                  {"content": t("some words"), "extra": [t("a cell"), t("Another cell")]}, {}),
+    "nit_extra": (
+        "no_invented_text",
+        {"content": t("some words"), "extra": [t("a cell"), t("Another cell")]},
+        {},
+    ),
     "nit_extra_empty": ("no_invented_text", {"content": t("some words"), "extra": []}, {}),
     "nit_extra_one": ("no_invented_text", {"content": t("some words"), "extra": t("a cell")}, {}),
     "nit_extra_diffs": ("no_invented_text", {"content": t("some words"), "extra": [t("a cell", 1)]}, {}),
@@ -153,11 +163,19 @@ CASES = {
     "fmt_diffs": ("format", {"before": t("pre text", 1), "span": t("bold part", 2)}, {"marks": ["bold"]}),
     "fmt_number": ("format", {"span": {"number": "1"}}, {"marks": ["bold"]}),
     # table_cell
-    "tc_ok": ("table_cell", {"cell": t("32 (40.0)"),
-        "headings": [t("No. (%)")],
-        "up": t("Head"),
-        "section": t("Sec"),
-                             "row_groups": [t("Grp")], "left": {"empty": True}, "right": {"end": True}}, {}),
+    "tc_ok": (
+        "table_cell",
+        {
+            "cell": t("32 (40.0)"),
+            "headings": [t("No. (%)")],
+            "up": t("Head"),
+            "section": t("Sec"),
+            "row_groups": [t("Grp")],
+            "left": {"empty": True},
+            "right": {"end": True},
+        },
+        {},
+    ),
     "tc_min": ("table_cell", {"cell": t("abc")}, {}),
     "tc_settings": ("table_cell", {"cell": t("abc")}, {"a": 1}),
     "tc_number_cell": ("table_cell", {"cell": {"number": "1"}}, {}),
@@ -178,19 +196,23 @@ def load(tt, args, settings):
     try:
         p = T._params(where, tt, args, settings)
         return {"ok": repr(p)}
-    except Exception as e:   # noqa: BLE001 (a KeyError the loader lets through is part of what is pinned)
+    except Exception as e:
         return {"error": f"{type(e).__name__}: {e}"}
 
 
 def loaded(tt, args, settings):
-    spec = {"id": "x",
+    spec = {
+        "id": "x",
         "test_type": tt,
         "output_type": T.vocab.READS[tt],
         "derivation": next(iter(T.vocab.DERIVATIONS)),
-            "tags": [], "args": args, "settings": settings}
+        "tags": [],
+        "args": args,
+        "settings": settings,
+    }
     try:
         return {"ok": repr(T.test("pg", spec))}
-    except Exception as e:   # noqa: BLE001 (a KeyError the loader lets through is part of what is pinned)
+    except Exception as e:
         return {"error": f"{type(e).__name__}: {e}"}
 
 

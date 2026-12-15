@@ -1,7 +1,9 @@
-# ruff: noqa: E501
-"""Gate 1, row R13: a sign glued before a number (after the start, a space or punctuation, CJK `。` included; not
-after a letter or digit, R3) is a sign: adding or removing it fails at every budget, inside longer golds too, in present, order
+"""Gate 1, row R13: a sign glued before a number (after the start, a space or punctuation, CJK `。`
+included; not
+after a letter or digit, R3) is a sign: adding or removing it fails at every budget, inside longer
+golds too, in present, order
 and repeat. Survivors of the mutation suite (W2-sign add, order tests, k=1)."""
+
 import pytest
 
 from metamorphic.gate1 import order, para, present, repeat
@@ -21,7 +23,11 @@ def test_gate1_R13_a_sign_added_inside_a_longer_gold_fails_in_order(d, k):
     assert order(A_B, A_A, f"<p>{A_B}</p><p>{A_A}</p>", k)
     assert not order(A_B, A_A, f"<p>“X3215” series {d}3.2x1.5x0.8 mm 32.768 KHz</p><p>{A_A}</p>", k)
     assert not order(A_B, A_A, f"<p>“X3215” series 3.2x1.5x0.8 mm {d}32.768 KHz</p><p>{A_A}</p>", k)
-    assert not order(A_B, A_A, f"<p>{A_B}</p><p>{A_A}</p>".replace("1.5x", f"{d}1.5x") , k) or d in ("-",) and False
+    assert (
+        not order(A_B, A_A, f"<p>{A_B}</p><p>{A_A}</p>".replace("1.5x", f"{d}1.5x"), k)
+        or d in ("-",)
+        and False
+    )
 
 
 @pytest.mark.parametrize("d", DASHES)
@@ -31,10 +37,20 @@ def test_gate1_R13_a_sign_added_after_cjk_punctuation_fails_in_order(d, k):
     assert not order(B_B, B_A, f"<p>{B_B}</p><p>{B_A.replace('。2023', '。' + d + '2023')}</p>", k)
     assert not order(B_B, B_A, f"<p>{B_B}</p><p>{B_A.replace('至 7', '至 ' + d + '7')}</p>", k)
 
+
 @pytest.mark.parametrize("d", DASHES)
 @pytest.mark.parametrize("k", [0, 1, 2, 3])
-@pytest.mark.parametrize("gold, number", [("series 3.2 mm long", "3.2"), ("近 350 条。年内", "350"), ("(5) net, 12 units", "12"), ("(5) net, 12 units", "5"),
-                                          ("see 40 and 41 here", "41"), ("年。2023 年上半年", "2023")])
+@pytest.mark.parametrize(
+    "gold, number",
+    [
+        ("series 3.2 mm long", "3.2"),
+        ("近 350 条。年内", "350"),
+        ("(5) net, 12 units", "12"),
+        ("(5) net, 12 units", "5"),
+        ("see 40 and 41 here", "41"),
+        ("年。2023 年上半年", "2023"),
+    ],
+)
 def test_gate1_R13_a_sign_added_fails_in_present_and_repeat(gold, number, d, k):
     signed = gold.replace(number, d + number, 1)
     assert present(gold, para(gold), k) and repeat(gold, 1, para(gold))

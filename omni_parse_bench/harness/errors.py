@@ -10,11 +10,11 @@
 
 Anything else stops the run, raised as it is.
 """
-from __future__ import annotations
 
 import contextlib
 from collections.abc import Iterator
 
+import httpx
 from omni_bench_core import errors as core
 
 TRANSIENT_STATUSES = core.TRANSIENT_STATUSES
@@ -46,10 +46,14 @@ def no_server(exc: BaseException, url: str, system: str, serve: str | None) -> N
     """Adds to a refused connection a note: nothing listens at `url`, and how to start the server or give its
     address."""
     start = f"Start it (how: {SERVE}/{serve})" if serve else "Start the server"
-    where = (f"--set system.{system}.base_url=<its address> (opb run), or --options "
-             f"'{{\"base_url\": \"<its address>\"}}' (opb predict)")
-    exc.add_note(f"no server at {url}: the connection was refused, so nothing listens there. {start}, or "
-                 f"give its address with {where}; then run the same command again")
+    where = (
+        f"--set system.{system}.base_url=<its address> (opb run), or --options "
+        f'\'{{"base_url": "<its address>"}}\' (opb predict)'
+    )
+    exc.add_note(
+        f"no server at {url}: the connection was refused, so nothing listens there. {start}, or "
+        f"give its address with {where}; then run the same command again"
+    )
 
 
 def unread(exc: Exception) -> str:
@@ -60,8 +64,6 @@ def unread(exc: Exception) -> str:
 def transport(exc: Exception, what: str, **kw) -> SystemFailed:
     """A transport failure (a connection, a read, a client timeout) as the page's failure: `SystemTimeout` for
     a client timeout, else `SystemUnreachable`; `kw` are its fields (`cost`, `body`). Raise it `from exc`."""
-    import httpx
-
     kind = SystemTimeout if isinstance(exc, httpx.TimeoutException) else SystemUnreachable
     return kind(f"{what}: {type(exc).__name__}: {exc}", **kw)
 

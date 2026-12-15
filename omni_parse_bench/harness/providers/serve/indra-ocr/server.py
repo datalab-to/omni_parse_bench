@@ -2,7 +2,6 @@
 
 `Handler` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import base64
@@ -34,8 +33,9 @@ def converter(s: dict):
 
     key = tuple(s[k] for k in SETTINGS)
     if key not in _converters:
-        _converters[key] = indra_ocr.load(threads=1, dpi=float(s["dpi"]), mode=s["mode"],
-                                          furniture=s["furniture"], math=s["math"])
+        _converters[key] = indra_ocr.load(
+            threads=1, dpi=float(s["dpi"]), mode=s["mode"], furniture=s["furniture"], math=s["math"]
+        )
     return _converters[key]
 
 
@@ -68,9 +68,17 @@ def read(data: bytes, suffix: str, s: dict) -> dict:
         frame = size(conv, Path(f.name))
     if page.source == "error":
         raise RuntimeError(f"the page couldn't be read: {page.note}")
-    return {"markdown": page.markdown, "text": page.text, "blocks": page.blocks, "source": page.source,
-            "note": page.note, "rotation": page.rotation, "skew": page.skew, "timings": page.timings,
-            "image_size": frame}
+    return {
+        "markdown": page.markdown,
+        "text": page.text,
+        "blocks": page.blocks,
+        "source": page.source,
+        "note": page.note,
+        "rotation": page.rotation,
+        "skew": page.skew,
+        "timings": page.timings,
+        "image_size": frame,
+    }
 
 
 def settings(body: dict) -> dict:
@@ -98,12 +106,14 @@ class Handler(BaseHTTPRequestHandler):
 
     The models are the ones the package names (its models.py), downloaded once when it starts, as the
     package downloads them."""
+
     pool: ProcessPoolExecutor
     vendor: dict
     served: dict  # what it serves: the models its package names, in every reply
 
     def do_GET(self):
-        if self.path == "/served": return self._send(200, self.served)
+        if self.path == "/served":
+            return self._send(200, self.served)
         self._send(200 if self.path == "/health" else 404, {"ok": self.path == "/health"})
 
     def do_POST(self):
@@ -137,9 +147,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8001)
     cores = usable_cores()
-    ap.add_argument("--workers", type=int, default=int(os.environ.get("WORKERS") or cores),
-                    help="worker processes, one page each at a time (default: WORKERS, else one per usable "
-                         "core); each loads its own models, the math models too when a request asks for math")
+    ap.add_argument(
+        "--workers",
+        type=int,
+        default=int(os.environ.get("WORKERS") or cores),
+        help="worker processes, one page each at a time (default: WORKERS, else one per usable "
+        "core); each loads its own models, the math models too when a request asks for math",
+    )
     a = ap.parse_args()
     import indra_ocr
     from indra_ocr import models
@@ -147,8 +161,10 @@ if __name__ == "__main__":
     # Note: every model file, the math models too, downloaded here before the first page, so no page's
     # time goes to a download; the workers find them in the cache.
     indra_ocr.model_dir(math=True)
-    Handler.vendor = {"indra-ocr": importlib.metadata.version("indra-ocr"),
-                      "models": f"{models.HF_REPO}@{models.HF_REVISION}"}
+    Handler.vendor = {
+        "indra-ocr": importlib.metadata.version("indra-ocr"),
+        "models": f"{models.HF_REPO}@{models.HF_REVISION}",
+    }
     Handler.served = {"weights": models.HF_REPO, "revision": models.HF_REVISION}
     Handler.pool = ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"))
     ThreadingHTTPServer(("0.0.0.0", a.port), Handler).serve_forever()

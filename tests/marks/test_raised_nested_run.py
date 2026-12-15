@@ -51,13 +51,16 @@ def test_h_the_forms_swap_as_gold_and_output(a, b):
         assert verdicts(gold, a) == verdicts(gold, b)
 
 
-@pytest.mark.parametrize("gold, out, want", [
-    # A later rule supersedes the earlier (1, None, 1): the plain word+Code merge is a role change
-    ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),
-    ("steady pH₂ values", "steady p H₂ values", (1, None, 1)),
-    ("steady pH₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
-    # ^ a blank beside a math span is free
-    ("steady p H₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
-])
+@pytest.mark.parametrize(
+    "gold, out, want",
+    [
+        # A later rule supersedes the earlier (1, None, 1): the plain word+Code merge is a role change
+        ("steady p H₂ values", "steady pH₂ values", (3, None, 3)),
+        ("steady pH₂ values", "steady p H₂ values", (1, None, 1)),
+        ("steady pH₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
+        # ^ a blank beside a math span is free
+        ("steady p H₂ values", "steady p $_{H_2}$ values", (0, 0, 0)),
+    ],
+)
 def test_a_frozen_rows(gold, out, want):
     assert verdicts(gold, out) == want

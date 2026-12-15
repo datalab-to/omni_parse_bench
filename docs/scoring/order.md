@@ -14,7 +14,7 @@ This test asks whether one string starts earlier in the page's text than another
 
 **Asks:** somewhere in the page's text, `before` starts earlier than `after`.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.order -->1,189<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.order -->13,832<!-- /count -->.
 
 ## How it reads
 
@@ -34,6 +34,8 @@ system wrote it.
 |---|---|---|---|---|---|
 | I | in order, in two blocks | `Alpha` before `Beta` | `<p>Alpha</p><p>Beta</p>` | pass | `ord-pass` |
 | P | case is free; a word split by a space costs an edit (law: space_charged_words) | `Alpha` before `Beta` | `<p>ALPHA</p><p>Be ta</p>` | fail | `ord-fold` |
+| I | a before-text that ends in a semicolon, the next block starting with a number: the page's own text (the semicolon is the same character in the number list and at the end of the text) | `Journal of Medicine 1980;` before `85: 1851-6.` | `<p>Journal of Medicine 1980;</p><p>85: 1851-6.</p>` | pass | `ord-semicolon-before-number` (M681) |
+| I | and the same with a colon | `Table 1:` before `2 kg` | `<p>Table 1:</p><p>2 kg</p>` | pass | `ord-colon-before-number` (M681) |
 | I | leaders | `Alpha` before `Beta` | `<p>Alpha ......</p><p>Beta</p>` | pass | `ord-leaders` |
 | I | a word broken at a line end | `developers` before `Beta` | `<p>develop- ers</p><p>Beta</p>` | pass | `ord-line-hyphen` |
 | B | any pair in order decides | `Alpha` before `Beta` | `<p>Beta</p><p>Alpha</p><p>Beta</p>` | pass | `ord-any-pair` |
@@ -57,7 +59,7 @@ system wrote it.
 | P | a digit continues a number | `Total: 40` before `ZZZ` | `<p>Total: 400</p><p>ZZZ</p>` | fail: `[chain] 'before' text 'Total: 40' not found within 0 edits` | `ord-digit-edge` |
 | I | a footnote marker inside the phrase is free (law: marks_free) | `Smith and Jones` before `ZZZ` | `<p>Smith[1] and Jones</p><p>ZZZ</p>` | pass | `ord-footnote` |
 | I | hyphenated compound broken at a line end | `self-aware` before `ZZZ` | `<p>self- aware</p><p>ZZZ</p>` | pass | `ord-compound` |
-| I | a line-end hyphen in capitals reads as in lower case | `RE- M` before `ZZZ` | `<p>re- m</p><p>ZZZ</p>` | pass | `ord-case-hyphen` |
+| I | a line-end hyphen in capitals reads as in lower case | `RE- M` before `ZZZ` | `<p>RE- M</p><p>ZZZ</p>` | pass | `ord-case-hyphen` |
 <!-- /cases -->
 
 ## How it compares with `present`

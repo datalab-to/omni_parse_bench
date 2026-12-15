@@ -2,7 +2,6 @@
 
 `parse` says what the server answers and how it runs.
 """
-from __future__ import annotations
 
 import argparse
 import asyncio
@@ -65,9 +64,14 @@ async def parse(data: bytes, suffix: str, s: dict) -> dict:
             path = pdf
         result = await pipeline.process_page(types.SimpleNamespace(**ARGS, **s), 0, path, path, 1)
     out = dataclasses.asdict(result.response) | {
-        "is_valid": result.is_valid, "is_fallback": result.is_fallback, "input_tokens": result.input_tokens,
-        "output_tokens": result.output_tokens, "vendor": {"olmocr": COMMIT}}
-    if result.is_fallback: out["natural_text"] = None
+        "is_valid": result.is_valid,
+        "is_fallback": result.is_fallback,
+        "input_tokens": result.input_tokens,
+        "output_tokens": result.output_tokens,
+        "vendor": {"olmocr": COMMIT},
+    }
+    if result.is_fallback:
+        out["natural_text"] = None
     return out
 
 

@@ -28,8 +28,8 @@
   "between 'Date of birth:' and 'Place of birth:' holds '1 may' where the gold has '1 May' (max_diffs 0)"
  ],
  "content_edit/all": [
-  true,
-  ""
+  false,
+  "between 'Date of birth:' and 'Place of birth:' holds '1 Mya' where the gold has '1 May' (max_diffs 1)"
  ],
  "content_long/all": [
   false,
@@ -80,8 +80,8 @@
   ""
  ],
  "math_alt/all": [
-  false,
-  "between 'Eq:' and 'End:' holds 'x2' where the gold has 'x2' (max_diffs 0)"
+  true,
+  ""
  ],
  "nested/all": [
   true,

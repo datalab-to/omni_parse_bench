@@ -7,18 +7,14 @@ keep the leftmost candidate, and among those starting there the longest (of equa
 then the one listed first); drop every candidate that overlaps one kept, by position: two candidates that
 share only a space or a break overlap.
 """
-from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from typing import Protocol, TypeVar
+from typing import Protocol
 
 
 class Span(Protocol):
     lo: int
     hi: int
-
-
-W = TypeVar("W", bound=Span)
 
 
 def select[W: Span](candidates: Iterable[W]) -> list[W]:

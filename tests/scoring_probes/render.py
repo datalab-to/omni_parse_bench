@@ -9,7 +9,6 @@ Each page holds generated blocks between `<!-- cases:ID -->` and `<!-- /cases --
 fixture (the html some cases share). `--write` refuses when a case no longer gives what it claims: change the
 case (its mark, expectation and rule) and the prose around it first, then write.
 """
-from __future__ import annotations
 
 import importlib
 import os
@@ -23,18 +22,31 @@ ROOT = HERE.parent.parent
 DOCS = ROOT / "docs" / "scoring"
 OBSERVED = HERE / "observed.txt"
 # Each module of cases, and the page its blocks go in.
-MODULES = {"readme": "README.md", "present_text": "present-text.md", "present_number": "present-number.md",
-           "present_latex": "present-latex.md", "order": "order.md", "repeat": "repeat.md",
-           "page_near_empty": "page_near_empty.md", "verbatim": "verbatim.md",
-           "no_excess_repeats": "no_excess_repeats.md", "no_invented_text": "no_invented_text.md",
-           "present_absent": "present-absent.md",
-           "layout_absent": "layout_absent.md", "format_mark": "format.md",
-           "max_tables": "max_tables.md", "empty_cell_ratio": "empty_cell_ratio.md",
-           "no_block_in_cell": "no_block_in_cell.md", "list_markers": "list_markers.md",
-           "heading_levels": "heading_levels.md",
-           "figure_text": "figure_text.md", "min_alt_images": "min_alt_images.md",
-           "table_cell": "table_cell.md", "layout_kind": "layout_kind.md",
-           "internals": "../contributors/internals.md"}
+MODULES = {
+    "readme": "README.md",
+    "present_text": "present-text.md",
+    "present_number": "present-number.md",
+    "present_latex": "present-latex.md",
+    "order": "order.md",
+    "repeat": "repeat.md",
+    "page_near_empty": "page_near_empty.md",
+    "verbatim": "verbatim.md",
+    "no_excess_repeats": "no_excess_repeats.md",
+    "no_invented_text": "no_invented_text.md",
+    "present_absent": "present-absent.md",
+    "layout_absent": "layout_absent.md",
+    "format_mark": "format.md",
+    "max_tables": "max_tables.md",
+    "empty_cell_ratio": "empty_cell_ratio.md",
+    "no_block_in_cell": "no_block_in_cell.md",
+    "list_markers": "list_markers.md",
+    "heading_levels": "heading_levels.md",
+    "figure_text": "figure_text.md",
+    "min_alt_images": "min_alt_images.md",
+    "table_cell": "table_cell.md",
+    "layout_kind": "layout_kind.md",
+    "internals": "../contributors/internals.md",
+}
 BLOCK = re.compile(r"(<!-- cases:([a-z0-9-]+) -->\n)(.*?)(<!-- /cases -->)", re.S)
 TIMEOUT = 300
 
@@ -86,14 +98,17 @@ def broken(pages, record) -> list[str]:
             for c in t.cases:
                 r = got.get(t.id, {}).get(c.label)
                 if r is None or r[0] != c.expect:
-                    out.append(f"{page} `{c.label}` ({c.rule}): claims {c.expect!r}, gives "
-                               f"{r[0] if r else 'nothing'!r}{' (' + r[1] + ')' if r and r[1] else ''}")
+                    out.append(
+                        f"{page} `{c.label}` ({c.rule}): claims {c.expect!r}, gives "
+                        f"{r[0] if r else 'nothing'!r}{' (' + r[1] + ')' if r and r[1] else ''}"
+                    )
     return out
 
 
 def blocks(pages, record) -> dict[str, dict[str, str]]:
     """Each page's generated blocks, from the cases and a record: {page: {id: markdown}}."""
     from cases import render
+
     got = parse(record)
     out = {}
     for page, (tables, fixtures) in pages.items():
@@ -109,15 +124,30 @@ def rewrite(text: str, made: dict[str, str]) -> tuple[str, list[str]]:
     def one(m: re.Match[str]) -> str:
         seen.append(m[2])
         return m[1] + made[m[2]] + m[4] if m[2] in made else m[0]
+
     new = BLOCK.sub(one, text)
     return new, sorted(set(made) ^ set(seen))
 
 
 def record_in_subprocess() -> tuple[str, str, int]:
-    env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT), str(HERE)]), "PYTHONHASHSEED": "0",
-           "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONWARNINGS": "ignore"}
-    r = subprocess.run([sys.executable, str(HERE / "render.py"), "--print"], cwd=ROOT, env=env,
-                       capture_output=True, text=True, encoding="utf-8", check=False, timeout=TIMEOUT)
+    env = {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join([str(ROOT), str(HERE)]),
+        "PYTHONHASHSEED": "0",
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONWARNINGS": "ignore",
+    }
+    r = subprocess.run(
+        [sys.executable, str(HERE / "render.py"), "--print"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=TIMEOUT,
+    )
     return r.stdout, r.stderr, r.returncode
 
 
@@ -128,8 +158,10 @@ def write() -> int:
         return 1
     pages = load()
     if bad := broken(pages, record):
-        print("Not writing: these cases no longer give what they claim. Update each case (mark, expectation,"
-              " rule) and the prose that cites it, then write again:\n  " + "\n  ".join(bad))
+        print(
+            "Not writing: these cases no longer give what they claim. Update each case (mark, expectation,"
+            " rule) and the prose that cites it, then write again:\n  " + "\n  ".join(bad)
+        )
         return 1
     OBSERVED.write_text(record, encoding="utf-8")
     for page, made in blocks(pages, record).items():

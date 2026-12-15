@@ -1,6 +1,7 @@
 """P4: plain text written as inline LaTeX is the text it renders, for every claim that
 finds text; a wrong digit or letter inside the math still fails, and a gold that is itself math keeps its
 reading."""
+
 import pytest
 
 from omni_parse_bench import chain

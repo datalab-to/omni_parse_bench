@@ -1,5 +1,4 @@
 """Unlimited-OCR 2 (baidu/Unlimited-OCR-2), served from providers/serve/unlimited-ocr-2/ on any GPU host."""
-from __future__ import annotations
 
 import dataclasses
 import hashlib
@@ -20,12 +19,18 @@ PROMPT = "<PAGE><image>Multi page parsing."
 GRID = 1000
 # A block's marker, as the repository's post-processing reads it (process_unlimitedOCR2.BLOCK_RE): its label,
 # a heading's level before or after its box, and the box.
-BLOCK = re.compile(r"<\s*BLOCK\s*>\s*([a-zA-Z_]+)\s*(?:<\s*/?\s*LEVEL\s*\d*\s*[>}]?\s*)?"
-                   r"\[\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[,，]\s*(-?\d+)[^\]]*\]"
-                   r"\s*(?:<\s*/?\s*LEVEL\s*\d*\s*[>}]?\s*)?(?:<\s*FORK\s*>)?", re.I)
+BLOCK = re.compile(
+    r"<\s*BLOCK\s*>\s*([a-zA-Z_]+)\s*(?:<\s*/?\s*LEVEL\s*\d*\s*[>}]?\s*)?"
+    r"\[\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[,，]\s*(-?\d+)[^\]]*\]"
+    r"\s*(?:<\s*/?\s*LEVEL\s*\d*\s*[>}]?\s*)?(?:<\s*FORK\s*>)?",
+    re.I,
+)
 # The repository's STRAY_TOKEN_RE: the markers left in a block's text.
-STRAY = re.compile(r"<[|｜]/?[a-zA-Z_]+[|｜]>|<image>|<\s*/?\s*PAGE\s*\d*\s*>|<\s*/?\s*BLOCK\s*>"
-                   r"|<\s*/?\s*FORK\s*>|<\s*/?\s*LEVEL\s*\d*\s*[>}]?|<\s*/?\s*MERGE\s*>", re.I)
+STRAY = re.compile(
+    r"<[|｜]/?[a-zA-Z_]+[|｜]>|<image>|<\s*/?\s*PAGE\s*\d*\s*>|<\s*/?\s*BLOCK\s*>"
+    r"|<\s*/?\s*FORK\s*>|<\s*/?\s*LEVEL\s*\d*\s*[>}]?|<\s*/?\s*MERGE\s*>",
+    re.I,
+)
 # Unlimited-OCR's labels, the ones the repository's post-processing names that it lacks, and `other`, the
 # model's catch-all (seen on section labels, notes and empty form areas), as text. A block that continues on
 # the next page or column is `cross_<label>`, its continuation `append_<label>`.
@@ -71,7 +76,8 @@ class UnlimitedOcr2(Served):
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
         default_factory=lambda: {"weights": MODEL, "revision": "5632329a32e103d5f1add270681e0f5c1233c6e4"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
     temperature: float = 0.0
     # Note: the page guard's 20000, not the card's example 8000 per page: the repository's evaluation
     # (infer.py) gives a request 0.3 of the context, so one page is bounded by the guard alone.
@@ -79,12 +85,14 @@ class UnlimitedOcr2(Served):
     dpi: int = 300
     crop_mode: bool = dataclasses.field(
         default=True,
-        metadata={"help": "read the page in gundam mode (tiles); false for base mode (one global view)"})
+        metadata={"help": "read the page in gundam mode (tiles); false for base mode (one global view)"},
+    )
     ngram_size: int = 35
     window_size: int = 128
     max_page_tokens: int = dataclasses.field(
         default=20000,
-        metadata={"help": "the vendor's page guard: at most this many tokens per page; 0 or less for none"})
+        metadata={"help": "the vendor's page guard: at most this many tokens per page; 0 or less for none"},
+    )
 
     name: ClassVar[str] = "unlimited-ocr-2"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -103,15 +111,22 @@ class UnlimitedOcr2(Served):
 
 def requests(wants: frozenset[str], config: UnlimitedOcr2) -> list[contract.Request]:
     """One call answers every output."""
-    if not wants: return []
+    if not wants:
+        return []
     sha = hashlib.sha256(PROMPT.encode()).hexdigest()[:12]
-    sent = {"model": MODEL, "prompt": PROMPT, "prompt_sha": sha, "settings": http.settings(config),
-            "page": "the file, loaded as the model card's client loads one"}
+    sent = {
+        "model": MODEL,
+        "prompt": PROMPT,
+        "prompt_sha": sha,
+        "settings": http.settings(config),
+        "page": "the file, loaded as the model card's client loads one",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: UnlimitedOcr2) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: UnlimitedOcr2
+) -> contract.Call:
     raw = http.parse(config, page, timeout)
     with adapter.reading("the server's answer"):
         completion = raw["completion"]
@@ -129,9 +144,15 @@ def blocks(said: str) -> list[dict]:
     out = []
     for m, end in zip(ms, [n.start() for n in ms[1:]] + [len(said)], strict=True):
         kind = re.sub(r"^(?:cross|append)_", "", m[1].lower())
-        text = STRAY.sub("", said[m.end():end])
-        out.append(layout.block(layout.label(LABELS, kind), [float(m[i]) for i in range(2, 6)], (GRID, GRID),
-                                " ".join(views.text(markdown.to_html(tight(text))).split())))
+        text = STRAY.sub("", said[m.end() : end])
+        out.append(
+            layout.block(
+                layout.label(LABELS, kind),
+                [float(m[i]) for i in range(2, 6)],
+                (GRID, GRID),
+                " ".join(views.text(markdown.to_html(tight(text))).split()),
+            )
+        )
     return out
 
 

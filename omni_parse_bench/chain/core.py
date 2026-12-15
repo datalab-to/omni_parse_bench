@@ -1,24 +1,22 @@
 """The chain's shared vocabulary: the points of the chain, the rule list and the rule state, the cell and
 window records.
 
-Everything the chain's modules (`chain`, `chain.cell_build`, `chain.cost`, `chain.search`,
-`math.mark_lattice`) agree on and nothing more: no search, no cell construction, no cost; and the reader's
-rule state and the cached reading of a gold text. It imports only `quantity` and the reader's tokens. The
-modules do import one another (`cell_build` and `search` use `cost`, `mark_lattice` uses `cell_build` and
-`cost`, `chain` uses all of them); what they share is here so that none has to import a sibling just for a
-record, and the imports form no cycle.
+Everything the chain's modules (`chain`, `chain.cell_build`, `chain.cost`, `chain.search`) agree on and
+nothing more: no search, no cell construction, no cost; and the reader's rule state and the cached reading of
+a gold text. It imports only the reader's tokens and symbol classes. The sibling modules import one another
+(`cell_build` and `search` use `cost`, `chain` uses all of them); what they share is here so that none has to
+import a sibling just for a record, and the imports form no cycle.
 """
 
-from __future__ import annotations
-
 import functools
+import re
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from ..math import quantity
 from ..reading import reader
+from ..reading.reader import Token
 from ..reading.reader.case_fractions import case_fractions
-from ..reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token  # noqa: F401
+from omni_parse_bench.reading.classes import SCRIPT_SIGN_MAP, SIGNS
 
 ID, TEXT, CASED, WORDS = "Id", "Text", "Cased", "Words"
 POINTS = (ID, TEXT, CASED, WORDS)
@@ -80,14 +78,14 @@ class Cell(NamedTuple):
     """One symbol of the distance: a grapheme cluster, an atomic quantity, a space, a break or a wrap.
 
     A cell is what the chain compares: the gold's cells against the output's, each at one point (`Id`, `Text`,
-    `Cased`, `Words`). `cell_build.cells` builds them from tokens; `cost._sub`, `search._gone` and
-    `search._Rows.close` price the three operations on them (substitute, delete a gold cell, insert an
-    output cell). The laws are in `docs/scoring/chain.md`. What follows records what the code does, kind by
-    kind and field by field: it is a record of observed producers and consumers, not a proof that no other
-    combination occurs. `_replace` keeps every other field when a pass changes a kind, so a constraint read
-    off one constructor may not hold after a later pass.
+    `Cased`, `Words`). `cell_build.cells` builds them from tokens; `cost.sub` and `search` price the three
+    operations on them (substitute, delete a gold cell, insert an output cell). The laws are in
+    `docs/scoring/chain.md`. What follows records what the code does, kind by kind and field by field: it is
+    a record of observed producers and consumers, not a proof that no other combination occurs. `_replace`
+    keeps every other field when a pass changes a kind, so a constraint read off one constructor may not hold
+    after a later pass.
 
-    KINDS (`kind`). `EXACT` (below) lists the kinds no edit touches; `cost._sub` has the cross-kind
+    KINDS (`kind`). `EXACT` (below) lists the kinds no edit touches; `cost.sub` has the cross-kind
     exceptions (a unit letter against a plain letter, a lowered against a raised digit, ...), so "exact" is
     about deletion and insertion first.
 
@@ -138,11 +136,10 @@ class Cell(NamedTuple):
     free: bool  # deleting it (as the gold's cell or as the output's) costs nothing
     group: int  # the cell group of its token: a window stays in one group
     # a letter or digit glued to a digit cell: an edit of it is never ordinary. Set on
-    # c/y/m among others by `units.mark_glue`, `units.unit_character_words`,
-    # `raised.raised_mark_touch`, `chain._reglue_quantity_tails`
+    # c/y/m among others by `units.mark_glue`, `raised.raised_mark_touch` and `chain`
     glue: bool = False
-    # read at Words: the letters of a word are folded. Set by the unit-word emission and
-    # `units._fold_unit_case`; `cost._sub` reads it for p/x/y. Not a record of the scoring point
+    # read at Words: the letters of a word are folded; `cost.sub` reads it for p/x/y.
+    # Not a record of the scoring point
     words: bool = False
     # a glued letter directly beside a digit (a case edit of one is never ordinary). Also: a dash, the code
     # matching, a raised glyph; `cost` reads it for those four situations
@@ -154,21 +151,21 @@ class Cell(NamedTuple):
     # change the cell's kind
     seam: bool = False
     # the cost of deleting this gold blank when it separates a word from a Code (`p H₂`): the merge `pH₂` is a
-    # role change, not a free blank. An operation cost (`words._gold_word_bundles` sets 3,
-    # `raised.free_raised_blanks` 0 or 1), read by `_gone` and `cost._sub` by side: not a role enum
+    # role change, not a free blank. An operation cost (`words`, `raised.free_raised_blanks`), read by
+    # `search` and `cost.sub` by side: not a role enum
     role: int = 0
     # the second or later digit of an output's raised run: the run's form change is one edit, charged on its
     # first digit. Set by the bare-math-exponent and inline raised-run passes and the direction-edit rule
     cont: bool = False
     # an exact gold blank (a role change): the letters of the gold word before it and after it, deleted with
-    # it; `search._search` prices a deleted word as a bundle from these counts, so the offsets depend on the
+    # it; `search.search` prices a deleted word as a bundle from these counts, so the offsets depend on the
     # final cell sequence
     bundle: tuple[int, int] = (0, 0)
     # a break cell that is the seam of two blocks, not a <br> or a line of one block (a number's gap of digits
     # ends at it, B2); not `Token.block`
     block: bool = False
     # an output's lone X or × (a token of its own, no operand beside a ×): a gold's checked box may read it
-    # as one (a reading the gold guides); `cost._box_sub`, one way
+    # as one (a reading the gold guides); `cost.sub`, one way
     lone: bool = False
     # a unit letter bound to a raised exponent (`m²`): equal to the plain letter before a plain digit
     exp: bool = False
@@ -182,12 +179,21 @@ class Cell(NamedTuple):
     # first cell, bit 2 on its last (`$677`, `12 kg`, `12%`). Only a bare number gold reads it
     # (`number_in_qty`, `_open_number_edges`); a signed number carries none
     num_edge: int = 0
+    # an output Word's letter as written, kept where the Words point folded its case (an empty `caps` is the
+    # letter as `sym` has it): the dotless `ı` meets the capital `I` it was
+    caps: str = ""
+    # the gold's letter was a capital `I` (folded to `i`): the dotless `ı` meets it, and no other `i`
+    capital_i: bool = False
+    # a later cell of an output's raised run (`x²³`, `x<sup>23</sup>`, `x^2x`): free to insert only with the
+    # whole run, so a gold's `x²` is not found in the longer run (one atom: law `raised-run-whole`)
+    tail: bool = False
 
 
 class CellContext(NamedTuple):
     """What one `cells` call reads: its tokens, its pieces (the tokens as the emitters walk them), the side
     (`gold`), the rules, the point's rank `r` (`cased` is derived from `r`), and the two mark switches of the
     call. The sequences are read, never changed."""
+
     tokens: Sequence[Token]
     pieces: Sequence
     gold: bool
@@ -210,26 +216,22 @@ class Window(NamedTuple):
     hi: int
 
 
-def _mark_text(t: Token) -> str:
+def mark_text(t: Token) -> str:
     return "".join(t.text.split())
 
 
-_SUBSCRIPTS = quantity.SUB_DIGITS
+COMPOUND_SEPARATORS = (" ", "-")  # what separates the parts of a compound: a blank, an intra-word hyphen
+MATH_SIGNS = frozenset(SIGNS) | frozenset(SCRIPT_SIGN_MAP)
 
 
-_SUPERSCRIPTS = quantity.SUP_DIGITS
-
-
-_COMPOUND_SEPARATORS = (" ", "-")  # what separates the parts of a compound: a blank, an intra-word hyphen
-
-
-_MATH_SIGNS = frozenset("-−－﹣+＋±⁻⁺")
+_BLANK_RUN = re.compile(" {2,}")
 
 
 @functools.lru_cache(maxsize=1024)
-def _read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
+def read_gold(text: str, rules: frozenset[str]) -> tuple[Token, ...]:
     if "quantity_spec" in rules:
         text = text.replace("\u200b", "")  # grid1 L7: a zero-width space is invisible: no token, no break
+        text = _BLANK_RUN.sub(" ", text)  # a run of ASCII spaces is one blank, as a page's is
     toks = reader.tokenize(text, rules=rules)
     return tuple(case_fractions(toks) if "quantity_spec" in rules else toks)
 

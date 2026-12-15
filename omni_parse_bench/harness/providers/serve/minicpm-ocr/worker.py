@@ -1,5 +1,4 @@
 """The vendor's page pipeline, with layout and recognition resources reused by each server worker."""
-from __future__ import annotations
 
 import importlib.metadata
 import html
@@ -20,10 +19,19 @@ def configuration(page: Path | None, root: Path, region_workers: int) -> dict:
         "run": {"run_root": str(root), "run_tag": "page", "mode": "oneshot_file"},
         "input": {"file_path": str(page) if page else "", "files_dir": "" if page else str(root)},
         "layout": {"model_dir": os.environ["OCR_LAYOUT_MODEL_DIR"], "device": "cpu"},
-        "engine": {"type": "vllm", "server_url": "http://127.0.0.1:8000",
-                   "model_name": "minicpm-ocr", "max_model_len": 40960},
-        "pipeline": {"max_workers": region_workers, "page_workers": 1, "render_workers": 1,
-                     "overlap_layout": True, "merge_cross_page_tables": False},
+        "engine": {
+            "type": "vllm",
+            "server_url": "http://127.0.0.1:8000",
+            "model_name": "minicpm-ocr",
+            "max_model_len": 40960,
+        },
+        "pipeline": {
+            "max_workers": region_workers,
+            "page_workers": 1,
+            "render_workers": 1,
+            "overlap_layout": True,
+            "merge_cross_page_tables": False,
+        },
         "tts": {"enabled": False},
         "upright": {"enabled": False},
     }
@@ -63,8 +71,9 @@ class Pipeline:
         self.detector.stop()
 
     def recognize(self, page: Path, root: Path, region_workers: int) -> dict:
-        return recognize(page, root, region_workers,
-                         resources={"detectors": [self.detector], "engine": self.engine})
+        return recognize(
+            page, root, region_workers, resources={"detectors": [self.detector], "engine": self.engine}
+        )
 
 
 def recognize(page: Path, root: Path, region_workers: int, *, resources: dict | None = None) -> dict:
@@ -87,8 +96,10 @@ def recognize(page: Path, root: Path, region_workers: int, *, resources: dict | 
     result["html_markdown"] = assemble_markdown(html_blocks, prompt_map)
     # Preserve partial results, failed-region statuses and raw_content as the SDK returned them.
     result["summary"] = summary
-    result["vendor"] = {p: importlib.metadata.version(p)
-                        for p in ("minicpm-ocr", "paddlex", "paddlepaddle", "PyMuPDF", "pypdfium2")}
+    result["vendor"] = {
+        p: importlib.metadata.version(p)
+        for p in ("minicpm-ocr", "paddlex", "paddlepaddle", "PyMuPDF", "pypdfium2")
+    }
     return result
 
 

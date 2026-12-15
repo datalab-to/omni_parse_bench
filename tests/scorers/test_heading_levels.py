@@ -1,7 +1,5 @@
-# ruff: noqa: E501
 """`heading_levels`: what a gold file may say, and the verdicts it gives, each rule in both directions
 (docs/scoring/heading_levels.md)."""
-from __future__ import annotations
 
 import pytest
 
@@ -16,9 +14,22 @@ def text(s):
 
 
 def gold_of(args, settings):
-    return gold.parse("p", {"tests": [{"id": "a", "test_type": "heading_levels", "output_type": "html",
-                                       "derivation": "model_panel", "tags": ["heading"], "args": args,
-                                       "settings": settings}]})
+    return gold.parse(
+        "p",
+        {
+            "tests": [
+                {
+                    "id": "a",
+                    "test_type": "heading_levels",
+                    "output_type": "html",
+                    "derivation": "model_panel",
+                    "tags": ["heading"],
+                    "args": args,
+                    "settings": settings,
+                }
+            ]
+        },
+    )
 
 
 def verdict(html, texts, depths) -> tuple[bool, str]:
@@ -30,25 +41,32 @@ def test_the_loader_takes_heading_levels():
     [t] = gold_of({"headings": [text("A b"), text("C d"), text("E f")]}, {"depths": [0, 1, 1]})
     assert t.params == headings.HeadingLevels(("A b", "C d", "E f"), (0, 1, 1))
     assert runners.VALID.get("heading_levels") is None and "heading_levels" in runners.TYPES
+    assert (
+        gold_of({"headings": [text("alpha"), text("...")]}, {"depths": [0, 1]})[0].test_type
+        == "heading_levels"
+    )
 
 
-@pytest.mark.parametrize("args, settings, why", [
-    ({"headings": [text("alpha")]}, {"depths": [0]}, "two or more"),
-    ({"headings": text("alpha")}, {"depths": [0, 1]}, "a list of args"),
-    ({"headings": [text("alpha"), {"text": "beta", "max_diffs": 1}]}, {"depths": [0, 1]}, "max_diffs 0"),
-    ({"headings": [text("alpha"), text("Alpha")]}, {"depths": [0, 1]}, "distinct"),
-    ({"headings": [text("alpha"), text("...")]}, {"depths": [0, 1]}, "left after folding"),
-    ({"headings": [text("alpha"), text("beta")]}, {}, "exactly"),
-    ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 1], "x": 1}, "exactly"),
-    ({"headings": [text("alpha"), text("beta")]}, {"depths": [0]}, "one whole number"),
-    ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 2]}, "none left out"),
-    ({"headings": [text("alpha"), text("beta")]}, {"depths": [1, 2]}, "none left out"),
-    ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, -1]}, "one whole number"),
-    ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, True]}, "one whole number"),
-    ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 1.0]}, "one whole number"),
-    ({}, {"depths": []}, "needs args"),
-    ({"headings": [text("alpha"), text("beta")], "content": text("x")}, {"depths": [0, 1]}, "no role"),
-])
+@pytest.mark.parametrize(
+    "args, settings, why",
+    [
+        ({"headings": [text("alpha")]}, {"depths": [0]}, "two or more"),
+        ({"headings": text("alpha")}, {"depths": [0, 1]}, "a list of args"),
+        ({"headings": [text("alpha"), {"text": "beta", "max_diffs": 1}]}, {"depths": [0, 1]}, "max_diffs 0"),
+        ({"headings": [text("alpha"), text("Alpha")]}, {"depths": [0, 1]}, "distinct"),
+        ({"headings": [text("alpha"), text("....")]}, {"depths": [0, 1]}, "left after folding"),
+        ({"headings": [text("alpha"), text("beta")]}, {}, "exactly"),
+        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 1], "x": 1}, "exactly"),
+        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0]}, "one whole number"),
+        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 2]}, "none left out"),
+        ({"headings": [text("alpha"), text("beta")]}, {"depths": [1, 2]}, "none left out"),
+        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, -1]}, "one whole number"),
+        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, True]}, "one whole number"),
+        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 1.0]}, "one whole number"),
+        ({}, {"depths": []}, "needs args"),
+        ({"headings": [text("alpha"), text("beta")], "content": text("x")}, {"depths": [0, 1]}, "no role"),
+    ],
+)
 def test_the_loader_refuses_bad_heading_levels(args, settings, why):
     with pytest.raises(ValueError, match=why):
         gold_of(args, settings)
@@ -82,9 +100,13 @@ def test_three_levels_and_a_sibling():
 
 def test_text_that_is_no_heading_fails_with_its_reason():
     assert verdict("<h1>Intro</h1><p>Methods</p>", ["Intro", "Methods"], [0, 1]) == (
-        False, "[heading] 'Methods' is written but not as a heading")
+        False,
+        "[heading] 'Methods' is written but not as a heading",
+    )
     assert verdict("<h1>Intro</h1><h2>Results</h2>", ["Intro", "Methods"], [0, 1]) == (
-        False, "[heading] 'Methods' is not a heading of the page")
+        False,
+        "[heading] 'Methods' is not a heading of the page",
+    )
     assert not verdict("<h1>Intro</h1><p><b>Methods</b></p>", ["Intro", "Methods"], [0, 1])[0]
     assert not verdict("", ["Intro", "Methods"], [0, 1])[0]
 
@@ -110,9 +132,17 @@ def test_a_copy_of_a_heading_may_decide_and_two_texts_never_share_one_heading():
     assert not verdict("<h1>Intro and aims</h1>", ["Intro", "Intro and"], [0, 1])[0]
 
 
-@pytest.mark.parametrize("md, passes", [("# Intro\n\n## Methods", True), ("## Intro\n\n### Methods", True),
-                                        ("Intro\n===\n\nMethods\n---", True), ("# Intro\n\n# Methods", False),
-                                        ("## Intro\n\n# Methods", False), ("# Intro\n\n**Methods**", False)])
+@pytest.mark.parametrize(
+    "md, passes",
+    [
+        ("# Intro\n\n## Methods", True),
+        ("## Intro\n\n### Methods", True),
+        ("Intro\n===\n\nMethods\n---", True),
+        ("# Intro\n\n# Methods", False),
+        ("## Intro\n\n# Methods", False),
+        ("# Intro\n\n**Methods**", False),
+    ],
+)
 def test_markdown_is_read_as_its_html(md, passes):
     assert verdict(markdown.to_html(md), ["Intro", "Methods"], [0, 1])[0] is passes
 

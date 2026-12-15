@@ -1,5 +1,4 @@
 """OpenDataLoader PDF (opendataloader-project/opendataloader-pdf), run locally on the CPU: html and blocks."""
-from __future__ import annotations
 
 import dataclasses
 import json
@@ -25,8 +24,15 @@ PACKAGE = "opendataloader-pdf==2.5.24"
 #   - "list item", "table row" and "table cell" are parts of a list or a table, never blocks of their own; and
 #   - "header" and "footer" are page furniture, and are read as one block each, from their children.
 LABELS = {
-    "paragraph": "text", "heading": "heading", "caption": "caption", "list": "list", "table": "table",
-    "image": "figure", "header": "page_furniture", "footer": "page_furniture", "form field": "form",
+    "paragraph": "text",
+    "heading": "heading",
+    "caption": "caption",
+    "list": "list",
+    "table": "table",
+    "image": "figure",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "form field": "form",
 }
 CONTAINERS = frozenset({"text block"})
 HYBRID_MODES = ("off", "auto", "full")
@@ -90,12 +96,21 @@ class OpenDataLoader(Parser):
     """
 
     furniture: bool = dataclasses.field(default=True, metadata={"help": "keep page headers and footers"})
-    hybrid: str = dataclasses.field(default="off", metadata={
-        "help": "the vendor's hybrid backend (`--hybrid docling-fast`): off (the Java engine alone), auto "
-                "(its triage sends the complex pages to the backend) or full (every page goes to the "
-                "backend, its most accurate and slowest setting)"})
-    base_url: str = dataclasses.field(default="http://localhost:8001", metadata={
-        "help": "the hybrid backend's address (serve/opendataloader-hybrid), used when hybrid is not off"})
+    hybrid: str = dataclasses.field(
+        default="off",
+        metadata={
+            "help": "the vendor's hybrid backend (`--hybrid docling-fast`): off (the Java engine "
+            "alone), auto "
+            "(its triage sends the complex pages to the backend) or full (every page goes to the "
+            "backend, its most accurate and slowest setting)"
+        },
+    )
+    base_url: str = dataclasses.field(
+        default="http://localhost:8001",
+        metadata={
+            "help": "the hybrid backend's address (serve/opendataloader-hybrid), used when hybrid is not off"
+        },
+    )
 
     def __post_init__(self) -> None:
         if self.hybrid not in HYBRID_MODES:
@@ -109,7 +124,8 @@ class OpenDataLoader(Parser):
     @property
     def provider(self) -> str:
         """One adapter, three rows: the Java engine alone, and its hybrid modes, are filed apart."""
-        if self.hybrid == "off": return self.name
+        if self.hybrid == "off":
+            return self.name
         return f"{self.name}-hybrid" + ("" if self.hybrid == "full" else f"-{self.hybrid}")
 
     def requests(self, wants: frozenset[str]) -> list[contract.Request]:
@@ -124,20 +140,27 @@ class OpenDataLoader(Parser):
 
 def requests(wants: frozenset[str], config: OpenDataLoader) -> list[contract.Request]:
     """One call, for both outputs."""
-    if not wants: return []
-    sent = {"package": PACKAGE, "format": "json,html", "image_output": "off",
-            "include_header_footer": config.furniture, "mode": "default (Java engine, no hybrid)"}
+    if not wants:
+        return []
+    sent = {
+        "package": PACKAGE,
+        "format": "json,html",
+        "image_output": "off",
+        "include_header_footer": config.furniture,
+        "mode": "default (Java engine, no hybrid)",
+    }
     if config.hybrid != "off":
         sent["mode"] = f"hybrid {config.hybrid} (Java engine and the {HYBRID_BACKEND} backend)"
         sent["settings"] = {"hybrid": HYBRID_BACKEND, "hybrid_mode": config.hybrid}
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0,
-         config: OpenDataLoader | None = None) -> contract.Call:
+def call(
+    page: Path, request: contract.Request, *, timeout: float = 900.0, config: OpenDataLoader | None = None
+) -> contract.Call:
     """Convert the page; the answer is the engine's JSON and html, the page's size and the version."""
     deadline = budget.Budget(timeout)
-    script = r'''import contextlib, importlib.metadata, json, sys, tempfile
+    script = r"""import contextlib, importlib.metadata, json, sys, tempfile
 from pathlib import Path
 from omni_parse_bench.harness.providers.opendataloader import as_pdf
 sent = json.loads(sys.argv[2])
@@ -172,9 +195,13 @@ except FileNotFoundError as exc:
         print(json.dumps({"java_error": str(exc)}))
         sys.exit(3)
     raise
-print(json.dumps({"json": data, "html": html, "size": size, "version": version}))'''
-    out = run_python(script, [str(page), json.dumps(request.sent), str(timeout),
-                                 config.base_url if config else ""], deadline, "page conversion")
+print(json.dumps({"json": data, "html": html, "size": size, "version": version}))"""
+    out = run_python(
+        script,
+        [str(page), json.dumps(request.sent), str(timeout), config.base_url if config else ""],
+        deadline,
+        "page conversion",
+    )
     if out.returncode:
         try:
             result = json.loads(out.stdout)
@@ -182,10 +209,10 @@ print(json.dumps({"json": data, "html": html, "size": size, "version": version})
             result = {}
         if "setup_error" in result:
             setup = result["setup_error"]
-            if (setup.get("type") == "PackageNotFoundError" or
-                    setup.get("name") == "opendataloader_pdf"):
+            if setup.get("type") == "PackageNotFoundError" or setup.get("name") == "opendataloader_pdf":
                 raise FileNotFoundError(
-                    "opendataloader-pdf isn't installed: pip install 'omni-parse-bench[opendataloader]'")
+                    "opendataloader-pdf isn't installed: pip install 'omni-parse-bench[opendataloader]'"
+                )
         if "java_error" in result:
             raise FileNotFoundError("java isn't installed: OpenDataLoader needs Java 11 or later")
         if "version_error" in result:
@@ -196,12 +223,19 @@ print(json.dumps({"json": data, "html": html, "size": size, "version": version})
     return contract.Call(json.loads(out.stdout), cost=contract.Cost(usd=0.0))
 
 
-def run_python(script: str, args: list[str], deadline: budget.Budget,
-               stage: str) -> subprocess.CompletedProcess:
+def run_python(
+    script: str, args: list[str], deadline: budget.Budget, stage: str
+) -> subprocess.CompletedProcess:
     """Run the Python engine and its Java child inside the page deadline and process group."""
     command = [sys.executable, "-c", script, *args]
-    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            errors="replace", start_new_session=True)
+    proc = subprocess.Popen(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    )
     try:
         stdout, stderr = proc.communicate(timeout=deadline.remaining())
     except subprocess.TimeoutExpired as exc:
@@ -231,7 +265,7 @@ def as_pdf(page: Path, dest: Path) -> tuple[float, float]:
         lossless_image_pdf(page, dest, dpi=72.0)
         return float(size[0]), float(size[1])
     dest.write_bytes(page.read_bytes())
-    with raster._LOCK:
+    with raster.LOCK:
         doc = pdfium.PdfDocument(dest)
         try:
             return tuple(float(v) for v in doc[0].get_size())

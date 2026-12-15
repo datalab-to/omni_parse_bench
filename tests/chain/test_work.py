@@ -18,7 +18,7 @@ CASES = {
 @pytest.mark.parametrize("name", CASES)
 def test_reader_and_search_work_is_linear_in_the_input(name, caplog):
     html = CASES[name]
-    with caplog.at_level(logging.WARNING, logger='omni_parse_bench.work'):
+    with caplog.at_level(logging.WARNING, logger="omni_parse_bench.work"):
         work.reset()
         toks = chain.tokens_of_output(html)
         read = work.snapshot()

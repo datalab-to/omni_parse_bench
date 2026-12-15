@@ -1,12 +1,15 @@
-# ruff: noqa: E501
-"""A raised run of digits after a word is read by what it is: in HTML (`<sup>`) it is a raised run the page may
+"""A raised run of digits after a word is read by what it is: in HTML (`<sup>`) it is a raised run
+the page may
 drop ; as a math exponent (`\\(Cardiac^{02}\\)`) the digits inside the math are exact, and the delimiters
 `\\( \\)` read as `$ $` do (the word before its exponent is found in both, another digit in neither)."""
+
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners as R
 
 
 from omni_parse_bench.scorers.unit_tests import text_claims
+
+
 def present(gold: str, page: str, k: int = 0) -> bool:
     return R.present(text_claims.Present(text_claims.Text(gold, k)), views.html(page))[0]
 

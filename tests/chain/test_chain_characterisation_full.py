@@ -6,7 +6,6 @@ A refactor of `chain/__init__.py` or `chain/cell_build/` moves code, never outpu
 behavior change. Regenerate the pins only for a commit that is allowed to change behavior: `python
 tests/chain/chain_characterisation_full.py --write` (run from the repository root with PYTHONPATH set to it).
 """
-from __future__ import annotations
 
 import functools
 import json

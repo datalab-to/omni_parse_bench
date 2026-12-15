@@ -1,10 +1,8 @@
-# ruff: noqa: E501
 """Relations of repeat tests with a number arg: the count is exact (M34a), a number written with other
 separators or with a digit glued on is no copy (M34b, M34c), what `present` ignores around a number leaves the
 count alone (M34d), a decimal is no copy where more of its digits follow (M34e) or with a zero added or
 dropped (M34f), a group of digits is not counted across a cell, paragraph or space (M34g), a copy `repeat`
 counts is one `present` finds (M35), and the same holds for the loaded tests (M34a)."""
-from __future__ import annotations
 
 import random
 import re
@@ -20,6 +18,7 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import repeat
 from omni_parse_bench.scorers.unit_tests import numbers as number_claims
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 FILLER = ["foo", "bar", "baz"]
 
 
@@ -30,7 +29,7 @@ def numbers(draw):
     whole = str(draw(st.integers(1, 10**7)))
     sep = draw(st.sampled_from([",", ".", " ", ""]))
     frac = draw(st.sampled_from(["", ".5", ",25", ".125", ".0472"]))
-    groups = [whole[max(0, i - 3):i] for i in range(len(whole), 0, -3)][::-1]
+    groups = [whole[max(0, i - 3) : i] for i in range(len(whole), 0, -3)][::-1]
     sign = draw(st.sampled_from(["", "-", "\u2212", "\u2013"]))
     cur = draw(st.sampled_from(["", "", "$", "\u20ac"]))
     body = f"{sign}{cur}{sep.join(groups)}{frac}{draw(st.sampled_from(['', '%']))}"
@@ -69,7 +68,7 @@ def test_a_number_written_with_other_separators_is_not_a_copy(gold, k, j, data, 
     when it expects k + j (`1,240` does not count `1240`, `1.240`, `1 240` or `1,2,40`). [M34b]
     Why it matters for a score: a model that reprints a figure with other punctuation has not copied it."""
     # Given k copies as written; When j others are written with a changed separator; Then only the k count
-    assume(one_separator_changed(gold))     # a single digit has no separator to change
+    assume(one_separator_changed(gold))  # a single digit has no separator to change
     others = data.draw(st.lists(st.sampled_from(one_separator_changed(gold)), min_size=j, max_size=j))
     pg = page([gold] * k + others, rnd)
     assert passes(repeat.Repeat(text_claims.Number(gold), k), pg), (gold, others)
@@ -100,7 +99,7 @@ def test_a_decimal_with_a_trailing_zero_added_or_dropped_is_not_a_copy(whole, fr
     normalizes its decimals has not copied them."""
     # Given a decimal with k copies; When others have a zero added to, or dropped from, its decimals
     digits = str(frac).rstrip("0") or "1"
-    gold = f"{whole}.{digits}0" if rnd.random() < .5 else f"{whole}.{digits}"
+    gold = f"{whole}.{digits}0" if rnd.random() < 0.5 else f"{whole}.{digits}"
     assume(number_claims.number(gold) is not None)
     others = [f"{gold}0", f"{gold[:-1]}" if gold.endswith("0") else f"{gold}00"]
     assume(all(o.rstrip(".") != gold and not o.endswith(".") for o in others))
@@ -111,7 +110,8 @@ def test_a_decimal_with_a_trailing_zero_added_or_dropped_is_not_a_copy(whole, fr
 
 
 # A currency sign binds into the Quantity (qty_atomic, docs/scoring/chain.md:33), so `$1` is one
-# Quantity and no copy of the Number `1`: the currency wrappings are not in this list (the next test pins them).
+# Quantity and no copy of the Number `1`: the currency wrappings are not in this list (the next test
+# pins them).
 WRAPS = ["{}", "({})", "{}.", "{},", "{}, then", "see {}", "{}. Next", " {} "]
 
 
@@ -138,10 +138,12 @@ def test_a_number_after_a_currency_sign_is_one_quantity_and_its_number_part_is_a
     """A repeat test of a number with no currency sign of its own counts a copy written after one (`$1` is one
     Quantity whose number part is the Number `1`, rule `number_in_qty`), as `present` finds it, and counts the
     plain copies beside it. [M240]
-    Why it matters for a score: as for M34d, repeat counts the places `present` finds, so a figure printed with
+    Why it matters for a score: as for M34d, repeat counts the places `present` finds, so a figure
+    printed with
     its currency sign is a copy of the figure (docs/scoring/present-number.md)."""
     assume(not any(c in gold for c in "$€"))
-    # Given a number written plain once and after a currency sign once; Then both copies count for a bare number
+    # Given a number written plain once and after a currency sign once; Then both copies count for a
+    # bare number
     # (or one in parentheses), only the plain one for a gold with a sign, a percent sign or a unit
     counted = 2 if gold.startswith("(") or re.fullmatch(r"\(?\d[\d.,\s\u202f\u2009]*", gold) else 1
     pg = page([gold, wrap.format(gold)], rnd)
@@ -150,8 +152,13 @@ def test_a_number_after_a_currency_sign_is_one_quantity_and_its_number_part_is_a
 
 
 @relation(HOLDS)
-@given(st.tuples(st.integers(1, 999), st.integers(1, 99)).map(lambda x: f"{x[0]}.{x[1]}"),
-       st.integers(1, 3), st.sampled_from(".,"), st.integers(0, 9), st.randoms(use_true_random=False))
+@given(
+    st.tuples(st.integers(1, 999), st.integers(1, 99)).map(lambda x: f"{x[0]}.{x[1]}"),
+    st.integers(1, 3),
+    st.sampled_from(".,"),
+    st.integers(0, 9),
+    st.randoms(use_true_random=False),
+)
 def test_a_decimal_followed_by_a_point_and_a_digit_is_not_a_copy(gold, k, sep, d, rnd):
     """A repeat test of a decimal number (`12.5`), k copies expected, passes on a page with k copies and
     others where a `.` and one or two digits follow it at once (`12.5.7`), and fails when it expects one more;
@@ -207,20 +214,44 @@ def test_a_group_of_digits_is_not_counted_across_a_cell_a_paragraph_or_a_space(a
     grouped = f"{a} {gold}"
     assert not passes(repeat.Repeat(text_claims.Number(grouped), 1), f"<p>{a}</p><p>{gold}</p>")
     assert not passes(repeat.Repeat(text_claims.Number(grouped), 1), cells)
-    assert passes(repeat.Repeat(text_claims.Number(grouped), 1), f"<p>{a}<br>{gold}</p>")    # a line break is free
+    assert passes(
+        repeat.Repeat(text_claims.Number(grouped), 1), f"<p>{a}<br>{gold}</p>"
+    )  # a line break is free
     # And written on one line it is found
     assert passes(repeat.Repeat(text_claims.Number(grouped), 1), f"<p>{grouped}</p>")
 
 
-NUMBER_TOKENS = ["1,240", "12", "500", "12 500", "$1,240", "(4.8)", "-4.8", "4.8%", "1 000", "10", "5,5", "x",
-                 "see", "1.240", "1240", "<sup>2</sup>", "[1]", "<br>", "</p><p>", "&nbsp;"]
+NUMBER_TOKENS = [
+    "1,240",
+    "12",
+    "500",
+    "12 500",
+    "$1,240",
+    "(4.8)",
+    "-4.8",
+    "4.8%",
+    "1 000",
+    "10",
+    "5,5",
+    "x",
+    "see",
+    "1.240",
+    "1240",
+    "<sup>2</sup>",
+    "[1]",
+    "<br>",
+    "</p><p>",
+    "&nbsp;",
+]
 
 
 @relation(HOLDS)
 # Note: a marker dropped between the groups of "12 500" joined them, and repeat counted what present did not
 @example(gold="12 500", tokens=["12", "<sup>2</sup>", "500"])
-@given(st.sampled_from(["1,240", "12", "500", "12 500", "4.8", "-4.8", "1 000", "10", "1240"]),
-       st.lists(st.sampled_from(NUMBER_TOKENS), max_size=10))
+@given(
+    st.sampled_from(["1,240", "12", "500", "12 500", "4.8", "-4.8", "1 000", "10", "1240"]),
+    st.lists(st.sampled_from(NUMBER_TOKENS), max_size=10),
+)
 def test_a_number_repeat_copy_is_one_present_finds(gold, tokens):
     """A number that a repeat test counts at least once on a page is found by a present test for it: repeat is
     never more lenient than present (it also leaves out the digits of a footnote mark or a list, and counts
@@ -228,5 +259,5 @@ def test_a_number_repeat_copy_is_one_present_finds(gold, tokens):
     Why it matters for a score: a page cannot pass a count of one for a number that a presence test fails."""
     # Given a page of numbers, marks and breaks; When repeat finds a copy; Then present finds it too
     page_html = "<p>" + " ".join(tokens) + "</p>"
-    if repeat._number_copies(gold, views.html(page_html)):
+    if not repeat.repeat(repeat.Repeat(text_claims.Number(gold), 0), views.html(page_html))[0]:
         assert passes(text_claims.Present(text_claims.Number(gold)), page_html), page_html

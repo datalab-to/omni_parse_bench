@@ -2,14 +2,10 @@
 and how a list of items splits.
 """
 
-from __future__ import annotations
-
-import dataclasses
-
 import regex
 
 from ...reading.reader import BREAK, QTY, SYM, Token
-from .spacing import _CLOSERS, _OPENERS
+from omni_parse_bench.reading.classes import ASCII_CLOSERS, ASCII_OPENERS
 
 
 _GROUPED = regex.compile(r"\d{3}(?!\d)")
@@ -37,7 +33,7 @@ def math_brackets(inside: list[bool], pieces) -> list[bool]:
         end = at
         while end < len(pieces) and pieces[end][0] == i:
             end += 1
-        if i < len(out) and any(p.cls == SYM and p.text in _OPENERS for _, p in pieces[at:end]):
+        if i < len(out) and any(p.cls == SYM and p.text in ASCII_OPENERS for _, p in pieces[at:end]):
             flags = bracket_context([p for _, p in pieces[at:end]])
             out.math |= {(i, p.start, p.text) for (_, p), f in zip(pieces[at:end], flags, strict=True) if f}
         at = end
@@ -48,25 +44,29 @@ def bracket_context(tokens: list[Token]) -> list[bool]:
     """For each token, whether it stands inside a CLOSED bracket of its own line and cell (
     an explicit bracket or tuple context; an unclosed `(` is no list context). One pass; a line or
     cell boundary leaves every open bracket unclosed."""
-    inside = [False] * len(tokens)
-    stack: list[int] = []
+    cover = [0] * (len(tokens) + 1)  # the tokens inside a matched pair, by a difference array (nested pairs
+    stack: list[int] = []  # would mark them again and again)
     at = None
     for x, t in enumerate(tokens):
         key = (t.line, t.cell)
         if t.cls == BREAK or key != at:
             stack, at = [], key
-        if t.cls == SYM and t.text in _OPENERS:
+        if t.cls == SYM and t.text in ASCII_OPENERS:
             stack.append(x)
-        elif t.cls == SYM and t.text in _CLOSERS and stack:
+        elif t.cls == SYM and t.text in ASCII_CLOSERS and stack:
             # a MATCHED pair: the closer is the kind of the innermost open bracket; `(1, 2]` is no list
             # context
-            if tokens[stack[-1]].text == _OPENERS[_CLOSERS.index(t.text)]:
-                for y in range(stack.pop() + 1, x):
-                    inside[y] = True
+            if tokens[stack[-1]].text == ASCII_OPENERS[ASCII_CLOSERS.index(t.text)]:
+                cover[stack.pop() + 1] += 1
+                cover[x] -= 1
+    inside, depth = [], 0
+    for x in range(len(tokens)):
+        depth += cover[x]
+        inside.append(depth > 0)
     return inside
 
 
-def _list_parts(canon: str) -> list[str]:
+def list_parts(canon: str) -> list[str]:
     """The numbers of a comma list a quantity's spelling may also be read as: `1.13,3.99` -> `1.13`, `3.99`; a
     comma before exactly three digits that follow a group of one to three is a grouping comma, not a
     separator."""
@@ -91,13 +91,13 @@ def split_lists(tokens: list[Token], pieces, inside: list[bool]):
     for i, t in pieces:
         in_math = in_math_bracket(inside, i, t)
         if t.cls == QTY and "," in t.canon and (inside[i] or in_math):
-            parts = _list_parts(t.canon)
+            parts = list_parts(t.canon)
             if len(parts) > 1:
                 for n, part in enumerate(parts):
                     if n:
                         if in_math:
                             inside.math.add((i, t.start, ","))
-                        yield i, dataclasses.replace(t, cls=SYM, text=",", canon=",")
-                    yield i, dataclasses.replace(t, text=part, canon=part)
+                        yield i, t.replace(cls=SYM, text=",", canon=",")
+                    yield i, t.replace(text=part, canon=part)
                 continue
         yield i, t

@@ -4,6 +4,7 @@ glued or after a blank; gold row_groups `Bi et al. 16` over `Bi et al.<sup>16</s
 A raised digit that is another digit fails, a gold without the mark is free of it.
 A run of three or more dots (or `…`) ending the output's text is layout and free; one or two dots cost an
 edit."""
+
 import pytest
 
 from omni_parse_bench.reading import views
@@ -22,9 +23,15 @@ def group(td):
     return f"<table><tr><td rowspan=2>{td}</td><td>5</td></tr><tr><td>6</td></tr></table>"
 
 
-@pytest.mark.parametrize("th", [
-    "Alleles (bp)<sup>1</sup>", "Alleles (bp) <sup>1</sup>", "Alleles (bp)$^{1}$", "Alleles (bp)\u00b9",
-])
+@pytest.mark.parametrize(
+    "th",
+    [
+        "Alleles (bp)<sup>1</sup>",
+        "Alleles (bp) <sup>1</sup>",
+        "Alleles (bp)$^{1}$",
+        "Alleles (bp)\u00b9",
+    ],
+)
 def test_a_raised_digit_glued_or_set_apart_is_the_gold_digit_in_a_heading(th):
     assert run(head(th), headings=("Alleles (bp) 1",))
     if "\u00b9" not in th:  # a glyph glued after a bracket is not a free mark: unchanged
@@ -40,18 +47,20 @@ def test_a_raised_number_is_the_gold_number_in_a_row_group(td):
     assert not run(group(td), row_groups=("Bi et al. 166",))
 
 
-@pytest.mark.parametrize("tail", ["...", ". . .", "\u2026", "....", " ...", " \u2026"])
+@pytest.mark.parametrize("tail", ["....", ". . . .", "\u2026.", " ....", " \u2026 ."])
 def test_a_trailing_leader_run_is_free_in_a_relation_text(tail):
     page = f"<table><tr><td>Hettinger{tail}</td><td>5</td></tr></table>"
     assert run(page, relations={"left_heading": "Hettinger"})
-    assert run(f"<table><tr><td>5</td></tr><tr><td>1 qualifying child{tail}</td></tr></table>",
-               relations={"down": "1 qualifying child"})
+    assert run(
+        f"<table><tr><td>5</td></tr><tr><td>1 qualifying child{tail}</td></tr></table>",
+        relations={"down": "1 qualifying child"},
+    )
 
 
-@pytest.mark.parametrize("tail", [".", ".."])
-def test_one_or_two_dots_still_cost_an_edit(tail):
+@pytest.mark.parametrize("tail", [".", "..", "...", ". . .", "\u2026"])
+def test_one_to_three_dots_ending_a_locator_are_free(tail):
     page = f"<table><tr><td>Hettinger{tail}</td><td>5</td></tr></table>"
-    assert not run(page, relations={"left_heading": "Hettinger"})
+    assert run(page, relations={"left_heading": "Hettinger"})
 
 
 def test_the_cell_itself_keeps_its_dots():

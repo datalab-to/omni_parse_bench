@@ -1,7 +1,8 @@
-# ruff: noqa: E501
-"""An opening or closing bracket or quote glued to Khmer or Lao text bounds the word, as in Latin (docs/scoring/chain.md).
+"""An opening or closing bracket or quote glued to Khmer or Lao text bounds the word, as in Latin
+(docs/scoring/chain.md).
 Real cases: retypeset-multiling_retypeset_kmlo_am-km_06-p1-order-0 (Khmer, a gold that starts after `(`) and
 retypeset-multiling_retypeset_kmlo_am-lo_01-p1-present-0."""
+
 import pytest
 
 from omni_parse_bench.reading import views
@@ -19,14 +20,23 @@ def ordered(before: str, after: str, html: str) -> bool:
 LAO = "ອັງກິດ: Miss Universe 2022"
 
 
-@pytest.mark.parametrize("html", [
-    f"<p>x ({LAO}) ເປັນ</p>", f"<p>x {LAO} ເປັນ</p>", f"<p>x ( {LAO} ) ເປັນ</p>", f"<p>x «{LAO}» ເປັນ</p>", f"<p>x [{LAO}]</p>",
-])
+@pytest.mark.parametrize(
+    "html",
+    [
+        f"<p>x ({LAO}) ເປັນ</p>",
+        f"<p>x {LAO} ເປັນ</p>",
+        f"<p>x ( {LAO} ) ເປັນ</p>",
+        f"<p>x «{LAO}» ເປັນ</p>",
+        f"<p>x [{LAO}]</p>",
+    ],
+)
 def test_the_lao_gold_is_found_in_or_out_of_brackets(html):
     assert found(LAO, html)
 
 
-@pytest.mark.parametrize("html", ["<p>(ការ)</p>", "<p>x(ការ)x</p>", "<p>«ការ»</p>", "<p>“ការ”</p>", "<p>ការ</p>", "<p>( ការ )</p>"])
+@pytest.mark.parametrize(
+    "html", ["<p>(ការ)</p>", "<p>x(ការ)x</p>", "<p>«ការ»</p>", "<p>“ការ”</p>", "<p>ការ</p>", "<p>( ការ )</p>"]
+)
 def test_a_khmer_word_is_found_in_or_out_of_brackets(html):
     assert found("ការ", html)
 

@@ -1,13 +1,13 @@
 """A raised dot (U+00B7, U+2219) folds to `.` only between two
 digits (`2·5` is `2.5`) or as a leading decimal point (`·5` alone, after a space or a sign: the
 leading_dot rule). After a letter, of any script, it stays a separator: `太原·2020` is not `太原.2020`."""
-from __future__ import annotations
 
 import pytest
 
 from omni_parse_bench.reading import views
 
 from omni_parse_bench.scorers.unit_tests import text_claims
+
 DOTS = ["·", "∙"]
 
 

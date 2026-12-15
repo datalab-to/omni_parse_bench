@@ -7,7 +7,6 @@ backend runs here, with the PP-OCRv6 models it downloads from ModelScope when th
 Apache-2.0 on PyPI (its models' own cards are not checked here). The `docling-formula` row also loads
 docling-project/CodeFormulaV2, whose model card lists cdla-permissive-2.0 (read 2026-11-26).
 """
-from __future__ import annotations
 
 import dataclasses
 import re
@@ -37,22 +36,46 @@ CODE_FORMULA_WEIGHTS = "docling-project/CodeFormulaV2@ecedbe111d15c2dc60bfd4a823
 _TEX_ANNOTATION = re.compile(r'(<annotation\b[^<>]*\bencoding=)(["\'])TeX\2', re.I)
 # Docling's DocItemLabel (docling_core.types.doc.labels) onto views.LABELS, as the other vendors' types map.
 LABELS = {
-    "text": "text", "paragraph": "text", "reference": "text", "handwritten_text": "text",
+    "text": "text",
+    "paragraph": "text",
+    "reference": "text",
+    "handwritten_text": "text",
     "document_index": "text",  # a table of contents, as Datalab's TableOfContents is text
-    "title": "heading", "section_header": "heading",
-    "page_header": "page_furniture", "page_footer": "page_furniture",
-    "list_item": "list", "caption": "caption", "footnote": "footnote", "formula": "equation", "code": "code",
+    "title": "heading",
+    "section_header": "heading",
+    "page_header": "page_furniture",
+    "page_footer": "page_furniture",
+    "list_item": "list",
+    "caption": "caption",
+    "footnote": "footnote",
+    "formula": "equation",
+    "code": "code",
     "table": "table",
-    "form": "form", "key_value_region": "form",
+    "form": "form",
+    "key_value_region": "form",
     # a checkbox is a form field, as LlamaParse's are
-    "checkbox_selected": "form", "checkbox_unselected": "form",
-    "picture": "figure", "chart": "figure",
+    "checkbox_selected": "form",
+    "checkbox_unselected": "form",
+    "picture": "figure",
+    "chart": "figure",
 }
 # Labels Docling can give that no view label is clearly the same kind as: these items are left out of the
 # blocks (never guessed), and stay in the html. The field_* labels are the parts of a field_region or a form,
 # which has its own block; `marker` is a list's bullet or number, whose item has its own block.
-DROPPED = frozenset({"grading_scale", "empty_value", "field_region", "field_heading", "field_item",
-                     "field_key", "field_value", "field_hint", "marker", "track"})
+DROPPED = frozenset(
+    {
+        "grading_scale",
+        "empty_value",
+        "field_region",
+        "field_heading",
+        "field_item",
+        "field_key",
+        "field_value",
+        "field_hint",
+        "marker",
+        "track",
+    }
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -124,14 +147,26 @@ class Docling(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": f"{LAYOUT_WEIGHTS}, {TABLE_WEIGHTS}, {CODE_FORMULA_WEIGHTS}",
-                                 "revision": "docling==2.153.0"},
-        metadata={"help": "what its server serves: its models at their commits, and the package"})
-    furniture: bool = dataclasses.field(default=True, metadata={
-        "help": "keep page headers and footers (its furniture layer, left out of the export by default)"})
-    formula: bool = dataclasses.field(default=False, metadata={
-        "help": "Docling's do_formula_enrichment (its default is False): True is the docling-formula row, "
-                "formulas read as LaTeX by CodeFormulaV2"})
+        default_factory=lambda: {
+            "weights": f"{LAYOUT_WEIGHTS}, {TABLE_WEIGHTS}, {CODE_FORMULA_WEIGHTS}",
+            "revision": "docling==2.153.0",
+        },
+        metadata={"help": "what its server serves: its models at their commits, and the package"},
+    )
+    furniture: bool = dataclasses.field(
+        default=True,
+        metadata={
+            "help": "keep page headers and footers (its furniture layer, left out of the export by default)"
+        },
+    )
+    formula: bool = dataclasses.field(
+        default=False,
+        metadata={
+            "help": "Docling's do_formula_enrichment (its default is False): True is the "
+            "docling-formula row, "
+            "formulas read as LaTeX by CodeFormulaV2"
+        },
+    )
 
     name: ClassVar[str] = "docling"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -155,12 +190,21 @@ class Docling(Served):
 
 def requests(wants: frozenset[str], config: Docling) -> list[contract.Request]:
     """One call answers both outputs."""
-    if not wants: return []
-    pipeline = ("standard PDF pipeline, defaults but do_formula_enrichment=True" if config.formula
-                else "standard PDF pipeline, defaults")
+    if not wants:
+        return []
+    pipeline = (
+        "standard PDF pipeline, defaults but do_formula_enrichment=True"
+        if config.formula
+        else "standard PDF pipeline, defaults"
+    )
     derived = {"html": "Docling's HTML export, its formula annotations' encoding TeX as application/x-tex"}
-    sent = {"package": PACKAGE, "pipeline": f"DocumentConverter() ({pipeline})", "derived": derived,
-            "settings": http.settings(config), "page": "the file, read by its converter"}
+    sent = {
+        "package": PACKAGE,
+        "pipeline": f"DocumentConverter() ({pipeline})",
+        "derived": derived,
+        "settings": http.settings(config),
+        "page": "the file, read by its converter",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
@@ -171,8 +215,11 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
 def blocks(raw: dict) -> list[dict]:
     """The document's items as blocks, in the page's frame, the labels in DROPPED left out."""
     frame = (raw["page"]["width"], raw["page"]["height"])
-    return [layout.block(layout.label(LABELS, b["label"]), b["bbox"], frame, " ".join(b["text"].split()))
-            for b in raw["items"] if b["label"] not in DROPPED]
+    return [
+        layout.block(layout.label(LABELS, b["label"]), b["bbox"], frame, " ".join(b["text"].split()))
+        for b in raw["items"]
+        if b["label"] not in DROPPED
+    ]
 
 
 def parse(raw: dict, request: contract.Request, config: Docling | None = None) -> tuple[dict, dict]:

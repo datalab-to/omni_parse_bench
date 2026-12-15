@@ -7,10 +7,27 @@ from omni_parse_bench.scorers.unit_tests import tests as gold
 
 
 def verdict(page: str, content: str, start: str = "Abstract", end: str = "Introduction") -> bool:
-    args = {"start": {"text": start, "max_diffs": 0}, "end": {"text": end, "max_diffs": 0},
-            "content": {"text": content, "max_diffs": 0}}
-    tests = gold.parse("p", {"tests": [{"id": "a", "test_type": "verbatim", "output_type": "html",
-                                        "derivation": "authored", "tags": [], "args": args, "settings": {}}]})
+    args = {
+        "start": {"text": start, "max_diffs": 0},
+        "end": {"text": end, "max_diffs": 0},
+        "content": {"text": content, "max_diffs": 0},
+    }
+    tests = gold.parse(
+        "p",
+        {
+            "tests": [
+                {
+                    "id": "a",
+                    "test_type": "verbatim",
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": args,
+                    "settings": {},
+                }
+            ]
+        },
+    )
     [v] = score({"html": page}, tests)
     return v.result == "pass"
 

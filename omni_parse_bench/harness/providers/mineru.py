@@ -1,7 +1,6 @@
 """MinerU2.5-Pro (opendatalab/MinerU2.5-Pro-2605-1.2B), served from providers/serve/mineru/ on any GPU
 host.
 """
-from __future__ import annotations
 
 import dataclasses
 import re
@@ -20,19 +19,37 @@ CLIENT = "mineru-vl-utils==2.0.7"
 # MinerU's block types (mineru_vl_utils.structs.BlockType) onto views.LABELS. `unknown` is a block
 # the model couldn't type; it reads as running text, which is also what `layout.guess` gives.
 LABELS = {
-    "text": "text", "aside_text": "text", "ref_text": "text", "index": "text", "phonetic": "text",
+    "text": "text",
+    "aside_text": "text",
+    "ref_text": "text",
+    "index": "text",
+    "phonetic": "text",
     "unknown": "text",
-    "title": "heading", "doc_title": "heading", "paragraph_title": "heading",
-    "list": "list", "list_item": "list",
-    "caption": "caption", "table_caption": "caption", "image_caption": "caption",
+    "title": "heading",
+    "doc_title": "heading",
+    "paragraph_title": "heading",
+    "list": "list",
+    "list_item": "list",
+    "caption": "caption",
+    "table_caption": "caption",
+    "image_caption": "caption",
     "code_caption": "caption",
-    "footnote": "footnote", "table_footnote": "footnote", "image_footnote": "footnote",
+    "footnote": "footnote",
+    "table_footnote": "footnote",
+    "image_footnote": "footnote",
     "page_footnote": "footnote",
-    "header": "page_furniture", "footer": "page_furniture", "page_number": "page_furniture",
-    "equation": "equation", "equation_block": "equation", "formula_number": "equation",
-    "code": "code", "algorithm": "code",
+    "header": "page_furniture",
+    "footer": "page_furniture",
+    "page_number": "page_furniture",
+    "equation": "equation",
+    "equation_block": "equation",
+    "formula_number": "equation",
+    "code": "code",
+    "algorithm": "code",
     "table": "table",
-    "image": "figure", "chart": "figure", "image_block": "figure",
+    "image": "figure",
+    "chart": "figure",
+    "image_block": "figure",
 }
 _TAG = re.compile(r"<[^>]+>")
 
@@ -72,9 +89,12 @@ class MinerU(Served):
 
     base_url: str = "http://127.0.0.1:8001"
     served: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"weights": "opendatalab/MinerU2.5-Pro-2605-1.2B",
-                                 "revision": "08aaea840498d49ce16247b6263196cf02814885"},
-        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"})
+        default_factory=lambda: {
+            "weights": "opendatalab/MinerU2.5-Pro-2605-1.2B",
+            "revision": "08aaea840498d49ce16247b6263196cf02814885",
+        },
+        metadata={"help": "the weights its server serves and their revision; by default its start.sh's"},
+    )
 
     name: ClassVar[str] = "mineru"
     SUPPORTS: ClassVar[frozenset[str]] = SUPPORTS
@@ -93,10 +113,16 @@ class MinerU(Served):
 
 def requests(wants: frozenset[str], config: MinerU) -> list[contract.Request]:
     """One two-step extraction answers both outputs."""
-    if not wants: return []
-    sent = {"weights": WEIGHTS, "client": CLIENT, "method": "two_step_extract", "image_analysis": False,
-            "logits_processor": "MinerULogitsProcessor",
-            "page": "the file, rendered by MinerU's docvortex (200 DPI, at most 3500 px)"}
+    if not wants:
+        return []
+    sent = {
+        "weights": WEIGHTS,
+        "client": CLIENT,
+        "method": "two_step_extract",
+        "image_analysis": False,
+        "logits_processor": "MinerULogitsProcessor",
+        "page": "the file, rendered by MinerU's docvortex (200 DPI, at most 3500 px)",
+    }
     return [contract.Request(frozenset(wants) & SUPPORTS, sent)]
 
 
@@ -113,9 +139,15 @@ def parse(raw: dict, request: contract.Request, config: MinerU | None = None) ->
         found = raw["blocks"]
         try:
             with adapter.reading("the client's blocks"):
-                outputs["blocks"] = [layout.block(layout.label(LABELS, b["type"]), b["bbox"], (1, 1),
-                                                  " ".join(_TAG.sub(" ", b.get("content") or "").split()))
-                                     for b in found]
+                outputs["blocks"] = [
+                    layout.block(
+                        layout.label(LABELS, b["type"]),
+                        b["bbox"],
+                        (1, 1),
+                        " ".join(_TAG.sub(" ", b.get("content") or "").split()),
+                    )
+                    for b in found
+                ]
         except errors.SystemFailed as exc:
             errs["blocks"] = errors.unread(exc)
     return outputs, errs

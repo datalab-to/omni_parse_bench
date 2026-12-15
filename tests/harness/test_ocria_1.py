@@ -4,7 +4,6 @@ The replies here are synthetic: written to follow the output format its model ca
 ```markdown fence, tables as HTML, `<page_header>`, `<page_footer>`, `<page_number>` and `<watermark>` tags,
 images as `![label: description]`, diagrams as a ```mermaid block). They are not the model's own answers.
 """
-from __future__ import annotations
 
 import base64
 import hashlib
@@ -43,8 +42,10 @@ graph TD
 
 
 def reply(text, finish="stop"):
-    return {"choices": [{"message": {"content": text}, "finish_reason": finish}],
-            "usage": {"prompt_tokens": 1500, "completion_tokens": 300}}
+    return {
+        "choices": [{"message": {"content": text}, "finish_reason": finish}],
+        "usage": {"prompt_tokens": 1500, "completion_tokens": 300},
+    }
 
 
 PROMPT = "Transcribe this Page in markdown (a stand-in: the real text is fetched, only its hash is kept)\n"
@@ -89,13 +90,21 @@ def test_it_has_blocks_only_with_layout_on():
     assert request.sent["weights"] == "llamaindex/OCRia-1"
     assert request.sent["prompt_sha256"] == ocria_1.PROMPT_SHA256
     # the box server's options are the adapter's own, not the model's: the html call is sent as before
-    assert request.sent["settings"] == {"temperature": 0.0, "max_tokens": 24576, "dpi": 300,
-                                        "pixels": 4_100_000}
+    assert request.sent["settings"] == {
+        "temperature": 0.0,
+        "max_tokens": 24576,
+        "dpi": 300,
+        "pixels": 4_100_000,
+    }
     boxed = harness.system("ocria-1", {"layout": True})
     (request,) = boxed.requests(frozenset({"html", "blocks"}))
     assert request.outputs == frozenset({"html", "blocks"})
-    assert request.sent["settings"] == {"temperature": 0.0, "max_tokens": 24576, "dpi": 300,
-                                        "pixels": 4_100_000}
+    assert request.sent["settings"] == {
+        "temperature": 0.0,
+        "max_tokens": 24576,
+        "dpi": 300,
+        "pixels": 4_100_000,
+    }
     assert request.sent["layout"]["grounding"] == f"llamaindex/OCRia-1@{ocria_1.REVISION}"
     assert request.sent["layout"]["detector"] == f"{ocria_1.DETECTOR}@{ocria_1.DETECTOR_REVISION}"
     # a page that wants blocks alone still gets its one chat call: the boxes place its answer
@@ -130,7 +139,7 @@ def test_a_page_over_the_pixel_budget_is_scaled_down_and_a_smaller_one_is_not(tm
     from PIL import Image
 
     config = harness.system("ocria-1")
-    Image.new("RGB", (3000, 2000), "white").save(big := tmp_path / "big.png")   # 6 MP
+    Image.new("RGB", (3000, 2000), "white").save(big := tmp_path / "big.png")  # 6 MP
     Image.new("RGB", (1000, 1400), "white").save(small := tmp_path / "small.png")
     scaled = Image.open(io.BytesIO(ocria_1.image(big, config)))
     assert scaled.width * scaled.height <= 4_100_000 * 1.001
@@ -174,7 +183,7 @@ def test_the_documented_answer_is_read_as_html():
     assert '<img alt="logo: Acme Corp">' in html and '<img alt="chart: sales by year">' in html
     assert "Acme Corp" not in views.text(html, alt=False)
     # a listing inside the page is kept whole, its own text untouched
-    assert "graph TD" in html and '![x]' in html and "```" not in html
+    assert "graph TD" in html and "![x]" in html and "```" not in html
 
 
 def test_a_reply_cut_at_the_token_limit_is_read_as_it_is_and_another_stop_fails():
@@ -223,26 +232,66 @@ def test_the_box_venv_keeps_the_image_torch_and_torchvision():
 # --- layout boxes: a stand-in box server, answering as the card's serve_boxes.py does (items in pixels of the
 # image it was sent), plus what serve/ocria-1/boxes.py adds (`served`)
 
-BOX_SERVED = {"weights": "llamaindex/OCRia-1", "revision": ocria_1.REVISION, "detector": ocria_1.DETECTOR,
-              "detector_revision": ocria_1.DETECTOR_REVISION, "transformers": "5.22.2"}
+BOX_SERVED = {
+    "weights": "llamaindex/OCRia-1",
+    "revision": ocria_1.REVISION,
+    "detector": ocria_1.DETECTOR,
+    "detector_revision": ocria_1.DETECTOR_REVISION,
+    "transformers": "5.22.2",
+}
 
 
 def items(width, height):
     return [
-        {"type": "Page-header", "label": "header", "md": "Annual Report 2025", "box": [10, 5, 190, 20],
-         "start": 0},
-        {"type": "Section-header", "label": "paragraph_title", "md": "# Results", "box": [10, 30, 100, 45],
-         "start": 30},
-        {"type": "Text", "label": "text", "md": "Revenue grew by **12%** in H<sub>2</sub>.",
-         "box": [10, 50, width, 70], "start": 40},
-        {"type": "Table", "label": "table", "md": "<table><tr><td>2024</td><td>12</td></tr></table>",
-         "box": [10, 80, 190, 150], "start": 90},
-        {"type": "Picture", "label": "image", "md": "![chart: sales by year]", "box": [10, 160, 100, 250],
-         "start": 120},
-        {"type": "Key-Value Region", "label": "text", "md": "Total: $5", "box": [110, 160, 190, 170],
-         "start": 150},
-        {"type": "Page-footer", "label": "footer", "md": "Confidential 7", "box": [10, 280, 190, 290],
-         "start": 160},
+        {
+            "type": "Page-header",
+            "label": "header",
+            "md": "Annual Report 2025",
+            "box": [10, 5, 190, 20],
+            "start": 0,
+        },
+        {
+            "type": "Section-header",
+            "label": "paragraph_title",
+            "md": "# Results",
+            "box": [10, 30, 100, 45],
+            "start": 30,
+        },
+        {
+            "type": "Text",
+            "label": "text",
+            "md": "Revenue grew by **12%** in H<sub>2</sub>.",
+            "box": [10, 50, width, 70],
+            "start": 40,
+        },
+        {
+            "type": "Table",
+            "label": "table",
+            "md": "<table><tr><td>2024</td><td>12</td></tr></table>",
+            "box": [10, 80, 190, 150],
+            "start": 90,
+        },
+        {
+            "type": "Picture",
+            "label": "image",
+            "md": "![chart: sales by year]",
+            "box": [10, 160, 100, 250],
+            "start": 120,
+        },
+        {
+            "type": "Key-Value Region",
+            "label": "text",
+            "md": "Total: $5",
+            "box": [110, 160, 190, 170],
+            "start": 150,
+        },
+        {
+            "type": "Page-footer",
+            "label": "footer",
+            "md": "Confidential 7",
+            "box": [10, 280, 190, 290],
+            "start": 160,
+        },
         {"type": "Text", "label": "text", "md": "no area", "box": [50, 50, 50, 60], "start": 170},
     ]
 
@@ -265,8 +314,11 @@ def box_server():
             w, h = Image.open(io.BytesIO(base64.b64decode(req["image_png_b64"]))).size
             # the prompt the server loaded is the one the adapter checks (a test's stand-in, when patched)
             served = {"prompt_sha256": ocria_1.PROMPT_SHA256, **state["served"]}
-            body = json.dumps({"width": w, "height": h, "items": items(w, h), "served": served}
-                              if state["status"] == 200 else {"error": "RuntimeError('boom')"}).encode()
+            body = json.dumps(
+                {"width": w, "height": h, "items": items(w, h), "served": served}
+                if state["status"] == 200
+                else {"error": "RuntimeError('boom')"}
+            ).encode()
             self.send_response(state["status"])
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -288,7 +340,8 @@ def boxed(box_server, **options):
 
 
 def test_the_box_server_is_sent_the_image_the_answer_came_from_the_raw_answer_and_the_pdf(
-        downloaded, box_server, tmp_path, monkeypatch):
+    downloaded, box_server, tmp_path, monkeypatch
+):
     import pypdfium2 as pdfium
     from PIL import Image
 
@@ -332,31 +385,60 @@ def test_the_items_are_read_as_blocks(downloaded, box_server, tmp_path, monkeypa
     assert record["error"] is None and set(out) == {"html", "blocks"}
     assert "Results" in views.text(out["html"])
     got = out["blocks"]
-    assert [b["label"] for b in got] == ["page_furniture", "heading", "text", "table", "figure", "form",
-                                         "page_furniture"]   # the item with no area is left out
+    assert [b["label"] for b in got] == [
+        "page_furniture",
+        "heading",
+        "text",
+        "table",
+        "figure",
+        "form",
+        "page_furniture",
+    ]  # the item with no area is left out
     assert got[0]["bbox"] == [10 / 200, 5 / 300, 190 / 200, 20 / 300]
     assert got[2]["bbox"][2] == 1.0
     # each block's text is what a reader sees of its markdown
     assert got[1]["text"] == "Results" and got[2]["text"] == "Revenue grew by 12% in H2."
     assert got[3]["text"] == "2024 12"
-    assert views.blocks(got)   # well formed for the scorer
+    assert views.blocks(got)  # well formed for the scorer
 
 
 def test_an_item_type_not_in_labels_fails_the_blocks_alone():
-    raw = {**reply(ANSWER), "layout": {"width": 100, "height": 100, "served": BOX_SERVED,
-                                         "items": [{"type": "Chart", "md": "x", "box": [0, 0, 10, 10]}]}}
+    raw = {
+        **reply(ANSWER),
+        "layout": {
+            "width": 100,
+            "height": 100,
+            "served": BOX_SERVED,
+            "items": [{"type": "Chart", "md": "x", "box": [0, 0, 10, 10]}],
+        },
+    }
     (request,) = harness.system("ocria-1", {"layout": True}).requests(frozenset({"html", "blocks"}))
     outs, errs = ocria_1.parse(raw, request)
     assert "Results" in views.text(outs["html"]) and "blocks" not in outs
     assert "Chart" in errs["blocks"]
-    for heron in ("Text", "Document Index", "Title", "Section-header", "Page-header", "Page-footer",
-                  "List-item", "Caption", "Footnote", "Formula", "Code", "Table", "Form",
-                  "Key-Value Region", "Picture"):
+    for heron in (
+        "Text",
+        "Document Index",
+        "Title",
+        "Section-header",
+        "Page-header",
+        "Page-footer",
+        "List-item",
+        "Caption",
+        "Footnote",
+        "Formula",
+        "Code",
+        "Table",
+        "Form",
+        "Key-Value Region",
+        "Picture",
+    ):
         assert ocria_1.LABELS[heron] in views.LABELS
 
 
 def test_a_box_server_with_other_weights_stops_the_run_and_a_failing_one_fails_the_blocks(
-        downloaded, box_server, tmp_path, monkeypatch):
+    downloaded, box_server, tmp_path, monkeypatch
+):
     from PIL import Image
 
     monkeypatch.setattr(http, "served", lambda *a: ("llamaindex/OCRia-1@x", SERVED))
@@ -446,12 +528,14 @@ def test_a_box_server_that_hangs_fails_the_blocks_within_the_pages_budget(downlo
 
     hold = socket.socket()
     hold.bind(("127.0.0.1", 0))
-    hold.listen(8)   # accepts, never answers
+    hold.listen(8)  # accepts, never answers
     monkeypatch.setattr(http, "served", lambda *a: ("llamaindex/OCRia-1@x", SERVED))
     monkeypatch.setattr(llm, "chat", lambda *a, **k: reply(ANSWER))
     monkeypatch.setattr(ocria_1, "BOX_MARGIN_S", 0.5)
     Image.new("RGB", (64, 64), "white").save(page := tmp_path / "p.png")
-    api = harness.system("ocria-1", {"layout": True, "grounding_url": f"http://127.0.0.1:{hold.getsockname()[1]}"})
+    api = harness.system(
+        "ocria-1", {"layout": True, "grounding_url": f"http://127.0.0.1:{hold.getsockname()[1]}"}
+    )
     t0 = time.time()
     record = core.predict(api, harness.Input(page, frozenset({"html", "blocks"})), timeout=3.0)
     hold.close()

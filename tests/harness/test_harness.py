@@ -1,6 +1,5 @@
 """The adapters: each one's requests and parsing, and the rules every call follows, over a stub system (no
 network)."""
-from __future__ import annotations
 
 import dataclasses
 import json
@@ -8,15 +7,17 @@ import types
 from typing import ClassVar
 
 import pytest
+from bs4 import BeautifulSoup
 
 pytest.importorskip("httpx")
 pytest.importorskip("openai")
 
-from omni_bench_core import adapter as core  # noqa: E402
+from omni_bench_core import adapter as core
 
-from omni_parse_bench import harness  # noqa: E402
-from omni_parse_bench.harness import contract, errors  # noqa: E402
-from omni_parse_bench.harness.providers import (  # noqa: E402
+from omni_parse_bench import harness
+from omni_parse_bench.reading import markdown
+from omni_parse_bench.harness import contract, errors
+from omni_parse_bench.harness.providers import (
     azure,
     datalab,
     extend,
@@ -44,8 +45,10 @@ def test_datalab_asks_one_call_with_headers_kept():
 def test_datalab_gives_markdown_and_leaves_headers_out_when_asked():
     (r,) = datalab.Datalab(headers_footers=False).requests(frozenset({"markdown"}))
     assert r.sent["output_format"] == "markdown"
-    assert r.sent["additional_config"] == {"keep_pageheader_in_output": False,
-                                           "keep_pagefooter_in_output": False}
+    assert r.sent["additional_config"] == {
+        "keep_pageheader_in_output": False,
+        "keep_pagefooter_in_output": False,
+    }
     assert datalab.parse({"markdown": "# T", "html": "<h1>T</h1>"}, r) == ({"markdown": "# T"}, {})
 
 
@@ -95,8 +98,9 @@ def test_tesseract_output_that_isnt_utf8_is_decoded_not_a_crash():
 
     from omni_parse_bench.harness import budget
 
-    bad = ("import sys; sys.stdout.buffer.write(b'ok \\xff'); sys.stderr.buffer.write(b'no \\xfe'); "
-           "sys.exit(1)")
+    bad = (
+        "import sys; sys.stdout.buffer.write(b'ok \\xff'); sys.stderr.buffer.write(b'no \\xfe'); sys.exit(1)"
+    )
     clock = budget.Budget(60)
     assert tesseract.run([sys.executable, "-c", bad], clock, check=False).stdout == "ok \ufffd"
     with pytest.raises(errors.SystemFailed, match="tesseract exited 1: no \ufffd"):
@@ -107,7 +111,7 @@ def test_tesseract_is_free_and_says_so(monkeypatch, tmp_path):
     import subprocess
 
     monkeypatch.setattr(tesseract.shutil, "which", lambda _: "/bin/tesseract")
-    answered = lambda cmd, deadline, check=True: subprocess.CompletedProcess(cmd, 0, "hi", "")  # noqa: E731
+    answered = lambda cmd, deadline, check=True: subprocess.CompletedProcess(cmd, 0, "hi", "")
     monkeypatch.setattr(tesseract, "run", answered)
     monkeypatch.setattr(tesseract, "version", lambda: "tesseract 5")
     [r] = tesseract.Tesseract(model="eng").requests(frozenset({"html"}))
@@ -119,19 +123,31 @@ def test_a_timeout_is_printed_with_its_decimals():
     from omni_parse_bench.harness import budget
 
     clock = budget.Budget(0.1)
-    while not clock.expired(): pass
+    while not clock.expired():
+        pass
     with pytest.raises(errors.SystemTimeout, match="the 0.1 s limit"):
         clock.check("the job")
 
 
 def test_mistral_puts_tables_in_place_and_headers_back():
-    r, = mistral.Mistral().requests(mistral.SUPPORTS)
-    page = {"markdown": "# Title\n\n![img-0.jpeg](img-0.jpeg)\n\n[tbl-0.html](tbl-0.html)",
-            "header": "Journal 12", "footer": "3",
-            "tables": [{"id": "tbl-0.html", "content": "<table><tr><td>a</td></tr></table>"}],
-            "dimensions": {"width": 200, "height": 100},
-            "blocks": [{"type": "table", "top_left_x": 20, "top_left_y": 10, "bottom_right_x": 100,
-                        "bottom_right_y": 50, "content": "<table><tr><td>a</td></tr></table>"}]}
+    (r,) = mistral.Mistral().requests(mistral.SUPPORTS)
+    page = {
+        "markdown": "# Title\n\n![img-0.jpeg](img-0.jpeg)\n\n[tbl-0.html](tbl-0.html)",
+        "header": "Journal 12",
+        "footer": "3",
+        "tables": [{"id": "tbl-0.html", "content": "<table><tr><td>a</td></tr></table>"}],
+        "dimensions": {"width": 200, "height": 100},
+        "blocks": [
+            {
+                "type": "table",
+                "top_left_x": 20,
+                "top_left_y": 10,
+                "bottom_right_x": 100,
+                "bottom_right_y": 50,
+                "content": "<table><tr><td>a</td></tr></table>",
+            }
+        ],
+    }
     outs, errs = mistral.parse({"pages": [page]}, r)
     assert errs == {}
     assert "Journal 12" in outs["html"] and "<td>a</td>" in outs["html"]
@@ -147,9 +163,14 @@ def test_an_answer_that_doesnt_parse_is_recorded(tmp_path, monkeypatch):
     assert r["cost"]["attempts"] == 1
 
 
-@pytest.mark.parametrize("exc, kind", [("ConnectError", "SystemUnreachable"),
-                                       ("ReadError", "SystemUnreachable"),
-                                       ("ReadTimeout", "SystemTimeout")])
+@pytest.mark.parametrize(
+    "exc, kind",
+    [
+        ("ConnectError", "SystemUnreachable"),
+        ("ReadError", "SystemUnreachable"),
+        ("ReadTimeout", "SystemTimeout"),
+    ],
+)
 def test_a_transport_failure_is_the_pages_failure_with_its_cause(tmp_path, monkeypatch, exc, kind):
     import httpx
 
@@ -172,7 +193,7 @@ def test_a_refused_connection_stops_the_run(tmp_path, monkeypatch):
         raise httpx.ConnectError("refused") from ConnectionRefusedError(61, "Connection refused")
 
     monkeypatch.setitem(ANSWER, 0, refused)
-    with pytest.raises(httpx.ConnectError) as got:      # raised as it is, with a note saying how to start it
+    with pytest.raises(httpx.ConnectError) as got:  # raised as it is, with a note saying how to start it
         core.predict(Stub(), harness.Input(pdf, frozenset({"html"})))
     assert errors.refused(got.value), "the refusal stays in the chain"
     assert any("the connection was refused" in n for n in got.value.__notes__), got.value.__notes__
@@ -197,7 +218,6 @@ def test_a_saved_answer_is_read_again_without_a_call(tmp_path):
     assert core.reread(Stub(), x, r | {"output": None})["output"] == r["output"]
 
 
-
 def pdf(path, texts):
     """A PDF with one page per text, each page's text layer that text, written out by hand."""
     font = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
@@ -206,8 +226,10 @@ def pdf(path, texts):
     for t in texts:
         stream = f"BT /F1 12 Tf 20 50 Td ({t}) Tj ET".encode()
         objs.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream))
-        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] "
-                    b"/Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>" % len(objs))
+        objs.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] "
+            b"/Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>" % len(objs)
+        )
         kids.append(len(objs))
     objs[1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (b" ".join(b"%d 0 R" % k for k in kids), len(kids))
     out, offsets = bytearray(b"%PDF-1.4\n"), []
@@ -273,7 +295,7 @@ def test_a_parse_that_raises_a_bug_keeps_the_answer_unread(tmp_path, monkeypatch
     kept, unread, for the fixed `parse` to read."""
     (pdf := tmp_path / "p.pdf").write_bytes(b"%PDF")
     monkeypatch.setitem(ANSWER, 0, lambda: contract.Call({"text": "alpha"}))
-    with pytest.raises(KeyError) as got:       # parse's own exception, carrying the record to save
+    with pytest.raises(KeyError) as got:  # parse's own exception, carrying the record to save
         core.predict(Stub(), harness.Input(pdf, frozenset({"html"})))
     r = got.value.unread
     assert (r["output"], r["error"], r["unread"]) == (None, None, True)
@@ -295,19 +317,29 @@ def test_a_parse_raising_system_failed_is_recorded_as_unreadable(tmp_path, monke
     assert r["raw"][0][0]["raw"] == {"html": "<p>alpha beta</p>"}
 
 
-@pytest.mark.parametrize("name, key", [("datalab", "DATALAB_API_KEY"), ("reducto", "REDUCTO_API_KEY"),
-                                       ("extend", "EXTEND_API_KEY"), ("llamaparse", "LLAMA_CLOUD_API_KEY"),
-                                       ("azure", "AZURE_CU_KEY"), ("mistral", "MISTRAL_API_KEY"),
-                                       ("openai/gpt-5.6-sol", "OPENROUTER_API_KEY")])
+@pytest.mark.parametrize(
+    "name, key",
+    [
+        ("datalab", "DATALAB_API_KEY"),
+        ("reducto", "REDUCTO_API_KEY"),
+        ("extend", "EXTEND_API_KEY"),
+        ("llamaparse", "LLAMA_CLOUD_API_KEY"),
+        ("azure", "AZURE_CU_KEY"),
+        ("mistral", "MISTRAL_API_KEY"),
+        ("openai/gpt-5.6-sol", "OPENROUTER_API_KEY"),
+    ],
+)
 def test_every_vendor_declares_its_key(name, key, monkeypatch):
-    for k in (key, "OPENAI_API_KEY"): monkeypatch.delenv(k, raising=False)
+    for k in (key, "OPENAI_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
     assert harness.system(name).missing_keys() == [key]
     monkeypatch.setenv(key, "x")
     assert harness.system(name).missing_keys() == []
 
 
 def test_an_llm_needs_no_openrouter_key_elsewhere_or_with_an_openai_key(monkeypatch):
-    for k in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"): monkeypatch.delenv(k, raising=False)
+    for k in ("OPENROUTER_API_KEY", "OPENAI_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
     assert harness.system("openai/gpt-5.6-sol", {"base_url": "http://localhost:8000/v1"}).missing_keys() == []
     monkeypatch.setenv("OPENAI_API_KEY", "x")
     assert harness.system("openai/gpt-5.6-sol").missing_keys() == []
@@ -374,22 +406,28 @@ def test_a_request_timeout_never_outlasts_the_budget():
     assert budget.Budget(0).timeout(120) == 1.0
 
 
-@pytest.mark.parametrize("reply, html", [
-    (CODE_PAGE := "<h1>T</h1>\n<pre>\n```\nprint(1)\n```\n</pre>\n<p>After</p>", CODE_PAGE),
-    ("Here is the HTML transcription:\n<h1>T</h1><p>x</p>", "<h1>T</h1><p>x</p>"),
-    ("Sure.\n```html\n<h1>T</h1>\n```\nLet me know if you need more.", "<h1>T</h1>"),
-    ("<think>first <p>no</p></think>\n<h1>T</h1>", "<h1>T</h1>"),
-])
+@pytest.mark.parametrize(
+    "reply, html",
+    [
+        (CODE_PAGE := "<h1>T</h1>\n<pre>\n```\nprint(1)\n```\n</pre>\n<p>After</p>", CODE_PAGE),
+        ("Here is the HTML transcription:\n<h1>T</h1><p>x</p>", "<h1>T</h1><p>x</p>"),
+        ("Sure.\n```html\n<h1>T</h1>\n```\nLet me know if you need more.", "<h1>T</h1>"),
+        ("<think>first <p>no</p></think>\n<h1>T</h1>", "<h1>T</h1>"),
+    ],
+)
 def test_an_llm_html_reply_is_the_page_alone(reply, html):
     assert llm.as_html(reply) == html
 
 
-@pytest.mark.parametrize("reply", [
-    '[{"type": "text", "bbox_2d": [1, 2, 3, 4], "text": "a"},'
-    ' {"type": "table", "box_2d": [5, 6, 7, 8], "text": "b"}]',
-    '{\n  "type": "text",\n  "bbox_2d": [1, 2, 3, 4],\n  "text": "a"\n}\n'
-    '{"type": "table", "bbox_2d": [5, 6, 7, 8], "text": "b"}',
-])
+@pytest.mark.parametrize(
+    "reply",
+    [
+        '[{"type": "text", "bbox_2d": [1, 2, 3, 4], "text": "a"},'
+        ' {"type": "table", "box_2d": [5, 6, 7, 8], "text": "b"}]',
+        '{\n  "type": "text",\n  "bbox_2d": [1, 2, 3, 4],\n  "text": "a"\n}\n'
+        '{"type": "table", "bbox_2d": [5, 6, 7, 8], "text": "b"}',
+    ],
+)
 def test_an_llm_layout_reply_is_read_as_an_array_or_spread_over_lines(reply):
     assert [(b["label"], b["text"]) for b in llm.as_blocks(reply)] == [("text", "a"), ("table", "b")]
 
@@ -397,26 +435,34 @@ def test_an_llm_layout_reply_is_read_as_an_array_or_spread_over_lines(reply):
 @pytest.mark.parametrize("key", ["bbox_2d", "box_2d", "bbox"])
 @pytest.mark.parametrize("malformed_text", [False, True])
 def test_llm_box_aliases_use_the_prompted_coordinate_order(key, malformed_text):
-    text = 'say "hello"' if malformed_text else 'hello'
+    text = 'say "hello"' if malformed_text else "hello"
     reply = '{"type": "text", "' + key + '": [100, 200, 400, 700], "text": "' + text + '"}'
     assert llm.as_blocks(reply) == [{"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": text}]
 
 
 def test_llm_bbox_alias_keeps_nested_boxes_and_explicit_key_precedence():
     nested = '{"type": "text", "bbox": [[100, 200, 300, 500], [200, 400, 600, 800]], "text": "a"}'
-    assert llm.as_blocks(nested) == [
-        {"label": "text", "bbox": [0.2, 0.1, 0.8, 0.6], "text": "a"}]
+    assert llm.as_blocks(nested) == [{"label": "text", "bbox": [0.2, 0.1, 0.8, 0.6], "text": "a"}]
     both = '{"type": "text", "bbox_2d": [100, 200, 400, 700], "bbox": [0, 0, 1, 1], "text": "a"}'
-    assert llm.as_blocks(both) == [
-        {"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": "a"}]
+    assert llm.as_blocks(both) == [{"label": "text", "bbox": [0.2, 0.1, 0.7, 0.4], "text": "a"}]
 
 
 def test_an_extend_block_with_a_null_side_costs_only_that_block():
     page = {"number": 1, "width": 100, "height": 100}
-    blocks = [{"type": "text", "content": "a", "metadata": {"page": page},
-               "boundingBox": {"left": 0, "top": 0, "right": 10, "bottom": 10}},
-              {"type": "figure", "content": "", "metadata": {"page": page},
-               "boundingBox": {"left": None, "top": None, "right": None, "bottom": None}}]
+    blocks = [
+        {
+            "type": "text",
+            "content": "a",
+            "metadata": {"page": page},
+            "boundingBox": {"left": 0, "top": 0, "right": 10, "bottom": 10},
+        },
+        {
+            "type": "figure",
+            "content": "",
+            "metadata": {"page": page},
+            "boundingBox": {"left": None, "top": None, "right": None, "bottom": None},
+        },
+    ]
     assert [b["text"] for b in extend.layout_blocks(blocks)] == ["a"]
 
 
@@ -437,18 +483,68 @@ def test_extend_pins_its_engine_version_only_when_set():
 
 def test_an_extend_watermark_block_is_page_furniture():
     page = {"number": 1, "width": 100, "height": 100}
-    blocks = [{"type": "watermark", "content": "DRAFT", "metadata": {"page": page},
-               "boundingBox": {"left": 0, "top": 0, "right": 10, "bottom": 10}}]
+    blocks = [
+        {
+            "type": "watermark",
+            "content": "DRAFT",
+            "metadata": {"page": page},
+            "boundingBox": {"left": 0, "top": 0, "right": 10, "bottom": 10},
+        }
+    ]
     assert [b["label"] for b in extend.layout_blocks(blocks)] == ["page_furniture"]
 
 
 def test_a_llamaparse_item_nested_in_another_gives_its_own_box():
     child = {"type": "text", "md": "Mix well", "bbox": [{"x": 10, "y": 60, "w": 30, "h": 5}]}
-    page = {"page_width": 100, "page_height": 100,
-            "items": [{"type": "list", "md": "- Mix well", "items": [child]},
-                      {"type": "text", "md": "After", "bbox": [{"x": 10, "y": 80, "w": 30, "h": 5}]}]}
+    page = {
+        "page_width": 100,
+        "page_height": 100,
+        "items": [
+            {"type": "list", "md": "- Mix well", "items": [child]},
+            {"type": "text", "md": "After", "bbox": [{"x": 10, "y": 80, "w": 30, "h": 5}]},
+        ],
+    }
     assert [(b["label"], b["text"], b["bbox"][1]) for b in llamaparse.layout_blocks(page)] == [
-        ("text", "Mix well", 0.6), ("text", "After", 0.8)]
+        ("text", "Mix well", 0.6),
+        ("text", "After", 0.8),
+    ]
+
+
+def llamaparse_page(items: list[dict], markdown: str) -> dict:
+    return {
+        "markdown": {"pages": [{"page_number": 1, "markdown": markdown}]},
+        "items": {"pages": [{"page_number": 1, "page_width": 100, "page_height": 100, "items": items}]},
+    }
+
+
+def test_a_llamaparse_table_it_boxed_as_a_chart_is_html_in_a_figure_and_the_rest_is_unchanged():
+    chart = "<table><tr><td>2019</td><td>5</td></tr></table>"
+    real = "<table><tr><td>Name</td><td>Qty</td></tr></table>"
+    md = f"Intro\n\n{chart}\n\n{real}\n\n![icon](a.jpg)"
+    box = lambda label: [{"x": 1, "y": 1, "w": 5, "h": 5, "label": label}]
+    raw = llamaparse_page(
+        [
+            {"type": "text", "md": "Intro", "bbox": box("text")},
+            {"type": "table", "md": "| x |", "html": chart, "bbox": box("chart")},
+            {"type": "table", "md": "| y |", "html": real, "bbox": box("table")},
+            {"type": "image", "md": "![icon](a.jpg)", "bbox": []},
+        ],
+        md,
+    )
+    request = contract.Request(frozenset({"html"}), {})
+    html = llamaparse.parse(raw, request)[0]["html"]
+    soup = BeautifulSoup(html, "html.parser")
+    figures = soup.find_all("figure")
+    assert [len(f.find_all("table")) for f in figures] == [1, 0] and "2019" in figures[0].text
+    assert len(soup.find_all("table")) == 2 and real in html
+    plain = llamaparse_page(
+        [
+            {"type": "text", "md": "Intro", "bbox": box("text")},
+            {"type": "table", "md": "| y |", "html": real, "bbox": box("table")},
+        ],
+        md,
+    )
+    assert llamaparse.parse(plain, request)[0]["html"] == markdown.to_html(md)
 
 
 def test_a_llamaparse_page_that_failed_is_an_error_not_an_empty_page():
@@ -481,8 +577,12 @@ def test_a_lighton_reply_is_read_as_its_blocks_and_their_markdown():
     out, errs = lighton.parse({"completion": completion, "text": LIGHTON_REPLY}, request)
     assert errs == {}
     assert [(b["label"], b["text"]) for b in out["blocks"]] == [
-        ("page_furniture", "Annual report"), ("heading", "Company report 2025"),
-        ("text", "Revenue rose 20%."), ("text", "It held."), ("figure", "Year Revenue 2025 €12M")]
+        ("page_furniture", "Annual report"),
+        ("heading", "Company report 2025"),
+        ("text", "Revenue rose 20%."),
+        ("text", "It held."),
+        ("figure", "Year Revenue 2025 €12M"),
+    ]
     assert out["blocks"][1]["bbox"] == [0.08, 0.07, 0.92, 0.14]
     assert "<h1>Company report 2025</h1>" in out["html"] and "<table" not in out["html"]
     assert '<img alt="Year Revenue 2025 €12M">' in out["html"]
@@ -498,8 +598,11 @@ def test_a_lighton_reply_without_placeholders_is_one_unlabelled_block():
 def test_a_run_is_graded_against_the_dataset_commit_it_ran_on():
     from omni_parse_bench import cli
 
-    said = {"dataset": "hf://datasets/datalab-to/omni_parse_bench", "dataset_commit": "abc123",
-            "manifest": "m.parquet"}
+    said = {
+        "dataset": "hf://datasets/datalab-to/omni_parse_bench",
+        "dataset_commit": "abc123",
+        "manifest": "m.parquet",
+    }
     assert cli.recorded(said) == ("hf://datasets/datalab-to/omni_parse_bench@abc123", "m.parquet")
     assert cli.recorded(said, "other") == ("other", "m.parquet")  # a dataset given is graded as given
 
@@ -513,7 +616,8 @@ def _llm_client(monkeypatch, replies, completions):
         def create(self, **kwargs):
             completions.append(1)
             got = replies[min(len(completions), len(replies)) - 1]
-            if isinstance(got, Exception): raise got
+            if isinstance(got, Exception):
+                raise got
             return types.SimpleNamespace(model_dump=lambda: got)
 
     class Client:
@@ -527,13 +631,24 @@ def _llm_client(monkeypatch, replies, completions):
 
 
 def _stop(content):
-    return {"id": "gen-1", "choices": [{"finish_reason": "stop", "message": {"content": content}}],
-            "usage": {"prompt_tokens": 10, "completion_tokens": 0, "cost": 0.001}}
+    return {
+        "id": "gen-1",
+        "choices": [{"finish_reason": "stop", "message": {"content": content}}],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 0, "cost": 0.001},
+    }
 
 
-BLANK_REPLIES = ["", "  \n\t", None, "```html\n```", "```\n```", "<html></html>",
-                 "<html>\n<body>\n</body></html>", "<p></p>",
-                 "```html\n<html><body><p> </p></body></html>\n```"]
+BLANK_REPLIES = [
+    "",
+    "  \n\t",
+    None,
+    "```html\n```",
+    "```\n```",
+    "<html></html>",
+    "<html>\n<body>\n</body></html>",
+    "<p></p>",
+    "```html\n<html><body><p> </p></body></html>\n```",
+]
 
 
 @pytest.mark.parametrize("text", BLANK_REPLIES)
@@ -570,12 +685,16 @@ def test_an_empty_llm_layout_reply_is_a_page_without_blocks(tmp_path, monkeypatc
     assert r["output"] == {"pages": [{"blocks": []}]}
 
 
-@pytest.mark.parametrize("reply", [
-    {"choices": [{"finish_reason": "length", "message": {"content": ""}}]},
-    {"choices": [{"finish_reason": "error", "message": {"content": ""}}]},
-    {"choices": [{"finish_reason": "stop", "message": {"content": ["a"]}}]},
-    _stop("not a layout at all"),
-], ids=["truncated", "error", "not text", "no blocks"])
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {"choices": [{"finish_reason": "length", "message": {"content": ""}}]},
+        {"choices": [{"finish_reason": "error", "message": {"content": ""}}]},
+        {"choices": [{"finish_reason": "stop", "message": {"content": ["a"]}}]},
+        _stop("not a layout at all"),
+    ],
+    ids=["truncated", "error", "not text", "no blocks"],
+)
 def test_an_unusable_llm_reply_still_fails_the_page(tmp_path, monkeypatch, reply):
     (pdf := tmp_path / "p.pdf").write_bytes(b"%PDF")
     _llm_client(monkeypatch, [reply], [])
@@ -590,11 +709,20 @@ def test_an_llm_reply_with_a_table_or_picture_and_no_text_is_not_blank():
 
 
 # What OpenRouter returned for a page Gemini 3.8 Flash's safety filter blocked (HTTP 403).
-SAFETY_BODY = {"error": {"message": "Gemini blocked the request: SAFETY", "code": 403,
-                         "metadata": {"provider_name": "Google AI Studio", "raw": ""}}}
+SAFETY_BODY = {
+    "error": {
+        "message": "Gemini blocked the request: SAFETY",
+        "code": 403,
+        "metadata": {"provider_name": "Google AI Studio", "raw": ""},
+    }
+}
 # What it returns for a key with no credit left, or over its limit: the account's, so the run stops.
-ACCOUNT_BODY = {"error": {"message": "Key limit exceeded (total limit). Manage it using "
-                                    "https://openrouter.ai/settings/keys", "code": 403}}
+ACCOUNT_BODY = {
+    "error": {
+        "message": "Key limit exceeded (total limit). Manage it using https://openrouter.ai/settings/keys",
+        "code": 403,
+    }
+}
 
 
 def _forbidden(body):
@@ -630,11 +758,13 @@ def test_mistral_costs_its_pages_at_the_list_price():
     three = mistral._cost({"usage_info": {"pages_processed": 3}}, mistral.Mistral(usd_per_page=0.002))
     assert three.usd == 0.006
     assert mistral._cost({"usage_info": {"pages_processed": 1}}, config).source == (
-        "usage_info.pages_processed x usd_per_page")
+        "usage_info.pages_processed x usd_per_page"
+    )
 
 
-@pytest.mark.parametrize("body", [{}, {"usage_info": None}, {"usage_info": {}},
-                                  {"usage_info": {"pages_processed": "1"}}])
+@pytest.mark.parametrize(
+    "body", [{}, {"usage_info": None}, {"usage_info": {}}, {"usage_info": {"pages_processed": "1"}}]
+)
 def test_mistral_without_usage_has_no_cost(body):
     assert mistral._cost(body, mistral.Mistral()).usd is None
 
@@ -679,8 +809,11 @@ class _LlamaParseServer:
         server = self
 
         class Client:
-            def __enter__(self): return self
-            def __exit__(self, *a): return False
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
 
             def post(self, url, **kw):
                 return httpx.Response(200, json={"id": "job-1"}, request=httpx.Request("POST", url))
@@ -691,16 +824,21 @@ class _LlamaParseServer:
                 if params is None:
                     done = {"job": {"status": server.status, "usage": None}}
                     return httpx.Response(200, json=done, request=request)
-                if (params["expand"] == "usage" and server.extra):
+                if params["expand"] == "usage" and server.extra:
                     answer = server.extra.pop(0)
-                    if isinstance(answer, Exception): raise answer
-                    if isinstance(answer, int): return httpx.Response(answer, text="no", request=request)
+                    if isinstance(answer, Exception):
+                        raise answer
+                    if isinstance(answer, int):
+                        return httpx.Response(answer, text="no", request=request)
                     return httpx.Response(200, json={"job": {"usage": answer}}, request=request)
                 if params["expand"] == "usage":
                     return httpx.Response(200, json={"job": {"usage": None}}, request=request)
                 page = {"page_number": 1, "markdown": "hello"}
-                return httpx.Response(200, json={"job": {"status": "COMPLETED", "usage": None},
-                                                 "markdown": {"pages": [page]}}, request=request)
+                return httpx.Response(
+                    200,
+                    json={"job": {"status": "COMPLETED", "usage": None}, "markdown": {"pages": [page]}},
+                    request=request,
+                )
 
         return Client()
 
@@ -749,8 +887,15 @@ def test_llamaparse_reports_a_failed_job_as_a_failure_with_its_cost(tmp_path, mo
 
 
 def test_reducto_costs_r1_pages_at_its_list_price():
-    job = {"result": {"usage": {"num_pages": 1, "credits": None,
-                                "usage_breakdown": {"parse_model": "R-1", "parse_pages": 1}}}}
+    job = {
+        "result": {
+            "usage": {
+                "num_pages": 1,
+                "credits": None,
+                "usage_breakdown": {"parse_model": "R-1", "parse_pages": 1},
+            }
+        }
+    }
     cost = reducto._cost(job, reducto.Reducto())
     assert (cost.credits, cost.usd) == (None, 0.01)
     assert reducto._cost(job, reducto.Reducto(usd_per_page=0.004)).usd == 0.004
@@ -764,3 +909,28 @@ def test_reducto_records_dollars_only_at_a_set_rate():
     priced = reducto._cost(job, reducto.Reducto(usd_per_credit=0.01))
     assert (priced.credits, priced.usd) == (2.0, 0.02)
     assert reducto._cost({}, reducto.Reducto(usd_per_credit=0.01)).usd is None
+
+
+def test_text_glued_to_a_llamaparse_figure_item_keeps_its_markdown():
+    """A figure item in the middle of a paragraph (a drop-cap image) ends an HTML block only at a blank line,
+    so the text after it must stay markdown: its italics are still `<em>`."""
+    md = "Title\n\n![drop cap](a.jpg) Magnum est, atque\n*projecta vilius alga,* indigesta"
+    raw = llamaparse_page([{"type": "image", "md": "![drop cap](a.jpg)", "bbox": []}], md)
+    html = llamaparse.parse(raw, contract.Request(frozenset({"html"}), {}))[0]["html"]
+    soup = BeautifulSoup(html, "html.parser")
+    assert len(soup.find_all("figure")) == 1 and soup.find("em") is not None
+    assert soup.find("em").text.strip() == "projecta vilius alga," and "*projecta" not in html
+
+
+@pytest.mark.parametrize("after", ["\n**bold** text", "\n*it* text", "\n\n**bold** text", " **bold** text"])
+def test_an_image_an_adapter_inserts_at_a_line_start_leaves_the_next_line_markdown(after):
+    """An `<img>` an adapter writes alone at a line start (Reducto's r-1 figure description,
+    Nanonets' `<img>`) ends its HTML block only at a blank line, leaving `**bold**` on the next line
+    as asterisks: the adapter adds the newline (`markdown.inserted`)."""
+    from omni_parse_bench.harness.providers import nanonets, reducto
+
+    said = "a chart of sales"
+    figure = {"type": "Figure", "content": said, "extra": {"model": "r-1"}}
+    for out in (reducto.described(said + after, [figure]), nanonets.page(f"<img>{said}</img>" + after)):
+        h = markdown.to_html(out)
+        assert "<strong>bold</strong>" in h or "<em>it</em>" in h, (out, h)

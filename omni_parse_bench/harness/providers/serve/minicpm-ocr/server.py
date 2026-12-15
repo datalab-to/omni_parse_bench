@@ -1,5 +1,4 @@
 """MiniCPM-OCR SDK behind OPB's /health, /served and /parse protocol; vLLM listens on loopback."""
-from __future__ import annotations
 
 import base64
 import contextlib
@@ -28,8 +27,13 @@ async def lifespan(_: FastAPI):
     PDFReader(zoom=2.0)
 
     # The SDK verifies this official archive's SHA256 before installing it. Keep it in the shared cache.
-    os.environ["OCR_LAYOUT_MODEL_DIR"] = str(ensure_layout_model(
-        Path(os.environ.get("HF_HOME", "/root/.cache/huggingface")) / "minicpm-ocr" / "PP-DocLayoutV3_infer"))
+    os.environ["OCR_LAYOUT_MODEL_DIR"] = str(
+        ensure_layout_model(
+            Path(os.environ.get("HF_HOME", "/root/.cache/huggingface"))
+            / "minicpm-ocr"
+            / "PP-DocLayoutV3_infer"
+        )
+    )
     _pipeline = Pipeline()
     try:
         yield

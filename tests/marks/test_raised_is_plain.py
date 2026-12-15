@@ -6,6 +6,7 @@ sign (`x²` is not `x⁻²`).
 
 Metamorphic relation: replacing every raised form of a text by its plain digits never turns a text-family pass
 into a fail, and vice versa."""
+
 import itertools
 
 import pytest
@@ -62,9 +63,16 @@ def test_the_sign_of_an_exponent_stays_exact(page):
     assert not present("$x^2$", page, 1)
 
 
-@pytest.mark.parametrize("gold,page", [("5 M²", "5 m²"), ("5 m²", "5 M<sup>2</sup>"), ("10⁵·K⁻¹", "10⁵·k⁻¹")])
+@pytest.mark.parametrize("gold,page", [("5 M²", "5 m²"), ("5 m²", "5 M<sup>2</sup>")])
 def test_a_units_letter_case_stays_exact(gold, page):
+    # Expected-flip: decision (a): a 1-3 letter run adjacent to a number is part of the quantity and its
+    # case is exact at every level, so a changed letter case fails (reader.md `qty_spaced_suffix`)
     assert not present(gold, page)
+
+
+def test_a_letter_run_not_beside_a_number_folds_case():
+    # Option A2 + P12: no unit dictionary; Words folds case (exact_case still enforces case)
+    assert present("10⁵·K⁻¹", "10⁵·k⁻¹")
 
 
 def test_a_changed_digit_still_fails():
