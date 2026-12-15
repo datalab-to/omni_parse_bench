@@ -49,3 +49,11 @@ def test_signed_unit_rules_stay(gold, html):
 
 def test_a_letter_run_next_to_a_number_is_not_another_word():
     assert not count_ok("pcs and more", 1, "<p>Table 2 PCR and more</p>")
+
+
+def test_uppercase_gold_without_number_folds_with_lowercase_number_bound_letters():
+    # the fold is symmetric: a gold `PCR` meets a page's `2 pcr` as it meets `The pcr`
+    from omni_parse_bench.reading import views
+    from omni_parse_bench.scorers.unit_tests import repeat as rr, text_claims as tc
+    page = views.html("<html><body><p>The pcr and culture results</p><p>Table 2 pcr and culture results</p></body></html>")
+    assert rr.repeat(rr.Repeat(tc.Text("PCR and culture results", 0), 2), page)[0]
