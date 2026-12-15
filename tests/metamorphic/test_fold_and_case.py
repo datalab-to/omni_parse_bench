@@ -470,9 +470,9 @@ def deletions(t) -> tuple[collections.Counter, list[tuple[int, str]]]:
 
 
 # Over the real exact text tests: deletions tried, and those skipped by reason (the test below checks both).
-REAL_DELETIONS_TRIED = 992_084
+REAL_DELETIONS_TRIED = 992_152
 REAL_DELETIONS_SKIPPED = {
-    "white space": 115_413,
+    "white space": 115_418,
     "part of a leader run": 1_074,
     "a bracket of a footnote mark": 44,
     "a hyphen at a line end": 64,

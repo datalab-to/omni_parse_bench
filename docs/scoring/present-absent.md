@@ -16,7 +16,7 @@ This test passes when the output does not hold a reading the page does not print
 hidden under a redaction box, the first line of the next page. The gold states the wrong reading exactly, so
 the test needs no list of what the page does print.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_absent -->974<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.present_absent -->973<!-- /count -->.
 
 ## Gold example
 

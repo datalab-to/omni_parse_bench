@@ -29,13 +29,13 @@ A provider makes whatever calls it needs to fill the outputs a page's tests read
 Output types, test types, derivations and tags (bar script and language codes) are closed sets
 (`vocab.py`, `runners.TYPES`). New data is first checked against them; a value is added only when
 the existing ones can't describe it.
-Counts are of the published dataset: <!-- count:pages -->7,089<!-- /count --> pages, <!-- count:tests -->140,974<!-- /count --> tests.
+Counts are of the published dataset: <!-- count:pages -->7,089<!-- /count --> pages, <!-- count:tests -->140,972<!-- /count --> tests.
 
 ### Output types
 
 | output type | asked for | value | tests |
 |---|---|---|---:|
-| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->127,127<!-- /count --> |
+| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->127,125<!-- /count --> |
 | `blocks` | the page's layout blocks, with boxes, kinds and text | a list of blocks | <!-- count:output.blocks -->13,847<!-- /count --> |
 
 Providers deliver each value in exactly this form.
@@ -98,8 +98,8 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 
 | test type | reads | checks | args and settings | family | tests |
 |---|---|---|---|---|---:|
-| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->57,772<!-- /count --> |
-| `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->13,832<!-- /count --> |
+| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->57,771<!-- /count --> |
+| `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->13,831<!-- /count --> |
 | `repeat` | `html` | this line, or this number, appears exactly N times | `content` (text or number); `expected_count` | text | 35 |
 | `present` with `{"absent": true}` | `html` | a known wrong reading is not in the output: fails exactly where the same `present` test without the setting passes on the output without its images; an output with nothing to read fails it, unless the page's gold holds a `page_near_empty` test | `content` (text, 20+ folded characters, `max_diffs` at most a quarter of them); no settings | text | 0 |
 | `page_near_empty` | `html` | a blank page yields at most N non-space characters (not invisible format characters, nor the marks the text view writes for an element that holds nothing) | no args; `max_chars` | text | 0 |
@@ -158,10 +158,10 @@ select tests and are scored one tag at a time (summarize the tests of one tag), 
 
 | derivation | how the answer was established | tests |
 |---|---|---:|
-| `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->14,805<!-- /count --> |
-| `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->4,045<!-- /count --> |
-| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->46,894<!-- /count --> |
-| `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->26,943<!-- /count --> |
+| `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->16,559<!-- /count --> |
+| `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->4,052<!-- /count --> |
+| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->46,999<!-- /count --> |
+| `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->20,768<!-- /count --> |
 | `rendered_source` | we rendered the page from markup we hold (a document written with its marks), so each mark is known | 0 |
 | `extractor_agreement` | independent text extractors (two, or three on `tiny_plans`) agree on the line | 823 |
 | `text_layer` | read off the PDF's own text layer: its words, their boxes, their font flags | 521 |
