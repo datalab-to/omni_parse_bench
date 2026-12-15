@@ -1,5 +1,5 @@
-"""`htmltext.math_tags_to_tex` with several `<math>` siblings in one parent: no IndexError, text and tails kept,
-and the output equals the old snapshot-index implementation wherever that one did not crash."""
+"""`htmltext.math_tags_to_tex` with several `<math>` siblings in one parent: no IndexError, text and
+tails kept, and the output equals the old snapshot-index implementation wherever that one did not crash."""
 
 import copy
 import glob

@@ -29,13 +29,13 @@ A provider makes whatever calls it needs to fill the outputs a page's tests read
 Output types, test types, derivations and tags (bar script and language codes) are closed sets
 (`vocab.py`, `runners.TYPES`). New data is first checked against them; a value is added only when
 the existing ones can't describe it.
-Counts are of the published dataset: <!-- count:pages -->7,089<!-- /count --> pages, <!-- count:tests -->140,972<!-- /count --> tests.
+Counts are of the published dataset: <!-- count:pages -->7,089<!-- /count --> pages, <!-- count:tests -->140,965<!-- /count --> tests.
 
 ### Output types
 
 | output type | asked for | value | tests |
 |---|---|---|---:|
-| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->127,125<!-- /count --> |
+| `html` | transcribe the page, keeping everything on it | an HTML string | <!-- count:output.html -->127,118<!-- /count --> |
 | `blocks` | the page's layout blocks, with boxes, kinds and text | a list of blocks | <!-- count:output.blocks -->13,847<!-- /count --> |
 
 Providers deliver each value in exactly this form.
@@ -98,7 +98,7 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 
 | test type | reads | checks | args and settings | family | tests |
 |---|---|---|---|---|---:|
-| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->57,771<!-- /count --> |
+| `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->57,764<!-- /count --> |
 | `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->13,831<!-- /count --> |
 | `repeat` | `html` | this line, or this number, appears exactly N times | `content` (text or number); `expected_count` | text | 35 |
 | `present` with `{"absent": true}` | `html` | a known wrong reading is not in the output: fails exactly where the same `present` test without the setting passes on the output without its images; an output with nothing to read fails it, unless the page's gold holds a `page_near_empty` test | `content` (text, 20+ folded characters, `max_diffs` at most a quarter of them); no settings | text | 0 |
@@ -118,7 +118,7 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 | `min_alt_images` | `html` | at least `min` images (`<img>`, markdown images) carry alt text that is not blank | none; `min` | figure | 0 |
 | `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
 
-Of the `present` tests, <!-- count:type.present_text -->36,630<!-- /count --> compare text, <!-- count:type.present_latex -->6,365<!-- /count --> an equation and <!-- count:type.present_number -->13,803<!-- /count --> a number.
+Of the `present` tests, <!-- count:type.present_text -->36,623<!-- /count --> compare text, <!-- count:type.present_latex -->6,365<!-- /count --> an equation and <!-- count:type.present_number -->13,803<!-- /count --> a number.
 
 What each test type reads, ignores and penalizes, with the probes behind each statement, is in the
 [scoring reference](scoring/README.md).
@@ -160,8 +160,8 @@ select tests and are scored one tag at a time (summarize the tests of one tag), 
 |---|---|---:|
 | `publisher_markup` | the publisher's JATS XML: table cells with their headings, sections and row groups | <!-- count:derivation.publisher_markup -->16,559<!-- /count --> |
 | `upstream_olmocr` | olmOCR-bench's own tests | <!-- count:derivation.upstream_olmocr -->4,052<!-- /count --> |
-| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->46,999<!-- /count --> |
-| `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->20,768<!-- /count --> |
+| `model_panel` | independent models agree on what the page says; three of them (Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5) are also on the leaderboard, marked * | <!-- count:derivation.model_panel -->46,995<!-- /count --> |
+| `authored` | we made the page or filled the form, so we know what's on it | <!-- count:derivation.authored -->20,766<!-- /count --> |
 | `rendered_source` | we rendered the page from markup we hold (a document written with its marks), so each mark is known | 0 |
 | `extractor_agreement` | independent text extractors (two, or three on `tiny_plans`) agree on the line | 823 |
 | `text_layer` | read off the PDF's own text layer: its words, their boxes, their font flags | 521 |

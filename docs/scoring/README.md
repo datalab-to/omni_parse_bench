@@ -46,7 +46,7 @@ case that is run against the scorer in CI.
 
 | test type | asks | family | tests in the dataset | page |
 |---|---|---|---:|---|
-| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->36,630<!-- /count --> | [present-text.md](present-text.md) |
+| `present`, text arg | this string is on the page | text | <!-- count:type.present_text -->36,623<!-- /count --> | [present-text.md](present-text.md) |
 | `present`, number arg | this number is on the page | text | <!-- count:type.present_number -->13,803<!-- /count --> | [present-number.md](present-number.md) |
 | `present`, latex arg | this equation is in the page's math | text | <!-- count:type.present_latex -->6,365<!-- /count --> | [present-latex.md](present-latex.md) |
 | `order` | this string comes before that one | text | <!-- count:type.order -->13,831<!-- /count --> | [order.md](order.md) |
@@ -68,7 +68,7 @@ case that is run against the scorer in CI.
 | `figure_text` | text printed inside a figure is found, in the page text or in an image's alt text | figure | <!-- count:type.figure_text -->686<!-- /count --> | [figure_text.md](figure_text.md) |
 | `min_alt_images` | at least N images carry alt text | figure | <!-- count:type.min_alt_images -->0<!-- /count --> | [min_alt_images.md](min_alt_images.md) |
 
-Counts are of the published dataset: <!-- count:tests -->140,972<!-- /count --> tests on <!-- count:pages -->7,089<!-- /count --> pages. Every row but `layout_kind` and
+Counts are of the published dataset: <!-- count:tests -->140,965<!-- /count --> tests on <!-- count:pages -->7,089<!-- /count --> pages. Every row but `layout_kind` and
 `layout_absent` reads the page's `html` output; those two read its `blocks`.
 
 <!-- cases:readme-scoring -->
@@ -83,7 +83,7 @@ Counts are of the published dataset: <!-- count:tests -->140,972<!-- /count --> 
 
 What this means for a reader of scores:
 
-- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->92,754<!-- /count --> tests, of which <!-- count:type.present_latex -->6,365<!-- /count -->
+- **A test type's weight follows its count inside its family.** The text family has <!-- count:family.text -->92,747<!-- /count --> tests, of which <!-- count:type.present_latex -->6,365<!-- /count -->
   are equations, so equations are about <!-- count:share.latex_of_text -->7%<!-- /count --> of the text score and about <!-- count:share.latex_of_headline -->2.3%<!-- /count --> of the headline.
 - **The headline is not the share of all tests passed.** A system that passes only the layout tests has a
   headline of 33.3% but passes <!-- count:share.layout_of_tests -->9.8%<!-- /count --> of the tests. One that passes only the equation tests has a headline of <!-- count:share.latex_of_headline -->2.3%<!-- /count -->

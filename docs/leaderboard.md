@@ -104,7 +104,7 @@ comparable with the rows above.
 ### Starred rows
 
 Gemini 3.8 Flash, Claude Opus 5.5 and Claude Sonnet 5.5 (\*) were among the models used to help build or verify
-tests. Of the <!-- count:family.text -->92,754<!-- /count --> text tests, <!-- count:text_derivation.model -->41,636<!-- /count --> (<!-- count:share.model_of_text -->45%<!-- /count -->) have a model-derived answer (derivation `model_panel`, <!-- count:text_derivation.model_panel -->40,595<!-- /count -->, or `model_review`, <!-- count:text_derivation.model_review -->1,041<!-- /count -->); the public data does not record which model
+tests. Of the <!-- count:family.text -->92,747<!-- /count --> text tests, <!-- count:text_derivation.model -->41,632<!-- /count --> (<!-- count:share.model_of_text -->45%<!-- /count -->) have a model-derived answer (derivation `model_panel`, <!-- count:text_derivation.model_panel -->40,591<!-- /count -->, or `model_review`, <!-- count:text_derivation.model_review -->1,041<!-- /count -->); the public data does not record which model
 worked on which test. All <!-- count:family.layout -->13,847<!-- /count --> layout tests have derivation `model_panel` (see
 [building-tests.md](contributors/building-tests.md#arg-content-and-derivation-from-the-source)). No table test is model-derived. This may favor the
 starred models.
