@@ -66,9 +66,8 @@ def answer(t: gold.Test) -> dict[str, Any]:
         case verbatim.Verbatim():
             # a raw newline is a space in HTML: a hyphen-newline ending a word joins it, one after a digit
             # or after spaces is a single space (a <br> there reads as a second space), any other is a <br>
-            wrap = lambda x: re.sub(
-                r"\n", "<br>", re.sub(r"(?<=\d)\n|[ \t]+\n", " ", re.sub(r"(?<=\S)([-\u2010])\n", r"\1", e(x)))
-            )
+            joined = lambda x: re.sub(r"(?<=\S)([-\u2010])\n", r"\1", e(x))
+            wrap = lambda x: re.sub(r"\n", "<br>", re.sub(r"(?<=\d)\n|[ \t]+\n", " ", joined(x)))
             html = "".join(f"<p>{wrap(x)}</p>" for x in (p.start, p.content, p.end) if x is not None)
         case no_excess.NoExcessRepeats():
             html = f"<p>{e(p.content)}</p>"
