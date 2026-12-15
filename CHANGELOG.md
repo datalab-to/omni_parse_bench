@@ -87,6 +87,7 @@ Test schema
 
 ### Fixed
 
+- A raised digit glyph inside a word on the page (`3250m²`) reads as the printed form, as on the gold, so text that matches the gold exactly is found at every point. Before, the page's `²` cost one edit at Text.
 - An output whose list numbers are circled or other non-ASCII digits (`<li value="②">`) no longer raises a scorer error. The same holds for a circled digit in a `<sup>` mark after a letter (`恰<sup>②</sup>`).
 - An output that puts two or more `<math>` elements in one parent (for example one table cell) no longer raises a scorer error: each equation is read in place.
 
