@@ -11,6 +11,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-15
+
+### Fixed
+
+- The README and docs quote the counts of the published dataset.
+
 ## [1.12.0] - 2026-12-14
 
 ### Score impact
