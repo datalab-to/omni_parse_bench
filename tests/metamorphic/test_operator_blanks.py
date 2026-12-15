@@ -42,7 +42,6 @@ def written(lead, before, sign, after, tail, left, right):
     return f"{lead}{before}{left}{sign}{right}{after}{tail}"
 
 
-@pytest.mark.xfail(strict=False, reason="known since 1.11.x; follow-up after 1.12.0")
 @relation(
     HOLDS,
     domain="6 signs anywhere and 4 between numbers (± among them, law N1), 11 operand pairs, 5 kinds of blank (none, space, "
