@@ -11,10 +11,6 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
-### Fixed
-
-- An output whose list numbers are circled or other non-ASCII digits (`<li value="②">`) no longer raises a scorer error. The same holds for a circled digit in a `<sup>` mark after a letter (`恰<sup>②</sup>`).
-
 ## [1.12.0] - 2026-12-14
 
 ### Score impact
@@ -91,6 +87,7 @@ Test schema
 
 ### Fixed
 
+- An output whose list numbers are circled or other non-ASCII digits (`<li value="②">`) no longer raises a scorer error. The same holds for a circled digit in a `<sup>` mark after a letter (`恰<sup>②</sup>`).
 - An output that puts two or more `<math>` elements in one parent (for example one table cell) no longer raises a scorer error: each equation is read in place.
 
 ## [1.11.2] - 2026-12-09
