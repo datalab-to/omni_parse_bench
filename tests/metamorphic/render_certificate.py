@@ -131,9 +131,9 @@ def evidence(label: str) -> str:
     parts += [f"{ran_out:,}{more} examples in CI (every input there is)"] if ran_out else []
     for c in checks:
         if c["pool"]:
-            desc, fixtures, real = POOLS[c["pool"]]
+            desc, fixtures, _real = POOLS[c["pool"]]
             parts.append(
-                f"drawn from the loaded {desc} (CI: {fixtures} fixture tests; with the dataset: {real:,})"
+                f"drawn from the loaded {desc} (CI: {fixtures} fixture tests; with the dataset: all of them)"
             )
         if c["role"] == "relation" and c["note"]:
             parts.append(c["note"])
@@ -142,7 +142,7 @@ def evidence(label: str) -> str:
         elif c["role"] == "more":
             parts.append(f"{cases(c['fn'])} fixed case{'s' * (cases(c['fn']) > 1)}")
         elif c["role"] == "real":
-            name, size = REAL[c["over"][label] if isinstance(c["over"], dict) else c["over"]]
+            name, _size = REAL[c["over"][label] if isinstance(c["over"], dict) else c["over"]]
             own = len(DEVIATIONS.get(label, {}).get("real_ids", []))
             extra = (
                 f", {own} listed as deviating"
@@ -151,7 +151,7 @@ def evidence(label: str) -> str:
                 if c["note"]
                 else ", none deviates"
             )
-            parts.append(f"all {size:,} {name}{extra}")
+            parts.append(f"all {name}{extra}")
     if cased := json.loads((Path(__file__).parent / "relation_cases.json").read_text()).get(label):
         parts.append("documented cases " + ", ".join(cased))
     if killers := sum(m[0] == label for m in MUTATIONS):
@@ -214,8 +214,7 @@ def render() -> str:
             "tries fewer when its input space runs out; the evidence column then gives the count.",
             "- CI does not set OPB_DATASET, so it skips every check over real tests. The real-test counts "
             "below "
-            "are constants in the source, from runs with the dataset set, and are checked only when it is "
-            "set.",
+            "name populations of the dataset; their sizes are checked only when it is set.",
             "- `--run` reports a row as passed from the checks it ran, and says how many it skipped.",
             "- Effects on scores marked 'Measured on cached leaderboard re-runs' cannot "
             "be re-run from this package.",

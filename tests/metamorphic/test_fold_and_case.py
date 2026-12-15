@@ -481,10 +481,11 @@ REAL_DELETIONS_SKIPPED = {
     "an Arabic tatweel": 1,
 }
 _SKIPPED = sum(REAL_DELETIONS_SKIPPED.values())
-SKIPPED_NOTE = (
-    f"{REAL_DELETIONS_TRIED:,} deletions tried; {_SKIPPED:,} skipped ("
-    + ", ".join(f"{n:,} {why}" for why, n in REAL_DELETIONS_SKIPPED.items())
-    + f"); none of the other {REAL_DELETIONS_TRIED - _SKIPPED:,} passes"
+SKIPPED_NOTE = (  # no counts: the pins above describe the dataset, and the certificate is public
+    "every deletion is tried except those that leave the text unchanged for the scorer (white space, "
+    "part of a leader run, a bracket of a footnote mark, a hyphen at a line end, "
+    "an invisible or private-use character, "
+    "a brace or script mark in math, an Arabic tatweel); none of the others passes"
 )
 
 
