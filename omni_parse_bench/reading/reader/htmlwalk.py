@@ -244,7 +244,7 @@ def traverse(
             elif tag in ("ol", "ul"):
                 raw_start = el.attrib.get("start", "").strip()
                 start_val = (
-                    (int(raw_start) if raw_start.lstrip("-").isdigit() else 1) if tag == "ol" else None
+                    (int(raw_start) if raw_start.lstrip("-").isdecimal() else 1) if tag == "ol" else None
                 )
                 lists.append(
                     [
@@ -268,7 +268,7 @@ def traverse(
                 b.doc.list_items.append(ListItem(kind, start_val, first, first))
                 open_items.append((kind, start_val, first, slot))
                 if lists and lists[-1][0]:
-                    if (value := el.attrib.get("value", "").strip()).lstrip("-").isdigit():
+                    if (value := el.attrib.get("value", "").strip()).lstrip("-").isdecimal():
                         lists[-1][1] = int(value)
                     # Note: law `ol_enumerators`: the number a browser draws is printed text, read as a
                     # footnote mark is: a gold that writes it must find it, a gold that does not is free of it

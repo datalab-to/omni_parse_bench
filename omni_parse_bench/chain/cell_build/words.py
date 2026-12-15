@@ -786,7 +786,7 @@ def mark_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int) 
             for x, d in enumerate(t.text):
                 out.append(
                     Cell(
-                        (d if d in SUPERSCRIPT_DIGITS else SUPERSCRIPT_DIGITS[int(d)]),
+                        (d if d in SUPERSCRIPT_DIGITS or not d.isdecimal() else SUPERSCRIPT_DIGITS[int(d)]),
                         "m",
                         i,
                         start=False,

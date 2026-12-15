@@ -148,7 +148,7 @@ def sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         g.kind == "d"
         and o.kind == "m"
         and "space_charged" in rules
-        and g.sym.isdigit()
+        and g.sym.isdecimal()
         and (
             g.sym == o.sym
             or (
@@ -165,7 +165,7 @@ def sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         g.kind == "n"
         and o.kind in ("m", "d")
         and len(g.sym) == 1
-        and g.sym.isdigit()
+        and g.sym.isdecimal()
         and "space_charged" in rules
         and (o.kind == "m" or (o.free and not o.up))
         and _raised_is_digit(g, o)
@@ -191,7 +191,7 @@ def sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         g.kind == "n"
         and o.kind == "z"
         and g.touch
-        and g.sym.isdigit()
+        and g.sym.isdecimal()
         and "space_charged" in rules
         and (
             o.sym == g.sym
@@ -205,7 +205,7 @@ def sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
         g.kind == "z"
         and o.kind == "n"
         and o.start
-        and o.sym.isdigit()
+        and o.sym.isdecimal()
         and len(o.sym) == 1
         and "space_charged" in rules
         and (g.sym == o.sym or (g.sym in SUBSCRIPT_DIGITS and SUBSCRIPT_DIGITS.index(g.sym) == int(o.sym)))
@@ -323,7 +323,7 @@ def sub(g: Cell, o: Cell, rules: frozenset[str]) -> int:
             and (g.sym in SUBSCRIPT_DIGITS) != (o.sym in SUBSCRIPT_DIGITS)
         ):
             sub, plain = (g.sym, o.sym) if g.sym in SUBSCRIPT_DIGITS else (o.sym, g.sym)
-            if plain.isdigit() and SUBSCRIPT_DIGITS.index(sub) == int(plain):
+            if plain.isdecimal() and SUBSCRIPT_DIGITS.index(sub) == int(plain):
                 return 1  # at Text a subscript digit and its plain digit are one edit apart
         if {g.kind, o.kind} == {"q", "n"} and "space_charged" in rules:
             q, d = (g, o) if g.kind == "q" else (o, g)
