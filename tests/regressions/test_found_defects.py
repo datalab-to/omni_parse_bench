@@ -150,12 +150,24 @@ def reference_work():
     return lambda: compare.score({"html": f"<p>{body}</p>"}, [t])
 
 
-CHILD = (
-    """
+CHILD = """
 import os, resource, sys, time
 sys.path.insert(0, {tests!r}); sys.path.insert(0, {root!r})
 from regressions.test_found_defects import LEDGER, scored, reference_work
 from support.timing import least_cpu
+
+def own_peak():
+    # Linux keeps the parent's peak across fork and exec in ru_maxrss (the pytest process holds several
+    # hundred MB by the time the cost tests run), so read this process's own high-water mark, VmHWM.
+    # macOS has no inheritance, and ru_maxrss there is in bytes.
+    try:
+        for line in open("/proc/self/status"):
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
+
 e = next(x for x in LEDGER if x["id"] == {id!r})
 ref = reference_work()
 r0 = least_cpu(ref, repeat=3)
@@ -165,10 +177,8 @@ for _ in range(int(os.environ.get("LEDGER_REPEAT", "1"))):   # (the mutant check
     v = scored(e)
 took = time.process_time() - t
 r1 = least_cpu(ref, repeat=3)
-sys.stdout.write("done %f %d %f\\n" % (took, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, """
-    """min(r0, r1))); sys.stdout.flush()
+sys.stdout.write("done %f %d %f\\n" % (took, own_peak(), min(r0, r1))); sys.stdout.flush()
 """
-)
 
 
 def run_cost_child(e, n, seconds):
@@ -196,8 +206,9 @@ def run_cost_child(e, n, seconds):
             return None, 0.0, 1.0
         _, took, rss, ref = child.stdout.readline().split()
         child.wait(timeout=10)
-        # (the child's own peak: RUSAGE_CHILDREN is the largest of every child this process ever ran)
-        peak = int(rss) / (1 << 20 if sys.platform == "darwin" else 1 << 10)
+        # (the child's own peak in bytes: RUSAGE_CHILDREN is the largest of every child this process ever ran,
+        # and a child's ru_maxrss starts at its parent's peak on Linux, see own_peak)
+        peak = int(rss) / (1 << 20)
         return float(took), peak, float(ref)
     finally:
         child.kill()
