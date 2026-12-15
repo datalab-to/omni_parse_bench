@@ -194,8 +194,8 @@ POOLS = {
     "text, order, repeat, table_cell": ("text, order, repeat and table_cell tests", 11, 78_968),
     "batch": ("text, number, order, repeat and table_cell tests", 19, 94_869),
     "latex": ("equation tests (present with a latex arg)", 3, 6_365),
-    "order digit": ("order tests with a digit", 1, 5_941),
-    "table_cell digit": ("table_cell tests with a digit", 4, 20_818),
+    "order digit": ("order tests with a digit", 1, 5_942),
+    "table_cell digit": ("table_cell tests with a digit", 4, 20_817),
 }
 
 # The Hypothesis tests whose input space runs out in CI before the profile's max_examples, and how many
@@ -214,18 +214,18 @@ RUN_IN_CI = {
 
 REAL = {
     "number": ("real number tests", 13_803),
-    "order": ("real order tests", 13_831),
+    "order": ("real order tests", 13_832),
     "exact text": ("real text tests with max_diffs 0", 30_687),
     "digit-edged text": ("real text tests with an ASCII string starting or ending with a digit", 4_423),
     "digit-edged repeat": ("real repeat tests with an ASCII string starting or ending with a digit", 777),
-    "digit-edged order": ("real order tests with an ASCII string starting or ending with a digit", 1_530),
+    "digit-edged order": ("real order tests with an ASCII string starting or ending with a digit", 1_531),
     "text strings": ("text strings of the real text, order, repeat and table_cell tests", 153_052),
     "text tests": ("real text, order, repeat and table_cell tests", 78_968),
     "latex tests": ("real equation tests (present with a latex arg)", 6_365),
     "fuzzy numbered text": ("real text tests with edits to spend and a digit", 286),
     "numbered text": ("real text tests with a digit", 9_048),
-    "table sides": ("real table_cell tests with an up, down, left or right neighbor unlike the cell", 2_072),
-    "table tests": ("real table_cell tests", 24_349),
+    "table sides": ("real table_cell tests with an up, down, left or right neighbor unlike the cell", 2_071),
+    "table tests": ("real table_cell tests", 24_348),
     "present tests": ("real present tests (text, number and equation)", 57_764),
     "no_invented_text tests": ("real no_invented_text tests", 542),
     "repeat number": ("real repeat tests over a number", 2_098),

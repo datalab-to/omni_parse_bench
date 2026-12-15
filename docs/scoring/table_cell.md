@@ -18,7 +18,7 @@ neighbors (`up`, `down`, `left`, `right`), heading cells (`top_heading`, `left_h
 
 A row group is a cell to the left of the cell that spans its rows, or a group label written as a row of its own over the rows it groups (one cell across the table, bold or not, or the only text of its row): that label is the outermost row group of the rows under it, up to the next such row (cases `cell-row-group-row`, `cell-row-group-row-above`; relations M508 and M509).
 
-Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->24,349<!-- /count -->.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.table_cell -->24,348<!-- /count -->.
 
 ## How it reads
 
