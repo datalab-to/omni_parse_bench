@@ -15,7 +15,7 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Score impact
 
-Scores are not comparable with 1.11.x. The dataset grew (the README has the counts), the scorer reads text, numbers, equations and tables by new rules, and the test schema changed. Regrade every system with 1.12.0.
+Scores are not comparable with 1.11.x. The scorer reads text, numbers, equations and tables by new rules, and the test schema changed. Regrade every system with 1.12.0.
 
 Direction of the rule changes, by test type:
 
