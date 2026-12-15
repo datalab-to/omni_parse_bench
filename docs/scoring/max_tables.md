@@ -16,7 +16,7 @@ This test asks whether the output draws no more tables than the page has.
 (`table_cell` reads a cell and its neighbors). **Table guards and figures (one law for `max_tables`, `empty_cell_ratio` and `no_block_in_cell`):** a table inside a `<figure>` is the system's reading of the figure, not a table of the page, so none of the three counts or judges it, and it hides no bare table beside it (relations M802, M694). It catches a parser that writes a table where the page has none, or
 splits one table into many. The published dataset holds no tests of this type yet.
 
-Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.max_tables -->661<!-- /count -->.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.max_tables -->0<!-- /count -->.
 
 ## Gold example
 

@@ -18,7 +18,7 @@ are not. It is the only test type that
 reads the output's styling marks: the other text tests read the page's text through the normalizer chain, which drops them (the styling row of the
 [blind spots](README.md#what-the-tests-cannot-see)).
 
-Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`. Tests in the dataset: <!-- count:type.format -->6,989<!-- /count -->.
+Family: format (reported beside the headline, and excluded from it when any headline family is present). Reads: `html`. Tests in the dataset: <!-- count:type.format -->0<!-- /count -->.
 
 ## How it reads
 

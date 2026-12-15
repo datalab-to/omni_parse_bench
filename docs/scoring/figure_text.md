@@ -17,7 +17,7 @@ output, written either as page text or as the figure's image description (an `<i
 markdown image). It is `present`'s claim, of any kind (a text, a text with `exact_case`, a number, latex), read with alt text as text.
 
 Family: figure (figure transcription; reported beside the headline, like `format`, and never inside it). Reads: `html`.
-Tests in the dataset: <!-- count:type.figure_text -->686<!-- /count -->.
+Tests in the dataset: <!-- count:type.figure_text -->0<!-- /count -->.
 
 ## Gold example
 

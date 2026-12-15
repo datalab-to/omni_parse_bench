@@ -14,7 +14,7 @@ This test asks whether a blank page yields at most N non-space characters.
 
 **Asks:** a page that holds nothing a reader would transcribe yields at most N non-space characters. It is the test for a model that invents text on a blank page.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.page_near_empty -->775<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.page_near_empty -->0<!-- /count -->.
 
 ## How it reads
 

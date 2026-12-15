@@ -16,7 +16,7 @@ This test asks whether the output repeats a passage more often than the page pri
 It is the test for a model that loops or writes a passage twice: it needs the page's full text, not a list of
 the passages to watch.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_repeats -->3,225<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_repeats -->0<!-- /count -->.
 
 ## Gold example
 
