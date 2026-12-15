@@ -1,6 +1,6 @@
 """Relations of the blanks beside a math operator sign (M385, M386): a space, a no-break space, a
 double space or a line
-break next to `± × ÷ · ≤ ≥ ≠ ≈` (and `= < >` between numbers) never changes a verdict, and
+break next to `× ÷ · ≤ ≥ ≠ ≈` (and `± = < >` between numbers) never changes a verdict, and
 changing the sign does."""
 
 import pytest
@@ -12,9 +12,11 @@ from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import repeat, text_claims, verbatim
 from support.shard import pool_shard
 
-ANYWHERE = ["±", "×", "÷", "≤", "≥", "≠", "≈"]
+ANYWHERE = ["×", "÷", "≤", "≥", "≠", "≈"]
 SIGNS = st.sampled_from(ANYWHERE)
-BETWEEN_NUMBERS = st.sampled_from(["=", "<", ">"])
+SEVEN = ["±", *ANYWHERE]  # M386 puts every sign between two numbers
+# law N1 (chain.md): the blanks of `±` are free between two numbers only; after a word, `x ±5` is a signed number
+BETWEEN_NUMBERS = st.sampled_from(["±", "=", "<", ">"])
 # a context is (before, after) around the sign; the digits are numbers, the letters words
 CONTEXTS = st.sampled_from(
     [("5.1", "5.5"), ("5", "3"), ("12,5", "3"), ("a", "b"), ("x", "5"), ("5", "x"), ("n", "12,5")]
@@ -43,7 +45,7 @@ def written(lead, before, sign, after, tail, left, right):
 @pytest.mark.xfail(strict=False, reason="known since 1.11.x; follow-up after 1.12.0")
 @relation(
     HOLDS,
-    domain="7 signs anywhere and 3 between numbers, 11 operand pairs, 5 kinds of blank (none, space, "
+    domain="6 signs anywhere and 4 between numbers (± among them, law N1), 11 operand pairs, 5 kinds of blank (none, space, "
     "no-break space, two spaces, line break) on each side of the sign in the gold and in the page, "
     "3 lead-ins, 3 tails; verbatim, present and repeat tests",
     pool=None,
@@ -81,7 +83,7 @@ def test_blanks_beside_an_operator_sign_never_change_a_verdict(sc, gl, gr, pl, p
     pool=None,
 )
 @given(
-    SIGNS,
+    st.sampled_from(SEVEN),
     st.sampled_from(["5.1", "5", "30.8"]),
     st.sampled_from(["5.5", "3", "25"]),
     BLANKS,
@@ -98,7 +100,7 @@ def test_a_changed_sign_or_operand_still_fails(sign, before, after, gl, gr, pl, 
     if "\n" in (pl, gl):
         return
     gold = f"was {before}{gl}{sign}{gr}{after} in b"
-    other = ANYWHERE[(ANYWHERE.index(sign) + k) % len(ANYWHERE)]
+    other = SEVEN[(SEVEN.index(sign) + k) % len(SEVEN)]
     assert not any(reads(gold, f"was {before}{pl}{other}{pr}{after} in b")), (gold, other)
     wrong = after[:-1] + str((int(after[-1]) + 1) % 10)
     assert not any(reads(gold, f"was {before}{pl}{sign}{pr}{wrong} in b")), (gold, wrong)
