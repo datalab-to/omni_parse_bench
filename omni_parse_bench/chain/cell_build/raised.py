@@ -390,14 +390,15 @@ def mark_runs(out: list[Cell], tokens: list[Token]) -> None:
 def word_glyph_digits(out: list[Cell], tokens: list[Token], gold: bool, cased: bool) -> None:
     """Reads a lowered or raised digit glyph inside a word (`2SO₂`, `2SO²`) as the word's digit, as the
     page's `<sub>` or `<sup>` digit is. A lowered glyph becomes its plain digit at Cased; a raised glyph
-    is a gold's printed form when `gold` is set."""
+    is the printed form, on the gold and on the page alike (a page that writes `3250m²`
+    meets the gold that does)."""
     for x, c in enumerate(out):
         tok = tokens[c.tok]
         if c.kind != "d" or tok.cls not in (WORD, MATH) or (tok.cls == WORD and tok.math):
             continue
         if cased and c.sym in SUBSCRIPT_DIGITS:
             out[x] = c._replace(sym=str(SUBSCRIPT_DIGITS.index(c.sym)), kind="z")
-        elif gold and c.sym in SUPERSCRIPT_DIGITS:
+        elif c.sym in SUPERSCRIPT_DIGITS:
             out[x] = c._replace(kind="g")
 
 

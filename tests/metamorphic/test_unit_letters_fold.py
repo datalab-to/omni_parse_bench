@@ -6,6 +6,7 @@ number-bound letters as ordinary words, and a claim that holds the number keeps 
 import pytest
 
 from metamorphic.common import HOLDS, passes, relation
+from omni_parse_bench import chain
 from omni_parse_bench.scorers.unit_tests import text_claims
 
 RUNS = [
@@ -78,3 +79,49 @@ def test_a_claim_holding_the_number_keeps_its_unit_exact(unit):
             if found(f"{gold} more", form.format(f"{n} {unit.upper()} more")):
                 hits.append(("changed with words", gold, form))
     assert not hits, hits
+
+
+QUANTITIES = [
+    "3250m\u00b2",
+    "12km\u00b2",
+    "5cm\u00b3",
+    "10m\u00b2/s",
+    "3250mm\u00b2",
+    "9m\u00b9",
+    "3250 m\u00b2",
+    "7 ha",
+]
+POINTS = [chain.TEXT, chain.CASED, chain.WORDS]
+
+
+def at(gold: str, html: str, point: str) -> bool:
+    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(html), point, 0)
+
+
+@relation(
+    HOLDS,
+    domain="8 quantities (a number, a unit and a superscript glyph, glued or spaced, with a slash) "
+    "x 3 points (Text, Cased, Words) x the quantity written as the page's paragraph, and with its "
+    "exponent changed",
+    pool=None,
+)
+@pytest.mark.parametrize("gold", QUANTITIES)
+def test_a_quantity_with_a_superscript_glyph_is_found_as_written_and_not_as_changed(gold):
+    """A claim that is a number, its unit letters and a superscript glyph (`3250m\u00b2`) is found in a page
+    that writes exactly that text, at Text, Cased and Words, and not in a page whose glyph is another power
+    or is missing. [M965]
+    Why it matters for a score: the glyph was the printed form on the claim and a plain digit cell on the
+    page, so a page that wrote the claim's own text lost the match at Text."""
+    glyph = next((ch for ch in gold if ch in "\u00b9\u00b2\u00b3"), None)
+    if glyph is None:
+        assert all(at(gold, f"<p>{gold}</p>", p) for p in POINTS)
+        return
+    other = "\u00b3" if glyph != "\u00b3" else "\u00b2"
+    missed = [p for p in POINTS if not at(gold, f"<p>{gold}</p>", p)]
+    hit = [
+        (p, w)
+        for p in POINTS
+        for w in (gold.replace(glyph, other), gold.replace(glyph, ""))
+        if at(gold, f"<p>{w}</p>", p)
+    ]
+    assert not missed and not hit, (gold, missed, hit)

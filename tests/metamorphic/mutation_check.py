@@ -30,6 +30,12 @@ sys.path[:0] = [str(ROOT / "tests")]  # as pytest puts it: conftest, test_invari
 # (relation label, file under omni_parse_bench, text to find, text to put there)
 MUTATIONS: list[tuple[str, str, str, str]] = [
     (
+        "M965",
+        "chain/cell_build/raised.py",
+        '        elif c.sym in SUPERSCRIPT_DIGITS:\n            out[x] = c._replace(kind="g")',
+        '        elif gold and c.sym in SUPERSCRIPT_DIGITS:\n            out[x] = c._replace(kind="g")',
+    ),
+    (
         "M963",
         "chain/cost.py",
         '        and o.sym.isalpha()\n        and "quantity_spec" in rules\n    ):',
