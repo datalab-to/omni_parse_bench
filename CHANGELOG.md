@@ -85,6 +85,10 @@ Test schema
 
 - `no_excess_repeats`: the docs state the rule for building the test from born-digital text layers and its measured pass rate. No code or verdict change.
 
+### Fixed
+
+- An output that puts two or more `<math>` elements in one parent (for example one table cell) no longer raises a scorer error: each equation is read in place.
+
 ## [1.11.2] - 2026-12-09
 
 ### Score impact
