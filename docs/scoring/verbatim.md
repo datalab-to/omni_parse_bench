@@ -18,7 +18,7 @@ word, number or filler the system adds there fails it, without a list of the inv
 blank form field (the region holds nothing), the end of a table (nothing between its last cell and the next
 paragraph), a caption, a header band and a short page.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.verbatim -->6,271<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.verbatim -->0<!-- /count -->.
 
 ## Gold example
 

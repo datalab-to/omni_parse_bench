@@ -14,7 +14,7 @@ This test asks whether the layout block that covers a line's place has the state
 
 **Asks:** the layout block that holds this line's place has this label. The dataset's labels are `text`, `table` and `heading`; the code accepts 11: `text`, `heading`, `page_furniture`, `list`, `caption`, `footnote`, `equation`, `code`, `table`, `form` and `figure`.
 
-Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_kind -->12,110<!-- /count -->.
+Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_kind -->2,403<!-- /count -->.
 
 ## How it reads
 

@@ -14,7 +14,7 @@ This test asks whether one string starts earlier in the page's text than another
 
 **Asks:** somewhere in the page's text, `before` starts earlier than `after`.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.order -->13,832<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.order -->1,189<!-- /count -->.
 
 ## How it reads
 

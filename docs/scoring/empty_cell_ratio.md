@@ -16,7 +16,7 @@ This test asks whether each table of 20 or more cells is not mostly empty cells.
 cell (`table_cell` reads a cell and its neighbors). It catches a parser failure that no test of text can see: a
 table padded with hundreds of empty cells. The published dataset holds no tests of this type yet. A table inside a `<figure>` is skipped, as in [`max_tables`](max_tables.md) (the one law for the three table guards).
 
-Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.empty_cell_ratio -->608<!-- /count -->.
+Family: tables. Reads: `html`. Tests in the dataset: <!-- count:type.empty_cell_ratio -->0<!-- /count -->.
 
 ## Gold example
 

@@ -16,7 +16,7 @@ This test asks whether the output holds a long stretch of text that the page doe
 It is the test for a model that makes text up: it needs the page's full text and the strings the page prints that
 the text lacks, not a list of the passages to watch.
 
-Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->542<!-- /count -->.
+Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->0<!-- /count -->.
 
 
 **Struck text.** A struck run in the output (`<del>`, `<s>`, `<strike>`, strike-overlay letters), of any length, is optional, as for `present` (the rule is stated in [reader.md](reader.md) "Who reads how"): the output is read with and without it, and either reading may hold the claim (case ni-struck-short).

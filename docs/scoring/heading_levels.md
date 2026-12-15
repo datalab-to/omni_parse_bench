@@ -17,7 +17,7 @@ the depths the gold gives them. The test never reads an absolute level: `h1` and
 `h3`.
 
 Family: format (reported beside the headline, like `list_markers`; the layout family stays blocks-only). Reads: `html`. Tests in the dataset:
-<!-- count:type.heading_levels -->220<!-- /count -->.
+<!-- count:type.heading_levels -->0<!-- /count -->.
 
 ## Gold example
 
