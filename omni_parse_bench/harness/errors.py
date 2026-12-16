@@ -36,10 +36,30 @@ refused = core.refused
 PAGE_REFUSALS = ("moderation", "flagged", "blocked the request", "safety", "the provider refused the page")
 
 
+def _error_text(body: object) -> str:
+    """Text values of an error body (never dict keys), so a key like `safety_settings` isn't misread as a
+    page refusal."""
+    if isinstance(body, str):
+        return body
+    if not isinstance(body, dict):
+        return ""
+    parts: list[str] = []
+    err = body.get("error") if isinstance(body.get("error"), dict) else body
+    for key in ("message", "detail", "reason", "raw"):
+        if isinstance(v := err.get(key), str):
+            parts.append(v)
+    if isinstance(meta := err.get("metadata"), dict):
+        for v in meta.values():
+            if isinstance(v, str):
+                parts.append(v)
+            elif isinstance(v, list):
+                parts.extend(s for s in v if isinstance(s, str))
+    return " ".join(parts)
+
+
 def account_403(e: SystemFailed) -> bool:
-    """Whether a 403 is the account's, unless its message or body says it refuses this page's content."""
-    body = "" if e.body is None else str(e.body)
-    return not any(m in f"{e} {body}".lower() for m in PAGE_REFUSALS)
+    """Whether a 403 is the account's, unless its message or error text refuses this page's content."""
+    return not any(m in f"{e} {_error_text(e.body)}".lower() for m in PAGE_REFUSALS)
 
 
 def no_server(exc: BaseException, url: str, system: str, serve: str | None) -> None:

@@ -28,11 +28,14 @@ ACCOUNT = errors.SystemFailed(
 )
 
 
-def _reply(content, finish="stop"):
+def _reply(content, finish="stop", cost=0.001):
+    usage = {"prompt_tokens": 10, "completion_tokens": 5}
+    if cost is not None:
+        usage["cost"] = cost
     return {
         "id": "gen-1",
         "choices": [{"finish_reason": finish, "message": {"content": content}}],
-        "usage": {"prompt_tokens": 10, "completion_tokens": 5, "cost": 0.001},
+        "usage": usage,
     }
 
 
@@ -236,11 +239,25 @@ def test_a_safety_403_is_the_pages_refusal_and_any_other_failure_is_not():
         got_dict is not None and got_dict.job_id == "b-1" and not llm.LLM(model="m").account_failure(got_dict)
     )
 
-    msg_only = errors.SystemFailed("HTTP 403: Gemini blocked the request: SAFETY", status=403, body=None)
-    got_msg = llm.refusal(msg_only)
-    assert (
-        got_msg is not None and "SAFETY" in str(got_msg) and not llm.LLM(model="m").account_failure(got_msg)
+    for empty_body in (None, "", {}):
+        msg_only = errors.SystemFailed(
+            "HTTP 403: Gemini blocked the request: SAFETY", status=403, body=empty_body
+        )
+        got_msg = llm.refusal(msg_only)
+        assert (
+            got_msg is not None
+            and "SAFETY" in str(got_msg)
+            and not llm.LLM(model="m").account_failure(got_msg)
+        )
+
+    # An account 403 whose dict body has an innocent key named `safety_settings` still stops the run
+    innocent_key = errors.SystemFailed(
+        "HTTP 403: API key disabled",
+        status=403,
+        body={"error": {"message": "API key disabled", "metadata": {"safety_settings": {}}}},
     )
+    assert errors.account_403(innocent_key) and llm.LLM(model="m").account_failure(innocent_key)
+    assert llm.refusal(innocent_key) is None
 
     assert llm.refusal(ACCOUNT) is None
     assert llm.refusal(errors.SystemFailed("HTTP 500: boom", status=500, body="boom")) is None
@@ -256,6 +273,10 @@ def test_cost_is_the_reported_cost_with_its_tokens():
     assert llm.cost({"cost": True}).usd is None
     assert llm.cost({"cost": float("nan")}).usd is None
     assert llm.cost({"cost": float("inf")}).usd is None
+    # Non-int, bool, or negative token counts are ignored
+    bad_tok = llm.cost({"prompt_tokens": True, "completion_tokens": -5, "cost": 0.001})
+    assert (bad_tok.tokens_in, bad_tok.tokens_out, bad_tok.usd) == (None, None, 0.001)
+    assert llm.cost({"prompt_tokens": "10", "completion_tokens": 1.5}).tokens_in is None
     assert (
         llm.cost({"is_byok": False, "cost": 0.001, "cost_details": {"upstream_inference_cost": 0.5}}).usd
         == 0.001
@@ -270,12 +291,13 @@ def test_cost_under_byok_is_openrouters_fee_and_the_providers_price():
     assert got.usd == pytest.approx(0.0021)
     assert got.source == "usage.cost + cost_details.upstream_inference_cost"
     assert llm.cost({"is_byok": True, "cost": 0.0001}).usd == 0.0001, "without the upstream price, the fee"
-    # missing fee still bills upstream; bool and non-finite values are ignored
+    # missing fee bills upstream as a labeled lower bound; bool and non-finite values are ignored
     no_fee = llm.cost({"is_byok": True, "cost": None, "cost_details": {"upstream_inference_cost": 0.004}})
     assert no_fee.usd == pytest.approx(0.004)
+    assert no_fee.source == "cost_details.upstream_inference_cost (fee unknown)"
     assert (
-        llm.cost({"is_byok": True, "cost": True, "cost_details": {"upstream_inference_cost": 0.002}}).usd
-        == 0.002
+        llm.cost({"is_byok": True, "cost": True, "cost_details": {"upstream_inference_cost": 0.002}}).source
+        == "cost_details.upstream_inference_cost (fee unknown)"
     )
     assert (
         llm.cost({"is_byok": True, "cost": 0.001, "cost_details": {"upstream_inference_cost": True}}).usd
@@ -319,3 +341,51 @@ def test_call_refuses_a_page_on_a_safety_403_and_reraises_any_other(monkeypatch)
     assert len(sent) == 1 and str(got) == str(llm.refusal(SAFETY)) and got.__cause__ is SAFETY
     got, _ = _call(monkeypatch, [ACCOUNT])
     assert got is ACCOUNT
+
+
+def test_ask_continues_from_a_batch_reply_with_shared_blank_cost_and_extra_body_rules(monkeypatch):
+    import time
+
+    sent = []
+    replies = iter([_reply("", cost=0.03), _reply(LAYOUT, cost=0.04)])
+
+    def fake_chat(base_url, body, deadline, spent=()):
+        sent.append(body)
+        return next(replies)
+
+    monkeypatch.setattr(llm, "chat", fake_chat)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    config = llm.LLM(model="org/model", attempts=3)
+
+    # Batch returned blank at $0.005 -> ask sends ONE sync request (with extra_body) and accepts blank
+    got = llm.ask(
+        config,
+        "html",
+        URL,
+        first=_reply("", cost=None),
+        first_cost=contract.Cost(usd=0.005, source="batch"),
+        extra_body={"provider": {"only": ["anthropic"]}},
+    )
+    assert len(sent) == 1 and sent[0]["extra_body"]["provider"] == {"only": ["anthropic"]}
+    assert got.cost.usd == pytest.approx(0.035)
+
+    # Batch returned unusable -> ask uses remaining attempts and merges cost
+    sent.clear()
+    got2 = llm.ask(
+        config,
+        "blocks",
+        URL,
+        first=_reply("not json", cost=None),
+        first_cost=contract.Cost(usd=0.005, source="batch"),
+    )
+    assert len(sent) == 1 and got2.cost.usd == pytest.approx(0.045)
+
+    # Batch returned usable -> zero sync calls
+    sent.clear()
+    got3 = llm.ask(config, "html", URL, first=_reply("<p>hi</p>", cost=0.01))
+    assert sent == [] and got3.cost.usd == pytest.approx(0.01)
+
+    # Batch had no reply (first=None) with prior cost -> carries prior cost into sync call
+    replies = iter([_reply("<p>hi</p>", cost=0.02)])
+    got4 = llm.ask(config, "html", URL, first=None, first_cost=contract.Cost(usd=0.01, source="batch"))
+    assert len(sent) == 1 and got4.cost.usd == pytest.approx(0.03)

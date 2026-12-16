@@ -10,6 +10,7 @@ batch API) reads the replies by the same rules:
     terminal_error(kind, body, config, cost)  the page's final failure for a length or content_filter reply
     refusal(exc)                              a 403 safety block as the page's final failure
     cost(usage)                               what one reply cost
+    ask(config, output, image_url, ...)       the attempt loop, optionally starting from a batch reply `first`
 """
 
 import base64
@@ -24,7 +25,7 @@ import re
 import time
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 import openai
 from omni_bench_core import adapter
@@ -284,19 +285,32 @@ def _finite(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def _nonneg_int(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
 def cost(usage: Any) -> contract.Cost:
     """What the call cost. Under BYOK (the key's own provider account), `usage.cost` is only
     OpenRouter's fee and the model's price is billed by the provider, stated as
-    `cost_details.upstream_inference_cost`; the cost is both."""
+    `cost_details.upstream_inference_cost`; the cost is both (or the upstream charge alone, labeled as a lower
+    bound when the fee is absent)."""
     if not isinstance(usage, dict):
         return contract.Cost()
-    tokens = {"tokens_in": usage.get("prompt_tokens"), "tokens_out": usage.get("completion_tokens")}
+    tokens = {
+        "tokens_in": _nonneg_int(usage.get("prompt_tokens")),
+        "tokens_out": _nonneg_int(usage.get("completion_tokens")),
+    }
     details = usage.get("cost_details")
     upstream = details.get("upstream_inference_cost") if isinstance(details, dict) else None
     fee = usage.get("cost")
     if usage.get("is_byok") and _finite(upstream):
-        total = (float(fee) if _finite(fee) else 0.0) + float(upstream)
-        return contract.Cost.reported(total, "usage.cost + cost_details.upstream_inference_cost", **tokens)
+        if _finite(fee):
+            return contract.Cost.reported(
+                float(fee) + float(upstream), "usage.cost + cost_details.upstream_inference_cost", **tokens
+            )
+        return contract.Cost.reported(
+            float(upstream), "cost_details.upstream_inference_cost (fee unknown)", **tokens
+        )
     return contract.Cost.reported(fee if _finite(fee) else None, "usage.cost", **tokens)
 
 
@@ -336,7 +350,9 @@ def _sdk(body: dict) -> dict:
     return out
 
 
-def classify(body: dict, output: str, config: LLM | None = None) -> str:
+def classify(
+    body: dict, output: str, config: LLM | None = None
+) -> Literal["usable", "blank", "length", "content_filter", "unusable"]:
     """What one reply to `request_body` is, by the rules `call` follows:
 
         usable          it finished (`stop`) holding a non-empty `output`: the answer
@@ -381,7 +397,7 @@ def refusal(exc: errors.SystemFailed) -> errors.SystemFailed | None:
     run."""
     if exc.status != 403 or errors.account_403(exc):
         return None
-    detail = exc.body if exc.body is not None else str(exc)
+    detail = exc.body or str(exc)
     return errors.SystemFailed(
         f"the provider refused the page (HTTP 403: {detail})",
         status=403,
@@ -391,31 +407,52 @@ def refusal(exc: errors.SystemFailed) -> errors.SystemFailed | None:
     )
 
 
-def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: LLM) -> contract.Call:
-    """One completion for one output, asked again only while the reply isn't usable: one cut off by an
-    error is asked again; one cut at `max_output_tokens` or refused (`content_filter`, or a 403 safety
-    block) is final. An empty reply is a blank page: asked again once, then accepted as an empty page,
-    even when the other attempts
-    ran out on unusable replies. The cost counts every attempt. Transport failures aren't retried here: the
-    core's retry decides."""
+def ask(
+    config: LLM,
+    output: str,
+    image_url: str,
+    *,
+    timeout: float = 900.0,
+    first: dict | None = None,
+    first_cost: contract.Cost | None = None,
+    extra_body: dict | None = None,
+) -> contract.Call:
+    """One completion for `output` of one page, asked again only while the reply isn't usable: one cut off by
+    an error is asked again; one cut at `max_output_tokens` or refused (`content_filter`, or a 403 safety
+    block) is final. An empty reply is a blank page: asked again once, then accepted as an empty page, even
+    when the other attempts ran out on unusable replies.
+
+    When `first` is given (e.g. attempt 1 already came from a batch API), attempt 0 evaluates `first` without
+    sending a request and counts `first_cost` (else `cost(first["usage"])`), then continues synchronously if
+    another attempt is needed. When `first` is None and `first_cost` is given, `first_cost` is counted as
+    prior spend across the synchronous attempts. Transport failures aren't retried here: the core's retry
+    decides."""
     deadline = budget.Budget(timeout)
-    b64 = base64.b64encode(image(page)).decode("ascii")
-    (output,) = request.outputs
-    ask = request_body(config, output, f"data:image/png;base64,{b64}")
-    last, spent, cut, blank = None, [], False, None
+    payload = request_body(config, output, image_url)
+    if extra_body:
+        payload["extra_body"] = {**(payload.get("extra_body") or {}), **extra_body}
+    last: Any = None
+    spent: list[contract.Cost] = [first_cost] if first is None and first_cost is not None else []
+    cut, blank = False, None
     for attempt in range(config.attempts):
-        if attempt:
+        if attempt and not (attempt == 1 and first is not None):
             time.sleep(min((2**attempt) + random.uniform(0, 1), deadline.remaining()))
-        deadline.check(f"after {attempt} attempt(s) that produced no usable answer")
-        try:
-            body = last = chat(config.base_url, ask, deadline, spent)
-        except errors.SystemFailed as exc:
-            if refused := refusal(exc):
-                raise refused from exc
-            raise
-        with adapter.reading("the reply's usage and finish reason"):
-            spent.append(cost(body.get("usage") or {}))
-            why = finish(body)
+        if attempt == 0 and first is not None:
+            body = last = first
+            with adapter.reading("the reply's usage and finish reason"):
+                spent.append(first_cost if first_cost is not None else cost(body.get("usage")))
+                why = finish(body)
+        else:
+            deadline.check(f"after {attempt} attempt(s) that produced no usable answer")
+            try:
+                body = last = chat(config.base_url, payload, deadline, spent)
+            except errors.SystemFailed as exc:
+                if refused := refusal(exc):
+                    raise refused from exc
+                raise
+            with adapter.reading("the reply's usage and finish reason"):
+                spent.append(cost(body.get("usage")))
+                why = finish(body)
         cut = cut or why != "stop"
         kind = classify(body, output, config)
         if kind in TERMINAL:
@@ -436,6 +473,14 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
         body=last,
         cost=contract.Cost.total(spent),
     )
+
+
+def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: LLM) -> contract.Call:
+    """One completion for one output of `page`, delegating to `ask` with the page rendered as a PNG data
+    URI."""
+    b64 = base64.b64encode(image(page)).decode("ascii")
+    (output,) = request.outputs
+    return ask(config, output, f"data:image/png;base64,{b64}", timeout=timeout)
 
 
 def key(base_url: str) -> str:

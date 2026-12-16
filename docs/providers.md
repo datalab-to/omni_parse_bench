@@ -283,8 +283,9 @@ Per vendor:
 - models (any OpenRouter id): one chat call per output, each with its own prompt, the page as a PNG
   at high detail, no sampling settings sent. Cost: OpenRouter's `usage.cost` in dollars (plus
   `cost_details.upstream_inference_cost` under BYOK), with tokens. The request body (`llm.request_body`),
-  how a reply is read (`llm.classify`, `llm.terminal_error`, `llm.refusal`) and its cost (`llm.cost`) are
-  public, so a runner that sends the same requests another way (a batch API) follows the same rules;
+  how a reply is read (`llm.classify`, `llm.terminal_error`, `llm.refusal`), its cost (`llm.cost`) and the
+  shared attempt loop (`llm.ask`, accepting a pre-fetched batch reply as `first`) are public, so a runner
+  that sends the same requests another way (a batch API) follows the same rules;
 - reducto: upload the page, then `/parse_async` on r-1, its newest model (`settings.model`; without
   it Reducto runs its legacy pipeline), with tables as html and chunking off, polled. r-1 does the
   legacy agentic passes itself, so they are sent only with `model` legacy (tables at `max`, text
