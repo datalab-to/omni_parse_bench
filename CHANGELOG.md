@@ -11,6 +11,18 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Score impact
+
+- No verdict changes: this touches the LLM adapter only, and it sends the same requests and reads the replies by the same rules. No scorer code changed.
+
+### Added
+
+- `omni_parse_bench.harness.providers.llm` exposes the pieces `llm.call` is built from, so a runner that sends the same requests another way (a batch API) reads the replies by the same rules: `request_body` (the JSON body of one output's request, also accepted by `llm.chat`), `classify` (a reply is `usable`, `blank`, `length`, `content_filter` or `unusable`), `TERMINAL`, `terminal_error` (the page's final failure for `length` and `content_filter`), `refusal` (a 403 safety block as the page's refusal) and `cost` (what a reply cost; `_cost` stays as an alias).
+
+### Fixed
+
+- `errors.account_403` inspects non-string (e.g. parsed JSON dict) `body` values and recognizes `llm.refusal`'s message so 403 page refusals never flip to account failures; `llm.cost` ignores `bool` and non-finite (`NaN`/`inf`) values, handles non-dict `usage`/`cost_details`, and keeps BYOK `upstream_inference_cost` when `usage.cost` is absent.
+
 ## [1.12.1] - 2026-12-15
 
 ### Fixed

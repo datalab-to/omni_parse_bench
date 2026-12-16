@@ -1,10 +1,23 @@
-"""Single-shot LLM parsing: the page image goes to the model, one call per output."""
+"""Single-shot LLM parsing: the page image goes to the model, one call per output.
+
+`call` is a loop over pure pieces, public so that a runner that sends the same requests another way (a
+batch API) reads the replies by the same rules:
+
+    request_body(config, output, image_url)   the JSON body of one output's request
+    classify(body, output, config)            what one reply is: usable, blank, length, content_filter or
+                                              unusable
+    TERMINAL                                  the finish reasons that fail the page without asking again
+    terminal_error(kind, body, config, cost)  the page's final failure for a length or content_filter reply
+    refusal(exc)                              a 403 safety block as the page's final failure
+    cost(usage)                               what one reply cost
+"""
 
 import base64
 import dataclasses
 import hashlib
 import io
 import json
+import math
 import os
 import random
 import re
@@ -23,6 +36,7 @@ from ..adapter import Parser
 SUPPORTS = frozenset({"html", "blocks"})
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 LONG_EDGE = 2048  # pixels on the page image's long edge
+TERMINAL = ("length", "content_filter")  # finish reasons that fail the page without asking again
 
 TRANSCRIBE = """\
 Transcribe this document page into HTML, faithfully and completely, in natural reading order.
@@ -266,18 +280,115 @@ def as_blocks(text: str) -> list[dict] | None:
     return out or None
 
 
-def _cost(usage: dict) -> contract.Cost:
+def _finite(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def cost(usage: Any) -> contract.Cost:
     """What the call cost. Under BYOK (the key's own provider account), `usage.cost` is only
     OpenRouter's fee and the model's price is billed by the provider, stated as
     `cost_details.upstream_inference_cost`; the cost is both."""
+    if not isinstance(usage, dict):
+        return contract.Cost()
     tokens = {"tokens_in": usage.get("prompt_tokens"), "tokens_out": usage.get("completion_tokens")}
-    upstream = (usage.get("cost_details") or {}).get("upstream_inference_cost")
+    details = usage.get("cost_details")
+    upstream = details.get("upstream_inference_cost") if isinstance(details, dict) else None
     fee = usage.get("cost")
-    if usage.get("is_byok") and isinstance(upstream, (int, float)) and isinstance(fee, (int, float)):
-        return contract.Cost.reported(
-            fee + upstream, "usage.cost + cost_details.upstream_inference_cost", **tokens
-        )
-    return contract.Cost.reported(usage.get("cost"), "usage.cost", **tokens)
+    if usage.get("is_byok") and _finite(upstream):
+        total = (float(fee) if _finite(fee) else 0.0) + float(upstream)
+        return contract.Cost.reported(total, "usage.cost + cost_details.upstream_inference_cost", **tokens)
+    return contract.Cost.reported(fee if _finite(fee) else None, "usage.cost", **tokens)
+
+
+_cost = cost  # Note: the old name, kept for code that imports it.
+
+
+def _check_output(output: str) -> None:
+    if output not in SUPPORTS:
+        raise ValueError(f"unknown llm output {output!r}; expected one of {sorted(SUPPORTS)}")
+
+
+def request_body(config: LLM, output: str, image_url: str) -> dict:
+    """The JSON body of the chat completion for `output` of one page, as sent on the wire (and accepted by
+    `chat`). `image_url` is the page's PNG, a `data:` URL or one the endpoint can fetch. OpenRouter is asked
+    for the reply's cost (`usage.include`)."""
+    _check_output(output)
+    content = [
+        {"type": "image_url", "image_url": {"url": image_url, "detail": "high"}},
+        {"type": "text", "text": PROMPTS[output]},
+    ]
+    body = {
+        "model": config.model,
+        "messages": [{"role": "user", "content": content}],
+        "max_tokens": config.max_output_tokens,
+    }
+    if config.base_url == DEFAULT_BASE_URL:
+        body["usage"] = {"include": True}
+    return body
+
+
+def _sdk(body: dict) -> dict:
+    """A wire body as `chat.completions.create`'s arguments: `usage` moves into `extra_body` (merged)."""
+    if "usage" not in body:
+        return body
+    out = dict(body)
+    out["extra_body"] = {**(out.get("extra_body") or {}), "usage": out.pop("usage")}
+    return out
+
+
+def classify(body: dict, output: str, config: LLM | None = None) -> str:
+    """What one reply to `request_body` is, by the rules `call` follows:
+
+        usable          it finished (`stop`) holding a non-empty `output`: the answer
+        blank           it finished holding nothing (a blank page): asked for once more, then the answer
+        length          it was cut at `max_output_tokens`: final (`terminal_error`)
+        content_filter  the provider refused the page: final (`terminal_error`)
+        unusable        anything else (cut off by an error, no `choices`, malformed `message`, or text that
+                        doesn't parse): asked again
+
+    An unreadable top-level `body` or `choices` raises `SystemFailed`; a malformed `message` or unparseable
+    `stop` reply returns `unusable`; anything else `parse` raises is a bug."""
+    _check_output(output)
+    with adapter.reading("the reply's finish reason"):
+        why = finish(body)
+    if why in TERMINAL:
+        return why
+    if why != "stop":
+        return "unusable"
+    try:
+        got = parse(body, contract.Request(frozenset({output}), {}), config)[0].get(output)
+    except errors.SystemFailed:
+        return "unusable"
+    return "usable" if got else "blank"
+
+
+def terminal_error(kind: str, body: dict, config: LLM, cost: contract.Cost) -> errors.SystemFailed:
+    """The page's final failure for a reply `classify` calls `length` or `content_filter`; `cost` is what
+    every attempt at the page cost."""
+    if kind not in TERMINAL:
+        raise ValueError(f"terminal_error takes a kind in {TERMINAL}, not {kind!r}")
+    why = (
+        f"the reply hit max_output_tokens ({config.max_output_tokens})"
+        if kind == "length"
+        else "the provider refused the page (content_filter)"
+    )
+    return errors.SystemFailed(why, status=200, body=body, cost=cost, job_id=body.get("id"))
+
+
+def refusal(exc: errors.SystemFailed) -> errors.SystemFailed | None:
+    """A provider's safety block (HTTP 403, "Gemini blocked the request: SAFETY") as the page's final failure,
+    worded like `content_filter`; None for any other failure. Any other 403 is the account's, and stops the
+    run."""
+    if exc.status != 403 or errors.account_403(exc):
+        return None
+    detail = exc.body if exc.body is not None else str(exc)
+    return errors.SystemFailed(
+        f"the provider refused the page (HTTP 403: {detail})",
+        status=403,
+        body=exc.body,
+        cost=exc.cost,
+        job_id=exc.job_id,
+    )
 
 
 def call(page: Path, request: contract.Request, *, timeout: float = 900.0, config: LLM) -> contract.Call:
@@ -288,60 +399,30 @@ def call(page: Path, request: contract.Request, *, timeout: float = 900.0, confi
     ran out on unusable replies. The cost counts every attempt. Transport failures aren't retried here: the
     core's retry decides."""
     deadline = budget.Budget(timeout)
-    usage = {"extra_body": {"usage": {"include": True}}} if config.base_url == DEFAULT_BASE_URL else {}
     b64 = base64.b64encode(image(page)).decode("ascii")
     (output,) = request.outputs
-    messages = [
-        {
-            "role": "user",
-            "content": [
-                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}", "detail": "high"}},
-                {"type": "text", "text": PROMPTS[output]},
-            ],
-        }
-    ]
+    ask = request_body(config, output, f"data:image/png;base64,{b64}")
     last, spent, cut, blank = None, [], False, None
     for attempt in range(config.attempts):
         if attempt:
             time.sleep(min((2**attempt) + random.uniform(0, 1), deadline.remaining()))
         deadline.check(f"after {attempt} attempt(s) that produced no usable answer")
-        ask = {"model": config.model, "messages": messages, "max_tokens": config.max_output_tokens, **usage}
         try:
             body = last = chat(config.base_url, ask, deadline, spent)
         except errors.SystemFailed as exc:
-            # Note: a provider's safety block (HTTP 403, "Gemini blocked the request: SAFETY") refuses the
-            # page like `content_filter` does: final, and worded alike. Any other 403 is the account's.
-            if exc.status == 403 and not errors.account_403(exc):
-                raise errors.SystemFailed(
-                    f"the provider refused the page (HTTP 403: {exc.body})",
-                    status=403,
-                    body=exc.body,
-                    cost=exc.cost,
-                ) from exc
+            if refused := refusal(exc):
+                raise refused from exc
             raise
         with adapter.reading("the reply's usage and finish reason"):
-            spent.append(_cost(body.get("usage") or {}))
-            finish = ((body.get("choices") or [{}])[0]).get("finish_reason")
-        if finish == "length":
-            raise errors.SystemFailed(
-                f"the reply hit max_output_tokens ({config.max_output_tokens})",
-                status=200,
-                body=body,
-                cost=contract.Cost.total(spent),
-                job_id=body.get("id"),
-            )
-        if finish == "content_filter":
-            raise errors.SystemFailed(
-                "the provider refused the page (content_filter)",
-                status=200,
-                body=body,
-                cost=contract.Cost.total(spent),
-                job_id=body.get("id"),
-            )
-        cut = cut or finish != "stop"
-        if finish == "stop" and (state := _state(body, output)) == "usable":
+            spent.append(cost(body.get("usage") or {}))
+            why = finish(body)
+        cut = cut or why != "stop"
+        kind = classify(body, output, config)
+        if kind in TERMINAL:
+            raise terminal_error(kind, body, config, contract.Cost.total(spent))
+        if kind == "usable":
             return contract.Call(body, cost=contract.Cost.total(spent), job_id=body.get("id"))
-        if finish == "stop" and state == "blank":
+        if kind == "blank":
             # Note: an empty reply may be transient, so it is asked for once more; a second one is the answer.
             if blank:
                 break
@@ -372,7 +453,9 @@ def chat(base_url: str, body: dict, deadline: budget.Budget, spent: Sequence[con
     cost, is kept on a failure. The SDK's own retries are off, so retries don't multiply."""
     client = openai.OpenAI(base_url=base_url, api_key=key(base_url), max_retries=0)
     try:
-        return client.chat.completions.create(**body, timeout=max(1.0, deadline.remaining())).model_dump()
+        return client.chat.completions.create(
+            **_sdk(body), timeout=max(1.0, deadline.remaining())
+        ).model_dump()
     except openai.APITimeoutError as exc:
         raise errors.SystemTimeout(
             f"no answer within {deadline.total:g} s", cost=contract.Cost.total(list(spent))
@@ -433,17 +516,6 @@ def tokens(bodies: list[dict]) -> contract.Cost:
             for u in usages
         ]
     )
-
-
-def _state(body: dict, output: str) -> str:
-    """`usable` when the reply holds a non-empty `output`, `blank` when it holds none (a blank page), else
-    `unusable`: `parse` raised `SystemFailed` on it, so it is asked again; anything else `parse` raises is a
-    bug, and stops the run."""
-    try:
-        got = parse(body, contract.Request(frozenset({output}), {}), None)[0].get(output)
-    except errors.SystemFailed:
-        return "unusable"
-    return "usable" if got else "blank"
 
 
 def _blank(html: str) -> bool:

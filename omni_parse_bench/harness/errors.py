@@ -33,12 +33,12 @@ refused = core.refused
 
 # A 403 that refuses this page's content, not the account: OpenRouter's moderation flag, or a provider's
 # safety block ("Gemini blocked the request: SAFETY"), recognized by its message or its body's metadata.
-PAGE_REFUSALS = ("moderation", "flagged", "blocked the request", "safety")
+PAGE_REFUSALS = ("moderation", "flagged", "blocked the request", "safety", "the provider refused the page")
 
 
 def account_403(e: SystemFailed) -> bool:
     """Whether a 403 is the account's, unless its message or body says it refuses this page's content."""
-    body = e.body if isinstance(e.body, str) else ""
+    body = "" if e.body is None else str(e.body)
     return not any(m in f"{e} {body}".lower() for m in PAGE_REFUSALS)
 
 
