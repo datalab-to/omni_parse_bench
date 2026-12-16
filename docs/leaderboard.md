@@ -16,69 +16,67 @@ test, run and verdict is public, so you can check any row.
 
 ## All rows
 
-Scores use omni-parse-bench 1.8.0 ([release notes](release-notes/v1.8.0.md)). Most rows are saved predictions regraded with
-1.7.0, which gives the same numbers under 1.8.0. Fresh runs: Gemini 4, Indra OCR, OCRia-1, Docling, PP-StructureV3, the layout of
+Scores use omni-parse-bench 1.10.6 ([CHANGELOG](../CHANGELOG.md)), dataset revision c7afc687911f, the same as the README table. Most rows are saved predictions regraded with no new calls. Fresh runs: Gemini 4, Indra OCR, OCRia-1, Docling, PP-StructureV3, the layout of
 Gemini 3.8 Flash and GPT-5.6 Sol, and the open rows run locally (pdftotext, pdftext, MarkItDown, pdf-inspector, PyMuPDF4LLM, OpenDataLoader, LiteParse). Rows marked \* are
 described in [Starred rows](#starred-rows). Refused pages are the unique pages where the provider refused a required output (a content filter or a
-recitation block), counted for systems called through an LLM API only; a dash means not measured, not zero. Parameters are the weights' total; 5.17B for OCRia-1 excludes the Docling Heron layout
+recitation block), counted for systems called through an LLM API only; a dash means not measured, not zero. Parameters are the weights' total; 5.17B for OCRia-1 (pending regrade, below) excludes the Docling Heron layout
 detector, and 35.1B for Infinity-Parser2-Pro is a mixture of experts.
 
 | parser | weights | parameters | headline | text | tables | layout | USD / 1,000 pages | refused pages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Gemini 4 Argon † | closed | — | 96.0 | 94.4 | 97.1 | 96.4 | $49.91 ‡ | 8 |
-| Gemini 4 Carbon † | closed | — | 95.7 | 94.7 | 97.1 | 95.2 | $58.66 ‡ | 5 |
-| Datalab accurate (Datalab) | closed | — | 94.7 | 92.6 | 95.4 | 96.0 | $7.50 | — |
-| Datalab balanced (Datalab) | closed | — | 93.7 | 90.7 | 94.3 | 96.1 | $3.00 | — |
-| Gemini 3.8 Flash * | closed | — | 92.5 | 92.0 | 95.3 | 90.3 | ≈$37.08 | 8 |
-| Reducto | closed | — | 91.1 | 86.0 | 91.4 | 95.8 | $10.00 | — |
-| LlamaParse | closed | — | 90.8 | 89.4 | 92.9 | 90.0 | ≈$31.25 | — |
-| chandra-ocr-2 (Datalab) | open | 4.5B | 90.4 | 87.9 | 88.0 | 95.4 | — | — |
-| Mistral OCR | closed | — | 89.9 | 83.6 | 92.2 | 93.8 | $4.00 | — |
-| Claude Sonnet 5.5 * | closed | — | 88.9 | 93.7 | 95.5 | 77.5 | ≈$34.30 | 7 |
-| dots.mocr | open | 3.0B | 88.2 | 83.1 | 89.0 | 92.5 | — | — |
-| GPT-5.6 Sol | closed | — | 87.9 | 86.0 | 91.9 | 85.9 | ≈$94.49 | 17 |
-| MinerU2.5-Pro | open | 1.2B | 87.4 | 78.0 | 92.5 | 91.7 | — | — |
-| Infinity-Parser2-Pro | open | 35.1B | 87.4 | 83.9 | 84.6 | 93.5 | — | — |
-| OCRia-1 (+ vendor grounding, Docling Heron) | open | 5.17B | 87.1 | 82.7 | 84.9 | 93.8 | — | — |
-| Surya OCR 2.5 (Datalab) | open | 0.69B | 86.3 | 84.3 | 78.8 | 95.8 | — | — |
-| OXR-1.0 | open | 1.4B | 85.6 | 77.0 | 88.3 | 91.4 | — | — |
-| OvisOCR3 | open | 0.85B | 84.5 | 78.2 | 84.7 | 90.6 | — | — |
-| MiniCPM-OCR-1.0 | open | 1.3B | 83.5 | 73.4 | 89.5 | 87.6 | — | — |
-| Extend | closed | — | 83.4 | 64.2 | 92.7 | 93.4 | ≈$33.75 | — |
-| Azure | closed | — | 83.4 | 75.2 | 82.3 | 92.8 | $5.00 | — |
-| Surya OCR 2 (Datalab) | open | 0.67B | 83.3 | 81.2 | 74.6 | 94.3 | — | — |
-| LightOnOCR-3-4B | open | 4.5B | 83.1 | 84.4 | 70.9 | 94.0 | — | — |
-| Nemotron 3.5 Parse | open | 0.63B | 82.3 | 73.7 | 82.7 | 90.5 | — | — |
-| LightOnOCR-3-0.8B | open | 0.85B | 81.9 | 81.7 | 72.2 | 91.7 | — | — |
-| GLM-OCR | open | 1.3B | 81.9 | 71.6 | 84.7 | 89.3 | — | — |
-| Unlimited-OCR 2 | open | 3.3B | 81.5 | 73.0 | 80.0 | 91.6 | — | — |
-| PaddleOCR-VL-1.6 | open | 0.96B | 81.3 | 69.2 | 84.0 | 90.7 | — | — |
-| MonkeyOCR | open | 3B | 79.9 | 70.3 | 79.6 | 89.8 | — | — |
-| Unlimited-OCR | open | 3.3B | 79.5 | 70.7 | 76.6 | 91.1 | — | — |
-| Indra OCR (Datalab) | open | 0.017B | 78.8 | 68.0 | 75.8 | 92.6 | — | — |
-| Infinity-Parser2-Flash | open | 2.2B | 78.7 | 78.8 | 66.8 | 90.4 | — | — |
-| DeepSeek-OCR-2 | open | 3.4B | 75.4 | 64.6 | 70.2 | 91.4 | — | — |
-| LiteParse (ocria-nano) | open | — | 74.8 | 59.4 | 74.1 | 90.9 | — | — |
-| HunyuanOCR-1.5 | open | 1.0B | 68.8 | 62.3 | 62.6 | 81.4 | — | — |
-| Docling (formula) | open | 0.4B | 66.9 | 46.4 | 63.8 | 90.6 | — | — |
-| Docling | open | 0.1B | 64.5 | 39.1 | 63.8 | 90.6 | — | — |
-| PP-StructureV3 | open | — | 59.2 | 55.8 | 48.5 | 73.2 | — | — |
-| PyMuPDF4LLM (OCR) | open | — | 51.5 | 26.5 | 42.1 | 86.0 | — | — |
-| LiteParse (Tesseract) | open | — | 42.3 | 43.6 | 14.5 | 68.8 | — | — |
-| PyMuPDF4LLM | open | — | 41.2 | 17.7 | 42.0 | 64.0 | — | — |
-| LiteParse | open | — | 35.0 | 37.9 | 14.3 | 52.8 | — | — |
-| OpenDataLoader | open | — | 23.6 | 17.9 | 5.4 | 47.4 | — | — |
+| Gemini 4 Argon † | closed | — | 95.5 | 93.1 | 96.9 | 96.4 | $49.91 ‡ | 8 |
+| Gemini 4 Carbon † | closed | — | 95.3 | 93.6 | 97.0 | 95.2 | $58.66 ‡ | 5 |
+| Datalab accurate (Datalab) | closed | — | 94.4 | 91.8 | 95.4 | 96.0 | $7.50 | — |
+| Datalab balanced (Datalab) | closed | — | 93.4 | 90.0 | 94.1 | 96.1 | $3.00 | — |
+| Gemini 3.8 Flash * | closed | — | 92.2 | 90.9 | 95.2 | 90.3 | ≈$37.08 | 8 |
+| LlamaParse | closed | — | 90.5 | 88.6 | 92.8 | 90.0 | ≈$31.25 | — |
+| Reducto | closed | — | 90.2 | 84.8 | 90.2 | 95.8 | $10.00 | — |
+| chandra-ocr-2 (Datalab) | open | 4.5B | 90.0 | 86.7 | 88.0 | 95.4 | — | — |
+| Mistral OCR | closed | — | 89.2 | 82.6 | 91.3 | 93.8 | $4.00 | — |
+| Claude Sonnet 5.5 * | closed | — | 88.4 | 92.6 | 95.1 | 77.5 | ≈$34.30 | 7 |
+| dots.mocr | open | 3.0B | 87.8 | 82.5 | 88.4 | 92.5 | — | — |
+| GPT-5.6 Sol | closed | — | 87.7 | 85.3 | 91.9 | 85.9 | ≈$94.49 | 17 |
+| Infinity-Parser2-Pro | open | 35.1B | 87.2 | 83.1 | 85.1 | 93.5 | — | — |
+| MinerU2.5-Pro | open | 1.2B | 86.1 | 74.9 | 91.6 | 91.7 | — | — |
+| Surya OCR 2.5 (Datalab) | open | 0.69B | 86.0 | 83.7 | 78.4 | 95.8 | — | — |
+| OXR-1.0 | open | 1.4B | 84.8 | 75.3 | 87.7 | 91.4 | — | — |
+| OvisOCR3 | open | 0.85B | 84.1 | 77.0 | 84.7 | 90.6 | — | — |
+| Surya OCR 2 (Datalab) | open | 0.67B | 83.2 | 80.7 | 74.6 | 94.3 | — | — |
+| MiniCPM-OCR-1.0 | open | 1.3B | 83.0 | 72.4 | 89.0 | 87.6 | — | — |
+| Extend | closed | — | 83.0 | 63.1 | 92.5 | 93.4 | ≈$33.75 | — |
+| Azure | closed | — | 82.8 | 73.7 | 81.9 | 92.8 | $5.00 | — |
+| LightOnOCR-3-4B | open | 4.5B | 82.8 | 83.6 | 70.8 | 94.0 | — | — |
+| LightOnOCR-3-0.8B | open | 0.85B | 81.6 | 80.7 | 72.2 | 91.7 | — | — |
+| PaddleOCR-VL-1.6 | open | 0.96B | 80.8 | 67.8 | 83.8 | 90.7 | — | — |
+| Unlimited-OCR 2 | open | 3.3B | 80.6 | 70.6 | 79.7 | 91.6 | — | — |
+| GLM-OCR | open | 1.3B | 80.1 | 69.4 | 81.6 | 89.3 | — | — |
+| MonkeyOCR | open | 3B | 79.2 | 68.8 | 79.1 | 89.8 | — | — |
+| Nemotron 3.5 Parse | open | 0.63B | 79.0 | 70.0 | 76.9 | 90.0 | — | — |
+| Infinity-Parser2-Flash | open | 2.2B | 78.7 | 78.2 | 67.6 | 90.4 | — | — |
+| Unlimited-OCR | open | 3.3B | 78.4 | 68.6 | 75.6 | 91.1 | — | — |
+| Indra OCR (Datalab) | open | 0.017B | 78.2 | 66.5 | 75.5 | 92.6 | — | — |
+| DeepSeek-OCR-2 | open | 3.4B | 75.1 | 63.7 | 70.1 | 91.4 | — | — |
+| LiteParse (ocria-nano) | open | — | 73.7 | 56.7 | 73.6 | 90.9 | — | — |
+| HunyuanOCR-1.5 | open | 1.0B | 69.2 | 61.6 | 64.6 | 81.4 | — | — |
+| Docling (formula) | open | 0.4B | 65.8 | 43.0 | 63.8 | 90.6 | — | — |
+| Docling | open | 0.1B | 63.3 | 35.6 | 63.8 | 90.6 | — | — |
+| PP-StructureV3 | open | — | 57.7 | 51.4 | 48.6 | 73.2 | — | — |
+| PyMuPDF4LLM (OCR) | open | — | 50.4 | 24.3 | 41.1 | 86.0 | — | — |
+| LiteParse (Tesseract) | open | — | 41.8 | 42.3 | 14.4 | 68.8 | — | — |
+| PyMuPDF4LLM | open | — | 40.6 | 16.9 | 40.9 | 64.0 | — | — |
+| LiteParse | open | — | 34.6 | 36.8 | 14.3 | 52.8 | — | — |
+| OpenDataLoader | open | — | 23.3 | 17.1 | 5.4 | 47.4 | — | — |
 
 ### Pending regrade
 
-These two rows keep the scores they were published with, graded by omni-parse-bench 1.5.0, not 1.7.0 or 1.8.0. They
-are listed apart because the other rows are not graded the same way. They move into the main table when every row is
-regraded together.
+These rows are still graded by an older omni-parse-bench (GPT-6.1 Sol and Claude Opus 5.5 by 1.5.0, OCRia-1 by 1.8.0),
+so they are not comparable with the table above. They move into the main table when they are regraded.
 
 | parser | weights | parameters | headline | text | tables | layout | USD / 1,000 pages | refused pages |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | GPT-6.1 Sol | closed | — | 91.5 | 89.8 | 95.6 | 89.1 | $30.95 | 17 |
 | Claude Opus 5.5 * | closed | — | 90.0 | 93.9 | 93.4 | 82.6 | $68.45 | 40 |
+| OCRia-1 (+ vendor grounding, Docling Heron) | open | 5.17B | 87.1 | 82.7 | 84.9 | 93.8 | — | — |
 
 ### No layout output (no headline)
 
@@ -87,17 +85,17 @@ comparable with the rows above.
 
 | parser | weights | parameters | text | tables | refused pages |
 | --- | --- | ---: | ---: | ---: | ---: |
-| OvisOCR2 | open | 0.85B | 74.2 | 79.9 | — |
-| Xiaomi-OCR-0 | open | 0.87B | 73.7 | 90.6 | — |
-| OvisOCR | open | 1.4B | 72.2 | 78.2 | — |
-| olmOCR-2 | open | 8.3B | 71.8 | 56.6 | — |
-| Nanonets-OCR2-3B | open | 3.8B | 69.0 | 62.6 | — |
-| pdf-inspector (OCR) | open | — | 41.4 | 17.7 | — |
-| pdf-inspector | open | — | 20.6 | 17.0 | — |
-| pdftext | open | — | 20.6 | 0.0 | — |
-| pdftotext | open | — | 20.4 | 0.0 | — |
-| Tesseract | open | — | 17.7 | 0.0 | — |
-| MarkItDown | open | — | 16.0 | 13.9 | — |
+| OvisOCR2 | open | 0.85B | 72.1 | 79.7 | — |
+| Xiaomi-OCR-0 | open | 0.87B | 72.5 | 90.0 | — |
+| OvisOCR | open | 1.4B | 70.8 | 77.9 | — |
+| olmOCR-2 | open | 8.3B | 71.1 | 57.3 | — |
+| Nanonets-OCR2-3B | open | 3.8B | 68.3 | 62.6 | — |
+| pdf-inspector (OCR) | open | — | 39.2 | 17.7 | — |
+| pdf-inspector | open | — | 19.8 | 16.9 | — |
+| pdftext | open | — | 19.1 | 0.0 | — |
+| pdftotext | open | — | 19.8 | 0.0 | — |
+| Tesseract | open | — | 17.3 | 0.0 | — |
+| MarkItDown | open | — | 14.7 | 13.5 | — |
 
 ## Run settings and notes per row
 
@@ -129,6 +127,8 @@ Settings and failures for every row, commercial and open, are in [providers.md](
 
 ![Headline against latency](assets/latency.svg)
 
+The chart still plots the omni-parse-bench 1.8.0 headlines.
+
 Gemini 4, Opus 5.5 and GPT-6.1 Sol use the full-page recorded wall time: HTML plus layout when requested, including
 failed pages and retries. The other points use the earlier median of successful, unretried HTML calls only. The two
 definitions are not directly comparable, so read the chart as a rough guide.
@@ -148,6 +148,8 @@ tiers are not recorded here.
 
 ![Headline against price per 1,000 pages](assets/cost.svg)
 
+The chart still plots the omni-parse-bench 1.8.0 headlines.
+
 Hollow points are the starred rows described above. Gemini 4's points use the ‡ cost.
 
 ## Hard slices
@@ -158,8 +160,8 @@ ones in the dataset (`tags`); the language check reads an ISO 639-3 code, so `en
 _not English_. The script tags (`Latn`, `Grek`, ...) aren't languages and don't count. Tests on a page the system
 refused or failed to answer count as failed.
 
-The slices use omni-parse-bench 1.8.0 and the same runs as the table above; Claude Opus 5.5 and GPT-6.1 Sol use
-their published 1.5.0 results. Rows follow the order of the tables above.
+The slices still use omni-parse-bench 1.8.0 scores of the same runs, so they are not comparable with the 1.10.6 tables above;
+Claude Opus 5.5 and GPT-6.1 Sol use their published 1.5.0 results. Rows keep their 1.8.0 order.
 
 | parser | handwriting | math | table | form | multi-column | tiny text | rotated | degraded | not English |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

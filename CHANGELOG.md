@@ -11,6 +11,10 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+### Fixed
+
+- docs/leaderboard.md quotes the same 1.10.6 scores as the README table; it showed the older 1.8.0 scores. OCRia-1 moves to pending regrade, as in the README. No score changes.
+
 ## [1.12.1] - 2026-12-15
 
 ### Fixed
