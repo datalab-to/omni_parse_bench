@@ -4,6 +4,9 @@ import json
 import random
 
 import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
+from support.witness import witness_check
 
 from omni_parse_bench import cli, pooling, uncertainty
 
@@ -126,17 +129,22 @@ def test_the_same_seed_gives_the_same_result_and_another_other_splits():
     assert a["reliability"]["splits"] == 30 and a["reliability"]["seed"] == 1
 
 
-def test_the_order_of_documents_and_systems_does_not_matter():
+@settings(deadline=None)
+@given(seed=st.integers(0, 10_000))
+@example(3)
+def test_the_order_of_documents_and_systems_does_not_matter(seed):
     runs = systems(lambda i, s: s + EFFECT[i], n_docs=60)
-    rng = random.Random(3)
+    rng = random.Random(seed)
     shuffled = {}
     for k in rng.sample(list(runs), len(runs)):
         shuffled[k] = rng.sample(runs[k], len(runs[k]))
     a, b = uncertainty.reliability(runs, splits=30), uncertainty.reliability(shuffled, splits=30)
     for kind in uncertainty.SLICES:
         for k, e in a[kind].items():
-            assert e["agreement"] == pytest.approx(b[kind][k]["agreement"])
-            assert e["beyond_headline"] == pytest.approx(b[kind][k]["beyond_headline"])
+            with witness_check(locals()):
+                assert e["agreement"] == pytest.approx(b[kind][k]["agreement"])
+            with witness_check(locals()):
+                assert e["beyond_headline"] == pytest.approx(b[kind][k]["beyond_headline"])
 
 
 def test_adding_a_constant_to_every_systems_slice_leaves_the_result_unchanged():
@@ -232,11 +240,11 @@ def test_a_test_with_several_tags_counts_under_each_and_stays_in_the_other_tests
         runs[f"s{s}"] = lines
     got = uncertainty.reliability(runs, splits=60)
     tags = got["per_tag"]
-    assert len(tags) == 12 and sum(e["tests"] for e in tags.values()) == 2 * per * n_docs
+    assert set(tags) == {f"t{i}" for i in range(12)}
+    assert sum(e["tests"] for e in tags.values()) == 2 * per * n_docs
     assert tags["t0"]["flag"] is False and tags["t0"]["beyond_headline"] > 0.7, tags["t0"]
     assert [k for k, e in tags.items() if e["flag"]] == [k for k in tags if k != "t0"]
     assert all(e["kind"] == "redundant" for k, e in tags.items() if k != "t0")
-    assert len(tags) == 12
     assert got["slices_with_numbers"] == 16 and len(got["per_suite"]) == 4
     assert got["slices_without_numbers"] == 1  # the family covers every test
 
@@ -351,7 +359,8 @@ def test_balanced_halves_hold_nearly_equal_numbers_of_tests_and_random_halves_do
     odd = [*sizes, 40]  # the odd one out goes to a random half
     assert {sum(f) for f in uncertainty._halves(odd, 20, random.Random(2), True)} == {150, 151}
     for flags in uncertainty._halves(sizes, 5, random.Random(3), True):
-        assert sum(flags) == 150  # also equal in documents
+        with witness_check(locals()):
+            assert sum(flags) == 150  # also equal in documents
     even = uncertainty._halves([1, 2, 3, 4], 5, random.Random(0), True)
     assert all(sum(f) == 2 for f in even)
 

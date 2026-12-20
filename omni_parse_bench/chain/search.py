@@ -8,31 +8,54 @@ each identity. `windows.windows` decides what to search and filters the result.
 """
 
 import bisect
-import re
+from array import array
 from collections.abc import Callable, Iterator
 
 from .. import work
 from . import equiv
-from .cell_build import cells
-from .core import CASED, EXACT, INF, Cell, Window, mark_text, rules_now
-from .cost import sub, anchor_equal, cost_key
-from ..reading.reader import BREAK, CONTENT, MARK, SPACE, Token
-from omni_parse_bench.reading.classes import FOOTNOTE_MARKS
+from .cell_build.cell import EXACT, Cell
+from .core import INF, Window
+from .cost import open_edges
+from .cost import GOLD, PAGE, anchor_equal, capital_i_for, cost_key, free_for, sub
+from ..reading import fold
+from ..reading.reader import BREAK, BULLET, CONTENT, MARK, QTY, SPACE, SYM, Token
+from omni_parse_bench.reading.classes import (
+    DOTLESS_I,
+    FOOTNOTE_MARKS,
+    HYPHENS,
+    VOWEL_MARKS,
+    is_currency_symbol,
+    script_digit_plain,
+)
+from omni_parse_bench.reading import ucd
+from omni_parse_bench.reading.classes import content_cells
 
 Row = dict[int, dict[int, int]]
+
+
+# the kinds of cell that are a blank, a break or a wrap: what a token's atom keeps out of itself
+BLANKS = ("s", "e", "b", "w")
 
 
 def _gone(spec: bool, g: Cell) -> int:
     """What deleting the gold's cell `g` costs: INF when no edit touches it."""
     if g.role:
         return g.role
-    # a gold Mark is protected
+    # a gold Mark is protected, and so is a gold's raised or lowered digit (a digit no budget deletes)
     return (
         INF
-        if g.kind in EXACT or g.glue or (spec and g.kind == "m" and not g.sym.isspace())
-        else (0 if g.free else 1)
+        if g.kind in EXACT
+        or g.glue
+        or (spec and g.kind == "m" and not ucd.isspace(g.sym))
+        or (spec and g.kind in ("g", "z") and script_digit_plain(g.sym) is not None)
+        else (0 if free_for(GOLD, g) else 1)
     )
 
+
+delete_cost = _gone  # what deleting a gold cell costs, read by the guards' exact local alignment
+
+# `Cell.bond` values at the seam of a number and its glued letters: a blank across it is one edit
+_SEAMS = frozenset({"w", "wq"})
 
 # A window takes in at most this many free cells (blanks, breaks, raised marks) in a row between two cells it
 # matches or starts and ends on: a longer run is a wall the claim is not found across (law `free_run`).
@@ -43,13 +66,44 @@ FREE_RUN = 64
 LEADING_FREE = 3
 
 
+def _optional_run_ends(b: list[Cell]) -> list[int]:
+    """For every cell index `j` in a contiguous run of `optional` cells, return the exclusive end index
+    of that run (0 when `b[j]` is not optional). One jump edge per contiguous optional run keeps search
+    work `O((m + 1) * (n + 1))` for optional runs of any length."""
+    n = len(b)
+    ends = [0] * n
+    i = n - 1
+    while i >= 0:
+        if b[i].optional:
+            end = i + 1
+            while i > 0 and b[i - 1].optional and b[i].tail:
+                i -= 1
+            for x in range(i, end):
+                ends[x] = end
+        i -= 1
+    return ends
+
+
 class _Rows:
     """The search's row transitions over the output's cells `b`: a relaxation (counted, the deterministic
     measure of the search's work) and the insertions of the output's cells along a row."""
 
-    def __init__(self, b: list[Cell], k: int, spec_ins: bool) -> None:
-        self.b, self.k, self.spec_ins = b, k, spec_ins
+    def __init__(
+        self, b: list[Cell], k: int, spec_ins: bool, flags=None, unit: int = 1, width: int = 0
+    ) -> None:
+        # (with `unit` above 1 a cost is held as `unit * cost + the start's rank`: see `search`, `best_start`)
+        self.b, self.spec_ins = b, spec_ins
+        self.k, self.unit, self.width = k * unit + unit - 1, unit, width
+        self.flags = flags  # the window filters as a state the rows carry (`flags.Flags`), or None
+        self.opt_end = _optional_run_ends(b)
+        forks = getattr(b, "forks", ())
+        self.fork_start = {s0: mid for s0, mid, _ in forks}
+        self.fork_exit = {mid: end for _, mid, end in forks}
         self.states = 0
+
+    def over(self, c: int, inc: int) -> bool:
+        """Whether taking `inc` more of cost leaves the budget (`width`: the cost is the low part of `c`)."""
+        return (c % self.width) + inc > self.k if self.width else c + inc > self.k
 
     def relax(self, row: Row, j: int, c: int, st: int) -> None:
         self.states += 1
@@ -57,13 +111,49 @@ class _Rows:
         if c < d.get(st, INF):
             d[st] = c
 
-    def close(self, row: Row, cap: int = 0, whole_run: bool = True) -> None:
-        """Insertions of the output's cells along the row; at most `cap` free in a row (`FREE_RUN` if 0)."""
+    def _apply_forks(self, row: Row) -> None:
+        """Apply 2-way site fork jumps on `b`: exit Branch A (`mid -> end`) without falling into Branch B,
+        and fork `s0 -> mid` to enter Branch B."""
+        if not self.fork_start:
+            return
+        fl = self.flags
+        for mid, end in self.fork_exit.items():
+            if mid in row:
+                moved = row.pop(mid)
+                d = row.setdefault(end, {})
+                for st, c in moved.items():
+                    self.states += 1
+                    if fl is not None:
+                        st = fl.take_run(st, mid, end)  # the cells of the branch left are in the window
+                    if c < d.get(st, INF):
+                        d[st] = c
+        for s0, mid in self.fork_start.items():
+            if s0 in row:
+                d = row.setdefault(mid, {})
+                for st, c in list(row[s0].items()):
+                    self.states += 1
+                    if fl is not None:
+                        st = fl.take_run(st, s0, mid)
+                    if c < d.get(st, INF):
+                        d[st] = c
+
+    def close(
+        self,
+        row: Row,
+        cap: int = 0,
+        whole_run: bool = True,
+        bonded: bool | str = False,
+        atom_end: bool = False,
+    ) -> None:
+        """Insertions of the output's cells along the row; at most `cap` non-optional free cells in a row
+        (`FREE_RUN` if 0), while each contiguous optional run is traversed via one O(1) jump edge."""
+        self._apply_forks(row)
         cap = cap or FREE_RUN
-        b, n, k, spec_ins = self.b, len(self.b), self.k, self.spec_ins
-        # (the states the row holds on entry: an insertion run starts from those, not from the states it
-        # writes, or each would restart the count of free cells and the bound would be no bound)
+        b, n, spec_ins, opt_end = self.b, len(self.b), self.spec_ins, self.opt_end
+        fl, unit = self.flags, self.unit
+        # An insertion run starts from entry states only, so free-cell counts stay bounded.
         written: dict[tuple[int, int], int] = {}  # (offset, start) the run wrote: what it held (INF: none)
+        crossed: set[tuple[int, int, int]] = set()
         for j0 in sorted(row):
             for st, c0 in list(row[j0].items()):
                 if written and (was := written.get((j0, st))) is not None:
@@ -71,17 +161,43 @@ class _Rows:
                         continue
                     c0 = was
                 j, c = j0, c0
-                free = 0  # the free cells this insertion run has taken in a row
+                cur = st  # the state the cells taken along the run have made of `st`
+                free = 0  # the non-optional free cells this insertion run has taken in a row
                 while j < n:
                     # Note: a later cell of a raised run is free only inserted with the run (`Cell.tail`)
-                    gratis = b[j].free and not (b[j].tail and j == j0)
+                    gratis = free_for(PAGE, b[j]) and not (b[j].tail and j == j0)
+                    if gratis and b[j].optional and free + (end := opt_end[j]) - j >= cap:
+                        # One O(1) jump edge across a long contiguous optional run (any length L).
+                        if fl is not None:
+                            cur = fl.take_run(cur, j, end)
+                        j = end  # (an optional run is no free cell: the count of the others stays)
+                        self.states += 1
+                        if whole_run and j < n and b[j].tail:
+                            continue
+                        d = row.setdefault(j, {})
+                        held = d.get(cur, INF)
+                        if held <= c:
+                            break
+                        written.setdefault((j, cur), held)
+                        d[cur] = c
+                        continue
                     if gratis:
                         free += 1
                         if free > cap:
                             break
                     else:
+                        if bonded and (
+                            bonded == "q"
+                            or (b[j].kind in BLANKS and bonded not in _SEAMS)
+                            or (b[j].kind not in BLANKS and (bonded == "wq" or b[j].sym not in HYPHENS))
+                        ):
+                            # inside one token only a code's hyphen goes (a quantity's digits: no cell); at
+                            # the seam of a number and its glued letters a blank goes for one edit
+                            break
+                        if atom_end and b[j].kind == "c" and ucd.isalpha(b[j].sym[:1]):
+                            break  # no letter joins a glued run of the gold: atoms compare whole (rule B)
                         free = 0
-                    c += (
+                    inc = (
                         0
                         if gratis
                         else (
@@ -91,21 +207,77 @@ class _Rows:
                                 b[j].glue
                                 and not (b[j].kind == "y" and b[j].between and not b[j].touch and spec_ins)
                             )
-                            else 1
+                            else unit
                         )
                     )
-                    if c > k:
+                    if self.over(c, inc):
                         break
+                    c += inc
+                    if fl is not None:
+                        cur = fl.take(cur, j)
                     j += 1
                     self.states += 1
                     if whole_run and j < n and b[j].tail:
-                        continue  # a raised run is inserted whole: no state stops inside it (`Cell.tail`)
+                        # a raised run is inserted whole: no state stops inside it (`Cell.tail`); a walk that
+                        # meets a cell inside it, at a cost another walk of this state met it at, ends there
+                        if (j, st, c) in crossed:
+                            break
+                        crossed.add((j, st, c))
+                        continue
                     d = row.setdefault(j, {})
-                    held = d.get(st, INF)
+                    held = d.get(cur, INF)
                     if held <= c:
                         break
-                    written.setdefault((j, st), held)
-                    d[st] = c
+                    written.setdefault((j, cur), held)
+                    d[cur] = c
+        self._apply_forks(row)
+
+
+def _gone_run(flags, st: int, lo: int, hi: int, j: int) -> int | None:
+    """The state once the gold's cells `lo` up to `hi` are deleted at the output position `j`."""
+    if flags is None:
+        return st
+    for i in range(lo, hi):
+        st = flags.consume(st, i, j, None)
+        if st is None:
+            return None
+    return st
+
+
+_RUN_MIN, _RUN_MAX = (
+    2,
+    3,
+)  # a cell's key spells 2 or 3 letters; a run of 1 to 3 cells spells it (law: a fold never
+# changes how many cells a page has)
+
+
+def _single(c: Cell) -> bool:
+    return c.kind == "c" and len(c.sym) == 1 and not c.glue
+
+
+def _spells(key: Cell, run: list[Cell]) -> bool:
+    """Whether the single-letter cells `run` spell the key of the cell `key`."""
+    return all(_single(c) for c in run) and "".join(c.sym for c in run) == key.sym
+
+
+def _take_aligned(flags, st: int, i0: int, j: int, r: int) -> int | None:
+    """The state after the gold's cell `i0` is aligned with the page's cells `j` to `j + r`."""
+    if flags is None:
+        return st
+    st = flags.consume(st, i0, j, j, True)
+    return None if st is None else flags.take_run(st, j + 1, j + r)
+
+
+def _spend_run(flags, st: int, lo: int, hi: int, j: int) -> int | None:
+    """The state after the gold's cells `lo` up to `hi` are aligned with the page's one cell `j`."""
+    if flags is None:
+        return st
+    st = flags.consume(st, lo, j, j, True)
+    for x in range(lo + 1, hi):
+        if st is None:
+            return None
+        st = flags.consume(st, x, j + 1, None, True)
+    return st
 
 
 def _swappable(c: Cell) -> bool:
@@ -113,6 +285,18 @@ def _swappable(c: Cell) -> bool:
     (kind `y` not glued: only the digit run and the letter touching it are protected). The page's
     letters carry no protection of their own: the swap moves them with the gold's."""
     return (c.kind == "c" and not c.glue) or (c.kind == "y" and not c.glue)
+
+
+def _swappable_pair(c1: Cell, c2: Cell) -> bool:
+    """Two adjacent cells an edit may swap: two swappable letters, or a currency sign (`q`) adjacent to
+    its number (`n`) on the same token (`5€` vs `€5` at Id)."""
+    if _swappable(c1) and _swappable(c2):
+        return True
+    return (
+        c1.tok == c2.tok
+        and {c1.kind, c2.kind} == {"q", "n"}
+        and is_currency_symbol(c1.sym if c1.kind == "q" else c2.sym)
+    )
 
 
 _FOOTNOTE_MARKS = frozenset(FOOTNOTE_MARKS)  # * † ‡ § ¶
@@ -127,17 +311,150 @@ def _whole_run(g: Cell, nxt: Cell | None = None) -> bool:
     return g.sym not in _FOOTNOTE_MARKS and (nxt is None or nxt.sym not in _FOOTNOTE_MARKS)
 
 
+def _k0_apply_forks(
+    r: dict[int, dict[int, None]],
+    fork_b_start: dict[int, int],
+    fork_b_exit: dict[int, int],
+) -> int:
+    if not fork_b_start:
+        return 0
+    added = 0
+    for mid, end in fork_b_exit.items():
+        if mid in r:
+            moved = r.pop(mid)
+            r.setdefault(end, {}).update(moved)
+            added += len(moved)
+    for s0, mid in fork_b_start.items():
+        if s0 in r:
+            r.setdefault(mid, {}).update(r[s0])
+            added += len(r[s0])
+    return added
+
+
+def _k0_close(
+    r: dict[int, dict[int, None]],
+    b: list[Cell],
+    opt_end: list[int],
+    fork_b_start: dict[int, int],
+    fork_b_exit: dict[int, int],
+    cap: int,
+    whole_run: bool = True,
+) -> int:
+    n = len(b)
+    states = _k0_apply_forks(r, fork_b_start, fork_b_exit)
+    written: set[tuple[int, int]] = set()
+    crossed: set[tuple[int, int]] = set()
+    for j0 in sorted(r):
+        if j0 >= n or not free_for(PAGE, b[j0]):
+            continue
+        for st in list(r[j0]):
+            if written and (j0, st) in written:
+                continue
+            j, free = j0, 0
+            while j < n:
+                bj = b[j]
+                if not (free_for(PAGE, bj) and not (bj.tail and j == j0)):
+                    break
+                if bj.optional and free + (end := opt_end[j]) - j >= cap:
+                    j = end
+                    states += 1
+                else:
+                    free += 1
+                    if free > cap:
+                        break
+                    j += 1
+                    states += 1
+                if whole_run and j < n and b[j].tail:
+                    if (j, st) in crossed:
+                        break
+                    crossed.add((j, st))
+                    continue
+                d = r.get(j)
+                if d is None:
+                    r[j] = {st: None}
+                    written.add((j, st))
+                elif st in d:
+                    break
+                else:
+                    d[st] = None
+                    written.add((j, st))
+    return states + _k0_apply_forks(r, fork_b_start, fork_b_exit)
+
+
+def _k0_step(
+    a: list[Cell],
+    b: list[Cell],
+    i: int,
+    row: dict[int, dict[int, None]],
+    history: list[dict[int, dict[int, None]]],
+    space_charged: bool,
+    sub_fn: Callable[[Cell, Cell, bool], int] = sub,
+) -> tuple[dict[int, dict[int, None]], int]:
+    n = len(b)
+    g = a[i]
+    states = 0
+    dg0 = _gone(True, g) == 0
+    g_plain_c = (
+        g.kind == "c"
+        and not (g.caps or g.apart or g.glue or capital_i_for(GOLD, g))
+        and type(g.sym) is str
+        and g.sym != DOTLESS_I
+        and not fold.is_enclosed_numeral(g.sym)
+        and not any(c in VOWEL_MARKS for c in g.sym)
+    )
+    g_sym = g.sym
+    new: dict[int, dict[int, None]] = {}
+    for j, d in row.items():
+        if dg0:
+            states += len(d)
+            nd = new.get(j)
+            if nd is None:
+                new[j] = dict(d)
+            else:
+                nd.update(d)
+        if j < n:
+            bj = b[j]
+            if g_plain_c and bj.kind == "c" and not (bj.apart or bj.glue or bj.marker):
+                sub0 = g_sym == bj.sym or (bool(bj.caps) and sub_fn(g, bj, space_charged) == 0)
+            else:
+                sub0 = sub_fn(g, bj, space_charged) == 0
+            if sub0:
+                states += len(d)
+                nd = new.get(j + 1)
+                if nd is None:
+                    new[j + 1] = dict(d)
+                else:
+                    nd.update(d)
+    if _RUN_MIN <= len(g_sym) <= _RUN_MAX and g.kind == "c":
+        for j, d in row.items():
+            for r in range(2, _RUN_MAX + 1):
+                if j + r <= n and _spells(g, b[j : j + r]):
+                    states += len(d)
+                    new.setdefault(j + r, {}).update(d)
+    for r in range(2, min(_RUN_MAX, i + 1) + 1):
+        if all(_single(a[x]) for x in range(i + 1 - r, i + 1)):
+            for j, d in history[i + 1 - r].items():
+                if (
+                    j < n
+                    and _RUN_MIN <= len(b[j].sym) <= _RUN_MAX
+                    and b[j].kind == "c"
+                    and _spells(b[j], a[i + 1 - r : i + 1])
+                ):
+                    states += len(d)
+                    new.setdefault(j + 1, {}).update(d)
+    return new, states
+
+
 def _search_k0(
     a: list[Cell],
     b: list[Cell],
     *,
     whole: bool,
-    rules: frozenset[str],
+    space_charged: bool = True,
+    sub_fn: Callable[[Cell, Cell, bool], int] = sub,
 ) -> list[tuple[int, int, int]]:
     """Exact fast path of `search` for `k == 0` when no 0-cost bundle deletion can fire."""
     m, n = len(a), len(b)
-    spec = "quantity_spec" in rules
-    states = 0
     row: dict[int, dict[int, None]] = {}
     if whole:
         row[0] = {0: None}
@@ -146,74 +463,49 @@ def _search_k0(
             if b[j].start:
                 row[j] = {j: None}
 
-    def close0(r: dict[int, dict[int, None]], cap: int, whole_run: bool = True) -> None:
-        nonlocal states
-        written: set[tuple[int, int]] = set()
-        for j0 in sorted(r):
-            if j0 >= n or not b[j0].free:
-                continue
-            for st in list(r[j0]):
-                if written and (j0, st) in written:
-                    continue
-                j = j0
-                free = 0
-                while j < n:
-                    bj = b[j]
-                    if not (bj.free and not (bj.tail and j == j0)):
-                        break
-                    free += 1
-                    if free > cap:
-                        break
-                    j += 1
-                    states += 1
-                    if whole_run and j < n and b[j].tail:
-                        continue  # a raised run is inserted whole: no state stops inside it (`Cell.tail`)
-                    d = r.get(j)
-                    if d is None:
-                        r[j] = {st: None}
-                        written.add((j, st))
-                    elif st in d:
-                        break
-                    else:
-                        d[st] = None
-                        written.add((j, st))
+    opt_end = _optional_run_ends(b)
+    forks_b = getattr(b, "forks", ())
+    fork_b_start = {s0: mid for s0, mid, _ in forks_b}
+    fork_b_exit = {mid: end for _, mid, end in forks_b}
+    forks_a = getattr(a, "forks", ())
+    fork_a_start = {s0: mid for s0, mid, _ in forks_a}
+    fork_a_mid = {mid: end for _, mid, end in forks_a}
 
-    close0(row, FREE_RUN if whole else LEADING_FREE)
+    states = _k0_close(row, b, opt_end, fork_b_start, fork_b_exit, FREE_RUN if whole else LEADING_FREE)
+    history: list[dict[int, dict[int, None]]] = []
+    saved_a_mid: dict[int, dict[int, dict[int, None]]] = {}
+    saved_a_end: dict[int, dict[int, dict[int, None]]] = {}
     for i in range(m):
+        if i in fork_a_start:
+            saved_a_mid[fork_a_start[i]] = {j: dict(d) for j, d in row.items()}
+        if i in fork_a_mid:
+            saved_a_end[fork_a_mid[i]] = row
+            row = saved_a_mid.pop(i)
         g = a[i]
-        dg0 = _gone(spec, g) == 0
-        g_plain_c = (
-            g.kind == "c"
-            and not (g.caps or g.apart or g.glue or g.capital_i)
-            and type(g.sym) is str
-            and g.sym.isascii()
+        history.append(row)
+        new, step_states = _k0_step(a, b, i, row, history, space_charged, sub_fn=sub_fn)
+        states += step_states
+        states += _k0_close(
+            new,
+            b,
+            opt_end,
+            fork_b_start,
+            fork_b_exit,
+            FREE_RUN,
+            _whole_run(g, a[i + 1] if i + 1 < m else None),
         )
-        g_sym = g.sym
-        new: dict[int, dict[int, None]] = {}
-        for j, d in row.items():
-            if dg0:
-                states += len(d)
+        if (i + 1) in saved_a_end:
+            for j, d in saved_a_end.pop(i + 1).items():
                 nd = new.get(j)
                 if nd is None:
                     new[j] = dict(d)
                 else:
                     nd.update(d)
-            if j < n:
-                bj = b[j]
-                if g_plain_c and bj.kind == "c" and not (bj.apart or bj.glue):
-                    sub0 = g_sym == bj.sym
-                else:
-                    sub0 = sub(g, bj, rules) == 0
-                if sub0:
-                    states += len(d)
-                    nd = new.get(j + 1)
-                    if nd is None:
-                        new[j + 1] = dict(d)
-                    else:
-                        nd.update(d)
-        close0(new, FREE_RUN, _whole_run(g, a[i + 1] if i + 1 < m else None))
         row = new
-        if not row:
+        if states > work.BOUNDS["states_per_cell_pair"] * (m + 1) * (n + 1):
+            work.add("search_states", states)
+            work.check_search(m, n, states)
+        if not row and not saved_a_mid and not saved_a_end and not any(history[-(_RUN_MAX - 1) :]):
             work.add("search_states", states)
             return []
     work.add("search_states", states)
@@ -240,7 +532,7 @@ def _word_tables(
 ) -> tuple[list[dict[int, tuple[int, int]]], list[dict[int, int]]]:
     """Per-word deletion-blank state machine over gold cells `g`: a wholly deleted gold word pays 1 blank."""
     n = len(g)
-    sp = [c.sym.isspace() for c in g]
+    sp = [ucd.isspace(c.sym) for c in g]
     dtab: list[dict[int, tuple[int, int]]] = []
     atab: list[dict[int, int]] = []
     for i in range(n):
@@ -273,6 +565,204 @@ def _word_tables(
     return dtab, atab
 
 
+def _search_init_row(
+    b: list[Cell],
+    whole: bool,
+    flags,
+    word_del_blank: bool,
+    collapse: bool,
+    best: int,
+    n: int,
+    width: int,
+) -> Row:
+    row: Row = {}
+    if whole:
+        st0 = flags.init(0) if flags is not None and not word_del_blank else None
+        row[0] = (
+            {_WORD_INIT if word_del_blank else (0 if flags is None else st0): 0}
+            if (flags is None or word_del_blank or st0 is not None)
+            else {}
+        )
+        return row
+    for j in range(n):
+        if b[j].start:
+            st0 = flags.init(j) if flags is not None else 0
+            if st0 is None:
+                continue
+            if best:
+                row[j] = {st0: n - j if best == 1 else j * width}
+            else:
+                row[j] = {st0 if collapse else j: 0}
+    return row
+
+
+def _search_step_runs(
+    dp: _Rows,
+    a: list[Cell],
+    b: list[Cell],
+    i: int,
+    row: Row,
+    prev2: Row,
+    raw: list[Row],
+    new: Row,
+    osa: bool,
+    word_del_blank: bool,
+    flags,
+    atab,
+    unit: int,
+) -> None:
+    n = len(b)
+    i0 = i - 1
+    g = a[i0]
+    relax, over = dp.relax, dp.over
+    if _RUN_MIN <= len(g.sym) <= _RUN_MAX and g.kind == "c":
+        for j, d in row.items():
+            for r in range(1, _RUN_MAX + 1):
+                if j + r <= n and _spells(g, b[j : j + r]):
+                    for st, c in d.items():
+                        if (nst := _take_aligned(flags, st, i0, j, r)) is not None:
+                            relax(new, j + r, c, nst)
+    for r in range(2, min(_RUN_MAX, i) + 1):
+        if not all(_single(a[x]) for x in range(i - r, i)):
+            continue
+        for j, d in raw[i - r].items():
+            if (
+                j < n
+                and _RUN_MIN <= len(b[j].sym) <= _RUN_MAX
+                and b[j].kind == "c"
+                and _spells(b[j], a[i - r : i])
+            ):
+                for st, c in d.items():
+                    if (nst := _spend_run(flags, st, i - r, i, j)) is not None:
+                        relax(new, j + 1, c, nst)
+    if osa and i >= 2 and _swappable_pair(a[i - 2], g) and g.sym != a[i - 2].sym:
+        for j, d in prev2.items():
+            j2 = j + 1
+            while j2 < n and b[j2].optional and free_for(PAGE, b[j2]):
+                j2 = dp.opt_end[j2]
+            if (
+                j2 < n
+                and j < n
+                and _swappable_pair(b[j], b[j2])
+                and b[j].sym == g.sym
+                and b[j2].sym == a[i - 2].sym
+            ):
+                for st, c in d.items():
+                    if not over(c, unit):
+                        nf_s = atab[i - 1][atab[i - 2][st]] if word_del_blank else st
+                        if flags is not None:
+                            nf_s = flags.consume_swap(st, i, j, j2)
+                        if nf_s is not None:
+                            relax(new, j2 + 1, c + unit, nf_s)
+
+
+def _search_step(
+    dp: _Rows,
+    a: list[Cell],
+    b: list[Cell],
+    i: int,
+    row: Row,
+    prev2: Row,
+    raw: list[Row],
+    pending: dict[int, Row],
+    due: Row,
+    space_charged: bool,
+    osa: bool,
+    word_del_blank: bool,
+    flags,
+    dtab,
+    atab,
+    unit: int,
+    k: int,
+    sub_fn: Callable[[Cell, Cell, bool], int] = sub,
+) -> Row:
+    m, n = len(a), len(b)
+    g = a[i - 1]
+    dg = 0 if (flags is not None and g.kind == "m") else _gone(True, g)
+    relax, over = dp.relax, dp.over
+    new: Row = {}
+    if i < m:
+        for j, d in due.items():
+            for st, c in d.items():
+                relax(new, j, c, st)
+    if not word_del_blank and g.bundle != (0, 0):
+        before, after = g.bundle
+        blank = 1 if space_charged else 0
+        if before and (cost := blank + sum(_gone(True, a[x]) for x in range(i - 1 - before, i - 1))) < INF:
+            for j, d in raw[i - 1 - before].items():
+                for st, c in d.items():
+                    if (
+                        not over(c, cost * unit)
+                        and (st := _gone_run(flags, st, i - 1 - before, i, j)) is not None
+                    ):
+                        relax(new, j, c + cost * unit, st)
+        if after and (cost := blank + sum(_gone(True, a[x]) for x in range(i, i + after))) < INF:
+            for j, d in raw[i - 1].items():
+                for st, c in d.items():
+                    if (
+                        not over(c, cost * unit)
+                        and (st := _gone_run(flags, st, i - 1, i + after, j)) is not None
+                    ):
+                        relax(pending.setdefault(i + after, {}), j, c + cost * unit, st)
+    for j, d in row.items():
+        sub_cost = None
+        for st, c in d.items():
+            if word_del_blank:
+                del_c, nf_d = dtab[i - 1][st]
+                if c + del_c <= k:
+                    relax(new, j, c + del_c, nf_d)
+            elif not (
+                g.kind in BLANKS
+                and j < n
+                and b[j].bond
+                and (b[j].bond not in _SEAMS or i >= m or sub_fn(a[i], b[j], space_charged) > 0)
+            ):
+                nst, price = (st, dg) if flags is None else flags.gone(st, i - 1, j, dg)
+                if nst is not None and not over(c, price * unit):
+                    relax(new, j, c + price * unit, nst)
+            if j < n:
+                if sub_cost is None:
+                    sub_cost = sub_fn(g, b[j], space_charged)
+                if not over(c, sub_cost * unit):
+                    cs = c + sub_cost * unit
+                    nf_a = atab[i - 1][st] if word_del_blank else st
+                    if flags is not None:
+                        nf_a = flags.consume(st, i - 1, j, j, True)
+                    if nf_a is not None:
+                        relax(new, j + 1, cs, nf_a)
+    _search_step_runs(dp, a, b, i, row, prev2, raw, new, osa, word_del_blank, flags, atab, unit)
+    return new
+
+
+def _search_results(
+    row: Row,
+    b: list[Cell],
+    n: int,
+    whole: bool,
+    word_del_blank: bool,
+    flags,
+    best: int,
+    unit: int,
+    width: int,
+) -> list[tuple[int, int, int]]:
+    if whole:
+        if word_del_blank:
+            return [(0, n, min(row[n].values()))] if n in row and row[n] else []
+        if flags is not None:
+            costs = [c for st, c in row.get(n, {}).items() if not flags.pending(st)]
+            return [(0, n, min(costs))] if costs else []
+        return [(0, n, row[n][0])] if n in row and 0 in row[n] else []
+    if best:
+        return [
+            (n - c % unit, j, c // unit) if best == 1 else (c // width, j, c % width)
+            for j, d in row.items()
+            if j == 0 or b[j - 1].end
+            for st, c in d.items()
+            if flags.stands(st, c // unit if best == 1 else c % width)
+        ]
+    return [(st, j, c) for j, d in row.items() if j == 0 or b[j - 1].end for st, c in d.items()]
+
+
 def search(
     a: list[Cell],
     b: list[Cell],
@@ -280,109 +770,98 @@ def search(
     *,
     whole: bool,
     osa: bool,
-    rules: frozenset[str],
+    space_charged: bool = True,
     word_del_blank: bool = False,
+    collapse: bool = False,
+    flags=None,
+    best_start: int = 0,
+    on_row: Callable[[int, Row], None] | None = None,
 ) -> list[tuple[int, int, int]]:
-    """(start, end, cost) of each window of `b` (cell offsets) within `k` of `a`: starting at a cell a
-    window may start before, ending after one it may end after; `whole` takes `b` entire. One row per cell of
-    `a`, kept sparse: for each offset of `b`, the starts whose cost is at most `k`.
-    With `word_del_blank=True` (requires `whole=True`), a wholly deleted gold word pays 1 blank
-    (the Mark law)."""
-    if not word_del_blank and k == 0 and ("space_charged" in rules or not any(c.bundle != (0, 0) for c in a)):
-        return _search_k0(a, b, whole=whole, rules=rules)
+    """(start, end, cost) of each window of `b` (cell offsets) within `k` of `a`."""
+    if (
+        on_row is None
+        and flags is None
+        and not word_del_blank
+        and k == 0
+        and (space_charged or not any(c.bundle != (0, 0) for c in a))
+    ):
+        return _search_k0(
+            a, b, whole=whole, space_charged=space_charged, sub_fn=lambda g, o, sc: sub(g, o, sc)
+        )
     m, n = len(a), len(b)
-    spec = "quantity_spec" in rules
-    # a letter inserted after the first of a unit's letters glues to that letter, not to the Number
-    spec_ins = spec and "space_charged" in rules
-    dp = _Rows(b, k, spec_ins)
-    relax, close = dp.relax, dp.close
-    dtab, atab = _word_tables(a, [_gone(spec, c) for c in a]) if word_del_blank else (None, None)
-    row: Row = {}
-    if whole:
-        row[0] = {_WORD_INIT if word_del_blank else 0: 0}
-    else:
-        for j in range(n):
-            if b[j].start:
-                row[j] = {j: 0}
-    # each row before the page's insertions along it: a deleted word follows a match
+    best = best_start if flags is not None and not collapse and not word_del_blank else 0
+    unit = n + 1 if best == 1 else 1
+    width = k + 1 if best == 2 else 0
+    dp = _Rows(b, k, space_charged, flags, unit, width)
+    dtab, atab = _word_tables(a, [_gone(True, c) for c in a]) if word_del_blank else (None, None)
+    row = _search_init_row(b, whole, flags, word_del_blank, collapse, best, n, width)
     raw: list[Row] = [{j: dict(d) for j, d in row.items()}]
-    close(row, FREE_RUN if whole else LEADING_FREE)
+    dp.close(row, FREE_RUN if whole else LEADING_FREE)
     prev2: Row = {}
-
     pending: dict[int, Row] = {}
+    forks_a = getattr(a, "forks", ())
+    fork_a_start = {s0: mid for s0, mid, _ in forks_a}
+    fork_a_mid = {mid: end for _, mid, end in forks_a}
+    saved_a_mid: dict[int, Row] = {}
+    saved_a_end: dict[int, Row] = {}
     for i in range(1, m + 1):
-        g = a[i - 1]
-        dg = _gone(spec, g)
-        new: Row = {}
+        i0 = i - 1
+        if i0 in fork_a_start:
+            saved_a_mid[fork_a_start[i0]] = {j: dict(d) for j, d in row.items()}
+        if i0 in fork_a_mid:
+            saved_a_end[fork_a_mid[i0]] = row
+            row = saved_a_mid.pop(i0)
+            prev2 = {}
         due = pending.pop(i, {})
-        if i < m:
-            for j, d in due.items():
-                for st, c in d.items():
-                    relax(new, j, c, st)
-        if not word_del_blank and g.bundle != (0, 0):
-            before, after = g.bundle
-            # W4 under SP: the gold blank deleted with its word costs its one
-            blank = 1 if "space_charged" in rules else 0
-            if (
-                before
-                and (cost := blank + sum(_gone(spec, a[x]) for x in range(i - 1 - before, i - 1))) < INF
-            ):
-                for j, d in raw[i - 1 - before].items():  # the word before the blank goes with it
-                    for st, c in d.items():
-                        if c + cost <= k:
-                            relax(new, j, c + cost, st)
-            if after and (cost := blank + sum(_gone(spec, a[x]) for x in range(i, i + after))) < INF:
-                for j, d in raw[i - 1].items():  # the word after the blank goes with it
-                    for st, c in d.items():
-                        if c + cost <= k:
-                            relax(pending.setdefault(i + after, {}), j, c + cost, st)
-        for j, d in row.items():
-            sub_cost = None  # g against b[j]: one price for every state at j
-            for st, c in d.items():
-                if word_del_blank:
-                    del_c, nf_d = dtab[i - 1][st]  # type: ignore[index]
-                    if c + del_c <= k:
-                        relax(new, j, c + del_c, nf_d)
-                elif c + dg <= k:
-                    relax(new, j, c + dg, st)
-                if j < n:
-                    if sub_cost is None:
-                        sub_cost = sub(g, b[j], rules)
-                    if (cs := c + sub_cost) <= k:
-                        nf_a = atab[i - 1][st] if word_del_blank else st  # type: ignore[index]
-                        relax(new, j + 1, cs, nf_a)
-        if osa and i >= 2 and _swappable(g) and _swappable(a[i - 2]) and g.sym != a[i - 2].sym:
-            for j, d in prev2.items():
-                if (
-                    j + 1 < n
-                    and (b[j].kind == "y" or (b[j].kind == "c" and not b[j].glue))
-                    and (b[j + 1].kind == "y" or (b[j + 1].kind == "c" and not b[j + 1].glue))
-                    and b[j].sym == g.sym
-                    and b[j + 1].sym == a[i - 2].sym
-                ):
-                    for st, c in d.items():
-                        if c + 1 <= k:
-                            nf_s = atab[i - 1][atab[i - 2][st]] if word_del_blank else st  # type: ignore[index]
-                            relax(new, j + 2, c + 1, nf_s)
+        new = _search_step(
+            dp,
+            a,
+            b,
+            i,
+            row,
+            prev2,
+            raw,
+            pending,
+            due,
+            space_charged,
+            osa,
+            word_del_blank,
+            flags,
+            dtab,
+            atab,
+            unit,
+            k,
+            sub_fn=lambda g, o, sc: sub(g, o, sc),
+        )
         raw.append({j: dict(d) for j, d in new.items()})
-        close(new, 0, _whole_run(g, a[i] if i < m else None))
-        # the gold ends with a deleted word: no letter of the page may be inserted after it (that is a merge,
-        # not a deletion)
+        g = a[i0]
+        dp.close(
+            new,
+            0,
+            _whole_run(g, a[i] if i < m else None),
+            i < m and a[i].bond,
+            g.glue and g.kind == "c" and ucd.isalpha(g.sym[:1]),
+        )
         if i == m:
             for j, d in due.items():
                 for st, c in d.items():
-                    relax(new, j, c, st)
+                    dp.relax(new, j, c, st)
+        if i in saved_a_end:
+            for j, d in saved_a_end.pop(i).items():
+                for st, c in d.items():
+                    dp.relax(new, j, c, st)
+        if on_row is not None:
+            on_row(i, new)
         prev2, row = row, new
-        if not row and not pending:
+        if dp.states > work.BOUNDS["states_per_cell_pair"] * (m + 1) * (n + 1):
+            work.add("search_states", dp.states)
+            work.check_search(m, n, dp.states)
+        if not row and not pending and not saved_a_mid and not saved_a_end and not any(raw[-_RUN_MAX:-1]):
             work.add("search_states", dp.states)
             return []
     work.add("search_states", dp.states)
     work.check_search(m, n, dp.states)
-    if whole:
-        if word_del_blank:
-            return [(0, n, min(row[n].values()))] if n in row and row[n] else []
-        return [(0, n, row[n][0])] if n in row and 0 in row[n] else []
-    return [(st, j, c) for j, d in row.items() if j == 0 or b[j - 1].end for st, c in d.items()]
+    return _search_results(row, b, n, whole, word_del_blank, flags, best, unit, width)
 
 
 # A group shorter than this many cells is searched whole: slicing it saves less than finding the slices costs.
@@ -396,7 +875,7 @@ _OTHER, _FREE_OTHER = "\x00", "\x01"  # a cell that matches no anchor letter: he
 _SIG_BASE = 0x0100
 _SIG_MAX = 0x10FFFF - 0x0800 - _SIG_BASE
 
-AnchorIndex = tuple[list[int], str, list[int], tuple[tuple[Cell, str], ...], tuple[Cell, ...]]
+AnchorIndex = tuple[list[int] | array, str, list[int] | array, tuple[tuple[Cell, str], ...], tuple[Cell, ...]]
 
 
 def _sig_code(n: int) -> str:
@@ -408,17 +887,16 @@ def _sig_code(n: int) -> str:
     return chr(cp)
 
 
+def _letter(c: Cell) -> bool:
+    """A cell that writes one letter."""
+    return c.kind == "c" and isinstance(c.sym, str) and ucd.isalpha(c.sym)
+
+
 def _anchor_letter(c: Cell) -> bool:
     """A gold cell an anchor may hold: a plain letter that no edit costs nothing to delete, swap away or
     bundle away (`_gone` is 1). Its equality against output cells is `cost.anchor_equal`
     (see `_anchor_slices`)."""
-    return (
-        c.kind == "c"
-        and isinstance(c.sym, str)
-        and c.sym.isalpha()
-        and not (c.glue or c.free or c.apart or c.role)
-        and c.bundle == (0, 0)
-    )
+    return _letter(c) and not (c.glue or free_for(PAGE, c) or c.apart or c.role) and c.bundle == (0, 0)
 
 
 def _anchor_runs(a: list[Cell], k: int) -> list[tuple[int, int]]:
@@ -449,6 +927,7 @@ def _anchor_runs(a: list[Cell], k: int) -> list[tuple[int, int]]:
 
 # The shortest run a split leaves: a run of one letter matches nearly everywhere.
 _ANCHOR_MIN = 2
+_FLAT_GROUP = 100_000
 
 
 def _build_anchor_index(b: list[Cell]) -> AnchorIndex | None:
@@ -458,15 +937,18 @@ def _build_anchor_index(b: list[Cell]) -> AnchorIndex | None:
     - `nonfree_pos`: index in `b` of each character in `nonfree_text`;
     - `nonfree_sigs`: `(cost_key, code)` for each distinct non-free cell signature in `b`;
     - `free_sigs`: each distinct `cost_key` among free cells of `b`."""
-    nf = [0]
+    # (a group of a hundred thousand cells or more keeps flat arrays, eight bytes a cell; a smaller one lists
+    # ints, which a hit shares rather than makes again)
+    flat = len(b) >= _FLAT_GROUP
+    nf = array("q", [0]) if flat else [0]
     chars: list[str] = []
-    pos: list[int] = []
+    pos = array("q") if flat else []
     nf_map: dict[Cell, str] = {}
     fr_set: dict[Cell, None] = {}
     acc = 0
     for i, c in enumerate(b):
         ck = cost_key(c)
-        if c.free:
+        if free_for(PAGE, c):
             nf.append(acc)
             fr_set[ck] = None
         else:
@@ -483,12 +965,44 @@ def _build_anchor_index(b: list[Cell]) -> AnchorIndex | None:
     return nf, "".join(chars), pos, tuple(nf_map.items()), tuple(fr_set)
 
 
+def _run_hits(pieces: list[frozenset[str]], text: str, reach: list[int] | None) -> list[int]:
+    """The positions of `text` where a run of anchor letters starts: piece i is a character of `pieces[i]`,
+    and the next piece is the next character (`reach` None) or the first after only free cells (`reach[j]`:
+    the first held cell at or after j, or the last index; any character in `text[j..reach[j]]` may be next).
+    One backward pass over the pieces, each by the sorted positions that could hold it: no pattern is built
+    from the text, so the time is bounded by the pieces times the occurrences, whatever the text holds."""
+    n = len(text)
+    where: dict[str, list[int]] = {}
+    for i, ch in enumerate(text):
+        where.setdefault(ch, []).append(i)
+
+    def holds(piece: frozenset[str]) -> list[int]:
+        lists = [where[ch] for ch in piece if ch in where]
+        return lists[0] if len(lists) == 1 else sorted(x for lst in lists for x in lst)
+
+    ok = holds(pieces[-1])
+    for piece in reversed(pieces[:-1]):
+        nxt: list[int] = []
+        for pos in holds(piece):
+            lo = pos + 1
+            if lo >= n:
+                break
+            hi = lo if reach is None else reach[lo]
+            at = bisect.bisect_left(ok, lo)
+            if at < len(ok) and ok[at] <= hi:
+                nxt.append(pos)
+        ok = nxt
+        if not ok:
+            break
+    return ok
+
+
 def _anchor_slices(
     a: list[Cell],
     b: list[Cell],
     k: int,
     index: AnchorIndex | None = None,
-    rules: frozenset[str] | None = None,
+    space_charged: bool = True,
 ) -> list[tuple[int, int]] | None:
     """The cell ranges of `b` that hold every window `search(a, b, k)` returns, or None when the gold has too
     few anchors to tell (the group is then searched whole).
@@ -514,8 +1028,6 @@ def _anchor_slices(
         index = _build_anchor_index(b)
         if index is None:
             return None
-    if rules is None:
-        rules = rules_now()
     nf, nonfree_text, nonfree_pos, nonfree_sigs, free_sigs = index
     nf_matches: dict[Cell, tuple[tuple[Cell, str], ...]] = {}
     fr_matches: dict[Cell, tuple[Cell, ...]] = {}
@@ -524,9 +1036,9 @@ def _anchor_slices(
             gk = cost_key(a[i])
             if gk not in nf_matches:
                 nf_matches[gk] = tuple(
-                    (sig, code) for sig, code in nonfree_sigs if anchor_equal(gk, sig, rules)
+                    (sig, code) for sig, code in nonfree_sigs if anchor_equal(gk, sig, space_charged)
                 )
-                fr_matches[gk] = tuple(sig for sig in free_sigs if anchor_equal(gk, sig, rules))
+                fr_matches[gk] = tuple(sig for sig in free_sigs if anchor_equal(gk, sig, space_charged))
     found = []  # (where each anchor could match untouched, its start, its length)
     fallback_runs: list[tuple[int, int]] = []
     for p, n in runs:
@@ -543,8 +1055,8 @@ def _anchor_slices(
                     hits.append(nonfree_pos[at])
                     at = nonfree_text.find(word, at + 1)
             else:
-                pattern = "".join(cs[0] if len(cs) == 1 else f"[{''.join(cs)}]" for cs in code_lists)
-                hits = [nonfree_pos[h.start()] for h in re.finditer(f"(?={pattern})", nonfree_text)]
+                pieces = [frozenset(cs) for cs in code_lists]
+                hits = [nonfree_pos[h] for h in _run_hits(pieces, nonfree_text, None)]
             found.append((hits, p, n))
         else:
             fallback_runs.append((p, n))
@@ -563,20 +1075,22 @@ def _anchor_slices(
         if len(used_nf) > 0x18FF or len(used_fr) > 0xFFFD:
             return None
         text = "".join(
-            used_fr.get(cost_key(c), _FREE_OTHER) if c.free else used_nf.get(cost_key(c), _OTHER) for c in b
+            used_fr.get(cost_key(c), _FREE_OTHER) if free_for(PAGE, c) else used_nf.get(cost_key(c), _OTHER)
+            for c in b
         )
-        gap = f"[{_FREE_OTHER}{chr(_FREE_KEY_BASE)}-{chr(_FREE_KEY_BASE + len(used_fr) - 1)}]*"
+        reach = [0] * len(b)  # the first held cell at or after j (the last index if none)
+        for j in range(len(b) - 1, -1, -1):
+            reach[j] = j if j == len(b) - 1 or not free_for(PAGE, b[j]) else reach[j + 1]
         for p, n in fallback_runs:
             pieces = []
             for i in range(p, p + n):
                 gk = cost_key(a[i])
-                chars = "".join(
-                    [used_nf[sig] for sig, _ in nf_matches[gk]] + [used_fr[sig] for sig in fr_matches[gk]]
+                pieces.append(
+                    frozenset(
+                        [used_nf[sig] for sig, _ in nf_matches[gk]] + [used_fr[sig] for sig in fr_matches[gk]]
+                    )
                 )
-                pieces.append(chars if len(chars) == 1 else f"[{chars}]")
-            pattern = gap.join(pieces)
-            hits = [h.start() for h in re.finditer(f"(?=(?:{pattern}))", text)]
-            found.append((hits, p, n))
+            found.append((_run_hits(pieces, text, reach), p, n))
     spans: list[tuple[int, int]] = []
     for hits, p, _ in sorted(found, key=lambda f: (len(f[0]), -f[2], f[1]))[: k + 1]:
         before, after = p + k, m - p + k
@@ -599,20 +1113,28 @@ def _group_triples(
     b: list[Cell],
     k: int,
     osa: bool,
-    rules: frozenset[str],
+    space_charged: bool = True,
     index: AnchorIndex | None = None,
 ) -> tuple[list[tuple[int, int, int]], bool]:
     """`search(a, b, k)` of one cell group, and whether it was read in slices (`_anchor_slices`): the same
     windows and costs, in slice order rather than the order of the whole search."""
-    if len(b) >= _SLICE_MIN_CELLS and equiv.current() is None:
-        slices = _anchor_slices(a, b, k, index=index, rules=rules)
+    if (
+        len(b) >= _SLICE_MIN_CELLS
+        and equiv.current() is None
+        and not getattr(a, "forks", ())
+        and not getattr(b, "forks", ())
+        and not any(
+            _RUN_MIN <= len(c.sym) <= _RUN_MAX and c.kind == "c" for c in (*a, *b)
+        )  # (a run of cells)
+    ):
+        slices = _anchor_slices(a, b, k, index=index, space_charged=space_charged)
         if slices is not None and sum(hi - lo for lo, hi in slices) <= _SLICE_MAX_SHARE * len(b):
             triples = []
             for lo, hi in slices:
-                part = search(a, b[lo:hi], k, whole=False, osa=osa, rules=rules)
+                part = search(a, b[lo:hi], k, whole=False, osa=osa, space_charged=space_charged)
                 triples += [(lo + s, lo + e, c) for s, e, c in part]
             return triples, True
-    return search(a, b, k, whole=False, osa=osa, rules=rules), False
+    return search(a, b, k, whole=False, osa=osa, space_charged=space_charged), False
 
 
 def _ties(placed: list[tuple[tuple, Window]]) -> bool:
@@ -632,14 +1154,114 @@ def _ties(placed: list[tuple[tuple, Window]]) -> bool:
     return len(set(spans)) != len(spans)
 
 
+def _groups(b: list[Cell]) -> list[tuple[int, int, list[Cell]]]:
+    """The cell groups of `b` as (first cell, end, the group's cells, with the forks inside it): windows are
+    searched in each group alone."""
+    bounds = getattr(b, "group_bounds", None)
+    if bounds is None:
+        bounds = [0]
+        for x in range(1, len(b)):
+            if b[x].group != b[x - 1].group:
+                bounds.append(x)
+        bounds.append(len(b))
+        if hasattr(b, "group_bounds"):
+            b.group_bounds = bounds
+    out = []
+    for lo, hi in zip(bounds, bounds[1:], strict=False):
+        group = b if (lo == 0 and hi == len(b)) else b[lo:hi]
+        if lo != 0 or hi != len(b):
+            if b_forks := getattr(b, "forks", ()):
+                from .cell_build import Cells
+
+                g_forks = tuple(
+                    (s0 - lo, mid - lo, end - lo) for s0, mid, end in b_forks if lo <= s0 and end <= hi
+                )
+                if g_forks:
+                    group = Cells(group, g_forks)
+        out.append((lo, hi, group))
+    return out
+
+
+def numbered_markers(a: list[Cell], b: list[Cell]) -> list[Cell]:
+    """The page's cells as a claim reads them (D1): when the claim writes a numbered marker (`1.`, `(2)`),
+    the page's numbered markers are no longer free to leave out (A4). When the claim writes none (e.g. `a. `
+    or a number inside a multi-item claim), a numbered `j` cell on the page is read as its ordinary
+    characters, each free and marked, so `3.` in the claim meets it; a claim that writes no numeral leaves
+    the marker one free cell, so `.` or `a.` meets nothing of it. Built as a fresh `Cells`
+    object so no cached field (`group_bounds`, `anchor_indices`, ...) from `b` survives."""
+    if not any(c.kind == "j" and free_for(PAGE, c) and _numbered(c.sym) for c in b):
+        return b
+    from .cell_build.cell import Cells
+
+    b_forks = getattr(b, "forks", ())
+    if any(c.kind == "j" and _numbered(c.sym) for c in a):
+        items = [c._replace(free=False) if c.kind == "j" and _numbered(c.sym) else c for c in b]
+        return Cells(items, b_forks) if isinstance(b, Cells) else items
+    if not any(ucd.isdecimal(ch) for c in a for ch in str(c.sym)):
+        # (a claim that writes no numeral meets no letter of one: the marker stays one free cell)
+        return Cells(list(b), b_forks) if isinstance(b, Cells) else list(b)
+    pos: list[int] = []
+    expanded: list[Cell] = []
+    for c in b:
+        pos.append(len(expanded))
+        if c.kind == "j" and free_for(PAGE, c) and _numbered(c.sym):
+            expanded.extend(
+                Cell(
+                    ch,
+                    "n" if ucd.isdecimal(ch) else "c",
+                    c.tok,
+                    k == 0,
+                    k == len(c.sym) - 1,
+                    True,
+                    c.group,
+                    marker=True,
+                )
+                for k, ch in enumerate(c.sym)
+            )
+        else:
+            expanded.append(c)
+    pos.append(len(expanded))
+    forks = tuple((pos[s0], pos[mid], pos[end]) for s0, mid, end in b_forks)
+    return Cells(expanded, forks) if isinstance(b, Cells) else expanded
+
+
+def _numbered(sym: str) -> bool:
+    return any(ucd.isalnum(ch) for ch in sym)
+
+
+def _renumbers_the_marker(marker: Cell, out: list[Token], first: int) -> bool:
+    """Whether a window that leaves out the claim's numbered marker starts where the page writes another
+    numeral in the marker's place: the stretch of its line before the window is symbols, blanks and a number
+    that is not the marker's (`(+5) and`, `2024 x` for the claim `(5) and`, `2025. x`). No edit changes the
+    marker's numeral (laws.md D12, A4); a page with nothing there lacks the marker, and one that writes its
+    numeral with another closer (`5 and`) changed the closer: one edit either way."""
+    own = "".join(ch for ch in marker.sym if ucd.isalnum(ch))
+    if not own or out[first].cls == BULLET or out[first].canon == own:
+        return False  # (a window that starts on the marker's own numeral meets the marker as text)
+    line, block = out[first].line, out[first].block
+    numeral = ""
+    for t in reversed(out[:first]):
+        if t.line != line or t.block != block or t.cls == BREAK:
+            break  # (the line starts here)
+        if t.cls == BULLET:  # (the page's own marker in its place: a symbol or another numeral changes it)
+            return "".join(ch for ch in t.canon if ucd.isalnum(ch)) + numeral != own
+        if t.cls not in (SPACE, SYM, QTY):
+            return False
+        if t.cls == QTY or any(ucd.isdecimal(ch) for ch in t.canon):
+            numeral = t.canon + numeral
+    return bool(numeral) and numeral != own
+
+
 def collect_windows(
     a: list[Cell],
     b: list[Cell],
     out: list[Token],
     k: int,
     whole: bool,
-    rules: frozenset[str],
+    space_charged: bool = True,
     ok: Callable[[Window], bool] | None = None,
+    edges: int = 0,
+    early_stop: bool = True,
 ) -> dict[tuple, Window]:
     """The cheapest window of each identity (the content tokens it covers; inside a word, also where its first
     and last letters sit), searched in each cell group of `b` alone. A long group may be read in slices
@@ -650,19 +1272,14 @@ def collect_windows(
     window of a group read whole that costs nothing (no window is cheaper) and passes `ok`: the dict then
     holds that window, and the windows found before it."""
     found: dict[tuple[int, int], Window] = {}
-    osa = "osa" in rules
-    bounds = getattr(b, "group_bounds", None)
-    if bounds is None:
-        bounds = [0]
-        for x in range(1, len(b)):
-            if b[x].group != b[x - 1].group:
-                bounds.append(x)
-        bounds.append(len(b))
-        if hasattr(b, "group_bounds"):
-            b.group_bounds = bounds
+    # (of two windows of one cost over the same text, the one that opens on the marker the claim writes: a
+    # window that left the marker out is the dearer reading where the page has one there)
+    marked = any(c.kind == "j" for c in a)
+    osa = True
+    b = open_edges(b, edges)  # the claim's reading of the page's number edges (`align.claim_number_edges`)
+    b = numbered_markers(a, b)
     has_idx = hasattr(b, "anchor_indices")
-    for lo, hi in zip(bounds, bounds[1:], strict=False):
-        group = b if (lo == 0 and hi == len(b)) else b[lo:hi]
+    for lo, hi, group in _groups(b):
         idx = None
         if has_idx and len(group) >= _SLICE_MIN_CELLS and equiv.current() is None:
             cache = b.anchor_indices
@@ -671,37 +1288,91 @@ def collect_windows(
             if (lo, hi) not in cache:
                 cache[(lo, hi)] = _build_anchor_index(group)
             idx = cache[(lo, hi)]
-        triples, sliced = _group_triples(a, group, k, osa, rules, index=idx)
-        if ok is not None and not sliced:
-            for key, w in _place_iter(triples, lo, b, out):
+        triples, sliced = _group_triples(a, group, k, osa, space_charged, index=idx)
+        if ok is not None and early_stop and not sliced:
+            for key, w in _place_iter(triples, lo, b, out, a):
+                if not ok(w):
+                    continue
                 old = found.get(key)
-                if old is None or w.cost < old.cost:
+                if old is None or w.cost < old.cost or (w.cost == old.cost and marked and w.lo < old.lo):
                     found[key] = w
-                    if w.cost == 0 and ok(w):
+                    if w.cost == 0:
                         return found
             continue
-        placed = _place(triples, lo, b, out)
+        placed = _place(triples, lo, b, out, a)
         if sliced and _ties(placed):
-            placed = _place(search(a, group, k, whole=False, osa=osa, rules=rules), lo, b, out)
+            placed = _place(
+                search(a, group, k, whole=False, osa=osa, space_charged=space_charged), lo, b, out, a
+            )
         for key, w in placed:
+            if ok is not None and not ok(w):
+                continue
             old = found.get(key)
-            if old is None or w.cost < old.cost:
+            if old is None or w.cost < old.cost or (w.cost == old.cost and marked and w.lo < old.lo):
                 found[key] = w
     return found
 
 
-def substring_within(needle: str, haystack: str, k: int) -> bool:
-    """Whether `needle` is within `k` character edits (insert, delete, substitute) of some substring of
-    `haystack`, computed by the chain's one edit-distance dynamic program (`search`)."""
-    if k < 0:
-        return False
-    if len(needle) <= k:
-        return True
-    if not haystack:
-        return False
-    a = [Cell(ch, "c", i, True, True, False, 0) for i, ch in enumerate(needle)]
-    b = [Cell(ch, "c", i, True, True, False, 0) for i, ch in enumerate(haystack)]
-    return bool(search(a, b, k, whole=False, osa=False, rules=frozenset()))
+def window_exists(
+    a: list[Cell],
+    b: list[Cell],
+    out: list[Token],
+    k: int,
+    space_charged: bool = True,
+    held: tuple[int, int] | bool | None = None,
+    gold: list[Token] | None = None,
+) -> bool:
+    """Whether some window of `b` within `k` of `a` passes the window filters (`flags`): not ending on an
+    enumerator, holding a content token (and a word if it costs anything), and covering the page's text when
+    `held` is not None. With `gold` its bracket Marks are compared (the Mark law): each stands between two
+    letters of the gold and the page's Marks the window passes between the cells those two meet include them,
+    in order. One search per cell group, which keeps the cheapest path per (cell pair, state): a few
+    states per pair of cells whatever `k` is."""
+    from .flags import Flags
+
+    if not isinstance(held, tuple):
+        b = numbered_markers(a, b)
+    osa = True
+    for lo, _, group in _groups(b):
+        local = held if not isinstance(held, tuple) else (held[0] - lo, held[1] - lo)
+        fl = Flags(group, out, local, a, gold)
+        for st, _, cost in search(
+            a, group, k, whole=False, osa=osa, space_charged=space_charged, collapse=True, flags=fl
+        ):
+            if fl.stands(st, cost):
+                return True
+    return False
+
+
+def collect_flagged(
+    a: list[Cell],
+    b: list[Cell],
+    out: list[Token],
+    k: int,
+    space_charged: bool = True,
+    held: tuple[int, int] | bool | None = None,
+    gold: list[Token] | None = None,
+) -> dict[tuple, Window]:
+    """`collect_windows` for the windows that pass the window filters (`flags`): the cheapest window of each
+    identity, one search per cell group that keeps one start per end and state (see `search`)."""
+    from .flags import Flags
+
+    if not isinstance(held, tuple):
+        b = numbered_markers(a, b)
+    osa = True
+    found: dict[tuple, Window] = {}
+    for lo, _, group in _groups(b):
+        local = held if not isinstance(held, tuple) else (held[0] - lo, held[1] - lo)
+        fl = Flags(group, out, local, a, gold)
+        triples = [
+            *search(a, group, k, whole=False, osa=osa, space_charged=space_charged, flags=fl, best_start=1),
+            *search(a, group, k, whole=False, osa=osa, space_charged=space_charged, flags=fl, best_start=2),
+        ]
+        for key, w in _place(triples, lo, b, out, a):
+            old = found.get(key)
+            if old is None or w.cost < old.cost:
+                found[key] = w
+    return found
 
 
 def _place(
@@ -709,10 +1380,11 @@ def _place(
     lo: int,
     b: list[Cell],
     out: list[Token],
+    a: list[Cell] | None = None,
 ) -> list[tuple[tuple, Window]]:
     """Each (start, end, cost) of a group's search as its window and the identity it is kept under, in order;
     a window that holds no content is left out."""
-    return list(_place_iter(triples, lo, b, out))
+    return list(_place_iter(triples, lo, b, out, a))
 
 
 def _place_iter(
@@ -720,16 +1392,38 @@ def _place_iter(
     lo: int,
     b: list[Cell],
     out: list[Token],
+    a: list[Cell] | None = None,
 ) -> Iterator[tuple[tuple, Window]]:
     """`_place`, one window at a time."""
+    keep_head = bool(a) and a[0].kind == "j"
+    keep_tail = bool(a) and a[-1].kind == "j"
     for s, e, cost in triples:
+        # Trim free edge cells unless the whole window is free; a claim's marker keeps its edge.
+        a_lo, a_hi = lo + s, lo + e
+        # (a struck, optional cell on the right edge was matched, or the window would end before it: it
+        # stays, so a later claim cannot take the same struck text again)
+        while a_lo < a_hi and free_for(PAGE, b[a_lo]) and not (keep_head and b[a_lo].kind == "j"):
+            a_lo += 1
+        while (
+            a_hi > a_lo
+            and free_for(PAGE, b[a_hi - 1])
+            and not b[a_hi - 1].optional
+            and not (keep_tail and b[a_hi - 1].kind == "j")
+        ):
+            a_hi -= 1
+        if a_lo < a_hi:
+            s, e = a_lo - lo, a_hi - lo
         toks = [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls in CONTENT]
         toks = toks or [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls == MARK]
         have = frozenset(toks)
-        if toks and all(b[x].free for x in range(lo + s, lo + e) if b[x].tok in have):
+        if toks and all(free_for(PAGE, b[x]) for x in range(lo + s, lo + e) if b[x].tok in have):
             # the content of the window is free marks alone (a raised run) and it matches a Mark (a gold
             # `[25]`): the Mark is a token of it, else the run is counted beside the Mark
-            marks = [b[x].tok for x in range(lo + s, lo + e) if out[b[x].tok].cls == MARK and not b[x].free]
+            marks = [
+                b[x].tok
+                for x in range(lo + s, lo + e)
+                if out[b[x].tok].cls == MARK and not free_for(PAGE, b[x])
+            ]
             if marks and marks[-1] > toks[-1]:
                 toks = [*toks, marks[-1]]
             if marks and marks[0] < toks[0]:
@@ -737,6 +1431,8 @@ def _place_iter(
         if not toks:
             continue
         w = Window(toks[0], toks[-1], cost, lo + s, lo + e)
+        if keep_head and _renumbers_the_marker(a[0], out, w.first):
+            continue
         # a window that starts or ends inside a word (glued words) is told apart by where it sits
         inside = (lo + s > 0 and b[lo + s - 1].tok == b[lo + s].tok) or (
             lo + e < len(b) and b[lo + e - 1].tok == b[lo + e].tok
@@ -751,303 +1447,88 @@ def _place_iter(
         yield key, w
 
 
-# ------------------------------------------------------------------------------- the Mark law (via `search`)
-def _line_seam(out: list[Token], y: int) -> bool:
-    """A `<br>` between two tokens of one block (a block break is no line seam)."""
-    return out[y].cls == BREAK and 0 < y < len(out) - 1 and out[y - 1].block == out[y + 1].block
+def covered(
+    unit: list[Cell],
+    page: list[Cell],
+    min_span: int,
+    edit_rate: int = 0,
+    max_window: int = 0,
+    known: list[bool] | None = None,
+) -> list[bool]:
+    """Per-cell coverage flags for `unit` against `page`: a cell is covered iff it lies in a run of
+    `n = min(min_span, content cells of the unit)` consecutive content cells of `unit` that the chain finds
+    equal (`anchor_equal`, cost 0), cell by cell and in order, to `n` consecutive content cells of `page`.
+    Content cells are the letters and digits the reader reads; blanks, symbols, output-only optional cells
+    and marks are skipped on both sides. Cells in `known` stay covered. One set of the page's `n`-grams and
+    one pass over the unit: the work is linear. An edit uncovers only the cells no clean run of `n` holds;
+    `edit_rate` and `max_window` are not read."""
+    m = len(unit)
+    out = list(known) if known is not None else [False] * m
+    if not m or not page:
+        return out
+    pos = [i for i, c in enumerate(unit) if _run_cell(c)]
+    if not pos:
+        return out
+    n = min(min_span, len(pos))
+    grams, classes = _page_grams(page, n)
+    ids = [classes.of(cost_key(unit[i])) for i in pos]
+    work.add("invented_gram_cells", len(pos))
+    for j in range(len(pos) - n + 1):
+        window = ids[j : j + n]
+        if None not in window and tuple(window) in grams:
+            for i in range(pos[j], pos[j + n - 1] + 1):
+                out[i] = True
+    return out
 
 
-def _spelled_cells(cs: list[Cell]) -> list[Cell]:
-    return [c._replace(sym=equiv.spelled(c.sym)) for c in cs]
+def _run_cell(c: Cell) -> bool:
+    """Whether `c` is a content cell of a run: a letter or digit that is no optional cell and no free mark, on
+    the output and on the page alike."""
+    return bool(content_cells(c.sym)) and not c.optional and not (c.kind == "m" and free_for(PAGE, c))
 
 
-def _min_whole_cost(a: list[Cell], b: list[Cell], bound: int, osa: bool, rules: frozenset[str]) -> int:
-    """Minimum alignment cost of `a` against `b` (within `bound`, else `INF`) via the one edit distance
-    `search`."""
-    if not a:
-        cost = sum(0 if c.free else (INF if c.kind in EXACT or c.glue else 1) for c in b)
-        return cost if cost <= bound else INF
-    got = search(a, b, bound, whole=True, osa=osa, rules=rules, word_del_blank=True)
-    return min((c for _, _, c in got), default=INF)
+class _Classes:
+    """The page's content cells in classes of cells the chain finds equal (`anchor_equal`, cost 0), and the
+    class an output cell falls in: the class of a page cell it equals, or None when it equals none."""
+
+    def __init__(self, page_keys: list[Cell]) -> None:
+        self.keys = list(dict.fromkeys(page_keys))
+        parent = list(range(len(self.keys)))
+
+        def find(i: int) -> int:
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        for i, a in enumerate(self.keys):
+            for j in range(i):
+                if anchor_equal(a, self.keys[j]) or anchor_equal(self.keys[j], a):
+                    parent[find(i)] = find(j)
+        self.page_id = {k: find(i) for i, k in enumerate(self.keys)}
+        self._out: dict[Cell, int | None] = {}
+
+    def of(self, key: Cell) -> int | None:
+        if key not in self._out:
+            self._out[key] = next((self.page_id[g] for g in self.keys if anchor_equal(g, key)), None)
+        return self._out[key]
 
 
-class _MarkFit:
-    """Per-(gold, out, point, rules, equiv) cache for `marks_agree`, pricing every alignment through
-    `search`."""
-
-    def __init__(self, gold: list[Token], out: list[Token], point: str) -> None:
-        self.rules = rules_now()
-        self.osa = "osa" in self.rules
-        self.gold, self.out = gold, out
-        self.g = cells(gold, point, gold=True)
-        self.g_base = _spelled_cells(self.g) if equiv.current() is not None else self.g
-        g_tok = [c.tok for c in self.g]
-        letters = [x for x, c in enumerate(self.g) if not c.sym.isspace()]
-        self.spans: list[tuple[int, int | None, list[str]]] = []
-        key_of: dict[tuple[int, int | None], int] = {}
-        for x, t in enumerate(gold):
-            if t.cls == MARK and t.text.startswith("["):
-                p = bisect.bisect_left(g_tok, x)
-                left = bisect.bisect_left(letters, p) - 1
-                lc = letters[left] if left >= 0 else -1
-                rc = letters[left + 1] if left + 1 < len(letters) else None
-                sid = key_of.get((lc, rc))
-                if sid is None:
-                    sid = key_of[(lc, rc)] = len(self.spans)
-                    self.spans.append((lc, rc, []))
-                self.spans[sid][2].append(mark_text(t))
-        self.spans.sort(key=lambda s: (s[0], -1 if s[1] is None else s[1]))
-        self.anchors = {lc for lc, _, _ in self.spans if lc >= 0} | {
-            rc for _, rc, _ in self.spans if rc is not None
-        }
-        self.g_anc = [c._replace(role=INF) if i in self.anchors else c for i, c in enumerate(self.g)]
-        self.g_anc_base = _spelled_cells(self.g_anc) if equiv.current() is not None else self.g_anc
-        self.all_w = cells(out, point, gold=False)
-        self.groups: dict[int | None, tuple] = {}
-        self.results: dict[tuple, bool] = {}
-        self.paths: dict[tuple, bool] = {}
-        self.good: set[tuple] = set()
-
-    def group(self, key: int | None) -> tuple:
-        got = self.groups.get(key)
-        if got is None:
-            out = self.out
-            wc = self.all_w if key is None else [c for c in self.all_w if c.group == key]
-            if wc:
-                ins = [0 if c.free else 1 for c in wc]
-                glo, ghi = wc[0].tok, wc[-1].tok
-                while glo > 0 and out[glo - 1].cls in (MARK, SPACE):
-                    glo -= 1
-                while ghi + 1 < len(out) and out[ghi + 1].cls in (MARK, SPACE):
-                    ghi += 1
-                toks = [c.tok for c in wc]
-                o_marks = []
-                for x in range(glo, ghi + 1):
-                    if out[x].cls == MARK and out[x].text.startswith("["):
-                        q = bisect.bisect_left(toks, x)
-                        o_marks.append((mark_text(out[x]), q, x))
-                wc_base = _spelled_cells(wc) if equiv.current() is not None else wc
-            else:
-                ins, o_marks, toks, wc_base = [], [], [], []
-            got = self.groups[key] = (wc, wc_base, ins, o_marks, toks)
-        return got
+_PAGE_GRAMS: dict[tuple[int, int], tuple[list[Cell], set[tuple], _Classes]] = {}
 
 
-_MARK_FITS: dict[tuple, _MarkFit] = {}
-
-
-def _mark_fit_for(gold: list[Token], out: list[Token], point: str) -> _MarkFit:
-    key = (tuple(map(id, gold)), tuple(map(id, out)), point, rules_now(), equiv.key())
-    fit = _MARK_FITS.get(key)
-    if fit is None:
-        if len(_MARK_FITS) >= 8:
-            _MARK_FITS.pop(next(iter(_MARK_FITS)))
-        fit = _MARK_FITS[key] = _MarkFit(gold, out, point)
-    return fit
-
-
-def marks_agree(gold: list[Token], out: list[Token], w: Window, k: int = 0, point: str = CASED) -> bool:
-    """The Mark law, priced by the chain's one edit distance (`search`): when the gold has bracket Marks
-    (`[12]`), some candidate window around `w` within `k` edits has a minimum-cost alignment that places
-    each gold Mark's gap over a paired output Mark of the same text in order."""
-    if not any(t.cls == MARK and t.text.startswith("[") for t in gold):
-        return True
-    lo, hi = w.first, w.last
-    while lo > 0 and (out[lo - 1].cls in (MARK, SPACE) or _line_seam(out, lo - 1)):
-        lo -= 1
-    while hi + 1 < len(out) and (out[hi + 1].cls in (MARK, SPACE) or _line_seam(out, hi + 1)):
-        hi += 1
-    fit = _mark_fit_for(gold, out, point)
-    all_w = fit.all_w
-    first_tok = bisect.bisect_left([c.tok for c in all_w], lo)
-    last_tok = bisect.bisect_right([c.tok for c in all_w], hi)
-    inner = list(range(first_tok, last_tok)) if first_tok < last_tok else []
-    if inner:
-        lead = next((n for n, x in enumerate(inner) if not all_w[x].sym.isspace()), 0)
-        inner = inner[lead:]
-        gkey: int | None = all_w[inner[0]].group
-        inner = [x for x in inner if all_w[x].group == gkey]
-        wc, wc_base, ins, o_marks, toks = fit.group(gkey)
-        first = wc.index(all_w[inner[0]])
-        end = first + len(inner)
-    else:
-        gkey = None
-        wc, wc_base, ins, o_marks, toks = fit.group(None)
-        first = end = bisect.bisect_left(toks, lo)
-    memo_key = (gkey, first, end, k)
-    got = fit.results.get(memo_key)
-    if got is None:
-        got = fit.results[memo_key] = bool(wc) and _mark_fit_search(
-            fit,
-            gkey,
-            wc,
-            wc_base,
-            ins,
-            o_marks,
-            toks,
-            first,
-            end,
-            k,
-        )
-    return got
-
-
-def _mark_fit_search(
-    fit: _MarkFit,
-    gkey,
-    wc,
-    wc_base,
-    ins,
-    o_marks,
-    toks,
-    first: int,
-    end: int,
-    k: int,
-) -> bool:
-    n, m = len(fit.g), len(wc)
-    out = fit.out
-    declared = equiv.current() is not None
-    bound = k + n if declared else k
-    osa, rules = fit.osa, fit.rules
-
-    open_sp = {c.tok for c in wc if c.kind == "s" and c.start}
-    close_sp = {c.tok for c in wc if c.kind == "s" and c.end}
-
-    def bare(lo_: int, hi_: int, edge_sp: set[int]) -> bool:
-        return all(
-            out[y].cls == MARK or (out[y].cls == SPACE and y not in edge_sp) or _line_seam(out, y)
-            for y in range(lo_, hi_)
-        )
-
-    run_memo: dict[tuple[int, int, int, int, int], bool] = {}
-
-    def run_ok(p: int, s: int, e: int, c0: int, c1: int) -> bool:
-        key = (p, s, e, c0, c1)
-        if key not in run_memo:
-            texts = fit.spans[p][2]
-            at = 0
-            for text, q, x in o_marks:
-                inside = (
-                    c0 < q < c1
-                    or (q <= c0 < m and bare(x + 1, toks[c0], open_sp))
-                    or (1 <= c1 <= q and bare(toks[c1 - 1] + 1, x, close_sp))
-                )
-                if inside and s <= min(max(q, c0), c1) <= e and at < len(texts) and text == texts[at]:
-                    at += 1
-            run_memo[key] = at == len(texts)
-        return run_memo[key]
-
-    while first < end and wc[first].sym.isspace():
-        first += 1
-    while end > first and wc[end - 1].sym.isspace():
-        end -= 1
-
-    def starts() -> list[int]:
-        out_c, c0, spent = [first], first, 0
-        while c0 > 0 and spent <= n + k:
-            c0 -= 1
-            spent += 1 if ins[c0] else 0
-            if wc[c0].start and (not wc[c0].sym.isspace() or wc[c0].kind == "s"):
-                out_c.append(c0)
-        return out_c
-
-    def ends() -> list[int]:
-        out_c, c1, spent = [end], end, 0
-        while c1 < m and spent <= n + k:
-            spent += 1 if ins[c1] else 0
-            c1 += 1
-            if wc[c1 - 1].end and (not wc[c1 - 1].sym.isspace() or wc[c1 - 1].kind == "s"):
-                out_c.append(c1)
-        return out_c
-
-    cand_ends = sorted(ends(), key=lambda c: (abs(c - end), c))
-    cand_starts = starts()
-    starts_set, ends_set = set(cand_starts), set(cand_ends)
-    if any(c0 in starts_set and c1 in ends_set for (g_, c0, c1, k_) in fit.good if g_ == gkey and k_ == k):
-        return True
-
-    seg_cache: dict[tuple[bool, int, int, int, int], int] = {}
-
-    def seg_cost(use_base: bool, gi: int, gj: int, bi: int, bj: int, lim: int) -> int:
-        if lim < 0:
-            return INF
-        ckey = (use_base, gi, gj, bi, bj)
-        cached = seg_cache.get(ckey)
-        if cached is not None:
-            return cached if cached <= lim else INF
-        ga = (fit.g_anc_base if use_base else fit.g_anc)[gi:gj]
-        gb = (wc_base if use_base else wc)[bi:bj]
-        val = _min_whole_cost(ga, gb, bound, osa, rules)
-        seg_cache[ckey] = val
-        return val if val <= lim else INF
-
-    def window_keeps_marks(c0: int, c1: int) -> bool:
-        best = _min_whole_cost(fit.g_base, wc_base[c0:c1], bound, osa, rules)
-        if best > bound:
-            return False
-        if declared and _min_whole_cost(fit.g, wc[c0:c1], k, osa, rules) > k:
-            return False
-        spans = fit.spans
-
-        def dfs(si: int, gi: int, bi: int, base_rem: int, paid_rem: int) -> bool:
-            if si == len(spans):
-                bc = seg_cost(True, gi, n, bi, c1, base_rem)
-                if bc != base_rem:
-                    return False
-                if not declared:
-                    return True
-                return seg_cost(False, gi, n, bi, c1, paid_rem) <= paid_rem
-            lc, rc, _ = spans[si]
-            left_ends = [bi] if lc < 0 else range(bi + 1, c1 + 1)
-            for b_gap_lo in left_ends:
-                if lc >= 0:
-                    bc_l = seg_cost(True, gi, lc + 1, bi, b_gap_lo, base_rem)
-                    if bc_l > base_rem:
-                        continue
-                    pc_l = seg_cost(False, gi, lc + 1, bi, b_gap_lo, paid_rem) if declared else bc_l
-                    if pc_l > paid_rem:
-                        continue
-                else:
-                    bc_l = pc_l = 0
-                if rc is None:
-                    if not run_ok(si, b_gap_lo, c1, c0, c1):
-                        continue
-                    bc_g = seg_cost(True, lc + 1, n, b_gap_lo, c1, base_rem - bc_l)
-                    if bc_g != base_rem - bc_l:
-                        continue
-                    if not declared:
-                        return True
-                    if seg_cost(False, lc + 1, n, b_gap_lo, c1, paid_rem - pc_l) <= paid_rem - pc_l:
-                        return True
-                else:
-                    for b_gap_hi in range(b_gap_lo, c1):
-                        if not run_ok(si, b_gap_lo, b_gap_hi, c0, c1):
-                            continue
-                        bc_g = seg_cost(True, lc + 1, rc, b_gap_lo, b_gap_hi, base_rem - bc_l)
-                        if bc_g > base_rem - bc_l:
-                            continue
-                        pc_g = (
-                            seg_cost(False, lc + 1, rc, b_gap_lo, b_gap_hi, paid_rem - pc_l)
-                            if declared
-                            else bc_g
-                        )
-                        if pc_g > paid_rem - pc_l:
-                            continue
-                        if dfs(si + 1, rc, b_gap_hi, base_rem - bc_l - bc_g, paid_rem - pc_l - pc_g):
-                            return True
-            return False
-
-        return dfs(0, 0, c0, best, k)
-
-    for c0 in cand_starts:
-        for c1 in cand_ends:
-            if c1 < c0:
-                continue
-            pkey = (gkey, c0, c1, k)
-            ok = fit.paths.get(pkey)
-            if ok is None:
-                ok = fit.paths[pkey] = window_keeps_marks(c0, c1)
-            if ok:
-                fit.good.add(pkey)
-                return True
-    return False
+def _page_grams(page: list[Cell], n: int) -> tuple[set[tuple], _Classes]:
+    """Every run of `n` consecutive content cells of `page` (blanks and symbols skipped), by class, built
+    once per page and `n`."""
+    hit = _PAGE_GRAMS.get((id(page), n))
+    if hit is not None and hit[0] is page:
+        return hit[1], hit[2]
+    keys = [cost_key(c) for c in page if _run_cell(c)]
+    work.add("invented_index_cells", len(keys))
+    classes = _Classes(keys)
+    ids = [classes.page_id[k] for k in keys]
+    grams = {tuple(ids[j : j + n]) for j in range(len(ids) - n + 1)}
+    if len(_PAGE_GRAMS) >= 64:
+        _PAGE_GRAMS.clear()
+    _PAGE_GRAMS[(id(page), n)] = (page, grams, classes)
+    return grams, classes

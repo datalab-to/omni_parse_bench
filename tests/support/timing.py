@@ -70,3 +70,15 @@ def interleaved_least_cpu(
         if done(a, b):
             break
     return a, b
+
+
+def reference_seconds() -> float:
+    """Time the same fixed scoring workload used by the cost regression ledger."""
+    from package.test_found_defects import reference_work
+
+    run = reference_work()
+    start = time.process_time()
+    verdicts = run()
+    elapsed = time.process_time() - start
+    assert verdicts[0].result == "pass"
+    return elapsed

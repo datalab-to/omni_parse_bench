@@ -31,7 +31,7 @@ TABLES = [
         list_markers(
             "lm-br-before-unmarked-item",
             "P",
-            "a line after a break that opens no marker continues the item: the second item is "
+            "a line after a break that opens no bullet continues the item: the second item is "
             "not a line of its own, so it is not numbered",
             ("hello", "second item"),
             "<p>1. hello<br>second item</p>",
@@ -47,7 +47,7 @@ TABLES = [
         list_markers(
             "lm-wrap-marker",
             "I",
-            "a hyphen-final item before a marked line: the wrap never swallows the next marker",
+            "a hyphen-final item before a marked line: the wrap never swallows the next bullet",
             ("Alpha-", "Beta"),
             "<p>1. Alpha-<br>2. Beta</p>",
         ),
@@ -150,6 +150,14 @@ TABLES = [
             "<p>a) alpha one</p><p>b) beta two</p><p>c) gamma three</p>",
         ),
         list_markers(
+            "lm-stacked-markers",
+            "I",
+            "items that start with several written bullets, `(iii) (a) (1)`: bullets are not counted "
+            "in characters",
+            AB,
+            "<p>(iii) (a) (1) alpha one</p><p>(iv) (b) (2) beta two</p><p>(v) (c) (3) gamma three</p>",
+        ),
+        list_markers(
             "lm-lines",
             "I",
             "items that start `1.`, one line each in one paragraph",
@@ -158,16 +166,17 @@ TABLES = [
         ),
         list_markers(
             "lm-newlines",
-            "I",
-            "items that start `1.`, one line each in one paragraph with a newline between them, "
-            "what markdown writes",
+            "P",
+            "in-block newlines are blanks (laws.md ~984) and mid-line `2.` is text (D12), so one line "
+            "holds only one item",
             AB,
             "<p>1. alpha one\n2. beta two\n3. gamma three</p>",
+            why=True,
         ),
         list_markers(
             "lm-renumbered",
             "I",
-            "other numbers: the value of a marker is not read",
+            "other numbers: the value of a bullet is not read",
             AB,
             "<p>7. alpha one</p><p>7. beta two</p><p>2) gamma three</p>",
         ),
@@ -191,7 +200,7 @@ TABLES = [
         list_markers(
             "lm-wrong-numbers",
             "B",
-            "markers that do not count up",
+            "bullets that do not count up",
             AB,
             "<p>3. alpha one</p><p>3. beta two</p><p>3. gamma three</p>",
         ),
@@ -239,7 +248,7 @@ TABLES = [
         list_markers(
             "lm-unmarked-newlines",
             "P",
-            "items with no marker, one paragraph with newlines",
+            "items with no bullet, one paragraph with newlines",
             AB,
             "<p>alpha one\nbeta two\ngamma three</p>",
             why=True,
@@ -247,7 +256,7 @@ TABLES = [
         list_markers(
             "lm-unmarked",
             "P",
-            "items with no marker",
+            "items with no bullet",
             AB,
             "<p>alpha one</p><p>beta two</p><p>gamma three</p>",
             why=True,
@@ -278,7 +287,7 @@ TABLES = [
         list_markers(
             "lm-prefix-word",
             "P",
-            "text before an item's own text is no marker",
+            "text before an item's own text is no bullet",
             AB,
             "<ol><li>the alpha one</li><li>beta two</li><li>gamma three</li></ol>",
         ),

@@ -124,9 +124,9 @@ def _scores(
                 k += w * p
         if n:
             out[sk] = k / n
-    fam = [out.get(("families", f)) for f in families]
-    if fam and None not in fam:
-        out[HEADLINE] = statistics.fmean(fam)  # type: ignore[arg-type]
+    fam = [out[("families", f)] for f in families if ("families", f) in out]
+    if fam and len(fam) == len(families):
+        out[HEADLINE] = statistics.fmean(fam)
     return out
 
 
@@ -245,6 +245,61 @@ def intervals(
     return out | {"interval": _method(resamples, seed, level)}
 
 
+def _docs_of(sp: Mapping[tuple[str, str], Any], sk: tuple[str, str], fams: list[str]) -> set[int]:
+    """The documents an entry has tests on; the headline's are its families' documents."""
+    if sk == HEADLINE:
+        return {i for k in fams for i, _, _ in sp.get(("families", k), ())}
+    return {i for i, _, _ in sp.get(sk, ())}
+
+
+def _counts_of(sp: Mapping[tuple[str, str], Any], sk: tuple[str, str], fams: list[str]) -> dict[int, int]:
+    """Each document's number of tests in an entry; the headline's are summed over its families."""
+    out: dict[int, int] = collections.Counter()
+    for key in [("families", k) for k in fams] if sk == HEADLINE else [sk]:
+        for i, t, _ in sp.get(key, ()):
+            out[i] += t
+    return out
+
+
+def _test_counts(sp: Mapping[tuple[str, str], Any]) -> dict[int, int]:
+    """Each document's number of tests over every family."""
+    out: dict[int, int] = collections.Counter()
+    for (s, _), ts in sp.items():
+        if s == "families":
+            for i, t, _ in ts:
+                out[i] += t
+    return out
+
+
+def _paired_entry(
+    sk: tuple[str, str],
+    sa: Mapping[tuple[str, str], Any],
+    sb: Mapping[tuple[str, str], Any],
+    pa: Mapping[tuple[str, str], float],
+    pb: Mapping[tuple[str, str], float],
+    gaps: list[float],
+    fams: list[str],
+    resamples: int,
+    level: float,
+) -> dict[str, Any]:
+    """One entry of `paired`: both scores, their gap and the gap's interval over the paired documents."""
+    da_, db_ = _docs_of(sa, sk, fams), _docs_of(sb, sk, fams)
+    low, high = _bounds(gaps, resamples, min(len(da_), len(db_)), level)
+    ca_, cb_ = _counts_of(sa, sk, fams), _counts_of(sb, sk, fams)
+    cnt = [(ca_.get(i, 0) + cb_.get(i, 0)) / 2 for i in da_ | db_]
+    return {
+        "a": pa[sk],
+        "b": pb[sk],
+        "gap": pa[sk] - pb[sk],
+        "low": low,
+        "high": high,
+        "documents": len(da_ | db_),
+        "effective_documents": round(pooling.effective_documents(cnt), 1),
+        "draws": len(gaps),
+        "excludes_zero": low is not None and high is not None and (low > 0 or high < 0),
+    }
+
+
 def paired(
     pages_a: Iterable[Mapping[str, Any]],
     pages_b: Iterable[Mapping[str, Any]],
@@ -302,43 +357,10 @@ def paired(
             if sk in va and sk in vb:
                 draws[sk].append(va[sk] - vb[sk])
 
-    def docs_of(sp: Mapping[tuple[str, str], Any], sk: tuple[str, str]) -> set[int]:
-        if sk == HEADLINE:
-            return {i for k in fams for i, _, _ in sp.get(("families", k), ())}
-        return {i for i, _, _ in sp.get(sk, ())}
-
-    def counts_of(sp: Mapping[tuple[str, str], Any], sk: tuple[str, str]) -> dict[int, int]:
-        out: dict[int, int] = collections.Counter()
-        for key in [("families", k) for k in fams] if sk == HEADLINE else [sk]:
-            for i, t, _ in sp.get(key, ()):
-                out[i] += t
-        return out
-
     def entry(sk: tuple[str, str]) -> dict[str, Any]:
-        da_, db_ = docs_of(sa, sk), docs_of(sb, sk)
-        low, high = _bounds(draws[sk], resamples, min(len(da_), len(db_)), level)
-        cnt = [(counts_of(sa, sk).get(i, 0) + counts_of(sb, sk).get(i, 0)) / 2 for i in da_ | db_]
-        return {
-            "a": pa[sk],
-            "b": pb[sk],
-            "gap": pa[sk] - pb[sk],
-            "low": low,
-            "high": high,
-            "documents": len(da_ | db_),
-            "effective_documents": round(pooling.effective_documents(cnt), 1),
-            "draws": len(draws[sk]),
-            "excludes_zero": low is not None and high is not None and (low > 0 or high < 0),
-        }
+        return _paired_entry(sk, sa, sb, pa, pb, draws[sk], fams, resamples, level)
 
-    def total(sp: Mapping[tuple[str, str], Any]) -> dict[int, int]:
-        out: dict[int, int] = collections.Counter()
-        for (s, _), ts in sp.items():
-            if s == "families":
-                for i, t, _ in ts:
-                    out[i] += t
-        return out
-
-    ca, cb = total(sa), total(sb)
+    ca, cb = _test_counts(sa), _test_counts(sb)
     out: dict[str, Any] = {
         "headline": entry(HEADLINE) if HEADLINE in keys else None,
         "headline_families": fams,
@@ -396,7 +418,7 @@ def _brown(r: float | None) -> float | None:
     if r is None:
         return None
     r = max(-1.0, min(1.0, r))
-    return -1.0 if r == -1 else max(-1.0, min(1.0, 2 * r / (1 + r)))
+    return -1.0 if r == -1 else max(-1.0, min(1.0, SPEARMAN_BROWN_HALVES * r / (1 + r)))
 
 
 def _residuals(y: Sequence[float], x: Sequence[float]) -> list[float] | None:
@@ -411,8 +433,12 @@ def _residuals(y: Sequence[float], x: Sequence[float]) -> list[float] | None:
     return [b - my - slope * (a - mx) for a, b in zip(x, y, strict=True)]
 
 
-MIN_SYSTEMS = 5  # Spearman over fewer systems takes too few values to say anything
-MAX_SKIPPED = 0.2  # a number undefined in more than this share of the splits is left out
+MIN_SYSTEMS = 5
+MIN_SPLITS = 10
+MIN_DOCUMENTS = 2
+PAIR_STEP = 2
+SPEARMAN_BROWN_HALVES = 2
+MAX_SKIPPED = 0.2
 
 
 def _halves(sizes: Sequence[int], splits: int, rng: random.Random, balanced: bool) -> list[list[int]]:
@@ -429,7 +455,7 @@ def _halves(sizes: Sequence[int], splits: int, rng: random.Random, balanced: boo
         flags = [0] * n
         if balanced:
             order.sort(key=sizes.__getitem__)
-            for k in range(0, n - 1, 2):
+            for k in range(0, n - 1, PAIR_STEP):
                 flags[order[k + rng.randrange(2)]] = 1
             if n % 2:
                 flags[order[-1]] = rng.randrange(2)
@@ -438,6 +464,142 @@ def _halves(sizes: Sequence[int], splits: int, rng: random.Random, balanced: boo
                 flags[i] = 1
         out.append(flags)
     return out
+
+
+def _check_reliability(splits: int, min_documents: int, systems: int) -> None:
+    """Raise ValueError for a `reliability` call it can't answer: too few splits, documents or systems."""
+    if isinstance(splits, bool) or not isinstance(splits, int) or splits < MIN_SPLITS:
+        raise ValueError(f"splits must be an integer of at least {MIN_SPLITS}, not {splits!r}")
+    if isinstance(min_documents, bool) or not isinstance(min_documents, int) or min_documents < MIN_DOCUMENTS:
+        raise ValueError(
+            f"min_documents must be an integer of at least {MIN_DOCUMENTS}, not {min_documents!r}"
+        )
+    if systems < MIN_SYSTEMS:
+        raise ValueError(
+            f"reliability needs at least {MIN_SYSTEMS} systems, got {systems}: a rank "
+            "correlation over fewer takes too few values to say anything"
+        )
+
+
+def _document_totals(pages: Iterable[Mapping[str, Any]]) -> dict[str, list[int]]:
+    """Each document's `[tests, passed]` over its page lines."""
+    t: dict[str, list[int]] = {}
+    for x in pages:
+        c = t.setdefault(x["row"]["document"], [0, 0])
+        c[0] += x["tests"]
+        c[1] += x["passed"]
+    return t
+
+
+def _shared_documents(totals: Mapping[str, Mapping[str, list[int]]]) -> tuple[set[str], list[str]]:
+    """Every document any system has, and the sorted documents every system has with the same number of
+    tests. Raises ValueError when there are none in common, or fewer than `MIN_DOCUMENTS` usable."""
+    common = set.intersection(*(set(t) for t in totals.values()))
+    if not common:
+        raise ValueError(
+            "the systems have no document in common, so there is nothing to split; check "
+            "the runs are of the same dataset and manifest"
+        )
+    every = {d for t in totals.values() for d in t}
+    docs = sorted(d for d in common if len({t[d][0] for t in totals.values()}) == 1)
+    if len(docs) < MIN_DOCUMENTS:
+        raise ValueError(
+            f"fewer than {MIN_DOCUMENTS} documents have the same number of tests in every system"
+        )
+    return every, docs
+
+
+def _split_correlations(
+    idx: list[int],
+    n: list[int],
+    passed: list[list[int]],
+    whole: list[list[tuple[int, list[int]]]],
+    halves: tuple[list[list[int]], list[list[int]]],
+) -> tuple[list[float], list[float]]:
+    """Per split, the corrected rank correlation between the halves' slice pass rates (`agreement`) and
+    between their residuals from the other tests' pass rates (`beyond_headline`); a split where one is
+    undefined adds nothing to it."""
+    agree: list[float] = []
+    beyond: list[float] = []
+    for (a, b), fa, fb in zip(whole, *halves, strict=True):
+        rates, resid = [], []
+        for (tn, tp), flags in ((a, fa), (b, fb)):
+            keep = [flags[i] for i in idx]
+            sn = sum(itertools.compress(n, keep))
+            if not sn:
+                rates = None
+                break
+            sp = [sum(itertools.compress(p, keep)) for p in passed]
+            rates.append([x / sn for x in sp])
+            rest = [(tp[j] - x) / (tn - sn) for j, x in enumerate(sp)] if tn > sn else None
+            resid.append(_residuals(rates[-1], rest) if rest is not None else None)
+        if rates is None:
+            continue
+        if (r := _brown(_spearman(rates[0], rates[1]))) is not None:
+            agree.append(r)
+        if None not in resid and (r := _brown(_spearman(resid[0], resid[1]))) is not None:
+            beyond.append(r)
+    return agree, beyond
+
+
+def _slice_reliability(
+    per: Mapping[str, Mapping[str, tuple[int, int]]],
+    index: Mapping[str, int],
+    docs: list[str],
+    total_n: list[int],
+    whole: list[list[tuple[int, list[int]]]],
+    halves: tuple[list[list[int]], list[list[int]]],
+    *,
+    splits: int,
+    threshold: float,
+    min_documents: int,
+) -> dict[str, Any]:
+    """One slice's `reliability` entry, from each system's `{document: (tests, passed)}` on it."""
+    names = list(per)
+    per = {s: {d: c for d, c in rows.items() if d in index and c[0]} for s, rows in per.items()}
+    idx = sorted({index[d] for p in per.values() for d in p})
+    n = [per[names[0]].get(docs[i], (0, 0))[0] for i in idx]
+    raw_eff = pooling.effective_documents(n)
+    eff = round(raw_eff, 1)
+    entry: dict[str, Any] = {
+        "documents": len(idx),
+        "effective_documents": eff,
+        "tests": sum(n),
+        "agreement": None,
+        "beyond_headline": None,
+        "flag": False,
+        "splits_used": {"agreement": 0, "beyond_headline": 0},
+    }
+    reason = None
+    if any([per[s].get(docs[i], (0, 0))[0] for i in idx] != n for s in names):
+        reason = "the systems do not have the same tests for this slice"
+    elif raw_eff < min_documents:
+        reason = f"fewer than {min_documents} effective documents (it has {len(idx)} documents worth {eff})"
+    elif sum(n) >= sum(total_n):
+        reason = "no tests outside the slice"
+    if reason:
+        return entry | {"reason": reason}
+    passed = [[per[s].get(docs[i], (0, 0))[1] for i in idx] for s in names]
+    agree, beyond = _split_correlations(idx, n, passed, whole, halves)
+    entry["splits_used"] = {"agreement": len(agree), "beyond_headline": len(beyond)}
+    need = (1 - MAX_SKIPPED) * splits
+    if len(agree) >= need:
+        entry["agreement"] = statistics.median(agree)
+    if len(beyond) >= need:
+        entry["beyond_headline"] = statistics.median(beyond)
+    late = [m for m in ("agreement", "beyond_headline") if entry[m] is None]
+    if late:
+        entry["reason"] = (
+            f"{' and '.join(late)} undefined in more than 20% of the splits (no "
+            "variance between the systems in a half)"
+        )
+    if entry["beyond_headline"] is not None:
+        entry["flag"] = entry["beyond_headline"] < threshold
+        if entry["flag"]:
+            entry["kind"] = (
+                "noisy" if entry["agreement"] is None or entry["agreement"] < threshold else "redundant"
+            )
+    return entry
 
 
 def reliability(
@@ -486,35 +648,12 @@ def reliability(
     and so does a half of few documents. They say a slice can't rank these systems reproducibly, or only
     as the other tests do, on this dataset, not that its tests are wrong, and nothing here corrects for
     looking at many slices at once."""
-    if isinstance(splits, bool) or not isinstance(splits, int) or splits < 10:
-        raise ValueError(f"splits must be an integer of at least 10, not {splits!r}")
-    if isinstance(min_documents, bool) or not isinstance(min_documents, int) or min_documents < 2:
-        raise ValueError(f"min_documents must be an integer of at least 2, not {min_documents!r}")
-    if len(runs) < MIN_SYSTEMS:
-        raise ValueError(
-            f"reliability needs at least {MIN_SYSTEMS} systems, got {len(runs)}: a rank "
-            "correlation over fewer takes too few values to say anything"
-        )
+    _check_reliability(splits, min_documents, len(runs))
     lines = {name: list(pages) for name, pages in runs.items()}
     tables = {name: _table(pages) for name, pages in lines.items()}
-    totals: dict[str, dict[str, list[int]]] = {}
-    for name, pages in lines.items():
-        t = totals[name] = {}
-        for x in pages:
-            c = t.setdefault(x["row"]["document"], [0, 0])
-            c[0] += x["tests"]
-            c[1] += x["passed"]
+    totals = {name: _document_totals(pages) for name, pages in lines.items()}
     names = list(runs)
-    common = set.intersection(*(set(t) for t in totals.values()))
-    if not common:
-        raise ValueError(
-            "the systems have no document in common, so there is nothing to split; check "
-            "the runs are of the same dataset and manifest"
-        )
-    every = {d for t in totals.values() for d in t}
-    docs = sorted(d for d in common if len({t[d][0] for t in totals.values()}) == 1)
-    if len(docs) < 2:
-        raise ValueError("fewer than 2 documents have the same number of tests in every system")
+    every, docs = _shared_documents(totals)
     index = {d: i for i, d in enumerate(docs)}
     n_docs = len(docs)
     total_n = [totals[names[0]][d][0] for d in docs]
@@ -538,81 +677,17 @@ def reliability(
         keys = [*(k for k in order if k in present), *sorted(present - set(order))]
         out[kind] = {}
         for key in keys:
-            per = {
-                s: {d: c for d, c in tables[s][kind].get(key, {}).items() if d in index and c[0]}
-                for s in names
-            }
-            idx = sorted({index[d] for p in per.values() for d in p})
-            n = [per[names[0]].get(docs[i], (0, 0))[0] for i in idx]
-            raw_eff = pooling.effective_documents(n)
-            eff = round(raw_eff, 1)
-            entry: dict[str, Any] = {
-                "documents": len(idx),
-                "effective_documents": eff,
-                "tests": sum(n),
-                "agreement": None,
-                "beyond_headline": None,
-                "flag": False,
-                "splits_used": {"agreement": 0, "beyond_headline": 0},
-            }
-            reason = None
-            if any([per[s].get(docs[i], (0, 0))[0] for i in idx] != n for s in names):
-                reason = "the systems do not have the same tests for this slice"
-            elif raw_eff < min_documents:
-                reason = (
-                    f"fewer than {min_documents} effective documents (it has {len(idx)} documents "
-                    f"worth {eff})"
-                )
-            elif sum(n) >= sum(total_n):
-                reason = "no tests outside the slice"
-            if reason:
-                out[kind][key] = entry | {"reason": reason}
-                continue
-            passed = {s: [per[s].get(docs[i], (0, 0))[1] for i in idx] for s in names}
-            agree: list[float] = []
-            beyond: list[float] = []
-            for (a, b), fa, fb in zip(whole, in_a, in_b, strict=True):
-                rates, resid = [], []
-                for (tn, tp), flags in ((a, fa), (b, fb)):
-                    keep = [flags[i] for i in idx]
-                    sn = sum(itertools.compress(n, keep))
-                    if not sn:
-                        rates = None
-                        break
-                    sp = [sum(itertools.compress(passed[s], keep)) for s in names]
-                    rates.append([x / sn for x in sp])
-                    resid.append(
-                        _residuals(rates[-1], [(tp[j] - x) / (tn - sn) for j, x in enumerate(sp)])
-                        if tn > sn
-                        else None
-                    )
-                if rates is None:
-                    continue
-                if (r := _brown(_spearman(rates[0], rates[1]))) is not None:
-                    agree.append(r)
-                if None not in resid and (r := _brown(_spearman(resid[0], resid[1]))) is not None:
-                    beyond.append(r)
-            entry["splits_used"] = {"agreement": len(agree), "beyond_headline": len(beyond)}
-            need = (1 - MAX_SKIPPED) * splits
-            if len(agree) >= need:
-                entry["agreement"] = statistics.median(agree)
-            if len(beyond) >= need:
-                entry["beyond_headline"] = statistics.median(beyond)
-            late = [m for m in ("agreement", "beyond_headline") if entry[m] is None]
-            if late:
-                entry["reason"] = (
-                    f"{' and '.join(late)} undefined in more than 20% of the splits (no "
-                    "variance between the systems in a half)"
-                )
-            if entry["beyond_headline"] is not None:
-                entry["flag"] = entry["beyond_headline"] < threshold
-                if entry["flag"]:
-                    entry["kind"] = (
-                        "noisy"
-                        if entry["agreement"] is None or entry["agreement"] < threshold
-                        else "redundant"
-                    )
-            out[kind][key] = entry
+            out[kind][key] = _slice_reliability(
+                {s: tables[s][kind].get(key, {}) for s in names},
+                index,
+                docs,
+                total_n,
+                whole,
+                (in_a, in_b),
+                splits=splits,
+                threshold=threshold,
+                min_documents=min_documents,
+            )
     kinds = [e for k in SLICES for e in out[k].values()]
     return out | {
         "systems": len(names),

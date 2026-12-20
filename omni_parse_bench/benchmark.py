@@ -4,11 +4,13 @@ from pathlib import Path
 
 from omni_bench_core import benchmark as core
 
+from omni_bench_core import data as core_data
+
 from omni_parse_bench import data, task
 from omni_parse_bench.scorers.unit_tests import UnitTests
 
 
-def default(dataset: str | Path = data.DEFAULT_DATASET, manifest: str = data.MANIFEST) -> core.Benchmark:
+def default(dataset: str | Path = data.DEFAULT_DATASET, manifest: str = core_data.MANIFEST) -> core.Benchmark:
     """Omni Parse Bench on `dataset`'s `manifest`: each page asks for the outputs its tests read, and every
     test is graded. Another task or other scorers make another benchmark, built directly with
     `omni_bench_core.benchmark.Benchmark`.

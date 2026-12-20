@@ -4,13 +4,13 @@ and details hold."""
 import dataclasses
 
 import pytest
+from support.witness import witness_check
 
 from omni_parse_bench import data, score, summarize
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers import unit_tests as scorer
 from omni_parse_bench.scorers.unit_tests import lines as _lines
-from omni_parse_bench.scorers.unit_tests import runners
-from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.scorers.unit_tests import runners, schema
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 PAGE = data.Page("p", "d", "s", "pages/p.pdf", "gold/p.json", ("html",))
@@ -117,8 +117,8 @@ def test_an_empty_slice_is_left_out_and_test_types_keep_the_vocabulary_order():
             "id": "r",
             "test_type": "repeat",
             "tags": [],
-            "args": text("alpha"),
-            "settings": {"expected_count": 1},
+            "args": {"content": {"text": "alpha", "max_diffs": 0}, "count": {"value": 1}},
+            "settings": {},
         },
         {
             "id": "o",
@@ -148,7 +148,7 @@ def test_a_failing_text_test_names_the_closest_text_and_a_passing_one_does_not()
 def test_the_closest_text_is_cut_to_120_characters():
     long = on_one_page({"id": "l", "test_type": "present", "tags": [], "args": text("word " * 60)})
     (v,) = score({"html": "<p>" + "other " * 60 + "</p>"}, long)
-    # law (certificate M245): the why names the first 60 characters of the text and the budget
+    # the why names the first 60 characters of the text and the budget
     assert v.why == f"[chain] '{('word ' * 60)[:60]}' not found within 0 edits at Words"
 
 
@@ -202,7 +202,8 @@ def test_a_pages_line_holds_its_counts_and_its_details_every_verdict():
     ids = s.result.pop("ids")  # a digest of the page's test ids, and of each key's, as an int
     assert isinstance(ids, int) and 0 <= ids < 2**64
     for kind in ("per_tag", "per_arg_kind"):  # only the slices that can have twins carry a digest
-        assert all(isinstance(c.pop("ids"), int) for c in s.result[kind].values())
+        with witness_check(locals()):
+            assert all(isinstance(c.pop("ids"), int) for c in s.result[kind].values())
     assert not any(
         "ids" in c
         for kind in ("per_family", "per_test_type", "per_derivation")
@@ -257,16 +258,22 @@ def test_the_families_come_in_a_fixed_order_whatever_the_order_met():
             "test_type": "layout_kind",
             "output_type": "blocks",
             "tags": [],
-            "args": {"content": {"text": "x", "max_diffs": 0, "place": [[0.1, 0.1, 0.5, 0.2]]}},
-            "settings": {"kind": "text"},
+            "args": {
+                "content": {"text": "x", "place": [[0.1, 0.1, 0.5, 0.2]]},
+                "kind": {"value": "text"},
+            },
+            "settings": {},
         },
         {
             "id": "k2",
             "test_type": "layout_kind",
             "output_type": "blocks",
             "tags": [],
-            "args": {"content": {"text": "y", "max_diffs": 0, "place": [[0.1, 0.3, 0.5, 0.4]]}},
-            "settings": {"kind": "text"},
+            "args": {
+                "content": {"text": "y", "place": [[0.1, 0.3, 0.5, 0.4]]},
+                "kind": {"value": "text"},
+            },
+            "settings": {},
         },
         {"id": "t", "test_type": "table_cell", "tags": [], "args": {"cell": {"text": "1", "max_diffs": 0}}},
         {"id": "a", "test_type": "present", "tags": [], "args": text("alpha")},
@@ -293,8 +300,11 @@ LAYOUT = on_one_page(
         "test_type": "layout_kind",
         "output_type": "blocks",
         "tags": [],
-        "args": {"content": {"text": "Title", "max_diffs": 0, "place": [[0.1, 0.1, 0.5, 0.2]]}},
-        "settings": {"kind": "heading"},
+        "args": {
+            "content": {"text": "Title", "place": [[0.1, 0.1, 0.5, 0.2]]},
+            "kind": {"value": "heading"},
+        },
+        "settings": {},
     }
 )
 
@@ -325,7 +335,7 @@ def test_a_runner_raising_on_a_well_formed_output_is_raised_naming_its_test(monk
     def broken(t, v):
         raise KeyError("oops")
 
-    monkeypatch.setitem(runners.TYPES, "present", (text_claims.Present, broken))
+    monkeypatch.setitem(runners.TYPES, "present", (schema.Present, broken))
     with pytest.raises(KeyError) as e:
         score({"html": "<p>alpha</p>"}, TESTS)
     assert TESTS[0].id in " ".join(e.value.__notes__)
@@ -453,8 +463,11 @@ def test_the_arg_kind_slice_counts_a_test_under_each_kind_and_leaves_layout_out(
             "test_type": "layout_kind",
             "output_type": "blocks",
             "tags": ["eng"],
-            "args": {"content": {"text": "alpha", "max_diffs": 0, "place": [[0.1, 0.1, 0.5, 0.2]]}},
-            "settings": {"kind": "text"},
+            "args": {
+                "content": {"text": "alpha", "place": [[0.1, 0.1, 0.5, 0.2]]},
+                "kind": {"value": "text"},
+            },
+            "settings": {},
         },
     )
     s = summarize(
@@ -485,7 +498,10 @@ def test_a_suite_may_mix_format_tests_with_headline_tests(tmp_path):
             "settings": {},
         }
         if kind == "format":
-            return t | {"args": {"span": {"text": "total", "max_diffs": 0}}, "settings": {"marks": ["bold"]}}
+            return t | {
+                "args": {"span": {"text": "total"}, "marks": {"value": {"bold": True}}},
+                "settings": {},
+            }
         return t | {"args": {"content": {"text": "total", "max_diffs": 0}}}
 
     def page(i, suite, kind):
@@ -493,9 +509,15 @@ def test_a_suite_may_mix_format_tests_with_headline_tests(tmp_path):
         gold.write_text(json.dumps({"tests": [test(f"t-{i}", kind)]}))
         return data.Page(i, i, suite, tmp_path / f"{i}.png", gold, ("html",))
 
-    assert len(check([page("a", "text", "present"), page("b", "marks", "format")])) == 2
-    assert len(check([page("a", "same", "present"), page("b", "same", "format")])) == 2
+    assert [t.id for t in check([page("a", "text", "present"), page("b", "marks", "format")])] == [
+        "t-a",
+        "t-b",
+    ]
+    assert [t.id for t in check([page("a", "same", "present"), page("b", "same", "format")])] == [
+        "t-a",
+        "t-b",
+    ]
     gold = tmp_path / "mixed.json"
     gold.write_text(json.dumps({"tests": [test("t-text", "present"), test("t-format", "format")]}))
     mixed = data.Page("mixed", "mixed", "same", tmp_path / "mixed.png", gold, ("html",))
-    assert len(check([mixed])) == 2
+    assert [t.id for t in check([mixed])] == ["t-text", "t-format"]

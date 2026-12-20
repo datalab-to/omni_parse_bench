@@ -2,6 +2,8 @@
 
 from types import SimpleNamespace
 
+from support.witness import witness_check
+
 from omni_parse_bench.scorers.unit_tests import unit_tests
 
 
@@ -17,11 +19,13 @@ def test_core_worker_interfaces_keep_their_signatures():
         (run.Run.at, ("folder",)),
     ):
         params = tuple(inspect.signature(fn).parameters.values())
-        assert tuple(p.name for p in params) == names
-        assert all(
-            p.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD and p.default is inspect.Parameter.empty
-            for p in params
-        )
+        with witness_check(locals()):
+            assert tuple(p.name for p in params) == names
+        with witness_check(locals()):
+            assert all(
+                p.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD and p.default is inspect.Parameter.empty
+                for p in params
+            )
 
 
 def test_scheduler_orders_work_and_restores_results(monkeypatch):

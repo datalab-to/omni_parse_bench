@@ -29,20 +29,20 @@ TABLES = [
             "nb-figure-table",
             "I",
             "a paragraph in a cell of a table inside a figure: the figure's reading, no table "
-            "of the page (relation M694)",
+            "of the page",
             "<figure><table><tr><td><p>x</p></td></tr></table></figure>",
         ),
         no_block_in_cell(
             "nb-figure-table-in-cell",
             "I",
             "a figure holding a table, inside a cell of another table: the figure's reading, no "
-            "block of that cell (relation M694)",
+            "block of that cell",
             "<table><tr><td><figure><table><tr><td>x</td></tr></table></figure></td></tr></table>",
         ),
         no_block_in_cell(
             "nb-bare-table-in-cell",
             "P",
-            "a bare table in a cell is a block in it (relation M694)",
+            "a bare table in a cell is a block in it",
             "<table><tr><td><table><tr><td>x</td></tr></table></td></tr></table>",
         ),
         no_block_in_cell(
@@ -79,6 +79,12 @@ TABLES = [
             "P",
             "a table in a cell",
             "<table><tr><td><table><tr><td>a</td></tr></table></td></tr></table>",
+        ),
+        no_block_in_cell(
+            "nb-section-in-cell",
+            "P",
+            "a section in a cell: a browser draws it as a block",
+            "<table><tr><td>a <section>b</section></td></tr></table>",
         ),
         no_block_in_cell(
             "nb-br-run",

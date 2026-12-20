@@ -1,52 +1,49 @@
-"""The scorer's policy as one named, immutable value, and the locator options.
+"""Typed chain options (`Policy`) and locator options (`SCOPED`, `LOCATED`, `ANCHORED`, `CONTENT`)."""
 
-`Policy` holds the chain rules `chain.rules_now()` reports: every rule the scorer has. A locator (a `verbatim`
-anchor, the label of a blank field) is LOCATED, not scored, so it reads those rules minus a few; the rules
-left out are an explicit option of the adapter (`locator_rules`), not a set expression at each call site.
-"""
-
-from collections.abc import Mapping
 from dataclasses import dataclass
-
-from .core import rules_now
 
 
 @dataclass(frozen=True)
 class Policy:
-    """The chain rules in force, as one immutable, hashable value."""
+    """Typed chain options for locator vs scored matching.
 
-    rules: frozenset[str]
+    - `space_charged` (laws.md D3/D6): charge deleted gold blanks (False for `LOCATED`/`ANCHORED`).
+    - `marks_free` (laws.md D2/D9/D11): skippable marks are free (False for `CONTENT` verbatim regions).
+    - `relaxed_edges` (laws.md D8/D11): skip cut-reading edge splits (True in `ops.match` when requested).
+    - `currency_join` (laws.md D14): join a currency sign and its plain number across a cell/block break.
+    - `sign_join` (laws.md D13): join a sign and its plain number across a break.
+    """
+
+    space_charged: bool = True
+    marks_free: bool = True
+    relaxed_edges: bool = False
+    currency_join: bool = False
+    sign_join: bool = False
 
 
-def current() -> Policy:
-    """The policy in force: `chain.rules_now()` named."""
-    return Policy(rules_now())
-
-
-# Scoped locator options. A locator (a `verbatim` anchor, the label of a blank field) ends at a token edge and
-# is LOCATED, not scored, so it reads the chain's rules minus a few; the rules left out are an explicit option
-# of the adapter, not a set expression at each call site.
-SCOPED = "scoped"  # no seam rule: a locator never runs across a table cell or starts inside a glued word
-LOCATED = "located"  # SCOPED, and a space of the gold deleted in the locator stays free (R4)
-# the blank-field label: keeps `cell_windows`, no glue edge, a gold space deleted stays free (R4)
+SCOPED = "scoped"
+LOCATED = "located"
 ANCHORED = "anchored"
-# a table_cell relation text (a heading, section, row group, neighbor) locates the cell: a blank is free both
-# ways (a gold blank the output lacks, or the reverse), except between digits (`digit_runs`)
-RELATION = "relation"
-# the content of a verbatim region: SCOPED, and a footnote mark is content there, never free
 CONTENT = "content"
-LOCATOR_OPTIONS: Mapping[str, frozenset[str]] = {
-    SCOPED: frozenset({"cell_windows", "glue_edges"}),
-    LOCATED: frozenset({"cell_windows", "glue_edges", "space_charged", "space_charged_words"}),
-    ANCHORED: frozenset({"glue_edges", "space_charged", "space_charged_words"}),
-    CONTENT: frozenset({"cell_windows", "glue_edges", "marks_free"}),
-    RELATION: frozenset({"space_charged", "space_charged_words", "space_one_sided"}),
+_LOCATOR_POLICIES: dict[str, Policy] = {
+    SCOPED: Policy(space_charged=True, marks_free=True),
+    LOCATED: Policy(space_charged=False, marks_free=True),
+    ANCHORED: Policy(space_charged=False, marks_free=True),
+    CONTENT: Policy(space_charged=True, marks_free=False),
 }
 
 
-def locator_rules(option: str, policy: Policy | None = None) -> frozenset[str]:
-    """The chain rules a locator reads under the named option: the rules in force (or `policy`'s) minus the
-    rules the option leaves out. Identical to the set expression it replaces."""
-    if option not in LOCATOR_OPTIONS:
-        raise KeyError(f"unknown locator option {option!r}; known: {sorted(LOCATOR_OPTIONS)}")
-    return (current() if policy is None else policy).rules - LOCATOR_OPTIONS[option]
+def locator_rules(option: str, policy: Policy | None = None) -> Policy:
+    """Return the `Policy` for the named locator option."""
+    if option not in _LOCATOR_POLICIES:
+        raise KeyError(f"unknown locator option {option!r}; known: {sorted(_LOCATOR_POLICIES)}")
+    p = _LOCATOR_POLICIES[option]
+    if policy is None:
+        return p
+    return Policy(
+        space_charged=policy.space_charged and p.space_charged,
+        marks_free=policy.marks_free and p.marks_free,
+        relaxed_edges=policy.relaxed_edges,
+        currency_join=policy.currency_join,
+        sign_join=policy.sign_join,
+    )

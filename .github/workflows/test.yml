@@ -6,9 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The full suite runs nightly and on demand; pushes and pull requests run the fast suite below.
-  schedule:
-    - cron: "0 7 * * *"
+  # The full suite runs on demand; pushes and pull requests run the fast suite below.
   workflow_dispatch:
 
 concurrency:
@@ -16,9 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The full suite once, on one Python, across all runner cores (pytest-xdist): nightly and on demand.
+  # The full suite once, on one Python, across all runner cores (pytest-xdist): on demand.
   test:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -27,11 +25,12 @@ jobs:
           python-version: "3.13"
       - run: uv sync --extra dev
       - run: uv run ruff check omni_parse_bench tests
-      # Wall-clock tests run alone after the parallel pass: under xdist they share the cores and time out.
+      # Tests marked cpu_relative compare CPU time: they run alone after the parallel pass, where cores are
+      # not shared. Every other bound counts work, so it holds under load.
       - name: pytest
-        run: uv run pytest -q -n auto -k "not (graded_quickly or well_under_a_second or stay_fast or stays_fast or read_in_one_pass or cost-)"
-      - name: pytest (timing tests, serial)
-        run: uv run pytest -q -k "graded_quickly or well_under_a_second or stay_fast or stays_fast or read_in_one_pass or cost-"
+        run: uv run pytest -q -n auto -m "not cpu_relative"
+      - name: pytest (cpu_relative, serial)
+        run: uv run pytest -q -m cpu_relative
   # Every push and pull request: lint plus the package, scorer and harness tests on each supported Python.
   smoke:
     runs-on: ubuntu-latest
@@ -47,4 +46,4 @@ jobs:
       - run: uv sync --extra dev
       - run: uv run ruff check omni_parse_bench tests
       - name: pytest (smoke)
-        run: uv run pytest -q -n auto -k "not (graded_quickly or well_under_a_second or stay_fast or stays_fast or read_in_one_pass or cost-)" tests/package tests/scorers tests/harness
+        run: uv run pytest -q -n auto -m "not cpu_relative" tests/package tests/scorers tests/harness

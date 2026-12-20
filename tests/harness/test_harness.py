@@ -15,8 +15,7 @@ pytest.importorskip("openai")
 from omni_bench_core import adapter as core
 
 from omni_parse_bench import harness
-from omni_parse_bench.reading import markdown
-from omni_parse_bench.harness import contract, errors
+from omni_parse_bench.harness import contract, errors, markdown
 from omni_parse_bench.harness.providers import (
     azure,
     datalab,

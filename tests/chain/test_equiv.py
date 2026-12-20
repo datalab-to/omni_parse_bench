@@ -8,11 +8,14 @@ refuses it at load.
 """
 
 import pytest
+from hypothesis import given
+from hypothesis import settings as hyp_settings
+from hypothesis import strategies as st
+from support.witness import witness_check
 
 from omni_parse_bench import chain, score
 from omni_parse_bench.chain import equiv
 from omni_parse_bench.scorers.unit_tests import tests as gold
-from hypothesis import given, settings as hyp_settings, strategies as st
 
 IJ = [["I", "J"]]
 
@@ -106,7 +109,7 @@ def test_the_loader_takes_valid_classes(decl):
         ([["I", "("]], "protected"),  # delimiters
         ([["I", "²"]], "protected"),  # script markers
         ([["I", "ab"]], "one grapheme"),  # multi-grapheme
-        ([["I", "\\foo"]], "unknown"),  # unknown KaTeX command
+        ([["I", "\\foo"]], "one symbol"),  # an unknown KaTeX command draws nothing
         ([["I", "\\frac"]], "one symbol"),  # structural
         ([["I", "\\mathfrak{J}"]], "one symbol"),  # multi-symbol / structural
         ([["I", ""]], "empty"),
@@ -139,24 +142,31 @@ def test_an_error_names_the_offending_class(decl, named):
 @pytest.mark.parametrize(
     "test_type, args, settings, output",
     [
-        ("format", {"span": txt("Iune")}, {"marks": ["bold"]}, "html"),
-        ("verbatim", {"start": txt("Iune"), "end": txt("Done")}, {}, "html"),
-        ("layout_kind", {"content": txt("Iune", place=[[0, 0, 1, 1]])}, {"kind": "text"}, "blocks"),
-        ("layout_absent", {}, {"kinds": ["table"]}, "blocks"),
-        ("page_near_empty", {}, {"max_chars": 5}, "html"),
+        ("format", {"span": {"text": "Iune"}, "marks": {"value": {"bold": True}}}, {}, "html"),
+        (
+            "layout_kind",
+            {"content": {"text": "Iune", "place": [[0, 0, 1, 1]]}, "kind": {"value": "text"}},
+            {},
+            "blocks",
+        ),
+        ("layout_absent", {"kinds": {"value": ["table"]}}, {}, "blocks"),
+        ("page_near_empty", {"max": {"value": 5}}, {}, "html"),
         (
             "no_excess_repeats",
             {
-                "content": txt(
-                    "Iune and the rest of the page with sixteen words so the test can count some of them ok"
-                )
+                "content": {
+                    "text": (
+                        "Iune and the rest of the page with sixteen words so the test "
+                        "can count some of them ok"
+                    )
+                },
             },
-            {},
+            {"min_run": 16},
             "html",
         ),
-        ("present", {"content": txt("Iune"), "printed": txt("__")}, {"blank_after": True}, "html"),
+        ("blank_field", {"label": txt("Iune"), "printed": txt("__")}, {}, "html"),
         ("present", {"content": {"number": "1,240"}}, {}, "html"),
-        ("repeat", {"content": {"number": "1,240"}}, {"expected_count": 1}, "html"),
+        ("repeat", {"content": {"number": "1,240"}, "count": {"value": 1}}, {}, "html"),
     ],
 )
 def test_every_other_type_refuses_the_field(test_type, args, settings, output):
@@ -172,7 +182,7 @@ def test_a_declaration_is_checked_before_role_dispatch():
     assert t.params == one("present", {"content": txt("Iune")}, equiv_=None).params
 
 
-@pytest.mark.parametrize("point", [chain.TEXT, chain.CASED, chain.WORDS])
+@pytest.mark.parametrize("point", [chain.CASED, chain.WORDS])
 @pytest.mark.parametrize(
     "decl", [[["I", "J"], ["v", "\\nu"]], [["v", "\\nu"], ["J", "I"]], [["ν", "v"], ["I", "J"]]]
 )
@@ -183,7 +193,8 @@ def test_the_composed_map_is_idempotent_and_independent_of_class_order(point, de
             sym.lower() if point == chain.WORDS else sym
         )  # an atom as the point reads it: Words folds the case
         r = e.rep(point, sym)
-        assert e.rep(point, r) == r
+        with witness_check(locals()):
+            assert e.rep(point, r) == r
     i, j = ("i", "j") if point == chain.WORDS else ("I", "J")
     assert e.rep(point, i) == e.rep(point, j)
     assert e.rep(point, "v") == e.rep(point, "ν")
@@ -194,7 +205,7 @@ def test_the_composed_map_is_idempotent_and_independent_of_class_order(point, de
 
 def test_a_case_pair_in_one_class_stays_closed_at_every_point():
     e = equiv.parse("t1", [["I", "i", "J"]])
-    assert e.rep(chain.TEXT, "I") == e.rep(chain.TEXT, "i") == e.rep(chain.TEXT, "J")
+    assert e.rep(chain.CASED, "I") == e.rep(chain.CASED, "i") == e.rep(chain.CASED, "J")
     assert e.rep(chain.WORDS, "i") == e.rep(chain.WORDS, "j")
 
 
@@ -219,13 +230,13 @@ def test_present_equivalence_is_symmetric_at_words_and_cased(claim, output, exac
 
 
 @pytest.mark.parametrize("claim, output", [("Iune", "June"), ("June", "Iune")])
-def test_text_point_equivalence_on_the_chain(claim, output):
+def test_cased_point_equivalence_on_the_chain(claim, output):
     g, o = chain.tokens_of_gold(claim), chain.tokens_of_output(p(output))
-    assert not chain.match(g, o, chain.TEXT, 0)
+    assert not chain.match(g, o, chain.CASED, 0)
     with equiv.using(equiv.parse("t1", IJ)):
-        assert chain.match(g, o, chain.TEXT, 0)
-        assert chain.equal(g, o, chain.TEXT, 0)
-    assert not chain.match(g, o, chain.TEXT, 0)  # the context ends with the block
+        assert chain.match(g, o, chain.CASED, 0)
+        assert chain.equal(g, o, chain.CASED, 0)
+    assert not chain.match(g, o, chain.CASED, 0)  # the context ends with the block
 
 
 def test_cased_keeps_its_case_and_words_its_own_rules():
@@ -250,7 +261,8 @@ def test_the_field_does_not_leak_into_the_next_test_in_either_order():
     a, b = present("Iune"), present("Iune", equiv_=None, id="t2")
     for order in ((a, b), (b, a), (a, b), (b, a)):
         got = dict(zip([t.id for t in order], results(p("June"), *order), strict=True))
-        assert got == {"t1": "pass", "t2": "fail"}
+        with witness_check(locals()):
+            assert got == {"t1": "pass", "t2": "fail"}
     two = present("Iune", equiv_=[["I", "K"]], id="t3")  # a different declaration on the same output
     assert results(p("June"), a, two) == ["pass", "fail"]
     assert results(p("Kune"), a, two) == ["fail", "pass"]
@@ -260,12 +272,12 @@ def test_the_field_does_not_leak_into_the_next_test_in_either_order():
 # roles are never mapped
 
 
-def test_a_unit_is_protected_while_the_same_letter_in_prose_maps():
-    # Expected-flip: decision (a), reader.md:166
+def test_a_spaced_letter_after_a_number_is_a_word_and_maps_like_any_other_word():
+    # there is no unit dictionary: a spaced run is an ordinary word, so the declared class maps it
     t = present("I paid 5 J")
     assert verdict(p("J paid 5 J"), t)
-    assert not verdict(p("I paid 5 I"), t)
-    assert not verdict(p("J paid 5 I"), t)
+    assert verdict(p("I paid 5 I"), t)
+    assert verdict(p("J paid 5 I"), t)
 
 
 def test_long_s_and_f_work_as_ordinary_letters_and_s_unit_stays():
@@ -324,15 +336,27 @@ ABS = "Iohnathan Quincy Smithers"  # 25 folded characters
 
 
 def absent(text: str, equiv_: object = IJ):
-    return one("present", {"content": txt(text)}, {"absent": True}, equiv_=equiv_)
+    return one("absent", {"content": txt(text)}, {}, equiv_=equiv_)
 
 
 def test_absent_and_present_use_the_same_witnesses_with_opposite_quantifiers():
+    """Proposition "Absent is never present": absent is read at Words with budget k_a = absent_budget(text),
+    whatever
+    its
+    max_diffs, and equals not-present at that budget, with or without the declared equivalence."""
+    from omni_parse_bench.scorers.unit_tests import text_claims
+
+    k_a = text_claims.absent_budget(ABS)
+    assert k_a == 6
     page = p("Johnathan Quincy Smithers")
     assert not verdict(page, absent(ABS))  # the equivalent reading is on the page: absent fails
-    assert verdict(page, absent(ABS, equiv_=None))  # without the declaration it is not
-    assert verdict(page, present(ABS)) and not verdict(page, present(ABS, equiv_=None))
-    assert verdict(p("Nothing relevant to the case at all"), absent(ABS))  # the existing nonempty gate stays
+    assert verdict(page, present(ABS, k_a)) and not verdict(page, absent(ABS))
+    # without the declaration the one-edit I/J copy is still within k_a, so absent still fails
+    assert not verdict(page, absent(ABS, equiv_=None)) and verdict(page, present(ABS, k_a, equiv_=None))
+    assert not verdict(page, present(ABS, equiv_=None))  # at k=0 alone it would not be found
+    far = p("Nothing relevant to the case at all")
+    # the existing nonempty gate stays
+    assert verdict(far, absent(ABS)) and not verdict(far, present(ABS, k_a))
 
 
 def test_absent_passes_an_empty_output():
@@ -354,7 +378,7 @@ def test_order_maps_each_claim_at_its_own_budget():
 
 
 def rep(text: str, n: int, equiv_: object = IJ):
-    return one("repeat", {"content": txt(text)}, {"expected_count": n}, equiv_=equiv_)
+    return one("repeat", {"content": txt(text), "count": {"value": n}}, {}, equiv_=equiv_)
 
 
 def test_repeat_counts_distinct_source_witnesses_not_spellings():
@@ -467,7 +491,8 @@ def test_removing_the_declaration_never_turns_a_fail_into_a_pass(claim):
     declared = present(claim)
     for html in (p(claim), p(claim.replace("I", "J")), p(claim.replace("I", "K"))):
         if verdict(html, plain_t):
-            assert verdict(html, declared)  # L1, tested: a witness without the declaration is still one
+            with witness_check(locals()):
+                assert verdict(html, declared)  # L1, tested: a witness without the declaration is still one
 
 
 # --------------------------------------------------------------------------------------------- 7.
@@ -502,10 +527,10 @@ def test_code_digits_stay_protected_beside_a_mapped_letter():
 
 
 def test_an_alias_introduces_no_unit_binding_and_exposes_no_inner_number():
-    # Expected-flip: decision (a), reader.md:166
+    # a spaced `V` is an ordinary word whose case folds at Words, so it maps like `v`
     t = present("v 5 V", equiv_=[["v", "\\nu"]])
     assert verdict(p("ν 5 V"), t)
-    assert not verdict(p("ν 5 ν"), t)
+    assert verdict(p("ν 5 ν"), t)
     assert not verdict(p("ν 6 V"), t)
 
 
@@ -518,8 +543,8 @@ def test_a_gold_blank_page_gate_is_not_moved_by_the_field():
             "output_type": "html",
             "derivation": "rendered_source",
             "tags": [],
-            "args": {},
-            "settings": {"max_chars": 5},
+            "args": {"max": {"value": 5}},
+            "settings": {},
         },
     )
     assert results("", blank, absent(ABS)) == ["pass", "pass"]  # a bare negative passes on a gold-blank page
@@ -556,8 +581,8 @@ def test_dataset_mode_reads_the_field_from_a_gold_file_and_scores_it_per_test(tm
                 "output_type": "html",
                 "derivation": "rendered_source",
                 "tags": [],
-                "args": {"content": txt("Iune"), "equiv": [["I", "J"]]},
-                "settings": {"expected_count": 2},
+                "args": {"content": txt("Iune"), "count": {"value": 2}, "equiv": [["I", "J"]]},
+                "settings": {},
             },
         ]
     }
@@ -574,7 +599,8 @@ def test_dataset_mode_reads_the_field_from_a_gold_file_and_scores_it_per_test(tm
         (p("June"), ["pass", "fail", "fail"]),
         (p("Iune"), ["pass", "pass", "fail"]),
     ):
-        assert results(html, *ts) == want
+        with witness_check(locals()):
+            assert results(html, *ts) == want
     assert results(p("June"), *reversed(ts)) == ["fail", "fail", "pass"]
 
 
@@ -583,9 +609,12 @@ def test_the_relation_holds_in_both_directions_and_for_every_spelling_of_the_pag
     flipped = claim.replace("I", "J")
     for gold_text, page_text in ((claim, flipped), (flipped, claim), (claim, claim), (flipped, flipped)):
         t = present(gold_text)
-        assert verdict(p(page_text), t)
-        assert verdict(f"<p>x</p><p>{page_text}</p>", t)
-        assert verdict(f"<table><tr><td>{page_text}</td></tr></table>", t)
+        with witness_check(locals()):
+            assert verdict(p(page_text), t)
+        with witness_check(locals()):
+            assert verdict(f"<p>x</p><p>{page_text}</p>", t)
+        with witness_check(locals()):
+            assert verdict(f"<table><tr><td>{page_text}</td></tr></table>", t)
 
 
 # --------------------------------------------- 9. a declaration only adds raw witnesses, Marks included
@@ -600,10 +629,12 @@ _CLASSES = st.sampled_from(
 )
 
 
-def _witnesses(gold_text: str, html: str, point: str, k: int, decl) -> set[tuple[int, int]]:
+def _witnesses(gold_text: str, html: str, point: str, k: int, decl) -> set[int]:
+    """The places a window ends: the search keeps, for each end, the cheapest window and the earliest one
+    within `k` (law `match`), so a witness is where a window ends."""
     g, o = chain.tokens_of_gold(gold_text), chain.tokens_of_output(html)
     with equiv.using(None if decl is None else equiv.parse("t", decl)):
-        return {(w.first, w.last) for w in chain.windows(g, o, point, k)}
+        return {w.last for w in chain.windows(g, o, point, k)}
 
 
 @hyp_settings(max_examples=400, deadline=None)
@@ -683,14 +714,18 @@ def test_a_unit_styled_letter_after_a_number_takes_the_unit_role_and_never_maps(
     assert verdict(f"<p>$5\\,{g} + J$</p>", latex(f"5\\,{g} + I"))  # the letter of the prose still maps
 
 
-def test_the_unit_role_protects_in_both_directions_and_against_a_variable():
+def test_a_letter_after_a_number_in_maths_is_a_letter_of_its_word_in_every_font():
+    # a spacing command draws nothing
+    # (laws.md#size-and-spacing-in-maths-draw-nothing-and-bracket-shape-counts): `5\,\mathrm{J}` reads `5J`,
+    # as `5 J` does, an ordinary
+    # word whose letter a declared class maps
     t = latex("5\\,\\mathrm{J} + I")
-    assert not verdict("<p>$5\\,\\mathrm{I} + I$</p>", t)
-    assert not verdict("<p>$5 I + I$</p>", t)  # a variable I is no unit J
+    assert verdict("<p>$5\\,\\mathrm{I} + I$</p>", t)
+    assert verdict("<p>$5 I + I$</p>", t)
     assert verdict("<p>$5\\,\\mathrm{J} + J$</p>", t)
-    assert verdict("<p>$5 J + I$</p>", t)  # the existing policy: fonts other than kept ones are dropped
+    assert verdict("<p>$5 J + I$</p>", t)
     t2 = latex("5\\,\\mathrm{I} + J")
-    assert not verdict("<p>$5\\,\\mathrm{J} + J$</p>", t2)
+    assert verdict("<p>$5\\,\\mathrm{J} + J$</p>", t2)
 
 
 def test_a_letter_set_upright_but_not_after_a_number_is_a_variable():
@@ -702,8 +737,9 @@ def test_a_declaration_never_moves_the_bounds_of_a_window_the_page_already_gave(
     base = [tuple(w) for w in chain.windows(g, o, chain.WORDS, 1)]
     with equiv.using(equiv.parse("t", IJ)):
         declared = [tuple(w) for w in chain.windows(g, o, chain.WORDS, 1)]
-    assert [(w[0], w[1], w[3], w[4]) for w in base] == [(w[0], w[1], w[3], w[4]) for w in declared]
-    assert all(d[2] <= b[2] for b, d in zip(base, declared, strict=True))  # it may only make a window cheaper
+    # it may only make a window cheaper: each end a window has, one still ends there, at no more cost
+    for b in base:
+        assert any(d[1] == b[1] and d[4] == b[4] and d[2] <= b[2] for d in declared), (b, declared)
 
 
 # ----------------------------------------------------- 10. a member is also matched inside a
@@ -718,7 +754,7 @@ def test_the_khmer_class_loads_and_its_clusters_are_atoms_of_one_class():
     e = equiv.parse("t", KH)
     assert e.atom(chain.WORDS, "ឡា") == e.atom(chain.WORDS, "ទ្បា")
     assert e.atom(chain.WORDS, "ន") == "ន"  # no member in it: itself
-    assert e.atom(chain.TEXT, "ទ្បា") == e.atom(chain.TEXT, "ឡា")
+    assert e.atom(chain.CASED, "ទ្បា") == e.atom(chain.CASED, "ឡា")
     assert present(LAN, equiv_=KH).equiv == e
 
 
@@ -741,22 +777,31 @@ def test_order_repeat_and_table_cell_match_a_member_inside_a_cluster(claim, page
 
 def test_a_near_miss_still_fails_at_budget_0_in_every_type():
     for gold_word, page in ((LAN, NEAR), (DBAN, NEAR)):
-        assert not verdict(p(page), present(gold_word, equiv_=KH))
-        assert not verdict(p(f"{page} then Easter"), order(gold_word, "Easter", equiv_=KH))
-        assert not verdict(p(page), rep(gold_word, 1, equiv_=KH))
-        assert not verdict(
-            f"<table><tr><th>Month</th></tr><tr><td>{page}</td></tr></table>", cell(gold_word, equiv_=KH)
-        )
+        with witness_check(locals()):
+            assert not verdict(p(page), present(gold_word, equiv_=KH))
+        with witness_check(locals()):
+            assert not verdict(p(f"{page} then Easter"), order(gold_word, "Easter", equiv_=KH))
+        with witness_check(locals()):
+            assert not verdict(p(page), rep(gold_word, 1, equiv_=KH))
+        with witness_check(locals()):
+            assert not verdict(
+                f"<table><tr><th>Month</th></tr><tr><td>{page}</td></tr></table>", cell(gold_word, equiv_=KH)
+            )
 
 
 def test_without_the_field_the_khmer_pair_is_two_words():
     for gold_word, page in ((LAN, DBAN), (DBAN, LAN)):
-        assert not verdict(p(page), present(gold_word, equiv_=None))
-        assert not verdict(p(f"{page} then Easter"), order(gold_word, "Easter", equiv_=None))
-        assert not verdict(p(page), rep(gold_word, 1, equiv_=None))
-        assert not verdict(
-            f"<table><tr><th>Month</th></tr><tr><td>{page}</td></tr></table>", cell(gold_word, equiv_=None)
-        )
+        with witness_check(locals()):
+            assert not verdict(p(page), present(gold_word, equiv_=None))
+        with witness_check(locals()):
+            assert not verdict(p(f"{page} then Easter"), order(gold_word, "Easter", equiv_=None))
+        with witness_check(locals()):
+            assert not verdict(p(page), rep(gold_word, 1, equiv_=None))
+        with witness_check(locals()):
+            assert not verdict(
+                f"<table><tr><th>Month</th></tr><tr><td>{page}</td></tr></table>",
+                cell(gold_word, equiv_=None),
+            )
 
 
 def test_a_class_that_occurs_only_inside_a_cluster_is_found_and_a_stranger_is_refused():

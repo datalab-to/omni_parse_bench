@@ -1,0 +1,684 @@
+{
+  "params": {
+    "args_not_dict/all": {
+      "error": "ValueError: pg: test 'x': args and settings must be objects"
+    },
+    "exact_case_budget/all": {
+      "ok": "Present(content=Text(text='Hello', max_diffs=1, place=(), exact_case=True))"
+    },
+    "exact_case_false/all": {
+      "ok": "Order(before='Hello', after='World', max_diffs=0, after_diffs=None)"
+    },
+    "exact_case_nonbool/all": {
+      "error": "ValueError: pg: test 'x': content's exact_case must be true or false, not 1"
+    },
+    "exact_case_number/all": {
+      "error": "ValueError: pg: test 'x': content: exact_case compares text only, not a number"
+    },
+    "exact_case_ok/all": {
+      "ok": "Present(content=Text(text='Hello', max_diffs=0, place=(), exact_case=True))"
+    },
+    "exact_case_other_role/all": {
+      "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on repeat's content"
+    },
+    "exact_case_other_type/all": {
+      "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on order's before"
+    },
+    "exact_case_uncased/all": {
+      "error": "ValueError: pg: test 'x': content's exact_case needs a text with a cased letter, and '12345' has none"
+    },
+    "flag_outside/all": {
+      "error": "ValueError: pg: test 'x': content={'empty': True}: {empty: true} and {edge: true} are args of table_cell's ['up', 'down', 'left', 'right'] only"
+    },
+    "fmt_absent/all": {
+      "ok": "Format(before=None, span='bold part', after=None, max_diffs=0, marks=(), absent=('bold',))"
+    },
+    "fmt_diffs/all": {
+      "error": "ValueError: pg: test 'x': format has no budget: leave max_diffs out"
+    },
+    "fmt_empty/all": {
+      "error": "ValueError: pg: test 'x': format's marks is a non-empty dict {mark: true|false}"
+    },
+    "fmt_notstr/all": {
+      "error": "ValueError: pg: test 'x': format's marks say true or false for each mark: [1]"
+    },
+    "fmt_number/all": {
+      "error": "ValueError: pg: test 'x': format's text args take text only (no place, no exact_case): ['span']"
+    },
+    "fmt_ok/all": {
+      "ok": "Format(before='pre text', span='bold part', after='post text', max_diffs=0, marks=('bold',), absent=())"
+    },
+    "fmt_place/all": {
+      "error": "ValueError: pg: test 'x': format's text args take text only (no place, no exact_case): ['span']"
+    },
+    "fmt_settings/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['zz']"
+    },
+    "la_dup/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds repeat a label"
+    },
+    "la_empty/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds is a non-empty list of block labels, not []"
+    },
+    "la_notlist/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds is a non-empty list of block labels, not 'table'"
+    },
+    "la_ok/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds ['image'] are not block labels ('text', 'heading', 'page_furniture', 'list', 'caption', 'footnote', 'equation', 'code', 'table', 'form', 'figure')"
+    },
+    "la_settings/all": {
+      "error": "ValueError: pg: test 'x': layout_absent needs args ['kinds']"
+    },
+    "la_text/all": {
+      "error": "ValueError: pg: test 'x': layout_absent cannot forbid text (page_near_empty reads text, and a list or form block is text to layout_kind)"
+    },
+    "la_unknown/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds ['zzz'] are not block labels ('text', 'heading', 'page_furniture', 'list', 'caption', 'footnote', 'equation', 'code', 'table', 'form', 'figure')"
+    },
+    "list_for_one/all": {
+      "error": "ValueError: pg: test 'x': content takes one arg"
+    },
+    "lk_ok/all": {
+      "ok": "LayoutKind(content=Text(text='a place', max_diffs=0, place=((0.1, 0.1, 0.5, 0.5),), exact_case=False), kind='table')"
+    },
+    "lk_settings/all": {
+      "error": "ValueError: pg: test 'x': layout_kind needs args ['kind']"
+    },
+    "missing_role/all": {
+      "error": "ValueError: pg: test 'x': present needs args ['content']"
+    },
+    "ner_diffs/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats has no budget: leave max_diffs out"
+    },
+    "ner_min_run/all": {
+      "ok": "NoExcessRepeats(content='some words on the page', min_run=16)"
+    },
+    "ner_min_run_zero/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats's min_run is a whole number, 1 or more, not 0"
+    },
+    "ner_noword/all": {
+      "ok": "NoExcessRepeats(content='123 456', min_run=16)"
+    },
+    "ner_ok/all": {
+      "ok": "NoExcessRepeats(content='some words on the page', min_run=16)"
+    },
+    "ner_place/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats's content is the page's full text, a text arg {text} (no place, no exact_case, no max_diffs), not {'text': 'some words', 'place': [[0.1, 0.1, 0.5, 0.5]]}"
+    },
+    "ner_settings/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats's only setting is min_run, not ['a']"
+    },
+    "ner_unsegmented/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats's content holds '日', of a script written without spaces between words, which the test cannot count"
+    },
+    "nit_diffs/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text has no budget: leave max_diffs out"
+    },
+    "nit_extra/all": {
+      "ok": "NoInventedText(content='some words', extra=('a cell', 'Another cell'), run=40, min_span=10, edit_rate=10, scope='text')"
+    },
+    "nit_extra_diffs/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text has no budget: leave max_diffs out"
+    },
+    "nit_extra_empty/all": {
+      "ok": "NoInventedText(content='some words', extra=(), run=40, min_span=10, edit_rate=10, scope='text')"
+    },
+    "nit_extra_number/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's extra is a text arg {text} (no place, no exact_case, no max_diffs), not {'number': '12'}"
+    },
+    "nit_extra_one/all": {
+      "error": "ValueError: pg: test 'x': extra takes a list of args"
+    },
+    "nit_min_span_over_run/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's min_span (10) is at most its run (5)"
+    },
+    "nit_missing/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text needs args ['content']"
+    },
+    "nit_noletter/all": {
+      "ok": "NoInventedText(content='123 456', extra=(), run=40, min_span=10, edit_rate=10, scope='text')"
+    },
+    "nit_numbers_named/all": {
+      "ok": "NoInventedText(content='some words on the page', extra=(), run=40, min_span=10, edit_rate=10, scope='text')"
+    },
+    "nit_ok/all": {
+      "ok": "NoInventedText(content='some words on the page', extra=(), run=40, min_span=10, edit_rate=10, scope='text')"
+    },
+    "nit_place/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's content is a text arg {text} (no place, no exact_case, no max_diffs), not {'text': 'some words', 'place': [[0.1, 0.1, 0.5, 0.5]]}"
+    },
+    "nit_scope_bad/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's scope is one of ['text', 'table'], not 'both'"
+    },
+    "nit_scope_table/all": {
+      "ok": "NoInventedText(content='some words', extra=(), run=40, min_span=10, edit_rate=10, scope='table')"
+    },
+    "nit_settings/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's settings are scope, run, min_span and edit_rate, not ['a']"
+    },
+    "nit_unspaced/all": {
+      "ok": "NoInventedText(content='日本語のテキスト', extra=(), run=40, min_span=10, edit_rate=10, scope='text')"
+    },
+    "one_for_list/all": {
+      "error": "ValueError: pg: test 'x': headings takes a list of args"
+    },
+    "order_diffs_differ/all": {
+      "ok": "Order(before='first thing', after='second thing', max_diffs=1, after_diffs=2)"
+    },
+    "order_number/all": {
+      "error": "KeyError: 'max_diffs'"
+    },
+    "order_ok/all": {
+      "ok": "Order(before='first thing', after='second thing', max_diffs=1, after_diffs=None)"
+    },
+    "order_settings/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['x']"
+    },
+    "pne_bad/all": {
+      "ok": "PageNearEmpty(max_chars=-1)"
+    },
+    "pne_ok/all": {
+      "ok": "PageNearEmpty(max_chars=20)"
+    },
+    "pne_settings/all": {
+      "error": "ValueError: pg: test 'x': page_near_empty needs args ['max']"
+    },
+    "present_absent/all": {
+      "ok": "Absent(content=Text(text='a long enough unusual reading', max_diffs=2, place=(), exact_case=False))"
+    },
+    "present_absent_diffs/all": {
+      "error": "ValueError: pg: test 'x': an absent content's max_diffs must be at most 7 (a quarter of its 29 folded cells), not 20"
+    },
+    "present_absent_extra/all": {
+      "error": "ValueError: pg: test 'x': absent has no role ['printed']; its roles: ['content']"
+    },
+    "present_absent_false/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['absent']"
+    },
+    "present_absent_number/all": {
+      "error": "ValueError: pg: test 'x': an absent content is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'number': '1'}"
+    },
+    "present_absent_short/all": {
+      "error": "ValueError: pg: test 'x': an absent content must have at least 2 words or 8 cells after folding (it has 5), so that it names a specific reading"
+    },
+    "present_bad_arg/all": {
+      "error": "ValueError: pg: test 'x': content={'txt': 'a'} isn't an arg: the fields {text, max_diffs[, place][, exact_case]}, {number} or {latex}"
+    },
+    "present_blank_after/all": {
+      "ok": "BlankField(content=Text(text='Label:', max_diffs=0, place=(), exact_case=False), printed=Text(text='x y', max_diffs=0, place=(), exact_case=False), stops=(Text(text='Next:', max_diffs=0, place=(), exact_case=False),))"
+    },
+    "present_blank_after_diffs/all": {
+      "error": "ValueError: pg: test 'x': blank_field's label is matched exactly: max_diffs must be 0, since a fuzzy match has no exact boundary"
+    },
+    "present_blank_after_false/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['blank_after']"
+    },
+    "present_blank_after_min/all": {
+      "ok": "BlankField(content=Text(text='Label:', max_diffs=0, place=(), exact_case=False), printed=None, stops=())"
+    },
+    "present_blank_after_number/all": {
+      "error": "ValueError: pg: test 'x': blank_field's label is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'number': '1'}"
+    },
+    "present_blank_after_stop_self/all": {
+      "error": "ValueError: pg: test 'x': blank_field's stops must not include its own label 'Label:'"
+    },
+    "present_blank_after_stops_dup/all": {
+      "error": "ValueError: pg: test 'x': blank_field's stops repeat a label"
+    },
+    "present_diffs_big/all": {
+      "error": "ValueError: pg: test 'x': content's max_diffs 3 reaches the cost of deleting the whole claim (3 edits): any output would pass"
+    },
+    "present_diffs_bool/all": {
+      "error": "ValueError: pg: test 'x': content's max_diffs must be a non-negative whole number, not True"
+    },
+    "present_diffs_claim/all": {
+      "ok": "Present(content=Text(text='12.5 kg', max_diffs=4, place=(), exact_case=False))"
+    },
+    "present_diffs_empty_fold/all": {
+      "ok": "Present(content=Text(text='...', max_diffs=0, place=(), exact_case=False))"
+    },
+    "present_diffs_neg/all": {
+      "error": "ValueError: pg: test 'x': content's max_diffs must be a non-negative whole number, not -1"
+    },
+    "present_extra_roles/all": {
+      "error": "ValueError: pg: test 'x': present has no role ['printed']; its roles: ['content']"
+    },
+    "present_latex/all": {
+      "ok": "Present(content=Latex(latex='x^2'))"
+    },
+    "present_latex_blank/all": {
+      "error": "ValueError: pg: test 'x': content's latex must be a non-empty string, not ' '"
+    },
+    "present_latex_spacing/all": {
+      "error": "ValueError: pg: test 'x': content's latex '\\\\quad' renders to nothing (only spacing or invisible marks); give it the equation's symbols or remove the test"
+    },
+    "present_number/all": {
+      "ok": "Present(content=Text(text='1,240', max_diffs=0, place=(), exact_case=False))"
+    },
+    "present_ok/all": {
+      "ok": "Present(content=Text(text='hello world', max_diffs=1, place=(), exact_case=False))"
+    },
+    "present_place/all": {
+      "ok": "Present(content=Text(text='hello world', max_diffs=0, place=((0.1, 0.1, 0.5, 0.5),), exact_case=False))"
+    },
+    "present_place_bad/all": {
+      "error": "ValueError: pg: test 'x': content's place must be a list of [x0, y0, x1, y1] boxes from 0 to 1, not [[0.5, 0, 0.1, 1]]"
+    },
+    "present_place_notlist/all": {
+      "error": "ValueError: pg: test 'x': content's place must be a list of [x0, y0, x1, y1] boxes from 0 to 1, not 'x'"
+    },
+    "present_settings_bad/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['zz']"
+    },
+    "present_text_notstr/all": {
+      "error": "ValueError: pg: test 'x': content's text must be a string with something left after folding, not 5"
+    },
+    "repeat_count_bad/all": {
+      "error": "ValueError: pg: test 'x': repeat's count is a whole number from 0, not '2'"
+    },
+    "repeat_diffs/all": {
+      "error": "ValueError: pg: test 'x': counting is forbidden with max_diffs 1: repeat takes 0"
+    },
+    "repeat_latex/all": {
+      "error": "ValueError: pg: test 'x': repeat's content compares text or a number, not latex"
+    },
+    "repeat_number/all": {
+      "ok": "Repeat(content=Text(text='1,240.00', max_diffs=0, place=(), exact_case=False), expected_count=2, max_count=None)"
+    },
+    "repeat_number_bad/all": {
+      "error": "ValueError: pg: test 'x': repeat's number must read as one number, e.g. 1,240.00 or -4.8%"
+    },
+    "repeat_ok/all": {
+      "ok": "Repeat(content=Text(text='abc def', max_diffs=0, place=(), exact_case=False), expected_count=3, max_count=None)"
+    },
+    "repeat_settings/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['z']"
+    },
+    "settings_not_dict/all": {
+      "error": "ValueError: pg: test 'x': args and settings must be objects"
+    },
+    "tc_diffs_differ/all": {
+      "error": "ValueError: pg: test 'x': its args must share max_diffs, not [1, 2]"
+    },
+    "tc_diffs_flag/all": {
+      "ok": "TableCell(cell='abcd', relations={}, max_diffs=1, headings=(), section=None, row_groups=(), shapes={'up': 'empty'})"
+    },
+    "tc_flag_cell/all": {
+      "error": "ValueError: pg: test 'x': cell={'empty': True}: {empty: true} and {edge: true} are args of table_cell's ['up', 'down', 'left', 'right'] only"
+    },
+    "tc_flag_extra/all": {
+      "error": "ValueError: pg: test 'x': up={'empty': True, 'x': 1} isn't an arg: the fields {text, max_diffs[, place][, exact_case]}, {number} or {latex}"
+    },
+    "tc_flag_false/all": {
+      "error": "ValueError: pg: test 'x': up={'empty': False} isn't an arg: the fields {text, max_diffs[, place][, exact_case]}, {number} or {latex}"
+    },
+    "tc_flag_heading/all": {
+      "error": "ValueError: pg: test 'x': headings={'edge': True}: {empty: true} and {edge: true} are args of table_cell's ['up', 'down', 'left', 'right'] only"
+    },
+    "tc_headings_latex/all": {
+      "error": "ValueError: pg: test 'x': table_cell's headings compares text only"
+    },
+    "tc_min/all": {
+      "ok": "TableCell(cell='abc', relations={}, max_diffs=0, headings=(), section=None, row_groups=(), shapes={})"
+    },
+    "tc_number_cell/all": {
+      "error": "ValueError: pg: test 'x': table_cell's cell compares text only"
+    },
+    "tc_ok/all": {
+      "ok": "TableCell(cell='32 (40.0)', relations={'up': 'Head'}, max_diffs=0, headings=('No. (%)',), section='Sec', row_groups=('Grp',), shapes={'left': 'empty', 'right': 'end'})"
+    },
+    "tc_settings/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['a']"
+    },
+    "tc_top_heading/all": {
+      "ok": "TableCell(cell='abc', relations={'top_heading': 'Top'}, max_diffs=0, headings=(), section=None, row_groups=(), shapes={})"
+    },
+    "unknown_role/all": {
+      "error": "ValueError: pg: test 'x': present has no role ['zzz']; its roles: ['content']"
+    },
+    "unknown_type_probe/all": {
+      "error": "ValueError: pg: test 'x': present has no role ['stops']; its roles: ['content']"
+    }
+  },
+  "test": {
+    "args_not_dict/all": {
+      "error": "ValueError: pg: test 'x': args and settings must be objects"
+    },
+    "exact_case_budget/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Hello', 'max_diffs': 1, 'exact_case': True}}, settings={}, blank=False)"
+    },
+    "exact_case_false/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'Hello', 'max_diffs': 0, 'exact_case': False}, 'after': {'text': 'World', 'max_diffs': 0}}, settings={}, blank=False)"
+    },
+    "exact_case_nonbool/all": {
+      "error": "ValueError: pg: test 'x': content's exact_case must be true or false, not 1"
+    },
+    "exact_case_number/all": {
+      "error": "ValueError: pg: test 'x': content: exact_case compares text only, not a number"
+    },
+    "exact_case_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'Hello', 'max_diffs': 0, 'exact_case': True}}, settings={}, blank=False)"
+    },
+    "exact_case_other_role/all": {
+      "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on repeat's content"
+    },
+    "exact_case_other_type/all": {
+      "error": "ValueError: pg: test 'x': exact_case: true is supported on the text content of a present or figure_text test only for now, not on order's before"
+    },
+    "exact_case_uncased/all": {
+      "error": "ValueError: pg: test 'x': content's exact_case needs a text with a cased letter, and '12345' has none"
+    },
+    "flag_outside/all": {
+      "error": "ValueError: pg: test 'x': content={'empty': True}: {empty: true} and {edge: true} are args of table_cell's ['up', 'down', 'left', 'right'] only"
+    },
+    "fmt_absent/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='format', output_type='html', derivation='text_layer', tags=(), args={'span': {'text': 'bold part'}, 'marks': {'value': {'bold': False}}}, settings={}, blank=False)"
+    },
+    "fmt_diffs/all": {
+      "error": "ValueError: pg: test 'x': format has no budget: leave max_diffs out"
+    },
+    "fmt_empty/all": {
+      "error": "ValueError: pg: test 'x': format's marks is a non-empty dict {mark: true|false}"
+    },
+    "fmt_notstr/all": {
+      "error": "ValueError: pg: test 'x': format's marks say true or false for each mark: [1]"
+    },
+    "fmt_number/all": {
+      "error": "ValueError: pg: test 'x': format's text args take text only (no place, no exact_case): ['span']"
+    },
+    "fmt_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='format', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'pre text'}, 'span': {'text': 'bold part'}, 'after': {'text': 'post text'}, 'marks': {'value': {'bold': True}}}, settings={}, blank=False)"
+    },
+    "fmt_place/all": {
+      "error": "ValueError: pg: test 'x': format's text args take text only (no place, no exact_case): ['span']"
+    },
+    "fmt_settings/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['zz']"
+    },
+    "la_dup/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds repeat a label"
+    },
+    "la_empty/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds is a non-empty list of block labels, not []"
+    },
+    "la_notlist/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds is a non-empty list of block labels, not 'table'"
+    },
+    "la_ok/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds ['image'] are not block labels ('text', 'heading', 'page_furniture', 'list', 'caption', 'footnote', 'equation', 'code', 'table', 'form', 'figure')"
+    },
+    "la_settings/all": {
+      "error": "ValueError: pg: test 'x': layout_absent needs args ['kinds']"
+    },
+    "la_text/all": {
+      "error": "ValueError: pg: test 'x': layout_absent cannot forbid text (page_near_empty reads text, and a list or form block is text to layout_kind)"
+    },
+    "la_unknown/all": {
+      "error": "ValueError: pg: test 'x': layout_absent's kinds ['zzz'] are not block labels ('text', 'heading', 'page_furniture', 'list', 'caption', 'footnote', 'equation', 'code', 'table', 'form', 'figure')"
+    },
+    "list_for_one/all": {
+      "error": "ValueError: pg: test 'x': content takes one arg"
+    },
+    "lk_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='layout_kind', output_type='blocks', derivation='text_layer', tags=(), args={'content': {'text': 'a place', 'place': [[0.1, 0.1, 0.5, 0.5]]}, 'kind': {'value': 'table'}}, settings={}, blank=False)"
+    },
+    "lk_settings/all": {
+      "error": "ValueError: pg: test 'x': layout_kind needs args ['kind']"
+    },
+    "missing_role/all": {
+      "error": "ValueError: pg: test 'x': present needs args ['content']"
+    },
+    "ner_diffs/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats has no budget: leave max_diffs out"
+    },
+    "ner_min_run/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_excess_repeats', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page'}}, settings={'min_run': 16}, blank=False)"
+    },
+    "ner_min_run_zero/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats's min_run is a whole number, 1 or more, not 0"
+    },
+    "ner_noword/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_excess_repeats', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '123 456'}}, settings={}, blank=False)"
+    },
+    "ner_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_excess_repeats', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page'}}, settings={}, blank=False)"
+    },
+    "ner_place/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats's content is the page's full text, a text arg {text} (no place, no exact_case, no max_diffs), not {'text': 'some words', 'place': [[0.1, 0.1, 0.5, 0.5]]}"
+    },
+    "ner_settings/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats's only setting is min_run, not ['a']"
+    },
+    "ner_unsegmented/all": {
+      "error": "ValueError: pg: test 'x': no_excess_repeats's content holds '日', of a script written without spaces between words, which the test cannot count"
+    },
+    "nit_diffs/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text has no budget: leave max_diffs out"
+    },
+    "nit_extra/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words'}, 'extra': [{'text': 'a cell'}, {'text': 'Another cell'}]}, settings={}, blank=False)"
+    },
+    "nit_extra_diffs/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text has no budget: leave max_diffs out"
+    },
+    "nit_extra_empty/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words'}, 'extra': []}, settings={}, blank=False)"
+    },
+    "nit_extra_number/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's extra is a text arg {text} (no place, no exact_case, no max_diffs), not {'number': '12'}"
+    },
+    "nit_extra_one/all": {
+      "error": "ValueError: pg: test 'x': extra takes a list of args"
+    },
+    "nit_min_span_over_run/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's min_span (10) is at most its run (5)"
+    },
+    "nit_missing/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text needs args ['content']"
+    },
+    "nit_noletter/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '123 456'}}, settings={}, blank=False)"
+    },
+    "nit_numbers_named/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page'}}, settings={'run': 40, 'min_span': 10, 'edit_rate': 10}, blank=False)"
+    },
+    "nit_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words on the page'}}, settings={}, blank=False)"
+    },
+    "nit_place/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's content is a text arg {text} (no place, no exact_case, no max_diffs), not {'text': 'some words', 'place': [[0.1, 0.1, 0.5, 0.5]]}"
+    },
+    "nit_scope_bad/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's scope is one of ['text', 'table'], not 'both'"
+    },
+    "nit_scope_table/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'some words'}}, settings={'scope': 'table'}, blank=False)"
+    },
+    "nit_settings/all": {
+      "error": "ValueError: pg: test 'x': no_invented_text's settings are scope, run, min_span and edit_rate, not ['a']"
+    },
+    "nit_unspaced/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='no_invented_text', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '日本語のテキスト'}}, settings={}, blank=False)"
+    },
+    "one_for_list/all": {
+      "error": "ValueError: pg: test 'x': headings takes a list of args"
+    },
+    "order_diffs_differ/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'first thing', 'max_diffs': 1}, 'after': {'text': 'second thing', 'max_diffs': 2}}, settings={}, blank=False)"
+    },
+    "order_number/all": {
+      "error": "KeyError: 'max_diffs'"
+    },
+    "order_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='order', output_type='html', derivation='text_layer', tags=(), args={'before': {'text': 'first thing', 'max_diffs': 1}, 'after': {'text': 'second thing', 'max_diffs': 1}}, settings={}, blank=False)"
+    },
+    "order_settings/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['x']"
+    },
+    "pne_bad/all": {
+      "error": "ValueError: pg: test 'x': max_chars must be a whole number, 0 or more"
+    },
+    "pne_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='page_near_empty', output_type='html', derivation='text_layer', tags=(), args={'max': {'value': 20}}, settings={}, blank=False)"
+    },
+    "pne_settings/all": {
+      "error": "ValueError: pg: test 'x': page_near_empty needs args ['max']"
+    },
+    "present_absent/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='absent', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'a long enough unusual reading', 'max_diffs': 2}}, settings={}, blank=False)"
+    },
+    "present_absent_diffs/all": {
+      "error": "ValueError: pg: test 'x': an absent content's max_diffs must be at most 7 (a quarter of its 29 folded cells), not 20"
+    },
+    "present_absent_extra/all": {
+      "error": "ValueError: pg: test 'x': absent has no role ['printed']; its roles: ['content']"
+    },
+    "present_absent_false/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['absent']"
+    },
+    "present_absent_number/all": {
+      "error": "ValueError: pg: test 'x': an absent content is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'number': '1'}"
+    },
+    "present_absent_short/all": {
+      "error": "ValueError: pg: test 'x': an absent content must have at least 2 words or 8 cells after folding (it has 5), so that it names a specific reading"
+    },
+    "present_bad_arg/all": {
+      "error": "ValueError: pg: test 'x': content={'txt': 'a'} isn't an arg: the fields {text, max_diffs[, place][, exact_case]}, {number} or {latex}"
+    },
+    "present_blank_after/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='blank_field', output_type='html', derivation='text_layer', tags=(), args={'label': {'text': 'Label:', 'max_diffs': 0}, 'printed': {'text': 'x y', 'max_diffs': 0}, 'stops': [{'text': 'Next:', 'max_diffs': 0}]}, settings={}, blank=False)"
+    },
+    "present_blank_after_diffs/all": {
+      "error": "ValueError: pg: test 'x': blank_field's label is matched exactly: max_diffs must be 0, since a fuzzy match has no exact boundary"
+    },
+    "present_blank_after_false/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['blank_after']"
+    },
+    "present_blank_after_min/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='blank_field', output_type='html', derivation='text_layer', tags=(), args={'label': {'text': 'Label:', 'max_diffs': 0}}, settings={}, blank=False)"
+    },
+    "present_blank_after_number/all": {
+      "error": "ValueError: pg: test 'x': blank_field's label is a text arg {text, max_diffs} (no place, no exact_case, no number or latex), not {'number': '1'}"
+    },
+    "present_blank_after_stop_self/all": {
+      "error": "ValueError: pg: test 'x': blank_field's stops must not include its own label 'Label:'"
+    },
+    "present_blank_after_stops_dup/all": {
+      "error": "ValueError: pg: test 'x': blank_field's stops repeat a label"
+    },
+    "present_diffs_big/all": {
+      "error": "ValueError: pg: test 'x': content's max_diffs 3 reaches the cost of deleting the whole claim (3 edits): any output would pass"
+    },
+    "present_diffs_bool/all": {
+      "error": "ValueError: pg: test 'x': content's max_diffs must be a non-negative whole number, not True"
+    },
+    "present_diffs_claim/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '12.5 kg', 'max_diffs': 4}}, settings={}, blank=False)"
+    },
+    "present_diffs_empty_fold/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': '...', 'max_diffs': 0}}, settings={}, blank=False)"
+    },
+    "present_diffs_neg/all": {
+      "error": "ValueError: pg: test 'x': content's max_diffs must be a non-negative whole number, not -1"
+    },
+    "present_extra_roles/all": {
+      "error": "ValueError: pg: test 'x': present has no role ['printed']; its roles: ['content']"
+    },
+    "present_latex/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'latex': 'x^2'}}, settings={}, blank=False)"
+    },
+    "present_latex_blank/all": {
+      "error": "ValueError: pg: test 'x': content's latex must be a non-empty string, not ' '"
+    },
+    "present_latex_spacing/all": {
+      "error": "ValueError: pg: test 'x': content's latex '\\\\quad' renders to nothing (only spacing or invisible marks); give it the equation's symbols or remove the test"
+    },
+    "present_number/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'number': '1,240'}}, settings={}, blank=False)"
+    },
+    "present_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'hello world', 'max_diffs': 1}}, settings={}, blank=False)"
+    },
+    "present_place/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='present', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'hello world', 'max_diffs': 0, 'place': [[0.1, 0.1, 0.5, 0.5]]}}, settings={}, blank=False)"
+    },
+    "present_place_bad/all": {
+      "error": "ValueError: pg: test 'x': content's place must be a list of [x0, y0, x1, y1] boxes from 0 to 1, not [[0.5, 0, 0.1, 1]]"
+    },
+    "present_place_notlist/all": {
+      "error": "ValueError: pg: test 'x': content's place must be a list of [x0, y0, x1, y1] boxes from 0 to 1, not 'x'"
+    },
+    "present_settings_bad/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['zz']"
+    },
+    "present_text_notstr/all": {
+      "error": "ValueError: pg: test 'x': content's text must be a string with something left after folding, not 5"
+    },
+    "repeat_count_bad/all": {
+      "error": "ValueError: pg: test 'x': repeat's count is a whole number from 0, not '2'"
+    },
+    "repeat_diffs/all": {
+      "error": "ValueError: pg: test 'x': counting is forbidden with max_diffs 1: repeat takes 0"
+    },
+    "repeat_latex/all": {
+      "error": "ValueError: pg: test 'x': repeat's content compares text or a number, not latex"
+    },
+    "repeat_number/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='repeat', output_type='html', derivation='text_layer', tags=(), args={'content': {'number': '1,240.00'}, 'count': {'value': 2}}, settings={}, blank=False)"
+    },
+    "repeat_number_bad/all": {
+      "error": "ValueError: pg: test 'x': repeat's number must read as one number, e.g. 1,240.00 or -4.8%"
+    },
+    "repeat_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='repeat', output_type='html', derivation='text_layer', tags=(), args={'content': {'text': 'abc def', 'max_diffs': 0}, 'count': {'value': 3}}, settings={}, blank=False)"
+    },
+    "repeat_settings/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['z']"
+    },
+    "settings_not_dict/all": {
+      "error": "ValueError: pg: test 'x': args and settings must be objects"
+    },
+    "tc_diffs_differ/all": {
+      "error": "ValueError: pg: test 'x': its args must share max_diffs, not [1, 2]"
+    },
+    "tc_diffs_flag/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abcd', 'max_diffs': 1}, 'up': {'empty': True}}, settings={}, blank=False)"
+    },
+    "tc_flag_cell/all": {
+      "error": "ValueError: pg: test 'x': cell={'empty': True}: {empty: true} and {edge: true} are args of table_cell's ['up', 'down', 'left', 'right'] only"
+    },
+    "tc_flag_extra/all": {
+      "error": "ValueError: pg: test 'x': up={'empty': True, 'x': 1} isn't an arg: the fields {text, max_diffs[, place][, exact_case]}, {number} or {latex}"
+    },
+    "tc_flag_false/all": {
+      "error": "ValueError: pg: test 'x': up={'empty': False} isn't an arg: the fields {text, max_diffs[, place][, exact_case]}, {number} or {latex}"
+    },
+    "tc_flag_heading/all": {
+      "error": "ValueError: pg: test 'x': headings={'edge': True}: {empty: true} and {edge: true} are args of table_cell's ['up', 'down', 'left', 'right'] only"
+    },
+    "tc_headings_latex/all": {
+      "error": "ValueError: pg: test 'x': table_cell's headings compares text only"
+    },
+    "tc_min/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abc', 'max_diffs': 0}}, settings={}, blank=False)"
+    },
+    "tc_number_cell/all": {
+      "error": "ValueError: pg: test 'x': table_cell's cell compares text only"
+    },
+    "tc_ok/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': '32 (40.0)', 'max_diffs': 0}, 'headings': [{'text': 'No. (%)', 'max_diffs': 0}], 'up': {'text': 'Head', 'max_diffs': 0}, 'section': {'text': 'Sec', 'max_diffs': 0}, 'row_groups': [{'text': 'Grp', 'max_diffs': 0}], 'left': {'empty': True}, 'right': {'edge': True}}, settings={}, blank=False)"
+    },
+    "tc_settings/all": {
+      "error": "ValueError: pg: test 'x': no settings expected, got ['a']"
+    },
+    "tc_top_heading/all": {
+      "ok": "Test(id='x', page_id='pg', test_type='table_cell', output_type='html', derivation='text_layer', tags=(), args={'cell': {'text': 'abc', 'max_diffs': 0}, 'top_heading': {'text': 'Top', 'max_diffs': 0}}, settings={}, blank=False)"
+    },
+    "unknown_role/all": {
+      "error": "ValueError: pg: test 'x': present has no role ['zzz']; its roles: ['content']"
+    },
+    "unknown_type_probe/all": {
+      "error": "ValueError: pg: test 'x': present has no role ['stops']; its roles: ['content']"
+    }
+  }
+}

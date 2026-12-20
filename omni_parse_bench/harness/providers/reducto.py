@@ -11,7 +11,7 @@ from typing import Any, ClassVar
 import httpx
 from omni_bench_core import adapter
 
-from ...reading import markdown
+from .. import markdown
 from .. import budget, contract, errors, layout
 from ..adapter import Parser
 

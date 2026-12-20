@@ -27,6 +27,14 @@ TABLES = [
             "<p>Patient name: John Smith</p>",
             md=3,
         ),
+        absent(
+            "ab-budget-is-the-tests",
+            "P",
+            "a near copy is excluded at ¼ of the folded length in cells, whatever the test's `max_diffs`",
+            H,
+            "<p>Patient name: Jonathan Quincy Smithers</p>",
+            md=0,
+        ),
         absent("ab-part", "I", "part of the text, short of the budget", NEXT, "<p>Chapter 4.</p>", md=2),
         absent(
             "ab-number-changed",

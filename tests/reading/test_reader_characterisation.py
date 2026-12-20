@@ -4,8 +4,6 @@ text of a fixed corpus under every rule on and every rule off are pinned by hash
 import dataclasses
 import hashlib
 
-import pytest
-
 from omni_parse_bench.reading import reader
 
 CORPUS = [
@@ -49,7 +47,12 @@ def stable(x):
         return sorted(stable(e) for e in x)
     if dataclasses.is_dataclass(x) and not isinstance(x, type):
         fields = [
-            f for f in dataclasses.fields(x) if not (isinstance(x, reader.Token) and f.name == "_marks")
+            f
+            for f in dataclasses.fields(x)
+            # (a token's marks are read through `.marks`; its `parts` are only a Bullet's)
+            if not (
+                isinstance(x, reader.Token) and (f.name == "marks" or (f.name == "parts" and not x.parts))
+            )
         ]
         return (type(x).__name__, [stable(getattr(x, f.name)) for f in fields])
     if isinstance(x, (list, tuple)):
@@ -67,257 +70,77 @@ def _h(x) -> str:
     return hashlib.sha256(repr(stable(x)).encode()).hexdigest()[:16]
 
 
-def run(i: int, rules, output: bool) -> str:
-    return digest(reader.read(CORPUS[i], rules=rules, output=output))
+def run(i: int) -> str:
+    return digest(reader.read(CORPUS[i]))
 
 
-@pytest.mark.parametrize("config", ["all_out", "all_in", "none_out", "none_in", "fold_out", "fold_in"])
-def test_read_corpus(config):
-    rules = {"all": reader.RULES, "none": (), "fold": (*reader.RULES, "math_fold")}[config.split("_")[0]]
-    output = config.endswith("out")
-    got = [run(i, rules, output) for i in range(len(CORPUS))]
-    assert got == PINNED[config]
+def test_read_corpus():
+    got = [run(i) for i in range(len(CORPUS))]
+    assert got == PINNED["all_out"]
 
 
-@pytest.mark.parametrize("output", [False, True])
-def test_tokenize_corpus(output):
-    got = [_h(reader.tokenize(h, output=output, rules=reader.RULES)) for h in CORPUS]
-    assert got == PINNED[f"tok_{output}"]
+def test_tokenize_corpus():
+    got = [_h(reader.tokenize(h)) for h in CORPUS]
+    assert got == PINNED["tok_False"]
 
 
 PINNED: dict[str, list[str]] = {
     "all_out": [
         "e8339f77803cd73f",
-        "6024f7988a3b11eb",
-        "ffc11ba8a37a10ec",
-        "91f4a2742631afa4",
-        "98b3f342c61a61a1",
-        "3be7f1951e77e28b",
-        "85171b7173b63e4f",
-        "b56b2b711a498a87",
-        "eb26e29c454c450c",
-        "aba024b21e6f51b1",
-        "b4145739f8cadcf3",
-        "a3f56424e651424a",
-        "a3273f5b74a37e9e",
-        "21f891cd5dca6636",
-        "5c43b8a61abdc3f5",
-        "0f0500dbfcbfce5b",
-        "6b0c578aff0266a6",
-        "44084d73953edffb",
-        "924241e8185f2258",
-        "0a95d2ad9b628790",  # Expected-flip: difflib removed from foldmap; exact fold map (fold_gap_map)
-        "24cc2d7f673d710e",
-        "4c05c3503e0b967a",
-        "00234bfbdd170e4d",
-        "b2e3fb5adf2f7413",
-        "40f2fe7dfde71a0e",
-        "ea39a4979c38ed95",
-        "5ce0311398c53950",
-    ],
-    "all_in": [
-        "e8339f77803cd73f",
-        "6024f7988a3b11eb",
-        "ffc11ba8a37a10ec",
-        "91f4a2742631afa4",
-        "98b3f342c61a61a1",
-        "3be7f1951e77e28b",
-        "85171b7173b63e4f",
-        "b56b2b711a498a87",
-        "eb26e29c454c450c",
-        "aba024b21e6f51b1",
-        "b4145739f8cadcf3",
-        "a3f56424e651424a",
-        "40e1b640826eb03f",
-        "21f891cd5dca6636",
-        "5c43b8a61abdc3f5",
-        "0f0500dbfcbfce5b",
-        "6b0c578aff0266a6",
-        "44084d73953edffb",
-        "924241e8185f2258",
-        "0a95d2ad9b628790",  # Expected-flip: difflib removed from foldmap; exact fold map (fold_gap_map)
-        "24cc2d7f673d710e",
-        "4c05c3503e0b967a",
-        "cf163dfe0a49dc75",
-        "b2e3fb5adf2f7413",
-        "3cd00748701d03db",
-        "ea39a4979c38ed95",
-        "5ce0311398c53950",
-    ],
-    "none_out": [
-        "e8339f77803cd73f",
-        "6024f7988a3b11eb",
-        "ffc11ba8a37a10ec",
-        "cc2be6589666719f",
-        "98b3f342c61a61a1",
-        "3be7f1951e77e28b",
-        "0b7ed433e0ebd706",
-        "1a6a00f61ad0aa67",
-        "e8339f77803cd73f",
-        "aba024b21e6f51b1",
-        # Expected flip (e34358ac, docs/scoring/reader.md:59): stray '<' is always escaped
-        "b4145739f8cadcf3",
-        "d04ff230b10680a3",
-        "25341c671df04ba2",
-        "907f66887c2b5ed0",
-        "5c43b8a61abdc3f5",
-        "0f0500dbfcbfce5b",
-        "6b0c578aff0266a6",
-        "44084d73953edffb",
-        "7e9ff71348bdb510",
-        "16ba7b78148bd7d6",
-        "24cc2d7f673d710e",
-        "1fdc46043dafa9e6",
-        "f8d9f01794dc0ca5",
-        "50f1d968cb7660a6",
-        "9c2c7fa952465eec",
-        "ccce764a1115be72",
-        "5ce0311398c53950",
-    ],
-    "none_in": [
-        "e8339f77803cd73f",
-        "6024f7988a3b11eb",
-        "ffc11ba8a37a10ec",
-        "cc2be6589666719f",
-        "98b3f342c61a61a1",
-        "3be7f1951e77e28b",
-        "0b7ed433e0ebd706",
-        "1a6a00f61ad0aa67",
-        "e8339f77803cd73f",
-        "aba024b21e6f51b1",
-        # Expected flip (e34358ac, docs/scoring/reader.md:59): stray '<' is always escaped
-        "b4145739f8cadcf3",
-        "d04ff230b10680a3",
-        "25341c671df04ba2",
-        "907f66887c2b5ed0",
-        "5c43b8a61abdc3f5",
-        "0f0500dbfcbfce5b",
-        "6b0c578aff0266a6",
-        "44084d73953edffb",
-        "7e9ff71348bdb510",
-        "16ba7b78148bd7d6",
-        "24cc2d7f673d710e",
-        "1fdc46043dafa9e6",
-        "f8d9f01794dc0ca5",
-        "50f1d968cb7660a6",
-        "9c2c7fa952465eec",
-        "ccce764a1115be72",
-        "5ce0311398c53950",
-    ],
-    "fold_out": [
-        "e8339f77803cd73f",
-        "6024f7988a3b11eb",
-        "ffc11ba8a37a10ec",
-        "91f4a2742631afa4",
-        "98b3f342c61a61a1",
-        "3be7f1951e77e28b",
-        "85171b7173b63e4f",
-        "b56b2b711a498a87",
-        "eb26e29c454c450c",
-        "aba024b21e6f51b1",
-        "b4145739f8cadcf3",
-        "a3f56424e651424a",
-        "a3273f5b74a37e9e",
-        "21f891cd5dca6636",
-        "5c43b8a61abdc3f5",
-        "0f0500dbfcbfce5b",
-        "6b0c578aff0266a6",
-        "44084d73953edffb",
-        "924241e8185f2258",
-        "0a95d2ad9b628790",  # Expected-flip: difflib removed from foldmap; exact fold map (fold_gap_map)
-        "24cc2d7f673d710e",
-        "4c05c3503e0b967a",
-        "00234bfbdd170e4d",
-        "b2e3fb5adf2f7413",
-        "40f2fe7dfde71a0e",
-        "ea39a4979c38ed95",
-        "5ce0311398c53950",
-    ],
-    "fold_in": [
-        "e8339f77803cd73f",
-        "6024f7988a3b11eb",
-        "ffc11ba8a37a10ec",
-        "91f4a2742631afa4",
-        "98b3f342c61a61a1",
-        "3be7f1951e77e28b",
-        "85171b7173b63e4f",
-        "b56b2b711a498a87",
-        "eb26e29c454c450c",
-        "aba024b21e6f51b1",
-        "b4145739f8cadcf3",
-        "a3f56424e651424a",
-        "40e1b640826eb03f",
-        "21f891cd5dca6636",
-        "5c43b8a61abdc3f5",
-        "0f0500dbfcbfce5b",
-        "6b0c578aff0266a6",
-        "44084d73953edffb",
-        "924241e8185f2258",
-        "0a95d2ad9b628790",  # Expected-flip: difflib removed from foldmap; exact fold map (fold_gap_map)
-        "24cc2d7f673d710e",
-        "4c05c3503e0b967a",
-        "cf163dfe0a49dc75",
-        "b2e3fb5adf2f7413",
-        "3cd00748701d03db",
-        "ea39a4979c38ed95",
-        "5ce0311398c53950",
+        "358ed53da2e0f239",
+        "d7a5b20671de8259",
+        "5b2a36929e0c1412",
+        "a23e18cde15d8dc4",
+        "6fd2e4c8b9b7ced5",
+        "a592fb4e956b6cc4",
+        "b080760ed8d8da5f",
+        "f257655f48f8c930",
+        "dd7fe70223383c50",
+        "09806b4049790180",
+        "bc72f6d8526f2d34",
+        "383ec386bece76f9",
+        "741d7b33e018e33f",
+        "564e6f0cbb7fe1dc",
+        "910d2da57d3ef14b",
+        "50a129be50d8ea99",
+        "e8e9574f6cda6f8b",
+        "a238ade63c5cec00",
+        "b3fff495dd0a4afa",
+        "15cabbc2e893e8ee",
+        "25f30337c6fad168",
+        "5c04a1e30ae6cac4",
+        "ca9a37799cd4eb4d",
+        "4b0d5e7957663491",
+        "3f87db9feda015b5",
+        "5000e10ed77c7099",
     ],
     "tok_False": [
         "4f53cda18c2baa0c",
-        "dd2197583d52ff37",
-        "3b443ad0132ed9bd",
-        "2ead43a86d49ac5b",
-        "15581e878ae2b5e1",
-        "19de16496d96fa48",
-        "cce22a1c9da41bbe",
-        "c19df8f6fa0895a5",
-        "03bd31faaeaf9989",
-        "245abcb91c1bfcc4",
-        "308470a3e3109acc",
-        "26fe21702ed6b4c9",
-        "af91147b6b8a290e",
-        "80f1d939c988ba61",
-        "dd5a0b4fda9e06f2",
-        "bb586ed46f4e929b",
-        "9d66188a5aa9bc4f",
-        "464e6d01ee465b91",
-        "fa3dff429f049362",
-        "e8402b50018a2d93",
-        "04c4b807a80c495f",
-        "ad22b338760803e9",
-        "b144e7c958a5655e",
-        "144c5956aa7540c1",
-        "833ace5f4fe04c4e",
-        "405c84c86594c6fc",
-        "6cdebb4d3929ad75",
-    ],
-    "tok_True": [
-        "4f53cda18c2baa0c",
-        "dd2197583d52ff37",
-        "3b443ad0132ed9bd",
-        "2ead43a86d49ac5b",
-        "15581e878ae2b5e1",
-        "19de16496d96fa48",
-        "cce22a1c9da41bbe",
-        "c19df8f6fa0895a5",
-        "03bd31faaeaf9989",
-        "245abcb91c1bfcc4",
-        "308470a3e3109acc",
-        "26fe21702ed6b4c9",
-        "acddad2cf70996c9",
-        "80f1d939c988ba61",
-        "dd5a0b4fda9e06f2",
-        "bb586ed46f4e929b",
-        "9d66188a5aa9bc4f",
-        "464e6d01ee465b91",
-        "fa3dff429f049362",
-        "e8402b50018a2d93",
-        "04c4b807a80c495f",
-        "ad22b338760803e9",
-        "53f63a0bec03c10b",
-        "144c5956aa7540c1",
-        "3d92142e44931e7e",
-        "405c84c86594c6fc",
-        "6cdebb4d3929ad75",
+        "e968c454adbf36f9",
+        "c476b01694121c5b",
+        "667908bab9b7e617",
+        "3f2c93c7a51cfaf3",
+        "bc2641f22df80b45",
+        "a01152b5ce65b61f",
+        "f201984bee3958d9",
+        "09eddcbad1654751",
+        "ec07606a781f4a66",
+        "193d87c99b16381a",
+        "85cde4082f5392e3",
+        "422f7d353f778604",
+        "7409c9b21090188f",
+        "2acba6928152fa5f",
+        "f7835327692fae75",
+        "9ccd931941000a8c",
+        "f4015a84eb9c631e",
+        "7c8be3e02eaa3f4c",
+        "10e93acd296b268c",
+        "1932524755c20c5d",
+        "5dc38c17ad31b77f",
+        "6d6d74d529f153e3",
+        "e552b967537353ff",
+        "f1a4979adbc7d3d0",
+        "be46de288b4444df",
+        "549c10d1c13ec6c5",
     ],
 }

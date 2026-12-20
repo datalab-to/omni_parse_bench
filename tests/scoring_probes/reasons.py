@@ -5,7 +5,7 @@ name, a relation, a
 block label). `template` writes each of those as `{x}`, `{n}` or a named placeholder, so a reason is one of a
 fixed set of templates. `collect` runs the scoring reference's cases (it reads their record,
 `observed.txt`, which
-`tests/package/test_scoring_reference.py` keeps equal to a fresh run) and the page-level failures, and returns
+`tests/docs/test_scoring_reference.py` keeps equal to a fresh run) and the page-level failures, and returns
 each template with the cases that give it. The `Why it fails` tables of docs/scoring are checked against this.
 """
 
@@ -44,7 +44,7 @@ def _normalize(why: str) -> str:
     why = QUOTED.sub("{x}", why)
     why = re.sub(r"\{x\}(?:, \{x\})+", "{x}", why)
     why = re.sub(r"-?\d+(?:\.\d+)?", "{n}", why)
-    why = re.sub(r"\bat (?:Id|Text|Cased|Words)$", "at {point}", why)
+    why = re.sub(r"\bat (?:Id|Text|cased|folded)$", "at {point}", why)
     why = re.sub(r"^no (?:html|blocks|markdown) output$", "no {output} output", why)
     why = re.sub(
         r"^malformed (?:html|blocks|markdown) output: .*$", "malformed {output} output: {detail}", why
@@ -116,28 +116,8 @@ def collect(tables_by_page: dict[str, list[str]] | None = None) -> dict[str, dic
 
 
 def extra() -> dict[str, str]:
-    """Failures the cases do not show, from tests run on the scorer here: {name: why}."""
-    from omni_parse_bench.scorers import unit_tests as U
-
-    doc = {
-        "tests": [
-            {
-                "id": "v",
-                "test_type": "verbatim",
-                "output_type": "html",
-                "derivation": "authored",
-                "tags": [],
-                "args": {
-                    "content": {"text": "x", "max_diffs": 0},
-                    "start": {"text": "A", "max_diffs": 0},
-                    "end": {"text": "Z", "max_diffs": 0},
-                },
-                "settings": {},
-            }
-        ]
-    }
-    tests = U.tests.parse("page", doc)
-    return {"verbatim-reopened": U.score({"html": "<p>A one A two Z</p>"}, tests)[0].why}
+    """Failures the cases do not show, from tests run on the scorer here: {name: why}. None today."""
+    return {}
 
 
 # ---------------------------------------------------------------------------------------- the tables

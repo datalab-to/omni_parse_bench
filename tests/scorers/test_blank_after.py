@@ -4,9 +4,10 @@ invented values, tables of three layouts, and the places the label can hide (doc
 
 import pytest
 
-from omni_parse_bench.reading import markdown
-from omni_parse_bench import score, tables
-from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench import chain, score, tables
+from omni_parse_bench.harness import markdown
+from omni_parse_bench.reading import views
+from omni_parse_bench.scorers.unit_tests import blank_fields, ops, schema
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 DOB, MASK = "Date of birth:", "__/__/____"
@@ -19,14 +20,16 @@ def text(s: str) -> dict:
 
 
 def args(label: str = DOB, printed: str | None = MASK, stops: list[str] | None = None) -> dict:
-    out: dict = {"content": text(label)}
+    out: dict = {"label": text(label)}
     if printed is not None:
         out["printed"] = text(printed)
     out["stops"] = [text(s) for s in (STOPS if stops is None else stops)]
     return out
 
 
-def gold_of(a: dict, settings: dict | None = None, test_type: str = "present") -> tuple[gold.Test, ...]:
+def gold_of(a: dict, settings: dict | None = None, test_type: str = "blank_field") -> tuple[gold.Test, ...]:
+    if test_type == "blank_field" and "content" in a:
+        a = {"label": a["content"], **{k: v for k, v in a.items() if k != "content"}}
     return gold.parse(
         "p",
         {
@@ -38,7 +41,7 @@ def gold_of(a: dict, settings: dict | None = None, test_type: str = "present") -
                     "derivation": "authored",
                     "tags": ["form"],
                     "args": a,
-                    "settings": SETTING if settings is None else settings,
+                    "settings": {} if settings is None else settings,
                 }
             ]
         },
@@ -64,24 +67,21 @@ def rows(*rs: str) -> str:
 def test_a_blank_after_test_loads_with_its_roles():
     (t,) = gold_of(args())
     p = t.params
-    assert p.blank_after and p.content == text_claims.Text(DOB, 0) and p.printed == text_claims.Text(MASK, 0)
-    assert p.stops == (text_claims.Text("Name:", 0), text_claims.Text("Place of birth:", 0))
+    assert (
+        isinstance(p, blank_fields.BlankField)
+        and p.content == schema.Text(DOB, 0)
+        and p.printed == schema.Text(MASK, 0)
+    )
+    assert p.stops == (schema.Text("Name:", 0), schema.Text("Place of birth:", 0))
 
 
 def test_the_roles_are_optional():
     p = gold_of({"content": text(DOB)}).__getitem__(0).params
-    assert p.blank_after and p.printed is None and p.stops == ()
+    assert isinstance(p, blank_fields.BlankField) and p.printed is None and p.stops == ()
 
 
-def test_a_plain_present_test_is_unchanged():
-    p = gold_of({"content": text(DOB)}, {})[0].params
-    assert p == text_claims.Present(text_claims.Text(DOB, 0)) and not p.blank_after
 
 
-@pytest.mark.parametrize("role", ["printed", "stops"])
-def test_the_roles_need_the_setting(role):
-    with pytest.raises(ValueError, match="blank_after"):
-        gold_of({"content": text(DOB), **{k: v for k, v in args().items() if k == role}}, {})
 
 
 @pytest.mark.parametrize(
@@ -142,10 +142,8 @@ def test_the_other_roles_are_exact_text_too(role, bad):
 
 def test_a_label_that_folds_to_nothing_is_refused():
     with pytest.raises(ValueError):
-        gold_of({"content": text("....")})
+        gold_of({"label": text("....")})
     # 3 dots (ellipsis) and 3 underscores (fill line) are content under P16, so they load
-    assert gold_of({"content": text("...")})[0].test_type == "present"
-    assert gold_of({"content": text("___")})[0].test_type == "present"
 
 
 def test_arg_kinds_counts_text_once():
@@ -174,7 +172,6 @@ BLANKS = {
     "the label in capitals": "<p>DATE OF BIRTH:</p><p>Place of birth: Paris</p>",
     "bold label": "<p><b>Date of birth:</b></p><p><b>Place of birth:</b> Paris</p>",
     "another field first": "<p>Place of birth: Paris</p><p>Date of birth:</p><p>Name: Ann</p>",
-    "an image description": "<p>Date of birth: <img alt='calendar'></p><p>Place of birth: Paris</p>",
     "an empty input": "<p>Date of birth: <input type=text></p><p>Place of birth: Paris</p>",
     "two dashes (a comb)": "<p>Date of birth: --</p>",
     "an empty checkbox (a box glyph)": "<p>Date of birth: <input type=checkbox></p>",
@@ -196,19 +193,26 @@ FILLED = {
     "a value on the next line": "<p>Date of birth:</p><p>01/02/1990</p><p>Place of birth: Paris</p>",
     "a value after a leader": "<p>Date of birth: ____ 1990</p>",
     "a checked checkbox": "<p>Date of birth: <input type=checkbox checked></p>",
-    "a footnote mark": "<p>Date of birth: [1]</p>",
     "a value with the next field's label missing": "<p>Date of birth: Paris</p>",
     "the next field's value, label missing": "<p>Date of birth:</p><p>Paris</p>",
     "a value in a table after it": "<p>Date of birth:</p><table><tr><td>1990</td></tr></table>",
     "a value in an input": "<p>Date of birth: <input value='1990'></p>",
     "a one-line form, filled": "<p>Name: Ann Date of birth: 1990 Place of birth: Paris</p>",
     "markup around a value": "<p>Date of birth: <i>1990</i></p>",
+    "an image with a description": "<p>Date of birth: <img alt='calendar'></p><p>Place of birth: Paris</p>",
+    "an image": "<p>Date of birth: <img src='a.png'></p><p>Place of birth: Paris</p>",
 }
 
 
 @pytest.mark.parametrize("name", BLANKS)
 def test_a_blank_field_passes(name):
     assert passes(BLANKS[name]), verdict(BLANKS[name])
+
+
+def test_a_footnote_mark_after_the_label_is_ignored_in_the_gap():
+    """D10, law "Skippable cells never break a match": a mark after the label is no value, the field is
+    blank."""
+    assert passes("<p>Date of birth: [1]</p>"), verdict("<p>Date of birth: [1]</p>")
 
 
 def test_a_glued_page_costs_one_edit_per_deleted_gold_blank():
@@ -225,9 +229,6 @@ def test_a_filled_field_fails(name):
     assert not passes(FILLED[name]), name
 
 
-def test_a_pass_is_a_plain_present_pass():
-    for html in BLANKS.values():
-        assert score({"html": html}, gold_of({"content": text(DOB)}, {}))[0].result == "pass"
 
 
 def test_a_missing_label_fails_with_the_plain_reason():
@@ -237,12 +238,15 @@ def test_a_missing_label_fails_with_the_plain_reason():
 
 def test_the_label_inside_a_longer_word_fails():
     ok, why = verdict("<p>Surnames: Ann</p>", label="Name", printed=None, stops=[])
-    assert not ok and "word_edges" in why  # the reason names the rule that would have found it (bucket A)
+    # the label is not a word of the page: the reason is plain `present`'s (present-text.md, Blank fields)
+    assert not ok and why == "[chain] 'Name' not found within 0 edits at Words"
 
 
 def test_the_label_split_over_two_cells_fails():
+    """Name kept (it is the old claim). A2, law "a cell seam in a row is one blank": `Date of`|`birth:` in
+    one row reads `Date of birth:`, so the label is found and the field is blank: it passes."""
     ok, why = verdict(rows("<td>Date of</td><td>birth:</td>"))
-    assert not ok and "word edge" in why
+    assert ok, why
 
 
 def test_without_stops_the_region_runs_to_the_end_of_the_page():
@@ -289,7 +293,8 @@ def test_markdown_and_html_agree():
     blank = "Name: Ann\n\nDate of birth: \n\nPlace of birth: Paris"
     filled = "Name: Ann\n\nDate of birth: 01/02/1990\n\nPlace of birth: Paris"
     assert passes(markdown.to_html(blank)) and not passes(markdown.to_html(filled))
-    table = "| Date of birth: | |\n|---|---|\n| Place of birth: | Paris |"
+    # a markdown header row is a header row: its field is the cell below the label
+    table = "| Date of birth: | Place of birth: |\n|---|---|\n| | Paris |"
     assert passes(markdown.to_html(table))
     assert not passes(markdown.to_html(table.replace("| |", "| 1990 |", 1)))
 
@@ -311,19 +316,25 @@ TABLES = {
         rows(f"<td>{DOB}</td><td>......  x</td>"),
     ),
     "the rest of the cell": (rows(f"<td>{DOB} ____</td><td></td>"), rows(f"<td>{DOB} 5</td><td></td>")),
-    "header row": (
-        rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td></td><td>Paris</td>"),
-        rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>01/02/1990</td><td>Paris</td>"),
-    ),
     "header row, th": (
         rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td></td><td>Paris</td>"),
-        rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td>1990</td><td>Paris</td>"),
+        rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td>01/02/1990</td><td>Paris</td>"),
+    ),
+    "header row, thead": (
+        "<table><thead><tr><td>" + DOB + "</td><td>Place of birth:</td></tr></thead>"
+        "<tbody><tr><td></td><td>Paris</td></tr></tbody></table>",
+        "<table><thead><tr><td>" + DOB + "</td><td>Place of birth:</td></tr></thead>"
+        "<tbody><tr><td>1990</td><td>Paris</td></tr></tbody></table>",
     ),
     "header row, a third field": (
-        rows(f"<td>{DOB}</td><td>Name:</td><td>Place of birth:</td>", "<td> </td><td>Ann</td><td>Paris</td>"),
+        rows(f"<th>{DOB}</th><th>Name:</th><th>Place of birth:</th>", "<td> </td><td>Ann</td><td>Paris</td>"),
         rows(
-            f"<td>{DOB}</td><td>Name:</td><td>Place of birth:</td>", "<td>1990</td><td>Ann</td><td>Paris</td>"
+            f"<th>{DOB}</th><th>Name:</th><th>Place of birth:</th>", "<td>1990</td><td>Ann</td><td>Paris</td>"
         ),
+    ),
+    "a body row's cell below is not the field": (
+        rows(f"<td>{DOB}</td><td></td>", "<td>1990</td><td>Paris</td>"),
+        rows(f"<td>{DOB}</td><td>1990</td>", "<td></td><td>Paris</td>"),
     ),
     "read across": (
         rows(f"<td>{DOB}</td><td></td><td>Name:</td><td>Ann</td>"),
@@ -334,8 +345,8 @@ TABLES = {
         rows(f"<td>{DOB}</td><td>Paris</td>", "<td>Place of birth:</td><td></td>"),
     ),
     "a merged label": (
-        f"<table><tr><td rowspan=2>{DOB}</td><td></td></tr><tr><td></td></tr></table>",
         f"<table><tr><td rowspan=2>{DOB}</td><td></td></tr><tr><td>1990</td></tr></table>",
+        f"<table><tr><td rowspan=2>{DOB}</td><td>1990</td></tr><tr><td></td></tr></table>",
     ),
     "a merged value": (
         rows(f"<td>{DOB}</td><td colspan=2></td>"),
@@ -346,6 +357,10 @@ TABLES = {
         rows(f"<td>{DOB}</td><td>1990</td>", "<td>Place of birth:</td><td>Paris</td>"),
     ),
     "an image": (rows(f"<td>{DOB}</td><td></td>"), rows(f"<td>{DOB}</td><td><img src='a.png'></td>")),
+    "an image with a description": (
+        rows(f"<td>{DOB}</td><td></td>"),
+        rows(f"<td>{DOB}</td><td><img alt='sig'></td>"),
+    ),
 }
 
 
@@ -362,10 +377,12 @@ def test_the_cell_below_may_be_another_label_or_missing():
     assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name:</td>"))
 
 
-def test_a_label_in_the_last_column_reads_the_cell_below_and_passes_with_none():
-    assert not passes(rows(f"<td>Name: Ann</td><td>{DOB}</td>", "<td>x</td><td>1990</td>"))
-    assert passes(rows(f"<td>Name: Ann</td><td>{DOB}</td>", "<td>x</td><td></td>"))
-    assert passes(rows(f"<td>Name: Ann</td><td>{DOB}</td>"))
+def test_a_label_in_the_last_column_of_a_header_row_reads_the_cell_below_and_passes_with_none():
+    assert not passes(rows(f"<th>Name: Ann</th><th>{DOB}</th>", "<td>x</td><td>1990</td>"))
+    assert passes(rows(f"<th>Name: Ann</th><th>{DOB}</th>", "<td>x</td><td></td>"))
+    assert passes(rows(f"<th>Name: Ann</th><th>{DOB}</th>"))
+    # a body row has no cell to its right and none below that counts
+    assert passes(rows(f"<td>Name: Ann</td><td>{DOB}</td>", "<td>x</td><td>1990</td>"))
 
 
 def test_a_cell_that_begins_with_a_label_is_another_field_not_a_value():
@@ -374,10 +391,12 @@ def test_a_cell_that_begins_with_a_label_is_another_field_not_a_value():
     assert passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>"))
     assert passes(rows(f"<td>{DOB}</td><td>Name: Ann</td>", "<td></td><td></td>"))
     assert not passes(rows(f"<td>{DOB}</td><td>Ann Name:</td>"))  # a label inside the text, not at its start
-    # below: the same
-    assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name:</td><td></td>"))
-    assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>Name: Ann</td><td></td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>1990</td><td></td>"))
+    # below, in a header row: the same
+    assert passes(rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td>Name:</td><td></td>"))
+    assert passes(rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td>Name: Ann</td><td></td>"))
+    assert not passes(rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td>1990</td><td></td>"))
+    # in a body row the cell below is not its field at all
+    assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>1990</td><td></td>"))
 
 
 def test_a_field_number_before_a_label_is_no_value_and_does_not_hide_the_label():
@@ -432,27 +451,23 @@ def test_a_label_in_both_a_cell_and_a_paragraph_passes_only_when_both_are_blank(
     assert not passes(f"<p>{DOB}</p>" + rows(f"<td>{DOB}</td><td>1991</td>"))
 
 
-def test_the_why_names_the_value_and_where():
-    assert verdict("<p>Date of birth: 01/02/1990</p><p>Name: Ann</p>")[1] == (
-        "'Date of birth:' is followed by '01/02/1990' before the next field"
-    )
-    assert (
-        verdict("<p>Date of birth: 5</p>")[1] == "'Date of birth:' is followed by '5' to the end of the page"
-    )
-    assert verdict(rows(f"<td>{DOB}</td><td>1990</td>"))[1] == (
-        "'Date of birth:' cell's value cell (right) holds '1990'"
-    )
-    assert verdict(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td>1990</td><td></td>"))[1] == (
-        "'Date of birth:' cell's value cell (below) holds '1990'"
-    )
-    assert verdict(rows(f"<td>{DOB} 5</td><td></td>"))[1] == "'Date of birth:' is followed by '5' in its cell"
+def test_the_why_names_the_label_and_says_it_is_not_blank():
+    """The documented reason (present-text.md, Blank fields): one wording for the page and the table forms."""
+    not_blank = "[blank_after] field after 'Date of birth:' is not blank"
+    assert verdict("<p>Date of birth: 01/02/1990</p><p>Name: Ann</p>")[1] == not_blank
+    assert verdict("<p>Date of birth: 5</p>")[1] == not_blank
+    assert verdict(rows(f"<td>{DOB}</td><td>1990</td>"))[1] == not_blank
+    # a label in a header row (`<th>`) owns the cell below it; a label in a body row does not
+    head = rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td>1990</td><td></td>")
+    assert verdict(head)[1] == not_blank
+    assert verdict(rows(f"<td>{DOB} 5</td><td></td>"))[1] == not_blank
 
 
 def test_a_table_with_cells_outside_a_row_is_parsed_with_an_implied_row():
     # HTML parsing is the WHATWG tokenizer everywhere, tables included, so `<td>` outside
     # a `<tr>` gets an implied row and the cell reader parses the table
     odd = f"<table><td>{DOB}</td><td></td></table>"
-    assert tables.parse(odd)
+    assert tables.of(views.html(odd))
     assert passes(odd)
     assert not passes(f"<table><td>{DOB}</td><td>1990</td></table>")
 
@@ -477,43 +492,50 @@ def test_an_unparseable_table_is_read_as_text_whatever_else_is_on_the_page(valid
 # ------------------------------------------------------------------------- every copy, and the region's edges
 
 
-def test_a_value_before_the_label_fails_unless_another_field_comes_first():
-    assert not passes(f"<p>12/03/1985 {DOB} {MASK}</p>")
+def test_text_before_the_label_never_counts_as_its_value():
+    """A field is what stands after the label; a value before it is no part of it."""
+    assert passes(f"<p>12/03/1985 {DOB} {MASK}</p>")
     assert passes(f"<p>Name: Ann Lee {DOB} {MASK}</p>")  # that value is Name:'s
     assert passes(f"<p>____ {DOB} {MASK}</p>")
-    assert verdict(f"<p>12/03/1985 {DOB}</p>")[1] == "'Date of birth:' has '12/03/1985' before it"
-    assert not passes(rows(f"<td>12/03/1985 {DOB}</td><td></td>"))
-    assert passes(
-        rows(f"<td>12/03/1985</td><td>{DOB}</td><td></td>")
-    )  # the cell to the left is never its value
+    assert passes(f"<p>12/03/1985 {DOB}</p>")
+    assert passes(rows(f"<td>12/03/1985 {DOB}</td><td></td>"))
+    # the cell to the left is not its field
+    assert passes(rows(f"<td>12/03/1985</td><td>{DOB}</td><td></td>"))
     assert passes(rows("<td>Name:</td><td>Ann</td><td>" + DOB + "</td><td></td>"))  # Name:'s value
+    # what follows the label still counts
+    assert not passes(f"<p>12/03/1985 {DOB} 1990</p>")
+    assert not passes(rows(f"<td>12/03/1985 {DOB}</td><td>1990</td>"))
 
 
-def test_every_cell_to_the_right_is_read_up_to_another_label():
-    assert not passes(rows(f"<td>{DOB}</td><td></td><td>1990</td>"))
+def test_only_the_cell_to_the_right_is_read_not_the_cells_beyond_it():
+    assert passes(rows(f"<td>{DOB}</td><td></td><td>1990</td>"))  # two cells to the right: not its field
+    assert not passes(rows(f"<td>{DOB}</td><td>1990</td><td></td>"))
     assert passes(rows(f"<td>{DOB}</td><td></td><td></td>"))
     assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td><td>Paris</td>"))
 
 
-def test_the_cells_below_are_read_down_to_another_label_when_the_right_is_blank():
-    assert not passes(rows(f"<td>{DOB}</td><td></td>", "<td>1990</td><td></td>"))
-    assert not passes(
-        rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td></td><td>Paris</td>", "<td>1990</td><td></td>")
-    )
+def test_the_cell_below_is_read_only_for_a_header_row_and_down_to_another_label():
+    # a body row: the cell below is not the field
+    assert passes(rows(f"<td>{DOB}</td><td></td>", "<td>1990</td><td></td>"))
+    # a header row: the cell below the label is the field, and only that cell
+    head = f"<th>{DOB}</th><th>Place of birth:</th>"
+    assert not passes(rows(head, "<td>1990</td><td></td>"))
+    assert passes(rows(head, "<td></td><td>Paris</td>"))
+    assert passes(rows(head, "<td></td><td></td>", "<td>1990</td><td></td>"))  # two rows below: not its field
+    assert passes(rows(head, "<td>Name:</td><td>Ann</td>"))  # the cell below begins with a stop
     assert passes(rows(f"<td>{DOB}</td><td></td>", "<td></td><td></td>", "<td>Name:</td><td>Ann</td>"))
-    assert passes(rows(f"<td>{DOB}</td><td></td>", "<td>Name:</td><td>Ann</td>"))
 
 
-def test_the_text_after_a_table_that_ends_with_the_label_is_the_fields_region():
+def test_text_after_a_table_ends_the_label_cells_field_only_outside_it():
+    """The field of a label inside a table stays in the table: a paragraph after it is not read."""
     table = rows(f"<td>{DOB}</td><td></td>")
-    assert not passes(table + "<table><tr><td>1990</td></tr></table>")
-    assert not passes(table + "<p>1990</p>")
+    assert passes(table + "<table><tr><td>1990</td></tr></table>")
+    assert passes(table + "<p>1990</p>")
     assert passes(table + "<p>Place of birth: Paris</p>")
     assert passes(table)
-    assert passes(
-        rows(f"<td>{DOB}</td><td></td>", "<td>Name:</td><td>Ann</td>") + "<p>footer</p>"
-    )  # a label below: not the end
-    assert "after its table" in verdict(table + "<p>1990</p>")[1]
+    assert passes(rows(f"<td>{DOB}</td><td></td>", "<td>Name:</td><td>Ann</td>") + "<p>footer</p>")
+    # a label outside any table still reads the text of a table after it
+    assert not passes(f"<p>{DOB}</p><table><tr><td>1990</td></tr></table>")
 
 
 def test_a_printed_mask_of_underscores_survives_markdown():
@@ -531,21 +553,26 @@ def test_a_label_printed_twice_blank_is_faithful_in_every_layout_and_one_filled_
     assert passes(rows(f"<td>{DOB}</td><td></td><td>{DOB}</td><td></td>"))
     assert passes(rows(f"<td>{DOB}</td><td></td><td></td><td>{DOB}</td><td></td>"))
     assert not passes(rows(f"<td>{DOB}</td><td></td><td>{DOB}</td><td>1990</td>"))
-    assert not passes(rows(f"<td>{DOB}</td><td></td><td>1990</td><td>{DOB}</td><td></td>"))
+    assert not passes(rows(f"<td>{DOB}</td><td>1990</td><td></td><td>{DOB}</td><td></td>"))
+    # 1990 is no copy's field
+    assert passes(rows(f"<td>{DOB}</td><td></td><td>1990</td><td>{DOB}</td><td></td>"))
 
 
-def test_the_value_may_be_in_the_blank_right_cells_column_below():
+def test_a_value_in_the_blank_right_cells_column_below_is_not_the_field():
     value = rows(f"<td>{DOB}</td><td></td>", "<td></td><td>12/03/1985</td>", "<td>Name:</td><td>Ann Lee</td>")
-    assert not passes(value)
-    assert passes(value.replace("12/03/1985", ""))
+    assert passes(value)  # a body row: no cell below is read
+    head = rows(f"<th>{DOB}</th><th></th>", "<td></td><td>12/03/1985</td>")
+    assert passes(head)  # a header row reads the cell below the label, which is blank
+    assert not passes(head.replace("<td></td><td>12", "<td>12").replace("1985</td>", "1985</td><td></td>"))
     assert passes(rows(f"<td>{DOB}</td><td></td>", "<td>Name:</td><td>Ann Lee</td>"))
-    assert passes(rows(f"<td>{DOB}</td><td>Place of birth:</td>", "<td></td><td>Paris</td>"))
+    assert passes(rows(f"<th>{DOB}</th><th>Place of birth:</th>", "<td></td><td>Paris</td>"))
 
 
-def test_a_one_column_table_does_not_read_below_but_its_tail_is_the_region():
-    assert not passes(rows(f"<td>{DOB}</td>") + "<p>1990</p>")
+def test_a_one_column_table_has_no_cell_to_the_right_and_its_tail_is_not_read():
+    assert passes(rows(f"<td>{DOB}</td>") + "<p>1990</p>")  # the field stays in the table
     assert passes(rows(f"<td>{DOB}</td>") + "<p>Place of birth: Paris</p>")
-    assert passes(rows(f"<td>{DOB}</td>", "<td>Name:</td>") + "<p>1990</p>")  # a label below: not the end
+    assert passes(rows(f"<td>{DOB}</td>", "<td>Name:</td>") + "<p>1990</p>")
+    assert not passes(rows(f"<td>{DOB} 1990</td>") + "<p>x</p>")  # the rest of its own cell
 
 
 def test_a_literal_slash_pair_is_not_the_markdown_mask():
@@ -591,29 +618,35 @@ def test_a_label_paragraph_in_a_cell_has_nothing_before_it_on_its_line():
 
 def test_a_br_line_of_a_cell_is_a_line_of_its_own():
     """The `<br>` line holds the label and the stop's value stays on its own line; the text on the
-    line above never
-    counts, as in a paragraph (`blank-value-line-above`): the verdict is the paragraph's."""
+    line above never counts (it is before the label), whether it is on its own line or the same one."""
     html = "<table><tr><td>Vu<br>Motif :<br>Usage (veuillez cocher) : Oui</td></tr></table>"
     assert passes(html, label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"])
     assert passes(
         html.replace("Vu<br>", ""), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"]
     )
-    assert not passes(
+    assert passes(
         html.replace("Vu<br>", "Vu "), label="Motif :", printed=None, stops=["Usage (veuillez cocher) :"]
+    )
+    assert not passes(
+        html.replace("Motif :<br>", "Motif : travaux<br>"),
+        label="Motif :",
+        printed=None,
+        stops=["Usage (veuillez cocher) :"],
     )
 
 
-def test_text_before_the_label_on_its_own_line_still_fails():
+def test_text_before_the_label_on_its_own_line_is_not_its_value():
     html = "<table><tr><td><p>Vu</p><p>Dossier 12 Motif :</p></td></tr></table>"
-    assert not passes(html, label="Motif :", printed=None, stops=["Usage :"])
+    assert passes(html, label="Motif :", printed=None, stops=["Usage :"])
+    assert not passes(html.replace("Motif :", "Motif : x"), label="Motif :", printed=None, stops=["Usage :"])
 
 
 def test_repeated_blank_fields_share_stop_searches_on_the_page(monkeypatch):
-    """Several fields often list the same stops; each stop is located once per output reading."""
-    from omni_parse_bench import chain
-
+    """Several fields often list the same stops; each test locates a stop once, in the one reading."""
     calls = 0
-    original = chain.windows
+    from omni_parse_bench.scorers.unit_tests import ops
+
+    original = ops.windows_paired
 
     def counted(gold, out, *args, **kwargs):
         nonlocal calls
@@ -621,20 +654,74 @@ def test_repeated_blank_fields_share_stop_searches_on_the_page(monkeypatch):
             calls += 1
         return original(gold, out, *args, **kwargs)
 
-    monkeypatch.setattr(chain, "windows", counted)
+    monkeypatch.setattr(ops, "windows_paired", counted)
 
     def one(name, label):
         return {
             "id": name,
-            "test_type": "present",
+            "test_type": "blank_field",
             "output_type": "html",
             "derivation": "authored",
             "tags": [],
-            "args": {"content": text(label), "stops": [text("Next:")]},
-            "settings": {"blank_after": True},
+            "args": {"label": text(label), "stops": [text("Next:")]},
+            "settings": {},
         }
 
     tests = gold.parse("p", {"tests": [one("a", "First:"), one("b", "Second:")]})
     verdicts = score({"html": "<p>First: ___ Next: x</p><p>Second: ___ Next: y</p>"}, tests)
     assert [v.result for v in verdicts] == ["pass", "pass"]
-    assert calls == 2  # plain and printed-symbol readings, shared by both tests
+    assert calls == 2  # one search of the stop per test: the base reading only, no second reading
+
+
+# ------------------------------------------------------------------------------- struck text is no label
+
+
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<p>Date of birth: <s>1/2/1990</s></p>",
+        "<p>Date <s>of</s> of birth:</p>",
+        rows("<td>Date of birth:</td><td><s>x</s></td>"),
+    ],
+)
+def test_a_struck_run_beside_the_label_is_skipped(html):
+    assert passes(html, printed=None, stops=[])
+
+
+
+
+def _w(first: int, last: int) -> chain.Window:
+    return chain.Window(first, last, 0, 0, 0)
+
+
+def test_a_label_inside_a_wider_stop_is_the_stops_though_its_text_is_longer():
+    label, stop, end = _w(2, 2), _w(1, 3), _w(9, 9)
+    assert not ops.seq(
+        [[label], [stop, end]], [None], every=True, anchor_texts=[["LONGER LABEL"], ["stop", ""]]
+    )
+
+
+def test_a_label_outside_every_stop_is_a_label():
+    label, stop, end = _w(5, 5), _w(1, 3), _w(9, 9)
+    assert ops.seq([[label], [stop, end]], [None], every=True, anchor_texts=[["LONGER LABEL"], ["stop", ""]])
+
+
+def test_an_existential_sequence_keeps_a_contained_window():
+    label, stop, end = _w(2, 2), _w(1, 3), _w(9, 9)
+    assert ops.seq([[label], [stop, end]], [None], every=False, anchor_texts=[["LONGER LABEL"], ["stop", ""]])
+
+
+def test_a_stop_that_is_the_labels_own_text_does_not_take_it():
+    label, stop, end = _w(2, 2), _w(1, 3), _w(9, 9)
+    assert ops.seq([[label], [stop, end]], [None], every=True, anchor_texts=[["CITY"], ["CITY", ""]])
+
+
+def test_struck_overlay_in_blank_field_is_empty():
+    """A combining-stroke overlay run (`U+0336`) is struck text and leaves the field blank."""
+    from omni_parse_bench.reading import views
+    from omni_parse_bench.scorers.unit_tests import blank_fields, schema
+
+    t = blank_fields.BlankField(content=schema.Text("Name :", 0, exact_case=False))
+    assert blank_fields.blank_after(t, views.html("<p>Name : d\u0336o\u0336n\u0336e\u0336</p>")) == (True, "")

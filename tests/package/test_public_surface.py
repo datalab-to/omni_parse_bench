@@ -3,10 +3,11 @@
 import tomllib
 
 import pytest
+from support.paths import ROOT
+from support.witness import witness_check
 
 import omni_parse_bench
 from omni_parse_bench import cli
-from support.paths import ROOT
 
 COMMANDS = (
     "check",
@@ -26,6 +27,7 @@ COMMANDS = (
 
 
 def test_the_package_exports_its_public_names():
+    assert omni_parse_bench.__doc__
     assert sorted(omni_parse_bench.__all__) == sorted(
         [
             "check",
@@ -42,7 +44,8 @@ def test_the_package_exports_its_public_names():
         ]
     )
     for name in omni_parse_bench.__all__:
-        assert getattr(omni_parse_bench, name) is not None, name
+        with witness_check(locals()):
+            assert getattr(omni_parse_bench, name) is not None, name
 
 
 def test_both_command_names_run_the_cli():
@@ -60,4 +63,5 @@ def test_each_command_is_offered(command, capsys):
 def test_no_scorer_switch_is_read():
     """1.10.0 is one scorer: no environment variable selects another."""
     for path in (ROOT / "omni_parse_bench").rglob("*.py"):
-        assert "OPB_SWITCHES" not in path.read_text(encoding="utf-8"), path
+        with witness_check(locals()):
+            assert "OPB_SWITCHES" not in path.read_text(encoding="utf-8"), path

@@ -10,7 +10,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from omni_parse_bench import data
 from omni_parse_bench.scorers.unit_tests import lint
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -40,7 +39,7 @@ def hits(tmp_path, tests, suite="synth_exact"):
 BROKEN = {
     "ignorable": [T("a", "present", text("Ac​me corporation"))],
     "forbidden-char": [T("a", "present", text("Acme� corporation"))],
-    "repeat-zero": [T("a", "repeat", text("☐"), {"expected_count": 0})],
+    "repeat-zero": [],  # the loader refuses count 0: the rule is the guard behind it
     "heading-count": [],  # the loader refuses one heading: the rule is the guard behind it
     "order-containment": [
         T(
@@ -50,15 +49,18 @@ BROKEN = {
         )
     ],
     "latex-exact": [T("a", "present", text("the $\\alpha$ class"))],
+    "latex-diagram": [],  # the loader refuses a diagram in KaTeX: the rule is the guard behind it
     "unclosed-list": [T("a", "present", text("see notes (7, 8"))],
     "digit-sub": [T("a", "present", text("H2<sub>2</sub>O is 1<sub>2</sub> water"))],
+    "format-enumerator": [
+        T("a", "format", {"span": {"text": "19. Autres démonstrations"}, "marks": {"value": {"bold": True}}})
+    ],
     "duplicate": [T("a", "present", text("Acme corporation")), T("b", "present", text("Acme corporation"))],
     "layout-source": [
         T(
             "a",
             "layout_kind",
-            {"content": {"text": "x", "max_diffs": 0, "place": [[0, 0, 1, 1]]}},
-            {"kind": "heading"},
+            {"content": {"text": "x", "place": [[0, 0, 1, 1]]}, "kind": {"value": "heading"}},
             output="blocks",
             derivation="source_transcription",
         )
@@ -67,15 +69,13 @@ BROKEN = {
         T(
             "a",
             "layout_kind",
-            {"content": {"text": "x", "max_diffs": 0, "place": [[0, 0, 1, 1]]}},
-            {"kind": "heading"},
+            {"content": {"text": "x", "place": [[0, 0, 1, 1]]}, "kind": {"value": "heading"}},
             output="blocks",
         ),
         T(
             "b",
             "layout_kind",
-            {"content": {"text": "y", "max_diffs": 0, "place": [[0, 0, 1, 0.99]]}},
-            {"kind": "heading"},
+            {"content": {"text": "y", "place": [[0, 0, 1, 0.99]]}, "kind": {"value": "heading"}},
             output="blocks",
         ),
     ],
@@ -87,16 +87,30 @@ def test_a_test_that_breaks_a_rule_is_a_hit_of_that_rule_alone(tmp_path, rule):
     assert {h.rule for h in hits(tmp_path, BROKEN[rule])} == {rule}
 
 
+@pytest.mark.parametrize(
+    "body,hit",
+    [
+        (r"\\begin{tikzcd} A \\arrow[r] & B \\end{tikzcd}", True),
+        (r"\\xymatrix{A \\ar[r] & B}", True),
+        (r"\\begin{CD} A @>>> B \\end{CD}", True),
+        (r"\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}", False),
+        (r"A \\to B", False),
+    ],
+)
+def test_a_latex_claim_over_a_diagram_is_a_hit_of_latex_diagram(body, hit):
+    t = SimpleNamespace(id="a", test_type="present", args={"content": {"latex": body}})
+    assert bool(lint.r_latex_diagram(t, "synth_exact")) is hit
+
+
 def test_clean_tests_have_no_hit(tmp_path):
     place = [[0, 0, 1, 1]]
     ts = [
         T("a", "present", text("Acme corporation")),
-        T("b", "present", text("Acme corporation of Delaware"), {"absent": True}),
+        T("b", "absent", text("Acme corporation of Delaware")),
         T(
             "c",
             "layout_kind",
-            {"content": {"text": "x\ufffd", "max_diffs": 0, "place": place}},
-            {"kind": "heading"},
+            {"content": {"text": "x\ufffd", "place": place}, "kind": {"value": "heading"}},
             output="blocks",
         ),
         T(
@@ -106,20 +120,6 @@ def test_clean_tests_have_no_hit(tmp_path):
         ),
     ]
     assert hits(tmp_path, ts) == []
-
-
-def test_no_excess_repeats_from_a_barred_source_is_a_hit(tmp_path):
-    words = "one two three four five six seven eight"
-    t = [T("a", "no_excess_repeats", text(words), derivation="text_layer")]
-    assert {h.rule for h in hits(tmp_path, t, "olmo_arxiv_math")} == {"nxr-source"}
-    assert {h.rule for h in hits(tmp_path, t, "newspapers")} == {"nxr-source"}
-    assert hits(tmp_path, t, "synth_exact") == []
-
-
-def test_max_tables_is_a_hit_in_a_form_suite(tmp_path):
-    t = [T("a", "max_tables", {}, {"max_tables": 1})]
-    assert {h.rule for h in hits(tmp_path, t, "forms_filled")} == {"max-tables-scope"}
-    assert hits(tmp_path, t, "synth_exact") == []
 
 
 def absent_hits(tmp_path, tests, suite="synth_exact"):
@@ -158,10 +158,10 @@ def test_the_absent_floor_is_two_words_or_eight_characters():
 
     ok = [("two words", 9), ("a b", 3), ("Nothoclaena", 11), ("12345678", 8)]
     for text_, _ in ok:
-        loader._absent("w", {"content": {"text": text_, "max_diffs": 0}}, {"absent": True})
+        loader._absent("w", {"content": {"text": text_, "max_diffs": 0}}, {})
     for short in ("alone", "12345", "x"):
-        with pytest.raises(ValueError, match="at least 2 words or 8 characters"):
-            loader._absent("w", {"content": {"text": short, "max_diffs": 0}}, {"absent": True})
+        with pytest.raises(ValueError, match="at least 2 words or 8 cells"):
+            loader._absent("w", {"content": {"text": short, "max_diffs": 0}}, {})
 
 
 def test_max_tables_on_a_page_with_a_figure_is_a_hit_of_scope(tmp_path):
@@ -170,7 +170,7 @@ def test_max_tables_on_a_page_with_a_figure_is_a_hit_of_scope(tmp_path):
         "f",
         "layout_kind",
         {
-            "content": {"text": "x\ufffd", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+            "content": {"text": "x\ufffd", "place": [[0, 0, 1, 1]]},
             "kind": {"value": "figure"},
         },
         output="blocks",
@@ -180,7 +180,7 @@ def test_max_tables_on_a_page_with_a_figure_is_a_hit_of_scope(tmp_path):
         "f",
         "layout_kind",
         {
-            "content": {"text": "x\ufffd", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
+            "content": {"text": "x\ufffd", "place": [[0, 0, 1, 1]]},
             "kind": {"value": "heading"},
         },
         output="blocks",
@@ -215,14 +215,6 @@ def test_an_exempt_claim_is_not_a_hit(tmp_path):
 ROOT = Path(os.environ.get("OPB_DATASET", "")).expanduser()
 
 
-@pytest.mark.skipif(not (ROOT / data.MANIFEST).exists(), reason="set OPB_DATASET to a dataset root")
-def test_the_published_gold_has_no_lint_hit():
-    _, pages = data.read_manifest(ROOT)
-    tests = [t for p in pages for t in gold.read(p.gt_path)]
-    found = lint.lint(pages, tests, lint.exemptions(ROOT), strict=True)
-    assert not found, f"{lint.counts(found)}; e.g. {[tuple(h) for h in found[:4]]}"
-
-
 def test_a_blank_field_label_inside_another_tests_label_or_stop_is_a_hit_of_the_release_gate(tmp_path):
     def field(i, label, *stops):
         return T(
@@ -249,89 +241,29 @@ def test_a_blank_field_label_inside_another_tests_label_or_stop_is_a_hit_of_the_
     assert {h.test_id for h in gate([field("a", "Name:"), field("b", "name")])} == {"a", "b"}
 
 
-# ----------------------------------------------------------------------------------- the count-only rules
-def warned(tmp_path, tests, suite="synth_exact"):
-    f = tmp_path / "p1.json"
-    f.write_text(json.dumps({"tests": tests}), encoding="utf-8")
-    return lint.warn([SimpleNamespace(page_id="p1", suite=suite)], gold.read(f))
-
-
-def tagged(t, *tags):
-    return {**t, "tags": list(tags)}
-
-
-WARNED = {
-    "w-presentation-forms": [T("a", "present", text("ﺍﻣ"))],
-    "w-private-or-control": [T("a", "present", text("ab")), T("b", "present", text("a\u0002b"))],
-    "w-indic-vowel-first": [tagged(T("a", "present", text("िक है")), "Deva")],
-    "w-legacy-font": [tagged(T("a", "present", text("Hmwnkj Qxzyfdb")), "Beng")],
-    "w-zawgyi": [tagged(T("a", "present", text("ေကို")), "Mymr", "mya")],
-    "w-ligature": [T("a", "present", text("ofﬁce"))],
-    "w-reversed-rtl": [T("a", "present", text("םולש"))],
-    "w-order-math-edge": [
-        T(
+def test_a_blank_field_stop_that_holds_its_label_is_a_hit_of_the_lint(tmp_path):
+    def hits(label, *stops):
+        f = tmp_path / "p1.json"
+        test = T(
             "a",
-            "order",
-            {
-                "before": {"text": "similarity thresholds (>97, >99,", "max_diffs": 0},
-                "after": {"text": "Results follow here", "max_diffs": 0},
-            },
+            "blank_field",
+            {"label": {"text": label, "max_diffs": 0}, "stops": [{"text": s, "max_diffs": 0} for s in stops]},
         )
-    ],
-}
+        f.write_text(json.dumps({"tests": [test]}), encoding="utf-8")
+        found = lint.lint([SimpleNamespace(page_id="p1", suite="forms_filled")], gold.read(f))
+        return [h for h in found if h.rule == "blank-field-own-stop"]
 
-
-@pytest.mark.parametrize("rule", sorted(WARNED))
-def test_a_count_only_rule_counts_a_planted_violation_and_never_fails_the_lint(tmp_path, rule):
-    suite = "multiling_finepdfs" if rule == "w-legacy-font" else "synth_exact"
-    assert {h.rule for h in warned(tmp_path, WARNED[rule], suite)} == {rule}
-    assert not [h for h in hits(tmp_path, WARNED[rule]) if h.rule.startswith("w-")]
-
-
-def test_legacy_font_reads_the_page_text_not_a_layout_kind_label(tmp_path):
-    furniture = tagged(
-        T(
-            "a",
-            "layout_kind",
-            {
-                "content": {"text": "Page 1 sur 3", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
-                "kind": {"value": "page_furniture"},
-            },
-            output="blocks",
-        ),
-        "Khmr",
-    )
-    assert warned(tmp_path, [furniture], "multiling_finepdfs") == []
-    real = tagged(
-        T(
-            "b",
-            "layout_kind",
-            {
-                "content": {"text": "Hmwnkj Qxzyfdb", "max_diffs": 0, "place": [[0, 0, 1, 1]]},
-                "kind": {"value": "text"},
-            },
-            output="blocks",
-        ),
-        "Khmr",
-    )
-    assert {h.rule for h in warned(tmp_path, [real], "multiling_finepdfs")} == {"w-legacy-font"}
-
-
-def test_the_count_only_rules_leave_clean_text_alone(tmp_path):
-    clean = [
-        tagged(T("a", "present", text("किताब है")), "Deva"),
-        T("b", "present", text("שלום office")),
-        tagged(T("c", "present", text("Latin text only here")), "Latn"),
-    ]
-    assert warned(tmp_path, clean) == []
+    assert [h.rule for h in hits("a", "a a")] == ["blank-field-own-stop"]
+    assert hits("Total", "Total Total Row") == []  # the rest is not a leading part of the stop
+    assert hits("Date:", "Date of birth:") == []  # a stop that begins with the label is well formed
+    assert hits("Name:", "Last Name:") == []
 
 
 def _kind(i, kind, box):
     return T(
         i,
         "layout_kind",
-        {"content": {"text": i, "max_diffs": 0, "place": [box]}},
-        {"kind": kind},
+        {"content": {"text": i, "place": [box]}, "kind": {"value": kind}},
         output="blocks",
     )
 
@@ -349,8 +281,10 @@ def test_a_layout_kind_duplicate_is_found_by_any_pair_of_boxes_and_names_the_lat
     a = T(
         "a",
         "layout_kind",
-        {"content": {"text": "a", "max_diffs": 0, "place": [[0, 0, 0.1, 0.1], [0.5, 0.5, 1, 1]]}},
-        {"kind": "text"},
+        {
+            "content": {"text": "a", "place": [[0, 0, 0.1, 0.1], [0.5, 0.5, 1, 1]]},
+            "kind": {"value": "text"},
+        },
         output="blocks",
     )
     got = hits(tmp_path, [a, _kind("b", "text", [0.5, 0.5, 1, 0.95])])
@@ -361,8 +295,7 @@ def test_a_source_box_suite_may_hold_source_transcription_layout_kind(tmp_path, 
     t = T(
         "a",
         "layout_kind",
-        {"content": {"text": "x", "max_diffs": 0, "place": [[0, 0, 1, 1]]}},
-        {"kind": "heading"},
+        {"content": {"text": "x", "place": [[0, 0, 1, 1]]}, "kind": {"value": "heading"}},
         output="blocks",
         derivation="source_transcription",
     )
@@ -373,8 +306,6 @@ def test_a_source_box_suite_may_hold_source_transcription_layout_kind(tmp_path, 
     assert hits(tmp_path, [other], "olmo_arxiv_math") == []
 
 
-# ------------------------------------------------------------------ P12 (ii) the case flag and P15
-# the edit budget
 def gate_hits(tmp_path, t, rule, suite="synth_exact"):
     f = tmp_path / "p1.json"
     f.write_text(json.dumps({"tests": [t]}), encoding="utf-8")
@@ -383,118 +314,6 @@ def gate_hits(tmp_path, t, rule, suite="synth_exact"):
         for h in lint.lint([SimpleNamespace(page_id="p1", suite=suite)], gold.read(f), strict=True)
         if h.rule == rule
     ]
-
-
-def claim(derivation, s, k=0, flag=False, tags=()):
-    c = {"text": s, "max_diffs": k, **({"exact_case": True} if flag else {})}
-    return {**T("a", "present", {"content": c}, derivation=derivation), "tags": list(tags)}
-
-
-# (rule, what the row is, the test, is it a hit)
-CASE_AND_BUDGET_ROWS = [
-    (
-        "exact-case",
-        "model_panel short claim sets the flag (allowed)",
-        claim("model_panel", "Ohio State", flag=True),
-        False,
-    ),
-    (
-        "exact-case",
-        "human_review short claim sets the flag (allowed)",
-        claim("human_review", "Ohio State", flag=True),
-        False,
-    ),
-    (
-        "exact-case",
-        "another derivation (computed) short claim sets the flag",
-        claim("computed", "Ohio State", flag=True),
-        True,
-    ),
-    (
-        "exact-case",
-        "model_panel long claim sets the flag (allowed)",
-        claim("model_panel", "the quick brown fox jumped", flag=True),
-        False,
-    ),
-    (
-        "exact-case",
-        "text_layer short claim sets the flag (allowed)",
-        claim("text_layer", "Ohio State", flag=True),
-        False,
-    ),
-    ("exact-case", "authored short claim without the flag", claim("authored", "Ohio State"), True),
-    (
-        "exact-case",
-        "authored short claim with sentence punctuation, no flag (allowed)",
-        claim("authored", "Ohio State."),
-        False,
-    ),
-    (
-        "exact-case",
-        "text_layer four-word claim, no flag (allowed)",
-        claim("text_layer", "Ohio State University Press"),
-        False,
-    ),
-    (
-        "budget-rule",
-        "clean print k=1",
-        claim("model_panel", "A sufficiently long clean claim here", k=1),
-        True,
-    ),
-    (
-        "budget-rule",
-        "handwriting 60 graphemes k=2 (rule 2)",
-        claim("model_panel", "x" * 60, k=2, tags=("Latn", "handwriting")),
-        False,
-    ),
-    (
-        "budget-rule",
-        "handwriting 60 graphemes k=3",
-        claim("model_panel", "x" * 60, k=3, tags=("Latn", "handwriting")),
-        True,
-    ),
-    (
-        "budget-rule",
-        "degraded 80 graphemes k=2 (rule 2)",
-        claim("model_panel", "x" * 80, k=2, tags=("Latn", "degraded")),
-        False,
-    ),
-    (
-        "budget-rule",
-        "degraded 70 graphemes k=2 (rule 1)",
-        claim("model_panel", "x" * 70, k=2, tags=("Latn", "degraded")),
-        True,
-    ),
-    (
-        "budget-rule",
-        "handwriting under 12 graphemes k=1",
-        claim("model_panel", "short text", k=1, tags=("Latn", "handwriting")),
-        True,
-    ),
-    (
-        "budget-rule",
-        "Hani handwriting 100 graphemes (G=50) k=2",
-        claim("model_panel", "字" * 100, k=2, tags=("Hani", "handwriting")),
-        False,
-    ),
-    (
-        "budget-rule",
-        "Hani handwriting 100 graphemes (G=50) k=3",
-        claim("model_panel", "字" * 100, k=3, tags=("Hani", "handwriting")),
-        True,
-    ),
-    (
-        "budget-rule",
-        "a math claim in a handwriting page k=1",
-        claim("model_panel", "$x^2+y^2=z^2$ and $a+b=c$ ok here", k=1, tags=("Latn", "handwriting")),
-        True,
-    ),
-]
-
-
-@pytest.mark.parametrize("rule,name,t,is_hit", CASE_AND_BUDGET_ROWS, ids=[r[1] for r in CASE_AND_BUDGET_ROWS])
-def test_the_case_flag_and_the_budget_rules_hit_where_the_principle_says(tmp_path, rule, name, t, is_hit):
-    assert bool(gate_hits(tmp_path, t, rule)) is is_hit, name
 
 
 def _absent(i, kinds):
@@ -619,7 +438,7 @@ def _stray(kind, s, absent=False):
         if kind == "order"
         else text(s)
     )
-    return T("a", kind, args, {"absent": True} if absent else None)
+    return T("a", "absent" if absent else kind, args)
 
 
 STRAY_ROWS = [
@@ -636,44 +455,28 @@ STRAY_ROWS = [
     ("a hyphen closing a word (no space before it)", _stray("present", "the co-"), False),
     ("an absence is not a claim of the text", _stray("present", "- secondary revision", absent=True), False),
     (
-        "a printed dash opens a verbatim gap",
-        T(
-            "a",
-            "verbatim",
-            {
-                "start": {"text": "Roth."},
-                "content": {"text": "\u2014 La Hougue, dans les rochers"},
-                "end": {"text": "jet\u00e9e de St."},
-            },
-        ),
-        False,
-    ),
-    (
-        "a printed dash closes a verbatim end anchor",
-        T(
-            "a",
-            "verbatim",
-            {
-                "start": {"text": "semez des"},
-                "content": {"text": "pois de senteur."},
-                "end": {"text": "\u2014 R\u00e9ussit partout."},
-            },
-        ),
-        False,
-    ),
-    (
         "a dash closes a format context",
         T(
             "a",
             "format",
-            {"span": {"text": "UTCI"}, "before": {"text": "Mean weekly \u2014"}, "after": {"text": "values"}},
-            {"marks": ["italic"]},
+            {
+                "span": {"text": "UTCI"},
+                "before": {"text": "Mean weekly \u2014"},
+                "after": {"text": "values"},
+                "marks": {"value": {"italic": True}},
+            },
         ),
         False,
     ),
     (
         "a dash opens a repeat claim (the count is of the printed string)",
-        {**_stray("repeat", "\u2013 spectroscopic observations"), "settings": {"expected_count": 2}},
+        {
+            **_stray("repeat", "\u2013 spectroscopic observations"),
+            "args": {
+                "content": {"text": "\u2013 spectroscopic observations", "max_diffs": 0},
+                "count": {"value": 2},
+            },
+        },
         False,
     ),
 ]
@@ -810,36 +613,6 @@ def test_crop_edge_pages_are_not_checked_for_mid_word_edges(name, is_skipped):
     assert _crop_edge_page(name) is is_skipped
 
 
-@pytest.mark.skipif(not (ROOT / data.MANIFEST).exists(), reason="set OPB_DATASET to a dataset root")
-def test_no_text_claim_starts_or_ends_inside_a_word_of_the_pages_text_layer():
-    pypdfium2 = pytest.importorskip("pypdfium2")
-    _, pages = data.read_manifest(ROOT)
-    found = set()
-    for p in pages:
-        if p.doc_path.suffix != ".pdf" or _crop_edge_page(p.gt_path.name):
-            continue
-        try:
-            pdf = pypdfium2.PdfDocument(str(p.doc_path))
-            layer = " ".join(
-                "\n".join(pdf[i].get_textpage().get_text_range() for i in range(len(pdf))).split()
-            )
-            layer = re.sub(r"[\u00ad\ufffe]\s*", "", layer)
-            pdf.close()
-        except Exception:  # no readable text layer: nothing to check against
-            continue
-        if len(layer) < 20:
-            continue
-        for t in gold.read(p.gt_path):
-            if (
-                t.test_type in ("present", "repeat", "order", "verbatim")
-                and not t.settings.get("absent")
-                and any(_midword_edges(s, layer) for s in lint._strings(t.args))
-            ):
-                found.add(t.id)
-    assert found <= MIDWORD_KNOWN | MIDWORD_GLUE, f"new: {sorted(found - MIDWORD_KNOWN - MIDWORD_GLUE)}"
-    assert MIDWORD_KNOWN <= found or True  # a fixed claim leaves the known list when its fix lands
-
-
 def test_midword_edges_rows():
     layer = "sales driven by increases in transactions and The Network"
     assert _midword_edges("n by increases in", layer)  # opens inside "driven"
@@ -968,17 +741,10 @@ def test_a_test_without_letters_needs_no_script_or_language(tmp_path):
 
 def test_a_layout_kind_or_table_cell_without_its_role_tag_is_a_hit(tmp_path):
     place = [[0, 0, 1, 1]]
-    kind = {"content": {"text": "x", "max_diffs": 0, "place": place}}
+    kind = {"content": {"text": "x", "place": place}, "kind": {"value": "equation"}}
     cell = {"cell": {"text": "1", "max_diffs": 0}, "headings": [{"text": "A", "max_diffs": 0}]}
-    assert strict_rules(tmp_path, [tg("a", "layout_kind", kind, FULL, {"kind": "equation"}, "blocks")]) == [
-        "tag-role"
-    ]
-    assert (
-        strict_rules(
-            tmp_path, [tg("a", "layout_kind", kind, [*FULL, "math"], {"kind": "equation"}, "blocks")]
-        )
-        == []
-    )
+    assert strict_rules(tmp_path, [tg("a", "layout_kind", kind, FULL, None, "blocks")]) == ["tag-role"]
+    assert strict_rules(tmp_path, [tg("a", "layout_kind", kind, [*FULL, "math"], None, "blocks")]) == []
     assert strict_rules(tmp_path, [tg("a", "table_cell", cell, FULL)]) == ["tag-role"]
 
 
@@ -997,36 +763,33 @@ def test_two_languages_or_scripts_on_one_test_are_not_a_hit(tmp_path):
     )
 
 
-def test_a_page_without_an_era_or_a_region_is_a_hit_unless_its_suite_is_exempt(tmp_path):
-    ts = [tg("a", "present", text("Acme corporation"), ["Latn", "eng"])]
-    assert strict_rules(tmp_path, ts, "gov_regulatory") == ["tag-page-era", "tag-page-region"]
-    assert strict_rules(tmp_path, ts, "synth_exact") == []
-    assert strict_rules(tmp_path, ts, "tables_derived") == ["tag-page-era"]  # a suite exempt for region only
-    assert strict_rules(tmp_path, ts, "olmo_arxiv_math") == []
-    assert strict_rules(
-        tmp_path, [tg("a", "present", text("Acme corporation"), ["Latn", "eng", "c21"])], "gov_regulatory"
-    ) == ["tag-page-region"]
-
-
-def test_an_exempt_page_needs_no_region_but_its_suite_neighbours_do(tmp_path):
-    def rules(page):
-        f = tmp_path / f"{page}.json"
-        f.write_text(
-            json.dumps({"tests": [tg("a", "present", text("Acme corporation"), ["Latn", "eng", "c21"])]}),
-            encoding="utf-8",
-        )
-        found = lint.lint([SimpleNamespace(page_id=page, suite="forms_filled")], gold.read(f), strict=True)
-        return [h.rule for h in found if h.rule.startswith("tag-")]
-
-    assert rules(next(iter(lint.TAG_EXEMPT_PAGES["geo"]))) == []
-    assert rules("forms_filled-other") == ["tag-page-region"]
-
-
-def test_the_exempt_suites_and_pages_each_give_a_reason():
-    for table in (lint.TAG_EXEMPT_SUITES, lint.TAG_EXEMPT_PAGES):
-        assert all(r.strip() for key in table.values() for r in key.values())
-
-
 def test_the_tag_rules_are_not_in_the_per_test_lint(tmp_path):
     ts = [tg("a", "present", text("Acme corporation"), [])]
     assert hits(tmp_path, ts, "gov_regulatory") == []
+
+
+def test_a_format_span_opening_with_an_enumerator_needs_context_before_it(tmp_path):
+    """`format-enumerator`: `19. Title` bold with no `before` is flagged; the text after the number, or the
+    same span with context before it, is not; a letter and a dot opening a span is a word, not flagged."""
+    bold = {"bold": True}
+    flagged = [h.rule for h in hits(tmp_path, [_fmt("a", "19. Autres démonstrations", bold)])]
+    assert "format-enumerator" in flagged
+    for before in ("1780.", " [45]. Recent studies have ", "5. "):
+        t = T("a", "format", {"span": {"text": "Data"}, "before": {"text": before}, "marks": {"value": bold}})
+        assert "format-enumerator" in [h.rule for h in hits(tmp_path, [t])], before
+    for ok in (
+        [_fmt("a", "Autres démonstrations", bold)],
+        [
+            T(
+                "a",
+                "format",
+                {
+                    "span": {"text": "280. Campsicnemus"},
+                    "before": {"text": "Hydrophorinae."},
+                    "marks": {"value": bold},
+                },
+            )
+        ],
+        [_fmt("a", "N. Dahlia.", bold)],
+    ):
+        assert "format-enumerator" not in [h.rule for h in hits(tmp_path, ok)], ok

@@ -50,8 +50,8 @@ first.
   test's `content`; a `present` (text, absent, latex), `order`, `repeat` (text) or `table_cell` test may also
   hold the arg `equiv`, a list of classes of letters the page cannot tell apart
   ([scoring/equiv.md](../scoring/equiv.md));
-- settings: values that configure the check as a whole (`expected_count`, or `kind` for a
-  block kind). Never content;
+- settings: the few optional parameters a type reads with a default (`min_run`, `scope`, `min_cells`).
+  Never content; a count, a threshold, a kind, marks or depths are args of the form `{"value": v}`;
 - output type: which output the test reads: `html`, or `blocks` for `layout_kind` and `layout_absent`;
 - derivation: how the test's answer was established (the publisher's XML, the PDF's text layer, a
   model panel, ...). A closed list in `vocab.DERIVATIONS`; and
@@ -89,46 +89,43 @@ It reads as: "some table in the output has a cell `167.8`, under the column head
 
 | test_type | roles | settings | passes when |
 |---|---|---|---|
-| present | `content`; with `blank_after`, optional `printed` and list `stops` | optional `blank_after` or `absent` | the arg is in the html; with `{"absent": true}` (a text arg) it is not, in the html without its images ([present-absent.md](../scoring/present-absent.md)); with `{"blank_after": true}` (text args, `max_diffs` 0) the content is a form label and nothing is written after it, up to the next stop ([present-text.md](../scoring/present-text.md#blank-fields-blank_after)); a text arg `{text, max_diffs, exact_case, place}` with `exact_case: true` is found only in the case it was printed |
+| present | `content` | | the arg is in the html; a text arg `{text, max_diffs, exact_case, place}` with `exact_case: true` is found only in the case it was printed |
+| absent | `content` (a text arg) | | the arg is not in the html without its images ([present-absent.md](../scoring/present-absent.md)) |
+| blank_field | `label`; optional `printed` and list `stops` (text args, `max_diffs` 0) | | the label is a form label and nothing is written after it, up to the next stop ([present-text.md](../scoring/present-text.md#blank-fields-blank_field)) |
 | order | `before`, `after` | | `before` is found before `after` in the html |
-| repeat | `content` | `expected_count` (a whole number, 0 or more) | the arg appears exactly that many times in the html, as whole words; at 0 it has no copy, whatever its length |
-| page_near_empty | none | `max_chars` | the html has at most `max_chars` non-space characters outside image alt text |
-| verbatim | optional `start`, `end`, `content` | | for every copy of `start`, the text up to the next `end` (or the page start and end) is `content` as a whole string, verbatim within the test's edit budget (its `max_diffs`), its numbers exact; without `content`, nothing ([verbatim.md](../scoring/verbatim.md)) |
-| no_excess_repeats | `content` | | no run of 16 words is written twice or more while each of its words appears more often than in `content`, the page's full text ([no_excess_repeats.md](../scoring/no_excess_repeats.md)) |
-| no_invented_text | `content`; optional list `extra` | | no run of 40 letters of the html is text that `content`, the page's full text, and `extra` do not hold ([no_invented_text.md](../scoring/no_invented_text.md)) |
+| repeat | `content`, `count` (a whole number, 0 or more) | | the arg appears exactly that many times in the html, as whole words; at 0 it has no copy, whatever its length |
+| page_near_empty | `max` (a whole number) | | the html has at most `max` content cells (letters and digits) outside figure regions and image alt text |
+| no_excess_repeats | `content` | optional `min_run` | no run of `min_run` words is written twice or more while each of its words appears more often than in `content`, the page's full text ([no_excess_repeats.md](../scoring/no_excess_repeats.md)) |
+| no_invented_text | `content`; optional list `extra` | optional `scope`, `run`, `min_span`, `edit_rate` | no run of `run` content cells of the html, in its scope, is text that `content`, the page's full text, and `extra` do not hold ([no_invented_text.md](../scoring/no_invented_text.md)) |
 | table_cell | `cell`; optional `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `section`; optional lists `headings`, `row_groups` | | some table in the html has the cell, with these neighbors and headings |
 | figure_text | `content` (any content `present` takes: text with `exact_case`, number, latex) | | the arg is in the html, read with image alt text as text ([figure_text.md](../scoring/figure_text.md)) |
-| min_alt_images | none | `min` (a whole number from 1) | at least `min` images (`<img>` or markdown) carry alt text that is not blank ([min_alt_images.md](../scoring/min_alt_images.md)) |
-| format | `span`; optional `before`, `after` | exactly one of `marks`, `absent` (lists of `bold`, `italic`, `underline`, `strike`, `sup`, `sub`, `inserted`, `code`) | every letter of the span carries every mark in `marks` (and no letter of the words around it does), or no letter of it carries a mark in `absent`; read from the html's markup, see [scoring/format.md](../scoring/format.md) |
-| max_tables | none | `max_tables` (a whole number) | over the html: there are at most that many `<table>` elements, nested ones too ([max_tables.md](../scoring/max_tables.md)) |
-| empty_cell_ratio | none | `max_empty_cell_ratio` (a number from 0 up to 1) | over each table of the html with 20 cells or more: the share of cells with no visible text is at most the ratio ([empty_cell_ratio.md](../scoring/empty_cell_ratio.md)) |
+| alt_text | none | none | every image (`<img>` or markdown) carries alt text that is not blank; a page with no image passes ([alt_text.md](../scoring/alt_text.md)) |
+| format | `span`; optional `before`, `after`; `marks` (`{mark: true or false}` over `bold`, `italic`, `underline`, `strike`, `sup`, `sub`, `inserted`, `code`) | | every letter of the span carries every mark set true (and no letter of the words around it does), and no letter of it carries a mark set false; read from the html's markup, see [scoring/format.md](../scoring/format.md) |
+| max_tables | `max` (a whole number) | | over the html: there are at most that many `<table>` elements, nested ones too ([max_tables.md](../scoring/max_tables.md)) |
+| empty_cell_ratio | `max` (a number from 0 up to 1) | optional `min_cells` (a whole number, 1 or more; 20 when absent) | over each table of the html with `min_cells` slots or more (a spanning cell counts its slots): the share of slots with no visible text is at most the ratio ([empty_cell_ratio.md](../scoring/empty_cell_ratio.md)) |
 | no_block_in_cell | none | none | over the tables of the html: no cell holds block markup ([no_block_in_cell.md](../scoring/no_block_in_cell.md)) |
+| table_shape | `anchors` (list of two or more text args, one shared `max_diffs`); `cols`, `rows` (`[lowest, highest]`) | | the output table(s) holding the most anchors have a column count and a row count in the ranges ([table_shape.md](../scoring/table_shape.md)) |
 | list_markers | `items`, a list of two or more | | each item is an item of an `<ol>` or starts with a written marker (`1.`, `(1)`, `a)`), not a bullet ([list_markers.md](../scoring/list_markers.md)) |
-| heading_levels | `headings`, a list of two or more | `depths` (one whole number per heading, counted from 0) | the headings are headings of the html (`<h1>` to `<h6>`), and their levels order as the depths do: a smaller depth has a smaller number, equal depths equal numbers ([heading_levels.md](../scoring/heading_levels.md)) |
-| layout_kind | `content`, with its `place` | `kind` | the smallest block covering at least half of the place is labeled `kind` (one of `views.LABELS`); for `text`, a `list` or `form` block (a list item, or a form field or key-value pair) passes too |
-| layout_absent | none | `kinds` | no block of the page is labeled one of `kinds` (labels of `views.LABELS` other than `text`, compared as written) ([layout_absent.md](../scoring/layout_absent.md)) |
+| heading_levels | `headings`, a list of two or more; `depths` (one whole number per heading, counted from 0) | | the headings are headings of the html (`<h1>` to `<h6>`), and their levels order as the depths do: a smaller depth has a smaller number, equal depths equal numbers ([heading_levels.md](../scoring/heading_levels.md)) |
+| layout_kind | `content`, with its `place`; `kind` | | the smallest block covering at least half of the place is labeled `kind` (one of `views.LABELS`); for `text`, a `list` or `form` block (a list item, or a form field or key-value pair) passes too |
+| layout_absent | `kinds` | | no block of the page is labeled one of `kinds` (labels of `views.LABELS` other than `text`, compared as written) ([layout_absent.md](../scoring/layout_absent.md)) |
 
-A test of what the output must not hold (`present` with `absent`, `no_excess_repeats`, `no_invented_text`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`) passes an output
+A test of what the output must not hold (`absent`, `no_excess_repeats`, `no_invented_text`, `layout_absent`, `max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `alt_text`) passes an output
 with nothing in it (no visible character, or no block at all) on any page, blank or not; on a blank page (holding a `page_near_empty` test or `"blank": true`), a missing `blocks` output is also read as no blocks ([scoring/README.md](../scoring/README.md#empty-output)).
 
-`page_near_empty` takes no args and settings exactly `{"max_chars": N}`, where N is a whole number,
+`page_near_empty` takes one arg, `max` `{"value": N}`, and no settings, where N is a whole number,
 0 or more. Judge it from the page: it prints nothing a reader would transcribe beyond what the limit
 allows (a stamp, a folio number). Show-through from the other side counts as blank only where it can't
-be read as text. The runner counts non-space characters in the seen view, excluding image alt text, invisible format characters
+be read as text. The runner counts the content cells (a letter or a digit with its marks) of the seen view outside figure regions, excluding image alt text, invisible format characters
 (a zero-width space, a byte-order mark, a soft hyphen) and the marks the text view writes for an element that
 holds nothing (an empty `<math>`, an `<li>` whose source holds only white-space characters, a hidden input).
 No dataset tests use this type yet.
 
-`verbatim` has three optional text roles: `start` and `end`, the anchors, each matched exactly (`max_diffs` 0),
-and `content`, everything the page prints between them (absent: nothing). Every copy of `start` on the page
-opens a region, so pick anchors printed once, in one column, with no figure or page furniture between them, and
-take the content from a source that is exact by construction (a text layer, JATS, an authored page, a human
-review). See [verbatim.md](../scoring/verbatim.md#building-a-verbatim-test).
-`no_excess_repeats` takes one role, `content`: the page's full text, in any order, with `max_diffs` 0. Its words
+`no_excess_repeats` takes one role, `content`: the page's full text, in any order, with `max_diffs` 0, and the whole number `min_run` (16 so far), optional (16 when a test names none; the loader refuses a value that is not a whole number of 1 or more). Its words
 are counted, so it must hold everything the page prints outside its figures, its tables' text included: a text layer serves only where it is complete. See
 [no_excess_repeats.md](../scoring/no_excess_repeats.md#building-a-test).
 `no_invented_text` takes `content`, the page's full text in any order, and a list `extra` (it may be empty) of strings
-the page prints that `content` lacks, such as table cells, headings and captions; both are text args with `max_diffs` 0.
+the page prints that `content` lacks, such as table cells, headings and captions; both are text args with `max_diffs` 0. It may name the whole numbers `run`, `min_span` and `edit_rate` (40, 10 and 10 when it names none; each is 1 or more and `min_span` is at most `run`) and a `scope`, `text` (the default) or `table`: a page with tables carries the test twice, once per scope.
 See [no_invented_text.md](../scoring/no_invented_text.md#building-a-test).
 
 The table_cell roles mean:
@@ -158,16 +155,16 @@ hand-written form grids); they record the structure JATS stores and flattened ta
 Which kinds each type accepts (`scorers/unit_tests/tests.py`):
 
 - `page_near_empty`: no args;
-- `verbatim`: `text` only (`start` and `end` with `max_diffs` 0, no `place`, no `exact_case`);
 - `no_excess_repeats`: `text` only (`content`, the page's full text, `max_diffs` 0, no `place`, no `exact_case`);
 - `no_invented_text`: `text` only (`content` and the list `extra`, `max_diffs` 0, no `place`, no `exact_case`);
-- `present`: `text`, `number` or `latex`; with `{"absent": true}`, `text` with at least 2 words or 8 folded characters and
+- `present`: `text`, `number` or `latex`; `absent`: `text` with at least 2 words or 8 folded characters and
   `max_diffs` at most a quarter of them (no `place`, no `exact_case`);
 - `format`: `text` (`span`, `before`, `after`), each with `max_diffs` 0 (the context is found as written, no `place`, no `exact_case`);
 - `order`, `repeat` and `table_cell`: `text`; and
 - `layout_kind`: `text` with a `place`. Its text is shown to a reader and never compared.
 - `layout_absent`: no args;
-- `max_tables`, `empty_cell_ratio` and `no_block_in_cell`: no args;
+- `max_tables`, `empty_cell_ratio`, `no_block_in_cell` and `alt_text`: no args;
+- `table_shape`: `text` only (`anchors`, a list of two or more with one shared `max_diffs`; the ranges `cols` and `rows` are args of the kind `{"value": [lowest, highest]}`);
 - `list_markers`: `text` only (`items`, with `max_diffs` 0, no `place`, no `exact_case`);
 - `heading_levels`: `text` only (`headings`, with `max_diffs` 0, no `place`, no `exact_case`; their depths are a setting);
 
@@ -230,6 +227,8 @@ The arg's characters come from a source, and `derivation` records which (`vocab.
 | `model_review` | a correction by a vision model, used only where a person had not decided and only on test types where it matched a person's decisions |
 | `computed` | the value was computed from its definition (a function at the arguments printed on the page), or matched to a digital twin of the page, and the test is kept only where it agrees with the print |
 
+A claim is taken from a source exact by construction (a text layer, JATS, an authored page, a human review), never from a model panel alone, and carries its `derivation`; a source that is not exact for a type is barred from it (`no_excess_repeats` from a text layer that loses words). Case at `Words` is folded for every word, a word of capitals included (`US` meets `us`); a gold that wants its case read sets `exact_case`, and a short claim (three words or fewer) may set it only if its `derivation` verifies the case: by construction (`text_layer`, `publisher_markup`, JATS, `source_transcription`, `authored`), by agreement (`model_panel`, `extractor_agreement`) or by a human (`human_review`). The gold lint refuses it otherwise (`exact-case`, below).
+
 Some models used to establish or verify answers also appear on the leaderboard; they are marked * there and
 in the paper. A person correcting a test could see reported systems' readings beside the page, and checked any reading they
 took against the page.
@@ -237,7 +236,7 @@ took against the page.
 ### Settings: by the builder
 
 Settings are what the builder knows from the source about the check as a whole: how many times a
-phrase appears (`expected_count`), or the block kind a line sits in (`kind`: two models shown the line
+phrase appears (`count`), or the block kind a line sits in (`kind`: two models shown the line
 boxed on the page, a third on their splits, a person for the rest).
 
 ### Tags: after the test is built, from the page, never the test
@@ -316,24 +315,28 @@ derivation is `model_panel`.
 | `duplicate` | repeat a test of one page with the same type, args and settings |
 | `layout-source` | write a `layout_kind` test with derivation `source_transcription` in a suite whose source provides no boxes (`SOURCE_BOX_SUITES`, empty until the gold build confirms a suite) |
 | `duplicate-layout` | write two `layout_kind` tests of one page with the same kind and a pair of boxes that overlap by more than half (intersection over union above 0.5) |
-| `exact-case` (release gate) | on a short `present` claim (three words or fewer, no sentence punctuation, a cased letter): set `exact_case` only with a derivation that verifies the case (`text_layer`, `publisher_markup`, `source_transcription`, `authored`, `model_panel`, `extractor_agreement`, `human_review`), and set it on a claim with no budget from `text_layer`, `publisher_markup`, `source_transcription` or `authored` (P12) |
-| `budget-rule` (release gate) | give a text arg more `max_diffs` than its ceiling: handwriting `min(3, G//25)`, a degraded or rotated scan `min(2, G//40)`, otherwise 0, and 0 for a math claim or a claim under 12 graphemes; G counts graphemes, halved for CJK (P15) |
+| `exact-case` (release gate) | on a short `present` claim (three words or fewer, no sentence punctuation, a cased letter): set `exact_case` only with a derivation that verifies the case (`text_layer`, `publisher_markup`, `source_transcription`, `authored`, `model_panel`, `extractor_agreement`, `human_review`), and set it on a claim with no budget from `text_layer`, `publisher_markup`, `source_transcription` or `authored` |
+| `budget-rule` (release gate) | give a text arg more `max_diffs` than its ceiling: handwriting `min(3, G//25)`, a degraded or rotated scan `min(2, G//40)`, otherwise 0, and 0 for a math claim or a claim under 12 graphemes; G counts graphemes, halved for CJK |
 | `order-containment` | write an order test whose spans are one inside the other |
 | `latex-exact` | write `$...\cmd...$` in a text claim with `max_diffs` 0 |
+| `latex-diagram` | make a LaTeX claim over a commutative diagram (`tikzcd`, `xymatrix`, `CD`); claim a node label as text |
+| `blank-field-own-stop` | give a blank-field test a stop that is its label followed by a blank and a leading part of that stop (label `a`, stop `a a`) |
+| `blank-field-label-reach` | give a blank-field test a label that ends in a skippable mark and a stop that begins with the same mark (label `a¹`, stop `¹ c`) |
 | `max-tables-scope` | put a `max_tables` test on a page with a figure or in a form suite |
 | `max-tables-positive` | give a `max_tables` test a count below 1 (a page with no table is a layout_absent test of kind table) |
 | `max-tables-vs-absent` | put a `max_tables` test on a page whose layout_absent test lists `table` |
 | `absent-floor` | write an `absent` text of fewer than 2 words and 8 folded characters (a single symbol glyph is the exception) |
 | `absent-unique` | write an `absent` text that the page's own gold transcription (the text of its other tests) holds, as the scorer finds it |
-| `repeat-zero` | state an absence as a repeat of count 0 (write a `present` with `absent`; a single symbol glyph needs no floor) |
+| `repeat-zero` | state an absence as a repeat of count 0 (write an `absent` test; a single symbol glyph needs no floor) |
 | `nxr-source` | take a `no_excess_repeats` test from the text layer of a math suite, a model panel's reading of an old math scan, handwriting or newspapers |
 | `heading-count` | write a `heading_levels` test of fewer than two headings |
 | `unclosed-list` | end a text claim in a parenthesis opened on a list of numbers (`(7, 8`) |
 | `digit-sub` | write `digit<sub>digit` in a claim |
+| `format-enumerator` | open a `format` `before` context with a number and a dot (`19. `, `1780.`, `[45]. `), or a span with no `before` with a list enumerator (`19. `, `3) `): drop the number, or the context when nothing else is left |
 
 ## Test schema
 
-A test says its type, its args (what it claims) and, only for a switch that cuts across types (`equiv`), its settings. The loader reads this form and the older one (a threshold, kinds, marks or depths in `settings`; `absent` and `blank_after` as settings of `present`; a `max_diffs` on a type with no budget; the table_cell flag `end`); the gold lint refuses the older one (rule `legacy-form`), so a release holds one form.
+A test says its type, its args (what it claims) and, only for a switch that cuts across types (`equiv`), its settings. The loader reads this form only.
 
 | type | args | notes |
 |---|---|---|
@@ -341,16 +344,15 @@ A test says its type, its args (what it claims) and, only for a switch that cuts
 | `absent` | `content` (text arg with `max_diffs`) | a reading the page does not print; 2 words or 8 folded characters, or one symbol glyph; passes an output with nothing in it |
 | `blank_field` | `label` (text arg), `printed`, `stops` | a form field's label followed by nothing |
 | `order` | `before`, `after` | |
-| `repeat` | `content`, `count` `{"value": N}`, N 1 or more | an absence is an `absent` test |
-| `verbatim` | `start`, `end`, `content` (text args with no `max_diffs`: they are exact) | |
+| `repeat` | `content`, `count` `{"value": N}`, N 0 or more | an absence of a text is better an `absent` test (lint `repeat-zero`) |
 | `no_excess_repeats`, `no_invented_text` | `content` (and `extra`), text args with no `max_diffs` | |
 | `table_cell` | `cell`, the relation roles; a side may be `{"empty": true}` or `{"edge": true}` | |
 | `layout_kind` | `content` (a place label, no `max_diffs`), `kind` `{"value": ...}` | |
 | `layout_absent` | `kinds` `{"value": [...]}` | |
 | `format` | `span`, `before`, `after` (text args, no `max_diffs`); `marks` `{"value": {mark: true or false}}` | a true mark is on the span, a false one is off it; both may be given |
 | `max_tables`, `empty_cell_ratio`, `page_near_empty` | `max` `{"value": n}` | |
-| `min_alt_images` | `min` `{"value": n}` | |
+| `table_shape` | `anchors`, `cols` and `rows` `{"value": [lowest, highest]}` | |
 | `heading_levels` | `headings`, `depths` `{"value": [...]}` | |
-| `list_markers`, `figure_text`, `no_block_in_cell` | as before | |
+| `list_markers`, `figure_text`, `no_block_in_cell`, `alt_text` | as before | |
 
-A threshold, kind, mark or depth is an arg of the kind `{"value": v}`. One test is one form: the target form reads as the older one (relation M514).
+A threshold, kind, mark or depth is an arg of the kind `{"value": v}`.

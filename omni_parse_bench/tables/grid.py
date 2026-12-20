@@ -1,11 +1,11 @@
-"""Table grid model: `Table`, cell placement (`place`), and directional neighbor linking (`links`).
+"""Table grid model: `Table`, cell placement (`place_cells`), and directional neighbor linking (`links`).
 
-Pure grid structure with no HTML parsing; cell slots are placed via `htmltree.GridPlacer`.
+Pure grid structure with no HTML parsing; cell slots come from the one reading (`Reading.tables`).
 """
 
 from typing import Literal, NamedTuple
 
-from omni_parse_bench.reading.reader import htmltree
+from omni_parse_bench import chain
 
 Cell = tuple[int, int]
 Direction = Literal["up", "down", "left", "right"]
@@ -25,59 +25,95 @@ class Table(NamedTuple):
     covers: dict[Cell, tuple[tuple[int, ...], tuple[int, ...]]]
     labels: dict[int, Cell]
     figures: frozenset[Cell] = frozenset()
-    column_headed: bool = False
+    blank: frozenset[Cell] = frozenset()
     hidden: bool = False
     figured: bool = False
-    follower: int | None = None
     parent: tuple[int, Cell] | None = None
 
 
-def place(
-    specs: list[list[tuple]],
-) -> (
-    tuple[
-        dict[Cell, str],
-        set[Cell],
-        set[Cell],
-        list[list[Cell | None]],
-    ]
-    | None
-):
-    """Place cell specs `(text, rowspan, colspan, is_heading[, has_figure])` onto a rectangular grid via
-    `htmltree.GridPlacer`, returning None when the table has no cells."""
+class PlacedCell(NamedTuple):
+    """Pre-placed cell specification from `reader.read(html)` with `(row, col)` already assigned."""
+
+    row: int
+    col: int
+    rowspan: int
+    colspan: int
+    text: str
+    header: bool
+    figure: bool
+    blank: bool
+    bold: bool
+    labelled: bool
+
+
+class PlacedGrid(NamedTuple):
+    """Result of placing cells onto a rectangular grid."""
+
+    text: dict[Cell, str]
+    headings: set[Cell]
+    figures: set[Cell]
+    blank: set[Cell]
+    grid: list[list[Cell | None]]
+    labelled: set[Cell]
+
+
+def place_cells(cells: list[PlacedCell]) -> PlacedGrid | None:
+    """Place pre-positioned `PlacedCell` records directly onto a rectangular grid without re-running
+    `htmltree.GridPlacer`."""
+    if not cells:
+        return None
+    height = max(c.row + c.rowspan for c in cells)
+    width = max(c.col + c.colspan for c in cells)
+    if width == 0:
+        return None
     text: dict[Cell, str] = {}
     headings: set[Cell] = set()
     figures: set[Cell] = set()
-    grid: list[list[Cell | None]] = []
-    placer = htmltree.GridPlacer()
+    blank: set[Cell] = set()
+    bold: set[Cell] = set()
+    labelled: set[Cell] = set()
+    grid: list[list[Cell | None]] = [[None] * width for _ in range(height)]
+    for spec in cells:
+        cell = (spec.row, spec.col)
+        text[cell] = spec.text
+        if spec.header:
+            headings.add(cell)
+        if spec.figure:
+            figures.add(cell)
+        if spec.blank:
+            blank.add(cell)
+        if spec.bold:
+            bold.add(cell)
+        if spec.labelled:
+            labelled.add(cell)
+        for r in range(spec.row, spec.row + spec.rowspan):
+            row = grid[r]
+            for c in range(spec.col, spec.col + spec.colspan):
+                if row[c] is None:
+                    row[c] = cell
+    headings |= _bold_heads(grid, blank, bold)
+    return PlacedGrid(text, headings, figures, blank, grid, labelled)
 
-    for row in specs:
-        slots = placer.start_row()
-        for t, rowspan, colspan, is_heading, *rest in row:
-            cell = placer.place_cell(rowspan, colspan)
-            text[cell] = t
-            if is_heading:
-                headings.add(cell)
-            if rest and rest[0]:
-                figures.add(cell)
-        grid.append(slots)
-    grid.extend(placer.drain_carried())
 
-    width = 0
-    for row in grid:
-        for c in range(len(row) - 1, -1, -1):
-            if row[c] is not None:
-                if c + 1 > width:
-                    width = c + 1
-                break
-    if not text or width == 0:
-        return None
-    for i, row in enumerate(grid):
-        if len(row) < width:
-            grid[i] = row + [None] * (width - len(row))
-        elif len(row) > width:
-            grid[i] = row[:width]
-    return text, headings, figures, grid
+def _bold_heads(grid: list[list[Cell | None]], blank: set[Cell], bold: set[Cell]) -> set[Cell]:
+    """The cells of the head rows and the head column written in bold: a row (or the first column) of two or
+    more slots whose every non-blank cell is bold, with at least one (docs/scoring/laws.md, head cells). A
+    single bold cell among plain ones is a value, not a head."""
+    heads: set[Cell] = set()
+    lines = [row for row in grid] + [[row[0] for row in grid if row]]
+    for line in lines:
+        slots = [c for c in line if c is not None]
+        shown = {c for c in slots if c not in blank}
+        if head_line(len(slots), bool(shown), shown <= bold):
+            heads |= shown
+    return heads
+
+
+def head_line(slots: int, shown: bool, all_bold: bool) -> bool:
+    """Whether a row (or the first column) is a head line written in bold: two or more slots, a
+    non-blank cell, every non-blank cell bold. The one definition: `_bold_heads` and the blank-field reader
+    both ask it."""
+    return slots > 1 and shown and all_bold
 
 
 def links(
@@ -86,52 +122,42 @@ def links(
     tuple[dict[Cell, frozenset[Cell]], ...],
     dict[Cell, tuple[tuple[int, ...], tuple[int, ...]]],
 ]:
-    """Compute each cell's `(up, down, left, right)` neighbor sets and `(rows, cols)` cover spans from the
-    placed grid slots."""
+    """Compute each cell's `(up, down, left, right)` neighbor sets and `(rows, cols)` cover spans in two
+    linear sweeps (`O(H * W)`): one left-to-right pass per row (`left`/`right`) and one top-to-bottom pass
+    per column (`up`/`down`)."""
     height = len(grid)
     width = len(grid[0]) if grid else 0
 
-    # Neighbors follow the placed grid slots rather than declared spans so overlapping spans match the grid.
     rel_up: dict[Cell, set[Cell]] = {c: set() for c in text}
     rel_down: dict[Cell, set[Cell]] = {c: set() for c in text}
     rel_left: dict[Cell, set[Cell]] = {c: set() for c in text}
     rel_right: dict[Cell, set[Cell]] = {c: set() for c in text}
     rows_of: dict[Cell, set[int]] = {}
     cols_of: dict[Cell, set[int]] = {}
+
     for r, row in enumerate(grid):
+        prev: Cell | None = None
         for c, cell in enumerate(row):
             if cell is None:
                 continue
             rows_of.setdefault(cell, set()).add(r)
             cols_of.setdefault(cell, set()).add(c)
-            if r > 0 and grid[r - 1][c] != cell:
-                rr = r - 1
-                while rr >= 0:
-                    if (x := grid[rr][c]) is not None and x != cell:
-                        rel_up[cell].add(x)
-                        break
-                    rr -= 1
-            if r + 1 < height and grid[r + 1][c] != cell:
-                rr = r + 1
-                while rr < height:
-                    if (x := grid[rr][c]) is not None and x != cell:
-                        rel_down[cell].add(x)
-                        break
-                    rr += 1
-            if c > 0 and row[c - 1] != cell:
-                cc = c - 1
-                while cc >= 0:
-                    if (x := row[cc]) is not None and x != cell:
-                        rel_left[cell].add(x)
-                        break
-                    cc -= 1
-            if c + 1 < width and row[c + 1] != cell:
-                cc = c + 1
-                while cc < width:
-                    if (x := row[cc]) is not None and x != cell:
-                        rel_right[cell].add(x)
-                        break
-                    cc += 1
+            if prev is not None and prev != cell:
+                rel_left[cell].add(prev)
+                rel_right[prev].add(cell)
+            prev = cell
+
+    for c in range(width):
+        prev = None
+        for r in range(height):
+            cell = grid[r][c]
+            if cell is None:
+                continue
+            if prev is not None and prev != cell:
+                rel_up[cell].add(prev)
+                rel_down[prev].add(cell)
+            prev = cell
+
     covers = {x: (tuple(sorted(rows_of[x])), tuple(sorted(cols_of[x]))) for x in rows_of}
     return tuple(
         {c: frozenset(v) if v else _EMPTY for c, v in d.items()}
@@ -140,3 +166,20 @@ def links(
 
 
 _EMPTY: frozenset[Cell] = frozenset()
+
+
+def _tokens_of(base: object, spans: tuple[tuple[int, int], ...] | None, span: tuple[int, int]) -> list:
+    if spans is None:
+        return chain.view(base, *span)
+    if not spans:
+        return []
+    if len(spans) == 1:
+        return chain.view(base, *spans[0])
+    return [t for lo, hi in spans for t in chain.view(base, lo, hi)]
+
+
+def cell_equal(a: str, b: str) -> bool:
+    """Whether two cells hold the same text: via `chain.equal` on their own token spans (excluding nested
+    tables) on the one reading."""
+    oa, ob = a.own_spans, b.own_spans
+    return chain.equal(_tokens_of(a.base, oa, a.span), _tokens_of(b.base, ob, b.span), chain.WORDS, 0)

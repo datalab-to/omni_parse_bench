@@ -6,13 +6,17 @@ import pytest
 from omni_parse_bench import score
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
-EMPTY, END = {"empty": True}, {"end": True}
+ZERO_BUDGET = 0
+EMPTY, END = {"empty": True}, {"edge": True}
 
 
-def verdict(cell: str, html: str, **sides) -> bool:
+def verdict(cell: str, page_html: str, **sides) -> bool:
     args = {
-        "cell": {"text": cell, "max_diffs": 0},
-        **{k: ({"text": v, "max_diffs": 0} if isinstance(v, str) else v) for k, v in sides.items()},
+        "cell": {"text": cell, "max_diffs": ZERO_BUDGET},
+        **{
+            k: ({"text": v, "max_diffs": ZERO_BUDGET} if isinstance(v, str) else v)
+            for k, v in sides.items()
+        },
     }
     tests = gold.parse(
         "p",
@@ -30,129 +34,136 @@ def verdict(cell: str, html: str, **sides) -> bool:
             ]
         },
     )
-    return score({"html": html}, tests)[0].result == "pass"
+    return score({"html": page_html}, tests)[0].result == "pass"
 
 
 def table(*rows: str) -> str:
     return "<table>" + "".join(f"<tr>{r}</tr>" for r in rows) + "</table>"
 
 
-# sop_00056's IR: values 5 (25 °C) and 50 (125 °C), written as two rows or as one stacked cell
 SPLIT = table(
-    "<td>TA=25°C</td><td rowspan=2>IR</td><td>5</td><td>µA</td>", "<td>TA=125°C</td><td>50</td><td>µA</td>"
+    "<td>TA=25°C</td><td rowspan=2>IR</td><td>5</td><td>µA</td>",
+    "<td>TA=125°C</td><td>50</td><td>µA</td>",
 )
 STACKED = table("<td>TA=25°C<br>TA=125°C</td><td>IR</td><td>5<br>50</td><td>µA</td>")
 SPACED = table("<td>TA=25°C TA=125°C</td><td>IR</td><td>5 50</td><td>µA</td>")
 
-PROBES = [
-    ("IR", {"left": "TA=125°C", "right": "5"}),
-    ("µA", {"left": "5"}),
-    ("1.8", {"up": "50", "down": "6"}),
-]
-# the third probe reads up and down: the same values in a column
 SPLIT_COL = table("<td>5</td>", "<td>50</td>", "<td>1.8</td>", "<td>6</td>", "<td>7</td>")
 STACKED_COL = table("<td>5<br>50</td>", "<td>1.8</td>", "<td>6<br>7</td>")
 SPACED_COL = table("<td>5 50</td>", "<td>1.8</td>", "<td>6 7</td>")
 
-
-@pytest.mark.parametrize("cell,sides", PROBES[:2])
-def test_a_neighbour_matches_by_one_of_its_lines(cell, sides):
-    assert verdict(cell, SPLIT, **sides)
-    assert verdict(cell, STACKED, **sides)
-
-
-def test_up_and_down_match_the_line_that_touches_the_cell():
-    assert verdict("1.8", SPLIT_COL, up="50", down="6")
-    assert verdict("1.8", STACKED_COL, up="50", down="6")  # the last line above, the first line below
-    assert not verdict("1.8", STACKED_COL, up="5")  # a line two rows away
-    assert not verdict("1.8", STACKED_COL, down="7")
-
-
-@pytest.mark.parametrize("cell,sides", PROBES[:2])
-def test_a_line_break_lost_still_fails(cell, sides):
-    assert not verdict(cell, SPACED, **sides)
-
-
-def test_a_line_break_lost_still_fails_up_and_down():
-    assert not verdict("1.8", SPACED_COL, up="50", down="6")
-
-
-def test_a_line_that_only_partly_matches_fails():
-    page = table("<td>5 mA<br>50 mA</td><td>x</td>")
-    assert not verdict("x", page, left="5")
-    assert verdict("x", page, left="5 mA")
-
-
-def test_the_numbers_of_a_line_are_exact():
-    page = table("<td>50<br>5</td><td>x</td>")
-    assert verdict("x", page, left="5")
-    assert verdict("x", page, left="50")
-    assert not verdict("x", page, left="55")
-    assert not verdict("x", table("<td>50<br>5.0</td><td>x</td>"), left="5")
-    assert not verdict("x", table("<td>50<br>500</td><td>x</td>"), left="5")
-
-
-def test_the_whole_cell_still_matches():
-    assert verdict("x", table("<td>5<br>50</td><td>x</td>"), left="5 50")
-
-
-def test_a_heading_is_still_read_whole():
-    page = table("<th>Value<br>(mg)</th>", "<td>7</td>")
-    assert not verdict("7", page, top_heading="Value")
-    assert verdict("7", page, top_heading="Value (mg)")
-
-
-def test_empty_and_end_are_unchanged():
-    # a neighbor with a line is not empty, and a cell below with a line is not the end
-    assert not verdict("x", table("<td>5<br>50</td><td>x</td>"), left=EMPTY)
-    assert not verdict("x", table("<td>x</td>", "<td>5<br>50</td>"), down=END)
-    assert verdict("x", table("<td></td><td>x</td>"), left=EMPTY)
-    assert verdict("x", table("<td>x</td><td></td>"), right=EMPTY)
-    assert verdict("x", table("<td>x</td>"), down=END)
-
-
-# a cell of several lines: the line it matched by aligns with the line of its neighbor
 MERGED = table("<td>A<br>B</td><td>5<br>50</td>")
+UNEQUAL_LINES = table("<td>A<br>B</td><td>5<br>50<br>7</td>")
+SINGLE_NEIGHBOUR = table("<td>A<br>B</td><td>5</td>")
+WHOLE_CELL = table("<td>A B</td><td>5<br>50</td>")
+VERTICAL_ABOVE = table("<td>5<br>50</td>", "<td>A<br>B</td>")
+VERTICAL_BELOW = table("<td>A<br>B</td>", "<td>5<br>50</td>")
 
 
 @pytest.mark.parametrize(
-    "cell,right,ok", [("A", "5", True), ("B", "50", True), ("A", "50", False), ("B", "5", False)]
+    "cell, page_html, sides, want",
+    [
+        pytest.param("IR", SPLIT, {"left": "TA=125°C", "right": "5"}, True, id="split-ir"),
+        pytest.param("IR", STACKED, {"left": "TA=125°C", "right": "5"}, True, id="stacked-ir"),
+        pytest.param("µA", SPLIT, {"left": "5"}, True, id="split-ua"),
+        pytest.param("µA", STACKED, {"left": "5"}, True, id="stacked-ua"),
+        pytest.param("1.8", SPLIT_COL, {"up": "50", "down": "6"}, True, id="split-col-up-down"),
+        pytest.param("1.8", STACKED_COL, {"up": "50", "down": "6"}, True, id="stacked-col-touching-lines"),
+        pytest.param("1.8", STACKED_COL, {"up": "5"}, False, id="stacked-col-non-touching-up"),
+        pytest.param("1.8", STACKED_COL, {"down": "7"}, False, id="stacked-col-non-touching-down"),
+        pytest.param("IR", SPACED, {"left": "TA=125°C", "right": "5"}, False, id="spaced-ir-fails"),
+        pytest.param("µA", SPACED, {"left": "5"}, False, id="spaced-ua-fails"),
+        pytest.param("1.8", SPACED_COL, {"up": "50", "down": "6"}, False, id="spaced-col-fails"),
+    ],
 )
-def test_a_multi_line_cell_reads_its_neighbours_line_beside_it(cell, right, ok):
-    assert verdict(cell, MERGED, right=right) is ok
+def test_neighbour_line_split_stacked_and_spaced(cell, page_html, sides, want):
+    assert verdict(cell, page_html, **sides) is want
 
 
-def test_a_neighbour_of_another_length_fails_for_a_later_line_of_the_cell():
-    page = table("<td>A<br>B</td><td>5<br>50<br>7</td>")
-    assert not verdict("B", page, right="50")
-    assert not verdict("B", page, right="5")
-    assert verdict("A", page, right="5")  # the first line still sits beside the first line
-    assert not verdict("A", page, right="50")
+@pytest.mark.parametrize(
+    "cell, page_html, sides, want",
+    [
+        pytest.param(
+            "x", table("<td>5 mA<br>50 mA</td><td>x</td>"), {"left": "5"}, False, id="partial-line-fails"
+        ),
+        pytest.param(
+            "x", table("<td>5 mA<br>50 mA</td><td>x</td>"), {"left": "5 mA"}, True, id="full-line-passes"
+        ),
+        pytest.param("x", table("<td>50<br>5</td><td>x</td>"), {"left": "5"}, True, id="exact-number-5"),
+        pytest.param("x", table("<td>50<br>5</td><td>x</td>"), {"left": "50"}, True, id="exact-number-50"),
+        pytest.param("x", table("<td>50<br>5</td><td>x</td>"), {"left": "55"}, False, id="wrong-number-55"),
+        pytest.param(
+            "x", table("<td>50<br>5.0</td><td>x</td>"), {"left": "5"}, False, id="decimal-5.0-not-5"
+        ),
+        pytest.param("x", table("<td>50<br>500</td><td>x</td>"), {"left": "5"}, False, id="500-not-5"),
+        pytest.param(
+            "x", table("<td>5<br>50</td><td>x</td>"), {"left": "5 50"}, True, id="whole-cell-still-matches"
+        ),
+        pytest.param(
+            "7",
+            table("<th>Value<br>(mg)</th>", "<td>7</td>"),
+            {"top_heading": "Value"},
+            False,
+            id="heading-partial-fails",
+        ),
+        pytest.param(
+            "7",
+            table("<th>Value<br>(mg)</th>", "<td>7</td>"),
+            {"top_heading": "Value (mg)"},
+            True,
+            id="heading-whole-passes",
+        ),
+        pytest.param(
+            "x", table("<td>5<br>50</td><td>x</td>"), {"left": EMPTY}, False, id="lined-neighbour-not-empty"
+        ),
+        pytest.param(
+            "x", table("<td>x</td>", "<td>5<br>50</td>"), {"down": END}, False, id="lined-cell-below-not-end"
+        ),
+        pytest.param("x", table("<td></td><td>x</td>"), {"left": EMPTY}, True, id="empty-left-passes"),
+        pytest.param("x", table("<td>x</td><td></td>"), {"right": EMPTY}, True, id="empty-right-passes"),
+        pytest.param("x", table("<td>x</td>"), {"down": END}, True, id="end-down-passes"),
+        pytest.param(
+            "B",
+            table("<td>A<br>B</td><td>5<br><br>50</td>"),
+            {"right": "50"},
+            True,
+            id="blank-line-omitted-right",
+        ),
+        pytest.param(
+            "A",
+            table("<td>A<br><br>B</td><td>5<br>50</td>"),
+            {"right": "5"},
+            True,
+            id="blank-line-omitted-left",
+        ),
+    ],
+)
+def test_neighbour_line_exactness_headings_and_boundaries(cell, page_html, sides, want):
+    assert verdict(cell, page_html, **sides) is want
 
 
-def test_a_single_line_neighbour_beside_a_multi_line_cell_is_read_whole_as_before():
-    page = table("<td>A<br>B</td><td>5</td>")
-    assert verdict("A", page, right="5")
-    assert verdict("B", page, right="5")
-
-
-def test_a_whole_cell_match_reads_any_line_of_the_neighbour():
-    page = table("<td>A B</td><td>5<br>50</td>")  # the cell is one line (a lost break): any line
-    assert verdict("A B", page, right="50")
-    assert verdict("A B", page, right="5")
-
-
-def test_a_multi_line_cell_reads_the_line_that_touches_its_neighbour_above_or_below():
-    above = table("<td>5<br>50</td>", "<td>A<br>B</td>")  # A is the line under 50
-    assert verdict("A", above, up="50")
-    assert not verdict("A", above, up="5")
-    assert not verdict("B", above, up="50")  # B is two lines from 50
-    below = table("<td>A<br>B</td>", "<td>5<br>50</td>")  # B is the line over 5
-    assert verdict("B", below, down="5")
-    assert not verdict("B", below, down="50")
-    assert not verdict("A", below, down="5")
-
-
-def test_blank_lines_are_left_out_before_lines_are_counted():
-    assert verdict("B", table("<td>A<br>B</td><td>5<br><br>50</td>"), right="50")
-    assert verdict("A", table("<td>A<br><br>B</td><td>5<br>50</td>"), right="5")
+@pytest.mark.parametrize(
+    "cell, page_html, sides, want",
+    [
+        pytest.param("A", MERGED, {"right": "5"}, True, id="aligned-first-line"),
+        pytest.param("B", MERGED, {"right": "50"}, True, id="aligned-second-line"),
+        pytest.param("A", MERGED, {"right": "50"}, False, id="misaligned-first-to-second"),
+        pytest.param("B", MERGED, {"right": "5"}, False, id="misaligned-second-to-first"),
+        pytest.param("B", UNEQUAL_LINES, {"right": "50"}, False, id="unequal-len-later-line-50-fails"),
+        pytest.param("B", UNEQUAL_LINES, {"right": "5"}, False, id="unequal-len-later-line-5-fails"),
+        pytest.param("A", UNEQUAL_LINES, {"right": "5"}, True, id="unequal-len-first-line-passes"),
+        pytest.param("A", UNEQUAL_LINES, {"right": "50"}, False, id="unequal-len-first-line-wrong-right"),
+        pytest.param("A", SINGLE_NEIGHBOUR, {"right": "5"}, True, id="single-line-neighbour-first"),
+        pytest.param("B", SINGLE_NEIGHBOUR, {"right": "5"}, True, id="single-line-neighbour-second"),
+        pytest.param("A B", WHOLE_CELL, {"right": "50"}, True, id="whole-cell-matches-second-line"),
+        pytest.param("A B", WHOLE_CELL, {"right": "5"}, True, id="whole-cell-matches-first-line"),
+        pytest.param("A", VERTICAL_ABOVE, {"up": "50"}, True, id="vertical-above-touching-line"),
+        pytest.param("A", VERTICAL_ABOVE, {"up": "5"}, False, id="vertical-above-non-touching"),
+        pytest.param("B", VERTICAL_ABOVE, {"up": "50"}, False, id="vertical-above-lower-cell-line"),
+        pytest.param("B", VERTICAL_BELOW, {"down": "5"}, True, id="vertical-below-touching-line"),
+        pytest.param("B", VERTICAL_BELOW, {"down": "50"}, False, id="vertical-below-non-touching"),
+        pytest.param("A", VERTICAL_BELOW, {"down": "5"}, False, id="vertical-below-upper-cell-line"),
+    ],
+)
+def test_multi_line_cell_neighbour_alignment(cell, page_html, sides, want):
+    assert verdict(cell, page_html, **sides) is want

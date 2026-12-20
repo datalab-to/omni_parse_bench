@@ -2,31 +2,37 @@
 
 A case runs one test (or one reading of the text) on a small output and states what it expects. `render.py`
 runs every case, records the results in `observed.txt`, and writes each table into its page between marker
-comments; `tests/package/test_scoring_reference.py` checks that the claims hold, that the record and the
+comments; `tests/docs/test_scoring_reference.py` checks that the claims hold, that the record and the
 pages are up to date, and that every case cited in the pages exists.
 
 An output with no tag is run as `<p>output</p>`; the page shows it bare.
 """
-
-from omni_parse_bench.scorers.unit_tests import format_structure, no_excess, no_invented
-from omni_parse_bench.scorers.unit_tests import table_shape as shape_runner
-
-from omni_parse_bench.scorers.unit_tests import layout_format
-
 import re
-from pathlib import Path
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
-from omni_parse_bench.reading import fold, views
-from omni_parse_bench.scorers.unit_tests import runners as R
-
+from omni_parse_bench import chain
+from omni_parse_bench.reading import views
+from omni_parse_bench.reading.reader import numtext as numbers
+from omni_parse_bench.scorers.unit_tests import (
+    empty_page,
+    format_marks,
+    no_excess,
+    no_invented,
+    schema,
+    table_cells,
+    text_claims,
+)
+from omni_parse_bench.scorers.unit_tests import (
+    layout as layout_runner,
+)
+from omni_parse_bench.scorers.unit_tests import (
+    list_markers as _list_markers,
+)
 from omni_parse_bench.scorers.unit_tests import repeat as repeat_runner
-from omni_parse_bench.scorers.unit_tests import table_cells
-from omni_parse_bench.scorers.unit_tests import numbers
-from omni_parse_bench.scorers.unit_tests import verbatim as verbatim_runner
-from omni_parse_bench.scorers.unit_tests import empty_page
-from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.scorers.unit_tests import runners as R
+from omni_parse_bench.scorers.unit_tests import table_shape as shape_runner
 
 Run = Callable[[], tuple[str, str]]  # -> (result, detail): ("pass" | "fail", why), or (a reading, "")
 MARKS = {"I": "pass", "B": "pass", "P": "fail"}
@@ -53,8 +59,8 @@ class Table:
 
 def table(id: str, *cases: Case) -> Table:
     kinds = {"reading" if c.mark == "" else "verdict" for c in cases}
-    assert len(kinds) == 1, f"table {id} mixes verdicts and readings"
-    return Table(id, kinds.pop(), cases)
+    (kind,) = kinds
+    return Table(id, kind, cases)
 
 
 # ----------------------------------------------------------------------------------------------- display
@@ -108,22 +114,22 @@ def text(label, mark, rule, gold, out, md=0, exact=False, **kw) -> Case:
         rule,
         shown,
         out,
-        lambda: _v(text_claims.found(text_claims.Text(gold, md, (), exact), views.html(html(out)))),
+        lambda: _v(text_claims.found(schema.Text(gold, md, (), exact), views.html(html(out)))),
         **kw,
     )
 
 
 def blank(label, mark, rule, gold, out, printed=None, stops=(), from_markdown=False, **kw) -> Case:
-    """`present` with `{"blank_after": true}`: nothing follows `gold`, the label. `printed` is the field's
+    """`blank_field`: nothing follows `gold`, the label. `printed` is the field's
     placeholder, `stops` the other fields' labels. `from_markdown`: `out` is markdown, turned to html as the
     harness does."""
-    from omni_parse_bench.reading import markdown
+    from omni_parse_bench.harness import markdown
+    from omni_parse_bench.scorers.unit_tests import blank_fields
 
-    p = text_claims.Present(
-        text_claims.Text(gold, 0),
-        True,
-        text_claims.Text(printed, 0) if printed else None,
-        tuple(text_claims.Text(x, 0) for x in stops),
+    p = blank_fields.BlankField(
+        schema.Text(gold, 0),
+        schema.Text(printed, 0) if printed else None,
+        tuple(schema.Text(x, 0) for x in stops),
     )
     shown = (
         code(gold)
@@ -131,7 +137,9 @@ def blank(label, mark, rule, gold, out, printed=None, stops=(), from_markdown=Fa
         + (f", stops {', '.join(code(x) for x in stops)}" if stops else "")
     )
     page = markdown.to_html(out) if from_markdown else out if "<" in out else f"<p>{out}</p>"
-    return verdict(label, mark, rule, shown, out, lambda: _v(R.present(p, views.html(page))), **kw)
+    return verdict(
+        label, mark, rule, shown, out, lambda: _v(blank_fields.blank_after(p, views.html(page))), **kw
+    )
 
 
 def number(label, mark, rule, gold, out, **kw) -> Case:
@@ -142,7 +150,7 @@ def number(label, mark, rule, gold, out, **kw) -> Case:
         rule,
         code(gold),
         out,
-        lambda: _v(text_claims.found(text_claims.Number(gold), views.html(html(out)))),
+        lambda: _v(text_claims.found(schema.Number(gold), views.html(html(out)))),
         **kw,
     )
 
@@ -155,7 +163,7 @@ def latex(label, mark, rule, gold, out, **kw) -> Case:
         rule,
         code(gold),
         out,
-        lambda: _v(text_claims.found(text_claims.Latex(gold), views.html(html(out)))),
+        lambda: _v(text_claims.found(schema.Latex(gold), views.html(html(out)))),
         **kw,
     )
 
@@ -182,7 +190,7 @@ def repeat(label, mark, rule, gold, count, out, **kw) -> Case:
         out,
         lambda: _v(
             repeat_runner.repeat(
-                repeat_runner.Repeat(text_claims.Text(gold, 0), count), views.html(html(out))
+                repeat_runner.Repeat(schema.Text(gold, 0), count), views.html(html(out))
             )
         ),
         **kw,
@@ -198,7 +206,7 @@ def repeat_number(label, mark, rule, gold, count, out, **kw) -> Case:
         f"{code(gold)} ×{count}",
         out,
         lambda: _v(
-            repeat_runner.repeat(repeat_runner.Repeat(text_claims.Number(gold), count), views.html(html(out)))
+            repeat_runner.repeat(repeat_runner.Repeat(schema.Number(gold), count), views.html(html(out)))
         ),
         **kw,
     )
@@ -222,10 +230,10 @@ def fmt(
 ) -> Case:
     """`format`: the span carries `kinds` (or, with `absent`, none of them). `from_markdown`: `out` is
     markdown, turned to html as the harness does."""
-    from omni_parse_bench.reading import markdown
+    from omni_parse_bench.harness import markdown
 
     marks_, absent_ = ((), tuple(kinds)) if absent else (tuple(kinds), tuple(off))
-    p = layout_format.Format(before or None, span, after or None, md, marks_, absent_)
+    p = format_marks.Format(before or None, span, after or None, md, marks_, absent_)
     also = ", not " + " + ".join(off) if off else ""
     gold = (
         f"{'not ' if absent else ''}{' + '.join(kinds)}{also} on {code(span)}, "
@@ -233,7 +241,7 @@ def fmt(
     )
     page = markdown.to_html(out) if from_markdown else html(out)
     return verdict(
-        label, mark, rule, gold, out, lambda: _v(layout_format.format_mark(p, views.html(page))), **kw
+        label, mark, rule, gold, out, lambda: _v(format_marks.format_mark(p, views.html(page))), **kw
     )
 
 
@@ -245,29 +253,6 @@ def near_empty(label, mark, rule, max_chars, out, **kw) -> Case:
         f"at most {max_chars}",
         out,
         lambda: _v(empty_page.page_near_empty(empty_page.PageNearEmpty(max_chars), views.html(html(out)))),
-        **kw,
-    )
-
-
-def verbatim(label, mark, rule, start, end, content, out, md=0, from_markdown=False, **kw) -> Case:
-    """`verbatim`: `start` and `end` (None for the page start or end) and `content` (None for nothing).
-    `from_markdown`: `out` is markdown, turned to html as the harness does."""
-    from omni_parse_bench.reading import markdown
-
-    shown = [
-        f"{code(start) if start else 'page start'} … {code(end) if end else 'page end'}",
-        code(content) if content else "nothing",
-    ] + ([f"md {md}"] if md else [])
-    page = markdown.to_html(out) if from_markdown else html(out)
-    return verdict(
-        label,
-        mark,
-        rule,
-        ": ".join(shown[:2]) + (f" ({shown[2]})" if md else ""),
-        out,
-        lambda: _v(
-            verbatim_runner.verbatim(verbatim_runner.Verbatim(start, end, content, md), views.html(page))
-        ),
         **kw,
     )
 
@@ -284,14 +269,17 @@ def excess(label, mark, rule, gold, out, shown_gold=None, blank=False, **kw) -> 
         rule,
         (shown_gold or code(gold)) + (BLANK_NOTE if blank else ""),
         out,
-        lambda: _v(R.run("no_excess_repeats", no_excess.NoExcessRepeats(gold), views.html(html(out)), blank)),
+        lambda: _v(
+            R.run("no_excess_repeats", no_excess.NoExcessRepeats(gold, 16), views.html(html(out)))
+        ),
         **kw,
     )
 
 
-def invented(label, mark, rule, gold, out, extra=(), shown_gold=None, **kw) -> Case:
+def invented(label, mark, rule, gold, out, extra=(), shown_gold=None, scope="text", **kw) -> Case:
     """`no_invented_text`: `gold` is the page's full text, `extra` the strings it lacks."""
     shown = (shown_gold or code(gold)) + (f", extra {', '.join(code(x) for x in extra)}" if extra else "")
+    shown += ", scope `table`" if scope == "table" else ""
     return verdict(
         label,
         mark,
@@ -299,7 +287,11 @@ def invented(label, mark, rule, gold, out, extra=(), shown_gold=None, **kw) -> C
         shown,
         out,
         lambda: _v(
-            R.run("no_invented_text", no_invented.NoInventedText(gold, tuple(extra)), views.html(html(out)))
+            R.run(
+                "no_invented_text",
+                no_invented.NoInventedText(gold, tuple(extra), 40, 10, 10, scope),
+                views.html(html(out)),
+            )
         ),
         **kw,
     )
@@ -309,7 +301,7 @@ def absent(label, mark, rule, gold, out, md=0, from_markdown=False, blank=False,
     """`present` with `{"absent": true}`: `gold` must not be found. `from_markdown`: `out` is markdown,
     turned to html as the harness
     does."""
-    from omni_parse_bench.reading import markdown
+    from omni_parse_bench.harness import markdown
 
     page = markdown.to_html(out) if from_markdown else html(out)
     return verdict(
@@ -320,10 +312,9 @@ def absent(label, mark, rule, gold, out, md=0, from_markdown=False, blank=False,
         out,
         lambda: _v(
             R.run(
-                "present",
-                text_claims.Present(text_claims.Text(gold, md), absent=True),
+                "absent",
+                schema.Absent(schema.Text(gold, md)),
                 views.html(page),
-                blank,
             )
         ),
         **kw,
@@ -349,14 +340,14 @@ def layout_absent(
     named = ", ".join(code(k) for k in kinds)
     gold = "none of the blank-page set" if tuple(kinds) == BLANK else f"no {named}"
     gold += BLANK_NOTE if blank else ""
-    t = layout_format.LayoutAbsent(tuple(kinds))
+    t = layout_runner.LayoutAbsent(tuple(kinds))
     return verdict(
         label,
         mark,
         rule,
         gold,
         "",
-        lambda: _v(R.run("layout_absent", t, views.blocks(raw), blank)),
+        lambda: _v(R.run("layout_absent", t, views.blocks(raw))),
         show=code(shown) if blocks else shown,
         **kw,
     )
@@ -384,7 +375,7 @@ def _table_test(test_type, params, given, label, mark, rule, out, blank, **kw) -
         rule,
         given + (BLANK_NOTE if blank else ""),
         out,
-        lambda: _v(R.run(test_type, params, views.html(out), blank)),
+        lambda: _v(R.run(test_type, params, views.html(out))),
         **kw,
     )
 
@@ -404,12 +395,29 @@ def max_tables(label, mark, rule, out, tables, blank=False, **kw) -> Case:
     )
 
 
+def table_shape(label, mark, rule, out, anchors, cols, rows, md=0, **kw) -> Case:
+    """`table_shape` with `anchors`, a `cols` and a `rows` range; `out` is html."""
+    named = ", ".join(code(a) for a in anchors)
+    given = f"anchors {named}, columns {cols[0]} to {cols[1]}, rows {rows[0]} to {rows[1]}"
+    return _table_test(
+        "table_shape",
+        shape_runner.TableShape(tuple(anchors), tuple(cols), tuple(rows), md),
+        given,
+        label,
+        mark,
+        rule,
+        out,
+        False,
+        **kw,
+    )
+
+
 def empty_cell_ratio(label, mark, rule, out, ratio, blank=False, **kw) -> Case:
     """`empty_cell_ratio` at `ratio`; `out` is html."""
     return _table_test(
         "empty_cell_ratio",
         shape_runner.EmptyCellRatio(ratio),
-        f"`max_empty_cell_ratio` {ratio}",
+        f"`max` {ratio}",
         label,
         mark,
         rule,
@@ -436,14 +444,14 @@ def no_block_in_cell(label, mark, rule, out, blank=False, **kw) -> Case:
 
 def list_markers(label, mark, rule, items, out, **kw) -> Case:
     """`list_markers`: `items` are the texts of the list's items, without their markers."""
-    t = format_structure.ListMarkers(tuple(items))
+    t = _list_markers.ListMarkers(tuple(items))
     return verdict(
         label,
         mark,
         rule,
         ", ".join(code(i) for i in items),
         out,
-        lambda: _v(format_structure.list_markers(t, views.html(out))),
+        lambda: _v(_list_markers.list_markers(t, views.html(out))),
         **kw,
     )
 
@@ -451,7 +459,7 @@ def list_markers(label, mark, rule, items, out, **kw) -> Case:
 def heading_levels(label, mark, rule, headings, depths, out, from_markdown=False, **kw) -> Case:
     """`heading_levels`: `headings` with their `depths` (0 is the highest); `out` is html (or markdown with
     `from_markdown`)."""
-    from omni_parse_bench.reading import markdown
+    from omni_parse_bench.harness import markdown
     from omni_parse_bench.scorers.unit_tests import headings as heading_runner
 
     page = markdown.to_html(out) if from_markdown else out
@@ -468,15 +476,15 @@ def figure_text(
     """`figure_text`: the claim is `present`'s, read with image alt text as text. `number`: `gold` is a
     number. `latex`: `gold` is latex. `exact`: the text's `exact_case`. `from_markdown`: `out` is markdown,
     turned to html as the harness does."""
-    from omni_parse_bench.reading import markdown
+    from omni_parse_bench.harness import markdown
     from omni_parse_bench.scorers.unit_tests import figure
 
     arg = (
-        text_claims.Number(gold)
+        schema.Number(gold)
         if number
-        else text_claims.Latex(gold)
+        else schema.Latex(gold)
         if latex
-        else text_claims.Text(gold, md, (), exact)
+        else schema.Text(gold, md, (), exact)
     )
     page = markdown.to_html(out) if from_markdown else html(out)
     kind = "number " if number else "latex " if latex else ""
@@ -492,9 +500,9 @@ def figure_text(
     )
 
 
-def min_alt_images(label, mark, rule, minimum, out, from_markdown=False, **kw) -> Case:
-    """`min_alt_images` at `minimum`; `out` is html (or markdown with `from_markdown`)."""
-    from omni_parse_bench.reading import markdown
+def alt_text(label, mark, rule, out, from_markdown=False, **kw) -> Case:
+    """`alt_text`; `out` is html (or markdown with `from_markdown`)."""
+    from omni_parse_bench.harness import markdown
     from omni_parse_bench.scorers.unit_tests import figure
 
     page = markdown.to_html(out) if from_markdown else out
@@ -502,9 +510,9 @@ def min_alt_images(label, mark, rule, minimum, out, from_markdown=False, **kw) -
         label,
         mark,
         rule,
-        f"`min` {minimum}",
+        "every image has alt text",
         out,
-        lambda: _v(figure.min_alt_images(figure.MinAltImages(minimum), views.html(page))),
+        lambda: _v(figure.alt_text(figure.AltText(), views.html(page))),
         **kw,
     )
 
@@ -518,14 +526,14 @@ def layout(
     """`layout_kind` for a line whose place is `PLACE`; `blocks` are (label, bbox)."""
     raw = [{"label": b, "bbox": list(box), "text": text} for b, box in blocks]
     shown = "; ".join(f"{b} {list(box)}" for b, box in blocks) or "no blocks"
-    t = layout_format.LayoutKind(text_claims.Text("x", 0, PLACE), kind)
+    t = layout_runner.LayoutKind(schema.Text("x", 0, PLACE), kind)
     return verdict(
         label,
         mark,
         rule,
         code(kind),
         "",
-        lambda: _v(layout_format.layout_kind(t, views.blocks(raw))),
+        lambda: _v(layout_runner.layout_kind(t, views.blocks(raw))),
         show=code(shown) if blocks else shown,
         **kw,
     )
@@ -545,7 +553,7 @@ def folds(label: str, rule: str, out: str, expect: str, show: str | None = None)
         rule,
         show if show is not None else code(out),
         expect,
-        lambda: fold.fold(views.html(html(out)).text),
+        lambda: chain.fold_text(views.html(html(out)).text),
     )
 
 
@@ -587,7 +595,10 @@ def relations_of() -> dict[str, list[str]]:
 
 
 def shown_by(label: str, of: dict[str, list[str]]) -> str:
-    return f"`{label}`" + (f" ({', '.join(of[label])})" if label in of else "")
+    """The case label, then what states it: a relation (`M12`), or the proposition of "
+    "`docs/scoring/laws.md`."""
+    named = [m if re.fullmatch(r"M\d+[a-z]?", m) else f"proposition: {m}" for m in of.get(label, [])]
+    return f"`{label}`" + (f" ({', '.join(named)})" if named else "")
 
 
 def render(t: Table, results: dict[str, tuple[str, str]]) -> str:

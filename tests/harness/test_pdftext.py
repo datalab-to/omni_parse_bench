@@ -1,7 +1,8 @@
 """The pdftext adapter: its request, its html, a page with no text layer, and a real one-page PDF read."""
 
-import pytest
 import subprocess
+
+import pytest
 
 pytest.importorskip("httpx")
 pytest.importorskip("openai")

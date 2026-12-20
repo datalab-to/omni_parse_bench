@@ -1,10 +1,13 @@
-"""Segment-level format-mark alignment helpers for the reader's builder (`builder.py`).
+"""Segment-level format-mark alignment helpers for the reader's builder (`segwrite.py`, `recemit.py`).
 
 Keeps per-character format marks aligned across unescape, math projection (always lazy for math
 spans), caret raising, comb deletions, and token slicing.
 """
 
-from . import markmap, texmarks
+from ...math import mathread
+from . import markmap
+from .records import FmtSeg
+from .tags import Scan, is_edge
 
 
 def subseq_marks(
@@ -24,74 +27,64 @@ def subseq_marks(
     return tuple(out)
 
 
-def align_unescape(old_segs: list, new_segs: list, fmt_segs: list) -> list:
-    out: list = []
-    for (ot, _), (nt, _), (fc, in_code, inert) in zip(old_segs, new_segs, fmt_segs, strict=True):
+def align_unescape(old_segs: list, new_segs: list, fmt_segs: list[FmtSeg]) -> list[FmtSeg]:
+    out: list[FmtSeg] = []
+    for (ot, _), (nt, _), f in zip(old_segs, new_segs, fmt_segs, strict=True):
         if ot == nt:
-            out.append((fc, in_code, inert))
+            out.append(f)
         else:
-            out.append((subseq_marks(ot, fc, nt, frozenset()), in_code, inert))
+            out.append(FmtSeg(subseq_marks(ot, f.chars, nt, frozenset()), f.in_code, f.inert, f.script_depth))
     return out
+
+
+def _flatten_fmt_segs(pre_segs: list, fmt_segs: list[FmtSeg]):
+    line = "".join(t for t, _ in pre_segs)
+    line_fmts = [m for f in fmt_segs for m in f.chars]
+    line_code = [f.in_code for f in fmt_segs for _ in f.chars]
+    line_inert = [f.inert for f in fmt_segs for _ in f.chars]
+    return line, line_fmts, line_code, line_inert
 
 
 def align_project_math(
     pre_segs: list,
     post_segs: list,
     fmt_segs: list,
-    maths_found: list[str],
     spans_list: list[tuple[int, int]],
-    math_seg_tag,
-) -> tuple[list, list[tuple[frozenset[str], bool, bool]], bool]:
+    sources: list[str],
+    run_tag,
+) -> list:
     """Keeps `fmt_segs` aligned across `mathread.project_math` using the exact `spans_list` computed by
-    `project_math`, without eagerly parsing any LaTeX math span. Returns `(new_fmt_segs, math_meta,
-    has_lazy)` where `math_meta` holds `(base_fmt, in_code, inert)` for each `MATH` placeholder in
-    `maths_found`, and `has_lazy` is True when any segment carries lazy `(LazyMathMarks, char_idx)`
-    references."""
+    `project_math`. A span takes the marks of each character from `mathread.rendered_span` of its source in
+    `sources`, the call that rendered it: segment by segment, character by character."""
     if not spans_list and post_segs == pre_segs:
-        return fmt_segs, [], False
-    # Fast path: uniform `(fmt, in_code, inert)` and every math span became a `_MATH_SEG` placeholder.
-    if maths_found and len(maths_found) == len(spans_list) and fmt_segs:
-        first_fc, first_code, first_inert = fmt_segs[0]
-        if first_fc:
-            f0 = first_fc[0]
-            if all(
-                ic == first_code and inr == first_inert and all(m == f0 for m in fc)
-                for fc, ic, inr in fmt_segs
-            ):
-                out_fmts = [((f0,) * len(pt), first_code, first_inert) for pt, _ in post_segs]
-                math_meta = [(f0, first_code, first_inert)] * len(maths_found)
-                return out_fmts, math_meta, False
-    line_text = "".join(t for t, _ in pre_segs)
-    line_fmts = [m for fc, _, _ in fmt_segs for m in fc]
-    line_code = [c for fc, c, _ in fmt_segs for _ in fc]
-    line_inert = [n for fc, _, n in fmt_segs for _ in fc]
+        return fmt_segs
+    line_text, line_fmts, line_code, line_inert = _flatten_fmt_segs(pre_segs, fmt_segs)
 
     out_fmts: list = []
-    math_meta: list[tuple[frozenset[str], bool, bool]] = []
-    has_lazy = False
     pos, si = 0, 0
+    span_marks: list[tuple[frozenset[str], ...]] = []  # the marks of the further runs of the span being read
     for pt, pm in post_segs:
+        if run_tag in pm and span_marks:
+            out_fmts.append(FmtSeg(span_marks.pop(0)))
+            continue
+        span_marks = []
         if si < len(spans_list) and pos == spans_list[si][0]:
             s0, s1 = spans_list[si]
+            src = sources[si]
             si += 1
             pos = s1
-            src = line_text[s0:s1]
             span_fmts = line_fmts[s0:s1]
             base_fmt = frozenset.intersection(*span_fmts) if span_fmts else frozenset()
             in_code = any(line_code[s0:s1])
             inert = any(line_inert[s0:s1])
-            if math_seg_tag in pm:
-                math_meta.append((base_fmt, in_code, inert))
-                out_fmts.append(((base_fmt,), in_code, inert))
-            elif inert:
-                out_fmts.append(((frozenset(),) * len(pt), in_code, inert))
+            if inert:
+                out_fmts.append(FmtSeg((frozenset(),) * len(pt), in_code, inert))
             elif in_code:
-                out_fmts.append(((base_fmt,) * len(pt), in_code, inert))
+                out_fmts.append(FmtSeg((base_fmt,) * len(pt), in_code, inert))
             else:
-                lazy = texmarks.LazyMathMarks(src, pt, base_fmt, in_code, inert, True)
-                fc = tuple((lazy, i) for i in range(len(pt)))
-                out_fmts.append((fc, in_code, inert))
-                has_lazy = True
+                span = mathread.rendered_span(src)
+                span_marks = [tuple(base_fmt | m for m in seg) for seg in span.marks]
+                out_fmts.append(FmtSeg(span_marks.pop(0), in_code, inert))
         else:
             end = min(pos + len(pt), len(line_fmts))
             fc = tuple(line_fmts[pos:end])
@@ -100,26 +93,23 @@ def align_project_math(
                 fc = fc + (pad,) * (len(pt) - len(fc))
             in_code = any(line_code[pos:end])
             inert = any(line_inert[pos:end])
-            out_fmts.append((fc, in_code, inert))
+            out_fmts.append(FmtSeg(fc, in_code, inert))
             pos = end
-    return out_fmts, math_meta, has_lazy
+    return out_fmts
 
 
-def align_raise_carets(pre_segs: list, post_segs: list, fmt_segs: list) -> list:
+def align_raise_carets(pre_segs: list, post_segs: list, fmt_segs: list[FmtSeg]) -> list[FmtSeg]:
     """Keeps `fmt_segs` aligned across `carets.raise_carets`."""
-    line = "".join(t for t, _ in pre_segs)
-    line_fmts = [m for fc, _, _ in fmt_segs for m in fc]
-    line_code = [c for fc, c, _ in fmt_segs for _ in fc]
-    line_inert = [n for fc, _, n in fmt_segs for _ in fc]
-    out: list = []
+    line, line_fmts, line_code, line_inert = _flatten_fmt_segs(pre_segs, fmt_segs)
+    out: list[FmtSeg] = []
     pos = 0
     for pt, _ in post_segs:
         if not pt:
-            out.append(((), False, False))
+            out.append(FmtSeg(()))
             continue
         if line.startswith(pt, pos):
             end = pos + len(pt)
-            out.append((tuple(line_fmts[pos:end]), any(line_code[pos:end]), any(line_inert[pos:end])))
+            out.append(FmtSeg(tuple(line_fmts[pos:end]), any(line_code[pos:end]), any(line_inert[pos:end])))
             pos = end
             continue
         if pos < len(line) and line[pos] == "^":
@@ -144,21 +134,20 @@ def align_raise_carets(pre_segs: list, post_segs: list, fmt_segs: list) -> list:
             else:
                 exp_fc.append(m | {"sup"})
         end = min(pos + len(pt), len(line_fmts))
-        out.append((tuple(exp_fc), any(line_code[pos:end]), any(line_inert[pos:end])))
+        out.append(FmtSeg(tuple(exp_fc), any(line_code[pos:end]), any(line_inert[pos:end])))
         pos += len(pt) + (1 if braced else 0)
     return out
 
 
-def slice_marks(
-    u: str, u_fmt: list, lo: int, hi: int, text: str, sup_open: str, sup_close: str, soft_break: str
-) -> tuple[object, ...]:
+def slice_marks(u: str, u_fmt: list, lo: int, hi: int, text: str) -> tuple[object, ...]:
     """Per-character format marks for `text` taken from `u[lo:hi]`."""
     n = len(text)
     if n == 0:
         return ()
-    if hi - lo == n and sup_open not in u[lo:hi] and sup_close not in u[lo:hi]:
+    span = u[lo:hi]
+    if hi - lo == n and (not isinstance(span, Scan) or (not span.opens and not span.closes)):
         return tuple(u_fmt[lo:hi])
-    idxs = [x for x in range(lo, hi) if u[x] not in (sup_open, sup_close)]
+    idxs = [x for x in range(lo, hi) if not is_edge(u, x)]
     if len(idxs) == n:
         return tuple(u_fmt[x] for x in idxs)
     if not idxs:
@@ -166,7 +155,7 @@ def slice_marks(
     out: list[object] = []
     p, m = 0, len(idxs)
     for ch in text:
-        while p < m and u[idxs[p]] != ch and not (ch == " " and u[idxs[p]] == soft_break):
+        while p < m and u[idxs[p]] != ch:
             p += 1
         if p < m:
             out.append(u_fmt[idxs[p]])
@@ -174,10 +163,3 @@ def slice_marks(
         else:
             out.append(u_fmt[idxs[min(len(out), m - 1)]])
     return tuple(out)
-
-
-def finalize_marks(raw: tuple[object, ...]) -> object:
-    """Return `raw` as-is when all entries are `frozenset`, else wrap in `LazyMixedMarks`."""
-    if all(type(e) is frozenset for e in raw):
-        return raw
-    return texmarks.LazyMixedMarks(raw)

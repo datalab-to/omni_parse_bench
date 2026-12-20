@@ -11,13 +11,13 @@ from pathlib import Path
 import pytest
 from omni_bench_core import adapter as core
 from omni_bench_core import run as runs
-
-from omni_parse_bench import harness
-from omni_parse_bench.reading import views
-from omni_parse_bench.harness import contract, errors
 from support.paths import TESTS_DIR
 
-HERE = TESTS_DIR / "fixtures" / "open_weights"
+from omni_parse_bench import harness
+from omni_parse_bench.harness import contract, errors
+from omni_parse_bench.reading import views
+
+HERE = TESTS_DIR / "data" / "fixtures" / "open_weights"
 FIXTURES = sorted(HERE.glob("*.json"))
 
 
@@ -459,9 +459,8 @@ def test_a_server_gets_every_setting_from_the_config(name, tmp_path, monkeypatch
 def test_nanonets_asks_vllm_with_its_config(tmp_path, monkeypatch):
     from PIL import Image
 
-    from omni_parse_bench.harness.providers import llm, nanonets
-
     from omni_parse_bench.harness import http
+    from omni_parse_bench.harness.providers import llm, nanonets
 
     config = _changed(nanonets.Nanonets())
     got = {}

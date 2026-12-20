@@ -113,20 +113,20 @@ A test belongs to one of five families; the first three (text, tables, layout) m
 | `present` | this text, number or equation appears | text |
 | `order` | text A comes before text B | text |
 | `repeat` | this line appears exactly N times | text |
-| `page_near_empty` | a blank page yields at most N non-space characters | text |
-| `verbatim` | the text between two anchors is this, verbatim within the test's edit budget, and nothing else | text |
+| `page_near_empty` | a blank page yields at most N content cells (letters and digits) | text |
 | `no_excess_repeats` | no passage of 16 words is repeated more often than the page prints its words | text |
-| `no_invented_text` | no run of 40 letters of the output is text the page does not hold | text |
-| `present` with `{"absent": true}` | a known wrong reading (text under a redaction, the next page's first line) is not in the output | text |
+| `no_invented_text` | no run of 40 content cells (letters and digits) of the output is text the page does not hold | text |
+| `absent` | a known wrong reading (text under a redaction, the next page's first line) is not in the output | text |
 | `table_cell` | this cell sits under these headings and beside these neighbors | tables |
 | `max_tables` | the page's tables number no more than N | tables |
 | `empty_cell_ratio` | each table of 20 or more cells is not mostly empty cells | tables |
 | `no_block_in_cell` | no cell of the page's tables holds block markup | tables |
+| `table_shape` | the table that holds the anchors has a column count and a row count in range | tables |
 | `layout_kind` | the block holding this line is a heading, text or table | layout |
 | `layout_absent` | no block on the page is a heading, table or another listed kind (a blank page) | layout |
 | `list_markers` | a numbered list keeps its numbers, not collapsed into bullets (reported beside the headline) | format |
 | `figure_text` | text printed inside a figure, chart or diagram is found, in the page text or in an image's alt text (reported beside the headline) | figure |
-| `min_alt_images` | at least N images carry alt text (reported beside the headline) | figure |
+| `alt_text` | every image the output draws carries alt text (reported beside the headline) | figure |
 | `format` | this span of text is bold, italic, underlined, struck through, superscript or subscript, and the words around it are not (reported beside the headline) | format |
 
 **How a score is built.** A test passes or fails; nothing is partial. A family's score is the share of its tests that pass, and the headline is the plain mean of the text, tables and layout scores. [How a score is built](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/scoring/README.md#how-a-score-is-built) gives the rules, with examples.
@@ -184,7 +184,7 @@ A verdict is `pass` or `fail`, with `why` saying what went wrong. The API refere
 - [Metamorphic certificate](https://github.com/datalab-to/omni_parse_bench/blob/main/tests/metamorphic/README.md): the scorer's own checks and the deviations that remain
 - [Building tests](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/contributors/building-tests.md) (with the other [contributor docs](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/contributors)) and [design](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/design.md)
 - [Running and grading](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/running.md) and [leaderboard details](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/leaderboard.md)
-- [CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md) and [release notes](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/release-notes) (the latest is [v1.10.9](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.10.9.md))
+- [CHANGELOG](https://github.com/datalab-to/omni_parse_bench/blob/main/CHANGELOG.md) and [release notes](https://github.com/datalab-to/omni_parse_bench/tree/main/docs/release-notes) (the latest is [v1.10.10](https://github.com/datalab-to/omni_parse_bench/blob/main/docs/release-notes/v1.10.10.md))
 
 ## Contribute or dispute a test
 

@@ -31,7 +31,6 @@ READS = {
     "order": "html",
     "repeat": "html",
     "page_near_empty": "html",
-    "verbatim": "html",
     "no_excess_repeats": "html",
     "no_invented_text": "html",
     "table_cell": "html",
@@ -41,10 +40,11 @@ READS = {
     "max_tables": "html",
     "empty_cell_ratio": "html",
     "no_block_in_cell": "html",
+    "table_shape": "html",
     "list_markers": "html",
     "heading_levels": "html",
     "figure_text": "html",
-    "min_alt_images": "html",
+    "alt_text": "html",
 }
 
 # test type -> the capability it measures. The headline is the mean of the families' scores (each
@@ -56,29 +56,25 @@ FAMILIES = {
     "order": "text",
     "repeat": "text",
     "page_near_empty": "text",
-    "verbatim": "text",
     "no_excess_repeats": "text",
     "no_invented_text": "text",
     "table_cell": "tables",
     "max_tables": "tables",
     "empty_cell_ratio": "tables",
     "no_block_in_cell": "tables",
+    "table_shape": "tables",
     "layout_kind": "layout",
     "layout_absent": "layout",
     "format": "format",
     "list_markers": "format",
     "heading_levels": "format",
     "figure_text": "figure",
-    "min_alt_images": "figure",
+    "alt_text": "figure",
 }
 # The families in the order a summary lists them, so two runs' summaries read alike.
 FAMILY_ORDER = tuple(dict.fromkeys(FAMILIES.values()))
-# The families whose mean is the headline. `format` and `figure` (figure transcription) are beside it,
-# excluded when any are present.
-# It asks whether the
-# output keeps a page's bold, italic, underline, strikethrough, superscript and subscript, which most of the
-# other tests are certified not to see (M7a), and adding it would change every published score. A dataset with
-# none of the headline families has the mean of the families it has.
+# Headline families; format and figure are auxiliary (format is excluded to preserve published scores).
+# A dataset with none of the headline families averages whichever families it has.
 HEADLINE_FAMILIES = ("text", "tables", "layout")
 AUXILIARY_FAMILIES = ("format", "figure")
 
@@ -88,8 +84,9 @@ ROLES = ("heading", "caption", "footnote", "list", "code", "figure", "header_foo
 YES_NO = ("table", "math", "form", "multi_column", "tiny", "rotated", "handwriting", "degraded", "typo")
 COMPUTED = ("script", "language", "century", "geo")
 TAG_DEFINITIONS = {
-    "century": "The century of the document's date (not the scan's), as `c` and two digits from c15 to c21; "
-    "c19 is the years 1801 to 1900. At most one per page, carried by every test of the page. "
+    "century": "The century of the document's date (not the scan's), "
+    "as a century tag: c and two digits, 15 to 21; "
+    "the 19th century is the years 1801 to 1900. At most one per page, carried by every test of the page. "
     "Doesn't count: the date of a scan, a reprint or a digitization. An undated page and a "
     "synthetic page have none.",
     "geo": "The country of the issuing jurisdiction or place of publication, as an upper-case ISO 3166-1 "
@@ -102,8 +99,10 @@ TAG_DEFINITIONS = {
     "language": "The language the text is written in, as an ISO 639-3 code, one per span. GlotLID's answer "
     "on the text when it has 20 letters or more, GlotLID gives it a probability of 0.9 or more, "
     "and it is the page's dominant language; the page's dominant language for shorter text with "
-    "a word in it; else asked. Text that mixes languages takes the one most of its words are in. "
-    "Text without letters, or without a word (a code like rt016-a1), may have none.",
+    "a word in it; else asked. The page's dominant language is GlotLID's answer on the page's "
+    "whole text when it gives it a probability of 0.9 or more; else the page has none. Text that "
+    "mixes languages takes the one most of its words are in. Text without letters, or without a "
+    "word (a code like rt016-a1), may have none.",
     "script": "The writing system of the text's letters, as the ISO 15924 code of their Unicode Script "
     "property. Counts: every script among the letters. Doesn't count: digits, punctuation and "
     "symbols. Computed, never asked.",

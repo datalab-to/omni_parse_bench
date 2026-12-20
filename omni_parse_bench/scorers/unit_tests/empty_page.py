@@ -1,32 +1,19 @@
-"""The near-empty-page test family."""
+"""The near-empty-page test family (law "A blank page yields at most max_chars content cells")."""
 
 from typing import NamedTuple
 
-from omni_parse_bench.reading import invisible, views
-from omni_parse_bench.reading.reader import htmlquery
-
-Mark = tuple[bool, str]
-
-
-def _mark(passed: bool, why: str) -> Mark:
-    """`why` is kept only when the test fails."""
-    return passed, "" if passed else why
+from omni_parse_bench import page
+from omni_parse_bench.scorers.unit_tests import ops, schema
+from omni_parse_bench.scorers.unit_tests.schema import Mark, mark
 
 
 class PageNearEmpty(NamedTuple):
-    max_chars: int
+    max_chars: int = schema.DEFAULTS["page_near_empty"]["max_cells"]
 
 
-def page_near_empty(t: PageNearEmpty, v: views.Html) -> Mark:
-    """A blank page yields at most `max_chars` characters a reader sees outside image alt text: no white
-    space, no invisible format character (a zero-width space, a byte-order mark, a soft hyphen), and none of
-    the marks the text view writes for an element that holds nothing."""
-    n = characters(v)
-    return _mark(n <= t.max_chars, f"{n} non-space characters (limit {t.max_chars})")
-
-
-def characters(v: views.Html) -> int:
-    """How many characters a reader sees outside image alt text (`page_near_empty` counts them)."""
-    seen = views.text(htmlquery.strip_empty_marks(v.html), alt=False).replace("\x00", "\ufffd")
-    # blanks, controls and invisibles after the reader (a NUL is already U+FFFD, visible)
-    return sum(not invisible.draws_nothing(c) for c in seen)
+def page_near_empty(t: PageNearEmpty, v: page.Reading) -> Mark:
+    """A blank page yields at most `max_chars` content cells outside figure regions: a letter or a digit
+    (a base with its combining marks is one cell), struck text, footnote marks and the text of maths
+    included; white space, symbols, hidden and alt text, and list enumerators are not."""
+    n = len(ops.cell_keys([tok for tok in v.tokens() if not ops.in_figure(tok)]))
+    return mark(n <= t.max_chars, f"{n} content cells (limit {t.max_chars})")

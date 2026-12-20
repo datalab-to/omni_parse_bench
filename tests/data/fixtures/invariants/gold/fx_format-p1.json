@@ -1,0 +1,246 @@
+{
+  "tests": [
+    {
+      "id": "fx_bold",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "total due"
+        },
+        "before": {
+          "text": "The invoice shows the "
+        },
+        "after": {
+          "text": "  and a late fee applies."
+        },
+        "marks": {
+          "value": {
+            "bold": true
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_italic",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "Escherichia coli"
+        },
+        "before": {
+          "text": "We grew "
+        },
+        "after": {
+          "text": " in the lab."
+        },
+        "marks": {
+          "value": {
+            "italic": true
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_underline",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "not accepted"
+        },
+        "before": {
+          "text": "Payment by cheque is "
+        },
+        "after": {
+          "text": " at this address."
+        },
+        "marks": {
+          "value": {
+            "underline": true
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_strike",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "repealed in 2019"
+        },
+        "before": {
+          "text": "Section 12 was "
+        },
+        "after": {
+          "text": " and replaced."
+        },
+        "marks": {
+          "value": {
+            "strike": true
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_sup",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "2"
+        },
+        "before": {
+          "text": "Record the weight in cm"
+        },
+        "after": {
+          "text": " and the volume."
+        },
+        "marks": {
+          "value": {
+            "sup": true
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_sub",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "2"
+        },
+        "before": {
+          "text": "Dissolve the salt in H"
+        },
+        "after": {
+          "text": "O until clear."
+        },
+        "marks": {
+          "value": {
+            "sub": true
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_two_marks",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "stopped"
+        },
+        "before": {
+          "text": "The trial was "
+        },
+        "after": {
+          "text": " early."
+        },
+        "marks": {
+          "value": {
+            "bold": true,
+            "italic": true
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_inserted",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "late deliveries"
+        },
+        "before": {
+          "text": "The clause was amended to cover "
+        },
+        "after": {
+          "text": " as well."
+        },
+        "marks": {
+          "value": {
+            "inserted": true
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_not_inserted",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "net thirty days"
+        },
+        "before": {
+          "text": "The rate is "
+        },
+        "after": {
+          "text": " from invoice."
+        },
+        "marks": {
+          "value": {
+            "inserted": false
+          }
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_plain",
+      "test_type": "format",
+      "output_type": "html",
+      "derivation": "rendered_source",
+      "tags": [],
+      "args": {
+        "span": {
+          "text": "late fee"
+        },
+        "before": {
+          "text": "The invoice shows the total due and a "
+        },
+        "after": {
+          "text": " applies."
+        },
+        "marks": {
+          "value": {
+            "bold": false,
+            "italic": false
+          }
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

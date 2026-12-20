@@ -1,6 +1,6 @@
 [project]
 name = "omni-parse-bench"
-version = "1.12.2"
+version = "1.13.0"
 description = "A document-parsing benchmark: yes/no tests on single pages, graded against a provider's outputs."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -11,6 +11,7 @@ dependencies = [
     "quickjs-ng>=0.18.0,<0.19",  # QuickJS that runs KaTeX (math/_pykatex), with per-call time, memory and stack limits
     "html5lib>=1.1,<2",      # the WHATWG html parser: one reading of malformed html (reading/reader/)
     "regex>=2026.11.25,<2027",  # grapheme clusters (\\X) and script properties; the Unicode version is its own
+    "unicodedata2==18.0.0",  # the one Unicode Character Database (18.0.0, the version `regex` ships): reading/ucd.py declares and asserts it
 ]
 
 [project.optional-dependencies]
@@ -83,6 +84,10 @@ packages = ["omni_parse_bench"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = [".*", "build", "dist", "dataset", "docling", "docling_core", "minicpmvocr", "pdftext"]
+markers = [
+    "cpu_relative: compares CPU time (a load-sensitive check); CI runs it alone, after the parallel pass",
+]
 
 [tool.ruff]
 line-length = 110

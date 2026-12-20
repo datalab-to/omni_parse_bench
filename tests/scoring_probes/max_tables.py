@@ -3,6 +3,7 @@
 from cases import max_tables, table
 
 ONE = "<table><tr><td>{}</td></tr></table>"
+PIPE = "| a | b |\n|---|---|\n| 1 | 2 |\n"
 
 TABLES = [
     table(
@@ -13,8 +14,22 @@ TABLES = [
         max_tables(
             "mt-figure-table",
             "I",
-            "a table inside a figure is not counted (relation M802)",
+            "a table inside a figure is not counted",
             "<p>x</p><figure>" + ONE.format("a") + "</figure>",
+            0,
+        ),
+        max_tables(
+            "mt-pipe-and-html",
+            "I",
+            "a pipe-written table is text: with a table element the page has one table, when one is allowed",
+            PIPE + "\n" + ONE.format("x"),
+            1,
+        ),
+        max_tables(
+            "mt-pipe-table",
+            "I",
+            "a pipe-written table is text, not a table (one reading), when none is allowed",
+            PIPE,
             0,
         ),
         max_tables("mt-no-table", "I", "no table at all, when none is allowed", "<p>Plain text only.</p>", 0),

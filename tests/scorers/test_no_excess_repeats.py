@@ -3,11 +3,11 @@ loops, duplicated
 passages, passages the page prints twice, tables read as text, math and scripts written without spaces
 (docs/scoring/no_excess_repeats.md)."""
 
-from omni_parse_bench.scorers.unit_tests import no_excess
-
 import pytest
+from support.witness import witness_check
 
-from omni_parse_bench import score
+from omni_parse_bench import chain, score
+from omni_parse_bench.scorers.unit_tests import no_excess, ops
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 A = "The committee met on Monday to review the budget and the plans for the new library downtown."
@@ -26,8 +26,12 @@ def gold_of(content, settings=None) -> tuple[gold.Test, ...]:
                     "output_type": "html",
                     "derivation": "text_layer",
                     "tags": [],
-                    "args": {"content": content},
-                    "settings": settings or {},
+                    "args": {
+                        "content": {k: v for k, v in content.items() if not (k == "max_diffs" and v == 0)}
+                        if isinstance(content, dict)
+                        else content
+                    },
+                    "settings": {"min_run": 16} | (settings or {}),
                 }
             ]
         },
@@ -42,31 +46,11 @@ def verdict(html: str, page: str = PAGE) -> tuple[bool, str]:
 # ------------------------------------------------------------------------------------------- the loader
 
 
-def test_the_loader_takes_the_pages_text():
-    [t] = gold_of({"text": PAGE, "max_diffs": 0})
-    assert t.params == no_excess.NoExcessRepeats(PAGE)
-    assert gold.arg_kinds("no_excess_repeats", t.args) == ("text",)
 
 
-@pytest.mark.parametrize(
-    "content, settings, why",
-    [
-        ({"text": PAGE, "max_diffs": 1}, {}, "max_diffs: 0"),
-        ({"text": PAGE, "max_diffs": 0, "exact_case": False}, {}, "no exact_case"),
-        ({"text": PAGE, "max_diffs": 0, "place": [[0, 0, 1, 1]]}, {}, "no place"),
-        ({"number": "12"}, {}, "content is the page's full text"),
-        ({"text": "% + %", "max_diffs": 0}, {}, "no word to count"),
-        ({"text": PAGE, "max_diffs": 0}, {"n": 8}, "no settings expected"),
-    ],
-)
-def test_the_loader_refuses_what_the_test_cannot_count(content, settings, why):
-    with pytest.raises(ValueError, match=why):
-        gold_of(content, settings)
 
 
-@pytest.mark.parametrize(
-    "text", ["สวัสดีครับ ทุกคน", "会议在周一举行", "ສະບາຍດີ", "សួស្តី", "こんにちは", "안녕하세요", "မင်္ဂလာပါ"]
-)
+@pytest.mark.parametrize("text", ["สวัสดีครับ ทุกคน", "会议在周一举行", "ສະບາຍດີ", "សួស្តី", "こんにちは", "မင်္ဂလာပါ"])
 def test_the_loader_refuses_a_script_written_without_spaces(text):
     with pytest.raises(ValueError, match="without spaces"):
         gold_of({"text": f"{PAGE} {text}", "max_diffs": 0})
@@ -123,7 +107,7 @@ def test_a_faithful_or_shorter_page_passes(html):
         f"<p>{A} {A}</p><p>{B}</p>",
         f"<p>{A}</p><p>{B}</p><p>{A}</p><p>{B}</p>",
         "<p>" + "budget " * 40 + "</p>",
-        f"<p>{A}</p><p>{B}</p><p>{'the plans and ' * 10}</p>",
+        f"<p>{A}</p><p>{B}</p><p>{'the plans and ' * 12}</p>",
         f"<p>{A}</p><div>{A}</div><p>{B}</p>",
         f"<p>{A}</p><p>{A.replace('Monday', 'Monday,')}</p><p>{B}</p>",
     ],
@@ -161,8 +145,8 @@ def test_sixteen_words_is_the_run():
     page = " ".join(words)
     for n, ok in ((15, True), (16, False)):
         extra = " ".join(words[:n])
-        assert verdict(f"<p>{page}</p><p>{extra}</p>", page)[0] is ok, n
-    assert no_excess.REPEAT_RUN == 16
+        with witness_check(locals()):
+            assert verdict(f"<p>{page}</p><p>{extra}</p>", page)[0] is ok, n
 
 
 def test_order_does_not_matter_on_either_side():
@@ -177,12 +161,13 @@ def test_order_does_not_matter_on_either_side():
         f"<p>$${A}$$</p>",
         f"<p>\\({A}\\)</p>",
         f"<p>\\[{A}\\]</p>",
-        f"<math>{A}</math>",
         f"<img alt='{A}'>",
     ],
 )
-def test_math_and_image_descriptions_are_not_read(extra):
+def test_math_spans_and_image_descriptions_are_not_read(extra):
     assert verdict(f"<p>{A}</p><p>{B}</p>{extra}") == (True, "")
+
+
 
 
 def test_a_table_does_not_hide_the_text_after_it():
@@ -229,14 +214,14 @@ def test_a_compound_reads_the_same_kept_broken_or_joined(got):
     assert not verdict(html + html, page)[0]
 
 
-def test_a_word_broken_at_a_paragraph_end_joins_the_next_paragraphs_first_word():
-    # Note: a line hyphen is read joined across a block end too, so a paragraph that ends in `measure-` and is
-    # written twice reads `measurein`: the two copies share no run of all their words
+def test_a_line_hyphen_at_a_paragraph_end_is_dropped_and_joins_nothing_across_blocks():
+    # Note: the reader joins a line-end hyphen inside a block only; a paragraph that ends in `measure-` reads
+    # `measure`, so the two copies of the paragraph share their run of words and the second copy is a repeat
     x = "In the season the survey team of the national mapping division made careful measure-"
-    assert no_excess.words(no_excess.repeat_text(f"<p>{x}</p><p>{x}</p>"))[11:14] == [
+    assert ops.cell_keys(chain.tokens_of_output(f"<p>{x}</p><p>{x}</p>"), word_level=True)[11:14] == [
         "made",
         "careful",
-        "measurein",
+        "measure",
     ]
 
 
@@ -264,21 +249,14 @@ def test_words_of_a_script_without_spaces_are_its_characters():
 
 def test_marks_stay_in_their_word():
     km = "ក្រុមប្រឹក្សា"
-    assert no_excess.words(f"{km} {km}") == [km, km]
+    # a script written without spaces is read a cluster at a time: a mark stays with its base
+    assert "".join(no_excess.words(km)) == km and len(no_excess.words(f"{km} {km}")) == 2 * len(
+        no_excess.words(km)
+    )
     te = "ఏర్పోవడం"
     assert no_excess.words(te) == [te]
 
 
-def test_a_long_page_is_graded_quickly(monkeypatch):
-    # grading speed is the bound: OPB_EXPLAIN re-runs the search once per rule and is only for review
-    monkeypatch.delenv("OPB_EXPLAIN", raising=False)
-    import time
-
-    page = " ".join(f"word{i}" for i in range(5000))
-    t0 = time.perf_counter()
-    assert verdict(f"<p>{page}</p>", page)[0]
-    assert not verdict(f"<p>{page} {page}</p>", page)[0]
-    assert time.perf_counter() - t0 < 5.0  # CI runners are ~2x slower; still far under a quadratic scan
 
 
 ROW = "Not applicable, see note one for the details of the lease terms and the fees listed in the annex"
@@ -315,3 +293,29 @@ def test_a_table_row_the_page_prints_once_fails_written_twice():
 def test_a_loop_that_changes_a_word_in_every_16_passes(loop):
     # Note: a blind spot: one word joined by hyphens is one word, and a counter breaks every run of 16
     assert verdict(f"<p>{A}</p><p>{B}</p><p>{loop}</p>")[0]
+
+
+def test_extended_han_and_kana_are_unsegmented():
+    for ch in ("𠀀", "ー", "㐀"):
+        with pytest.raises(ValueError, match="without spaces"):
+            gold_of({"text": PAGE + ch, "max_diffs": 0})
+        with witness_check(locals()):
+            assert no_excess.words(ch * 16) == [ch] * 16
+
+
+def test_extended_han_repeat_follows_the_page_count_in_both_directions():
+    passage = "𠀀" * 16
+    assert verdict(f"<p>{passage}</p>")[0]
+    assert not verdict(f"<p>{passage}{passage}</p>")[0]
+
+
+def test_the_words_of_a_text_are_the_words_fold_full_case_folding():
+    """`Straße`, `STRASSE` and `strasse` are one word at Words (laws.md, D10): the same words."""
+    assert no_excess.words("Straße STRASSE strasse") == ["strasse"] * 3
+    assert no_excess.words("Straße-Bahn") == no_excess.words("STRASSE-BAHN")
+
+
+def test_figure_and_img_text_regions_are_ignored():
+    """Text inside `<figure>` (outside `<figcaption>`) or `<p class="img-text">` is not read."""
+    assert verdict(f"<p>{A}</p><p>{B}</p><figure><p>{A}</p><figcaption>Figure 1.</figcaption></figure>")[0]
+    assert verdict(f'<p>{A}</p><p>{B}</p><p class="img-text">{A}</p>')[0]

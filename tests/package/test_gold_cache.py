@@ -8,7 +8,8 @@ import pytest
 
 from omni_parse_bench import data
 from omni_parse_bench.scorers import unit_tests as scorer
-from omni_parse_bench.scorers.unit_tests import _cache, tests as _tests
+from omni_parse_bench.scorers.unit_tests import gold_cache as _cache
+from omni_parse_bench.scorers.unit_tests import tests as _tests
 
 
 def _make_dataset(root: Path, text: str = "Total due") -> list[data.Page]:
@@ -55,7 +56,7 @@ def test_cache_hit_matches_uncached_and_skips_reparse(
 
     pages = _make_dataset(tmp_path / "ds")
     first = scorer.check(pages)
-    assert len(list(cache_dir.glob("check_*.pkl"))) == 1
+    (_pkl,) = cache_dir.glob("check_*.pkl")
 
     # On the second call in a fresh memory state, _tests.read must NOT be called (cache hit!)
     _cache.clear_memory_cache()
@@ -96,9 +97,9 @@ def test_changed_gold_string_misses_cache(tmp_path: Path, monkeypatch: pytest.Mo
 
     monkeypatch.setattr(_tests, "read", spy_read)
     second = scorer.check(pages2)
-    assert len(calls) == 1, "changed gold string must miss cache"
+    (_call,) = calls
     assert second[0].args["content"]["text"] == "Total due!"
-    assert len(list(cache_dir.glob("check_*.pkl"))) == 2
+    _p1, _p2 = cache_dir.glob("check_*.pkl")
 
 
 def test_changed_scorer_module_misses_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -117,7 +118,7 @@ def test_changed_scorer_module_misses_cache(tmp_path: Path, monkeypatch: pytest.
     pages = _make_dataset(tmp_path / "ds")
     key1 = _cache.cache_key(pages, tmp_path / "ds")
     scorer.check(pages)
-    assert len(list(cache_dir.glob("check_*.pkl"))) == 1
+    (_pkl,) = cache_dir.glob("check_*.pkl")
 
     # Edit a scorer module -> fingerprint and cache key MUST change and miss cache
     mod.write_text("X = 2\n")
@@ -134,8 +135,8 @@ def test_changed_scorer_module_misses_cache(tmp_path: Path, monkeypatch: pytest.
 
     monkeypatch.setattr(_tests, "read", spy_read)
     scorer.check(pages)
-    assert len(calls) == 1, "changed scorer module must miss cache"
-    assert len(list(cache_dir.glob("check_*.pkl"))) == 2
+    (_call,) = calls
+    _p1, _p2 = cache_dir.glob("check_*.pkl")
 
 
 def test_corrupt_cache_file_is_ignored_and_rebuilt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -9,7 +9,7 @@ TABLES = [
         order(
             "ord-fold",
             "P",
-            "case is free; a word split by a space costs an edit (law: space_charged_words)",
+            "case is free; a word split by a space costs an edit (proposition: space_charged_words)",
             "Alpha",
             "Beta",
             "<p>ALPHA</p><p>Be ta</p>",
@@ -52,7 +52,7 @@ TABLES = [
         order(
             "ord-glued",
             "P",
-            "no word edge: a glued word is not cut (law: glue_edges)",
+            "no word edge: a glued word is not cut (proposition: glue_edges)",
             "Alpha",
             "Beta",
             "AlphaBeta",
@@ -60,7 +60,7 @@ TABLES = [
         order(
             "ord-overlap",
             "P",
-            "the two overlap: `before` must end before `after` starts (law: order windows)",
+            "the two overlap: `before` must end before `after` starts (proposition: order windows)",
             "Alpha Beta",
             "Beta",
             "Alpha Beta",
@@ -68,7 +68,8 @@ TABLES = [
         order(
             "ord-alt",
             "P",
-            "an image description has no place in the order: alt text is not page text (law: alt_text_out)",
+            "an image description has no place in the order: alt text is not page text (proposition: "
+            "alt_text_out)",
             "Alpha",
             "Beta",
             "<img alt='Alpha'><p>Beta</p>",
@@ -87,7 +88,7 @@ TABLES = [
         order(
             "ord-transposition",
             "I",
-            "two letters swapped is one edit (law: osa)",
+            "two letters swapped is one edit (proposition: osa)",
             "Alpha",
             "Beta",
             "<p>Alhpa</p><p>Beta</p>",
@@ -105,7 +106,8 @@ TABLES = [
         order(
             "ord-more-edits",
             "P",
-            "neither budget finds a word the page does not hold whole (law: word_edges, space_charged_words)",
+            "neither budget finds a word the page does not hold whole (proposition: word_edges, "
+            "space_charged_words)",
             "aa",
             "a ba",
             "<p>b b a ab ab</p>",
@@ -186,7 +188,7 @@ TABLES = [
         order(
             "ord-footnote",
             "I",
-            "a footnote marker inside the phrase is free (law: marks_free)",
+            "a footnote mark inside the phrase is free (proposition: marks_free)",
             "Smith and Jones",
             "ZZZ",
             "<p>Smith[1] and Jones</p><p>ZZZ</p>",

@@ -1,595 +1,436 @@
-"""The one LaTeX reader: KaTeX (0.16.22 via vendored `_pykatex`), cached per span.
+"""The one LaTeX reader: each span is parsed once by KaTeX (`katex.py`), walked once (`mmlwalk.py`), and the
+walk's facets (glyph text, plain text, pieces, marked runs, script shape) are cached per span.
 
-Every LaTeX consumer — equation symbols (`eq_symbols.py`), text projection (`mathread.py`),
-format marks (`reading/reader/texmarks.py`), and script/plain classifiers — reads from this cached tree.
+Every LaTeX consumer — a claim's equation (`ops.match_math`), text projection (`mathread.py`),
+format marks (`reading/reader/texmarks.py`), and script/plain classifiers — reads from this one walk.
 """
 
 import functools
-import importlib.util
-import re
+import itertools
 import xml.etree.ElementTree as ET
-from pathlib import Path
+from typing import NamedTuple
 
-from omni_parse_bench.math import _pykatex, tex_prepass
-from omni_parse_bench.math.tex_prepass import MAX_NESTING, too_deep
+from omni_parse_bench.math import mathspans
+from omni_parse_bench.reading import caps, ucd
 from omni_parse_bench.reading.classes import (
-    ARITHMETIC_SIGNS,
-    GROUP_SPACES,
-    MATH_BIG_OPERATORS,
+    CLAIM_STOPS,
+    CLOSE_PAREN,
     MATH_INVISIBLES,
-    MATH_LARGE_OPERATORS,
-    MATH_MARK_CHARS,
-    MATH_ROOTS,
-    MINUS_SIGNS,
-    PER_MILLE,
-    SIGN_SCRIPT_FORMS,
-    SUBSCRIPT_DIGITS,
-    SUPERSCRIPT_DIGITS,
-    UNDERLINE_BARS,
+    MATH_LEADER_GLYPHS,
+    MATH_MARK_RE,
+    MATH_SPACE_QUAD,
+    MATHML_CONTAINER_WRAPPERS,
+    MATHML_IDENT_NUM_TAGS,
+    MATHML_LEAF_TEXT_TAGS,
+    MATHML_SINGLE_SCRIPT_TAGS,
+    SCRIPT_MARKUP,
+    STAR_SIGNS,
+    TEX_DISPLAY_PREFIXES,
+    Piece,
+    Script,
+)
+from omni_parse_bench.math.mml import (
+    BINARY,
+    NS,
+    SKIP_TAGS,
+    visible_kids,
+)
+from omni_parse_bench.math.katex import (
+    parse_mathml,
+)
+from omni_parse_bench.math.mmlwalk import (
+    Run,
+    mml_is_plain,
+    plain_text_of,
+    settle_spacing,
+    walk_mml,
 )
 
-KATEX = Path(__file__).parent / "katex" / "katex.js"  # KaTeX 0.16.22, MIT
-NS = "{http://www.w3.org/1998/Math/MathML}"
-SKIP_TAGS = frozenset({"annotation", "annotation-xml", "mspace", "mphantom", "none", "mprescripts"})
-STACK_KB = 1024
-TIME_MS = 5000
-MEMORY_MB = 256
-
-_LETTERLIKE = {"ℂ": "C", "ℍ": "H", "ℕ": "N", "ℙ": "P", "ℚ": "Q", "ℝ": "R", "ℤ": "Z"}
-_UNDERLINE_BARS = frozenset(UNDERLINE_BARS)
-_OVER_ACCENTS = {
-    "ˉ": "\u0304",
-    "‾": "\u0304",
-    "¯": "\u0304",
-    "\u0304": "\u0304",
-    "^": "\u0302",
-    "ˆ": "\u0302",
-    "\u0302": "\u0302",
-    "~": "\u0303",
-    "˜": "\u0303",
-    "\u0303": "\u0303",
-    "˙": "\u0307",
-    "\u0307": "\u0307",
-    "¨": "\u0308",
-    "\u0308": "\u0308",
-    "´": "\u0301",
-    "\u0301": "\u0301",
-    "`": "\u0300",
-    "\u0300": "\u0300",
-    "ˇ": "\u030c",
-    "\u030c": "\u030c",
-    "˘": "\u0306",
-    "\u0306": "\u0306",
-}
-_MATHIT_COLOR = "crimson"
-_COMMON_ALIASES = {
-    "∘": "°",
-    "−": "-",
-    "∗": "*",
-    "⋅": "·",
-    "∣": "|",
-    "\u2005": "",
-    "\u200a": "",
-}
-_TEXT_ALIASES = str.maketrans({**_COMMON_ALIASES, "⊠": "☒", "■": "☒", "\\": "∖", "\u00a0": " "})
-_MARKS_ALIASES = str.maketrans(_COMMON_ALIASES)
-_GLYPH_SCRIPT_RE = re.compile(
-    rf"^(?:[{re.escape(MINUS_SIGNS)}]?\d{{1,3}}|\d{{1,2}}[{re.escape(ARITHMETIC_SIGNS)}])$"
-)
-_SUP_GLYPHS = str.maketrans(
-    "-+0123456789", SIGN_SCRIPT_FORMS["-"][0] + SIGN_SCRIPT_FORMS["+"][0] + SUPERSCRIPT_DIGITS
-)
-_SUB_GLYPHS = str.maketrans(
-    "-+0123456789", SIGN_SCRIPT_FORMS["-"][1] + SIGN_SCRIPT_FORMS["+"][1] + SUBSCRIPT_DIGITS
-)
-_UNDEFINED = re.compile(r"Undefined control sequence: (\\[A-Za-z]+)")
-_MAX_UNDEFINED = 5
-_UNSAFE_FOR_SIMPLE_MARKS = frozenset({"mfrac", "msqrt", "mroot", "mover", "mtable"})
-_MATH_MARK_RE = re.compile(f"[{re.escape(MATH_MARK_CHARS)}]")
-_NON_PLAIN_MML = frozenset(
-    {"msqrt", "mroot", "mover", "munder", "munderover", "mtable", "menclose", "mmultiscripts"}
-)
-_BIG_OP_TEXT = frozenset(MATH_BIG_OPERATORS + MATH_LARGE_OPERATORS)
 
 __all__ = [
-    "KATEX",
-    "MAX_NESTING",
-    "MEMORY_MB",
-    "NS",
-    "SKIP_TAGS",
-    "STACK_KB",
-    "TIME_MS",
-    "KaTeX",
-    "MathRuntimeError",
-    "is_letter_exponent",
-    "is_lowered_digits",
     "is_plain_text",
-    "is_raised_digits",
-    "is_raised_math_run",
-    "parse_equation_mathml",
-    "parse_equation_recovered",
-    "parse_mathml",
-    "parse_raw_mathml",
-    "raised_digits_only",
-    "raised_math_base_len",
-    "runtime",
-    "script_shape",
-    "to_mark_runs",
+    "ScriptShape",
+    "has_strike",
     "to_text",
-    "too_deep",
 ]
 
 
-class MathRuntimeError(RuntimeError):
-    """The math runtime (quickjs-ng / KaTeX bundle) cannot start — an environment error, never a verdict."""
+class _Joined(NamedTuple):
+    """A run of text of one script form and one set of marks."""
+
+    text: str
+    form: frozenset[str]
+    marks: frozenset[str]
 
 
-class KaTeX:
-    """Thread-local QuickJS KaTeX renderer with per-call time, memory, and stack limits."""
+class _Marked(NamedTuple):
+    """A run of text of one set of marks."""
 
-    def __init__(self) -> None:
-        self.limits = _pykatex.Limits(time_limit_ms=TIME_MS, memory_limit_mb=MEMORY_MB, max_stack_kb=STACK_KB)
-        macros = {
-            ch: "\\TextOrMath{" + letter + "}{\\mathbb{" + letter + "}}" for ch, letter in _LETTERLIKE.items()
-        }
-        macros.update(
-            {
-                "\\mbox": "\\text",
-                "\\mathds": "\\mathbb",
-                "\\permil": PER_MILLE,
-                "\\textperthousand": PER_MILLE,
-                "\\st": "\\sout",
-                "\\angstrom": "Å",
-                "\\ce": "#1",
-                "\\mathit": "\\textcolor{" + _MATHIT_COLOR + "}{#1}",
-            }
+    text: str
+    marks: frozenset[str]
+
+
+class _JoinedPiece(NamedTuple):
+    """A run of plain text of one piece script, marks, text-group state and stacking."""
+
+    text: str
+    script: Script
+    marks: frozenset[str]
+    in_text: bool
+    stacked: bool
+
+
+class ScriptShape(NamedTuple):
+    """A span that is one base with one script, as the walk reads it: the script's kind, the base's plain
+    text and the script's plain text."""
+
+    kind: str
+    base: str
+    script: str
+
+
+class _SpanFacet(NamedTuple):
+    plain_text: str | None
+    glyph_text: str | None
+    runs: list[tuple[str, frozenset[str], frozenset[str]]] | None
+    raised_form: str | None
+    has_unglyphable: bool
+    has_strike: bool
+    pieces: tuple[Piece, ...] = ()
+    marked: tuple[_Marked, ...] = ()
+    shape: ScriptShape | None = None
+
+
+class SpanRead(NamedTuple):
+    """A span's glyph text, its raised and lowered runs when the rendered reading asks for them, the form
+    of a span that is one raised or lowered run, and the glyph text as runs of one set of marks each
+    (format marks, script and stacking), which join to the glyph text."""
+
+    text: str | None
+    runs: list[tuple[str, frozenset[str], frozenset[str]]] | None
+    raised_form: str | None
+    marked: tuple[_Marked, ...]
+    shape: ScriptShape | None
+
+
+def _marked_glyph_runs(walked) -> tuple[_Marked, ...]:
+    """The glyph view of the walk's runs as runs of one form and one set of marks, each settled with the
+    character and script before it, so they join to the span's glyph text."""
+    # (a script is a mark however the walk writes it: as a run of its form or as its glyphs)
+    groups = [
+        _Marked("".join(r.glyph if r.glyph is not None else r.text for r in rs), marks)
+        for marks, rs in itertools.groupby(
+            walked, key=lambda r: r.marks | r.form | (frozenset({r.script}) if r.script else frozenset())
         )
-        self.macros = {
-            "\\coloneq": "\\coloneqq",
-            "\\Coloneq": "\\Coloneqq",
-            "\u00b7": "\\TextOrMath{$\\cdotp$}{\\cdotp}",
-            **macros,
-        }
-
-    def render(self, tex: str, display: bool) -> dict:
-        if too_deep(tex):
-            return {"error": "nested too deeply"}
-        try:
-            return {
-                "mathml": _pykatex.render(
-                    tex,
-                    output="mathml",
-                    display_mode=display,
-                    strict="ignore",
-                    throw_on_error=True,
-                    trust=False,
-                    macros=self.macros,
-                    katex_js=KATEX,
-                    limits=self.limits,
-                )
-            }
-        except (ImportError, _pykatex.BundleError, OSError) as e:
-            raise MathRuntimeError(f"the math runtime cannot start: {e}") from e
-        except Exception as e:
-            return {"error": str(e)[:300]}
-
-    def mathml(self, tex: str, display: bool) -> str | None:
-        # Raw `%` is a printed sign unless escaping it breaks otherwise valid TeX.
-        escaped = re.sub(r"(?<!\\)((?:\\\\)*)%", lambda m: m[1] + r"\%", tex)
-        if escaped != tex and (mathml := self.render(escaped, display).get("mathml")):
-            return mathml
-        return self.render(tex, display).get("mathml")
+    ]
+    out: list[_Marked] = []
+    prev_ch = ""
+    prev_script = False
+    for g in groups:
+        settled = settle_spacing(g.text, prev_ch, prev_script)
+        if settled:
+            out.append(_Marked(settled, g.marks))
+            prev_ch = settled[-1]
+            prev_script = bool(g.marks & SCRIPT_MARKUP)
+    return tuple(out)
 
 
-@functools.lru_cache(maxsize=1)
-def runtime() -> KaTeX:
-    """Return the process-wide `KaTeX` instance, raising `MathRuntimeError` if `quickjs` is missing."""
-    if not _runtime_present():
-        raise MathRuntimeError(
-            "the math runtime is missing: install quickjs-ng (a dependency of omni-parse-bench; an install "
-            "with --no-deps leaves it out). No LaTeX can be read or scored without it."
-        )
-    return KaTeX()
+def _quad_keeps_boundary(prev: Piece, next_part: str) -> bool:
+    if prev.script == Script.PLAIN:
+        return False
+    last_ch, next_ch = prev.text[-1:], next_part[:1]
+    return (ucd.isdecimal(last_ch) and ucd.isdecimal(next_ch)) or (
+        ucd.isalpha(last_ch) and ucd.isalpha(next_ch)
+    )
+
+
+def _form_script(form: frozenset[str]) -> str | None:
+    """The script a run's form draws it in (the outer one of a script on a script), or None."""
+    if Script.RAISED in form:
+        return Script.RAISED
+    return Script.LOWERED if Script.LOWERED in form else None
+
+
+def _piece_script(tag: str | None) -> Script:
+    if not tag:
+        return Script.PLAIN
+    return Script.RAISED if tag.startswith("sup") else Script.LOWERED
 
 
 @functools.lru_cache(maxsize=16384)
-def parse_mathml(tex: str, display: bool = False) -> ET.Element | None:
-    """Cached read-only KaTeX `<math>` ElementTree for `tex`, or None when KaTeX cannot render it."""
-    tex = tex_prepass.strip_cfrac_align(tex_prepass.text_groups_with_scripts(tex))
-    raw = runtime().mathml(tex, display)
-    if not raw and not display and ("\\begin{" in tex or "\\tag" in tex or "\\eqno" in tex):
-        raw = runtime().mathml(tex, True)
-    return parse_raw_mathml(raw) if raw else None
-
-
-def parse_raw_mathml(mathml: str) -> ET.Element | None:
-    """Parse a raw MathML string into its `<math>` ElementTree node, or None on parse/recursion error."""
-    try:
-        root = ET.fromstring(mathml.strip())
-    except (ET.ParseError, RecursionError):
-        return None
-    if root.tag == f"{NS}math" or root.tag == "math":
-        return root
-    return root.find(f".//{NS}math")
-
-
-@functools.lru_cache(maxsize=65536)
-def parse_equation_mathml(
-    tex: str, display: bool = False, *, legacy: bool = False, raw_render: bool = False
-) -> ET.Element | None:
-    """Cached KaTeX `<math>` ElementTree for an equation span."""
-    if raw_render:
-        raw = runtime().render(tex, display).get("mathml")
-    elif legacy:
-        raw = (
-            runtime().render(tex, display).get("mathml") if "%" not in tex else runtime().mathml(tex, display)
-        )
-    else:
-        raw = runtime().mathml(tex_prepass.prepare_equation(tex), display)
-    return parse_raw_mathml(raw) if raw else None
-
-
-def parse_equation_recovered(tex: str, display: bool = False, *, legacy: bool = False) -> ET.Element | None:
-    """Parse an equation span, stripping up to `_MAX_UNDEFINED` unknown control sequences if KaTeX
-    rejects them."""
-    tex = tex_prepass.untag(tex)
-    for _ in range(_MAX_UNDEFINED):
-        el = parse_equation_mathml(tex, display, legacy=legacy)
-        if el is not None:
-            return el
-        err = runtime().render(tex, display).get("error", "")
-        if not (m := _UNDEFINED.search(err)):
-            break
-        tex = re.sub(re.escape(m[1]) + r"(?![A-Za-z])", " ", tex)
-    return None
-
-
-@functools.lru_cache(maxsize=16384)
-def to_text(
-    tex: str, display: bool = False, keep_blanks: bool = False, glyph_scripts: bool = False
-) -> str | None:
-    """Plain-text projection of `tex` from the cached KaTeX MathML tree, or None if KaTeX rejects `tex`."""
-    fed = tex_prepass.preserve_spaces(tex, keep_blanks)
-    math_el = parse_mathml(fed, display)
-    if math_el is None and fed != tex:
-        math_el = parse_mathml(tex, display)
-    return None if math_el is None else _mml_text(math_el, glyph_scripts=glyph_scripts, src=tex)
-
-
-def to_mark_runs(
-    tex: str, base_fmt: frozenset[str], from_maths_flag: str
-) -> list[tuple[str, frozenset[str]]] | None:
-    """Format-mark `(text, marks)` runs of `tex` from the cached KaTeX MathML tree, or None for
-    unparseable, non-simple, or unmarked spans."""
-    math_el = parse_mathml(tex, False)
+def _span_walk(body: str, display: bool) -> _SpanFacet:
+    """One cached MathML walk returning every facet for `(body, display)`."""
+    if len(body) > caps.MAX_SPAN_CHARS:
+        return _SpanFacet(None, None, None, None, False, False)
+    math_el = parse_mathml(body, display)
     if math_el is None:
-        return None
-    out: list[tuple[str, frozenset[str]]] = []
-    marked = False
-
-    def walk(el: ET.Element, cur: frozenset[str], in_script: bool) -> bool:
-        nonlocal marked
-        tag = el.tag.removeprefix(NS)
-        if tag in SKIP_TAGS:
-            return True
-        if tag in _UNSAFE_FOR_SIMPLE_MARKS:
-            return False
-        if tag in ("msub", "msup", "msubsup"):
-            if in_script:
-                return False
-            kids = _visible_kids(el)
-            if tag == "msub" and len(kids) == 2:
-                if not walk(kids[0], cur, False):
-                    return False
-                before = len(out)
-                if not walk(kids[1], cur | {"sub", from_maths_flag}, True) or len(out) == before:
-                    return False
-                marked = True
-                return True
-            if tag == "msup" and len(kids) == 2:
-                if not walk(kids[0], cur, False):
-                    return False
-                before = len(out)
-                if not walk(kids[1], cur | {"sup", from_maths_flag}, True) or len(out) == before:
-                    return False
-                marked = True
-                return True
-            if tag == "msubsup" and len(kids) == 3:
-                if not walk(kids[0], cur, False):
-                    return False
-                b1 = len(out)
-                if not walk(kids[1], cur | {"sub", from_maths_flag}, True) or len(out) == b1:
-                    return False
-                b2 = len(out)
-                if not walk(kids[2], cur | {"sup", from_maths_flag}, True) or len(out) == b2:
-                    return False
-                marked = True
-                return True
-            return False
-        if tag == "munder":
-            kids = list(el)
-            if len(kids) == 2 and _mml_text(kids[1]) in _UNDERLINE_BARS:
-                marked = True
-                return walk(kids[0], cur | {"underline"}, in_script)
-            return False
-        if tag == "menclose" and "horizontalstrike" in el.attrib.get("notation", ""):
-            marked = True
-            cur = cur | {"strike"}
-        if tag == "mstyle" and el.attrib.get("mathcolor") == _MATHIT_COLOR:
-            marked = True
-            cur = cur | {"italic"}
-        mv = el.attrib.get("mathvariant", "")
-        if mv == "bold":
-            marked, cur = True, cur | {"bold"}
-        elif mv == "italic":
-            marked, cur = True, cur | {"italic"}
-        elif mv == "bold-italic":
-            marked = True
-            cur = cur | ({"bold", "italic"} if tag == "mtext" else {"bold"})
-        if el.text and (t := "".join(_clean_text(el.text, _MARKS_ALIASES).split())):
-            out.append((t, cur))
-        for c in el:
-            if not walk(c, cur, in_script):
-                return False
-            if c.tail and (t := "".join(_clean_text(c.tail, _MARKS_ALIASES).split())):
-                out.append((t, cur))
-        return True
-
-    if not walk(math_el, base_fmt, False) or not marked:
-        return None
-    merged: list[tuple[str, frozenset[str]]] = []
-    for text, mk in out:
-        if merged and merged[-1][1] == mk:
-            merged[-1] = (merged[-1][0] + text, mk)
+        return _SpanFacet(None, None, None, None, False, False)
+    shape = _script_shape_from_el(math_el)
+    raised_form = shape.kind if is_raised_shape(shape) else None
+    body_el = _equation_body(math_el)
+    walked = walk_mml(body_el) or ()
+    has_unglyphable = any(r.unglyphable or (r.form and r.glyph is None) for r in walked)
+    has_strike = any("strike" in r.marks for r in walked)
+    plain_text = settle_spacing("".join(r.plain if r.plain is not None else r.text for r in walked))
+    marked = _marked_glyph_runs(walked)
+    glyph_text = "".join(m.text for m in marked)
+    # (each joined run is built once from its parts: its head's form and marks, and the texts it gathers)
+    j_heads: list[_Joined] = []
+    j_texts: list[list[str]] = []
+    has_extra = False
+    p_heads: list[_JoinedPiece] = []
+    p_texts: list[list[str]] = []
+    split_next = False
+    for run in walked:
+        form = run.form
+        if form or "strike" in run.marks:
+            has_extra = True
+        if j_heads and not form and not j_heads[-1].form and j_heads[-1].marks == run.marks:
+            j_texts[-1].append(run.text)
         else:
-            merged.append((text, mk))
-    return merged
+            j_heads.append(_Joined(run.text, form, run.marks))
+            j_texts.append([run.text])
+        if run.boundary:
+            split_next = True
+            continue
+        p_txt = run.plain if run.plain is not None else run.text
+        p_scr = _piece_script(raised_form or run.script or _form_script(form))
+        p_mk = run.marks
+        if (
+            not split_next
+            and p_heads
+            and p_heads[-1].script == p_scr
+            and p_heads[-1].marks == p_mk
+            and p_heads[-1].in_text == run.in_text
+            and p_heads[-1].stacked == run.stacked
+        ):
+            p_texts[-1].append(p_txt)
+        else:
+            p_heads.append(_JoinedPiece(p_txt, p_scr, p_mk, run.in_text, run.stacked))
+            p_texts.append([p_txt])
+        split_next = False
+    joined = [
+        _Joined("".join(parts), head.form, head.marks) for head, parts in zip(j_heads, j_texts, strict=True)
+    ]
+    p_joined = [
+        _JoinedPiece("".join(parts), head.script, head.marks, head.in_text, head.stacked)
+        for head, parts in zip(p_heads, p_texts, strict=True)
+    ]
+    settled: list[tuple[str, str | None, frozenset[str]]] = []
+    prev_ch = ""
+    prev_script = False
+    for t, f, mk in joined:
+        st = settle_spacing(t, prev_ch, prev_script)
+        settled.append((st, f, mk))
+        if st:
+            prev_ch = st[-1]
+            prev_script = f in (frozenset({Script.RAISED}), frozenset({Script.LOWERED}))
+    raw_runs = [(t, f, mk) for t, f, mk in settled if t]
+    pieces_out: list[Piece] = []
+    pending_boundary = False
+    for t, sc, mk, in_txt, stk in p_joined:
+        had_quad_lead = bool(t) and t[0] == MATH_SPACE_QUAD
+        had_quad_tail = bool(t) and t[-1] == MATH_SPACE_QUAD
+        st = settle_spacing(t)
+        if not st:
+            if had_quad_lead or had_quad_tail:
+                pending_boundary = True
+            continue
+        for seg_idx, qpart in enumerate(st.split(MATH_SPACE_QUAD)):
+            if seg_idx > 0 or (had_quad_lead and seg_idx == 0):
+                pending_boundary = True
+            if not qpart:
+                continue
+            for sub_idx, part in enumerate([qpart] if in_txt else qpart.split(" ")):
+                if not part:
+                    continue
+                is_boundary = sub_idx > 0 or (
+                    pending_boundary and bool(pieces_out) and _quad_keeps_boundary(pieces_out[-1], part)
+                )
+                pieces_out.append(Piece(part, sc, mk, boundary=is_boundary, prose=in_txt, stacked=stk))
+                pending_boundary = False
+        if had_quad_tail:
+            pending_boundary = True
+    pieces = tuple(pieces_out)
+    return _SpanFacet(
+        plain_text,
+        glyph_text,
+        raw_runs if has_extra else None,
+        raised_form,
+        has_unglyphable,
+        has_strike,
+        pieces,
+        marked,
+        shape,
+    )
 
 
-@functools.lru_cache(maxsize=16384)
-def script_shape(src: str) -> tuple[str, str, str] | None:
-    """When `src` is a single `<msup>` or `<msub>` MathML node, return `(kind, base_text, script_text)`."""
-    body = src.strip()
-    if (body.startswith("$$") and body.endswith("$$") and len(body) >= 4) or (
-        body.startswith(("\\(", "\\[")) and body.endswith(("\\)", "\\]")) and len(body) >= 4
-    ):
-        body = body[2:-2]
-    elif body.startswith("$") and body.endswith("$") and len(body) >= 2:
-        body = body[1:-1]
-    body = body.strip()
-    if not body:
+def to_text(tex: str, display: bool = False, glyph_scripts: bool | str = False) -> str | None:
+    """Plain-text projection of `tex` from the cached KaTeX MathML tree, or None if KaTeX rejects `tex`."""
+    f = _span_walk(tex, display)
+    return f.glyph_text if glyph_scripts else f.plain_text
+
+
+def clear_caches() -> None:
+    """Clear the span-walk cache (`D1` verdict purity)."""
+    _span_walk.cache_clear()
+
+
+def to_text_checked(tex: str, display: bool = False) -> tuple[str | None, bool]:
+    """Like `to_text(..., glyph_scripts=True)`, returning `(text, has_unglyphable_script)` without
+    serializing HTML script tags."""
+    f = _span_walk(tex, display)
+    return f.glyph_text, f.has_unglyphable
+
+
+def symbols(tex: str, display: bool = False) -> tuple[str, ...] | None:
+    """The symbols `tex` draws, one per character cluster (no blank or invisible mark), or None when KaTeX
+    rejects it."""
+    if len(tex) > caps.MAX_SPAN_CHARS:
         return None
-    el = parse_mathml(body, False)
+    text = to_text(tex, display)
+    if text is None:
+        return None
+    return tuple(c for c in ucd.clusters(text) if not ucd.isspace(c) and c not in MATH_INVISIBLES)
+
+
+def _equation_body(root: ET.Element) -> ET.Element:
+    """`root`, or the row of it before a terminal leader and parenthesized number (the number labels the
+    equation, it is no symbol of it)."""
+    row = root.find(f"{NS}semantics/{NS}mrow")
+    if row is None:
+        return root
+    children = list(row)
+    plain = root
+    if root.get("display") != "block":
+        # an inline equation's own row break is ignored (a display's rows are its rows, as an aligned one's)
+        children = [
+            k
+            for k in children
+            if not (k.tag.removeprefix(NS) == "mspace" and k.get("linebreak") == "newline")
+        ]
+        if len(children) != len(row):
+            plain = ET.Element(f"{NS}mrow")
+            plain.extend(children)
+    visible = [k for k in children if k.tag.removeprefix(NS) not in SKIP_TAGS]
+    if visible and visible[-1].tag.removeprefix(NS) == "msup":
+        base = list(visible[-1])  # (`(4)^*`: the number's closing bracket carries a star)
+        if len(base) == BINARY and base[0].text == CLOSE_PAREN and base[1].text in STAR_SIGNS:
+            visible[-1] = base[0]
+    if (
+        len(visible) > 1
+        and visible[-1].tag.removeprefix(NS) in MATHML_LEAF_TEXT_TAGS
+        and (visible[-1].text or "") in CLAIM_STOPS
+    ):
+        children = children[: children.index(visible[-1])]
+        visible = visible[:-1]
+        plain = ET.Element(f"{NS}mrow")
+        plain.extend(children)
+    if not visible or visible[-1].tag.removeprefix(NS) != "mo" or visible[-1].text != ")":
+        return plain
+    for i in range(len(visible) - BINARY, 0, -1):
+        node = visible[i]
+        if node.tag.removeprefix(NS) != "mo" or node.text != "(":
+            continue
+        leader = visible[i - 1]
+        label = visible[i + 1 : -1]
+        if (
+            leader.tag.removeprefix(NS) == "mo"
+            and leader.text
+            and leader.text in MATH_LEADER_GLYPHS
+            and label
+            and all(k.tag.removeprefix(NS) in MATHML_IDENT_NUM_TAGS and not len(k) for k in label)
+            and (number := "".join(k.text or "" for k in label))
+            and ucd.isdecimal(number[0])
+            and ucd.isalnum(number)
+        ):
+            kept = children[: children.index(leader)]
+            kept_vis = [k for k in kept if k.tag.removeprefix(NS) not in SKIP_TAGS]
+            if (
+                len(kept_vis) > 1
+                and kept_vis[-1].tag.removeprefix(NS) in MATHML_LEAF_TEXT_TAGS
+                and (kept_vis[-1].text or "") in CLAIM_STOPS
+            ):
+                kept = kept[: kept.index(kept_vis[-1])]
+            body = ET.Element(f"{NS}mrow")
+            body.extend(kept)
+            return body
+        return plain
+    return plain
+
+
+def has_strike(tex: str) -> bool:
+    """Whether KaTeX draws a run of `tex` struck through (`\\sout{..}`, `\\st{..}`), from the cached walk."""
+    return _span_walk(tex, False).has_strike
+
+
+def _walk_src(src: str) -> _SpanFacet:
+    stripped = src.strip()
+    body = mathspans.strip_delimiters(stripped)
+    display = stripped.startswith(TEX_DISPLAY_PREFIXES) or not stripped.startswith(("$", "\\("))
+    return _span_walk(body, display)
+
+
+def read_pieces(src: str) -> tuple[Piece, ...] | None:
+    """One-walk plain-text `(text, Script)` pieces of `src`, or None if KaTeX rejects `src`."""
+    f = _walk_src(src)
+    return f.pieces if f.plain_text is not None else None
+
+
+def read_span(src: str, *, render: bool = False) -> SpanRead:
+    """Single-pass projection of a math span from the one walk."""
+    f = _walk_src(src)
+    return SpanRead(f.glyph_text, f.runs if render else None, f.raised_form, f.marked, f.shape)
+
+
+def _script_shape_from_el(el: ET.Element | None) -> ScriptShape | None:
     if el is None:
         return None
     while True:
         kids = [c for c in el if c.tag.removeprefix(NS) not in SKIP_TAGS]
         tag = el.tag.removeprefix(NS)
-        if tag in ("math", "semantics", "mrow") and len(kids) == 1:
+        if tag in MATHML_CONTAINER_WRAPPERS and len(kids) == 1:
             el = kids[0]
             continue
         break
     tag = el.tag.removeprefix(NS)
-    if tag not in ("msup", "msub"):
+    if tag not in MATHML_SINGLE_SCRIPT_TAGS:
         return None
-    kids = [c for c in _visible_kids(el) if c.tag.removeprefix(NS) not in SKIP_TAGS]
-    if len(kids) != 2:
+    kids = [c for c in visible_kids(el) if c.tag.removeprefix(NS) not in SKIP_TAGS]
+    if len(kids) != BINARY:
         return None
-    return ("sup" if tag == "msup" else "sub"), _mml_text(kids[0]).strip(), _mml_text(kids[1]).strip()
+    kind = "sup" if tag == "msup" else "sub"
+    runs = walk_mml(el) or []
+    first_script = next((i for i, r in enumerate(runs) if r.script), len(runs))
+    script = runs[first_script:]
+    if not script or any(r.script != kind for r in script):
+        return None  # (what the walk draws as a symbol, such as a degree sign, or a script of another kind)
+    return ScriptShape(kind, _plain_of(runs[:first_script]).strip(), _plain_of(script).strip())
 
 
-def is_raised_math_run(src: str) -> bool:
-    """Whether `src` is a standalone non-digit raised or lowered math run (`$_{x}$`, `$^{x}$`)."""
-    shape = script_shape(src)
+def _plain_of(runs: list[Run]) -> str:
+    """The plain view of `runs`: each run's plain form, else its text."""
+    return "".join(r.plain if r.plain is not None else r.text for r in runs)
+
+
+def is_raised_shape(shape: ScriptShape | None) -> bool:
+    """Whether `shape` is a standalone non-digit raised or lowered run (`$_{x}$`, `$^{x}$`)."""
     return (
         shape is not None
-        and not shape[1]
-        and bool(shape[2])
-        and not shape[2][0].isdigit()
-        and shape[2][0] != "-"
+        and not shape.base
+        and bool(shape.script)
+        and not ucd.isdigit(shape.script[0])
+        and shape.script[0] != "-"
     )
 
 
-def raised_math_base_len(src: str) -> int:
-    """Length of the rendered base when `src` is a base + non-digit script (`$p_{H_2}$`), else 0."""
-    shape = script_shape(src)
-    if shape is None or not shape[1] or not shape[2] or shape[2][0].isdigit() or shape[2][0] == "-":
-        return 0
-    return len(shape[1])
-
-
-def is_letter_exponent(src: str) -> bool:
-    """Whether `src` is a single letter with a 1-to-3 ASCII digit superscript (`$x^2$`, `$\\alpha^{12}$`)."""
-    shape = script_shape(src)
-    return (
-        shape is not None
-        and shape[0] == "sup"
-        and len(shape[1]) == 1
-        and shape[1].isalpha()
-        and shape[2].isascii()
-        and shape[2].isdigit()
-        and 1 <= len(shape[2]) <= 3
-    )
-
-
-def raised_digits_only(src: str, max_digits: int = 3) -> str | None:
-    """The digits when `src` is a lone raised digit run (`$^1$`, `${}^1$`) of <= `max_digits`, else None."""
-    shape = script_shape(src)
-    if (
-        shape is not None
-        and shape[0] == "sup"
-        and not shape[1]
-        and shape[2].isascii()
-        and shape[2].isdigit()
-        and 1 <= len(shape[2]) <= max_digits
-    ):
-        return shape[2]
-    return None
-
-
-def is_raised_digits(src: str) -> bool:
-    """Whether `src` is a standalone raised 1-to-2 digit (optionally signed) exponent (`$^2$`, `$^{-1}$`)."""
-    shape = script_shape(src)
-    if shape is None or shape[0] != "sup" or shape[1]:
-        return False
-    s = shape[2][1:] if shape[2][:1] == "-" else shape[2]
-    return s.isascii() and s.isdigit() and 1 <= len(s) <= 2
-
-
-def is_lowered_digits(src: str) -> bool:
-    """Whether `src` is a standalone lowered digit run (`$_2$`, `\\(_{12}\\)`)."""
-    shape = script_shape(src)
-    return (
-        shape is not None and shape[0] == "sub" and not shape[1] and shape[2].isascii() and shape[2].isdigit()
-    )
-
-
+@functools.lru_cache(maxsize=16384)
 @functools.lru_cache(maxsize=4096)
 def is_plain_text(latex: str) -> bool:
     """Whether plain text writes `latex` without loss of structure, decided from the KaTeX MathML tree."""
-    if not latex or not _MATH_MARK_RE.search(latex):
+    if not latex or not MATH_MARK_RE.search(latex):
         return False
     el = parse_mathml(latex, False)
-    if el is None or not _mml_is_plain(el):
+    if el is None or not mml_is_plain(el):
         return False
-    return len("".join(_mml_text(el).split())) >= 2
-
-
-# ------------------------------------------------------------------------------------------ helpers
-
-
-@functools.lru_cache(maxsize=1)
-def _runtime_present() -> bool:
-    return importlib.util.find_spec("quickjs") is not None
-
-
-def _visible_kids(el: ET.Element) -> list[ET.Element]:
-    return [
-        c
-        for c in el
-        if not (
-            c.tag.removeprefix(NS) == "mo"
-            and not len(c)
-            and c.text
-            and all(ch in MATH_INVISIBLES for ch in c.text)
-        )
-    ]
-
-
-def _clean_text(s: str, table: dict[int, str | int | None]) -> str:
-    if not s:
-        return ""
-    s = s.translate(table)
-    if any(c in MATH_INVISIBLES for c in s):
-        s = "".join(c for c in s if c not in MATH_INVISIBLES)
-    return s
-
-
-def _script_glyph(s: str, table: dict[int, int]) -> str:
-    return s.translate(table) if _GLYPH_SCRIPT_RE.fullmatch(s) else s
-
-
-def _mml_text(el: ET.Element, glyph_scripts: bool = False, src: str = "") -> str:
-    tag = el.tag.removeprefix(NS)
-    if tag in SKIP_TAGS:
-        return ""
-    if tag in ("msub", "msup", "msubsup"):
-        kids = _visible_kids(el)
-        if tag == "msub" and len(kids) == 2:
-            sub = _mml_text(kids[1], glyph_scripts, src)
-            return _mml_text(kids[0], glyph_scripts, src) + (
-                _script_glyph(sub, _SUB_GLYPHS) if glyph_scripts else sub
-            )
-        if tag == "msup" and len(kids) == 2:
-            sup = _mml_text(kids[1], glyph_scripts, src)
-            return _mml_text(kids[0], glyph_scripts, src) + (
-                _script_glyph(sup, _SUP_GLYPHS) if glyph_scripts else sup
-            )
-        if tag == "msubsup" and len(kids) == 3:
-            base = _mml_text(kids[0], glyph_scripts, src)
-            sub = _mml_text(kids[1], glyph_scripts, src)
-            sup = _mml_text(kids[2], glyph_scripts, src)
-            sub_s = _script_glyph(sub, _SUB_GLYPHS) if glyph_scripts else sub
-            sup_s = _script_glyph(sup, _SUP_GLYPHS) if glyph_scripts else sup
-            if src and base and re.search(re.escape(base[-1]) + r"\s*\^", src):
-                return base + sup_s + sub_s
-            return base + sub_s + sup_s
-    if tag == "mfrac":
-        kids = list(el)
-        if len(kids) == 2:
-            return f"{_mml_text(kids[0], glyph_scripts, src)}/{_mml_text(kids[1], glyph_scripts, src)}"
-    if tag == "msqrt":
-        inner = "".join(_mml_text(c, glyph_scripts, src) for c in el)
-        return f"{MATH_ROOTS[0]}{inner}" if len(inner) == 1 else f"{MATH_ROOTS[0]}({inner})"
-    if tag == "mroot":
-        kids = list(el)
-        if len(kids) == 2:
-            base, idx = _mml_text(kids[0], glyph_scripts, src), _mml_text(kids[1], glyph_scripts, src)
-            sym = {"3": MATH_ROOTS[1], "4": MATH_ROOTS[2]}.get(idx, MATH_ROOTS[0])
-            return f"{sym}{base}" if len(base) == 1 else f"{sym}({base})"
-    if tag == "mover":
-        kids = list(el)
-        if len(kids) == 2:
-            base, over = _mml_text(kids[0], glyph_scripts, src), _mml_text(kids[1], glyph_scripts, src)
-            if (comb := _OVER_ACCENTS.get(over)) is not None and len(base) == 1:
-                return base + comb
-            return base
-    if tag == "munder":
-        kids = list(el)
-        if len(kids) == 2:
-            base, under = _mml_text(kids[0], glyph_scripts, src), _mml_text(kids[1], glyph_scripts, src)
-            return base if under in _UNDERLINE_BARS else base + under
-    if tag == "menclose" and el.attrib.get("notation") == "box":
-        inner = "".join(_mml_text(c, glyph_scripts, src) for c in el).strip()
-        return "☒" if inner == "×" else inner
-    if tag == "mtable":
-        rows = [_mml_text(r, glyph_scripts, src) for r in el]
-        return "\n".join(r for r in rows if r)
-    if tag == "mtr":
-        cells = [_mml_text(c, glyph_scripts, src) for c in el]
-        return " ".join(c for c in cells if c)
-    parts: list[str] = []
-    if el.text:
-        parts.append(_clean_text(el.text, _TEXT_ALIASES))
-    for c in el:
-        piece = _mml_text(c, glyph_scripts, src)
-        inner = c[0] if c.tag.removeprefix(NS) == "mstyle" and len(c) == 1 else c  # `\dfrac` wraps its mfrac
-        if inner.tag.removeprefix(NS) == "mfrac" and piece[:1].isdigit():
-            head = "".join(parts).rstrip(GROUP_SPACES)
-            if head[-1:].isdigit():  # `1\frac{1}{2}`, `1\,\frac{1}{2}`: the mixed number, not `11/2` (P22)
-                parts[:] = [head, " "]
-        parts.append(piece)
-        if c.tail:
-            parts.append(_clean_text(c.tail, _TEXT_ALIASES))
-    return "".join(parts)
-
-
-def _mml_is_plain(el: ET.Element, in_script: bool = False) -> bool:
-    tag = el.tag.removeprefix(NS)
-    if tag in SKIP_TAGS:
-        return True
-    if tag in _NON_PLAIN_MML:
-        if tag in ("munder", "munderover"):
-            kids = [c for c in el if c.tag.removeprefix(NS) not in SKIP_TAGS]
-            if kids and _mml_text(kids[0]).strip() in _BIG_OP_TEXT:
-                return all(_mml_is_plain(k, in_script=True) for k in kids[1:])
-        return False
-    mv = el.attrib.get("mathvariant", "")
-    if mv and mv not in ("normal", "italic"):
-        return False
-    if _MATHIT_COLOR in (el.attrib.get("style") or ""):
-        return False
-    if tag == "mfrac":
-        return not in_script and all(_mml_is_plain(c, in_script=False) for c in el)
-    if tag in ("msup", "msub", "msubsup"):
-        if in_script:
-            return False
-        kids = [c for c in el if c.tag.removeprefix(NS) not in SKIP_TAGS]
-        return (
-            bool(kids)
-            and _mml_is_plain(kids[0], in_script=False)
-            and all(_mml_is_plain(k, in_script=True) for k in kids[1:])
-        )
-    if not in_script and tag == "mo" and (el.text or "").strip() in ("⊤", "⊺"):
-        return False
-    return all(_mml_is_plain(c, in_script=in_script) for c in el)
+    return bool("".join(plain_text_of(el).split()))

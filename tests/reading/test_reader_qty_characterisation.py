@@ -4,11 +4,10 @@ start of a fixed corpus under every flag combination, pinned by hash of the (end
 import hashlib
 import itertools
 
-from omni_parse_bench.reading import reader
-from omni_parse_bench.reading.reader import qtyscan, tags
-from omni_parse_bench.reading.reader import linescan
+from omni_parse_bench.reading.reader import linescan, qtyscan, tags
 
-SUP_OPEN, SUP_CLOSE, SB = tags.SUP_OPEN, tags.SUP_CLOSE, tags.SOFT_BREAK
+# the corpus writes a run edge and a source line break as these; `scan` makes them flagged positions
+SUP_OPEN, SUP_CLOSE, SB = "\x01", "\x02", "\n"
 CORPUS = [
     "12.5 kg",
     "-5",
@@ -117,7 +116,7 @@ def digest(fn, flags) -> str:
     for s in CORPUS:
         for i in range(len(s) + 1):
             for combo in itertools.product((False, True), repeat=len(flags)):
-                h.update(repr((s, i, combo, fn(s, i, **dict(zip(flags, combo, strict=True))))).encode())
+                h.update(repr((s, i, combo, fn(scan(s), i, **dict(zip(flags, combo, strict=True))))).encode())
     return h.hexdigest()[:16]
 
 
@@ -126,10 +125,28 @@ def test_qty_one_is_pinned():
 
 
 def test_qty_end_is_pinned():
-    assert digest(qtyscan._qty_end, FLAGS[:-1]) == PINNED["end"]
+    assert digest(qtyscan.qty_end, FLAGS[:-1]) == PINNED["end"]
 
 
-PINNED = {"line": "d74fde16bd79a840", "one": "44b1e132c66be596", "end": "55ce01a89d36db7c"}
+# restated: three or more integers joined by typed slashes are one atomic token (`1/2/3`,
+# `13/13/2024`) and the ideographic full stop between digits is its own mark (`1。13`), nothing else moved;
+# `_qty_end` is now `qty_end`
+# restated when two reader changes met: each moved
+# these digests; the merged reader is pinned; then a hyphen and a blank that start a cell read as they do in a
+# paragraph (a list marker): only the `in_cell` rule set of the `- 5` lines moved
+PINNED = {"line": "b942e5d3c2aafb11", "one": "18c781ea6e5bd5d0", "end": "a5f211572f9d3910"}
+
+
+def scan(s: str) -> tags.Scan:
+    """`s` as a scanned line: `SUP_OPEN` and `SUP_CLOSE` are run edges, `SB` a blank flagged as a source line
+    break."""
+    text = s.replace(SUP_OPEN, tags.EDGE).replace(SUP_CLOSE, tags.EDGE).replace(SB, " ")
+    return tags.Scan(
+        text,
+        frozenset(i for i, c in enumerate(s) if c == SB),
+        frozenset(i for i, c in enumerate(s) if c == SUP_OPEN),
+        frozenset(i for i, c in enumerate(s) if c == SUP_CLOSE),
+    )
 
 
 LINES = CORPUS + [
@@ -150,31 +167,23 @@ LINES = CORPUS + [
     "word　word",
     "",
 ]
-RULE_SETS = {
-    "all": reader.RULES,
-    "none": (),
-    "spec": (*reader.RULES, "in_cell"),
-    "fold": (*reader.RULES, "math_fold"),
-}
+LINES = [scan(s) for s in LINES]
 
 
 def lines_digest() -> str:
     h = hashlib.sha256()
     for s in LINES:
-        for name, rules in RULE_SETS.items():
-            for output, cut in itertools.product((False, True), repeat=2):
-                recs: list = []
-                linescan.tokenize_line(
-                    s,
-                    [frozenset()] * len(s),
-                    lambda *r, recs=recs: recs.append(r),
-                    output=output,
-                    rules=frozenset(rules),
-                    cut=cut,
-                    printed=frozenset({1}),
-                    no_wrap=frozenset({3}),
-                )
-                h.update(repr((s, name, output, cut, recs)).encode())
+        for cut in (False, True):
+            recs: list = []
+            linescan.tokenize_line(
+                s,
+                [frozenset()] * len(s),
+                lambda *r, recs=recs: recs.append(r),
+                cut=cut,
+                printed=frozenset({1}),
+                no_wrap=frozenset({3}),
+            )
+            h.update(repr((s, cut, recs)).encode())
     return h.hexdigest()[:16]
 
 

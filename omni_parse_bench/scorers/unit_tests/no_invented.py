@@ -1,234 +1,200 @@
-"""No-invented-text test family."""
+"""No-invented-text test family (law "A page invents text when a run of its content cells lies in no covered
+window")."""
 
-import collections
-import functools
-import re
-import unicodedata
+import bisect
 from typing import NamedTuple
 
-from omni_parse_bench.chain import search as chain_search
-from omni_parse_bench.math import mathspans
-from omni_parse_bench.reading import fold, views
-from omni_parse_bench.reading.reader import htmlquery, htmltree
-
-Mark = tuple[bool, str]
-
-
-# Note: the constants below were fixed on development pages and checked once on held-out pages, as a set
-# (docs/scoring/no_invented_text.md, "Why these numbers").
-# A run of this many letters the page's text does not hold, in a row, is invented text.
-INVENTED_RUN = 40
-# A segment of at most this many letters is a cell: matched whole, anywhere, with one edit per ten letters.
-CELL_MAX = 80
-# The seed length, and how many positions of the support one seed may have before it is too common to use.
-SEED = 5
-SEED_CAP = 24
-# The aligner's score for a letter that differs, how far a score may fall below its best before an extension
-# stops, and the fewest letters a stretch must span to count as covered.
-MISS, XDROP, MINSEG = -2, 8, 10
-# An output with fewer letters than this share of the page's own is empty.
-EMPTY_SHARE = 0.25
-# A cell is checked against at most this many places a piece of it occurs in the support.
-CHECKED_CAP = 40
-
-_COMMAND = re.compile(r"\\[A-Za-z]+")
-
-
-def _math_letters(plain: str) -> str:
-    """The text with each math span the reader finds (`$`, `$$`, `\\(..\\)`, `\\[..\\]`) as its letters
-    (`$\\alpha$` is α, `$\\mathrm{kg}$` is kg), as `present` reads math; a span that does not render is left
-    as written (its commands are dropped below)."""
-    from omni_parse_bench.math import equations, mathread
-
-    out, pos = [], 0
-    for a, b in mathread.spans(plain):
-        if a < pos:
-            continue
-        span = plain[a:b]
-        tex = mathspans.strip_delimiters(span)
-        syms = equations.symbols(tex)
-        out.append(plain[pos:a])
-        out.append(
-            span
-            if syms is None
-            else " " + "".join(c for x in syms if len(c := x.split(":")[-1]) == 1 and c.isalpha()) + " "
-        )
-        pos = b
-    return "".join(out) + plain[pos:]
+from omni_parse_bench import page as reading
+from omni_parse_bench.reading import classes
+from omni_parse_bench.scorers.unit_tests import ops, schema
+from omni_parse_bench.scorers.unit_tests.schema import Mark
 
 
 class NoInventedText(NamedTuple):
-    content: str  # the page's full text, in any order
-    extra: tuple[str, ...] = ()  # strings the page prints (cells, headings, captions) content may lack
+    """`no_invented_text` parameters: `content`, `extra`, `run`, `min_span`, `edit_rate`, `scope`."""
+
+    content: str
+    extra: tuple[str, ...] = ()
+    run: int = schema.DEFAULTS["no_invented_text"]["run"]
+    min_span: int = schema.DEFAULTS["no_invented_text"]["min_span"]
+    edit_rate: int = schema.DEFAULTS["no_invented_text"]["edit_rate"]
+    scope: str = "text"
 
 
-def letters(text: str) -> str:
-    """The letter stream of `text`: LaTeX commands removed, the reader's Text fold (the one every text claim
-    reads: NFKC, Arabic yeh and kaf, chillus, invisible characters ...), case folded, only letters and marks
-    kept. Digits, spaces and punctuation are not in it."""
-    s = fold.fold_case(fold.fold_gap(_COMMAND.sub(" ", _math_letters(text))))
-    return "".join(c for c in s if c.isalpha() or unicodedata.category(c)[0] == "M")
+def no_invented_text(t: NoInventedText, v: reading.Reading) -> Mark:
+    """No run of `t.run` consecutive content cells in `t.scope` lies in no covered window."""
+    pc = ops.page_cache()
+    key = ("no_invented_verdict", t, v, ops.equiv_key())
+    if pc is not None and (cached := pc.get(key)) is not None:
+        return cached
+    res = _verdict(t, v)
+    if pc is not None:
+        pc[key] = res
+    return res
 
 
-def no_invented_text(t: NoInventedText, v: views.Html) -> Mark:
-    """No run of `INVENTED_RUN` letters in the output is text the page does not hold, and an output with
-    letters has at least a quarter of the page's (one with none passes: nothing written is nothing invented).
-    The page's text is the support: `content` and the `extra` strings it lacks. A short block or cell
-    is held when it occurs in the support, up to one edit per ten letters; longer text is aligned against
-    the support in pieces, in any order. Letters not held add up across neighbouring blocks and cells, and
-    held text ends the run. Reads the text view, figures but their caption. See
-    docs/scoring/no_invented_text.md."""
-    mark = _no_invented_text(t, v.html)
-    # a short struck run is optional, as for `present`: the page as it is, or without it (add-only)
-    if not mark[0] and (bare := htmltree.strike_free_html(v.html)) is not None:
-        again = _no_invented_text(t, bare)
-        if again[0]:
-            return again
-    return mark
-
-
-def _no_invented_text(t: NoInventedText, html: str) -> Mark:
-    sup = _support(t)
-    out, best, run = sup.score(segments(html))
-    if best >= INVENTED_RUN:
-        return False, f"{best} letters in a row that the page's text does not hold: {run[:INVENTED_RUN]!r}"
-    if 0 < out < EMPTY_SHARE * sup.glen:
-        return False, f"no output: {out} letters, under a quarter of the page's {sup.glen}"
+def _verdict(t: NoInventedText, v: reading.Reading) -> Mark:
+    """The verdict on the one reading `v`: a function of the test, the output and the declaration in force."""
+    page = _page(t.content, t.extra, ops.equiv_key())
+    toks = v.tokens()
+    units = _units(toks, t.scope)
+    reads = _Reads(toks)
+    found = [_cover(toks, a, b, page, t, reads) for a, b in units]
+    best, best_txt = _longest_run(toks, units, found)
+    if best >= t.run:
+        return False, _invented(best, best_txt)
     return True, ""
 
 
-@functools.lru_cache(maxsize=16)
-def _support(t: NoInventedText) -> "Support":
-    return Support(t.content, t.extra)
+def _invented(best: int, best_txt: str) -> str:
+    return f"{best} content cells in a row that the page's text does not hold: {best_txt.strip()[:40]!r}"
 
 
-def segments(html: str) -> list[str]:
-    """The text view's blocks and cells, figures but their caption left out, empty ones dropped."""
-    return [s for s in views.html(htmlquery.figures_as_captions(html)).text.split(views.BREAK) if s.strip()]
-
-
-class Support:
-    """The letters the page holds, indexed by seeds."""
-
-    def __init__(self, content: str, extra: tuple[str, ...] = ()):
-        s = letters(content)
-        self.glen = len(s)
-        more, seen = [], set()
-        for x in map(letters, extra):
-            if len(x) >= 2 and x not in s and x not in seen:
-                seen.add(x)
-                more.append(x)
-        self.S = s + "".join(more)
-        index = collections.defaultdict(list)
-        for j in range(len(self.S) - SEED + 1):
-            index[self.S[j : j + SEED]].append(j)
-        self.index = {k: p for k, p in index.items() if len(p) <= SEED_CAP}
-
-    def supported(self, c: str) -> bool:
-        """Whether the cell `c` is in the support, up to `len(c) // 10` edits (pigeonhole seeds, then an edit
-        distance over the window around each place a seed occurs)."""
-        S = self.S
-        if c in S:
-            return True
-        e = len(c) // 10
-        if e == 0:
-            return False
-        n = e + 1
-        step = len(c) // n
-        checked = 0
-        for p in range(n):
-            piece = c[p * step : (p + 1) * step if p < n - 1 else len(c)]
-            pos = S.find(piece)
-            while pos >= 0 and checked < CHECKED_CAP:
-                checked += 1
-                lo = max(0, pos - p * step - e)
-                hi = min(len(S), pos - p * step + len(c) + e)
-                if chain_search.substring_within(c, S[lo:hi], e):
-                    return True
-                pos = S.find(piece, pos + 1)
-        return False
-
-    def align(self, o: str) -> bytearray:
-        """The letters of `o` that lie in stretches of the support: seed and extend, each place of the support
-        used once."""
-        S, idx = self.S, self.index
-        n, m = len(o), len(S)
-        cov, used = bytearray(n), bytearray(m)
-        i = 0
-        while i <= n - SEED:
-            if cov[i]:
-                i += 1
-                continue
-            best = None
-            for j in idx.get(o[i : i + SEED], ()):
-                if used[j]:
-                    continue
-                s = sum(1 if o[i + k] == S[j + k] else MISS for k in range(SEED))
-                b, e, k = s, SEED, SEED
-                while i + k < n and j + k < m and not used[j + k]:
-                    s += 1 if o[i + k] == S[j + k] else MISS
-                    k += 1
-                    if s > b:
-                        b, e = s, k
-                    elif s < b - XDROP:
-                        break
-                s = bb = b
-                st, k = 0, 1
-                while i - k >= 0 and j - k >= 0 and not used[j - k] and not cov[i - k]:
-                    s += 1 if o[i - k] == S[j - k] else MISS
-                    if s > bb:
-                        bb, st = s, k
-                    elif s < bb - XDROP:
-                        break
-                    k += 1
-                cand = (bb, -(j - st), i - st, i + e, j - st, j + e)
-                if best is None or cand > best:
-                    best = cand
-            if best and best[3] - best[2] >= MINSEG:
-                _, _, a, b_, ja, jb = best
-                cov[a:b_] = b"\x01" * (b_ - a)
-                used[ja:jb] = b"\x01" * (jb - ja)
-                i = b_
-            else:
-                i += 1
-        return cov
-
-    def score(self, segs: list[str]) -> tuple[int, int, str]:
-        """(the output's letters, the longest chain of letters not held, those letters). A chain runs on
-        through consecutive blocks and cells that are not held and ends at held text."""
-        cur = best = out = 0
-        cur_txt = best_txt = ""
-        for sg in segs:
-            o = letters(sg)
-            if not o:
-                continue
-            out += len(o)
-            if len(o) <= CELL_MAX and self.supported(o):
+def _longest_run(toks, units, found) -> tuple[int, str]:
+    """The longest run of content cells in no covered window, and its text."""
+    covered = [[] for _ in toks]
+    for (a, _), (owner, flags) in zip(units, found, strict=True):
+        for k, flag in zip(owner, flags, strict=True):
+            covered[a + k].append(flag)
+    best = cur = 0
+    cur_txt = best_txt = ""
+    for tok, flags in zip(toks, covered, strict=True):
+        if not flags:
+            cur_txt += tok.text if cur else ""
+            continue
+        if cur:
+            cur_txt += tok.text
+        for flag in flags:
+            if flag:
                 cur, cur_txt = 0, ""
                 continue
-            cov = self.align(o)
-            n = len(o)
-            if not any(cov):
-                cur, cur_txt = cur + n, cur_txt + o
-                if cur > best:
-                    best, best_txt = cur, cur_txt
-                continue
-            lead = cov.index(1)
-            trail = cov[::-1].index(1)
-            cur, cur_txt = cur + lead, cur_txt + o[:lead]
+            if not cur:
+                cur_txt = tok.text
+            cur += 1
             if cur > best:
                 best, best_txt = cur, cur_txt
-            r = start = 0
-            for k in range(lead, n - trail):
-                if cov[k]:
-                    r = 0
-                else:
-                    if r == 0:
-                        start = k
-                    r += 1
-                    if r > best:
-                        best, best_txt = r, o[start : k + 1]
-            cur, cur_txt = trail, o[n - trail :]
-            if cur > best:
-                best, best_txt = cur, cur_txt
-        return out, best, best_txt
+    return best, best_txt
+
+
+class Page(NamedTuple):
+    toks: list
+    seqs: list
+
+
+def _page(content: str, extra: tuple[str, ...], declared: tuple | None) -> Page:
+    """The gold page read by the one reader (`extra` strings as blocks of their own), and its cells."""
+    pc = ops.page_cache()
+    key = ("no_invented_page", content, extra, declared)
+    if pc is not None and (cached := pc.get(key)) is not None:
+        return cached
+    paras = [content, *(e for e in extra if classes.content_cells(e) >= 1)]
+    toks = ops.tokens_of_gold("\n\n".join(paras))
+    cells_ = ops.word_cells(toks, gold=False)
+    res = Page(toks, ops.site_readings(cells_, toks))
+    if pc is not None:
+        pc[key] = res
+    return res
+
+
+def _units(toks, scope: str) -> list[tuple[int, int]]:
+    """The units of the output of `scope`: runs of its tokens in one block or one table cell."""
+    out, start, prev = [], None, None
+    for i in range(len(toks) + 1):
+        if i < len(toks) and ops.in_scope(toks[i], scope):
+            key = (toks[i].block, toks[i].cell)
+            if start is None:
+                start, prev = i, key
+            elif key != prev:
+                out.append((start, i))
+                start, prev = i, key
+        elif start is not None:
+            out.append((start, i))
+            start, prev = None, None
+    return out
+
+
+def max_window(t: NoInventedText) -> int:
+    """The most content cells a window with edits may hold: `max(2 * run, 4 * min_span)`."""
+    return max(2 * t.run, 4 * t.min_span)
+
+
+def _cell_weight(c) -> int:
+    return classes.content_cells(c.sym)
+
+
+def _cover(
+    toks, a: int, b: int, page: Page, t: NoInventedText, reads: "_Reads"
+) -> tuple[list[int], list[bool]]:
+    """For the unit `toks[a:b]`: `(owner, flags)` per content cell of the unit."""
+    readings = reads.of(a, b)
+    if not readings:
+        return [], []
+    base_cells, (base_opt, base_weights, base_prefix), _ = readings[0]
+    owner = [c.tok - a for c, w in zip(base_cells, base_weights, strict=True) for _ in range(w)]
+    if not owner:
+        return owner, []
+    flags = [False] * len(owner)
+    window = max_window(t)
+    for unit_cells, _, keep in readings:
+        for p_cells in page.seqs:
+            if all(flags):
+                break
+            known = [
+                all(flags[base_prefix[at] : base_prefix[at + 1]])
+                for at in (range(len(unit_cells)) if keep is None else keep)
+            ]
+            by_cell = ops.covered(unit_cells, p_cells, t.min_span, t.edit_rate, window, known)
+            for e, flag in enumerate(by_cell):
+                if flag:
+                    at = e if keep is None else keep[e]
+                    lo, hi = base_prefix[at], base_prefix[at + 1]
+                    flags[lo:hi] = [True] * (hi - lo)
+    optional = [opt for opt, w in zip(base_opt, base_weights, strict=True) for _ in range(w)]
+    if any(optional):
+        for rng in (range(len(flags)), range(len(flags) - 1, -1, -1)):
+            for i in rng:
+                if optional[i] and not flags[i]:
+                    flags[i] = (
+                        (i > 0 and flags[i - 1]) if rng.step > 0 else (i + 1 < len(flags) and flags[i + 1])
+                    )
+    return owner, flags
+
+
+class _Reads:
+    """The cells of the output read once, whole, as the one reader reads it, and cut per unit."""
+
+    def __init__(self, toks) -> None:
+        cells_ = ops.word_cells(toks, gold=False)
+        self._whole = ops.site_readings(cells_, toks)
+        self._at = [[c.tok for c in r] for r in self._whole]
+        self._kept: dict[tuple[int, int], list[tuple]] = {}
+        self._toks = toks
+
+    def of(self, a: int, b: int) -> list[tuple]:
+        """The readings of the unit `toks[a:b]`: `(cells, (opt_flags, weights, prefix), keep_map)`."""
+        if (a, b) not in self._kept:
+            out: list[tuple] = []
+            for r, at in zip(self._whole, self._at, strict=True):
+                lo, hi = bisect.bisect_left(at, a), bisect.bisect_left(at, b)
+                kept = [c for c in r[lo:hi] if ops.counts(self._toks[c.tok])]
+                opt = [ops.is_optional_cell(c) for c in kept]
+                weights = [_cell_weight(c) for c in kept]
+                prefix = [0]
+                for w in weights:
+                    prefix.append(prefix[-1] + w)
+                out.append((kept, (opt, weights, prefix), None))
+                if any(c.struck for c in kept):
+                    out.append(
+                        (
+                            [c._replace(optional=False, free=False) if c.struck else c for c in kept],
+                            (opt, weights, prefix),
+                            None,
+                        )
+                    )
+                if any(opt):
+                    bare = [c for c, is_opt in zip(kept, opt, strict=True) if not is_opt]
+                    keep = [i for i, is_opt in enumerate(opt) if not is_opt]
+                    if bare:
+                        out.append((bare, (opt, weights, prefix), keep))
+            self._kept[a, b] = out
+        return self._kept[a, b]

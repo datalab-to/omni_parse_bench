@@ -1,7 +1,7 @@
 # Vendored from https://github.com/datalab-to/pykatex at commit 0d2de8396682032c4917a6324d0492364cdc0662
 # (pykatex 0.2.0, pykatex/_runtime.py). Datalab-owned code, vendored under OPB's license (Apache-2.0).
 # Only the Python runtime OPB needs: the KaTeX bundle is OPB's own (math/katex/katex.js, passed as katex_js=).
-# Changes from upstream: imports are relative.
+# Changes from upstream: imports are relative; the default bundle is OPB's math/katex/katex.js.
 """Thread-local QuickJS runtime pool hosting KaTeX.
 
 Each thread owns at most one ``quickjs.Context`` per ``(katex_js, mhchem)``
@@ -18,8 +18,8 @@ from pathlib import Path
 import threading
 from typing import Any
 
-ASSETS_DIR = Path(__file__).parent / "assets"
-DEFAULT_KATEX_JS = ASSETS_DIR / "katex.min.js"
+ASSETS_DIR = Path(__file__).parent.parent / "katex"
+DEFAULT_KATEX_JS = ASSETS_DIR / "katex.js"
 
 _JS_BRIDGE = """
 function __pykatex_opts(raw, warnings) {
@@ -198,6 +198,8 @@ def _slot(resolved: Path) -> _Slot:
         ctx = quickjs.Context()
         _apply_limits(ctx, _INIT_LIMITS)
         ctx.eval(katex_src)
+        if (mhchem := resolved.with_name("mhchem.js")).exists():  # KaTeX's own `\ce`, of the bundle's version
+            ctx.eval(_read_js(mhchem))
         ctx.eval(_JS_BRIDGE)
         if not ctx.eval(
             "typeof katex === 'object' && katex !== null && typeof katex.renderToString === 'function'"

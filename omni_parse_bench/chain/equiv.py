@@ -21,36 +21,49 @@ witness.
 
 The declaration is read where the test is loaded (`parse`, `load`: an error names the test and the class),
 and applied while the test runs, in the test-local context `using` sets: the chain's cells
-(`cell_build.words`), the equation's symbols (`math.equations`), and the cell cache of `table_cell`
+(`cell_build.words`), the equation's symbols (`math.katexread`), and the cell cache of `table_cell`
 ask for `current()` / `key()`. It is gold-controlled and never derived from an output.
 """
 
 import contextlib
+import contextvars
 import dataclasses
 import functools
 import json
-import unicodedata
+import unicodedata2 as unicodedata
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 import regex
 
-from ..math import equations
-from ..reading import fold, views
-from ..reading.classes import FOOTNOTE_MARKS, PER_MILLE, PER_TEN_THOUSAND, PERCENT_SIGNS
-from ..reading.reader import SYM, WORD
-from .core import CASED, TEXT, WORDS, read_gold, reader_rules
+from omni_parse_bench.reading.classes import LOOKALIKE_MARKS, is_category
 
-POINTS = (TEXT, CASED, WORDS)
+from ..math import katexread
+from ..reading import fold, ucd
+from ..reading.classes import (
+    FOOTNOTE_MARKS,
+    GREEK_SIGMA,
+    PER_MILLE,
+    PER_TEN_THOUSAND,
+    PERCENT_SIGNS,
+)
+from ..reading.reader import QTY, SYM, WORD
+from .core import CASED, WORDS, read_gold
+
+EQUIV_CURRENT: contextvars.ContextVar[Any] = contextvars.ContextVar("opb_equiv", default=None)
+
+POINTS = (CASED, WORDS)
 FIELD = "equiv"
+DISTINCT_FIELD = "distinct"
 # The test types that take the field; every other refuses it at load.
-TYPES = ("present", "order", "repeat", "table_cell")
-_CLUSTER = regex.compile(r"\X")
+TYPES = ("present", "absent", "order", "repeat", "table_cell")
+# the marks a class of look-alikes may hold, as characters (`LOOKALIKE_MARKS` also names them by command)
+_LOOKALIKE_CHARS = frozenset(m for m in LOOKALIKE_MARKS if len(m) == 1)
 # Punctuation a class may hold: one grapheme of category Po (dashes, brackets, quotes and connectors are
 # Pd, Ps, Pe, Pi, Pf and Pc), less the marks that carry a role of their own: a percent or per mille sign, a
 # footnote mark, a number sign.
 _PROTECTED_PUNCT = frozenset(PERCENT_SIGNS + PER_MILLE + PER_TEN_THOUSAND + FOOTNOTE_MARKS)
-# the fonts `equations.symbols` keeps, as `style:letter`
+# the fonts a declaration names a letter in, as `style:letter`
 _STYLES = ("fraktur", "script", "double-struck")
 
 
@@ -85,6 +98,11 @@ class Equiv:
         table = self._maps[point]
         return pat.sub(lambda m: table[m.group()], sym)
 
+    def members(self, point: str) -> frozenset[str]:
+        """The class members the point's table maps (the representatives included)."""
+        table = self._maps.get(point, {})
+        return frozenset(table) | frozenset(table.values())
+
     def math(self, token: str) -> str:
         """The class representative of an equation's token: a single letter-like symbol, with its font kept
         (`fraktur:I`). Any other token (structure, digits, signs, operators) is itself."""
@@ -117,23 +135,28 @@ def spelled(sym: str) -> str:
 
 def current() -> Equiv | None:
     """The declaration of the test that is running, or None."""
-    return views.EQUIV_CURRENT.get()
+    return EQUIV_CURRENT.get()
 
 
 def key() -> tuple | None:
     """What a cache that reads the declaration is keyed by."""
-    e = views.EQUIV_CURRENT.get()
-    return None if e is None else e.classes
+    e = EQUIV_CURRENT.get()
+    d = fold.DISTINCT_CURRENT.get()
+    if e is None and not d:
+        return None
+    return (None if e is None else e.classes, d)
 
 
 @contextlib.contextmanager
-def using(eq: Equiv | None) -> Iterator[None]:
-    """Reads every comparison inside the block under `eq` (or under none)."""
-    token = views.EQUIV_CURRENT.set(eq)
+def using(eq: Equiv | None, distinct: frozenset[str] = frozenset()) -> Iterator[None]:
+    """Reads every comparison inside the block under `eq` and `distinct` (or under none)."""
+    token = EQUIV_CURRENT.set(eq)
+    dtoken = fold.DISTINCT_CURRENT.set(distinct)
     try:
         yield
     finally:
-        views.EQUIV_CURRENT.reset(token)
+        fold.DISTINCT_CURRENT.reset(dtoken)
+        EQUIV_CURRENT.reset(token)
 
 
 # ----------------------------------------------------------- the declaration
@@ -142,11 +165,11 @@ def using(eq: Equiv | None) -> Iterator[None]:
 def parse(where: str, decl: Any) -> Equiv:
     """The declaration as a normalized `Equiv`, or a `ValueError` that names the test (`where`) and the class.
     It does not ask whether the test uses the classes (`load` does)."""
-    _shape(where, decl)
+    _validate_equiv_shape(where, decl)
     return _parse(where, _frozen(decl))
 
 
-def _shape(where: str, decl: Any) -> None:
+def _validate_equiv_shape(where: str, decl: Any) -> None:
     """The declaration's shape, before anything is frozen or cached: a list of classes, each a list of
     strings. A malformed one (a dict, a number, a nested list as a member) is a load error naming the test
     and the class."""
@@ -223,7 +246,7 @@ def _resolve(where: str, cls: tuple[str, ...], member: str) -> str:
             )
         sym = got
     else:
-        if len(_CLUSTER.findall(member)) != 1:
+        if len(ucd.clusters(member)) != 1:
             raise ValueError(
                 f"{label} is not one grapheme: a member is one letter, or one KaTeX symbol command"
             )
@@ -242,13 +265,15 @@ def _command(member: str) -> str | bool | None:
     KaTeX does not know it."""
     if not regex.fullmatch(r"\\[A-Za-z]+", member):
         return False
-    got = equations.symbols(member, False)
+    got = katexread.symbols(member, False)
     if got is None:
         # a command that needs arguments (`\frac`, `\mathfrak`) is known but no symbol; a stranger is unknown
-        if any(equations.symbols(member + "{x}" * n, False) is not None for n in (1, 2)):
+        if any(katexread.symbols(member + "{x}" * n, False) is not None for n in (1, 2)):
             return False
         return None
-    if len(got) != 1 or ":" in got[0] and len(got[0]) > 1 or len(_CLUSTER.findall(got[0])) != 1:
+    if got == tuple(member):
+        return None
+    if len(got) != 1 or ":" in got[0] and len(got[0]) > 1 or len(ucd.clusters(got[0])) != 1:
         return False
     return got[0]
 
@@ -257,7 +282,7 @@ def _letter(sym: str) -> bool:
     """Whether `sym` is one ordinary letter: one cluster that starts with a letter and holds only letters and
     combining marks (`é`, and the Khmer conjunct `ទ្ប`, whose subscript sign is a mark): the domain of the
     field."""
-    cs = _CLUSTER.findall(sym)
+    cs = ucd.clusters(sym)
     return (
         len(cs) == 1
         and unicodedata.category(cs[0][0]).startswith("L")
@@ -267,19 +292,22 @@ def _letter(sym: str) -> bool:
 
 def punctuation(sym: str) -> bool:
     """Whether `sym` is one punctuation mark a class may hold: one grapheme of Unicode category Po that
-    carries no role of its own (not a percent sign, a footnote mark or a number sign)."""
-    return len(sym) == 1 and unicodedata.category(sym) == "Po" and sym not in _PROTECTED_PUNCT
+    carries no role of its own (not a percent sign, a footnote mark or a number sign), or one of the
+    look-alike marks `LOOKALIKE_MARKS` names (the product dots)."""
+    if len(sym) != 1 or sym in _PROTECTED_PUNCT:
+        return False
+    return is_category(sym, "Po") or sym in _LOOKALIKE_CHARS
 
 
 def _level(sym: str, point: str) -> str:
     """What the point's own fold makes of the letter `sym`: the reader's fold at Text and Cased, with the
-    case of a word folded at Words, as `chain.cells` reads a letter of a Word token."""
-    from omni_parse_bench.chain.cell_build.words import lower
-
-    folded = fold.fold_cased(sym)
+    case of a word folded at Words (`fold.fold_case`,
+    laws.md#ordinary-word-case-is-ignored-at-folded-and-exact-at-cased),
+    as `chain.cells` reads a letter of a Word token."""
+    folded = fold.fold_gap(sym, line_start=True, keep_forms=True).strip()
     if point == WORDS:
-        folded = "".join(lower(c) for c in _CLUSTER.findall(folded))
-        folded = "σ" if folded == "ς" else folded
+        folded = "".join(fold.fold_case(c) for c in ucd.clusters(folded))
+        folded = GREEK_SIGMA if folded == ucd.GREEK_FINAL_SIGMA else folded
     return folded
 
 
@@ -294,7 +322,7 @@ def _point_map(
     for cls in classes:
         norm = {m: _level(m, point) for m in cls}
         for m, n in norm.items():
-            if len(_CLUSTER.findall(n)) != 1:
+            if len(ucd.clusters(n)) != 1:
                 raise ValueError(
                     f"{where}: equiv class {spelled[cls]!r}: {m!r} is not one symbol at {point} "
                     f"(its fold is {n!r}), so the map would move a boundary"
@@ -349,10 +377,8 @@ def load(where: str, test_type: str, args: Mapping[str, Any], settings: Mapping[
     if test_type not in TYPES:
         raise ValueError(
             f"{where}: equiv is an arg of {', '.join(TYPES)} only, not of {test_type} (its "
-            "format, verbatim, layout and page tests have no per-test equivalence)"
+            "format, layout and page tests have no per-test equivalence)"
         )
-    if test_type == "present" and (settings.get("blank_after") or "printed" in args or "stops" in args):
-        raise ValueError(f"{where}: equiv is not an arg of a blank_after test (it reads exact labels)")
     eq = parse(where, args[FIELD])
     texts, latex = eligible(args)
     atoms = {pt: _atoms(texts, pt) for pt in POINTS}
@@ -373,28 +399,69 @@ def load(where: str, test_type: str, args: Mapping[str, Any], settings: Mapping[
 
 def _atoms(texts: Iterable[str], point: str) -> set[str]:
     """The ordinary letters of the texts' Word tokens, as the point reads them."""
-    rules = reader_rules()
     out: set[str] = set()
     for text in texts:
-        for t in read_gold(text, rules):
+        for t in read_gold(text):
             if t.cls == WORD:
-                out.update(_level(c, point) for c in _CLUSTER.findall(t.text))
+                out.update(_level(c, point) for c in ucd.clusters(t.text))
             elif t.cls == SYM and punctuation(t.text):
                 out.add(_level(t.text, point))
+            elif t.cls == QTY:
+                for ch in t.text:
+                    if punctuation(ch):
+                        out.add(_level(ch, point))
     return out
 
 
 def _math_atoms(latex: Iterable[str]) -> set[str]:
     out: set[str] = set()
     for tex in latex:
-        for tok in equations.symbols(tex, True) or ():
-            out.add(tok.rpartition(":")[2] if tok.partition(":")[0] in _STYLES else tok)
+        for tok in katexread.symbols(tex, True) or ():
+            out.add(tok)
+            base = unicodedata.normalize("NFKC", tok)
+            if base != tok and len(base) == 1:
+                out.add(base)  # (a letter of a maths alphabet: its plain letter is the one a class names)
     return out
 
 
 @functools.lru_cache(maxsize=512)
 def _of(decl_json: str) -> Equiv:
     return parse("equiv", json.loads(decl_json))
+
+
+def load_distinct(
+    where: str, test_type: str, args: Mapping[str, Any], settings: Mapping[str, Any]
+) -> frozenset[str]:
+    """Validate per-test `args.distinct`: non-empty list of distinct single characters kept exact for this
+    test only (disjoint from `args.equiv`)."""
+    if DISTINCT_FIELD not in args:
+        return frozenset()
+    if test_type not in TYPES:
+        raise ValueError(f"{where}: distinct is an arg of {', '.join(TYPES)} only, not of {test_type}")
+    decl = args[DISTINCT_FIELD]
+    if not isinstance(decl, (list, tuple)) or not decl:
+        raise ValueError(f"{where}: distinct must be a non-empty list of single characters")
+    seen: list[str] = []
+    for ch in decl:
+        if not isinstance(ch, str) or len(ch) != 1:
+            raise ValueError(f"{where}: distinct entries must be single characters, not {ch!r}")
+        if ch in seen:
+            raise ValueError(f"{where}: distinct repeats {ch!r}")
+        seen.append(ch)
+    out = frozenset(seen)
+    if FIELD in args:
+        eq_members = {
+            m for cls in args[FIELD] if isinstance(cls, (list, tuple)) for m in cls if isinstance(m, str)
+        }
+        overlap = sorted(out & eq_members)
+        if overlap:
+            raise ValueError(f"{where}: distinct overlaps with equiv on {overlap!r}")
+    return out
+
+
+def distinct_of(decl: Any) -> frozenset[str]:
+    """The `frozenset` of a loaded test's `args.distinct` (checked at load), or empty."""
+    return frozenset(decl) if decl else frozenset()
 
 
 def of(decl: Any) -> Equiv | None:

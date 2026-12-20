@@ -9,8 +9,8 @@ import httpx
 import pytest
 
 from omni_parse_bench import harness
-from omni_parse_bench.reading import views
 from omni_parse_bench.harness.providers import oxr as model
+from omni_parse_bench.reading import views
 
 SERVE = Path(model.__file__).parent / "serve" / "oxr"
 

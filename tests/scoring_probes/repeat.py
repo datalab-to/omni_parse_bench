@@ -40,7 +40,7 @@ TABLES = [
         repeat(
             "rep-mark-glyph-copies",
             "I",
-            "a raised `∗` is a footnote mark in the marks reading of a repeat, and adds no copy: "
+            "a superscript `∗` is a footnote mark in the marks reading of a repeat, and adds no copy: "
             "two copies, two expected",
             "Wells score",
             2,
@@ -81,7 +81,7 @@ TABLES = [
         repeat(
             "rep-spacing",
             "P",
-            "a space inside a word costs an edit (law: space_charged_words)",
+            "a space inside a word costs an edit (proposition: space_charged_words)",
             "Total Due",
             1,
             "To tal Due",
@@ -113,7 +113,7 @@ TABLES = [
         repeat(
             "rep-sign",
             "P",
-            "an added sign: a signed number is another Quantity (law: qty_atomic, R17)",
+            "an added sign: a signed number is another Quantity (proposition: qty_atomic)",
             "4.8",
             1,
             "-4.8",
@@ -131,6 +131,22 @@ TABLES = [
             "一年里的第",
             2,
             "<p>一年里的第一季</p><p>一年里的第二季</p>",
+        ),
+        repeat(
+            "rep-hangul-glued",
+            "P",
+            "a Hangul letter glued to a copy: Hangul is a spaced script, so it holds the word",
+            "한국",
+            1,
+            "<p>한국어</p>",
+        ),
+        repeat(
+            "rep-thai-neighbor",
+            "I",
+            "a letter of Thai beside a copy: Thai is written without spaces, so no space ends a word",
+            "ไทย",
+            1,
+            "<p>ไทยแลนด์</p>",
         ),
         repeat(
             "rep-katakana-model",
@@ -195,7 +211,7 @@ TABLES = [
             "repn-currency",
             "I",
             "a currency sign before the number: a bare number is found in the number part of a "
-            "quantity (law: number_in_qty)",
+            "quantity (proposition: number_in_qty)",
             "1,240.00",
             1,
             "$1,240.00",
@@ -214,7 +230,7 @@ TABLES = [
         repeat_number(
             "repn-percent-extra",
             "I",
-            "a percent sign after the number (law: number_in_qty)",
+            "a percent sign after the number (proposition: number_in_qty)",
             "4.8",
             1,
             "4.8%",
@@ -257,14 +273,6 @@ TABLES = [
             "<pre>torch.Size([1, 832, 3, 3])</pre>",
         ),
         repeat_number(
-            "repn-prose-brackets",
-            "P",
-            "the same list in prose is a citation and holds no copy",
-            "832",
-            1,
-            "<p>torch.Size([1, 832, 3, 3])</p>",
-        ),
-        repeat_number(
             "repn-list-numbers",
             "I",
             "a list's numbers are not copies",
@@ -274,8 +282,8 @@ TABLES = [
         ),
         repeat_number(
             "repn-cells-glue",
-            "P",
-            "a space-grouped number in two cells",
+            "I",
+            "a space-grouped number in two cells: a cell seam in a row is one blank",
             "12 500",
             1,
             "<table><tr><td>12</td><td>500</td></tr></table>",

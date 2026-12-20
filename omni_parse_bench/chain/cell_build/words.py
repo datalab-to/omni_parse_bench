@@ -3,61 +3,646 @@ dash and code flags, and the bundles of a gold's words.
 """
 
 import collections
-import unicodedata
 
-import regex
 
-from ...reading import caps, fold, reader
-from ...reading.reader import charscripts
-from ..core import MATH_SIGNS, CASED, EXACT, RANK, TEXT, WORDS, Cell, CellContext
-from ...reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from ...reading import caps, fold
+from ...reading import classes
+from ..core import CASED, PAIR_SPAN, RANK, TRIPLE_SPAN, WORDS, comb_tag
+from .cell import (
+    EMPTY_SYM,
+    EXACT,
+    KIND_EXACT_OR_SPACE,
+    KIND_GAP_OR_EXACT,
+    KIND_TEXT_OR_DIGIT,
+    SPACE_SYM,
+    Cell,
+    CellContext,
+    CellKind,
+)
+from ...reading.reader import (
+    BOUNDARY,
+    BREAK,
+    MARK,
+    QTY,
+    SPACE,
+    SYM,
+    WORD,
+    WRAP,
+    Token,
+)
+from .units import is_spaced_unit_run
 from .. import equiv
 from .exponents import closing_bracket_base, exp_context
 from .lists import in_math_bracket
 from .raised import no_alnum_or_raised, raised_run, sup_digits
-from .units import between_digits, glued_unit_start, is_short_letter_run, is_unit_token, signed_after_unit
-from .roles import glued, inside_word, sign_of_word
+from .units import (
+    adjacent_quantities,
+    between_digits,
+    glued_leading_end,
+    glued_unit_start,
+    is_unit_token,
+    signed_after_unit,
+)
+from .roles import inside_word, sign_of_word
 from .breaks import block_wrap
+from omni_parse_bench.reading.classes import CODE_LOOKALIKES
+from omni_parse_bench.reading.classes import SCRIPT_PUNCT
 from omni_parse_bench.reading.classes import (
+    WRAPPED_TAGS,
+    FOOTNOTE_MARKS,
     APOSTROPHE_GROUP_MARKS,
-    BULLETS,
     CHECKBOX_STATES,
     DASHES,
     EDGE_SIGNS,
+    GREEK_BETA_SYMBOL,
+    GREEK_SIGMA,
     GROUP_MARKS,
+    MATH_FONTS,
+    MATH_SIGNS,
     MINUS_SIGNS,
+    OBJECT_REPLACEMENT_CHAR,
     QUOTES,
     SIGN_SCRIPT_FORMS,
+    STRIKE_MARKUP,
     SUBSCRIPT_DIGITS,
     SUPERSCRIPT_DIGITS,
-    letter_script,
+    TEX_SCRIPT_OPS,
+    has_math_style,
+    script_digit_plain,
+    script_digit_sym,
+    MATH_PRIMES,
+    script_form_sym,
+    script_glyph_form,
 )
+from omni_parse_bench.reading import ucd
 
 
-_EDGE_SIGNS = frozenset(EDGE_SIGNS)
+def set_off_from_word(tokens: list[Token], i: int) -> bool:
+    """Whether the token `i` stands after a blank that follows a word or number: a raised run so set off is a
+    token of its own, never an optional mark (law: a raised run is a mark only glued to the end of a word)."""
+    k = i - 1
+    while k >= 0 and tokens[k].cls == SPACE:
+        k -= 1
+    return 0 <= k < i - 1 and tokens[k].cls in (WORD, QTY)
 
 
-def _cap_edge(parts: list[str], s: int) -> bool:
-    """Whether the `-` or `:` at cluster `s` of a word is an edge: the part on each side begins with an
-    upper-case letter, or the part before it is one upper-case letter or an all-caps run."""
-    if parts[s] not in _EDGE_SIGNS or s == 0 or s == len(parts) - 1:
+def _inner_hyphen_edge(parts: list[str], s: int) -> bool:
+    """Whether the inner hyphen or colon at `parts[s]` stands between two letters: a word edge in every
+    script, at both Cased and Words, with no case condition (a claim may begin or end at it, and the whole
+    compound also matches as one word)."""
+    if parts[s] not in EDGE_SIGNS or s == 0 or s == len(parts) - 1:
         return False
-    lo = s
-    while lo > 0 and parts[lo - 1] not in _EDGE_SIGNS:
-        lo -= 1
-    hi = s + 1
-    while hi < len(parts) and parts[hi] not in _EDGE_SIGNS:
-        hi += 1
-    left, right = "".join(parts[lo:s]), "".join(parts[s + 1 : hi])
-    if not left or not right:
-        return False
-    if left[0].isupper() and right[0].isupper():
-        return True
-    letters = [c for c in left if c.isalpha()]
-    return bool(letters) and left[0].isupper() and all(c.isupper() for c in letters)
+    return ucd.isalpha(parts[s - 1][:1]) and ucd.isalpha(parts[s + 1][:1])
 
 
 _POINT_OF = {r: p for p, r in RANK.items()}
+
+
+def in_hyphen_code(tokens: list[Token], i: int, parts: list[str]) -> bool:
+    """Whether the token is part of a hyphenated code, rather than two glued quantities."""
+    t = tokens[i]
+    return (
+        i >= PAIR_SPAN
+        and tokens[i - 1].cls == SYM
+        and tokens[i - 1].text in MINUS_SIGNS
+        and tokens[i - 1].end == t.start
+        and tokens[i - PAIR_SPAN].cls in (WORD, QTY)
+        and tokens[i - PAIR_SPAN].end == tokens[i - 1].start
+        and not (
+            tokens[i - PAIR_SPAN].cls == WORD
+            and glued_unit_start(list(tokens[i - PAIR_SPAN].text)) is not None
+            and glued_unit_start(parts) is not None
+        )
+    ) or (
+        i + PAIR_SPAN < len(tokens)
+        and tokens[i + 1].cls == SYM
+        and tokens[i + 1].text in MINUS_SIGNS
+        and t.end == tokens[i + 1].start
+        and tokens[i + PAIR_SPAN].cls in (WORD, QTY)
+        and tokens[i + 1].end == tokens[i + PAIR_SPAN].start
+        and not (
+            tokens[i + PAIR_SPAN].cls == WORD
+            and glued_unit_start(list(tokens[i + PAIR_SPAN].text)) is not None
+            and glued_unit_start(parts) is not None
+        )
+    )
+
+
+def precompute_comb_case(tokens: list[Token]) -> dict[int, bool]:
+    """Precompute `_comb_code_case` for every WORD token in a `comb:N` run in one linear pass."""
+    result: dict[int, bool] = {}
+    n = len(tokens)
+    i = 0
+    while i < n:
+        tag = tokens[i].comb_site if tokens[i].comb_site is not None else comb_tag(tokens[i])
+        if tag is None:
+            i += 1
+            continue
+        lo = i
+        hi = i
+        while (
+            hi + 1 < n
+            and (
+                tokens[hi + 1].comb_site if tokens[hi + 1].comb_site is not None else comb_tag(tokens[hi + 1])
+            )
+            == tag
+        ):
+            hi += 1
+        boxes = [(k, tokens[k]) for k in range(lo, hi + 1) if tokens[k].cls in (WORD, QTY)]
+        chars = [c for _, t in boxes for c in t.text]
+        lead, unit = glued_leading_end(chars), glued_unit_start(chars)
+        before = 0
+        for k, t in boxes:
+            if t.cls == WORD:
+                result[k] = (lead is not None and before < lead) or (unit is not None and before >= unit)
+            before += len(t.text)
+        i = hi + 1
+    return result
+
+
+def _unit_case(tokens: list[Token], i: int, comb_case: dict[int, bool] | None = None) -> bool:
+    """Whether the word `tokens[i]` keeps its case as a unit or a code letter. The box of a comb reads as the
+    joined word does (`0 A 0` as `0A0`), so the boxes keep their case only when that word's letters do."""
+    if comb_case is not None and i in comb_case:
+        return comb_case[i]
+    if comb_tag(tokens[i]) is not None:
+        return _comb_code_case(tokens, i)
+    return is_unit_token(tokens, i)
+
+
+def _comb_code_case(tokens: list[Token], i: int) -> bool:
+    """Whether the box `tokens[i]` of a space-separated comb is a letter of a glued code or unit once the
+    comb is read joined (`A A A 0` is `AAA0`, `5 m V` is `5mV`): the joined reading has the case law of the
+    glued word, so its boxes keep their case like the letters of that word."""
+    tag = comb_tag(tokens[i])
+    if tag is None or tokens[i].cls != WORD:
+        return False
+    lo = i
+    while lo > 0 and tag in tokens[lo - 1].markup:
+        lo -= 1
+    hi = i
+    while hi + 1 < len(tokens) and tag in tokens[hi + 1].markup:
+        hi += 1
+    boxes = [t for t in tokens[lo : hi + 1] if t.cls in (WORD, QTY)]
+    chars = [c for t in boxes for c in t.text]
+    before = sum(len(t.text) for t in boxes if t.start < tokens[i].start)
+    lead, unit = glued_leading_end(chars), glued_unit_start(chars)
+    return (lead is not None and before < lead) or (unit is not None and before >= unit)
+
+
+def _math_font(c: str) -> str:
+    """The font of a letter of a maths alphabet kept distinct from the plain letter (`fraktur`, `script`,
+    `double-struck`, as KaTeX draws `\\mathfrak{I}` as `ℑ`), else ''."""
+    base = ucd.nfkc(c)
+    if len(c) != 1 or base == c or len(base) != 1 or not ucd.isalpha(base):
+        return ""
+    return next((f for f, names in _MATH_FONTS for name in names if has_math_style(c, name)), "")
+
+
+_MATH_FONTS = tuple(
+    (f, tuple(dict.fromkeys(p.removeprefix("MATHEMATICAL ") for p in MATH_FONTS[f]))) for f in MATH_FONTS
+)
+
+
+def _symbol_form(t: Token) -> frozenset[str]:
+    """The forms a symbol token is written in: by markup, or by the script of a maths span."""
+    if t.markup & frozenset(WRAPPED_TAGS.values()):
+        return t.markup & {"sup", "sub"}  # (a line wholly in the element reads as baseline text)
+    return (t.markup | frozenset().union(*t.marks)) & {"sup", "sub"}
+
+
+def _cluster_unit_bounds(
+    t: Token,
+    parts: list[str],
+    word: bool,
+    unit_tok: bool,
+) -> tuple[int | None, int | None]:
+    """Return `(glued_u, glued_lead)` index bounds for a word's glued unit or leading code letters."""
+    glued_u = glued_unit_start(parts) if (word and not unit_tok) else None
+    glued_lead = glued_leading_end(parts) if (word and not unit_tok) else None
+    if word and not unit_tok and len(t.marks) == len(parts):
+        seen = [k for k, m in enumerate(t.marks) if not (m & STRIKE_MARKUP)]
+        if len(seen) < len(parts) and seen:
+            visible = [parts[k] for k in seen]
+            u, lead = glued_unit_start(visible), glued_leading_end(visible)
+            glued_u = seen[u] if u is not None else glued_u
+            glued_lead = seen[lead - 1] + 1 if lead is not None else glued_lead
+    return glued_u, glued_lead
+
+
+def _emit_word_form_digit(
+    out: list[Cell],
+    ch: str,
+    i: int,
+    j: int,
+    first: bool,
+    last: bool,
+    group: int,
+    form: frozenset[str],
+) -> None:
+    """Emit a raised or lowered digit glued inside a word token."""
+    low = "sub" in form
+    if low:
+        cell = script_digit_cell(ch, i, last, False, group, lowered=low, words_kind=CellKind.LOW, start=first)
+    else:
+        cell = Cell(script_digit_sym(ch), CellKind.MARK, i, first, last, False, group, glue=True)
+    cell = cell._replace(owned=j > 0, glue=True, free=False, start=first and j == 0, end=last)
+    if j > 0 and out and out[-1].tok == i and out[-1].kind in KIND_TEXT_OR_DIGIT:
+        out[-1] = out[-1]._replace(end=False, glue=True, touch=True)
+    out.append(cell)
+
+
+def _nfc(s: str) -> str:
+    return ucd.normalize("NFC", s)
+
+
+def _emit_symbol_cluster(
+    out: list[Cell],
+    c: str,
+    kind: str,
+    digit: bool,
+    word: bool,
+    parts: list[str],
+    t: Token,
+    i: int,
+    j: int,
+    first: bool,
+    last: bool,
+    group: int,
+    r: int,
+    eq,
+    folded_to: str,
+    written: str,
+    bullet: bool,
+    free_marks: bool,
+    edge_mark: bool,
+    unit_exp: bool,
+    math_sub_touch: bool,
+    after_raised: bool,
+    cell_cache: dict[tuple, Cell],
+) -> bool:
+    """Apply `args.equiv` mapping and emit the cell for one grapheme cluster; return new `after_raised`."""
+    if (
+        eq is not None
+        and kind == "c"
+        and not digit
+        and (word and not equiv.punctuation(c) or t.cls == SYM and len(parts) == 1 and equiv.punctuation(c))
+        and (rep := eq.atom(_POINT_OF[r], c)) != c
+    ):
+        c = equiv.Mapped(rep, c)
+    elif eq is not None and kind == "c" and not digit and word and (font := _math_font(c)):
+        base = ucd.nfkc(c)
+        if base in eq.members(_POINT_OF[r]):
+            c = equiv.Mapped(f"{font}:{eq.atom(_POINT_OF[r], base)}", c)
+    if folded_to and kind == "c" and not digit:
+        nfc = _nfc(folded_to)
+        nfc_caps = written
+        out.append(Cell(nfc, CellKind.CHAR, i, first, last, False, group, caps=nfc_caps))
+        return after_raised
+    out_sym = c
+    out_kind = CellKind.DIGIT if digit else CellKind(kind)
+    caps_val = written if written != c else EMPTY_SYM
+    cell = Cell(
+        out_sym,
+        out_kind,
+        i,
+        first,
+        last,
+        bullet
+        or (free_marks and kind == "m")
+        or edge_mark
+        or (r >= RANK[CASED] and kind == "m" and ucd.isspace(c)),
+        group,
+        touch=unit_exp or math_sub_touch,
+        caps=caps_val,
+        capital_i=written == "I",
+    )
+    if after_raised:
+        cell = cell._replace(start=False, glue=cell.kind in KIND_TEXT_OR_DIGIT, touch=True)
+        after_raised = False
+    else:
+        key = (cell.sym, cell.kind, cell.start, cell.end, cell.free, cell.touch, cell.caps, cell.capital_i)
+        cell = cell_cache.setdefault(key, cell)
+    out.append(cell)
+    return after_raised
+
+
+def _cluster_edges(
+    tokens: list[Token],
+    parts: list[str],
+    t: Token,
+    i: int,
+    j: int,
+    word: bool,
+    *,
+    space_charged: bool = True,
+) -> tuple[bool, bool]:
+    """Compute `(first, last)` window-edge flags for cluster `j` of `parts`."""
+    first = j == 0
+    last = j == len(parts) - 1
+    if word:
+        first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
+        nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
+        last = last and not (j == len(parts) - 1 and nxt == WRAP)
+        if space_charged:
+            first = first and not (j == 0 and block_wrap(tokens, i - 3))
+            last = last and not (j == len(parts) - 1 and block_wrap(tokens, i))
+    if word and space_charged:
+        if j + 1 < len(parts) - 1 and _inner_hyphen_edge(parts, j + 1):
+            last = True
+        if j > 1 and _inner_hyphen_edge(parts, j - 1):
+            first = True
+    if t.cls == SYM and space_charged and block_wrap(tokens, i - 1):
+        first = False
+    return first, last
+
+
+def _fold_cluster_case(
+    c: str,
+    word: bool,
+    keep_unit_case: bool,
+    r: int,
+) -> tuple[str, str, str]:
+    """Fold cluster `c` at Words when not unit-case-protected; return `(c, written, folded_to)`."""
+    written, folded_to = "", ""
+    if r >= RANK[WORDS] and word and not keep_unit_case:
+        written = c
+        c = "".join(ucd.lower(ch) for ch in c) if len(c) > 1 else ucd.lower(c)
+        if c == ucd.GREEK_FINAL_SIGMA:
+            c = GREEK_SIGMA
+        full = fold.fold_case(c) if word and len(c) == 1 and c != GREEK_BETA_SYMBOL else c
+        if full != c and not ucd.isspace(c) and ucd.lower(c) == c:
+            written, folded_to = c, full
+    return c, written, folded_to
+
+
+def _cluster_fold_and_digit(
+    out: list[Cell],
+    ctx: CellContext,
+    x: int,
+    i: int,
+    j: int,
+    t: Token,
+    c: str,
+    parts: list[str],
+    word: bool,
+    is_code: bool,
+    unit_tok: bool,
+    glued_u: int | None,
+    glued_lead: int | None,
+    signed: list[int],
+    kind: str,
+) -> tuple[str, str, str, str, bool]:
+    """Fold/normalize cluster `c` and determine `(c, written, folded_to, kind, digit)`."""
+    tokens, r, cased = ctx.tokens, ctx.r, ctx.cased
+    written, folded_to = "", ""
+    between_qty = (
+        t.cls == WORD
+        and len(parts) == 1
+        and c in CODE_LOOKALIKES
+        and _between_quantities(tokens, i)
+    )
+    if cased and (t.cls == SYM or between_qty or is_code):
+        c = CODE_LOOKALIKES.get(c, c)
+    keep_unit_case = (
+        word
+        and (
+            unit_tok or (glued_u is not None and j >= glued_u) or (glued_lead is not None and j < glued_lead)
+        )
+    )
+    c, written, folded_to = _fold_cluster_case(c, word, keep_unit_case, r)
+    if r >= RANK[WORDS] and t.cls == SYM and c in SCRIPT_PUNCT and not _glued_between_digits(tokens, i):
+        c = SCRIPT_PUNCT[c]
+    if cased and t.cls == SYM and c in DASHES + MINUS_SIGNS:
+        c = "-"
+    if t.cls == SYM and t.markup & {"sup", "sub"} and (c in MINUS_SIGNS or c in SIGN_SCRIPT_FORMS["-"]):
+        sup_minus, sub_minus = SIGN_SCRIPT_FORMS["-"]
+        if c in MINUS_SIGNS:
+            c = sup_minus if "sup" in t.markup else sub_minus
+        kind = CellKind.GLYPH
+    elif (
+        r == RANK[CASED]
+        and t.cls == SYM
+        and len(c) == 1
+        and not ucd.isdecimal(c)
+        and script_glyph_form(c) is None
+        and c not in MATH_PRIMES
+        and (written_form := _symbol_form(t))
+    ):
+        c = script_form_sym(c, sup="sup" in written_form, sub="sub" in written_form)
+    digit = word and (ucd.isdigit(c[:1]) or sign_of_word(parts, j))
+    if (
+        word
+        and c in GROUP_MARKS + APOSTROPHE_GROUP_MARKS
+        and 0 < j < len(parts) - 1
+        and ucd.isdigit(parts[j - 1][:1])
+        and ucd.isdigit(parts[j + 1][:1])
+    ):
+        digit = True
+    if (
+        t.cls == SYM
+        and (
+            tokens[i].math
+            or (
+                i > 0
+                and tokens[i - 1].text[-1:] in TEX_SCRIPT_OPS
+                and tokens[i - 1].cls in (SYM, WORD)
+                and tokens[i - 1].end == t.start
+            )
+        )
+        and c in MATH_SIGNS
+        and x + 1 < len(ctx.pieces)
+        and (ucd.isdigit(ctx.pieces[x + 1][1].canon[:1]) or ucd.isdigit(ctx.pieces[x + 1][1].text[:1]))
+        and (ctx.pieces[x + 1][0] == i or ctx.pieces[x + 1][1].start == t.end)
+    ):
+        digit = True
+        signed.append(len(out) + 1)
+    if (
+        t.cls == SYM
+        and (c in MINUS_SIGNS or c == SIGN_SCRIPT_FORMS["-"][0])
+        and i + 1 < len(tokens)
+        and tokens[i + 1].cls == QTY
+        and tokens[i + 1].canon[:1] == "-"
+        and tokens[i + 1].text[:1] != "-"
+        and tokens[i + 1].start == t.end
+    ):
+        if i == 0 or tokens[i - 1].cls != WORD or tokens[i - 1].end != t.start or exp_context(tokens, i):
+            kind = "n"
+    return c, written, folded_to, kind, digit
+
+
+def _apply_script_digit_laws(
+    out: list[Cell],
+    ctx: CellContext,
+    x: int,
+    i: int,
+    j: int,
+    t: Token,
+    c: str,
+    parts: list[str],
+    kind: str,
+    digit: bool,
+    word: bool,
+    first: bool,
+    group: int,
+) -> tuple[str, str, bool, bool, bool]:
+    """Apply subscript/superscript glyph-digit laws for one cluster."""
+    tokens, pieces, r = ctx.tokens, ctx.pieces, ctx.r
+    math_sub_touch = False
+    if (
+        t.cls == SYM
+        and (c in SUBSCRIPT_DIGITS or ("sub" in t.markup and ucd.isdecimal(c)))
+        and x > 0
+        and (
+            _index_base(pieces[x - 1][1], SUBSCRIPT_DIGITS, t)
+            or closing_bracket_base(tokens, pieces[x - 1][0], t, ctx.match_open)
+        )
+    ):
+        kind, first = "z", False
+        if r >= RANK[WORDS]:
+            c = script_digit_plain(c, lowered=True) or c
+        elif ucd.isdecimal(c):
+            c = SUBSCRIPT_DIGITS[int(c)]
+        if (
+            out
+            and out[-1].kind == "c"
+            and (
+                "sub" in tokens[out[-1].tok].markup
+                or (tokens[i].math and tokens[out[-1].tok].math)
+            )
+        ):
+            out.append(
+                Cell(
+                    SPACE_SYM,
+                    CellKind.SPACE,
+                    i,
+                    start=False,
+                    end=False,
+                    free=True,
+                    group=group,
+                    optional=True,
+                )
+            )
+            math_sub_touch = True
+    if (
+        word
+        and r >= RANK[WORDS]
+        and c in SUPERSCRIPT_DIGITS
+        and j > 0
+        and _word_script_base(parts, j)
+    ):
+        c = str(SUPERSCRIPT_DIGITS.index(c))
+    if (
+        t.cls == SYM
+        and c in SUPERSCRIPT_DIGITS
+        and x > 0
+        and _index_base(pieces[x - 1][1], SUPERSCRIPT_DIGITS, t)
+    ):
+        kind, first = "g", False
+        if ctx.space_charged and pieces[x - 1][1].cls == WORD:
+            kind, first = "m", True
+    if (
+        word
+        and c in SUBSCRIPT_DIGITS + SUPERSCRIPT_DIGITS
+        and j > 0
+        and _word_script_base(parts, j) is False
+    ):
+        kind, digit, first = "g", False, False
+    return c, kind, digit, first, math_sub_touch
+
+
+def _cluster_mark_and_emit(
+    out: list[Cell],
+    ctx: CellContext,
+    x: int,
+    i: int,
+    j: int,
+    t: Token,
+    c: str,
+    parts: list[str],
+    kind: str,
+    digit: bool,
+    word: bool,
+    text_digits: bool,
+    first: bool,
+    last: bool,
+    group: int,
+    eq,
+    folded_to: str,
+    written: str,
+    after_raised: bool,
+    cell_cache: dict[tuple, Cell],
+) -> bool:
+    """Apply script/mark/equiv laws for one cluster and emit its cell; return new `after_raised`."""
+    tokens, pieces, gold, r, free_marks = (
+        ctx.tokens,
+        ctx.pieces,
+        ctx.gold,
+        ctx.r,
+        ctx.free_marks,
+    )
+    c, kind, digit, first, math_sub_touch = _apply_script_digit_laws(
+        out, ctx, x, i, j, t, c, parts, kind, digit, word, first, group
+    )
+    bullet = False
+    if kind == "m" and ucd.isspace(c):
+        c = " "
+    # reader.md (marks_compared): page-only glued marks are free; unit exponents become digits.
+    unit_exp = not gold and t.cls == MARK and unit_exponent_mark(tokens, i)
+    if unit_exp:
+        kind = "d"
+        if j == 0 and out and out[-1].tok == i - 1:
+            out[-1] = out[-1]._replace(end=False)
+    edge_mark = (
+        not gold
+        and kind == "m"
+        and ctx.marks_free
+        and ctx.space_charged
+        and ("sup" in t.markup or text_digits)
+        and not inside_word(tokens, i)
+        and not unit_exp
+        and not set_off_from_word(tokens, i)
+    )
+    if t.cls == MARK and _isotope_mass(pieces, x):
+        c, kind, bullet, edge_mark, first = fold.to_raised_digits(c), "g", False, False, j == 0
+    if t.cls == SYM and fold.is_enclosed_numeral(c):
+        kind = "q"
+    if t.cls == SYM and (box := c.translate(fold.BOX_KEYS)) in CHECKBOX_STATES and len(c) == 1:
+        c, kind, digit, bullet = box, "k", False, False
+    return _emit_symbol_cluster(
+        out,
+        c,
+        kind,
+        digit,
+        word,
+        parts,
+        t,
+        i,
+        j,
+        first,
+        last,
+        group,
+        r,
+        eq,
+        folded_to,
+        written,
+        bullet,
+        free_marks,
+        edge_mark,
+        unit_exp,
+        math_sub_touch,
+        after_raised,
+        cell_cache,
+    )
+
+
+def _is_code_word(t: Token, code: bool) -> bool:
+    """Whether `t` is a word of letters (or look-alikes) and digits."""
+    return (
+        t.cls == WORD
+        and (code or any(ucd.isdigit(ch) for ch in t.canon))
+        and all(ucd.isalpha(ch) or ch in CODE_LOOKALIKES for ch in t.canon if ucd.isalpha(ch))
+    )
 
 
 def symbol_cells(
@@ -71,358 +656,104 @@ def symbol_cells(
     signed: list[int],
 ) -> None:
     """The cells of an ordinary token (a word, symbol, mark or math span): one per grapheme cluster, with the
-    case, dash, digit, script and bullet rules."""
-    tokens, pieces, gold, rules, r, cased, free_marks = (
-        ctx.tokens,
-        ctx.pieces,
-        ctx.gold,
-        ctx.rules,
-        ctx.r,
-        ctx.cased,
-        ctx.free_marks,
-    )
+    case, dash, digit, script and bullet laws."""
+    tokens, r = ctx.tokens, ctx.r
     word = t.cls == WORD
     # Note: whether the text is all digits, read once: a run of 99,000 raised digits is one token, and each
     # of its cells asked (a scan of the whole text each: quadratic)
-    text_digits = t.text.isdigit()
+    text_digits = ucd.isdigit(t.text)
     # the test's own equivalent letters (args.equiv), read after the point's fold and the role
-    eq = equiv.current() if r >= RANK[TEXT] else None
-    body = t.canon if t.cls in (QTY, MATH) else t.text
-    edges = "word_edges" in rules
-    wrap_edge = "wrap_edge" in rules and edges
-    if word and eq is None and body != "X" and body.isascii() and body.isalpha():
-        n = len(body)
-        first_0 = True
-        last_end = True
-        if wrap_edge:
-            if i > 0 and tokens[i - 1].cls == WRAP:
-                first_0 = False
-            if i + 1 < len(tokens) and tokens[i + 1].cls == WRAP:
-                last_end = False
-            if "space_charged" in rules:
-                if first_0 and block_wrap(tokens, i - 3):
-                    first_0 = False
-                if last_end and block_wrap(tokens, i):
-                    last_end = False
-        mid = not edges
-        append = out.append
-        if r >= RANK[WORDS] and not ("quantity_spec" in rules and is_unit_token(tokens, i)):
-            low_body = body.lower()
-            last_idx = n - 1
-            for j in range(n):
-                ch = body[j]
-                lc = low_body[j]
-                append(
-                    Cell(
-                        lc,
-                        "c",
-                        i,
-                        first_0 if j == 0 else mid,
-                        last_end if j == last_idx else mid,
-                        False,
-                        group,
-                        caps=ch if ch != lc else "",
-                        capital_i=gold and ch == "I",
-                    )
-                )
-        else:
-            last_idx = n - 1
-            for j in range(n):
-                append(
-                    Cell(
-                        body[j],
-                        "c",
-                        i,
-                        first_0 if j == 0 else mid,
-                        last_end if j == last_idx else mid,
-                        False,
-                        group,
-                    )
-                )
-        return
-    is_ascii = body.isascii() and "\r" not in body
-    parts = list(body) if is_ascii else CLUSTER_RE.findall(body)
-    glue = "glue_edges" in rules and word
-    kind = "m" if t.cls == MARK else "c"  # a mark equals only a mark, never a letter or a quantity
+    eq = equiv.current() if r >= RANK[CASED] else None
+    distinct = fold.DISTINCT_CURRENT.get()
+    body = fold.fold_gap(t.text) if (distinct and t.text and not distinct.isdisjoint(t.text)) else t.canon
+    # A raised or lowered letter keeps its form at Cased (cost 1) and may drop as an optional mark.
+    raised_letters = r == RANK[CASED] and bool(t.markup & {"sup", "sub"})
+    parts = ucd.clusters(body)
+    kind = "m" if t.cls == MARK else "c"
     if inside is not None and t.cls == SYM and body == "," and (inside[i] or in_math_bracket(inside, i, t)):
-        kind = "l"  # a list comma: it does not split the digits around it (`(1, 2)`)
-    unit_tok = word and "quantity_spec" in rules and is_unit_token(tokens, i)
-    in_hyphen_code = (
-        i >= 2
-        and tokens[i - 1].cls == SYM
-        and tokens[i - 1].text in MINUS_SIGNS
-        and tokens[i - 1].end == t.start
-        and tokens[i - 2].cls in (WORD, QTY)
-        and tokens[i - 2].end == tokens[i - 1].start
-        and not (
-            tokens[i - 2].cls == WORD
-            and glued_unit_start(list(tokens[i - 2].text)) is not None
-            and glued_unit_start(parts) is not None
-        )
-    ) or (
-        i + 2 < len(tokens)
-        and tokens[i + 1].cls == SYM
-        and tokens[i + 1].text in MINUS_SIGNS
-        and t.end == tokens[i + 1].start
-        and tokens[i + 2].cls in (WORD, QTY)
-        and tokens[i + 1].end == tokens[i + 2].start
-        and not (
-            tokens[i + 2].cls == WORD
-            and glued_unit_start(list(tokens[i + 2].text)) is not None
-            and glued_unit_start(parts) is not None
-        )
-    )
-    glued_u = glued_unit_start(parts) if (word and "quantity_spec" in rules and not unit_tok) else None
-    if in_hyphen_code and not (glued_u is not None and "." in parts[:glued_u]):
-        glued_u = (
-            None  # an integer-led code (`#4-MV90-24KV`) keeps its case; a decimal quantity (`2.4KV`) never
-        )
+        kind = "l"
+    unit_tok = word and _unit_case(tokens, i, ctx.comb_case)
+    code = in_hyphen_code(tokens, i, parts)
+    glued_u, glued_lead = _cluster_unit_bounds(t, parts, word, unit_tok)
+    after_raised = False
+    is_code = _is_code_word(t, code)
+    cell_cache: dict[tuple, Cell] = {}
+    tok_struck = bool(t.markup & STRIKE_MARKUP)
+    has_strike = tok_struck or (bool(t.marks) and any(m & STRIKE_MARKUP for m in t.marks))
+    char_pos = 0
     for j, c in enumerate(parts):
-        first = j == 0 or not edges or (glue and glued(parts[j - 1], parts[j]))
-        last = j == len(parts) - 1 or not edges or (glue and glued(parts[j], parts[j + 1]))
-        if wrap_edge and word:  # a word wrapped at a hyphen is inside its word: no edge at the wrap
-            first = first and not (j == 0 and i > 0 and tokens[i - 1].cls == WRAP)
-            nxt = tokens[i + 1].cls if i + 1 < len(tokens) else ""
-            last = last and not (j == len(parts) - 1 and nxt == WRAP)
-            # a word wrapped at a block end (`hydro-</p><p>gen`) is as inside its word
-            if "space_charged" in rules:
-                first = first and not (j == 0 and block_wrap(tokens, i - 3))
-                last = last and not (j == len(parts) - 1 and block_wrap(tokens, i))
-        if edges and word and not gold and "space_charged" in rules:
-            # an inner hyphen or colon is a word edge only between capitalized parts or after a capital or an
-            # all-caps run (`Art-Surgeon`, `U-Direktur`, `ABC-Report`); a lower-case
-            # compound (`non-toxic`) and a line-end wrap stay joined
-            if j + 1 < len(parts) - 1 and _cap_edge(parts, j + 1):
-                last = True
-            if j > 1 and _cap_edge(parts, j - 1):
-                first = True
-        if wrap_edge and t.cls == SYM and not gold and "space_charged" in rules and block_wrap(tokens, i - 1):
-            # no window starts at the hyphen of that wrap; one may end after it (M22b: a gold that ends in the
-            # hyphen)
-            first = False
-        written = ""
-        if r >= RANK[CASED] and word and "final_sigma" in rules and c == "ς":
-            c = (
-                "Σ" if _capital_word(t.text) else "σ"
-                # a positional letterform, not case: `ς` and `σ` are one letter from Cased on, even where
-                # the case is kept
+        struck_here = False
+        if has_strike:
+            if tok_struck or (len(t.marks) == len(parts) and (t.marks[j] & STRIKE_MARKUP)):
+                struck_here = True
+            elif len(t.marks) == len(t.text):
+                struck_here = any(m & STRIKE_MARKUP for m in t.marks[char_pos : char_pos + len(c)])
+            elif t.marks and all(m & STRIKE_MARKUP for m in t.marks):
+                struck_here = True
+        char_pos += len(c)
+        first, last = _cluster_edges(tokens, parts, t, i, j, word, space_charged=ctx.space_charged)
+        mixed = word and len(t.marks) == len(parts) and not t.markup & {"sup", "sub"}
+        form = t.marks[j] & {"sup", "sub"} if mixed else frozenset()
+        if word and not text_digits and t.markup & {"sup", "sub"} and ucd.isdecimal(c):
+            form = t.markup & {"sup", "sub"}
+        if t.cls == SYM and c == OBJECT_REPLACEMENT_CHAR:
+            out.append(
+                Cell(c, CellKind.CHAR, i, start=False, end=False, free=True, group=group, optional=True)
             )
-        keep_unit_case = (
-            word and "quantity_spec" in rules and (unit_tok or (glued_u is not None and j >= glued_u))
+            continue
+        if form and ucd.isdecimal(c):
+            _emit_word_form_digit(out, c, i, j, first, last, group, form)
+            if struck_here:
+                out[-1] = out[-1]._replace(struck=True)
+            after_raised = True
+            continue
+        if raised_letters and (word and ucd.isalpha(c) or t.cls == SYM and c in FOOTNOTE_MARKS):
+            c = script_form_sym(c, sup="sup" in t.markup, sub="sub" in t.markup)
+        elif mixed and form and r == RANK[CASED] and ucd.isalpha(c) and not all(form <= m for m in t.marks):
+            c = script_digit_sym(c, lowered="sub" in form)
+        c, written, folded_to, c_kind, digit = _cluster_fold_and_digit(
+            out, ctx, x, i, j, t, c, parts, word, is_code, unit_tok, glued_u, glued_lead, signed, kind
         )
-        if r >= RANK[WORDS] and word and not keep_unit_case:
-            if is_ascii:
-                written = c
-                c = c.lower()
-            else:
-                written = "σ" if c == "ς" else c  # (the case is the letter's, not its form)
-                c = "".join(lower(x) for x in c) if len(c) > 1 else lower(c)
-                if "final_sigma" in rules and c == "ς":
-                    c = "σ"  # the capital has one lower case: ΚΟΣΜΟΣ is κοσμος
-        if cased and t.cls == SYM and c in DASHES + MINUS_SIGNS and "quantity_spec" in rules:
-            c = "-"  # the dash variants are one dash at Cased/Words outside a Sign role
-        if r >= RANK[WORDS] and t.cls == SYM and c in ("X", "\u0425") and "quantity_spec" in rules:
-            c = "x"  # S1: the dimension operator `X` (Latin or Cyrillic) is the `x` at Words
-        if cased and t.cls == SYM and c == "х" and "quantity_spec" in rules:
-            # the Cyrillic х between numbers is the dimension operator, an x at Cased
-            c = "x"
-        digit = word and "digit_exact" in rules and (c[:1].isdigit() or sign_of_word(parts, j))
-        if (  # the decimal/group mark inside a word between digits is one of the word's digits (`Summe1.240`)
-            word
-            and "quantity_spec" in rules
-            and c in GROUP_MARKS + APOSTROPHE_GROUP_MARKS
-            and 0 < j < len(parts) - 1
-            and parts[j - 1][:1].isdigit()
-            and parts[j + 1][:1].isdigit()
-        ):
-            digit = True
-        if (  # the sign before a digit inside a formula is part of the number: `x^-2` is not `x^2`
-            t.cls == SYM
-            and "quantity_spec" in rules
-            and (
-                tokens[i].cls == MATH
-                or tokens[i].math
-                or (
-                    i > 0
-                    and tokens[i - 1].text[-1:] in ("^", "_")
-                    and tokens[i - 1].cls in (SYM, WORD)
-                    and tokens[i - 1].end == t.start
-                )
-            )
-            and c in MATH_SIGNS
-            and x + 1 < len(pieces)
-            and (pieces[x + 1][1].canon[:1].isdigit() or pieces[x + 1][1].text[:1].isdigit())
-            and (pieces[x + 1][0] == i or (tokens[i].cls != MATH and pieces[x + 1][1].start == t.end))
-        ):
-            digit = True
-            signed.append(len(out) + 1)
-        # the dash of a unit exponent (`kg-1`) is part of the exponent it signs: an exact cell
-        if (
-            t.cls == SYM
-            and "quantity_spec" in rules
-            and (c in MINUS_SIGNS or c == SIGN_SCRIPT_FORMS["-"][0])
-            and i + 1 < len(tokens)
-            and tokens[i + 1].cls == QTY
-            and tokens[i + 1].canon[:1] == "-"
-            and tokens[i + 1].text[:1] != "-"
-            and tokens[i + 1].start == t.end
-        ):
-            if i == 0 or tokens[i - 1].cls != WORD or tokens[i - 1].end != t.start or exp_context(tokens, i):
-                kind = "n"
-        # a subscript digit after a letter is a digit of the word, `CO₂` is `CO2` from Cased
-        # on
-        if (
-            t.cls == SYM
-            and "quantity_spec" in rules
-            and c in SUBSCRIPT_DIGITS
-            and x > 0
-            and (
-                _index_base(pieces[x - 1][1], SUBSCRIPT_DIGITS, t)
-                or closing_bracket_base(tokens, pieces[x - 1][0], t)
-            )
-        ):
-            kind = "z"  # a subscript digit: equal to the plain digit of a word, never a bare number's witness
-            first = False
-            if cased:
-                c = str(ord(c) - 0x2080)
-        if (
-            word
-            and "quantity_spec" in rules
-            and cased
-            and c in SUPERSCRIPT_DIGITS
-            and j > 0
-            and _word_script_base(parts, j)
-        ):
-            # a superscript digit after a letter inside a word (`10m²`) matches the plain digit (`10m2`)
-            # from Cased on, as `m²` matches `m2`
-            c = str(SUPERSCRIPT_DIGITS.index(c))
-        if (  # a superscript digit glyph after a letter is the superscript, `m²` is not `m2`
-            t.cls == SYM
-            and "quantity_spec" in rules
-            and c in SUPERSCRIPT_DIGITS
-            and x > 0
-            and _index_base(pieces[x - 1][1], SUPERSCRIPT_DIGITS, t)
-        ):
-            kind, first = "g", False
-            if "space_charged" in rules and not gold and pieces[x - 1][1].cls == WORD:
-                kind, first = "m", True
-        # exponent rule: a raised or lowered glyph inside a word, on a digit or other non-letter base, is
-        # printed, never flattened
-        if (
-            word
-            and "quantity_spec" in rules
-            and c in SUBSCRIPT_DIGITS + SUPERSCRIPT_DIGITS
-            and j > 0
-            and _word_script_base(parts, j) is False
-        ):
-            kind, digit, first = "g", False, False
-        bullet = (
-            cased
-            and t.cls == SYM
-            and c in BULLETS
-            and "bullet_free" in rules
-            and (
-                i == 0
-                or tokens[i - 1].cls == BREAK
-                or (tokens[i - 1].cls == SPACE and tokens[i - 1].soft)
-                or (not gold and tokens[i - 1].line != t.line)
-            )
-        )  # a bullet that starts a line (of the page or the gold; after a source newline too) is free
-        if kind == "m" and c.isspace() and "quantity_spec" in rules:
-            c = " "  # a no-break space inside a citation Mark is a space
-            bullet = bullet or cased  # the spaces of a citation Mark are free at Cased/Words
-        # an output-only Mark at a token edge is free at every point, except a unit exponent (`3250 m²`)
-        unit_exp = not gold and t.cls == MARK and "quantity_spec" in rules and _unit_exponent_mark(tokens, i)
-        if unit_exp:
-            kind = "d"
-            if j == 0 and out and out[-1].tok == i - 1:
-                out[-1] = out[-1]._replace(end=False)
-        edge_mark = (
-            not gold
-            and kind == "m"
-            and {"marks_free", "space_charged", "quantity_spec"} <= rules
-            and ("sup" in t.markup or text_digits)
-            and not inside_word(tokens, i)
-            and not unit_exp
+        after_raised = _cluster_mark_and_emit(
+            out,
+            ctx,
+            x,
+            i,
+            j,
+            t,
+            c,
+            parts,
+            c_kind,
+            digit,
+            word,
+            text_digits,
+            first,
+            last,
+            group,
+            eq,
+            folded_to,
+            written,
+            after_raised,
+            cell_cache,
         )
-        if t.cls == MARK and "quantity_spec" in rules and _isotope_mass(tokens, i):
-            # the mass number of an isotope (`¹⁴C`, `<sup>14</sup>C`) is part of the formula, one form in
-            # glyphs and in a `<sup>`: exact digits, never a free footnote mark
-            c, kind, bullet, edge_mark, first = fold.to_raised_digits(c), "g", False, False, j == 0
-        lone = False
-        if (
-            t.cls in (SYM, MATH)
-            and (box := c.translate(fold.MARKED_BOXES)) in CHECKBOX_STATES
-            and len(c) == 1
-        ):
-            c, kind, digit, bullet = box, "k", False, False  # a box: its state is indivisible
-        elif not gold and t.cls in (SYM, WORD) and t.text in ("X", "×") and _lone_mark(tokens, i):
-            lone = True
-        if (
-            eq is not None
-            and kind == "c"
-            and not digit
-            # a letter of a Word, or a punctuation mark that is a Sym token of its own (`l·l` keeps its dot)
-            and (
-                word and not equiv.punctuation(c) or t.cls == SYM and len(parts) == 1 and equiv.punctuation(c)
-            )
-            and (rep := eq.atom(_POINT_OF[r], c)) != c
-        ):
-            # an ordinary letter or punctuation mark, after its fold and its role (args.equiv)
-            c = equiv.Mapped(rep, c)
-        out.append(
-            Cell(
-                c,
-                "d" if digit else kind,
-                i,
-                first,
-                last,
-                bullet or (free_marks and kind == "m") or edge_mark,
-                group,
-                lone=lone,
-                touch=unit_exp,
-                caps=written if written != c else "",
-                capital_i=gold and written == "I",
-            )
-        )
+        if struck_here:
+            out[-1] = out[-1]._replace(struck=True)
 
 
-_SUP_GLYPH_DIGITS = frozenset(SUPERSCRIPT_DIGITS)
-
-
-def _isotope_mass(tokens: list[Token], i: int) -> bool:
+def _isotope_mass(pieces: list, x: int) -> bool:
     """A raised run of one to three digits glued to the front of a capitalized element symbol, at the start of
-    the text or after a blank or a bracket (`¹⁴C`, `<sup>235</sup>U`): an isotope's mass number."""
-    t = tokens[i]
-    digits = all(charscripts.is_digit(ch) or ch in _SUP_GLYPH_DIGITS for ch in t.text)
+    the text or after a blank or a bracket (`¹⁴C`, `<sup>235</sup>U`, `$^{235}\\mathrm{U}$`): an isotope's
+    mass number. The pieces are the text reading, so a span written in TeX reads as the glyphs do."""
+    t = pieces[x][1]
+    digits = all(classes.is_decimal_digit(ch) for ch in t.canon)
     if not (1 <= len(t.text) <= caps.MARK_CHARS and digits):
         return False
-    if i + 1 >= len(tokens) or tokens[i + 1].cls != WORD or tokens[i + 1].start != t.end:
+    if x + 1 >= len(pieces) or pieces[x + 1][1].cls != WORD or pieces[x + 1][1].start != t.end:
         return False
-    if not tokens[i + 1].text[:1].isupper():
+    if not ucd.isupper(pieces[x + 1][1].text[:1]):
         return False
-    if i > 0 and tokens[i - 1].end == t.start and tokens[i - 1].cls in (WORD, QTY):
+    if x > 0 and pieces[x - 1][1].end == t.start and pieces[x - 1][1].cls in (WORD, QTY):
         return False  # a footnote mark after a word or a number
-    return True
-
-
-def _lone_mark(tokens: list[Token], i: int) -> bool:
-    """An X or × standing by itself: no letter or digit glued to it, and a × not between two operands
-    (`2 × 3`)."""
-    t = tokens[i]
-    prev = next((tokens[k] for k in range(i - 1, -1, -1) if tokens[k].cls not in (SPACE,)), None)
-    nxt = next((tokens[k] for k in range(i + 1, len(tokens)) if tokens[k].cls not in (SPACE,)), None)
-    if (prev is not None and prev.cls in CONTENT and prev.end == t.start) or (
-        nxt is not None and nxt.cls in CONTENT and nxt.start == t.end
-    ):
-        return False
-    if t.text == "×":
-
-        def operand(u: Token | None) -> bool:
-            return u is not None and u.cls in (QTY, MATH) or (u is not None and u.text[:1].isdigit())
-
-        if operand(prev) and operand(nxt):
-            return False
     return True
 
 
@@ -439,15 +770,17 @@ def _blank_is_free(out: list[Cell], x: int, tok: int) -> bool:
     return False
 
 
-def dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
-    """and grid1 L3: dash and standalone-code cell flags."""
-    if "space_charged" in rules and "quantity_spec" in rules:
+def dash_and_code_flags(
+    out: list[Cell], tokens: list[Token], gold: bool, *, space_charged: bool = True
+) -> None:
+    """Dash and standalone-code cell flags."""
+    if space_charged:
         # an en or em dash is no separator: its cell, read as `-`, is flagged so the separator
         # law leaves it out
         for x, c in enumerate(out):
-            if c.kind == "c" and c.sym == "-" and "typo_dash" in tokens[c.tok].markup:
+            if c.kind == "c" and c.sym == "-" and tokens[c.tok].typo_dash:
                 out[x] = c._replace(touch=True)
-        # `kg-1` standing alone is a code (rule D): the exponent-like Number's digit is the code's
+        # `kg-1` standing alone is a code: the exponent-like Number's digit is the code's
         # digit, the hyphen a separator; flagged here so the digit and `kg 1`'s agree
         for x, c in enumerate(out):
             t = tokens[c.tok]
@@ -471,25 +804,24 @@ def dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules:
                 and c.start
                 and c.end
                 and len(c.sym) == 1
-                and c.sym.isdigit()
+                and ucd.isdigit(c.sym)
                 and x > 0
                 and out[x - 1].sym == " "
-                and out[x - 1].kind in ("e", "s")
+                and out[x - 1].kind in KIND_EXACT_OR_SPACE
                 and not out[x - 1].free
-                and c.tok >= 2
+                and c.tok >= PAIR_SPAN
                 and tokens[c.tok - 1].cls == SPACE
                 and tokens[c.tok].cls == QTY
                 and _standalone_word(tokens, c.tok - 2)
             ):
                 out[x] = c._replace(touch=True)
             elif (
-                gold
-                and c.kind == "n"
+                c.kind == "n"
                 and len(c.sym) == 1
-                and c.sym.isdigit()
-                and c.tok >= 2
+                and ucd.isdigit(c.sym)
+                and c.tok >= PAIR_SPAN
                 and tokens[c.tok].cls == QTY
-                and tokens[c.tok].text.isdigit()
+                and ucd.isdigit(tokens[c.tok].text)
                 and len(tokens[c.tok].text) <= caps.MARK_CHARS
                 and tokens[c.tok - 1].cls == SPACE
                 and _standalone_word(tokens, c.tok - 2)
@@ -498,33 +830,20 @@ def dash_and_code_flags(out: list[Cell], tokens: list[Token], gold: bool, rules:
                 # the digits of a short run after a word and a charged blank (`Name 12`) meet a raised run as
                 # the one digit does; a unit-joined blank (`m 2`) does not meet a raised exponent (`m²`)
                 out[x] = c._replace(touch=True)
-        if not gold:
-            # grid1 L3: a digit glued after a dash continues the token (`B−5`, `m-5`): no window ends at the
-            # dash
-            for x, c in enumerate(out):
-                if c.kind == "c" and c.sym in ("-", "\u2212") and c.end and c.tok + 1 < len(tokens):
-                    t, nxt = tokens[c.tok], tokens[c.tok + 1]
-                    if (
-                        t.cls == SYM
-                        and nxt.start == t.end
-                        and nxt.cls == QTY
-                        and nxt.text[:1].isdigit()
-                        and (x + 1 == len(out) or out[x + 1].tok != c.tok)
-                    ):
-                        out[x] = c._replace(end=False)
 
 
 def _bounds_words(ch: str) -> bool:
     """An opening or closing bracket or quote (`( [ { « » ) ] }`, the quotation marks, the curly and
     full-width ones): it bounds a word in every script, as it does in Latin (law `bracket_bounds`)."""
-    return unicodedata.category(ch) in ("Ps", "Pe", "Pi", "Pf") or ch in QUOTES
+    return ucd.is_bracket_punct(ch) or ch in QUOTES
 
 
-def phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rules: frozenset[str]) -> None:
-    """grid1 L2: a window never opens at a phrase-script cluster glued to a spaced script's character or a
-    sign (: the seam between two unspaced scripts is no boundary)."""
-    if not gold and "space_charged" in rules:
-        # grid1 L2: a window never opens at a phrase-script cluster glued to another script's character (`Bព្`,
+def phrase_script_starts(
+    out: list[Cell], tokens: list[Token], gold: bool, *, space_charged: bool = True
+) -> None:
+    """A window never opens at a phrase-script cluster glued to a spaced script's character or a sign."""
+    if space_charged:
+        # A window never opens at a phrase-script cluster glued to another script's character (`Bព្`,
         # `-ါင`): the page's extra character is an insertion
         for x, c in enumerate(out):
             t = tokens[c.tok]
@@ -533,7 +852,7 @@ def phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rules
                 and t.cls in (WORD, SYM)
                 and c.tok > 0
                 and (x == 0 or out[x - 1].tok != c.tok)
-                and not c.sym.isspace()
+                and not ucd.isspace(c.sym)
             ):
                 prev = tokens[c.tok - 1]
                 if (
@@ -541,8 +860,8 @@ def phrase_script_starts(out: list[Cell], tokens: list[Token], gold: bool, rules
                     and prev.cls not in (SPACE, BREAK, MARK)
                     and prev.text
                     and not (prev.markup & {"sup", "sub"})  # a raised run keeps its Mark role
-                    and reader.script_class(c.sym[0]) == reader.PHRASE
-                    and reader.script_class(prev.text[-1]) == reader.SPACED
+                    and classes.script_class(c.sym[0]) == classes.PHRASE
+                    and classes.script_class(prev.text[-1]) == classes.SPACED
                     and not _bounds_words(prev.text[-1])
                 ):
                     out[x] = c._replace(start=False)
@@ -552,65 +871,35 @@ def gold_word_bundles(
     out: list[Cell],
     tokens: list[Token],
     gold: bool,
-    rules: frozenset[str],
     cased: bool,
 ) -> None:
-    """deleting a gold word costs its letters, its gold blank is free (an exact one too); the cells
-    of a gold blank record the words that go with it."""
-    if gold and "quantity_spec" in rules and "space_charged" in rules:
-        # a gold word, one blank and a Code (a word with a digit, or a letter with a subscript
-        # digit glued) against the page's merged `pH₂`: three edits at Text and Words
-        for x, c in enumerate(out):
-            i = c.tok
-            if (
-                c.kind == "s"
-                and c.sym == " "
-                and tokens[i].cls == SPACE
-                and 0 < i < len(tokens) - 2
-                and tokens[i - 1].cls == WORD
-                and tokens[i + 1].cls == WORD
-                and tokens[i - 1].end == tokens[i].start
-                and not tokens[i - 1].math
-                and not tokens[i + 1].math
-                and tokens[i + 1].start == tokens[i].end
-                and (a_ch := tokens[i - 1].text[-1:])
-                and (b_ch := tokens[i + 1].text[:1])
-                and charscripts.is_letter(a_ch)
-                and charscripts.is_letter(b_ch)
-                and charscripts.script_class(a_ch) == charscripts.SPACED
-                and letter_script(a_ch) == letter_script(b_ch)
-                and (
-                    any(ch.isdigit() for ch in tokens[i + 1].text)
-                    or (
-                        tokens[i + 2].cls == SYM
-                        and tokens[i + 2].start == tokens[i + 1].end
-                        and tokens[i + 2].text in SUBSCRIPT_DIGITS
-                    )
-                )
-            ):
-                out[x] = c._replace(role=3, free=False)
-    if gold and cased and "quantity_spec" in rules:
+    """laws.md (D3): gold blanks record the word bundles they join."""
+    if gold and cased:
         # a word's cells are one run: its length is the count of its token
         per_tok = collections.Counter(c.tok for c in out)
         # deleting a gold word costs its letters, its gold blank is free, an exact one too
         for x, c in enumerate(out):
-            # Q1: the blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1`
+            # The blank of `kg -1` goes with no word (deleting the unit leaves the exponent `-1` of `kg-1`
             # standing as a number)
             if c.kind == "e" and tokens[c.tok].cls == SPACE and not signed_after_unit(tokens, c.tok):
                 before = after = 0
                 if x and tokens[out[x - 1].tok].cls == WORD:
                     before = per_tok[out[x - 1].tok]
-                    if x - before > 0 and out[x - before - 1].kind not in ("s", "e", "b"):
+                    if x - before > 0 and out[x - before - 1].kind not in KIND_GAP_OR_EXACT:
                         # the cell left of the word is glued to it: deleting the word and the blank would
                         # merge two roles
                         before = 0
                 if x + 1 < len(out) and tokens[out[x + 1].tok].cls == WORD:
                     after = per_tok[out[x + 1].tok]
-                    if x + 1 + after < len(out) and out[x + 1 + after].kind not in ("s", "e", "b"):
+                    if x + 1 + after < len(out) and out[x + 1 + after].kind not in KIND_GAP_OR_EXACT:
                         after = 0  # likewise on the right
                 if before and x - before > 0:
                     left = next(
-                        (out[y] for y in range(x - before - 1, -1, -1) if out[y].kind not in ("s", "e", "b")),
+                        (
+                            out[y]
+                            for y in range(x - before - 1, -1, -1)
+                            if out[y].kind not in KIND_GAP_OR_EXACT
+                        ),
                         None,
                     )
                     if (
@@ -627,7 +916,7 @@ def gold_word_bundles(
                         (
                             out[y]
                             for y in range(x + 1 + after, len(out))
-                            if out[y].kind not in ("s", "e", "b")
+                            if out[y].kind not in KIND_GAP_OR_EXACT
                         ),
                         None,
                     )
@@ -637,34 +926,36 @@ def gold_word_bundles(
                     out[x] = c._replace(bundle=(before, after))
 
 
-CLUSTER_RE = regex.compile(r"\X")
+def _glued_between_digits(tokens: list[Token], i: int) -> bool:
+    """Whether token `i` is glued directly between two digits (`12。34`, `3、500`)."""
+    t = tokens[i]
+    return (
+        i > 0
+        and i + 1 < len(tokens)
+        and tokens[i - 1].end == t.start
+        and t.end == tokens[i + 1].start
+        and bool(tokens[i - 1].text)
+        and ucd.isdigit(tokens[i - 1].text[-1])
+        and bool(tokens[i + 1].text)
+        and ucd.isdigit(tokens[i + 1].text[0])
+    )
 
 
-def _capital_word(text: str) -> bool:
-    """A word whose letters, a final `ς` apart, are all capitals (and one at least): it has no final form of
-    its capital, so its `ς` is the capital `Σ` written in the form of the lower case (`ΛΟΓΟς`)."""
-    rest = [x for x in text if x.isalpha() and x != "ς"]
-    return bool(rest) and all(x.isupper() for x in rest)
-
-
-def lower(c: str) -> str:
-    if c == "İ":
-        # the Unicode lower case of the Turkish capital: `i` and a dot above, never a plain `i`
-        return "i\u0307"
-    low = c.lower()
-    return low if len(low) == len(c) else c
+def _between_quantities(tokens: list[Token], i: int) -> bool:
+    """Whether token `i` stands between two quantities, allowing blanks on either side (`2 х 3`, `٢ х ٣`)."""
+    return adjacent_quantities(tokens, i) is not None
 
 
 def _standalone_word(tokens: list[Token], w: int) -> bool:
-    """The word at `w` stands alone (`kg-1` is a code, rule D): no unit or number before it, nor a unit
+    """The word at `w` stands alone (`kg-1` is a code): no unit or number before it, nor a unit
     operator glued to it."""
     if w < 0 or tokens[w].cls != WORD:
         return False
     if w == 0:
         return True
     prev = tokens[w - 1]
-    if prev.cls in (SPACE, BREAK):
-        p2 = tokens[w - 2] if w >= 2 else None
+    if prev.cls in BOUNDARY:
+        p2 = tokens[w - PAIR_SPAN] if w >= PAIR_SPAN else None
         return p2 is None or p2.cls != QTY
     return False
 
@@ -675,7 +966,7 @@ def _word_script_base(parts: list[str], j: int) -> bool:
     k = j - 1
     while k >= 0 and parts[k] in SUBSCRIPT_DIGITS + SUPERSCRIPT_DIGITS:
         k -= 1
-    return k >= 0 and parts[k][-1:].isalpha()
+    return k >= 0 and ucd.isalpha(parts[k][-1:])
 
 
 def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
@@ -685,158 +976,267 @@ def _index_base(prev: Token, glyphs: str, t: Token) -> bool:
     return prev.end == t.start and (
         prev.cls == WORD
         or (prev.cls == SYM and (prev.text in glyphs or prev.text in SUBSCRIPT_DIGITS))
-        or (prev.cls == QTY and prev.canon[-1:].isdigit())
+        or (prev.cls == QTY and ucd.isdigit(prev.canon[-1:]))
     )
 
 
-def _unit_exponent_mark(tokens: list[Token], i: int) -> bool:
+def unit_exponent_mark(tokens: list[Token], i: int, *, token: Token | None = None) -> bool:
     """Whether Mark `tokens[i]` is a unit exponent (1-2 raised digits glued to a 1-3 letter word after a
     number or unit product operator: `3250 m²`, `3250 m<sup>2</sup>`, `kg/m²`), not a free footnote mark."""
-    t = tokens[i]
-    if i < 2 or not (1 <= len(t.text) <= caps.EXPONENT_DIGITS):
+    t = tokens[i] if token is None else token
+    if i < PAIR_SPAN or not (1 <= len(t.text) <= caps.EXPONENT_DIGITS):
         return False
-    if not all(charscripts.is_digit(ch) or ch in SUPERSCRIPT_DIGITS for ch in t.text):
+    if not all(classes.is_decimal_digit(ch) for ch in t.canon):
         return False
     host = tokens[i - 1]
-    if (
-        host.cls != WORD
-        or host.end != t.start
-        or not is_short_letter_run(host.text)
-        or reader.script_class(host.text[0]) != reader.SPACED
-    ):
+    if host.cls != WORD or host.end != t.start or not is_spaced_unit_run(host.text):
         return False
     prev = tokens[i - 2]
-    return i >= 3 and prev.cls == SPACE and tokens[i - 3].cls == QTY and tokens[i - 3].canon[-1:].isdigit()
+    return (
+        i >= TRIPLE_SPAN
+        and prev.cls == SPACE
+        and tokens[i - TRIPLE_SPAN].cls == QTY
+        and ucd.isdigit(tokens[i - TRIPLE_SPAN].canon[-1:])
+    )
 
 
-def mark_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int) -> bool:
-    """The cells of a Mark token (a raised glyph, a superscript digit run or a glued mark) at token `i`:
-    True when it emitted them, False when it did not."""
-    tokens, gold, rules, cased, keep_marks = ctx.tokens, ctx.gold, ctx.rules, ctx.cased, ctx.keep_marks
+def script_digit_cell(
+    d: str,
+    i: int,
+    end: bool,
+    free: bool,
+    group: int,
+    *,
+    lowered: bool = False,
+    words_kind: CellKind = CellKind.DIGIT,
+    start: bool = False,
+) -> Cell:
+    """Single home for building one raised or lowered digit cell for any Unicode `Nd` numeral system:
+    plain `d` (`words_kind`) carrying its raised form (`up`) at both points: the Cased key keeps the form,
+    the Words key folds it (`cost._form_digit`). Shared by gold caret exponents, output `<sup>`/`<sub>` marks,
+    and math scripts."""
+    if (
+        words_kind == CellKind.LOW
+    ):  # a lowered digit keeps its glyph; the Words key folds it (`cost._form_digit`)
+        return Cell(
+            script_digit_sym(d, lowered=lowered),
+            CellKind(words_kind),
+            i,
+            start=start,
+            end=end,
+            free=free,
+            group=group,
+        )
+    return Cell(d, CellKind(words_kind), i, start=start, end=end, free=free, group=group, up=not lowered)
+
+
+def _emit_raised_digit_mark(
+    out: list[Cell], tokens: list[Token], gold: bool, i: int, t: Token, group: int
+) -> bool:
+    """Emit cells for a raised-digit Mark (`<sup>2</sup>`, `^٢`); return True if handled."""
+    if gold and t.canon and all(ucd.isdigit(ch) for ch in t.canon):
+        for x, d in enumerate(t.canon):
+            if i == 0:
+                out.append(
+                    Cell(
+                        script_digit_sym(d),
+                        CellKind.MARK,
+                        i,
+                        start=x == 0,
+                        end=x == len(t.canon) - 1,
+                        free=False,
+                        group=group,
+                    )
+                )
+            else:
+                out.append(script_digit_cell(d, i, x == len(t.canon) - 1, False, group))
+        return True
     if (
         not gold
-        and t.cls == MARK
-        and "space_charged" in rules
-        and "quantity_spec" in rules
-        and not keep_marks
+        and t.text
+        and no_alnum_or_raised(t.text)
+        and set_off_from_word(tokens, i)
+    ):
+        is_lowered = "sub" in t.markup
+        for x, ch in enumerate(t.text):
+            sym_ch = script_digit_sym(ch, lowered=is_lowered)
+            out.append(
+                Cell(
+                    sym_ch,
+                    CellKind.CHAR,
+                    i,
+                    start=x == 0,
+                    end=x == len(t.text) - 1,
+                    free=False,
+                    group=group,
+                )
+            )
+        return True
+    if not gold and raised_run(t.text):
+        leaves = not inside_word(tokens, i) and not set_off_from_word(tokens, i)
+        for x, d in enumerate(t.text):
+            out.append(
+                Cell(d, CellKind.MARK, i, start=x == 0, end=x == len(t.text) - 1, free=leaves, group=group)
+            )
+        return True
+    if (
+        not gold
+        and ucd.isdecimal(t.canon)
+        and len(t.canon) <= caps.EXPONENT_DIGITS
+        and i > 0
+        and tokens[i - 1].cls == QTY
+        and tokens[i - 1].end == t.start
+        and "sub" not in tokens[i - 1].markup
+    ):
+        for x, d in enumerate(t.canon):
+            out.append(script_digit_cell(d, i, x == len(t.canon) - 1, True, group, words_kind=CellKind.NUM))
+        return True
+    if (
+        not gold
+        and ucd.isdecimal(t.canon)
+        and len(t.canon) <= caps.EXPONENT_DIGITS
+    ):
+        leaves = not inside_word(tokens, i) and not set_off_from_word(tokens, i)
+        for x, d in enumerate(t.canon):
+            if t.math and i > 0 and tokens[i - 1].cls == SYM:
+                out.append(script_digit_cell(d, i, x == len(t.canon) - 1, False, group))
+            else:
+                out.append(
+                    Cell(
+                        script_digit_sym(d),
+                        CellKind.MARK,
+                        i,
+                        start=x == 0,
+                        end=x == len(t.canon) - 1,
+                        free=leaves,
+                        group=group,
+                    )
+                )
+        return True
+    return False
+
+
+def _emit_cased_mark(
+    out: list[Cell],
+    tokens: list[Token],
+    gold: bool,
+    i: int,
+    t: Token,
+    group: int,
+    *,
+    space_charged: bool = True,
+) -> bool:
+    """Emit cells for a Mark token from Cased on (when not an isotope mass or digit-between mark)."""
+    if not gold and sup_digits(tokens, i):
+        in_word = space_charged and inside_word(tokens, i)
+        unit_exp = unit_exponent_mark(tokens, i)
+        leaves = not (unit_exp or set_off_from_word(tokens, i))
+        if unit_exp and out and out[-1].tok == i - 1:
+            out[-1] = out[-1]._replace(end=False)
+        for x, d in enumerate(t.canon):
+            out.append(
+                Cell(
+                    script_digit_sym(d) if ucd.isdecimal(d) else d,
+                    CellKind.MARK,
+                    i,
+                    start=False,
+                    end=x == len(t.canon) - 1,
+                    free=False,
+                    group=group,
+                )
+                if in_word
+                else script_digit_cell(d, i, x == len(t.canon) - 1, leaves, group)
+            )
+        return True
+    return _emit_raised_digit_mark(out, tokens, gold, i, t, group)
+
+
+def mark_cells(
+    out: list[Cell],
+    ctx: CellContext,
+    x: int,
+    i: int,
+    t: Token,
+    group: int,
+    flags=None,
+) -> bool:
+    """reader.md (marks_compared): page marks free when glued at word end; gold marks exact."""
+    tokens, gold, cased = ctx.tokens, ctx.gold, ctx.cased
+    if flags is not None and (i, t.start) in flags.skip_at:
+        return True
+    mark_info = flags.mark_at.get((i, t.start)) if flags is not None else None
+    cls = MARK if mark_info is not None else t.cls
+    canon = mark_info[0] if mark_info is not None else t.canon
+    markup = mark_info[1] if mark_info is not None else t.markup
+    if (
+        gold
+        and cls == MARK
+        and cased
+        and ctx.space_charged
+        and t.text
+        and no_alnum_or_raised(t.text)
+        and (bool(markup & {"sup", "sub"}) or t.inline_mark)
+    ):
+        # a raised or inline mark the claim writes (`Name <sup>‡</sup>`, `word*`) is a cell it must meet
+        up = bool(markup & {"sup", "sub"}) and not t.inline_mark
+        for j, ch in enumerate(t.text):
+            out.append(
+                Cell(ch, CellKind.MARK, i, j == 0, j == len(t.text) - 1, False, group, touch=True, up=up)
+            )
+        return True
+    if (
+        not gold
+        and cls == MARK
+        and cased
+        and ctx.space_charged
         and t.text
         and no_alnum_or_raised(t.text)
         and i > 0
-        and (
-            (tokens[i - 1].end == tokens[i].start and tokens[i - 1].cls not in (SPACE, BREAK))
-            or (i > 1 and tokens[i - 1].cls == SPACE and tokens[i - 2].cls not in (SPACE, BREAK))
-        )
+        # (glued only: a run set off by a blank is a token of its own, no free mark)
+        and tokens[i - 1].end == tokens[i].start
+        and tokens[i - 1].cls not in (SPACE, BREAK)
     ):
-        # a raised non-digit glyph (`<sup>‡</sup>`) glued to the token before it
-        # is a Mark with a free blank before it: a gold `Name ‡` meets it at
-        # Cased/Words k0 and for one edit at Text (the glyph's Mark and the gold's plain symbol)
-        # at Text the run is the plain run of the same glyphs, glued as written
-        # (`2.61***` against `2.61$^{***}$`: no blank, equal cells); from Cased on the free blank and the
-        # free Mark cells stay (`Name ***`, `1.57<sup>***</sup> (0.83-2.98)`)
+        # A raised non-digit glyph (`<sup>‡</sup>`) glued to the token before it is a Mark with a free
+        # blank before it; at Exact it stays a plain glued run (`2.61***` vs `2.61$^{***}$`).
         if cased and tokens[i - 1].cls != SPACE:
-            out.append(Cell(" ", "s", i, start=False, end=False, free=True, group=group))
+            out.append(
+                Cell(
+                    SPACE_SYM,
+                    CellKind.SPACE,
+                    i,
+                    start=False,
+                    end=False,
+                    free=True,
+                    group=group,
+                    optional=True,
+                )
+            )
         for j, ch in enumerate(t.text):
             out.append(
                 Cell(
                     ch,
-                    "m" if cased else "c",
+                    CellKind.MARK if cased else CellKind.CHAR,
                     i,
                     start=j == 0,
                     end=j == len(t.text) - 1,
                     free=cased,
                     group=group,
                     touch=True,
+                    up=not (t.inline_mark or "inline_mark" in markup),  # written raised, or as a plain glyph
                 )
             )
         return True
     if (
-        t.cls == MARK
+        cls == MARK
         and cased
-        and "marks_free" in rules
-        and not keep_marks
-        # B20: a mark between digits is no space
-        and not (not gold and "quantity_spec" in rules and between_digits(tokens, i))
-        and not (gold and "quantity_spec" in rules and raised_run(t.text))
-        and not ("quantity_spec" in rules and _isotope_mass(tokens, i))  # `<sup>14</sup>C`: exact digits
+        and ctx.marks_free
+        and not (not gold and between_digits(tokens, i))
+        and not (gold and raised_run(t.text) and "sup" not in markup)
+        and not _isotope_mass(ctx.pieces, x)
     ):
-        if (
-            not gold
-            and "quantity_spec" in rules
-            and _unit_exponent_mark(tokens, i)
-            and "sup_digits" not in rules
-        ):
-            # a unit exponent after a number (`100 m²`) stays exact at Text too (`100 m` != `100 m²`)
-            if out and out[-1].tok == i - 1:
-                out[-1] = out[-1]._replace(end=False)
-            for x, d in enumerate(t.text):
-                out.append(
-                    Cell(
-                        d, "d", i, start=False, end=x == len(t.text) - 1, free=False, group=group, touch=True
-                    )
-                )
-        elif not gold and "sup_digits" in rules and sup_digits(tokens, i):
-            # a superscript digit after a letter may be a footnote mark (free to leave out) or the digit
-            # of a glued `m²` or `Leng¹`, which the gold reads as a digit; after a 1-3 letter unit word
-            # following a number or unit operator (`3250 m²`, `kg/m²`), it is an exact exponent (not free,
-            # and no window ends before the exponent)
-            in_word = "space_charged" in rules and inside_word(tokens, i)
-            unit_exp = _unit_exponent_mark(tokens, i)
-            if unit_exp and out and out[-1].tok == i - 1:
-                out[-1] = out[-1]._replace(end=False)
-            for x, d in enumerate(t.text):
-                out.append(
-                    Cell(
-                        (d if d in SUPERSCRIPT_DIGITS or not d.isdecimal() else SUPERSCRIPT_DIGITS[int(d)]),
-                        "m",
-                        i,
-                        start=False,
-                        end=x == len(t.text) - 1,
-                        free=False,
-                        group=group,
-                    )
-                    if in_word
-                    else Cell(
-                        d,
-                        "d",
-                        i,
-                        start=False,
-                        end=x == len(t.text) - 1,
-                        free=not unit_exp,
-                        group=group,
-                    )
-                )
-        elif not gold and "quantity_spec" in rules and raised_run(t.text):
-            # the gold keeps a superscript-digit run that is a Mark as its own cells (a text is its own
-            # reading): the page's, free to leave out
-            for x, d in enumerate(t.text):
-                out.append(Cell(d, "m", i, start=x == 0, end=x == len(t.text) - 1, free=True, group=group))
-        elif (
-            not gold
-            and "quantity_spec" in rules
-            and t.text.isdecimal()
-            and len(t.text) <= caps.EXPONENT_DIGITS
-            and (
-                i == 0
-                or tokens[i - 1].cls in (SPACE, BREAK)
-                or (tokens[i - 1].cls == SYM and tokens[i - 1].text == "-" and tokens[i - 1].end == t.start)
-                or (tokens[i - 1].cls == SYM and tokens[i - 1].text in ").]" and tokens[i - 1].end == t.start)
-            )
-        ):
-            # a raised digit that opens its text (`<sup>2</sup> Contact us`) or follows a hyphen
-            # (`iMyc-<sup>2</sup>`) or a closing bracket or a full stop (`(bp)<sup>1</sup>`,
-            # `et al.<sup>16</sup>`) is the glyph `²` the gold writes, free to leave out as a page's
-            # footnote mark is
-            for x, d in enumerate(t.text):
-                out.append(
-                    Cell(
-                        SUPERSCRIPT_DIGITS[int(d)],
-                        "m",
-                        i,
-                        start=x == 0,
-                        end=x == len(t.text) - 1,
-                        free=True,
-                        group=group,
-                    )
-                )
-        return True
+        if mark_info is not None:
+            for j, d in enumerate(canon):
+                out.append(script_digit_cell(d, i, j == len(canon) - 1, True, group))
+            return True
+        return _emit_cased_mark(out, tokens, gold, i, t, group, space_charged=ctx.space_charged)
     return False

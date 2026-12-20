@@ -1,9 +1,12 @@
 """gold.test: what a test must be to load."""
 
-from omni_parse_bench.scorers.unit_tests import layout_format
+from omni_parse_bench.scorers.unit_tests import format_marks as layout_format
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
+from omni_parse_bench.reading import classes, views
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 
@@ -56,7 +59,6 @@ def with_args(args: dict, test_type: str = "present", settings: dict | None = No
         "order": "html",
         "repeat": "html",
         "page_near_empty": "html",
-        "verbatim": "html",
         "no_excess_repeats": "html",
         "no_invented_text": "html",
         "table_cell": "html",
@@ -96,7 +98,6 @@ def with_args(args: dict, test_type: str = "present", settings: dict | None = No
         with_args({"content": {"text": "abc", "max_diffs": 0, "exact_case": "yes"}}),
         with_args({"content": {"text": "abc", "max_diffs": 0, "exact_case": 1}}),
         with_args({"content": {"text": "abc", "max_diffs": 0, "exact_case": None}}),
-        with_args({"content": {"text": "abcdef", "max_diffs": 1, "exact_case": True}}),  # budget
         with_args({"content": {"text": "123 456", "max_diffs": 0, "exact_case": True}}),  # no cased letter
         with_args({"content": {"number": "12", "exact_case": True}}),
         with_args({"content": {"latex": "x", "exact_case": True}}),
@@ -128,7 +129,6 @@ def with_args(args: dict, test_type: str = "present", settings: dict | None = No
         with_args({"content": {"number": 1240}}, "repeat", {"expected_count": 2}),
         with_args({"content": {"latex": "x^2"}}, "repeat", {"expected_count": 2}),
         with_args({"content": {"number": "1,240", "max_diffs": 0}}, "repeat", {"expected_count": 2}),
-        with_args({"content": {"text": "abc", "max_diffs": 1}}, "repeat", {"expected_count": 2}),
         with_args({"content": {"text": "abc", "max_diffs": 0}}, id=7),
         with_args({"content": {"text": "abc", "max_diffs": 0}}, id=" "),
     ],
@@ -145,7 +145,7 @@ def _roles(exact):
         "present": with_args({"content": t()}),
         "figure_text": with_args({"content": t()}, "figure_text"),
         "order": with_args({"before": t(), "after": t(text="xyz")}, "order"),
-        "repeat": with_args({"content": t()}, "repeat", {"expected_count": 1}),
+        "repeat": with_args({"content": t(), "count": {"value": 1}}, "repeat"),
         "table_cell": with_args(
             {
                 "cell": t(),
@@ -157,7 +157,11 @@ def _roles(exact):
             "table_cell",
         ),
         "layout_kind": with_args(
-            {"content": t(place=[[0.1, 0.1, 0.5, 0.2]])}, "layout_kind", {"kind": "text"}
+            {
+                "content": {"text": "abc", "exact_case": exact, "place": [[0.1, 0.1, 0.5, 0.2]]},
+                "kind": {"value": "text"},
+            },
+            "layout_kind",
         ),
     }
 
@@ -182,9 +186,10 @@ def test_exact_case_true_loads_on_present_and_figure_text_content(role):
 
 
 @pytest.mark.parametrize("role", ["present", "order", "table_cell"])
-def test_exact_case_must_be_a_bool_on_every_role(role):
+@pytest.mark.parametrize("bad", ["no", "yes", 1, None])
+def test_exact_case_must_be_a_bool_on_every_role(role, bad):
     with pytest.raises(ValueError, match="true or false"):
-        gold.test("p", _roles("no")[role])
+        gold.test("p", _roles(bad)[role])
 
 
 @pytest.mark.parametrize("arg, kind", [({"number": "12"}, "number"), ({"latex": "x"}, "latex")])
@@ -212,7 +217,7 @@ def test_exact_case_is_a_bool_arg_field_of_a_present_text():
     ],
 )
 def test_repeat_takes_a_count_of_zero_with_content_of_any_length(content):
-    t = gold.test("p", with_args({"content": content}, "repeat", {"expected_count": 0}))
+    t = gold.test("p", with_args({"content": content, "count": {"value": 0}}, "repeat"))
     assert t.params.expected_count == 0
 
 
@@ -220,20 +225,21 @@ def test_repeat_takes_a_count_of_zero_with_content_of_any_length(content):
 def test_repeat_refuses_a_count_that_is_no_whole_number_from_zero(n):
     with pytest.raises(ValueError):
         gold.test(
-            "p", with_args({"content": {"text": "abc", "max_diffs": 0}}, "repeat", {"expected_count": n})
+            "p", with_args({"content": {"text": "abc", "max_diffs": 0}, "count": {"value": n}}, "repeat")
         )
 
 
 @pytest.mark.parametrize("number", ["1,240", "-4.8%", "12.5", "0.0472", "1,240.00", "8.455"])
 def test_repeat_takes_a_number_and_a_count(number):
-    t = gold.test("p", with_args({"content": {"number": number}}, "repeat", {"expected_count": 3}))
-    assert t.params.content.number == number and t.params.expected_count == 3
+    t = gold.test("p", with_args({"content": {"number": number}, "count": {"value": 3}}, "repeat"))
+    # a number claim is a text claim (law: Number verdict rule equals exact text)
+    assert t.params.content.text == number and t.params.expected_count == 3
     assert gold.arg_kinds(t.test_type, t.args) == ("number",)
 
 
 @pytest.mark.parametrize("limit", [0, 1, 20])
 def test_page_near_empty_takes_no_args_and_a_limit(limit):
-    t = gold.test("p", with_args({}, "page_near_empty", {"max_chars": limit}))
+    t = gold.test("p", with_args({"max": {"value": limit}}, "page_near_empty"))
     assert t.params.max_chars == limit
     assert t.output_type == "html"
     assert gold.arg_kinds(t.test_type, t.args) == ()
@@ -275,7 +281,7 @@ def test_max_diffs_may_be_one_less_than_the_folded_text():
     "latex, why",
     [
         (r"\frac{a}{", "doesn't render"),
-        (r"\notacommand x", "doesn't render"),
+        (r"\notacommand", "renders to nothing"),
         (r"\quad", "renders to nothing"),
         (r"\, \;", "renders to nothing"),
     ],
@@ -287,29 +293,38 @@ def test_latex_must_render_to_something(latex, why):
 
 
 @pytest.mark.parametrize("budget", [1, 2])
-def test_exact_case_and_an_edit_budget_exclude_each_other(budget):
-    """exact_case with max_diffs above 0 is refused at load, and the message names both and the way out."""
-    t = with_args({"content": {"text": "abcdef", "max_diffs": budget, "exact_case": True}})
-    with pytest.raises(
-        ValueError, match=r"exact_case and max_diffs \d exclude each other.*Set max_diffs to 0"
-    ):
+def test_a_repeat_claim_may_not_spend_an_edit_budget(budget):
+    """Counting is forbidden above a zero budget (law: Home 2, `count`): a repeat claim takes max_diffs 0."""
+    t = with_args({"content": {"text": "abc", "max_diffs": budget}, "count": {"value": 2}}, "repeat")
+    with pytest.raises(ValueError, match="counting is forbidden"):
         gold.test("p", t)
-    # and either alone is fine
+    gold.test("p", with_args({"content": {"text": "abc", "max_diffs": 0}, "count": {"value": 2}}, "repeat"))
+
+
+@pytest.mark.parametrize("budget", [1, 2])
+def test_exact_case_and_an_edit_budget_are_independent(budget):
+    """A claim may keep its case and spend edits (law: Looser points and larger budgets never lose a
+    match)."""
+    t = with_args({"content": {"text": "abcdef", "max_diffs": budget, "exact_case": True}})
+    assert gold.test("p", t).params.content.exact_case is True
     gold.test("p", with_args({"content": {"text": "abcdef", "max_diffs": budget}}))
-    gold.test("p", with_args({"content": {"text": "abcdef", "max_diffs": 0, "exact_case": True}}))
 
 
 def fmt_args(**roles) -> dict:
     base = {"before": "the ", "span": "total", "after": " due"}
-    return {r: {"text": t, "max_diffs": 0} for r, t in base.items() if r not in roles} | {
-        r: {"text": t, "max_diffs": 0} for r, t in roles.items() if t is not None
+    return {r: {"text": t} for r, t in base.items() if r not in roles} | {
+        r: {"text": t} for r, t in roles.items() if t is not None
     }
 
 
 def test_a_format_test_loads_with_its_marks_or_its_absent_marks():
-    t = gold.test("p", with_args(fmt_args(), "format", {"marks": ["bold", "italic"]}))
+    t = gold.test(
+        "p", with_args(fmt_args() | {"marks": {"value": {"bold": True, "italic": True}}}, "format")
+    )
     assert t.params == layout_format.Format("the ", "total", " due", 0, ("bold", "italic"), ())
-    t = gold.test("p", with_args(fmt_args(before=None), "format", {"absent": ["sup"]}))
+    t = gold.test(
+        "p", with_args(fmt_args(before=None) | {"marks": {"value": {"sup": False}}}, "format")
+    )
     assert t.params == layout_format.Format(None, "total", " due", 0, (), ("sup",))
 
 
@@ -352,3 +367,253 @@ def fmt_test(settings: dict, args: dict | None = None) -> dict:
 def test_a_format_test_that_asks_nothing_or_nonsense_does_not_load(t):
     with pytest.raises(ValueError):
         _ = gold.test("p", t).params
+
+
+@pytest.mark.parametrize("budget", [0])
+@pytest.mark.parametrize(
+    "gold_text, page",
+    [
+        ("hello world", "<p>hello world</p>"),
+        ("hello world", "<p>hello wrld</p>"),
+        ("hello world", "<p>hallo wrld</p>"),
+        ("hello world", "<p>hxxxx wxxxd</p>"),
+        ("hello world", "<p>nothing here</p>"),
+    ],
+)
+def test_a_repeat_at_no_edit_agrees_with_present(budget, gold_text, page):
+    """Proposition: Repeat verdict rule agrees with present and absent: one copy counted at no edit exists
+    exactly
+    when
+    present finds the text (a count above a zero budget is forbidden)."""
+    from omni_parse_bench.reading import views
+    from omni_parse_bench.scorers.unit_tests import repeat, schema, text_claims
+
+    claim = schema.Text(gold_text, budget)
+    found = text_claims.found(claim, views.html(page))[0]
+    once = repeat.repeat(repeat.Repeat(claim, 1), views.html(page))[0]
+    assert once == found, (budget, gold_text, page)
+
+
+# --------------------------------------------------------------------------------------- degenerate claims
+
+
+def _load_present(text: str, k: int) -> tuple[gold.Test, ...]:
+    return gold.parse(
+        "p",
+        {
+            "tests": [
+                {
+                    "id": "a",
+                    "test_type": "present",
+                    "output_type": "html",
+                    "derivation": "authored",
+                    "tags": [],
+                    "args": {"content": {"text": text, "max_diffs": k}},
+                    "settings": {},
+                }
+            ]
+        },
+    )
+
+
+@pytest.mark.parametrize("text, k", [("x y", 3), ("a b c", 5), ("ab", 2)])
+def test_a_budget_that_reaches_the_cost_of_the_whole_claim_is_a_load_error(text, k):
+    with pytest.raises(ValueError, match="max_diffs"):
+        _load_present(text, k)
+
+
+@pytest.mark.parametrize(
+    "text, k",
+    [
+        ("①", 0),
+        ("①", 1),
+        ("A①", 1),
+        ("A①", 2),
+        ("x y", 1),
+        ("a b c", 2),
+        ("ab", 1),
+        ("pay 10 now", 2),
+        ("FY2023", 3),
+        ("USD 5", 4),
+        ("5 mg", 3),
+    ],
+)
+def test_a_budget_below_the_cost_of_the_claim_or_a_claim_with_a_quantity_loads(text, k):
+    assert _load_present(text, k)
+
+
+@pytest.mark.parametrize(
+    "claim", ["[25]", "[28]", "[2]", "[1,2]", "[12] [12]", "x [25]", "[25] a", "25", "(25)", "[25.1]"]
+)
+def test_a_claim_with_a_numeric_citation_mark_is_never_deleted(claim):
+    from omni_parse_bench import chain
+
+    assert chain.claim_cost(claim) is None, claim
+
+
+@pytest.mark.parametrize("text", ["[25]", "[28]"])
+def test_a_present_claim_that_is_a_numeric_citation_mark_loads_at_budget_zero_and_one(text):
+    assert _load_present(text, 0) and _load_present(text, 1)
+
+
+def test_a_page_of_braces_nested_49000_deep_is_stopped_before_any_reading():
+    import tracemalloc
+
+    from support.work_lines import assert_linear_work
+
+    from omni_parse_bench.reading import caps
+    from omni_parse_bench.scorers.unit_tests import compare, degenerate
+
+    spec = {
+        "id": "t",
+        "test_type": "present",
+        "output_type": "html",
+        "derivation": "publisher_markup",
+        "tags": [],
+        "args": {"content": {"text": "hello", "max_diffs": 0}},
+        "settings": {},
+    }
+
+    def braces(n):
+        return "<p>hello $" + "^{x" * n + "1" + "}" * n + "$</p>"
+
+    def grade(page):
+        return compare.score({"html": page}, gold.parse("p", {"tests": [spec]}))
+
+    for scan in (degenerate.check, grade):
+        sizes = (2450, 4900, 9800)
+        assert_linear_work(lambda n, scan=scan: (lambda: scan(braces(n))), sizes=sizes)
+    page = braces(49000)
+    tracemalloc.start()
+    got = degenerate.check(page)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert got == f"braces nested deeper than {caps.MAX_GROUPS} groups"
+    assert peak < 100e6, peak
+    [v] = grade(page)
+    assert v.result == "fail" and v.why.startswith("degenerate output: braces")
+
+
+# --------------------------------------------------------------------------------------- claim_cost / fold
+
+
+def _extract_texts(obj) -> list[str]:
+    out: list[str] = []
+    if isinstance(obj, dict):
+        if "text" in obj and isinstance(obj["text"], str):
+            out.append(obj["text"])
+        for v in obj.values():
+            out.extend(_extract_texts(v))
+    elif isinstance(obj, list):
+        for x in obj:
+            out.extend(_extract_texts(x))
+    return out
+
+
+def _has_plain_alnum(text: str) -> bool:
+    """Whether `text` holds a non-Default_Ignorable letter or decimal digit on a non-math line."""
+    for line in views.lines(text):
+        if "$" in line or "\\" in line:
+            continue
+        if any(
+            ch not in classes.DEFAULT_IGNORABLE_LO and classes.is_letter_or_digit_category(ch)
+            for ch in line
+        ):
+            return True
+    return False
+
+
+_EDGE_CHARS = "abcXYZ01239 \t\n\u2029$\\^_{}[]().,-—–•·*†‡§¶#\u00a0\u200b\u0640αβγАБВабвمرحبا中文Հ①②¹²³½"
+
+
+@settings(max_examples=500, deadline=None)
+@given(
+    st.one_of(
+        st.text(alphabet=_EDGE_CHARS, min_size=0, max_size=40),
+        st.text(min_size=0, max_size=30),
+    )
+)
+def test_has_nonzero_cost_implies_nonempty_fold_and_nonzero_claim_cost(text: str) -> None:
+    from omni_parse_bench import chain
+
+    if _has_plain_alnum(text):
+        assert chain.fold_text(text), f"empty fold for {text!r}"
+        cost = chain.claim_cost(text)
+        assert cost is None or cost >= 1, f"zero claim_cost for {text!r}"
+
+
+def test_exhaustive_unicode_codepoints_for_has_nonzero_cost() -> None:
+    import regex
+    from support.witness import witness_check
+
+    from omni_parse_bench import chain
+
+    di = regex.compile(r"\p{Default_Ignorable_Code_Point}")
+    checked = 0
+    for cp in range(0x110000):
+        ch = chr(cp)
+        if not _has_plain_alnum(ch):
+            continue
+        checked += 1
+        with witness_check(locals()):
+            assert not di.match(ch), f"Default_Ignorable U+{cp:04X} accepted as plain letter/digit"
+        with witness_check(locals()):
+            assert chain.fold_text(ch), f"empty fold for U+{cp:04X}"
+        cost = chain.claim_cost(ch)
+        with witness_check(locals()):
+            assert cost is None or cost >= 1, f"zero claim_cost for U+{cp:04X}"
+    assert checked > 130_000
+
+
+def test_has_nonzero_cost_matches_slow_path_on_fixtures() -> None:
+    from pathlib import Path
+
+    from support.witness import witness_check
+
+    from omni_parse_bench import chain
+
+    fixture = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "invariants"
+    checked = 0
+    for f in sorted((fixture / "gold").glob("*.json")):
+        for t in gold.read(f):
+            for text in _extract_texts(t.args):
+                if _has_plain_alnum(text):
+                    with witness_check(locals()):
+                        assert chain.fold_text(text)
+                    cost = chain.claim_cost(text)
+                    with witness_check(locals()):
+                        assert cost is None or cost >= 1
+                    checked += 1
+    assert checked > 0
+
+
+def test_has_nonzero_cost_matches_slow_path_on_dataset_sample() -> None:
+    import os
+    from pathlib import Path
+
+    from omni_parse_bench import chain, data
+    from omni_bench_core import data as core_data
+    from support.witness import witness_check
+
+    ds = os.environ.get("OPB_DATASET", "")
+    if not ds or not (Path(ds) / core_data.MANIFEST).exists():
+        return
+    _, pages = data.read_manifest(ds)
+    step = max(len(pages) / 200.0, 1.0)
+    sample = [pages[int(i * step)] for i in range(min(200, len(pages)))]
+    checked = 0
+    for p in sample:
+        try:
+            ts = gold.read(p.gt_path)
+        except ValueError:
+            continue
+        for t in ts:
+            for text in _extract_texts(t.args):
+                if _has_plain_alnum(text):
+                    with witness_check(locals()):
+                        assert chain.fold_text(text)
+                    cost = chain.claim_cost(text)
+                    with witness_check(locals()):
+                        assert cost is None or cost >= 1
+                    checked += 1
+    assert checked > 0

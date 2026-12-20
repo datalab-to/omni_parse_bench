@@ -45,7 +45,7 @@ TABLES = [
         empty_cell_ratio(
             "ec-figure-table",
             "I",
-            "an empty table inside a figure is the figure's reading, no table of the page (relation M694)",
+            "an empty table inside a figure is the figure's reading, no table of the page",
             "<p>Results</p><figure>" + grid(4, 6)[len("<p>Results</p>") :] + "</figure>",
             0.0,
             show="a figure holding a table of 24 empty cells",
@@ -140,6 +140,16 @@ TABLES = [
             0.5,
             why=True,
             show="a table of 40 filled cells, then a table of 40 cells with 36 empty",
+        ),
+        empty_cell_ratio(
+            "ec-span-slots",
+            "P",
+            "a blank cell spanning a whole row counts the slots it covers, as its repeats do",
+            "<p>Results</p><table>"
+            + "<tr><td>a</td><td>b</td><td>c</td><td>d</td></tr>" * 4
+            + "<tr><td colspan=4></td></tr></table>",
+            0.1,
+            show="4 rows of 4 filled cells, then one blank cell spanning 4 slots",
         ),
         empty_cell_ratio(
             "ec-no-visible-text",

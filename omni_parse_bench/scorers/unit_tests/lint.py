@@ -8,28 +8,29 @@ reads: the list is part of the gold, with the source of each entry.
 """
 
 import collections
-import json
 import re
-import unicodedata
+import json
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple
 
-import regex
 
-from omni_parse_bench import data, vocab
-from omni_parse_bench.reading import fold
+from omni_parse_bench import chain, data, vocab
 from omni_parse_bench.math import mathspans
-from omni_parse_bench.reading.reader import charscripts
-from omni_parse_bench.scorers.unit_tests import tests as _tests
-from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.reading import classes, ucd
+from omni_parse_bench.reading.reader import BULLET, QTY, WORD
 from omni_parse_bench.reading.classes import (
-    BULLETS,
-    DASH_FAMILY,
-    GOLD_MATH_GLYPHS,
-    GOLD_MATH_OPERATORS,
-    INVISIBLES_LINT,
+    DIGIT_SUB_TAG_RE,
+    FORBIDDEN_CLAIM_CHARS_RE,
+    IGNORABLE_LINT_RE,
+    LATEX_CONTROL_WORD_RE,
+    LATEX_DIAGRAM_RE,
+    OPEN_NUMBER_LIST_RE,
+    STRAY_MARKER_RE,
+    STRAY_MARKER_SET,
 )
+from omni_parse_bench.scorers.unit_tests import layout, ops, schema
+from omni_parse_bench.scorers.unit_tests import tests as _tests
 
 EXEMPT_FILE = "lint_exempt.json"
 
@@ -67,20 +68,16 @@ def _strings(v: Any) -> Iterable[str]:
             yield from _strings(x)
 
 
-# Characters a claim is written without: the fold deletes them (normalize: zero-width and format characters,
-# the tatweel), so a claim that holds one is the same claim written twice.
-_IGNORABLE_RE = re.compile(f"[{INVISIBLES_LINT}]")
-_FORBIDDEN_RE = re.compile(
-    r"[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069\ue000-\uf8ff\ufffd"
-    r"\U000f0000-\U000ffffd\U00100000-\U0010fffd]"
-)
+_MIN_HEADINGS = 2
+_SNIPPET_CONTEXT = 10
+_IOU_THRESHOLD = 0.5
 
 
 def r_ignorable(t: _tests.Test, suite: str) -> list[Hit]:
     """`ignorable`: a text claim holds no character that the fold deletes (reader.md `text_fold`: invisible
     characters, the tatweel); the claim is written without it."""
     for s in _strings(t.args):
-        if m := _IGNORABLE_RE.search(s):
+        if m := IGNORABLE_LINT_RE.search(s):
             return [Hit("ignorable", t.id, f"U+{ord(m[0]):04X} in {s[:40]!r}")]
     return []
 
@@ -91,64 +88,24 @@ def r_forbidden(t: _tests.Test, suite: str) -> list[Hit]:
     if t.test_type == "layout_kind":
         return []
     for s in _strings(t.args):
-        if m := _FORBIDDEN_RE.search(s):
+        if m := FORBIDDEN_CLAIM_CHARS_RE.search(s):
             return [Hit("forbidden-char", t.id, f"U+{ord(m[0]):04X} in {s[:40]!r}")]
     return []
 
 
 def r_repeat_zero(t: _tests.Test, suite: str) -> list[Hit]:
-    """`repeat-zero`: one claim, one form (present-absent.md): an absence is a present test with `absent`, not
-    a repeat of count 0."""
-    if t.test_type == "repeat" and t.settings.get("expected_count") == 0:
-        return [Hit("repeat-zero", t.id, "a repeat of count 0 is an absence: write present with absent")]
+    """`repeat-zero`: one claim, one form (present-absent.md): an absence is an `absent` test, not a repeat
+    of count 0."""
+    if t.test_type == "repeat" and t.params.expected_count == 0:
+        return [Hit("repeat-zero", t.id, "a repeat of count 0 is an absence: write an absent test")]
     return []
-
-
-# no_excess_repeats takes its text from the page's own words once and in order (no_excess_repeats.md): a math
-# page's text layer, an old math scan's panel reading, handwriting and a newspaper do not give that.
-_MATH_SUITES = frozenset({"olmo_arxiv_math", "books_math"})
-_OLD_MATH_SUITES = frozenset({"olmo_old_scans_math"})
-_NO_EXCESS_SUITES = frozenset({"frbench_handwriting", "handwriting_samples", "newspapers"})
-
-
-def r_no_excess_source(t: _tests.Test, suite: str) -> list[Hit]:
-    """`nxr-source`: a no_excess_repeats test is not taken from the text layer of a math suite, a model
-    panel's reading of an old math suite, handwriting or newspapers (no_excess_repeats.md)."""
-    if t.test_type != "no_excess_repeats":
-        return []
-    bad = (
-        suite in _NO_EXCESS_SUITES
-        or suite in _OLD_MATH_SUITES
-        or (suite in _MATH_SUITES and t.derivation == "text_layer")
-    )
-    return [Hit("nxr-source", t.id, f"no_excess_repeats from {t.derivation} in suite {suite}")] if bad else []
 
 
 def r_heading_count(t: _tests.Test, suite: str) -> list[Hit]:
     """`heading-count`: heading_levels orders two or more headings (heading_levels.md)."""
-    if t.test_type == "heading_levels" and len(t.args.get("headings", ())) < 2:
+    if t.test_type == "heading_levels" and len(t.args.get("headings", ())) < _MIN_HEADINGS:
         return [Hit("heading-count", t.id, "heading_levels with fewer than two headings")]
     return []
-
-
-def _spaced_letter(ch: str) -> bool:
-    return ch.isalpha() and charscripts.script_class(ch) == charscripts.SPACED
-
-
-def _inside(a: str, b: str) -> bool:
-    """`a` is in `b` as whole words: a hit that is a longer word's start or end (`cancer` in `cancers`) is a
-    different
-    word, not a copy. In a script that does not part its words (CJK, Thai, ...) any substring counts."""
-    i = b.find(a)
-    while i >= 0 and a:
-        j = i + len(a)
-        if not (
-            (i > 0 and _spaced_letter(a[0]) and _spaced_letter(b[i - 1]))
-            or (j < len(b) and _spaced_letter(a[-1]) and _spaced_letter(b[j]))
-        ):
-            return True
-        i = b.find(a, i + 1)
-    return False
 
 
 def r_order_containment(t: _tests.Test, suite: str) -> list[Hit]:
@@ -156,10 +113,8 @@ def r_order_containment(t: _tests.Test, suite: str) -> list[Hit]:
     test passes on unrelated copies). Whole words: `cancer` in `cancers` is another word."""
     if t.test_type != "order":
         return []
-    a, b = (
-        fold.fold(t.args[r]["text"]) for r in ("before", "after")
-    )  # the fold the scorer reads: case and spacing do not part them
-    if _inside(a, b) or _inside(b, a):
+    a_raw, b_raw = t.args["before"]["text"], t.args["after"]["text"]
+    if ops.claim_inside(a_raw, b_raw) or ops.claim_inside(b_raw, a_raw):
         return [Hit("order-containment", t.id, "before and after: one is inside the other")]
     return []
 
@@ -175,21 +130,25 @@ def r_latex_exact(t: _tests.Test, suite: str) -> list[Hit]:
             isinstance(v, dict)
             and v.get("max_diffs") == 0
             and isinstance(v.get("text"), str)
-            and any(re.search(r"\\[A-Za-z]+", sp.body) for sp in mathspans.find(v["text"]))
+            and any(LATEX_CONTROL_WORD_RE.search(sp.body) for sp in mathspans.find(v["text"]))
         ):
             return [Hit("latex-exact", t.id, f"LaTeX in an exact text claim: {v['text'][:40]!r}")]
     return []
 
 
-# a list of numbers opened and never closed in one claim (`(7, 8` cut at a line end), and a digit set lowered
-# by a tag between two digits (`1<sub>2`): a claim is what the page prints, whole.
-_OPEN_LIST = re.compile(r"\(\s*\d+(?:\s*,\s*\d+)+\s*$")
-_DIGIT_SUB = re.compile(r"\d<su[bp]>\d")
+def r_latex_diagram(t: _tests.Test, suite: str) -> list[Hit]:
+    """`latex-diagram`: no LaTeX claim is made over a commutative diagram (`tikzcd`, `xymatrix`, `CD`); a node
+    label may be claimed as text (laws.md, no equation claim over a diagram)."""
+    if t.test_type not in ("present", "order", "repeat"):
+        return []
+    roles = [t.args["before"], t.args["after"]] if t.test_type == "order" else list(t.args.values())
+    for v in roles:
+        if isinstance(v, dict) and isinstance(v.get("latex"), str) and LATEX_DIAGRAM_RE.search(v["latex"]):
+            return [Hit("latex-diagram", t.id, f"an equation claim over a diagram: {v['latex'][:40]!r}")]
+    return []
 
 
-# Suites whose source transcription carries boxes. Empty: a suite is added only when the gold build confirms
-# its
-# source provides them (a layout_kind box taken from a transcription that has none is an estimate).
+# Suites whose source transcription carries boxes (empty until a gold build confirms).
 SOURCE_BOX_SUITES: frozenset[str] = frozenset()
 
 
@@ -218,197 +177,48 @@ def r_unclosed_list(t: _tests.Test, suite: str) -> list[Hit]:
     if t.test_type in ("layout_kind", "no_excess_repeats"):
         return []
     for s in _strings(t.args):
-        if "\\" not in s and (m := _OPEN_LIST.search(s)):
-            return [Hit("unclosed-list", t.id, f"{s[max(0, m.start() - 10) : m.end() + 10]!r}")]
+        if "\\" not in s and (m := OPEN_NUMBER_LIST_RE.search(s)):
+            snippet = s[max(0, m.start() - _SNIPPET_CONTEXT) : m.end() + _SNIPPET_CONTEXT]
+            return [Hit("unclosed-list", t.id, repr(snippet))]
     return []
 
 
 def r_digit_sub(t: _tests.Test, suite: str) -> list[Hit]:
     """`digit-sub`: a text claim holds no `digit<sub>digit` (markup of the source, not the page's text)."""
     for s in _strings(t.args):
-        if m := _DIGIT_SUB.search(s):
-            return [Hit("digit-sub", t.id, f"{s[max(0, m.start() - 10) : m.end() + 10]!r}")]
+        if m := DIGIT_SUB_TAG_RE.search(s):
+            snippet = s[max(0, m.start() - _SNIPPET_CONTEXT) : m.end() + _SNIPPET_CONTEXT]
+            return [Hit("digit-sub", t.id, repr(snippet))]
     return []
 
 
-_LEGACY_SETTINGS = frozenset(
-    {
-        "absent",
-        "blank_after",
-        "expected_count",
-        "max_chars",
-        "max_tables",
-        "max_empty_cell_ratio",
-        "min",
-        "kinds",
-        "kind",
-        "depths",
-        "marks",
-    }
-)
+# a context that opens with a number and a dot (`19. `, `1780.`, `[45]. `): at a block start the reader may
+# read it as a list enumerator, an optional site, so the context cannot hold the span
+LEADING_NUMBER_RE = re.compile(r"\s*(\[\d+\]|\d+)\.(\s|$)")
 
 
-def r_legacy_form(t: _tests.Test, suite: str) -> list[Hit]:
-    """`legacy-form`: one claim, one form: a test is written in the target schema (test types `absent` and
-    `blank_field`; thresholds, kinds, marks and depths as args `{value}`; no `max_diffs` on a type with no
-    budget; the table_cell flag `edge`), not in the older one the loader still reads (docs/contributors/
-    building-tests.md, "Test schema")."""
-    old = sorted(_LEGACY_SETTINGS & set(t.settings))
-    if old:
-        return [Hit("legacy-form", t.id, f"{t.test_type} with settings {old}: write it as args")]
-    if t.test_type in _tests.NO_BUDGET:
-        for v in t.args.values():
-            for x in v if isinstance(v, (list, tuple)) else [v]:
-                if isinstance(x, dict) and "max_diffs" in x:
-                    return [Hit("legacy-form", t.id, f"{t.test_type} has no budget: leave max_diffs out")]
-    if t.test_type == "format" and (
-        "forbidden" in t.args or isinstance((t.args.get("marks") or {}).get("value"), list)
-    ):
-        return [Hit("legacy-form", t.id, "format's marks are one dict {mark: true|false}")]
-    if t.test_type == "table_cell" and any(v == {"end": True} for v in t.args.values()):
-        return [Hit("legacy-form", t.id, "table_cell's flag end is written edge")]
-    return []
-
-
-_FORM_SUITES = frozenset(
-    {"forms_filled", "forms_documentcloud", "realdoc_pdfs", "realdoc_pages", "docparsing_images"}
-)
-
-
-# ------------------------------------------------------------------- the case flag and the edit budget
-# P12 (ii): `exact_case` is set where a short claim's case is exact by construction; P15: a claim's budget is
-# `min(stored, rule)`. Both are rules of the gold (docs/scoring/principles.md), run by the release gate.
-_CASE_BY_CONSTRUCTION = frozenset({"text_layer", "publisher_markup", "source_transcription", "authored"})
-_CASE_FLAG_ALLOWED = _CASE_BY_CONSTRUCTION | {"model_panel", "extractor_agreement", "human_review"}
-_SENTENCE_PUNCT = re.compile("[.!?;:\u2026]")
-_HANDWRITING_SUITES = frozenset(
-    {
-        "frbench_handwriting",
-        "handwriting_samples",
-        "hpl_manuscripts",
-        "math_manuscripts",
-        "format_hpl_manuscripts",
-    }
-)
-_SCRIPT_TAGS = frozenset(
-    {
-        "Latn",
-        "Cyrl",
-        "Grek",
-        "Arab",
-        "Hebr",
-        "Hani",
-        "Hang",
-        "Deva",
-        "Beng",
-        "Taml",
-        "Telu",
-        "Knda",
-        "Mlym",
-        "Guru",
-        "Gujr",
-        "Sinh",
-        "Khmr",
-        "Laoo",
-        "Thai",
-        "Ethi",
-        "Armn",
-        "Geor",
-        "Jpan",
-        "Mymr",
-        "Orya",
-        "Tibt",
-    }
-)
-_CJK_TAGS = frozenset({"Hani", "Hang", "Jpan"})
-
-
-def _short_claim(text: str) -> bool:
-    """Three words or fewer, no sentence punctuation, a cased letter."""
-    return (
-        len(text.split()) <= 3
-        and not _SENTENCE_PUNCT.search(text)
-        and any(unicodedata.category(c) in ("Lu", "Ll", "Lt") for c in text)
-    )
-
-
-def r_exact_case(t: _tests.Test, suite: str) -> list[Hit]:
-    """`exact-case`: a present test's short claim sets `exact_case` where its case is exact by construction
-    (derivation text_layer, publisher_markup, source_transcription, authored; budget 0) and only where a
-    derivation vouches for it (those, or model_panel, extractor_agreement, human_review) (P12)."""
-    c = t.args.get("content") if t.test_type == "present" else None
-    if not (isinstance(c, dict) and isinstance(c.get("text"), str)) or not _short_claim(c["text"]):
+def r_format_enumerator(t: _tests.Test, suite: str) -> list[Hit]:
+    """`format-enumerator`: a format `before` context does not open with a number and a dot (`19. `, `1780.`,
+    `[45]. `), and a span with no `before` does not open with what the reader reads as a list enumerator
+    (`19. `, `3) `): at the start of a block the enumerator is an optional site, so it holds nothing. Drop the
+    number, or the context when nothing else is left."""
+    if t.test_type != "format":
         return []
-    flag = bool(c.get("exact_case"))
-    if flag and t.derivation not in _CASE_FLAG_ALLOWED:
-        return [Hit("exact-case", t.id, f"exact_case on a short claim of derivation {t.derivation}")]
-    if not flag and t.derivation in _CASE_BY_CONSTRUCTION and c.get("max_diffs") == 0:
-        return [
-            Hit("exact-case", t.id, f"a short {t.derivation} claim leaves exact_case out: {c['text'][:30]!r}")
-        ]
-    return []
-
-
-def _budget_rule(t: _tests.Test, suite: str, text: str) -> int:
-    """P15: a claim's edit-budget rule: min(3, G // 25) on a handwriting page, min(2, G // 40) on a degraded
-    or
-    rotated one, else 0; G in graphemes (CJK at half); under 12 graphemes, and a math claim, 0."""
-    from omni_parse_bench.math import mathspans
-
-    tags = set(t.tags)
-    letters = sum(c.isalpha() or unicodedata.category(c).startswith("M") for c in text)
-    solid = sum(not c.isspace() for c in text)
-    if "math" in tags or mathspans.find(text) or (solid and letters / solid < 0.5):
-        return 0
-    g = len(regex.findall(r"\X", text))
-    if next((x for x in t.tags if x in _SCRIPT_TAGS), None) in _CJK_TAGS:
-        g //= 2
-    if g < 12:
-        return 0
-    if "handwriting" in tags or suite in _HANDWRITING_SUITES:
-        return min(3, g // 25)
-    if tags & {"degraded", "rotated"}:
-        return min(2, g // 40)
-    return 0
-
-
-def r_budget_rule(t: _tests.Test, suite: str) -> list[Hit]:
-    """`budget-rule`: no text arg's `max_diffs` is above its rule (P15, `_budget_rule`)."""
-    for role, v in t.args.items():
-        for a in v if isinstance(v, list) else [v]:
-            if isinstance(a, dict) and isinstance(a.get("text"), str) and isinstance(a.get("max_diffs"), int):
-                if a["max_diffs"] > _budget_rule(t, suite, a["text"]):
-                    return [
-                        Hit(
-                            "budget-rule",
-                            t.id,
-                            f"{role}: max_diffs {a['max_diffs']} over the rule "
-                            f"{_budget_rule(t, suite, a['text'])}",
-                        )
-                    ]
+    before = (t.args.get("before") or {}).get("text") or ""
+    if before:
+        if LEADING_NUMBER_RE.match(before):
+            return [Hit("format-enumerator", t.id, repr(before[:40]))]
+        return []
+    span = (t.args.get("span") or {}).get("text") or ""
+    toks = ops.tokens_of_gold(span) if span else []
+    if toks and toks[0].cls == BULLET:
+        return [Hit("format-enumerator", t.id, repr(span[:40]))]
     return []
 
 
 Rule = Callable[[_tests.Test, str], list[Hit]]
-# A list item's marker is not part of its text: a claim that opens with a dash or bullet and a space, or
-# closes
-# with a space and a dash, took the marker from the page's list or a wrapped line. (A sign glued to a number,
-# "-35",
-# and a footnote star are the text itself.)
-# Only a present or order claim is checked: trimming its marker keeps a substring of the old claim, so nothing
-# that
-# passed fails. A verbatim gap, a format context and a repeat count compare the text around the marker, which
-# the
-# page may print: a marker at the edge of those is not a hit (trimming one took a printed dash out of 9
-# verbatim gaps).
+# A list item's marker is not part of its text; only `present` and `order` are checked.
 _STRAY_TYPES = frozenset({"present", "order"})
-_STRAY_MARK = re.escape(DASH_FAMILY) + BULLETS  # the reader's dashes and the bullets
-_STRAY_MARK_SET = frozenset(
-    DASH_FAMILY + BULLETS
-)  # a minus before a formula, or a dash on both ends ("\u2014 CONTINUED \u2014"), is not a list marker
-_STRAY_RE = re.compile(
-    rf"^[{_STRAY_MARK}]\s+\S|\S\s+[{re.escape(DASH_FAMILY)}]$"
-)  # a closing bullet or point is the page's punctuation (a medieval hand ends a line with one)
 
 
 def _text_args(v: Any) -> Iterable[str]:
@@ -425,169 +235,33 @@ def _text_args(v: Any) -> Iterable[str]:
 
 
 def r_stray_marker(t: _tests.Test, suite: str) -> list[Hit]:
-    """`stray-marker`: a text claim does not open or close with a list marker (a dash or bullet set off by a
-    space)."""
-    if t.test_type not in _STRAY_TYPES or t.settings.get("absent"):
+    """`stray-marker`: a present or order text claim does not open or close with a list marker (a dash or
+    bullet set off by a space). A verbatim gap, format context, or repeat count is excluded because it
+    compares surrounding text that may print the marker."""
+    if t.test_type not in _STRAY_TYPES:
         return []
-    return [
-        Hit("stray-marker", t.id, repr(s[:40]))
-        for s in _text_args(t.args)
-        if _STRAY_RE.search(s.strip())
-        and "\\" not in s
-        and not (s.strip()[0] in _STRAY_MARK_SET and s.strip()[-1] in _STRAY_MARK_SET)
-    ]
+    out = []
+    for s in _text_args(t.args):
+        if "\\" in s:
+            continue
+        trimmed = classes.trim_blanks(s)
+        if STRAY_MARKER_RE.search(trimmed) and not (
+            trimmed[0] in STRAY_MARKER_SET and trimmed[-1] in STRAY_MARKER_SET
+        ):
+            out.append(Hit("stray-marker", t.id, repr(s[:40])))
+    return out
 
 
-PER_TEST: tuple[Rule, ...] = (
-    r_ignorable,
-    r_forbidden,
-    r_repeat_zero,
-    r_no_excess_source,
-    r_heading_count,
-    r_order_containment,
-    r_latex_exact,
-    r_unclosed_list,
-    r_digit_sub,
-    r_layout_source,
-)
-# The gate of a release also refuses the older form the loader still reads (`unit_tests.check` does not, so a
-# fixture or a user's gold in it still loads).
-STRICT: tuple[Rule, ...] = (*PER_TEST, r_legacy_form, r_exact_case, r_budget_rule, r_stray_marker)
-
-
-# ---------------------------------------------------------------------------------------- count-only rules
-# Signs that a gold read from a PDF text layer is broken (visual order, a legacy font, a lost ligature). These
-# rules only count: `warn` lists their hits for a gold's author and `lint` ignores them, until each is ruled
-# on.
-_INDIC_SCRIPTS = frozenset({"Deva", "Beng", "Guru", "Gujr", "Orya", "Taml", "Telu", "Knda", "Mlym"})
-_LEGACY_SCRIPTS = _INDIC_SCRIPTS | {"Mymr", "Khmr"}
-_RTL_FINAL_HEBREW = "\u05da\u05dd\u05df\u05e3\u05e5"  # ך ם ן ף ץ: they close a word, never open one
-# Zawgyi writes the vowel sign E before its consonant (Unicode after it, so a consonant or medial stands
-# before it), and
-# its stacked consonants in U+1060 to U+1097
-_ZAWGYI = re.compile("(?<![\u1000-\u1021\u103b-\u103e])\u1031[\u1000-\u1021]|[\u1060-\u1097]")
-_WORD_START = re.compile(r"(?:^|(?<=[\s(\[]))(\S)")
-_LATIN_LETTER = re.compile(r"[A-Za-z\u00c0-\u024f]")
-
-
-def _scripts(t: _tests.Test) -> set[str]:
-    return {x for x in t.tags if _tests.SCRIPT_TAG.fullmatch(x)}
-
-
-def _vowel_sign(ch: str) -> bool:
+def _per_test_rules() -> tuple[Rule, ...]:
     return (
-        0x0900 <= ord(ch) <= 0x0DFF
-        and unicodedata.category(ch) in ("Mn", "Mc")
-        and "VOWEL SIGN" in unicodedata.name(ch, "")
+        r_ignorable, r_forbidden, r_repeat_zero, r_heading_count,
+        r_order_containment, r_latex_exact, r_latex_diagram, r_unclosed_list,
+        r_digit_sub, r_layout_source, r_format_enumerator,
     )
 
 
-def w_presentation_forms(t: _tests.Test, suite: str) -> list[Hit]:
-    """`w-presentation-forms`: Arabic presentation forms (U+FB50 to U+FEFF) in a gold: a text layer's glyph
-    forms, not the letters."""
-    return [
-        Hit("w-presentation-forms", t.id, repr(s[:40]))
-        for s in _strings(t.args)
-        if any(0xFB50 <= ord(c) <= 0xFEFF for c in s)
-    ]
-
-
-def w_private_or_control(t: _tests.Test, suite: str) -> list[Hit]:
-    """`w-private-or-control`: a private-use character (U+E000 to U+F8FF) or a control character (U+0002 ...)
-    in a gold."""
-    return [
-        Hit("w-private-or-control", t.id, repr(s[:40]))
-        for s in _strings(t.args)
-        if any(0xE000 <= ord(c) <= 0xF8FF or (ord(c) < 32 and c not in "\n\t") for c in s)
-    ]
-
-
-def w_indic_vowel_first(t: _tests.Test, suite: str) -> list[Hit]:
-    """`w-indic-vowel-first`: a dependent vowel sign of an Indic script opens a word (visual-order
-    extraction)."""
-    if not _scripts(t) & _INDIC_SCRIPTS:
-        return []
-    return [
-        Hit("w-indic-vowel-first", t.id, repr(s[:40]))
-        for s in _strings(t.args)
-        if any(_vowel_sign(m[1]) for m in _WORD_START.finditer(s))
-    ]
-
-
-def w_legacy_font(t: _tests.Test, suite: str) -> list[Hit]:
-    """`w-legacy-font`: a gold in an Indic, Myanmar or Khmer script whose letters are mostly Latin (a
-    legacy-font text layer)."""
-    if not _scripts(t) & _LEGACY_SCRIPTS or not suite.startswith(
-        "multiling_"
-    ):  # elsewhere a script tag marks a Latin text on a page of that language
-        return []
-    out = []
-    for s in _page_texts(t.args):  # not a `kind` label such as "page_furniture"
-        letters = [c for c in s if c.isalpha()]
-        if len(letters) >= 8 and sum(1 for c in letters if _LATIN_LETTER.match(c)) * 2 > len(letters):
-            out.append(Hit("w-legacy-font", t.id, repr(s[:40])))
-    return out
-
-
-def w_zawgyi(t: _tests.Test, suite: str) -> list[Hit]:
-    """`w-zawgyi`: Zawgyi markers in Myanmar text: the vowel sign E before its consonant, or a Zawgyi-only
-    sign."""
-    if "mya" not in t.tags:  # Shan and Mon use U+1060 to U+1097 in Unicode
-        return []
-    return [Hit("w-zawgyi", t.id, repr(s[:40])) for s in _strings(t.args) if _ZAWGYI.search(s)]
-
-
-def w_ligature(t: _tests.Test, suite: str) -> list[Hit]:
-    """`w-ligature`: a ligature character (U+FB00 to U+FB06) in a gold."""
-    return [
-        Hit("w-ligature", t.id, repr(s[:40]))
-        for s in _strings(t.args)
-        if any(0xFB00 <= ord(c) <= 0xFB06 for c in s)
-    ]
-
-
-def w_reversed_rtl(t: _tests.Test, suite: str) -> list[Hit]:
-    """`w-reversed-rtl`: a Hebrew word that opens with a final-form letter, or an Arabic one that opens with
-    teh marbuta: letters in visual order."""
-    out = []
-    for s in _strings(t.args):
-        if any(m[1] in _RTL_FINAL_HEBREW or m[1] == "\u0629" for m in _WORD_START.finditer(s)):
-            out.append(Hit("w-reversed-rtl", t.id, repr(s[:40])))
-    return out
-
-
-_MATH_OP = re.compile(rf"[{re.escape(GOLD_MATH_OPERATORS + GOLD_MATH_GLYPHS)}]")
-
-
-def w_order_math_edge(t: _tests.Test, suite: str) -> list[Hit]:
-    """`w-order-math-edge`: an order anchor that opens or closes inside a bracket around an operator
-    (`(>97, >99,`): its edge cuts a formula or a range."""
-    if t.test_type != "order":
-        return []
-    out = []
-    for k in ("before", "after"):
-        s = t.args[k]["text"]
-        if (s.count("(") != s.count(")") or s.count("[") != s.count("]")) and _MATH_OP.search(s):
-            out.append(Hit("w-order-math-edge", t.id, repr(s[:40])))
-    return out
-
-
-WARN: tuple[Rule, ...] = (
-    w_presentation_forms,
-    w_private_or_control,
-    w_indic_vowel_first,
-    w_legacy_font,
-    w_zawgyi,
-    w_ligature,
-    w_reversed_rtl,
-    w_order_math_edge,
-)
-
-
-def warn(pages: Sequence[data.Page], tests: Iterable[_tests.Test]) -> list[Hit]:
-    """Every hit of the count-only rules (`WARN`); they never fail `lint` or `check`."""
-    suite_of = {p.page_id: p.suite for p in pages}
-    return [h for t in tests for rule in WARN for h in rule(t, suite_of[t.page_id])]
+PER_TEST: tuple[Rule, ...] = _per_test_rules()
+STRICT: tuple[Rule, ...] = (*PER_TEST, r_stray_marker)
 
 
 def _duplicates(tests: Sequence[_tests.Test]) -> list[Hit]:
@@ -609,9 +283,8 @@ def _duplicates(tests: Sequence[_tests.Test]) -> list[Hit]:
 
 
 def _iou(a: Sequence[float], b: Sequence[float]) -> float:
-    w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
-    inter = max(w, 0.0) * max(h, 0.0)
-    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    inter = layout.box_area(layout.box_intersection(a, b))
+    union = layout.box_area(a) + layout.box_area(b) - inter
     return inter / union if union > 0 else 0.0
 
 
@@ -626,7 +299,7 @@ def _duplicate_layout(tests: Sequence[_tests.Test]) -> list[Hit]:
             continue
         boxes = [tuple(b) for b in t.params.content.place or ()]
         earlier = seen.setdefault((t.page_id, t.params.kind), [])
-        twin = next((other for box in boxes for b, other in earlier if _iou(box, b) > 0.5), None)
+        twin = next((other for box in boxes for b, other in earlier if _iou(box, b) > _IOU_THRESHOLD), None)
         if twin:
             out.append(Hit("duplicate-layout", t.id, f"same kind and a box over half shared with {twin}"))
         earlier.extend((box, t.id) for box in boxes)
@@ -653,28 +326,33 @@ def _absent_contradiction(tests: Sequence[_tests.Test]) -> list[Hit]:
     ]
 
 
-def _words_text(text: str) -> str:
-    return " ".join(re.sub(r"[\W_]+", " ", fold.fold(text)).split())
+_WORD_KINDS = (WORD, QTY)
+_LABEL_KINDS = (WORD, QTY, BULLET)  # a field label keeps its number: `19. City` is not `14. City`
+
+
+def _words_text(text: str, keep: tuple[str, ...] = _WORD_KINDS) -> str:
+    toks = ops.tokens_of_gold(text)
+    by_tok: dict[int, list[str]] = collections.defaultdict(list)
+    for c in chain.cells(toks, chain.WORDS, gold=True):
+        if toks[c.tok].cls in keep and not classes.is_blank(c.sym):
+            by_tok[c.tok].append(c.sym)
+    return " ".join("".join(chars) for chars in by_tok.values())
 
 
 def _claimed(t: _tests.Test) -> str:
-    """The folded text a present, absent or verbatim test is about (a number is its digits; a formula,
-    none)."""
+    """The folded text a present or absent test is about (a number is its digits; a formula, none)."""
     c = t.params.content
-    return (
-        _words_text(getattr(c, "text", None) or getattr(c, "number", None) or "")
-        if t.test_type != "verbatim"
-        else _words_text(c or "")
+    return _words_text(
+        c.text if isinstance(c, schema.Text) else (c.number if isinstance(c, schema.Number) else "")
     )
 
 
 def _absent_in_present(tests: Sequence[_tests.Test]) -> list[Hit]:
     """`absent-in-present`: a page does not require text it forbids: no absent test's text lies inside the
-    text
-    of a present or verbatim test of the same page. The hit names the absent test."""
+    text of a present test of the same page. The hit names the absent test."""
     present: dict[str, list[tuple[str, str]]] = collections.defaultdict(list)
     for t in tests:
-        if t.test_type in ("present", "verbatim") and (c := _claimed(t)):
+        if t.test_type == "present" and (c := _claimed(t)):
             present[t.page_id].append((c, t.id))
     out = []
     for t in tests:
@@ -729,7 +407,8 @@ def _repeat_counts(tests: Sequence[_tests.Test]) -> list[Hit]:
         if t.test_type != "repeat":
             continue
         c = t.params.content
-        key = (t.page_id, (getattr(c, "text", None) or getattr(c, "number", "")).strip())
+        raw = c.text if isinstance(c, schema.Text) else (c.number if isinstance(c, schema.Number) else "")
+        key = (t.page_id, classes.trim_blanks(raw))
         if key in seen and seen[key][0] != t.params.expected_count:
             out.append(Hit("repeat-counts", t.id, f"the count differs from {seen[key][1]}'s"))
         seen.setdefault(key, (t.params.expected_count, t.id))
@@ -767,7 +446,12 @@ def _layout_kind_overlap(tests: Sequence[_tests.Test]) -> list[Hit]:
             continue
         boxes = [tuple(b) for b in t.params.content.place or ()]
         twin = next(
-            (i for box in boxes for b, k, i in seen[t.page_id] if k != t.params.kind and _iou(box, b) > 0.5),
+            (
+                i
+                for box in boxes
+                for b, k, i in seen[t.page_id]
+                if k != t.params.kind and _iou(box, b) > _IOU_THRESHOLD
+            ),
             None,
         )
         if twin:
@@ -778,21 +462,31 @@ def _layout_kind_overlap(tests: Sequence[_tests.Test]) -> list[Hit]:
     return out
 
 
+def _is_blank_field(t: _tests.Test) -> bool:
+    return schema.variant(t.test_type, t.params).name == "blank_field"
+
+
 def _blank_field_labels(tests: Sequence[_tests.Test]) -> list[Hit]:
     """`blank-field-label`: a gold uses a label that is unique on the page (present-text.md, "A label printed
     twice"). The gold holds no page text, so the check is of the page's own blank_field tests: a label that is
     another test's, or that lies as whole words inside another test's label or stop (`Name` in `Last Name`),
-    is a label the page probably prints twice. A longer stop the test itself lists holds a copy that is that
-    stop's, not a second copy ("A copy inside a longer stop"), so it is no hit."""
-    fold = _words_text
+    is a label the page probably prints twice. Numbered labels (`19. City` vs `14. City`) keep their leading
+    enumerator and stay distinct. A longer stop the test itself lists holds a copy that is that stop's, not a
+    second copy ("A copy inside a longer stop"), so it is no hit."""
     by_page: dict[str, list[_tests.Test]] = collections.defaultdict(list)
     for t in tests:
-        if t.test_type == "blank_field" or t.settings.get("blank_after"):
+        if _is_blank_field(t):
             by_page[t.page_id].append(t)
     out = []
     for fields in by_page.values():
-        labels = [fold((t.args.get("label") or t.args["content"])["text"]) for t in fields]
-        own = [{fold(x["text"]) for x in t.args.get("stops", ())} for t in fields]
+        labels = [
+            _words_text((t.args.get("label") or t.args["content"])["text"], _LABEL_KINDS)
+            for t in fields
+        ]
+        own = [
+            {_words_text(x["text"], _LABEL_KINDS) for x in t.args.get("stops", ())}
+            for t in fields
+        ]
         for i, (t, label) in enumerate(zip(fields, labels, strict=True)):
             others = [x for j, x in enumerate(labels) if j != i]
             twin = label in others
@@ -804,18 +498,70 @@ def _blank_field_labels(tests: Sequence[_tests.Test]) -> list[Hit]:
     return out
 
 
-def _max_tables_scope(tests: Sequence[_tests.Test], suite_of: Mapping[str, str]) -> list[Hit]:
+def _blank_field_own_stop(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`blank-field-own-stop`: a blank-field test is well formed only when its label is told from its own
+    stop (laws.md, the blank-field proposition): on the page of the label, a blank and the stop, no window of
+    the stop opens where the label does and runs past it (label `a`, stop `a a`: the page `a a a`). Read by
+    the scorer's own reader and match, at the folded level the test uses and with no edits."""
+    out = []
+    for t in tests:
+        if not _is_blank_field(t):
+            continue
+        text = (t.args.get("label") or t.args["content"])["text"]
+        label = ops.tokens_of_gold(text)
+        if not label:
+            continue
+        for x in t.args.get("stops", ()):
+            page = ops.tokens_of_gold(f"{text} {x['text']}")
+            own = ops.match(label, page, "folded", 0)
+            if not own:
+                continue
+            for w in ops.match(ops.tokens_of_gold(x["text"]), page, "folded", 0):
+                if (w.first, w.lo) == (own[0].first, own[0].lo) and (w.last, w.hi) > (own[0].last, own[0].hi):
+                    out.append(Hit("blank-field-own-stop", t.id, f"the stop {x['text']!r} holds the label"))
+                    break
+    return out
+
+
+def _blank_field_label_reach(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`blank-field-label-reach`: a blank-field test is well formed only when no reading of its label (with or
+    without a skippable run) has a window that opens where the label does and reaches across the blank into
+    its stop (laws.md, the blank-field proposition): label `a¹`, stop `¹ c`: on the page `a¹ ¹ c` the label
+    reads as `a` and as `a¹`, and the window of `a¹` runs on into the stop. Read by the scorer's own reader
+    and match, at the folded level the test uses and with no edits."""
+    out = []
+    for t in tests:
+        if not _is_blank_field(t):
+            continue
+        text = (t.args.get("label") or t.args["content"])["text"]
+        label = ops.tokens_of_gold(text)
+        own = ops.match(label, label, "folded", 0)
+        if not own:
+            continue
+        start = min((w.first, w.lo) for w in own)
+        end = max((w.last, w.hi) for w in own)
+        for x in t.args.get("stops", ()):
+            page = ops.tokens_of_gold(f"{text} {x['text']}")
+            windows = ops.match(label, page, "folded", 0)
+            if any((w.first, w.lo) == start and (w.last, w.hi) > end for w in windows):
+                what = f"a reading of the label runs into the stop {x['text']!r}"
+                out.append(Hit("blank-field-label-reach", t.id, what))
+                break
+    return out
+
+
+def _max_tables_scope(tests: Sequence[_tests.Test]) -> list[Hit]:
     """`max-tables-scope`: no max_tables test on a page that has a figure (a figure_text test or a layout_kind
-    figure), or in a form suite, where a table count is not the page's (max_tables.md)."""
+    figure) (`docs/scoring/max_tables.md`)."""
     figure = {
         t.page_id
         for t in tests
         if t.test_type == "figure_text" or (t.test_type == "layout_kind" and t.params.kind == "figure")
     }
     return [
-        Hit("max-tables-scope", t.id, "max_tables on a page with a figure or in a form suite")
+        Hit("max-tables-scope", t.id, "max_tables on a page with a figure")
         for t in tests
-        if t.test_type == "max_tables" and (t.page_id in figure or suite_of[t.page_id] in _FORM_SUITES)
+        if t.test_type == "max_tables" and t.page_id in figure
     ]
 
 
@@ -846,25 +592,48 @@ def _max_tables_vs_absent(tests: Sequence[_tests.Test]) -> list[Hit]:
 
 
 _TRANSCRIPTION_TYPES = frozenset(
-    {"present", "order", "repeat", "verbatim", "no_excess_repeats", "table_cell", "figure_text"}
+    {"present", "order", "repeat", "no_excess_repeats", "table_cell", "figure_text"}
 )
+
+
+_MAX_REF_COPIES = 1
+
+
+def order_lint(tests: Iterable[_tests.Test], reference: str | None = None) -> list[tuple[str, str]]:
+    """The `order` tests that may pass on unrelated copies, as (test id, why): `before` and `after` the same
+    text or one inside the other, or either found more than once in `reference`, the transcription the test
+    was written from, when one is given (`docs/scoring/order.md`)."""
+    found: list[tuple[str, str]] = []
+    for t in tests:
+        if t.test_type != "order":
+            continue
+        a, b = (ops.arg_cells_text(t.args[r]) for r in ("before", "after"))
+        a_raw, b_raw = t.args["before"]["text"], t.args["after"]["text"]
+        if a == b:
+            found.append((t.id, "before and after are the same text"))
+        elif ops.claim_inside(a_raw, b_raw) or ops.claim_inside(b_raw, a_raw):
+            found.append((t.id, "before and after: one is inside the other"))
+        if reference is not None:
+            ref = ops.tokens_of_gold(reference)
+            for role in ("before", "after"):
+                n = len(ops.match(ops.tokens_of_gold(t.args[role]["text"]), ref, "folded", 0))
+                if n > _MAX_REF_COPIES:
+                    found.append((t.id, f"{role} is found {n} times in the reference text"))
+    return found
 
 
 def _absent_floor(tests: Sequence[_tests.Test]) -> list[Hit]:
     """`absent-floor`: an absent text is long enough to name a reading: 2 words or 8 folded characters, or one
-    symbol glyph (`text_claims.absent_floor_ok`, the loader's floor)."""
+    symbol glyph (`ops.absent_floor_ok`, the loader's floor)."""
     return [
         Hit(
             "absent-floor",
             t.id,
-            f"{t.params.content.text!r} is under {text_claims.ABSENT_MIN_WORDS} words and "
-            f"{text_claims.ABSENT_MIN_CHARS} characters",
+            f"{t.params.content.text!r} is under {schema.ABSENT_MIN_WORDS} words and "
+            f"{schema.ABSENT_MIN_CHARS} cells",
         )
         for t in tests
-        if t.test_type == "absent"
-        and not (
-            text_claims.absent_floor_ok(t.params.content.text) or text_claims.is_glyph(t.params.content.text)
-        )
+        if t.test_type == "absent" and not _tests.absent_floor_met(t.params.content.text)
     ]
 
 
@@ -881,11 +650,11 @@ def _absent_unique(tests: Sequence[_tests.Test]) -> list[Hit]:
         for t in tests
         if t.test_type == "absent"
         and lines.get(t.page_id)
-        and text_claims.absent_collisions(["\n".join(lines[t.page_id])], t.params.content)
+        and absent_collisions(["\n".join(lines[t.page_id])], t.params.content)
     ]
 
 
-_ERA_TAG = re.compile(r"c\d\d")
+_ERA_TAG = classes.CENTURY_TAG
 _NOT_LANG = frozenset(vocab.ROLES) | frozenset(vocab.YES_NO)
 _KIND_ROLE = {
     "equation": "math",
@@ -897,141 +666,34 @@ _KIND_ROLE = {
     "figure": "figure",
 }
 
-# What a page may lack, by Hunter's decision (the era and region of a page its source does not date or place):
-# the suite (or page) and the reason. A page of any other suite carries both, and a gap is a gap to fill.
-_SYNTHETIC = ("synth_copies", "synth_exact", "multiling_retypeset", "rotation_skew")
-_BORN_DIGITAL = (
-    "olmo_arxiv_math",
-    "olmo_long_tiny_text",
-    "olmo_multi_column",
-    "olmo_table_tests",
-    "multiling_finepdfs",
-)
-# Suites with pages the source neither dates nor places (Hunter, 2026-12-13): no fact to tag from, so no tag.
-_NO_SOURCE_ERA = (
-    "olmo_old_scans",
-    "olmo_old_scans_math",
-    "multiling_wikisource",
-    "forms_filled",
-    "realdoc_pages",
-    "handwriting_samples",
-    "gov_declassified",
-    "realdoc_pdfs",
-    "tiny_plans",
-    "docparsing_images",
-    "large_format",
-    "parsebench_docs",
-    "numbers_gov",
-    "forms_documentcloud",
-)
-_NO_SOURCE_REGION = (
-    "olmo_old_scans",
-    "olmo_old_scans_math",
-    "docparsing_images",
-    "multiling_wikisource",
-    "realdoc_pdfs",
-    "parsebench_docs",
-    "realdoc_pages",
-    "tables_derived",
-    "numbers_records",
-    "forms_documentcloud",
-    "newspapers",
-    "handwriting_samples",
-)
-TAG_EXEMPT_SUITES: dict[str, dict[str, str]] = {
-    "century": {
-        **dict.fromkeys(_SYNTHETIC, "synthetic page: no source date"),
-        "blank_pages": "blank or near-blank scans: no printed date",
-        "books_math": "classic works: the date of the work is not a fact of the scan",
-        **dict.fromkeys(_BORN_DIGITAL, "no source: undated born-digital page"),
-        **dict.fromkeys(_NO_SOURCE_ERA, "no source: the page is undated"),
-    },
-    "geo": {
-        **dict.fromkeys(_SYNTHETIC, "synthetic page: no source country"),
-        "blank_pages": "blank or near-blank scans: no printed country",
-        "books_math": "classic works: the country of the work is not a fact of the scan",
-        **dict.fromkeys(_BORN_DIGITAL, "born-digital arXiv, OLMo or FinePDFs page: no source country"),
-        **dict.fromkeys(_NO_SOURCE_REGION, "no source: the page's country is not stated"),
-    },
-}
-# Pages exempt one by one: the 13 filled immigration forms whose issuing country the form does not state.
-TAG_EXEMPT_PAGES: dict[str, dict[str, str]] = {
-    "geo": dict.fromkeys(
-        (
-            "forms_filled-fv2_0362bbf571-p1",
-            "forms_filled-fv2_0362bbf571-p2",
-            "forms_filled-fv2_12b32af096-p3",
-            "forms_filled-fv2_2af6a209b2-p1",
-            "forms_filled-fv2_5ef537ffb6-p2",
-            "forms_filled-fv2_9400fb2148-p8",
-            "forms_filled-fv2_c301437faa-p1",
-            "forms_filled-fv2_c301437faa-p4",
-            "forms_filled-fv2_d3e0d19a00-p1",
-            "forms_filled-fv2_d3e0d19a00-p3",
-            "forms_filled-fv2_d9ee300ca1-p1",
-            "forms_filled-fv2_deb98b08fb-p1",
-            "forms_filled-fv2_deb98b08fb-p3",
-        ),
-        "immigration form: the issuing country is ambiguous",
-    ),
-}
-
-
-def _tag_coverage(tests: Sequence[_tests.Test], suite_of: Mapping[str, str]) -> list[Hit]:
-    """`tag-coverage`: tags state what a page is, and a page states it completely (tags never grade).
-    (a) `tag-script` / `tag-language`: a test that prints letters has a script tag (the Unicode script of its
-    letters) and a language tag; (b) `tag-role`: a layout_kind of a
-    kind with a role tag (`_KIND_ROLE`), and a table_cell, carries that tag; (c) `tag-single`: one era and one
-    region per test; (d) `tag-page-era` / `tag-page-region`: every page of a suite not in `TAG_EXEMPT_SUITES`,
-    and not
-    in `TAG_EXEMPT_PAGES`, carries an era and a region on some test."""
-    by_page: dict[str, list[_tests.Test]] = collections.defaultdict(list)
-    for t in tests:
-        by_page[t.page_id].append(t)
-
-    def of(t: _tests.Test, rx: re.Pattern[str], lang: bool = False) -> list[str]:
+def _tag_coverage(tests: Sequence[_tests.Test]) -> list[Hit]:
+    """`tag-coverage`: structural tag completeness (tags never grade):
+    (a) `tag-script` / `tag-language`: a test that prints letters carries a script and language tag;
+    (b) `tag-role`: a `layout_kind` with a role tag (`_KIND_ROLE`) or a `table_cell` carries that tag;
+    (c) `tag-single`: at most one era and one region per test."""
+    def of(t: _tests.Test, rx: Any, lang: bool = False) -> list[str]:
         return [x for x in t.tags if rx.fullmatch(x) and not (lang and x in _NOT_LANG)]
 
     out = []
-    for page, ts in by_page.items():
-        suite = suite_of[page]
-        for t in ts:
-            if any(c.isalpha() for s in _page_texts(t.args) for c in s):
-                if not of(t, _tests.SCRIPT_TAG):
-                    out.append(Hit("tag-script", t.id, "prints letters but has no script tag"))
-                if not of(t, _tests.LANG_TAG, True):
-                    out.append(Hit("tag-language", t.id, "prints letters but has no language tag"))
-            role = (
-                _KIND_ROLE.get(t.settings.get("kind"))
-                if t.test_type == "layout_kind"
-                else "table"
-                if t.test_type == "table_cell"
-                else None
-            )
-            if role and role not in t.tags:
-                out.append(
-                    Hit(
-                        "tag-role",
-                        t.id,
-                        f"a {t.settings.get('kind', t.test_type)} test without the {role} tag",
-                    )
-                )
-            for rx, what in ((_ERA_TAG, "era"), (_tests.REGION_TAG, "region")):
-                if len(of(t, rx)) > 1:
-                    out.append(Hit("tag-single", t.id, f"more than one {what} tag: {of(t, rx)}"))
-        for rx, what, key in ((_ERA_TAG, "era", "century"), (_tests.REGION_TAG, "region", "geo")):
-            if (
-                suite not in TAG_EXEMPT_SUITES[key]
-                and page not in TAG_EXEMPT_PAGES.get(key, ())
-                and not any(of(t, rx) for t in ts)
-            ):
-                out.append(
-                    Hit(
-                        f"tag-page-{what}",
-                        ts[0].id,
-                        f"no test of the page carries an {what} tag, and suite {suite} is not exempt",
-                    )
-                )
+    for t in tests:
+        if any(ucd.isalpha(c) for s in _page_texts(t.args) for c in s):
+            if not of(t, classes.SCRIPT_TAG):
+                out.append(Hit("tag-script", t.id, "prints letters but has no script tag"))
+            if not of(t, classes.LANG_TAG, True):
+                out.append(Hit("tag-language", t.id, "prints letters but has no language tag"))
+        role = (
+            _KIND_ROLE.get(t.params.kind)
+            if t.test_type == "layout_kind"
+            else "table"
+            if t.test_type == "table_cell"
+            else None
+        )
+        if role and role not in t.tags:
+            label = t.params.kind if t.test_type == "layout_kind" else t.test_type
+            out.append(Hit("tag-role", t.id, f"a {label} test without the {role} tag"))
+        for rx, what in ((_ERA_TAG, "era"), (classes.REGION_TAG, "region")):
+            if len(of(t, rx)) > 1:
+                out.append(Hit("tag-single", t.id, f"more than one {what} tag: {of(t, rx)}"))
     return out
 
 
@@ -1055,9 +717,11 @@ def lint(
     hits = [h for t in tests for rule in rules for h in rule(t, suite_of[t.page_id])]
     hits += _duplicates(tests)
     hits += _duplicate_layout(tests)
-    hits += _max_tables_scope(tests, suite_of)
+    hits += _max_tables_scope(tests)
     hits += _max_tables_value(tests)
     hits += _max_tables_vs_absent(tests)
+    hits += _blank_field_own_stop(tests)
+    hits += _blank_field_label_reach(tests)
     if strict:
         hits += _absent_contradiction(tests)
         for rule in (
@@ -1070,9 +734,7 @@ def lint(
             _layout_kind_overlap,
         ):
             hits += rule(tests)
-    if strict:
-        hits += _tag_coverage(tests, suite_of)
-    if strict:  # a judgement of the page's labels, for the release gate: a person rules the hits
+        hits += _tag_coverage(tests)
         hits += _blank_field_labels(tests)
     return [h for h in hits if h.test_id not in (exempt or {}).get(h.rule, ())]
 
@@ -1091,3 +753,20 @@ def check(
     hits = lint(pages, tests, exempt, strict=True)
     if hits:
         raise ValueError(f"gold lint: {counts(hits)}; e.g. {[tuple(h) for h in hits[:3]]}")
+
+
+def absent_collisions(readings: Iterable[str], content: Any) -> list[int]:
+    """Which readings of a page hold `content` as a present test with `{"absent": true}` finds it: the
+    indexes of those in which `found` finds it, each reading a plain text of the page's visible text (a line
+    per line or block) in one order and flow a system may write it. An absent test is authored only where
+    this is empty for every reading the page admits (docs/scoring/present-absent.md, Building an absent
+    test)."""
+    point = "cased" if content.exact_case else "folded"
+    gold = ops.tokens_of_gold(content.text)
+    out = []
+    for i, r in enumerate(readings):
+        toks = ops.tokens_of_gold(r)
+        matched = bool(ops.match(gold, toks, point, content.max_diffs))
+        if matched:
+            out.append(i)
+    return out

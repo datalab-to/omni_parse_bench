@@ -8,13 +8,13 @@ import os
 from pathlib import Path
 
 import pytest
-
-from omni_parse_bench.reading import views
-from omni_parse_bench.harness import contract
-from omni_parse_bench.harness.providers import docling
 from support.paths import TESTS_DIR
 
-FIXTURE = TESTS_DIR / "fixtures" / "open_weights" / "docling.json"
+from omni_parse_bench.harness import contract
+from omni_parse_bench.harness.providers import docling
+from omni_parse_bench.reading import views
+
+FIXTURE = TESTS_DIR / "data" / "fixtures" / "open_weights" / "docling.json"
 SERVER = Path(docling.__file__).parent / "serve" / "docling" / "server.py"
 
 
@@ -136,8 +136,8 @@ def test_a_formulas_tex_annotation_is_read_as_its_latex_and_the_rest_of_the_html
 def test_the_server_reads_a_documents_boxes_from_the_top_left_and_its_tables_cells(monkeypatch):
     from docling_core.types.doc import (
         BoundingBox,
-        CoordOrigin,
         ContentLayer,
+        CoordOrigin,
         DocItemLabel,
         DoclingDocument,
         ProvenanceItem,
@@ -213,9 +213,10 @@ def test_the_server_reads_a_documents_boxes_from_the_top_left_and_its_tables_cel
 def test_parse_route_returns_failure_status_and_errors_before_document_export(
     monkeypatch, status, errors, pages, raise_export
 ):
-    from fastapi.testclient import TestClient
     import sys
     from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
 
     monkeypatch.setattr("importlib.metadata.version", lambda package: f"{package}==test")
     spec = importlib.util.spec_from_file_location("docling_server", SERVER)
@@ -319,9 +320,10 @@ def test_the_servers_converter_is_on_doclings_default_device_auto(monkeypatch):
     reason="docling_core or fastapi not installed (optional)",
 )
 def test_the_server_makes_one_converter_per_mode_when_a_request_first_asks_for_it(monkeypatch):
-    from fastapi.testclient import TestClient
     import sys
     from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
 
     monkeypatch.setattr("importlib.metadata.version", lambda package: f"{package}==test")
     spec = importlib.util.spec_from_file_location("docling_server", SERVER)

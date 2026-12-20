@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 
 from omni_parse_bench import harness
-from omni_parse_bench.reading import views
 from omni_parse_bench.harness import errors, http
 from omni_parse_bench.harness.providers import minicpm_ocr as model
+from omni_parse_bench.reading import views
 
 SERVE = Path(model.__file__).parent / "serve" / "minicpm-ocr"
 
@@ -214,8 +214,8 @@ def test_worker_runs_the_real_sdk_pipeline_with_standin_models(tmp_path, monkeyp
     """
     pytest.importorskip("minicpmvocr")
     import numpy as np
-    from minicpmvocr.pipeline import overlapped
     from minicpmvocr import backends, layouts
+    from minicpmvocr.pipeline import overlapped
     from PIL import Image
 
     worker = load_server_file("worker")

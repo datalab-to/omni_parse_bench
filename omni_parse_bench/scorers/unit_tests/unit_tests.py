@@ -22,8 +22,7 @@ from omni_bench_core import scorer
 
 from omni_parse_bench import data, errors, pooling, vocab
 
-from . import _cache
-from . import compare
+from . import compare, gold_cache
 from . import lint as _lint
 from . import tests as _tests
 from .compare import Verdict
@@ -164,20 +163,7 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
         )
         return scorer.Score(
             result,
-            [
-                {
-                    "test_id": v.id,
-                    "test_type": (t := by_id[v.id]).test_type,
-                    "output_type": t.output_type,
-                    "derivation": t.derivation,
-                    "tags": list(t.tags),
-                    "args": t.args,
-                    "settings": t.settings,
-                    "result": v.result,
-                    "why": v.why,
-                }
-                for v in vs
-            ],
+            [_test_line(v, by_id[v.id]) for v in vs],
         )
 
     def score_failure(self, tests: Sequence[_tests.Test]) -> scorer.Score:
@@ -195,9 +181,8 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
 
     def summarize(self, lines: Sequence[Line]) -> dict[str, Any]:
         """`score`, `families` and the slices (`per_tag`, `per_suite`, `per_test_type`, `per_arg_kind`,
-        `per_derivation`), over every page's counts, a failed page's from `score_failure`. A line kept
-        before the slices were
-        (no `per_tag`, ..., no `row.suite`) adds nothing to them."""
+        `per_derivation`), over every page's counts, a failed page's from `score_failure`. A line without a
+        slice count or `row.suite` adds nothing to that slice."""
         return _summary(lines)
 
     def check_gold(self, rows: Sequence[data.Page]) -> None:
@@ -208,7 +193,7 @@ class UnitTests(scorer.Scorer[data.Page, tuple[_tests.Test, ...], Mapping[str, A
 def gold(page: data.Page) -> tuple[_tests.Test, ...]:
     """The page's tests, from its gold file (`page.gt_path`) alone; refuses a page whose manifest `outputs`
     disagree with what its tests read."""
-    if (cached := _cache.lookup_page(page)) is not None:
+    if (cached := gold_cache.lookup_page(page)) is not None:
         return cached
     ts = _tests.read(page.gt_path)
     if not ts:
@@ -232,7 +217,7 @@ def check(pages: Sequence[data.Page], references: Mapping[str, str] | None = Non
     Note: a gold file no manifest names isn't refused, since a dataset may hold several manifests, each naming
     some of the gold files."""
     root = pages[0].gt_path.parent.parent if pages else None
-    if references is None and (hit := _cache.load_check(pages, root)) is not None:
+    if references is None and (hit := gold_cache.load_check(pages, root)) is not None:
         every, order_warnings = hit
         for msg in order_warnings:
             warnings.warn(msg, stacklevel=2)
@@ -254,7 +239,7 @@ def check(pages: Sequence[data.Page], references: Mapping[str, str] | None = Non
     by_page = collections.defaultdict(list)
     for t in every:
         by_page[t.page_id].append(t)
-    lint = [x for pid, ts in by_page.items() for x in _tests.order_lint(ts, (references or {}).get(pid))]
+    lint = [x for pid, ts in by_page.items() for x in _lint.order_lint(ts, (references or {}).get(pid))]
     order_warnings: list[str] = []
     if lint:
         msg = (
@@ -267,8 +252,23 @@ def check(pages: Sequence[data.Page], references: Mapping[str, str] | None = Non
     if hits := _lint.lint(pages, every, _lint.exemptions(root) if root else None):
         raise ValueError(f"gold lint: {_lint.counts(hits)}; e.g. {[tuple(h) for h in hits[:3]]}")
     if references is None:
-        _cache.save_check(pages, root, every, order_warnings)
+        gold_cache.save_check(pages, root, every, order_warnings)
     return every
+
+
+def _test_line(v: Verdict, t: _tests.Test) -> dict[str, Any]:
+    """One test verdict serialized as a detail/test line."""
+    return {
+        "test_id": t.id,
+        "test_type": t.test_type,
+        "output_type": t.output_type,
+        "derivation": t.derivation,
+        "tags": list(t.tags),
+        "args": t.args,
+        "settings": t.settings,
+        "result": v.result,
+        "why": v.why,
+    }
 
 
 def lines(verdicts: Iterable[Verdict], tests: Iterable[_tests.Test], page: data.Page) -> list[dict[str, Any]]:
@@ -277,21 +277,7 @@ def lines(verdicts: Iterable[Verdict], tests: Iterable[_tests.Test], page: data.
     `result` and `why`. `summarize` reads any set of them."""
     by_id = {t.id: t for t in tests}
     on = {"page_id": page.page_id, "suite": page.suite, "document": page.document}
-    return [
-        on
-        | {
-            "test_id": (t := by_id[v.id]).id,
-            "test_type": t.test_type,
-            "output_type": t.output_type,
-            "derivation": t.derivation,
-            "tags": list(t.tags),
-            "args": t.args,
-            "settings": t.settings,
-            "result": v.result,
-            "why": v.why,
-        }
-        for v in verdicts
-    ]
+    return [on | _test_line(v, by_id[v.id]) for v in verdicts]
 
 
 def summarize(lines: Iterable[Line]) -> dict[str, Any]:
@@ -320,9 +306,8 @@ def summarize(lines: Iterable[Line]) -> dict[str, Any]:
     Note: a tag (or arg kind) that has the same tests as another of its slice, by a 64-bit digest of their
     ids (a collision is not impossible, only negligible), carries `same_tests_as`, the other keys, sorted.
     Nothing is merged or dropped; a report can show the group once. Only the tag and arg kind slices can
-    have twins, since every test has one suite, test type and derivation. The digests are in the page lines
-    (`ids`), so lines graded before them have none and make no twins: a key is compared only when every page
-    has the page-level `ids` and every page that holds the key has its digest."""
+    have twins, since every test has one suite, test type and derivation. A key is compared only when every
+    page carries the page-level `ids` digest and every page that holds the key carries its digest."""
     by_page: dict[str, list[Line]] = collections.defaultdict(list)
     for x in lines:
         by_page[x.get("page_id", x["document"])].append(x)
@@ -350,6 +335,13 @@ def summarize(lines: Iterable[Line]) -> dict[str, Any]:
 
 MASK = 2**64
 TWINS = ("per_tag", "per_arg_kind")  # the slices whose keys can select the same tests
+_TEST_ID_INDEX = 5
+_DIGEST_BYTES = 8
+
+
+def _id_hash(test_id: str) -> int:
+    digest = hashlib.blake2b(test_id.encode("utf-8", "surrogatepass"), digest_size=_DIGEST_BYTES).digest()
+    return int.from_bytes(digest, "big")
 
 
 def _ids(test_ids: Iterable[str]) -> int:
@@ -357,12 +349,7 @@ def _ids(test_ids: Iterable[str]) -> int:
     each (blake2b, not `hash()`, which changes between runs). Two sets of tests with the same count and
     digest have the same tests, up to a collision of 64 bits. A test id that is a lone surrogate still
     encodes (`surrogatepass`)."""
-
-    def one(i: str) -> int:
-        digest = hashlib.blake2b(i.encode("utf-8", "surrogatepass"), digest_size=8).digest()
-        return int.from_bytes(digest, "big")
-
-    return sum(map(one, test_ids)) % MASK
+    return sum(map(_id_hash, test_ids)) % MASK
 
 
 def _count(
@@ -375,7 +362,7 @@ def _count(
     tag, arg kind and derivation slices. The tag and arg kind counts also hold `ids`, the digest of the key's
     test ids (`_ids`), the only slices that can have twins; it is left out when a test has no id."""
     marks = list(marks)
-    with_ids = all(m[5] is not None for m in marks)
+    with_ids = all(m[_TEST_ID_INDEX] is not None for m in marks)
     out: dict[str, dict[str, dict[str, int]]] = {
         "per_family": {},
         "per_tag": {},
@@ -394,13 +381,14 @@ def _count(
             "per_arg_kind": {} if own else dict.fromkeys(arg_kinds),
             "per_derivation": [derivation] if derivation and not own else [],
         }
+        id_hash = _id_hash(str(test_id)) if with_ids else 0
         for slice_, ks in keys.items():
             for k in ks:
                 c = out[slice_].setdefault(k, {"tests": 0, "passed": 0})
                 c["tests"] += 1
                 c["passed"] += ok
                 if with_ids and slice_ in TWINS:
-                    c["ids"] = (c.get("ids", 0) + _ids([str(test_id)])) % MASK
+                    c["ids"] = (c.get("ids", 0) + id_hash) % MASK
     return out
 
 
@@ -411,7 +399,7 @@ def _entries(
     count), `effective_documents` (what the documents are worth as equal-sized ones, `pooling`, from each
     document's tests summed over its pages) and, when `twins`, `same_tests_as`: the other keys selecting
     the same tests (same `tests` and `ids` digest, see `_ids`), sorted. A key is compared only when every
-    page that holds it has `ids`, so older lines make no twins. The keys of `order` come first, then the rest
+    page that holds it has `ids`. The keys of `order` come first, then the rest
     sorted; a key with no tests is left out."""
     tests: collections.Counter[str] = collections.Counter()
     passed: collections.Counter[str] = collections.Counter()
@@ -455,8 +443,7 @@ def _summary(pages: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     `tests.KINDS` order, the other slices' keys sorted. A line without a count, or without `row.suite`, adds
     nothing to that slice."""
     pages = list(pages)
-    # Note: a line without the page-level `ids` was graded before the digests, and may have recorded no
-    # `per_tag` for tests that carry tags, so no key could be shown to have twins next to it.
+    # Twins require the page-level `ids` digest on every page line.
     twins = all("ids" in x for x in pages)
 
     def counted(name: str) -> Iterable[tuple[str, str, int, int, int | None]]:

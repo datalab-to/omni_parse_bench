@@ -17,20 +17,20 @@ ASSETS = Path(__file__).resolve().parents[1] / "docs" / "assets"
 # timing: "html" (median of successful, unretried HTML calls) or "page" (the full page: HTML plus layout when
 # requested, failures and retries included).
 POINTS = [
-    ("Gemini 4 Argon", 95.99, 23.3, 49.88, "other", "page"),
-    ("Gemini 4 Carbon", 95.67, 28.9, 58.73, "other", "page"),
-    ("Datalab accurate", 94.69, 9.0, 7.50, "datalab", "html"),
-    ("Datalab balanced", 93.68, 7.2, 3.00, "datalab", "html"),
-    ("Gemini 3.8 Flash", 92.54, 21.1, 37.09, "test", "html"),
+    ("Gemini 4 Argon", 95.50, 23.3, 49.91, "other", "page"),
+    ("Gemini 4 Carbon", 95.26, 28.9, 58.66, "other", "page"),
+    ("Datalab accurate", 94.42, 14.75, 7.50, "datalab", "html"),
+    ("Datalab balanced", 93.41, 9.65, 3.00, "datalab", "html"),
+    ("Gemini 3.8 Flash", 92.15, 21.1, 37.08, "test", "html"),
     ("GPT-6.1 Sol", 91.50, 18.5, 30.95, "other", "page"),
-    ("Reducto", 91.09, 6.0, 10.00, "other", "html"),
-    ("LlamaParse", 90.77, 32.95, 56.26, "other", "html"),
+    ("Reducto", 90.25, 6.0, 10.00, "other", "html"),
+    ("LlamaParse", 90.47, 32.95, 31.25, "other", "html"),
     ("Claude Opus 5.5", 90.00, 18.5, 68.45, "test", "page"),
-    ("Mistral OCR", 89.88, 2.9, 4.00, "other", "html"),
-    ("Claude Sonnet 5.5", 88.89, 12.2, 34.29, "test", "html"),
-    ("GPT-5.6 Sol", 87.89, 29.2, 94.51, "other", "html"),
-    ("Extend", 83.44, 12.7, 33.74, "other", "html"),
-    ("Azure", 83.44, 2.4, 5.00, "other", "html"),
+    ("Mistral OCR", 89.24, 2.9, 4.00, "other", "html"),
+    ("Claude Sonnet 5.5", 88.39, 12.2, 34.30, "test", "html"),
+    ("GPT-5.6 Sol", 87.70, 29.2, 94.49, "other", "html"),
+    ("Extend", 83.02, 12.7, 33.75, "other", "html"),
+    ("Azure", 82.80, 2.4, 5.00, "other", "html"),
 ]
 
 W, H = 760, 497
@@ -55,6 +55,44 @@ text{font-family:Geist,ui-sans-serif,system-ui,sans-serif;fill:#0f1217}
 
 def y(headline: float) -> float:
     return BOTTOM - (headline - Y0) / (Y1 - Y0) * (BOTTOM - TOP)
+
+
+def frontier(x, value) -> list[tuple[float, float]]:
+    """The best headline at each value or less, as a staircase of (x, y) points out to the right edge."""
+    best, stair = -1.0, []
+    for p in sorted(POINTS, key=lambda p: (value(p), -p[1])):
+        if p[1] > best:
+            px = x(value(p))
+            if stair:
+                stair.append((px, stair[-1][1]))
+            stair.append((px, y(p[1])))
+            best = p[1]
+    stair.append((RIGHT, stair[-1][1]))
+    return stair
+
+
+LABEL_SPOTS = (
+    (9, 4, "start"),
+    (-9, 4, "end"),
+    (9, -9, "start"),
+    (9, 16, "start"),
+    (-9, -9, "end"),
+    (-9, 16, "end"),
+)
+
+
+def label_spot(cx: float, cy: float, width: float, boxes: list[tuple[float, float, float, float]]):
+    """The first spot of LABEL_SPOTS (right, left, above, below) for a label of `width` beside the point
+    (cx, cy) that overlaps no box in `boxes`, else the last spot: (dx, dy, anchor, box)."""
+    for dx, dy, anchor in LABEL_SPOTS:
+        lx = cx + dx if anchor == "start" else cx + dx - width
+        box = (lx, cy + dy - 11, lx + width, cy + dy + 3)
+        inside = box[0] >= LEFT + 2 and box[2] <= W - 4
+        if inside and not any(
+            box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in boxes
+        ):
+            break
+    return dx, dy, anchor, box
 
 
 def chart(title: str, caption: str, xlabel: str, xs: list[tuple[float, str]], x, value) -> str:
@@ -83,16 +121,7 @@ def chart(title: str, caption: str, xlabel: str, xs: list[tuple[float, str]], x,
         f'<text class="cap" x="{(LEFT + RIGHT) / 2:.0f}" y="452" text-anchor="middle">{xlabel}</text>',
         '<text class="cap" transform="translate(20 252) rotate(-90)" text-anchor="middle">headline</text>',
     ]
-    # The frontier: the best headline at each value or less, as a staircase out to the right edge.
-    best, stair = -1.0, []
-    for p in sorted(POINTS, key=lambda p: (value(p), -p[1])):
-        if p[1] > best:
-            px = x(value(p))
-            if stair:
-                stair.append((px, stair[-1][1]))
-            stair.append((px, y(p[1])))
-            best = p[1]
-    stair.append((RIGHT, stair[-1][1]))
+    stair = frontier(x, value)
     pts = " ".join(f"{a:.1f},{b:.1f}" for a, b in stair)
     out.append(
         f'<polyline points="{pts}" fill="none" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="4 3" />'
@@ -109,26 +138,7 @@ def chart(title: str, caption: str, xlabel: str, xs: list[tuple[float, str]], x,
         label = name + ("*" if kind == "test" else "")
         cls, colour = ("cap", FAINT) if kind == "test" else ("nm", BLUE if kind == "datalab" else INK)
         width = len(label) * (6.6 if cls == "cap" else 7.6)
-        # Note: the first spot, of right, left, above and below, that overlaps no point and no label
-        # placed before.
-        for dx, dy, anchor in (
-            (9, 4, "start"),
-            (-9, 4, "end"),
-            (9, -9, "start"),
-            (9, 16, "start"),
-            (-9, -9, "end"),
-            (-9, 16, "end"),
-        ):
-            lx = cx + dx if anchor == "start" else cx + dx - width
-            box = (lx, cy + dy - 11, lx + width, cy + dy + 3)
-            if (
-                box[0] >= LEFT + 2
-                and box[2] <= W - 4
-                and not any(
-                    box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in boxes
-                )
-            ):
-                break
+        dx, dy, anchor, box = label_spot(cx, cy, width, boxes)
         boxes.append(box)
         dot = (
             f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.5" fill="{BG}" stroke="{FAINT}" stroke-width="1.5" />'

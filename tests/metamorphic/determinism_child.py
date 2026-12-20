@@ -1,12 +1,11 @@
-"""Scores a fixed sample of outputs and prints the verdict lines (M544): one JSON line per (test, output), the
-bytes the parent compares across processes, hash seeds and interpreters. Not a test. With
-OPB_DATASET set the sample is
-every 97th real test; otherwise the fixture tests."""
+"""Scores a fixed sample of outputs and prints the verdict lines: one JSON line per (test, output),
+for cross-process and cross-interpreter determinism checks."""
 
 import json
 import sys
 
 from support.answers import TESTS, answer
+
 from omni_parse_bench.scorers import unit_tests as scorer
 
 SAMPLE = TESTS[::97] if len(TESTS) > 1000 else TESTS

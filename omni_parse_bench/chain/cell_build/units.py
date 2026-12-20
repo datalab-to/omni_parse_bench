@@ -1,80 +1,34 @@
 """Script-agnostic unit-gap, sign, currency, and digit-letter glue helpers for chain cells."""
 
-import itertools
-import unicodedata
+from omni_parse_bench.reading.classes import script_form_base
 
-import regex
 
-from ...reading import reader
-from ...reading.reader.charscripts import is_letter_cluster
-from ...reading.reader.qtyscan import is_short_letter_run
-from ..core import Cell
-from ...reading.reader import MATH, QTY, SPACE, SYM, WORD, WRAP, Token
+from ...reading import classes
+from ...reading.classes import NUMBER_RANGE_JOINERS, is_letter_cluster, is_mark
+from ..core import PAIR_SPAN, TRIPLE_SPAN
+from .cell import Cell, CellKind, cell_as
+from ...reading.reader import (
+    QTY,
+    SPACE,
+    SYM,
+    WORD,
+    WRAP,
+    Token,
+)
 from omni_parse_bench.reading.classes import (
     APOSTROPHE_GROUP_MARKS,
+    DEGREE_SIGN,
+    MINUS_SIGN,
     GROUP_MARKS,
+    MIDDLE_DOT,
     MINUS_SIGNS,
     PLUS_MINUS_SIGNS,
+    SIGNED_NUMBER_WORD_RE,
     SIGNS,
     SUPERSCRIPT_DIGITS,
-    SUPERSCRIPT_SIGNS,
 )
+from omni_parse_bench.reading import ucd
 
-
-def trailing_unit_gap(pieces, x: int) -> bool:
-    """Whether `pieces[x]` is a single space between a standalone number and a 1-3 letter run in any script
-    on either side (docs/scoring/reader.md:166, present-number.md:231,247); a wrapped word does not join."""
-    if x <= 0 or x + 1 >= len(pieces):
-        return False
-    sp = pieces[x][1]
-    if sp.cls != SPACE or len(sp.text) != 1 or not sp.text.isspace():
-        return False
-    prev, nxt = pieces[x - 1][1], pieces[x + 1][1]
-    # Trailing side: `10 kg`, `5.00 CHF`, `1 st`
-    if (
-        not (x + 2 < len(pieces) and pieces[x + 2][1].cls == WRAP)
-        and not (
-            x >= 2
-            and len(prev.canon) == 1
-            and pieces[x - 2][1].cls == SYM
-            and pieces[x - 2][1].text in MINUS_SIGNS
-            and pieces[x - 2][1].end == prev.start
-        )
-        and prev.cls == QTY
-        and "sup" not in prev.markup
-        and not (prev.text and (prev.text[0] in SUPERSCRIPT_SIGNS or prev.text[0] in SUPERSCRIPT_DIGITS))
-        and bool(prev.canon)
-        and (prev.canon[-1].isdigit() or "^" in prev.canon)
-        and nxt.cls == WORD
-        and is_short_letter_run(nxt.text)
-    ):
-        return True
-    # Leading side: `CHF 5.00`, `ZAR 45,414`
-    if (
-        not (x >= 2 and pieces[x - 2][1].cls == WRAP)
-        and prev.cls == WORD
-        and is_short_letter_run(prev.text)
-        and nxt.cls == QTY
-        and "sup" not in nxt.markup
-        and bool(nxt.canon)
-        and (nxt.canon[:1].isdigit() or (nxt.canon[:1] in SIGNS and nxt.canon[1:2].isdigit()))
-    ):
-        return True
-    return False
-
-
-def math_pm(tokens: list[Token], i: int) -> bool:
-    """A math span that is only a plus-minus (`$\\pm$`) glued to the digit after it reads as the
-    glyph, and is that number's Sign as the literal `\u00b17` is."""
-    t = tokens[i]
-    return (
-        t.cls == MATH
-        and t.canon == "\u00b1"
-        and i + 1 < len(tokens)
-        and tokens[i + 1].cls == QTY
-        and tokens[i + 1].start == t.end
-        and tokens[i + 1].canon[:1].isdigit()
-    )
 
 
 def between_digits(tokens: list[Token], i: int) -> bool:
@@ -85,106 +39,120 @@ def between_digits(tokens: list[Token], i: int) -> bool:
         j += 1
     b = tokens[j] if j < len(tokens) else None
     return bool(
-        a and b and a.cls == QTY and b.cls == QTY and a.canon[-1:].isdigit() and b.canon[:1].isdigit()
+        a and b and a.cls == QTY and b.cls == QTY and ucd.isdigit(a.canon[-1:]) and ucd.isdigit(b.canon[:1])
     )
 
 
 def signed_after_unit(tokens: list[Token], i: int) -> bool:
     t = tokens[i]
-    if not (t.cls == SPACE and len(t.text) == 1 and t.text.isspace()) or i == 0 or i + 1 >= len(tokens):
+    if not (t.cls == SPACE and len(t.text) == 1 and ucd.isspace(t.text)) or i == 0 or i + 1 >= len(tokens):
         return False
     a, b = tokens[i - 1], tokens[i + 1]
     raised = bool(a.markup & {"sup", "sub"})
-    unit = (
-        a.cls == WORD
-        and bool(a.text)
-        and reader.script_class(a.text[0]) == reader.SPACED
-        and is_short_letter_run(a.text)
-        and not raised
-    ) or (a.cls == QTY and a.canon[-1:].isalpha())
-    return unit and b.cls == QTY and b.canon[:1] in MINUS_SIGNS
+    unit = (a.cls == WORD and is_spaced_unit_run(a.canon) and not raised) or (
+        a.cls == QTY and ucd.isalpha(a.canon[-1:])
+    )
+    # (a raised run is an exponent with its own sign, not a signed number)
+    return unit and b.cls == QTY and b.canon[:1] in MINUS_SIGNS and not b.markup & {"sup", "sub"}
 
 
-def split_currency(num: str) -> tuple[str, str, str] | None:
-    """A number written with a currency sign (Unicode Sc) before it cut into the sign (with any sign before
-    it), the blank after it ("" when glued) and the number: `$ 45` -> `$`, ` `, `45`; None when there is no
-    currency sign."""
-    k = 0
-    while k < len(num) and not num[k].isdigit() and num[k] != ".":
-        k += 1
-    lead = num[:k]
-    sign = "".join(c for c in lead if not c.isspace())
-    if not any(unicodedata.category(c) == "Sc" for c in lead):
-        return None
-    return sign, " " if len(sign) < len(lead) else "", num[k:]
-
-
-def binary_pm(tokens: list[Token], j: int) -> bool:
-    """Whether token `j` is a ± or ∓ operator between two Numbers (each side a Quantity, blanks aside)."""
-    if not (0 <= j < len(tokens)) or tokens[j].cls != SYM or tokens[j].text not in PLUS_MINUS_SIGNS:
-        return False
+def adjacent_quantities(tokens: list[Token], j: int) -> tuple[Token, Token] | None:
+    """Return the non-space `(left, right)` tokens around `j` when both are `QTY`, else None."""
     a = j - 1
     while a >= 0 and tokens[a].cls == SPACE:
         a -= 1
     b = j + 1
     while b < len(tokens) and tokens[b].cls == SPACE:
         b += 1
+    if a >= 0 and b < len(tokens) and tokens[a].cls == QTY and tokens[b].cls == QTY:
+        return tokens[a], tokens[b]
+    return None
+
+
+def binary_pm(tokens: list[Token], j: int) -> bool:
+    """Whether token `j` is a ± or ∓ operator between two Numbers (each side a Quantity, blanks aside)."""
+    if not (0 <= j < len(tokens)) or tokens[j].cls != SYM or tokens[j].text not in PLUS_MINUS_SIGNS:
+        return False
+    pair = adjacent_quantities(tokens, j)
+    return pair is not None and ucd.isdigit(pair[1].canon[:1])
+
+
+def range_joiner(tokens: list[Token], j: int) -> bool:
+    """Whether token `j` joins a range between two Numbers (present-number.md num-range: a dash or a tilde,
+    each side a Quantity, blanks aside): its blanks are typographic, as those of a binary ±."""
+    if not (0 <= j < len(tokens)) or tokens[j].cls != SYM or tokens[j].text not in NUMBER_RANGE_JOINERS:
+        return False
+    pair = adjacent_quantities(tokens, j)
+    return pair is not None and ucd.isdigit(pair[1].canon[:1])
+
+
+def is_short_letter_run(text: str) -> bool:
+    """Whether `text` is a run of one to three letters, each with any combining marks (chain.md: a unit is a
+    1 to 3 letter run; there is no unit dictionary)."""
+    return is_letter_cluster(text) and sum(not is_mark(ch) for ch in text) <= TRIPLE_SPAN
+
+
+def is_spaced_unit_run(text: str) -> bool:
+    """Whether `text` is a short (1-3 letter) spaced-script letter run."""
+    return bool(text) and is_short_letter_run(text) and classes.script_class(text[0]) == classes.SPACED
+
+
+def is_letter_run(text: str) -> bool:
+    """Whether `text` is a non-empty spaced-script letter run of any length (`kg`, `meters`)."""
     return (
-        a >= 0
-        and b < len(tokens)
-        and tokens[a].cls == QTY
-        and tokens[b].cls == QTY
-        and tokens[b].text[:1].isdigit()
+        bool(text)
+        and classes.script_class(text[0]) == classes.SPACED
+        and any(ucd.isalpha(ch) for ch in text)
+        and all(ucd.isalpha(ch) or is_mark(ch) for ch in text)
+    )
+
+
+def _exponent_unit(tokens: list[Token], i: int) -> bool:
+    """Whether `tokens[i]` is the unit of a product with a typed exponent (`10⁵·K-1`): a 1-3 letter run right
+    after `·`, with a minus and an integer glued after it. It is exact, as the glyph form `K⁻¹` is."""
+    t = tokens[i]
+    return (
+        t.cls == WORD
+        and is_short_letter_run(t.text)
+        and 0 < i
+        and i + PAIR_SPAN < len(tokens)
+        and tokens[i - 1].cls == SYM
+        and tokens[i - 1].canon == MIDDLE_DOT
+        and tokens[i - 1].end == t.start
+        and tokens[i + 1].cls == SYM
+        and tokens[i + 1].text in MINUS_SIGNS
+        and tokens[i + 1].start == t.end
+        and tokens[i + PAIR_SPAN].cls == QTY
+        and tokens[i + PAIR_SPAN].start == tokens[i + 1].end
+        and ucd.isdigit(tokens[i + 2].canon)
     )
 
 
 def is_unit_token(tokens: list[Token], i: int) -> bool:
-    """Whether `tokens[i]` is a spaced (or `°`-preceded) 1-3 letter trailing unit after a standalone number
-    (`5 mV`, `10 kg`, `20°C`, `20 °C`), excluding wrapped words (`5 k- g`)."""
+    """Whether `tokens[i]` is a `°`-preceded 1-3 letter trailing unit after a standalone number (`20°C`,
+    `20 °C`), excluding wrapped words. A spaced run of letters is an ordinary word."""
     t = tokens[i]
     if t.cls != WORD or not is_short_letter_run(t.text):
         return False
     if i + 1 < len(tokens) and tokens[i + 1].cls == WRAP:
         return False
     if (
-        i >= 2
-        and tokens[i - 1].cls == SPACE
-        and len(tokens[i - 1].text) == 1
-        and tokens[i - 1].text.isspace()
-        and tokens[i - 2].cls == QTY
-        and "sup" not in tokens[i - 2].markup
-        and not (
-            tokens[i - 2].text
-            and (tokens[i - 2].text[0] in SUPERSCRIPT_SIGNS or tokens[i - 2].text[0] in SUPERSCRIPT_DIGITS)
-        )
-        and tokens[i - 2].canon[-1:].isdigit()
-        and not (
-            i >= 4
-            and tokens[i - 3].cls == SYM
-            and tokens[i - 3].text in MINUS_SIGNS
-            and tokens[i - 3].end == tokens[i - 2].start
-            and tokens[i - 4].cls == WORD
-            and tokens[i - 4].end == tokens[i - 3].start
-        )
-    ):
-        return True
-    if (
-        i >= 2
+        i >= PAIR_SPAN
         and tokens[i - 1].cls == SYM
-        and tokens[i - 1].text == "\u00b0"
+        and tokens[i - 1].text == DEGREE_SIGN
         and tokens[i - 1].end == t.start
         and (
             (
-                tokens[i - 2].cls == QTY
-                and "sup" not in tokens[i - 2].markup
-                and tokens[i - 2].canon[-1:].isdigit()
+                tokens[i - PAIR_SPAN].cls == QTY
+                and "sup" not in tokens[i - PAIR_SPAN].markup
+                and ucd.isdigit(tokens[i - 2].canon[-1:])
             )
             or (
-                i >= 3
-                and tokens[i - 2].cls == SPACE
-                and tokens[i - 3].cls == QTY
-                and "sup" not in tokens[i - 3].markup
-                and tokens[i - 3].canon[-1:].isdigit()
+                i >= TRIPLE_SPAN
+                and tokens[i - PAIR_SPAN].cls == SPACE
+                and tokens[i - TRIPLE_SPAN].cls == QTY
+                and "sup" not in tokens[i - TRIPLE_SPAN].markup
+                and ucd.isdigit(tokens[i - 3].canon[-1:])
             )
         )
     ):
@@ -196,46 +164,79 @@ def glued_unit_start(parts: list[str]) -> int | None:
     """Index in grapheme-cluster list `parts` where a glued 1-3 letter trailing unit begins after a
     standalone number (`5mV` -> 1, `4.8kg` -> 3, `-5kg` -> 2, `70μA` -> 2), or None."""
     n = len(parts)
-    if n < 2:
+    if n < PAIR_SPAN:
         return None
-    k = 1 if parts[0] in SIGNS and n >= 3 and parts[1][:1].isdigit() else 0
-    if not parts[k][:1].isdigit():
+    k = 1 if parts[0] in SIGNS and n >= TRIPLE_SPAN and ucd.isdigit(parts[1][:1]) else 0
+    if not ucd.isdigit(parts[k][:1]):
         return None
     while k < n:
-        if parts[k][:1].isdigit():
+        if ucd.isdigit(parts[k][:1]):
             k += 1
-        elif parts[k] in GROUP_MARKS + APOSTROPHE_GROUP_MARKS and k + 1 < n and parts[k + 1][:1].isdigit():
+        elif parts[k] in GROUP_MARKS + APOSTROPHE_GROUP_MARKS and k + 1 < n and ucd.isdigit(parts[k + 1][:1]):
             k += 1
         else:
             break
     if k >= n:
         return None
     tail = "".join(parts[k:]).rstrip(SUPERSCRIPT_DIGITS)
-    return k if is_short_letter_run(tail) else None
+    return k if is_letter_run(tail) else None
 
 
-def mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = False) -> None:
+def glued_leading_end(parts: list[str]) -> int | None:
+    """Index in grapheme-cluster list `parts` where a glued letter run before a standalone number ends
+    (`kg5` -> 2, `K2` -> 1, `FY2023` -> 2, `meters5` -> 6): the mirror of `glued_unit_start`, or None."""
+    k = 0
+    while k < len(parts) and ucd.isalpha(parts[k][:1]):
+        k += 1
+    if k == 0 or k >= len(parts) or not is_letter_run("".join(parts[:k])):
+        return None
+    rest = parts[k:]
+    j = 1 if rest[0] in SIGNS and len(rest) >= PAIR_SPAN else 0
+    if not ucd.isdigit(rest[j][:1]):
+        return None
+    m = len(rest)
+    while m > j + 1 and ucd.isalpha(rest[m - 1][:1]):
+        m -= 1  # letters after the number (`H2O`) are the word's own tail
+    if not all(
+        ucd.isdigit(c[:1]) or c in GROUP_MARKS + APOSTROPHE_GROUP_MARKS or c == "." for c in rest[j:m]
+    ):
+        return None
+    return k
+
+
+def mark_glue(out: list[Cell], tokens: list[Token] | None = None) -> None:
     """A letter cell directly next to a digit cell of a number or word is glued to it, and
     an edit of it (insertion, deletion, substitution) costs infinity, so `40` is not `40a` nor `Total40`'s
     digits and `2023` is not `FY2023`. A cell of an unspaced script is exempt, and so is any cell not directly
     adjacent: a space or a mark between them keeps the ordinary cost."""
     digits = ("d", "n")
     for x, c in enumerate(out):
-        if c.kind != "c" or not is_letter_cluster(c.sym):
+        if c.kind != "c" or not is_letter_cluster(script_form_base(c.sym)):
             continue
-        before = x > 0 and out[x - 1].kind in digits and out[x - 1].sym != "\n"
-        if reader.script_class(c.sym[0]) != reader.SPACED:
+        before = (
+            x > 0
+            and out[x - 1].kind in digits
+            and out[x - 1].sym != "\n"
+            and not out[x - 1].suffix
+            and (
+                tokens is None
+                or out[x - 1].tok == c.tok
+                or ucd.isdigit(tokens[out[x - 1].tok].text[-1:])
+                or ucd.isnumeric(tokens[out[x - 1].tok].text[-1:])
+            )
+        )
+        if classes.script_class(script_form_base(c.sym)[0]) != classes.SPACED:
             if before:
                 # an unspaced-script character glued right after a digit (`3万`, `5円`) is exact;
                 # a maximal contiguous run of numeric magnitude characters (`3千万`) is one span
                 out[x] = c._replace(glue=True, touch=True)
-                if len(c.sym) == 1 and unicodedata.numeric(c.sym, None) is not None:
+                if len(c.sym) == 1 and ucd.isnumeric(c.sym):
                     y = x + 1
                     while (
                         y < len(out)
                         and out[y].kind == "c"
                         and len(out[y].sym) == 1
-                        and unicodedata.numeric(out[y].sym, None) is not None
+                        and ucd.isnumeric(out[y].sym)
                         and (tokens is None or tokens[out[y].tok].start == tokens[out[y - 1].tok].end)
                     ):
                         y += 1
@@ -250,64 +251,79 @@ def mark_glue(out: list[Cell], tokens: list[Token] | None = None, fold: bool = F
             continue
         after = x + 1 < len(out) and out[x + 1].kind in digits and out[x + 1].sym != "\n"
         if before or after:
-            op = before and after
-            if op and c.sym in "xX" and out[x - 1].sym == "0" and (x < 2 or out[x - 2].kind not in digits):
-                tail = ""  # `0x1F` is a hex number, one value: its x is no operator
-                for d in itertools.islice(out, x + 1, None):
-                    if d.kind not in ("d", "n", "c") or len(d.sym) != 1 or not d.sym.isalnum():
-                        break
-                    tail += d.sym
-                op = not (tail and all(ch in "0123456789abcdefABCDEF" for ch in tail))
-            out[x] = c._replace(glue=True, touch=True, between=op)
-    # Every letter of a glued or spaced 1-3 letter trailing unit after a standalone number is exact
-    # (docs/scoring/reader.md:166).
+            formed = (before and (out[x - 1].up or out[x - 1].low)) or (
+                after and (out[x + 1].up or out[x + 1].low)
+            )
+            # (a letter beside a raised or lowered digit is glued to it, but no plain digit touches it: its
+            # case is one edit at Cased, as `m²` against `M²`)
+            out[x] = c._replace(glue=True, touch=not formed)
+    # The letters of a Word before its glued digit (`a7`, `xa7`, `FY2023`) are the code's: each is glued, so
+    # an edit of one (an `x` inserted before `a7`) costs infinity.
+    for x in range(len(out) - 1, 0, -1):
+        c = out[x]
+        if (
+            c.kind == "c"
+            and c.glue
+            and c.touch
+            and out[x - 1].kind == "c"
+            and out[x - 1].tok == c.tok
+            and not out[x - 1].glue
+            and is_letter_cluster(script_form_base(out[x - 1].sym))
+            and classes.script_class(script_form_base(out[x - 1].sym)[0]) == classes.SPACED
+            and x + 1 < len(out)
+            and out[x + 1].kind in digits
+            and out[x + 1].tok == c.tok
+        ):
+            out[x - 1] = out[x - 1]._replace(glue=True, touch=True)
+    # Every letter of a glued or spaced 1-3 letter trailing unit after a standalone number is exact.
     if tokens is not None:
-        unit_toks = {i for i in range(len(tokens)) if is_unit_token(tokens, i)}
-        x = 0
-        while x < len(out):
-            c = out[x]
-            if (
-                c.kind == "c"
-                and c.tok in unit_toks
-                and is_letter_cluster(c.sym)
-                and reader.script_class(c.sym[0]) == reader.SPACED
-            ):
-                out[x] = c._replace(glue=True, touch=True)
-            elif (
-                c.kind == "c"
-                and c.glue
-                and c.touch
-                and x > 0
-                and out[x - 1].kind in digits
-                and out[x - 1].tok == c.tok
-            ):
-                # glued trailing letters in the same Word (`4.8kg`, NFD `4.8me\u0301`, Indic `5मि`):
-                # count base letters with their combining marks (`is_short_letter_run`, NFD-safe)
-                y = x
-                while (
-                    y < len(out)
-                    and out[y].tok == c.tok
-                    and out[y].kind == "c"
-                    and is_letter_cluster(out[y].sym)
-                ):
-                    y += 1
-                tail_text = "".join(out[k].sym for k in range(x, y))
-                if (
-                    is_short_letter_run(tail_text)
-                    and (y == len(out) or out[y].tok != c.tok)
-                    and all(out[k].kind in digits for k in range(x - 1, -1, -1) if out[k].tok == c.tok)
-                ):
-                    for k in range(x, y):
-                        out[k] = out[k]._replace(glue=True, touch=True)
-                x = y
-                continue
-            x += 1
+        _mark_exact_units(out, tokens)
         _signed_number_cells(out, tokens)
 
 
-_SIGNED_NUMBER_WORD = regex.compile(
-    rf"([{regex.escape(SIGNS)}])(\d+(?:[{regex.escape(GROUP_MARKS + APOSTROPHE_GROUP_MARKS)}]\d+)*)[^\W\d_]+"
-)
+def _mark_exact_units(out: list[Cell], tokens: list[Token]) -> None:
+    """Mark every letter of a glued or spaced 1-3 letter trailing unit after a standalone number exact."""
+    digits = ("d", "n")
+    unit_toks = {i for i in range(len(tokens)) if is_unit_token(tokens, i) or _exponent_unit(tokens, i)}
+    x = 0
+    while x < len(out):
+        c = out[x]
+        if (
+            c.kind == "c"
+            and c.tok in unit_toks
+            and is_letter_cluster(script_form_base(c.sym))
+            and classes.script_class(script_form_base(c.sym)[0]) == classes.SPACED
+        ):
+            out[x] = c._replace(glue=True, touch=True)
+        elif (
+            c.kind == "c"
+            and c.glue
+            and c.touch
+            and x > 0
+            and out[x - 1].kind in digits
+            and out[x - 1].tok == c.tok
+        ):
+            # glued trailing letters in the same Word (`4.8kg`, NFD `4.8me\u0301`, Indic `5मि`):
+            # count base letters with their combining marks (`is_short_letter_run`, NFD-safe)
+            y = x
+            while (
+                y < len(out)
+                and out[y].tok == c.tok
+                and out[y].kind == "c"
+                and is_letter_cluster(script_form_base(out[y].sym))
+            ):
+                y += 1
+            tail_text = "".join(script_form_base(out[k].sym) for k in range(x, y))
+            if (
+                is_letter_run(tail_text)
+                and (y == len(out) or out[y].tok != c.tok)
+                and all(out[k].kind in digits for k in range(x - 1, -1, -1) if out[k].tok == c.tok)
+            ):
+                for k in range(x, y):
+                    out[k] = out[k]._replace(glue=True, touch=True)
+            x = y
+            continue
+        x += 1
 
 
 def _signed_number_cells(out: list[Cell], tokens: list[Token]) -> None:
@@ -323,13 +339,17 @@ def _signed_number_cells(out: list[Cell], tokens: list[Token]) -> None:
         y = x
         while y < len(out) and out[y].tok == out[x].tok:
             y += 1
-        m = _SIGNED_NUMBER_WORD.fullmatch(t.text)
-        if m and y - x == len(t.text) and all(c.kind == "d" for c in out[x : x + len(m[1]) + len(m[2])]):
-            n = len(m[1]) + len(m[2])
+        m = SIGNED_NUMBER_WORD_RE.fullmatch(t.canon)
+        if (
+            m
+            and y - x == len(t.canon)
+            and all(c.kind == "d" for c in out[x : x + len(m[1]) + len(m[PAIR_SPAN])])
+        ):
+            n = len(m[1]) + len(m[PAIR_SPAN])
             first, last = out[x], out[x + n - 1]
-            sign = m[1].replace("\u2212", "-")
+            sign = m[1].replace(MINUS_SIGN, "-")
             out[x : x + n] = [
-                first._replace(sym=sign + m[2], kind="q", end=last.end, touch=False, glue=False)
+                cell_as(first, CellKind.QTY, sign + m[2], end=last.end, touch=False, glue=False)
             ]
             y -= n - 1
         x = y

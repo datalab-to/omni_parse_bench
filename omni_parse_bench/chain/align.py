@@ -5,88 +5,139 @@ and enforces the edit-cost and spanning bounds before window search.
 """
 
 import bisect
+import dataclasses
 import functools
 import re
-import unicodedata
+from omni_parse_bench.reading.classes import is_currency_symbol, is_category
 
-import regex
 
-from ..reading import reader
+from ..reading import classes, fold
 from ..reading.classes import (
+    CJK_MAGNITUDES,
+    DECIMAL_POINTS,
     GROUP_MARKS,
     MINUS_SIGNS,
+    PER_MILLE_SIGN,
+    PLUS_SIGNS,
     SIGN_SCRIPT_FORMS,
     THIN_SPACES,
 )
-from ..reading.reader import BREAK, CONTENT, MARK, MATH, QTY, SPACE, SYM, WORD, Token, qtyscan
+from ..reading.reader import BREAK, BULLET, CONTENT, MARK, QTY, SPACE, SYM, WORD, Token
 from . import equiv
-from .cell_build import cells as _cells
+from .core import read_gold
+from .policy import Policy
+from .cell_build import build
 from .cell_build import lists
+from .cell_build import bullets
 from .cell_build.quantities import join_sites as quantity_join_sites
 from .cell_build.roles import merge_role, role_change
-from .core import EXACT, RANK, WORDS, Cell, Window, rules_now
-from .cuts import _RAISED_TAIL
-from .readings import _BARE_NUMBER, _PAGE_RUN, _RAISED, tokens_of_gold
+from .cell_build.cell import EXACT, Cell, Cells
+from .core import EDGE_END, EDGE_LEAD, EDGE_LEAD_CELL, EDGE_START
+from .core import CASED, RANK, WORDS, Window
+from .cost import GOLD, PAGE, free_for
+from .readings import PAGE_RUN, RAISED, tokens_of_gold
+from omni_parse_bench.reading import ucd
 
 
-def cells(tokens, point, *, gold, rules=None, keep_marks=False, free_marks=False, lists_anywhere=False):
-    page = _PAGE_RUN.get()
+_MARK_TEXTS: dict[str, str] = {}
+
+
+def mark_text(t) -> str:
+    """A Mark's text: the letters of its run of cells in the one reading (a blank is a cell there, a run of
+    blanks one), so `[1, 2]` and `[1,  2]` are one text and `[1,2]` another."""
+    got = _MARK_TEXTS.get(t.text)
+    if got is None:
+        got = "".join(c.sym for c in cells([t], CASED, gold=False, keep_marks=True))
+        if len(_MARK_TEXTS) > 4096:
+            _MARK_TEXTS.clear()
+        _MARK_TEXTS[t.text] = got
+    return got
+
+
+def cells(
+    tokens,
+    point,
+    *,
+    gold,
+    marks_free: bool = True,
+    currency_join: bool = False,
+    sign_join: bool = False,
+    rules=None,
+    keep_marks: bool = False,
+    free_marks: bool = False,
+    split_brackets: bool = True,
+):
+    struck_gone = False
+    spaced_separators = False
+    cell_windows = True
+    space_charged = True
+    space_charged_words = True
+    if rules is not None:
+        marks_free = "marks_free" in rules
+        currency_join = "currency_join" in rules
+        sign_join = "sign_join" in rules
+        struck_gone = "struck_gone" in rules
+        spaced_separators = "spaced_separators" in rules
+        cell_windows = "cell_windows" in rules
+        space_charged = "space_charged" in rules
+        space_charged_words = "space_charged_words" in rules
+    page = PAGE_RUN.get()
     if page is None:
-        return _Cells(
-            _cells(
+        return Cells(
+            build.cells(
                 tokens,
                 point,
                 gold=gold,
-                rules=rules,
-                keep_marks=keep_marks,
+                marks_free=marks_free,
+                currency_join=currency_join,
+                sign_join=sign_join,
+                struck_gone=struck_gone,
+                spaced_separators=spaced_separators,
+                cell_windows=cell_windows,
+                space_charged=space_charged,
+                space_charged_words=space_charged_words,
                 free_marks=free_marks,
-                lists_anywhere=lists_anywhere,
+                split_brackets=split_brackets,
             )
         )
-    effective_rules = rules_now() if rules is None else frozenset(rules)
     key = (
         "cells",
-        id(tokens),
+        tuple(tokens),
         point,
         gold,
-        effective_rules,
-        keep_marks,
+        marks_free,
+        currency_join,
+        sign_join,
+        struck_gone,
+        spaced_separators,
+        cell_windows,
+        space_charged,
+        space_charged_words,
         free_marks,
         equiv.key(),
-        lists_anywhere,
+        split_brackets,
     )
     cached = page.get(key)
-    if cached is not None and cached[0] is tokens:
-        return cached[1]
-    # the same tokens in another list (a reading derived again from the page): the cells are the same
-    by_content = (
-        "cells_by_content",
-        hash(tuple(tokens)),
-        point,
-        gold,
-        effective_rules,
-        keep_marks,
-        free_marks,
-        equiv.key(),
-        lists_anywhere,
-    )
-    for held, built in page.get(by_content, ()):
-        if held == tokens:
-            page[key] = (tokens, built)
-            return built
-    result = _Cells(
-        _cells(
+    if cached is not None:
+        return cached
+    result = Cells(
+        build.cells(
             tokens,
             point,
             gold=gold,
-            rules=effective_rules,
-            keep_marks=keep_marks,
+            marks_free=marks_free,
+            currency_join=currency_join,
+            sign_join=sign_join,
+            struck_gone=struck_gone,
+            spaced_separators=spaced_separators,
+            cell_windows=cell_windows,
+            space_charged=space_charged,
+            space_charged_words=space_charged_words,
             free_marks=free_marks,
-            lists_anywhere=lists_anywhere,
+            split_brackets=split_brackets,
         )
     )
-    page[key] = (tokens, result)
-    page.setdefault(by_content, []).append((tokens, result))
+    page[key] = result
     return result
 
 
@@ -96,9 +147,9 @@ def word_letters(text: str) -> int:
     word of conjuncts longer than its own gold, and no window over it fit."""
 
     def letter(ch: str) -> bool:
-        return ch.isalpha() and unicodedata.category(ch) != "Lm"
+        return ucd.isalpha(ch) and not is_category(ch, "Lm")
 
-    return sum(1 for cluster in _CLUSTERS.findall(text) if any(letter(ch) for ch in cluster))
+    return sum(1 for cluster in ucd.clusters(text) if any(letter(ch) for ch in cluster))
 
 
 def claim_cost(text: str) -> int | None:
@@ -109,27 +160,19 @@ def claim_cost(text: str) -> int | None:
     return _claim_cost(text)
 
 
-class _Cells(list):
-    """A cached cell sequence with lazily computed per-page metadata (never mutated)."""
-
-    signed_exp: list[tuple[int, str]] | None = None
-    dropped_exp: set[str] | None = None
-    has_unit_exp: bool | None = None
-    group_bounds: list[int] | None = None
-    anchor_indices: dict[tuple[int, int], tuple] | None = None
-
-
 def join_sites(out: list[Token]) -> frozenset[str]:
     """The joins of `_windows_read` that have a place to act in the output (`join_sites`), read once per page.
     A join with none builds the cells of the plain reading, so its search finds the windows already found
     and is not run."""
-    page = _PAGE_RUN.get()
-    key = ("join_sites", id(out))
-    if page is not None and (cached := page.get(key)) is not None and cached[0] is out:
-        return cached[1]
-    found = quantity_join_sites(out)
+    page = PAGE_RUN.get()
+    key = ("join_sites", tuple(out))
+    if page is not None and (cached := page.get(key)) is not None:
+        return cached
+    has_currency, has_sign = quantity_join_sites(bullets.without(out))
+    join_fields = [f.name for f in dataclasses.fields(Policy) if f.name.endswith("_join")]
+    found = frozenset(name for name, flag in zip(join_fields, (has_currency, has_sign), strict=True) if flag)
     if page is not None:
-        page[key] = (out, found)
+        page[key] = found
     return found
 
 
@@ -137,20 +180,20 @@ def join_sites(out: list[Token]) -> frozenset[str]:
 def _claim_cost(text: str) -> int | None:
     tokens = tokens_of_gold(text)
     cells_ = cells(tokens, WORDS, gold=True)
-    if any(t.cls == MARK and any(ch.isdigit() for ch in t.text) for t in tokens):
+    if any(t.cls == MARK and any(ucd.isdigit(ch) for ch in t.text) for t in tokens):
         # a numeric citation Mark (`[25]`) is protected like digits: no edit deletes it
         return None
-    if any(c.kind in EXACT or c.glue or (c.kind == "m" and not c.sym.isspace()) for c in cells_):
+    if any(c.kind in EXACT or c.glue or (c.kind == "m" and not ucd.isspace(c.sym)) for c in cells_):
         return None
-    return sum(1 for c in cells_ if not c.free)
+    return sum(1 for c in cells_ if not free_for(GOLD, c))
 
 
-def _glued_units(gold: list[Token]) -> list[Token] | None:
+def glued_units(gold: list[Token]) -> list[Token] | None:
     """The gold with the one space dropped between a quantity and a unit word, `%` or a currency sign (and
     between a currency sign and its number), or None when it has none."""
     parts, changed = [], False
     for i, t in enumerate(gold):
-        if t.cls == SPACE and 0 < i < len(gold) - 1 and len(t.text) == 1 and t.text.isspace():
+        if t.cls == SPACE and 0 < i < len(gold) - 1 and len(t.text) == 1 and ucd.isspace(t.text):
             a, b = gold[i - 1], gold[i + 1]
             if (a.cls == QTY and _unit_like(b) and not (merge_role(gold, i) or role_change(gold, i))) or (
                 _currency(a) and b.cls == QTY
@@ -162,14 +205,15 @@ def _glued_units(gold: list[Token]) -> list[Token] | None:
 
 
 def _currency(t: Token) -> bool:
-    return t.cls == SYM and len(t.text) == 1 and unicodedata.category(t.text) == "Sc"
+    return t.cls == SYM and len(t.text) == 1 and is_currency_symbol(t.text)
 
 
 def _unit_like(t: Token) -> bool:
-    if t.cls == SYM and t.text in ("%", "‰"):
+    if t.cls == SYM and t.text in ("%", PER_MILLE_SIGN):
         return True
-    if t.cls == WORD and t.text:
-        return reader.script_class(t.text[0]) != reader.SPACED or qtyscan.is_short_letter_run(t.text)
+    if t.cls == WORD and t.text and t.text[0] not in CJK_MAGNITUDES:  # a magnitude is part of the number
+        # a spaced run of letters in a spaced script is an ordinary word (rule B, law 492)
+        return classes.script_class(t.text[0]) != classes.SPACED
     return False
 
 
@@ -179,7 +223,7 @@ _SIGN_CELLS = frozenset(MINUS_SIGNS + "".join(SIGN_SCRIPT_FORMS["-"]))
 def _signed_exponents(cs: list[Cell]) -> list[tuple[int, str]]:
     """(index of the sign cell, digits) of each signed unit exponent a side reads as a sign cell followed by
     a number cell `-d` (`L<sup>-1</sup>`, `L\u207b\u00b9`, `mol L-1`)."""
-    if isinstance(cs, _Cells) and cs.signed_exp is not None:
+    if isinstance(cs, Cells) and cs.signed_exp is not None:
         return cs.signed_exp
     found = []
     for x in range(len(cs) - 1):
@@ -190,10 +234,10 @@ def _signed_exponents(cs: list[Cell]) -> list[tuple[int, str]]:
             and num.kind == "q"
             and num.tok == sign.tok + 1
             and num.sym[:1] == "-"
-            and num.sym[1:].isdigit()
+            and ucd.isdigit(num.sym[1:])
         ):
             found.append((x, num.sym[1:]))
-    if isinstance(cs, _Cells):
+    if isinstance(cs, Cells):
         cs.signed_exp = found
     return found
 
@@ -201,7 +245,7 @@ def _signed_exponents(cs: list[Cell]) -> list[tuple[int, str]]:
 def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
     """The digit runs a side reads after a sign that is no exponent's (`g L-1`: two listed units joined by a
     blank, `W K-1`, a code): the sign cell, then the digits as plain number cells."""
-    if isinstance(cs, _Cells) and cs.dropped_exp is not None:
+    if isinstance(cs, Cells) and cs.dropped_exp is not None:
         return cs.dropped_exp
     found = set()
     for x in range(len(cs) - 1):
@@ -210,12 +254,12 @@ def _dropped_exponent_digits(cs: list[Cell]) -> set[str]:
         run = ""
         for y in range(x + 1, len(cs)):  # (by index: a slice of the rest would copy it at each sign)
             c = cs[y]
-            if c.kind != "n" or c.tok != cs[x + 1].tok or not c.sym.isdigit():
+            if c.kind != "n" or c.tok != cs[x + 1].tok or not ucd.isdigit(c.sym):
                 break
             run += c.sym
         if run:
             found.add(run)
-    if isinstance(cs, _Cells):
+    if isinstance(cs, Cells):
         cs.dropped_exp = found
     return found
 
@@ -229,7 +273,7 @@ def _has_unit_exponent(cs: list[Cell]) -> bool:
     """A side that holds a chain of signed unit exponents: a unit followed by its exponent cell (`s-1` after
     another exponent: the gold reads `1 s-1` as one quantity with a unit chain), or two signed exponent cells
     (`M-1s-1`, `M<sup>-1</sup> s<sup>-1</sup>`)."""
-    if isinstance(cs, _Cells) and cs.has_unit_exp is not None:
+    if isinstance(cs, Cells) and cs.has_unit_exp is not None:
         return cs.has_unit_exp
     signed = 0
     res = False
@@ -242,7 +286,7 @@ def _has_unit_exponent(cs: list[Cell]) -> bool:
             signed += p.sym in _SIGN_CELLS and p.kind in ("n", "c")
     else:
         res = signed > 1
-    if isinstance(cs, _Cells):
+    if isinstance(cs, Cells):
         cs.has_unit_exp = res
     return res
 
@@ -255,7 +299,7 @@ def _digit_cells(num: Cell, digits: str) -> list[Cell]:
 
 
 def _in_math(c: Cell, toks: list[Token]) -> bool:
-    return 0 <= c.tok < len(toks) and (toks[c.tok].cls == MATH or "$" in toks[c.tok].text)
+    return 0 <= c.tok < len(toks) and "$" in toks[c.tok].text
 
 
 def _plain_unit_exponents(cs: list[Cell], toks: list[Token], folded: bool) -> tuple[list[Cell], set[int]]:
@@ -263,7 +307,7 @@ def _plain_unit_exponents(cs: list[Cell], toks: list[Token], folded: bool) -> tu
     the gold reads it holds `-1` after `M` and `s`'s exponent as one cell after the unit, a raised
     `M<sup>-1</sup>` an exponent cell after a sign, a plain `s-1` a sign and a number. All three are the
     sign cell and the digit cells. A unit letter read as a letter is lowercased when `folded` (see
-    `_align_unit_chains`), and keeps its case otherwise."""
+    `align_unit_chains`), and keeps its case otherwise."""
     out: list[Cell] = []
     raised: set[int] = set()  # ids of the sign cells a math span's raised exponent made
     # the cells a branch below acts on; every other cell is copied as it stands, a run at a time
@@ -282,9 +326,9 @@ def _plain_unit_exponents(cs: list[Cell], toks: list[Token], folded: bool) -> tu
             at = x + 1  # the branch below handles the cell at x; the next run starts after it
         c = cs[x]
         nxt = cs[x + 1] if x + 1 < len(cs) else None
-        if c.kind in ("u", "p", "x") and c.sym.isalpha():
+        if c.kind in ("u", "p", "x") and ucd.isalpha(c.sym):
             # a unit letter is a letter
-            out.append(c._replace(kind="c", sym=c.sym.lower() if folded else c.sym))
+            out.append(c._replace(kind="c", sym=ucd.lower(c.sym) if folded else c.sym))
         elif c.kind == "u" and c.sym == " ":
             out.append(c._replace(kind="s"))  # the blank between two units of a unit string
         elif c.kind == "q" and _SIGNED_Q.fullmatch(c.sym):
@@ -297,17 +341,17 @@ def _plain_unit_exponents(cs: list[Cell], toks: list[Token], folded: bool) -> tu
                 and prev.kind == "s"
                 and len(out) > 1
                 and out[-2].kind == "c"
-                and out[-2].sym.isalpha()
+                and ucd.isalpha(out[-2].sym)
             ):
                 out.pop()  # a signed exponent set apart from its unit by a blank (`M $^{-1}$`)
                 out.append(c._replace(sym="-", kind="n"))
                 if _in_math(c, toks):
-                    raised.add(id(out[-1]))
+                    raised.add(len(out) - 1)
                 out.extend(_digit_cells(c, c.sym[1:]))
             elif prev is not None and prev.sym in _SIGN_CELLS and prev.kind in ("n", "c"):
                 out[-1] = prev._replace(kind="n")
                 if _in_math(c, toks) or _in_math(prev, toks):
-                    raised.add(id(out[-1]))
+                    raised.add(len(out) - 1)
                 out.extend(_digit_cells(c, c.sym[1:]))
             else:
                 out.append(c)
@@ -316,25 +360,25 @@ def _plain_unit_exponents(cs: list[Cell], toks: list[Token], folded: bool) -> tu
             and c.sym in _SIGN_CELLS
             and nxt is not None
             and nxt.kind == "n"
-            and nxt.sym.isdigit()
+            and ucd.isdigit(nxt.sym)
             and out
             and (
-                (out[-1].kind in ("u", "c") and out[-1].sym.isalpha())
+                (out[-1].kind in ("u", "c") and ucd.isalpha(out[-1].sym))
                 or (
                     out[-1].kind == "s"
                     and len(out) > 1
                     and out[-2].kind in ("u", "c")
-                    and out[-2].sym.isalpha()
+                    and ucd.isalpha(out[-2].sym)
                 )
             )
         ):
             out.append(c._replace(kind="n"))
             if x > 0 and cs[x - 1].kind == "s" and _in_math(c, toks):
-                raised.add(id(out[-1]))
+                raised.add(len(out) - 1)
         else:
             out.append(c)
         x += 1
-    return out, {k for k, (x, _) in enumerate(_exponent_spans(out)) if id(out[x]) in raised}
+    return out, {k for k, (x, _) in enumerate(_exponent_spans(out)) if x in raised}
 
 
 def _exponent_spans(cs: list[Cell]) -> list[tuple[int, int]]:
@@ -345,10 +389,10 @@ def _exponent_spans(cs: list[Cell]) -> list[tuple[int, int]]:
             cs[x].kind == "n"
             and cs[x].sym in _SIGN_CELLS
             and cs[x + 1].kind == "n"
-            and cs[x + 1].sym.isdigit()
+            and ucd.isdigit(cs[x + 1].sym)
         ):
             y = x + 1
-            while y < len(cs) and cs[y].kind == "n" and cs[y].sym.isdigit():
+            while y < len(cs) and cs[y].kind == "n" and ucd.isdigit(cs[y].sym):
                 y += 1
             spans.append((x, y))
     return spans
@@ -357,19 +401,19 @@ def _exponent_spans(cs: list[Cell]) -> list[tuple[int, int]]:
 def _drop_chain_blanks(cs: list[Cell], ks: set[int]) -> list[Cell]:
     """The blank between a unit letter and the sign of its exponent (`M <sup>-1</sup>`), and the blank between
     an exponent and the next unit, of the exponents `ks` (the ones a math span raised, on either side) go: a
-    plain chain keeps its own blanks (`M-1s-1` is not `M-1 s-1`), and so does a `<sup>` one (M225)."""
+    plain chain keeps its own blanks (`M-1s-1` is not `M-1 s-1`), and so does a `<sup>` one."""
     drop = set()
     for k, (x, y) in enumerate(_exponent_spans(cs)):
         if k not in ks:
             continue
-        if x > 0 and cs[x - 1].kind == "s" and x > 1 and cs[x - 2].kind == "c" and cs[x - 2].sym.isalpha():
+        if x > 0 and cs[x - 1].kind == "s" and x > 1 and cs[x - 2].kind == "c" and ucd.isalpha(cs[x - 2].sym):
             drop.add(x - 1)
-        if y + 1 < len(cs) and cs[y].kind == "s" and cs[y + 1].kind == "c" and cs[y + 1].sym.isalpha():
+        if y + 1 < len(cs) and cs[y].kind == "s" and cs[y + 1].kind == "c" and ucd.isalpha(cs[y + 1].sym):
             drop.add(y)
     return [c for x, c in enumerate(cs) if x not in drop]
 
 
-def _align_unit_chains(
+def align_unit_chains(
     a: list[Cell],
     b: list[Cell],
     a_toks: list[Token],
@@ -378,29 +422,27 @@ def _align_unit_chains(
 ) -> tuple[list[Cell], list[Cell]]:
     """Where either side holds a unit with its signed exponent after a further one (`M-1 s-1`, `J mol-1 K-1`,
     `5 mg L-1 h-1`), both sides read each signed exponent alike, so plain, raised and glyph spellings of any
-    of the exponents meet; a changed digit, a lost sign or a dropped unit still differ (M328)."""
+    of the exponents meet; a changed digit, a lost sign or a dropped unit still differ."""
     if not (_has_unit_exponent(a) or _has_unit_exponent(b)):
         return a, b
     if not any(
-        t.cls == MATH or "sup" in t.markup or any(ch in _RAISED for ch in t.text) for t in a_toks + b_toks
+        "sup" in t.markup or any(ch in RAISED for ch in t.text) for t in a_toks + b_toks
     ):
         return a, b  # two plain chains keep their own blanks (`M-1s-1` is not `M-1 s-1`)
-    # A unit keeps its case as a quantity does (`mg` is not `Mg`, M334). At Words, where the reader took some
-    # of the chain's letters as a word's (lowercased), both sides' unit letters are lowercased alike. Under
-    # exact_case (Cased and below) every letter keeps its case: `S` is not `s`.
+    # At Words unit letters are lowercased alike; at Cased/below case is exact (`mg` != `Mg`).
     folded = (
         RANK[point] >= RANK[WORDS]
-        and any(c.kind == "c" and c.sym.isalpha() for c in a + b)
-        and all(c.sym == c.sym.lower() for c in a + b if c.kind == "c" and c.sym.isalpha())
+        and any(c.kind == "c" and ucd.isalpha(c.sym) for c in a + b)
+        and all(c.sym == ucd.lower(c.sym) for c in a + b if c.kind == "c" and ucd.isalpha(c.sym))
     )
     (ca, ra), (cb, rb) = _plain_unit_exponents(a, a_toks, folded), _plain_unit_exponents(b, b_toks, folded)
-    if any(a[x].kind == "c" and a[x].sym.isalpha() and a[x + 1].kind == "d" for x in range(len(a) - 1)):
+    if any(a[x].kind == "c" and ucd.isalpha(a[x].sym) and a[x + 1].kind == "d" for x in range(len(a) - 1)):
         return a, b  # a gold unit with a bare digit (`M1s-1`) has lost its sign: no reading makes it good
     ks = ra | rb
     return _drop_chain_blanks(ca, ks), _drop_chain_blanks(cb, ks)
 
 
-def _align_signed_exponents(cs: list[Cell], other: list[Cell]) -> list[Cell]:
+def align_signed_exponents(cs: list[Cell], other: list[Cell]) -> list[Cell]:
     """A signed exponent beside a unit the other side reads the sign of as no exponent's. `g L-1` is two
     listed units and a code (`W K-1`, a signed reading), so its sign is an ordinary sign cell and its digit a
     plain digit; the output's `g L<sup>-1</sup>` or a raised-glyph `g L-1` is that same exponent written
@@ -423,7 +465,7 @@ def _align_signed_exponents(cs: list[Cell], other: list[Cell]) -> list[Cell]:
     return out
 
 
-def _reglue_quantity_tails(
+def reglue_quantity_tails(
     cs: list[Cell],
     toks: list[Token],
     other: list[Cell],
@@ -449,43 +491,48 @@ def _reglue_quantity_tails(
     return out
 
 
-def _open_number_edges(gold: list[Token], b: list[Cell], out: list[Token]) -> list[Cell]:
-    """Rule `number_in_qty`: a gold that is a bare number (digits and separators, at most a `,` `.` `;` or `:`
-    after them, however the reader cuts it into Quantities and Syms) may start at the first cell and, when its
-    last token is a Quantity, end at the last cell of the number part of an output quantity that carries a
-    currency sign, a unit or a percent sign (`num_edge`). The number is still matched whole: its digit run has
-    no other edge."""
+def claim_number_edges(gold: list[Token]) -> int:
+    """Rule `number_in_qty`: what the claim reads of the number part of a page's quantity (from the claim).
+    A gold that is a bare number (digits and separators, at most a `,` `.` `;` `:` or `-` after them, however
+    the reader cuts it into Quantities and Syms) may start at the first cell (`EDGE_START`) and, when its
+    last token is a Quantity, end at the last cell (`EDGE_END`) of the number part of a page quantity that
+    carries a currency sign, a unit or a percent sign (`num_edge`); a bare number of more than one token
+    also leaves out the cells a trailing currency puts in front of the last group (`EDGE_LEAD`,
+    `lead_cells`). The number is still matched whole: its digit run has no other edge. The page's cells are
+    read once, whatever the claim: the search opens these edges on them, by this level."""
+    # a math span that reads to a number is that number (law: one reading, whatever the source)
     content = [t for t in gold if t.cls != SPACE]
-    if (
-        not content
-        or content[0].cls != QTY
-        or any(t.cls not in (QTY, SYM) for t in content)
-        or not _BARE_NUMBER.fullmatch("".join(t.canon for t in content))
-    ):
-        return b
-    last = content[-1].cls == QTY
-    if len(content) > 1:
-        b = _drop_trailing_currency_lead(b, out)
-    return [
-        c._replace(start=c.start or bool(c.num_edge & 1), end=c.end or (last and bool(c.num_edge & 2)))
-        if c.num_edge
-        else c
-        for c in b
-    ]
+    qty_part = content
+    spelled = "".join(t.canon for t in qty_part)
+    # a minus before the digits is the number's sign: the signed number is found in a currency quantity that
+    # carries the same sign (`-5` in `$ -5`)
+    if spelled[:1] in MINUS_SIGNS + PLUS_SIGNS:
+        spelled = spelled[1:]
+    if spelled[:1] in DECIMAL_POINTS and ucd.isdigit(spelled[1:2]):
+        spelled = spelled[1:]  # a number written without its integer part (`.7`) is a bare number
+    is_bare = (
+        bool(spelled)
+        and ucd.isdecimal(spelled[0])
+        and ucd.isdecimal(spelled[-1])
+        and all(ucd.isdecimal(c) or c in GROUP_MARKS + THIN_SPACES + DECIMAL_POINTS for c in spelled)
+    )
+    if not qty_part or any(t.cls not in (QTY, SYM) for t in qty_part) or not is_bare:
+        return 0
+    return EDGE_START | (EDGE_END if qty_part[-1].cls == QTY else 0) | (EDGE_LEAD if len(content) > 1 else 0)
 
 
 _BARE_GROUPED = re.compile(rf"\d+(?:[{re.escape(GROUP_MARKS + THIN_SPACES)}]\d+)*")
 
 
-def _drop_trailing_currency_lead(b: list[Cell], out: list[Token]) -> list[Cell]:
-    """Rule `number_in_qty`, a grouped gold number (`12 345`, `1.234,5`: more than one token) against a
-    grouped number whose last group carries a trailing currency (`12 345 EUR`, `10 000 EUR`,
-    `1.234,5 USD`). The reader cuts the page there into `12`, a blank and `EUR345` (the currency read
-    before the digits, the cells of the currency written after in front of the digits), so those cells
-    would sit inside the number. They are left out of the window and the currency stays the quantity's, as
-    a unit after the number does. Only a last group that follows a plain number (a blank or a `,` `.`
-    between) reads so: a number is never found inside a longer one."""
-    drop: set[int] = set()
+def lead_cells(b: list[Cell], out: list[Token]) -> list[Cell]:
+    """Rule `number_in_qty`, a page's grouped number whose last group carries a trailing currency
+    (`12 345 EUR`, `10 000 EUR`, `1.234,5 USD`). The reader cuts the page there into `12`, a blank and
+    `EUR345` (the currency read before the digits, the cells of the currency written after in front of the
+    digits), so those cells sit inside the number. They are marked (`num_edge` bit `EDGE_LEAD_CELL`), whatever
+    the claim: a bare grouped number leaves them out of its window (`open_edges`) and the currency stays the
+    quantity's, as a unit after the number does. Only a last group that follows a plain number (a blank or a
+    `,` `.` between) reads so: a number is never found inside a longer one."""
+    mark: set[int] = set()
     done: set[int] = set()
     for x, c in enumerate(b):
         j = c.tok
@@ -499,11 +546,16 @@ def _drop_trailing_currency_lead(b: list[Cell], out: list[Token]) -> list[Cell]:
             continue
         lead = [y for y in range(x) if b[y].tok == j]
         if lead and all(b[y].kind in ("c", "q", "s") for y in lead):
-            drop.update(lead)
-    return [c for y, c in enumerate(b) if y not in drop]
+            mark.update(lead)
+    if not mark:
+        return b
+    return Cells(
+        [c._replace(num_edge=c.num_edge | EDGE_LEAD_CELL) if y in mark else c for y, c in enumerate(b)],
+        getattr(b, "forks", ()),
+    )
 
 
-def _comma_numbers(toks: list[Token]) -> set[int]:
+def comma_numbers(toks: list[Token]) -> set[int]:
     """The tokens that are a Quantity written `a,b` that a closed bracket would read as a list."""
     return {
         i
@@ -512,24 +564,53 @@ def _comma_numbers(toks: list[Token]) -> set[int]:
     }
 
 
-def _page_bracket_commas(out: list[Token]) -> tuple[list[bool], set[int], set[int]]:
-    """Cached `(bracket_context(out), _comma_numbers(out), _list_commas(out, True))` per page run."""
-    page = _PAGE_RUN.get()
+def page_bracket_commas(out: list[Token]) -> tuple[list[bool], set[int], set[int]]:
+    """Cached `(bracket_context(out), comma_numbers(out), list_commas(out, True))` per page run."""
+    page = PAGE_RUN.get()
     if page is not None:
-        key = ("bracket_commas", id(out))
+        key = ("bracket_commas", tuple(out))
         cached = page.get(key)
-        if cached is not None and cached[0] is out:
-            return cached[1]
+        if cached is not None:
+            return cached
     inside = lists.bracket_context(out)
-    cn = _comma_numbers(out)
-    lc = _list_commas(out, True, inside=inside)
+    cn = comma_numbers(out)
+    lc = list_commas(out, True, inside=inside)
     res = (inside, cn, lc)
     if page is not None:
-        page[("bracket_commas", id(out))] = (out, res)
+        page[("bracket_commas", tuple(out))] = res
     return res
 
 
-def _list_commas(toks: list[Token], closed: bool, *, inside: list[bool] | None = None) -> set[int]:
+def bracket_units(out: list[Token]) -> list[set[int]]:
+    """The tokens of each number list the page's closed brackets split (`(47,5)` as `47`, `,`, `5`; `(7, 8)`),
+    which the page also reads as written outside a bracket: one unit of tokens for each (law
+    `bracket_decimal`)."""
+    inside, page_cn, page_lc = page_bracket_commas(out)
+    units: list[set[int]] = []
+    for i in sorted(i for i in page_cn if inside[i]):
+        units.append({i})
+    for i in sorted(i for i in page_lc if inside[i]):
+        lo = i
+        while lo > 0 and out[lo - 1].cls == SPACE:
+            lo -= 1
+        if lo > 0 and out[lo - 1].cls == QTY:
+            lo -= 1
+        hi = i
+        while hi + 1 < len(out) and out[hi + 1].cls == SPACE:
+            hi += 1
+        if hi + 1 < len(out) and out[hi + 1].cls == QTY:
+            hi += 1
+        units.append(set(range(lo, hi + 1)))
+    merged: list[set[int]] = []
+    for u in units:
+        if merged and merged[-1] & u:
+            merged[-1] |= u
+        else:
+            merged.append(u)
+    return merged
+
+
+def list_commas(toks: list[Token], closed: bool, *, inside: list[bool] | None = None) -> set[int]:
     """The comma tokens of a number list (a `,` beside a number, a blank allowed) that stand inside a closed
     bracket (`closed`) or outside every closed bracket (law `bracket_decimal`, as the quantity `a,b` is)."""
     if not any(t.cls == SYM and t.text == "," for t in toks):
@@ -547,16 +628,24 @@ def _list_commas(toks: list[Token], closed: bool, *, inside: list[bool] | None =
     return out
 
 
-_NOT_PLAIN = frozenset({"sup", "sub", "raised_tail", "enumerator", "mark"})
-
-_CLUSTERS = regex.compile(r"\X")
+_NOT_PLAIN = frozenset({"sup", "sub", "raised_tail", "mark", "strike"})
 
 
 def letters(out: list[Token]) -> int:
     """The letters of the output's words that no reading leaves out for free: a letter of a word is a cell of
-    its own that costs 1 to leave out or to insert (a raised, marked or enumerator token is read apart: it may
-    be a free mark). See `too_long`: a window that takes in the whole unit pays for each of them."""
-    return sum(word_letters(t.text) for t in out if t.cls == WORD and not t.markup & _NOT_PLAIN)
+    its own that costs 1 to leave out or to insert (a raised, marked, struck or enumerator token is read
+    apart: it may be a free mark). See `too_long`: a window that takes in the whole unit pays for each
+    of them."""
+    total = 0
+    for t in out:
+        if t.cls != WORD or t.markup & _NOT_PLAIN or "strike" in t.markup:
+            continue  # struck text is an optional site: no reading pays for leaving it out
+        if len(t.marks) == len(t.text) and any("strike" in m for m in t.marks):
+            kept = "".join(ch for ch, m in zip(t.text, t.marks, strict=True) if "strike" not in m)
+            total += word_letters(kept)
+        else:
+            total += word_letters(t.text)
+    return total
 
 
 def too_long(a: list[Cell], b: list[Cell], k: int, covered: int) -> bool:
@@ -567,26 +656,26 @@ def too_long(a: list[Cell], b: list[Cell], k: int, covered: int) -> bool:
     insertion one output cell at 1 (0 if free, never if exact); so each gold cell accounts for at most one
     output cell and every other cell that is not free costs at least 1: a window's cost is at least
     `covered - len(a)`."""
-    return equiv.current() is None and covered - len(a) > k
+    # (a cell whose key is several letters, `ß` = `ss`, equals up to 3 cells: it accounts for all)
+    reach = sum(min(3, len(c.sym)) if c.kind == "c" and len(c.sym) > 1 else 1 for c in a)
+    return equiv.current() is None and covered - reach > k
 
 
-def _ends_on_enumerator(w: Window, out: list[Token]) -> bool:
+def ends_on_enumerator(w: Window, out: list[Token]) -> bool:
     """Whether a window ends on the number an `<ol>` item is printed with (law `ol_enumerators`): that number
     is free and may open a window (`2. X`), but a window never ends on a number the page did not write."""
-    return 0 <= w.last < len(out) and "enumerator" in out[w.last].markup
+    return 0 <= w.last < len(out) and out[w.last].cls == BULLET
 
 
-def _held_bounds(b: list[Cell], out: list[Token]) -> tuple[int, int] | None:
+def held_bounds(b: list[Cell], out: list[Token]) -> tuple[int, int] | None:
     """The first and last cell a spanning window must cover, or None when there are none."""
-    held = [
-        i
-        for i, c in enumerate(b)
-        if out[c.tok].cls in CONTENT and not c.free and not out[c.tok].markup & _RAISED_TAIL
-    ]
+    # (a Mark the page's reading does not make optional, such as a raised run set off by a blank, is text the
+    # window covers: laws.md#a-superscript-run-is-an-optional-mark-only-when-glued-to-the-end-of-a-word)
+    held = [i for i, c in enumerate(b) if out[c.tok].cls in (*CONTENT, MARK) and not free_for(PAGE, c)]
     return (held[0], held[-1]) if held else None
 
 
-def _spans_output(
+def spans_output(
     w: Window,
     b: list[Cell],
     out: list[Token],
@@ -597,7 +686,7 @@ def _spans_output(
     sign too: the quantity is the number's, as a window that finds the number inside it reads it. A raised
     digit run set apart from the number before it (`1,240\u00b9`) is a note on it, not text beside it."""
     if held is None:
-        held = _held_bounds(b, out)
+        held = held_bounds(b, out)
     if not held:
         return True
     lo, hi = w.lo, w.hi
@@ -608,3 +697,16 @@ def _spans_output(
         while hi < len(b) and b[hi].tok == b[hi - 1].tok:
             hi += 1
     return lo <= held[0] and held[1] < hi
+
+
+def fold_text(s: str, point: str = WORDS) -> str:
+    """The text of `s` as the one reading folds it at `point`: its gold tokens' folded text, a run of space
+    tokens as one space, case folded at Words."""
+    parts: list[str] = []
+    for t in read_gold(s):
+        if t.canon.strip():
+            parts.append(t.canon)
+        elif parts and parts[-1] != " ":
+            parts.append(" ")
+    text = "".join(parts).strip()
+    return fold.fold_case(text) if point == WORDS else text

@@ -1,0 +1,76 @@
+"""Verdict helpers for single-claim checks: one verdict per test type, at one match level.
+
+Points: `cased` is `present` with `exact_case` (budget 0 only, a chain rule); `words` is what
+`present` runs by default.
+"""
+
+import html as _html
+
+from omni_parse_bench import chain
+from omni_parse_bench.reading import views
+from omni_parse_bench.scorers.unit_tests import (
+    repeat as repeat_runner,
+)
+from omni_parse_bench.scorers.unit_tests import (
+    schema,
+    table_cells,
+    text_claims,
+)
+
+BUDGETS = (0, 1, 2, 3)
+
+
+def para(text: str) -> str:
+    """A one-paragraph page that writes `text` literally."""
+    return f"<p>{_html.escape(text, quote=False)}</p>"
+
+
+def at(gold: str, page: str, point: str, k: int = 0) -> bool:
+    """Whether the gold is found in the HTML `page` at the chain's `point` ('cased', 'words')."""
+    p = {"cased": chain.CASED, "words": chain.WORDS}[point]
+    k = 0 if point == "cased" else k  # exact_case claims run at k=0 (runners.Text)
+    return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), p, k)
+
+
+def present(gold: str, page: str, k: int = 0, *, exact: bool = False) -> bool:
+    claim = schema.Text(gold, 0 if exact else k, exact_case=exact)
+    return text_claims.present(schema.Present(claim), views.html(page))[0]
+
+
+def absent(gold: str, page: str, k: int = 0) -> bool:
+    """The verdict of an absent test: passes when the page does not print the reading."""
+    return text_claims.absent(schema.Absent(schema.Text(gold, k)), views.html(page))[0]
+
+
+def order(before: str, after: str, page: str, k: int = 0) -> bool:
+    return text_claims.order(text_claims.Order(before, after, k), views.html(page))[0]
+
+
+def repeat(gold: str, n: int, page: str) -> bool:
+    return repeat_runner.repeat(repeat_runner.Repeat(schema.Text(gold, 0), n), views.html(page))[0]
+
+
+def number(gold: str, page: str) -> bool:
+    return text_claims.present(schema.Present(schema.Number(gold)), views.html(page))[0]
+
+
+def cell(gold: str, page_text: str, k: int = 0) -> bool:
+    page = f"<table><tr><td>{_html.escape(page_text, quote=False)}</td></tr></table>"
+    return table_cells.table_cell(table_cells.TableCell(gold, {}, k), views.html(page))[0]
+
+
+def types(gold: str, text: str, k: int = 0) -> dict[str, bool]:
+    """Present, order (gold before a marker paragraph) and table_cell on a page that writes `text`."""
+    return {
+        "present": present(gold, para(text), k),
+        "order": order(gold, "zzzz", f"{para(text)}<p>zzzz</p>", k),
+        "cell": cell(gold, text, k),
+    }
+
+
+def all_types(gold: str, text: str, k: int = 0) -> bool:
+    return all(types(gold, text, k).values())
+
+
+def no_type(gold: str, text: str, k: int = 0) -> bool:
+    return not any(types(gold, text, k).values())

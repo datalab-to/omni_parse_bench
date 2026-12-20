@@ -4,9 +4,11 @@ sweep ran."""
 
 import html as _html
 
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners, tests as _tests
+from support import schema_form
 
+from omni_parse_bench.reading import views
+from omni_parse_bench.scorers.unit_tests import runners
+from omni_parse_bench.scorers.unit_tests import tests as _tests
 
 EXACT = False  # the nesting law (test_nesting.py) runs every harness with exact_case on the gold's text args
 
@@ -18,8 +20,7 @@ def _parse(kind: str, args: dict, settings: dict | None = None):
         "output_type": "html",
         "derivation": "authored",
         "tags": [],
-        "args": args,
-        "settings": settings or {},
+        **schema_form.placed(kind, args, settings),
     }
     return _tests.parse("p", {"tests": [t]})[0].params
 
@@ -71,9 +72,9 @@ def evaluate_all_types(gold: str, out: str) -> dict[str, tuple[bool | None, str]
     )
 
     # 5. repeat (1 and 2)
-    res["repeat_1"] = _run("repeat", {"content": _arg(gold, EXACT)}, f"<p>{out}</p>", {"expected_count": 1})
+    res["repeat_1"] = _run("repeat", {"content": _arg(gold, EXACT), "count": {"value": 1}}, f"<p>{out}</p>")
     res["repeat_2"] = _run(
-        "repeat", {"content": _arg(gold, EXACT)}, f"<p>{out}</p><p>{out}</p>", {"expected_count": 2}
+        "repeat", {"content": _arg(gold, EXACT), "count": {"value": 2}}, f"<p>{out}</p><p>{out}</p>"
     )
 
     # 6. table_cell: cell + all locator roles
@@ -128,18 +129,6 @@ def evaluate_all_types(gold: str, out: str) -> dict[str, tuple[bool | None, str]
         f"<table><tr><td>999</td></tr><tr><td>{out}</td></tr></table>",
     )
 
-    # 7. verbatim: content & start anchor
-    res["verbatim_content"] = _run(
-        "verbatim",
-        {"start": _arg("ZZSTART"), "content": _arg(gold, EXACT), "end": _arg("ZZEND")},
-        f"<p>ZZSTART {out} ZZEND</p>",
-    )
-    res["verbatim_start"] = _run(
-        "verbatim",
-        {"start": _arg(gold, EXACT), "content": _arg("BODYTEXT"), "end": _arg("ZZEND")},
-        f"<p>{out} BODYTEXT ZZEND</p>",
-    )
-
     # 8. format: span (bold), before locator, after locator, format.absent
     res["format_span"] = _run(
         "format",
@@ -188,16 +177,14 @@ def evaluate_all_types(gold: str, out: str) -> dict[str, tuple[bool | None, str]
 
     # 11. blank_field (p and td)
     res["blank_field_p"] = _run(
-        "present",
-        {"content": _arg(gold + " :", EXACT)},
+        "blank_field",
+        {"label": _arg(gold + " :", EXACT)},
         f"<p>{out} :</p>",
-        {"blank_after": True},
     )
     res["blank_field_td"] = _run(
-        "present",
-        {"content": _arg(gold + " :", EXACT)},
+        "blank_field",
+        {"label": _arg(gold + " :", EXACT)},
         f"<table><tr><td>{out} :</td><td></td></tr></table>",
-        {"blank_after": True},
     )
 
     # 12. figure_text (figcaption and alt)
@@ -220,7 +207,13 @@ def evaluate_all_types(gold: str, out: str) -> dict[str, tuple[bool | None, str]
     long_o = " . ".join([out] * rep)
     res["no_invented"] = _run(
         "no_invented_text",
-        {"content": {"text": long_g, "max_diffs": 0}, "extra": []},
+        {
+            "content": {"text": long_g, "max_diffs": 0},
+            "extra": [],
+            "run": 40,
+            "min_span": 10,
+            "edit_rate": 10,
+        },
         f"<p>{long_o}</p>",
     )
 
