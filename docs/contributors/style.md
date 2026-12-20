@@ -34,15 +34,15 @@ A page whose tests give no reason of their own (they give those of another type)
 ## Keeping the pages true
 
 The tables are written by `tests/scoring_probes/render.py` from the case files, and
-`tests/package/test_scoring_reference.py` fails in CI when a case no longer gives what it claims, when the recorded
+`tests/docs/test_scoring_reference.py` fails in CI when a case no longer gives what it claims, when the recorded
 results change, when a page's tables were edited by hand, or when a page cites a case that does not exist. After
 a deliberate scorer change, update the cases and the text around them, then run:
 
 ```
-python tests/package/test_scoring_reference.py --regenerate
+python tests/docs/test_scoring_reference.py --regenerate
 ```
 
-`tests/test_why_tables.py` collects every reason the scorer can give (from the recorded results of the cases, from
+`tests/docs/test_why_tables.py` collects every reason the scorer can give (from the recorded results of the cases, from
 the failures of an output that is missing or malformed, and from a few failures the cases do not show) and fails
 when a reason is in no table or in two, when a table lists a reason the scorer does not give, when a rule link
 does not reach a heading, or when a `cases` cell is out of date. After a change to a reason, run:
@@ -51,8 +51,8 @@ does not reach a heading, or when a `cases` cell is out of date. After a change 
 python tests/scoring_probes/reasons.py --write
 ```
 
-`tests/package/test_doc_counts.py` fails when a count in the docs differs from `docs/counts.json`; with `OPB_DATASET`
-set it also counts the dataset and fails when the file differs. After a change to the dataset, run:
+`tests/docs/test_doc_counts.py` fails when a count in the docs differs from `docs/counts.json`; with `OPB_PUBLISHED_DATASET`
+set it also counts the published dataset and fails when the file differs. After a change to it, run:
 
 ```
 python scripts/doc_counts.py --dataset path/to/omni_parse_bench --write

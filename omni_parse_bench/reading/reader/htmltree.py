@@ -1,4 +1,4 @@
-"""HTML5 parsing, visibility/CDATA/strike filtering, and serialization for the reader.
+"""HTML parsing, visibility/CDATA/strike filtering, and serialization for the reader.
 
 One WHATWG html5lib parse (`parse`, `parse_readonly`) shared by traversal (`htmlwalk`),
 text views (`htmltext`), and tables.
@@ -6,78 +6,62 @@ text views (`htmltext`), and tables.
 
 import functools
 import html as _html
-import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 
 import html5lib
 
-from omni_parse_bench.reading.classes import COMPARISON_SIGNS, SIGNS, UNICODE_SPACES
+from omni_parse_bench.reading.classes import (
+    ASCII_QUOTES,
+    CHECKED_KEY,
+    LIST_STYLE_ENUMERATORS,
+    LIST_STYLE_NONE,
+    LIST_STYLE_SYMBOLS,
+    NULL_CHAR,
+    READER_BODY_WRAP_RE,
+    READER_CDATA_BODY_RE,
+    READER_CDATA_RE,
+    READER_CDATA_SECTION_RE,
+    READER_CLOSE_TITLE_RE,
+    READER_FOREIGN_RE,
+    READER_HIDDEN_HINT_RE,
+    READER_HIDDEN_STYLE_RE,
+    READER_LIST_STYLE_RE,
+    READER_OPEN_TITLE_RE,
+    READER_CHECKBOX_TYPES,
+    READER_STRAY_LT_RE,
+    READER_UNSEEN_HTML_TAGS,
+    UNCHECKED_KEY,
+)
 
-from . import markmap
-from .wraps import wrapped_cell_html
+from .. import caps
 
-DROP_TAGS = frozenset({"script", "style", "template", "noscript", "head", "title"})
+DROP_TAGS = frozenset("script style template noscript head title".split())
 
-FIGURE_TAGS = frozenset({"img", "svg", "picture", "canvas", "object", "embed", "video"})
+FORMATTING_TAGS = frozenset("a b big code em font i s small strong tt u".split())
+VOID_TAGS = frozenset("area base br col embed hr img input link meta param source track wbr".split())
 
-CELL_BLOCK_TAGS = frozenset(
-    {
-        "p",
-        "div",
-        "h1",
-        "h2",
-        "h3",
-        "h4",
-        "h5",
-        "h6",
-        "ul",
-        "ol",
-        "li",
-        "dl",
-        "dt",
-        "dd",
-        "table",
-        "pre",
-        "blockquote",
-        "hr",
-    }
+FIGURE_TAGS = frozenset("img svg picture canvas object embed video".split())
+
+CELL_BLOCK_TAGS = frozenset("p div h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table pre blockquote hr".split())
+
+# What a browser's default style sheet draws as a block, a list item or a table (the WHATWG rendering
+# section), in a cell: `no_block_in_cell` reads these. `figure` is left out (figures are outside the guards).
+UA_BLOCK_TAGS = CELL_BLOCK_TAGS | frozenset(
+    "section article aside header footer main nav form fieldset "
+    "address details summary center menu dir figcaption".split()
 )
 
 BLOCK_TAGS = CELL_BLOCK_TAGS | frozenset(
-    {
-        "section",
-        "article",
-        "header",
-        "footer",
-        "nav",
-        "aside",
-        "main",
-        "figure",
-        "form",
-        "address",
-        "details",
-        "summary",
-        "fieldset",
-        "legend",
-        "thead",
-        "tbody",
-        "tfoot",
-        "tr",
-        "caption",
-        "body",
-        "html",
-        "center",
-        "menu",
-        "dir",
-        "option",
-        "select",
-        "textarea",
-    }
+    "section article header footer nav aside main figure form address details summary fieldset legend "
+    "thead tbody tfoot tr caption body html center menu dir option select textarea".split()
 )
 
+# the elements a browser renders as a line break (WHATWG block-level), a table cell and a caption too
+LINE_BREAKING_TAGS = BLOCK_TAGS | frozenset("td th figcaption".split())
+
 SCRIPT_OR_BLOCK_TAGS = CELL_BLOCK_TAGS | frozenset(
-    {"sup", "sub", "br", "math", "section", "article", "figure", "figcaption"}
+    "sup sub br math section article figure figcaption".split()
 )
 
 KIND = {
@@ -95,82 +79,61 @@ KIND = {
     "dd": "text",
 }
 
-MARKUP = {
-    "b": "b",
-    "strong": "b",
-    "i": "i",
-    "em": "i",
-    "u": "u",
-    "ins": "u",
-    "s": "s",
-    "strike": "s",
-    "del": "s",
-    "mark": "mark",
-    "sup": "sup",
-    "sub": "sub",
-    "code": "code",
-    "tt": "code",
-}
+_HIDDEN_STYLE = READER_HIDDEN_STYLE_RE
 
-_HIDDEN_STYLE = re.compile(
-    r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\s*(?:!\s*important\s*)?(?=;|$)", re.I
-)
 
-MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+_LIST_STYLE = READER_LIST_STYLE_RE
 
-HINT = re.compile(r"\bhidden\b|display\s*:\s*none|visibility\s*:\s*hidden|<template|<noscript", re.I)
 
-_ATTRS = r"""(?:=\s*(?:"[^"<]*"|'[^'<]*')|[^<>])*+"""
+def list_style(el) -> str | None:
+    """The list style the element's own `style` declares (`list-style-type: X`, or the first type keyword of
+    the `list-style` shorthand, the last declaration winning): a type keyword, `"string"` for a quoted
+    marker, or None. The `type` attribute is read where the list is (`htmlwalk`)."""
+    style = el.attrib.get("style") or ""
+    found = None
+    for m in _LIST_STYLE.finditer(style):
+        for word in m[1].replace("!important", " ").split():
+            word = word.lower()
+            if word[:1] in ASCII_QUOTES:
+                found = "string"
+                break
+            if word in LIST_STYLE_ENUMERATORS or word in LIST_STYLE_SYMBOLS or word == LIST_STYLE_NONE:
+                found = word
+                break
+    return found
 
-_HTML_TAG = rf"/?[A-Za-z][A-Za-z0-9:-]*(?:\s{_ATTRS})?/?>"
 
-_STRAY_LT = re.compile(rf"<(?=/?[A-Za-z])(?!{_HTML_TAG})")
+HINT = READER_HIDDEN_HINT_RE
 
-OPEN_TITLE = re.compile(r"<title\b[^>]*>", re.I)
+_STRAY_LT = READER_STRAY_LT_RE
 
-CLOSE_TITLE = re.compile(r"</title", re.I)
+OPEN_TITLE = READER_OPEN_TITLE_RE
 
-_OVERLAY = markmap.OVERLAY_RE
-
-STRIKE_OVERLAY = markmap.STRIKE_OVERLAY_RE
-
-STRUCK = markmap.STRUCK_OVERLAY_RE
-
-_STRUCK_TAGS = frozenset(t for t, m in MARKUP.items() if m == "s")
-
-# the one struck predicate: the tags `del`, `s`, `strike`, and an inline style whose `text-decoration` or
-# `text-decoration-line` holds `line-through` (the strike overlay U+0336 is read on the text, not the element)
-STRUCK_STYLE = re.compile(r"text-decoration(?:-line)?\s*:[^;\"'>]*line-through", re.I)
-
-MAX_SPAN = 1000  # a colspan or rowspan past this is read as this: no page's table is wider or longer
+CLOSE_TITLE = READER_CLOSE_TITLE_RE
 
 # Note: a CDATA section, like any other `<![`, is a bogus comment in an HTML body, which ends at the first ">"
 # and is hidden; in svg or math a CDATA section is a section, and its text is text.
-_CDATA = re.compile(r"<!\[")
+_CDATA = READER_CDATA_RE
 
-_FOREIGN = re.compile(r"<(svg|math)\b.*?</\1\s*>", re.I | re.S)
+_FOREIGN = READER_FOREIGN_RE
 
-_CDATA_SECTION = re.compile(r"<!\[CDATA\[(.*?)\]\]>", re.S)
+_CDATA_SECTION = READER_CDATA_SECTION_RE
 
-_CDATA_BODY = re.compile(r"<!\[[^>]*>")
-
-_FORMULA_OPERATOR = (
-    re.compile(rf"\s*[{re.escape(SIGNS + COMPARISON_SIGNS)}]\s*$"),
-    re.compile(rf"^\s*[{re.escape(SIGNS + COMPARISON_SIGNS)}]\s*"),
-)
+_CDATA_BODY = READER_CDATA_BODY_RE
 
 
-_SOUT = re.compile(r"\\(?:sout|st)\s*\{[^{}]*\}")  # (LaTeX source, not HTML)
+_PLAIN_P_MIN_LEN = 7
+_NODE_TYPE_IDX = 3
 
 
 def parse(h: str):
-    if len(h) >= 7 and h.startswith("<p>") and h.endswith("</p>"):
+    if len(h) >= _PLAIN_P_MIN_LEN and h.startswith("<p>") and h.endswith("</p>"):
         body_text = h[3:-4]
         if (
             "<" not in body_text
             and "&" not in body_text
             and "\r" not in body_text
-            and "\x00" not in body_text
+            and NULL_CHAR not in body_text
         ):
             root = ET.Element("html")
             ET.SubElement(root, "head")
@@ -193,6 +156,10 @@ def parse_readonly(h: str):
     return parse(h)
 
 
+
+
+
+
 def is_hidden(el) -> bool:
     """Whether `el` (an ElementTree element, or any object with `name` and `attrs`) is hidden by the reader's
     visibility rules: a dropped tag (`DROP_TAGS`), a `hidden` attribute, `<input type=hidden>`,
@@ -200,155 +167,67 @@ def is_hidden(el) -> bool:
     if isinstance(el, ET.Element):
         tag = el.tag
         return isinstance(tag, str) and (tag in DROP_TAGS or _is_hidden_attrs(tag, el.attrib))
-    name = getattr(el, "name", None)
-    if not isinstance(name, str):
-        return False
-    if name in DROP_TAGS:
-        return True
-    attrs = getattr(el, "attrs", None)
-    return bool(attrs and _is_hidden_attrs(name, attrs))
+    return False
 
 
-def is_struck(el) -> bool:
-    """Whether the element is struck through: a strike tag, or an inline line-through style."""
-    if el.tag in _STRUCK_TAGS:
-        return True
-    style = el.attrib.get("style") if isinstance(el.tag, str) else None
-    return bool(style and STRUCK_STYLE.search(style))
 
 
 def has_cdata(h: str) -> bool:
     """Whether `h` holds a `<![`: a CDATA section, or a conditional comment such as `<![if !IE]>`."""
-    return bool(_CDATA.search(h))
+    return bool(h) and _CDATA.search(h) is not None
 
 
 def hide_cdata(h: str) -> str:
     """`h` with each `<![` bogus comment of an HTML body (CDATA among them) taken out, and each CDATA section
-    in svg or math written as its text, as the HTML5 parser reads them; the rest of the page as it was."""
+    in svg or math written as its text, as the HTML parser reads them; the rest of the page as it was."""
     h = _FOREIGN.sub(lambda m: _CDATA_SECTION.sub(lambda c: _html.escape(c[1], quote=False), m[0]), h)
     return _CDATA_BODY.sub("", h)
 
 
-@functools.lru_cache(maxsize=256)
-def visible_html(h: str, *, hidden: bool = True, alt: bool = True) -> str:
-    """`h` as HTML with the text a page hides taken out (`hidden`) and image alt text taken out (`alt`);
-    unchanged when it holds none. `views.html` calls it with both on: CDATA, a `hidden` attribute,
-    `display:none` or `visibility:hidden` styles, `<template>` and `<noscript>`, and every image's alt text
-    (an `alt` attribute or a markdown image), are gone before any text view is read."""
-    if hidden and has_cdata(h):
-        h = hide_cdata(h)
-    wants_hidden = hidden and HINT.search(h)
-    if not (wants_hidden or alt):
-        return h
-    ro = parse_readonly(h)
-    has_alt = alt and any("alt" in el.attrib for el in ro.iter("img"))
-    if not (wants_hidden or has_alt):
-        if alt and "![" in h:
-            body = ro.find("body")
-            return MD_IMAGE.sub(" ", serialize(body if body is not None else ro))
-        return h
-    root = clone_tree(ro)
+def strip_hidden_elements(root) -> bool:
+    """Remove `<template>`, `<noscript>`, and hidden elements from `root` in one pass, keeping tails."""
     changed = False
-    if wants_hidden:
-        for parent in list(root.iter()):
-            for child in list(parent):
-                if (
-                    isinstance(child.tag, str)
-                    and child.tag in ("template", "noscript")
-                    or (isinstance(child.tag, str) and is_hidden_element(child))
-                ):
-                    remove_element(parent, child)
-                    changed = True
-    if has_alt:
-        for el in root.iter("img"):
-            if "alt" in el.attrib:
-                del el.attrib["alt"]
-                changed = True
-    out = h
-    if changed or ("![" in h):
-        body = root.find("body")
-        out = serialize(body if body is not None else root)
-    if alt and "![" in out:
-        out = MD_IMAGE.sub(" ", out)
-    return out
-
-
-def strike_free_html(h: str, beside: str | None = None) -> str | None:
-    """The page's HTML without its struck text, removed on the parsed tree: the content of every struck
-    element (`<s>`, `<strike>`, `<del>`, a `line-through` style, however deep it nests) and every letter
-    drawn with a strike overlay. The elements stay, so a table keeps every cell (a struck one is empty).
-    None when nothing is struck. `beside` is `"before"` or `"after"`: the operator of a formula written right
-    before (or after) a struck element goes with it (`a+<del>b</del>+c` is `a+c`)."""
-    root = parse(h)
-    changed = False
-
-    struck = is_struck
-
-    def bare(text: str | None) -> str | None:
-        nonlocal changed
-        if text and not text.isascii() and STRIKE_OVERLAY.search(text):
+    for parent in root.iter():
+        kept_children: list = []
+        removed = False
+        parent_tails: list[str] = []
+        child_tails: list[str] = []
+        for child in parent:
+            if isinstance(child.tag, str) and (
+                child.tag in READER_UNSEEN_HTML_TAGS or is_hidden_element(child)
+            ):
+                removed = True
+                if child.tail:
+                    (child_tails if kept_children else parent_tails).append(child.tail)
+            else:
+                if child_tails:
+                    kept_children[-1].tail = (kept_children[-1].tail or "") + "".join(child_tails)
+                    child_tails.clear()
+                kept_children.append(child)
+        if removed:
+            if parent_tails:
+                parent.text = (parent.text or "") + "".join(parent_tails)
+            if child_tails and kept_children:
+                kept_children[-1].tail = (kept_children[-1].tail or "") + "".join(child_tails)
+            parent[:] = kept_children
             changed = True
-            return "".join(p for n, p in enumerate(STRUCK.split(text)) if not n % 2)
-        return text
-
-    stack = [(root, None)]
-    while stack:  # (a loop, not a recursion: a page may nest thousands deep)
-        el, parent = stack.pop()
-        if struck(el):
-            if len(el) or el.text:
-                changed = True
-            if beside and parent is not None:
-                _drop_operator(parent, el, beside)
-            for child in list(el):
-                el.remove(child)
-            el.text = None
-            continue
-        el.text = bare(el.text)
-        for child in el:
-            child.tail = bare(child.tail)
-            stack.append((child, el))
-
-    return serialize(root) if changed else None
+    return changed
 
 
-def without_struck_math(html: str) -> list[str]:
-    """The readings of the page without its struck text, in prose and inside maths (`<del>`, `\\sout{b}`,
-    `\\st{b}`, with or without the operator beside the struck term); empty when nothing is struck."""
-    op = rf"\s*[{re.escape(SIGNS + COMPARISON_SIGNS)}]\s*"
-    sout = _SOUT.pattern
-    out: list[str] = []
-    for side, tex in ((None, _SOUT), ("before", re.compile(op + sout)), ("after", re.compile(sout + op))):
-        bare = tex.sub("", strike_free_html(html, side) or html)
-        if bare != html and bare not in out:
-            out.append(bare)
-    return out
+def strip_alt_attributes(root) -> bool:
+    """Remove `alt` attributes from `<img>` elements in `root`; return whether any were removed."""
+    changed = False
+    for el in root.iter("img"):
+        if "alt" in el.attrib:
+            del el.attrib["alt"]
+            changed = True
+    return changed
 
 
-def strip_images(h: str) -> str:
-    """`h` with `<img>` elements and markdown images replaced by a space via the one parse."""
-    if "<img" not in h.lower() and "![" not in h:
-        return h
-    ro = parse_readonly(h)
-    has_img = any(True for _ in ro.iter("img"))
-    out = h
-    if has_img:
-        root = clone_tree(ro)
-        for parent in list(root.iter()):
-            for child in list(parent):
-                if isinstance(child.tag, str) and child.tag == "img":
-                    tail = child.tail or ""
-                    kids = list(parent)
-                    idx = kids.index(child)
-                    if idx:
-                        kids[idx - 1].tail = (kids[idx - 1].tail or "") + " " + tail
-                    else:
-                        parent.text = (parent.text or "") + " " + tail
-                    parent.remove(child)
-        body = root.find("body")
-        out = serialize(body if body is not None else root)
-    if "![" in out:
-        out = MD_IMAGE.sub(" ", out)
-    return out
+def serialize_body(root) -> str:
+    """Serialize `root`'s `<body>` element if present, else `root`."""
+    body = root.find("body")
+    return serialize(body if body is not None else root)
 
 
 def serialize(el) -> str:
@@ -365,7 +244,7 @@ def serialize(el) -> str:
         strip_whitespace=False,
     )
     s = "".join(ser.serialize(walker))
-    return re.sub(r"^<body[^>]*>|</body>$", "", s)
+    return READER_BODY_WRAP_RE.sub("", s)
 
 
 def _is_hidden_attrs(tag: str, attrs) -> bool:
@@ -427,9 +306,10 @@ def walk(root, drop, opaque: frozenset[str] = frozenset()) -> Iterator[tuple[str
 def aria_box(el) -> str:
     """The box an element with `role=checkbox` or `role=radio` and an `aria-checked` of true or false draws
     : ☒ or ☐; nothing for any other state."""
-    if el.attrib.get("role", "").strip().lower() not in ("checkbox", "radio"):
+    if el.attrib.get("role", "").strip().lower() not in READER_CHECKBOX_TYPES:
         return ""
-    return {"true": "☒", "false": "☐"}.get(el.attrib.get("aria-checked", "").strip().lower(), "")
+    checked = {"true": CHECKED_KEY, "false": UNCHECKED_KEY}
+    return checked.get(el.attrib.get("aria-checked", "").strip().lower(), "")
 
 
 def span(value: str | int | None) -> int:
@@ -438,7 +318,7 @@ def span(value: str | int | None) -> int:
         n = int(value)
     except (TypeError, ValueError):
         return 1
-    return min(n, MAX_SPAN) if n > 0 else 1
+    return min(n, caps.MAX_SPAN) if n > 0 else 1
 
 
 class GridPlacer:
@@ -505,16 +385,6 @@ class GridPlacer:
         return rows
 
 
-def remove_element(parent, child) -> None:
-    """Takes `child` out of `parent`, keeping the text that follows it."""
-    tail = child.tail or ""
-    kids = list(parent)
-    i = kids.index(child)
-    if i:
-        kids[i - 1].tail = (kids[i - 1].tail or "") + tail
-    else:
-        parent.text = (parent.text or "") + tail
-    parent.remove(child)
 
 
 def clone_tree(root):
@@ -535,91 +405,16 @@ def clone_tree(root):
     return new_root
 
 
-_CELL_NEWLINE = re.compile(rf"[ \t\r\f{re.escape(UNICODE_SPACES)}]*\n[ \t\r\n\f{re.escape(UNICODE_SPACES)}]*")
 
 
-def _scan_newlines_et(el) -> tuple[bool, bool]:
-    """Whether a raw newline appears in any text/tail (`has_str`) or attribute (`has_attr`) under `el`."""
-    has_str = bool(el.text and "\n" in el.text)
-    has_attr = False
-    stack = list(el)
-    while stack:
-        node = stack.pop()
-        if not has_str and ((node.text and "\n" in node.text) or (node.tail and "\n" in node.tail)):
-            has_str = True
-            if has_attr:
-                break
-        if (
-            not has_attr
-            and isinstance(node.tag, str)
-            and node.attrib
-            and any("\n" in v for v in node.attrib.values() if isinstance(v, str))
-        ):
-            has_attr = True
-            if has_str:
-                break
-        stack.extend(node)
-    return has_str, has_attr
 
 
-def _strip_newlines_et(el):
-    """Iterative copy of `el` with raw newlines in text/tail outside `<pre>`/`<textarea>` folded to a
-    space."""
-    cloned = clone_tree(el)
-    stack = [(cloned, False)]
-    while stack:
-        node, in_pre = stack.pop()
-        tag = node.tag
-        if not isinstance(tag, str):
-            continue
-        pre = in_pre or tag in ("pre", "textarea")
-        if not pre and node.text and "\n" in node.text:
-            node.text = _CELL_NEWLINE.sub(" ", node.text)
-        for child in node:
-            if not pre and child.tail and "\n" in child.tail:
-                child.tail = _CELL_NEWLINE.sub(" ", child.tail)
-            stack.append((child, pre))
-    return cloned
 
 
-def _inner_html(el, memo: dict[int, str] | None = None) -> str:
-    """Inner HTML of ElementTree element `el`, serialized via `serialize`."""
-    if not len(el):
-        return _html.escape(el.text or "", quote=False)
-    parts: list[str] = []
-    if el.text:
-        parts.append(_html.escape(el.text, quote=False))
-    for child in el:
-        if memo is not None and id(child) in memo:
-            parts.append(memo[id(child)])
-        else:
-            s = serialize(child)
-            if memo is not None:
-                memo[id(child)] = s
-            parts.append(s)
-        if child.tail:
-            parts.append(_html.escape(child.tail, quote=False))
-    return "".join(parts)
 
 
-def cell_markup(el, memo: dict[int, str] | None = None) -> tuple[str, str]:
-    """The normalized inner HTML of cell element `el` (raw newlines outside `<pre>`/`<textarea>` folded to a
-    space) and its `line_break_html` (preserving a line-end hyphen's raw newline, else "")."""
-    if el is None:
-        return "", ""
-    if not len(el):
-        raw = el.text or ""
-        if "\n" not in raw:
-            return _html.escape(raw, quote=False), ""
-        raw_html = _html.escape(raw, quote=False)
-        return _CELL_NEWLINE.sub(" ", raw_html), wrapped_cell_html(raw_html)
-    has_str_nl, has_attr_nl = _scan_newlines_et(el)
-    if not has_str_nl and not has_attr_nl:
-        return _inner_html(el, memo), ""
-    raw_html = _inner_html(el, memo)
-    lb_html = wrapped_cell_html(raw_html)
-    markup = _inner_html(_strip_newlines_et(el)) if has_str_nl else raw_html
-    return markup, lb_html
+
+
 
 
 @functools.lru_cache(maxsize=1)
@@ -634,11 +429,11 @@ def _walker_class():
     class Walker(tree_walker):
         def __init__(self, tree):
             super().__init__(tree)
-            self._keys: dict[int, int] = {}
+            self._keys: dict[object, int] = {}
 
         def _note(self, node):
-            if isinstance(node, tuple) and node[3] is None:
-                self._keys[id(node[0])] = node[1]
+            if isinstance(node, tuple) and node[_NODE_TYPE_IDX] is None:
+                self._keys[node[0]] = node[1]
             return node
 
         def getFirstChild(self, node):
@@ -648,144 +443,12 @@ def _walker_class():
             return self._note(super().getNextSibling(node))
 
         def getParentNode(self, node):
-            if isinstance(node, tuple) and node[3] != "text":
+            if isinstance(node, tuple) and node[_NODE_TYPE_IDX] != "text":
                 parents = node[2]
                 parent = parents[-1]
                 if len(parents) > 1:
                     parents.pop()
-                    return parent, self._keys[id(parent)], parents, None
+                    return parent, self._keys[parent], parents, None
             return super().getParentNode(node)
 
     return Walker
-
-
-def _drop_operator(parent, el, side: str) -> None:
-    """The operator right before (`before`) or after (`after`) the struck `el` of `parent`, removed."""
-    kids = list(parent)
-    n = kids.index(el)
-    if side == "before":
-        if n == 0:
-            parent.text = _FORMULA_OPERATOR[0].sub("", parent.text or "") or None
-        else:
-            kids[n - 1].tail = _FORMULA_OPERATOR[0].sub("", kids[n - 1].tail or "") or None
-    else:
-        el.tail = _FORMULA_OPERATOR[1].sub("", el.tail or "") or None
-
-
-def extract_mathml(html: str) -> tuple[str, dict[str, tuple[str, bool]]]:
-    """Replace MathML-only `<math>` elements in `html` (those without TeX source) with PUA sentinels
-    via the HTML tree parser, returning `(cleaned_html, {sentinel: (mathml_xml, is_display)})`."""
-    if "<math" not in html.lower():
-        return html, {}
-    from . import htmltext
-
-    root = parse(html)
-    body = root.find("body")
-    if body is None:
-        return html, {}
-    found: dict[str, tuple[str, bool]] = {}
-
-    def walk(parent: ET.Element) -> None:
-        i = 0
-        while i < len(parent):
-            el = parent[i]
-            if el.tag == "math":
-                inner = (el.text or "") + "".join(ET.tostring(c, encoding="unicode") for c in el)
-                inner_s = inner.strip()
-                if htmltext.mathml_only(inner_s):
-                    mark = chr(0xE800 + len(found))
-                    found[mark] = (f"<math>{inner_s}</math>", "block" in (el.get("display") or ""))
-                    tail = el.tail or ""
-                    if i == 0:
-                        parent.text = (parent.text or "") + mark + tail
-                    else:
-                        prev = parent[i - 1]
-                        prev.tail = (prev.tail or "") + mark + tail
-                    parent.remove(el)
-                    continue
-            else:
-                walk(el)
-            i += 1
-
-    walk(body)
-    if not found:
-        return html, {}
-    return serialize(body), found
-
-
-def _element_plain_text(el: ET.Element) -> str:
-    parts: list[str] = []
-    if el.text:
-        parts.append(el.text)
-    for c in el:
-        if c.tag not in DROP_TAGS and not is_hidden(c):
-            parts.append(_element_plain_text(c))
-        if c.tail:
-            parts.append(c.tail)
-    return "".join(parts)
-
-
-def text_with_scripts(html: str) -> str:
-    """Plain text of `html` via the HTML tree parser, preserving `<sup>`/`<sub>` as `^{...}`/`_{...}`
-    and HTML case fractions (`<sup>1</sup>/<sub>4</sub>`) as `1/4`."""
-    if "<" not in html and "&" not in html:
-        return html
-    root = parse_readonly(html)
-    body = root.find("body")
-    if body is None:
-        return ""
-    out: list[str] = []
-
-    def walk(el: ET.Element) -> None:
-        if el.tag in DROP_TAGS or is_hidden(el):
-            return
-        if el.tag == "br":
-            out.append("\n")
-            return
-        if el.tag == "img":
-            alt = el.get("alt")
-            if alt:
-                out.append(f" {alt} ")
-            return
-        is_block = el.tag in BLOCK_TAGS
-        if is_block and out and not out[-1].endswith("\n"):
-            out.append("\n")
-        if el.text:
-            out.append(el.text)
-        kids = list(el)
-        i = 0
-        while i < len(kids):
-            c = kids[i]
-            if (
-                c.tag == "sup"
-                and i + 1 < len(kids)
-                and kids[i + 1].tag == "sub"
-                and (c.tail or "").strip() in ("/", "\u2044")
-            ):
-                num = _element_plain_text(c).strip()
-                den = _element_plain_text(kids[i + 1]).strip()
-                prev_ch = out[-1][-1:] if out and out[-1] else ""
-                if (
-                    num.isdigit()
-                    and den.isdigit()
-                    and not (prev_ch and (prev_ch.isalnum() or prev_ch in "_^"))
-                ):
-                    out.append(f"{num}/{den}")
-                    if kids[i + 1].tail:
-                        out.append(kids[i + 1].tail)
-                    i += 2
-                    continue
-            if c.tag in ("sup", "sub"):
-                inner = _element_plain_text(c)
-                mark = "^" if c.tag == "sup" else "_"
-                out.append(f"{mark}{{{inner}}}")
-            else:
-                walk(c)
-            if c.tail:
-                out.append(c.tail)
-            i += 1
-        if is_block and out and not out[-1].endswith("\n"):
-            out.append("\n")
-
-    walk(body)
-    return "".join(out)

@@ -32,7 +32,7 @@ TABLES = [
         figure_text(
             "ft-alt-latex-script",
             "I",
-            "a script written raised in the alt text",
+            "a script written superscript in the alt text",
             "x^2",
             '<img alt="x\u00b2">',
             latex=True,
@@ -57,7 +57,12 @@ TABLES = [
         figure_text("ft-page-text", "I", "the same text written as page text", R, f"<p>Chart</p><p>{R}</p>"),
         figure_text("ft-both", "I", "in the alt text and in the page text", R, f'<p>{R}</p><img alt="{R}">'),
         figure_text(
-            "ft-markdown-alt", "I", "a markdown image's alt text", R, f"![{R}](chart.png)", from_markdown=True
+            "ft-markdown-alt",
+            "I",
+            "the alt text of a markdown output's image (converted to html first)",
+            R,
+            f"![{R}](chart.png)",
+            from_markdown=True,
         ),
         figure_text(
             "ft-folded",

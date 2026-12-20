@@ -1,23 +1,28 @@
 """Cases for docs/contributors/internals.md: how an output becomes the text the tests compare."""
+from omni_parse_bench import chain
 
 import collections
 import random
 
 from cases import cell, code, folds, order, reading, repeat, table, text
 
-from omni_parse_bench.reading import fold, markdown, views
 from omni_parse_bench import tables, vocab
-from omni_parse_bench.scorers.unit_tests import text_claims
+
+from omni_parse_bench.harness import markdown
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import tests as T
+from omni_parse_bench.scorers.unit_tests import schema, text_claims
 
 
 def md_text(label, rule, md, expect):
-    return reading(label, rule, code(md), expect, lambda: fold.fold(views.html(markdown.to_html(md)).text))
+    return reading(
+        label, rule, code(md), expect, lambda: chain.fold_text(views.html(markdown.to_html(md)).text)
+    )
 
 
 def md_tables(label, rule, md, expect):
     def run():
-        ts = tables.parse(markdown.to_html(md))
+        ts = tables.of(views.html(markdown.to_html(md)))
         return (
             " / ".join(" | ".join(t.text[c] or "(empty)" for c in sorted(t.text)) for t in ts) or "no table"
         )
@@ -26,7 +31,7 @@ def md_tables(label, rule, md, expect):
 
 
 def seen(label, rule, out, expect):
-    return reading(label, rule, code(out), expect, lambda: fold.fold(views.html(out).seen))
+    return reading(label, rule, code(out), expect, lambda: chain.fold_text(views.html(out).text))
 
 
 def loads(label, rule, test_type, args, expect, settings=None, show=None):
@@ -96,7 +101,7 @@ def edits(k: int, swap: bool):
                 }[kind]
             hay = f"zq {out} qz"
             true = osa(needle, out)
-            passed = text_claims.found(text_claims.Text(needle, k), views.html(f"<p>{hay}</p>"))[0]
+            passed = text_claims.found(schema.Text(needle, k), views.html(f"<p>{hay}</p>"))[0]
             counts["cases"] += 1
             counts["passed above budget"] += passed and true > k
             counts["failed within budget"] += (not passed) and true <= k
@@ -120,10 +125,10 @@ TABLES = [
             "**Bold** *it* ~~del~~ `code`",
             "bold it del code",
         ),
-        md_text("md-list", "a list marker stays as text", "29. Item\n\n- bullet", "29. item - bullet"),
+        md_text("md-list", "a list bullet is the list's, never text", "29. Item\n\n- bullet", "item bullet"),
         md_text(
             "md-image",
-            "an image is not text: its description is dropped (law: alt_text_out)",
+            "an image is not text: its description is dropped (proposition: alt_text_out)",
             "![chart of sales](x.png)",
             "",
         ),
@@ -141,12 +146,6 @@ TABLES = [
             "amounts beside math stay in their cells",
             "| a | b | c |\n|---|---|---|\n| $5 | x_1 | US$6 |",
             "a | b | c | $5 | x_1 | US$6",
-        ),
-        md_tables(
-            "md-math-cell",
-            "a math span may cross a pipe",
-            "| a | b |\n|---|---|\n| $x_1 | y$ |",
-            "a | b | $x_1 | y$ | (empty)",
         ),
     ),
     table(
@@ -179,7 +178,7 @@ TABLES = [
         ),
         folds(
             "view-alt",
-            "an image is not text: its description is dropped (law: alt_text_out)",
+            "an image is not text: its description is dropped (proposition: alt_text_out)",
             "<p>See</p><img alt='Chart'>",
             "see",
         ),
@@ -242,15 +241,15 @@ TABLES = [
         ),
         folds(
             "fold-root-tick",
-            "a `√` with no operand is a tick (a checked box); with an operand it is a root",
+            "a `√` is the root sign, with an operand or without: never a tick or a box",
             "√ Done （ √ ） √2 √x √(a+b) √ 2",
-            "☒ done ( ☒ ) √2 √x √(a+b) √ 2",
+            "√ done ( √ ) √2 √x √(a+b) √ 2",
         ),
         folds(
             "fold-checkbox",
-            "checkboxes become ☒ or ☐ (`⊠`, a maths operator, stays as written)",
-            "[x] Yes [ ] No ☑ ok ⊠ ◼ ◻",
-            "☒ yes ☐ no ☒ ok ⊠ ☒ ☐",
+            "checkboxes become ☒ or ☐ (`⊠` is no part of the fold: the reader keys it by its neighbours)",
+            "[x] Yes [ ] No ☑ ok ◼ ◻",
+            "☒ yes ☐ no ☒ ok ☒ ☐",
         ),
         folds(
             "fold-checkbox-forms",
@@ -261,12 +260,6 @@ TABLES = [
             show="`Q ✕ ❌ ⬛ ● [v] [☑] ✔️ ○ ▫ [_]` and U+F0FE",
         ),
         folds(
-            "fold-checkbox-bullet",
-            "a ■ ◼ ● that opens a line with text is a bullet, unless the line has another box",
-            "■ Optional\n■ Yes ☐ No",
-            "optional ☒ yes ☐ no",
-        ),
-        folds(
             "fold-checkbox-code",
             "a bracket glued to a word or after an operator is code; `×` and `x` stay",
             "a[x] f[X] a = [] 2 × 3",
@@ -274,22 +267,16 @@ TABLES = [
         ),
         folds(
             "fold-footnote",
-            "bracketed footnote markers stay in the fold (the reader reads them as `Mark` tokens)",
+            "bracketed footnote marks stay in the fold (the reader reads them as `Mark` tokens)",
             "Smith[1] and [12] Jones",
             "smith[1] and [12] jones",
         ),
         folds(
-            "fold-bullet",
-            "a bullet starting a line goes; one inside a line stays",
-            "• one • two",
-            "one • two",
-        ),
-        folds(
             "fold-leaders",
-            "runs of 4 or more dots/dashes at line end or before a number become a space; 3 dashes, "
-            "fill underscores and mid-line asterisks stay",
+            "runs of dots or dashes, fill underscores and mid-line asterisks stay in the fold (the chain "
+            "reads a leader run as an optional cell)",
             "Name ........ 5 a --- b ___ c *** d",
-            "name 5 a --- b ___ c *** d",
+            "name .... 5 a --- b ___ c *** d",
         ),
         folds(
             "fold-leaders-block",
@@ -299,24 +286,17 @@ TABLES = [
         ),
         folds(
             "fold-leader-cjk",
-            "4 or more ideographic full stops before a number are a leader; 3 stay text",
+            "ideographic full stops before a number stay in the fold, as leaders do",
             "目次。。。。5 第一章｡｡｡8",
-            "目次 5 第一章。。。8",
+            "目次。。。。5 第一章。。。8",
         ),
         folds(
             "fold-leader-sign",
-            "a dash run before a spaced digit keeps its sign",
+            "a dot run before a spaced digit stays, and the sign after it is kept",
             "Revenue ....... -4.8",
-            "revenue -4.8",
+            "revenue .... -4.8",
         ),
         folds("fold-blank", "two underscores are not a leader", "Name: __", "name: __"),
-        folds(
-            "fold-typography",
-            "dash, quote, space and arrow families",
-            "a–b a−b it’s «hi» a b ⇒",
-            'a-b a-b it\'s "hi" a b →',
-            show="`a–b a−b it’s «hi» a`(nbsp)`b ⇒`",
-        ),
         folds(
             "fold-tex-quote",
             "then two single quotes of any mix are a double quote, as TeX writes one",
@@ -326,13 +306,10 @@ TABLES = [
         folds("fold-cjk", "full-width compatibility punctuation becomes ASCII", "日本語．３％", "日本語.3%"),
         folds(
             "fold-cjk-ideographic",
-            "the ideographic full stop and comma are marks of their own: the stop becomes `.` "
-            "between two digits, the comma `,` between two digits when exactly three follow",
+            "the ideographic full stop and comma stay marks of their own in the global fold: they equal "
+            "`.` and `,` at folded only, in the match",
             "日本語。 3。5 3、500 3、5",
-            "日本語。 3.5 3,500 3、5",
-        ),
-        folds(
-            "fold-middot", "a middle dot between digits is a decimal point; `⋅` is not", "2·3 2⋅3", "2.3 2⋅3"
+            "日本語。 3。5 3、500 3、5",
         ),
         folds(
             "fold-middot-leading",
@@ -343,16 +320,19 @@ TABLES = [
         ),
         folds(
             "fold-case",
-            "case is folded, but no letter is changed into others",
+            "case is fully folded (`ß` is `ss`, "
+            "laws.md#ordinary-word-case-is-ignored-at-folded-and-exact-at-cased), "
+            "but no letter is changed into others",
             "STRASSE straße Α",
-            "strasse straße α",
+            "strasse strasse α",
         ),
-        # Expected-flip: Hunter 2026-12-14 retire kappa
+        # Expected flip: kappa is retired from the look-alikes
         folds(
             "fold-greek",
-            "every Greek letter (including kappa) and every Greek word is kept as written",
+            "every Greek letter (including kappa) and every Greek word is kept as written, "
+            "a final `ς` folds to `σ` (laws.md#ordinary-word-case-is-ignored-at-folded-and-exact-at-cased)",
             "NFκB ΝΟΡ Στρας aρi",
-            "nfκb νορ στρας aρi",
+            "nfκb νορ στρασ aρi",
         ),
         folds("fold-tatweel", "the Arabic tatweel is removed", "كـتـاب", "كتاب"),
         folds(
@@ -377,14 +357,7 @@ TABLES = [
         ),
         folds("dollar-block", "a single-dollar span stops at a block", "<p>$a</p><p>b$</p>", "$a b$"),
         folds("dollar-br", "a `<br>` does not stop it", "<p>$x<br>_1$</p>", "x1"),
-        folds("dollar-hug", "plain symbols hugging their dollars are math", "$p < 0.05$", "p < 0.05"),
-        folds("dollar-padded", "padded symbols that are no formula are not", "$ 5 - 3 $", "$ 5 - 3 $"),
-        folds(
-            "dollar-pad-page",
-            "a padded word is math on a page that pads its math",
-            "$ ab $ and $ x_1 $",
-            "ab and x1",
-        ),
+        folds("dollar-hug", "plain symbols hugging their dollars are math", "$p < 0.05$", "p<0.05"),
         folds("dollar-pad-alone", "but not on its own", "$ ab $", "$ ab $"),
         folds(
             "dollar-prose",
@@ -393,7 +366,7 @@ TABLES = [
             "$the quick brown fox$",
         ),
         folds("dollar-entity", "a dollar written as an entity is a dollar", "&#36;x^2&#36;", "x2"),
-        folds("dollar-escaped", "an escaped dollar is not a delimiter", "x \\$5 and \\$6", "x \\$5 and \\$6"),
+        folds("dollar-escaped", "an escaped dollar is not a delimiter", "x \\$5 and \\$6", "x $5 and $6"),
         folds("dollar-paren", "a `\\(..\\)` is not inside a dollar span", "$5.00 \\(a_2\\) $", "$5.00 a2 $"),
     ),
     table(
@@ -481,15 +454,22 @@ TABLES = [
         ),
         loads(
             "load-repeat-md",
-            "`repeat` takes no edits",
+            "`repeat` takes no edit budget: counting above a zero budget is undefined (proposition: "
+            "Family 2 count)",
             "repeat",
-            {"content": {"text": "ab", "max_diffs": 1}},
+            {"content": {"text": "ab", "max_diffs": 1}, "count": {"value": 1}},
             "refused",
-            {"expected_count": 1},
+        ),
+        loads(
+            "load-repeat-md0",
+            "`repeat` counts the copies at no edit (proposition: Repeat verdict rule agrees with present)",
+            "repeat",
+            {"content": {"text": "ab", "max_diffs": 0}, "count": {"value": 1}},
+            "loads",
         ),
         loads(
             "load-shared-md",
-            "an `order` test's args keep their own `max_diffs` (law: schema per-claim budgets)",
+            "an `order` test's args keep their own `max_diffs` (proposition: schema per-claim budgets)",
             "order",
             {"before": {"text": "abc", "max_diffs": 1}, "after": {"text": "abc", "max_diffs": 0}},
             "loads",

@@ -38,7 +38,7 @@ TABLES = [
         excess(
             "rx-loop-mark-inside-copy",
             "P",
-            "a loop whose second copy holds a raised footnote mark: the mark splits no run",
+            "a loop whose second copy holds a superscript footnote mark: the mark splits no run",
             A,
             f"<p>{A}</p><p>{A.replace(' review', '<sup>1</sup> review')}</p>",
             shown_gold="the first sentence",

@@ -15,8 +15,17 @@ docs/design.md has the full design.
 """
 
 from omni_parse_bench import data, scorers
-from omni_parse_bench.reading import markdown, views
+from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import UnitTests, Verdict, check, gold, lines, score, summarize
+
+
+def __getattr__(name: str):
+    if name == "markdown":
+        from omni_parse_bench.harness import markdown
+
+        return markdown
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "check",

@@ -186,6 +186,7 @@ def _blank_pdf(path):
 @pytest.mark.parametrize("mode", ["RGB", "L", "RGBA"])
 def test_production_child_passes_lossless_image_pdf_to_vendor(mode, tmp_path, monkeypatch):
     import base64
+
     from PIL import Image
 
     _child_env(monkeypatch, tmp_path)

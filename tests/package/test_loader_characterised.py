@@ -1,19 +1,23 @@
-"""Characterization of the gold loader (`tests.test`, `tests._params`, refactor step 8): each (test type,
+"""Characterization of the gold loader (`tests.test`, `tests._params`): each (test type,
 args, settings) maps to the exact parameters it loads to, or to the exact `ValueError` message. Nothing here
 is a new rule."""
 
 import json
 
 import pytest
-
-from omni_parse_bench.scorers.unit_tests import tests as T
 from support.paths import TESTS_DIR
 
-GOLDEN = json.loads((TESTS_DIR / "characterisation" / "loader_golden.json").read_text())
+from omni_parse_bench.scorers.unit_tests import tests as T
+
+GOLDEN = json.loads((TESTS_DIR / "data" / "characterisation" / "loader_golden.json").read_text())
 
 
 def t(text, d=0, **kw):
     return {"text": text, "max_diffs": d, **kw}
+
+
+def nb(text, **kw):
+    return {"text": text, **kw}
 
 
 BOX = [[0.1, 0.1, 0.5, 0.5]]
@@ -46,44 +50,40 @@ CASES = {
     "exact_case_nonbool": ("present", {"content": t("Hello", 0, exact_case=1)}, {}),
     "exact_case_number": ("present", {"content": {"number": "1", "exact_case": True}}, {}),
     "exact_case_other_type": ("order", {"before": t("Hello", 0, exact_case=True), "after": t("World")}, {}),
-    "exact_case_other_role": ("repeat", {"content": t("Hello", 0, exact_case=True)}, {"expected_count": 2}),
+    "exact_case_other_role": (
+        "repeat",
+        {"content": t("Hello", 0, exact_case=True), "count": {"value": 2}},
+        {},
+    ),
     "exact_case_uncased": ("present", {"content": t("12345", 0, exact_case=True)}, {}),
     "exact_case_budget": ("present", {"content": t("Hello", 1, exact_case=True)}, {}),
     "flag_outside": ("present", {"content": {"empty": True}}, {}),
-    # present settings
+    # blank_field and absent
     "present_blank_after": (
-        "present",
-        {"content": t("Label:"), "printed": t("x y"), "stops": [t("Next:")]},
-        {"blank_after": True},
+        "blank_field",
+        {"label": t("Label:"), "printed": t("x y"), "stops": [t("Next:")]},
+        {},
     ),
-    "present_blank_after_min": ("present", {"content": t("Label:")}, {"blank_after": True}),
-    "present_blank_after_diffs": ("present", {"content": t("Label:", 1)}, {"blank_after": True}),
-    "present_blank_after_number": ("present", {"content": {"number": "1"}}, {"blank_after": True}),
-    "present_blank_after_stop_self": (
-        "present",
-        {"content": t("Label:"), "stops": [t("label:")]},
-        {"blank_after": True},
-    ),
+    "present_blank_after_min": ("blank_field", {"label": t("Label:")}, {}),
+    "present_blank_after_diffs": ("blank_field", {"label": t("Label:", 1)}, {}),
+    "present_blank_after_number": ("blank_field", {"label": {"number": "1"}}, {}),
+    "present_blank_after_stop_self": ("blank_field", {"label": t("Label:"), "stops": [t("label:")]}, {}),
     "present_blank_after_stops_dup": (
-        "present",
-        {"content": t("Label:"), "stops": [t("Next:"), t("next:")]},
-        {"blank_after": True},
+        "blank_field",
+        {"label": t("Label:"), "stops": [t("Next:"), t("next:")]},
+        {},
     ),
     "present_blank_after_false": ("present", {"content": t("Label:")}, {"blank_after": False}),
     "present_extra_roles": ("present", {"content": t("Label:"), "printed": t("x y")}, {}),
     "present_settings_bad": ("present", {"content": t("Label:")}, {"zz": 1}),
-    "present_absent": ("present", {"content": t("a long enough unusual reading", 2)}, {"absent": True}),
-    "present_absent_short": ("present", {"content": t("short")}, {"absent": True}),
-    "present_absent_diffs": (
-        "present",
-        {"content": t("a long enough unusual reading", 20)},
-        {"absent": True},
-    ),
-    "present_absent_number": ("present", {"content": {"number": "1"}}, {"absent": True}),
+    "present_absent": ("absent", {"content": t("a long enough unusual reading", 2)}, {}),
+    "present_absent_short": ("absent", {"content": t("short")}, {}),
+    "present_absent_diffs": ("absent", {"content": t("a long enough unusual reading", 20)}, {}),
+    "present_absent_number": ("absent", {"content": {"number": "1"}}, {}),
     "present_absent_extra": (
-        "present",
+        "absent",
         {"content": t("a long enough unusual reading"), "printed": t("x y")},
-        {"absent": True},
+        {},
     ),
     "present_absent_false": ("present", {"content": t("a long enough unusual reading")}, {"absent": False}),
     # order
@@ -92,76 +92,91 @@ CASES = {
     "order_settings": ("order", {"before": t("first thing"), "after": t("second thing")}, {"x": 1}),
     "order_number": ("order", {"before": {"number": "1"}, "after": t("second thing")}, {}),
     # repeat
-    "repeat_ok": ("repeat", {"content": t("abc def")}, {"expected_count": 3}),
-    "repeat_number": ("repeat", {"content": {"number": "1,240.00"}}, {"expected_count": 2}),
-    "repeat_number_bad": ("repeat", {"content": {"number": "abc"}}, {"expected_count": 2}),
-    "repeat_latex": ("repeat", {"content": {"latex": "x"}}, {"expected_count": 2}),
-    "repeat_diffs": ("repeat", {"content": t("abc def", 1)}, {"expected_count": 2}),
-    "repeat_settings": ("repeat", {"content": t("abc def")}, {"expected_count": 2, "z": 1}),
-    "repeat_count_bad": ("repeat", {"content": t("abc def")}, {"expected_count": "2"}),
+    "repeat_ok": ("repeat", {"content": t("abc def"), "count": {"value": 3}}, {}),
+    "repeat_number": ("repeat", {"content": {"number": "1,240.00"}, "count": {"value": 2}}, {}),
+    "repeat_number_bad": ("repeat", {"content": {"number": "abc"}, "count": {"value": 2}}, {}),
+    "repeat_latex": ("repeat", {"content": {"latex": "x"}, "count": {"value": 2}}, {}),
+    "repeat_diffs": ("repeat", {"content": t("abc def", 1), "count": {"value": 2}}, {}),
+    "repeat_settings": ("repeat", {"content": t("abc def"), "count": {"value": 2}}, {"z": 1}),
+    "repeat_count_bad": ("repeat", {"content": t("abc def"), "count": {"value": "2"}}, {}),
     # page_near_empty
-    "pne_ok": ("page_near_empty", {}, {"max_chars": 20}),
     "pne_settings": ("page_near_empty", {}, {}),
-    "pne_bad": ("page_near_empty", {}, {"max_chars": -1}),
-    # verbatim
-    "verb_ok": ("verbatim", {"start": t("Start:"), "end": t("End:"), "content": t("inside text", 2)}, {}),
-    "verb_start_only": ("verbatim", {"start": t("Start:")}, {}),
-    "verb_settings": ("verbatim", {"start": t("Start:")}, {"a": 1}),
-    "verb_number": ("verbatim", {"start": {"number": "1"}}, {}),
-    "verb_start_diffs": ("verbatim", {"start": t("Start:", 1)}, {}),
-    "verb_nul": ("verbatim", {"start": t("St\x00art:")}, {}),
-    "verb_wrap_hyphen": ("verbatim", {"start": t("Self-aware:")}, {}),
-    "verb_same": ("verbatim", {"start": t("Same:"), "end": t("same:")}, {}),
-    "verb_content_has_start": ("verbatim", {"start": t("Start:"), "content": t("x Start: y")}, {}),
-    "verb_content_has_end": ("verbatim", {"end": t("End:"), "content": t("x End: y")}, {}),
-    "verb_place": ("verbatim", {"start": t("Start:", 0, place=BOX)}, {}),
+    "pne_ok": ("page_near_empty", {"max": {"value": 20}}, {}),
+    "pne_bad": ("page_near_empty", {"max": {"value": -1}}, {}),
     # no_excess_repeats
-    "ner_ok": ("no_excess_repeats", {"content": t("some words on the page")}, {}),
-    "ner_settings": ("no_excess_repeats", {"content": t("some words")}, {"a": 1}),
+    "ner_ok": ("no_excess_repeats", {"content": nb("some words on the page")}, {}),
+    "ner_min_run": ("no_excess_repeats", {"content": nb("some words on the page")}, {"min_run": 16}),
+    "ner_min_run_zero": ("no_excess_repeats", {"content": nb("some words on the page")}, {"min_run": 0}),
+    "ner_settings": ("no_excess_repeats", {"content": nb("some words")}, {"a": 1}),
     "ner_diffs": ("no_excess_repeats", {"content": t("some words", 1)}, {}),
-    "ner_place": ("no_excess_repeats", {"content": t("some words", 0, place=BOX)}, {}),
-    "ner_noword": ("no_excess_repeats", {"content": t("123 456")}, {}),
-    "ner_unsegmented": ("no_excess_repeats", {"content": t("日本語のテキスト words")}, {}),
+    "ner_place": ("no_excess_repeats", {"content": nb("some words", place=BOX)}, {}),
+    "ner_noword": ("no_excess_repeats", {"content": nb("123 456")}, {}),
+    "ner_unsegmented": ("no_excess_repeats", {"content": nb("日本語のテキスト words")}, {}),
     # no_invented_text
-    "nit_ok": ("no_invented_text", {"content": t("some words on the page")}, {}),
+    "nit_ok": ("no_invented_text", {"content": nb("some words on the page")}, {}),
     "nit_extra": (
         "no_invented_text",
-        {"content": t("some words"), "extra": [t("a cell"), t("Another cell")]},
+        {"content": nb("some words"), "extra": [nb("a cell"), nb("Another cell")]},
         {},
     ),
-    "nit_extra_empty": ("no_invented_text", {"content": t("some words"), "extra": []}, {}),
-    "nit_extra_one": ("no_invented_text", {"content": t("some words"), "extra": t("a cell")}, {}),
-    "nit_extra_diffs": ("no_invented_text", {"content": t("some words"), "extra": [t("a cell", 1)]}, {}),
-    "nit_extra_number": ("no_invented_text", {"content": t("some words"), "extra": [{"number": "12"}]}, {}),
-    "nit_settings": ("no_invented_text", {"content": t("some words")}, {"a": 1}),
+    "nit_extra_empty": ("no_invented_text", {"content": nb("some words"), "extra": []}, {}),
+    "nit_extra_one": ("no_invented_text", {"content": nb("some words"), "extra": nb("a cell")}, {}),
+    "nit_extra_diffs": ("no_invented_text", {"content": nb("some words"), "extra": [t("a cell", 1)]}, {}),
+    "nit_extra_number": ("no_invented_text", {"content": nb("some words"), "extra": [{"number": "12"}]}, {}),
+    "nit_settings": ("no_invented_text", {"content": nb("some words")}, {"a": 1}),
     "nit_diffs": ("no_invented_text", {"content": t("some words", 1)}, {}),
-    "nit_place": ("no_invented_text", {"content": t("some words", 0, place=BOX)}, {}),
-    "nit_noletter": ("no_invented_text", {"content": t("123 456")}, {}),
+    "nit_place": ("no_invented_text", {"content": nb("some words", place=BOX)}, {}),
+    "nit_noletter": ("no_invented_text", {"content": nb("123 456")}, {}),
+    "nit_numbers_named": (
+        "no_invented_text",
+        {"content": nb("some words on the page")},
+        {"run": 40, "min_span": 10, "edit_rate": 10},
+    ),
+    "nit_min_span_over_run": (
+        "no_invented_text",
+        {"content": nb("some words")},
+        {"run": 5, "min_span": 10},
+    ),
+    "nit_scope_table": ("no_invented_text", {"content": nb("some words")}, {"scope": "table"}),
+    "nit_scope_bad": ("no_invented_text", {"content": nb("some words")}, {"scope": "both"}),
     "nit_missing": ("no_invented_text", {"extra": []}, {}),
-    "nit_unspaced": ("no_invented_text", {"content": t("日本語のテキスト")}, {}),
+    "nit_unspaced": ("no_invented_text", {"content": nb("日本語のテキスト")}, {}),
     # layout
-    "lk_ok": ("layout_kind", {"content": t("a place", 0, place=BOX)}, {"kind": "table"}),
-    "lk_settings": ("layout_kind", {"content": t("a place", 0, place=BOX)}, {}),
-    "la_ok": ("layout_absent", {}, {"kinds": ["table", "image"]}),
+    "lk_ok": ("layout_kind", {"content": nb("a place", place=BOX), "kind": {"value": "table"}}, {}),
+    "lk_settings": ("layout_kind", {"content": nb("a place", place=BOX)}, {}),
+    "la_ok": ("layout_absent", {"kinds": {"value": ["table", "image"]}}, {}),
     "la_settings": ("layout_absent", {}, {"x": 1}),
-    "la_notlist": ("layout_absent", {}, {"kinds": "table"}),
-    "la_empty": ("layout_absent", {}, {"kinds": []}),
-    "la_unknown": ("layout_absent", {}, {"kinds": ["zzz"]}),
-    "la_dup": ("layout_absent", {}, {"kinds": ["table", "table"]}),
-    "la_text": ("layout_absent", {}, {"kinds": ["text"]}),
+    "la_notlist": ("layout_absent", {"kinds": {"value": "table"}}, {}),
+    "la_empty": ("layout_absent", {"kinds": {"value": []}}, {}),
+    "la_unknown": ("layout_absent", {"kinds": {"value": ["zzz"]}}, {}),
+    "la_dup": ("layout_absent", {"kinds": {"value": ["table", "table"]}}, {}),
+    "la_text": ("layout_absent", {"kinds": {"value": ["text"]}}, {}),
     # format
     "fmt_ok": (
         "format",
-        {"before": t("pre text"), "span": t("bold part"), "after": t("post text")},
-        {"marks": ["bold"]},
+        {
+            "before": nb("pre text"),
+            "span": nb("bold part"),
+            "after": nb("post text"),
+            "marks": {"value": {"bold": True}},
+        },
+        {},
     ),
-    "fmt_absent": ("format", {"span": t("bold part")}, {"absent": ["bold"]}),
-    "fmt_settings": ("format", {"span": t("bold part")}, {"zz": ["bold"]}),
-    "fmt_empty": ("format", {"span": t("bold part")}, {"marks": []}),
-    "fmt_notstr": ("format", {"span": t("bold part")}, {"marks": [1]}),
-    "fmt_place": ("format", {"span": t("bold part", 0, place=BOX)}, {"marks": ["bold"]}),
-    "fmt_diffs": ("format", {"before": t("pre text", 1), "span": t("bold part", 2)}, {"marks": ["bold"]}),
-    "fmt_number": ("format", {"span": {"number": "1"}}, {"marks": ["bold"]}),
+    "fmt_absent": ("format", {"span": nb("bold part"), "marks": {"value": {"bold": False}}}, {}),
+    "fmt_settings": (
+        "format",
+        {"span": nb("bold part"), "marks": {"value": {"bold": True}}},
+        {"zz": ["bold"]},
+    ),
+    "fmt_empty": ("format", {"span": nb("bold part"), "marks": {"value": {}}}, {}),
+    "fmt_notstr": ("format", {"span": nb("bold part"), "marks": {"value": {1: True}}}, {}),
+    "fmt_place": ("format", {"span": nb("bold part", place=BOX), "marks": {"value": {"bold": True}}}, {}),
+    "fmt_diffs": (
+        "format",
+        {"before": t("pre text", 1), "span": t("bold part", 2), "marks": {"value": {"bold": True}}},
+        {},
+    ),
+    "fmt_number": ("format", {"span": {"number": "1"}, "marks": {"value": {"bold": True}}}, {}),
     # table_cell
     "tc_ok": (
         "table_cell",
@@ -172,7 +187,7 @@ CASES = {
             "section": t("Sec"),
             "row_groups": [t("Grp")],
             "left": {"empty": True},
-            "right": {"end": True},
+            "right": {"edge": True},
         },
         {},
     ),
@@ -180,7 +195,7 @@ CASES = {
     "tc_settings": ("table_cell", {"cell": t("abc")}, {"a": 1}),
     "tc_number_cell": ("table_cell", {"cell": {"number": "1"}}, {}),
     "tc_flag_cell": ("table_cell", {"cell": {"empty": True}}, {}),
-    "tc_flag_heading": ("table_cell", {"cell": t("abc"), "headings": [{"end": True}]}, {}),
+    "tc_flag_heading": ("table_cell", {"cell": t("abc"), "headings": [{"edge": True}]}, {}),
     "tc_flag_false": ("table_cell", {"cell": t("abc"), "up": {"empty": False}}, {}),
     "tc_flag_extra": ("table_cell", {"cell": t("abc"), "up": {"empty": True, "x": 1}}, {}),
     "tc_diffs_differ": ("table_cell", {"cell": t("abcd", 1), "up": t("efgh", 2)}, {}),

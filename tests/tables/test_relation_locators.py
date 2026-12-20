@@ -1,6 +1,6 @@
-"""table_cell relations are locators: the text of `headings`, `section`, `row_groups`, a heading cell or a
-neighbor is read with blanks free (a blank the gold has and the page lacks, or the reverse), except between
-digits. The pivot cell (`cell`) is content and keeps every rule."""
+"""A table_cell relation text is a cell claim: the text of `headings`, `section`, `row_groups`, a heading cell
+or a neighbor is matched as the pivot cell is. A blank is free only where it is an optional site or where
+removing it leaves the tokens unchanged, so a blank the page leaves out of a word pair is not free."""
 
 import pytest
 
@@ -48,12 +48,16 @@ def check(kind: str, gold: str, page: str, md: int = 0) -> bool:
     return run("v", build(page), md, **args(gold))
 
 
+def claim(gold: str, page: str, md: int = 0) -> bool:
+    """The verdict of the cell claim: `gold` as the whole text of a cell that holds `page`."""
+    return run(gold, rows(td(page)), md)
+
+
 @pytest.mark.parametrize("kind", KINDS)
-def test_blanks_dropped_or_added_cost_nothing_in_a_relation(kind):
-    assert check(kind, "Sample size b", "Sample sizeb")
-    assert check(kind, "Sample sizeb", "Sample size b")
-    assert check(kind, "Crude GMRs and PValues", "Crude GMRs andPValues")
-    assert check(kind, "Unadjusted HR (95% CI) P value", "Unadjusted HR(95%CI)Pvalue")
+def test_a_blank_the_page_leaves_out_is_not_free_in_a_relation(kind):
+    assert not check(kind, "Sample size b", "Sample sizeb")
+    assert not check(kind, "Sample sizeb", "Sample size b")
+    assert not check(kind, "Crude GMRs and PValues", "Crude GMRs andPValues")
     assert check(kind, "Sample size b", "Sample size b")
 
 
@@ -72,9 +76,9 @@ def test_a_blank_between_digits_stays_exact_in_a_relation(kind):
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_the_budget_of_a_relation_is_unchanged_beside_free_blanks(kind):
+def test_the_budget_of_a_relation_is_the_budget_of_the_claim(kind):
     assert not check(kind, "P value", "R valuee")
-    assert check(kind, "P value", "Pvalue", md=0)
+    assert not check(kind, "P value", "Pvalue", md=0)
     assert check(kind, "P value", "R value", md=1)
 
 
@@ -85,15 +89,15 @@ def test_the_pivot_cell_with_a_dropped_blank_still_fails_at_no_budget():
     assert run("Sample size b", page, md=1)
 
 
-def test_a_dropped_blank_in_the_pivot_stays_a_fail_beside_a_free_locator():
+def test_a_relation_text_with_a_dropped_blank_fails_beside_a_matching_pivot():
     page = rows(td("Sample sizeb"), td("v"))
-    assert not run("v", rows(td("Sample sizeb"), td("vv")), relations={"up": "Sample size b"})
-    assert run("v", page, relations={"up": "Sample size b"})
+    assert not run("v", page, relations={"up": "Sample size b"})
+    assert run("v", rows(td("Sample size b"), td("v")), relations={"up": "Sample size b"})
 
 
-def test_free_blanks_hold_through_a_neighbour_line():
-    page = rows(td("a<br>Sample sizeb"), td("v"))
-    assert run("v", page, relations={"up": "Sample size b"})
+def test_a_neighbour_line_is_read_as_a_cell_claim():
+    assert not run("v", rows(td("a<br>Sample sizeb"), td("v")), relations={"up": "Sample size b"})
+    assert run("v", rows(td("a<br>Sample size b"), td("v")), relations={"up": "Sample size b"})
 
 
 def test_empty_and_end_sides_are_unchanged():
@@ -125,9 +129,9 @@ DIGIT_LETTER = [
 
 @pytest.mark.parametrize("kind", KINDS)
 @pytest.mark.parametrize(("spaced", "glued"), DIGIT_LETTER)
-def test_a_blank_between_a_digit_and_a_letter_is_free_both_ways_in_a_relation(kind, spaced, glued):
-    assert check(kind, spaced, glued)
-    assert check(kind, glued, spaced)
+def test_a_relation_text_has_the_verdict_of_the_cell_claim(kind, spaced, glued):
+    assert check(kind, spaced, glued) == claim(spaced, glued)
+    assert check(kind, glued, spaced) == claim(glued, spaced)
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -140,11 +144,18 @@ def test_a_changed_digit_or_letter_beside_a_digit_letter_blank_still_fails(kind)
 
 
 def test_the_pivot_cell_digit_letter_blank_keeps_its_verdict():
-    # Option A2 (reader.md:166, M937): 1-3 trailing letters after a standalone number (`10 y` == `10y`)
-    assert run("10 y", rows(td("10y")))
-    assert run("10y", rows(td("10 y")))
+    # a glued run of 1-3 letters joins the number, a spaced one is a word: `10 y` is not `10y`
+    assert not run("10 y", rows(td("10y")))
+    assert not run("10y", rows(td("10 y")))
 
 
 def test_a_math_header_with_blanks_locates_the_cell():
     page = rows(th("Niraparib 300 $m g + A A P$"), td("v"))
     assert run("v", page, headings=("Niraparib 300 mg + AAP",))
+
+
+@pytest.mark.parametrize("sym", ["%", "-"])
+def test_a_symbol_only_heading_locates_its_column(sym):
+    page = rows(th("Item") + th(sym), td("A", "12"))
+    assert run("12", page, headings=(sym,))
+    assert not run("12", page, headings=("Item",))

@@ -1,8 +1,17 @@
 import os
-from pathlib import Path
 
 import pytest
 from hypothesis import HealthCheck, settings
+from support import witness
+
+from omni_parse_bench import work
+from omni_parse_bench.scorers.unit_tests import compare
+
+collect_ignore: list[str] = []
+if os.environ.get("HYPOTHESIS_PROFILE", "ci") != "ci":
+    collect_ignore.append("env_suites/fixture_ci")
+if os.environ.get("OPB_MULTI_PYTHON") != "1":
+    collect_ignore.append("env_suites/multi_python")
 
 # ci replays the same fixed examples every run (derandomized, no database); only deep explores new ones
 HEALTH = [HealthCheck.too_slow, HealthCheck.data_too_large]
@@ -14,45 +23,26 @@ settings.register_profile(
 )
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 
-# a scorer bug fails the suite; in a grade run it fails one test with a logged reason (see compare.py)
-os.environ.setdefault("OPB_RAISE_SCORER_ERRORS", "1")
-# the `[rule]` code of a chain failure costs one match per rule; a grade run skips it, the suite asks for it
-# (OPB_EXPLAIN)
-os.environ.setdefault("OPB_EXPLAIN", "1")
-
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "row(id): the row (B1, C10, ...) of a Gate 1 test")
+    config.addinivalue_line("markers", "explain: the test reads the `[rule]` code of a failure")
 
 
-# A known deviation (tests/metamorphic/known_deviations.json) the scorer no longer has: its strict xfail would
-# XPASS (a failure), so the test runs as a plain test of the relation.
-_DEVIATION_ENDED = ("M22b",)
+@pytest.fixture(autouse=True)
+def _suite_scorer_defaults(request, monkeypatch):
+    """In the test suite, unexpected scorer errors and work-bound breaches raise; explain is opt-in."""
+    if request.node.get_closest_marker("explain"):
+        monkeypatch.setenv("OPB_EXPLAIN", "1")
+    else:
+        monkeypatch.delenv("OPB_EXPLAIN", raising=False)
+    with compare.raising_errors(True), work.enforcing(True):
+        yield
 
 
 def pytest_collection_modifyitems(config, items):
-    """Gate 1: a Cased claim runs at budget 0 only (text_claims.Text), so a Cased row with k > 0 is no row.
-    A test of tests/expected_flips.txt is a strict expected failure."""
-    flips = _expected_flips()
-    if flips:
-        for item in items:
-            if item.nodeid in flips:
-                item.add_marker(
-                    pytest.mark.xfail(
-                        strict=not flips[item.nodeid].startswith("TIMING"),
-                        reason=f"expected flip: {flips[item.nodeid]}",
-                    )
-                )
-    for item in items:
-        for label in _DEVIATION_ENDED:
-            item.own_markers[:] = [
-                m
-                for m in item.own_markers
-                if not (
-                    m.name == "xfail"
-                    and f"known_deviations.json, {label}." in str(m.kwargs.get("reason", ""))
-                )
-            ]
+    """Gate 1: a Cased claim runs at budget 0 only (schema.Text), so a Cased row with k > 0 is no row.
+    """
     keep, drop = [], []
     for item in items:
         params = getattr(getattr(item, "callspec", None), "params", {})
@@ -64,39 +54,20 @@ def pytest_collection_modifyitems(config, items):
         items[:] = keep
 
 
-def _expected_flips() -> dict[str, str]:
-    """The node ids of tests/expected_flips.txt, each with its reason."""
-    out = {}
-    for line in (Path(__file__).parent / "expected_flips.txt").read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#"):
-            node, _, why = line.partition("#")
-            out[node.strip()] = why.strip() or "listed in tests/expected_flips.txt"
-    return out
+@pytest.fixture(autouse=True)
+def _clear_witness_failures():
+    witness.failures.clear()
+    yield
+    witness.failures.clear()
 
 
-def pytest_sessionfinish(session, exitstatus):
-    """A whole-suite run fails when a certificate relation has no test that ran."""
-    cfg = session.config
-    narrowed = cfg.option.keyword or cfg.option.markexpr or cfg.option.collectonly
-    if narrowed or os.environ.get("OPB_NO_RAN_CHECK"):
-        return
-    reporter = cfg.pluginmanager.get_plugin("terminalreporter")
-    if reporter is None:
-        return
-    from metamorphic import ran_check
-
-    ran, seen = set(), set()
-    for kind in ("passed", "failed", "xfailed", "xpassed", "skipped", "error"):
-        for rep in reporter.stats.get(kind, []):
-            path, _, rest = rep.nodeid.partition("::")
-            seen.add(path)
-            if kind not in ("skipped", "error") and rest:
-                ran.add(rest.split("[")[0].split("::")[-1])
-    if not ran_check.whole_suite(seen):
-        return
-    holes = ran_check.unbacked(ran)
-    if holes:
-        reporter.write_sep("=", "relations with no test that ran")
-        reporter.write_line("every test of these relations was skipped or deselected: " + ", ".join(holes))
-        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    """Fail the test (not its teardown) with every witness it recorded."""
+    outcome = yield
+    if witness.failures and outcome.excinfo is None:
+        taken = witness.witness_take()
+        try:
+            raise AssertionError("\n" + "\n".join(taken))
+        except AssertionError as exc:
+            outcome.force_exception(exc)

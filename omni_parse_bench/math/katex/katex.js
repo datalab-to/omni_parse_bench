@@ -12256,7 +12256,9 @@ defineFunction({
   type: "genfrac",
   names: ["\\cfrac"],
   props: {
-    numArgs: 2
+    numArgs: 2,
+    // OPB: amsmath's `\cfrac[l]{..}{..}` alignment argument, read and ignored
+    numOptionalArgs: 1
   },
   handler: (_ref2, args) => {
     let {

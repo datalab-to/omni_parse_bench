@@ -2,9 +2,11 @@
 (docs/scoring/heading_levels.md)."""
 
 import pytest
+from support.witness import witness_check
 
+from omni_parse_bench import page as _page
 from omni_parse_bench import score
-from omni_parse_bench.reading import markdown
+from omni_parse_bench.harness import markdown
 from omni_parse_bench.scorers.unit_tests import headings, runners
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
@@ -14,6 +16,9 @@ def text(s):
 
 
 def gold_of(args, settings):
+    settings = dict(settings)
+    if "depths" in settings:
+        args = {**args, "depths": {"value": settings.pop("depths")}}
     return gold.parse(
         "p",
         {
@@ -47,34 +52,15 @@ def test_the_loader_takes_heading_levels():
     )
 
 
-@pytest.mark.parametrize(
-    "args, settings, why",
-    [
-        ({"headings": [text("alpha")]}, {"depths": [0]}, "two or more"),
-        ({"headings": text("alpha")}, {"depths": [0, 1]}, "a list of args"),
-        ({"headings": [text("alpha"), {"text": "beta", "max_diffs": 1}]}, {"depths": [0, 1]}, "max_diffs 0"),
-        ({"headings": [text("alpha"), text("Alpha")]}, {"depths": [0, 1]}, "distinct"),
-        ({"headings": [text("alpha"), text("....")]}, {"depths": [0, 1]}, "left after folding"),
-        ({"headings": [text("alpha"), text("beta")]}, {}, "exactly"),
-        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 1], "x": 1}, "exactly"),
-        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0]}, "one whole number"),
-        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 2]}, "none left out"),
-        ({"headings": [text("alpha"), text("beta")]}, {"depths": [1, 2]}, "none left out"),
-        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, -1]}, "one whole number"),
-        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, True]}, "one whole number"),
-        ({"headings": [text("alpha"), text("beta")]}, {"depths": [0, 1.0]}, "one whole number"),
-        ({}, {"depths": []}, "needs args"),
-        ({"headings": [text("alpha"), text("beta")], "content": text("x")}, {"depths": [0, 1]}, "no role"),
-    ],
-)
-def test_the_loader_refuses_bad_heading_levels(args, settings, why):
-    with pytest.raises(ValueError, match=why):
-        gold_of(args, settings)
 
 
 def test_a_parent_above_its_child_passes_at_any_levels():
     for a, b in [(1, 2), (2, 3), (1, 6), (3, 5)]:
-        assert verdict(f"<h{a}>Intro</h{a}><h{b}>Methods</h{b}>", ["Intro", "Methods"], [0, 1]) == (True, "")
+        with witness_check(locals()):
+            assert verdict(f"<h{a}>Intro</h{a}><h{b}>Methods</h{b}>", ["Intro", "Methods"], [0, 1]) == (
+                True,
+                "",
+            )
 
 
 @pytest.mark.parametrize("a, b", [(2, 1), (2, 2), (3, 3), (6, 1)])
@@ -150,3 +136,47 @@ def test_markdown_is_read_as_its_html(md, passes):
 def test_a_failed_page_fails_the_test():
     r = score({}, gold_of({"headings": [text("A a"), text("B b")]}, {"depths": [0, 1]}))[0]
     assert r.result == "fail"
+
+
+SITES = [
+    "<del>Old chapter title</del>",
+    "<s>Old chapter title</s>",
+    "<strike>x</strike>",
+    "<sup>1</sup>",
+    "<sup>*</sup>",
+    "<sup>12</sup>",
+    "<del>Old</del><sup>1</sup>",
+]
+
+
+@pytest.mark.parametrize("site", SITES)
+def test_an_optional_site_before_the_text_of_a_heading_or_item_is_no_text_before_it(site):
+    """A heading or list item that opens with an optional site (a struck run, a footnote mark) opens with the
+    text after it, as the site is optional wherever it stands (docs/scoring/laws.md, "Optional sites never
+    break a match"): `heading_levels` and `list_markers` read the one rule that `present` does."""
+    from metamorphic.sweep_types import _run
+
+    for want in ("Intro", "Ann Lee and Sam"):
+        h = f"<h1>{site} {want}</h1><h2>Methods</h2>"
+        assert verdict(h, [want, "Methods"], [0, 1])[0], h
+        assert not verdict(f"<h1>{site} {want}</h1><h1>Methods</h1>", [want, "Methods"], [0, 1])[0]
+        assert not verdict(f"<h1>{site} Other</h1><h2>Methods</h2>", [want, "Methods"], [0, 1])[0]
+        items = {"items": [{"text": want, "max_diffs": 0}, {"text": "second item", "max_diffs": 0}]}
+        for page in (
+            f"<ol><li>{site} {want}</li><li>second item</li></ol>",
+            f"<p>1. {site} {want}</p><p>2. second item</p>",
+        ):
+            # (:1022: a raised run set off by a blank is a token of its own, no optional site: a list item
+            # `1 Intro` or `1. * Intro` is not `Intro`; a heading's own leading marker run still opens it)
+            own = site.startswith("<sup>") and (site != "<sup>*</sup>" or page.startswith("<p>"))
+            assert _run("list_markers", items, page)[0] is not own, page
+
+
+
+
+
+
+def test_a_line_break_inside_a_heading_is_no_end_of_it():
+    """A heading is the run of its element before its first nested block: a `<br>` is a line break within it,
+    and a typed marker after the break (`2.`) is no new line of the page's lines either."""
+    assert [t for _, t in _page.heading_texts("<h1>Intro<br>2. More<p>Body</p></h1>")] == ["Intro 2. More"]

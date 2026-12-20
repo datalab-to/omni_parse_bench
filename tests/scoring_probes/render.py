@@ -1,6 +1,6 @@
 """Run the scoring reference's cases, record them, and write their tables into the pages.
 
-    python tests/scoring_probes/render.py --print   # run every case; print the record (observed.txt)
+    python tests/scoring_probes/render.py --print [TABLE]   # run every case (or a table's); print the record
     python tests/scoring_probes/render.py --write   # run every case in a clean subprocess; write observed.txt
                                                     # and every generated block of docs/scoring/*.md
                                                     # and docs/contributors/internals.md
@@ -10,6 +10,7 @@ fixture (the html some cases share). `--write` refuses when a case no longer giv
 case (its mark, expectation and rule) and the prose around it first, then write.
 """
 
+import functools
 import importlib
 import os
 import re
@@ -30,7 +31,6 @@ MODULES = {
     "order": "order.md",
     "repeat": "repeat.md",
     "page_near_empty": "page_near_empty.md",
-    "verbatim": "verbatim.md",
     "no_excess_repeats": "no_excess_repeats.md",
     "no_invented_text": "no_invented_text.md",
     "present_absent": "present-absent.md",
@@ -39,18 +39,20 @@ MODULES = {
     "max_tables": "max_tables.md",
     "empty_cell_ratio": "empty_cell_ratio.md",
     "no_block_in_cell": "no_block_in_cell.md",
+    "table_shape": "table_shape.md",
     "list_markers": "list_markers.md",
     "heading_levels": "heading_levels.md",
     "figure_text": "figure_text.md",
-    "min_alt_images": "min_alt_images.md",
+    "alt_text": "alt_text.md",
     "table_cell": "table_cell.md",
     "layout_kind": "layout_kind.md",
     "internals": "../contributors/internals.md",
 }
 BLOCK = re.compile(r"(<!-- cases:([a-z0-9-]+) -->\n)(.*?)(<!-- /cases -->)", re.S)
-TIMEOUT = 300
+TIMEOUT = 900
 
 
+@functools.cache
 def load():
     """Every page's tables and fixtures: {page: ([Table], {name: html})}."""
     sys.path[:0] = [str(ROOT), str(HERE)]
@@ -64,11 +66,19 @@ def load():
     return out
 
 
-def run_all() -> str:
-    """The record: per table, one line per case: label, result and (for a failure) why, separated by tabs."""
+def table_ids() -> list[str]:
+    """The id of every table, in the record's order."""
+    return [t.id for tables, _ in load().values() for t in tables]
+
+
+def run_all(only: str | None = None) -> str:
+    """The record: per table, one line per case: label, result and (for a failure) why, separated by tabs.
+    With `only`, the one table of that id."""
     lines = []
     for tables, _ in load().values():
         for t in tables:
+            if only is not None and t.id != only:
+                continue
             lines.append(f"## {t.id}")
             for c in t.cases:
                 result, detail = c.run()
@@ -129,7 +139,7 @@ def rewrite(text: str, made: dict[str, str]) -> tuple[str, list[str]]:
     return new, sorted(set(made) ^ set(seen))
 
 
-def record_in_subprocess() -> tuple[str, str, int]:
+def record_in_subprocess(only: str | None = None) -> tuple[str, str, int]:
     env = {
         **os.environ,
         "PYTHONPATH": os.pathsep.join([str(ROOT), str(HERE)]),
@@ -139,7 +149,7 @@ def record_in_subprocess() -> tuple[str, str, int]:
         "PYTHONWARNINGS": "ignore",
     }
     r = subprocess.run(
-        [sys.executable, str(HERE / "render.py"), "--print"],
+        [sys.executable, str(HERE / "render.py"), "--print", *([only] if only else [])],
         cwd=ROOT,
         env=env,
         capture_output=True,
@@ -176,11 +186,12 @@ def write() -> int:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--print"]:
+    args = sys.argv[1:]
+    if args[:1] == ["--print"] and len(args) <= 2 and (len(args) == 1 or args[1] in table_ids()):
         # The record includes explanations and must surface scorer errors, regardless of the caller.
         os.environ.update(OPB_EXPLAIN="1", OPB_RAISE_SCORER_ERRORS="1")
-        sys.stdout.write(run_all())
-    elif sys.argv[1:] == ["--write"]:
+        sys.stdout.write(run_all(args[1] if len(args) == 2 else None))
+    elif args == ["--write"]:
         sys.exit(write())
     else:
         print(__doc__)

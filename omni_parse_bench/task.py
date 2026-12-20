@@ -8,6 +8,8 @@ from typing import ClassVar, NamedTuple
 
 from omni_bench_core import task
 
+from omni_bench_core import data as core_data
+
 from omni_parse_bench import data
 
 
@@ -27,7 +29,7 @@ class Parse(task.Task[data.Page, Input]):
 
     name: ClassVar[str] = "parse"
 
-    def rows(self, dataset: str | Path, manifest: str = data.MANIFEST) -> tuple[data.Page, ...]:
+    def rows(self, dataset: str | Path, manifest: str = core_data.MANIFEST) -> tuple[data.Page, ...]:
         return data.read_manifest(dataset, manifest)[1]
 
     def input(self, row: data.Page) -> Input:

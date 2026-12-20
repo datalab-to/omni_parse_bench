@@ -8,7 +8,7 @@ This test asks whether a line appears exactly N times on the page, no fewer and 
 **Fails:** the same test, output with a third `Total`: an extra copy (case `rep-extra`).
 
 - **Free:** an image description (it is no copy), a footnote mark, a word broken at a line end, a no-break space, and a letter of a script written without spaces beside a copy.
-- **Costs an edit:** nothing: `repeat` allows no edits (`max_diffs` must be 0).
+- **Costs an edit:** a text claim spends its `max_diffs` as `present` does (a copy within that budget is counted); a number allows none.
 - **Always fails:** one copy too many or too few, a copy only inside a longer word (case `rep-longer-word`), and a number with another separator (case `repn-separator`).
 <!-- /summary -->
 
@@ -21,15 +21,15 @@ Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.repeat -->35<
 
 The test is a chain claim (the same reader and folds as `present`, [reader.md](reader.md)). It folds the gold and the page text, drops the gold's spaces and allows any spacing between its characters, so a space the gold has between letters is charged to no one.
 It counts matches that are whole words: no letter or digit may be glued to either end, except one of a script
-written without spaces between words (Han, kana, Hangul, Thai, Lao, Khmer, Myanmar, Tibetan), where no space ends a word, so `一年里的第` counts in `一年里的第一季` (case
+written without spaces between words (Han, kana, Thai, Lao, Khmer, Myanmar, Tibetan), where no space ends a word, so `一年里的第` counts in `一年里的第一季` (case
 rep-cjk-neighbor) while `Тест` does not count in `Тестов` (case rep-cyrillic-glued). Latin, Cyrillic, Greek,
-Hebrew, Arabic, Devanagari and every other spaced script glue as before. It allows no edits
-(`max_diffs` must be 0) and reads the text **without** image descriptions. When the count is not N, it counts
+Hebrew, Arabic, Devanagari and every other spaced script glue as before. A text claim counts the copies
+within its `max_diffs`, as `present` finds them, and the text is read **without** image descriptions. When the count is not N, it counts
 again with each hyphen a line broke after (on the page or in the gold) read kept or dropped, each copy once, and N
 copies there pass too, so a hyphenated compound broken at a line end counts (case rep-compound; detail in
 [internals.md](../contributors/internals.md#the-hyphen-rule)).
 
-The words of a text-mode group (`\\text`, `\\textbf`, `\\mbox` and the like) in a math span that also holds math are prose wherever they stand (law `text_groups_are_prose`, [present-text.md](present-text.md)): each copy of the claim inside one is counted once: where the page's own reading already counts a place in that span (`\\underline{\\text{Marcus Thompson}}`), the span adds only the copies its text groups hold beyond those. `an Armijo rule` and `$a \\xleftarrow{\\text{Armijo conditions}} b$` hold two copies of `Armijo`.
+The words of a text-mode group (`\\text`, `\\textbf`, `\\mbox` and the like) in a math span that also holds math are prose wherever they stand (proposition `text_groups_are_prose`, [present-text.md](present-text.md)): each copy of the claim inside one is counted once: where the page's own reading already counts a place in that span (`\\underline{\\text{Marcus Thompson}}`), the span adds only the copies its text groups hold beyond those. `an Armijo rule` and `$a \\xleftarrow{\\text{Armijo conditions}} b$` hold two copies of `Armijo`.
 
 A repeat test with a **number** arg (`{"number": "1,240"}`) counts the copies the way `present` finds one
 ([present-number.md](present-number.md)): digit for digit, separators as the gold writes them, sign and percent
@@ -47,11 +47,11 @@ are two numbers, so a page that writes a figure both ways holds one copy of each
 is always one `present` finds, and so is the number part of a quantity with a currency sign, a percent sign or a unit
 (rule `number_in_qty`, [present-number.md](present-number.md#a-number-inside-a-quantity-rule-number_in_qty)).
 
-**A count of 0.** `expected_count` is a whole number from 0. At 0 the test passes when the content has no copy: the
-count above is 0 (cases rep-zero, rep-zero-extra). The law is the same count, so a copy is a copy by the same reading
+**A count of 0.** `count` is a whole number from 0. At 0 the test passes when the content has no copy: the
+count above is 0 (cases rep-zero, rep-zero-extra). The proposition is the same count, so a copy is a copy by the same reading
 and the content may be of any length: one folded glyph (`☐`, `☒`) is a text, and a checkbox the page draws as an
 `<input type="checkbox">` reads as its glyph, so a checked box is a copy of `☒` and none of `☐` (cases rep-zero-input,
-rep-zero-other-box). Unlike `present` with `absent`, which needs 20 folded characters, a count of 0 needs no minimum
+rep-zero-other-box). Unlike `absent`, which needs 20 folded characters, a count of 0 needs no minimum
 length; and, as at any count, an empty output has no copy, so it passes a test of count 0.
 
 ## Rules
@@ -63,25 +63,27 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 | I | a struck copy is a copy on the page as written: plain and struck count two | `Ann Lee` ×2 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | pass | `rep-struck-copy-printed` |
 | I | and none on the page without it: plain and struck count one | `Ann Lee` ×1 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | pass | `rep-struck-copy-out` |
 | P | neither reading gives three | `Ann Lee` ×3 | `<p>Ann Lee</p><p><s>Ann Lee</s></p>` | fail | `rep-struck-copy-three` |
-| I | a raised `∗` is a footnote mark in the marks reading of a repeat, and adds no copy: two copies, two expected | `Wells score` ×2 | `<p>Adjusted<sup>∗</sup> HR Wells score and the Wells score again.</p>` | pass | `rep-mark-glyph-copies` (M644) |
+| I | a superscript `∗` is a footnote mark in the marks reading of a repeat, and adds no copy: two copies, two expected | `Wells score` ×2 | `<p>Adjusted<sup>∗</sup> HR Wells score and the Wells score again.</p>` | pass | `rep-mark-glyph-copies` (M644) |
 | P | and not three | `Wells score` ×3 | `<p>Adjusted<sup>∗</sup> HR Wells score and the Wells score again.</p>` | fail | `rep-mark-glyph-not-three` (M644) |
 | I | the same for a number repeated after the mark | `0.067` ×2 | `<p>p<sup>∗</sup> 0.067</p><p>and 0.067</p><p>end</p>` | pass | `rep-mark-glyph-number` (M644) |
 | I | a page whose marks-out reading differs in glyphs from the page (math `$\beta$` in a subscript, `[83]` marks) places no window where its letters are not the page's: one copy | `0.067` ×1 | `<p>-SP ($p=0.042$) and SOA<sub>$\beta$PIN</sub>-SP ($p=0.048$). This indicated the involvement of DNA damage as well as angiogenesis [83], as demonstrated by the secondary genotoxicity [21]. Taken together, these findings indicate that exposure to SP, SOA<sub>$\beta$PIN</sub></p><table><tr><td>0.067</td></tr></table><p>The pathways are shown, as is the media exposed to SOA</p>` | pass | `rep-mark-alt-places-on-text` (M645) |
 | I | two copies, two expected | `Total` ×2 | `<p>Total</p><p>Total</p>` | pass | `rep-pass` |
 | I | letter case | `Total` ×1 | `TOTAL` | pass | `rep-case` |
-| P | a space inside a word costs an edit (law: space_charged_words) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
+| P | a space inside a word costs an edit (proposition: space_charged_words) | `Total Due` ×1 | `To tal Due` | fail | `rep-spacing` |
 | I | a copy in a table cell | `Total` ×1 | `<table><tr><td>Total</td></tr></table>` | pass | `rep-cell` |
 | I | an image description is not a copy | `Total` ×1 | `<p>Total</p><img alt='Total'>` | pass | `rep-alt-ignored` |
 | I | a word broken at a line end | `developers` ×1 | `develop- ers` | pass | `rep-line-hyphen` |
 | I | a currency sign split from its number by a cell boundary is the gold's blank | `$ 422,091 $ 413,590` ×2 | `<table><tr><td>$</td><td>422,091</td><td>$</td><td>413,590</td></tr><tr><td>$</td><td>422,091</td><td>$</td><td>413,590</td></tr></table>` | pass | `rep-currency-cell-break` |
 | B | two blocks read as one line | `Total Due` ×1 | `<p>Total</p><p>Due</p>` | pass | `rep-blocks-glue` |
 | B | an underscore, hyphen or full stop is an edge | `Total` ×1 | `Total_x` | pass | `rep-underscore` |
-| P | an added sign: a signed number is another Quantity (law: qty_atomic, R17) | `4.8` ×1 | `-4.8` | fail | `rep-sign` |
+| P | an added sign: a signed number is another Quantity (proposition: qty_atomic) | `4.8` ×1 | `-4.8` | fail | `rep-sign` |
 | P | a missing copy | `Total` ×2 | `Total` | fail: `'Total' appears 1x, not 2x` | `rep-missing` |
 | P | an extra copy | `Total` ×2 | `<p>Total</p><p>Total</p><p>Total</p>` | fail: `'Total' appears 3x, not 2x` | `rep-extra` |
 | P | only inside a longer word | `Total` ×1 | `Totals` | fail | `rep-longer-word` |
 | P | a digit glued on | `Total` ×1 | `Total1` | fail | `rep-digit` |
 | I | a letter of a script written without spaces beside a copy | `一年里的第` ×2 | `<p>一年里的第一季</p><p>一年里的第二季</p>` | pass | `rep-cjk-neighbor` |
+| P | a Hangul letter glued to a copy: Hangul is a spaced script, so it holds the word | `한국` ×1 | `<p>한국어</p>` | fail | `rep-hangul-glued` |
+| I | a letter of Thai beside a copy: Thai is written without spaces, so no space ends a word | `ไทย` ×1 | `<p>ไทยแลนด์</p>` | pass | `rep-thai-neighbor` |
 | I | a model number in an English line and in a Japanese line | `4284A` ×2 | `<p>LCR meter 4284A</p><p>LCRメータ4284A</p>` | pass | `rep-katakana-model` |
 | P | the English line written twice beside the Japanese one | `4284A` ×2 | `<p>LCR meter 4284A</p><p>LCR meter 4284A</p><p>LCRメータ4284A</p>` | fail: `'4284A' appears 3x, not 2x` | `rep-katakana-duplicate` |
 | P | a letter of a spaced script glued on | `Тест` ×1 | `Тестов` | fail | `rep-cyrillic-glued` |
@@ -105,21 +107,20 @@ length; and, as at any count, an empty output has no copy, so it passes a test o
 | I | two copies, two expected | `1,240` ×2 | `<p>1,240</p><p>1,240</p>` | pass | `repn-pass` |
 | I | a copy in a table cell | `1,240` ×1 | `<table><tr><td>1,240</td></tr></table>` | pass | `repn-cell` |
 | I | a no-break space for the gold's space | `12 500` ×1 | `12&nbsp;500` | pass | `repn-space` |
-| I | a currency sign before the number: a bare number is found in the number part of a quantity (law: number_in_qty) | `1,240.00` ×1 | `$1,240.00` | pass | `repn-currency` |
+| I | a currency sign before the number: a bare number is found in the number part of a quantity (proposition: number_in_qty) | `1,240.00` ×1 | `$1,240.00` | pass | `repn-currency` |
 | I | parentheses around a copy | `4.8` ×1 | `(4.8)` | pass | `repn-parens` |
 | I | a full stop after a copy | `5` ×1 | `5.` | pass | `repn-stop` |
 | I | an en dash for the minus sign | `-4.8%` ×1 | `–4.8%` | pass | `repn-minus` |
 | I | an image description is not a copy | `1,240` ×1 | `<p>1,240</p><img alt='1,240'>` | pass | `repn-alt-ignored` |
-| I | a percent sign after the number (law: number_in_qty) | `4.8` ×1 | `4.8%` | pass | `repn-percent-extra` |
+| I | a percent sign after the number (proposition: number_in_qty) | `4.8` ×1 | `4.8%` | pass | `repn-percent-extra` |
 | B | any place on the page, a page number too | `42` ×1 | `Page 42 of 100` | pass | `repn-context` |
 | I | two copies in two cells | `1,240` ×2 | `<table><tr><td>1,240</td><td>1,240</td></tr></table>` | pass | `repn-lines` |
 | I | two copies on one line | `1,240` ×2 | `<p>1,240 1,240</p>` | pass | `repn-same-line` |
 | I | a footnote mark is not a copy | `2` ×1 | `<p>Revenue<sup>2</sup> was 2</p>` | pass | `repn-footnote-mark` |
 | P | a footnote mark between the groups of a number written with spaces is not dropped: the two groups are two numbers, as `present` reads them | `12 500` ×1 | `<p>12<sup>2</sup> 500</p>` | fail | `repn-footnote-between-groups` |
 | I | a bracketed number list in code is a value, not a citation | `832` ×1 | `<pre>torch.Size([1, 832, 3, 3])</pre>` | pass | `repn-code-brackets` |
-| P | the same list in prose is a citation and holds no copy | `832` ×1 | `<p>torch.Size([1, 832, 3, 3])</p>` | fail | `repn-prose-brackets` |
 | I | a list's numbers are not copies | `2` ×1 | `<ol><li>a</li><li>b 2</li></ol>` | pass | `repn-list-numbers` |
-| P | a space-grouped number in two cells | `12 500` ×1 | `<table><tr><td>12</td><td>500</td></tr></table>` | fail | `repn-cells-glue` |
+| I | a space-grouped number in two cells: a cell seam in a row is one blank | `12 500` ×1 | `<table><tr><td>12</td><td>500</td></tr></table>` | pass | `repn-cells-glue` |
 | B | three digits after another number on the line: `present` finds them, so repeat counts them | `500` ×1 | `Total 12 500` | pass | `repn-group-continued` |
 | B | digits followed by another number on the line: `present` finds them, so repeat counts them | `12` ×1 | `12 500` | pass | `repn-group-before` |
 | P | a missing copy | `1,240` ×2 | `1,240` | fail: `'1,240' appears 1x, not 2x` | `repn-missing` |
@@ -163,7 +164,7 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 <!-- why:repeat-rules -->
 | reason | rule | cases |
 |---|---|---|
-| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-struck-copy-three`, `rep-mark-glyph-not-three`, `rep-spacing`, `rep-sign`, `rep-missing` (+28 more) |
+| `{x} appears {n}x, not {n}x` | [How it reads](#how-it-reads) | `rep-struck-copy-three`, `rep-mark-glyph-not-three`, `rep-spacing`, `rep-sign`, `rep-missing` (+27 more) |
 <!-- /why -->
 
 ## See also

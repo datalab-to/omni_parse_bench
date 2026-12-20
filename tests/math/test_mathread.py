@@ -1,38 +1,20 @@
 """Characterization of `mathread`, the one home of the math pairing, fold and script helpers.
 
-The expected outputs are frozen: `tests/data/mathread_golden.json` holds digests of what the released reader's
-and chain's helpers (`_math_reading`, `_escaped_math_plain`, `_math_segments`, `_script_math`,
-`_math_exponents` and the `_tokenize` prologue, all since deleted) returned over the corpus in
-`tests/data/mathread_corpus.json` (enumerated delimiter/script/escape/KaTeX strings plus every math-bearing
-literal of the suite at the time). A change to any output here is a behavior change.
-One is recorded: a `\\(..\\)`, `\\[..\\]` or `$$..$$` span padded with blanks around plain words reads as
-the words (`\\( math \\)` as `math`; 7 corpus strings; tests/math/test_math_padded_delimiters.py), so
-`reading`,
-`exponents` and `project` changed. A second: an output span of only operators and numbers (`$\\pm$`,
-`$\\ge0.30$`) is read as the text it renders, so `project` changed (tests/math/test_math_operator_span.py).
-A third: a letter with an unbraced signed exponent (`x^-2`, one
-corpus string) reads as the signed script glyphs (`x⁻²`), the printed exponent form (the sign stays
-exact), so `exponents` changed.
-A fourth: a span
-padded inside its dollars whose body is plain text that is a formula (`$ n=15 $`, `$p < 0.05 $`) is math, as
-it renders (one corpus string, `$p < 0.05 $`), so `reading`, `exponents` and `segments` changed.
-A fifth: Step 7c routes `mathread._read` through the one KaTeX reader (`math/katexread.py`, deleting
-`pylatexenc`), changing 102/11,070 corpus readings (matrices, `\\tag`, `\\over`, `\\coloneqq`, `\\|`,
-`\\colon`, `\\R`/`\\Z`, `\\widehat`, plain vs mathematical-alphanumeric glyphs), so `reading`, `exponents`
-and `project` changed with 0 flips in `observed.txt`.
+The expected outputs are frozen: `tests/data/mathread_golden.json` holds digests of what `mathread`'s
+helpers (`reading`, `escaped_plain`, `segments`, `scripts`, `exponents`, and `project_math`) return over
+the corpus in `tests/data/mathread_corpus.json`. Any change to a digest here is a behavior change.
 """
 
-import pytest
+import hashlib
 import itertools
 import json
 
-import hashlib
+from support.paths import ROOT
+from support.witness import witness_check
 
 from omni_parse_bench.math import mathread
 from omni_parse_bench.reading import reader
 from omni_parse_bench.reading.reader import tags
-from support.paths import ROOT
-
 
 CORPUS = json.loads((ROOT / "tests" / "data" / "mathread_corpus.json").read_text(encoding="utf-8"))
 MARKUPS = [
@@ -62,16 +44,6 @@ def splits(text: str):
         yield [(text[:k], MARKUPS[3]), (text[k : 2 * k], MARKUPS[4]), (text[2 * k :], MARKUPS[5])]
 
 
-RULESETS = [
-    frozenset(),
-    frozenset({"math_spans"}),
-    frozenset({"quantity_spec"}),
-    frozenset({"quantity_spec", "math_spans"}),
-    frozenset({"quantity_spec", "math_fold"}),
-    frozenset({"quantity_spec", "math_spans", "math_across_markup"}),
-    frozenset({"quantity_spec", "math_fold", "math_spans", "math_across_markup"}),
-    frozenset({"math_spans", "math_across_markup"}),
-]
 GOLDEN = json.loads((ROOT / "tests" / "data" / "mathread_golden.json").read_text(encoding="utf-8"))
 
 
@@ -93,8 +65,7 @@ def digest(items) -> str:
 
 
 def test_the_corpus_is_wide():
-    assert len(CORPUS) == GOLDEN["n"] > 5000
-    assert sum("$" in t for t in CORPUS) > 2000
+    assert len(CORPUS) == GOLDEN["n"] and digest(CORPUS) == GOLDEN["corpus_sha256"]
 
 
 def test_reading_is_frozen():
@@ -110,7 +81,6 @@ def test_exponents_are_frozen():
     assert got == GOLDEN["digest"]["exponents"]
 
 
-@pytest.mark.xfail(strict=True, reason="known since 1.11.x; follow-up after 1.12.0")
 def test_segments_scripts_across_are_frozen():
     def out():
         for s in CORPUS:
@@ -132,8 +102,9 @@ def test_project_is_frozen():
     def out():
         for s in CORPUS[::3]:
             for segs in list(splits(s))[:6]:
-                for rules, output in itertools.product(RULESETS, (False, True)):
-                    yield mathread.project(segs, rules, output)
+                for baseline in (False, True):
+                    segs_u, escaped = mathread.unescape(segs)
+                    yield mathread.project_math(segs_u, escaped, baseline)[:3]
 
     assert digest(out()) == GOLDEN["digest"]["project"]
 
@@ -149,5 +120,6 @@ def test_the_reader_and_the_chain_hold_no_second_copy():
         "_escaped_math_plain",
         "_BRACKET_MATH",
     ):
-        assert not hasattr(reader, name), name
+        with witness_check(locals()):
+            assert not hasattr(reader, name), name
     assert not hasattr(chain, "_math_exponents")

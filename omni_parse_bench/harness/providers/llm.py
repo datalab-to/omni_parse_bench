@@ -30,7 +30,7 @@ from typing import Any, ClassVar, Literal
 import openai
 from omni_bench_core import adapter
 
-from ...reading import markdown
+from .. import markdown
 from .. import budget, contract, errors, layout, raster
 from ..adapter import Parser
 

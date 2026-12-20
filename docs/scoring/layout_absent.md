@@ -19,12 +19,14 @@ dataset holds no tests of this type yet.
 
 Family: layout. Reads: `blocks`. Tests in the dataset: <!-- count:type.layout_absent -->0<!-- /count -->.
 
+The container propositions that govern it, in [laws.md section 7b](laws.md#7b-containers-tables-format-and-layout): [Layout absence is the dual of presence and reads no text](laws.md#layout-absence-is-the-dual-of-presence-and-reads-no-text).
+
 ## Gold example
 
 ```json
 {"test_type": "layout_absent", "output_type": "blocks", "derivation": "model_panel", "tags": [],
- "args": {},
- "settings": {"kinds": ["heading", "table", "caption", "equation", "footnote", "list", "code"]}}
+ "args": {"kinds": {"value": ["heading", "table", "caption", "equation", "footnote", "list", "code"]}},
+ "settings": {}}
 ```
 
 - No args and no `place`: the test reads the whole page.

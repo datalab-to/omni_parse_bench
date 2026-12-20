@@ -136,6 +136,7 @@ def test_production_subprocess_passes_lossless_image_pdf_to_vendor(ocr, mode, tm
     import base64
     import json
     import os
+
     from PIL import Image
 
     width, height = 20, 16

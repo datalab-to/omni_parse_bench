@@ -1,14 +1,13 @@
 """The single-dollar math span reader (`mathspans`), the one both the text path and the equation path use."""
 
-import html as _html
-from unittest import mock
-
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from support.work_lines import assert_linear_work
 
-from omni_parse_bench.math import equations, mathread, mathspans
-from omni_parse_bench.reading import fold, views
+from omni_parse_bench import chain
+from omni_parse_bench.math import mathread, mathspans
+from omni_parse_bench.reading import views
 
 
 def bodies(s: str) -> list[str]:
@@ -39,7 +38,7 @@ def test_spans_pair_adjacent_dollars(text, found):
         ("$5.00 for $U$", ["U"]),
         ("US$5 and the $U$ test", ["U"]),
         ("$92,000; Net +$60,000", []),  # two prices
-        ("$5$6", []),
+        ("$5$6", ["5"]),  # a bare number hugged by dollars is a span (`$7$7` reads `77`)
         ("$100-$200", []),
         ("Cost $ and $ x $ now", [" x "]),  # on a tie the earlier dollar is the stray
         ("in $ and $ out", []),  # two lowercase letters padded are a word
@@ -65,43 +64,29 @@ def test_escaped_dollars_and_dollar_runs_are_not_delimiters(text, found):
 # 4. A block ends a line: a span never crosses one, in either path.
 @pytest.mark.parametrize("html", ["<p>$a</p><p>b$</p>", "<table><tr><td>$x</td><td>y$</td></tr></table>"])
 def test_a_span_never_crosses_a_block(html):
-    assert equations.spans(html) == []
-    assert "$" in fold.fold(views.text(html))
+    assert text_path_math(html) == []
+    assert "$" in chain.fold_text(views.text(html))
 
 
 def test_a_break_or_an_image_may_sit_inside_a_span():
-    assert equations.spans("<p>$x<br>_1$</p>") == [("x _1", False)]
+    assert text_path_math("<p>$x<br>_1$</p>") == [("x _1", False)]
 
 
-# 5. Padding is the producer's style: on a page that pads its math, a padded lowercase word reads too.
-def test_padding_is_the_producers_style():
+# 5. Whether a span is maths is decided from that span, never from other spans on the page.
+def test_another_padded_span_never_changes_a_spans_verdict():
     lone = "in $ and $ out"
     padded_page = lone + " and $ x_1 $"
     assert bodies(lone) == []
-    assert " and " in bodies(padded_page)
+    assert " and " not in bodies(padded_page)
 
 
 @pytest.mark.parametrize("text", ["$ p $", "$ x $", "($ n $)", "$ FeS $", "$ ΔG $", "$ OR $"])
 def test_a_padded_variable_reads_as_its_letters(text):
-    assert len(mathspans.find(text)) == 1
+    [span] = mathspans.find(text)
+    assert span.body.strip() == text.strip("()$ ").strip()
 
 
-# 6. The two paths read the same spans: what the text path converts, the equation path finds.
-TOKEN = st.sampled_from(
-    ["$", "$5", "US$", "x", " and ", " ", "_", "x_1", "\\alpha", "^2", "$$", "word", "\\$", "7"]
-)
-
-
-@given(st.lists(TOKEN, min_size=1, max_size=10).map("".join))
-def test_the_text_path_reads_only_spans_the_equation_path_finds(s):
-    html = _html.escape(s, quote=False)
-    text_path = [x.body for x in mathspans.find(html) if x.read]
-    eq_path = [tex for tex, _ in equations.spans(f"<p>{html}</p>")]
-    for body in text_path:
-        assert _html.unescape(body) in eq_path
-
-
-# 7. A display may hold single dollars (a \tag with its own math), and an unpaired `$$` is a stray.
+# 6. A display may hold single dollars (a \tag with its own math), and an unpaired `$$` is a stray.
 def test_a_display_may_hold_single_dollars():
     spans = mathspans.find(r"$$ x \tag{ $\dagger$ } $$")
     assert [(x.display, x.body.strip().startswith("x")) for x in spans] == [(True, True)]
@@ -113,9 +98,13 @@ def test_an_unpaired_display_delimiter_is_a_stray():
     assert "begin{array}" in spans[0].body
 
 
-# 8. Capitals are points and constants, not prose: "AOB = BOC = COD" is math.
+# 8. Two prose words must be next to each other with only a blank between them: capital points with a sign
+# or a control word between them are maths ("AOB = BOC = COD"), two capital words side by side are prose.
 def test_a_span_of_capital_words_is_math():
     assert bodies(r"$\angle AOB = \angle BOC = \angle COD = 60^\circ$")
+    assert bodies(r"$AB = CD$")
+    assert not bodies(r"$AB CD$")
+    assert not bodies(r"$AB = CD EF$")
 
 
 def test_a_span_of_lowercase_words_is_prose():
@@ -125,17 +114,17 @@ def test_a_span_of_lowercase_words_is_prose():
 # 9. The equation path reads what the text path reads: a span in an image's alt text, and a delimiter that
 # starts first.
 def test_math_in_an_images_alt_text_is_read():
-    assert equations.spans("<p><img alt='so $a_1$ here'></p>") == [("a_1", False)]
+    assert text_path_math("<p><img alt='so $a_1$ here'></p>") == [("a_1", False)]
 
 
 def test_the_span_that_starts_first_is_the_span():
     # `\( b$ c \)` is no math to the text path (padded, no LaTeX), so it stays `$ b$ c $` and its dollars are
     # no delimiters of the text around it; the dollar in its body still pairs with the first, and that span,
     # starting first, holds the `\(..\)`
-    assert equations.spans(r"<p>$a \( b$ c \)</p>") == [("a $ b", False)]
+    assert text_path_math(r"<p>$a \( b$ c \)</p>") == [("a $ b", False)]
 
 
-# 10. Found in review: a padded span around LaTeX before a digit is math, a display does not take the dollar
+# 10. A padded span around LaTeX before a digit is math, a display does not take the dollar
 # after it, and a `\begin` that never ends in its block does not swallow the blocks after it.
 @pytest.mark.parametrize(
     "text, found",
@@ -159,11 +148,10 @@ def test_an_unfinished_environment_does_not_swallow_the_next_blocks():
         "<p>[\\left{\\begin{aligned} a &=1</p><p>$$ x = 1 $$</p>"
         "<p>$$ \\begin{aligned} b \\end{aligned} $$</p>"
     )
-    assert [tex.strip() for tex, _ in equations.spans(html)] == ["x = 1", "\\begin{aligned} b \\end{aligned}"]
+    assert [tex.strip() for tex, _ in text_path_math(html)] == ["x = 1", "\\begin{aligned} b \\end{aligned}"]
 
 
-# 11. Found in a second review: a lone later dollar does not turn a display
-# into an inline span, and the padding check stays linear.
+# 11. A lone later dollar does not turn a display into an inline span, and the padding check stays linear.
 @pytest.mark.parametrize("text", ["$$x^2$$ and $", "$$x^2$$ cost $"])
 def test_a_display_stays_a_display_beside_a_lone_dollar(text):
     assert [(x.body, x.display) for x in mathspans.find(text)] == [("x^2", True)]
@@ -173,12 +161,23 @@ def test_math_mode_currency_is_math():
     assert bodies(r"cost = $\$412$. min = $\$178$.") == [r"\$412", r"\$178"]
 
 
-def test_the_padding_check_is_linear():
-    import time
+def _cold() -> None:
+    """Clear the readers' caches, so a repeated input costs the work of a first read."""
+    mathspans._found.cache_clear()
 
-    start = time.perf_counter()
-    mathspans.find("$ " + "_a" * 10000 + "$")
-    assert time.perf_counter() - start < 0.2
+
+_PADDING_SIZES = (1000, 2000, 10000)
+_PADDING_PER_UNIT = 24
+_PADDING_FULL = 10000
+
+
+def test_the_padding_check_is_linear():
+    def find(n: int) -> None:
+        _cold()
+        mathspans.find("$ " + "_a" * n + "$")
+
+    assert_linear_work(lambda n: lambda: find(n), sizes=_PADDING_SIZES, per_unit=_PADDING_PER_UNIT)
+    find(_PADDING_FULL)
 
 
 # 12. A display holding math of its own in `\text{...}` is one display, not the spans inside it.
@@ -218,19 +217,22 @@ STRAY_PAREN = (
 
 
 def test_a_stray_paren_does_not_unpair_the_dollar_math_after_it():
-    assert equations.appears(r"J_i(\mathbf{u}), u \in \Omega", STRAY_PAREN)[0]
+    from omni_parse_bench.scorers.unit_tests import ops
+
+    assert ops.match_math(r"J_i(\mathbf{u}), u \in \Omega", STRAY_PAREN)[0]
 
 
 def test_a_paren_span_between_two_stray_dollars_is_read_by_both_paths():
+    from omni_parse_bench.scorers.unit_tests import ops
+
     html = "<p>$5.00 \\(a_2\\)&amp;$ </p>"
-    assert equations.spans(html) == [("a_2", False)]
-    assert equations.appears("a_2", html)[0]
-    assert fold.fold(views.text(html)) == "$5.00 a2&$"
+    assert text_path_math(html) == [("a_2", False)]
+    assert ops.match_math("a_2", html)[0]
+    assert chain.fold_text(views.text(html)) == "$5.00 a2&$"
 
 
-# 13. The two paths read one text: the equation path pairs the dollars of the text the text path pairs
-# (`views.reading`, then `normalize.read_math`), so the spans the text path reads as math are the spans
-# `equations.spans` returns.
+# 13. The spans the reader finds: the dollars are paired in the text the page reads as
+# (`views.reading`, then `normalize.read_math`).
 @pytest.mark.parametrize(
     "html, found",
     [
@@ -258,8 +260,7 @@ def test_a_paren_span_between_two_stray_dollars_is_read_by_both_paths():
         ("<p>$$ $x_1$ $$</p><p>$$ </p>", [(" $x_1$ ", True)]),
     ],
 )
-def test_the_equation_path_reads_the_spans_the_text_path_reads(html, found):
-    assert equations.spans(html) == found
+def test_the_reader_reads_the_spans(html, found):
     assert sorted(text_path_math(html)) == sorted(found)
 
 
@@ -272,16 +273,26 @@ def text_path_math(html: str) -> list[tuple[str, bool]]:
     spans, calls, placed = [], [], []
     find, display, sub = mathspans.find, mathread._display_or_paren, views.Seq.sub
 
-    def spy_find(s, pads=None, apart=()):
-        out = find(s, pads, apart)
-        if pads is not None:
+    def spy_find(s, apart=()):
+        out = find(s, apart)
+        if spans and apart == () and s.startswith("$") and s.endswith("$"):
             return out  # a \\(..\\) left as `$..$`, read alone: the paren is its span
-        spans.append([(x.start, x.end, x.body.replace(mathread._HELD_DOLLAR, "$"), x.display) for x in out])
+        spans.append(
+            [
+                (
+                    x.start,
+                    x.end,
+                    "".join("$" if c not in html and c not in "\u2029 " else c for c in x.body),
+                    x.display,
+                )
+                for x in out
+            ]
+        )
         return out
 
-    def spy_display(whole, body, *, inline, keep_blanks=False):
-        out = display(whole, body, inline=inline, keep_blanks=keep_blanks)
-        if inline:
+    def spy_display(whole, body, *, keep_blanks=False):
+        out = display(whole, body, keep_blanks=keep_blanks)
+        if whole.startswith("\\("):
             calls.append((body, out))
         return out
 
@@ -294,10 +305,12 @@ def text_path_math(html: str) -> list[tuple[str, bool]]:
 
     mathspans.find, mathread._display_or_paren, views.Seq.sub = spy_find, spy_display, spy_sub
     try:
-        fold.fold(views.text(html))
+        mathread.read_math(views.Seq(views.text(html)))
     finally:
         mathspans.find, mathread._display_or_paren, views.Seq.sub = find, display, sub
-    assert len(spans) <= 1
+    if spans:
+        [only] = spans
+        assert only is not None
     # Note: a `\\(..\\)` that is not math (`out` is None) is written as `$..$`, which `find` decides on.
     both = [
         (a, b, body, False)
@@ -312,41 +325,12 @@ def text_path_math(html: str) -> list[tuple[str, bool]]:
     return out
 
 
-# Note: the text path writes a line of nothing but LaTeX as it is; it is math only to the equation path.
-TOKEN = st.sampled_from(
-    [
-        "$",
-        "$$",
-        "\\$",
-        "&#36;",
-        "&dollar;",
-        "\\(",
-        "\\)",
-        "\\[",
-        "\\]",
-        "x_1",
-        "\\alpha",
-        "<br>",
-        "</p><p>",
-        "word",
-        "five words here",
-        "5.00",
-        " ",
-        " ",
-        "<math>x_1</math>",
-        "<math display='block'>y^2</math>",
-    ]
-)
+_TRACKING_ALPHABET = list("$\\()[]x_1 <>&#;brp/αж中é")
+_TRACKING_MAX_SIZE = 14
+_LINEAR_SCALE_DIVISORS = (20, 10, 5)
 
 
-@given(st.lists(TOKEN, min_size=1, max_size=12).map("".join))
-def test_the_text_path_and_the_equation_path_read_the_same_spans(s):
-    html = f"<p>{s}</p>"
-    with mock.patch.object(equations, "_bare", lambda tex: False):
-        assert sorted(equations.spans(html)) == sorted(text_path_math(html)), html
-
-
-@given(st.text(st.sampled_from(list("$\\()[]x_1 <>&#;brp/")), max_size=14))
+@given(st.text(st.sampled_from(_TRACKING_ALPHABET), max_size=_TRACKING_MAX_SIZE))
 def test_the_text_view_that_tracks_its_source_is_the_text_view(s):
     q = views.reading(views.Seq.tracking(s))
     assert q.s == views.text(s)
@@ -354,15 +338,22 @@ def test_the_text_view_that_tracks_its_source_is_the_text_view(s):
 
 
 # 14. Linear in the size of the page, whatever the delimiters.
-@pytest.mark.parametrize("s", ["$" * 20000, "$ " + "_a" * 10000 + "$", "&#36;" * 5000, "<br>$x$" * 3000])
-def test_both_paths_are_linear_on_adversarial_pages(s):
-    import time
+@pytest.mark.parametrize(
+    "unit, full, per_unit",
+    [("$", 20000, 100), ("_a", 10000, 40), ("&#36;", 5000, 120), ("<br>$x$", 3000, 640)],
+    ids=["dollars", "padding", "entities", "breaks"],
+)
+def test_both_paths_are_linear_on_adversarial_pages(unit, full, per_unit):
+    def read(n: int) -> None:
+        _cold()
+        body = "$ " + unit * n + "$" if unit == "_a" else unit * n
+        html = f"<p>{body}</p>"
+        mathread.read_math(views.Seq(views.text(html)))
+        text_path_math(html)
 
-    html = f"<p>{s}</p>"
-    start = time.perf_counter()
-    fold.fold(views.text(html))
-    equations.spans(html)
-    assert time.perf_counter() - start < 2
+    sizes = tuple(full // d for d in _LINEAR_SCALE_DIVISORS)
+    assert_linear_work(lambda n: lambda: read(n), sizes=sizes, per_unit=per_unit)
+    read(full)
 
 
 # 15. A page with no dollar: `\[..\]` displays between paragraphs holding `\( .. \)`. A `\(..\)` the text path
@@ -375,32 +366,15 @@ def test_displays_between_paragraphs_with_padded_plain_inline_math_are_found():
         "<p>Proof. Note that  \\( b_{2}(k,g,s) \\geq 1 \\) . It is easy to check.</p>\n"
         "<p>\\[b_{2}(3,g-1,g-1)>b_{1}(3,g,g)\\]</p>"
     )
-    found = equations.spans(html)
+    found = text_path_math(html)
     assert [t for t, d in found if d] == [
         "|G|\\geq b_{2}(k,g,s)\\geq\\frac{1}{2}M(k,g).",
         "b_{2}(3,g-1,g-1)>b_{1}(3,g,g)",
     ]
     assert [t.strip() for t, d in found if not d] == ["(k,g,s)", "s \\leq (k-2)g", "b_{2}(k,g,s) \\geq 1"]
-    assert equations.appears("b_2(3, g - 1, g - 1) > b_1(3, g, g)", html)[0]
+    from omni_parse_bench.scorers.unit_tests import ops
 
-
-# 16. A span's place is where its delimiters are in `_blocks(html)`, which `appears` and `in_text` slice: also
-# after block tags (each gets a "\n" in `_blocks`) and a `\(..\)` too long to read, which the text path leaves
-# as it is.
-def test_a_spans_place_starts_and_ends_at_its_delimiters():
-    long = "\\( \\in t$ " + "$x_1$ " * 30 + "q \\)"
-    for html in (
-        f"<p>a $b$ c</p><p>$s {long} $d$</p>\n<div>\\[e\\] and \\(f\\)</p><p>$$g$$ $h$</p>",
-        f"<p>$s {long} $d$ and $h$</p>",
-    ):
-        cleaned, q, found = equations._spans_view(html)
-        assert found
-        for tex, _, start, stop in found:
-            lo, hi = q.source(start, stop)
-            ends = (cleaned[lo : lo + 2], cleaned[hi - 2 : hi])
-            assert ends in {("\\(", "\\)"), ("\\[", "\\]"), ("$$", "$$")} or (
-                cleaned[lo] == "$" and cleaned[hi - 1] == "$"
-            ), (tex, cleaned[lo:hi])
+    assert ops.match_math("b_2(3, g - 1, g - 1) > b_1(3, g, g)", html)[0]
 
 
 # 17. A "<" that starts no tag is text, to both paths: a display with "p'<q<3p'" and "r<p ... )>0" in it (the
@@ -410,8 +384,96 @@ def test_a_raw_less_than_in_math_is_no_tag_to_either_path():
         "<p>$$\\begin{cases}a,&\\text{for }p'<q<3p';\\\\ b,&\\text{for }q\\leq p'.\\end{cases}$$</p>\n"
         "<p>If $1\\leq r<p\\leq q\\leq\\infty$ and $1+(1+\\omega)(\\frac{1}{q}-\\frac{1}{p})>0$ then</p>"
     )
-    assert [t for t, d in equations.spans(html) if not d] == [
+    assert [t for t, d in text_path_math(html) if not d] == [
         "1\\leq r<p\\leq q\\leq\\infty",
         "1+(1+\\omega)(\\frac{1}{q}-\\frac{1}{p})>0",
     ]
     assert "<p\\leq q" in views.text(html)
+
+
+def test_whitespace_inside_dollar_signs_reads_the_same_whether_space_or_newline():
+    from omni_parse_bench.reading import reader
+
+    a = [(t.cls, t.text) for t in reader.read("<p>$ $</p>").tokens]
+    b = [(t.cls, t.text) for t in reader.read("<p>$ \n\t $</p>").tokens]
+    assert a == b == [("Sym", "$"), ("Space", " "), ("Sym", "$")]
+
+
+def test_strike_tag_and_style_around_dollar_math_read_the_same():
+    from omni_parse_bench.reading import reader
+
+    a = [(t.cls, t.text, t.canon) for t in reader.read("<p><s>$<b>AA</b></s>$0</p>").tokens]
+    css = (
+        '<p><span style="text-decoration:line-through">$<span style="font-weight:bold">AA</span></span>$0</p>'
+    )
+    b = [(t.cls, t.text, t.canon) for t in reader.read(css).tokens]
+    assert a == b
+
+
+def test_pua_e002_in_math_page_reads_as_drawn():
+    from omni_parse_bench.math import mathread
+
+    q, _, found = mathread.read_math(views.Seq("\\(\\bad\\) \ue002 $x$"))
+    assert "\ue002" in q.s
+    assert any(x.body == "x" for x in found)
+
+
+@pytest.mark.parametrize(
+    "outer_tag, outer_css",
+    [
+        ("b", "font-weight:bold"),
+        ("i", "font-style:italic"),
+        ("u", "text-decoration:underline"),
+        ("s", "text-decoration:line-through"),
+        ("sup", "vertical-align:super"),
+        ("sub", "vertical-align:sub"),
+    ],
+)
+@pytest.mark.parametrize(
+    "inner_tag, inner_css",
+    [
+        ("b", "font-weight:bold"),
+        ("i", "font-style:italic"),
+        ("u", "text-decoration:underline"),
+        ("s", "text-decoration:line-through"),
+        ("sup", "vertical-align:super"),
+        ("sub", "vertical-align:sub"),
+    ],
+)
+def test_nested_marks_around_and_inside_dollar_math_match_css(outer_tag, outer_css, inner_tag, inner_css):
+    """Adjacent runs with the same mark set are one run across every mark (bold, italic, underline,
+    strike, sup, sub), so nested tags and CSS spans read identically."""
+    from omni_parse_bench.reading import reader
+
+    h_tag = f"<p><{outer_tag}>$<{inner_tag}>AA</{inner_tag}></{outer_tag}>$0</p>"
+    h_css = f'<p><span style="{outer_css}">$<span style="{inner_css}">AA</span></span>$0</p>'
+    assert [(t.cls, t.text, t.canon) for t in reader.read(h_tag).tokens] == [
+        (t.cls, t.text, t.canon) for t in reader.read(h_css).tokens
+    ]
+    in_tag = f"<p>$x<{outer_tag}>a<{inner_tag}>b</{inner_tag}></{outer_tag}>$</p>"
+    in_css = f'<p>$x<span style="{outer_css}">a<span style="{inner_css}">b</span></span>$</p>'
+    assert [(t.cls, t.text, t.canon) for t in reader.read(in_tag).tokens] == [
+        (t.cls, t.text, t.canon) for t in reader.read(in_css).tokens
+    ]
+
+
+@pytest.mark.parametrize(
+    "dropped, plain",
+    [
+        (
+            '<p><b>$x<span style="font-weight:normal">y</span>z$</b></p>',
+            "<p><b>$x</b>y<b>z$</b></p>",
+        ),
+        ('<p><s style="text-decoration:none">$x$</s></p>', "<p>$x$</p>"),
+        ('<p><u style="text-decoration:none">$x$</u></p>', "<p>$x$</p>"),
+        ('<p><sup style="vertical-align:baseline">2</sup></p>', "<p>2</p>"),
+    ],
+)
+def test_css_drop_and_own_override_tag_marks(dropped, plain):
+    """CSS `font-weight:normal`, `text-decoration:none`, and `vertical-align:baseline` take off the
+    inherited or element-own mark."""
+    from omni_parse_bench.reading import reader
+
+    assert [(t.cls, t.text, t.canon, t.marks) for t in reader.read(dropped).tokens] == [
+        (t.cls, t.text, t.canon, t.marks) for t in reader.read(plain).tokens
+    ]

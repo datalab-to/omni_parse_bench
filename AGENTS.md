@@ -15,7 +15,8 @@ documentation: the README and `docs/`.
 | `omni_parse_bench/harness/` | The system adapters that produce predictions; `providers/serve/` has a folder that serves each open model |
 | `tests/` | The scorer, harness and package tests, by folder; `tests/README.md` lists them |
 | `docs/` | The scoring reference (`scoring/`), API, providers, running, leaderboard, contributor docs and release notes |
-| `scripts/` | `doc_counts.py` (the count markers in the docs), `charts.py` (the README's charts), `reproduce_gemini4.py` |
+| `scripts/` | `doc_counts.py` (the count markers in the docs), `charts.py` (the README's charts) |
+| `tools/` | `gen_casefold.py` and `gen_mathclass.py`, which regenerate the Unicode tables in `reading/` from their pinned source files |
 | `licenses/` | The license of each data source |
 
 ## Setup and checks
@@ -23,20 +24,20 @@ documentation: the README and `docs/`.
 ```bash
 uv sync --frozen --extra dev
 uv run ruff check omni_parse_bench tests
-uv run pytest -q -n auto -k "not (graded_quickly or well_under_a_second or stay_fast)"
-uv run pytest -q -k "graded_quickly or well_under_a_second or stay_fast"   # timing tests, alone
+uv run pytest -q -n auto -m "not cpu_relative"
+uv run pytest -q -m cpu_relative   # the tests that compare CPU time, alone
 ```
 
-This is what CI runs on every PR (`test.yml`). The timing tests run serially because they time out
-when they share cores. CI also runs a smoke subset (`tests/package tests/scorers tests/harness`) on
-Python 3.12 and 3.14. The tests need no API keys. Running a system end to end (`opb run`)
+Every push and PR runs lint and a smoke subset (`tests/package tests/scorers tests/harness`) on
+Python 3.12, 3.13 and 3.14 (`test.yml`); the full suite above runs on demand. The tests
+marked `cpu_relative` compare CPU time, so they run serially; every other bound counts work (lines
+run), so it holds when cores are shared. The tests need no API keys. Running a system end to end (`opb run`)
 needs its API key or a served model, and downloading the dataset needs the `benchmark` extra.
 
 ## Rules
 
 - Follow the repo's [CONTRIBUTING.md](CONTRIBUTING.md): it says how to record a change in
-  `CHANGELOG.md` and how tests and scoring pages are written. Write PR descriptions with the
-  headings in the PR template.
+  `CHANGELOG.md` and how tests and scoring pages are written.
 - Title PRs as Conventional Commits, `<type>(<scope>): <description>`; the guide lists the types.
   Add a scope naming the part of the repo you changed, usually a package or top-level folder
   (`fix(cli): ...`); leave it out only when no single part fits. PRs are squash-merged, so the

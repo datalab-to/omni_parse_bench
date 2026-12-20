@@ -1,25 +1,23 @@
 # Tests
 
-Each folder holds the tests of one part of the scorer, named for what they exercise.
+Each folder tests one part of the scorer and is named for it.
 
 | Folder | What its tests check |
 |---|---|
-| `chain/` | the chain: cells, windows, blanks and seams, wraps, digits and signs, edit costs, policy, work bounds, and the characterization pins (`chain_characterisation*.py`, `*_pins.json`) |
-| `marks/` | raised and lowered forms and footnote marks: the rules for reading raised and lowered text, `<sup>`/`<sub>`, glyphs, inline symbols |
-| `math/` | math spans and equations: TeX and MathML readings, fractions, units with exponents, math in table cells |
-| `reading/` | the reader and the fold: views, normalize, scanners, leaders, comb fields, case fractions, checkboxes |
-| `tables/` | the table grid and `table_cell`: row and section windows, neighbors, shapes |
-| `scorers/` | each test family's runner and gold format: `present`, `absent`, `repeat`, `order`, `verbatim`, layout, structure |
-| `package/` | the package as a whole: public surface, gold loading and schema, dataset invariants, properties, scores and statistics, the scoring reference |
-| `harness/` | the system adapters and the line between a system's failure and our bug |
-| `metamorphic/` | the metamorphic relations, their certificate (`CERTIFICATE.md`) and the mutation checks |
+| `reading/` | the reader and its fold: views, scanners, leaders, number classes, checkboxes; `props/` holds the reader's differential and property harness |
+| `chain/` | the chain: cells, windows, blanks and seams, digits and signs, marks and their costs, edit costs, policy, work bounds |
+| `math/` | math spans and equations: TeX and MathML readings |
+| `tables/` | the table grid and table cells: rows, sections, neighbours, shapes |
+| `scorers/` | each test family's runner and gold format |
+| `harness/` | the system adapters, one file per adapter, plus shared adapter contract tests |
+| `laws/` | the laws of `docs/scoring/laws.md`, one relation per law |
+| `metamorphic/` | the metamorphic relations and their registry (`common.py`) |
+| `package/` | the package as a whole: public surface, gold loading and schema, dataset invariants, scores, found defects |
+| `docs/` | the docs: public wording, scoring-page markers, `Why it fails` tables, scoring reference, counts, terminology |
+| `env_suites/` | suites that need the dataset, the published dataset, the fixture CI profile or several Pythons |
 | `scoring_probes/` | the executable examples of `docs/scoring` |
 
-Shared code lives in `support/` (the gold tests and their answers, Hypothesis strategies, path roots). Two
-tests reuse a sibling's page builders by package path (`tests.scorers.test_verbatim`,
-`tests.package.test_scorer`). Data lives in `fixtures/`, `data/` and `characterisation/`.
+Shared code lives in `support/`; data lives in `data/`.
 
     PYTHONPATH=. pytest -q                                  # fixture mode
     OPB_DATASET=path/to/omni_parse_bench PYTHONPATH=. pytest -q   # dataset mode: the published tests too
-
-`expected_flips.txt` lists node ids that are strict expected failures for one run (`conftest.py`).

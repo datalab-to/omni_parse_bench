@@ -75,9 +75,6 @@ Code that runs or grades a benchmark goes under `if __name__ == "__main__":`. A 
 several processes imports your script again in each one on macOS and Windows, and the guard keeps that from
 starting the run a second time.
 
-Some commands and flags from before 1.0 still work, and each prints what replaced it: `opb providers`
-(`opb systems`), `opb reparse` (`opb reread`), and `--provider` and `--wants` on `opb predict`.
-
 ## Resume
 
 ```bash
@@ -261,12 +258,12 @@ test's `id` is unique across its dataset, and every page has at least one test. 
  "args": {"before": {"text": "May 22nd, 1914.", "max_diffs": 0},
           "after": {"text": "Theodore Roosevelt", "max_diffs": 0}}, "settings": {}}
 {"id": "t3", "test_type": "repeat", "output_type": "html", "derivation": "authored", "tags": ["table"],
- "args": {"content": {"text": "$ 422,091", "max_diffs": 0}}, "settings": {"expected_count": 3}}
+ "args": {"content": {"text": "$ 422,091", "max_diffs": 0}, "count": {"value": 3}}, "settings": {}}
 {"id": "t4", "test_type": "table_cell", "output_type": "html", "derivation": "authored", "tags": ["table"],
  "args": {"cell": {"text": "5%", "max_diffs": 0}, "up": {"text": "7%", "max_diffs": 0}}, "settings": {}}
 {"id": "t5", "test_type": "layout_kind", "output_type": "blocks", "derivation": "authored", "tags": ["table"],
- "args": {"content": {"text": "6.00", "max_diffs": 0, "place": [[0.303, 0.533, 0.314, 0.54]]}},
- "settings": {"kind": "table"}}
+ "args": {"content": {"text": "6.00", "place": [[0.303, 0.533, 0.314, 0.54]]}, "kind": {"value": "table"}},
+ "settings": {}}
 ```
 
 Case is folded by default. A `present` test's text arg may also set `exact_case`, to be found only in the case it
@@ -323,13 +320,12 @@ adds the new scorer's folder beside `unit_tests/`. omni-bench-core's
 ### Code a scorer can share
 
 The code that reads an output and matches a test's text lives in subpackages of `omni_parse_bench`:
-`reading` (the HTML reader and its `views`, `normalize`, `fold` and `markdown`), `chain` (the normalizer chain,
-its `policy`, and the cell, cost and search modules), `math` (math spans, equations, quantities, marks) and
+`reading` (the HTML reader and its `views` and `fold`), `chain` (the normalizer chain,
+its `policy`, and the cell, cost and search modules), `math` (math spans, quantities, marks) and
 `tables`. Import from the module that owns a name: `from omni_parse_bench.reading import reader`,
-`from omni_parse_bench.chain import policy`. Three modules are also re-exported from the package itself, because
-code outside this repository imports them that way: `from omni_parse_bench import views`, `normalize` and
-`markdown` (the same module objects as `omni_parse_bench.reading.views`, `.normalize` and `.markdown`). No other
-old import path is kept.
+`from omni_parse_bench.chain import policy`. Two modules are also re-exported from the package itself:
+`from omni_parse_bench import views, markdown` (the same module objects as `omni_parse_bench.reading.views` and
+`omni_parse_bench.harness.markdown`).
 
 ## What a run writes
 

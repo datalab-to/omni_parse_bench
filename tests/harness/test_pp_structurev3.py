@@ -6,13 +6,13 @@ import re
 from pathlib import Path
 
 import pytest
-
-from omni_parse_bench.reading import views
-from omni_parse_bench.harness import contract
-from omni_parse_bench.harness.providers import pp_structurev3 as pp
 from support.paths import TESTS_DIR
 
-FIXTURE = TESTS_DIR / "fixtures" / "open_weights" / "pp_structurev3.json"
+from omni_parse_bench.harness import contract
+from omni_parse_bench.harness.providers import pp_structurev3 as pp
+from omni_parse_bench.reading import views
+
+FIXTURE = TESTS_DIR / "data" / "fixtures" / "open_weights" / "pp_structurev3.json"
 # PP-DocLayout_plus-L's label_list, as its inference.yml has it.
 MODEL_LABELS = (
     "paragraph_title image text number abstract content figure_title formula table reference doc_title "

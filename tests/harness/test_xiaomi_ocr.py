@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 
 from omni_parse_bench import harness
-from omni_parse_bench.reading import views
 from omni_parse_bench.harness import http
 from omni_parse_bench.harness.providers import xiaomi_ocr
+from omni_parse_bench.reading import views
 
 
 @pytest.fixture

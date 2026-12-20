@@ -8,39 +8,31 @@ rule of a raised run (quantity exponents, the either-reading of a raised run glu
 
 The exponent is a braced group (`x^{n+1}`, read without its braces), a parenthesized group (`x^(n+1)`, read
 with its
-parentheses), or a run of digits and letters with an optional leading sign (`m^-1`, `x^n`). The base is the
+parentheses), or a number or a run of letters with an optional leading sign (`m^-1`, `x^n`). The base is the
 character right before the caret: a letter, a digit or a closing bracket. A caret with no base, a space after
 it
 or no exponent stays a literal caret. Text already raised, lowered, code or a math span is left alone.
 """
 
-import re
-
 from ...math import mathspans
-from .records import CODE_TEXT
+from .records import CODE_TEXT, FmtSeg
 from omni_parse_bench.reading.classes import (
-    ARITHMETIC_SIGNS,
     ASCII_CLOSERS,
-    SIGN_SCRIPT_FORMS,
-    SUPERSCRIPT_DIGITS,
-    SUPERSCRIPT_OTHERS,
+    CARET_OPEN_PAIRS,
+    READER_CARET_RUN_RE,
+    READER_SUPERSCRIPT_GLYPH_CHARS,
+    SUPERSCRIPT_GLYPHS_MAP,
+    script_form_letter,
 )
+from omni_parse_bench.reading import ucd
 
-_RUN = re.compile(rf"[{re.escape(ARITHMETIC_SIGNS)}]?[^\W_]+")
+_RUN = READER_CARET_RUN_RE
 _CLOSERS = ASCII_CLOSERS
-_OPEN = {"{": "}", "(": ")"}
+_OPEN = CARET_OPEN_PAIRS
 _SKIP = ("sup", "sub", CODE_TEXT)
-# the Unicode superscript glyphs: an exponent that has them is written as them, the form a raised run is read
-# in too
-_GLYPHS = str.maketrans(
-    "0123456789+-\u2212=()in",
-    SUPERSCRIPT_DIGITS
-    + SIGN_SCRIPT_FORMS["+"][0]
-    + SIGN_SCRIPT_FORMS["-"][0]
-    + SIGN_SCRIPT_FORMS["-"][0]
-    + SUPERSCRIPT_OTHERS,
-)
-_GLYPH_SET = frozenset(_GLYPHS)
+_GLYPHS = SUPERSCRIPT_GLYPHS_MAP
+_GLYPH_SET = READER_SUPERSCRIPT_GLYPH_CHARS
+_SUP_MARK = frozenset({"sup"})
 
 
 def _matches(line: str, open_: str, close: str) -> dict[int, int]:
@@ -71,47 +63,26 @@ def _bracketed(line: str) -> list[tuple[int, int]]:
     return spans
 
 
-def raise_carets(segments: list, is_math) -> list:
-    """`segments` (text, markup) with each caret exponent of the plain ones split into the base text and a
-    raised segment. `is_math(markup)` says a segment stands for a math span. The line's text is read as one
-    across inline markup (`x^<b>2</b>` is `x^2`, as the words of a line are): the exponent takes the markup of
-    the segment it starts in."""
-    line = "".join(t for t, _ in segments)
-    if "^" not in line:
-        return segments
-    # Note: a caret inside a math span (`$..$`, `\\(..\\)`, `\\[..\\]`) is the span's own, read as math
+def _collect_caret_ops(segments: list, is_math, line: str) -> list[tuple[int, int, int, int]]:
     inside = bytearray(len(line))
     found = [(x.start, x.end) for x in mathspans.find(line)]
     for a, b in found + _bracketed(line):
-        inside[a:b] = b"\1" * (b - a)
-    # Note: a `$` that opens math (a letter, a command or a bracket right after it) and never closes, as in a
-    # claim cut inside a span (`$ax^2 + bx`), runs to the end of the line, as the page's own span does
-    if (
-        "$" in line
-        and (last := line.rfind("$")) >= 0
-        and not inside[last]
-        and line[last - 1 : last] != "\\"
-        and (line[last + 1 : last + 2].isalpha() or line[last + 1 : last + 2] in ("\\", "(", "[", "{"))
-    ):
-        inside[last:] = b"\1" * (len(line) - last)
-    # the text a caret exponent is read in: the characters of a raised, lowered, code or math segment are not
-    # part of it (they stay as they are), whatever stands beside them
-    scan = []
-    for text, markup in segments:
-        barrier = is_math(markup) or any(m in markup for m in _SKIP)
-        scan.append("\0" * len(text) if barrier else text)
-    scan = "".join(scan)
+        inside[a:b] = bytes([1]) * (b - a)
+    if "$" in line and (last := mathspans.opened_never_closed(line, found + _bracketed(line))) >= 0:
+        inside[last:] = bytes([1]) * (len(line) - last)
+    scan = "".join(
+        "\0" * len(text) if (is_math(markup) or any(m in markup for m in _SKIP)) else text
+        for text, markup in segments
+    )
     braces, parens = _matches(scan, "{", "}"), _matches(scan, "(", ")")
-    ops: list[
-        tuple[int, int, int, int]
-    ] = []  # caret, start of the exponent, its end in the text, end of the group
+    ops: list[tuple[int, int, int, int]] = []
     i = 0
     while (k := scan.find("^", i)) >= 0:
         i = k + 1
         if inside[k] or not k or k + 1 >= len(scan):
             continue
         base = line[k - 1]
-        if not (base.isalnum() or base in _CLOSERS):
+        if not (ucd.isalnum(base) or base in _CLOSERS):
             continue
         c = scan[k + 1]
         if c in _OPEN:
@@ -126,32 +97,95 @@ def raise_carets(segments: list, is_math) -> list:
             continue
         ops.append((k, es, ee, end))
         i = end
+    return ops
+
+
+def raise_carets(segments: list, is_math, raw_segs: list | None = None) -> tuple[list, list | None]:
+    """`segments` with each caret exponent split into base text and raised segment, keeping raw slices."""
+    line = "".join(t for t, _ in segments)
+    if "^" not in line:
+        return segments, raw_segs
+    ops = _collect_caret_ops(segments, is_math, line)
     if not ops:
-        return segments
+        return segments, raw_segs
+    line_raw: list[str] | None = None
+    if raw_segs is not None:
+        line_raw = [
+            rc for (t, _), r in zip(segments, raw_segs, strict=True) for rc in (r if r is not None else t)
+        ]
     out: list = []
+    out_raw: list | None = [] if raw_segs is not None else None
     a, oi = 0, 0
-    for text, markup in segments:
+    for idx_s, (text, markup) in enumerate(segments):
         b = a + len(text)
         pos = a
+        seg_r = raw_segs[idx_s] if raw_segs is not None else None
         if not text:
             out.append((text, markup))
+            if out_raw is not None:
+                out_raw.append(seg_r)
             continue
         while pos < b:
             if oi < len(ops) and ops[oi][0] < b:
                 k, es, ee, end = ops[oi]
                 if k > pos:
                     out.append((text[pos - a : k - a], markup))
+                    if out_raw is not None:
+                        out_raw.append(seg_r[pos - a : k - a] if seg_r is not None else None)
                     pos = k
                 if a <= es < b:
                     # the exponent starts here: a raised segment (written as the glyphs when it has them)
                     exp = line[es:ee]
-                    glyphs = all(ord(ch) in _GLYPH_SET for ch in exp)
-                    out.append((exp.translate(_GLYPHS), markup) if glyphs else (exp, markup | {"sup"}))
+                    glyphs = all(ch in _GLYPH_SET for ch in exp)
+                    out.append((exp.translate(_GLYPHS), markup) if glyphs else (exp, markup | _SUP_MARK))
+                    if out_raw is not None and line_raw is not None:
+                        exp_chunks = list(line_raw[es:ee])
+                        prefix = "".join(line_raw[k:es])
+                        suffix = "".join(line_raw[ee:end])
+                        exp_chunks[0] = prefix + exp_chunks[0]
+                        exp_chunks[-1] = exp_chunks[-1] + suffix
+                        out_raw.append(tuple(exp_chunks))
                 pos = min(b, end)
                 if end <= b:
                     oi += 1
             else:
                 out.append((text[pos - a :], markup))
+                if out_raw is not None:
+                    out_raw.append(seg_r[pos - a :] if seg_r is not None else None)
                 pos = b
         a = b
-    return out
+    return out, out_raw
+
+
+def raise_glyph_letters(
+    segments: list, fmt_segs: list, raw_segs: list | None = None
+) -> tuple[list, list, list | None]:
+    """The glyph of a raised or lowered letter (`ᴰ`, `ₐ`) is the letter in a raised or lowered run."""
+    if not any(script_form_letter(ch) for t, _ in segments for ch in t):
+        return segments, fmt_segs, raw_segs
+    out_segs: list = []
+    out_fmt: list = []
+    out_raw: list | None = [] if raw_segs is not None else None
+    for idx_s, ((text, markup), entry) in enumerate(zip(segments, fmt_segs, strict=True)):
+        fc, in_code, inert, sd = entry.chars, entry.in_code, entry.inert, entry.script_depth
+        seg_r = raw_segs[idx_s] if raw_segs is not None else None
+        pos = 0
+        for k, ch in enumerate(text):
+            if (form := script_form_letter(ch)) is None or form[1] in markup:
+                continue
+            if k > pos:
+                out_segs.append((text[pos:k], markup))
+                out_fmt.append(FmtSeg(fc[pos:k], in_code, inert, sd))
+                if out_raw is not None:
+                    out_raw.append(seg_r[pos:k] if seg_r is not None else None)
+            out_segs.append((form[0], markup | {form[1]}))
+            out_fmt.append(FmtSeg(fc[k : k + 1], in_code, inert, sd))
+            if out_raw is not None:
+                out_raw.append(seg_r[k : k + 1] if seg_r is not None else (ch,))
+            pos = k + 1
+        if pos < len(text) or not text:
+            out_segs.append((text[pos:], markup))
+            out_fmt.append(FmtSeg(fc[pos:], in_code, inert, sd))
+            if out_raw is not None:
+                out_raw.append(seg_r[pos:] if seg_r is not None else None)
+    return out_segs, out_fmt, out_raw

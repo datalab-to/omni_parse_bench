@@ -1,0 +1,30 @@
+{
+  "tests": [
+    {
+      "id": "fx_blank_page",
+      "test_type": "page_near_empty",
+      "output_type": "html",
+      "derivation": "authored",
+      "tags": [],
+      "args": {
+        "max": {
+          "value": 20
+        }
+      },
+      "settings": {}
+    },
+    {
+      "id": "fx_blank_page_strict",
+      "test_type": "page_near_empty",
+      "output_type": "html",
+      "derivation": "authored",
+      "tags": [],
+      "args": {
+        "max": {
+          "value": 0
+        }
+      },
+      "settings": {}
+    }
+  ]
+}

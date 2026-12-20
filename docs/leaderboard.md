@@ -115,7 +115,7 @@ starred models.
 Gemini 4 Argon and Carbon (†) combine one full pass with one rerun of every page that pass failed, made with the
 reader that accepts `bbox` (omni-parse-bench 1.6.0 and later). No other system got a rerun: its failed pages count as
 failed. The first pass alone scores 85.0 (Argon) and 83.7 (Carbon). Carbon also has four pages that hit the output
-token limit. The measurements are in [the Gemini 4 notes](gemini4-2026-11-10.md). A single retry policy for every
+token limit. A single retry policy for every
 system is planned for the next regrade.
 
 ### Layout for two models

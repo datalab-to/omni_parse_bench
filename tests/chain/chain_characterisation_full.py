@@ -29,7 +29,8 @@ from pathlib import Path
 from chain_characterisation import golds, rows, variants
 
 from omni_parse_bench import chain
-from omni_parse_bench.chain.core import INF, Cell
+from omni_parse_bench.chain.cell_build.cell import Cell
+from omni_parse_bench.chain.core import INF
 from omni_parse_bench.chain.cost import sub
 from omni_parse_bench.chain.search import _gone, _Rows
 
@@ -169,7 +170,7 @@ def costs(shapes: dict[str, set]) -> dict:
     sg, so = _synthetic()
     gold = sorted(shapes["gold"] | sg, key=repr)
     out = sorted(shapes["out"] | so, key=repr)
-    rule_sets = {"now": chain.rules_now(), "none": frozenset()}
+    rule_sets = {"now": chain.RULES, "none": frozenset()}
     rec: dict = {"shapes": {"gold": len(gold), "out": len(out)}}
     rec["gone"] = _h([[_gone(spec, _cell(g)) for g in gold] for spec in (False, True)])
     rec["insert"] = _h([[_insert(_cell(o), spec) for o in out] for spec in (False, True)])

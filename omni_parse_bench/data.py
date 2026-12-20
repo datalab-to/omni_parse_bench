@@ -10,24 +10,26 @@ from omni_bench_core import data as core
 from omni_parse_bench import vocab
 
 DEFAULT_DATASET = "hf://datasets/datalab-to/omni_parse_bench"
-MANIFEST = core.MANIFEST
-NO_SUITE = "other"  # the suite of a page whose manifest gives none
-COLUMNS = ("document", "outputs")  # what opb's rows hold besides the core's
-OUTPUTS = frozenset(vocab.OUTPUT_TYPES)  # the output types a page can ask for: html, blocks, markdown
+NO_SUITE = "other"  # fallback suite when manifest omits one
+COLUMNS = ("document", "outputs")
+OUTPUTS = frozenset(vocab.OUTPUT_TYPES)
 
 
 @dataclasses.dataclass(frozen=True)
 class Page:
-    """One page: a row of the manifest, its paths full local paths. `extra` holds the row's other columns,
-    which opb never reads, for scorers of your own; treat it as read-only."""
+    """One page: a row of the manifest, its paths full local paths.
+
+    `document` is the source document; `doc_path` is the .pdf or .png; `gt_path` is its test JSON;
+    `outputs` are the sorted output types its tests read; `extra` holds any other manifest columns
+    (never read by opb, treat as read-only)."""
 
     page_id: str
-    document: str  # the source document: a page's tests pass or fail with its document's
+    document: str
     suite: str
-    doc_path: Path  # the page file, a .pdf or .png
-    gt_path: Path  # its tests: <dataset>/.../<page_id>.json
-    outputs: tuple[str, ...]  # what to predict: the output types its tests read, sorted
-    extra: dict[str, Any] = dataclasses.field(default_factory=dict)  # the manifest's other columns
+    doc_path: Path
+    gt_path: Path
+    outputs: tuple[str, ...]
+    extra: dict[str, Any] = dataclasses.field(default_factory=dict)
 
     @property
     def id(self) -> str:
@@ -36,7 +38,7 @@ class Page:
 
 
 @functools.cache
-def read_manifest(dataset: str | Path, manifest: str = MANIFEST) -> tuple[Path, tuple[Page, ...]]:
+def read_manifest(dataset: str | Path, manifest: str = core.MANIFEST) -> tuple[Path, tuple[Page, ...]]:
     """The dataset's folder and its pages, checked, in the manifest's order; no gold file is opened. A dataset
     folder holds:
 

@@ -6,82 +6,107 @@ A runner is a pure function of the parameters and one output's view, returning w
 if not, why. Each family of test types lives in its own module (see `__init__`); nothing is matched here.
 """
 
+import importlib
 from collections.abc import Callable
-from typing import Any
+from typing import Any, NamedTuple
 
-from omni_parse_bench.reading.reader import markmap
-from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import (
-    blank_fields,
-    empty_page,
-    figure,
-    format_structure,
-    headings,
-    layout_format,
-    no_excess,
-    no_invented,
-    numbers,
-    repeat,
-    table_cells,
-    table_shape,
-    text_claims,
-    verbatim,
-)
+from omni_parse_bench.reading import classes, reader, views
+from omni_parse_bench.scorers.unit_tests import ops, schema
+from omni_parse_bench.scorers.unit_tests.schema import Mark
 
-Mark = tuple[bool, str]  # passed, and why not
+_FORMAT_MIN_LETTERS = 3
+_PKG = "omni_parse_bench.scorers.unit_tests"
 
 
-def present(t: text_claims.Present, v: views.Html) -> Mark:
-    """A text claim, in the way its settings ask: a known-wrong reading is not found (`absent`), a form
-    field's label is followed by nothing (`blank_after`), any other content is found (`found`)."""
-    if t.absent:
-        return text_claims.absent(t, v)
-    return blank_fields.blank_after(t, v) if t.blank_after else text_claims.found(t.content, v)
+def _mod(name: str):
+    return importlib.import_module(f"{_PKG}.{name}")
 
 
 # --------------------------------------------------------------------------- negative tests and silence
 
 
-def run(test_type: str, params: Any, view: Any, blank: bool = False) -> Mark:
-    """One test's verdict on its output's view: its runner's. A test that only says what the output must not
-    hold (`absent`, `no_excess_repeats`, `layout_absent`, `max_tables`, `empty_cell_ratio`,
-    `no_block_in_cell`) passes an output with nothing in it: nothing written is nothing wrong written.
-    `blank` (the page's gold holding a `page_near_empty` test) is not read here. See docs/scoring/README.md,
-    "Empty output"."""
-    return TYPES[test_type][1](params, view)
+def run(test_type: str, params: Any, view: Any) -> Mark:
+    """One test's verdict on its output's view: its runner's, dispatched through the `TYPES` registry.
+    A test that only says what the output must not hold (`absent`, `no_excess_repeats`, `layout_absent`,
+    `max_tables`, `empty_cell_ratio`, `no_block_in_cell`, `alt_text`) passes an output with nothing in it:
+    nothing written is nothing wrong written. See docs/scoring/README.md, "Empty output"."""
+    entry = TYPES.get(test_type)
+    if entry is not None and isinstance(params, entry[0]):
+        return entry[1](params, view)
+    for cls, runner in TYPES.values():
+        if isinstance(params, cls):
+            return runner(params, view)
+    raise TypeError(f"no runner for expanded form {type(params).__name__}")
 
 
 # --------------------------------------------------------------------------- registry
 
 Runner = Callable[[Any, Any], Mark]
 
-TYPES: dict[str, tuple[type, Runner]] = {
-    "present": (text_claims.Present, present),
-    "absent": (text_claims.Present, present),
-    "blank_field": (text_claims.Present, present),
-    "order": (text_claims.Order, text_claims.order),
-    "repeat": (repeat.Repeat, repeat.repeat),
-    "page_near_empty": (empty_page.PageNearEmpty, empty_page.page_near_empty),
-    "verbatim": (verbatim.Verbatim, verbatim.verbatim),
-    "no_excess_repeats": (no_excess.NoExcessRepeats, no_excess.no_excess_repeats),
-    "no_invented_text": (no_invented.NoInventedText, no_invented.no_invented_text),
-    "table_cell": (table_cells.TableCell, table_cells.table_cell),
-    "layout_kind": (layout_format.LayoutKind, layout_format.layout_kind),
-    "layout_absent": (layout_format.LayoutAbsent, layout_format.layout_absent),
-    "format": (layout_format.Format, layout_format.format_mark),
-    "max_tables": (table_shape.MaxTables, table_shape.max_tables),
-    "empty_cell_ratio": (table_shape.EmptyCellRatio, table_shape.empty_cell_ratio),
-    "no_block_in_cell": (table_shape.NoBlockInCell, table_shape.no_block_in_cell),
-    "list_markers": (format_structure.ListMarkers, format_structure.list_markers),
-    "heading_levels": (headings.HeadingLevels, headings.heading_levels),
-    "figure_text": (figure.FigureText, figure.figure_text),
-    "min_alt_images": (figure.MinAltImages, figure.min_alt_images),
+
+class _Spec(NamedTuple):
+    """Where a test type's parameter class and its runner live."""
+
+    cls_module: str
+    cls: str
+    runner_module: str
+    runner: str
+
+
+_SPECS: dict[str, _Spec] = {
+    "present": _Spec("schema", "Present", "text_claims", "present"),
+    "absent": _Spec("schema", "Absent", "text_claims", "absent"),
+    "blank_field": _Spec("schema", "BlankField", "blank_fields", "blank_after"),
+    "order": _Spec("text_claims", "Order", "text_claims", "order"),
+    "repeat": _Spec("repeat", "Repeat", "repeat", "repeat"),
+    "page_near_empty": _Spec("empty_page", "PageNearEmpty", "empty_page", "page_near_empty"),
+    "no_excess_repeats": _Spec("no_excess", "NoExcessRepeats", "no_excess", "no_excess_repeats"),
+    "no_invented_text": _Spec("no_invented", "NoInventedText", "no_invented", "no_invented_text"),
+    "table_cell": _Spec("table_cells", "TableCell", "table_cells", "table_cell"),
+    "layout_kind": _Spec("layout", "LayoutKind", "layout", "layout_kind"),
+    "layout_absent": _Spec("layout", "LayoutAbsent", "layout", "layout_absent"),
+    "format": _Spec("format_marks", "Format", "format_marks", "format_mark"),
+    "max_tables": _Spec("table_shape", "MaxTables", "table_shape", "max_tables"),
+    "empty_cell_ratio": _Spec("table_shape", "EmptyCellRatio", "table_shape", "empty_cell_ratio"),
+    "no_block_in_cell": _Spec("table_shape", "NoBlockInCell", "table_shape", "no_block_in_cell"),
+    "table_shape": _Spec("table_shape", "TableShape", "table_shape", "table_shape"),
+    "list_markers": _Spec("list_markers", "ListMarkers", "list_markers", "list_markers"),
+    "heading_levels": _Spec("headings", "HeadingLevels", "headings", "heading_levels"),
+    "figure_text": _Spec("figure", "FigureText", "figure", "figure_text"),
+    "alt_text": _Spec("figure", "AltText", "figure", "alt_text"),
 }
+
+TYPES: dict[str, tuple[type, Runner]] = {
+    k: (
+        getattr(_mod(spec.cls_module), spec.cls),
+        getattr(_mod(spec.runner_module), spec.runner),
+    )
+    for k, spec in _SPECS.items()
+}
+
+
+def _valid_format(t: Any) -> bool:
+    """Validate a `format` test's parameters (`docs/scoring/format.md`)."""
+    span_letters = ops.span_alnum_count(t.span)
+    ctx_letters = ops.span_alnum_count((t.before or "") + (t.after or ""))
+    marks_set, absent_set = set(t.marks), set(t.absent)
+    fg = ops.gap_folded(t.span)
+    return (
+        t.max_diffs == 0
+        and (span_letters > 0 or (bool(fg) and all(c in classes.FOOTNOTE_MARKS for c in fg)))
+        and bool(t.marks or t.absent)
+        and not (marks_set & absent_set)
+        and len(marks_set) == len(t.marks)
+        and len(absent_set) == len(t.absent)
+        and not ((marks_set | absent_set) - set(classes.FORMAT_MARK_KINDS))
+        and not ({"sup", "sub"} <= marks_set)
+        and (span_letters >= _FORMAT_MIN_LETTERS or ctx_letters > 0)
+    )
 
 
 # What a test type's parameters must satisfy beyond their types, checked when a test is loaded.
 VALID_PRESENT: tuple[Callable[[Any], bool], str] = (
-    lambda t: not isinstance(t.content, text_claims.Number) or numbers.number(t.content.number) is not None,
+    lambda t: not isinstance(t.content, schema.Number) or reader.number_claim(t.content.number) is not None,
     "a number must read as one number, e.g. 1,240.00 or -4.8%",
 )
 
@@ -90,24 +115,13 @@ VALID: dict[str, tuple[Callable[[Any], bool], str]] = {
     "repeat": (lambda t: t.expected_count >= 0, "expected_count must be a whole number, 0 or more"),
     "page_near_empty": (lambda t: t.max_chars >= 0, "max_chars must be a whole number, 0 or more"),
     "format": (
-        lambda t: (
-            t.max_diffs == 0
-            and (markmap.letters(t.span) > 0 or markmap.footnote_symbols(t.span))
-            and bool(t.marks or t.absent)
-            and not set(t.marks) & set(t.absent)
-            and len(set(t.marks)) == len(t.marks)
-            and len(set(t.absent)) == len(t.absent)
-            and not (set(t.marks) | set(t.absent)) - set(markmap.KINDS)
-            and not {"sup", "sub"} <= set(t.marks)
-            and (markmap.letters(t.span) >= 3 or markmap.letters((t.before or "") + (t.after or "")) > 0)
-        ),
+        _valid_format,
         "a format test has no edit budget (max_diffs 0), a span with a letter or digit (or only "
         "footnote symbols, with a context that has one), marks, absent marks or both (none in both), "
-        f"distinct kinds of {markmap.KINDS} (a span is not both superscript and "
+        f"distinct kinds of {classes.FORMAT_MARK_KINDS} (a span is not both superscript and "
         "subscript), and a context with a letter or digit when its span has fewer than 3",
     ),
     "figure_text": VALID_PRESENT,
-    "min_alt_images": (lambda t: t.min >= 1, "min must be a whole number from 1"),
     "layout_kind": (
         lambda t: bool(t.content.place) and t.kind in views.LABELS,
         f"its content needs a place, and its kind must be one of {views.LABELS}",

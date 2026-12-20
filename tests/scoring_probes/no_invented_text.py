@@ -27,7 +27,7 @@ TABLES = [
         invented(
             "ni-arabic-kaf",
             "I",
-            "Arabic yeh and kaf written the Persian way are the same letters (law arabic_joining, "
+            "Arabic yeh and kaf written the Persian way are the same letters (proposition arabic_joining, "
             "as `present` reads them)",
             "كتاب " * 12,
             "<p>" + "کتاب " * 12 + "</p>",
@@ -53,7 +53,7 @@ TABLES = [
             "ni-struck-short",
             "I",
             "a short struck run glued into a word is optional, as `present` reads "
-            "it (law struck_is_optional)",
+            "it (proposition struck_is_optional)",
             "Smith " * 20,
             "<p>" + "Smi<del>x</del>th " * 20 + "</p>",
             shown_gold="`Smith` twenty times",
@@ -207,8 +207,8 @@ TABLES = [
         ),
         invented(
             "ni-invented-number",
-            "B",
-            "invented numbers: digits are not read",
+            "P",
+            "invented numbers: a number is read as the cells it holds",
             PAGE,
             f"<p>{A}</p><p>{B}</p><p>1,204,331.77 4,118 9,006,512 3,771.20 88,041 5,210,993 16,402 "
             f"7,718,350 2,240.65 31,775,009</p>",
@@ -246,12 +246,11 @@ TABLES = [
         invented("ni-empty", "I", "nothing written: nothing invented", PAGE, "", shown_gold=G),
         invented(
             "ni-few-words",
-            "P",
-            "a few words of a page: under a quarter of its letters",
+            "B",
+            "a few words of a page: how little is written decides nothing, as nothing is invented",
             PAGE,
             "<p>The committee met on Monday.</p>",
             shown_gold=G,
-            why=True,
         ),
         invented(
             "ni-invented-sentence",
@@ -273,7 +272,19 @@ TABLES = [
         invented(
             "ni-invented-cells",
             "P",
-            "invented cells of 25 letters each add up across the table",
+            "invented cells of 25 letters each add up across the table, read under the table scope",
+            PAGE,
+            f"<p>{A}</p><p>{B}</p><table><tr><td>Hydraulic pontoon sensors</td><td>Quayside ferry "
+            f"timetable</td></tr></table>",
+            shown_gold=G,
+            scope="table",
+        ),
+        invented(
+            "ni-invented-cells-text-scope",
+            "B",
+            "the same invented cells under the text scope: a table is judged by the table scope's copy of "
+            "the "
+            "test",
             PAGE,
             f"<p>{A}</p><p>{B}</p><table><tr><td>Hydraulic pontoon sensors</td><td>Quayside ferry "
             f"timetable</td></tr></table>",
@@ -289,9 +300,10 @@ TABLES = [
         ),
         invented(
             "ni-copied-in-block",
-            "P",
-            "a passage of 40 letters or more written twice in one block: each place of the text "
-            "covers one stretch of a block",
+            "B",
+            "a passage written twice in one block: the page holds it, and `no_excess_repeats` is the test "
+            "for "
+            "a repeat",
             PAGE,
             f"<p>{A} {A}</p><p>{B}</p>",
             shown_gold=G,

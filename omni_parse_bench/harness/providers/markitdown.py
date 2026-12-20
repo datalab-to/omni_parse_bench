@@ -14,7 +14,7 @@ import threading
 from pathlib import Path
 from typing import Any, ClassVar
 
-from ...reading import markdown
+from .. import markdown
 from .. import budget, contract, errors
 from ..adapter import Parser
 

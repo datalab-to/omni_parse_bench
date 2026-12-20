@@ -30,8 +30,11 @@ DOC = {
             "output_type": "blocks",
             "derivation": "authored",
             "tags": [],
-            "args": {"content": {"text": "x", "max_diffs": 0, "place": [[0.1, 0.1, 0.5, 0.2]]}},
-            "settings": {"kind": "text"},
+            "args": {
+                "content": {"text": "x", "place": [[0.1, 0.1, 0.5, 0.2]]},
+                "kind": {"value": "text"},
+            },
+            "settings": {},
         },
     ]
 }

@@ -10,9 +10,14 @@ import json
 
 import chain_characterisation as cc
 
+from omni_parse_bench import chain
+
 
 def test_cells_and_windows_are_the_pinned_ones():
     pins = json.loads(cc.PINS.read_text(encoding="utf-8"))["all"]
-    now = {r["id"] + "#" + str(i): cc.record(r) for i, r in enumerate(cc.rows())}
+    now = {}
+    for i, row in enumerate(cc.rows()):
+        with chain.page_run():
+            now[row["id"] + "#" + str(i)] = cc.record(row)
     changed = sorted(k for k in pins if now.get(k) != pins[k])
     assert not changed and now.keys() == pins.keys(), f"{len(changed)} rows changed, first: {changed[:5]}"

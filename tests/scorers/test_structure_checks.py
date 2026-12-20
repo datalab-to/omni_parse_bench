@@ -3,9 +3,11 @@ say, and the verdicts they give, each rule
 in both directions (docs/scoring/max_tables.md, empty_cell_ratio.md, no_block_in_cell.md, list_markers.md)."""
 
 import pytest
+from support.witness import witness_check
 
 from omni_parse_bench import score
-from omni_parse_bench.scorers.unit_tests import format_structure, runners, table_shape
+from omni_parse_bench.reading import views
+from omni_parse_bench.scorers.unit_tests import list_markers, runners, table_shape
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 
@@ -61,47 +63,49 @@ def shape(html, **settings):
         if name == "no_block_in_cell":
             ok, why = verdict(html, name, {}, {})
         else:
-            ok, why = verdict(
-                html, {"max_empty_cell_ratio": "empty_cell_ratio"}.get(name, name), {}, {name: value}
-            )
+            tt = {"max_empty_cell_ratio": "empty_cell_ratio"}.get(name, name)
+            ok, why = verdict(html, tt, {"max": {"value": value}}, {})
         if not ok:
             return ok, why
     return out
 
 
 def test_the_loader_takes_the_table_test_settings():
-    [t] = gold_of("max_tables", {}, {"max_tables": 2})
+    [t] = gold_of("max_tables", {"max": {"value": 2}}, {})
     assert t.params == table_shape.MaxTables(2)
-    [t] = gold_of("max_tables", {}, {"max_tables": 0})
+    [t] = gold_of("max_tables", {"max": {"value": 0}}, {})
     assert t.params == table_shape.MaxTables(0)
-    [t] = gold_of("empty_cell_ratio", {}, {"max_empty_cell_ratio": 0.5})
-    assert t.params == table_shape.EmptyCellRatio(0.5)
+    [t] = gold_of("empty_cell_ratio", {"max": {"value": 0.5}}, {})
+    assert t.params == table_shape.EmptyCellRatio(0.5, 20)
+    [t] = gold_of("empty_cell_ratio", {"max": {"value": 0.5}}, {"min_cells": 8})
+    assert t.params == table_shape.EmptyCellRatio(0.5, 8)
     [t] = gold_of("no_block_in_cell", {}, {})
     assert t.params == table_shape.NoBlockInCell()
 
 
 @pytest.mark.parametrize(
-    "test_type, settings, why",
+    "test_type, args, settings, why",
     [
-        ("max_tables", {}, "exactly"),
-        ("max_tables", {"other": 1}, "exactly"),
-        ("max_tables", {"max_tables": 1, "other": 1}, "exactly"),
-        ("max_tables", {"max_tables": -1}, "whole number"),
-        ("max_tables", {"max_tables": 1.5}, "whole number"),
-        ("max_tables", {"max_tables": True}, "whole number"),
-        ("empty_cell_ratio", {}, "exactly"),
-        ("empty_cell_ratio", {"max_tables": 1}, "exactly"),
-        ("empty_cell_ratio", {"max_empty_cell_ratio": 1}, "from 0 up to 1"),
-        ("empty_cell_ratio", {"max_empty_cell_ratio": -0.1}, "from 0 up to 1"),
-        ("empty_cell_ratio", {"max_empty_cell_ratio": True}, "from 0 up to 1"),
-        ("empty_cell_ratio", {"max_empty_cell_ratio": "0.5"}, "from 0 up to 1"),
-        ("no_block_in_cell", {"no_block_in_cell": True}, "no settings"),
-        ("no_block_in_cell", {"max_tables": 1}, "no settings"),
+        ("max_tables", {}, {}, "needs args"),
+        ("max_tables", {"max": {"value": 1}}, {"other": 1}, "no settings"),
+        ("max_tables", {"max": {"value": -1}}, {}, "whole number"),
+        ("max_tables", {"max": {"value": 1.5}}, {}, "whole number"),
+        ("max_tables", {"max": {"value": True}}, {}, "whole number"),
+        ("empty_cell_ratio", {}, {}, "needs args"),
+        ("empty_cell_ratio", {"max": {"value": 0.5}}, {"max_tables": 1}, "min_cells"),
+        ("empty_cell_ratio", {"max": {"value": 0.5}}, {"min_cells": 0}, "whole number, 1 or more"),
+        ("empty_cell_ratio", {"max": {"value": 0.5}}, {"min_cells": 2.5}, "whole number, 1 or more"),
+        ("empty_cell_ratio", {"max": {"value": 1}}, {}, "from 0 up to 1"),
+        ("empty_cell_ratio", {"max": {"value": -0.1}}, {}, "from 0 up to 1"),
+        ("empty_cell_ratio", {"max": {"value": True}}, {}, "from 0 up to 1"),
+        ("empty_cell_ratio", {"max": {"value": "0.5"}}, {}, "from 0 up to 1"),
+        ("no_block_in_cell", {}, {"no_block_in_cell": True}, "no settings"),
+        ("no_block_in_cell", {}, {"max_tables": 1}, "no settings"),
     ],
 )
-def test_the_loader_refuses_bad_table_test_settings(test_type, settings, why):
+def test_the_loader_refuses_bad_table_test_settings(test_type, args, settings, why):
     with pytest.raises(ValueError, match=why):
-        gold_of(test_type, {}, settings)
+        gold_of(test_type, args, settings)
 
 
 @pytest.mark.parametrize(
@@ -125,7 +129,7 @@ def test_table_shape_is_no_test_type_any_more():
 def test_a_bloated_grid_fails_and_a_filled_one_passes():
     bloated, filled = grid(5, 8, filled=4), grid(5, 8, filled=30)
     ok, why = shape(bloated, max_empty_cell_ratio=0.5)
-    assert not ok and why == "table 1: 36 of 40 cells are empty (90%), more than 50%"
+    assert not ok and why == "table 1: 36 of 40 slots are empty (90%), more than 50%"
     assert shape(filled, max_empty_cell_ratio=0.5) == (True, "")
 
 
@@ -155,15 +159,18 @@ def test_a_cell_with_text_or_an_image_is_not_empty():
     assert shape("<p>x</p>" + grid(4, 5, cell='<td><img src="a.png"></td>'), max_empty_cell_ratio=0)[0]
 
 
-def test_a_merged_cell_is_one_cell():
+def test_a_merged_cell_counts_its_slots():
     rows = "<tr><td colspan='20'></td></tr>" + "<tr><td>x</td></tr>" * 19
-    assert shape("<table>" + rows + "</table>", max_empty_cell_ratio=0.5)[0]  # 1 of 20
+    assert not shape("<table>" + rows + "</table>", max_empty_cell_ratio=0.5)[0]  # 20 blank of 39 slots
+    written = "<tr>" + "<td></td>" * 20 + "</tr>" + "<tr><td>x</td></tr>" * 19
+    assert shape("<table>" + written + "</table>", max_empty_cell_ratio=0.6)[0]
 
 
 def test_block_markup_in_a_cell_fails_and_inline_markup_passes():
     for tag in ("p", "div", "h2", "ul", "ol", "li", "pre", "blockquote", "table", "dl"):
         ok, why = shape(f"<table><tr><td>a <{tag}>b</{tag}></td></tr></table>", no_block_in_cell=True)
-        assert not ok and why.startswith(f"a <{tag}> in a cell"), (tag, why)
+        with witness_check(locals()):
+            assert not ok and why.startswith(f"a <{tag}> in a cell"), (tag, why)
     for inline in (
         "<b>b</b>",
         "<sup>1</sup>",
@@ -172,7 +179,11 @@ def test_block_markup_in_a_cell_fails_and_inline_markup_passes():
         "<code>b</code>",
         "<a href='x'>b</a>",
     ):
-        assert shape(f"<table><tr><td>a {inline} c</td></tr></table>", no_block_in_cell=True) == (True, "")
+        with witness_check(locals()):
+            assert shape(f"<table><tr><td>a {inline} c</td></tr></table>", no_block_in_cell=True) == (
+                True,
+                "",
+            )
 
 
 def test_a_run_of_two_line_breaks_is_block_markup_and_one_is_not():
@@ -209,7 +220,7 @@ def test_max_tables_counts_every_table_element():
 
 def test_each_table_test_gives_its_own_reason():
     html = "<p>x</p>" + grid(5, 5, cell="<td><p></p></td>") + grid(1, 1)
-    assert shape(html, max_empty_cell_ratio=0.1)[1].startswith("table 1: 25 of 25 cells are empty")
+    assert shape(html, max_empty_cell_ratio=0.1)[1].startswith("table 1: 25 of 25 slots are empty")
     assert shape(html, no_block_in_cell=True)[1].startswith("a <p> in a cell")
     assert shape(html, max_tables=1)[1] == "2 tables, more than 1"
 
@@ -223,8 +234,7 @@ def test_each_table_test_gives_its_own_reason():
     ],
 )
 def test_the_table_tests_are_negative_tests_that_pass_silence(test_type, params):
-    assert runners.run(test_type, params, runners.views.html("")) == (True, "")
-    assert runners.run(test_type, params, runners.views.html(""), blank=True) == (True, "")
+    assert runners.run(test_type, params, views.html("")) == (True, "")
 
 
 # ------------------------------------------------------------------------------------------- list_markers
@@ -236,7 +246,7 @@ def numbered(html, *items):
 
 def test_the_loader_takes_list_markers_items():
     [t] = gold_of("list_markers", {"items": [text("alpha"), text("beta")]}, {})
-    assert t.params == format_structure.ListMarkers(("alpha", "beta"))
+    assert t.params == list_markers.ListMarkers(("alpha", "beta"))
 
 
 @pytest.mark.parametrize(
@@ -285,7 +295,8 @@ def test_bullets_fail():
     assert not ok and why == "item 1 'alpha one' is a bullet list item, not numbered"
     for glyph in ("- ", "* ", "• "):
         ok, why = numbered(f"<p>{glyph}alpha one</p><p>{glyph}beta two</p>", "alpha one", "beta two")
-        assert not ok and "marked" in why
+        with witness_check(locals()):
+            assert not ok and "marked" in why
     assert not numbered("<p>1. alpha one</p><p>- beta two</p>", "alpha one", "beta two")[0]
 
 
@@ -312,3 +323,22 @@ def test_hidden_lists_are_not_read():
         "alpha",
         "beta",
     )[0]
+
+
+def test_duplicate_item_text_across_lists():
+    """Existential over lines: a duplicate item in an earlier `<ul>` or unmarked line does not mask a
+    later `<ol>` that holds the list in order."""
+    assert numbered("<ul><li>First</li></ul><ol><li>First</li><li>Second</li></ol>", "First", "Second") == (
+        True,
+        "",
+    )
+    assert numbered(
+        "<ol><li>First</li></ol><ul><li>Second</li></ul><ol><li>Second</li></ol>", "First", "Second"
+    ) == (True, "")
+
+
+def test_br_separated_written_items_in_paragraph_split_at_bullet():
+    """A `<br>` before a typed bullet (`2.`) starts a new item line; without a bullet it continues."""
+    assert numbered("<p>1. hello<br>world<br>2. second item</p>", "hello world", "second item")[0]
+    assert numbered("<p>1. Alpha-<br>2. Beta</p>", "Alpha-", "Beta")[0]
+    assert not numbered("<p>1. hello<br>second item</p>", "hello", "second item")[0]

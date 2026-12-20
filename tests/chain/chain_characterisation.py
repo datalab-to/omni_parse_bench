@@ -31,8 +31,6 @@ def golds(test: dict) -> list[str]:
     args = test["args"]
     if test["test_type"] == "order":
         return [args["before"]["text"], args["after"]["text"]]
-    if test["test_type"] == "verbatim":
-        return [args["content"]["text"], args["start"]["text"], args["end"]["text"]]
     return [args["content"]["text"]]
 
 
@@ -49,7 +47,7 @@ def _h(parts) -> str:
 
 
 # cost-only fields added after the pins were first recorded: the windows pin their effect
-_NEW_FIELDS = ("cont", "role", "block", "lone", "num_edge")
+_NEW_FIELDS = ("cont", "role", "block", "lone", "num_edge", "lead", "suffix")
 
 
 def _cell(c) -> tuple:

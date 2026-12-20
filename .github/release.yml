@@ -1,6 +1,5 @@
-# Groups the pull requests in GitHub's generated release notes by their type label. Copy to
-# .github/release.yml. release-finish.yml puts this list under the changelog notes of each
-# release. A pull request goes in the first group whose label it has; the PR title workflow
+# Groups the pull requests in GitHub's generated release notes by their type label.
+# release-finish.yml puts this list under the changelog notes of each release. A pull request goes in the first group whose label it has; the PR title workflow
 # (datalab-to/.github's pr-title.yml) sets the type labels (`feat`, `fix`, ...) and `breaking`.
 changelog:
   categories:

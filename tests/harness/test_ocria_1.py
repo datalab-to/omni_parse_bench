@@ -14,9 +14,9 @@ import pytest
 from omni_bench_core import adapter as core
 
 from omni_parse_bench import harness
-from omni_parse_bench.reading import views
 from omni_parse_bench.harness import errors, http
 from omni_parse_bench.harness.providers import llm, ocria_1
+from omni_parse_bench.reading import views
 
 SERVED = {"weights": "llamaindex/OCRia-1", "revision": ocria_1.REVISION}
 ANSWER = """```markdown

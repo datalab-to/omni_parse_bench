@@ -1,23 +1,21 @@
-# Design decisions of the 1.10.0 reading
+# Scorer reading rules
 
-Each line below is a rule of the scorer that goes beyond the plain reading of a word, a mark, a dash or a unit, with the reason. The relations of
-`tests/metamorphic/test_adversarial_rules.py` (M226 on) state the behavior below.
+Each line below is a rule of the scorer that goes beyond the plain reading of a word, a mark, a dash or a unit, with the reason.
 
 - **Digits of a word are exact (`digit_exact`).** A run of letters and digits
   (`FY2023`, `CO₂`, `INDB0000161`) is an ordinary `Word`, whose letters an edit budget may change; the scorer keeps every
-  digit of a word exact at any budget, as it does a quantity, so the numbers-kept guarantee of 1.9.0 holds for
-  digit-bearing words too (M226).
+  digit of a word exact at any budget, as it does a quantity, so the numbers-kept guarantee holds for
+  digit-bearing words too.
 - **A bracket mark both sides carry is compared (`marks_compared`).** A `Mark` token is otherwise free on both sides. A
   bracket mark (`[12]`, `x[1]`) that the claim and the page both carry is compared (`[12]` is not `[13]`); a mark only
-  the page carries, or one the page lacks, is still free (M227).
+  the page carries, or one the page lacks, is still free.
 - **A superscript digit after a letter serves as a digit (`sup_digits`).** `<sup>1</sup>` after a letter
   is a mark that may be left out, and the glyph `¹` is a letter of the word. A page's superscript digit after a letter is both: free
-  to leave out, and the digit of the claim's `m²` or `Leng¹` (M233).
+  to leave out, and the digit of the claim's `m²` or `Leng¹`.
 - **Dashes are folded before the quantities are read (`dash_signs`).** The fold comes before the quantity scan, not after it, and
-  every dash variant (not only four sign characters) is a minus sign before a number (M228).
+  every dash variant (not only four sign characters) is a minus sign before a number.
 - **No claim ends inside an identifier (`glue_edges`).** A window could otherwise start or end at the seam of two glued
   words. Latin camel case and a letter next to a digit are identifiers and are never cut; only a lower-case letter then
-  an upper-case one of a cased non-Latin script is a seam, and a region anchor takes no seam at all (M221, M229).
-- **The format guard stays.** A negative `format` test is still failed by a page that writes no mark of that kind
-  (`fm-neg-no-marks`); the `format_locator` rule is retired (M230). The contract is in [schema.md](../scoring/schema.md#blank-fields-and-the-negative-format-test).
+  an upper-case one of a cased non-Latin script is a seam, and a region anchor takes no seam at all.
+- **Negative `format` tests need no page marks.** A negative `format` test passes when the span is found and carries none of the listed marks, including on a page with no marks at all. The contract is in [schema.md](../scoring/schema.md#blank-fields-and-the-negative-format-test).
 - **The space between a standalone number and its unit (1-3 trailing letters, a symbol, or an unspaced-script character) is free in both directions (`qty_space_free`).** From Cased on, `10kg` and `10 kg` agree in either direction (`docs/scoring/reader.md:166`), and likewise for any script (`10кг` / `10 кг`), symbol (`$5` / `$ 5`, `5%` / `5 %`) or unspaced-script character (`5円` / `5 円`).

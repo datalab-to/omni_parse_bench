@@ -1,16 +1,13 @@
 """The counts the docs quote (tests, pages, tests per type, shares), generated from the dataset.
 
-    python scripts/doc_counts.py --dataset PATH --write   # count the dataset; write docs/counts.json and
-    every marker
+    python scripts/doc_counts.py --dataset PATH --write   # count the dataset; write counts.json and markers
     python scripts/doc_counts.py --write                  # rewrite the markers from docs/counts.json
     python scripts/doc_counts.py --check                  # fail when a marker differs from docs/counts.json
 
 A page writes a count as `<!-- count:KEY -->16,288<!-- /count -->`; the text between the markers is
-generated, so
-do not edit it by hand. `docs/counts.json` holds the numbers of the published dataset. CI has no dataset,
-so it
-checks the markers against that file (tests/package/test_doc_counts.py); with `OPB_DATASET` set, the same test
-also counts the dataset and checks the file.
+generated, so do not edit it by hand. `docs/counts.json` holds the numbers of the published dataset. CI
+has no dataset, so it checks the markers against that file (tests/package/test_doc_counts.py); with
+`OPB_PUBLISHED_DATASET` set, the same test also counts that dataset and checks the file.
 """
 
 import argparse
@@ -25,8 +22,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 COUNTS = ROOT / "docs" / "counts.json"
 MARKER = re.compile(r"(<!-- count:([A-Za-z0-9_.-]+) -->)([^\n`<]*?)(<!-- /count -->)")
-# Prose and tables quote counts in these places.
-PAGES = ("README.md", "docs")
 MODEL_DERIVATIONS = ("model_panel", "model_review")
 HEADLINE_FAMILIES = ("text", "tables", "layout")
 # The rows of the scoring reference; a row the dataset has no test of counts 0.
@@ -38,20 +33,20 @@ ROWS = (
     "order",
     "repeat",
     "page_near_empty",
-    "verbatim",
     "no_excess_repeats",
     "no_invented_text",
     "table_cell",
     "max_tables",
     "empty_cell_ratio",
     "no_block_in_cell",
+    "table_shape",
     "layout_kind",
     "layout_absent",
     "format",
     "list_markers",
     "heading_levels",
     "figure_text",
-    "min_alt_images",
+    "alt_text",
 )
 OUTPUTS = ("html", "blocks")
 
@@ -126,6 +121,7 @@ def show(key: str, value: float) -> str:
 
 
 def pages() -> list[Path]:
+    """The pages that quote counts: the README and every page under docs/."""
     found = [ROOT / "README.md"]
     found += sorted((ROOT / "docs").rglob("*.md"))
     return found
@@ -158,13 +154,16 @@ def stale(counts: dict[str, float]) -> list[str]:
 
 
 def load() -> dict[str, float]:
+    """The counts of the published dataset, from docs/counts.json."""
     return json.loads(COUNTS.read_text(encoding="utf-8"))
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument(
-        "--dataset", default=os.environ.get("OPB_DATASET"), help="a dataset folder (default: $OPB_DATASET)"
+        "--dataset",
+        default=os.environ.get("OPB_PUBLISHED_DATASET"),
+        help="the published dataset folder (default: $OPB_PUBLISHED_DATASET)",
     )
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")

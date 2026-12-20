@@ -2,9 +2,10 @@
 
 import json
 import random
-import time
 
 import pytest
+from support.witness import witness_check
+from support.work_lines import assert_linear_work
 
 from omni_parse_bench import cli, uncertainty
 
@@ -40,7 +41,8 @@ def test_the_interval_holds_the_score_and_is_deterministic():
     assert got == uncertainty.intervals(pages, resamples=200, seed=3)
     for slice_ in ("families", "per_tag", "per_suite", "per_test_type", "per_arg_kind"):
         for e in got[slice_].values():
-            assert e["low"] <= e["score"] <= e["high"]
+            with witness_check(locals()):
+                assert e["low"] <= e["score"] <= e["high"]
     assert got["per_derivation"] == {} and set(got["families"]) == {"text"}
 
 
@@ -119,9 +121,11 @@ def test_a_full_size_run_takes_seconds():
         line(f"d{i}", 9, rng.randint(0, 9), suite=f"s{i % 8}", tag=f"t{i % 40}", family=f"f{i % 6}")
         for i in range(1800)
     ]
-    start = time.perf_counter()
-    uncertainty.intervals(pages, resamples=1000)
-    assert time.perf_counter() - start < 30
+    # Work counted in lines run, not seconds: measured 27,500 lines a resample (100 to 400 resamples of the
+    # 1,800 pages); allowed about twice that, and linear in the resamples
+    assert_linear_work(
+        lambda n: lambda: uncertainty.intervals(pages, resamples=n), sizes=(100, 200, 400), per_unit=60_000
+    )
 
 
 def graded(folder, pages):
@@ -170,10 +174,13 @@ def test_the_scores_are_the_summarys():
     want, got = unit_tests._summary(pages), uncertainty.intervals(pages, resamples=100)
     assert got["headline"]["score"] == pytest.approx(want["score"])
     for s in ("families", "per_tag", "per_suite", "per_test_type", "per_arg_kind", "per_derivation"):
-        assert list(got[s]) == list(want[s])
+        with witness_check(locals()):
+            assert list(got[s]) == list(want[s])
         for k, e in want[s].items():
-            assert got[s][k]["score"] == pytest.approx(e["score"])
-            assert (got[s][k]["tests"], got[s][k]["documents"]) == (e["tests"], e["documents"])
+            with witness_check(locals()):
+                assert got[s][k]["score"] == pytest.approx(e["score"])
+            with witness_check(locals()):
+                assert (got[s][k]["tests"], got[s][k]["documents"]) == (e["tests"], e["documents"])
 
 
 def test_a_slice_of_one_or_two_documents_has_no_interval():

@@ -1,14 +1,19 @@
-"""table_cell's `{"empty": true}` and `{"end": true}` args: what they accept in a gold file, and the verdicts
-they give on blank encodings, invented content, shifted and merged cells (docs/scoring/table_cell.md)."""
+"""Table shape guards (`empty`, `end`), span grid building, and grid structure characterization."""
+
+import json
 
 import pytest
+from support.paths import TESTS_DIR
+from support.witness import witness_check
+from support.work_lines import lines_run
 
-from omni_parse_bench import score
+from omni_parse_bench import score, tables
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import table_cells
 from omni_parse_bench.scorers.unit_tests import tests as gold
+from omni_parse_bench.tables import grid as tablegrid
 
-EMPTY, END = {"empty": True}, {"end": True}
+EMPTY, END = {"empty": True}, {"edge": True}
 
 
 def text(s: str) -> dict:
@@ -54,7 +59,8 @@ RIGHT = {"cell": text("100"), "right": EMPTY, "top_heading": text("Q1")}
 @pytest.mark.parametrize("flag", [EMPTY, END])
 def test_a_flag_is_an_arg_of_a_neighbour(role, flag):
     (t,) = gold_of({"cell": text("100"), role: flag})
-    assert t.params.shapes == {role: next(iter(flag))}
+    want = "end" if flag is END else "empty"
+    assert t.params.shapes == {role: want}
     assert role not in t.params.relations
 
 
@@ -139,8 +145,6 @@ def test_every_blank_encoding_is_empty(blank):
         "<td>100</td>",
         "<td>200</td>",
         "<td>0</td>",
-        "<td>-</td>",
-        "<td>...</td>",
         "<td><img alt='chart'></td>",
         "<td>x</td>",
         "<th>Q2</th>",
@@ -148,6 +152,11 @@ def test_every_blank_encoding_is_empty(blank):
 )
 def test_any_text_in_the_cell_is_not_empty(filled):
     assert not verdict(RIGHT, rows(HEAD, ROW.format(filled)))
+
+
+@pytest.mark.parametrize("blank", ["<td>-</td>", "<td>...</td>", "<td>*</td>", "<td>\u2610</td>"])
+def test_a_lone_dash_leader_asterisk_or_empty_box_is_empty(blank):
+    assert verdict(RIGHT, rows(HEAD, ROW.format(blank)))
 
 
 def test_a_text_arg_reads_the_stand_in_but_empty_does_not():
@@ -268,7 +277,7 @@ def test_the_last_row_and_column_end():
 )
 def test_empty_trailing_rows_pass(extra):
     assert verdict(LAST, rows(*BODY).replace("</table>", extra + "</table>"))
-    assert not verdict(LAST, rows(*BODY).replace("</table>", "<tr><td>...</td></tr></table>"))
+    assert not verdict(LAST, rows(*BODY).replace("</table>", "<tr><td>x</td></tr></table>"))
 
 
 def test_an_empty_trailing_column_passes():
@@ -300,7 +309,7 @@ def test_an_invented_column_fails_end(col):
 def test_an_invented_header_row_or_label_column_fails_up_and_left_end():
     assert verdict({"cell": text("Item"), "up": END, "left": END}, rows(HEAD, ROW.format("")))
     assert not verdict({"cell": text("Item"), "up": END}, rows("<td>Report</td>", HEAD))
-    assert not verdict({"cell": text("Item"), "left": END}, rows("<td>#</td>" + HEAD))
+    assert not verdict({"cell": text("Item"), "left": END}, rows("<td>No</td>" + HEAD))
 
 
 def test_end_reads_any_column_for_down_and_any_row_for_right():
@@ -324,7 +333,7 @@ def test_a_cell_spanning_rows_or_columns_ends_past_its_last_slot():
 def test_end_reasons_name_the_row_or_column():
     t = gold_of({"cell": text("70"), "down": END})[0].params
     ok, why = table_cells.table_cell(t, views.html(rows(*BODY, "<td>Tax</td><td>9</td>")))
-    assert not ok and "down: row 3 holds 'tax', '9'" in why
+    assert not ok and "down: row 3 holds 'Tax', '9'" in why
     t = gold_of({"cell": text("70"), "right": END})[0].params
     ok, why = table_cells.table_cell(t, views.html(rows("<td>Fuel</td><td>70</td><td>x</td>")))
     assert not ok and "right: column 3 holds 'x'" in why
@@ -336,7 +345,8 @@ def test_end_reasons_name_the_row_or_column():
         "<img src=chart.png>",
         "<img alt=''>",
         "<img alt='chart'>",
-        "<svg></svg>",
+        # a drawn svg; an empty `<svg></svg>` draws nothing and is an empty cell
+        "<svg><circle r='1'/></svg>",
         "<p><img src=a.png></p>",
         "<picture><img src=a.png></picture>",
     ],
@@ -350,15 +360,16 @@ def test_a_figure_is_not_empty_with_or_without_alt_text(figure):
     assert verdict({"cell": text("70"), "down": END}, rows("<td>Fuel</td><td>70</td>", "<td></td><td></td>"))
 
 
-def test_a_figure_does_not_change_a_text_verdict():
+def test_a_figure_is_content_and_does_not_continue_a_heading_over_it():
     plain = rows(HEAD, ROW.format("<td></td>"))
     drawn = rows(HEAD, ROW.format("<td><img src=a.png></td>"))
     t = {"cell": text("100"), "right": text("Q2")}
-    assert verdict(t, plain) == verdict(t, drawn)
+    assert verdict(t, plain)
+    assert not verdict(t, drawn)
 
 
 # ------------------------------------------------------------------ every matching cell, every
-# continuing table
+# table
 
 ONE = {"cell": text("100"), "right": EMPTY}
 TWO = (
@@ -386,88 +397,66 @@ def test_a_relation_picks_which_cells_must_hold_the_shape():
     assert not verdict({"cell": text("100"), "left": text("Fuel"), "right": EMPTY}, two)
 
 
-def test_end_reads_a_table_that_goes_on_from_the_anchors():
-    cont = "<table><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
+CONT = "<table><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
+
+
+def test_end_reads_only_the_anchors_own_table_a_following_table_is_another_table():
     args = {"cell": text("70"), "down": END}
     assert verdict(args, TWO)
-    assert not verdict(args, TWO + cont) and not verdict(args, TWO + "\n" + cont)
-    assert verdict(
-        args, TWO + f"<table><tr>{HEAD}</tr><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
-    )  # a limit: a second table with a header
+    # a headerless table of the same width, however it is written after the table, is another table
+    for glue in ("", "\n", "<!-- x -->", "<p></p>", "<p>Note</p>"):
+        assert verdict(args, TWO + glue + CONT), glue
+        assert verdict(args, f"<div>{TWO}</div>{glue}<div>{CONT}</div>"), glue
+    assert verdict(args, TWO + f"<table><tr>{HEAD}</tr><tr><td>Tax</td><td>9</td><td>8</td></tr></table>")
     assert verdict(args, TWO + TWO) and verdict(args, TWO + TWO.replace("100", "110").replace("70", "71"))
-    assert not verdict(
-        args, TWO + TWO.replace("<td>80</td>", "<td>80</td></tr><tr><td>Tax</td><td>9</td><td>8</td>")
-    )
-    assert not verdict(args, TWO + f"<div>{cont}</div>") and not verdict(args, TWO + f"<!-- x -->{cont}")
-    assert not verdict(args, f"<div>{TWO}</div><div>{cont}</div>") and not verdict(
-        args, TWO + f"<p></p>\n{cont}"
-    )
-    assert verdict(args, TWO + "<p>Note</p>" + cont) and verdict(args, TWO + f"<div><p>Note</p>{cont}</div>")
-    assert verdict(args, TWO + "<p>Note</p>" + cont)
-    assert verdict(
-        args,
-        TWO + "<table><tr><th>Cost</th><th>Q3</th><th>Q4</th></tr><tr><td>Tax</td><td>9</td>"
-        "<td>8</td></tr></table>",
-    )
     assert verdict(args, TWO + "<table><tr><td>Tax</td><td>9</td></tr></table>")
-    assert "continuing" in score({"html": TWO + cont}, gold_of(args))[0].why
+    assert verdict(args, TWO + "<table><tr><th>Tax</th><td>9</td><td>8</td></tr></table>")
+    # a row written inside the anchor's own table is still read
+    assert not verdict(
+        args, TWO.replace("<td>80</td>", "<td>80</td></tr><tr><td>Tax</td><td>9</td><td>8</td>")
+    )
+    assert not verdict(args, TWO + TWO.replace("<td>80</td>", "<td>80</td></tr><tr><td>Tax</td><td>9</td>"))
+    # to the right: a table of the same height beside it is another table
+    column = "<table><tr><td>a</td></tr><tr><td>b</td></tr><tr><td>c</td></tr></table>"
+    assert verdict({"cell": text("80"), "right": END}, TWO + column)
+    # no why speaks of a table continuing this one
+    assert "continuing" not in score({"html": TWO + CONT}, gold_of(args))[0].why
 
 
-def test_end_up_and_left_read_the_table_before_a_continuation():
+def test_end_up_and_left_do_not_read_the_table_before_either():
     first = "<table><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
     assert not verdict({"cell": text("70"), "up": END}, rows(HEAD, "<td>Fuel</td><td>70</td><td>80</td>"))
-    assert not verdict({"cell": text("Fuel"), "up": END}, first + rows("<td>Fuel</td><td>70</td><td>80</td>"))
+    assert verdict({"cell": text("Fuel"), "up": END}, first + rows("<td>Fuel</td><td>70</td><td>80</td>"))
     assert verdict(
         {"cell": text("Fuel"), "up": END}, first + "<p>x</p>" + rows("<td>Fuel</td><td>70</td><td>80</td>")
     )
 
 
-def test_a_second_table_excuses_only_a_full_anchor_candidate():
+def test_a_second_table_with_the_anchor_is_judged_as_its_own_table():
     extra = "<table><tr><td>Tax</td><td>70</td><td>9</td></tr></table>"
     args = {"cell": text("70"), "down": END}
     assert verdict(args, TWO + extra)  # a second full candidate (no relations): judged as its own table, ends
     left = {"cell": text("70"), "left": text("Fuel"), "down": END}
-    assert not verdict(left, TWO + extra)  # not the anchor as the test names it: an invented continuation
+    assert verdict(left, TWO + extra)  # no cell of it is the anchor as the test names it: not read
     assert verdict(left, TWO + extra.replace("Tax", "Fuel"))  # a second Fuel / 70 row ends too
+    below = extra.replace("Tax", "Fuel").replace("</tr>", "</tr><tr><td>x</td><td>1</td></tr>")
+    assert not verdict(left, TWO + below)  # a second Fuel / 70 with a row under it does not end
 
 
-def test_invisible_text_and_row_headers_do_not_change_what_goes_on():
-    cont = "<table><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
-    args = {"cell": text("70"), "down": END}
-    assert not verdict(args, TWO + "<script>void 0;</script><style>p{}</style><template>x</template>" + cont)
-    assert not verdict(args, TWO + "<table><tr><th scope=row>Tax</th><td>9</td><td>8</td></tr></table>")
-    assert verdict(args, TWO + "<p>Note</p>" + cont)
-
-
-def test_a_blank_corner_before_column_headers_is_a_header_row_and_row_headers_are_not():
-    args = {"cell": text("70"), "down": END}
-    corner = (
-        "<table><tr><td></td><th scope=col>Plan</th><th scope=col>Actual</th></tr><tr>"
-        "<td>Tax</td><td>9</td><td>8</td></tr></table>"
-    )
-    assert verdict(args, TWO + corner)  # an independent table with a header row
-    assert verdict(args, TWO + corner.replace("<td></td>", "<td><br></td>"))
-    rowhead = "<table><tr><th scope=row>Tax</th><th scope=row>9</th><th scope=row>8</th></tr></table>"
-    assert not verdict(args, TWO + rowhead)
-    assert not verdict(args, TWO + "<table><tr><th scope=row>Tax</th><td>9</td><td>8</td></tr></table>")
-    assert not verdict(args, TWO + "<table><tr><th>Tax</th><td>9</td><td>8</td></tr></table>")
-
-
-def test_what_a_page_does_not_draw_is_not_between_tables():
-    cont = "<table><tr><td>Tax</td><td>9</td><td>8</td></tr></table>"
+def test_a_table_after_the_anchors_is_not_read_with_or_without_what_a_page_does_not_draw():
     args = {"cell": text("70"), "down": END}
     for hidden in (
+        "<script>void 0;</script><style>p{}</style><template>x</template>",
         "<template><span>Hidden</span></template>",
-        "<template><img src=x></template>",
-        "<script>1</script>",
-        "<style>p{}</style>",
         "<template><div><p>deep</p></div></template>",
+        "",
     ):
-        assert not verdict(args, TWO + hidden + cont), hidden
+        with witness_check(locals()):
+            assert verdict(args, TWO + hidden + CONT), hidden
+            assert verdict(
+                args, TWO + hidden + "<table><tr><th scope=row>Tax</th><td>9</td><td>8</td></tr></table>"
+            )
     assert verdict(args, TWO + "<template><table><tr><td>a</td><td>b</td><td>c</td></tr></table></template>")
-    assert not verdict(
-        args, TWO + "<template><table><tr><td>a</td><td>b</td><td>c</td></tr></table></template>" + cont
-    )
 
 
 def test_a_table_the_page_does_not_draw_is_not_an_anchor_of_a_shape_guard():
@@ -482,3 +471,172 @@ def test_a_table_the_page_does_not_draw_is_not_an_anchor_of_a_shape_guard():
     assert not verdict({"cell": text("100"), "right": EMPTY}, hidden)
     # a plain cell test keeps reading it, unless `visibility` hides the <template> and all inside it
     assert verdict({"cell": text("70")}, hidden) is not True
+
+
+# Span grid building and sparse-grid neighbor linking.
+
+OVERLAP_SPECS = [
+    [("a", 4, 2), ("b", 4, 3), ("c", 4, 2)],
+    [("d", 1, 1), ("e", 4, 3)],
+    [("f", 2, 4), ("g", 1, 1), ("h", 4, 1)],
+    [("i", 2, 3), ("j", 2, 1)],
+]
+
+SPARSE_GRID_SMALL = 200
+SPARSE_GRID_LARGE = 400
+LINEAR_DOUBLING_FACTOR = 3
+
+
+def _overlap_table() -> tables.Table:
+    page_html = (
+        "<table>"
+        + "".join(
+            "<tr>" + "".join(f'<td rowspan="{rs}" colspan="{cs}">{t}</td>' for t, rs, cs in row) + "</tr>"
+            for row in OVERLAP_SPECS
+        )
+        + "</table>"
+    )
+    return tables.of(views.html(page_html))[0]
+
+
+def _overlap_neighbours(name: str) -> dict[str, list[str]]:
+    t = _overlap_table()
+    cell = next(c for c, x in t.text.items() if x == name)
+    return {d: sorted(t.text[x] for x in getattr(t, d)[cell]) for d in ("up", "down", "left", "right")}
+
+
+def test_a_malformed_span_grid_builds_instead_of_raising():
+    assert _overlap_table() is not None
+
+
+def test_a_span_a_later_colspan_overlaps_keeps_its_rows_and_has_the_grids_neighbours():
+    assert _overlap_neighbours("e") == {"up": [], "down": [], "left": ["d", "f"], "right": ["g", "i"]}
+    assert _overlap_neighbours("h") == {"up": [], "down": [], "left": ["g", "i"], "right": ["i"]}
+
+
+def test_links_work_on_a_sparse_wide_grid_is_linear():
+    """Linking neighbors on a sparse wide grid scales linearly in cells."""
+
+    def work(w: int) -> int:
+        # Row 0 has one wide cell; row 1 has two cells separated by w-2 empty slots (None).
+        cell_text = {(0, 0): "h", (1, 0): "a", (1, w - 1): "b"}
+        g: list[list[tables.Cell | None]] = [
+            [(0, 0)] * w,
+            [(1, 0)] + [None] * (w - 2) + [(1, w - 1)],
+        ]
+        return lines_run(lambda: tablegrid.links(cell_text, g))[0]
+
+    small, large = work(SPARSE_GRID_SMALL), work(SPARSE_GRID_LARGE)
+    assert large < LINEAR_DOUBLING_FACTOR * small, (small, large)
+
+
+# Table grid and reader structure characterization.
+
+DATA_DIR = TESTS_DIR / "data"
+STRUCTURE_GOLDEN = json.loads(
+    (TESTS_DIR / "data" / "characterisation" / "tbl_structure_golden.json").read_text()
+)
+
+STRUCTURE_SPECS = {
+    "plain": [
+        [
+            ("Year", 1, 1, True, False, False, False, True),
+            ("Total", 1, 1, True, False, False, False, True),
+        ],
+        [
+            ("2024", 1, 1, False, False, False, False, True),
+            ("1,240", 1, 1, False, False, False, False, True),
+        ],
+    ],
+    "rowspan": [
+        [("a", 2, 1, False, False, False, False, True), ("b", 1, 1, False, False, False, False, True)],
+        [("c", 1, 1, False, False, False, False, True)],
+    ],
+    "overlap": [
+        [("h", 1, 3, True, False, False, False, True)],
+        [
+            ("a", 2, 1, False, False, False, False, True),
+            ("e", 8, 1, False, False, False, False, True),
+            ("v", 1, 1, False, False, False, False, True),
+        ],
+        [("w", 1, 1, False, False, False, False, True)],
+        [("p", 2, 2, False, False, False, False, True), ("x", 1, 1, False, False, False, False, True)],
+    ],
+    "section": [
+        [
+            ("S", 1, 1, False, False, False, False, True),
+            ("", 1, 1, False, False, True, False, False),
+            ("", 1, 1, False, False, True, False, False),
+        ],
+        [
+            ("x", 1, 1, False, False, False, False, True),
+            ("1", 1, 1, False, False, False, False, True),
+            ("2", 1, 1, False, False, False, False, True),
+        ],
+    ],
+    "ragged_fig": [
+        [("a", 1, 2, False, True, False, False, True)],
+        [
+            ("b", 1, 1, False, False, False, False, True),
+            ("c", 1, 1, False, False, False, False, True),
+            ("d", 1, 1, False, False, False, False, True),
+        ],
+    ],
+    "empty": [[]],
+    "blank": [[("", 1, 1, False, False, True, False, False)]],
+}
+
+STRUCTURE_HTML = {
+    "surya": (DATA_DIR / "tbl_whatwg_surya_pm10.html").read_text(),
+    "education": (DATA_DIR / "tbl_whatwg_education.html").read_text(),
+    "mixed": "<table><thead><tr><th>A</th><th>B</th></tr></thead><tr><td "
+    "rowspan=0>x<br>y</td><td>1<sup>2</sup></td></tr>"
+    "<tr><td><img src=a></td></tr></table><p>t</p><table><tr><td>z</td></tr></table>",
+}
+
+
+def _spec_html(spec_rows: list[list[tuple]]) -> str:
+    def cell_html(t, rs, cs, hdr, fig=False):
+        tag = "th" if hdr else "td"
+        body = f"{t}<picture></picture>" if fig else t
+        return f'<{tag} rowspan="{rs}" colspan="{cs}">{body}</{tag}>'
+
+    body = "".join("<tr>" + "".join(cell_html(*c[:5]) for c in r) + "</tr>" for r in spec_rows)
+    return f"<table>{body}</table>"
+
+
+@pytest.mark.parametrize("name", sorted(STRUCTURE_SPECS))
+def test_grid_of_specs(name):
+    ts = tables.of(views.html(_spec_html(STRUCTURE_SPECS[name])))
+    t = ts[0] if ts else None
+    assert (None if t is None else repr(tuple(t))) == STRUCTURE_GOLDEN[f"{name}/True"]
+
+
+@pytest.mark.parametrize("name", sorted(STRUCTURE_HTML))
+def test_parse_of_html(name):
+    ts = tables.of(views.html(STRUCTURE_HTML[name]))
+    assert repr(tuple(tuple(t) for t in ts)) == STRUCTURE_GOLDEN[f"html:{name}/all"]
+
+
+def _structure_readings() -> dict:
+    out = {}
+    for name, h in STRUCTURE_HTML.items():
+        for i, t in enumerate(tables.of(views.html(h))):
+            for c in sorted(t.text):
+                out[f"{name}/all/{i}/{c}"] = repr(
+                    [sorted(tables.heading(t, c, d)) for d in ("up", "down", "left", "right")]
+                )
+                out[f"{name}/all/{i}/{c}/ab"] = repr(
+                    (
+                        tables.above(t, c),
+                        tables.beside(t, c),
+                        tables.section(t, c),
+                        len(t.covers[c][0]) > 1,
+                    )
+                )
+    return out
+
+
+def test_readers_off_the_grid():
+    got = _structure_readings()
+    assert json.dumps(got, sort_keys=True) == json.dumps(STRUCTURE_GOLDEN["readings"], sort_keys=True)

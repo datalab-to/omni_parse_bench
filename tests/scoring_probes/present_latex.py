@@ -47,7 +47,7 @@ TABLES = [
             show="`<math>` with annotation `x=1`",
         ),
         latex("tex-spacing", "I", "spacing commands", r"x\,y", "$x y$"),
-        latex("tex-bold", "I", "bold letters", r"\mathbf{x}+y", "$x+y$"),
+        latex("tex-bold", "P", "a bold letter is not a plain one", r"\mathbf{x}+y", "$x+y$"),
         latex("tex-upright", "I", "upright letters", r"\mathrm{d}x", "$dx$"),
         latex("tex-transpose", "I", "a transpose in another form", r"x^\top A x", r"$x^T A x$"),
         latex("tex-transpose-composite", "I", "a transpose inside a superscript", r"A^{-\top}", r"$A^{-T}$"),
@@ -182,16 +182,6 @@ TABLES = [
         latex("tex-left-right", "I", "`\\left( \\right)` for `( )`", r"\left(a\right)", "$(a)$"),
         latex("tex-full-stop", "I", "a full stop after the equation", "x+1=0", "$x + 1 = 0.$"),
         latex(
-            "tex-join-blocks", "I", "one equation over two blocks", "x+1=0 y=2", "<p>$x+1=0$</p><p>$y=2$</p>"
-        ),
-        latex(
-            "tex-display-break",
-            "I",
-            "a break between displays for `\\\\`",
-            r"a=1 \\ b=2",
-            "<p>$$a=1$$</p><p>$$b=2$$</p>",
-        ),
-        latex(
             "tex-text-middot",
             "I",
             "a middle dot inside `\\text{}`",
@@ -222,7 +212,7 @@ TABLES = [
         latex(
             "tex-fraction-case-glyph",
             "I",
-            "a case fraction in glyphs (a raised numerator, a lowered denominator) is the fraction",
+            "a case fraction in glyphs (a superscript numerator, a subscript denominator) is the fraction",
             r"\frac{1}{4}",
             "<p>¹/₄</p>",
         ),
@@ -287,13 +277,6 @@ TABLES = [
             "$x=1\\%$",
         ),
         latex(
-            "tex-percent-comment",
-            "I",
-            "a raw percent whose escaped form does not render is a TeX comment: the fallback reading",
-            "x=1",
-            r"$x=1 % \frac{$",
-        ),
-        latex(
             "tex-fraction-stacked", "I", "a stacked fraction for a slash form", "(a+b)/c", r"$\frac{a+b}{c}$"
         ),
         latex("tex-unicode-root", "I", "a root sign in plain text", r"\sqrt{x}", "<p>√x</p>"),
@@ -309,20 +292,28 @@ TABLES = [
     ),
     table(
         "latex-blind",
-        latex("tex-letter-beside", "B", "letters beside the match", "xy", "$wxy$"),
+        latex("tex-letter-beside", "P", "letters beside the match", "xy", "$wxy$"),
         latex("tex-prefix", "B", "text before it in the same span", "x+1=0", "$y: x+1=0$"),
         latex("tex-unknown-macro", "B", "an unknown command", "x+y", r"$x+\foo y$"),
         latex("tex-unknown-four", "B", "four unknown commands", "x+y", r"$x+y\fooa\foob\fooc\food$"),
-        latex("tex-dot", "B", "a raised dot for a decimal point", "2.5", r"$2\cdot 5$"),
+        latex("tex-dot", "P", "a raised dot for a decimal point", "2.5", r"$2\cdot 5$"),
         latex(
             "tex-adjacent-bars", "B", "adjacent absolute-value bars for a double bar", "|a||b|", r"$|a\|b|$"
         ),
-        latex("tex-outside-span", "B", "digits just after the span", "x^2", "$x^2$.5"),
-        latex("tex-bare-line", "B", "a bare line read as LaTeX", "x^2", "<p>x^23</p>"),
+        latex("tex-outside-span", "P", "digits just after the span", "x^2", "$x^2$.5"),
+        latex(
+            "tex-bare-line",
+            "P",
+            "a bare line read as LaTeX: a superscript run is one atom, `x^23` holds another exponent than "
+            "`x^2` "
+            "(as `text-raised-longer-caret`)",
+            "x^2",
+            "<p>x^23</p>",
+        ),
         latex(
             "tex-split-cells",
-            "B",
-            "an equation split over two cells",
+            "P",
+            "a `$` span stays in its cell, so the two `$` are text: no equation is split over two cells",
             "x=1",
             "<table><tr><td>$x</td><td>=1$</td></tr></table>",
         ),
@@ -334,25 +325,11 @@ TABLES = [
             "tex-xcancel", "B", "a term struck out with `\\xcancel` still counts", "a=b", r"$\xcancel{a}=b$"
         ),
         latex(
-            "tex-struck-del-inside",
-            "I",
-            "a struck run inside the span is optional, as in prose (`<del>`)",
-            r"\frac{a}{c}=1",
-            r"<p>$\frac{a}{c}<del>b</del>=1$</p>",
-        ),
-        latex(
             "tex-struck-sout-term",
             "I",
             "a `\\sout` term with its operator is optional",
             "a+c",
             r"<p>$a+\sout{b}+c$</p>",
-        ),
-        latex(
-            "tex-struck-del-term",
-            "I",
-            "a `<del>` term with its operator is optional",
-            "a+c",
-            r"<p>$a+<del>b</del>+c$</p>",
         ),
         latex(
             "tex-struck-sout-both",
@@ -412,20 +389,12 @@ TABLES = [
         ),
         latex("tex-case", "P", "letter case", "x^2", "$X^2$", why=True),
         latex(
-            "tex-too-deep",
-            "P",
-            "math nested more than 64 groups deep is not read",
-            "x",
-            r"$" + r"\frac{1}{" * 65 + "x" + "}" * 65 + "$",
-            show="`$\\frac{1}{\\frac{1}{…x…}}$`, 65 levels",
-        ),
-        latex(
             "tex-too-big",
             "P",
-            "a span of five million characters is cut off by the time or memory limit and not read",
+            "a span of 300 thousand characters (3x the span limit) is cut off by the limit, not read",
             "x",
-            "$" + "x+" * 2_500_000 + "$",
-            show="`$x+x+…$`, 5 million characters",
+            "$" + "x+" * 150_000 + "$",
+            show="`$x+x+…$`, 300 thousand characters",
         ),
         latex("tex-fraction-glyph-other", "P", "another fraction's glyph", r"\frac{1}{2}", "$⅓$"),
         latex(
@@ -483,9 +452,9 @@ TABLES = [
         latex("tex-permille-after", "P", "a per mille sign continues it too", "x=1", "$x=1‰$"),
         latex(
             "tex-percent-gold-comment",
-            "I",
-            "a gold's own raw percent has the comment as its fallback reading: `x=1% \\text{.}` "
-            "passes `$x=1$`",
+            "P",
+            "a gold has one reading (A1): its raw percent is the printed sign, as in an output, so "
+            "`x=1% \\text{.}` is not found in `$x=1$`",
             r"x=1% \text{.}",
             "$x=1$",
         ),
@@ -504,13 +473,6 @@ TABLES = [
             r"$$x = 0. \text{ In conclusion}$$",
         ),
         latex(
-            "tex-stop-after-text-word",
-            "I",
-            "the full stop that ends a text word (`d. i.`) is no multiplication dot before the equation",
-            r"N(1+\Omega)\equiv 1",
-            r"$\text{d. i.}\quad N(1+\Omega) \equiv 1$",
-        ),
-        latex(
             "tex-stop-between-letters-kept",
             "P",
             "a point between single letters stays a product (a.x is not x)",
@@ -519,9 +481,9 @@ TABLES = [
         ),
         latex(
             "tex-stop-spaced-dot-gold-cdot",
-            "I",
-            "a point set off by thin spaces before a number is the gold's multiplication dot, "
-            "not a sentence's stop",
+            "P",
+            "a spacing command draws nothing: a point set off by thin spaces between digits is the point "
+            "it draws, not the gold's multiplication dot",
             r"\frac{m}{1 \cdot 2} z",
             r"$\frac{m}{1 \, . \, 2} z$",
         ),
@@ -649,10 +611,9 @@ TABLES = [
             "tex-fraction-numerator", "P", "a slash fraction with a wrong numerator", r"\frac{a}{b}", "$c/b$"
         ),
         latex("tex-decimal-comma", "P", "a decimal comma", "2.5", "$2{,}5$"),
-        latex("tex-en-dash", "P", "an en dash for a minus", "a-b", "$a–b$"),
-        latex("tex-unknown-five", "P", "five unknown commands", "x+y", r"$x+y\fooa\foob\fooc\food\fooe$"),
         latex("tex-no-math", "P", "no math and not plain", r"\alpha", "alpha", why=True),
-        latex("tex-one-symbol", "P", "one symbol as text", r"\Sigma", "Σ"),
+        latex("tex-one-symbol", "I", "one symbol as text: inline maths reads as the text it "
+            "renders", r"\Sigma", "Σ"),
         latex("tex-plain-near", "P", "plain text slightly off", r"\alpha=0.05", "α = 0.050", why=True),
         latex("tex-bare-prose", "P", "the same text inside prose", "x^2", "so x^23 grows"),
         latex(

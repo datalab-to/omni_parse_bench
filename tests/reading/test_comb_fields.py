@@ -1,13 +1,13 @@
-"""Comb fields (one box per character on a form): rule 1, a blank comb after a `blank_after` label counts as
-nothing; rule 2 (reader rule `comb_runs`), a filled comb of three or more single characters
-separated by single
-spaces or `|` is the same characters joined, in the gold and in the output, for every text-family test."""
+"""Comb fields (D8, D2; comb_runs) and segmented fields (`present-text.md` Blank fields)."""
 
 import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
+from support.witness import witness_check
 
 from omni_parse_bench import score
 from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import repeat, table_cells, text_claims, verbatim
+from omni_parse_bench.scorers.unit_tests import repeat, schema, table_cells, text_claims
 from omni_parse_bench.scorers.unit_tests import tests as gold
 
 LABEL = "Date de réception :"
@@ -19,19 +19,19 @@ def text(s: str) -> dict:
 
 
 def blank(page: str, stops=STOPS) -> bool:
-    a = {"content": text(LABEL), "stops": [text(s) for s in stops]}
+    a = {"label": text(LABEL), "stops": [text(s) for s in stops]}
     t = gold.parse(
         "p",
         {
             "tests": [
                 {
                     "id": "a",
-                    "test_type": "present",
+                    "test_type": "blank_field",
                     "output_type": "html",
                     "derivation": "authored",
                     "tags": ["form"],
                     "args": a,
-                    "settings": {"blank_after": True},
+                    "settings": {},
                 }
             ]
         },
@@ -95,12 +95,16 @@ def test_a_bracket_word_stays_a_value_and_a_lone_dash_does_not():
 
 def test_a_comb_before_the_label_is_nothing_too():
     assert blank(f"<p>| | | {LABEL}</p>")
-    assert not blank(f"<p>| 3 | {LABEL}</p>")
+    # before the label nothing counts, and a lone boxed `3` is no comb (a pair is two tokens): it is a field
+    # number at most (present-text.md, "Before the label"), so the field after the label is still blank
+    assert blank(f"<p>| 3 | {LABEL}</p>")
+    assert not blank(f"<p>| 3 | {LABEL} 7</p>")
 
 
 def test_a_filled_comb_fails_a_blank_field_however_it_is_spaced():
     for comb in ("1 8 5", "1|8|5", "185", "| 1 | 8 | 5 |"):
-        assert not blank(f"<p>{LABEL} {comb}</p>"), comb
+        with witness_check(locals()):
+            assert not blank(f"<p>{LABEL} {comb}</p>"), comb
 
 
 # ------------------------------------------------------------------------------------------ rule 2:
@@ -121,7 +125,7 @@ SPELLINGS = [
 
 
 def present(g: str, page: str, k: int = 0) -> bool:
-    return text_claims.found(text_claims.Text(g, k), views.html(page))[0]
+    return text_claims.found(schema.Text(g, k), views.html(page))[0]
 
 
 @pytest.mark.parametrize("g", SPELLINGS)
@@ -147,8 +151,11 @@ def test_a_changed_character_in_a_comb_still_fails(g, o):
 
 
 def test_letters_are_a_comb_too():
-    for g, o in [("N A F", "NAF"), ("NAF", "N A F"), ("A 1 B 2", "A1B2"), ("AB12CD", "A B 1 2 C D")]:
-        assert present(g, f"<p>{o}</p>"), (g, o)
+    # `A 1 B 2` is not here: a spaced letter before a number is part of that quantity (`A 1`, `B 2`: two
+    # quantities, case-exact, ), so it is no comb; the page's `A 1 B 2` still reads as `A1B2`
+    for g, o in [("N A F", "NAF"), ("NAF", "N A F"), ("A1B2", "A 1 B 2"), ("AB12CD", "A B 1 2 C D")]:
+        with witness_check(locals()):
+            assert present(g, f"<p>{o}</p>"), (g, o)
 
 
 def test_the_comb_may_sit_inside_a_longer_line():
@@ -172,8 +179,9 @@ def test_the_comb_may_sit_inside_a_longer_line():
     ],
 )
 def test_groups_and_words_keep_their_reading(g, o):
-    # Expected-flip: decision (a), reader.md:166
-    want = (g, o) == ("a 1 b 22", "a1b22")
+    # a 1 to 3 letter run glued to a number is one token with it: no blank is put inside a token, so the
+    # spaced claim is never found in the glued page (laws: no edit makes or splits a quantity)
+    want = False
     assert present(g, f"<p>{o}</p>") is want, (g, o)
 
 
@@ -183,7 +191,7 @@ def test_groups_and_words_keep_their_reading(g, o):
         ("1 2", "12"),
         ("12", "1 2"),
         ("A B", "AB"),
-        ("AB", "A B"),  # the old cliff: two boxes
+        ("AB", "A B"),  # two boxes: a pair is no comb
         ("1 2 3", "123"),
         ("123", "1 2 3"),
         ("A B C", "ABC"),
@@ -194,13 +202,16 @@ def test_groups_and_words_keep_their_reading(g, o):
     ],
 )
 def test_two_boxes_and_three_are_a_comb_in_either_reading(g, o):
-    """A run of two or more boxes is read joined and as written, and a claim passes on either."""
-    assert present(g, f"<p>{o}</p>"), (g, o)
+    """A run of three or more boxes is read joined and as written, and a claim passes on either; a pair of
+    boxes is two tokens and no comb : `12` is not `1 2`, `AB` is not `A B`."""
+    pair = len(g.split()) == 2 and len(o.split()) == 1 or len(o.split()) == 2 and len(g.split()) == 1
+    assert present(g, f"<p>{o}</p>") is not pair, (g, o)
 
 
 def test_groups_pass_on_themselves():
     for s in ("1 132 650", "10 000", "35 000 €", "1 85 05", "Total Due"):
-        assert present(s, f"<p>{s}</p>"), s
+        with witness_check(locals()):
+            assert present(s, f"<p>{s}</p>"), s
 
 
 def test_a_comb_beside_a_number_or_a_sign_is_not_a_comb():
@@ -224,18 +235,21 @@ def test_no_comb_two_digits_wide():
 
 def test_absent_reads_a_comb_either_way():
     for g, o in [(DIGITS, SPACED), (SPACED, DIGITS), (DIGITS, BARS)]:
-        t = text_claims.Present(text_claims.Text(g, 0), absent=True)
-        assert not text_claims.absent(t, views.html(f"<p>No {o} fin</p>"))[0], (g, o)
-    t = text_claims.Present(text_claims.Text("185052505611913", 0), absent=True)
+        t = schema.Absent(schema.Text(g, 0))
+        with witness_check(locals()):
+            assert not text_claims.absent(t, views.html(f"<p>No {o} fin</p>"))[0], (g, o)
+    t = schema.Absent(schema.Text("185052505611913", 0))
     assert text_claims.absent(t, views.html("<p>No 1 8 5 0 5 2 5 0 5 6 1 1 9 1 4</p>"))[0]
 
 
 def test_order_reads_a_comb_either_way():
     for g, o in [("1 8 5", "185"), ("185", "1 8 5"), ("1|8|5", "1 8 5")]:
         t = text_claims.Order("Name", g, 0)
-        assert text_claims.order(t, views.html(f"<p>Name</p><p>{o}</p>"))[0], (g, o)
+        with witness_check(locals()):
+            assert text_claims.order(t, views.html(f"<p>Name</p><p>{o}</p>"))[0], (g, o)
         t = text_claims.Order(g, "Name", 0)
-        assert text_claims.order(t, views.html(f"<p>{o}</p><p>Name</p>"))[0], (g, o)
+        with witness_check(locals()):
+            assert text_claims.order(t, views.html(f"<p>{o}</p><p>Name</p>"))[0], (g, o)
     assert not text_claims.order(
         text_claims.Order("Name", "1 8 5", 0), views.html("<p>Name</p><p>1 8 6</p>")
     )[0]
@@ -243,36 +257,32 @@ def test_order_reads_a_comb_either_way():
 
 def test_repeat_reads_a_comb_either_way():
     for g, o in [("1 8 5", "185"), ("185", "1 8 5"), ("1|8|5", "1 8 5")]:
-        t = repeat.Repeat(text_claims.Text(g, 0), 2)
-        assert repeat.repeat(t, views.html(f"<p>{o}</p><p>No {o}</p>"))[0], (g, o)
-    assert not repeat.repeat(
-        repeat.Repeat(text_claims.Text("1 8 5", 0), 2), views.html("<p>185</p><p>186</p>")
-    )[0]
+        t = repeat.Repeat(schema.Text(g, 0), 2)
+        with witness_check(locals()):
+            assert repeat.repeat(t, views.html(f"<p>{o}</p><p>No {o}</p>"))[0], (g, o)
+    assert not repeat.repeat(repeat.Repeat(schema.Text("1 8 5", 0), 2), views.html("<p>185</p><p>186</p>"))[0]
 
 
 def test_table_cell_reads_a_comb_either_way():
     for g, o in [("1 8 5 0 5", "18505"), ("18505", "1 8 5 0 5"), ("18505", "|1|8|5|0|5|")]:
         t = table_cells.TableCell(g, {}, 0)
         page = f"<table><tr><th>No</th></tr><tr><td>{o}</td></tr></table>"
-        assert table_cells.table_cell(t, views.html(page))[0], (g, o)
+        with witness_check(locals()):
+            assert table_cells.table_cell(t, views.html(page))[0], (g, o)
     page = "<table><tr><th>No</th></tr><tr><td>1 8 6 0 5</td></tr></table>"
     assert not table_cells.table_cell(table_cells.TableCell("18505", {}, 0), views.html(page))[0]
-
-
-def test_verbatim_reads_a_comb_either_way():
-    for g, o in [("1 8 5 0 5", "18505"), ("18505", "1 8 5 0 5"), ("18505", "1|8|5|0|5")]:
-        t = verbatim.Verbatim("Numéro", None, g, 0)
-        assert verbatim.verbatim(t, views.html(f"<p>Numéro</p><p>{o}</p>"))[0], (g, o)
-    t = verbatim.Verbatim("Numéro", None, "18505", 0)
-    assert not verbatim.verbatim(t, views.html("<p>Numéro</p><p>1 8 6 0 5</p>"))[0]
 
 
 def test_a_script_without_spaces_is_not_a_comb():
     from omni_parse_bench.reading.reader.combs import join_combs
 
     for s in ("5 V 和", "你 好 吗", "ก ข ค", "한 글 자"):
-        assert join_combs(s) == s, s
-    assert join_combs("1 2 3 4") == "1234" and join_combs("A B C") == "ABC"
+        with witness_check(locals()):
+            assert join_combs(s) == s, s
+    # spaced digit or capital combs stay spaced in join_combs (the match reads them as combs); only barred or
+    # segmented fields join
+    assert join_combs("1 2 3 4") == "1 2 3 4" and join_combs("A B C") == "A B C"
+    assert join_combs("1|2|3|4") == "1234" and join_combs("12 / 03 / 1980") == "12/03/1980"
     # lower-case single letters are words, not boxes
     assert join_combs("a b c d") == "a b c d" and join_combs("x 2 y") == "x 2 y"
 
@@ -311,24 +321,47 @@ def test_a_printed_separator_takes_the_spaces_round_it_in_both_directions(a, b):
         ("6351 / 409", "6351/409"),
         ("1 1/2", "11/2"),
         ("1 / 2", "1/2"),
+        # a piece that already holds a decimal point is a number, not a piece of a segmented field
+        ("1.5 , 3", "1.5,3"),
+        ("1.5,3", "1.5 , 3"),
+        ("3 , 1.5", "3,1.5"),
     ],
 )
 def test_lists_ranges_and_groups_keep_their_reading(g, o):
     assert not present(g, f"<p>{o}</p>"), (g, o)
 
 
-@pytest.mark.parametrize(
-    "g, o",
-    [
-        ("10 - 20", "10-20"),
-        ("10-20", "10 - 20"),
-        ("12.20 - 13.20", "12.20-13.20"),
-        ("12.20-13.20", "12.20 - 13.20"),
-    ],
+_DIGITS = tuple("0123456789")
+_UPPER = tuple("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    chars=st.one_of(
+        st.lists(st.sampled_from(_DIGITS), min_size=2, max_size=7),
+        st.lists(st.sampled_from(_UPPER), min_size=2, max_size=7),
+    ),
+    sep=st.sampled_from((" ", "|", " | ")),
 )
-def test_a_range_spaced_on_both_sides_is_the_tight_range(g, o):
-    """Law N2 (chain.md): the blanks of a range dash between numbers are free; a one-sided blank is not."""
-    assert present(g, f"<p>{o}</p>"), (g, o)
+@example(chars=["1", "8", "5", "0", "5"], sep=" ")
+@example(chars=["1", "2", "3", "4"], sep="|")
+@example(chars=["A", "B", "C", "D"], sep=" ")
+@example(chars=["3", "4"], sep=" ")
+@example(chars=["A", "B"], sep=" ")
+def test_comb_joining_threshold_and_fidelity(chars: list[str], sep: str) -> None:
+    """D8/D2 (comb_runs): 3+ single uppercase/digit boxes join in both directions; 2 boxes do not."""
+    joined = "".join(chars)
+    spaced = sep.join(chars)
+    # homogeneous digits or uppercase letters join in both directions
+    if len(chars) >= 3:
+        assert present(joined, f"<p>No {spaced} fin</p>"), (joined, spaced)
+        assert present(spaced, f"<p>No {joined} fin</p>"), (spaced, joined)
+        mutated = "9" if chars[-1] != "9" else "8"
+        bad = "".join(chars[:-1]) + mutated
+        assert not present(joined, f"<p>No {bad} fin</p>"), (joined, bad)
+    elif sep == " ":
+        assert not present(joined, f"<p>No {spaced} fin</p>"), (joined, spaced)
+        assert not present(spaced, f"<p>No {joined} fin</p>"), (spaced, joined)
 
 
 # ------------------------------------------------------------------------------------ printed punctuation (B)
@@ -338,19 +371,19 @@ PRINTED = [",", "€", "$", "%", "/", ":", "-", "\u2014", ".", "()", ", €", "�
 
 @pytest.mark.parametrize("p", PRINTED)
 def test_printed_punctuation_and_currency_do_not_fill_a_blank_field(p):
-    t = {"content": text("Montant :"), "stops": [text("Nom :")]}
+    t = {"label": text("Montant :"), "stops": [text("Nom :")]}
     g = gold.parse(
         "p",
         {
             "tests": [
                 {
                     "id": "a",
-                    "test_type": "present",
+                    "test_type": "blank_field",
                     "output_type": "html",
                     "derivation": "authored",
                     "tags": ["form"],
                     "args": t,
-                    "settings": {"blank_after": True},
+                    "settings": {},
                 }
             ]
         },
@@ -364,19 +397,19 @@ def test_printed_punctuation_and_currency_do_not_fill_a_blank_field(p):
 @pytest.mark.parametrize("p", [", €", "€", "-", "/"])
 @pytest.mark.parametrize("v", ["1", "A", "é", "N/A", "[blank]", "(en euros)", "5 €", "€ 5", "☒", "x"])
 def test_any_letter_digit_or_checked_box_fills_it_whatever_is_printed_beside(p, v):
-    t = {"content": text("Montant :"), "stops": [text("Nom :")]}
+    t = {"label": text("Montant :"), "stops": [text("Nom :")]}
     g = gold.parse(
         "p",
         {
             "tests": [
                 {
                     "id": "a",
-                    "test_type": "present",
+                    "test_type": "blank_field",
                     "output_type": "html",
                     "derivation": "authored",
                     "tags": ["form"],
                     "args": t,
-                    "settings": {"blank_after": True},
+                    "settings": {},
                 }
             ]
         },

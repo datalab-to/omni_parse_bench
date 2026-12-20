@@ -6,9 +6,9 @@ import time
 
 import pytest
 
-from omni_parse_bench.reading import views
 from omni_parse_bench.harness import errors
 from omni_parse_bench.harness.providers import pymupdf4llm as p4
+from omni_parse_bench.reading import views
 
 JSON_PAGE = {
     "pages": [

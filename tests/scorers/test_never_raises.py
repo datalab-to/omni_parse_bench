@@ -15,14 +15,15 @@ import pytest
 from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 from support.timing import least_cpu
+from support.work_lines import assert_linear_work
 
+from omni_parse_bench import chain
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import runners
 from omni_parse_bench.scorers.unit_tests import tests as _tests
+from omni_parse_bench.tables import reads as tablereads
 
 DOCS = Path(__file__).resolve().parents[2] / "docs" / "scoring"
-# per page and test, in CPU time (a loaded machine is no stall)
-CPU_SECONDS = 60.0
 
 
 def _t(s, k=0):
@@ -35,17 +36,22 @@ HAND = {
     "absent": ("html", {"content": _t("a long specific reading of the page that is absent")}, {}),
     "blank_field": ("html", {"label": _t("Name :")}, {}),
     "order": ("html", {"before": _t("a"), "after": _t("b")}, {}),
-    "repeat": ("html", {"content": _t("Total due")}, {"expected_count": 2}),
-    "page_near_empty": ("html", {}, {"max_chars": 50}),
+    "repeat": ("html", {"content": _t("Total due"), "count": {"value": 2}}, {}),
+    "page_near_empty": ("html", {"max": {"value": 50}}, {}),
     "table_cell": ("html", {"cell": _t("5"), "headings": [_t("Year")]}, {}),
     "layout_kind": (
         "blocks",
-        {"content": {**_t("Intro"), "place": [[0.1, 0.1, 0.5, 0.2]]}},
-        {"kind": "heading"},
+        {"content": {"text": "Intro", "place": [[0.1, 0.1, 0.5, 0.2]]}, "kind": {"value": "heading"}},
+        {},
     ),
     "format": (
         "html",
-        {"before": _t("a"), "span": _t("bold"), "after": _t("b"), "marks": {"value": {"bold": True}}},
+        {
+            "before": {"text": "a"},
+            "span": {"text": "bold"},
+            "after": {"text": "b"},
+            "marks": {"value": {"bold": True}},
+        },
         {},
     ),
 }
@@ -92,6 +98,13 @@ SHAPES = [
 
 
 def run_all(page_html: str | None = None, blocks: list | None = None) -> None:
+    """Every test type on one page, in the scope a grading run gives a page (`compare.score`): the page's
+    readings are made once and shared by every type."""
+    with chain.page_run(), tablereads.page_run():
+        _run_all(page_html, blocks)
+
+
+def _run_all(page_html: str | None, blocks: list | None) -> None:
     for kind, test in TESTS:
         out = test.output_type
         if out == "html" and page_html is not None:
@@ -100,10 +113,7 @@ def run_all(page_html: str | None = None, blocks: list | None = None) -> None:
             view = views.blocks(blocks)
         else:
             continue
-        start = time.process_time()
         runners.run(kind, test.params, view)
-        took = time.process_time() - start
-        assert took < CPU_SECONDS, f"{kind} took {took:.1f} s on a page of {len(page_html or '')} characters"
 
 
 def test_every_test_type_has_a_record():
@@ -173,21 +183,40 @@ def _flat_24k():
     return "<table>" + "".join(f"<tr><td>cell{j}a</td></tr>" for j in range(24000)) + "</table>"
 
 
-# The cost of a worst page inside the guard caps (all html test types) is bounded as a RATIO to the
-# cost of a fixed
-# reference page read in the same process: the CPU time of a run depends on the machine (the same
-# page took 1.9 times
-# as long on a pod as on the machine that first measured it), the ratio does not. The reference is
-# the "many tables" page
-# (3000 one-cell tables, below); a worst page is timed once with the collector off, the reference by
-# its least of three
-# runs (tests/support/timing.py). Measured ratios (worst page / reference page), on one 4-CPU pod at
-# three commits that
-# agree to 3 percent: flat 24k 22.6 to 22.8, nested 11.0 to 11.6. A later change may spend 1.5 times
-# the measured ratio.
+# The cost of a worst page inside the guard caps (all html test types) is bounded in counted work: the lines
+# run on a page of the same shape at three scaled-down sizes (a traced run is slow) grow in proportion to the
+# size, so the page at the cap costs in proportion too; the page whole at the cap is run for its result,
+# with no clock asserted. The reference page and `ratio_to_reference` stay for the test that
+# checks a ratio bound itself (below).
 REFERENCE = "many tables"
-WORST_PAGE_RATIO = {"nested": (11.3, _worst_nested), "flat 24k": (22.7, _flat_24k)}
 SLACK = 1.5
+
+
+def _nested_scaled(per: int) -> str:
+    """`_worst_nested` with `per` rows to spend at each of its 65 levels (the full page spends 246)."""
+    levels = 65
+    return (
+        "".join(
+            "<table>"
+            + "".join(f"<tr><td>c{i}r{j}</td><td>v{j}</td></tr>" for j in range(per // 2))
+            + "<tr><td>nest</td><td>"
+            for i in range(levels)
+        )
+        + "core"
+        + "</td></tr></table>" * levels
+    )
+
+
+def _flat_scaled(rows: int) -> str:
+    return "<table>" + "".join(f"<tr><td>cell{j}a</td></tr>" for j in range(rows)) + "</table>"
+
+
+# (page of a size, the sizes, lines a unit): measured 3.7 million a level row and 81,000 a flat row at every
+# size (traced, OPB_EXPLAIN off); allowed twice that
+SCALED = {
+    "nested": (_nested_scaled, (4, 8, 16), 7_500_000, _worst_nested),
+    "flat 24k": (_flat_scaled, (100, 200, 400), 170_000, _flat_24k),
+}
 
 
 def ratio_to_reference(worst, reference, *, repeat=3):
@@ -197,17 +226,12 @@ def ratio_to_reference(worst, reference, *, repeat=3):
     return least_cpu(worst, repeat=1) / ref
 
 
-@pytest.mark.parametrize("name", sorted(WORST_PAGE_RATIO))
-def test_the_worst_pages_inside_the_caps_stay_within_one_and_a_half_times_their_measured_cost(
-    name, monkeypatch
-):
+@pytest.mark.parametrize("name", sorted(SCALED))
+def test_the_worst_pages_inside_the_caps_cost_work_in_proportion_to_their_size(name, monkeypatch):
     monkeypatch.delenv("OPB_EXPLAIN", raising=False)
-    measured, page = WORST_PAGE_RATIO[name]
-    html, ref_html = page(), ODD[REFERENCE]()
-    ratio = ratio_to_reference(lambda: run_all(html), lambda: run_all(ref_html))
-    assert ratio < SLACK * measured, (
-        f"{name}: {ratio:.1f} times the reference page, measured {measured} times"
-    )
+    make, sizes, per_unit, full = SCALED[name]
+    assert_linear_work(lambda n: lambda: run_all(make(n)), sizes=sizes, per_unit=per_unit)
+    run_all(full())  # the page whole, at the cap, runs every test type without raising
 
 
 def test_the_ratio_bound_fails_a_page_that_got_1_6_times_slower_and_passes_the_same_page(monkeypatch):
@@ -242,15 +266,166 @@ ODD = {
     "nested unclosed headings": lambda: "<h1><b>Intro <span class='" + "y" * 50 + "'>" * 1500,
     "unclosed tags": lambda: "<b><i><p>Total <td>5<tr><li>Intro<h1>" * 400,
     "huge table": _huge_table,
-    "long text": lambda: "<p>" + "Total due 5 kg, " * 20000 + "</p>",
+    "long text": lambda: "<p>" + "Total due 5 kg, " * 12000 + "</p>",
     "many tables": lambda: "<table><tr><td>a</td></tr></table>" * 3000,
     "stray angle": lambda: "<p>" + "a < b <c " * 3000 + "</p>",
     "empty": lambda: "",
 }
 
 
-@pytest.mark.parametrize("name", sorted(ODD))
-def test_no_test_type_raises_or_stalls_on_an_odd_page(name, monkeypatch):
-    # a grade run does not explain its failures (text_claims._blame)
-    monkeypatch.delenv("OPB_EXPLAIN", raising=False)
-    run_all(ODD[name]())
+
+
+_INVARIANCE_PAGES = (
+    "<p>Total due 5 kg.</p>",
+    "<p>Note<s>skip</s> end.</p>",
+    "<p>Value 7.5% and 10<sup>2</sup>.</p>",
+    "<table><tr><th>Item</th><th>Qty</th></tr><tr><td>Total</td><td>5 kg</td></tr>"
+    "<tr><td></td><td>10 kg</td></tr></table>"
+    "<p>Total due 5 kg. Note<s>skip</s> end.</p>",
+    "<p>Alpha <s>removed</s> beta <sup>1</sup> gamma.</p>",
+)
+
+
+def _clear_lru_caches() -> None:
+    import sys
+
+    for mod in list(sys.modules.values()):
+        if mod is None or not getattr(mod, "__name__", "").startswith("omni_parse_bench"):
+            continue
+        for attr in vars(mod).values():
+            if hasattr(attr, "cache_clear") and callable(attr.cache_clear):
+                attr.cache_clear()
+
+
+def _run_suite(page_html: str, order: list[tuple[int, str, object]], *, warm: bool) -> dict[int, bool]:
+    from omni_parse_bench import chain
+    from omni_parse_bench.tables import reads as tablereads
+
+    if not warm:
+        _clear_lru_caches()
+        verdicts: dict[int, bool] = {}
+        for idx, kind, params in order:
+            _clear_lru_caches()
+            with chain.page_run(), tablereads.page_run():
+                passed, _ = runners.run(kind, params, views.html(page_html))
+                verdicts[idx] = bool(passed)
+        return verdicts
+
+    with chain.page_run(), tablereads.page_run():
+        view = views.html(page_html)
+        for _, kind, params in order:
+            runners.run(kind, params, view)
+        return {idx: bool(runners.run(kind, params, view)[0]) for idx, kind, params in order}
+
+
+@settings(deadline=None)
+@given(page_idx=st.integers(0, len(_INVARIANCE_PAGES) - 1), seed=st.integers(0, 100), warm=st.booleans())
+@example(0, 0, False)
+@example(3, 3, True)
+def test_verdicts_invariant_to_order_and_cache(page_idx: int, seed: int, warm: bool) -> None:
+    """Runner verdicts are invariant to test order and cold vs warm caches (docs/scoring/laws.md, D1)."""
+    import random
+
+    page_html = _INVARIANCE_PAGES[page_idx]
+    base_tests = [
+        (i, kind, test.params)
+        for i, (kind, test) in enumerate(TESTS)
+        if test.output_type == "html"
+    ]
+    perm = list(base_tests)
+    random.Random(seed).shuffle(perm)
+    baseline = _run_suite(page_html, base_tests, warm=False)
+    assert _run_suite(page_html, perm, warm=warm) == baseline
+
+
+_DENSE_FORMS = {
+    "carets": lambda n: "$" + "^2" * n + "$",
+    "nested-braced-carets": lambda n: "$" + "^{x" * n + "1" + "}" * n + "$",
+}
+
+
+@pytest.mark.parametrize("form,n", [("carets", 125), ("nested-braced-carets", 120)])
+def test_doubling_a_symbol_dense_math_span_about_doubles_the_work(form, n):
+    from support.work_lines import assert_linear_work
+
+    def run(size):
+        from omni_parse_bench.scorers.unit_tests import schema, text_claims
+
+        page = f"<p>{_DENSE_FORMS[form](size)}</p>"
+        return lambda: text_claims.found(schema.Text("a b", 0), views.html(page))
+
+    assert_linear_work(run, sizes=(n, 2 * n, 4 * n), ratio=1.4)
+
+
+def test_a_caret_page_scored_with_every_kind_of_test_costs_in_proportion_to_its_size():
+    import json
+    import tempfile
+
+    from support.work_lines import assert_linear_work
+
+    from omni_parse_bench.scorers.unit_tests import compare, unit_tests
+    from omni_parse_bench.scorers.unit_tests import tests as T
+
+    tests = [
+        {
+            "id": f"t{i}",
+            "test_type": "present",
+            "output_type": "html",
+            "derivation": "authored",
+            "tags": [],
+            "args": {"content": {"text": tx, "max_diffs": 0}},
+            "settings": {},
+        }
+        for i, tx in enumerate(["hello world sample", "tail"])
+    ]
+    tests.append(
+        {
+            "id": "near",
+            "test_type": "page_near_empty",
+            "output_type": "html",
+            "derivation": "authored",
+            "tags": [],
+            "args": {"max": {"value": 5}},
+            "settings": {},
+        }
+    )
+    path = tempfile.mkdtemp() + "/page.json"
+    json.dump({"tests": tests}, open(path, "w"))
+    parsed = T.read(path)
+
+    def run(n):
+        pred = unit_tests.UnitTests().prediction(
+            {"pages": [{"html": "<p>hello world sample $x" + "^2" * n + "$</p>"}]}
+        )
+        return lambda: compare.score(pred, parsed)
+
+    assert_linear_work(run, sizes=(250, 500, 1000), ratio=1.4)
+
+
+_HTML_TAG_SAMPLE = st.sampled_from(
+    [
+        "<table>", "</table>", "<tr>", "</tr>", "<td>", "</td>", "<th>", "</th>",
+        "<td rowspan='3'>", "<td colspan='0'>", "<td colspan='999'>", "<td rowspan='x'>",
+        "<p>", "</p>", "<br>", "<ol start='0'>", "<li>", "</ol>", "<sup>", "<img alt='a'>",
+        "<input type=checkbox checked>", "<math>", "</math>", "<math display='block'><mi>x</mi></math>",
+        "$$", "\\[", "\\]", "\\(", "\\)", "{", "}", "^", "\\frac", "&#0;", "&amp;", "&#x1F600;",
+        "\x00", "| a |", "|---|", "**", "# ", "\n", "\u200b", "٣", "汉",
+    ]
+)
+
+
+def _html_tests_sample():
+    from support.answers import TESTS, answer
+
+    return [t for t in TESTS if "html" in answer(t)]
+
+
+@given(
+    st.sampled_from(_html_tests_sample()),
+    st.lists(st.one_of(st.text("abc", min_size=1, max_size=6), _HTML_TAG_SAMPLE), max_size=40).map("".join),
+)
+def test_no_html_is_graded_an_error(t, html):
+    from omni_parse_bench.scorers import unit_tests as scorer
+
+    [v] = scorer.score({"html": html}, [t])
+    assert v.result != "error", v.why

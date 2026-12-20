@@ -21,3 +21,5 @@ pages are written, and the checks that keep their tables, reasons and counts tru
 [docs/contributors/style.md](docs/contributors/style.md). The mechanics behind the tests are in
 [docs/contributors/internals.md](docs/contributors/internals.md), and the places where the scorer reads a rule in a
 particular way are in [docs/contributors/design-deltas.md](docs/contributors/design-deltas.md).
+
+The case tables, counts and the schema table in `docs/scoring` are generated and equal what the code gives, and a page cites only cases that exist (`tests/docs/test_why_tables.py`, `tests/docs/test_scoring_reference.py`).

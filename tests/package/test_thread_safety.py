@@ -4,8 +4,11 @@ import concurrent.futures as cf
 import random
 import sys
 
-from omni_parse_bench.math import quantity
-from omni_parse_bench.scorers.unit_tests import UnitTests, tests as ut_tests
+from support.witness import witness_check
+
+from omni_parse_bench.reading import quantity
+from omni_parse_bench.scorers.unit_tests import UnitTests
+from omni_parse_bench.scorers.unit_tests import tests as ut_tests
 
 
 def _make_test(tid: str, test_type: str, args: dict) -> ut_tests.Test:
@@ -38,7 +41,7 @@ def _table_page(header: str, section: str, group: str, prefix: str, n_rows: int)
 
 def test_concurrent_unit_tests_score_matches_single_thread():
     """Concurrent UnitTests().score calls across threads produce the exact single-threaded verdicts and
-    reasons (M945)."""
+    reasons."""
     html_a = _table_page("Alpha", "SecAlpha", "GrpA", "rA", 200)
     html_b = _table_page("Beta", "SecBeta", "GrpB", "rB", 200)
 
@@ -156,8 +159,7 @@ def test_concurrent_unit_tests_score_matches_single_thread():
 
 
 def test_concurrent_bare_chain_matches_single_thread():
-    """Concurrent reader.read and quantity.split_unit calls on unit-chain lines match single-thread results
-    (M946)."""
+    """Concurrent reader.read and quantity.split_unit calls on unit-chain lines match single-thread."""
     from omni_parse_bench.reading import reader
 
     lines = [
@@ -191,4 +193,5 @@ def test_concurrent_bare_chain_matches_single_thread():
         sys.setswitchinterval(prev)
 
     for idx, got in results:
-        assert got == baseline[idx]
+        with witness_check(locals()):
+            assert got == baseline[idx]

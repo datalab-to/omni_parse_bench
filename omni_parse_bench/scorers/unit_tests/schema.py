@@ -1,6 +1,6 @@
 """The typed claim contract as one table: what each test type reads, claims, compares, quantifies over and
-requires of an output. The code reads this table (`tests.py` for a test's roles, `runners.py` for the gate on
-an empty output), and docs/scoring/schema.md is rendered from it (`render`); a test fails when they differ.
+requires of an output. `tests.py` reads this table for a test's roles, and `docs/scoring/schema.md` is
+rendered from it (`render`); a test fails when they differ.
 
 A row is a small record:
 
@@ -21,7 +21,78 @@ setting (`present` with `absent`, `blank_after`) are listed separately; `variant
 """
 
 from typing import Any, NamedTuple
+
+from omni_parse_bench.reading import classes, views
 from omni_parse_bench.reading.classes import FOOTNOTE_MARKS
+
+
+def is_content_tag(tag: str) -> bool:
+    """`tag` is a language, script, century or region tag."""
+    return any(
+        r.fullmatch(tag)
+        for r in (classes.LANG_TAG, classes.SCRIPT_TAG, classes.CENTURY_TAG, classes.REGION_TAG)
+    )
+
+
+class Mark(NamedTuple):
+    """One test's verdict on one output: whether it passed, and why not."""
+
+    passed: bool
+    why: str
+
+
+def mark(passed: bool, why: str = "") -> Mark:
+    """Build a `Mark`, keeping `why` only when the test fails."""
+    return Mark(passed, "" if passed else why)
+
+
+class Text(NamedTuple):
+    """A text claim arg: `text`, edit budget `max_diffs`, optional `place`, and `exact_case`."""
+    text: str
+    max_diffs: int
+    place: tuple[views.Box, ...] = ()
+    exact_case: bool = False
+
+
+class Number(NamedTuple):
+    """A number claim arg as printed, e.g. `"1,240.00"` or `"-4.8%"`."""
+    number: str
+
+
+class Latex(NamedTuple):
+    """An equation claim arg, as LaTeX."""
+    latex: str
+
+
+Arg = Text | Number | Latex
+
+
+class Present(NamedTuple):
+    content: Arg
+
+
+class Absent(NamedTuple):
+    content: Text
+
+
+class BlankField(NamedTuple):
+    content: Text
+    printed: Text | None = None
+    stops: tuple[Text, ...] = ()
+
+
+# Guard and absent-claim defaults (docs/scoring/laws.md#the-text-guards-judge-the-page-outside-figure-regions,
+# docs/scoring/present-absent.md).
+ABSENT_MIN_WORDS = 2
+ABSENT_MIN_CHARS = 8
+ABSENT_MAX_DIFFS_SHARE = 0.25
+
+DEFAULTS: dict[str, dict[str, int]] = {
+    "no_excess_repeats": {"min_run": 16},
+    "no_invented_text": {"run": 40, "min_span": 10, "edit_rate": 10},
+    "page_near_empty": {"max_cells": 0},
+    "empty_cell_ratio": {"min_cells": 20},
+}
 
 EXISTS, UNIQUE, ALL, NOT_EXISTS, COUNT, LOCATOR_NOT = (
     "exists",
@@ -49,10 +120,9 @@ class Row(NamedTuple):
     quantifier: str
     budget: str
     gate: str
-    unit: str
 
 
-_REL = ("up", "down", "left", "right", "top_heading", "left_heading", "right_heading")
+RELATIONS = ("up", "down", "left", "right", "top_heading", "left_heading", "right_heading")
 
 
 def _row(
@@ -68,7 +138,6 @@ def _row(
     quantifier,
     budget,
     gate,
-    unit="block",
 ) -> Row:
     return Row(
         type,
@@ -83,53 +152,53 @@ def _row(
         quantifier,
         budget,
         gate,
-        unit,
     )
 
 
-ROWS: tuple[Row, ...] = (
-    _row(
-        "present",
-        "present",
-        "text",
-        "html",
-        ("content", "printed", "stops"),
-        ("content",),
-        "flat",
-        "Words (Cased with exact_case)",
-        "match_k(content)",
-        EXISTS,
-        "content",
-        FAIL,
-    ),
-    _row(
-        "present",
-        "present.number",
-        "text",
-        "html",
-        ("content", "printed", "stops"),
-        ("content",),
-        "flat",
-        "Words",
-        "match_0(one Qty)",
-        EXISTS,
-        "0",
-        FAIL,
-    ),
-    _row(
-        "present",
-        "present.latex",
-        "text",
-        "html",
-        ("content", "printed", "stops"),
-        ("content",),
-        "math, then flat with math as symbols",
-        "off chain (KaTeX)",
-        "contiguous symbol sequence at symbol edges",
-        EXISTS,
-        "0",
-        FAIL,
-    ),
+def _rows_text_claims() -> tuple[Row, ...]:
+    return (
+        _row(
+            "present",
+            "present",
+            "text",
+            "html",
+            ("content",),
+            ("content",),
+            "flat",
+            "Words (Cased with exact_case)",
+            "match_k(content)",
+            EXISTS,
+            "content",
+            FAIL,
+        ),
+        _row(
+            "present",
+            "present.number",
+            "text",
+            "html",
+            ("content",),
+            ("content",),
+            "flat",
+            "Words",
+            "match_0(one Qty)",
+            EXISTS,
+            "0",
+            FAIL,
+        ),
+        _row(
+            "present",
+            "present.latex",
+            "text",
+            "html",
+            ("content",),
+            ("content",),
+            "math, then flat with math as symbols",
+            "off chain (KaTeX)",
+            "contiguous symbol sequence at symbol edges",
+            EXISTS,
+            "0",
+            FAIL,
+        ),
     _row(
         "absent",
         "absent",
@@ -151,17 +220,22 @@ ROWS: tuple[Row, ...] = (
         "html",
         ("label", "printed", "stops"),
         ("label",),
-        "flat + grid",
-        "Text",
+        "flat",
+        "Words",
         "anchors = copies of the label; region(label to next stop) eq_0 empty or printed",
         ALL,
         "0",
         FAIL,
     ),
-    _row(
-        "order",
-        "order",
-        "text",
+    )
+
+
+def _rows_order_and_guards() -> tuple[Row, ...]:
+    return (
+        _row(
+            "order",
+            "order",
+            "text",
         "html",
         ("before", "after"),
         ("before", "after"),
@@ -177,8 +251,8 @@ ROWS: tuple[Row, ...] = (
         "repeat",
         "text",
         "html",
-        ("content",),
-        ("content",),
+        ("content", "count"),
+        ("content", "count"),
         "flat",
         "Words",
         "match_0(content); selection",
@@ -191,39 +265,25 @@ ROWS: tuple[Row, ...] = (
         "page_near_empty",
         "text",
         "html",
-        (),
-        (),
-        "flat",
+        ("max",),
+        ("max",),
+        "flat outside figure regions",
         "Id",
-        "visible characters",
+        "content cells (letters and digits)",
         COUNT,
         "",
         COUNTED,
     ),
     _row(
-        "verbatim",
-        "verbatim",
-        "text",
-        "html",
-        ("start", "end", "content"),
-        (),
-        "flat",
-        "Text",
-        "anchors = copies of start; region(start to its paired end) eq_k content",
-        ALL,
-        "content",
-        FAIL,
-    ),
-    _row(
         "no_excess_repeats",
         "no_excess_repeats",
         "text",
         "html",
         ("content",),
         ("content",),
-        "flat minus math",
-        "Words (own run count)",
-        "16-word runs repeated over their gold count; spaced scripts only",
+        "flat outside figure regions",
+        "Words",
+        "min_run-cell runs written twice, each cell over its gold count; spaced scripts only",
         NOT_EXISTS,
         "0",
         BLANK,
@@ -235,50 +295,53 @@ ROWS: tuple[Row, ...] = (
         "html",
         ("content", "extra"),
         ("content",),
-        "flat, figures but their caption",
-        "off chain (letters, after the Text fold)",
-        "40-letter runs of the output that the page's text (content, extra) does not hold",
+        "flat outside figure regions, outside tables or only tables by scope",
+        "Words (the roles of present swapped: output spans located in the gold)",
+        "runs of content cells of the output that no covered window holds",
         NOT_EXISTS,
-        "one edit per ten letters of a cell",
+        "one edit per edit_rate content cells of a window",
         BLANK,
     ),
-    _row(
-        "table_cell",
-        "table_cell",
-        "tables",
-        "html",
-        ("cell", "headings", "section", "row_groups", *_REL),
-        ("cell",),
-        "grid",
-        "Words",
-        "anchor line eq_k cell; every role has a witness line",
-        EXISTS,
-        "one, shared by the cell and its roles",
-        FAIL,
-        "cell",
-    ),
-    _row(
-        "table_cell",
-        "table_cell.shape",
-        "tables",
-        "html",
-        ("cell", "headings", "section", "row_groups", *_REL),
-        ("cell",),
-        "grid",
-        "Words",
-        "as table_cell, plus a blank side (`empty`) or no text beyond (`end`) for each anchor",
-        ALL,
-        "one, shared by the cell and its roles",
-        FAIL,
-        "cell",
-    ),
+    )
+
+
+def _rows_tables() -> tuple[Row, ...]:
+    return (
+        _row(
+            "table_cell",
+            "table_cell",
+            "tables",
+            "html",
+            ("cell", "headings", "section", "row_groups", *RELATIONS),
+            ("cell",),
+            "grid",
+            "Words",
+            "anchor line eq_k cell; every role has a witness line",
+            EXISTS,
+            "one, shared by the cell and its roles",
+            FAIL,
+        ),
+        _row(
+            "table_cell",
+            "table_cell.shape",
+            "tables",
+            "html",
+            ("cell", "headings", "section", "row_groups", *RELATIONS),
+            ("cell",),
+            "grid",
+            "Words",
+            "as table_cell, plus a blank side (`empty`) or no text beyond (`end`) for each anchor",
+            ALL,
+            "one, shared by the cell and its roles",
+            FAIL,
+        ),
     _row(
         "layout_kind",
         "layout_kind",
         "layout",
         "blocks",
-        ("content",),
-        ("content",),
+        ("content", "kind"),
+        ("content", "kind"),
         "blocks",
         "off chain (label order)",
         "the holder of place has label <= expected",
@@ -291,8 +354,8 @@ ROWS: tuple[Row, ...] = (
         "layout_absent",
         "layout",
         "blocks",
-        (),
-        (),
+        ("kinds",),
+        ("kinds",),
         "blocks",
         "off chain (label order)",
         "a block whose label <= a forbidden kind",
@@ -305,78 +368,99 @@ ROWS: tuple[Row, ...] = (
         "max_tables",
         "tables",
         "html",
-        (),
-        (),
+        ("max",),
+        ("max",),
         "markup",
         "off chain",
         "table elements",
         NOT_EXISTS,
         "",
         BLANK,
-        "cell",
     ),
-    _row(
-        "empty_cell_ratio",
-        "empty_cell_ratio",
-        "tables",
-        "html",
-        (),
-        (),
-        "grid",
-        "off chain",
-        "empty cells over all cells of a table (20 or more)",
-        NOT_EXISTS,
-        "",
-        BLANK,
-        "cell",
-    ),
-    _row(
-        "no_block_in_cell",
-        "no_block_in_cell",
-        "tables",
-        "html",
-        (),
-        (),
-        "markup",
-        "off chain",
-        "block markup in a cell",
-        NOT_EXISTS,
-        "",
-        BLANK,
-        "cell",
-    ),
-    _row(
-        "list_markers",
-        "list_markers",
-        "format",
-        "html",
-        ("items",),
-        ("items",),
-        "markup lines",
-        "Words (text located by the chain; levels and markers are markup)",
-        "each item is a line, in order, of an ol item or after a written marker",
-        ALL,
-        "0",
-        FAIL,
-    ),
-    _row(
-        "heading_levels",
-        "heading_levels",
-        "format",
-        "html",
-        ("headings",),
-        ("headings",),
-        "markup headings",
-        "Words (text located by the chain; levels and markers are markup)",
-        "each text is a heading element; the levels order as the gold's depths",
-        ALL,
-        "0",
-        FAIL,
-    ),
-    _row(
-        "figure_text",
-        "figure_text",
-        "figure",
+    )
+
+
+def _rows_format_and_stats() -> tuple[Row, ...]:
+    return (
+        _row(
+            "empty_cell_ratio",
+            "empty_cell_ratio",
+            "tables",
+            "html",
+            ("max",),
+            ("max",),
+            "grid",
+            "off chain",
+            "blank slots over all slots of a table (min_cells or more, 20 when unset)",
+            NOT_EXISTS,
+            "",
+            BLANK,
+        ),
+        _row(
+            "no_block_in_cell",
+            "no_block_in_cell",
+            "tables",
+            "html",
+            (),
+            (),
+            "markup",
+            "off chain",
+            "block markup in a cell",
+            NOT_EXISTS,
+            "",
+            BLANK,
+        ),
+        _row(
+            "table_shape",
+            "table_shape",
+            "tables",
+            "html",
+            ("anchors", "cols", "rows"),
+            ("anchors", "cols", "rows"),
+            "grid",
+            "Words",
+            "the tables holding the most anchors (cell claims) have a column count and a row count in range",
+            ALL,
+            "one, shared by the anchors",
+            FAIL,
+        ),
+        _row(
+            "list_markers",
+            "list_markers",
+            "format",
+            "html",
+            ("items",),
+            ("items",),
+            "markup lines",
+            "Words (text located by the chain; levels and bullets are markup)",
+            "each item is a line, in order, of an ol item or after a written bullet",
+            ALL,
+            "0",
+            FAIL,
+        ),
+        _row(
+            "heading_levels",
+            "heading_levels",
+            "format",
+            "html",
+            ("headings", "depths"),
+            ("headings", "depths"),
+            "markup headings",
+            "Words (text located by the chain; levels and bullets are markup)",
+            "each text is a heading element; the levels order as the gold's depths",
+            ALL,
+            "0",
+            FAIL,
+        ),
+    )
+
+
+def _rows_figures_and_layout() -> tuple[Row, ...]:
+    return (
+        _row(
+            "figure_text",
+            "figure_text",
+            "figure",
         "html",
         ("content",),
         ("content",),
@@ -388,26 +472,26 @@ ROWS: tuple[Row, ...] = (
         FAIL,
     ),
     _row(
-        "min_alt_images",
-        "min_alt_images",
+        "alt_text",
+        "alt_text",
         "figure",
         "html",
         (),
         (),
         "markup",
         "off chain",
-        "images with non-blank alt text",
-        COUNT,
+        "an image with no alt text that draws",
+        NOT_EXISTS,
         "",
-        FAIL,
+        BLANK,
     ),
     _row(
         "format",
         "format",
         "format",
         "html",
-        ("before", "span", "after"),
-        ("span",),
+        ("before", "span", "after", "marks"),
+        ("span", "marks"),
         "marks",
         "Words (the context located by the chain; marks are markup)",
         "context match; the span carries the marks; no spill",
@@ -420,8 +504,8 @@ ROWS: tuple[Row, ...] = (
         "format.absent",
         "format",
         "html",
-        ("before", "span", "after"),
-        ("span",),
+        ("before", "span", "after", "marks"),
+        ("span", "marks"),
         "marks",
         "Words (the context located by the chain; marks are markup)",
         "context match (locator); the span carries a mark the test says is off (claim)",
@@ -429,26 +513,32 @@ ROWS: tuple[Row, ...] = (
         "0",
         FAIL,
     ),
+    )
+
+
+ROWS: tuple[Row, ...] = (
+    *_rows_text_claims(),
+    *_rows_order_and_guards(),
+    *_rows_tables(),
+    *_rows_format_and_stats(),
+    *_rows_figures_and_layout(),
 )
 
 # The reader-uniformity law (docs/scoring/reader.md, "Who reads how"): a row that reads text reads it on the
 # chain, or says here why not, from this fixed list. Any text a row locates goes through chain matching.
-MATH, REVERSE, STRUCTURE, PENDING = "math-semantics", "reverse-direction", "structure-only", "pending"
+MATH, STRUCTURE = "math-semantics", "structure-only"
 REASONS = {
     MATH: "equations are compared by what KaTeX renders, not as text",
-    REVERSE: "asks what the page holds that the gold does not, so there is no gold text to locate",
     STRUCTURE: "reads markup, counts or labels, not text",
-    PENDING: "a listed exception until its measurement decides (named in test_schema)",
 }
 OFF_CHAIN: dict[str, str] = {
     "present.latex": MATH,
-    "no_invented_text": REVERSE,
     "layout_kind": STRUCTURE,
     "layout_absent": STRUCTURE,
     "max_tables": STRUCTURE,
     "empty_cell_ratio": STRUCTURE,
     "no_block_in_cell": STRUCTURE,
-    "min_alt_images": STRUCTURE,
+    "alt_text": STRUCTURE,
 }
 
 # Regimes inside a row that is on the chain: by design, a part of its reading is not the chain's word-level
@@ -475,10 +565,7 @@ TYPES = tuple(dict.fromkeys(r.type for r in ROWS))
 BASE: dict[str, Row] = {r.type: r for r in reversed(ROWS)}  # the type's first row
 
 
-# The label order of the layout tests: a label is at most another when a block labeled the first is also one
-# of the second. Only `list` and `form` are at most `text`; `caption` and `footnote` are reading roles of
-# their own. Both layout tests apply it (`layout_kind` to the kind it expects, `layout_absent` to the kinds it
-# forbids).
+# Label order: `list` and `form` are at most `text`; `caption` and `footnote` are their own roles.
 LABEL_BELOW = {"text": frozenset({"list", "form"})}
 
 
@@ -493,20 +580,19 @@ def below(kind: str) -> frozenset[str]:
 
 def variant(test_type: str, params: Any) -> Row:
     """The row of a test: the type's row, or the one its setting selects."""
-    if test_type == "present":
-        content = getattr(params, "content", None)
-        kind = type(content).__name__
-        if getattr(params, "absent", False):
-            return SCHEMA["absent"]
-        if getattr(params, "blank_after", False):
-            return SCHEMA["blank_field"]
-        if kind == "Number":
+    if isinstance(params, Absent):
+        return SCHEMA["absent"]
+    if isinstance(params, BlankField):
+        return SCHEMA["blank_field"]
+    if isinstance(params, Present):
+        if isinstance(params.content, Number):
             return SCHEMA["present.number"]
-        if kind == "Latex":
+        if isinstance(params.content, Latex):
             return SCHEMA["present.latex"]
-    if test_type == "table_cell" and getattr(params, "shapes", None):
+        return SCHEMA["present"]
+    if test_type == "table_cell" and params.shapes:
         return SCHEMA["table_cell.shape"]
-    if test_type == "format" and getattr(params, "absent", ()):
+    if test_type == "format" and params.absent:
         return SCHEMA["format.absent"]
     return BASE[test_type]
 
@@ -519,14 +605,21 @@ def required() -> dict[str, tuple[str, ...]]:
     return {t: BASE[t].required for t in TYPES}
 
 
+def _level_term(point: str) -> str:
+    """The name the pages give a match level: the chain's `Words` is the folded level, `Cased` the cased."""
+    return point.replace("Words", "Folded").replace("Cased", "cased")
+
+
 def render() -> str:
     """docs/scoring/schema.md's table, one line per row."""
     head = (
-        "| row | reads | projection | point | relation | quantifier | budget | gate on an empty output |",
+        "| row | reads | projection | match level | relation | quantifier | budget | "
+        "page check on an empty output |",
         "|---|---|---|---|---|---|---|---|",
     )
     body = (
-        f"| {r.name} | {r.reads} | {r.projection} | {r.point} | {r.relation} | {r.quantifier} | "
+        f"| {r.name} | {r.reads} | {r.projection} | {_level_term(r.point)} | {r.relation} | "
+        f"{r.quantifier} | "
         f"{r.budget or '-'} | {r.gate} |"
         for r in ROWS
     )

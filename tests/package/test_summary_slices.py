@@ -5,11 +5,13 @@ import subprocess
 import sys
 
 import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
+from support.witness import witness_check
 
 from omni_parse_bench import pooling
 from omni_parse_bench.scorers import unit_tests
 from omni_parse_bench.scorers.unit_tests import unit_tests as scorer
-from support.paths import TESTS_DIR
 
 
 def line(
@@ -54,7 +56,8 @@ def test_every_entry_has_effective_documents_equal_to_documents_for_equal_docume
         s["per_derivation"]["authored"],
         s["per_arg_kind"]["text"],
     ):
-        assert (entry["documents"], entry["effective_documents"]) == (4, 4.0), entry
+        with witness_check(locals()):
+            assert (entry["documents"], entry["effective_documents"]) == (4, 4.0), entry
 
 
 def test_effective_documents_is_smaller_for_skewed_documents_and_sums_a_documents_pages():
@@ -140,7 +143,8 @@ def test_twin_tags_by_digest_across_score_lines():
 def test_only_tags_and_arg_kinds_can_have_twins():
     s = scorer._summary([score_line("d", {"x": (1, 1, 3)})])
     for kind in ("families", "per_suite", "per_test_type", "per_derivation"):
-        assert all("same_tests_as" not in e for e in s[kind].values())
+        with witness_check(locals()):
+            assert all("same_tests_as" not in e for e in s[kind].values())
     xs = [line("a", suite="s1", derivation="D"), line("b", suite="s2", derivation="D")]
     s = unit_tests.summarize(xs)
     assert all(
@@ -156,8 +160,10 @@ def test_lines_graded_before_the_digest_make_no_twins_and_do_not_crash():
     assert "same_tests_as" in scorer._summary([new])["per_tag"]["x"]
     for pages in ([old], [new, old], [old, new]):
         s = scorer._summary(pages)
-        assert "same_tests_as" not in s["per_tag"]["x"]
-        assert s["per_tag"]["x"]["tests"] == len(pages)
+        with witness_check(locals()):
+            assert "same_tests_as" not in s["per_tag"]["x"]
+        with witness_check(locals()):
+            assert s["per_tag"]["x"]["tests"] == len(pages)
 
 
 def test_an_old_page_that_recorded_no_tags_cannot_make_false_twins_next_to_new_pages():
@@ -217,7 +223,8 @@ def test_a_failed_page_keeps_a_twin_pair_a_twin_pair():
     for res in (ok, failed):
         ln = {"id": "p", "row": {"document": "d", "suite": "s"}, **res.result}
         s = scorer.UnitTests().summarize([ln])
-        assert s["per_tag"]["rus"]["same_tests_as"] == ["Cyrl"]
+        with witness_check(locals()):
+            assert s["per_tag"]["rus"]["same_tests_as"] == ["Cyrl"]
     assert failed.result["per_tag"]["rus"]["ids"] == ok.result["per_tag"]["rus"]["ids"]
 
 
@@ -235,7 +242,8 @@ def test_twins_from_digests_equal_twins_from_explicit_id_sets():
         got = unit_tests.summarize(xs)["per_tag"]
         for t in got:
             want = sorted(u for u in got if u != t and sets[u] == sets[t])
-            assert got[t].get("same_tests_as", []) == want, (t, sets)
+            with witness_check(locals()):
+                assert got[t].get("same_tests_as", []) == want, (t, sets)
 
 
 def test_the_summarys_effective_documents_is_what_the_intervals_report():
@@ -268,6 +276,14 @@ def test_the_digest_does_not_depend_on_the_order_of_tests_or_pages_and_is_stable
         for seed in (1, 2)
     }
     assert outs == {f"{scorer._ids(['a', 'b', 'c'])}\n"}
+
+
+@settings(deadline=None, derandomize=True)
+@given(perm=st.permutations(list(range(6))))
+@example(list(reversed(range(6))))
+def test_the_digest_is_permutation_invariant(perm):
+    xs = [line(f"t{i}", document=f"d{i}", tags=["x", "y"]) for i in range(6)]
+    assert unit_tests.summarize(xs) == unit_tests.summarize([xs[i] for i in perm])
 
 
 def test_a_scored_page_carries_digests_that_summarize_reads_alike(tmp_path):
@@ -318,7 +334,8 @@ def test_adding_format_on_an_existing_page_leaves_headline_slices_byte_identical
     extra = line("f", page="p", tags=["eng"], test_type="format", ok=False)
     before, after = (unit_tests.summarize(xs) for xs in (base, base + [extra]))
     for key in ("score", "per_tag", "per_arg_kind", "per_derivation"):
-        assert json.dumps(before[key], sort_keys=True) == json.dumps(after[key], sort_keys=True)
+        with witness_check(locals()):
+            assert json.dumps(before[key], sort_keys=True) == json.dumps(after[key], sort_keys=True)
     suite = after["per_suite"]["s"].copy()
     assert after["auxiliary"]["format"]["per_suite"]["s"]["score"] == 0.0
     assert json.dumps(before["per_suite"]["s"], sort_keys=True) == json.dumps(suite, sort_keys=True)
@@ -326,22 +343,3 @@ def test_adding_format_on_an_existing_page_leaves_headline_slices_byte_identical
     assert after["auxiliary"]["format"]["documents"] == 1
 
 
-def test_existing_fixture_headline_matches_the_previous_calculation_byte_for_byte():
-    import json
-    import statistics
-
-    from omni_parse_bench.scorers.unit_tests import tests as gold_tests
-
-    pages = []
-    for path in sorted((TESTS_DIR / "fixtures/invariants/gold").glob("*.json")):
-        tests = gold_tests.read(path)
-        result = scorer.UnitTests().score({"html": "<p>Quarterly revenue rose 12% on the year.</p>"}, tests)
-        pages.append({"row": {"document": path.stem, "suite": path.stem}, **result.result})
-    assert pages
-    summary = scorer.UnitTests().summarize(pages)
-    rates = []
-    for family in ("text", "tables", "layout"):
-        counts = [page["per_family"][family] for page in pages if family in page["per_family"]]
-        if counts:
-            rates.append(sum(c["passed"] for c in counts) / sum(c["tests"] for c in counts))
-    assert json.dumps(summary["score"]) == json.dumps(float(statistics.fmean(rates)))

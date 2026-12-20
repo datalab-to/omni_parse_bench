@@ -13,9 +13,6 @@
   "text-exact-case-line-hyphen",
   "text-exact-case-line-hyphen-wrong"
  ],
- "M208": [
-  "text-word-swapped-into-unit"
- ],
  "M247": [
   "ec-group-rows",
   "ec-group-values-blank"
@@ -56,21 +53,6 @@
  "M437": [
   "hl-folded"
  ],
- "M438": [
-  "vb-footnote"
- ],
- "M439": [
-  "vb-footnote",
-  "vb-lowered-glyph-not-raised-element",
-  "vb-lowered-glyph-not-raised-glyph"
- ],
- "M442": [
-  "fm-persian-kaf-context",
-  "text-arabic-yeh-initial"
- ],
- "M443": [
-  "text-arabic-yeh-initial"
- ],
  "M472": [
   "cell-interior-leader",
   "cell-locator-blanks",
@@ -106,19 +88,7 @@
  "M535": [
   "blank-struck-css",
   "cell-struck-css",
-  "text-strike-css",
-  "vb-struck-css"
- ],
- "M550": [
-  "text-gershayim-kept"
- ],
- "M551": [
-  "fold-middot",
-  "fold-middot-leading"
- ],
- "M552": [
-  "fold-cjk",
-  "fold-cjk-ideographic"
+  "text-strike-css"
  ],
  "M569": [
   "cell-nested-down-edge",
@@ -180,9 +150,6 @@
  "M645": [
   "rep-mark-alt-places-on-text"
  ],
- "M646": [
-  "vb-comb-gold-cells"
- ],
  "M660": [
   "ab-struck-only"
  ],
@@ -199,11 +166,7 @@
   "cell-indic-malayalam-heading",
   "cell-indic-sentence",
   "cell-indic-telugu",
-  "cell-indic-telugu-heading",
-  "vb-indic-bengali",
-  "vb-indic-hindi",
-  "vb-indic-malayalam",
-  "vb-indic-telugu"
+  "cell-indic-telugu-heading"
  ],
  "M681": [
   "ord-colon-before-number",
@@ -259,10 +222,10 @@
   "lm-br-in-marked-p"
  ],
  "M706": [
-  "ma-code-image",
-  "ma-invisible-alt",
-  "ma-pre-image",
-  "ma-zwsp-alt"
+  "at-code-image",
+  "at-invisible-alt",
+  "at-pre-image",
+  "at-zwsp-alt"
  ],
  "M707": [
   "blank-checkbox-lines",
@@ -288,5 +251,20 @@
   "fm-span-math",
   "fm-span-separator",
   "fm-span-sign"
+ ],
+ "Atomic quantities never change under an edit": [
+  "text-word-swapped-into-unit"
+ ],
+ "Matching obeys the same propositions across every Unicode script": [
+  "fm-persian-kaf-context",
+  "text-arabic-yeh-initial"
+ ],
+ "Each fold family folds exactly the set it names": [
+  "text-gershayim-kept",
+  "fold-middot-leading",
+  "fold-cjk"
+ ],
+ "Script punctuation equals its Latin counterpart at folded and differs at cased": [
+  "fold-cjk-ideographic"
  ]
 }

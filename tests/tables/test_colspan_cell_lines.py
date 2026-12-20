@@ -3,6 +3,7 @@ lines (line i under column start + i); with any other count it sits only under t
 whole span."""
 
 import pytest
+from support.witness import witness_check
 
 from omni_parse_bench.reading import views
 from omni_parse_bench.scorers.unit_tests import table_cells
@@ -72,9 +73,11 @@ def test_a_cell_with_fewer_lines_than_columns_is_under_no_single_column(cell, he
 
 def test_a_line_is_under_the_heading_that_covers_the_whole_span():
     for line in ("13.9", "1"):
-        assert verdict(line, ["Analysis"], TWO_LINES)
+        with witness_check(locals()):
+            assert verdict(line, ["Analysis"], TWO_LINES)
     for line in ("13.9", "1", "< 0.001"):
-        assert verdict(line, ["Analysis"], THREE)
+        with witness_check(locals()):
+            assert verdict(line, ["Analysis"], THREE)
 
 
 def test_a_wrong_line_fails_whatever_the_heading():
@@ -84,7 +87,8 @@ def test_a_wrong_line_fails_whatever_the_heading():
 def test_the_whole_text_of_a_colspan_cell_is_under_its_spanned_headings():
     whole = THREE.replace("13.9<br>1<br>&lt; 0.001", "13.9")
     for heads in (["Analysis"], ["Analysis", "chi2"], ["Analysis", "df"], ["Analysis", "P-value"]):
-        assert verdict("13.9", heads, whole)
+        with witness_check(locals()):
+            assert verdict("13.9", heads, whole)
 
 
 def test_a_single_column_multi_line_cell_is_unchanged():
@@ -93,5 +97,7 @@ def test_a_single_column_multi_line_cell_is_unchanged():
         "</tr></table>"
     )
     for line in ("2024-01", "2024-02", "2024-03"):
-        assert verdict(line, ["Dates"], html)
-        assert not verdict(line, ["Name"], html)
+        with witness_check(locals()):
+            assert verdict(line, ["Dates"], html)
+        with witness_check(locals()):
+            assert not verdict(line, ["Name"], html)

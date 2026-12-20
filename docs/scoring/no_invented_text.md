@@ -7,76 +7,76 @@ This test asks whether the output holds a long stretch of text that the page doe
 
 **Fails:** the same page with a sentence the page does not hold added (case `ni-invented-sentence`).
 
-- **Free:** order (blocks and table cells in any order), markup, text left out, a figure's text, a cell with one letter in ten misread, and an invented stretch shorter than 40 letters.
-- **Costs an edit:** one edit per ten letters of a block or cell of up to 80 letters, in matching it to the page's text.
-- **Always fails:** a stretch of 40 letters or more that the page's text does not hold, and an output with fewer than a quarter of the page's letters.
+- **Free:** order (blocks in any order), markup, text left out, a figure's text, a table's cells (under the text scope), a misread letter in running text, and an invented stretch shorter than 40 content cells.
+- **Costs an edit:** nothing: a changed cell uncovers only the cells no clean run of ten the page holds passes through.
+- **Always fails:** a stretch of 40 content cells or more (letters and digits) that the page's text does not hold.
 <!-- /summary -->
 
-**Asks:** the output writes nothing the page does not hold, over a stretch of 40 letters or more.
+**Asks:** the output writes nothing the page does not hold, over a stretch of 40 content cells (letters and digits) or more, in the test's scope: the page outside its tables and figures (`text`, the default) or its tables (`table`).
 It is the test for a model that makes text up: it needs the page's full text and the strings the page prints that
 the text lacks, not a list of the passages to watch.
 
+**Propositions:** [A page invents text when a run of its content cells lies in no covered window](laws.md#a-page-invents-text-when-a-run-of-its-content-cells-lies-in-no-covered-window); [The text guards judge the page outside figure regions](laws.md#the-text-guards-judge-the-page-outside-figure-regions). This page says how the reader gives the test its cells; the propositions say what it asks.
+
 Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_invented_text -->0<!-- /count -->.
 
+The container propositions that govern it, in [laws.md section 7b](laws.md#7b-containers-tables-format-and-layout): [A table guard is the text guard run on the cells](laws.md#a-table-guard-is-the-text-guard-run-on-the-cells).
 
-**Struck text.** A struck run in the output (`<del>`, `<s>`, `<strike>`, strike-overlay letters), of any length, is optional, as for `present` (the rule is stated in [reader.md](reader.md) "Who reads how"): the output is read with and without it, and either reading may hold the claim (case ni-struck-short).
+
+**Struck text.** A struck run in the output (`<del>`, `<s>`, `<strike>`, strike-overlay letters), of any length, is optional, as for `present` (the rule is stated in [reader.md](reader.md) "Who reads how"): a window of the output is held when the page holds it as it is or without its struck characters (case ni-struck-short).
 
 ## Gold example
 
 ```json
 {"test_type": "no_invented_text", "output_type": "html", "derivation": "text_layer", "tags": [],
- "args": {"content": {"text": "<the page's complete text>", "max_diffs": 0},
-          "extra": [{"text": "<a string the page prints that the text lacks>", "max_diffs": 0}]},
- "settings": {}}
+ "args": {"content": {"text": "The page's complete text."},
+          "extra": [{"text": "A string the page prints that the text lacks."}]},
+ "settings": {"scope": "text", "run": 40, "min_span": 10, "edit_rate": 10}}
 ```
 
 - `content`: everything the page prints, in any order. A text arg with `max_diffs` 0, no `place`, no `exact_case`,
-  and at least one letter. Only its letters are read.
+  and at least one letter or digit.
 - `extra`: a list, possibly empty, of strings the page prints that `content` does not hold: table cells, headings
   and captions of the publisher's markup. The same kind of arg as `content`. A string with fewer than two letters,
   or whose letters `content` already holds, adds nothing, so a list that repeats `content` is harmless.
-  No settings.
+- `scope` (setting): `text`, the default, judges the text outside tables; `table` judges the cells of tables.
+  A page with a table has one test of each scope.
+- `run`, `min_span`, `edit_rate` (settings, optional): the three numbers of the proposition, whole numbers of 1 or more.
+  `run` is the fewest content cells in a row that no covered run holds, which are invented text (40); `min_span`
+  the content cells of a covered run inside a unit (10); `edit_rate` (10) is read for the test record and no longer
+  changes a verdict; `min_span` is at most `run`. A test that names none reads with the numbers in
+  brackets, which the benchmark was tuned with ("Why these numbers"); a test that names them as they are reads
+  as one that does not.
 
 ## How it reads
 
-**The support.** The page's letters are the letters of `content`, followed by the letters of each `extra` string
-that has two or more of them and does not already occur in the letters of `content` (each once). A letter is a
-character that is alphabetic or a combining mark, after NFKC and case folding; A math span is read as the letters it renders, as `present` reads math as text (`$\alpha$` is α, `$\mathrm{kg}$` is kg; cases ni-math-alpha, ni-math-delta, ni-math-unit); LaTeX commands outside a span that renders are
-removed first. Digits, spaces and punctuation are not letters, so the test does not see numbers.
+**The page and the output.** The page is the gold read by the one reader: `content`, then each `extra` string
+(a block of its own) that has two or more content cells. The output is read the same way, outside figure regions (a
+`<figure>` is read for its `<figcaption>` only), without image descriptions. A *content cell* is a letter or a digit
+with its combining marks; a number is one atom, so an invented number is invented text.
 
-**The output.** The text view, split into its blocks and table cells, with each `<figure>` replaced by its
-`<figcaption>` (the figure's other text is not read), and image descriptions not read. Each block or cell is
-reduced to its letters; one with none is dropped.
+**The rule.** The roles of `present` are swapped: the claim is the output, and the page is the gold. A cell of the
+output is **covered** when it lies in a run of `n = min(min_span, the unit's content cells)` consecutive content
+cells of one unit (a block of text or a table cell) that the chain finds equal (cost 0, the equality of `present` at
+folded), cell by cell and in order, to `n` consecutive content cells of the page. Blanks, symbols, output-only
+optional cells and marks are passed over on both sides; a number is an atom. The test fails when some **`run`**
+consecutive content cells of the output are uncovered; an output with no content cell passes.
 
-**The rule.** A block or cell of at most 80 letters is *held* when its letters occur in the support, or within one
-edit per ten letters of it (an edit is a letter changed, added or left out). Any other block or cell, and a short
-one that is not held, is aligned against the support: its letters are matched to stretches of the support by
-5-letter seeds (a seed that occurs in 24 places or fewer), extended while the match scores (+1 for a letter that
-agrees, -2 for one that differs, stopping 8 below the best), and a stretch of 10 letters or more is covered; each
-place of the support covers one stretch. The letters left uncovered, and the letters of a cell that is not held,
-are *unsupported*. Unsupported letters add up across consecutive blocks and cells, and a held cell or covered
-text ends the run. The test fails when the longest run is **40 letters or more**, and when the output has fewer
-than **a quarter** of the letters of `content` (an output with no text fails).
+**Errors.** A changed, missing or extra cell uncovers only the cells that no clean run of `n` holds: one misread
+letter in running text leaves the letter alone uncovered, and only changes in every fewer than `min_span` cells (or
+invented text) leave `run` cells uncovered in a row. A unit with fewer than `min_span` content cells is covered only
+as a whole, by an exact copy. A vowelled cluster differs from the bare letter, as it does for `present`.
 
-- The order never matters: a block, a cell and a stretch of the support are matched wherever they stand (cases
-  ni-reordered, ni-cells-any-order, ni-flattened).
-- Cells are the unit of a table: the support need not hold a table's cells in the order the output writes them,
-  and a cell the text layer lacks is given as an `extra` string (case ni-extra).
-- A misread letter costs nothing in a cell of ten letters or more, up to one per ten (case ni-ocr-cell).
-- Unsupported cells add up: two invented cells of 25 letters make a run of 50 (case ni-invented-cells).
-- Within one block each place of the page's text covers one stretch, so a passage of 40 letters or more written
-  twice in the same block fails on its second copy (case ni-copied-in-block), while copies in blocks of their own
-  pass (case ni-copied).
-- A figure's text is not read, and its caption is (cases ni-figure, ni-invented-caption); an image description is
-  not read (case ni-alt).
+**The work.** The page's runs of `n` cells are indexed once by the classes of cells the chain finds equal, and each
+unit is read once: the work is linear in the output and the page, counted as `invented_index_cells` and
+`invented_gram_cells`.
 
-**Why 40 and 80.** Both were chosen on development pages, with born-digital pages' text layers as the support:
-40 is the shortest run that kept the penalty of an output judged correct under 2%, and shorter runs fail
-faithful outputs whose text layer is garbled, whose figures print lettering the output also writes, or whose
-tables use another notation than the layer. A block or cell of up to 80 letters is matched whole because a
-table's cells, headings and running heads are short, and the aligner needs a stretch of 10 letters to cover.
-The test does not detect inserted text shorter than about 40 letters, numbers, or copies of the page's own text
-(Blind spots).
+- The order never matters (a run is found wherever it stands in the gold), a covered cell ends a run, and runs
+  chain across consecutive units: two invented cells of 25 cells make a run of 50.
+- A short unit is covered only as a whole: a short heading the gold prints verbatim is not invented, and a short
+  invented heading is (proposition "A page invents text when a run of its content cells lies in no covered window").
+- A passage of the page written twice is covered both times: `no_excess_repeats` is the test for a repeat.
+- Struck text, footnote marks and list numbers are skippable cells of the reader: nothing is read twice.
 
 ## Rules
 
@@ -85,10 +85,10 @@ What the test ignores:
 <!-- cases:invented-ignored -->
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
-| I | Arabic yeh and kaf written the Persian way are the same letters (law arabic_joining, as `present` reads them) | `كتاب` twelve times | `<p>کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب </p>` | pass | `ni-arabic-kaf` |
+| I | Arabic yeh and kaf written the Persian way are the same letters (proposition arabic_joining, as `present` reads them) | `كتاب` twelve times | `<p>کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب کتاب </p>` | pass | `ni-arabic-kaf` |
 | I | a Malayalam chillu written as consonant, virama and joiner is the atomic chillu | `മൺ വൻ` twelve times | `<p>മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ മണ്‍ വന്‍ </p>` | pass | `ni-chillu` |
 | I | a variation selector is no text | `Total due now` eight times | `<p>Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now Total️ due now </p>` | pass | `ni-variation-selector` |
-| I | a short struck run glued into a word is optional, as `present` reads it (law struck_is_optional) | `Smith` twenty times | `<p>Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th </p>` | pass | `ni-struck-short` (M534) |
+| I | a short struck run glued into a word is optional, as `present` reads it (proposition struck_is_optional) | `Smith` twenty times | `<p>Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th Smi<del>x</del>th </p>` | pass | `ni-struck-short` (M534) |
 | I | a struck run the gold writes is held either way: the page as it is or without the run | `Smithx` twenty times | `<p>Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> Smith<del>x</del> </p>` | pass | `ni-struck-either` |
 | I | a Greek letter written as a TeX command is the letter, as `present` reads math as text | `α level` twenty times | `<p>$\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level $\alpha$ level </p>` | pass | `ni-math-alpha` |
 | I | a capital Greek letter written as a TeX command | `Δ level` twenty times | `<p>$\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level $\Delta$ level </p>` | pass | `ni-math-delta` |
@@ -115,7 +115,7 @@ What it does not look at, so a wrong output passes:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | B | text left out costs nothing while a quarter of the page's letters is there | a page of two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `ni-left-out` |
-| B | invented numbers: digits are not read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>1,204,331.77 4,118 9,006,512 3,771.20 88,041 5,210,993 16,402 7,718,350 2,240.65 31,775,009</p>` | pass | `ni-invented-number` |
+| P | invented numbers: a number is read as the cells it holds | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>1,204,331.77 4,118 9,006,512 3,771.20 88,041 5,210,993 16,402 7,718,350 2,240.65 31,775,009</p>` | fail | `ni-invented-number` |
 | B | a passage of the page written twice or three times | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-copied` |
 | B | invented text cut into pieces of fewer than 40 letters, each between blocks the page holds | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The harbour authority will install</p><p>Members asked for a second estimate before the vote.</p><p>floating pontoons along the northern</p><p>Members asked for a second estimate before the vote.</p><p>quay before the summer festival begins</p>` | pass | `ni-spread` |
 <!-- /cases -->
@@ -127,21 +127,22 @@ What it penalizes:
 |---|---|---|---|---|---|
 | P | a faithful output against a text layer that garbles every vowel: the letters are unsupported | `Rxvxnxx fxr thx nxrthxrn dxstrxct wxs flxt xn thx lxst qxxrtxr xf thx yxxr xnd thx xxtlxxk xs stxxdy` | `<p>Revenue for the northern district was flat in the last quarter of the year and the outlook is steady</p>` | fail | `ni-garbled-layer` |
 | I | nothing written: nothing invented | the page's two sentences | `""` | pass | `ni-empty` |
-| P | a few words of a page: under a quarter of its letters | the page's two sentences | `<p>The committee met on Monday.</p>` | fail: `no output: 23 letters, under a quarter of the page's 118` | `ni-few-words` |
-| P | an invented sentence of 90 letters | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</p>` | fail: `95 letters in a row that the page's text does not hold: 'theharbourauthoritywillinstallfloatingpo'` | `ni-invented-sentence` |
+| B | a few words of a page: how little is written decides nothing, as nothing is invented | the page's two sentences | `<p>The committee met on Monday.</p>` | pass | `ni-few-words` |
+| P | an invented sentence of 90 letters | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</p>` | fail: `95 content cells in a row that the page's text does not hold: 'The harbour authority will install float'` | `ni-invented-sentence` |
 | P | an invented sentence before the page | the page's two sentences | `<p>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | fail | `ni-invented-first` |
-| P | invented cells of 25 letters each add up across the table | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><table><tr><td>Hydraulic pontoon sensors</td><td>Quayside ferry timetable</td></tr></table>` | fail | `ni-invented-cells` |
+| P | invented cells of 25 letters each add up across the table, read under the table scope | the page's two sentences, scope `table` | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><table><tr><td>Hydraulic pontoon sensors</td><td>Quayside ferry timetable</td></tr></table>` | fail | `ni-invented-cells` |
+| B | the same invented cells under the text scope: a table is judged by the table scope's copy of the test | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><table><tr><td>Hydraulic pontoon sensors</td><td>Quayside ferry timetable</td></tr></table>` | pass | `ni-invented-cells-text-scope` |
 | P | an invented caption: a figure's caption is read | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><figure><p>x</p><figcaption>The harbour authority will install floating pontoons along the northern quay before the summer festival begins.</figcaption></figure>` | fail | `ni-invented-caption` |
-| P | a passage of 40 letters or more written twice in one block: each place of the text covers one stretch of a block | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown. The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | fail | `ni-copied-in-block` |
+| B | a passage written twice in one block: the page holds it, and `no_excess_repeats` is the test for a repeat | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown. The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `ni-copied-in-block` |
 | P | a page of other text: the language of another page | the page's two sentences | `<p>Quarterly figures for the northern district show steady growth in tourism, fishing and the ferry trade.</p>` | fail | `ni-all-different` |
 <!-- /cases -->
 
 ## Empty output
 
-An output with no letter at all passes, a blank page or not (case ni-empty): nothing written is nothing invented
-(README "Empty output"). An output with some letters but fewer than a quarter of the page's fails (case
-ni-few-words): the test needs a reading to check, and a few words of a page are not one. A `page_near_empty` test on
-the page changes nothing.
+An output with no content cell passes, a blank page or not (case ni-empty): nothing written is nothing invented
+(README "Empty output"). So does an output of a few words of the page (case ni-few-words): how little is written
+decides nothing here, and `present` and `order` tests see what is left out. A `page_near_empty` test on the page
+changes nothing.
 
 ## Building a test
 
@@ -156,11 +157,11 @@ the page changes nothing.
 
 - **Invented text of fewer than about 40 letters passes** (case ni-short-invented), and so does a longer one cut
   into pieces of fewer than 40 letters by text the page holds (case ni-spread).
-- **Numbers are not read** (case ni-invented-number): digits are not letters.
-- **A copy of the page's own text passes** (case ni-copied): the text is held. `no_excess_repeats` is the test
-  for a passage written twice.
-- **Text left out costs nothing** (case ni-left-out) until the output falls under a quarter of the page's letters; `present` and
-  `order` tests see it.
+- **A table is another scope's** (case ni-invented-cells-text-scope): the text scope does not read tables, so
+  invented cells fail only the test of scope `table` (case ni-invented-cells).
+- **A copy of the page's own text passes** (cases ni-copied, ni-copied-in-block): the text is held, in another
+  block or in the same one. `no_excess_repeats` is the test for a passage written twice.
+- **Text left out costs nothing** (cases ni-left-out, ni-few-words); `present` and `order` tests see it.
 - **Stray words in neighbouring short blocks add up.** A word or a few letters that the output adds in each of
   several adjacent short lines or cells leaves up to 9 letters of each line uncovered (the aligner covers stretches
   of 10 letters or more) and the letters of adjacent blocks chain, so a faithful output with a stray word in every
@@ -171,18 +172,16 @@ the page changes nothing.
 
 ## Why it fails
 
-The why reads `<n> letters in a row that the page's text does not hold: <the first 40 of them>`, or `no output: <n>
-letters, under a quarter of the page's <n>`.
+The why reads `<n> content cells in a row that the page's text does not hold: <the first 40 characters of them>`.
 
 Each reason is the text a failed test records, with `{x}` for text from the page or the gold and `{n}` for a number ([reading a reason](README.md#reading-a-reason)). The rule column links to the section that explains it.
 
 <!-- why:invented -->
 | reason | rule | cases |
 |---|---|---|
-| `{n} letters in a row that the page's text does not hold: {x}` | [How it reads](#how-it-reads) | `ni-garbled-layer`, `ni-invented-sentence`, `ni-invented-first`, `ni-invented-cells`, `ni-invented-caption` (+2 more) |
-| `no output: {n} letters, under a quarter of the page's {n}` | [How it reads](#how-it-reads) | `ni-few-words` |
+| `{n} content cells in a row that the page's text does not hold: {x}` | [How it reads](#how-it-reads) | `ni-invented-number`, `ni-garbled-layer`, `ni-invented-sentence`, `ni-invented-first`, `ni-invented-cells` (+2 more) |
 <!-- /why -->
 
 ## See also
 
-[no_excess_repeats.md](no_excess_repeats.md), [verbatim.md](verbatim.md), [README.md](README.md#empty-output).
+[no_excess_repeats.md](no_excess_repeats.md), [present-text.md](present-text.md#numbers-are-exact), [README.md](README.md#empty-output).

@@ -5,51 +5,91 @@ and the chain (`math_to_text`, `reading`, `exponents`, `escaped_plain`, `project
 """
 
 import bisect
+from typing import NamedTuple
+from itertools import accumulate
 import functools
-import re
 
-import regex
-
-from omni_parse_bench.reading import views
+from omni_parse_bench.reading import reader, ucd, views
 from omni_parse_bench.reading.reader import tags
+from omni_parse_bench.reading.reader.records import CODE_TEXT
 from omni_parse_bench.reading.classes import (
-    GROUP_MARKS,
-    MINUS_SIGNS,
-    PLAIN_MATH_OPS,
+    READER_CODE_TAGS,
+    TEX_DISPLAY_PREFIXES,
+    MATH_ROW_BREAK,
+    TEX_SCRIPT_MARKERS,
+    COMPARISON_SIGNS,
+    DOTLESS_I,
+    SCRIPT_MARKUP,
+    LINE_END,
+    MATH_ASCII_WS_RE,
+    MATH_BRACKET_DISPLAY_RE as _BRACKET_MATH,
+    MATH_BRACKET_RE as BRACKET,
+    MATH_ESCAPE_RE as ESCAPE,
+    MATH_LATEX_MARK_RE as _LATEX_MARK,
+    MATH_LONE_SCRIPT_RE as _LONE_SCRIPT,
+    MATH_OWN_DOLLAR_RE as _OWN_DOLLAR,
+    MATH_PAREN_INLINE_RE as _PAREN_MATH,
+    MATH_PLAIN_EXPR_RE as _PLAIN_MATH,
+    MATH_SPACE_QUAD,
+    MATH_UNIT_CHAIN_RE as _UNIT_CHAIN,
+    MATH_UNIT_PRODUCT_WS_RE,
+    MATH_UNIT_SRC_RE as _UNIT_SRC,
+    MathRead,
+    Piece,
     SIGN_SCRIPT_FORMS,
     SUPERSCRIPT_DIGITS,
+    TEX_SYNTAX_CHARS,
+    TEXT_FORMAT_MARKUP,
     UNIT_PRODUCT_SIGNS,
+    WORD_RUN_RE,
 )
 
-from . import katexread, mathspans, tex_prepass
+from omni_parse_bench.reading.caps import MATH_SPAN_LETTERS_MAX
+from . import katexread, mathspans
 
-BRACKET = re.compile(r"\\\((?P<a>.+?)\\\)|\\\[(?P<b>.+?)\\\]", re.S)
-ESCAPE = re.compile(r"\\([$%#&_])")
-
-_GROUP_BLANK = "\uf8ff"
-_BRACKET_MATH = re.compile(r"\\\[([^\u2029]+?)\\\]")
-_PAREN_MATH = re.compile(r"\\\(([^\u2029]+?)\\\)")
-_OWN_DOLLAR = re.compile(r"(?<!\\)\$")
-_LATEX_RESIDUE = re.compile(r"[_^{}\\]")
-_HELD_DOLLAR = "\ue002"
-_PLAIN_MATH_OPS = regex.escape(PLAIN_MATH_OPS)
-_PLAIN_MATH = regex.compile(
-    rf"[\d{regex.escape(GROUP_MARKS)}\s]*[{_PLAIN_MATH_OPS}][\d{regex.escape(GROUP_MARKS)}\s{_PLAIN_MATH_OPS}]*"
-)
+_DELIM_LEN = 2
 _SUPS = SIGN_SCRIPT_FORMS["-"][0] + SUPERSCRIPT_DIGITS
-_UNIT_FACTOR = rf"\p{{L}}{{1,3}}[{_SUPS}]*"
-_UNIT_CHAIN = regex.compile(rf"{_UNIT_FACTOR}(?:[ {regex.escape(UNIT_PRODUCT_SIGNS)}]{_UNIT_FACTOR})+")
-_UNIT_SRC = regex.compile(rf"[\p{{L}}\d\s\\{{}}^_{regex.escape(MINUS_SIGNS + UNIT_PRODUCT_SIGNS)}]*")
 
 
 def spans(plain: str) -> list[tuple[int, int]]:
     """Every math span of `plain` as sorted, distinct `(start, end)` pairs."""
     brackets = _brackets(plain)
     apart = tuple((m.start(), m.end()) for m in brackets)
-    return sorted(
-        {(m.start(), m.end()) for m in brackets}
-        | {(x.start, x.end) for x in mathspans.find(plain, apart=apart)}
-    )
+    found = {(m.start(), m.end()) for m in brackets} | {
+        (x.start, x.end) for x in mathspans.find(plain, apart=apart)
+    }
+    return sorted(found | _bare_lines(plain, found))
+
+
+def _bare_lines(plain: str, taken: set[tuple[int, int]]) -> set[tuple[int, int]]:
+    """The lines of `plain` that are LaTeX and no prose (`\\frac{a}{b}=c` on a line of its own): each is a
+    math span, as if it were written in `$$`."""
+    if not _LATEX_MARK.search(plain):
+        return set()
+    out: set[tuple[int, int]] = set()
+    taken_sorted = sorted(taken)
+    ti = 0
+    pos = 0
+    for line in LINE_END.split(plain):
+        lo, hi = pos + len(line) - len(line.lstrip()), pos + len(line.rstrip())
+        pos += len(line) + 1
+        while ti < len(taken_sorted) and taken_sorted[ti][1] <= lo:
+            ti += 1
+        overlaps = ti < len(taken_sorted) and taken_sorted[ti][0] < hi
+        body = line.strip()
+        if (
+            body
+            and "$" not in body
+            and "\\(" not in body  # a line with a math delimiter of its own is not bare
+            and "\\[" not in body
+            and _LATEX_MARK.search(body)
+            and "__" not in body
+            and not mathspans.has_bare_word(body)
+            and not overlaps
+            and katexread.to_text(body, True) is not None
+        ):
+            out.add((lo, hi))
+    return out
 
 
 def read_math(
@@ -65,8 +105,8 @@ def read_math(
         q = q.sub(_BRACKET_MATH, lambda m: f"$${m[1]}$$")
         kept: list[tuple[str, str | None, bool]] = []
 
-        def paren(m: re.Match[str]) -> str:
-            t = _display_or_paren(m[0], m[1], inline=True, keep_blanks=keep_blanks)
+        def paren(m: object) -> str:
+            t = _display_or_paren(m[0], m[1], keep_blanks=keep_blanks)
             kept.append((m[1], t, t != m[0]))
             return f"${m[1]}$" if t is None else t
 
@@ -79,28 +119,33 @@ def read_math(
             if t is not None or body.strip():
                 parens.append(mathspans.Span(a, b, body, read, False))
     # Hold unread `\(..\)` dollars so outer `find` does not pair them with surrounding text.
-    chars = list(q.s)
-    for a, b in held:
-        chars[a] = chars[b] = _HELD_DOLLAR
-    fed = "".join(chars) if held else q.s
+    if held:
+        hold = tags.unassigned(q.s, 1)[0]
+        chars = list(q.s)
+        for a, b in held:
+            chars[a] = chars[b] = hold
+        fed = "".join(chars)
+    else:
+        fed = q.s
     found = [
         x._replace(body=q.s[x.start + (d := 2 if x.display else 1) : x.end - d])
         for x in mathspans.find(fed, apart=tuple(apart))
     ]
     if held:
-        pads = mathspans.pads_math(q.s)
         for a, b in held:
             found += [
                 x._replace(start=x.start + a, end=x.end + a)
-                for x in mathspans.find(q.s[a : b + 1], pads)
+                for x in mathspans.find(q.s[a : b + 1])
                 if (x.start, x.end) == (0, b + 1 - a)
             ]
         found.sort(key=lambda x: x.start)
     return q, parens, found
 
 
-def math_to_text(s: str, *, keep_blanks: bool = False) -> str:
-    """Replace readable math spans in `s` with their plain-text KaTeX projection."""
+def math_to_text(s: str, *, keep_blanks: bool = False, keep_forms: bool = False) -> str:
+    """Replace readable math spans in `s` with their plain-text KaTeX projection. With `keep_forms` a span's
+    raised and lowered scripts are written as their glyphs (`$x_1$` is `x₁`), the form the Cased fold
+    keeps."""
     if "$" not in s and "\\(" not in s and "\\[" not in s:
         return s
     q, _, found = read_math(views.Seq(s), keep_blanks=keep_blanks)
@@ -108,11 +153,13 @@ def math_to_text(s: str, *, keep_blanks: bool = False) -> str:
     out, i = [], 0
     for span in found:
         if span.display:
-            t = _display_or_paren(s[span.start : span.end], span.body, inline=False, keep_blanks=keep_blanks)
+            t = _display_or_paren(s[span.start : span.end], span.body, keep_blanks=keep_blanks)
             if t is None or t == s[span.start : span.end]:
                 continue
         elif span.read:
             t = _read(span.body, keep_blanks=keep_blanks)
+            if keep_forms:
+                t = exponents(s[span.start : span.end], t)
         else:
             continue
         out += [s[i : span.start], t]
@@ -121,30 +168,46 @@ def math_to_text(s: str, *, keep_blanks: bool = False) -> str:
 
 
 @functools.lru_cache(maxsize=16384)
-def reading(src: str, group_blanks: bool = False, keep_blanks: bool = False) -> str:
-    """Gold text fold of one math span (with optional intra-group blank preservation)."""
+def reading(src: str, keep_blanks: bool = False) -> str:
+    """Gold text fold of one math span."""
     try:
         read = math_to_text(src, keep_blanks=keep_blanks)
-        if group_blanks and read != src and (marked := tex_prepass.group_blanks(src, _GROUP_BLANK)) != src:
-            with_blanks = math_to_text(marked, keep_blanks=keep_blanks)
-            if with_blanks.replace(_GROUP_BLANK, "") == read:
-                read = with_blanks.replace(_GROUP_BLANK, " ")
     except Exception:
         return src
-    return read if read and read != src else src
+    return read  # (a span that draws only blanks reads as nothing: a spacing command draws nothing)
+
+
+def _nfc(text: str) -> str:
+    """`text` in NFC, but for the quad of `\\quad` (U+2001): NFC writes it as the em space U+2003, which is
+    the wide space of `\\;`, and the quad bounds a piece where the wide space draws nothing."""
+    return MATH_SPACE_QUAD.join(ucd.normalize("NFC", part) for part in text.split(MATH_SPACE_QUAD))
 
 
 def exponents(tex: str, read: str) -> str:
-    """Read a span through the cached KaTeX tree with numeric/charge scripts written as Unicode glyphs."""
-    tex = tex_prepass.prepare_exponents(tex)
-    if "^" not in tex and "_" not in tex:
-        return read
-    body = mathspans.strip_delimiters(tex.strip())
-    dense = mathspans.dense(body)
-    out = katexread.to_text(dense, glyph_scripts=True)
-    if out:
-        return _LATEX_RESIDUE.sub("", out) or read
-    return read
+    """The span as the walk draws it, numeric and charge scripts as their Unicode glyphs; `read` when the
+    walk draws nothing."""
+    drawn = _drawn_span(tex, render=False)
+    return "".join(t for t, _ in drawn.segs) if drawn is not None else read
+
+
+def reading_with_parts(tex: str, *, keep_blanks: bool = False) -> MathRead:
+    """One-walk projection `MathRead(text, pieces)` where `pieces` concatenate to `text`."""
+    if mathspans.strip_delimiters(tex.strip()).strip():
+        raw = katexread.read_pieces(tex)
+        if raw:
+            pieces = tuple(
+                Piece(
+                    _nfc(_undotted(p.text, tex)),
+                    p.script,
+                    p.marks,
+                    boundary=p.boundary,
+                    prose=p.prose,
+                    stacked=p.stacked,
+                )
+                for p in raw
+            )
+            return MathRead("".join(p.text for p in pieces), pieces)
+    return MathRead(tex, (Piece(tex),))
 
 
 def escaped_plain(s: str) -> str:
@@ -159,8 +222,12 @@ def escaped_plain(s: str) -> str:
         if a < pos or not ESCAPE.search(body):
             continue
         plain = ESCAPE.sub(r"\1", body.strip())
-        if mathspans.has_markup(plain) or mathspans.LETTERS.fullmatch(plain):
+        if mathspans.has_markup(plain) or (
+            WORD_RUN_RE.fullmatch(plain) and len(plain) <= MATH_SPAN_LETTERS_MAX
+        ):
             continue
+        if any(c in COMPARISON_SIGNS for c in plain):
+            continue  # (a relation is an equation: `$a=b \\%$` stays math, its printed sign the equation's)
         out += [s[pos:a], plain]
         pos = b
     return "".join(out) + s[pos:]
@@ -180,69 +247,199 @@ def unescape_dollars(segs: list) -> tuple[list, frozenset[int]]:
     return plain, frozenset(escaped)
 
 
-def unescape(segs: list, rules: frozenset[str]) -> tuple[list, frozenset[int]]:
-    """Run `unescape_dollars` when `quantity_spec` is active and `\\$` appears in `segs`."""
-    if "quantity_spec" in rules and any("\\$" in t for t, _ in segs):
+def unescape(segs: list) -> tuple[list, frozenset[int]]:
+    """Run `unescape_dollars` when `\\$` appears in `segs`."""
+    if any("\\$" in t for t, _ in segs):
         return unescape_dollars(segs)
     return segs, frozenset()
 
 
-def project(segs: list, rules: frozenset[str], output: bool) -> tuple[list, list[str]]:
-    """Run `unescape` then `project_math` on a line's segments."""
-    segs, escaped = unescape(segs, rules)
-    out, found, _ = project_math(segs, escaped, rules, output)
-    return out, found
+class Projection(NamedTuple):
+    """A line with its maths spans drawn: its segments, the place of every span in the line, and the TeX
+    source each span was read from (the page's raised and lowered runs written in, as the span renders
+    them)."""
+
+    segs: list
+    spans: list[tuple[int, int]]
+    sources: list[str]
 
 
-def project_math(
-    segs: list,
-    escaped: frozenset[int],
-    rules: frozenset[str],
-    output: bool,
-    baseline: bool = False,
-) -> tuple[list, list[str], list[tuple[int, int]]]:
-    """Project math spans in `segs` according to `rules` and `output` direction."""
-    raised = any("sub" in m or "sup" in m for _, m in segs)
+def project_math(segs: list, escaped: frozenset[int], baseline: bool = False) -> Projection:
+    """`segs` with each maths span drawn as the tokens of its rendering (A2: one reading); the page's raised
+    and lowered runs are written into the spans first unless the line is a baseline line."""
     pos_map: list[int] | None = None
-    if output and "quantity_spec" in rules and raised and not baseline:
+    if not baseline and any("sub" in m or "sup" in m for _, m in segs):
         segs, pos_map = scripts(segs)
-    across_markup = "math_across_markup" in rules
-    if "math_spans" in rules and (output or "quantity_spec" not in rules):
-        placed, found, proj_spans = segments(segs, across_markup, escaped)
-        if pos_map is not None:
-            proj_spans = [(pos_map[a], pos_map[b]) for a, b in proj_spans]
-        if "quantity_spec" in rules:
-            placed, found = _inline_plain(placed, found)
-        return placed, found, proj_spans
-    if "quantity_spec" in rules and ("math_fold" in rules or (not output and "math_spans" in rules)):
-        segs, found, proj_spans = segments(segs, across_markup, escaped)
-        if pos_map is not None:
-            proj_spans = [(pos_map[a], pos_map[b]) for a, b in proj_spans]
-        found = list(found)
-        out: list = []
-        last = ""  # the last character written before a segment
-        for t, m in segs:
-            if tags.MATH_SEG_TAG in m:
-                src = found.pop(0)
-                t = exponents(src, reading(src, keep_blanks="math_blanks" in rules))
-                if last.isdigit() and re.fullmatch(r"\d+/\d+", t):
-                    t = " " + t  # `1$\frac{1}{2}$` is the mixed number `1 1/2`, not `11/2` (P22)
-                m = (m - {tags.MATH_SEG_TAG}) | {tags.MATH_FOLD_TAG}
-            out.append((t, m))
-            last = t[-1:] or last
-        return out, [], proj_spans
-    return segs, [], []
+    placed, found, proj_spans = segments(segs, True, escaped)
+    sources = list(found)
+    if pos_map is not None:
+        proj_spans = [(pos_map[a], pos_map[b]) for a, b in proj_spans]
+    placed, found = _inline_plain(placed, found)
+    return Projection(_rendered(placed, found), proj_spans, sources)
+
+
+class RenderedSpan(NamedTuple):
+    """A maths span as the text view renders it: its segments, each `(text, tags)`, and for each
+    segment the marks of each of its characters (format marks, script and stacking; none on a blank)."""
+
+    segs: tuple[tuple[str, frozenset[str]], ...]
+    marks: tuple[tuple[frozenset[str], ...], ...]
+
+
+def _char_marks(text: str, marks: frozenset[str]) -> tuple[frozenset[str], ...]:
+    """The marks of each drawn character: the run's, and those its glyph is written with (a typed `𝐱` is the
+    bold `x` that `\\mathbf{x}` draws, a typed `²` the raised `2`)."""
+    return tuple(frozenset() if ucd.isspace(ch) else marks | reader.written_marks(ch) for ch in text)
+
+
+def _undotted(text: str, src: str) -> str:
+    """KaTeX draws the dotless `ı` under an accent: the letter was a dotted `i`."""
+    if DOTLESS_I in text and DOTLESS_I not in src and "\\imath" not in src:
+        return text.replace(DOTLESS_I, "i")
+    return text
+
+
+@functools.lru_cache(maxsize=16384)
+def rendered_span(src: str) -> RenderedSpan:
+    """The segments `src` renders as, with the marks of each character: a script with no glyph (`^b`) is a
+    raised segment, as `<sup>b</sup>` is."""
+    if not mathspans.strip_delimiters(src.strip()).strip():
+        return RenderedSpan((), ())  # an empty maths span draws nothing: yield no tokens
+    if (drawn := _drawn_span(src, render=True)) is not None:
+        return drawn
+    # a span the walk reads as nothing is read as written (`$^{}$` draws nothing: it stays its own text)
+    read = katexread.read_span(src, render=True)
+    tag = _span_tag(read)
+    t = "" if read.marked else reading(src)
+    t = t if t.strip() else src
+    return RenderedSpan(((t, tag),), ((frozenset(),) * len(t),))
+
+
+def _span_tag(read: katexread.SpanRead) -> frozenset[str]:
+    return frozenset({tags.MATH_FOLD_TAG}) | (
+        frozenset({read.raised_form}) if read.raised_form else frozenset()
+    )
+
+
+@functools.lru_cache(maxsize=16384)
+def _drawn_span(src: str, *, render: bool) -> RenderedSpan | None:
+    """The segments the walk draws for `src`, with the marks of each character, or None when it draws
+    nothing: a lone raised or lowered run of letters is its script, as `<sup>b</sup>` is."""
+    read = katexread.read_span(src, render=render)
+    tag = _span_tag(read)
+    if read.runs:
+        segs = []
+        marks = []
+        for n, (raw, form, run_marks) in enumerate(read.runs):
+            piece = _nfc(_undotted(raw, src))
+            seg_tags = tag | form | (run_marks & TEXT_FORMAT_MARKUP)
+            segs.append((piece, seg_tags | {tags.RUN_PIECE_TAG} if n else seg_tags))
+            marks.append(_char_marks(piece, run_marks | form))
+        return RenderedSpan(tuple(segs), tuple(marks))
+    script_marks = frozenset().union(*(m.marks for m in read.marked if m.marks & SCRIPT_MARKUP))
+    if read.raised_form and (lone := _LONE_SCRIPT.fullmatch(mathspans.strip_delimiters(src.strip()))):
+        return RenderedSpan(((lone[1], tag),), (_char_marks(lone[1], script_marks),))
+    if (
+        read.raised_form
+        and (shape := read.shape) is not None
+        and not shape.base
+        and not any(ch in shape.script for ch in TEX_SYNTAX_CHARS)
+    ):
+        return RenderedSpan(((shape.script, tag),), (_char_marks(shape.script, script_marks),))
+    texts = [_nfc(_undotted(m.text, src)) for m in read.marked]
+    drawn = "".join(texts)
+    if not drawn.strip():
+        return None
+    if render:
+        # (one segment per run of marks: a script written as its glyphs is a raised or lowered segment, as
+        # one written as a run of its form is, and a run's format marks are its markup, as an HTML run's are)
+        kept = SCRIPT_MARKUP | TEXT_FORMAT_MARKUP
+        # (a row break the renderer draws is its own segment, a break of the page's rows, as between two
+        # display blocks)
+        drawn_segs: list = []
+        seg_marks: list = []
+        for n, (t, m) in enumerate(zip(texts, read.marked, strict=True)):
+            parts = t.split(MATH_ROW_BREAK)
+            rows = [p for part in parts[1:] for p in ((MATH_ROW_BREAK, True), (part, False))]
+            pieces = [(parts[0], False), *rows]
+            for k, (piece, brk) in enumerate(pieces):
+                if piece or not k:
+                    drawn_segs.append(
+                        (
+                            piece,
+                            tag
+                            | (m.marks & kept)
+                            | ({tags.RUN_PIECE_TAG} if n or k else frozenset())
+                            | ({tags.MATH_BREAK_TAG} if brk else frozenset()),
+                        )
+                    )
+                    seg_marks.append(_char_marks(piece, m.marks))
+        return RenderedSpan(tuple(drawn_segs), tuple(seg_marks))
+    marks = tuple(c for t, m in zip(texts, read.marked, strict=True) for c in _char_marks(t, m.marks))
+    return RenderedSpan(((drawn, tag),), (marks,))
+
+
+def _rendered(segs: list, found: list[str]) -> list:
+    """`segs` with each math placeholder replaced by the segments its source renders as."""
+    rest = list(found)
+    out: list = []
+    after_display = False
+    for x, (t, m) in enumerate(segs):
+        if tags.MATH_SEG_TAG in m:
+            src = rest.pop(0)
+            span = rendered_span(src)
+            out += [(text, (m - {tags.MATH_SEG_TAG}) | seg_tags) for text, seg_tags in span.segs]
+            after_display = src.startswith(TEX_DISPLAY_PREFIXES)
+            continue
+        if (
+            after_display
+            and not t.strip()
+            and x + 1 < len(segs)
+            and tags.MATH_SEG_TAG in segs[x + 1][1]
+            and rest[0].startswith(TEX_DISPLAY_PREFIXES)
+        ):
+            # (a display span is a block of its own: the blank between two displays is a break of the
+            # page's rows, as the row break of an aligned display is)
+            out.append((t, (m - {tags.SOFT_TAG}) | {tags.MATH_BREAK_TAG, tags.MATH_FOLD_TAG}))
+            continue
+        after_display = False
+        out.append((t, m))
+    return out
 
 
 def segments(
     segs: list,
     across_markup: bool = False,
     escaped: frozenset[int] = frozenset(),
+    bare_lines: bool = False,
 ) -> tuple[list, list[str], list[tuple[int, int]]]:
     """Replace each math span in `segs` with a `MATH_SEG_TAG` placeholder,
-    returning `(segments, sources, spans)`."""
+    returning `(segments, sources, spans)`. A dollar sign the page escaped (`\\$`) is escaped in the source of
+    a span that holds it: `$\\text{\\$}5$` is the span it was written."""
+    out, srcs, spans_out = _split_spans(segs, across_markup, escaped, bare_lines)
+    if escaped and srcs:
+        srcs = [_reescaped(src, a, escaped) for src, (a, _) in zip(srcs, spans_out, strict=True)]
+    return out, srcs, spans_out
+
+
+def _reescaped(src: str, start: int, escaped: frozenset[int]) -> str:
+    """`src` (the text from `start`) with a backslash before each dollar sign that stood escaped."""
+    if not any(start <= x < start + len(src) for x in escaped):
+        return src
+    return "".join("\\$" if start + k in escaped else ch for k, ch in enumerate(src))
+
+
+_CODE_MARKUP = READER_CODE_TAGS | {CODE_TEXT}
+
+
+def _split_spans(
+    segs: list,
+    across_markup: bool = False,
+    escaped: frozenset[int] = frozenset(),
+    bare_lines: bool = False,
+) -> tuple[list, list[str], list[tuple[int, int]]]:
     plain = "".join(t for t, _ in segs)
-    if "$" not in plain and "\\" not in plain:
+    if not any(mark in plain for mark in ("$", "\\", *(TEX_SCRIPT_MARKERS if bare_lines else ""))):
         return segs, [], []
     joined: list = []
     parts: list[str] = []
@@ -259,13 +456,25 @@ def segments(
         joined.append(("".join(parts), cur_m))
     segs = joined
     real = "".join(t for t, _ in segs)
-    line_break, not_dollar = tags.unassigned(real, 2)
-    plain = "".join(line_break if tags.SOFT_TAG in m else t for t, m in segs)
-    if escaped:
-        plain = "".join(not_dollar if x in escaped else c for x, c in enumerate(plain))
+    ends = list(accumulate(len(t) for t, _ in segs))
+    soft_ranges = [(ends[k - 1] if k else 0, ends[k]) for k, (_, m) in enumerate(segs) if tags.SOFT_TAG in m]
+    # (text written in code is no maths: its dollars and backslashes neither open nor close a span)
+    code = {
+        x for k, (t, m) in enumerate(segs) if m & _CODE_MARKUP for x in range(ends[k] - len(t), ends[k])
+    }
+    if escaped or code:
+        inert = tags.unassigned(real, 1)[0]
+        plain = "".join(inert if x in escaped or x in code else c for x, c in enumerate(real))
+    else:
+        plain = real
     found = spans(plain)
-    if across_markup:
-        return across(segs, real, [x for x in found if line_break not in plain[x[0] : x[1]]])
+
+    def over_lines(x) -> bool:
+        """A span goes over its source line breaks, which draw nothing in it."""
+        return any(a < x[1] and x[0] < b for a, b in soft_ranges)
+
+    if across_markup or any(over_lines(x) and x[1] > ends[bisect.bisect_right(ends, x[0])] for x in found):
+        return across(segs, real, found)
     out: list = []
     srcs: list[str] = []
     out_spans: list[tuple[int, int]] = []
@@ -317,11 +526,25 @@ def across(segs: list, plain: str, found: list) -> tuple[list, list[str], list[t
         copy(cur, s0)
         common = frozenset.intersection(*[m for _, _, m in overlapping(s0, s1)])
         out.append((tags.MATH_FILL, common | {tags.MATH_SEG_TAG}))
-        srcs.append(plain[s0:s1])
+        srcs.append(_with_struck_runs(plain, s0, s1, list(overlapping(s0, s1))))
         out_spans.append((s0, s1))
         cur = s1
     copy(cur, len(plain))
     return out, srcs, out_spans
+
+
+def _with_struck_runs(plain: str, s0: int, s1: int, pieces: list) -> str:
+    """The source of a math span with each run the page struck through (`<del>b</del>` inside the span) as
+    `\\sout{..}`, so that its rendering keeps the strike."""
+    if pieces and all("s" in markup for _, _, markup in pieces):
+        return plain[
+            s0:s1
+        ]  # a span struck whole is struck by its segment's markup, not by a `\\sout` around its `$`
+    out: list[str] = []
+    for a, b, markup in pieces:
+        text = plain[max(a, s0) : min(b, s1)]
+        out.append(f"\\sout{{{text}}}" if "s" in markup and text.strip() else text)
+    return "".join(out)
 
 
 def scripts(segs: list) -> tuple[list, list[int] | None]:
@@ -334,13 +557,17 @@ def scripts(segs: list) -> tuple[list, list[int] | None]:
     out: list = []
     pos_map: list[int] = []
     pos = 0
+    fi = 0
     for text, markup in segs:
         lo, hi = pos, pos + len(text)
         pos = hi
+        while fi < len(found) and found[fi][1] <= lo:
+            fi += 1
+        in_span = fi < len(found) and found[fi][0] <= lo and hi <= found[fi][1]
         mark = "_" if "sub" in markup else "^" if "sup" in markup else ""
-        if mark == "^" and text.isdigit():
+        if mark == "^" and ucd.isdigit(text):
             mark = ""
-        if mark and text and any(a <= lo and hi <= b for a, b in found) and plain[lo - 1 : lo] != mark:
+        if mark and text and in_span and plain[lo - 1 : lo] != mark:
             pos_map.append(lo)
             if len(text) > 1:
                 pos_map.append(lo)
@@ -363,58 +590,47 @@ def _brackets(plain: str) -> list:
     end = max(plain.rfind("\\)"), plain.rfind("\\]"))
     if end < 0:
         return []
-    return [m for m in BRACKET.finditer(plain, 0, end + 2) if "$" not in m[0][2:-2]]
+    return [
+        m
+        for m in BRACKET.finditer(plain, 0, end + _DELIM_LEN)
+        if "$" not in m[0][_DELIM_LEN:-_DELIM_LEN] and m[0][_DELIM_LEN:-_DELIM_LEN].strip()
+    ]
 
 
-def _display_or_paren(whole: str, body: str, *, inline: bool, keep_blanks: bool = False) -> str | None:
+def _display_or_paren(whole: str, body: str, *, keep_blanks: bool = False) -> str | None:
     if "__" in body:
         return None
-    if mathspans.LETTERS.fullmatch(body.strip()):
-        return body.strip()
-    if mathspans.SPACED_DIGITS.fullmatch(body):
-        return mathspans.dense(body)
     if mathspans.too_long(body):
         return whole
-    if inline and mathspans.prose(body):
+    if not mathspans.has_markup(body) and body != body.strip() and "$" in body:
         return None
-    if not mathspans.has_markup(body):
-        return body if body == body.strip() else _padded_plain(body)
-    return _read(body, keep_blanks=keep_blanks)
+    return _read(body, display=True, keep_blanks=keep_blanks)
 
 
-def _padded_plain(body: str) -> str | None:
-    return None if "$" in body else body.strip() or None
-
-
-def _read(body: str, *, keep_blanks: bool = False) -> str:
-    inner = body.strip()
-    if mathspans.LETTERS.fullmatch(inner):
-        return inner
-    dense = re.sub(r"\s+", " ", inner) if keep_blanks else mathspans.dense(body)
-    if mathspans.SPACED_DIGITS.fullmatch(body):
-        return dense
-    if not mathspans.has_markup(body):
-        return inner
-    t = katexread.to_text(dense, keep_blanks=keep_blanks)
-    if t is None:
-        t = body.replace("∘", "°").replace("\\circ", "°")
-    return _LATEX_RESIDUE.sub("", t)
+def _read(body: str, *, display: bool = False, keep_blanks: bool = False) -> str:
+    t = katexread.to_text(body, display)
+    return body if t is None else t
 
 
 def _unit_chain(src: str) -> str | None:
     body = mathspans.strip_delimiters(src.strip())
     if not _UNIT_SRC.fullmatch(body) or "^" not in body:
         return None
-    glyph = exponents(body, body.replace("{", "").replace("}", ""))
-    glyph = regex.sub(
-        rf"\s*([{regex.escape(UNIT_PRODUCT_SIGNS)}])\s*", r"\1", regex.sub(r"\s+", " ", glyph.strip())
-    )
+    glyph = exponents(src, body.replace("{", "").replace("}", ""))
+    # (a quad is a piece boundary, no blank between units: only the blanks of the source are collapsed)
+    glyph = MATH_UNIT_PRODUCT_WS_RE.sub(r"\1", MATH_ASCII_WS_RE.sub(" ", glyph.strip()))
     # the KaTeX read folds `⋅` to `·`: the chain keeps the product sign as the source wrote it
     written = [c for c in body if c in UNIT_PRODUCT_SIGNS]
     if len(written) == sum(c in UNIT_PRODUCT_SIGNS for c in glyph):
         signs = iter(written)
         glyph = "".join(next(signs) if c in UNIT_PRODUCT_SIGNS else c for c in glyph)
     return glyph if _UNIT_CHAIN.fullmatch(glyph) and any(c in _SUPS for c in glyph) else None
+
+
+def strikes(src: str) -> bool:
+    """Whether the maths `src` strikes a run through (`\\sout{..}`, `\\st{..}`): KaTeX draws it, which is
+    what says so, not the TeX source."""
+    return katexread.has_strike(mathspans.strip_delimiters(src.strip()))
 
 
 def _inline_plain(segs: list, found: list[str]) -> tuple[list, list[str]]:
@@ -427,10 +643,16 @@ def _inline_plain(segs: list, found: list[str]) -> tuple[list, list[str]]:
         if tags.MATH_SEG_TAG in markup:
             src = rest.pop(0)
             read = reading(src).strip()
-            if _PLAIN_MATH.fullmatch(read) and not any(c in src for c in "^_{}"):
+            if (
+                _PLAIN_MATH.fullmatch(read)
+                and not any(c in src for c in TEX_SYNTAX_CHARS[1:])
+                and not strikes(src)
+            ):
                 before = "".join(t for t, _ in out)
                 after = segs[x + 1][0] if x + 1 < len(segs) else ""
-                between = before[-1:].isspace() and before.rstrip()[-1:].isdigit() and after[:1].isdigit()
+                between = (
+                    ucd.isspace(before[-1:]) and ucd.isdigit(before.rstrip()[-1:]) and ucd.isdigit(after[:1])
+                )
                 if len(read) == 1 and between:
                     read += " "  # keep binary operator separate from the second number's sign
                 out.append((read, markup - {tags.MATH_SEG_TAG}))

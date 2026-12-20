@@ -9,12 +9,14 @@ This test asks whether the output repeats a passage more often than the page pri
 
 - **Free:** a passage the page itself prints twice, written twice, a table flattened to paragraphs, and a figure's text (including the text a pipeline read out of a figure region), which is not read.
 - **Costs an edit:** nothing: the test has no edit budget.
-- **Always fails:** a sentence, a whole page or a loop written more often than the page prints it, one word repeated. A copy with one word changed in every 16 passes (case `rx-near-copy`).
+- **Always fails:** a sentence, a whole page or a loop containing the 16-word run twice without overlap (D5), one word repeated. A copy with one word changed in every 16 passes (case `rx-near-copy`).
 <!-- /summary -->
 
 **Asks:** the output repeats no passage more often than the page prints its words.
 It is the test for a model that loops or writes a passage twice: it needs the page's full text, not a list of
 the passages to watch.
+
+**Propositions:** [A page repeats excessively when a run is written twice and each of its cells exceeds the gold](laws.md#a-page-repeats-excessively-when-a-run-is-written-twice-and-each-of-its-cells-exceeds-the-gold); [The text guards judge the page outside figure regions](laws.md#the-text-guards-judge-the-page-outside-figure-regions). This page says how the reader gives the test its cells; the propositions say what it asks.
 
 Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_repeats -->0<!-- /count -->.
 
@@ -22,32 +24,33 @@ Family: text. Reads: `html`. Tests in the dataset: <!-- count:type.no_excess_rep
 
 ```json
 {"test_type": "no_excess_repeats", "output_type": "html", "derivation": "authored", "tags": [],
- "args": {"content": {"text": "<the page's complete text>", "max_diffs": 0}},
- "settings": {}}
+ "args": {"content": {"text": "The page's complete text."}},
+ "settings": {"min_run": 16}}
 ```
 
 - `content`: everything the page prints outside its figures, its tables' text included, in any order. Its words are counted,
   never matched, so the order of the text does not matter. A text arg with `max_diffs` 0, no `place`, no
   `exact_case`, at least one word, and no character of a script written without spaces between words (Thai,
-  Lao, Khmer, Myanmar, Tibetan, Han, kana, Hangul): the loader refuses one, since a word count there needs a
-  word segmenter the scorer does not have. No settings.
+  Lao, Khmer, Myanmar, Tibetan, Han, kana): the loader refuses one, since a word count there needs a
+  word segmenter the scorer does not have.
+- `min_run` (setting, optional): the number of content cells in a run written twice that is a repeat, a whole
+  number from 1 (16 when a test names none). The loader refuses any other value.
 
 ## How it reads
 
-**The rule.** The output's words are read from the text view, a table's cells as text, without image
-descriptions (as `repeat`), without figures (a `<figure>` is read for its `<figcaption>` only), without the text a pipeline read out of a figure region (an element of class `img-text`, such as `<p class="img-text">`) and without math,
-after fold. Figures and `<math>` are elements of the parsed html, so a tag written in a comment or an attribute
-is text; a dollar span is math only where `mathspans` pairs it as math, so a price is text. A word is a run of
-letters, digits and marks, and a hyphen between two letters joins them, so `self-aware`, `self-<br>aware` and
-`selfaware` are one word on both sides (case rx-wrapped). The test fails when some run of **16 consecutive
-words** appears two or more times in the output, **and** each word of that run appears more times in the output
-than in `content`. Otherwise it passes.
+**The rule.** The output and the gold are read by the one reader, and the words of each are counted: a word or a
+quantity (a hyphen broken at a line end joins its two halves, so `self-aware`, `self-<br>aware` and `selfaware` are
+one word on both sides, case rx-wrapped), each letter and digit of a math span, never a footnote mark, a list number or
+a symbol; case is folded. The output is read outside figure regions (a `<figure>` is read for its `<figcaption>`
+only, and so is not the text of an element of class `img-text` or a drawing element), without image descriptions. The
+test fails when some run of **`min_run` consecutive words** appears two or more times without overlap (D5) in the output, **and** each
+word of that run appears more times in the output than in `content`. Otherwise it passes.
 
 - The first condition finds a repeat; the second says the page does not print it that often. A passage the page
   prints twice may be written twice (case rx-printed-twice), not three times (case rx-printed-twice-three).
 - The gold's order never matters: only its words are counted. The output's order matters only through the
-  first condition: a passage of 16 words or more written twice is found wherever the copies stand, but two
-  shorter blocks each written twice are found only when a run of 16 repeats across them (written A B A B, not
+  first condition: a passage of `min_run` words or more written twice is found wherever the copies stand, but two
+  shorter blocks each written twice are found only when a run of `min_run` repeats across them (written A B A B, not
   A A B B; case rx-short-blocks).
 - Text left out costs nothing here; `present` and `order` tests see it (case rx-dropped). An output with no text at
   all passes on any page, blank or not (cases `rx-empty`, `rx-empty-blank`), below.
@@ -102,7 +105,7 @@ What the test ignores:
 | I | its blocks in another order | the page's two sentences | `<p>Members asked for a second estimate before the vote.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-reordered` |
 | I | spacing, case and markup | the page's two sentences | `<p><b>THE COMMITTEE</b> met  on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | pass | `rx-markup` |
 | I | a passage the page prints twice, written twice | the first sentence, twice | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-printed-twice` |
-| P | a loop whose second copy holds a raised footnote mark: the mark splits no run | the first sentence | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to<sup>1</sup> review the budget and the plans for the new library downtown.</p>` | fail | `rx-loop-mark-inside-copy` |
+| P | a loop whose second copy holds a superscript footnote mark: the mark splits no run | the first sentence | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to<sup>1</sup> review the budget and the plans for the new library downtown.</p>` | fail | `rx-loop-mark-inside-copy` |
 | P | the same with a bracketed mark | the first sentence | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to [2] review the budget and the plans for the new library downtown.</p>` | fail | `rx-loop-bracket-inside-copy` |
 | I | a phrase shorter than 16 words written twice | `Total due on receipt of this invoice.` | `<p>Total due on receipt of this invoice.</p><p>Total due on receipt of this invoice.</p>` | pass | `rx-short-repeat` |
 | I | text left out (other tests miss it) | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | pass | `rx-dropped` |
@@ -138,7 +141,7 @@ What it penalizes:
 | | difference | gold | output | verdict | case |
 |---|---|---|---|---|---|
 | P | a sentence written twice | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | fail: `'the committee met on monday to review the budget and the plans for the new libra' appears 2x, and its words more often than the page prints them (e.g. 'the' 9x, the page 5x)` | `rx-duplicate` |
-| P | a loop | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans </p>` | fail: `'the plans and the plans and the plans and the plans and the plans and the' appears 7x, and its words more often than the page prints them (e.g. 'the' 17x, the page 5x)` | `rx-loop` |
+| P | a loop | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans and the plans </p>` | fail: `'the plans and the plans and the plans and the plans and the plans and the' appears 2x, and its words more often than the page prints them (e.g. 'the' 17x, the page 5x)` | `rx-loop` |
 | P | one word repeated | the page's two sentences | `<p>budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget budget </p>` | fail | `rx-loop-word` |
 | P | the whole page written twice | the page's two sentences | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>Members asked for a second estimate before the vote.</p>` | fail | `rx-page-twice` |
 | P | a passage the page prints twice, written three times | the first sentence, twice | `<p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p><p>The committee met on Monday to review the budget and the plans for the new library downtown.</p>` | fail: `'the committee met on monday to review the budget and the plans for the new libra' appears 3x, and its words more often than the page prints them (e.g. 'the' 12x, the page 8x)` | `rx-printed-twice-three` |
@@ -167,8 +170,7 @@ The rule is in [Empty output](README.md#empty-output). An output with no text a 
   every 16 (case rx-near-copy). Two short blocks each doubled in place pass (case rx-short-blocks).
 - **A loop that changes a word in every 16 passes**: a counter in each copy (case rx-loop-counter), or one word
   joined to itself by hyphens, which reads as one word (case rx-loop-hyphens).
-- **Invented text written once passes** (case rx-once-invented): this test is about repeats; `verbatim` closes a
-  stretch of the page.
+- **Invented text written once passes** (case rx-once-invented): this test is about repeats, and a text `present` test finds what the page must hold.
 - **A repeat of words the page prints often enough elsewhere passes** (case rx-common-words): the words, not the
   passage, are counted, so the second condition is a bound, not an exact count of passages.
 
@@ -187,4 +189,4 @@ Each reason is the text a failed test records, with `{x}` for text from the page
 
 ## See also
 
-[repeat.md](repeat.md), [verbatim.md](verbatim.md), [README.md](README.md#empty-output).
+[repeat.md](repeat.md), [present-text.md](present-text.md#numbers-are-exact), [README.md](README.md#empty-output).

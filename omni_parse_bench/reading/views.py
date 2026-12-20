@@ -1,37 +1,18 @@
 """Output views (`Html`, `Block`) from the reader's one HTML parse (`htmltext`), plus span-holding helpers."""
 
-import contextvars
+import functools
+import importlib
 import re
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
-from omni_parse_bench.reading.classes import FOOTNOTE_MARKS
+from omni_parse_bench.reading import caps, ucd
+from omni_parse_bench.reading.classes import LABELS, LABEL_SET, LINE_END
 
-EQUIV_CURRENT: contextvars.ContextVar[Any] = contextvars.ContextVar("opb_equiv", default=None)
 
+def lines(text: str) -> list[str]:
+    """`text` cut at each line break (`\\n` or the paragraph separator `BREAK`)."""
+    return LINE_END.split(text)
 
-HOLD_OPEN, HOLD_CLOSE = "\ue000", "\ue001"
-# Word-divider placeholders flank as punctuation in markdown-it (docs/scoring/reader.md, M695).
-HOLD_OPEN_P, HOLD_CLOSE_P = "\U0001039f", "\U000103d0"
-CHECKED, UNCHECKED = "☒", "☐"
-# Paragraph separator: whitespace to text readers, not a line start to `^` anchored on `\n`.
-BREAK = "\u2029"
-
-FOOTNOTE_MARK = re.compile(rf"\s*(?:\d{{1,3}}|[{re.escape(FOOTNOTE_MARKS)}]{{1,3}})\s*")
-FOOTNOTE_BRACKET = re.compile(r"\[\s*\d{1,3}\s*\]")
-
-LABELS = (
-    "text",
-    "heading",
-    "page_furniture",
-    "list",
-    "caption",
-    "footnote",
-    "equation",
-    "code",
-    "table",
-    "form",
-    "figure",
-)
 
 Box = tuple[float, float, float, float]
 
@@ -41,10 +22,67 @@ class MalformedOutput(ValueError):
 
 
 class Html(NamedTuple):
+    """An output read once (`omni_parse_bench.page.Reading`, docs/scoring/reader.md, "One reading").
+    `html`, `text`, `kept`, `images`, `alt_page`, `alt`, `over_cap`, and `doc` are the reader's views."""
+
     html: str
     text: str
-    seen: str
     kept: str = ""
+    images: tuple[str, ...] = ()
+    alt_page: str = ""
+    alt: bool = False
+    over_cap: str | None = None
+    doc: object | None = None
+
+    def tokens(self, *, in_cell: bool = False, bare_lines: bool = False):
+        """The page's tokens, with the readings the chain attaches to the one list."""
+        from omni_parse_bench import page
+
+        return page.tokens(self, in_cell=in_cell, bare_lines=bare_lines)
+
+    def tables(self):
+        """The page's tables as the reader reads them."""
+        from omni_parse_bench import page
+
+        return page.tables(self)
+
+    def segments(self, scope: str = "all", *, base: bool = False) -> list[str]:
+        """The text of the page's blocks and cells (`text` outside tables, `table` in them, `all`), a
+        figure's caption but not its body, in order; the base reading's when `base`."""
+        from omni_parse_bench import page
+
+        return page.segments(self, scope, base=base)
+
+    def image_alts(self) -> tuple[str, ...]:
+        """The alt text of every image the output draws, `""` for one with none: `<img>` elements, then
+        Markdown images outside code."""
+        return self.images
+
+    def with_alt(self) -> "Html":
+        """The reading with image alt text as the page's own (`figure_text` reads it)."""
+        return with_alt(self)
+
+    def alt_as_text(self) -> "Html":
+        """The reading with each alt text written as a block of page text where its image stands."""
+        return self._replace(html=self.alt_page) if self.alt_page else self
+
+    def table_tokens(self):
+        """The token list the cell ranges of `tables()` index (the paired list on a page with math)."""
+        from omni_parse_bench import page
+
+        return page.table_tokens(self)
+
+    def writes_tex(self) -> bool:
+        """Whether the page writes a dollar sign or a backslash anywhere."""
+        from omni_parse_bench import page
+
+        return page.writes_tex(self)
+
+    def writes_display(self) -> bool:
+        """Whether the page writes a display equation (`$$..$$`, `\\[..\\]`, an environment)."""
+        from omni_parse_bench import page
+
+        return page.writes_display(self)
 
 
 class Block(NamedTuple):
@@ -103,19 +141,29 @@ class Seq:
         return self.lo[start], self.hi[end - 1]
 
 
+@functools.lru_cache(maxsize=256)
+def _html_cached(s: str) -> Html:
+    from .reader import htmltext, rawscan
+
+    clean, visible, kept, images, alt_page = htmltext.visible_views(s)
+    over_cap = rawscan.measure(s)[-1]
+    doc = importlib.import_module("omni_parse_bench.reading.reader").read(clean)
+    return Html(clean, visible, kept, images, alt_page, over_cap=over_cap, doc=doc)
+
+
 def html(s: str) -> Html:
     """Build `Html` views from the reader's one HTML parse (`htmltext.visible_views`)."""
     if not isinstance(s, str):
         raise MalformedOutput(f"html must be a string, not {type(s).__name__}: {s!r:.80}")
-    from .reader import htmltext
+    return _html_cached(s)
 
-    clean, visible, kept = htmltext.visible_views(s)
-    return Html(clean, visible, visible, kept)
+
+html.cache_clear = _html_cached.cache_clear  # type: ignore[attr-defined]
 
 
 def with_alt(v: Html) -> Html:
     """Return `v` with image alt text kept as its HTML (used by `figure_text`)."""
-    return Html(v.kept or v.html, v.text, v.seen, v.kept)
+    return v._replace(html=v.kept or v.html, alt=True)
 
 
 def blocks(raw: list) -> tuple[Block, ...]:
@@ -127,10 +175,10 @@ def blocks(raw: list) -> tuple[Block, ...]:
         if not (isinstance(b, dict) and {"label", "bbox"} <= set(b) <= {"label", "bbox", "text"}):
             raise MalformedOutput(f"block {i} isn't an object of label, bbox and text: {b!r:.80}")
         label, bbox, text = b["label"], b["bbox"], b.get("text")
-        if not (isinstance(label, str) and label in LABELS):
+        if not (isinstance(label, str) and label in LABEL_SET):
             raise MalformedOutput(f"block {i}: label {label!r} isn't one of {LABELS}")
         # fmt: off
-        if not (isinstance(bbox, (list, tuple)) and len(bbox) == 4 and all(
+        if not (isinstance(bbox, (list, tuple)) and len(bbox) == caps.BBOX_COORDS and all(
                 isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x <= 1 for x in bbox)):
             raise MalformedOutput(f"block {i}: bbox {bbox!r:.80} isn't four numbers from 0 to 1")
         # fmt: on
@@ -154,40 +202,95 @@ def reading(q: Seq, *, alt: bool = True) -> Seq:
     return htmltext.reading_of_html(q, alt=alt)
 
 
-def hold(s: str, pattern: re.Pattern[str], held: list[str] | None = None) -> tuple[str, list[str]]:
-    """Replace each match of `pattern` with a placeholder and record the original spans in `held`."""
+class Held(list):
+    """Side list of held spans paired with a per-call tag guaranteed absent from the source."""
+
+    def __init__(self, tag: str) -> None:
+        super().__init__()
+        self.tag = tag
+
+    @classmethod
+    def for_text(cls, s: str) -> "Held":
+        from .reader.tags import unassigned
+
+        return cls(unassigned(s, 1)[0])
+
+
+def hold(s: str, pattern: re.Pattern[str], held: Held | None = None) -> tuple[str, Held]:
+    """Replace each match of `pattern` with a non-colliding placeholder and record spans in `held`."""
     if held is None:
-        s, held = s.translate(_NO_MARKERS), []
+        held = Held.for_text(s)
 
     def one(m: re.Match[str]) -> str:
         held.append(m[0])
-        return placeholder(m[0], len(held) - 1)
+        return placeholder(m[0], len(held) - 1, held.tag)
 
     return pattern.sub(one, s), held
 
 
-def placeholder(span: str, n: int) -> str:
+def placeholder(span: str, n: int, tag: str = "OPBHOLD0X") -> str:
     """Return placeholder `n` with flanking markers matching `span`'s first and last characters."""
     # fmt: off
-    return (f"{HOLD_OPEN_P if _punct(span[:1]) else HOLD_OPEN}{n}"
-            f"{HOLD_CLOSE_P if _punct(span[-1:]) else HOLD_CLOSE}")
+    return (f"{';' + tag + 'P' if _punct(span[:1]) else tag + 'A'}{n}"
+            f"{'P' + tag + ';' if _punct(span[-1:]) else 'A' + tag}")
     # fmt: on
 
 
-def release(s: str, held: list[str]) -> str:
+def release(s: str, held: Held) -> str:
     """Restore placeholders created by `hold` in order."""
+    if not held:
+        return s
+    tag = held.tag
+    tag_len = len(tag)
+    close_p = f"P{tag};"
+    close_a = f"A{tag}"
     out: list[str] = []
+
+    def _expand(text: str) -> str:
+        if tag not in text:
+            return text
+        parts: list[str] = []
+        pos = 0
+        while (idx := text.find(tag, pos)) != -1:
+            end_kind = idx + tag_len
+            kind = text[end_kind : end_kind + 1]
+            if kind != "A" and kind != "P":
+                parts.append(text[pos:end_kind])
+                pos = end_kind
+                continue
+            lead = idx - 1 if kind == "P" and idx > pos and text[idx - 1] == ";" else idx
+            num_start = end_kind + 1
+            num_end = num_start
+            while num_end < len(text) and ucd.isdigit(text[num_end]):
+                num_end += 1
+            if num_end == num_start:
+                parts.append(text[pos:num_start])
+                pos = num_start
+                continue
+            n = int(text[num_start:num_end])
+            if text.startswith(close_p, num_end):
+                end = num_end + len(close_p)
+            elif text.startswith(close_a, num_end):
+                end = num_end + len(close_a)
+            else:
+                parts.append(text[pos:num_end])
+                pos = num_end
+                continue
+            parts.append(text[pos:lead])
+            parts.append(out[n])
+            pos = end
+        parts.append(text[pos:])
+        return "".join(parts)
+
     for x in held:
-        out.append(_HELD.sub(lambda m: out[int(m[1])], x))
-    return _HELD.sub(lambda m: out[int(m[1])], s) if held else s
+        out.append(_expand(x))
+    return _expand(s)
 
 
 # ------------------------------------------------------------------------------------------- helpers
-_HELD = re.compile(f"[{HOLD_OPEN}{HOLD_OPEN_P}](\\d+)[{HOLD_CLOSE}{HOLD_CLOSE_P}]")
-_NO_MARKERS = {ord(c): None for c in (HOLD_OPEN, HOLD_CLOSE, HOLD_OPEN_P, HOLD_CLOSE_P)}
 
 
 def _punct(ch: str) -> bool:
     from markdown_it.common.utils import isPunctChar
 
-    return ch in (HOLD_OPEN_P, HOLD_CLOSE_P) or isPunctChar(ch)
+    return isPunctChar(ch)

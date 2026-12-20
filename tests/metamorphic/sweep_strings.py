@@ -1,6 +1,6 @@
-"""The 261 plain-text strings of the sweep corpus: (family, text). Every one is a string a page may print:
-the identity law (test_identity_container.py) says a page that prints exactly a string passes a
-test whose gold is that string."""
+"""The 261 plain-text strings of the sweep corpus: (family, text).
+
+Every string satisfies the identity law (`test_cross_type_invariances.py`)."""
 
 STRINGS = [
     ("case", "in US law"),

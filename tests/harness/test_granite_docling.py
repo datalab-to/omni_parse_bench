@@ -12,13 +12,13 @@ import json
 from pathlib import Path
 
 import pytest
+from support.paths import TESTS_DIR
 
 from omni_parse_bench.harness import contract, http
 from omni_parse_bench.harness.providers import docling, granite_docling
 from omni_parse_bench.reading import views
-from support.paths import TESTS_DIR
 
-SAMPLES = TESTS_DIR / "fixtures" / "granite_docling"
+SAMPLES = TESTS_DIR / "data" / "fixtures" / "granite_docling"
 SERVER = Path(granite_docling.__file__).parent / "serve" / "granite-docling" / "server.py"
 EOS = "<|end_of_text|>"
 

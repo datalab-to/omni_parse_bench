@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 from typing import Any, ClassVar
 
-from ...reading import markdown, views
+from ...reading import views
+from .. import markdown
 from omni_bench_core import adapter
 
 from .. import contract, errors, http, layout

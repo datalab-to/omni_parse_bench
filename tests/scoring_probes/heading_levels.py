@@ -27,8 +27,8 @@ TABLES = [
         heading_levels(
             "hl-long-attribute-mark",
             "I",
-            "a long attribute is no heading text: the footnote mark is still no text (the cap "
-            "counts text and elements, not attribute bytes)",
+            "a long attribute is no heading text: the footnote mark is still no text (a heading is "
+            "its first line; attribute bytes are never read)",
             ("Related work", "Results"),
             (0, 1),
             '<h1><span data-id="' + "x" * 2200 + '">Related<sup>1</sup> work</span></h1><h2>Results</h2>',
@@ -37,21 +37,21 @@ TABLES = [
         heading_levels(
             "hl-over-cap-mark",
             "I",
-            "a heading that holds a page (over the cap) is read from its first 300 characters "
-            "of text with its inline elements: the footnote mark is still no text",
+            "a heading that holds a page is its first line, the text before the first nested block "
+            "(length does not matter): the footnote mark is still no text",
             ("Related work", "Results"),
             (0, 1),
-            "<h1>Related<sup>1</sup> work " + "and more text here " * 120 + "</h1><h2>Results</h2>",
-            show="`<h1>Related<sup>1</sup> work` and 2,280 more characters of text",
+            "<h1>Related<sup>1</sup> work<p>" + "and more text here " * 120 + "</p></h1><h2>Results</h2>",
+            show="`<h1>Related<sup>1</sup> work<p>` and 2,280 characters of text in the `<p>`",
         ),
         heading_levels(
             "hl-over-cap-text",
             "P",
-            "a text the first 300 characters of an over-cap heading do not begin with is not found",
+            "a text the first line of a heading that holds a page does not begin with is not found",
             ("Other words", "Results"),
             (0, 1),
-            "<h1>Related<sup>1</sup> work " + "and more text here " * 120 + "</h1><h2>Results</h2>",
-            show="`<h1>Related<sup>1</sup> work` and 2,280 more characters of text",
+            "<h1>Related<sup>1</sup> work<p>" + "and more text here " * 120 + "</p></h1><h2>Results</h2>",
+            show="`<h1>Related<sup>1</sup> work<p>` and 2,280 characters of text in the `<p>`",
         ),
         heading_levels(
             "hl-mark-as-digit",
@@ -65,7 +65,7 @@ TABLES = [
         heading_levels(
             "hl-mark-superscript-figure",
             "I",
-            "a gold with a superscript figure is the raised digit of the page",
+            "a gold with a superscript figure is the superscript digit of the page",
             ("ORDERING INFORMATION²", "Results"),
             (0, 1),
             "<h1>ORDERING INFORMATION<sup>2</sup></h1><h2>Results</h2>",
@@ -80,8 +80,11 @@ TABLES = [
         ),
         heading_levels(
             "hl-math-mark",
-            "I",
-            "a raised math span before the text is the footnote mark written in TeX",
+            "P",
+            "a superscript math span set off before the text is a token of its own, part of the heading's "
+            "text "
+            "("
+            "laws.md#a-superscript-run-is-an-optional-mark-only-when-glued-to-the-end-of-a-word)",
             ("(15) Results", "Methods"),
             (0, 1),
             "<h1>\\( ^{14} \\) (15) Results</h1><h2>Methods</h2>",
@@ -143,6 +146,14 @@ TABLES = [
             IM,
             (0, 1),
             "<h1>1. INTRO</h1><h2>Methods and data</h2>",
+        ),
+        heading_levels(
+            "hl-long-section-number",
+            "I",
+            "a section number of any length is no text before the heading",
+            IM,
+            (0, 1),
+            "<h1>1.1.1.1.1.1.1.1 Intro</h1><h2>Methods</h2>",
         ),
         heading_levels(
             "hl-between",

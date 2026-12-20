@@ -13,11 +13,8 @@ import html as _html
 
 from omni_parse_bench import chain
 from omni_parse_bench.reading import views
-from omni_parse_bench.scorers.unit_tests import runners as R
-
 from omni_parse_bench.scorers.unit_tests import repeat as repeat_runner
-from omni_parse_bench.scorers.unit_tests import table_cells
-from omni_parse_bench.scorers.unit_tests import text_claims
+from omni_parse_bench.scorers.unit_tests import schema, table_cells, text_claims
 
 BUDGETS = (0, 1, 2, 3)
 
@@ -28,20 +25,20 @@ def para(text: str) -> str:
 
 
 def at(gold: str, page: str, point: str, k: int = 0) -> bool:
-    """Whether the gold is found in the HTML `page` at the chain's `point` ('text', 'cased', 'words')."""
-    p = {"text": chain.TEXT, "cased": chain.CASED, "words": chain.WORDS}[point]
+    """Whether the gold is found in the HTML `page` at the chain's `point` ('cased', 'words')."""
+    p = {"cased": chain.CASED, "words": chain.WORDS}[point]
     k = 0 if point == "cased" else k  # exact_case claims run at k=0 (runners.Text)
     return chain.match(chain.tokens_of_gold(gold), chain.tokens_of_output(page), p, k)
 
 
 def present(gold: str, page: str, k: int = 0, *, exact: bool = False) -> bool:
-    claim = text_claims.Text(gold, 0 if exact else k, exact_case=exact)
-    return R.present(text_claims.Present(claim), views.html(page))[0]
+    claim = schema.Text(gold, 0 if exact else k, exact_case=exact)
+    return text_claims.present(schema.Present(claim), views.html(page))[0]
 
 
 def absent(gold: str, page: str, k: int = 0) -> bool:
     """The verdict of an absent test: passes when the page does not print the reading."""
-    return R.present(text_claims.Present(text_claims.Text(gold, k), absent=True), views.html(page))[0]
+    return text_claims.absent(schema.Absent(schema.Text(gold, k)), views.html(page))[0]
 
 
 def order(before: str, after: str, page: str, k: int = 0) -> bool:
@@ -49,11 +46,11 @@ def order(before: str, after: str, page: str, k: int = 0) -> bool:
 
 
 def repeat(gold: str, n: int, page: str) -> bool:
-    return repeat_runner.repeat(repeat_runner.Repeat(text_claims.Text(gold, 0), n), views.html(page))[0]
+    return repeat_runner.repeat(repeat_runner.Repeat(schema.Text(gold, 0), n), views.html(page))[0]
 
 
 def number(gold: str, page: str) -> bool:
-    return R.present(text_claims.Present(text_claims.Number(gold)), views.html(page))[0]
+    return text_claims.present(schema.Present(schema.Number(gold)), views.html(page))[0]
 
 
 def cell(gold: str, page_text: str, k: int = 0) -> bool:

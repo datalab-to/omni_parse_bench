@@ -77,11 +77,11 @@ there when the test loads. The text must also have a cased letter (`123` has no 
   and a lowercase gold passes on it (cases `text-exact-case-css-upper`, `text-exact-case-small-caps`,
   `text-exact-case-css-lower`).
 - Image descriptions (`alt`) are not page text, so a string found only there fails, in any case
-  (`text-exact-case-alt`). Only `figure_text` reads alt text, and `min_alt_images` counts it.
+  (`text-exact-case-alt`). Only `figure_text` reads alt text, and `alt_text` checks it.
 
-A `repeat` test counts a text or a number: its content is the same kind of arg, and `expected_count` says how
+A `repeat` test counts a text or a number: its content is the same kind of arg, and `count` says how
 many copies the page holds. A text is counted as whole words after folding; a number is counted as `present`
-finds it (digit for digit, `repeat._number_copies`), line by line and without the digits a footnote mark or a
+finds it (digit for digit), line by line and without the digits a footnote mark or a
 list adds; the count, not the kind, is what a `repeat` test adds.
 
 A hyphen at a line end is read by the chain's wrap law (`wrap_free`, [scoring/chain.md](scoring/chain.md)):
@@ -100,23 +100,24 @@ other text; `repeat` counts a copy through such a hyphen only where its own coun
 |---|---|---|---|---|---:|
 | `present` | `html` | this content appears | `content` | text | <!-- count:type.present -->7,275<!-- /count --> |
 | `order` | `html` | A comes before B | `before`, `after` (text) | text | <!-- count:type.order -->1,189<!-- /count --> |
-| `repeat` | `html` | this line, or this number, appears exactly N times | `content` (text or number); `expected_count` | text | 35 |
-| `present` with `{"absent": true}` | `html` | a known wrong reading is not in the output: fails exactly where the same `present` test without the setting passes on the output without its images; an output with nothing to read fails it, unless the page's gold holds a `page_near_empty` test | `content` (text, 20+ folded characters, `max_diffs` at most a quarter of them); no settings | text | 0 |
-| `page_near_empty` | `html` | a blank page yields at most N non-space characters (not invisible format characters, nor the marks the text view writes for an element that holds nothing) | no args; `max_chars` | text | 0 |
-| `verbatim` | `html` | the text between two exact anchors (or the page start and end) is this content as a whole string, verbatim within the test's edit budget, for every copy of the start: nothing else is written there | optional `start`, `end` (text, `max_diffs` 0) and `content` (text); no settings | text | 0 |
-| `no_excess_repeats` | `html` | no run of 16 words appears twice or more while each of its words appears more often than in the page's full text (tables read as text; math, figures but their caption and image descriptions not read); an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `content` (the page's full text, any order; `max_diffs` 0); no settings | text | 0 |
-| `no_invented_text` | `html` | no run of 40 letters of the output (figures but their caption not read) is text the page does not hold: a short block or cell must occur in the page's text up to one edit per ten letters, longer text is aligned to it, in any order; an output under a quarter of the page's letters fails | `content` (the page's full text, any order; `max_diffs` 0), list `extra` (strings the page prints that `content` may lack; `max_diffs` 0; may be empty); no settings | text | <!-- count:type.no_invented_text -->0<!-- /count --> |
+| `repeat` | `html` | this line, or this number, appears exactly N times | `content` (text or number), `count`; no settings | text | 35 |
+| `blank_field` | `html` | every copy of a form field's label is followed by nothing up to the next stop (or the end of the page), or by the `printed` text; in a table, by the rest of its cell or the cell beside or below it | `label` (text), optional `printed` (text) and `stops` (texts); no settings | text | 0 |
+| `absent` | `html` | a known wrong reading is not in the output: fails exactly where a `present` test of the same content passes on the output without its images; an output with nothing to read fails it, unless the page's gold holds a `page_near_empty` test | `content` (text, 20+ folded characters, `max_diffs` at most a quarter of them); no settings | text | 0 |
+| `page_near_empty` | `html` | a blank page yields at most N content cells, letters and digits with their marks (not invisible format characters, nor the marks the text view writes for an element that holds nothing; text in a figure region is not read) | `max`; no settings | text | 0 |
+| `no_excess_repeats` | `html` | no run of `min_run` words appears twice or more while each of its words appears more often than in the page's full text (tables read as text; math, figures but their caption and image descriptions not read); an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `content` (the page's full text, any order; no `max_diffs`); setting `min_run` (16 when unset) | text | 0 |
+| `no_invented_text` | `html` | no run of `run` content cells of the output (figures but their caption not read; tables read only under `scope` `table`) is text the page does not hold: a window of at least `min_span` cells, or a whole short unit, must occur in the page's text up to one edit per `edit_rate` cells, in any order | `content` (the page's full text, any order; no `max_diffs`), list `extra` (strings the page prints that `content` may lack; may be empty); settings `run`, `min_span`, `edit_rate` (40, 10, 10 when unset) and `scope` (`text`, the default, or `table`) | text | <!-- count:type.no_invented_text -->0<!-- /count --> |
 | `table_cell` | `html` | this cell exists with these neighbors, under these headings, in this section and in these row groups; the cell may be one line of a multi-line cell | `cell`, `up`, `down`, `left`, `right`, `top_heading`, `left_heading`, `right_heading`, `headings`, `section`, `row_groups` (text) | tables | <!-- count:type.table_cell -->5,386<!-- /count --> |
-| `max_tables` | `html` | the page draws at most `max_tables` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_tables` | tables | 0 |
-| `empty_cell_ratio` | `html` | in each table the page draws with 20 or more cells: at most `max_empty_cell_ratio` of its cells have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; `max_empty_cell_ratio` | tables | 0 |
+| `max_tables` | `html` | the page draws at most `max` `<table>` elements, nested ones too; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `max`; no settings | tables | 0 |
+| `empty_cell_ratio` | `html` | in each table the page draws with `min_cells` (20 when unset) or more slots: at most `max` of its slots have no visible text; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | `max`; setting `min_cells` | tables | 0 |
 | `no_block_in_cell` | `html` | no cell holds block markup; an output with nothing to read fails, unless the page's gold holds a `page_near_empty` test | no args; no settings | tables | 0 |
-| `heading_levels` | `html` | the headings named keep their relative levels: of any two, the one of the smaller depth has the smaller `<h1>`..`<h6>` number, and equal depths equal numbers; a text that is no heading fails | `headings` (two or more texts, `max_diffs` 0); `depths` | format | 0 |
-| `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`); `kind` | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> |
-| `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | no args; `kinds` | layout | 0 |
+| `table_shape` | `html` | the output tables that hold the most of the anchors (cell claims) have a column count in `cols` and a row count in `rows`, spans counted in slots; no table holding an anchor fails | `anchors` (two or more text args sharing `max_diffs`), `cols` and `rows` `{"value": [lowest, highest]}`; no settings | tables | 0 |
+| `heading_levels` | `html` | the headings named keep their relative levels: of any two, the one of the smaller depth has the smaller `<h1>`..`<h6>` number, and equal depths equal numbers; a text that is no heading fails | `headings` (two or more texts, `max_diffs` 0), `depths`; no settings | format | 0 |
+| `layout_kind` | `blocks` | the smallest block covering half of this line's place has this kind | `content` (text with a `place`, no `max_diffs`), `kind`; no settings | layout | <!-- count:type.layout_kind -->2,403<!-- /count --> |
+| `layout_absent` | `blocks` | no block on the page carries a label in `kinds` (compared as written; `text` is never a kind); an output with no blocks fails, unless the page's gold holds a `page_near_empty` test | `kinds`; no settings | layout | 0 |
 | `list_markers` | `html` | each item is a line of an `<ol>` item or follows a written marker (`1.`, `(1)`, `a)`), in order, not a bullet | `items` (text, `max_diffs` 0); no settings | format | 0 |
 | `figure_text` | `html` | the content (any `present` content: text with `exact_case`, number, latex) is in the page read with image alt text as text | `content` (text, number or latex; `max_diffs`, `place`, `exact_case` as for `present`); no settings | figure | 0 |
-| `min_alt_images` | `html` | at least `min` images (`<img>`, markdown images) carry alt text that is not blank | none; `min` | figure | 0 |
-| `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text, `max_diffs` 0); `marks` or `absent` | format | 0 |
+| `alt_text` | `html` | every image (`<img>`, markdown images) carries alt text that is not blank; no image passes | none | figure | 0 |
+| `format` | `html` | this span of text carries these marks (bold, italic, underline, strikethrough, superscript, subscript, insertion, code) and the words around it do not; or carries none of them | `span`, optional `before`, `after` (text only), `marks` (`{mark: true\|false}`); no settings | format | 0 |
 
 Of the `present` tests, <!-- count:type.present_text -->3,684<!-- /count --> compare text, <!-- count:type.present_latex -->3,268<!-- /count --> an equation and <!-- count:type.present_number -->323<!-- /count --> a number.
 
@@ -167,7 +168,7 @@ select tests and are scored one tag at a time (summarize the tests of one tag), 
 | `text_layer` | read off the PDF's own text layer: its words, their boxes, their font flags | 521 |
 | `source_transcription` | the source's own transcription of a handwritten page (the handwriting_samples suite) | 284 |
 | `human_review` | a recorded correction of a test | 180 |
-| `model_review` | a vision model read the page, blind to which reading was the test's, and corrected the test, for a test type an audit cleared | 102 |
+| `model_review` | a vision model read the page, blind to which reading was the test's, and corrected the test, for cleared test types | 102 |
 | `upstream_frbench` | written by fr-bench-pdf2md for its hand-filled forms | 74 |
 | `computed` | computed from a definition (a function at the arguments printed on the page) or matched to a digital twin of the page, kept only where it agrees with the print | 0 |
 
@@ -238,8 +239,9 @@ its own:
       "output_type": "blocks",
       "derivation": "model_panel",
       "tags": ["Grek", "Latn", "eng"],
-      "args": {"content": {"text": "grates to a ﬂow φ.", "max_diffs": 0, "place": [[0.20706, 0.80399, 0.33729, 0.81846]]}},
-      "settings": {"kind": "text"}
+      "args": {"content": {"text": "grates to a ﬂow φ.", "place": [[0.20706, 0.80399, 0.33729, 0.81846]]},
+               "kind": {"value": "text"}},
+      "settings": {}
     }
   ]
 }
@@ -253,7 +255,7 @@ its own:
 | `derivation` | how the test's answer was established |
 | `tags` | what the content it checks is |
 | `args` | the content it compares, by role (`content`, `before`, `cell`, ...) |
-| `settings` | the test type's other parameters (`kind`, `expected_count`) |
+| `settings` | the few optional parameters a type reads with defaults (`min_run`, `scope`, `min_cells`) |
 
 `scorers/unit_tests/tests.py` checks every field against the vocabulary when a test is loaded, and rejects anything
 else. A page's output types are the ones its tests read, and aren't stored anywhere else. A test's
@@ -302,10 +304,9 @@ rule with a case that shows it.
 
 A score is built as [How a score is built](scoring/README.md#how-a-score-is-built) says: a test passes or fails, a
 family's score is the share of its tests that pass, and the headline is the plain mean of the text, tables and layout
-families. `vocab.FAMILIES` maps every test type to its family, and nothing else decides it: a test's family is a function of its test type alone, never of an arg, a tag, a derivation or a verdict (relation M524; `figure_text` is its own type, not a `present` that reads alt text). A fourth family, format (`format`, `list_markers`, `heading_levels`), and a fifth, figure transcription (`figure_text`, `min_alt_images`), are reported beside
+families. `vocab.FAMILIES` maps every test type to its family, and nothing else decides it: a test's family is a function of its test type alone, never of an arg, a tag, a derivation or a verdict (`figure_text` is its own type, not a `present` that reads alt text). A fourth family, format (`format`, `list_markers`, `heading_levels`), and a fifth, figure transcription (`figure_text`, `alt_text`), are reported beside
 the headline and excluded from it when a headline family is present (`vocab.HEADLINE_FAMILIES`): it asks whether the output keeps a page's
-bold, italic, underline, strikethrough, superscript and subscript, which every other test is certified
-not to see (M7a), and adding it would change every published score. A dataset with no headline family has the mean of the families it has. Weighting by family rather than by test means a
+bold, italic, underline, strikethrough, superscript and subscript, which every other test does not see, and adding it would change every published score. A dataset with no headline family has the mean of the families it has. Weighting by family rather than by test means a
 family's weight never depends on how many tests it has: sampling more layout lines makes the layout
 score more precise without making layout count more. The families are those the graded tests are
 in, so a subset scores on the families it holds, and the summary lists them in a fixed order: text,
@@ -378,9 +379,9 @@ A test runs in four steps:
 - View: `score` builds each output's view once per page: `views.Html` (the HTML and its text view) for an
   HTML output, and the block list for `blocks`. Image alt text is not page text (the reader's `alt_text_out`
   rule): it neither credits a text test nor costs one, so a figure's description, which may say anything about
-  the figure, never decides a verdict. `present`, `order`, `table_cell` and `verbatim` read the chain's tokens
-  of the HTML; `repeat`, `page_near_empty`, `no_excess_repeats` and `no_invented_text` read its text. A `present` test with
-  `{"absent": true}` is `not present` on the same reading;
+  the figure, never decides a verdict. `present`, `order` and `table_cell` read the chain's tokens
+  of the HTML; `repeat`, `page_near_empty`, `no_excess_repeats` and `no_invented_text` read its text. An `absent` test is
+  `not present` on the same reading;
 - Mark: `runner(params, view)` returns `(passed, why)`. A runner is a pure function of its
   parameters and one output's value: it never reads a file, and never sees another output; and
 - File: the page's verdicts are counted per family on its line of `scores.jsonl`, for `summarize`, and
@@ -401,7 +402,7 @@ output", and the page isn't counted as failed. The families map onto outputs (ht
 blocks: layout), so an html-only system shows a layout family of 0, and its text and tables families say
 how it reads. A test that raises anything else on a well-formed output is a scorer bug: it fails with the
 reason `scorer error: ...` and is logged at ERROR with the page and the test, so one bad test never ends a grade
-and never passes (`OPB_RAISE_SCORER_ERRORS=1`, as the test suite sets, raises it instead). A prediction that isn't an object of outputs is the
+and never passes (`compare.score(..., raise_errors=True)`, as the test suite passes, raises it instead). A prediction that isn't an object of outputs is the
 system's failure: `UnitTests.prediction` raises `SystemFailed`, and the page fails, every test failed, with the traceback on
 its line of `scores.jsonl`; anything else `prediction` raises stops grading as a bug.
 
@@ -428,30 +429,28 @@ omni_parse_bench/
       runners.py  one parameter tuple and one runner per test type, and the TYPES registry
       compare.py  one page: every test run against its outputs (score, Verdict)
       unit_tests.py  a dataset: gold, check, lines, summarize, and UnitTests
-      schema.py, quantifiers.py   the claim contract: what each test type reads and claims, and its quantifiers
-      regions.py  the closed regions of `verbatim`
-      hyphenation.py  the exact continuation reading `repeat` tries where its count fails
+      schema.py   the claim contract: what each test type reads and claims, and its quantifiers
   vocab.py        the closed vocabularies: output types, derivations, families, what each test type reads, tags
   reading/views.py        what a runner reads: views.Html (the HTML and its text view), views.Block
   reading/reader/         the reader: an output's HTML as blocks, lines and tokens, and a gold string as tokens
-  reading/fold.py         the Id to Text fold, as a table of operations
+  reading/fold.py         the Id to Text fold, as a table of operations, and fold/squeeze on plain strings
+  reading/quantity.py     quantity helpers (no unit dictionary: trailing units are 1 to 3 letter runs by shape, reading/reader/qtyscan.py:is_short_letter_run)
   chain/          the normalizer chain Id < Text < Cased < Words and its one distance: __init__.py (the points and
                   entry points), core.py (shared vocabulary), cell_build/ (the cells, one module per concern), cost.py (the substitution
                   cost) and search.py (the window search); with windows.py (whether a gold's footnote
                   marks survive in a window)
-  math/quantity.py     quantity helpers (no unit dictionary: trailing units are 1 to 3 letter runs by shape, reading/reader/qtyscan.py:is_short_letter_run)
   chain/policy.py the scorer's policy as one named value, and the locator options
   reading/reader/records.py  Token.marks: the marks an output's text carries (bold, italic, ...), for `format`
   math/mathread.py, mathspans.py, katexread.py   math spans: where they are and how they read
-  reading/fold.py         fold and squeeze on plain strings: the loader's length checks, `repeat` and a few table reads
+  math/katex.py, mml.py, mmlwalk.py   the KaTeX parse of a span, MathML element facts, and the one MathML walk
   pooling.py, uncertainty.py    document weights, and intervals and comparisons of scores
   work.py         deterministic work counters for the reader and the chain search
   errors.py       the exceptions raised on purpose
   tables/         HTML tables as grids of cells, with neighbors and headings (from olmOCR's parser):
                   __init__.py the parser, grid.py where each cell sits, reads.py its headings and labels
-  math/equations.py    equations compared by what KaTeX renders them to
   math/katex/     KaTeX (MIT), run in QuickJS (quickjs-ng) by the vendored pykatex runtime (math/_pykatex/)
-  reading/markdown.py     markdown → HTML, the one converter the harness runs on every provider's markdown
+  harness/        producing predictions:
+    markdown.py   markdown → HTML, the one converter the harness runs on every provider's markdown
   harness/        producing predictions:
     adapter.py    Parser: an omni-bench-core adapter for a document, written for one page (SUPPORTS, keys,
                   requests, send, parse), and the help of options many adapters share
@@ -467,7 +466,7 @@ omni_parse_bench/
   benchmark.py    the benchmark: the Parse task on a dataset, graded by UnitTests
   cli.py          opb init | run | resume | grade | reread | score | predict | check | tests | intervals | compare |
                   reliability | systems
-tests/            including test_dataset.py, the dataset's invariants
+tests/
 docs/
 ```
 

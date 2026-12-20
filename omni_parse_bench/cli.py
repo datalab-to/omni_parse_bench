@@ -36,50 +36,12 @@ from omni_bench_core import config
 from omni_bench_core import errors as core_errors
 from omni_bench_core import run as runs
 
+from omni_bench_core import data as core_data
+
 from omni_parse_bench import benchmark, data, errors, task, uncertainty, vocab
 from omni_parse_bench.scorers import unit_tests
 
 EXAMPLE_MODELS = ("openai/gpt-5.6-sol",)
-OUTPUTS_IGNORED = (
-    "each page asks for the outputs its tests read, and the summary's families show each part "
-    "(html: text, tables; blocks: layout)"
-)
-
-
-def deprecated(old: str, new: str) -> None:
-    """Says on stderr that `old` is deprecated, and what to use instead."""
-    print(f"opb: {old} is deprecated and will be removed in a later release; use {new}", file=sys.stderr)
-
-
-def ignored(old: str, why: str) -> None:
-    """Says on stderr that `old` is deprecated and does nothing, and why."""
-    print(f"opb: {old} is deprecated and ignored: {why}", file=sys.stderr)
-
-
-# Note: each pre-1.0 flag that was renamed, as (its dest, the new flag's dest, the old flag, the new flag).
-RENAMED = (
-    ("provider", "system", "--provider", "--system"),
-    ("wants", "outputs", "--wants", "--outputs"),
-)
-
-
-def renamed(a: argparse.Namespace) -> None:
-    """Moves each renamed pre-1.0 flag given onto its new name, saying so (`deprecated`)."""
-    for old, new, old_flag, new_flag in RENAMED:
-        if getattr(a, old, None) in (None, False):
-            continue
-        deprecated(old_flag, new_flag)
-        if getattr(a, new, None) not in (None, False):
-            raise ValueError(f"{old_flag} is the old name of {new_flag}; give {new_flag} only")
-        setattr(a, new, getattr(a, old))
-
-
-def ignore_outputs(a: argparse.Namespace) -> None:
-    """Says that `--outputs` and the old `--unsupported` are ignored, when given (`ignored`)."""
-    if getattr(a, "outputs", None):
-        ignored("--outputs", OUTPUTS_IGNORED)
-    if getattr(a, "unsupported", None) is not None:
-        ignored("--unsupported", OUTPUTS_IGNORED)
 
 
 def recorded(
@@ -90,7 +52,7 @@ def recorded(
     d = dataset or said.get("dataset") or data.DEFAULT_DATASET
     if dataset is None and said.get("dataset_commit"):
         d = f"{d}@{said['dataset_commit']}"
-    return d, manifest or said.get("manifest") or data.MANIFEST
+    return d, manifest or said.get("manifest") or core_data.MANIFEST
 
 
 def proceed() -> bool:
@@ -160,7 +122,7 @@ def cmd_init(a: argparse.Namespace) -> int:
         harness.system,
         a.system,
         dataset=data.DEFAULT_DATASET,
-        manifest=data.MANIFEST,
+        manifest=core_data.MANIFEST,
         scorers={unit_tests.UnitTests.name: {}},
         timeout=900,
     )
@@ -205,7 +167,6 @@ def launched(a: argparse.Namespace, c: config.Config, out: Path, resume: str | N
 def cmd_grade(a: argparse.Namespace) -> int:
     """Grades a run, or a folder of your own predictions, on every test of its pages. A run is graded on the
     dataset and manifest its settings.json names; a folder of your own, on ours unless given."""
-    ignore_outputs(a)
     run = runs.Run.at(a.run)
     b = benchmark.default(*recorded(run.settings(), a.dataset, a.manifest))
     print(json.dumps(b.grade(run, partial=a.partial), indent=2, default=str, ensure_ascii=False))
@@ -218,13 +179,6 @@ def cmd_reread(a: argparse.Namespace) -> int:
     each run again."""
     from omni_parse_bench import harness
 
-    if a.cmd == "reparse":
-        deprecated("`opb reparse`", "`opb reread`")
-        if a.add:
-            raise ValueError(
-                "--add is no longer possible: each page asks for the outputs its tests "
-                "read; run `opb reread` with no --add"
-            )
     for folder in a.runs:
         said = runs.Run.at(folder).settings()
         if not said.get("system"):
@@ -261,7 +215,6 @@ def cmd_score(a: argparse.Namespace) -> int:
             f"--pred {a.pred} holds none of the output types {list(vocab.OUTPUT_TYPES)}, "
             f"only {sorted(pred)[:5]}.{hint}"
         )
-    ignore_outputs(a)
     tests = unit_tests.tests.read(a.gold)
     print(json.dumps([v._asdict() for v in unit_tests.score(pred, tests)], indent=2, ensure_ascii=False))
     return 0
@@ -427,30 +380,12 @@ def cmd_systems(a: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Results go to stdout as JSON; progress and messages to stderr. `run` shows its plan and asks before
-    calling a system, unless given `-y` or run with no terminal; any answer but yes exits 1. An interrupt
-    exits 130. Anything else is raised as it is, a native exception whose message says what to do.
+DATASET_HELP = "a dataset folder, or hf://datasets/<repo>[@rev] (default: %(default)s)"
+MANIFEST_HELP = "which of the dataset's manifests (default: %(default)s)"
 
-    Some commands and flags from before 1.0 still work, and each prints what replaced it, or that it is
-    ignored; `opb run`'s old flags are gone:
 
-        opb providers      is `opb systems`
-        opb reparse        is `opb reread`; `--add` is no longer possible
-        --provider         on `opb predict`: is `--system`
-        --wants            on `opb predict`: is `--outputs`
-        --outputs          on `opb grade` and `opb score`: ignored, since each page asks for the
-                           outputs its tests read
-        --unsupported      on `opb grade` and `opb score`: ignored"""
-    parser = functools.partial(argparse.ArgumentParser, allow_abbrev=False)
-    ap = parser(prog="opb", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument(
-        "--version", action="version", version=f"opb {importlib.metadata.version('omni-parse-bench')}"
-    )
-    sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND", parser_class=parser)
-    dataset_help = "a dataset folder, or hf://datasets/<repo>[@rev] (default: %(default)s)"
-    manifest_help = "which of the dataset's manifests (default: %(default)s)"
-
+def _run_commands(sub: argparse._SubParsersAction) -> None:
+    """`init`, `run` and `resume`: make a config, run it, continue a run."""
     n = sub.add_parser("init", help="a config for one system, as YAML on stdout")
     n.add_argument("system", help="a system (`opb systems`), or an OpenRouter model id")
 
@@ -486,6 +421,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     u.add_argument("-y", "--yes", action="store_true", help="don't ask before calling systems")
 
+
+def _grade_commands(sub: argparse._SubParsersAction) -> None:
+    """`grade`, `reread`, `score` and `predict`: grade outputs, read them again, try one page."""
     g = sub.add_parser("grade", help="grade a folder of predictions/<page_id>.json: yours, or a run's")
     g.add_argument("run", help="the folder holding predictions/")
     g.add_argument("--dataset", help="default: the one the folder's settings.json names, else ours")
@@ -498,8 +436,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="grade an unfinished run anyway: its pages with no answer (or no score) fail, "
         "and the summary counts them under `partial`; scores.jsonl names each",
     )
-    g.add_argument("--outputs", nargs="+", help=argparse.SUPPRESS)
-    g.add_argument("--unsupported", nargs="*", help=argparse.SUPPRESS)
 
     rr = sub.add_parser(
         "reread",
@@ -507,20 +443,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         "with no call; then grade it again",
     )
     rr.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
-    rp = sub.add_parser("reparse")  # Note: no help, so it is left out of `opb --help`; it is deprecated.
-    rp.add_argument("runs", nargs="+", type=Path, metavar="RUN_DIR")
-    rp.add_argument("--add", nargs="+", metavar="OUTPUT", help=argparse.SUPPRESS)
 
     s = sub.add_parser("score", help="one page's outputs against its tests: one verdict per test")
     s.add_argument("--pred", required=True, help="the outputs, JSON: {output type: value}")
     s.add_argument("--gold", required=True, help="the page's gold file, gold/<page_id>.json")
-    s.add_argument("--outputs", nargs="+", help=argparse.SUPPRESS)
-    s.add_argument("--unsupported", nargs="*", help=argparse.SUPPRESS)
 
     d = sub.add_parser("predict", help="run one page through one system")
-    who = d.add_mutually_exclusive_group(required=True)
-    who.add_argument("--system", help="a system (`opb systems`), or an OpenRouter model id")
-    who.add_argument("--provider", help=argparse.SUPPRESS)
+    d.add_argument("--system", required=True, help="a system (`opb systems`), or an OpenRouter model id")
     d.add_argument("--page", required=True, help="the page, .pdf or .png")
     d.add_argument(
         "--outputs",
@@ -529,21 +458,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="the outputs to ask for, such as html alone to try a page with fewer calls (default: "
         "every one the system supports)",
     )
-    d.add_argument("--wants", nargs="+", choices=vocab.OUTPUT_TYPES, help=argparse.SUPPRESS)
     d.add_argument("--timeout", type=float, default=900, help="seconds for the page (default: %(default)g)")
     d.add_argument(
         "--options", metavar="JSON", help='the system\'s options, inline JSON or a file: {"mode": "fast"}'
     )
     d.add_argument("--raw", action="store_true", help="also print the system's raw answers")
 
+
+def _dataset_commands(sub: argparse._SubParsersAction) -> None:
+    """`check` and `tests`: check a dataset and list its tests."""
     ck = sub.add_parser("check", help="whether a dataset is one opb can run: its manifest, files and gold")
-    ck.add_argument("--dataset", default=data.DEFAULT_DATASET, help=dataset_help)
-    ck.add_argument("--manifest", default=data.MANIFEST, help=manifest_help)
+    ck.add_argument("--dataset", default=data.DEFAULT_DATASET, help=DATASET_HELP)
+    ck.add_argument("--manifest", default=core_data.MANIFEST, help=MANIFEST_HELP)
 
     tt = sub.add_parser("tests", help="every test as a JSON line, with its page's id, suite and document")
-    tt.add_argument("--dataset", default=data.DEFAULT_DATASET, help=dataset_help)
-    tt.add_argument("--manifest", default=data.MANIFEST, help=manifest_help)
+    tt.add_argument("--dataset", default=data.DEFAULT_DATASET, help=DATASET_HELP)
+    tt.add_argument("--manifest", default=core_data.MANIFEST, help=MANIFEST_HELP)
 
+
+def _analysis_commands(sub: argparse._SubParsersAction) -> None:
+    """`intervals`, `compare` and `reliability`: a run's numbers with their uncertainty."""
     iv = sub.add_parser("intervals", help="a run's scores, each with an interval over its documents")
     iv.add_argument("run", help="a graded run's folder")
     cp = sub.add_parser("compare", help="two runs' scores over the documents both have: gap and interval")
@@ -590,9 +524,31 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="print only the flagged slices (noisy, or redundant with the other tests)",
     )
 
-    pl = sub.add_parser("systems", aliases=["providers"], help="list the systems, or one system's options")
+
+def _systems_command(sub: argparse._SubParsersAction) -> None:
+    """`systems`: the systems and their options."""
+    pl = sub.add_parser("systems", help="list the systems, or one system's options")
     pl.add_argument("system", nargs="?", help="a system's name, to list its options and environment")
 
+
+def build_parser() -> argparse.ArgumentParser:
+    """The `opb` argument parser: one subcommand per command."""
+    parser = functools.partial(argparse.ArgumentParser, allow_abbrev=False)
+    ap = parser(prog="opb", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument(
+        "--version", action="version", version=f"opb {importlib.metadata.version('omni-parse-bench')}"
+    )
+    sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND", parser_class=parser)
+    for add in (_run_commands, _grade_commands, _dataset_commands, _analysis_commands, _systems_command):
+        add(sub)
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Results go to stdout as JSON; progress and messages to stderr. `run` shows its plan and asks before
+    calling a system, unless given `-y` or run with no terminal; any answer but yes exits 1. An interrupt
+    exits 130. Anything else is raised as it is, a native exception whose message says what to do."""
+    ap = build_parser()
     argv = list(sys.argv[1:] if argv is None else argv)
     a = ap.parse_args(argv)
     handler = logging.StreamHandler(sys.stderr)
@@ -601,9 +557,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.getLogger().setLevel(logging.WARNING)
     for name in (__package__, "omni_bench_core"):
         logging.getLogger(name).setLevel(logging.INFO)
-    if a.cmd == "providers":
-        deprecated("`opb providers`", "`opb systems`")
-        a.cmd = "systems"
     cmd = {
         "init": cmd_init,
         "run": cmd_run,
@@ -618,10 +571,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "reliability": cmd_reliability,
         "systems": cmd_systems,
         "reread": cmd_reread,
-        "reparse": cmd_reread,
     }[a.cmd]
     try:
-        renamed(a)
         return cmd(a)
     except KeyboardInterrupt:
         hint = "; continue it with opb resume <its folder>" if a.cmd in ("run", "resume") else ""

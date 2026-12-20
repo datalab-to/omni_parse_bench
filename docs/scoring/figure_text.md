@@ -7,14 +7,14 @@ This test asks whether text printed inside a figure is in the output, as page te
 
 **Fails:** the same test, output `<p>Chart</p><img alt='a chart'>`: the text is in neither place (case `ft-neither`).
 
-- **Free:** the text in alt text or page text, case, spacing and typography, and a markdown image's alt text.
+- **Free:** the text in alt text or page text, case, spacing and typography, and the alt text of a markdown image (converted to html before scoring).
 - **Costs an edit:** each edit within the test's `max_diffs` (case `ft-within-budget`).
 - **Always fails:** a wrong digit or number, an empty alt text, and an image the page hides.
 <!-- /summary -->
 
 **Asks:** text printed inside a figure, chart or diagram (an axis label, a legend, a label on a drawing) is in the
-output, written either as page text or as the figure's image description (an `<img>`'s `alt`, or the alt text of a
-markdown image). It is `present`'s claim, of any kind (a text, a text with `exact_case`, a number, latex), read with alt text as text.
+output, written either as page text or as the figure's image description (an `<img>`'s `alt`; a markdown image is an `<img>` by the time
+the output is scored). It is `present`'s claim, of any kind (a text, a text with `exact_case`, a number, latex), read with alt text as text.
 
 Family: figure (figure transcription; reported beside the headline, like `format`, and never inside it). Reads: `html`.
 Tests in the dataset: <!-- count:type.figure_text -->0<!-- /count -->.
@@ -29,14 +29,14 @@ Tests in the dataset: <!-- count:type.figure_text -->0<!-- /count -->.
 
 - `content`: any content `present` takes, built and checked by the same code: a text (`text`, `max_diffs`, optional
   `place` and `exact_case`), a number (`number`) or latex (`latex`).
-- No settings: there is no `absent` and no `blank_after`.
+- No settings.
 
 ## How it reads
 
-**Everything is `present`'s**, the same chain, number guard, edit budget, case point (`exact_case` is Cased) and search
+**Everything is `present`'s**, the same chain, number guard, edit budget, case level (`exact_case` is cased) and search
 (`text_claims.found`), for text, number and latex alike; only the page differs. `present` and every other test read the page without image alt text (the reader's `alt_text_out`), so a
 label that a system wrote only as an `alt` is not found by them (case ft-present-no-alt). `figure_text` reads the same page with
-`alt_text_out` off: an `<img alt>` and a markdown image's alt are text where the image is, so a figure's label passes
+`alt_text_out` off: an `<img alt>` is text where the image is (a markdown image is one by then), so a figure's label passes
 whether the system wrote it as page text, as alt text, or both (cases ft-alt, ft-page-text, ft-both, ft-markdown-alt),
 and fails when it is in neither (case ft-neither) or a digit or letter in it is wrong (cases ft-wrong-digit,
 ft-wrong-letter, ft-number-wrong). An empty alt adds nothing (case ft-blank-alt); hidden markup is not read, an image
@@ -60,13 +60,13 @@ What the test ignores, and what it penalizes:
 | I | a letter drawn with a strike overlay (U+0336) in the alt text is struck, and optional | `Smith and Jones` | `<img alt="Smith o̶l̶d̶ and Jones">` | pass | `ft-alt-struck-overlay` |
 | I | the struck letters read as plain letters too | `Smith old and Jones` | `<img alt="Smith o̶l̶d̶ and Jones">` | pass | `ft-alt-struck-overlay-text` |
 | I | an equation the alt text writes as text is read as a caption's text is (a root) | latex `\sqrt{2}` | `<img alt="√2">` | pass | `ft-alt-latex-root` |
-| I | a script written raised in the alt text | latex `x^2` | `<img alt="x²">` | pass | `ft-alt-latex-script` |
+| I | a script written superscript in the alt text | latex `x^2` | `<img alt="x²">` | pass | `ft-alt-latex-script` |
 | P | another root in the alt text | latex `\sqrt{2}` | `<img alt="√3">` | fail | `ft-alt-latex-other` |
 | I | a number whose one digit is drawn with a strike overlay in the alt text, the digit out | number `1234` | `<img alt="val 129̶34">` | pass | `ft-alt-number-struck-digit` |
 | I | the text is the alt text of an image | `Revenue 2024: 12.5M` | `<p>Chart</p><img alt="Revenue 2024: 12.5M">` | pass | `ft-alt` |
 | I | the same text written as page text | `Revenue 2024: 12.5M` | `<p>Chart</p><p>Revenue 2024: 12.5M</p>` | pass | `ft-page-text` |
 | I | in the alt text and in the page text | `Revenue 2024: 12.5M` | `<p>Revenue 2024: 12.5M</p><img alt="Revenue 2024: 12.5M">` | pass | `ft-both` |
-| I | a markdown image's alt text | `Revenue 2024: 12.5M` | `![Revenue 2024: 12.5M](chart.png)` | pass | `ft-markdown-alt` |
+| I | the alt text of a markdown output's image (converted to html first) | `Revenue 2024: 12.5M` | `![Revenue 2024: 12.5M](chart.png)` | pass | `ft-markdown-alt` |
 | I | case, spacing and typography, as for `present` | `Revenue 2024: 12.5M` | `<img alt="REVENUE  2024:   12.5M">` | pass | `ft-folded` |
 | I | an edit inside the budget | `Revenue 2024: 12.5M` (md 1) | `<img alt="Revenua 2024: 12.5M">` | pass | `ft-within-budget` |
 | I | a number in the alt text | number `12.5M` | `<img alt="Revenue 2024: 12.5M">` | pass | `ft-number` |
@@ -92,10 +92,10 @@ What it does not see: a test of what the page does not print reads no alt text e
 | P | a letter is wrong, with no budget | `Revenue 2024: 12.5M` | `<img alt="Revenue 2O24: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-wrong-letter` |
 | P | a different number in the alt text | number `12.5M` | `<img alt="Revenue 2024: 13.5M">` | fail: `[chain] '12.5M' not found within 0 edits at Words` | `ft-number-wrong` |
 | P | a case change in the alt text, with `exact_case` | `Revenue 2024: 12.5M` (exact case) | `<img alt="REVENUE 2024: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Cased` | `ft-exact-case-changed` |
-| P | a different equation in the alt text | latex `\alpha^2+\beta^2` | `<img alt="$\alpha^2+\beta^3$">` | fail: `equation not found (9 symbols; the output's math has 9)` | `ft-latex-wrong` |
+| P | a different equation in the alt text | latex `\alpha^2+\beta^2` | `<img alt="$\alpha^2+\beta^3$">` | fail: `equation not found` | `ft-latex-wrong` |
 | P | an empty alt text | `Revenue 2024: 12.5M` | `<img alt="">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-blank-alt` |
 | P | an image the page hides | `Revenue 2024: 12.5M` | `<img alt="Revenue 2024: 12.5M" hidden>` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-hidden-image` |
-| P | `present` on the same equation in an alt only: it does not read alt text | `\alpha^2+\beta^2` | `<img alt="$\alpha^2+\beta^2$">` | fail: `no math in the output` | `ft-present-latex-no-alt` |
+| P | `present` on the same equation in an alt only: it does not read alt text | `\alpha^2+\beta^2` | `<img alt="$\alpha^2+\beta^2$">` | fail: `equation not found` | `ft-present-latex-no-alt` |
 | P | `present` on the same alt-only page: it does not read alt text | `Revenue 2024: 12.5M` | `<p>Chart</p><img alt="Revenue 2024: 12.5M">` | fail: `[chain] 'Revenue 2024: 12.5M' not found within 0 edits at Words` | `ft-present-no-alt` |
 <!-- /cases -->
 
@@ -107,5 +107,5 @@ A failed `figure_text` test gives the reasons of the `present` test that reads t
 
 ## See also
 
-[present-text.md](present-text.md), [min_alt_images.md](min_alt_images.md), [reader.md](reader.md),
+[present-text.md](present-text.md), [alt_text.md](alt_text.md), [reader.md](reader.md),
 [README.md](README.md#what-the-tests-cannot-see).

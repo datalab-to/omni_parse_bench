@@ -6,6 +6,7 @@ text holds it; a page made `blocks_only` has the blocks test alone. The stub sys
 "alpha" in it.
 """
 
+import contextlib
 import dataclasses
 import importlib
 import json
@@ -15,12 +16,12 @@ import sys
 from pathlib import Path
 from typing import Any, ClassVar
 
+import httpx  # noqa: F401
+import openai  # noqa: F401
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
-
-pytest.importorskip("httpx")
-pytest.importorskip("openai")
-pa = pytest.importorskip("pyarrow")
-pq = pytest.importorskip("pyarrow.parquet")
+from support.witness import witness_check
 
 config = importlib.import_module("omni_bench_core.config")
 benchmark = importlib.import_module("omni_parse_bench.benchmark")
@@ -118,8 +119,11 @@ def dataset(root, n: int = 3, blocks_only: int = 0) -> str:
                 "output_type": "blocks",
                 "derivation": "authored",
                 "tags": [],
-                "args": {"content": {"text": "alpha", "max_diffs": 0, "place": [[0.1, 0.1, 0.4, 0.2]]}},
-                "settings": {"kind": "text"},
+                "args": {
+                    "content": {"text": "alpha", "place": [[0.1, 0.1, 0.4, 0.2]]},
+                    "kind": {"value": "text"},
+                },
+                "settings": {},
             },
         ]
         (root / "gold" / f"{pid}.json").write_text(json.dumps({"tests": tests}))
@@ -222,7 +226,7 @@ def test_opb_grade_grades_a_folder_of_your_own(tmp_path, capsys):
     assert not (mine / "settings.json").exists(), "grading writes nothing into a folder you brought"
 
 
-def test_outputs_is_accepted_with_a_warning_and_ignored(tmp_path, capsys, monkeypatch):
+def test_a_run_reports_its_families_and_score_gives_one_verdict_per_test(tmp_path, capsys, monkeypatch):
     monkeypatch.setitem(harness.ADAPTERS, "alpha", Alpha)
     data = dataset(tmp_path / "data", 2)
     assert cli.main([*configured("alpha", data), "--out", str(tmp_path / "runs"), "-y"]) == 0
@@ -230,18 +234,11 @@ def test_outputs_is_accepted_with_a_warning_and_ignored(tmp_path, capsys, monkey
     g = json.loads(out)
     [s] = g["scorers"].values()
     assert set(s["families"]) == {"text", "layout"} and s["options"] == {}, s
-    [run] = (tmp_path / "runs").iterdir()
-    for argv in (["grade", str(run), "--outputs", "blocks"], ["grade", str(run), "--unsupported", "blocks"]):
-        assert cli.main(argv) == 0
-        out, err = capsys.readouterr()
-        [again] = json.loads(out)["scorers"].values()
-        assert "is deprecated and ignored" in err, err
-        assert again["families"] == s["families"], again
     pred, gold = tmp_path / "pred.json", tmp_path / "data" / "gold" / "a-p0.json"
     pred.write_text(json.dumps({"html": "<p>alpha</p>"}))
-    assert cli.main(["score", "--pred", str(pred), "--gold", str(gold), "--outputs", "html"]) == 0
+    assert cli.main(["score", "--pred", str(pred), "--gold", str(gold)]) == 0
     out, err = capsys.readouterr()
-    assert [v["result"] for v in json.loads(out)] == ["pass", "fail"] and "ignored" in err
+    assert [v["result"] for v in json.loads(out)] == ["pass", "fail"]
 
 
 def test_every_page_failing_has_headline_0(tmp_path, monkeypatch):
@@ -348,7 +345,9 @@ def test_how_a_model_is_served_is_its_runs_question_and_its_server_must_say_so(t
         str(tmp_path / "runs"),
         "-y",
     ]
-    try:
+    with contextlib.ExitStack() as stack:
+        stack.callback(NOW.clear)
+        stack.callback(srv.shutdown)
         NOW.update(weights="org/m", revision="main")
         assert cli.main(argv) == 0
         g = json.loads(capsys.readouterr().out)
@@ -356,12 +355,11 @@ def test_how_a_model_is_served_is_its_runs_question_and_its_server_must_say_so(t
         assert said["options"]["served"] == {"weights": "org/m", "revision": "main"}, said
         err = raised([*argv, "--set", "system.checked.served.revision=other"])
         assert "revision is 'main' there and 'other' in served" in err, err
-        assert len(list((tmp_path / "runs").iterdir())) == 1, "a refused server makes no run folder"
+        assert [p.name for p in (tmp_path / "runs").iterdir()] == [
+            g["run"]
+        ], "a refused server makes no run folder"
         NOW.clear()
         assert "doesn't say what it serves (GET /served: HTTP 404" in raised(argv)
-    finally:
-        srv.shutdown()
-        NOW.clear()
     assert cli.main(["init", "chandra-ocr"]) == 0
     assert "weights: datalab-to/chandra-ocr-2" in capsys.readouterr().out
 
@@ -454,7 +452,8 @@ def test_opb_predict_prints_the_record_and_fails_on_a_failed_page(tmp_path, caps
     monkeypatch.setitem(harness.ADAPTERS, "alpha", Alpha)
     for options in ({}, {"alpha": {}}):
         argv = ["predict", "--system", "alpha", "--page", str(pdf), "--options", json.dumps(options)]
-        assert cli.main(argv) == 0, "the bare options, or opb run's {system: options}"
+        with witness_check(locals()):
+            assert cli.main(argv) == 0, "the bare options, or opb run's {system: options}"
         capsys.readouterr()
 
 
@@ -465,28 +464,22 @@ def test_a_403_is_the_accounts_unless_it_is_a_moderation_flag():
     assert not Alpha().account_failure(harness_errors.SystemFailed("bad page", status=400))
 
 
-def test_old_commands_still_work_and_say_what_replaced_them(tmp_path, capsys, monkeypatch):
-    """The commands and flags from before 1.0 work as before, each with a deprecation line."""
-    monkeypatch.setitem(harness.ADAPTERS, "alpha", Alpha)
-    data = dataset(tmp_path / "data", 2)
-    benchmark.default(data).run(Alpha(), tmp_path / "runs")
-    [folder] = (tmp_path / "runs").iterdir()
-    CALLS.clear()
-    assert cli.main(["reparse", str(folder)]) == 0
-    assert (
-        CALLS == []
-        and "`opb reparse` is deprecated and will be removed in a later release; use `opb reread`"
-        in capsys.readouterr().err
-    )
-    raised(["reparse", str(folder), "--add", "blocks"])
-    capsys.readouterr()
-
-    (pdf := tmp_path / "p.pdf").write_bytes(b"%PDF")
-    assert cli.main(["predict", "--provider", "alpha", "--page", str(pdf), "--wants", "html"]) == 0
-    err = capsys.readouterr().err
-    assert all(f"{x} is deprecated" in err for x in ("--provider", "--wants")), err
-    assert cli.main(["providers"]) == 0
-    assert "`opb providers` is deprecated" in capsys.readouterr().err
+def test_the_commands_and_flags_from_before_1_0_are_gone(capsys):
+    """`opb providers`, `opb reparse`, and `--provider`, `--wants`, `--outputs` on grade and `--unsupported`
+    are not commands or flags of `opb`: each is a usage error."""
+    for argv in (
+        ["providers"],
+        ["reparse", "x"],
+        ["predict", "--provider", "alpha", "--page", "p.pdf"],
+        ["predict", "--system", "alpha", "--page", "p.pdf", "--wants", "html"],
+        ["grade", "x", "--outputs", "blocks"],
+        ["grade", "x", "--unsupported", "blocks"],
+    ):
+        with pytest.raises(SystemExit) as e:
+            cli.main(argv)
+        with witness_check(locals()):
+            assert e.value.code == 2, argv
+        capsys.readouterr()
 
 
 def test_opb_reread_reads_a_runs_saved_answers_again(tmp_path, capsys, monkeypatch):
@@ -591,7 +584,10 @@ def test_a_prediction_that_isnt_an_object_counts_0_with_its_traceback(tmp_path):
     assert "a row is one page" in line["error"] and "in prediction" in line["traceback"], line
     for page in ("a-p0", "a-p1"):  # a failed page's details and a scored page's both say which page
         details = (run / b.scorers[0].folder_name / "details" / f"{page}.jsonl").read_text().splitlines()
-        assert all(json.loads(x)["page_id"] == page and "document" in json.loads(x) for x in details), details
+        with witness_check(locals()):
+            assert all(json.loads(x)["page_id"] == page and "document" in json.loads(x) for x in details), (
+                details
+            )
 
 
 @pytest.mark.parametrize("answer", ["n\n", ""])
@@ -714,8 +710,8 @@ def test_a_mixed_page_is_predicted_once_with_the_union_of_outputs(tmp_path):
             "output_type": "html",
             "derivation": "authored",
             "tags": [],
-            "args": {"span": {"text": "alpha", "max_diffs": 0}},
-            "settings": {"marks": ["bold"]},
+            "args": {"span": {"text": "alpha"}, "marks": {"value": {"bold": True}}},
+            "settings": {},
         }
     )
     path.write_text(json.dumps(gold))
@@ -745,8 +741,8 @@ def test_a_format_only_run_keeps_its_fallback_headline(tmp_path):
             "output_type": "html",
             "derivation": "authored",
             "tags": [],
-            "args": {"span": {"text": text, "max_diffs": 0}},
-            "settings": {"marks": ["bold"]},
+            "args": {"span": {"text": text}, "marks": {"value": {"bold": True}}},
+            "settings": {},
         }
         for i, text in enumerate(("alpha", "beta"))
     ]
@@ -782,8 +778,8 @@ def test_a_failed_mixed_page_counts_both_families(tmp_path):
             "output_type": "html",
             "derivation": "authored",
             "tags": [],
-            "args": {"span": {"text": "alpha", "max_diffs": 0}},
-            "settings": {"marks": ["bold"]},
+            "args": {"span": {"text": "alpha"}, "marks": {"value": {"bold": True}}},
+            "settings": {},
         }
     )
     path.write_text(json.dumps(gold))
