@@ -11,6 +11,15 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-20
+
+### Score impact
+- No verdict changes on any output 1.13.0 scored: a page 1.13.0 could not score now gets verdicts.
+
+### Fixed
+- `no_excess_repeats` no longer raises on a cell of several code points in a script that is written with spaces (a Thai repetition mark with a vowel sign, `ๆู`): the cluster's base decides whether it is part of a word.
+- The currency-sign check reads a text of several code points as no currency sign instead of raising.
+
 ## [1.13.0] - 2026-12-20
 
 ### Score impact

@@ -580,7 +580,8 @@ def cell_keys(
                     cur_buf = by_tok[cur_tok] = []
         if not cur_ok:
             continue
-        if counted(c.sym) or (cur_script and classes.is_word_char(c.sym)):
+        # a cell may be a cluster of several code points (a base and its marks, `ๆู`): its base decides
+        if counted(c.sym) or (cur_script and classes.is_word_char(c.sym[0])):
             sym = c.sym
             cur_buf.append(run_key_sym(sym) if type(sym) is str else run_key_sym(str(sym)))
     return ["".join(chars) for chars in by_tok.values() if chars]

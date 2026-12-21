@@ -319,3 +319,17 @@ def test_figure_and_img_text_regions_are_ignored():
     """Text inside `<figure>` (outside `<figcaption>`) or `<p class="img-text">` is not read."""
     assert verdict(f"<p>{A}</p><p>{B}</p><figure><p>{A}</p><figcaption>Figure 1.</figcaption></figure>")[0]
     assert verdict(f'<p>{A}</p><p>{B}</p><p class="img-text">{A}</p>')[0]
+
+
+# A cell may be a cluster of several code points: a base and its marks (`ๆู`, `कि`), or a base and a
+# mark no font joins to it (`ქ̈`, `ب̈`). Both directions: written once, the cluster's word is not a repeat
+# (pass); looped forty times, it is (fail). Every such cell is read, never raised on.
+CLUSTERS = ["ๆู", "ๆั", "कि", "ქ̈", "é", "ب̈"]
+
+
+@pytest.mark.parametrize("cluster", CLUSTERS)
+def test_a_word_with_a_cluster_cell_is_read_once_and_looped(cluster):
+    word = f"{cluster}ทิตา"
+    assert verdict(f"<p>{A}</p><p>{B}</p><p>สูงก้า {word}</p>") == (True, "")
+    ok, why = verdict(f"<p>{A}</p><p>{B}</p><p>{(word + ' ') * 40}</p>")
+    assert not ok and "more often than the page prints them" in why, why

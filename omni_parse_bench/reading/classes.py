@@ -67,8 +67,9 @@ def _class_body(chars) -> str:
 
 def is_currency_symbol(ch: str) -> bool:
     """Whether `ch` is a currency sign: a Unicode currency symbol (General Category `Sc`, e.g. `$`, `€`,
-    `£`, `¥`, `₹`) or a currency character of `CURRENCY_IDEOGRAPHS`."""
-    return ucd.category(ch) == "Sc" or ch in CURRENCY_IDEOGRAPHS
+    `£`, `¥`, `₹`) or a currency character of `CURRENCY_IDEOGRAPHS`. A text of several code points (a cell's
+    cluster, `$5`) is none."""
+    return (len(ch) == 1 and ucd.category(ch) == "Sc") or ch in CURRENCY_IDEOGRAPHS
 
 
 def digit_script(digit: str) -> str:
