@@ -509,3 +509,17 @@ def test_every_apostrophe_reads_as_every_other_inside_a_word(mark, other, exact)
 def test_an_okina_a_stress_mark_or_no_apostrophe_is_still_another_spelling(stays):
     claim = schema.Present(schema.Text("naꞌko", 0))
     assert not text_claims.present(claim, views.html(f"<p>na{stays}ko</p>"))[0]
+
+
+_WITHIN = ["<p>develop-<br>ers of it</p>", "<p>develop-\ners of it</p>", "<p>develop- ers of it</p>"]
+
+
+@pytest.mark.parametrize("within", _WITHIN)
+def test_a_hyphen_wrap_inside_one_block_still_joins(within):
+    # the other direction of the block-break relation: inside one block the word is wrapped and joins
+    assert _present("developers of it", within)
+    assert _present("develop-ers of it", within)
+    assert not _present("ers of it", within)  # (a half of a wrapped word is no word edge)
+    across = "<p>develop-</p><p>ers of it</p>"
+    assert not _present("developers of it", across)  # (across blocks it is two words)
+    assert _present("ers of it", across)
