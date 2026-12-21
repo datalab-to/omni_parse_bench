@@ -214,8 +214,8 @@ def _extend_window_scripts(out: Sequence[Token], w: Window) -> tuple[int, int]:
 
 
 def _word_hyphen(out: Sequence[Token], edge: int, j: int, step: int) -> bool:
-    """Whether token `j`, glued to the maths at `edge`, is a hyphen of the text that joins the expression to a word
-    glued on its far side (`$k$-means`, `$n$-dimensional`, `non-$x$`): a compound, not a sign or an operator."""
+    """Whether token `j`, glued to the maths at `edge`, is a hyphen of the text that joins the expression to a
+    word glued on its far side (`$n^2$-dimensional`, `non-$x+y$`): a compound, not a sign or an operator."""
     k = j + step
     return (
         out[edge].math
@@ -251,7 +251,7 @@ def _edges_bounded(out: Sequence[Token], first: int, last: int) -> bool:
             ):
                 return False  # (a leading sign after an operand is the binary one)
         elif _word_hyphen(out, edge, j, step):
-            continue  # (`$k$-means`, `non-$x$`: a hyphen outside the maths joins it to a word, no sign of it)
+            continue  # (`$n^2$-dimensional`: a hyphen outside the maths joins it to a word, no sign of it)
         elif out[left].end == out[right].start and (
             (_glued_operand(out[j]) and not (barred and out[j].canon == classes.VERTICAL_BAR))
             or _product_dot(out, j, step)

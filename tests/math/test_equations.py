@@ -903,7 +903,11 @@ def test_a_price_is_the_same_quantity_however_it_is_written(claim, page):
     "gold,page,found",
     [
         ("x^2", r"<p>a $x^2$-dimensional space</p>", True),
-        (r"\left(\lambda_1^{-1}, \lambda_2^{-1}\right)", r"<p>a $\left(\lambda_1^{-1}, \lambda_2^{-1}\right)$-MT code</p>", True),
+        (
+            r"\left(\lambda_1^{-1}, \lambda_2^{-1}\right)",
+            r"<p>a $\left(\lambda_1^{-1}, \lambda_2^{-1}\right)$-MT code</p>",
+            True,
+        ),
         ("a=b^2", r"<p>the $a=b^2$-case</p>", True),
         ("x+1", r"<p>$x+1$-2</p>", False),
         ("x+1", r"<p>$x+1-y$</p>", False),

@@ -111,8 +111,8 @@ def test_a_numbered_marker_before_still_fails_what_differs(before):
     assert _found("- x 5", f"<p>{before}</p><p>x 5</p>", 1)
 
 
-# A numbered marker that a claim with a number reads as characters shifts the window offsets; the bounds a spanning
-# claim must cover are read in the same offsets, so a cell or line led by `7.` still holds its words and numbers.
+# A numbered marker that a claim with a number reads as characters shifts the window offsets; the bounds a
+# spanning claim must cover are read in the same offsets, so a cell or line led by `7.` still holds its words.
 @pytest.mark.parametrize("marker", ["7.", "12.", "(3)", "4)"])
 @pytest.mark.parametrize("claim,other", [("x 5", "x 6"), ("Total 40", "Total 41")])
 def test_a_spanning_claim_with_a_number_is_found_after_a_numbered_marker(marker, claim, other):
