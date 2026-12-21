@@ -4,7 +4,6 @@ group-only marks, wrap checks and the scan of a segment's text into tokens."""
 
 from omni_parse_bench.reading.classes import (
     WRAPPED_TAGS,
-    ORDINAL_INDICATORS,
     ARITHMETIC_SIGNS,
     READER_SCRIPT_TAGS,
     is_script_form,
@@ -354,12 +353,6 @@ def _ends_with_decimal(parts: list[str]) -> bool:
     return False
 
 
-def _last_text(segments: list[tuple[str, frozenset[str]]], idx: int) -> bool:
-    """Whether nothing but blanks follows segment `idx`: a lone raised letter that ends the text after a
-    number is a footnote mark (`363<sup>f</sup>`), not an ordinal ending."""
-    return all(not t.strip() for t, _ in segments[idx + 1 :])
-
-
 def _baseline_alnum(ch: str) -> bool:
     """Whether `ch` is a spaced-script letter or baseline digit (no unspaced-script letter or raised)."""
     return (
@@ -478,7 +471,6 @@ def scan_text(
             "sup" in markup
             and not in_sup
             and is_short_letter_run(text)
-            and not (len(text) == 1 and text not in ORDINAL_INDICATORS and _last_text(segments, idx))
             and u_parts
             and u_parts[-1]
             and is_digit(u_parts[-1][-1])

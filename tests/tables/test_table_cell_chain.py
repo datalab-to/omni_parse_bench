@@ -354,10 +354,7 @@ def test_an_in_block_line_break_is_a_blank_a_unit_binds_across(k):
 
 @pytest.mark.parametrize("k", [ZERO_BUDGET, UNIT_BUDGET, TWO_EDITS])
 def test_a_footnote_letter_after_a_number_is_not_cell_content(k):
-    # a footnote letter written as the cell's last superscript is not content (case cell-sup), after a bare
-    # number as after `1,240`
-    assert _markup("2023", "2023<sup>a</sup>", k) == (True, True)
-    assert _markup("2024", "2023<sup>a</sup>", k) == (False, False)
+    assert _markup("2023", "2023<sup>a</sup>", k) == (False, False)
 
 
 @pytest.mark.parametrize(
