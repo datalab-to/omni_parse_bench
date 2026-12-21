@@ -109,3 +109,38 @@ def test_a_numbered_marker_before_still_fails_what_differs(before):
     assert not _found("- x 5 y", page)
     assert not _found("- x 5", f"<p>{before}</p><p>x 5</p>")  # (the page lacks the marker: one edit)
     assert _found("- x 5", f"<p>{before}</p><p>x 5</p>", 1)
+
+
+# A numbered marker that a claim with a number reads as characters shifts the window offsets; the bounds a spanning
+# claim must cover are read in the same offsets, so a cell or line led by `7.` still holds its words and numbers.
+@pytest.mark.parametrize("marker", ["7.", "12.", "(3)", "4)"])
+@pytest.mark.parametrize("claim,other", [("x 5", "x 6"), ("Total 40", "Total 41")])
+def test_a_spanning_claim_with_a_number_is_found_after_a_numbered_marker(marker, claim, other):
+    from omni_parse_bench.scorers.unit_tests import table_cells
+
+    def cell(gold, page):
+        html = f"<table><tr><th></th><th>V</th></tr><tr><td>R</td><td>{page}</td></tr></table>"
+        return table_cells.table_cell(
+            table_cells.TableCell(gold, {"left": "R", "top_heading": "V"}, 0), views.html(html)
+        )[0]
+
+    assert cell(claim, f"{marker} {claim}")
+    assert not cell(other, f"{marker} {claim}")  # a changed number still fails
+    assert _found(claim, f"<p>{marker} {claim}</p>")
+    assert not _found(other, f"<p>{marker} {claim}</p>")
+
+
+# A marker after an image opens its paragraph's group, as its words do: a claim led by the marker is found.
+@pytest.mark.parametrize("marker", ["3.", "(8)", "-", "•", "b)"])
+@pytest.mark.parametrize(
+    "page",
+    [
+        '<p><img alt="logo"></p><p>{m} Wind direction across</p>',
+        '<table><tr><td><img alt="l"></td><td>{m} Wind direction across</td></tr></table>',
+        '<p><img alt="logo"> {m} Wind direction across</p>',
+    ],
+)
+def test_a_marker_after_an_image_stays_with_its_words(marker, page):
+    html = page.format(m=marker)
+    assert _found(f"{marker} Wind direction", html)
+    assert not _found(f"{marker} Wind directions", html)  # a changed word still fails

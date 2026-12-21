@@ -567,7 +567,7 @@ def cells(
     )
     signed: list[int] = []  # cells that follow a formula's sign: a window does not start at them
     for x, (i, t) in enumerate(pieces):
-        if t.cls in CONTENT:
+        if t.cls in CONTENT or tokens[i].cls == BULLET:  # (a marker opens its paragraph's group, as its words do)
             is_image = t.cls == IMAGE and not (t.markup & STRIKE_MARKUP)
             if after_image or is_image:
                 group += 1

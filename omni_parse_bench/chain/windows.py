@@ -470,11 +470,14 @@ def _windows_within(
     # (a window's offsets are those of the page as the claim reads its numbered markers, `numbered_markers`)
     marked = chain_search.numbered_markers(a, read)
 
+    # (a spanning claim's cell bounds in the same offsets as the windows found on `marked`)
+    held_m = (held_bounds(marked, out) or False) if spanning and marked is not read else held
+
     def stands(w: Window) -> bool:
         return (
             not ends_on_enumerator(w, out)
             and markers_met(a, marked, w)
-            and (not spanning or spans_output(w, read, out, held))
+            and (not spanning or spans_output(w, marked, out, held_m))
         )
 
     if first and _by_flags(rules, keep, a, b, k, marks):
@@ -493,7 +496,7 @@ def _windows_within(
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
     wins = [w for w in wins if not ends_on_enumerator(w, out) and markers_met(a, marked, w)]
     if spanning:
-        wins = [w for w in wins if spans_output(w, read, out, held)]
+        wins = [w for w in wins if spans_output(w, marked, out, held_m)]
     if not keep:
         # a window of free marks, blanks and breaks alone holds no content cell: only a claim that is that
         # mark itself, with no edit, is found in it; no budget finds a claim in what is not text

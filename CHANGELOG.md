@@ -15,17 +15,16 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Score impact
 - A page 1.13.0 could not score now gets verdicts.
-- Text claims that start with a symbol marker and hold a number can change from fail to pass on pages with a one-digit numbered marker earlier on the page.
-- Text claims that write a saltillo now find a page that writes an apostrophe (and the reverse): fail to pass for such claims, and an `absent` claim for the saltillo spelling can now fail.
-- Text claims (`present`, `absent`, `order`, `repeat`, `blank_field`) can change in both directions, on outputs with a hyphen that ends a block or a numbered or bulleted cell after other content: a claim that failed there now passes, and the part of a word that follows a block-ending hyphen is a word edge again (an `absent` claim for it can now fail). Not regraded here.
+- Text claims (`present`, `absent`, `order`, `repeat`, `blank_field`) and `table_cell` can change in both directions on these page shapes: a hyphen that ends a block; a numbered or bulleted line or cell after other content or after an image; a numbered marker of any length earlier on the page; a saltillo against an apostrophe. A claim that failed there can now pass, and an `absent` claim for the text that is now found can now fail.
 
 ### Fixed
 - `no_excess_repeats` no longer raises on a cell of several code points in a script that is written with spaces (a Thai repetition mark with a vowel sign, `ๆู`): the cluster's base decides whether it is part of a word.
 - The currency-sign check reads a text of several code points as no currency sign instead of raising.
 - A hyphen that ends a block is no wrap: the first word of the next block is a word of its own (`SIR-` then `JUST A LINE` finds `JUST A LINE`), as the blank-cost law says a wrap joins only across a line break inside one block.
 - A saltillo (`ꞌ` U+A78C, `Ꞌ` U+A78B) is an apostrophe: it folds to `'` like `’` and `ʼ`, so a claim that writes it finds a page that writes `'` and the other way round (Latin-script languages that write a glottal stop with it). The okina `ʻ` and the stress mark `ˈ` still stay their own marks.
-- A claim that starts with a symbol marker (`-`, `*`, `•`) and holds a number is found on a page that has a numbered marker of one digit earlier (`7. The`, then `* The Electrician, Dec. 28`): the check that the claim's marker is not a page numeral left out read the page's cells before the numbered marker was split into characters, so it looked one cell off.
-- A bullet or numeral marker at the start of a table cell stays in its cell's window group, so a claim that starts with the marker (`3. Wind direction`) is found in a cell that follows other content.
+- A claim that starts with a symbol marker (`-`, `*`, `•`) and holds a number is found on a page that has a numbered marker earlier (`7. The`, then `* The Electrician, Dec. 28`): the check that the claim's marker is not a page numeral left out read the page's cells before the numbered marker was split into characters, so it looked one cell off.
+- A bullet or numeral marker at the start of a table cell, or of a paragraph after an image, stays in the group of the words after it, so a claim that starts with the marker (`3. Wind direction`) is found in a cell that follows other content or after an image.
+- A claim that must cover a whole cell or line and holds a number is found when the cell starts with a numbered marker (`7. x 5`): the cell's bounds are read in the same offsets as the windows.
 
 ## [1.13.0] - 2026-12-20
 
