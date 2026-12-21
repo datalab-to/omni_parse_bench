@@ -461,3 +461,34 @@ def test_a_word_is_not_wrapped_across_a_block_break(join):
     assert _present("developers", page, 2)
     assert _present("ers of it", page)  # (the second half is a word of its own)
     assert _present("ers of it", "<p>develop-<br>ers of it</p>") is False  # (a line wrap keeps it one word)
+
+
+# --- A marker at the start of a table cell is in its cell's group (D12; chain.md `cell_windows`)
+
+_ROW_BEFORE = [
+    "<table><tr><td>Foo</td></tr><tr><td>{c}</td></tr></table>",
+    "<table><tr><td>Foo</td></tr></table><p>{c}</p>",
+    "<table><tr><td>Foo</td><td>x</td></tr><tr><td>y</td><td>{c}</td></tr></table>",
+    "<table><tr><td>Foo</td></tr><tr><td>x</td></tr><tr><td>{c}</td></tr></table>",
+    "<table><tr><td>Foo<br>{c}</td></tr></table>",
+    "<table><tr><td>{c}</td></tr><tr><td>Foo</td></tr></table>",
+    "<p>Foo</p><p>{c}</p>",
+]
+
+
+@pytest.mark.parametrize("page", _ROW_BEFORE)
+@pytest.mark.parametrize("marker", ["3.", "3)", "A.", "-", "•"])
+def test_a_cell_that_starts_with_a_marker_is_found_after_any_content(page, marker):
+    # a claim that passes in a paragraph by itself passes in a cell after other content
+    claim = f"{marker} Wind direction across incident"
+    assert _present(claim, f"<p>{claim}</p>")
+    assert _present(claim, page.format(c=claim + " Away"))
+    assert _present(claim + " Away", page.format(c=claim + " Away"))
+
+
+@pytest.mark.parametrize("page", _ROW_BEFORE)
+def test_a_cell_that_starts_with_a_marker_still_fails_when_it_differs(page):
+    cell = page.format(c="3. Wind direction Away")
+    assert not _present("4. Wind direction Away", cell)  # (a numeral is never edited)
+    assert not _present("3. Wind direction Awaz", cell)
+    assert not _present("- Wind direction Away", cell)  # (a symbol marker is not a numbered one)

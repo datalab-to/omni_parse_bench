@@ -575,7 +575,8 @@ def cells(
         if t.cls == IMAGE:
             _emit_image_cell(out, i, t, group)
             continue
-        if t.cls in CONTENT and ctx.cell_windows:
+        # (a marker belongs to the group of its cell, as the text after it does)
+        if (t.cls in CONTENT or tokens[i].cls == BULLET) and ctx.cell_windows:
             tok_cell = tokens[i].cell
             if seen is not None and tok_cell != seen[0] and not seams(seen[0], tok_cell, seen[1]):
                 group += 1
