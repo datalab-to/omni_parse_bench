@@ -75,8 +75,6 @@ def test_a_footnote_letter_ending_a_number_cell_is_free(n, mark):
     assert not run(cell_only(f"{n}<sup>{mark}</sup>"), cell=n + "1")
 
 
-@pytest.mark.parametrize(
-    "td,gold", [("1<sup>st</sup>", "1st"), ("3<sup>e</sup>", "3e"), ("363<sup>2</sup>", "363")]
-)
+@pytest.mark.parametrize("td,gold", [("1<sup>st</sup>", "1st"), ("3<sup>e</sup>", "3e"), ("363<sup>2</sup>", "363")])
 def test_an_ordinal_ending_and_an_exponent_keep_their_reading(td, gold):
     assert run(cell_only(td), cell=gold) is (gold != "363")
