@@ -3169,3 +3169,5 @@ SCRIPT_SIGN_FOLD = str.maketrans({MINUS_SIGN: HYPHEN_MINUS})
 AFTER_ROOT_SPACING_DROP = str.maketrans("", "", MATH_SPACE_WIDE + MATH_SPACE_NARROW)
 # the defining colon-equals and its reverse, one sign each (`≔`, `≕`); a page writes them `:=` and `=:`
 COLON_EQUALS, EQUALS_COLON = "\u2254", "\u2255"
+# the feminine and masculine ordinal indicators: a raised one after a number is an ordinal ending, never a footnote mark
+ORDINAL_INDICATORS = "\u00aa\u00ba"

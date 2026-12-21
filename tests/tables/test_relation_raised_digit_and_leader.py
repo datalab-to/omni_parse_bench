@@ -61,3 +61,20 @@ def test_one_to_three_dots_ending_a_relation_text_are_text(tail):
 
 def test_the_cell_itself_keeps_its_dots():
     assert not run("<table><tr><td>5...</td></tr></table>", cell="5.")
+
+
+
+def cell_only(td):
+    return f"<table><tr><td>{td}</td></tr></table>"
+
+
+@pytest.mark.parametrize("n", ["7", "40", "363", "1,240", "12.5"])
+@pytest.mark.parametrize("mark", ["a", "f", "z"])
+def test_a_footnote_letter_ending_a_number_cell_is_free(n, mark):
+    assert run(cell_only(f"{n}<sup>{mark}</sup>"), cell=n)
+    assert not run(cell_only(f"{n}<sup>{mark}</sup>"), cell=n + "1")
+
+
+@pytest.mark.parametrize("td,gold", [("1<sup>st</sup>", "1st"), ("3<sup>e</sup>", "3e"), ("363<sup>2</sup>", "363")])
+def test_an_ordinal_ending_and_an_exponent_keep_their_reading(td, gold):
+    assert run(cell_only(td), cell=gold) is (gold != "363")
