@@ -15,12 +15,14 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ### Score impact
 - A page 1.13.0 could not score now gets verdicts.
+- Text claims that write a saltillo now find a page that writes an apostrophe (and the reverse): fail to pass for such claims, and an `absent` claim for the saltillo spelling can now fail.
 - Text claims (`present`, `absent`, `order`, `repeat`, `blank_field`) can change in both directions, on outputs with a hyphen that ends a block or a numbered or bulleted cell after other content: a claim that failed there now passes, and the part of a word that follows a block-ending hyphen is a word edge again (an `absent` claim for it can now fail). Not regraded here.
 
 ### Fixed
 - `no_excess_repeats` no longer raises on a cell of several code points in a script that is written with spaces (a Thai repetition mark with a vowel sign, `ๆู`): the cluster's base decides whether it is part of a word.
 - The currency-sign check reads a text of several code points as no currency sign instead of raising.
 - A hyphen that ends a block is no wrap: the first word of the next block is a word of its own (`SIR-` then `JUST A LINE` finds `JUST A LINE`), as the blank-cost law says a wrap joins only across a line break inside one block.
+- A saltillo (`ꞌ` U+A78C, `Ꞌ` U+A78B) is an apostrophe: it folds to `'` like `’` and `ʼ`, so a claim that writes it finds a page that writes `'` and the other way round (Latin-script languages that write a glottal stop with it). The okina `ʻ` and the stress mark `ˈ` still stay their own marks.
 - A bullet or numeral marker at the start of a table cell stays in its cell's window group, so a claim that starts with the marker (`3. Wind direction`) is found in a cell that follows other content.
 
 ## [1.13.0] - 2026-12-20

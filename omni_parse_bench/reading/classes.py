@@ -497,7 +497,7 @@ def _build_dash_and_leader_sets():
     WRAP_HYPHENS = "-‐‑‒–—\xad﹣－"
     # docs/scoring/reader.md#tokens: "a hyphen or apostrophe between two letters is not one: it stays in the
     # word"
-    WORD_INNER_MARKS = "-‐‑'’ʼ"
+    WORD_INNER_MARKS = "-‐‑'’ʼꞌꞋ"
     # docs/scoring/chain.md#digit-runs-rule-digit_runs: "separators (`-`, `,`, `.`, `:`, `;`, `、`"
     DIGIT_RUN_SEPARATORS = "-,.:;\u2010\u2011\u3001"
     ITEM_NUMBER_STOPS = ".)\u3001"
@@ -573,7 +573,7 @@ def _build_space_and_quote_sets():
     # docs/scoring/reader.md#what-a-quantity-is: "a thin or narrow no-break space"
     THIN_SPACES, GROUP_SPACES = "\u2009\u202f", " \xa0\u2009\u202f"
     NON_ASCII_GROUP_SPACES, PLAIN_SPACES = "\xa0\u2009\u202f", " \xa0"
-    SINGLE_QUOTES, DOUBLE_QUOTES = "‘’‛ʼ`´′", "“”‟"
+    SINGLE_QUOTES, DOUBLE_QUOTES = "‘’‛ʼ`´′ꞌꞋ", "“”‟"
     QUOTES = "\"'" + SINGLE_QUOTES + DOUBLE_QUOTES + "\u201a\u201e\u00ab\u00bb\u2039\u203a"
     MATH_LEADER_GLYPHS = ELLIPSIS + "⋯"
     MATH_DELIMITER_FOLD = str.maketrans(
@@ -2269,7 +2269,7 @@ HYPHENS = "-\u2010\u2011"
 
 WRAP_HYPHENS = "-\u2010\u2011\u2012\u2013\u2014\u00ad\ufe63\uff0d"
 
-WORD_INNER_MARKS = "-\u2010\u2011'\u2019\u02bc"
+WORD_INNER_MARKS = "-\u2010\u2011'\u2019\u02bc\ua78c\ua78b"
 
 ITEM_NUMBER_STOPS = ".)\u3001"
 

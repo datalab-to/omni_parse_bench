@@ -492,3 +492,20 @@ def test_a_cell_that_starts_with_a_marker_still_fails_when_it_differs(page):
     assert not _present("4. Wind direction Away", cell)  # (a numeral is never edited)
     assert not _present("3. Wind direction Awaz", cell)
     assert not _present("- Wind direction Away", cell)  # (a symbol marker is not a numbered one)
+
+
+# --- A saltillo is an apostrophe (laws.md quotes fold; reader.md word-inner marks)
+
+
+@pytest.mark.parametrize("mark", ["'", "’", "ʼ", "ꞌ", "Ꞌ"])
+@pytest.mark.parametrize("other", ["'", "’", "ʼ", "ꞌ", "Ꞌ"])
+@pytest.mark.parametrize("exact", [False, True])
+def test_every_apostrophe_reads_as_every_other_inside_a_word(mark, other, exact):
+    claim = schema.Present(schema.Text(f"na{mark}ko Pa{mark}ulus", 0, exact_case=exact))
+    assert text_claims.present(claim, views.html(f"<p>na{other}ko Pa{other}ulus</p>"))[0]
+
+
+@pytest.mark.parametrize("stays", ["ʻ", "ˈ", "‚", "ʾ", ""])
+def test_an_okina_a_stress_mark_or_no_apostrophe_is_still_another_spelling(stays):
+    claim = schema.Present(schema.Text("naꞌko", 0))
+    assert not text_claims.present(claim, views.html(f"<p>na{stays}ko</p>"))[0]
