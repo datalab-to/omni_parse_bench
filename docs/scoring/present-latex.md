@@ -130,7 +130,7 @@ Script, double-struck and fraktur letters, Greek and Latin lookalikes, check and
    environment, and a line that is nothing but LaTeX. Which dollars pair is decided by one reader, shared with the
    text tests ([internals.md](../contributors/internals.md#the-dollar-reader)). A page given as markdown leaves each of those spans as written when it becomes HTML, a span padded
    with spaces (`$ X_i $`) included, so its underscores and asterisks are no emphasis.
-2. **The match is a whole expression**: no digit, sign or exponent may continue it. Letters beside it are allowed
+2. **The match is a whole expression**: no digit, sign or exponent may continue it; a hyphen of the text that joins it to a word glued on the hyphen's far side is a compound, no sign (`$x^2$-dimensional`, `$(a, b)$-MT code`). Letters beside it are allowed
    (a longer product), and two spans may join when only spaces or block breaks lie between them.
 3. **Plain text fallback.** When the gold uses only symbols plain text can write (Greek letters, operators,
    relations, simple scripts) and reads as at least 2 characters, its text reading may also appear in the page
