@@ -467,10 +467,13 @@ def _windows_within(
     ):
         return []  # a window that covers the whole cell cannot be within `k` of a gold this short
 
+    # (a window's offsets are those of the page as the claim reads its numbered markers, `numbered_markers`)
+    marked = chain_search.numbered_markers(a, read)
+
     def stands(w: Window) -> bool:
         return (
             not ends_on_enumerator(w, out)
-            and markers_met(a, read, w)
+            and markers_met(a, marked, w)
             and (not spanning or spans_output(w, read, out, held))
         )
 
@@ -488,7 +491,7 @@ def _windows_within(
         a, b, out, k, whole, rules.space_charged, stands, edges, early_stop=first
     )
     wins = sorted(found.values(), key=lambda w: (w.first, -w.last))
-    wins = [w for w in wins if not ends_on_enumerator(w, out) and markers_met(a, read, w)]
+    wins = [w for w in wins if not ends_on_enumerator(w, out) and markers_met(a, marked, w)]
     if spanning:
         wins = [w for w in wins if spans_output(w, read, out, held)]
     if not keep:

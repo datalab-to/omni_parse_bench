@@ -82,3 +82,30 @@ def test_numbered_markers_resets_all_cached_fields_to_fresh_build():
         fresh = Cells(list(derived), derived.forks)
         for slot in Cells.__slots__:
             assert getattr(derived, slot) == getattr(fresh, slot), slot
+
+
+# --- A numbered marker earlier on the page leaves a claim's marker matching where it stood
+
+_NUMBERED_BEFORE = ["7. The mutual energy", "1. The", "7) The", "(7) The", "A. The", "77. The", "7. 8"]
+
+
+@pytest.mark.parametrize("before", _NUMBERED_BEFORE)
+@pytest.mark.parametrize("marker", ["-", "*", "\u2022"])
+@pytest.mark.parametrize("tail", ["x 5", "Dec. 28, 1888", "5"])
+def test_a_page_numbered_marker_before_leaves_a_claims_symbol_marker_found(before, marker, tail):
+    # the repro: a claim that writes a number and a symbol marker is found after any numbered line
+    claim = f"{marker} {tail}"
+    page = f"<p>{before}</p><p>{claim}</p>"
+    assert _found(claim, f"<p>{claim}</p>")
+    assert _found(claim, page)
+    assert _found(claim, f"<p>{before}</p><p>y</p><p>{claim}</p>")  # (a line between changes nothing)
+    assert _found(claim, f"<p>{claim}</p><p>{before}</p>")  # (nor does one after it)
+
+
+@pytest.mark.parametrize("before", _NUMBERED_BEFORE)
+def test_a_numbered_marker_before_still_fails_what_differs(before):
+    page = f"<p>{before}</p><p>- x 5</p>"
+    assert not _found("- x 6", page)  # (a number is never edited)
+    assert not _found("- x 5 y", page)
+    assert not _found("- x 5", f"<p>{before}</p><p>x 5</p>")  # (the page lacks the marker: one edit)
+    assert _found("- x 5", f"<p>{before}</p><p>x 5</p>", 1)
