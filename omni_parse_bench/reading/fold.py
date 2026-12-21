@@ -434,12 +434,14 @@ def _primes(s: str) -> str:
 
 # U+2044 FRACTION SLASH is the `/` of a fraction: the one definition the text fold and the math reader share
 FRACTION_SLASH = str.maketrans({FRACTION_SLASH_CHAR: "/"})
+# the colon-equals sign is its two signs in the text too, as the math reader draws it (`≔` is `:=`)
+COLON_EQUALS_FOLD = str.maketrans({classes.COLON_EQUALS: ":=", classes.EQUALS_COLON: "=:"})
 
 
 def _typography_forms(s: str, *, preserve_dashes: bool = False) -> str:
     """Dash, quote, space, fraction-slash and arrow families (after `primes`, `nfkc`, `invisible` have
     run)."""
-    s = classes.fold_math_delimiters(s.translate(FRACTION_SLASH))
+    s = classes.fold_math_delimiters(s.translate(FRACTION_SLASH).translate(COLON_EQUALS_FOLD))
     if not preserve_dashes:
         s = _DASH.sub("-", s)
     s = s.translate(_POST_NFKC)

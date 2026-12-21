@@ -3167,3 +3167,5 @@ RAISED_RING_FOLD = str.maketrans({RING_OPERATOR: DEGREE_SIGN})  # `^\circ` draws
 SCRIPT_SIGN_FOLD = str.maketrans({MINUS_SIGN: HYPHEN_MINUS})
 # a root's spacing draws nothing
 AFTER_ROOT_SPACING_DROP = str.maketrans("", "", MATH_SPACE_WIDE + MATH_SPACE_NARROW)
+# the defining colon-equals and its reverse, one sign each (`≔`, `≕`); a page writes them `:=` and `=:`
+COLON_EQUALS, EQUALS_COLON = "\u2254", "\u2255"

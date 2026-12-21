@@ -2,9 +2,9 @@
   "n": 11070,
   "corpus_sha256": "c78f6f67b016eeb1684db29e00c48410bc96e91a99dcad58805dc757f221dfc0",
   "digest": {
-    "reading": "d6506449c411ad8f10d91d5acdd08bc19ab73ee9719577bfa8382ba447d22966",
+    "reading": "c449d6ebc3016bc5020cdd3c048ceb986aeb8717ff1b9dc7b86cc9c8fb829200",
     "escaped_plain": "f8500f943be19d6000a92f2bd165306b63f58bf15af09eab555e311343dc1808",
-    "exponents": "94fc9a2f6b979a70437c6a1d2618b107c40ec160e3b4fd0462aba0bda87f5fd8",
+    "exponents": "67db5358375dc672257f6779cefc5c8f35b0b13d48115a21e5b5b72140ef419f",
     "segments": "01f3cba42cbede82f5c6062c420f9505fce1e12cd431fadae0950d087b236473",
     "project": "28c1adf31f08274dc2d56dfb080e01dadb40c6bfcd22c8c4b75e635e5adba7a0"
   }

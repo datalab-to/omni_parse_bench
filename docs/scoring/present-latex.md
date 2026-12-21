@@ -136,6 +136,7 @@ Script, double-struck and fraktur letters, Greek and Latin lookalikes, check and
    relations, simple scripts) and reads as at least 2 characters, its text reading may also appear in the page
    text: `α = 0.05` for `\alpha=0.05`. Equation binary operators are `+ ＋ - − － ﹣ ± ∓ · × ÷ * / ∘`; equation relations and operators are the operators of [chain.md](chain.md) plus `, ; :` and arrows.
    Proposition `cjk_word_edge`: a CJK ideograph, kana or hangul character beside the equation is a word edge on either side (CJK text writes no blank: `因为x²+(2m-4)x<0`), and a full-width form (`（`, `）`, `＜`, `＝`, `＋`, `ｘ`) is the ASCII it widens, as the text fold reads it. Latin letters glued before it, a different exponent and a superscript exponent written on the line (`x2`) still fail.
+   A colon-equals is one sign however it is written: `\coloneqq`, `\colonequals`, `≔` and `:=` (and `=:` its reverse, `\eqqcolon`, `≕`); `\coloneq` is the mathtools `:−`.
 4. **Before rendering**, an unknown command in the output is dropped, and so
    are equation tags and labels.
 

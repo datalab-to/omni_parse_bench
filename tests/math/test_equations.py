@@ -920,3 +920,34 @@ def test_a_text_hyphen_after_a_formula_is_no_sign_of_it(gold, page, found):
 
     assert ops.match_math(gold, page)[0] is found
 
+
+
+# A colon-equals is one sign however it is written: `\coloneqq`, `\colonequals`, `≔` and `:=` (and `=:` its
+# reverse); neither is `=`, `:-` or the other order, and `\coloneq` stays the mathtools `:−`.
+@pytest.mark.parametrize("gold", [r"x \coloneqq 1", r"x \colonequals 1", "x ≔ 1", "x := 1"])
+@pytest.mark.parametrize(
+    "page,found",
+    [
+        ("x := 1", True),
+        (r"x \coloneqq 1", True),
+        ("x ≔ 1", True),
+        ("x = 1", False),
+        ("x =: 1", False),
+        ("x :- 1", False),
+    ],
+)
+def test_a_colon_equals_is_one_sign_however_written(gold, page, found):
+    assert ops.match_math(gold, f"<p>$${page}$$</p>")[0] is found
+
+
+@pytest.mark.parametrize(
+    "claim,page,found",
+    [
+        (r"x \coloneqq 1", "<p>x ≔ 1</p>", True),
+        (r"x \coloneqq 1", "<p>x := 1</p>", True),
+        (r"x \eqqcolon 1", "<p>x ≕ 1</p>", True),
+        (r"x \coloneqq 1", "<p>x =: 1</p>", False),
+    ],
+)
+def test_a_colon_equals_claim_finds_the_sign_in_plain_text(claim, page, found):
+    assert ops.match_math(claim, page)[0] is found
