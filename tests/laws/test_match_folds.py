@@ -447,7 +447,7 @@ _UNICODE_SCRIPTS = [
 
 @given(st.sampled_from(_UNICODE_SCRIPTS))
 def test_matching_obeys_the_same_laws_across_every_unicode_script(script):
-    """All 6 text types, case, budget, word-edge, block_wrap, and _cap_edge hold across 11 scripts."""
+    """All 6 text types, case, budget, word-edge, block breaks, and _cap_edge hold across 11 scripts."""
     name, word, upper, edit1, glue, spaced, wrap_a, wrap_b, cmp_a, cmp_b = script
     assert text_claims.present(schema.Present(schema.Text(word, 0)), views.html(f"<p>{word}</p>"))[0]
     assert text_claims.present(
@@ -476,10 +476,10 @@ def test_matching_obeys_the_same_laws_across_every_unicode_script(script):
             schema.Present(schema.Text(f"{wrap_a}{wrap_b}", 0)),
             views.html(f"<p>{wrap_a}-<br>{wrap_b}</p>"),
         )[0], f"br-wrap join failed for {name}"
-        assert not text_claims.present(
+        assert text_claims.present(
             schema.Present(schema.Text(wrap_b, 0)),
             views.html(f"<p>{wrap_a}-</p><p>{wrap_b}</p>"),
-        )[0], f"block_wrap tail leaked for {name}"
+        )[0], f"a block-end hyphen wrapped the next block's word in {name}"  # (a wrap is inside one block)
         assert text_claims.present(
             schema.Present(schema.Text(cmp_b, 0)),
             views.html(f"<p>{cmp_a}-{cmp_b}</p>"),

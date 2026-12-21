@@ -428,3 +428,36 @@ def test_a_number_claim_is_not_found_across_cells():
     assert _found_claim(Number(grouped), "<p>123\u00a0456</p>")
     assert not repeat.repeat(repeat.Repeat(Number(grouped), 1), views.html(_CELLS.format("123", "456")))[0]
     assert repeat.repeat(repeat.Repeat(Text("123 456", 0), 1), views.html(_CELLS.format("123", "456")))[0]
+
+
+# --- A hyphen at the end of a block is no wrap (laws.md blank cost: a wrap joins only inside one block)
+
+_BLOCK_JOINS = ["<p>{a}</p>\n\n<p>{b}</p>", "<p>{a}</p><p>{b}</p>", "<div>{a}</div><div>{b}</div>"]
+
+
+@pytest.mark.parametrize("join", _BLOCK_JOINS)
+@pytest.mark.parametrize(
+    ("end", "start"),
+    [("SIR-", "JUST A LINE"), ("sir-", "just a line"), ("Sir-", "just a line"), ("СЭР-", "ЛИШЬ СТРОКА")],
+)
+def test_the_text_after_a_block_ending_hyphen_is_found_whole(join, end, start):
+    # the repro: a claim that starts the second block is found whatever the case of the hyphenated word
+    assert _present(start, join.format(a=end, b=start + " OF GOOD WISHES"))
+    assert _present(start + " OF GOOD", join.format(a=end, b=start + " OF GOOD WISHES"))
+
+
+@pytest.mark.parametrize("join", _BLOCK_JOINS)
+def test_the_text_after_a_block_ending_hyphen_still_fails_when_it_differs(join):
+    page = join.format(a="SIR-", b="JUST A LINE OF GOOD WISHES")
+    assert not _present("JUST A LINE OF GOOD WISHEZ", page)
+    assert not _present("JUST A LINE OF BAD WISHES", page)
+    assert not _present("DEAR JUST A LINE", page)  # (the first block's word does not join the second's)
+
+
+@pytest.mark.parametrize("join", _BLOCK_JOINS)
+def test_a_word_is_not_wrapped_across_a_block_break(join):
+    page = join.format(a="develop-", b="ers of it")
+    assert not _present("developers", page)  # (the seam is a charged blank, not a free join)
+    assert _present("developers", page, 2)
+    assert _present("ers of it", page)  # (the second half is a word of its own)
+    assert _present("ers of it", "<p>develop-<br>ers of it</p>") is False  # (a line wrap keeps it one word)

@@ -204,20 +204,18 @@ def test_free_blank_field():
 
 
 def test_wrap_ok_field():
-    toks_ok = reader.read("<p>foo-</p><p>bar</p>").tokens
-    assert [(t.cls, t.text, t.wrap_ok) for t in toks_ok] == [
-        ("Word", "foo", False),
-        ("Sym", "-", True),
-        ("Break", "\n", True),
-        ("Word", "bar", False),
-    ]
-    toks_cap = reader.read("<p>Foo-</p><p>bar</p>").tokens
-    assert [(t.cls, t.text, t.wrap_ok) for t in toks_cap] == [
-        ("Word", "Foo", False),
-        ("Sym", "-", True),
-        ("Break", "\n", True),
-        ("Word", "bar", False),
-    ]
+    toks_ok = reader.read("<p>foo-<br>bar</p>").tokens
+    assert [(t.cls, t.text) for t in toks_ok] == [("Word", "foo"), ("Wrap", "-\n"), ("Word", "bar")]
+    # a wrap is a break between two lines of one block: a block break never marks the hyphen
+    for html in (
+        "<p>foo-</p><p>bar</p>",
+        "<p>Foo-</p><p>bar</p>",
+        "<p>FOO-</p><p>BAR</p>",
+        "<p>FOO-</p>\n\n<p>JUST</p>",
+        "<table><tr><td>foo-</td></tr><tr><td>bar</td></tr></table>",
+    ):
+        toks = reader.read(html).tokens
+        assert not any(t.wrap_ok for t in toks), html
     for html in ("<p>FOO-</p><p>bar</p>", "<p>foo-</p><p>Bar</p>"):
         toks = reader.read(html).tokens
         assert not any(t.wrap_ok for t in toks), html

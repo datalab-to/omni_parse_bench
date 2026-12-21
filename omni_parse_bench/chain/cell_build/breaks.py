@@ -24,8 +24,7 @@ from ...reading.reader import (
 )
 from .cell import Cell, CellContext, CellKind, NEWLINE_SYM, SPACE_SYM
 from .units import is_spaced_unit_run
-from ...reading.classes import is_base_letter, is_mark
-from ..core import CASED, PAIR_SPAN, RANK, TRIPLE_SPAN
+from ..core import CASED, PAIR_SPAN, RANK
 from omni_parse_bench.reading import ucd
 
 _COMPARISONS = frozenset(COMPARISON_SIGNS)
@@ -164,26 +163,6 @@ def break_cells(out: list[Cell], ctx: CellContext, i: int, t: Token, group: int)
             out.append(Cell(SPACE_SYM, CellKind.BREAK, i, start=False, end=True, free=False, group=group))
         return True
     return False
-
-
-def block_wrap(tokens: list[Token], k: int) -> bool:
-    """Whether `tokens[k:k+4]` is a word broken by a hyphen and a block break."""
-    if k < 0 or k + TRIPLE_SPAN >= len(tokens):
-        return False
-    a, b, c, d = tokens[k : k + 4]
-    return (
-        a.cls == WORD
-        and b.cls == SYM
-        and b.text in HYPHENS
-        and not b.typo_dash  # an em or en dash is no wrap hyphen
-        and not b.markup & READER_SCRIPT_TAGS  # (a raised or lowered sign, `OH$^-$`, is a charge or an index)
-        and c.cls == BREAK
-        and d.cls == WORD
-        and bool(a.text)
-        and bool(d.text)
-        and (is_base_letter(a.text[-1]) or is_mark(a.text[-1]))
-        and b.wrap_ok
-    )
 
 
 def colspan(markup) -> int:
