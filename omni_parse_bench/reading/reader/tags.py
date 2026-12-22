@@ -68,10 +68,10 @@ class Scan(str):
 
     def __getitem__(self, key):
         if type(key) is not slice or key.step not in (None, 1):
-            return super().__getitem__(key)
+            return str.__getitem__(self, key)
         if not (self.soft or self.opens or self.closes):
-            return super().__getitem__(key)
-        item = super().__getitem__(key)
+            return str.__getitem__(self, key)
+        item = str.__getitem__(self, key)
         lo = key.indices(len(self))[0]
         hi = lo + len(item)
         return Scan(item, *(frozenset(k - lo for k in self._within(n, lo, hi)) for n in _FLAGS))

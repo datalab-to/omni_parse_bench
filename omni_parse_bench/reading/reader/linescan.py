@@ -1252,16 +1252,26 @@ def _word_run(
     if i >= n:
         return i, ""
     c = u[i]
-    if is_letter(c) and script_class(c) != SPACED:
-        if not advance_empty:
-            return i, ""
-        j = i + 1
-        while j < n and j not in boundary:
-            j += 1
-        return j, script_class(c)
+    if not (("a" <= c <= "z") or ("A" <= c <= "Z") or ("0" <= c <= "9")):
+        if is_letter(c) and script_class(c) != SPACED:
+            if not advance_empty:
+                return i, ""
+            j = i + 1
+            while j < n and j not in boundary:
+                j += 1
+            return j, script_class(c)
     j = i
     while j < n:
         d = u[j]
+        if ("a" <= d <= "z") or ("A" <= d <= "Z"):
+            j += 1
+            continue
+        if "0" <= d <= "9":
+            if zero is not None and zero != "0":
+                break
+            zero = "0"
+            j += 1
+            continue
         if is_letter(d) and script_class(d) != SPACED:
             break
         if is_digit(d):
