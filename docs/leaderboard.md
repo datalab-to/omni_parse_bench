@@ -129,6 +129,23 @@ starred models.
 
 Settings for each provider, commercial and open, are in [providers.md](providers.md).
 
+### Run dates of hosted systems
+
+Hosted systems change without notice, so each row describes the system as it was on its run date (UTC).
+Open models are pinned by their weights revision instead, in [providers.md](providers.md).
+
+| system | run date |
+| --- | --- |
+| Datalab accurate, Datalab balanced | Dec 22, 2026 |
+| Datalab lite | Dec 21, 2026 |
+| Datalab fast | Dec 7, 2026 |
+| LlamaParse (Agentic Plus), Extend (performance engine 2.1, agentic), Reducto (R-1, agentic), Mistral OCR 4.1, Azure Document Intelligence (prebuilt-layout) | Dec 8, 2026 |
+| Gemini 4 Hydrogen, Gemini 4 Neon | Dec 7, 2026 |
+| Gemini 4 Argon, Gemini 4 Carbon, Gemini 3.8 Flash, Claude Opus 5.5, Claude Sonnet 5.5, Claude Haiku 5.5, GPT-6 Luna, GPT-6.1 Terra | pages completed Dec 10, 2026 |
+| GPT-6.2 Sol | pages completed Dec 7, 2026 |
+
+A vendor that releases a new model or version can ask for a rerun: see [Correct a row](#correct-a-row).
+
 ## Price per 1,000 pages
 
 The price is the list price in US dollars for one pass over 1,000 pages. Open models run on your own hardware, so
@@ -208,5 +225,5 @@ headline order above.
 
 ## Correct a row
 
-Vendors and authors: open an issue to correct your system's settings or price, or to request a rerun. See
+Vendors and authors: open an issue to correct your system's settings or price, or to request a rerun, for example on a new model or version. The rerun uses the same scorer, dataset and protocol, and the row then shows its new run date. See
 [CONTRIBUTING.md](../CONTRIBUTING.md).
