@@ -73,13 +73,18 @@ def test_cap_boundary_metamorphic_skips_html5lib_over_cap(
 )
 @settings(max_examples=120, deadline=None)
 def test_under_cap_pages_match_visible_views_identically(tags: list[str]) -> None:
+    from omni_parse_bench.reading.reader.htmltree import serialize_body
+
     html = "".join(tags)
     assert rawscan.measure(html)[-1] is None
     _clear_caches()
     v = views.html(html)
-    clean, visible, kept, images, alt_page = htmltext.visible_views(html)
+    _clean, visible, _kept, images, alt_page = htmltext.visible_views(html)
     assert v.over_cap is None
-    assert (v.html, v.text, v.kept, v.images, v.alt_page) == (clean, visible, kept, images, alt_page)
+    assert (v.text, v.images, v.alt_page) == (visible, images, alt_page)
+    r_orig = html5lib.parse(html, treebuilder="etree", namespaceHTMLElements=False, scripting=True)
+    r_view = html5lib.parse(v.html, treebuilder="etree", namespaceHTMLElements=False, scripting=True)
+    assert serialize_body(r_orig) == serialize_body(r_view)
 
 
 def test_fixture_suite_under_caps_and_preserves_views() -> None:
@@ -204,6 +209,52 @@ def _html5lib_body_depth(html: str) -> int:
             [
                 "<div>",
                 "</div>",
+                "<span>",
+                "</span>",
+                "<b>",
+                "</b>",
+                "<i>",
+                "</i>",
+                "<em>",
+                "</em>",
+                "<p>",
+                "</p>",
+                "<br>",
+                "</br>",
+                "<br/>",
+                "<a href='x'>",
+                "</a>",
+                '<div title="a<b">',
+                "<!-- </i> -->",
+                "<script></div></script>",
+                "x",
+                " ",
+            ]
+        ),
+        min_size=1,
+        max_size=40,
+    )
+)
+@settings(max_examples=200, deadline=None)
+def test_strip_stray_end_tags_preserves_html5_dom(pieces: list[str]) -> None:
+    from omni_parse_bench.reading.reader.htmltree import serialize_body
+
+    html = "".join(pieces)
+    res = rawscan.measure_clean(html)
+    over_cap, cleaned = res[6], res[7]
+    if over_cap is not None or cleaned == html:
+        return
+    r_orig = html5lib.parse(html, treebuilder="etree", namespaceHTMLElements=False, scripting=True)
+    r_clean = html5lib.parse(cleaned, treebuilder="etree", namespaceHTMLElements=False, scripting=True)
+    assert serialize_body(r_orig) == serialize_body(r_clean), f"{html!r} -> {cleaned!r}"
+
+
+@given(
+    pieces=st.lists(
+        st.sampled_from(
+            [
+                "<div>",
+                "</div>",
                 "<div/>",
                 "<b>",
                 "</b>",
@@ -214,7 +265,7 @@ def _html5lib_body_depth(html: str) -> int:
                 "</p>",
                 "<br/>",
                 '<div title="a<b">',
-                "<div a=1\"b>",
+                '<div a=1"b>',
                 "x",
             ]
         ),

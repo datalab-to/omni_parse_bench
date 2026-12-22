@@ -18,6 +18,8 @@ _TAG_NAME_CHARS = _ASCII_ALPHA | frozenset("0123456789:-")
 _WHITESPACE = frozenset(" \t\n\r\f")
 # Formatting elements governed by MAX_UNCLOSED (not counted toward MAX_DEPTH).
 _UNCLOSED_DEPTH_EXEMPT = FORMATTING_TAGS | frozenset(("nobr", "strike"))
+# Closing tags that HTML5 can synthesize elements for or act on even when no matching start tag is tracked.
+_KEEP_STRAY_CLOSE = frozenset(("p", "br", "nobr", "strike"))
 
 
 class Markup(NamedTuple):
@@ -90,18 +92,21 @@ def _find_rawtext_close(value: str, i: int, n: int, tag: str) -> int:
     return n
 
 
-def markup(value: str) -> Markup:
+def _scan_markup(value: str, collect_stray: bool = False) -> tuple[Markup, list[tuple[int, int]]]:
     """The markup numbers of `value`, one linear HTML5-like pass.
 
     Handles comments, CDATA/declarations, quoted attributes containing `<` or `>`, rawtext bodies
     (`script`, `style`, `textarea`, `title`), and HTML5 self-closing rules (`/>` only closes void
     elements). Consumes spans monotonically so `chars <= len(value)`.
+    When `collect_stray` is True, also returns `(start, end)` byte spans of stray closing tags whose
+    name has no open element of that name (excluding `</p>`, `</br>`, `</nobr>`, `</strike>`).
     """
     n = len(value)
     i = chars = depth = deepest = elements = peak_unclosed = stray_closes = 0
     unclosed: collections.Counter = collections.Counter()
     open_counts: collections.Counter = collections.Counter()
     missing_q: dict[str, bool] = {}
+    stray_spans: list[tuple[int, int]] = []
     find = value.find
     while i < n:
         lt = find("<", i)
@@ -155,12 +160,14 @@ def markup(value: str) -> Markup:
         void_close = selfclose and name in VOID_TAGS
         if not close:
             elements += 1
+        is_stray = False
         if name in FORMATTING_TAGS and not void_close:
             if close:
                 if unclosed[name] > 0:
                     unclosed[name] -= 1
                 else:
                     stray_closes += 1
+                    is_stray = True
             else:
                 unclosed[name] += 1
                 peak_unclosed = max(peak_unclosed, unclosed[name])
@@ -169,9 +176,13 @@ def markup(value: str) -> Markup:
                 if open_counts[name] > 0:
                     open_counts[name] -= 1
                     depth = max(0, depth - 1)
-                elif name == "p":
-                    # In HTML5, a stray `</p>` inserts an empty `<p></p>` element at depth + 1.
-                    deepest = max(deepest, depth + 1)
+                else:
+                    is_stray = True
+                    if name == "p":
+                        # In HTML5, a stray `</p>` inserts an empty `<p></p>` element at depth + 1.
+                        deepest = max(deepest, depth + 1)
+            if collect_stray and is_stray and name not in _KEEP_STRAY_CLOSE:
+                stray_spans.append((lt, end))
         elif not void_close and name not in VOID_TAGS:
             if name not in _UNCLOSED_DEPTH_EXEMPT:
                 open_counts[name] += 1
@@ -179,7 +190,57 @@ def markup(value: str) -> Markup:
                 deepest = max(deepest, depth)
             if name in _RAWTEXT_TAGS:
                 i = _find_rawtext_close(value, i, n, name)
-    return Markup(chars, elements, deepest, peak_unclosed, stray_closes)
+    return Markup(chars, elements, deepest, peak_unclosed, stray_closes), stray_spans
+
+
+def markup(value: str) -> Markup:
+    """The markup numbers of `value`, one linear HTML5-like pass."""
+    return _scan_markup(value, collect_stray=False)[0]
+
+
+def strip_spans(value: str, spans: list[tuple[int, int]]) -> str:
+    """Remove sorted non-overlapping `(start, end)` spans from `value` in one linear pass."""
+    if not spans:
+        return value
+    parts: list[str] = []
+    pos = 0
+    for lo, hi in spans:
+        if lo > pos:
+            parts.append(value[pos:lo])
+        pos = hi
+    if pos < len(value):
+        parts.append(value[pos:])
+    return "".join(parts)
+
+
+def measure_clean(h: str) -> tuple[int, int, int, int, int, int, str | None, str]:
+    """Like `measure`, plus `h` with stray end tags removed (for under-cap `html5lib.parse`)."""
+    raw_len = len(h)
+    stray_spans: list[tuple[int, int]] = []
+    if "<" in h:
+        stats, stray_spans = _scan_markup(h, collect_stray=True)
+        raw_text_len = max(0, raw_len - stats.chars)
+        depth, peak_unclosed, stray_closes, elements = (
+            stats.depth, stats.peak_unclosed, stats.stray_closes, stats.elements,
+        )
+    else:
+        raw_text_len, depth, peak_unclosed, stray_closes, elements = raw_len, 0, 0, 0, 0
+    g_depth = group_depth(h) if "{" in h else 0
+    over_cap: str | None = None
+    if raw_len > MAX_RAW:
+        over_cap = f"raw output over {MAX_RAW:,} characters"
+    elif raw_text_len > MAX_TEXT:
+        over_cap = f"text over {MAX_TEXT:,} characters"
+    elif depth > MAX_DEPTH:
+        over_cap = f"nesting deeper than {MAX_DEPTH} elements"
+    elif peak_unclosed > MAX_UNCLOSED or stray_closes > MAX_UNCLOSED:
+        over_cap = f"more than {MAX_UNCLOSED:,} unbalanced formatting elements"
+    elif g_depth > MAX_GROUPS:
+        over_cap = f"braces nested deeper than {MAX_GROUPS} groups"
+    elif elements > MAX_ELEMENTS:
+        over_cap = f"more than {MAX_ELEMENTS:,} elements"
+    cleaned = h if over_cap is not None or not stray_spans else strip_spans(h, stray_spans)
+    return raw_text_len, depth, peak_unclosed, stray_closes, elements, g_depth, over_cap, cleaned
 
 
 def group_depth(value: str) -> int:
