@@ -144,9 +144,17 @@ class Seq:
 @functools.lru_cache(maxsize=256)
 def _html_cached(s: str) -> Html:
     from .reader import htmltext, rawscan
+    from .reader.records import Document
 
+    text_len, depth, peak_unclosed, stray_closes, elements, group_depth, over_cap = rawscan.measure(s)
+    if over_cap is not None:
+        doc = Document()
+        doc.raw_len = len(s)
+        doc.raw_text_len, doc.raw_depth, doc.raw_peak_unclosed = text_len, depth, peak_unclosed
+        doc.raw_stray_closes, doc.raw_elements, doc.raw_group_depth = stray_closes, elements, group_depth
+        doc.over_cap = over_cap
+        return Html(s, "", s, (), "", over_cap=over_cap, doc=doc)
     clean, visible, kept, images, alt_page = htmltext.visible_views(s)
-    over_cap = rawscan.measure(s)[-1]
     doc = importlib.import_module("omni_parse_bench.reading.reader").read(clean)
     return Html(clean, visible, kept, images, alt_page, over_cap=over_cap, doc=doc)
 
