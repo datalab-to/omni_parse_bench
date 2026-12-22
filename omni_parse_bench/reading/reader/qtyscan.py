@@ -763,19 +763,33 @@ def value_before_pm(u: str, i: int) -> bool:
         return not _digits_follow_letter(u, k)
     if u[k] in _PERCENT:
         return True
-    unit_marks = "/" + DEGREE_SIGN + SUPERSCRIPT_DIGITS
-    if is_currency_symbol(u[k]) or is_letter(u[k]) or u[k] in unit_marks:
+    unit_marks = "/" + DEGREE_SIGN + SUPERSCRIPT_DIGITS + SUPERSCRIPT_SIGNS
+    if is_currency_symbol(u[k]) or is_letter(u[k]) or u[k] in unit_marks or is_close(u, k):
         # a currency sign, a code or a unit after a figure: only a unit (a short letter run in each `/` part)
-        end = k + 1
-        while k >= 0 and (is_letter(u[k]) or u[k] in unit_marks or is_currency_symbol(u[k])):
+        depth = 0
+        base_chars: list[str] = []
+        while k >= 0 and (
+            depth
+            or is_close(u, k)
+            or is_open(u, k)
+            or is_letter(u[k])
+            or u[k] in unit_marks
+            or is_currency_symbol(u[k])
+        ):
+            if is_close(u, k):
+                depth += 1
+            elif is_open(u, k):
+                depth = max(depth - 1, 0)
+            elif (
+                not depth
+                and u[k] not in DEGREE_SIGN + SUPERSCRIPT_DIGITS + SUPERSCRIPT_SIGNS
+                and not is_currency_symbol(u[k])
+            ):
+                base_chars.append(u[k])
             k -= 1
         if not all(
             not part or is_short_letter_run(part)
-            for part in "".join(
-                c
-                for c in u[k + 1 : end]
-                if c not in DEGREE_SIGN + SUPERSCRIPT_DIGITS and not is_currency_symbol(c)
-            ).split("/")
+            for part in "".join(reversed(base_chars)).split("/")
         ):
             return False
         while k >= 0 and u[k] in GROUP_SPACES:
@@ -791,7 +805,14 @@ def pm_after_value(u: str, i: int) -> bool:
     After a word, or at a start, it is a sign (`x \u00b15%`, `\u00b112`)."""
     if u[i] != PLUS_MINUS_SIGN or i + 1 >= len(u):
         return False
-    if not (is_digit(u[i + 1]) or (is_currency_symbol(u[i + 1]) and is_digit(u[i + 2 : i + 3] or " "))):
+    k = i + 1
+    if is_currency_symbol(u[k]):
+        k += 1
+        if k < len(u) and is_blank(u[k]):
+            k += 1
+    if k < len(u) and u[k] in LEAD_DOTS:
+        k += 1
+    if k >= len(u) or not is_digit(u[k]):
         return False
     return value_before_pm(u, i)
 
@@ -812,9 +833,10 @@ def spaced_sign(u: str, i: int, dot: bool, separator: bool = False) -> bool:
         k = i - 1
         while k >= 0 and u[k] in _SPACE_BEFORE_UNIT:
             k -= 1
-        if k >= 0 and ucd.isalnum(u[k]):
-            # a spaced plus-minus after a Word or a Number is a Sym of its own (`x \u00b1 5.88`, `34.8
-            # `\u00b1 2.6`); with no left operand it is a Sign
+        if k >= 0 and (ucd.isalnum(u[k]) or value_before_pm(u, i)):
+            # a spaced plus-minus after a Word or a Number (including trailing currency, permille or
+            # superscripted unit) is a Sym of its own (`x \u00b1 5.88`, `34.8 \u00b1 2.6`, `5 € \u00b1 2 €`);
+            # with no left operand it is a Sign
             return False
     # the blank is a run of blanks, as a run of white space is one blank everywhere else
     b = i + 1

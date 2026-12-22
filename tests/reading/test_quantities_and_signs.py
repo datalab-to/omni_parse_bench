@@ -480,3 +480,104 @@ def test_spaced_plus_minus_without_left_operand_costs_one_both_ways(opener, sign
     for a, b in ((spaced, glued), (glued, spaced)):
         for pt in ("Cased", "Words"):
             assert not found(a, b, pt, 0) and found(a, b, pt, 1), (a, b, pt)
+
+
+_PM_DIGIT_SCRIPTS = (
+    ("ASCII", "0123456789"),
+    ("Arabic-Indic", "٠١٢٣٤٥٦٧٨٩"),
+    ("Persian", "۰۱۲۳۴۵۶۷۸۹"),
+    ("Devanagari", "०१२३४५६७८९"),
+    ("Thai", "๐๑๒๓๔๕๖๗८๙"),
+)
+
+
+def _tr_digits(text: str, digits: str) -> str:
+    return text.translate(str.maketrans("0123456789", digits))
+
+
+@pytest.mark.parametrize(
+    "spaced, glued, right_bare",
+    [
+        ("5 € ± 2 €", "5 € ±2 €", "2 €"),
+        ("5€ ± 2€", "5€ ±2€", "2€"),
+        ("12$ ± $5", "12$ ±$5", "$5"),
+        ("5‰ ± 2‰", "5‰ ±2‰", "2‰"),
+        ("5‱ ± 2‱", "5‱ ±2‱", "2‱"),
+        ("12 ± .5", "12 ±.5", ".5"),
+        ("12 ± $ 5", "12 ±$ 5", "$ 5"),
+        ("5.0 m² ± 0.2", "5.0 m² ±0.2", "0.2"),
+        ("5.0 m⁻¹ ± 0.2", "5.0 m⁻¹ ±0.2", "0.2"),
+    ],
+)
+@pytest.mark.parametrize("_script, digits", _PM_DIGIT_SCRIPTS)
+def test_binary_pm_after_currency_permille_sup_and_before_dot_or_spaced_currency(
+    spaced, glued, right_bare, _script, digits
+):
+    """chain.md N1 (`operator_blanks`): binary `±` between values ignores blanks both ways and sets
+    `pm_value_before=True`, identically across digit scripts."""
+    s_t, g_t, r_t = (_tr_digits(x, digits) for x in (spaced, glued, right_bare))
+    for a, b in ((s_t, g_t), (g_t, s_t)):
+        assert found(a, f"<p>{b}</p>", "Cased", 0), (a, b)
+    assert found(r_t, f"<p>{g_t}</p>", "Cased", 0), (r_t, g_t)
+    toks = reader.read(f"<p>{g_t}</p>").tokens
+    pm = next(t for t in toks if t.cls == "Sym" and t.text == "±")
+    assert pm.pm_value_before is True, toks
+
+
+@pytest.mark.parametrize("_script, digits", _PM_DIGIT_SCRIPTS)
+def test_binary_pm_html_sup_unit_matches_unicode_glyph(_script, digits):
+    """A2 + chain.md N1: HTML `<sup>` unit before `±` matches its Unicode glyph form in both directions,
+    and script-digit `<sup>` exponents behave identically under spacing."""
+    v = _tr_digits("5.0", digits)
+    w = _tr_digits("0.2", digits)
+    html_glued = f"<p>{v} m<sup>2</sup> ±{w}</p>"
+    html_spaced = f"<p>{v} m<sup>2</sup> ± {w}</p>"
+    glyph_glued = f"{v} m² ±{w}"
+    glyph_spaced = f"{v} m² ± {w}"
+    for claim, html in (
+        (glyph_spaced, html_glued),
+        (glyph_glued, html_spaced),
+        (w, html_glued),
+    ):
+        assert found(claim, html, "Cased", 0), (claim, html)
+    for html in (html_glued, html_spaced):
+        pm = next(t for t in reader.read(html).tokens if t.cls == "Sym" and t.text == "±")
+        assert pm.pm_value_before is True, html
+    # Script-digit exponent inside <sup> (no Unicode glyph equivalent) still gets binary ±.
+    exp = _tr_digits("2", digits)
+    s_glued = f"<p>{v} m<sup>{exp}</sup> ±{w}</p>"
+    s_spaced = f"{v} m<sup>{exp}</sup> ± {w}"
+    assert found(s_spaced, s_glued, "Cased", 0), (s_spaced, s_glued)
+    assert found(w, s_glued, "Cased", 0), (w, s_glued)
+    pm = next(t for t in reader.read(s_glued).tokens if t.cls == "Sym" and t.text == "±")
+    assert pm.pm_value_before is True, s_glued
+
+
+@pytest.mark.parametrize(
+    "html, forbidden",
+    [
+        ("<p>±$5</p>", ("5", "$5")),
+        ("<p>x ±5%</p>", ("5", "5%")),
+    ],
+)
+def test_unary_pm_remains_atomic_with_pm_value_before_false(html, forbidden):
+    toks = reader.read(html).tokens
+    assert not any(t.pm_value_before for t in toks), html
+    for claim in forbidden:
+        assert not found(claim, html, "Cased", 0), (claim, html)
+
+
+@settings(max_examples=30, deadline=None)
+@given(
+    left=st.sampled_from(("5", "5%", "5‰", "5 €", "5.0 mg", "5.0 m²", "5.0 m<sup>2</sup>", "5.0 m⁻¹")),
+    right=st.sampled_from(("2", ".5", "2%", "$5", "$ 5")),
+    digits=st.sampled_from([d for _, d in _PM_DIGIT_SCRIPTS]),
+)
+def test_binary_pm_spacing_is_symmetric_across_forms_and_scripts(left, right, digits):
+    """Metamorphic (N1, both directions): all four spacing patterns around binary `±` agree."""
+    l_t, r_t = _tr_digits(left, digits), _tr_digits(right, digits)
+    forms = (f"{l_t}±{r_t}", f"{l_t} ±{r_t}", f"{l_t}± {r_t}", f"{l_t} ± {r_t}")
+    for a in forms:
+        for b in forms:
+            assert found(a, f"<p>{b}</p>", "Cased", 0), (a, b)
+
