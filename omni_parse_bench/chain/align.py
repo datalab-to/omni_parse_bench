@@ -35,7 +35,7 @@ from .cell_build.cell import EXACT, Cell, Cells
 from .core import EDGE_END, EDGE_LEAD, EDGE_LEAD_CELL, EDGE_START
 from .core import CASED, RANK, WORDS, Window
 from .cost import GOLD, PAGE, free_for
-from .readings import PAGE_RUN, RAISED, tokens_of_gold
+from .readings import PAGE_RUN, RAISED, token_cache_key, tokens_of_gold
 from omni_parse_bench.reading import ucd
 
 
@@ -102,7 +102,7 @@ def cells(
         )
     key = (
         "cells",
-        tuple(tokens),
+        token_cache_key(page, tokens),
         point,
         gold,
         marks_free,
@@ -165,7 +165,7 @@ def join_sites(out: list[Token]) -> frozenset[str]:
     A join with none builds the cells of the plain reading, so its search finds the windows already found
     and is not run."""
     page = PAGE_RUN.get()
-    key = ("join_sites", tuple(out))
+    key = ("join_sites", token_cache_key(page, out)) if page is not None else None
     if page is not None and (cached := page.get(key)) is not None:
         return cached
     has_currency, has_sign = quantity_join_sites(bullets.without(out))
@@ -567,8 +567,8 @@ def comma_numbers(toks: list[Token]) -> set[int]:
 def page_bracket_commas(out: list[Token]) -> tuple[list[bool], set[int], set[int]]:
     """Cached `(bracket_context(out), comma_numbers(out), list_commas(out, True))` per page run."""
     page = PAGE_RUN.get()
+    key = ("bracket_commas", token_cache_key(page, out)) if page is not None else None
     if page is not None:
-        key = ("bracket_commas", tuple(out))
         cached = page.get(key)
         if cached is not None:
             return cached
@@ -577,7 +577,7 @@ def page_bracket_commas(out: list[Token]) -> tuple[list[bool], set[int], set[int
     lc = list_commas(out, True, inside=inside)
     res = (inside, cn, lc)
     if page is not None:
-        page[("bracket_commas", tuple(out))] = res
+        page[key] = res
     return res
 
 
