@@ -11,6 +11,7 @@ test, run and verdict is public, so you can check any row.
 - [All rows](#all-rows)
 - [Uncertainty and tiers](#uncertainty-and-tiers)
 - [Run settings and notes per row](#run-settings-and-notes-per-row)
+- [Headline without the synthetic suite](#headline-without-the-synthetic-suite)
 - [Price per 1,000 pages](#price-per-1000-pages)
 - [Hard slices](#hard-slices)
 - [Correct a row](#correct-a-row)
@@ -145,6 +146,72 @@ Open models are pinned by their weights revision instead, in [providers.md](prov
 | GPT-6.2 Sol | pages completed Dec 7, 2026 |
 
 A vendor that releases a new model or version can ask for a rerun: see [Correct a row](#correct-a-row).
+
+## Headline without the synthetic suite
+
+One suite, `synth_exact`, is synthetic: rendered pages whose text invites a reader to "correct" it (realistic misspellings,
+odd-case codes, archaic spellings, confusable glyphs), so the gold is exact by construction. It holds
+6,697 tests (12% of all tests) on 186 pages, and it separates systems by behavior: almost every system scores well below its own average on it
+(frontier LLMs by 17 to 37 points, open OCR models by 13 to 35, most parsing APIs by 15 to 24), while Datalab's hosted modes
+score slightly above theirs. The table gives each headline with and without it, so you can see how much a system's rank
+depends on this one behavior.
+
+| rank | parser | headline | without `synth_exact` | change | rank without |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | Gemini 4 Argon | 92.8 | 94.8 | +1.9 | 2 |
+| 2 | Gemini 4 Carbon | 92.8 | 94.8 | +2.0 | 1 |
+| 3 | Datalab accurate | 92.4 | 91.9 | -0.5 | 5 |
+| 4 | Datalab balanced | 92.2 | 91.7 | -0.6 | 6 |
+| 5 | Datalab fast | 91.7 | 91.4 | -0.3 | 7 |
+| 6 | Gemini 4 Hydrogen | 89.7 | 93.0 | +3.3 | 3 |
+| 7 | Gemini 3.8 Flash | 87.5 | 92.1 | +4.6 | 4 |
+| 8 | Claude Opus 5.5 | 87.5 | 90.5 | +3.0 | 8 |
+| 9 | LlamaParse (Agentic Plus) | 86.8 | 88.6 | +1.7 | 11 |
+| 10 | Claude Sonnet 5.5 | 86.3 | 88.1 | +1.7 | 12 |
+| 11 | GPT-6.2 Sol | 86.2 | 90.2 | +4.0 | 9 |
+| 12 | chandra-ocr-2 | 85.6 | 87.8 | +2.2 | 13 |
+| 13 | Gemini 4 Neon | 83.3 | 89.3 | +6.1 | 10 |
+| 14 | dots.mocr | 83.3 | 85.7 | +2.4 | 16 |
+| 15 | PaddleOCR-VL-1.8 | 83.2 | 85.2 | +2.0 | 18 |
+| 16 | Surya OCR 2.5 | 82.5 | 84.5 | +2.0 | 21 |
+| 17 | Claude Haiku 5.5 | 82.0 | 83.9 | +1.9 | 22 |
+| 18 | OCRia-1 (+ vendor grounding, Docling Heron) | 82.0 | 84.9 | +2.9 | 20 |
+| 19 | MinerU2.5-Pro | 81.7 | 85.1 | +3.4 | 19 |
+| 20 | Infinity-Parser2-Pro | 81.4 | 85.2 | +3.8 | 17 |
+| 21 | GPT-6 Luna | 81.0 | 85.8 | +4.8 | 14 |
+| 22 | Extend (performance engine 2.1, agentic) | 80.6 | 83.7 | +3.1 | 25 |
+| 23 | Mistral OCR 4.1 | 80.3 | 85.8 | +5.5 | 15 |
+| 24 | Surya OCR 2 | 79.8 | 82.2 | +2.4 | 27 |
+| 25 | MiniCPM-OCR-1.0 | 78.9 | 83.0 | +4.0 | 26 |
+| 26 | Reducto (R-1, agentic) | 78.7 | 83.7 | +4.9 | 24 |
+| 27 | OvisOCR3 | 77.6 | 83.9 | +6.3 | 23 |
+| 28 | PaddleOCR-VL-1.6 | 77.4 | 80.5 | +3.2 | 31 |
+| 29 | Azure Document Intelligence (prebuilt-layout) | 77.4 | 81.0 | +3.6 | 29 |
+| 30 | LightOnOCR-3-4B | 76.1 | 81.9 | +5.8 | 28 |
+| 31 | OXR-1.0 | 75.5 | 80.5 | +5.0 | 32 |
+| 32 | GPT-6.1 Terra | 75.0 | 79.9 | +5.0 | 33 |
+| 33 | LightOnOCR-3-0.8B | 74.9 | 80.9 | +6.0 | 30 |
+| 34 | Datalab lite | 73.1 | 75.9 | +2.8 | 37 |
+| 35 | Infinity-Parser2-Flash | 72.4 | 77.3 | +4.9 | 36 |
+| 36 | Unlimited-OCR 2 | 71.2 | 75.3 | +4.1 | 38 |
+| 37 | GLM-OCR | 71.2 | 77.4 | +6.2 | 35 |
+| 38 | Granite-Docling | 70.8 | 75.1 | +4.3 | 39 |
+| 39 | Nemotron 3.5 Parse | 70.6 | 78.1 | +7.5 | 34 |
+| 40 | Unlimited-OCR | 68.6 | 73.8 | +5.3 | 40 |
+| 41 | MonkeyOCR | 68.3 | 73.8 | +5.5 | 41 |
+| 42 | Indra OCR | 68.3 | 70.9 | +2.6 | 42 |
+| 43 | LiteParse (OCRia-nano-1.5) | 66.3 | 69.9 | +3.6 | 43 |
+| 44 | Docling (formula) | 66.3 | 69.5 | +3.2 | 44 |
+| 45 | Docling | 65.8 | 68.9 | +3.1 | 46 |
+| 46 | HunyuanOCR-1.5 | 64.4 | 69.0 | +4.6 | 45 |
+| 47 | DeepSeek-OCR-2 | 62.2 | 67.6 | +5.4 | 47 |
+| 48 | LiteParse (ocria-nano) | 59.7 | 64.2 | +4.5 | 48 |
+| 49 | PyMuPDF4LLM (OCR) | 48.2 | 53.7 | +5.5 | 49 |
+| 50 | PP-StructureV3 | 47.4 | 51.4 | +4.0 | 50 |
+| 51 | PyMuPDF4LLM | 40.5 | 45.1 | +4.5 | 51 |
+| 52 | LiteParse (Tesseract) | 36.6 | 39.9 | +3.3 | 52 |
+| 53 | LiteParse | 30.8 | 33.9 | +3.1 | 53 |
+| 54 | OpenDataLoader | 26.6 | 29.6 | +3.1 | 54 |
 
 ## Price per 1,000 pages
 
