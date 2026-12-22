@@ -114,6 +114,8 @@ GREEK_FINAL_SIGMA = chr(0x03C2)
 
 def lower(s: str) -> str:
     """Full lowercase mapping (UnicodeData + unconditional SpecialCasing, and Final_Sigma), as `str.lower`."""
+    if s.isascii():
+        return s.lower()
     if _GREEK_CAPITAL_SIGMA in s:
         s = _FINAL_SIGMA.sub(GREEK_FINAL_SIGMA, s)
     return s.translate(_LOWER_TABLE)

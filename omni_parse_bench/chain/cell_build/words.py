@@ -360,7 +360,7 @@ def _fold_cluster_case(
     """Fold cluster `c` at Words when not unit-case-protected; return `(c, written, folded_to)`."""
     if r >= RANK[WORDS] and word and not keep_unit_case:
         if len(c) == 1 and c.isascii():
-            return c.lower(), c, ""
+            return ucd.lower(c), c, ""
         written = c
         c = "".join(ucd.lower(ch) for ch in c) if len(c) > 1 else ucd.lower(c)
         if c == ucd.GREEK_FINAL_SIGMA:
@@ -426,7 +426,7 @@ def _cluster_fold_and_digit(
         and (written_form := _symbol_form(t))
     ):
         c = script_form_sym(c, sup="sup" in written_form, sub="sub" in written_form)
-    digit = word and ((c[0].isdigit() if c and c.isascii() else ucd.isdigit(c[:1])) or sign_of_word(parts, j))
+    digit = word and (ucd.isdigit(c[:1]) or sign_of_word(parts, j))
     if (
         word
         and c in GROUP_MARKS + APOSTROPHE_GROUP_MARKS
@@ -676,7 +676,7 @@ def symbol_cells(
         and not tok_struck
         and not t.marks
         and body.isascii()
-        and body.isalpha()
+        and ucd.isalpha(body)
         and (len(body) > 1 or body not in CODE_LOOKALIKES)
         and not _unit_case(tokens, i, ctx.comb_case)
     ):
@@ -687,7 +687,7 @@ def symbol_cells(
         append = out.append
         if r >= RANK[WORDS]:
             for j, ch in enumerate(body):
-                lo = ch.lower()
+                lo = ucd.lower(ch)
                 append(
                     Cell(
                         lo,
@@ -741,14 +741,14 @@ def symbol_cells(
         char_pos += len(c)
         first, last = _cluster_edges(tokens, parts, t, i, j, word, space_charged=ctx.space_charged)
         form = t.marks[j] & _SUP_SUB if mixed else _EMPTY_SET
-        if word and not text_digits and tok_sup_sub and (c.isdigit() if c.isascii() else ucd.isdecimal(c)):
+        if word and not text_digits and tok_sup_sub and ucd.isdecimal(c):
             form = tok_sup_sub
         if t.cls == SYM and c == OBJECT_REPLACEMENT_CHAR:
             out.append(
                 Cell(c, CellKind.CHAR, i, start=False, end=False, free=True, group=group, optional=True)
             )
             continue
-        if form and (c.isdigit() if c.isascii() else ucd.isdecimal(c)):
+        if form and ucd.isdecimal(c):
             _emit_word_form_digit(out, c, i, j, first, last, group, form)
             if struck_here:
                 out[-1] = out[-1]._replace(struck=True)

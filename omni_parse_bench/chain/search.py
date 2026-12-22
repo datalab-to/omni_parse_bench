@@ -1088,11 +1088,7 @@ def _run_hits(pieces: list[frozenset[str]], text: str, reach: list[int] | None) 
     if where is None:
         where = {}
         for i, ch in enumerate(text):
-            lst = where.get(ch)
-            if lst is None:
-                where[ch] = [i]
-            else:
-                lst.append(i)
+            where.setdefault(ch, []).append(i)
         if page is not None and w_key is not None:
             page.setdefault("_refs", {})[id(text)] = text
             page[w_key] = where

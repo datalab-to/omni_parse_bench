@@ -2980,7 +2980,7 @@ def code_cluster(ch: str) -> bool:
 
 def is_base_letter(ch: str) -> bool:
     if ch.isascii():
-        return ch.isalpha()
+        return ucd.isalpha(ch)
     return ucd.category(ch)[0] == "L" and ch not in SPACE_MARK_NFKC
 
 
@@ -2989,14 +2989,14 @@ def is_letter_cluster(sym: str) -> bool:
     n = len(sym)
     if n == 1:
         if sym.isascii():
-            return sym.isalpha()
+            return ucd.isalpha(sym)
         return ucd.category(sym)[0] == "L" and sym not in SPACE_MARK_NFKC
     if n == 0:
         return False
     has_base = False
     for ch in sym:
         if ch.isascii():
-            if not ch.isalpha():
+            if not ucd.isalpha(ch):
                 return False
             has_base = True
         elif ucd.category(ch)[0] == "L" and ch not in SPACE_MARK_NFKC:

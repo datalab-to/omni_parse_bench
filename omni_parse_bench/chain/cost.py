@@ -703,17 +703,8 @@ assert (
 def cost_key(c: Cell) -> Cell:
     """`c` with the positional fields `sub` never reads zeroed out: two cells with the same `cost_key`
     have the same `sub` against every cell and rule set."""
-    return _tuple_new(
-        Cell,
-        (
-            c[0], c[1], 0, c[3], c[4], c[5], 0,
-            c[7], c[8], c[9], c[10], c[11], c[12], c[13],
-            _ZERO_BUNDLE, False,
-            c[16], c[17], c[18], c[19], c[20], 0,
-            c[22], c[23], False,
-            c[25], c[26], c[27], c[28], c[29], c[30], c[31], c[32], c[33], c[34],
-        ),
-    )
+    z, f = _ZERO_BUNDLE, False
+    return _tuple_new(Cell, (*c[:2], 0, *c[3:6], 0, *c[7:14], z, f, *c[16:21], 0, *c[22:24], f, *c[25:]))
 
 
 def anchor_equal(g: Cell, o: Cell, space_charged: bool = True) -> bool:
