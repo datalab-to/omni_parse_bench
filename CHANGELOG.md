@@ -11,14 +11,12 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 
 ## [Unreleased]
 
-### Fixed
-- Existence searches (`present`, `absent`) use the flagged start-collapsed search at every group size with exact early exits and a binding deterministic work bound (reason prefix `bounded:`); non-bracket footnote marks (`*`, `†`, `‡`, `§`, `¶`) are no longer deleted free on short groups.
-- Scoring reuses one page cache per page (`page_run`) with token-identity keying; no verdict change.
-
-## [1.13.1] - 2026-12-20
+## [1.13.1] - 2026-12-22
 
 ### Score impact
 - A page 1.13.0 could not score now gets verdicts.
+- Regrading every saved run on this release changed 6,914 verdicts across 68 systems: 6,911 fail to pass and 3 pass to fail; every headline moved by between +0.01 and +0.14 points.
+- A non-bracket footnote mark (`*`, `†`, `‡`, `§`, `¶`) is no longer deleted free on a short group: a claim that writes one can fail where 1.13.0 passed (no saved run changed).
 - Text claims (`present`, `absent`, `order`, `repeat`, `blank_field`) and `table_cell` can change in both directions on these page shapes, `present` LaTeX claims on a formula joined to a word by a hyphen, and claims with a colon-equals written `:=` on one side and `\coloneqq` or `≔` on the other: a hyphen that ends a block; a numbered or bulleted line or cell after other content or after an image; a numbered marker of any length earlier on the page; a saltillo against an apostrophe. A claim that failed there can now pass, and an `absent` claim for the text that is now found can now fail.
 
 ### Fixed
@@ -31,6 +29,15 @@ regrade of saved predictions. Each PR used its own set of systems, so the counts
 - A colon-equals is one sign however it is written: `\coloneqq`, `\colonequals`, `≔` and `:=` match each other, in maths and in text (`=:` likewise), so a definition written `x := 1` holds a claim written `x \coloneqq 1`.
 - A LaTeX claim is found when the page joins the formula to a word with a hyphen (`$x^2$-dimensional`, `$(\lambda_1, \lambda_2)$-MT code`): the hyphen is the text's compound, not a sign that continues the formula.
 - A claim that must cover a whole cell or line and holds a number is found when the cell starts with a numbered marker (`7. x 5`): the cell's bounds are read in the same offsets as the windows.
+- Existence searches (`present`, `absent`) use one flagged search at every group size, with exact early exits and a binding deterministic work bound: a page whose search would exceed it fails with the reason prefix `bounded:` instead of running without limit.
+- Ties between windows of equal cost are broken by position, so the sliced search returns the windows of the whole search without re-searching the group (an `order` claim on a long repetitive page no longer exceeds the work bound).
+- A `±` between two values is read as a sign on the second value when a currency sign, `‰`, `‱`, a raised unit (`m⁻¹`) or a leading decimal point (`±.5`) sits next to it.
+- A spaced leader (`0 . . . .5`, `0 - - - - 5`) no longer lends its last mark to the number after it as a decimal point or a sign.
+- HTML caps are checked in one linear pass before the page is parsed: a page over a cap is answered without parsing it, quoted attribute values and comment, CDATA, script, style, textarea and title bodies are skipped, `/>` closes only void elements, and unbalanced formatting elements count toward the unclosed-element cap instead of the depth cap. Stray closing tags of formatting elements are dropped before parsing; the parsed page is the same.
+- Scoring reuses one page cache per page; no verdict change.
+
+### Documentation
+- `list_markers`: the prose on numbered items separated by a newline inside one block now matches the case table (they read as one line).
 
 ## [1.13.0] - 2026-12-20
 
