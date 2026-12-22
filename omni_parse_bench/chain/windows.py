@@ -9,9 +9,9 @@ import collections
 import dataclasses
 import itertools
 
-from ..reading import leaders
+from ..reading import leaders, ucd
 from ..reading.classes import script_digit_plain
-from ..reading.reader import CONTENT, MARK, QTY, SPACE, SYM, Token
+from ..reading.reader import BREAK, CONTENT, MARK, QTY, SPACE, SYM, Token
 from . import align, equiv
 from .cell_build.roles import digit_run
 from .cell_build import lists
@@ -43,6 +43,7 @@ from .cuts import (
     leader_blanked_spans,
 )
 from .readings import (
+    PAGE_RUN,
     SPANNING,
     page_reading,
 )
@@ -149,6 +150,8 @@ def _windows_read(
     pol = Policy() if rules is None else rules
     found = _windows_read_base(gold, out, point, k, whole=whole, rules=pol, first=first)
     if first and found:
+        return found
+    if not whole and not any(t.cls == QTY or any(ucd.isdigit(ch) for ch in t.canon) for t in gold):
         return found
     sites = align.join_sites(out)
     for join in ("currency_join", "sign_join"):
@@ -320,6 +323,109 @@ def _format_located(c: Cell) -> Cell:
     return c if c.kind == CellKind.NUM else c._replace(start=True, end=True)
 
 
+def _local_bracket_alt(
+    out: list[Token],
+    b: list[Cell],
+    units: list[set[int]],
+    point: str,
+    rules: Policy,
+    keep: bool,
+) -> list[Cell]:
+    """Compute `split_brackets=False` cells only for the local context slices around `units`."""
+    n = len(out)
+    if n <= 64:
+        return cells(
+            out,
+            point,
+            gold=False,
+            marks_free=rules.marks_free,
+            currency_join=rules.currency_join,
+            sign_join=rules.sign_join,
+            keep_marks=keep,
+            split_brackets=False,
+        )
+    page = PAGE_RUN.get()
+    alt_key = None
+    if page is not None:
+        alt_key = (
+            "bracket_alt",
+            id(out),
+            id(b),
+            point,
+            rules.marks_free,
+            rules.currency_join,
+            rules.sign_join,
+            keep,
+            equiv.key(),
+        )
+        cached = page.get(alt_key)
+        if cached is not None:
+            return cached
+
+    intervals: list[tuple[int, int]] = []
+    all_unit_toks: set[int] = set()
+    for u in units:
+        all_unit_toks.update(u)
+        u_lo = min(u)
+        u_hi = max(u)
+        lo = max(0, u_lo - 16)
+        min_lo = max(0, u_lo - 64)
+        while lo > min_lo and out[lo].cls != BREAK:
+            lo -= 1
+        hi = min(n, u_hi + 17)
+        max_hi = min(n, u_hi + 64)
+        while hi < max_hi and out[hi - 1].cls != BREAK:
+            hi += 1
+        intervals.append((lo, hi))
+    intervals.sort()
+    merged: list[tuple[int, int]] = []
+    for lo, hi in intervals:
+        if merged and lo <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+        else:
+            merged.append((lo, hi))
+    covered = sum(hi - lo for lo, hi in merged)
+    if covered * 2 >= n:
+        res = cells(
+            out,
+            point,
+            gold=False,
+            marks_free=rules.marks_free,
+            currency_join=rules.currency_join,
+            sign_join=rules.sign_join,
+            keep_marks=keep,
+            split_brackets=False,
+        )
+    else:
+        group_of: dict[int, int] = {}
+        for c in b:
+            if c.tok in all_unit_toks and c.tok not in group_of:
+                group_of[c.tok] = c.group
+        out_alt: list[Cell] = []
+        for lo, hi in merged:
+            sub_cells = cells(
+                out[lo:hi],
+                point,
+                gold=False,
+                marks_free=rules.marks_free,
+                currency_join=rules.currency_join,
+                sign_join=rules.sign_join,
+                keep_marks=keep,
+                split_brackets=False,
+            )
+            for c in sub_cells:
+                orig_tok = c.tok + lo
+                if orig_tok in all_unit_toks:
+                    out_alt.append(c._replace(tok=orig_tok, group=group_of.get(orig_tok, c.group)))
+        res = out_alt
+    if page is not None and alt_key is not None:
+        refs = page.setdefault("_refs", {})
+        refs[id(out)] = out
+        refs[id(b)] = b
+        page[alt_key] = res
+    return res
+
+
 def _windows_once(
     gold: list[Token],
     out: list[Token],
@@ -373,26 +479,35 @@ def _windows_once(
     a, b = reglue_quantity_tails(a, gold, b, out), reglue_quantity_tails(b, out, a, gold)
     a, b = align_unit_chains(a, b, gold, out, point)
     a, b = align_signed_exponents(a, b), align_signed_exponents(b, a)
-    b = lead_cells(b, out)  # (a mark of the page's own cells: no claim is read)
-    if rules.relaxed_edges:
-        b = Cells([_format_located(c) for c in b], getattr(b, "forks", ()))
     edges = claim_number_edges(gold) if not whole else 0
     from .cell_build import apply_site_forks
 
+    page = PAGE_RUN.get()
     units = bracket_units(out)
-    alt = None
-    if units:
-        alt = cells(
-            out,
-            point,
-            gold=False,
-            marks_free=rules.marks_free,
-            currency_join=rules.currency_join,
-            sign_join=rules.sign_join,
-            keep_marks=keep,
-            split_brackets=False,
-        )
-    a, b = apply_site_forks(a, gold), apply_site_forks(b, out, alt, units)
+    alt = _local_bracket_alt(out, b, units, point, rules, keep) if units else None
+    a = apply_site_forks(a, gold)
+    if page is not None:
+        bf_key = ("b_forked", id(b), id(out), rules.relaxed_edges, id(alt) if alt is not None else 0)
+        cached_b = page.get(bf_key)
+        if cached_b is not None:
+            b = cached_b
+        else:
+            b_in = b
+            b = lead_cells(b, out)  # (a mark of the page's own cells: no claim is read)
+            if rules.relaxed_edges:
+                b = Cells([_format_located(c) for c in b], getattr(b, "forks", ()))
+            b = apply_site_forks(b, out, alt, units)
+            refs = page.setdefault("_refs", {})
+            refs[id(b_in)] = b_in
+            refs[id(out)] = out
+            if alt is not None:
+                refs[id(alt)] = alt
+            page[bf_key] = b
+    else:
+        b = lead_cells(b, out)  # (a mark of the page's own cells: no claim is read)
+        if rules.relaxed_edges:
+            b = Cells([_format_located(c) for c in b], getattr(b, "forks", ()))
+        b = apply_site_forks(b, out, alt, units)
     a_extra = sum(end - mid for _, mid, end in getattr(a, "forks", ()))
     b_extra = sum(end - mid for _, mid, end in getattr(b, "forks", ()))
     if whole:

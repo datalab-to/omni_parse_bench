@@ -15,6 +15,7 @@ from .. import work
 from . import equiv
 from .cell_build.cell import EXACT, Cell
 from .core import INF, Window
+from .readings import PAGE_RUN
 from .cost import open_edges
 from .cost import GOLD, PAGE, anchor_equal, capital_i_for, cost_key, free_for, sub
 from ..reading import fold
@@ -23,6 +24,7 @@ from omni_parse_bench.reading.classes import (
     DOTLESS_I,
     FOOTNOTE_MARKS,
     HYPHENS,
+    SYMBOL_BULLETS,
     VOWEL_MARKS,
     is_currency_symbol,
     script_digit_plain,
@@ -1077,9 +1079,23 @@ def _run_hits(pieces: list[frozenset[str]], text: str, reach: list[int] | None) 
     One backward pass over the pieces, each by the sorted positions that could hold it: no pattern is built
     from the text, so the time is bounded by the pieces times the occurrences, whatever the text holds."""
     n = len(text)
-    where: dict[str, list[int]] = {}
-    for i, ch in enumerate(text):
-        where.setdefault(ch, []).append(i)
+    page = PAGE_RUN.get()
+    where: dict[str, list[int]] | None = None
+    w_key = None
+    if page is not None:
+        w_key = ("run_hits_where", id(text))
+        where = page.get(w_key)
+    if where is None:
+        where = {}
+        for i, ch in enumerate(text):
+            lst = where.get(ch)
+            if lst is None:
+                where[ch] = [i]
+            else:
+                lst.append(i)
+        if page is not None and w_key is not None:
+            page.setdefault("_refs", {})[id(text)] = text
+            page[w_key] = where
 
     def holds(piece: frozenset[str]) -> list[int]:
         lists = [where[ch] for ch in piece if ch in where]
@@ -1100,6 +1116,54 @@ def _run_hits(pieces: list[frozenset[str]], text: str, reach: list[int] | None) 
         if not ok:
             break
     return ok
+
+
+def _is_plain_sym_cell(c: Cell) -> bool:
+    """Whether `c` is a plain char cell that can only `anchor_equal` another plain char cell with the
+    exact same `sym` (never cross-matching a different `sym` among plain char cells)."""
+    if c.kind != "c" or c.caps or c.apart or c.glue or c.up or c.low:
+        return False
+    s = c.sym
+    if type(s) is not str or not s or s == "i" or s == DOTLESS_I or s in SYMBOL_BULLETS:
+        return False
+    if s.isascii():
+        return True
+    if script_digit_plain(s) is not None:
+        return False
+    return not any(ch in VOWEL_MARKS for ch in s)
+
+
+def _partition_nf_sigs(
+    nonfree_sigs: tuple[tuple[Cell, str], ...],
+) -> tuple[dict[str, list[tuple[Cell, str]]], list[tuple[Cell, str]]]:
+    by_sym: dict[str, list[tuple[Cell, str]]] = {}
+    special: list[tuple[Cell, str]] = []
+    for item in nonfree_sigs:
+        sig = item[0]
+        if _is_plain_sym_cell(sig):
+            lst = by_sym.get(sig.sym)
+            if lst is None:
+                by_sym[sig.sym] = [item]
+            else:
+                lst.append(item)
+        else:
+            special.append(item)
+    return by_sym, special
+
+
+def _partition_sigs(sigs) -> tuple[dict[str, list[Cell]], list[Cell]]:
+    by_sym: dict[str, list[Cell]] = {}
+    special: list[Cell] = []
+    for sig in sigs:
+        if _is_plain_sym_cell(sig):
+            lst = by_sym.get(sig.sym)
+            if lst is None:
+                by_sym[sig.sym] = [sig]
+            else:
+                lst.append(sig)
+        else:
+            special.append(sig)
+    return by_sym, special
 
 
 def _anchor_slices(
@@ -1134,16 +1198,47 @@ def _anchor_slices(
         if index is None:
             return None
     nf, nonfree_text, nonfree_pos, nonfree_sigs, free_sigs = index
-    nf_matches: dict[Cell, tuple[tuple[Cell, str], ...]] = {}
-    fr_matches: dict[Cell, tuple[Cell, ...]] = {}
+    page = PAGE_RUN.get()
+    if page is not None:
+        sig_key = ("anchor_sig_match", id(index), space_charged, equiv.key())
+        cached_m = page.get(sig_key)
+        if cached_m is None:
+            nf_matches: dict[Cell, tuple[tuple[Cell, str], ...]] = {}
+            fr_matches: dict[Cell, tuple[Cell, ...]] = {}
+            nf_by_sym, nf_special = _partition_nf_sigs(nonfree_sigs)
+            fr_by_sym, fr_special = _partition_sigs(free_sigs)
+            page.setdefault("_refs", {})[id(index)] = index
+            page[sig_key] = (nf_matches, fr_matches, nf_by_sym, nf_special, fr_by_sym, fr_special)
+        else:
+            nf_matches, fr_matches, nf_by_sym, nf_special, fr_by_sym, fr_special = cached_m
+    else:
+        nf_matches = {}
+        fr_matches = {}
+        nf_by_sym, nf_special = _partition_nf_sigs(nonfree_sigs)
+        fr_by_sym, fr_special = _partition_sigs(free_sigs)
     for p, n in runs:
         for i in range(p, p + n):
             gk = cost_key(a[i])
             if gk not in nf_matches:
-                nf_matches[gk] = tuple(
-                    (sig, code) for sig, code in nonfree_sigs if anchor_equal(gk, sig, space_charged)
-                )
-                fr_matches[gk] = tuple(sig for sig in free_sigs if anchor_equal(gk, sig, space_charged))
+                if _is_plain_sym_cell(gk):
+                    s = gk.sym
+                    nf_cands = nf_by_sym.get(s)
+                    nf_matches[gk] = tuple(
+                        (sig, code)
+                        for sig, code in ((nf_cands or ()) if not nf_special else (*(nf_cands or ()), *nf_special))
+                        if anchor_equal(gk, sig, space_charged)
+                    )
+                    fr_cands = fr_by_sym.get(s)
+                    fr_matches[gk] = tuple(
+                        sig
+                        for sig in ((fr_cands or ()) if not fr_special else (*(fr_cands or ()), *fr_special))
+                        if anchor_equal(gk, sig, space_charged)
+                    )
+                else:
+                    nf_matches[gk] = tuple(
+                        (sig, code) for sig, code in nonfree_sigs if anchor_equal(gk, sig, space_charged)
+                    )
+                    fr_matches[gk] = tuple(sig for sig in free_sigs if anchor_equal(gk, sig, space_charged))
     found = []  # (where each anchor could match untouched, its start, its length)
     fallback_runs: list[tuple[int, int]] = []
     for p, n in runs:
@@ -1293,41 +1388,72 @@ def numbered_markers(a: list[Cell], b: list[Cell]) -> list[Cell]:
     or a number inside a multi-item claim), a numbered `j` cell on the page is read as its ordinary
     characters, each free and marked, so `3.` in the claim meets it; a claim that writes no numeral leaves
     the marker one free cell, so `.` or `a.` meets nothing of it. Built as a fresh `Cells`
-    object so no cached field (`group_bounds`, `anchor_indices`, ...) from `b` survives."""
-    if not any(c.kind == "j" and free_for(PAGE, c) and _numbered(c.sym) for c in b):
+    object per `(b, mode)` so no cached field (`group_bounds`, `anchor_indices`, ...) leaks from `b`,
+    and cached in `PAGE_RUN` so repeated tests on the same page reuse the transformed `Cells` and its
+    `anchor_indices` / `_b_summary`."""
+    page = PAGE_RUN.get()
+    if page is not None:
+        has_key = ("has_num_j", id(b))
+        has_num_j = page.get(has_key)
+        if has_num_j is None:
+            has_num_j = any(c.kind == "j" and free_for(PAGE, c) and _numbered(c.sym) for c in b)
+            page.setdefault("_refs", {})[id(b)] = b
+            page[has_key] = has_num_j
+        if not has_num_j:
+            return b
+    elif not any(c.kind == "j" and free_for(PAGE, c) and _numbered(c.sym) for c in b):
         return b
+
+    if any(c.kind == "j" and _numbered(c.sym) for c in a):
+        mode = 0
+    elif not any(ucd.isdecimal(ch) for c in a for ch in str(c.sym)):
+        mode = 1
+    else:
+        mode = 2
+
+    if page is not None:
+        nm_key = ("num_markers", id(b), mode)
+        cached = page.get(nm_key)
+        if cached is not None:
+            return cached
+
     from .cell_build.cell import Cells
 
     b_forks = getattr(b, "forks", ())
-    if any(c.kind == "j" and _numbered(c.sym) for c in a):
+    if mode == 0:
         items = [c._replace(free=False) if c.kind == "j" and _numbered(c.sym) else c for c in b]
-        return Cells(items, b_forks) if isinstance(b, Cells) else items
-    if not any(ucd.isdecimal(ch) for c in a for ch in str(c.sym)):
+        res = Cells(items, b_forks) if isinstance(b, Cells) else items
+    elif mode == 1:
         # (a claim that writes no numeral meets no letter of one: the marker stays one free cell)
-        return Cells(list(b), b_forks) if isinstance(b, Cells) else list(b)
-    pos: list[int] = []
-    expanded: list[Cell] = []
-    for c in b:
-        pos.append(len(expanded))
-        if c.kind == "j" and free_for(PAGE, c) and _numbered(c.sym):
-            expanded.extend(
-                Cell(
-                    ch,
-                    "n" if ucd.isdecimal(ch) else "c",
-                    c.tok,
-                    k == 0,
-                    k == len(c.sym) - 1,
-                    True,
-                    c.group,
-                    marker=True,
+        res = Cells(list(b), b_forks) if isinstance(b, Cells) else list(b)
+    else:
+        pos: list[int] = []
+        expanded: list[Cell] = []
+        for c in b:
+            pos.append(len(expanded))
+            if c.kind == "j" and free_for(PAGE, c) and _numbered(c.sym):
+                expanded.extend(
+                    Cell(
+                        ch,
+                        "n" if ucd.isdecimal(ch) else "c",
+                        c.tok,
+                        k == 0,
+                        k == len(c.sym) - 1,
+                        True,
+                        c.group,
+                        marker=True,
+                    )
+                    for k, ch in enumerate(c.sym)
                 )
-                for k, ch in enumerate(c.sym)
-            )
-        else:
-            expanded.append(c)
-    pos.append(len(expanded))
-    forks = tuple((pos[s0], pos[mid], pos[end]) for s0, mid, end in b_forks)
-    return Cells(expanded, forks) if isinstance(b, Cells) else expanded
+            else:
+                expanded.append(c)
+        pos.append(len(expanded))
+        forks = tuple((pos[s0], pos[mid], pos[end]) for s0, mid, end in b_forks)
+        res = Cells(expanded, forks) if isinstance(b, Cells) else expanded
+
+    if page is not None:
+        page[nm_key] = res
+    return res
 
 
 def _numbered(sym: str) -> bool:
@@ -1414,12 +1540,42 @@ def collect_windows(
     )
 
 
+def _b_summary(
+    group: list[Cell], b_ref: tuple[list[Cell], int, int] | None = None
+) -> tuple[dict[Cell, int], set[str], set[str]]:
+    """Per-group cell summary for `_no_window_possible`, cached per `page_run()`."""
+    page = PAGE_RUN.get() if b_ref is not None else None
+    key = None
+    if page is not None and b_ref is not None:
+        b_obj, lo, hi = b_ref
+        key = ("b_summary", id(b_obj), lo, hi)
+        cached = page.get(key)
+        if cached is not None:
+            return cached
+    b_cnt: dict[Cell, int] = {}
+    b_single_syms: set[str] = set()
+    b_fold_chars: set[str] = set()
+    for o in group:
+        ck = cost_key(o)
+        b_cnt[ck] = b_cnt.get(ck, 0) + 1
+        if _single(o):
+            b_single_syms.add(o.sym)
+        elif _RUN_MIN <= len(o.sym) <= _RUN_MAX and o.kind == "c":
+            b_fold_chars.update(o.sym)
+    res = (b_cnt, b_single_syms, b_fold_chars)
+    if page is not None and key is not None and b_ref is not None:
+        page.setdefault("_refs", {})[id(b_ref[0])] = b_ref[0]
+        page[key] = res
+    return res
+
+
 def _no_window_possible(
     a: list[Cell],
     b: list[Cell],
     k: int,
     space_charged: bool = True,
     bracket_toks: frozenset[int] = frozenset(),
+    b_ref: tuple[list[Cell], int, int] | None = None,
 ) -> bool:
     """Exact O(m + n) character-count lower bound: True only when no window of `b` can be within `k`
     edits of `a` (zero false negatives). Skipped when bundles, gold forks, or custom equivalences can
@@ -1429,16 +1585,7 @@ def _no_window_possible(
         return False
     if any(g.bundle != (0, 0) for g in a):
         return False
-    b_cnt: dict[Cell, int] = {}
-    b_single_syms: set[str] = set()
-    b_fold_chars: set[str] = set()
-    for o in b:
-        ck = cost_key(o)
-        b_cnt[ck] = b_cnt.get(ck, 0) + 1
-        if _single(o):
-            b_single_syms.add(o.sym)
-        elif _RUN_MIN <= len(o.sym) <= _RUN_MAX and o.kind == "c":
-            b_fold_chars.update(o.sym)
+    b_cnt, b_single_syms, b_fold_chars = _b_summary(b, b_ref)
     req: dict[Cell, int] = {}
     unmatched = 0
     for g in a:
@@ -1461,9 +1608,39 @@ def _no_window_possible(
         return unmatched > k
     # Group overlapping match sets with union-find so shared output signatures are never double-subtracted.
     g_keys = list(req)
-    g_matches: list[list[Cell]] = [
-        [sig for sig in b_cnt if anchor_equal(gk, sig, space_charged)] for gk in g_keys
-    ]
+    page = PAGE_RUN.get()
+    if page is not None:
+        m_key = ("nwp_sig_match", id(b_cnt), space_charged, equiv.key())
+        cached_nwp = page.get(m_key)
+        if cached_nwp is None:
+            m_cache: dict[Cell, list[Cell]] = {}
+            b_by_sym, b_special = _partition_sigs(b_cnt)
+            page.setdefault("_refs", {})[id(b_cnt)] = b_cnt
+            page[m_key] = (m_cache, b_by_sym, b_special)
+        else:
+            m_cache, b_by_sym, b_special = cached_nwp
+        g_matches: list[list[Cell]] = []
+        for gk in g_keys:
+            ms = m_cache.get(gk)
+            if ms is None:
+                if _is_plain_sym_cell(gk):
+                    bc = b_by_sym.get(gk.sym)
+                    cands = (bc or ()) if not b_special else (*(bc or ()), *b_special)
+                    ms = [sig for sig in cands if anchor_equal(gk, sig, space_charged)]
+                else:
+                    ms = [sig for sig in b_cnt if anchor_equal(gk, sig, space_charged)]
+                m_cache[gk] = ms
+            g_matches.append(ms)
+    else:
+        b_by_sym, b_special = _partition_sigs(b_cnt)
+        g_matches = []
+        for gk in g_keys:
+            if _is_plain_sym_cell(gk):
+                bc = b_by_sym.get(gk.sym)
+                cands = (bc or ()) if not b_special else (*(bc or ()), *b_special)
+                g_matches.append([sig for sig in cands if anchor_equal(gk, sig, space_charged)])
+            else:
+                g_matches.append([sig for sig in b_cnt if anchor_equal(gk, sig, space_charged)])
     owner: dict[Cell, int] = {}
     parent = list(range(len(g_keys)))
 
@@ -1536,8 +1713,8 @@ def window_exists(
         if gold
         else frozenset()
     )
-    for lo, _, group in _groups(b):
-        if _no_window_possible(a, group, k, space_charged, bracket_toks=bracket_toks):
+    for lo, hi, group in _groups(b):
+        if _no_window_possible(a, group, k, space_charged, bracket_toks=bracket_toks, b_ref=(b, lo, hi)):
             continue
         local = held if not isinstance(held, tuple) else (held[0] - lo, held[1] - lo)
         fl = Flags(group, out, local, a, gold, prev_is_j=_prev_is_j(b, lo))
