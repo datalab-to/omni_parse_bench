@@ -59,7 +59,7 @@ def _old_exists(gold_toks, out_toks, point: str, k: int) -> bool:
         chain_windows.EXISTENCE_BY_FLAGS = saved
 
 
-# --- 1. Helium's 3 targeted tests
+# --- 1. Targeted existence-routing tests
 
 
 @pytest.mark.parametrize(
@@ -89,7 +89,7 @@ def test_marker_claim_with_leading_free_cells_matches_old_path(gold_text: str, h
         ("Total†", "<p>Total filler†</p>", 0),
         ("1. Total*", "<p>1. Total</p>", 0),
         ("1. Total*", "<p>1. Total</p>", 1),
-        # R2 P2: marker + [bracket] Mark + missing non-bracket '*' (flags.priced is True)
+        # marker + [bracket] Mark + missing non-bracket '*' (flags.priced is True)
         ("1. Alpha [1] Total*", "<p>1. Alpha [1] Total</p>", 0),
         ("1. Alpha [1] Total*", "<p>1. Alpha [1] Total</p>", 1),
     ],
@@ -521,7 +521,7 @@ def test_k0_flagged_collapses_starts_on_free_runs() -> None:
     assert flagged_states <= k0_states
 
 
-# --- 9. Deterministic tie-break keeps collect_windows slicing exact and linear (1.13.1-ties)
+# --- 9. Deterministic tie-break keeps collect_windows slicing exact and linear
 
 
 def test_collect_windows_ties_keep_slicing_and_pass() -> None:
