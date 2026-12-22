@@ -109,9 +109,8 @@ def test_non_bracket_marks_not_deleted_for_free(claim: str, html: str, k: int) -
 @pytest.mark.parametrize(
     "claim,html,k",
     [
-        # 9 tightening cases vs 1.13.0/7dfadf67b: k > 0 short non-marker claims with missing non-bracket
-        # kind="m" marks (*, †, ‡, §, ¶, <sup>1</sup>). Old window_exists deleted them at cost 0 (pass);
-        # per-cell bracket-mark pricing now matches collect_windows / _gone(True, g) == INF (fail).
+        # Documented behaviour: non-bracket footnote marks (*, †, ‡, §, ¶) are protected and are never
+        # deleted free on short groups when k > 0 (matching collect_windows / _gone(True, g) == INF).
         ("Total*", "<p>Total</p>", 1),
         ("Total*", "<p>Total</p>", 2),
         ("Total†", "<p>Total</p>", 1),
