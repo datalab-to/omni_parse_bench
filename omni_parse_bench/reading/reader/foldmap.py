@@ -99,10 +99,17 @@ def _fold_leader_run(
             return m, [(SYM, u[lo0:hi_end], folded, lo0, hi_end, sc)]
         if any(is_edge(u, x) for x in range(lo0, hi_end)):
             return None
+        sym = folded[0]
+        sym_recs = [r for r in recs[i:m] if r[0] == SYM]
+        if len(sym_recs) >= leaders.MIN_WEIGHT:
+            tail = sym_recs[-(leaders.MIN_WEIGHT - 1) :]
+            cut = tail[0][3]
+            out = [(SYM, u[lo0:cut], sym, lo0, cut, sc)]
+            out.extend((SYM, rr, sym, rlo, rhi, rsc) for _, rr, _, rlo, rhi, rsc in tail)
+            return m, out
         if hi_end - lo0 < leaders.MIN_WEIGHT:
             return m, [(SYM, u[lo0:hi_end], folded, lo0, hi_end, sc)]
         cut = hi_end - (leaders.MIN_WEIGHT - 1)
-        sym = folded[0]
         out = [(SYM, u[lo0:cut], sym, lo0, cut, sc)]
         out.extend((SYM, u[p : p + 1], sym, p, p + 1, sc) for p in range(cut, hi_end))
         return m, out

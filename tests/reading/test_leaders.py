@@ -13,7 +13,7 @@ from omni_parse_bench.scorers.unit_tests import schema, text_claims
 
 _HYP_EXAMPLES = 25
 _LEADER_GLYPHS = (".", "·", "_", "=", "。", "｡", "-", "―", "−", "‒", "‐", "‑")
-_SPACED_LEADER_GLYPHS = {".", "·", "_", "=", "。"}
+_SPACED_LEADER_GLYPHS = {".", "·", "_", "=", "。", "-", "―", "−", "‒", "‐", "‑"}
 
 _LEADER_TEXTS = [
     "Hevesy Istvan . . . . . Julius Knaack",
@@ -246,3 +246,59 @@ def test_a_run_of_ideographic_full_stops_is_a_leader_but_a_pair_stays(text, fold
             assert not _matches(text, "Name 5", point) and not _matches("Name 5", text, point), (text, point)
     if text == "3。5":
         assert not _matches(text, "3.5", "Words")
+
+
+_DIGIT_SCRIPTS = (
+    ("0", "5"),  # ASCII
+    ("٠", "٥"),  # Arabic-Indic
+    ("۰", "۵"),  # Persian
+    ("०", "५"),  # Devanagari
+    ("๐", "๕"),  # Thai
+)
+
+
+@pytest.mark.parametrize("d1, d2", _DIGIT_SCRIPTS)
+@pytest.mark.parametrize("glyph", (".", "-", "–", "—", "−"))
+@pytest.mark.parametrize("glued_end", (False, True))
+def test_spaced_leader_before_number_is_not_a_decimal_or_sign(
+    d1: str, d2: str, glyph: str, glued_end: bool
+) -> None:
+    """A spaced 4-glyph dot or dash leader before a number is a separator, never a decimal point or sign,
+    and no emitted SYM token has blank raw text (chain.md: underscores and leaders)."""
+    run = " ".join([glyph] * 4)
+    sep = "" if glued_end else " "
+    page = f"{d1} {run}{sep}{d2}"
+    html = f"<p>{page}</p>"
+    toks = chain.tokens_of_output(html)
+    assert all(not (t.cls == chain.SYM and not t.text.strip()) for t in toks), toks
+    assert _holds(f"{d1} {d2}", html)
+    assert text_claims.found(schema.Number(d2), views.html(html))[0]
+    assert not _holds(f".{d2}", html)
+    assert not _holds(f"-{d2}", html)
+
+
+@pytest.mark.parametrize("d1, d2", _DIGIT_SCRIPTS)
+@pytest.mark.parametrize("glyph", (".", "·", "_", "-", "–", "—", "−"))
+@pytest.mark.parametrize("n", (4, 5))
+def test_spaced_leader_gluing_metamorphic_both_directions(d1: str, d2: str, glyph: str, n: int) -> None:
+    """Metamorphic relation (both directions): spacing a 4+ leader run preserves verdicts vs glued, while
+    a 2-dot run still forms a decimal point and a negative number after a dot leader keeps its sign."""
+    glued_html = f"<p>{d1} {glyph * n}{d2}</p>"
+    spaced_glued_html = f"<p>{d1} {' '.join([glyph] * n)}{d2}</p>"
+    spaced_html = f"<p>{d1} {' '.join([glyph] * n)} {d2}</p>"
+    for probe in (
+        lambda h: _holds(f"{d1} {d2}", h),
+        lambda h: text_claims.found(schema.Number(d2), views.html(h))[0],
+        lambda h: _holds(f".{d2}", h),
+        lambda h: _holds(f"-{d2}", h),
+    ):
+        want = probe(glued_html)
+        assert probe(spaced_glued_html) == want, (d1, d2, glyph, n, spaced_glued_html)
+        assert probe(spaced_html) == want, (d1, d2, glyph, n, spaced_html)
+    if glyph == ".":
+        # Non-leader boundary: 2 dots before a digit remain a decimal point.
+        two_dot = f"<p>{d1} . .{d2}</p>"
+        assert _holds(f".{d2}", two_dot)
+        assert not text_claims.found(schema.Number(d2), views.html(two_dot))[0]
+        # Negative number after a dot leader keeps its minus sign.
+        assert text_claims.found(schema.Number(f"-{d2}"), views.html(f"<p>{d1} . . . . -{d2}</p>"))[0]

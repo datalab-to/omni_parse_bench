@@ -7,6 +7,7 @@ from omni_parse_bench.reading.classes import (
     APOSTROPHE_GROUP_MARKS,
     ARITHMETIC_SIGNS,
     ASCII_CLOSERS,
+    BREAK as BREAK_CHAR,
     CJK_MAGNITUDES,
     CLOSING_OR_PERCENT,
     CURRENCY_SIGNS,
@@ -710,9 +711,21 @@ def ends_leader_run(u: str, i: int) -> bool:
     else:
         return False
     k = i
-    while k >= 0 and (u[k] in family or (family is _LEADER_DOTS and u[k] in LEAD_DOTS)):
-        run += 3 if u[k] == ELLIPSIS else 1
-        k -= 1
+    spaced = i > 0 and is_blank(u[i - 1]) and u[i - 1] != "\n" and u[i - 1] != BREAK_CHAR
+    while k >= 0 and run < _TRIPLE:
+        c_k = u[k]
+        if c_k in family or (family is _LEADER_DOTS and c_k in LEAD_DOTS):
+            run += 3 if c_k == ELLIPSIS else 1
+            k -= 1
+            if run >= _TRIPLE:
+                break
+            if spaced:
+                if k < 0 or not (is_blank(u[k]) and u[k] != "\n" and u[k] != BREAK_CHAR):
+                    break
+                while k >= 0 and is_blank(u[k]) and u[k] != "\n" and u[k] != BREAK_CHAR:
+                    k -= 1
+        else:
+            break
     return run >= _TRIPLE
 
 
