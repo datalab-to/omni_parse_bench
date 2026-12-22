@@ -620,18 +620,68 @@ def _non_mark_fields(t: reader.Token) -> tuple:
     return tuple(getattr(t, f.name) for f in dataclasses.fields(reader.Token) if f.name != "marks")
 
 
-def test_marks_read_reuses_the_readers_cached_parse_without_reparsing():
-    """`format_mark` reads marks directly from the reader's cached parse without reparsing HTML."""
+def test_marks_read_reuses_the_readers_cached_parse_without_reparsing(monkeypatch):
+    """`format_mark` reuses the reader's cached parse of the output HTML without reparsing it.
+
+    Gold/claim strings intentionally go through `reader.tokenize` -> `htmltree.parse_readonly`
+    (docs/scoring/reader.md "One reader"), so the invariant is that the output HTML `h` itself is
+    never re-sent to `html5lib.parse` during `format_mark`."""
     h = "<p>the <b>total</b> due and <i>tax</i></p>"
     htmltree.parse_readonly.cache_clear()
-    reader.read(h)
-    before = htmltree.parse_readonly.cache_info()
-    ok, _ = layout_format.format_mark(_fmt("the ", "total", " due", kind="bold"), views.html(h))
-    after = htmltree.parse_readonly.cache_info()
-    assert ok
-    assert after.misses == before.misses, (
-        f"format_mark reparsed instead of hitting cache: {before} -> {after}"
-    )
+    views.html.cache_clear()
+    v = views.html(h)
+    parsed_docs: list[str] = []
+    orig_parse = html5lib.parse
+
+    def _spy(doc, *args, **kwargs):
+        parsed_docs.append(doc)
+        return orig_parse(doc, *args, **kwargs)
+
+    monkeypatch.setattr(html5lib, "parse", _spy)
+    ok, _ = layout_format.format_mark(_fmt("the ", "total", " due", kind="bold"), v)
+    ok2, _ = layout_format.format_mark(_fmt("and ", "tax", None, kind="italic"), v)
+    assert ok and ok2
+    assert h not in parsed_docs, f"format_mark reparsed output HTML instead of reusing cache: {parsed_docs}"
+
+
+@pytest.mark.parametrize(
+    "digits",
+    [
+        "١٢",  # Arabic-Indic
+        "۱۲",  # Extended Arabic-Indic (Persian)
+        "१२",  # Devanagari
+        "๑๒",  # Thai
+    ],
+)
+def test_format_mark_order_and_digits_preserve_verdicts_without_reparsing(monkeypatch, digits):
+    """Metamorphic relation (both directions): reordering two format checks and transliterating
+    digits across Arabic-Indic, Persian, Devanagari, and Thai preserve verdicts and never reparse
+    the output HTML."""
+    h = f"<p>the <b>total {digits}</b> due and <i>tax</i></p>"
+    h_ascii = "<p>the <b>total 12</b> due and <i>tax</i></p>"
+    v, v_ascii = views.html(h), views.html(h_ascii)
+    f_num = _fmt("the ", f"total {digits}", " due", kind="bold")
+    f_num_ascii = _fmt("the ", "total 12", " due", kind="bold")
+    f_tax = _fmt("and ", "tax", None, kind="italic")
+    f_tax_absent = _fmt("and ", "tax", None, absent="italic")
+
+    parsed_docs: list[str] = []
+    orig_parse = html5lib.parse
+
+    def _spy(doc, *args, **kwargs):
+        parsed_docs.append(doc)
+        return orig_parse(doc, *args, **kwargs)
+
+    monkeypatch.setattr(html5lib, "parse", _spy)
+    # Forward and reversed evaluation order yield identical verdicts.
+    r_fwd = (layout_format.format_mark(f_num, v), layout_format.format_mark(f_tax, v))
+    r_rev = (layout_format.format_mark(f_tax, v), layout_format.format_mark(f_num, v))
+    assert r_fwd == (r_rev[1], r_rev[0])
+    assert r_fwd[0][0] is True and r_fwd[1][0] is True
+    # Positive/negative direction and digit-script invariance agree with ASCII.
+    assert layout_format.format_mark(f_num, v)[0] == layout_format.format_mark(f_num_ascii, v_ascii)[0]
+    assert layout_format.format_mark(f_tax_absent, v)[0] is False
+    assert h not in parsed_docs and h_ascii not in parsed_docs
 
 
 @given(
