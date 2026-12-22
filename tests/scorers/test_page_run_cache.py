@@ -61,10 +61,12 @@ def test_page_run_reuses_cells_and_avoids_linear_hashing(monkeypatch):
 
 
 def test_page_run_identity_key_no_stale_entry_on_gc_or_equal_content():
-    """Identity-keyed `PAGE_RUN` never returns a stale entry on identity reuse or distinct equal-content lists."""
+    """Identity-keyed `PAGE_RUN` never returns a stale entry on identity reuse or on distinct
+    equal-content lists."""
     weak_refs = []
     with chain.page_run():
-        # 1. Identity reuse: delete a temporary reading and force GC; page_run retains a ref so id() is not reused.
+        # 1. Identity reuse: delete a temporary reading and force GC; page_run retains a ref so id()
+        # is not reused.
         toks_a = readings._Reading(chain.tokens_of_output("<p>alpha</p>"))
         id_a = id(toks_a)
         weak_refs.append(weakref.ref(toks_a))
@@ -100,7 +102,8 @@ def test_page_run_identity_key_no_stale_entry_on_gc_or_equal_content():
 
 
 def test_fixture_suite_verdicts_identical_with_and_without_page_run():
-    """Scoring the fixture suite gives identical verdicts with `page_run()` vs fresh uncached `runners.run`."""
+    """Scoring the fixture suite gives identical verdicts with `page_run()` and with a fresh
+    uncached `runners.run`."""
     tests = fixture_tests()
     assert tests
     by_page: dict[str, list] = {}
@@ -121,5 +124,6 @@ def test_fixture_suite_verdicts_identical_with_and_without_page_run():
 
         # Also check on empty output and each test's own answer
         for t in page_tests:
-            assert scorer.score({"html": "", "blocks": []}, [t]) == scorer.score({"html": "", "blocks": []}, [t])
+            empty = {"html": "", "blocks": []}
+            assert scorer.score(empty, [t]) == scorer.score(empty, [t])
             assert scorer.score(answer(t), [t]) == scorer.score(answer(t), [t])

@@ -620,7 +620,8 @@ def test_collect_windows_ties_metamorphic_keep_and_flip() -> None:
     t_num = _order_test(base_before, base_after, 1, 0)
     for name, digits in DIGIT_SCRIPTS.items():
         tr = str.maketrans("0123456789", digits)
-        num_html = f"<p>{'z ' * 1050}<s>x</s>{base_before.translate(tr)} {base_after.translate(tr)} {'z ' * 1050}</p>"
+        pair = f"{base_before.translate(tr)} {base_after.translate(tr)}"
+        num_html = f"<p>{'z ' * 1050}<s>x</s>{pair} {'z ' * 1050}</p>"
         t_scr = _order_test(base_before.translate(tr), base_after.translate(tr), 1, 0)
         [v_scr] = compare.score({"html": num_html}, [t_scr], enforce_work=False)
         assert v_scr.result == "pass", f"{name}: {v_scr.why}"
