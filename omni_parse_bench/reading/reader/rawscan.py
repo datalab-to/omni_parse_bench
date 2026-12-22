@@ -7,12 +7,14 @@ from typing import NamedTuple
 
 from .. import fold
 from ..caps import MAX_DEPTH, MAX_ELEMENTS, MAX_GROUPS, MAX_RAW, MAX_TEXT, MAX_UNCLOSED
-from ..classes import READER_RAW_BRACE_RE, READER_RAW_COMMENT_RE, READER_RAW_TAG_RE
+from ..classes import READER_RAW_BRACE_RE
 from .htmltree import FORMATTING_TAGS, VOID_TAGS
 
-_COMMENT = READER_RAW_COMMENT_RE
-_TAG = READER_RAW_TAG_RE
 _BRACE = READER_RAW_BRACE_RE
+_RAWTEXT_TAGS = frozenset(("script", "style", "textarea", "title"))
+_ASCII_ALPHA = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+_TAG_NAME_CHARS = _ASCII_ALPHA | frozenset("0123456789:-")
+_WHITESPACE = frozenset(" \t\n\r\f")
 
 
 class Markup(NamedTuple):
@@ -25,17 +27,116 @@ class Markup(NamedTuple):
     stray_closes: int
 
 
+def _skip_tag_end(value: str, i: int, n: int, missing_q: dict[str, bool]) -> tuple[int, bool]:
+    """Scan attributes from index `i` (just after tag name) to closing `>`.
+
+    Respects single-quoted, double-quoted, and unquoted attribute values so `<` or `>` inside quotes
+    never breaks tag scanning. Tracks exhausted quote chars in `missing_q` so unclosed quotes stay O(n).
+    Returns `(end_index_excl, has_trailing_slash)`, or `(-1, False)` when no closing `>` exists.
+    """
+    gt = value.find(">", i)
+    if gt != -1:
+        seg = value[i:gt]
+        if '"' not in seg and "'" not in seg:
+            return gt + 1, seg.rstrip().endswith("/")
+    last_non_ws = ""
+    while i < n:
+        ch = value[i]
+        if ch == ">":
+            return i + 1, last_non_ws == "/"
+        if ch == '"' or ch == "'":
+            if missing_q.get(ch):
+                return -1, False
+            close_q = value.find(ch, i + 1)
+            if close_q == -1:
+                missing_q[ch] = True
+                return -1, False
+            i = close_q + 1
+            last_non_ws = ch
+            continue
+        if ch not in _WHITESPACE:
+            last_non_ws = ch
+        i += 1
+    return -1, False
+
+
+def _find_rawtext_close(value: str, i: int, n: int, tag: str) -> int:
+    """Return index of matching `</tag` closing tag (or `n` if unclosed)."""
+    tlen = len(tag)
+    while i < n:
+        at = value.find("</", i)
+        if at == -1:
+            return n
+        p = at + 2
+        if p + tlen <= n and fold.fold_case(value[p : p + tlen]) == tag:
+            after = value[p + tlen : p + tlen + 1]
+            if not after or after in _WHITESPACE or after in (">", "/"):
+                return at
+        i = p
+    return n
+
+
 def markup(value: str) -> Markup:
-    """The markup numbers of `value`, one pass."""
-    depth = deepest = elements = peak_unclosed = stray_closes = 0
+    """The markup numbers of `value`, one linear HTML5-like pass.
+
+    Handles comments, CDATA/declarations, quoted attributes containing `<` or `>`, rawtext bodies
+    (`script`, `style`, `textarea`, `title`), and HTML5 self-closing rules (`/>` only closes void
+    elements). Consumes spans monotonically so `chars <= len(value)`.
+    """
+    n = len(value)
+    i = chars = depth = deepest = elements = peak_unclosed = stray_closes = 0
     unclosed: collections.Counter = collections.Counter()
-    chars = sum(m.end() - m.start() for m in _COMMENT.finditer(value))
-    for m in _TAG.finditer(value):
-        chars += m.end() - m.start()
-        close, name, selfclose = m[1], fold.fold_case(m[2]), m[3]
+    missing_q: dict[str, bool] = {}
+    find = value.find
+    while i < n:
+        lt = find("<", i)
+        if lt == -1 or lt + 1 >= n:
+            break
+        nxt = value[lt + 1]
+        if nxt == "!":
+            if value.startswith("<!--", lt):
+                end = find("-->", lt + 4)
+                end = n if end == -1 else end + 3
+            elif value.startswith("<![CDATA[", lt):
+                end = find("]]>", lt + 9)
+                end = n if end == -1 else end + 3
+            else:
+                end = find(">", lt + 2)
+                end = n if end == -1 else end + 1
+            chars += end - lt
+            i = end
+            continue
+        if nxt == "?":
+            end = find(">", lt + 2)
+            end = n if end == -1 else end + 1
+            chars += end - lt
+            i = end
+            continue
+        close = nxt == "/"
+        p = lt + (2 if close else 1)
+        if p >= n or value[p] not in _ASCII_ALPHA:
+            i = lt + 1
+            continue
+        gt = find(">", p)
+        raw_seg = value[p:gt] if gt != -1 else ""
+        if gt != -1 and '"' not in raw_seg and "'" not in raw_seg and "<" not in raw_seg:
+            name = raw_seg.split(None, 1)[0].rstrip("/").lower()
+            end, selfclose = gt + 1, raw_seg.rstrip().endswith("/")
+        else:
+            q = p + 1
+            while q < n and value[q] in _TAG_NAME_CHARS:
+                q += 1
+            name = fold.fold_case(value[p:q])
+            end, selfclose = _skip_tag_end(value, q, n, missing_q)
+            if end == -1:
+                i = lt + 1
+                continue
+        chars += end - lt
+        i = end
+        void_close = selfclose and name in VOID_TAGS
         if not close:
             elements += 1
-        if name in FORMATTING_TAGS and not selfclose:
+        if name in FORMATTING_TAGS and not void_close:
             if close:
                 if unclosed[name] > 0:
                     unclosed[name] -= 1
@@ -46,9 +147,11 @@ def markup(value: str) -> Markup:
                 peak_unclosed = max(peak_unclosed, unclosed[name])
         if close:
             depth = max(0, depth - 1)
-        elif not selfclose and name not in VOID_TAGS:
+        elif not void_close and name not in VOID_TAGS:
             depth += 1
             deepest = max(deepest, depth)
+            if name in _RAWTEXT_TAGS:
+                i = _find_rawtext_close(value, i, n, name)
     return Markup(chars, elements, deepest, peak_unclosed, stray_closes)
 
 
@@ -71,7 +174,7 @@ def measure(h: str) -> tuple[int, int, int, int, int, int, str | None]:
     raw_len = len(h)
     if "<" in h:
         stats = markup(h)
-        raw_text_len = raw_len - stats.chars
+        raw_text_len = max(0, raw_len - stats.chars)
         depth, peak_unclosed, stray_closes, elements = (
             stats.depth, stats.peak_unclosed, stats.stray_closes, stats.elements,
         )

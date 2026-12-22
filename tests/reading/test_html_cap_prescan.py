@@ -7,6 +7,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from support.answers import answer, fixture_tests
+from support.work_lines import assert_linear_work
 
 from omni_parse_bench import score
 from omni_parse_bench.reading import caps, views
@@ -98,3 +99,75 @@ def test_fixture_suite_under_caps_and_preserves_views() -> None:
         assert (v.html, v.text, v.kept, v.images, v.alt_page) == (clean, visible, kept, images, alt_page)
         [verdict] = score({"html": html}, [t])
         assert verdict.result in ("pass", "fail")
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        '<div title="a<b">' * 210 + "x",
+        "<div title='a<b'>" * 210 + "x",
+        '<b title="a<b">' * 2500 + "x",
+        "<b title='a<b'>" * 2500 + "x",
+        "<div/>" * 210 + "x",
+        "<b/>" * 2500 + "x",
+    ],
+    ids=[
+        "div_dquote_lt",
+        "div_squote_lt",
+        "b_dquote_lt",
+        "b_squote_lt",
+        "div_selfclose",
+        "b_selfclose",
+    ],
+)
+def test_rawscan_adversarial_bypasses_caught_without_html5lib(monkeypatch, html: str) -> None:
+    _clear_caches()
+    called = 0
+    real_parse = html5lib.parse
+
+    def guarded_parse(*args, **kwargs):
+        nonlocal called
+        called += 1
+        return real_parse(*args, **kwargs)
+
+    monkeypatch.setattr(html5lib, "parse", guarded_parse)
+    over = degenerate.check(html)
+    assert over is not None
+    assert views.html(html).over_cap == over
+    assert called == 0
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<!-- " + "<div>" * 210 + " -->x",
+        "<script>" + "<div>" * 210 + "</script>x",
+        "<style>" + "<div>" * 210 + "</style>x",
+        "<textarea>" + "<div>" * 210 + "</textarea>x",
+        "<title>" + "<div>" * 210 + "</title>x",
+        "<![CDATA[" + "<div>" * 210 + "]]>x",
+        "<br/>" * 250 + "x",
+        '<img src="x"/>' * 250 + "x",
+    ],
+    ids=["comment", "script", "style", "textarea", "title", "cdata", "void_br", "void_img"],
+)
+def test_rawscan_skips_non_tag_bodies_and_void_selfclose(html: str) -> None:
+    raw_text_len, depth, peak_unclosed, stray_closes, _elements, _groups, over = rawscan.measure(html)
+    assert over is None
+    assert raw_text_len >= 0
+    assert depth <= caps.MAX_DEPTH
+    assert peak_unclosed <= caps.MAX_UNCLOSED
+    assert stray_closes <= caps.MAX_UNCLOSED
+
+
+@pytest.mark.parametrize(
+    "unit",
+    ['<div title="a<b">', "<div/>", "<b/>", '<div title="unclosed'],
+    ids=["attr_lt", "div_selfclose", "b_selfclose", "unclosed_quote"],
+)
+def test_rawscan_markup_is_linear_on_adversarial_inputs(unit: str) -> None:
+    assert_linear_work(
+        lambda n: lambda: rawscan.measure(unit * n + "x"),
+        sizes=(1000, 2000, 4000),
+        per_unit=260,
+    )
