@@ -762,7 +762,7 @@ def _search_step(
 ) -> Row:
     m, n = len(a), len(b)
     g = a[i - 1]
-    dg = 0 if (flags is not None and flags.priced and g.kind == "m") else _gone(True, g)
+    dg = 0 if (flags is not None and flags.is_bracket_mark(i - 1)) else _gone(True, g)
     relax, over = dp.relax, dp.over
     new: Row = {}
     if i < m:
@@ -1423,7 +1423,7 @@ def _no_window_possible(
     b: list[Cell],
     k: int,
     space_charged: bool = True,
-    flags_marks: bool = False,
+    bracket_toks: frozenset[int] = frozenset(),
 ) -> bool:
     """Exact O(m + n) character-count lower bound: True only when no window of `b` can be within `k`
     edits of `a` (zero false negatives). Skipped when bundles, gold forks, or custom equivalences can
@@ -1446,7 +1446,7 @@ def _no_window_possible(
     req: dict[Cell, int] = {}
     unmatched = 0
     for g in a:
-        if flags_marks and g.kind == "m":
+        if bracket_toks and g.kind == "m" and g.tok in bracket_toks:
             continue
         if _gone(True, g) < 1:
             continue
@@ -1535,9 +1535,13 @@ def window_exists(
     if not isinstance(held, tuple):
         b = numbered_markers(a, b)
     osa = True
-    flags_marks = bool(gold) and any(t.cls == MARK and t.text.startswith("[") for t in gold)
+    bracket_toks = (
+        frozenset(y for y, t in enumerate(gold) if t.cls == MARK and t.text.startswith("["))
+        if gold
+        else frozenset()
+    )
     for lo, _, group in _groups(b):
-        if _no_window_possible(a, group, k, space_charged, flags_marks=flags_marks):
+        if _no_window_possible(a, group, k, space_charged, bracket_toks=bracket_toks):
             continue
         local = held if not isinstance(held, tuple) else (held[0] - lo, held[1] - lo)
         fl = Flags(group, out, local, a, gold, prev_is_j=_prev_is_j(b, lo))

@@ -88,6 +88,15 @@ class Flags:
         # Gold words with Marks price blanks beside them as a wholly deleted word pays.
         self.priced = bool(self.want or self.lead)
         self.gold = a if self.priced else []
+        self.bracket_marks: frozenset[int] = (
+            frozenset(
+                i
+                for i, c in enumerate(a)
+                if c.kind == "m" and 0 <= c.tok < len(gold) and gold[c.tok].text.startswith("[")
+            )
+            if self.priced and a is not None and gold is not None
+            else frozenset()
+        )
         self.first_cell = [i == 0 or a[i - 1].tok != c.tok for i, c in enumerate(self.gold)]
         self.last_cell = [
             i + 1 == len(self.gold) or self.gold[i + 1].tok != c.tok for i, c in enumerate(self.gold)
@@ -321,12 +330,16 @@ class Flags:
             return self._gone_priced(st, i, dg)
         return self.consume(st, i, j, None), dg
 
+    def is_bracket_mark(self, i: int) -> bool:
+        """Whether gold cell `i` is a bracket Mark enforced by the Mark law (`want`/`lead`)."""
+        return i in self.bracket_marks
+
     def _gone_priced(self, st: int, i: int, dg: int) -> tuple[int | None, int]:
         if i in self.want:
             return None, dg  # (the base of a gold Mark is never deleted)
         c = self.gold[i]
-        if c.kind == "m":
-            return st, dg  # (a gold Mark is held by the page's Marks, never a deleted word: it pays no blank)
+        if self.is_bracket_mark(i):
+            return st, dg  # (a gold bracket Mark is held by the page's Marks, never a deleted word)
         s = self.states[st]
         run, w, b = s[_R], s[_R + 1], s[_R + 2]
         price = dg
