@@ -11,7 +11,6 @@ test, run and verdict is public, so you can check any row.
 - [All rows](#all-rows)
 - [Uncertainty and tiers](#uncertainty-and-tiers)
 - [Run settings and notes per row](#run-settings-and-notes-per-row)
-- [Headline versus latency](#headline-versus-latency)
 - [Price per 1,000 pages](#price-per-1000-pages)
 - [Hard slices](#hard-slices)
 - [Correct a row](#correct-a-row)
@@ -129,12 +128,6 @@ starred models.
 ### Settings
 
 Settings for each provider, commercial and open, are in [providers.md](providers.md).
-
-## Headline versus latency
-
-![Headline against latency](assets/latency.svg)
-
-Median wall seconds per page for the nine parsing APIs on v1.1.
 
 ## Price per 1,000 pages
 

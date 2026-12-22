@@ -1,9 +1,8 @@
-"""Draw the README's two charts, headline against latency and headline against price, as
-docs/assets/latency.svg and docs/assets/cost.svg.
+"""Draw the leaderboard's chart of headline against price, as docs/assets/cost.svg.
 
     python scripts/charts.py
 
-COST_POINTS and LATENCY_POINTS hold the plotted v1.1 systems: headline, metric value, kind
+COST_POINTS holds the plotted v1.1 systems: headline, metric value, kind
 ("datalab", "test" for models used in creating and verifying tests, or "other"), and short label.
 Update them with the leaderboard tables, then run this again.
 """
@@ -38,17 +37,6 @@ COST_POINTS = [
 ]
 
 # (name, headline, median wall seconds per page, kind)
-LATENCY_POINTS = [
-    ("Datalab accurate", 92.4, 4.5, "datalab"),
-    ("Datalab balanced", 92.2, 2.6, "datalab"),
-    ("Datalab fast", 91.7, 4.8, "datalab"),
-    ("LlamaParse (Agentic Plus)", 86.8, 28.0, "other"),
-    ("Extend (performance engine 2.1, agentic)", 80.6, 12.7, "other"),
-    ("Mistral OCR 4.1", 80.3, 25.9, "other"),
-    ("Reducto (R-1, agentic)", 78.7, 3.8, "other"),
-    ("Azure Document Intelligence (prebuilt-layout)", 77.4, 2.6, "other"),
-    ("Datalab lite", 73.1, 4.5, "datalab"),
-]
 
 # Shorter labels so dense clusters remain readable inside the SVG frame.
 SHORT_LABELS = {
@@ -186,21 +174,6 @@ def chart(
 
 
 def main() -> None:
-    def lat(s: float) -> float:
-        return LEFT + s / 30 * (RIGHT - LEFT)
-
-    (ASSETS / "latency.svg").write_text(
-        chart(
-            LATENCY_POINTS,
-            "Headline against latency",
-            "Median wall seconds per page (parsing APIs)",
-            "median wall seconds per page",
-            [(v, str(v)) for v in range(0, 31, 5)],
-            lat,
-        ),
-        encoding="utf-8",
-    )
-
     cmin, cmax = math.log10(0.3), math.log10(300.0)
 
     def cost(c: float) -> float:
