@@ -65,7 +65,7 @@ def _fold_leader_run(
     i: int,
 ) -> tuple[int, list[tuple]] | None:
     cls, _, canon, lo, hi, sc = recs[i]
-    if cls != SYM or not _is_leader_sym(canon):
+    if cls != SYM or not _is_leader_sym(canon) or (lo > 0 and u[lo - 1] in leaders.WEIGHTS):
         return None
     m, sym_count = i + 1, 1
     while m < len(recs):
@@ -83,7 +83,7 @@ def _fold_leader_run(
         return None
     _, _, _, _, hi_end, _ = recs[m - 1]
     lo0 = lo
-    if (lo0 > 0 and u[lo0 - 1] in leaders.WEIGHTS) or (hi_end < len(u) and u[hi_end] in leaders.WEIGHTS):
+    if hi_end < len(u) and u[hi_end] in leaders.WEIGHTS:
         return None
     chunk = "".join(rc for _, _, rc, _, _, _ in recs[i:m])
     _, _, _, _, prev_hi, _ = recs[i - 1] if i > 0 else (None, None, None, None, -1, None)
