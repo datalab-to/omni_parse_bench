@@ -30,21 +30,30 @@ class Markup(NamedTuple):
 def _skip_tag_end(value: str, i: int, n: int, missing_q: dict[str, bool]) -> tuple[int, bool]:
     """Scan attributes from index `i` (just after tag name) to closing `>`.
 
-    Respects single-quoted, double-quoted, and unquoted attribute values so `<` or `>` inside quotes
-    never breaks tag scanning. Tracks exhausted quote chars in `missing_q` so unclosed quotes stay O(n).
-    Returns `(end_index_excl, has_trailing_slash)`, or `(-1, False)` when no closing `>` exists.
+    Respects single-quoted, double-quoted (opened only after `=` plus optional whitespace, matching the
+    HTML5 tokenizer), and unquoted attribute values so `<` or `>` inside quotes never breaks tag scanning.
+    Tracks exhausted quote chars in `missing_q` so unclosed quotes stay O(n).
+    Returns `(end_index_excl, has_trailing_slash)`, `(-1, False)` when unclosed, or `(-2, False)` when no
+    `>` exists anywhere in `value[i:]`.
     """
     gt = value.find(">", i)
-    if gt != -1:
-        seg = value[i:gt]
-        if '"' not in seg and "'" not in seg:
-            return gt + 1, seg.rstrip().endswith("/")
+    if gt == -1:
+        return -2, False
+    seg = value[i:gt]
+    if '"' not in seg and "'" not in seg:
+        return gt + 1, seg.rstrip().endswith("/")
     last_non_ws = ""
+    after_eq = False
     while i < n:
         ch = value[i]
         if ch == ">":
             return i + 1, last_non_ws == "/"
-        if ch == '"' or ch == "'":
+        if ch == "=":
+            after_eq = True
+            last_non_ws = ch
+            i += 1
+            continue
+        if (ch == '"' or ch == "'") and after_eq:
             if missing_q.get(ch):
                 return -1, False
             close_q = value.find(ch, i + 1)
@@ -53,9 +62,11 @@ def _skip_tag_end(value: str, i: int, n: int, missing_q: dict[str, bool]) -> tup
                 return -1, False
             i = close_q + 1
             last_non_ws = ch
+            after_eq = False
             continue
         if ch not in _WHITESPACE:
             last_non_ws = ch
+            after_eq = False
         i += 1
     return -1, False
 
@@ -86,6 +97,7 @@ def markup(value: str) -> Markup:
     n = len(value)
     i = chars = depth = deepest = elements = peak_unclosed = stray_closes = 0
     unclosed: collections.Counter = collections.Counter()
+    open_counts: collections.Counter = collections.Counter()
     missing_q: dict[str, bool] = {}
     find = value.find
     while i < n:
@@ -118,8 +130,10 @@ def markup(value: str) -> Markup:
             i = lt + 1
             continue
         gt = find(">", p)
-        raw_seg = value[p:gt] if gt != -1 else ""
-        if gt != -1 and '"' not in raw_seg and "'" not in raw_seg and "<" not in raw_seg:
+        if gt == -1:
+            break
+        raw_seg = value[p:gt]
+        if '"' not in raw_seg and "'" not in raw_seg and "<" not in raw_seg:
             name = raw_seg.split(None, 1)[0].rstrip("/").lower()
             end, selfclose = gt + 1, raw_seg.rstrip().endswith("/")
         else:
@@ -128,6 +142,8 @@ def markup(value: str) -> Markup:
                 q += 1
             name = fold.fold_case(value[p:q])
             end, selfclose = _skip_tag_end(value, q, n, missing_q)
+            if end == -2:
+                break
             if end == -1:
                 i = lt + 1
                 continue
@@ -146,8 +162,14 @@ def markup(value: str) -> Markup:
                 unclosed[name] += 1
                 peak_unclosed = max(peak_unclosed, unclosed[name])
         if close:
-            depth = max(0, depth - 1)
+            if open_counts[name] > 0:
+                open_counts[name] -= 1
+                depth = max(0, depth - 1)
+            elif name == "p":
+                # In HTML5, a stray `</p>` inserts an empty `<p></p>` element at depth + 1.
+                deepest = max(deepest, depth + 1)
         elif not void_close and name not in VOID_TAGS:
+            open_counts[name] += 1
             depth += 1
             deepest = max(deepest, depth)
             if name in _RAWTEXT_TAGS:

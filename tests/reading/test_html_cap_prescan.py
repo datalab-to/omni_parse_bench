@@ -110,6 +110,8 @@ def test_fixture_suite_under_caps_and_preserves_views() -> None:
         "<b title='a<b'>" * 2500 + "x",
         "<div/>" * 210 + "x",
         "<b/>" * 2500 + "x",
+        '<div a=1"b>' + "<div>" * 210 + "x",
+        "<div a=1'b>" + "<div>" * 210 + "x",
     ],
     ids=[
         "div_dquote_lt",
@@ -118,6 +120,8 @@ def test_fixture_suite_under_caps_and_preserves_views() -> None:
         "b_squote_lt",
         "div_selfclose",
         "b_selfclose",
+        "unquoted_dquote_bypass",
+        "unquoted_squote_bypass",
     ],
 )
 def test_rawscan_adversarial_bypasses_caught_without_html5lib(monkeypatch, html: str) -> None:
@@ -162,8 +166,8 @@ def test_rawscan_skips_non_tag_bodies_and_void_selfclose(html: str) -> None:
 
 @pytest.mark.parametrize(
     "unit",
-    ['<div title="a<b">', "<div/>", "<b/>", '<div title="unclosed'],
-    ids=["attr_lt", "div_selfclose", "b_selfclose", "unclosed_quote"],
+    ['<div title="a<b">', "<div/>", "<b/>", '<div title="unclosed', "<div "],
+    ids=["attr_lt", "div_selfclose", "b_selfclose", "unclosed_quote", "no_gt"],
 )
 def test_rawscan_markup_is_linear_on_adversarial_inputs(unit: str) -> None:
     assert_linear_work(
@@ -171,3 +175,56 @@ def test_rawscan_markup_is_linear_on_adversarial_inputs(unit: str) -> None:
         sizes=(1000, 2000, 4000),
         per_unit=260,
     )
+
+
+def _html5lib_body_depth(html: str) -> int:
+    from omni_parse_bench.reading.reader.htmltree import VOID_TAGS
+
+    root = html5lib.parse(html, treebuilder="etree", namespaceHTMLElements=False, scripting=True)
+    body = root.find("body")
+    if body is None:
+        return 0
+    best = 0
+    stack = [(child, 0) for child in body]
+    while stack:
+        el, d = stack.pop()
+        tag = el.tag.rsplit("}", 1)[-1] if isinstance(el.tag, str) else ""
+        nd = d if tag in VOID_TAGS else d + 1
+        if nd > best:
+            best = nd
+        for child in el:
+            stack.append((child, nd))
+    return best
+
+
+@given(
+    pieces=st.lists(
+        st.sampled_from(
+            [
+                "<div>",
+                "</div>",
+                "<div/>",
+                "<b>",
+                "</b>",
+                "<b/>",
+                "<i>",
+                "</i>",
+                "<p>",
+                "</p>",
+                "<br/>",
+                '<div title="a<b">',
+                "<div a=1\"b>",
+                "x",
+            ]
+        ),
+        min_size=1,
+        max_size=35,
+    )
+)
+@settings(max_examples=120, deadline=None)
+def test_rawscan_depth_never_undercounts_html5lib(pieces: list[str]) -> None:
+    html = "".join(pieces)
+    _raw_text_len, depth, _peak_unclosed, _stray, _elems, _groups, over = rawscan.measure(html)
+    if over is not None:
+        return
+    assert depth >= _html5lib_body_depth(html), html
