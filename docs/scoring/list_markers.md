@@ -42,12 +42,12 @@ setting beside `marks` and `absent`.
 
 ## How it reads
 
-**The rule.** The output is read as lines in order: a block element or `<br>` ends a line, and a line that opens no bullet continues the item before it with a blank in its place (cases lm-br-in-li, lm-br-in-marked-p, lm-br-before-unmarked-item), a `<br>` right after a hyphen that follows a letter being a word wrapped at a line end, read as `present` reads it (case lm-wrap-break), and so does a newline inside a block when a written bullet or a bullet follows it (markdown writes a numbered list as one paragraph with a newline between the items, and `markdown.to_html` keeps it so, because a bullet is page text; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), hidden markup is
+**The rule.** The output is read as lines in order: a block element or `<br>` ends a line (a source newline inside a block is a blank, per laws.md and D12, so mid-line `2.` is text rather than a new item; cases lm-newlines, lm-dash-newlines, lm-unmarked-newlines), and a line that opens no bullet continues the item before it with a blank in its place (cases lm-br-in-li, lm-br-in-marked-p, lm-br-before-unmarked-item), a `<br>` right after a hyphen that follows a letter being a word wrapped at a line end, read as `present` reads it (case lm-wrap-break), hidden markup is
 dropped, and white space is squeezed. For each item in turn, a line after the one that held the previous item must
 begin with the item's text, compared as `present` reads it (the same chain: case, character forms, footnote
 marks and wrapped words folded; white space is read; the item may continue after its text), after no text but a leading run of bullets, other symbols and written bullets, of any length (several bullets may stack, case lm-stacked-bullets). The item is numbered when its line is the first of an `<li>` whose
 nearest list is an `<ol>` (case lm-ol), or when what stands before its text is a run of written bullets (cases lm-dot,
-lm-paren, lm-letter, lm-lines, lm-newlines), also inside a `<ul>` (case lm-in-ul). The test passes when every item is found,
+lm-paren, lm-letter, lm-lines), also inside a `<ul>` (case lm-in-ul). The test passes when every item is found,
 in order, and numbered.
 
 A written bullet is a number of one to three digits, one letter, or a Roman numeral of two to six letters, followed by `.` or `)`, or in

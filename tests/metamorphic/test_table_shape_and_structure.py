@@ -520,3 +520,28 @@ def test_adding_empty_cells_beside_group_rows_never_makes_a_failing_table_pass(e
     rows = [[f"G{i}", "", "", ""] for i in range(20)] + [[f"v{i}", "x", "y", "z"] for i in range(5)]
     rows += [[""] * 4 for _ in range(extra // 4)] + ([[""] * (extra % 4)] if extra % 4 else [])
     assert not ratio_passes(0.45, rows), extra
+
+
+_NUMERAL_DIGITS = st.sampled_from(
+    [
+        ("1", "2", "3"),  # ASCII / Latin
+        ("\u0661", "\u0662", "\u0663"),  # Arabic-Indic
+        ("\u06f1", "\u06f2", "\u06f3"),  # Extended Arabic-Indic / Persian
+        ("\u0967", "\u0968", "\u0969"),  # Devanagari
+        ("\u0e51", "\u0e52", "\u0e53"),  # Thai
+    ]
+)
+
+
+@given(st.lists(WORD, min_size=2, max_size=3, unique=True), _NUMERAL_DIGITS)
+def test_in_block_newline_matches_space_and_flips_against_br(items, digits):
+    """Inside `<p>`, `\\n` is a blank (laws.md, D12, A2): `\\n` and `" "` give the same verdict (fail)
+    across numeral scripts, while replacing `\\n` with `<br>` flips fail to pass and vice versa."""
+    with_nl = "<p>" + "\n".join(f"{digits[i]}. {w}" for i, w in enumerate(items)) + "</p>"
+    with_sp = "<p>" + " ".join(f"{digits[i]}. {w}" for i, w in enumerate(items)) + "</p>"
+    with_br = "<p>" + "<br>".join(f"{digits[i]}. {w}" for i, w in enumerate(items)) + "</p>"
+    assert not list_ok(items, with_nl), with_nl
+    assert list_ok(items, with_nl) == list_ok(items, with_sp), (with_nl, with_sp)
+    assert list_ok(items, with_br), with_br
+    assert list_ok(items, with_br.replace("<br>", "\n")) is False, with_br
+    assert list_ok(items, with_nl.replace("\n", "<br>")) is True, with_nl
